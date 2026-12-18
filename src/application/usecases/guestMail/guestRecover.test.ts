@@ -133,6 +133,23 @@ describe('G2, the recovery of a lost link (spec 45)', () => {
     expect(recoveries()).toHaveLength(1)
   })
 
+  it('answers before any lookup runs: the first read of the address comes after the answer', async () => {
+    await reply()
+    const lookups: string[] = []
+    const find = scene.contacts.findByEmail.bind(scene.contacts)
+    scene.contacts.findByEmail = async (...args) => {
+      lookups.push('findByEmail')
+      return find(...args)
+    }
+
+    const asked = await scene.recover.request({ token, email: ADDRESS })
+
+    expect(asked.ok).toBe(true)
+    expect(lookups).toEqual([])
+    await scene.recover.idle()
+    expect(lookups).toEqual(['findByEmail'])
+  })
+
   it('mails one message with a link per reply when several share the address, oldest first', async () => {
     const a = await reply('Léa Martin')
     const b = await reply('Tom Martin')

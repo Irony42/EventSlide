@@ -157,9 +157,11 @@ export const makeGuestRecover = (deps: GuestRecoverDeps): GuestRecover => {
       const address = parseGuestAddress(email)
       // A honeypot, or something that is not an address: the same answer, and nothing is done.
       if (address.ok && !(typeof website === 'string' && website.length > 0)) {
-        const started = complete(opened.value, address.value).finally(() =>
-          inFlight.delete(started),
-        )
+        // After the answer: `setImmediate` runs once the caller has had its `ok` and the 202 is flushed, so not even
+        // the first lookup is on the response's path (the time of the call says nothing about the address).
+        const started: Promise<void> = new Promise<void>((resolve) => setImmediate(resolve))
+          .then(() => complete(opened.value, address.value))
+          .finally(() => inFlight.delete(started))
         inFlight.add(started)
       }
       return ok(undefined)
