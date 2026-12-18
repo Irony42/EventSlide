@@ -71,6 +71,11 @@ export interface GroupSend {
   /** The mail's own condition on a reply as it is when the mail is about to leave. */
   readonly recheck?: (rsvp: GuestRsvp) => boolean
   readonly build: (to: EmailAddress, contact: GuestContact, rsvp: GuestRsvp) => OutgoingMail
+  /**
+   * The caller has already left out the replies settled under this key (one batch read, `settledRsvps`): the group asks
+   * the ledger nothing per reply before the claim, and `anySent` then only says what this pass sent.
+   */
+  readonly noneSettled?: boolean
 }
 
 export interface GroupResult {
@@ -103,7 +108,9 @@ export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promis
 
   const waiting: GroupRecipient[] = []
   for (const recipient of group.recipients) {
-    if (await deps.ledger.isSettled(recipient.rsvp.id, kind, key)) {
+    if (group.noneSettled === true) {
+      waiting.push(recipient)
+    } else if (await deps.ledger.isSettled(recipient.rsvp.id, kind, key)) {
       if (await deps.ledger.hasSent(recipient.rsvp.id, kind, key)) anySent = true
     } else {
       waiting.push(recipient)

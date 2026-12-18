@@ -13,7 +13,7 @@ import {
   type GalleryWorld,
 } from '../../testing/galleryWorld'
 import type { GallerySigner } from '../../ports/gallerySigner'
-import { asEventId } from '../../../domain/shared/ids'
+import { asEventId, asShareLinkId } from '../../../domain/shared/ids'
 import { makeCreateShareLink, type CreateShareLinkInput } from './createShareLink'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -186,23 +186,30 @@ describe('createShareLink', () => {
     const planning = (count: number) => {
       const planned: { event: string; round: AlbumMailRound }[] = []
       const started: number[] = []
+      const released: number[] = []
       const linksWhenStarted: number[] = []
       const albumMails = {
         plan: async (event: { id: string }, round: AlbumMailRound) => {
           planned.push({ event: event.id, round })
           return {
             count,
+            busy: false,
+            degraded: false,
             start: () => {
               started.push(count)
               linksWhenStarted.push(world.shareLinks.all().length)
             },
+            release: () => {
+              released.push(count)
+            },
           }
         },
+        busy: () => false,
       }
-      return { planned, started, linksWhenStarted, albumMails }
+      return { planned, started, released, linksWhenStarted, albumMails }
     }
     const createWith = (
-      albumMails: Pick<GuestAlbumMails, 'plan'>,
+      albumMails: Pick<GuestAlbumMails, 'plan' | 'busy'>,
       input: Partial<CreateShareLinkInput> = {},
     ) =>
       makeCreateShareLink({ ...world, ...deps, albumMails })({
@@ -219,11 +226,12 @@ describe('createShareLink', () => {
         password: 'un mot de passe long',
       })
 
-      expect(result.ok && result.value.guestMail).toEqual({ sending: 3 })
+      expect(result.ok && result.value.guestMail).toEqual({ sending: 3, degraded: false })
       expect(planned).toEqual([
         {
           event: WEDDING,
           round: {
+            linkId: result.ok ? result.value.link.id : asShareLinkId('none'),
             galleryUrl: 'https://app.example.test/g/token-1',
             expiresAt: new Date(AT.getTime() + 30 * DAY),
             protectedByPassword: true,
@@ -254,7 +262,7 @@ describe('createShareLink', () => {
 
       const lines = audit.all()
       expect(lines.map((line) => [line.action, line.details])).toEqual([
-        ['event.albumMailed', { mailed: 2 }],
+        ['event.albumMailed', { planned: 2 }],
       ])
     })
 
@@ -273,7 +281,7 @@ describe('createShareLink', () => {
 
       const result = await createWith(albumMails, { mailGuests: true })
 
-      expect(result.ok && result.value.guestMail).toEqual({ sending: 0 })
+      expect(result.ok && result.value.guestMail).toEqual({ sending: 0, degraded: false })
       expect(started).toEqual([])
     })
 
@@ -302,6 +310,96 @@ describe('createShareLink', () => {
       expect(result.ok).toBe(false)
       expect(started).toEqual([])
       expect(world.shareLinks.all()).toEqual([])
+    })
+
+    it('gives the place back and keeps the old link when the audit line cannot be made', async () => {
+      const { released, albumMails } = planning(2)
+      world.events.seed(anEvent({ id: 'bad id!', ownerId: OWNER, slug: 'odd', joinCode: 'A2B3C4' }))
+      world.memberships.seed({
+        eventId: asEventId('bad id!'),
+        userId: OWNER,
+        role: 'owner',
+        grantedAt: AT,
+      })
+
+      await createWith(albumMails, { eventId: asEventId('bad id!'), mailGuests: true })
+
+      expect(released).toEqual([2])
+    })
+
+    it('gives the place back when the audit log or the link store throws', async () => {
+      const { released, started, albumMails } = planning(2)
+      const failing = { record: async () => Promise.reject(new Error('audit down')) }
+
+      await expect(
+        makeCreateShareLink({ ...world, ...deps, audit: failing, albumMails })({
+          eventId: WEDDING,
+          actorId: OWNER,
+          mailGuests: true,
+        }),
+      ).rejects.toThrow('audit down')
+      expect(released).toEqual([2])
+
+      const shareLinks = Object.assign(Object.create(world.shareLinks) as typeof world.shareLinks, {
+        replaceCurrent: async () => Promise.reject(new Error('store down')),
+      })
+      await expect(
+        makeCreateShareLink({ ...world, ...deps, shareLinks, albumMails })({
+          eventId: WEDDING,
+          actorId: OWNER,
+          mailGuests: true,
+        }),
+      ).rejects.toThrow('store down')
+      expect(released).toEqual([2, 2])
+      expect(started).toEqual([])
+    })
+
+    it('is 409 shareLink.mailing while a round of the event is in flight, with or without the box ticked', async () => {
+      const busy = { ...planning(1).albumMails, busy: () => true }
+
+      const plain = await createWith(busy, {})
+      const ticked = await createWith(busy, { mailGuests: true })
+
+      expect(!plain.ok && plain.error.code).toBe('shareLink.mailing')
+      expect(!plain.ok && plain.error.kind).toBe('conflict')
+      expect(!ticked.ok && ticked.error.code).toBe('shareLink.mailing')
+      expect(world.shareLinks.all()).toEqual([])
+    })
+
+    it('is 409 shareLink.mailing when the round was taken between the check and the plan', async () => {
+      const taken = {
+        busy: () => false,
+        plan: async () => ({
+          count: 0,
+          busy: true,
+          degraded: false,
+          start: () => undefined,
+          release: () => undefined,
+        }),
+      }
+
+      const result = await createWith(taken, { mailGuests: true })
+
+      expect(!result.ok && result.error.code).toBe('shareLink.mailing')
+      expect(world.shareLinks.all()).toEqual([])
+    })
+
+    it('makes the link and says the mails could not be planned when planning failed', async () => {
+      const degraded = {
+        busy: () => false,
+        plan: async () => ({
+          count: 0,
+          busy: false,
+          degraded: true,
+          start: () => undefined,
+          release: () => undefined,
+        }),
+      }
+
+      const result = await createWith(degraded, { mailGuests: true })
+
+      expect(result.ok && result.value.guestMail).toEqual({ sending: 0, degraded: true })
+      expect(world.shareLinks.all()).toHaveLength(1)
     })
 
     it('does not plan anything for a refused act', async () => {

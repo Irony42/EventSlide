@@ -179,9 +179,10 @@ export const AUDIT_ACTIONS = {
   'event.guestInviteRestored': { subject: 'event', details: {} },
   /**
    * The owner made a gallery link **and** asked for it to be mailed to the guests who gave an address (`createShareLink`,
-   * spec 45, G7): `mailed` says how many guests the round is written to, never which, never the link.
+   * spec 45, G7): `planned` says how many guests the round was set up to write to (the line is written before the mails leave, so it is
+   * what was planned, not what was sent: the link's panel has the real numbers), never which, never the link.
    */
-  'event.albumMailed': { subject: 'event', details: { mailed: detail.integer } },
+  'event.albumMailed': { subject: 'event', details: { planned: detail.integer } },
   /** The owner changed the link (`rotateGuestInviteToken`): the old one and its printed QR are dead. */
   'event.guestInviteRotated': { subject: 'event', details: {} },
   /**

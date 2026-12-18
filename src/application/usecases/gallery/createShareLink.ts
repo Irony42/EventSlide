@@ -34,6 +34,9 @@ import { requireEventRole, requireWritable } from '../shared/eventRole'
  * archives the event and *then* sends the photographs, which is the likeliest order of
  * all. Nothing about uploads, the wall or moderation is touched by a link existing.
  *
+ * **One round of mails at a time per event**: while the guests' mails of the previous link are leaving, a new link is
+ * `409 shareLink.mailing` (the numbers of one link would otherwise mix with another's).
+ *
  * The token is returned **once**, here, and never again: only its digest is stored, so the
  * console cannot show it a second time. A host who loses it makes a new one.
  */
@@ -54,7 +57,7 @@ export interface CreatedShareLink {
   /** The secret for the URL. The only time it exists outside the host's message. */
   readonly token: string
   /** Set when the host asked to mail the guests: how many the round is written to (it leaves in the background). */
-  readonly guestMail: { readonly sending: number } | null
+  readonly guestMail: { readonly sending: number; readonly degraded: boolean } | null
 }
 
 export interface CreateShareLinkDeps {
@@ -66,7 +69,7 @@ export interface CreateShareLinkDeps {
   readonly ids: IdGenerator
   readonly clock: Clock
   readonly audit: AuditRecorder
-  readonly albumMails: Pick<GuestAlbumMails, 'plan'>
+  readonly albumMails: Pick<GuestAlbumMails, 'plan' | 'busy'>
   /** The configured origin, without a trailing slash. */
   readonly publicUrl: string
 }
@@ -97,6 +100,8 @@ export const makeCreateShareLink =
 
     const writable = requireWritable(event)
     if (!writable.ok) return writable
+
+    if (albumMails.busy(eventId)) return err(DomainError.conflict('shareLink.mailing'))
 
     const lifetime = ShareLinkLifetime.create(lifetimeDays ?? undefined)
     if (!lifetime.ok) return lifetime
@@ -131,13 +136,19 @@ export const makeCreateShareLink =
     // once the link exists. The audit line comes first: an act the log cannot take changes nothing.
     let guestMail: CreatedShareLink['guestMail'] = null
     let start: () => void = () => undefined
+    /** What gives the event's place back: nothing unless a round was planned. */
+    const places: (() => void)[] = []
+    const release = (): void => places.forEach((give) => give())
     if (mailGuests === true) {
       const planned = await albumMails.plan(event, {
+        linkId: link.value.id,
         galleryUrl: galleryUrl(publicUrl, minted.token),
         expiresAt: link.value.expiresAt,
         protectedByPassword: link.value.requiresPassword,
         at: now,
       })
+      places.push(planned.release)
+      if (planned.busy) return err(DomainError.conflict('shareLink.mailing'))
       if (planned.count > 0) {
         const line = AuditEntry.create({
           at: now,
@@ -145,16 +156,31 @@ export const makeCreateShareLink =
           action: 'event.albumMailed',
           subject: { type: 'event', id: event.id },
           clientId: event.clientId,
-          details: { mailed: planned.count },
+          details: { planned: planned.count },
         })
-        if (!line.ok) return line
-        await audit.record(line.value)
+        if (!line.ok) {
+          release()
+          return line
+        }
+        // Audit before act, on purpose: an act the log cannot take changes nothing. The line therefore says what was
+        // planned; if the link cannot be saved after it, the line stands for a round that never started.
+        try {
+          await audit.record(line.value)
+        } catch (error) {
+          release()
+          throw error
+        }
         start = planned.start
       }
-      guestMail = { sending: planned.count }
+      guestMail = { sending: planned.count, degraded: planned.degraded }
     }
 
-    await shareLinks.replaceCurrent(link.value, now)
+    try {
+      await shareLinks.replaceCurrent(link.value, now)
+    } catch (error) {
+      release()
+      throw error
+    }
     start()
 
     return ok({ link: link.value, token: minted.token, guestMail })

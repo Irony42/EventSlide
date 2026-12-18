@@ -15,34 +15,37 @@ import { AT } from '../../testing/builders'
 
 describe('getGuestAlbumMails', () => {
   let world: GalleryWorld
-  const asked: (Date | null)[] = []
+  const asked: { linkId: string | null; withAudience: boolean }[] = []
   const albumMails: Pick<GuestAlbumMails, 'forecast'> = {
-    forecast: async (_event: Event, linkMadeAt) => {
-      asked.push(linkMadeAt)
-      return { audience: 4, sent: 2, unsent: 1 }
+    forecast: async (_event: Event, linkId, withAudience) => {
+      asked.push({ linkId, withAudience })
+      return { audience: 4, round: { planned: 3, sent: 2, unsent: 1, done: true } }
     },
   }
-  const get = (eventId = WEDDING, actorId = OWNER) =>
-    makeGetGuestAlbumMails({ ...world, albumMails })({ eventId, actorId })
+  const get = (eventId = WEDDING, actorId = OWNER, withAudience = true) =>
+    makeGetGuestAlbumMails({ ...world, albumMails })({ eventId, actorId, withAudience })
 
   beforeEach(() => {
     world = buildGalleryWorld()
     asked.length = 0
   })
 
-  it('gives the owner the audience and the round of the current link, asking for the day it was made', async () => {
+  it('gives the owner the audience and the round of the current link, asking for the link by its id', async () => {
     const { link } = world.seedLink()
 
     const result = await get()
 
-    expect(result.ok && result.value).toEqual({ audience: 4, sent: 2, unsent: 1 })
-    expect(asked).toEqual([link.createdAt])
+    expect(result.ok && result.value).toEqual({
+      audience: 4,
+      round: { planned: 3, sent: 2, unsent: 1, done: true },
+    })
+    expect(asked).toEqual([{ linkId: link.id, withAudience: true }])
   })
 
-  it('asks without a link day when the event has no link', async () => {
-    await get()
+  it('asks without a link when the event has none, and passes on that the audience is not wanted', async () => {
+    await get(WEDDING, OWNER, false)
 
-    expect(asked).toEqual([null])
+    expect(asked).toEqual([{ linkId: null, withAudience: false }])
   })
 
   it('refuses a moderator and a stranger, as the link itself does', async () => {
