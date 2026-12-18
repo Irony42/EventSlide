@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import { album, drawAll, renderInputOf } from '../testing/renderFixtures'
-import { pencilCircle } from './planche'
+import { MM } from './context'
+import { boundsOf, pencilCircle, pencilRect } from './planche'
 
 /** Planche-contact (spec 46, B3): what the renderer draws for the style, read from the traces. */
 
@@ -65,6 +66,30 @@ describe('Planche-contact', () => {
     for (const p of a) {
       expect(p.x).toBeGreaterThan(rect.x - rect.w * 0.3)
       expect(p.x).toBeLessThan(rect.x + rect.w * 1.3)
+    }
+  })
+
+  it('keeps every circle above the view number and short of the neighbouring frame, whatever the photograph', () => {
+    const frame = { x: 100, y: 200, w: 25 * MM, h: 17 * MM }
+    const gap = 2.5 * MM
+    for (let n = 0; n < 300; n += 1) {
+      const box = boundsOf(pencilCircle(`p${String(n).padStart(5, '0')}`, pencilRect(frame)))
+      expect(box.y + box.h).toBeLessThanOrEqual(frame.y + frame.h)
+      expect(box.x).toBeGreaterThanOrEqual(frame.x - gap / 2 + 0.2 * MM)
+      expect(box.x + box.w).toBeLessThanOrEqual(frame.x + frame.w + gap / 2 - 0.2 * MM)
+    }
+  })
+
+  it('registers each circle as an ornament, clear of the view numbers', async () => {
+    const pages = await drawAll(await SETUP(), { strict: true })
+    const sheet = pages.find((p) => p.name.endsWith(':contactSheet'))!
+    const circles = sheet.ornaments.filter((o) => o.kind === 'pencil')
+    expect(circles).toHaveLength(2)
+    for (const c of circles) {
+      for (const t of sheet.trace.filter((x) => /^\d+$/.test(x.text))) {
+        const across = t.x < c.x + c.w && t.x + t.w > c.x && t.y < c.y + c.h && t.y + t.h > c.y
+        expect(across, t.text).toBe(false)
+      }
     }
   })
 

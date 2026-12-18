@@ -3,6 +3,7 @@ import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
 import {
   containBox,
+  FAVOURITE_MIN_HEARTS,
   fitSize,
   polaroidFrame,
   polaroidRotation,
@@ -631,7 +632,7 @@ function Photos({
               slot={slot}
               url={urlOf(context, photo)}
               hero={page.slots[index]!.hero}
-              loved={photo.hearts >= 3}
+              loved={photo.hearts >= FAVOURITE_MIN_HEARTS}
             />
           )
         }

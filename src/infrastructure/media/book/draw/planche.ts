@@ -70,11 +70,36 @@ export const pencilCircle = (seed: string, rect: Rect, steps = 26): readonly { x
   })
 }
 
+/** The farthest the hand can drift from the ideal ellipse (growth 0.09 plus tremble 0.025, with a margin). */
+const PENCIL_REACH = 1.12
+/** How far a circle may go past the sides of its frame: under half the gap to the next frame (2.5 mm). */
+const PENCIL_SIDE = 1 * MM
+
+/**
+ * The ellipse a circle is drawn on: wide enough to ring the frame, never past `PENCIL_SIDE` beyond its sides (two
+ * neighbours stay apart) and never below its bottom edge (the view number sits just under it).
+ */
+export const pencilRect = (around: Rect): Rect => {
+  const halfW = (around.w / 2 + PENCIL_SIDE) / PENCIL_REACH
+  const halfH = around.h / 2 / PENCIL_REACH
+  const cx = around.x + around.w / 2
+  const cy = around.y + around.h / 2
+  return { x: cx - halfW, y: cy - halfH, w: 2 * halfW, h: 2 * halfH }
+}
+
+/** The box a drawn circle occupies. */
+export const boundsOf = (points: readonly { x: number; y: number }[]): Rect => {
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
+}
+
 const drawPencil = (ctx: DrawContext, id: PhotoId, around: Rect): void => {
   const { doc, input } = ctx
-  const room = 1.6 * MM
-  const rect: Rect = { x: around.x - room, y: around.y - room * 0.7, w: around.w + 2 * room, h: around.h + 1.4 * room }
-  const points = pencilCircle(id, rect)
+  const points = pencilCircle(id, pencilRect(around))
+  noteOrnament(ctx, 'pencil', boundsOf(points))
   const trace = (): void => {
     const first = points[0]!
     doc.moveTo(first.x, first.y)

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { fitSize, ptPct, stickerFrame, stickerTilt } from './bookGeometry'
+import { FAVOURITE_MIN_HEARTS, fitSize, ptPct, stickerFrame, stickerTilt } from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -16,6 +16,9 @@ type Box = { x: number; y: number; w: number; h: number }
 const boxVars = (box: Box): Vars => ({ '--x': box.x, '--y': box.y, '--w': box.w, '--h': box.h })
 const at = (box: Box, size: number): Vars => ({ ...boxVars(box), '--fs': size })
 const MM = (value: number): number => (value / 210) * 100
+/** The navy band of the flat cover: the last 24 mm of the sheet, where the PDF draws it (`drawFlatCover`). */
+const FLAT_BAND = { x: 0, y: MM(186), w: 100, h: MM(24) }
+const SUBTITLE_BOX = { x: MM(16), y: MM(188), w: MM(178), h: MM(10) }
 const pad3 = (n: number): string => String(n).padStart(3, '0')
 
 export function StickerPhoto({
@@ -114,7 +117,7 @@ export function StickerPage({
           slot={page.slots[i]!}
           url={quality === 'thumb' ? photo.thumbUrl : photo.displayUrl}
           hero={false}
-          loved={photo.hearts >= 3}
+          loved={photo.hearts >= FAVOURITE_MIN_HEARTS}
         />
       ))}
       {page.empties.map((empty) => (
@@ -194,7 +197,7 @@ export function FlatCover({
     <>
       <i className={styles['flatColour']} />
       <i className={styles['silverEdge']} />
-      <i className={styles['navyBand']} />
+      <i className={styles['navyBand']} style={boxVars(FLAT_BAND)} data-band="" />
       <p
         className={cx(styles['text'], styles['title'], styles['onAccent'])}
         style={at(titleBox, fitSize(title, titleBox, 60, 20))}
@@ -210,7 +213,8 @@ export function FlatCover({
       />
       <p
         className={cx(styles['text'], styles['authors'], styles['white'])}
-        style={at({ x: MM(16), y: MM(192), w: MM(178), h: MM(8) }, 11)}
+        style={at(SUBTITLE_BOX, 11)}
+        data-subtitle=""
       >
         {cover.subtitle}
       </p>
@@ -233,19 +237,15 @@ export function Completion({ preview }: { readonly preview: BookPreviewDto }) {
       >
         {texts.collectionComplete.toUpperCase()}
       </p>
-      <i className={styles['track']} style={boxVars({ x: 7, y: 21, w: 86, h: 9 })} data-track="" />
+      <i className={styles['track']} style={boxVars({ x: 7, y: 21, w: 66, h: 9 })} data-track="" />
       <i
         className={styles['trackFill']}
-        style={boxVars({ x: 7, y: 21, w: (86 * share) / 100, h: 9 })}
+        style={boxVars({ x: 7, y: 21, w: (66 * share) / 100, h: 9 })}
       />
       <p
-        className={cx(
-          styles['text'],
-          styles['title'],
-          styles['middle'],
-          completion.kept === outOf ? styles['white'] : styles['yellow'],
-        )}
-        style={at({ x: 7 + ptPct(8), y: 21, w: 86 - ptPct(16), h: 9 }, 22)}
+        className={cx(styles['text'], styles['title'], styles['middle'], styles['navyText'])}
+        style={at({ x: 75, y: 21, w: 18, h: 9 }, 22)}
+        data-tally=""
       >
         {`${completion.kept} / ${outOf}`}
       </p>

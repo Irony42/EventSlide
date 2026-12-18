@@ -188,13 +188,15 @@ export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
 
 // ------------------------------------------------------------- completion --
 
+/** The progress bar's width, in percent of the sheet; the tally is printed beside it (web preview shares it). */
+export const COMPLETION_TRACK = { w: 66 } as const
+
 /** The closing tally: "Collection complete", a bar of what is stuck, then the thanks. */
 export const drawCompletion = (ctx: DrawContext): void => {
   const { doc, input, texts } = ctx
   const kept = input.plan.selectedCount
-  const total = Object.keys(input.numbers.photoNumbers).length
-  const holes = input.plan.pages.some((page) => page.empties !== undefined)
-  const outOf = holes ? total : kept
+  // What the book shows: the stickers it holds and the empty cases it draws (a capped run of holes is not counted).
+  const outOf = kept + input.plan.pages.reduce((sum, page) => sum + (page.empties?.length ?? 0), 0)
   drawText(ctx, input.texts.collectionComplete.toUpperCase(), sheetBox(ctx, 7, 6, 86, 12), {
     role: 'title',
     size: 34,
@@ -202,14 +204,16 @@ export const drawCompletion = (ctx: DrawContext): void => {
     minSize: 16,
     color: input.colours.ink,
   })
-  const track = sheetBox(ctx, 7, 21, 86, 9)
+  // The bar takes the left of the row and the tally sits beside it, navy on paper: never over the fill edge.
+  const track = sheetBox(ctx, 7, 21, COMPLETION_TRACK.w, 9)
   doc.save().rect(track.x, track.y, track.w, track.h).fill(COLLECTION_TOKENS.empty).restore()
   noteOrnament(ctx, 'track', track)
   doc.save().rect(track.x, track.y, outOf === 0 ? 0 : track.w * (kept / outOf), track.h).fill(COLLECTION_TOKENS.navy).restore()
-  drawText(ctx, `${kept} / ${outOf}`, { x: track.x + 8, y: track.y + (track.h - 24) / 2, w: track.w - 16, h: 26 }, {
+  const label = sheetBox(ctx, 7 + COMPLETION_TRACK.w + 2, 21, 86 - COMPLETION_TRACK.w - 2, 9)
+  drawText(ctx, `${kept} / ${outOf}`, { x: label.x, y: label.y + (label.h - 24) / 2, w: label.w, h: 26 }, {
     role: 'title',
     size: 22,
-    color: kept === outOf ? '#ffffff' : COLLECTION_TOKENS.yellow,
+    color: COLLECTION_TOKENS.navy,
     noBreak: true,
     minSize: 12,
   })

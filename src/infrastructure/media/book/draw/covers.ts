@@ -157,8 +157,8 @@ const drawRollCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void
 }
 
 /**
- * Collection's cover (spec 46, 7.4): flat, in the event's colour, the title huge, a silver edge down the left, the
- * count of stickers on a yellow pastille, the cover photograph as sticker n. 1.
+ * Collection's cover (spec 46, 7.4): flat, in the event's colour, the title huge, a silver edge down the left,
+ * the cover photograph as sticker n. 1 (without one, the count of photographs on a yellow pastille instead).
  */
 const drawFlatCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void> => {
   const { doc, input, mode } = ctx
@@ -176,7 +176,7 @@ const drawFlatCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void
     color: input.colours.accentInk,
   })
   if (id !== null) {
-    await drawSticker(ctx, id, sheetBox(ctx, mm(78), mm(84), mm(112), mm(92)), { caption: null, author: null, mission: null, time: null, hearts: 0 }, true)
+    await drawSticker(ctx, id, sheetBox(ctx, mm(78), mm(84), mm(112), mm(92)), { caption: null, author: input.cover.photoAuthor ?? null, mission: null, time: input.cover.photoTime ?? null, hearts: 0 }, true)
   } else {
     const number = sheetBox(ctx, mm(110), mm(82), mm(80), mm(40))
     const at: Rect = { x: number.x, y: number.y, w: number.w, h: number.h }

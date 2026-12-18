@@ -733,9 +733,10 @@ p.authors {
 
 .navyBand {
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 9%;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
   background: var(--bk-navy);
 }
 
@@ -760,9 +761,13 @@ p.authors {
 }
 
 .track {
-  background: var(--bk-navy);
+  background: var(--bk-empty);
 }
 
 .trackFill {
-  background: var(--bk-accent);
+  background: var(--bk-navy);
+}
+
+.navyText {
+  color: var(--bk-navy);
 }

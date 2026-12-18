@@ -497,7 +497,9 @@ describe('where things sit on the page', () => {
       emptyCases: true,
     })
     expect(collection.look).toMatchObject({ mount: 'sticker', completionPage: true })
-    expect(collection.completion).toMatchObject({ total: 100, holes: true })
+    const shownEmpties = collection.pages.reduce((n, p) => n + p.empties.length, 0)
+    expect(collection.completion).toMatchObject({ holes: true })
+    expect(collection.completion.total).toBe(collection.completion.kept + shownEmpties)
     expect(collection.completion.kept).toBeLessThan(100)
     const stickers = collection.pages.filter((p) => p.template === 'sticker6')
     expect(stickers.length).toBeGreaterThan(0)

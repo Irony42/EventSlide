@@ -434,6 +434,47 @@ describe('BookPageView, Planche-contact and Collection (spec 46)', () => {
     completionPage: true,
   }
 
+  it('puts the date of the Collection cover wholly inside its navy band, and the author and hour on the sticker', () => {
+    const preview = aBookPreview({
+      style: 'collection',
+      look: stickerLook,
+      cover: { ...aBookPreview().cover, photo: photo('c1', 1) },
+    })
+    const { container } = draw(preview, { kind: 'cover' })
+    const num = (el: Element, name: string): number =>
+      Number.parseFloat((el as HTMLElement).style.getPropertyValue(name))
+    const band = container.querySelector('[data-band]')!
+    const subtitle = container.querySelector('[data-subtitle]')!
+    expect(num(subtitle, '--y')).toBeGreaterThanOrEqual(num(band, '--y'))
+    expect(num(subtitle, '--y') + num(subtitle, '--h')).toBeLessThanOrEqual(
+      num(band, '--y') + num(band, '--h') + 1e-9,
+    )
+    // The band is the PDF's: the last 24 mm of 210.
+    expect(num(band, '--y')).toBeCloseTo((186 / 210) * 100, 3)
+    expect(screen.getByText(/Léa/)).toHaveTextContent('21:47')
+  })
+
+  it('draws the progress bar light with a navy fill, and the tally beside it, not over it', () => {
+    const preview = aBookPreview({
+      style: 'collection',
+      look: stickerLook,
+      completion: { kept: 3, total: 8, holes: true },
+    })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: aPreviewPage('thanks', [], [], []),
+      index: 0,
+      half: null,
+      number: 1,
+    })
+    const num = (el: Element, name: string): number =>
+      Number.parseFloat((el as HTMLElement).style.getPropertyValue(name))
+    const track = container.querySelector('[data-track]')!
+    const tally = container.querySelector('[data-tally]')!
+    expect(tally).toHaveTextContent('3 / 8')
+    expect(num(tally, '--x')).toBeGreaterThanOrEqual(num(track, '--x') + num(track, '--w'))
+  })
+
   it('draws the contact sheet: a strip per row of six, a number under each view, a circle on a circled one', () => {
     const photos = Array.from({ length: 8 }, (_, i) => photo(`p${i}`, i + 1))
     const slots = photos.map((_, i) => ({

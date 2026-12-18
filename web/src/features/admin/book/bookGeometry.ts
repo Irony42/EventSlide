@@ -151,3 +151,6 @@ export const stickerFrame = (
     bandPt: band,
   }
 }
+
+/** Hearts a photograph needs to be a favourite (mirrors `FAVOURITE_MIN_HEARTS` in `src/domain/book/bookPlan.ts`). */
+export const FAVOURITE_MIN_HEARTS = 3

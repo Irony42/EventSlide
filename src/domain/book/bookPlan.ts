@@ -476,8 +476,13 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
     closeChapter(index, pages.slice(start), [...circled, ...rest])
   }
 
-  /** The numbers the selection left out of a chapter, as the empty cases of Collection (spec 46, 7.4). */
-  const holeBudget = { left: selected.length }
+  /**
+   * The numbers the selection left out of a chapter, as the empty cases of Collection (spec 46, 7.4). Each chapter
+   * gets as many empty cases as it has photographs (refilled in `layout`), so a long run of holes in the first
+   * chapter cannot use up the cases of the others; the book's total is the sum, and the completion page counts them.
+   * With empty cases on, the layout is plain six-cell pages: no burst, no hero sticker.
+   */
+  const holeBudget = { left: 0 }
   const holesBefore = (from: number, to: number): number[] => {
     // Numbers strictly between `from` and `to` that no page of the book shows.
     const out: number[] = []
@@ -541,6 +546,7 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
     ): PlanPage[] => {
       if (!wantsEmpties) return layoutPages(units, previous, alone, fullCeiling, rules)
       const photos = units.flatMap((unit) => unit.photos)
+      holeBudget.left = photos.length
       const pagesOf = emptyCasePages(photos, lastNumber)
       lastNumber = photos.reduce((_, photo) => numbers[photo.id]!, lastNumber)
       return pagesOf

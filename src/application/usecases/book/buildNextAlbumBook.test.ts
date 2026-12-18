@@ -219,6 +219,8 @@ describe('buildNextAlbumBook', () => {
         title: 'Fête de Léa',
         subtitle: '14 juin 2026',
         photoId: 'p1',
+        photoAuthor: null,
+        photoTime: '23 h 00',
       })
       expect(input?.closing).toEqual({
         videosNote: null,

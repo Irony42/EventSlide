@@ -198,6 +198,36 @@ describe('Collection', () => {
     expect(empties.length).toBeLessThanOrEqual(on.selectedCount)
   })
 
+  it('can make a page of empty cases only (a run of six numbers or more left out), and shares the cases between chapters', () => {
+    const photos = album(400, (i) => (i % 97 === 0 ? 9 : 0))
+    const plan = collection(photos, { selection: { kind: 'best', target: 60 }, emptyCases: true })
+    const onlyEmpty = plan.pages.filter(
+      (page) => page.template === 'sticker6' && page.slots.length === 0,
+    )
+    expect(onlyEmpty.length).toBeGreaterThan(0)
+    for (const page of onlyEmpty) expect(page.empties!.length).toBeGreaterThan(0)
+    const { photoNumbers } = bookNumbers(plan, photos)
+    // The cells a page shows are still in number order and never repeat a number.
+    const shown = plan.pages
+      .filter((page) => page.template !== 'favourites')
+      .flatMap((page) => [
+        ...page.slots.map((s) => photoNumbers[s.photoId]!),
+        ...(page.empties ?? []),
+      ])
+    expect(new Set(shown).size).toBe(shown.length)
+    // A chapter has at most as many empty cases as photographs: the first one does not spend them all.
+    const bounds = plan.chapters.map(
+      (chapter, i) => [chapter.firstPage, plan.chapters[i + 1]?.firstPage ?? Infinity] as const,
+    )
+    plan.chapters.forEach((chapter, i) => {
+      const [from, to] = bounds[i]!
+      const empties = plan.pages
+        .slice(from, to === Infinity ? undefined : to)
+        .reduce((n, page) => n + (page.empties?.length ?? 0), 0)
+      expect(empties, `chapter ${i}`).toBeLessThanOrEqual(chapter.photoCount)
+    })
+  })
+
   it('has no empty case at all when the selection kept every photograph', () => {
     const photos = album(40)
     const plan = collection(photos, { emptyCases: true })
@@ -261,7 +291,7 @@ describe('the contact strips', () => {
 })
 
 describe('the budget of empty cases', () => {
-  it('stops at the number of kept photographs, however many the selection left out', () => {
+  it('never goes over the number of kept photographs, however many the selection left out', () => {
     const photos: BookPhoto[] = []
     for (let seed = 1; photos.length < 700; seed += 1) photos.push(...generateAlbum(seed).photos)
     const unique = photos.map((photo, i) => ({ ...photo, id: `u-${i}` as BookPhoto['id'] }))
@@ -273,6 +303,7 @@ describe('the budget of empty cases', () => {
     })
     const empties = plan.pages.flatMap((page) => page.empties ?? [])
     expect(unique.length - plan.selectedCount).toBeGreaterThan(plan.selectedCount)
-    expect(empties.length).toBe(plan.selectedCount)
+    expect(empties.length).toBeGreaterThan(0)
+    expect(empties.length).toBeLessThanOrEqual(plan.selectedCount)
   })
 })

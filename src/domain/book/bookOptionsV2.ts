@@ -73,7 +73,7 @@ export interface BookDesignOptions {
   readonly timeline?: boolean | undefined
   /** The hour of the first photograph of a page beside its folio. */
   readonly hourFooter?: boolean | undefined
-  /** Cases left empty for the photographs the selection did not keep (Collection). */
+  /** Cases left empty for the photographs the selection did not keep (Collection). Plain six-cell pages: no hero sticker, no burst. */
   readonly emptyCases?: boolean | undefined
 }
 

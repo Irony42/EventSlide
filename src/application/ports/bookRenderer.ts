@@ -51,6 +51,9 @@ export interface BookRenderInput {
     readonly title: string
     readonly subtitle: string
     readonly photoId: PhotoId | null
+    /** The cover photograph's first name (`null` when names are off) and hour, for the Collection cover sticker. */
+    readonly photoAuthor?: string | null
+    readonly photoTime?: string | null
   }
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null

@@ -94,6 +94,8 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       title: setup.title ?? 'Mariage de Léa',
       subtitle: setup.subtitle ?? '14 juin 2026',
       photoId: pickCoverPhoto(plan),
+      photoAuthor: setup.author ?? 'Zoë',
+      photoTime: '21:47',
     },
     logo: null,
     photo: async (id) => bytes.get(id) as Uint8Array,

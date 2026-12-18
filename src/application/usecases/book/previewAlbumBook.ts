@@ -556,7 +556,9 @@ export const makePreviewAlbumBook =
       },
       completion: {
         kept: plan.selectedCount,
-        total: rows.length,
+        total:
+          plan.selectedCount +
+          plan.pages.reduce((sum, page) => sum + (page.empties?.length ?? 0), 0),
         holes: plan.pages.some((page) => page.empties !== undefined),
       },
       thanks: {

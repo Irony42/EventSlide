@@ -463,6 +463,22 @@ export const makeBuildNextAlbumBook = ({
       }
     }
 
+    const coverId = pickCoverPhoto(plan)
+    const coverRow = coverId === null ? undefined : rowAt.get(coverId)
+    const coverAuthorId =
+      coverId === null ? null : ((rowMeta.get(coverId) as PhotoMeta | undefined)?.guestId ?? null)
+    const coverNames = await namesOf([coverAuthorId])
+    const coverAuthor = textOrNull(
+      coverNames.get(coverAuthorId as GuestId) ?? null,
+      DisplayName.maxLength,
+    )
+    const coverTime =
+      coverRow === undefined
+        ? null
+        : (() => {
+            const parts = localParts(coverRow.createdAt.getTime(), options.timeZone)
+            return formatClock(parts.hour, parts.minute, options.language)
+          })()
     const { event } = context
     const logo = event.settings.logo
     const render = renderer.render({
@@ -484,7 +500,9 @@ export const makeBuildNextAlbumBook = ({
                 options.language,
               )
             : pdfSafeText(options.subtitle, 80),
-        photoId: pickCoverPhoto(plan),
+        photoId: coverId,
+        photoAuthor: coverAuthor,
+        photoTime: coverTime,
       },
       logo: logo === null ? null : await media.read(eventId, logo, EVENT_LOGO),
       photo: async (id) => {
