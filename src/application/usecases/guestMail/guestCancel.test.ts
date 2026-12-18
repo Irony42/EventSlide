@@ -353,6 +353,19 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       expect(restoredMails()).toEqual([])
     })
 
+    it('is sent after the start when the budget held it: the cancellation is bound by its week only', async () => {
+      await reply('Léa', 'yes')
+      scene.clock.set(new Date('2026-12-12T10:00:00Z'))
+      scene.mailBudget.take = async () => false
+      await cancel()
+      scene.mailBudget.take = async () => true
+      scene.clock.set(new Date('2026-12-14T10:00:00Z'))
+
+      await scene.sweepGuestMails()
+
+      expect(cancelledMails()).toHaveLength(1)
+    })
+
     it('is held by the budget like any queued mail, and the sweep sends it', async () => {
       await reply('Léa', 'yes')
       await cancel()
