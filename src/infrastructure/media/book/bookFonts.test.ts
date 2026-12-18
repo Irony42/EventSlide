@@ -93,8 +93,17 @@ describe('the glyphs of the seven languages', () => {
   /** What the table of the book's words and the guests' names need beyond ASCII: fr, de, en, es, it, nl, pt. */
   const SEVEN_LANGUAGES = 'àâäçéèêëîïôöùûüÿœæÀÉÈÇ ßÄÖÜ ñáíóúÑ ãõÃÕ ĳĲ ìòÌ'
 
+  /** La Belle Aurore (the Album noir's handwritten captions) has no ĳ/Ĳ: a caption with one goes whole to the Noto fallback. */
+  const LACKS_IJ = new Set(['LaBelleAurore-Regular.ttf'])
+
   it.each(shippedFaces())('%s draws accents, ß, ñ, ã, õ and ĳ', (file) => {
-    expect(covers(join(FONT_DIRECTORY, file), SEVEN_LANGUAGES), file).toBe(true)
+    const path = join(FONT_DIRECTORY, file)
+    if (LACKS_IJ.has(file)) {
+      expect(covers(path, SEVEN_LANGUAGES.replace('ĳĲ', '')), file).toBe(true)
+      expect(covers(path, 'ĳ'), file).toBe(false)
+      return
+    }
+    expect(covers(path, SEVEN_LANGUAGES), file).toBe(true)
   })
 })
 

@@ -65,7 +65,7 @@ describe('the first three styles, as the fields the renderer reads', () => {
         photoMarginPct: 11,
         fullBleed: false,
         wide: false,
-        minBodySize: 11,
+        minBodySize: 10.5,
       },
     ],
   ] as const)('%s', (style, fields) => {
