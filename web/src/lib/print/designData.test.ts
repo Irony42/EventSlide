@@ -47,6 +47,9 @@ describe('the cut-out title of Fanzine', () => {
   it('cuts one scrap a word, whatever the spaces', () => {
     expect(fanzineCut('  Les   18 ans ').words.map((w) => w.text)).toEqual(['Les', '18', 'ans'])
     expect(fanzineCut('').words).toEqual([])
+    expect(fanzineCut('Bonne fête !').words.map((w) => w.text)).toEqual(['Bonne', 'fête !'])
+    expect(fanzineCut('Dis : « oui »').words.map((w) => w.text)).toEqual(['Dis :', '« oui »'])
+    expect(fanzineCut('Joyeux anniv !').words.map((w) => w.text)).toEqual(['Joyeux', 'anniv !'])
   })
 
   it('cycles slab, typewriter, marker, slab, and sets a word with a digit solid', () => {

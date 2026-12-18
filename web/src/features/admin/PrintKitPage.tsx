@@ -133,7 +133,22 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
     }
     // The effect runs after the commit that drew the reloaded sheet, so the dialog sees it.
     // Some in-app browsers ship no `print()`.
-    if (typeof window.print === 'function') window.print()
+    // A halftone still being computed (Fanzine) would print as an empty frame: wait for it, briefly.
+    const print = () => {
+      if (typeof window.print === 'function') window.print()
+    }
+    const startedAt = Date.now()
+    const tick = () => {
+      if (
+        document.querySelector('[data-halftone-pending]') !== null &&
+        Date.now() - startedAt < 3000
+      ) {
+        window.setTimeout(tick, 50)
+      } else {
+        print()
+      }
+    }
+    tick()
   }, [loading, error, logoState, event, api, slug])
 
   // The full-screen preview is a phone's: it leaves on Escape, and when the window grows past a phone.

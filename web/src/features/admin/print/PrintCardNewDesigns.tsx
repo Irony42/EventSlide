@@ -646,13 +646,15 @@ export function Fanzine({
         className={styles['fPhoto']}
         data-ornament=""
         // The frame says how big the picture is, so that dragging the card frames it as any other photograph.
-        {...(photoUrl === null || halftone === null
+        {...(photoUrl === null
           ? {}
-          : {
-              'data-print-photo': '',
-              'data-natural-width': halftone.natural.width,
-              'data-natural-height': halftone.natural.height,
-            })}
+          : halftone === null
+            ? { 'data-halftone-pending': '' }
+            : {
+                'data-print-photo': '',
+                'data-natural-width': halftone.natural.width,
+                'data-natural-height': halftone.natural.height,
+              })}
       >
         {photoUrl === null ? (
           <div className={styles['fMono']} style={{ fontSize: `${monogramSize(monogram)}cqw` }}>
@@ -666,7 +668,9 @@ export function Fanzine({
         <span className={cx(styles['fTape'], styles['fTapeA'])} />
         <span className={cx(styles['fTape'], styles['fTapeB'])} />
       </div>
-      <div className={styles['fQr']}>{qr}</div>
+      <div className={styles['fQr']} data-qr-plate="">
+        {qr}
+      </div>
       <div className={styles['fCol']}>
         <div className={styles['fMachWrap']}>
           <div className={styles['fMach']} style={{ clipPath: cut.band }}>

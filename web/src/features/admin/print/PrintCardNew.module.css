@@ -867,6 +867,8 @@ article[data-print-card='fanzine'] {
   background: var(--pd-fanzine-paper);
 }
 
+/* The streak runs behind the marker note at the bottom right, as the mock-up's does: a photocopier's
+   fault, faint (22 %), kept on purpose. It is data-ornament, so the fit audit lets it through. */
 .fStreak {
   position: absolute;
   inset-block: 0;
@@ -999,8 +1001,9 @@ article[data-print-card='fanzine'] {
 
 .fQr {
   position: absolute;
-  inset-inline-start: 0;
-  inset-block-end: 0;
+  /* Pulled in by the rule's width: the face clips what lies outside it. */
+  inset-inline-start: 0.35cqw;
+  inset-block-end: 0.35cqw;
   line-height: 0;
   /* A rule round the code, outside it: the code keeps its size and its quiet zone. */
   outline: 0.35cqw solid var(--pd-fanzine-ink);

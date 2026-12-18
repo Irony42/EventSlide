@@ -61,6 +61,28 @@ export const tornEdge = (random: () => number, reachX = 6, reachY = 6): string =
 const CYCLE: readonly CutStyle[] = ['slab', 'type', 'hand', 'slab']
 
 /**
+ * A token made only of punctuation (`: ; ! ? »`) belongs to the word before it, and an opening `«`
+ * to the word after it, with a no-break space between: a mark never gets a paper scrap of its own.
+ * Only regular spaces split the title, so a no-break space the host typed stays where it is.
+ */
+const gluePunctuation = (tokens: readonly string[]): string[] => {
+  const out: string[] = []
+  let pending = ''
+  for (const token of tokens) {
+    if (/^[«]+$/.test(token)) {
+      pending += token + ' '
+    } else if (/^[:;!?»….,]+$/.test(token) && out.length > 0) {
+      out[out.length - 1] += ' ' + token
+    } else {
+      out.push(pending + token)
+      pending = ''
+    }
+  }
+  if (pending !== '') out.push(pending.trim())
+  return out
+}
+
+/**
  * The title of Fanzine as cut-out words, seeded by the title itself (the same title is always the
  * same collage). A word with a digit is black and solid; the others cycle through slab, typewriter
  * and marker. `band` is the torn edge of the typed strip, drawn after the words from the same seed.
@@ -69,16 +91,14 @@ export const fanzineCut = (
   title: string,
 ): { readonly words: readonly CutWord[]; readonly band: string } => {
   const random = rngOf(`fanzine:${title}`)
-  const words = title
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word !== '')
-    .map((text, index): CutWord => {
+  const words = gluePunctuation(title.split(/[ \t\r\n]+/).filter((word) => word !== '')).map(
+    (text, index): CutWord => {
       const style: CutStyle = /\d/.test(text) ? 'solid' : (CYCLE[index % 4] ?? 'slab')
       const rotate = Number((random() * 3 - 1.5).toFixed(2))
       const lift = Number((random() * 0.12 - 0.06).toFixed(3))
       return { text, style, rotate, lift, clip: tornEdge(random) }
-    })
+    },
+  )
   // The strip carries four lines of text: its edge may only nick its padding.
   return { words, band: tornEdge(random, 5, 2.5) }
 }

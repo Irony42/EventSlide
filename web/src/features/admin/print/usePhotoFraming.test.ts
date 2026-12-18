@@ -80,6 +80,23 @@ describe('the drag on the card', () => {
     return { handlers: result.current, onFrame }
   }
 
+  it('frames a halftone frame, which has no <img> but says how big the picture is', () => {
+    const slot = document.createElement('div')
+    slot.setAttribute('data-print-photo', '')
+    slot.setAttribute('data-natural-width', '400')
+    slot.setAttribute('data-natural-height', '200')
+    slot.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100)
+    const inner = document.createElement('svg')
+    slot.append(inner)
+    document.body.append(slot)
+    const { handlers, onFrame } = hook()
+
+    handlers.onPointerDown(pointer(inner, { x: 10, y: 10 }).event)
+    handlers.onPointerMove(pointer(inner, { x: 35, y: 10 }).event)
+
+    expect(onFrame).toHaveBeenLastCalledWith(25, 50)
+  })
+
   it('reframes the photograph as it is dragged, and stops at the release', () => {
     const { image } = photoSlot()
     const { handlers, onFrame } = hook()

@@ -83,6 +83,25 @@ function measure(floorCqw: number): FitViolation[] {
     const face = card.firstElementChild as HTMLElement | null
     const faceRect = face?.getBoundingClientRect()
     const cardWidth = card.offsetWidth
+    // 6. A code with a rule drawn outside it (`[data-qr-plate]`, Fanzine): the rule must lie inside the face, which clips.
+    for (const plate of card.querySelectorAll<HTMLElement>('[data-qr-plate]')) {
+      const rect = plate.getBoundingClientRect()
+      const rule = 0.0035 * card.offsetWidth - 0.05
+      if (
+        faceRect !== undefined &&
+        (rect.left - rule < faceRect.left ||
+          rect.right + rule > faceRect.right ||
+          rect.top - rule < faceRect.top ||
+          rect.bottom + rule > faceRect.bottom)
+      ) {
+        found.push({
+          rule: 'clipped',
+          design,
+          text: 'QR',
+          detail: 'the rule round the code leaves the face',
+        })
+      }
+    }
     const ornaments = [
       ...card.querySelectorAll<Element>('[data-ornament]:not([data-overlay])'),
     ].map((element) => ({ element, rect: element.getBoundingClientRect() }))
