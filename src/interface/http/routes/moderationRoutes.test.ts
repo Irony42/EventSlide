@@ -127,6 +127,7 @@ const usecasesFor = (
     listSiteAccounts: notWired,
     getActivationFunnel: notWired,
     getDiagnostic: notWired,
+    getServerStatus: notWired,
     listSiteAudit: notWired,
     provisionClientOwner: notWired,
     listSignupsForOperator: notWired,
