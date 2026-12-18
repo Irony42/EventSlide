@@ -1756,6 +1756,7 @@ export const nl: UiText = {
       planche: 'Contactblad',
       collection: 'Collectie',
       gazette: 'De Gazet',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Sober, ivoorkleurig papier',
@@ -1765,6 +1766,7 @@ export const nl: UiText = {
       planche: 'Contactbladen, met potlood omcirkeld',
       collection: 'Genummerde stickers om te plakken',
       gazette: 'Een krant van de avond, in kolommen',
+      riso: 'Twee inkten, foto’s in één tint',
     },
     bookStyleFromWall: 'Gekozen op basis van de sfeer van je wand.',
     bookNoirInkNote:
@@ -1775,6 +1777,8 @@ export const nl: UiText = {
       'Gemiddelde inkt: lichtblauw papier, een kaft in de effen kleur van de avond.',
     bookGazetteInkNote:
       'Gemiddelde inkt: licht krantenpapier, banden in de kleur van de avond. De kaft is een voorpagina.',
+    bookRisoInkNote:
+      'Gemiddelde tot zware inkt (vlakken): maar twee inkten, het blauw en de kleur van de avond. Is die kleur licht, dan wordt de schijf niet meer over het blauw heen gedrukt. Voor de drukker wordt een versie zonder transparantie gemaakt.',
     bookTitle: 'Titel',
     bookSubtitle: 'Ondertitel',
     bookSubtitleHint: 'Leeg: de datum van het feest.',

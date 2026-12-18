@@ -2244,6 +2244,7 @@ export const en: UiText = {
       planche: 'Contact sheet',
       collection: 'Collection',
       gazette: 'The Gazette',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Understated, ivory paper',
@@ -2253,6 +2254,7 @@ export const en: UiText = {
       planche: 'Contact sheets, circled in pencil',
       collection: 'Numbered stickers to stick in',
       gazette: 'A newspaper of the evening, in columns',
+      riso: 'Two inks, photos in one tint',
     },
     bookStyleFromWall: 'Chosen from the ambiance of your wall.',
     bookNoirInkNote:
@@ -2263,6 +2265,8 @@ export const en: UiText = {
       'Medium ink: pale blue paper, a cover in the flat colour of the evening.',
     bookGazetteInkNote:
       'Medium ink: pale newsprint, bands in the colour of the evening. The cover is a front page.',
+    bookRisoInkNote:
+      'Medium to heavy ink (solid areas): two inks only, the blue and the colour of the evening. If that colour is light, the disc is no longer overprinted on the blue. A version without transparency is made for the printer.',
     bookTitle: 'Title',
     bookSubtitle: 'Subtitle',
     bookSubtitleHint: 'Left empty: the date of the evening.',

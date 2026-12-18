@@ -150,9 +150,10 @@ const WITNESS = {
   planche: { note: fr.admin.bookPlancheInkNote, drawn: 'i[class*="strip"]' },
   gazette: { note: fr.admin.bookGazetteInkNote, drawn: '[data-ornament="ear"]' },
   collection: { note: fr.admin.bookCollectionInkNote, drawn: '[data-sticker]' },
+  riso: { note: fr.admin.bookRisoInkNote, drawn: '[data-ornament="disc"]' },
 } as const
 
-for (const style of ['planche', 'gazette', 'collection'] as const) {
+for (const style of ['planche', 'gazette', 'collection', 'riso'] as const) {
   test(`a host chooses ${style}: the preview draws its cover, no word is clipped, the PDF is made`, async ({
     app,
     surfaces,

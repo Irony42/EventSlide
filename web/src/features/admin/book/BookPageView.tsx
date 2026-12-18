@@ -21,6 +21,15 @@ import {
   Signoff,
   WhiteFramePhoto,
 } from './BookGazette'
+import {
+  FlatOpener,
+  RisoBack,
+  RisoCover,
+  RisoEnd,
+  RisoPhoto,
+  RisoThanks,
+  RisoTitle,
+} from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
 import type { Sheet } from './bookSpreads'
@@ -87,6 +96,7 @@ export function BookPageView({ preview, sheet, quality }: BookPageViewProps) {
     '--bk-accent-on-glass': preview.colours.accentOnGlass,
     '--bk-accent-on-film': preview.colours.accentOnFilm,
     '--bk-accent-ink': preview.colours.accentInk,
+    ...(preview.riso === null ? {} : { '--bk-overlap': preview.riso.overlap }),
   }
   return (
     <div
@@ -145,6 +155,8 @@ function Cover({ context }: { readonly context: Context }) {
     return <FlatCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (look.cover === 'masthead')
     return <MastheadCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'duotone')
+    return <RisoCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (preview.style === 'magazine') {
     const box = { x: 8, y: 66 + ptPct(14), w: 84, h: 22 }
     const size = fitSize(cover.title, box, 60, 24)
@@ -204,6 +216,7 @@ function Cover({ context }: { readonly context: Context }) {
 function BackCover({ context }: { readonly context: Context }) {
   const { preview } = context
   if (preview.look.cover === 'masthead') return <MastheadBack preview={preview} />
+  if (preview.look.cover === 'duotone') return <RisoBack preview={preview} />
   const box = { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)
@@ -265,6 +278,7 @@ function PlanPage({
   const { texts } = preview
   switch (page.template) {
     case 'title':
+      if (preview.riso !== null) return <RisoTitle preview={preview} />
       return <TitlePage context={context} page={page} />
     case 'contents':
       return <Contents context={context} page={page} />
@@ -386,6 +400,7 @@ function PlanPage({
     case 'sticker6':
       return <StickerPage preview={preview} page={page} quality={context.quality} />
     case 'thanks': {
+      if (preview.riso !== null) return <RisoThanks preview={preview} page={page} />
       if (preview.look.completionPage) return <Completion preview={preview} />
       if (preview.gazette !== null) return <Ours preview={preview} />
       const list = page.boxes[1]!
@@ -408,6 +423,7 @@ function PlanPage({
       )
     }
     case 'end':
+      if (preview.riso !== null) return <RisoEnd preview={preview} />
       return (
         <>
           {preview.gazette === null ? null : <Signoff preview={preview} />}
@@ -545,6 +561,9 @@ function Chapter({
   const { preview } = context
   const chapter = preview.chapters[page.chapter ?? 0]
   if (chapter === undefined) return null
+  if (preview.look.chapterOpener === 'flat' && !overPhoto) {
+    return <FlatOpener preview={preview} page={page} />
+  }
   if (preview.look.chapterOpener === 'bandeau' && !overPhoto) {
     return <Bandeau preview={preview} page={page} quality={context.quality} />
   }
@@ -639,6 +658,20 @@ function Photos({
               slot={slot}
               url={urlOf(context, photo)}
               enlarged={enlarged}
+            />
+          )
+        }
+        if (preview.look.mount === 'duotone') {
+          return (
+            <RisoPhoto
+              key={photo.id}
+              preview={preview}
+              photo={photo}
+              slot={slot}
+              template={page.template}
+              hero={slot.hero}
+              contain={slot.contain}
+              quality={context.quality}
             />
           )
         }

@@ -1744,6 +1744,7 @@ export const pt: UiText = {
       planche: 'Folha de contactos',
       collection: 'Coleção',
       gazette: 'A Gazeta',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Sóbrio, papel marfim',
@@ -1753,6 +1754,7 @@ export const pt: UiText = {
       planche: 'Folhas de contactos, circuladas a lápis',
       collection: 'Cromos numerados para colar',
       gazette: 'Um jornal da festa, em colunas',
+      riso: 'Duas tintas, fotos num só tom',
     },
     bookStyleFromWall: 'Escolhido de acordo com o ambiente do seu telão.',
     bookNoirInkNote:
@@ -1762,6 +1764,8 @@ export const pt: UiText = {
     bookCollectionInkNote: 'Tinta média: fundo azul pálido, capa na cor lisa da festa.',
     bookGazetteInkNote:
       'Tinta média: papel de jornal claro, faixas na cor da festa. A capa é uma primeira página.',
+    bookRisoInkNote:
+      'Tinta média a forte (planos): só duas tintas, o azul e a cor da festa. Se essa cor for clara, o disco já não é impresso em sobreposição ao azul. É preparada uma versão sem transparência para a gráfica.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Em branco: a data da festa.',

@@ -38,6 +38,7 @@ import collection from './bookStyles/collection.svg'
 import gazette from './bookStyles/gazette.svg'
 import noir from './bookStyles/noir.svg'
 import planche from './bookStyles/planche.svg'
+import riso from './bookStyles/riso.svg'
 import souvenir from './bookStyles/souvenir.svg'
 import styles from './AlbumBookPanel.module.css'
 
@@ -58,6 +59,7 @@ const THUMBNAILS: Readonly<Record<AlbumBookStyle, string>> = {
   planche,
   gazette,
   collection,
+  riso,
 }
 
 type Book = Exclude<AlbumBookDto, { status: 'none' }>
@@ -353,6 +355,7 @@ export function BookForm({ slug, book, defaultTitle, ambiance, onRequested }: Bo
         {style === 'gazette' ? (
           <p className={styles['hint']}>{t.admin.bookGazetteInkNote}</p>
         ) : null}
+        {style === 'riso' ? <p className={styles['hint']}>{t.admin.bookRisoInkNote}</p> : null}
         {last === null ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
       </fieldset>
 

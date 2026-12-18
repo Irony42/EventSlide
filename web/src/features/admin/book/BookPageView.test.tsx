@@ -651,3 +651,135 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(screen.getByText('Petites annonces')).toBeVisible()
   })
 })
+
+describe('BookPageView, Riso (spec 46, B5)', () => {
+  const RISO = {
+    thanks: 'Merci',
+    bye: 'À la prochaine',
+    proof: 'Épreuve : le bleu, la couleur de la soirée et leur recouvrement.',
+    light: false,
+    shadow: '#a02050',
+    overlap: '#2c1964',
+  }
+  const risoLook = {
+    ...aBookPreview().look,
+    mount: 'duotone' as const,
+    cover: 'duotone' as const,
+    captionStyle: 'plain' as const,
+    chapterOpener: 'flat' as const,
+  }
+  const chapter = {
+    index: 1,
+    numeral: 'II',
+    title: 'La soirée',
+    subtitle: 'de 19 h à 22 h · 4 photos',
+    firstPage: 3,
+    series: 'Série 2',
+    stickers: '12 vignettes',
+    brief: [],
+  }
+  const risoPreview = (overrides: Partial<BookPreviewDto> = {}): BookPreviewDto =>
+    aBookPreview({ style: 'riso', look: risoLook, riso: RISO, chapters: [chapter], ...overrides })
+
+  it('prints the cover title twice, the second ink under the blue, and a disc over the photograph', () => {
+    const { container } = draw(risoPreview(), { kind: 'cover' })
+
+    expect(screen.getAllByText('Mariage')).toHaveLength(2)
+    expect(container.querySelector('[data-ornament="doubled"]')).not.toBeNull()
+    expect(container.querySelector('[data-ornament="disc"]')).not.toBeNull()
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      risoPreview().cover.photo.displayUrl,
+    )
+  })
+
+  it('keeps the disc multiplied on a dark theme and covers the blue at 92 % on a light one', () => {
+    const dark = draw(risoPreview(), { kind: 'cover' })
+    expect(dark.container.querySelector('[data-ornament="disc"]')!.className).not.toMatch(
+      /rsDiscLight/,
+    )
+    dark.unmount()
+    const light = draw(risoPreview({ riso: { ...RISO, light: true } }), { kind: 'cover' })
+    expect(light.container.querySelector('[data-ornament="disc"]')!.className).toMatch(
+      /rsDiscLight/,
+    )
+  })
+
+  it('opens a chapter on the flat colour with its number hollow and its name printed twice', () => {
+    const planned = aPreviewPage('chapter', [], [], [], { chapter: 0 })
+    const preview = risoPreview({ pages: [planned] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: planned,
+      index: 0,
+      half: null,
+      number: 1,
+    })
+
+    expect(container.querySelector('[data-ornament="flat"]')).not.toBeNull()
+    expect(screen.getByText('2')).toBeInTheDocument()
+    expect(screen.getAllByText('La soirée')).toHaveLength(2)
+    expect(screen.getByText('de 19 h à 22 h · 4 photos')).toBeVisible()
+  })
+
+  it('gives a lone photograph its rank behind it and a disc, and a shared page neither', () => {
+    const lone = aPreviewPage(
+      'single',
+      [aPreviewPhoto('p1', { author: 'Léa', time: '21:47', photoNumber: 17 })],
+      [],
+      [{ x: 7, y: 10, w: 86, h: 70, contain: true, hero: true }],
+    )
+    const single = draw(risoPreview({ pages: [lone] }), {
+      kind: 'page',
+      page: lone,
+      index: 0,
+      half: null,
+      number: 1,
+    })
+    expect(screen.getByText('17')).toBeInTheDocument()
+    expect(screen.getByText('Léa, 21:47')).toBeVisible()
+    expect(single.container.querySelector('[data-ornament="disc"]')).not.toBeNull()
+    single.unmount()
+
+    const duo = aPreviewPage(
+      'duo',
+      [
+        aPreviewPhoto('p1', { author: 'Léa', photoNumber: 3 }),
+        aPreviewPhoto('p2', { photoNumber: 4 }),
+      ],
+      [],
+      [
+        { x: 7, y: 10, w: 40, h: 40, contain: true, hero: false },
+        { x: 53, y: 10, w: 40, h: 40, contain: true, hero: false },
+      ],
+    )
+    const shared = draw(risoPreview({ pages: [duo] }), {
+      kind: 'page',
+      page: duo,
+      index: 0,
+      half: null,
+      number: 1,
+    })
+    expect(shared.container.querySelector('[data-ornament="disc"]')).toBeNull()
+    expect(screen.queryByText('3')).toBeNull()
+  })
+
+  it('sets the back cover on the blue, with the control strip on a dark theme and none on a light one', () => {
+    const dark = draw(risoPreview(), { kind: 'back' })
+    expect(dark.container.querySelector('[data-ornament="strip"]')).not.toBeNull()
+    expect(screen.getByText(RISO.proof)).toBeVisible()
+    dark.unmount()
+    const light = draw(risoPreview({ riso: { ...RISO, light: true } }), { kind: 'back' })
+    expect(light.container.querySelector('[data-ornament="strip"]')).toBeNull()
+    expect(screen.queryByText(RISO.proof)).toBeNull()
+    expect(screen.getByText('Mariage')).toBeVisible()
+  })
+
+  it('prints the thanks and the farewell twice, from the words the server sends', () => {
+    const thanks = aPreviewPage('thanks', [], [], [])
+    const end = aPreviewPage('end', [], [], [])
+    const preview = risoPreview({ pages: [thanks, end], closingNotes: ['Fait avec soin'] })
+    draw(preview, { kind: 'page', page: thanks, index: 0, half: null, number: 1 })
+    expect(screen.getAllByText('Merci')).toHaveLength(2)
+  })
+})

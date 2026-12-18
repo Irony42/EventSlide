@@ -864,6 +864,7 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
   albumPhotos: 42,
   chapters: [],
   gazette: null,
+  riso: null,
   contents: [],
   stats: { photos: 3, photographers: 1, hearts: 0, messages: 0 },
   texts: {

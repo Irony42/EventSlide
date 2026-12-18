@@ -2293,6 +2293,7 @@ export const it: UiText = {
       planche: 'Provino',
       collection: 'Collezione',
       gazette: 'La Gazzetta',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Sobrio, carta avorio',
@@ -2302,6 +2303,7 @@ export const it: UiText = {
       planche: 'Provini cerchiati a matita',
       collection: 'Figurine numerate da incollare',
       gazette: 'Un giornale della serata, in colonne',
+      riso: 'Due inchiostri, foto in un solo tono',
     },
     bookStyleFromWall: 'Scelto in base all’atmosfera del tuo schermo.',
     bookNoirInkNote:
@@ -2312,6 +2314,8 @@ export const it: UiText = {
       'Inchiostro medio: fondo azzurro chiaro, copertina nel colore pieno della serata.',
     bookGazetteInkNote:
       'Inchiostro medio: carta da giornale chiara, fasce del colore della serata. La copertina è una prima pagina.',
+    bookRisoInkNote:
+      'Inchiostro medio-forte (campiture): solo due inchiostri, il blu e il colore della serata. Se quel colore è chiaro, il disco non viene più stampato in sovrastampa sul blu. Per la tipografia si prepara una versione senza trasparenze.',
     bookTitle: 'Titolo',
     bookSubtitle: 'Sottotitolo',
     bookSubtitleHint: 'Vuoto: la data della serata.',

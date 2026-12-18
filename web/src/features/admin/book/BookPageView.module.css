@@ -975,3 +975,144 @@ p.authors {
 .gzName {
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------ Riso -- */
+
+/* spec46 B5. The faces are the mock-up's; the preview falls back to the system sans until they are shipped. */
+.riso {
+  --bk-title: var(--bk-font-bricolage);
+  --bk-title-weight: 800;
+  --bk-body: var(--bk-font-bricolage);
+  --bk-authors: var(--bk-font-bricolage);
+  --bk-body-style: normal;
+}
+
+.riso .authors {
+  font-weight: 800;
+}
+
+.rsFilters {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.rsTone,
+.rsDisc,
+.rsReg,
+.rsBlue,
+.rsFlat,
+.rsStrip {
+  position: absolute;
+  inset-inline-start: calc(var(--x, 0) * 1%);
+  inset-block-start: calc(var(--y, 0) * 1%);
+  inline-size: calc(var(--w, 100) * 1%);
+  block-size: calc(var(--h, 100) * 1%);
+}
+
+.rsTone {
+  display: block;
+  object-fit: cover;
+  filter: url('#rs-tone');
+}
+
+.rsDisc {
+  border-radius: 50%;
+  background: var(--bk-accent);
+  mix-blend-mode: multiply;
+}
+
+/* A light colour is not overprinted on the blue: it covers it at 92 %. */
+.rsDiscLight {
+  mix-blend-mode: normal;
+  opacity: 0.92;
+}
+
+.rsReg {
+  border: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-blue);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.rsBlue {
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  background: var(--bk-blue);
+}
+
+.rsFlat {
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  background: var(--bk-accent);
+}
+
+.onPaper {
+  color: var(--bk-paper);
+}
+
+.rsTitle {
+  position: absolute;
+  font-family: var(--bk-title);
+  font-weight: 800;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1.25;
+  overflow: visible;
+}
+
+.rsTitle > span {
+  display: block;
+  overflow-wrap: normal;
+}
+
+.rsFirst {
+  position: relative;
+  color: var(--bk-blue);
+}
+
+.rsSecond {
+  position: absolute;
+  inset-inline-start: calc(var(--off) * 2.835 * var(--pt));
+  inset-block-start: calc(var(--off) * 2.835 * var(--pt));
+  inline-size: 100%;
+  color: var(--bk-accent);
+  mix-blend-mode: multiply;
+}
+
+/* Knocked out of the flat colour: the paper's tone, the second print the blue. */
+.rsKnock .rsFirst {
+  color: var(--bk-paper);
+}
+
+.rsKnock .rsSecond {
+  color: var(--bk-blue);
+  mix-blend-mode: normal;
+}
+
+.rsOutline {
+  font-family: var(--bk-title);
+  font-weight: 800;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1.2;
+  color: transparent;
+  -webkit-text-stroke: calc(0.6 * 2.835 * var(--pt)) var(--bk-blue);
+  overflow: visible;
+}
+
+.rsStrip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.rsSwatchBlue {
+  background: var(--bk-blue);
+}
+
+.rsSwatchAccent {
+  background: var(--bk-accent);
+}
+
+.rsSwatchBoth {
+  background: var(--bk-overlap);
+}

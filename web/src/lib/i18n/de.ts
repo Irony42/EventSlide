@@ -2344,6 +2344,7 @@ export const de: UiText = {
       planche: 'Kontaktbogen',
       collection: 'Sammelalbum',
       gazette: 'Die Gazette',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Schlicht, elfenbeinfarbenes Papier',
@@ -2353,6 +2354,7 @@ export const de: UiText = {
       planche: 'Kontaktbögen, mit Bleistift eingekreist',
       collection: 'Nummerierte Sticker zum Einkleben',
       gazette: 'Eine Abendzeitung in Spalten',
+      riso: 'Zwei Farben, Fotos in einem Ton',
     },
     bookStyleFromWall: 'Nach dem Ambiente Ihrer Leinwand gewählt.',
     bookNoirInkNote:
@@ -2363,6 +2365,8 @@ export const de: UiText = {
       'Mittlerer Farbauftrag: hellblauer Grund, Einband in der Farbe des Abends.',
     bookGazetteInkNote:
       'Mittlerer Farbauftrag: helles Zeitungspapier, Bänder in der Farbe des Abends. Der Einband ist eine Titelseite.',
+    bookRisoInkNote:
+      'Mittlerer bis starker Farbauftrag (Flächen): nur zwei Farben, das Blau und die Farbe des Abends. Ist diese Farbe hell, wird die Scheibe nicht mehr über das Blau gedruckt. Für die Druckerei entsteht eine Fassung ohne Transparenz.',
     bookTitle: 'Titel',
     bookSubtitle: 'Untertitel',
     bookSubtitleHint: 'Leer gelassen: das Datum des Abends.',
