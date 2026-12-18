@@ -20,6 +20,28 @@ const text = fr.rsvp.guest
 const PUBLIC = 'https://photos.example.org'
 const ADDRESS = 'lea.martin@example.test'
 
+/** The invitation's token is 16 Crockford characters (no I, L, O, U); a recovery token is 43 URL-safe ones. */
+const RECOVERY_LINK =
+  /https:\/\/photos\.example\.org\/i\/[0-9A-HJKMNP-TV-Z]{16}#k=[A-Za-z0-9_-]{43}/
+
+/**
+ * The mails are written after the answer, so "the sink holds N" is only true once the server has nothing left to send:
+ * the count must reach `count` **and stay there** for a window longer than a send takes.
+ */
+const settledAt = async (sink: { readonly messages: readonly unknown[] }, count: number) => {
+  await expect.poll(() => sink.messages.length).toBe(count)
+  const quiet = 1_500
+  let since = Date.now()
+  while (Date.now() - since < quiet) {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    if (sink.messages.length !== count) {
+      since = Date.now()
+      expect(sink.messages.length).toBeLessThanOrEqual(count)
+    }
+  }
+  expect(sink.messages).toHaveLength(count)
+}
+
 // Playwright insists on a destructured first argument.
 // eslint-disable-next-line no-empty-pattern
 test.beforeEach(({}, testInfo) => {
@@ -83,17 +105,22 @@ test('a guest who lost the link asks for it, opens the mail elsewhere, and the o
     await lost.getByLabel(text.recoverLabel).fill(ADDRESS)
     await lost.getByRole('button', { name: text.recoverSend, exact: true }).click()
     await expect(lost.getByText(text.recoverDone)).toBeVisible()
-    // An address the event does not know gets the very same page, and no mail.
+    await settledAt(sink, 2)
+    // An address the event does not know gets the very same page, and no mail. The page is reloaded first: the status
+    // of the first ask must not stand in for the second one's.
+    await lost.reload()
+    await expect(lost.getByText(text.recoverDone)).toHaveCount(0)
+    await lost.getByRole('button', { name: text.recoverAsk }).click()
     await lost.getByLabel(text.recoverLabel).fill('nobody@example.test')
     await lost.getByRole('button', { name: text.recoverSend, exact: true }).click()
     await expect(lost.getByText(text.recoverDone)).toBeVisible()
 
-    // ---- the mail arrives: one, to that address, with a link that works an hour ---------------
-    await expect.poll(() => sink.messages.length).toBe(2)
+    // ---- the mail arrived: one, to that address, with a link that works an hour; the unknown address got none ----
+    await settledAt(sink, 2)
     const message = sink.messages[1]
     expect(message?.envelopeTo).toEqual([ADDRESS])
     const body = parseMessage(message?.raw ?? '').text ?? ''
-    const found = /https:\/\/photos\.example\.org\/i\/[A-Za-z0-9]+#k=[\w-]+/.exec(body)?.[0]
+    const found = RECOVERY_LINK.exec(body)?.[0]
     if (found === undefined) throw new Error('no recovery link in the mail')
     const link = found.replace(PUBLIC, app.baseUrl.replace(/\/$/, ''))
 
@@ -121,8 +148,8 @@ test('a guest who lost the link asks for it, opens the mail elsewhere, and the o
     await phone.reload()
     await expect(phone.getByText(text.forgotten)).toBeVisible()
     await expect(phone.getByRole('heading', { name: text.doneYes('Léa') })).toHaveCount(0)
-    // The unknown address got no mail, and nothing else was sent: the receipt and the one recovery mail.
-    expect(sink.messages).toHaveLength(2)
+    // Nothing else was sent: the receipt and the one recovery mail.
+    await settledAt(sink, 2)
   } finally {
     await hostContext.close()
     await phoneContext.close()
