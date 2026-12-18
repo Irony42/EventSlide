@@ -160,6 +160,8 @@ export const authUseCases = (
     events: adapters.events,
     users: adapters.users,
     memberships: adapters.memberships,
+    tokens: adapters.accountTokens,
+    clock: adapters.clock,
     issueInvitation,
   }),
   bootstrapOwner: makeBootstrapOwner({

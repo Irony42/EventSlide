@@ -99,6 +99,18 @@ export interface AccountTokenRepository {
   ): Promise<readonly AccountToken[]>
 
   /**
+   * The roles the outstanding invitations of this address to this event would grant, one entry per
+   * invitation. Not bounded by a page size: it is one address, and the hourly cap of the address
+   * bounds what it can hold. `registerModerator` reads it to refuse an invitation that would
+   * replace one its author may not withdraw.
+   */
+  outstandingEventRolesFor(
+    email: EmailAddress,
+    eventId: EventId,
+    now: Date,
+  ): Promise<readonly AccountTokenEventRole[]>
+
+  /**
    * Withdraws one outstanding invitation of one event, by id. `false` when there is nothing
    * to withdraw: unknown id, another event's, already spent, revoked or expired.
    */

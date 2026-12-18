@@ -4,6 +4,8 @@ import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
 import { err, type Result } from '../../../domain/shared/result'
 import { EmailAddress } from '../../../domain/users/emailAddress'
+import type { AccountTokenRepository } from '../../ports/accountTokenRepository'
+import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { MembershipRepository, UserRepository } from '../../ports/userRepository'
 import type { IssueInvitation, IssuedInvitation } from './issueInvitation'
@@ -25,6 +27,8 @@ export interface RegisterModeratorDeps {
   /** Only the lookup by address, for "is this person already a member of the event". */
   readonly users: Pick<UserRepository, 'findByEmail'>
   readonly memberships: MembershipRepository
+  readonly tokens: Pick<AccountTokenRepository, 'outstandingEventRolesFor'>
+  readonly clock: Clock
   readonly issueInvitation: IssueInvitation
 }
 
@@ -55,7 +59,14 @@ export type RegisterModerator = (
  * accepted, a week later at the latest (`makeResolveInvitation`).
  */
 export const makeRegisterModerator =
-  ({ events, users, memberships, issueInvitation }: RegisterModeratorDeps): RegisterModerator =>
+  ({
+    events,
+    users,
+    memberships,
+    tokens,
+    clock,
+    issueInvitation,
+  }: RegisterModeratorDeps): RegisterModerator =>
   async ({ eventId, actorId, email, locale, role = 'moderator' }) => {
     const event = await events.findById(eventId)
     if (event === null || event.isTakenDown()) return err(DomainError.notFound('event.notFound'))
@@ -97,6 +108,16 @@ export const makeRegisterModerator =
       if (held !== null) {
         return err(DomainError.conflict('membership.alreadyExists', { role: held.role }))
       }
+    }
+
+    // Issuing replaces every outstanding invitation of this address to this event, whatever its role.
+    // A co-host must not be able to destroy, and so silently downgrade, a co-host invitation the owner
+    // wrote: withdrawing one is `manageCohosts`, and so is this.
+    const outstanding = await tokens.outstandingEventRolesFor(address.value, eventId, clock.now())
+    if (outstanding.some((held) => !canGrant(allowed.value, held))) {
+      return err(
+        DomainError.forbidden('auth.forbidden', { required: minimumRoleFor('manageCohosts') }),
+      )
     }
 
     return issueInvitation({

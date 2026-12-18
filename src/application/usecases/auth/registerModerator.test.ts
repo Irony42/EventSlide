@@ -33,7 +33,14 @@ describe('registerModerator', () => {
   let issue: IssueInvitation
 
   const invite = (overrides: Partial<RegisterModeratorInput> = {}) =>
-    makeRegisterModerator({ events, users, memberships, issueInvitation: issue })({
+    makeRegisterModerator({
+      events,
+      users,
+      memberships,
+      tokens,
+      clock: new FakeClock(AT),
+      issueInvitation: issue,
+    })({
       eventId: asEventId('event-1'),
       actorId: asUserId('owner-1'),
       email: 'lea@example.test',
@@ -265,6 +272,41 @@ describe('registerModerator', () => {
     ])
     expect(tokens.all).toHaveLength(0)
     expect(mailer.sent).toHaveLength(0)
+  })
+
+  it("a co-host cannot replace the owner's pending co-host invitation with a moderator one", async () => {
+    seedCohost()
+    await invite({ role: 'cohost' })
+
+    const result = await invite({ actorId: COHOST })
+
+    expect(!result.ok && [result.error.code, result.error.details]).toEqual([
+      'auth.forbidden',
+      { required: 'owner' },
+    ])
+    expect(tokens.all).toHaveLength(1)
+    expect(tokens.all[0]).toMatchObject({ eventRole: 'cohost', revokedAt: null })
+    expect(mailer.sent).toHaveLength(1)
+  })
+
+  it('a co-host still replaces a pending moderator invitation, and an owner replaces a co-host one', async () => {
+    seedCohost()
+    await invite({ actorId: COHOST })
+    const again = await invite({ actorId: COHOST })
+    await invite({ role: 'cohost', email: 'jo@example.test' })
+    const upgraded = await invite({ role: 'moderator', email: 'jo@example.test' })
+
+    expect(again.ok && upgraded.ok).toBe(true)
+    expect(tokens.all.filter((token) => token.revokedAt === null)).toHaveLength(2)
+  })
+
+  it("a pending co-host invitation to another address, or to another event, does not stop a co-host's invitation", async () => {
+    seedCohost()
+    await invite({ role: 'cohost', email: 'jo@example.test' })
+
+    const result = await invite({ actorId: COHOST })
+
+    expect(result.ok).toBe(true)
   })
 
   it('a moderator cannot invite anyone, whatever role is asked', async () => {

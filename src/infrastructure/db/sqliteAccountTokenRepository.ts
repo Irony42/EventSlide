@@ -256,6 +256,24 @@ export class SqliteAccountTokenRepository implements AccountTokenRepository {
       .map(toToken)
   }
 
+  async outstandingEventRolesFor(
+    email: EmailAddress,
+    eventId: EventId,
+    now: Date,
+  ): Promise<readonly AccountTokenEventRole[]> {
+    return this.db
+      .prepare<[string, string, string], AccountTokenRow>(
+        `SELECT ${COLUMNS} FROM account_tokens
+          WHERE purpose = 'invitation' AND event_id = ? AND email = ?
+            AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > ?`,
+      )
+      .all(eventId, email.value, toIsoText(now))
+      .flatMap((row) => {
+        const role = eventRoleOf(row.event_role)
+        return role === null ? [] : [role]
+      })
+  }
+
   async revokeEventInvitation(id: AccountTokenId, eventId: EventId, now: Date): Promise<boolean> {
     const at = toIsoText(now)
     const result = this.db
