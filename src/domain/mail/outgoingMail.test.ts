@@ -136,6 +136,10 @@ describe('checkOutgoingMail', () => {
     ['a line break', `https://photos.example.org/a${CR}${LF}Bcc: x@y.z`],
     ['an angle bracket', 'https://photos.example.org/a>'],
     ['a quote', 'https://photos.example.org/a"'],
+    ['an apostrophe', "https://photos.example.org/a'"],
+    ['a non-ASCII letter', 'https://photos.example.org/é'],
+    ['a full-width character', 'https://photos.example.org/ａ'],
+    ['a DEL', 'https://photos.example.org/a\u007f'],
     ['nothing after the scheme', 'https://'],
     ['nothing', ''],
   ])('refuses a List-Unsubscribe that is %s: a header carries one https address', (_name, url) => {

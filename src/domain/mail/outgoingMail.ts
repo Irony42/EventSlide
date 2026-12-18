@@ -67,8 +67,8 @@ export const isSingleMailbox = (address: string): boolean => SINGLE_MAILBOX.test
 /** Anything a header cannot carry on one line: CR, LF, NUL and the rest of the C0/C1 range. */
 const CONTROL_CHARACTER = /\p{Cc}/u
 
-/** A single https URL a header can carry: no blank, control character, angle bracket or quote. */
-const ONE_CLICK_URL = /^https:\/\/[^\s<>"'\p{Cc}]+$/u
+/** A single https URL a header can carry: printable ASCII only, no blank, angle bracket or quote. */
+const ONE_CLICK_URL = /^https:\/\/[\x21\x23-\x26\x28-\x3b\x3d\x3f-\x7e]+$/
 
 const isOneClickUrl = (url: string): boolean => ONE_CLICK_URL.test(url)
 
