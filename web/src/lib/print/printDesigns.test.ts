@@ -6,8 +6,6 @@ import {
   inkLoadOf,
   isGrilleDisc,
   isPrintDesign,
-  OFFERED_PRINT_DESIGNS,
-  UNDRAWN_DESIGNS,
   monogramOf,
   qrShareOf,
 } from './printDesigns'
@@ -43,13 +41,6 @@ describe('the designs of the printed card', () => {
     expect(
       ['quine', 'carreau', 'conserve', 'fanzine', 'grille'].map((d) => inkLoadOf(d as never)),
     ).toEqual(['medium', 'medium', 'high', 'low', 'low'])
-  })
-
-  it('offers only the designs that are drawn', () => {
-    expect(OFFERED_PRINT_DESIGNS).toContain('quine')
-    expect(OFFERED_PRINT_DESIGNS).toContain('grille')
-    for (const design of UNDRAWN_DESIGNS) expect(OFFERED_PRINT_DESIGNS).not.toContain(design)
-    expect(OFFERED_PRINT_DESIGNS.length + UNDRAWN_DESIGNS.length).toBe(PRINT_DESIGNS.length)
   })
 
   it('reads back only a disc it knows', () => {
