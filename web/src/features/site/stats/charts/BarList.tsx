@@ -16,6 +16,8 @@ export interface BarListProps {
   readonly hideShare?: boolean
   /** Hatched bars: a figure that is not counted yet. */
   readonly hatched?: boolean
+  /** The tooltip of a row, in the reader's own punctuation. Defaults to "label : value (share)". */
+  readonly tooltip?: (label: string, value: string, share: string | null) => string
 }
 
 /**
@@ -23,7 +25,13 @@ export interface BarListProps {
  * and its share of the total. Single series, so the bars take `--accent`. A list, so a screen reader hears
  * "label, value" for each row; each row has a tooltip with the same words.
  */
-export function BarList({ rows, formatValue, hideShare = false, hatched = false }: BarListProps) {
+export function BarList({
+  rows,
+  formatValue,
+  hideShare = false,
+  hatched = false,
+  tooltip,
+}: BarListProps) {
   const { locale } = useLocale()
   const numbers = new Intl.NumberFormat(locale)
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
@@ -35,7 +43,11 @@ export function BarList({ rows, formatValue, hideShare = false, hatched = false 
     <ul className={cx(styles['bars'], hatched && styles['hatched'])}>
       {rows.map((row) => {
         const share = total > 0 ? row.value / total : 0
-        const title = `${row.label} : ${show(row.value)}${hideShare ? '' : ` (${percent.format(share)})`}`
+        const shareText = hideShare ? null : percent.format(share)
+        const title =
+          tooltip === undefined
+            ? `${row.label} : ${show(row.value)}${shareText === null ? '' : ` (${shareText})`}`
+            : tooltip(row.label, show(row.value), shareText)
         return (
           <li key={row.key} className={styles['bar']} title={title}>
             <span className={styles['barLabel']}>{row.label}</span>

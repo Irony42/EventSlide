@@ -25,6 +25,7 @@ import type {
   WallRemoteResponseDto,
 } from '../lib/api/dto'
 import { aSiteServer } from './aSiteServer'
+import { aSiteStats } from './aSiteStats'
 import type { Locale } from '../lib/i18n/locale'
 import type {
   About,
@@ -1156,6 +1157,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   })),
   siteDiagnostic: vi.fn(async () => ({ checks: [] })),
   siteServer: vi.fn(async () => aSiteServer()),
+  siteStats: vi.fn(async () => aSiteStats()),
   siteAudit: vi.fn(async () => ({ items: [], next: null })),
   siteClientDefaults: vi.fn(async () => aSiteClientDefaults()),
   siteLookupEvents: vi.fn(async () => ({ items: [] })),

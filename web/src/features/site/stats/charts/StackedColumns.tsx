@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { colorOf, type ChartColor } from './chartColors'
 import { niceCeiling, ticksUpTo } from './chartScale'
 import styles from './charts.module.css'
@@ -27,7 +28,7 @@ export interface StackedColumnsProps {
   readonly formatValue: (value: number) => string
 }
 
-const WIDTH = 720
+const DEFAULT_WIDTH = 720
 const HEIGHT = 220
 const LEFT = 44
 const TOP = 8
@@ -39,9 +40,25 @@ const GAP = 3
  * and each column has one tooltip listing them. Drawn in SVG, scaled to the box.
  */
 export function StackedColumns({ columns, series, label, formatValue }: StackedColumnsProps) {
+  // One unit is one pixel: the axis text keeps the size of every other chart's whatever the width of
+  // the card, and only the columns stretch. Before a width is known (first paint, a test), 720.
+  const box = useRef<SVGSVGElement>(null)
+  const [width, setWidth] = useState(DEFAULT_WIDTH)
+  useLayoutEffect(() => {
+    const svg = box.current
+    if (svg === null || typeof ResizeObserver === 'undefined') return undefined
+    const read = (): void => {
+      const measured = Math.round(svg.getBoundingClientRect().width)
+      if (measured > 0) setWidth(measured)
+    }
+    read()
+    const watch = new ResizeObserver(read)
+    watch.observe(svg)
+    return () => watch.disconnect()
+  }, [])
   const totals = columns.map((column) => column.values.reduce((sum, value) => sum + value, 0))
   const ceiling = niceCeiling(Math.max(0, ...totals))
-  const step = (WIDTH - LEFT) / Math.max(1, columns.length)
+  const step = (width - LEFT) / Math.max(1, columns.length)
   const barWidth = Math.max(1, step - GAP * 2)
   const y = (value: number): number => TOP + (HEIGHT - TOP - BOTTOM) * (1 - value / ceiling)
 
@@ -56,15 +73,16 @@ export function StackedColumns({ columns, series, label, formatValue }: StackedC
         ))}
       </ul>
       <svg
+        ref={box}
         className={styles['chart']}
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        viewBox={`0 0 ${width} ${HEIGHT}`}
         role="img"
         aria-label={label}
       >
         <g className={styles['axis']}>
           {ticksUpTo(ceiling, 4).map((tick) => (
             <g key={tick}>
-              <line className={styles['grid']} x1={LEFT} x2={WIDTH} y1={y(tick)} y2={y(tick)} />
+              <line className={styles['grid']} x1={LEFT} x2={width} y1={y(tick)} y2={y(tick)} />
               <text x={LEFT - 8} y={y(tick) + 4} textAnchor="end">
                 {formatValue(tick)}
               </text>

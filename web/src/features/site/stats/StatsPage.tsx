@@ -1,7 +1,9 @@
+import { useState } from 'react'
+import type { ActivationPeriod } from '../../../lib/api/dto'
 import { Button } from '../../../design-system/components/Button'
-import { Card } from '../../../design-system/components/Card'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { ActivationCard } from '../components/ActivationCard'
+import { InstanceSections } from './InstanceSections'
 import { RefreshedAgo } from './Ticking'
 import { ServerCard } from './ServerCard'
 import { useServerReading } from './useServerReading'
@@ -27,15 +29,12 @@ const anchorOf = (id: SectionId): string => `stats-${id}`
  *
  * Surface: the operator's laptop, at `/admin/site/stats`, readable down to a phone. **Counts, sizes and
  * durations only**, like the rest of the console: nothing here can name an event or show a photograph.
- *
- * The parts after "Serveur" and before "Parcours" are placeholders (`PlaceholderSection`) that the
- * instance-statistics track replaces; each keeps its anchor (`stats-<id>`) so that the sub-navigation
- * does not change when it does.
  */
 export function StatsPage() {
   const t = useTranslations()
   const text = t.siteStats
   const reading = useServerReading()
+  const [period, setPeriod] = useState<ActivationPeriod>('30d')
 
   return (
     <div className={styles['page']}>
@@ -65,30 +64,11 @@ export function StatsPage() {
         <ServerCard reading={reading} />
       </section>
 
-      <PlaceholderSection id="activity" />
-      <PlaceholderSection id="languages" />
-      <PlaceholderSection id="evenings" />
-      <PlaceholderSection id="albums" />
-      <PlaceholderSection id="accounts" />
+      <InstanceSections period={period} onPeriod={setPeriod} />
 
       <section id={anchorOf('journey')} className={styles['section']}>
-        <ActivationCard />
+        <ActivationCard period={period} />
       </section>
     </div>
-  )
-}
-
-/**
- * TRACK T PLACEHOLDER: a part of the page whose figures arrive with the instance-statistics pull request.
- * Replace the call in `StatsPage` with the real section and keep `id`: it is the sub-navigation's anchor.
- */
-function PlaceholderSection({ id }: { readonly id: Exclude<SectionId, 'server' | 'journey'> }) {
-  const t = useTranslations()
-  return (
-    <section id={anchorOf(id)} className={styles['section']}>
-      <Card as="h2" title={t.siteStats.sections[id]}>
-        <p className={styles['placeholder']}>{t.siteStats.placeholder}</p>
-      </Card>
-    </section>
   )
 }

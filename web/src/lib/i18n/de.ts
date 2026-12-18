@@ -3046,7 +3046,6 @@ export const de: UiText = {
       accounts: 'Kunden und Konten',
       journey: 'Verlauf',
     },
-    placeholder: 'Dieser Teil kommt mit dem nächsten Update der Statistiken.',
     server: {
       title: 'Der Server',
       intro:
@@ -3179,6 +3178,205 @@ export const de: UiText = {
       resetNote:
         'Die Kurven behalten 24 Std. im Speicher, ein Messwert pro Minute: Beim Neustart der App beginnen sie wieder bei null.',
     },
+    instance: {
+      periodNamed: (label: string) => `Zeitraum: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
+      periodLegend: 'Zeitraum',
+      period: { '7d': '7 Tage', '30d': '30 Tage', '90d': '90 Tage', all: 'Seit Beginn' },
+      scope:
+        'Zahlen für die ganze Instanz: Ihre eigenen Events und die Probefotos sind ausgenommen.',
+      range: (from: string, to: string) => `Vom ${from} bis ${to}.`,
+      rangeAll: (to: string) => `Seit Beginn, bis ${to}.`,
+      loadFailed: 'Die Statistiken konnten nicht geladen werden.',
+      notCounted: 'Noch nicht gezählt',
+      noData: 'Für diesen Zeitraum gibt es nichts anzuzeigen.',
+      changeUp: (percent: string) => `+${percent} gegenüber dem Zeitraum davor`,
+      changeDown: (percent: string) => `-${percent} gegenüber dem Zeitraum davor`,
+      changeSame: 'unverändert gegenüber dem Zeitraum davor',
+      changeNew: 'im Zeitraum davor nichts',
+      activity: {
+        title: 'Aktivität',
+        intro: 'Was die Instanz empfangen hat.',
+        photos: 'Empfangene Fotos',
+        clips: 'Clips',
+        clipsHint: (hours: number, minutes: number) => `${hours} Std. ${minutes} Min. Video`,
+        guests: 'Gekommene Gäste',
+        guestsHint: (channel: string) => `davon ${channel} über Telegram`,
+        senders: 'Gäste, die senden',
+        sendersHint: (arrived: number, perSender: string | null) =>
+          `${t.count(arrived, { one: `${t.number(arrived)} Gast angekommen`, other: `${t.number(arrived)} Gäste angekommen` })} im Zeitraum${perSender === null ? '' : ` · je ${perSender} Fotos`}`,
+        reactions: 'Reaktionen',
+        reactionsHint: (perPhoto: string) => `${perPhoto} pro Foto`,
+        events: 'Veranstaltete Abende',
+        eventsHint: (minPhotos: number, median: string | null) =>
+          median === null
+            ? `mindestens ${minPhotos} Gästefotos`
+            : `mindestens ${minPhotos} Fotos · Median ${median}`,
+        data: 'Empfangene Daten',
+        dataHint: (photo: string | null, clip: string | null) =>
+          [photo === null ? null : `${photo} pro Foto`, clip === null ? null : `${clip} pro Clip`]
+            .filter((part) => part !== null)
+            .join(' · '),
+        highlighted: 'Hervorgehobene Fotos',
+        highlightedHint: 'von den Gastgebern, auf der Wand',
+      },
+      daily: {
+        title: 'Was ankommt, Tag für Tag',
+        intro: 'Täglich empfangene Fotos und Clips. Fahren Sie über einen Balken für Details.',
+        photos: 'Fotos',
+        clips: 'Clips',
+        label: (days: number, photos: string, clips: string, busiest: string | null) =>
+          `Pro Tag empfangene Fotos und Clips, über ${days} Tage: ${photos} Fotos und ${clips} Clips${busiest === null ? '' : `. Meistbesuchter Tag: ${busiest}`}.`,
+      },
+      heat: {
+        title: 'Wann die Fotos ankommen',
+        intro: 'Durchschnitt pro Stunde und Wochentag, in der Zeitzone der Instanz.',
+        label: 'Empfangene Fotos und Clips nach Wochentag und Stunde',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Spitze: ${weekday}, ${hour} Uhr, ${average} pro Stunde im Durchschnitt; ${perWeek} pro Woche im Durchschnitt.`,
+        summaryNone: 'Keine Uploads im Zeitraum.',
+        less: 'weniger',
+        more: 'mehr',
+        tip: (weekday: string, hour: number, average: string) =>
+          `${weekday}, ${hour} Uhr: ${average} pro Stunde im Durchschnitt`,
+      },
+      load: {
+        title: 'Upload-Last',
+        intro: 'Um zu sehen, ob die Upload-Grenzen halten.',
+        peak: 'Upload-Spitze',
+        peakUnit: '/Min.',
+        peakNone: 'keine Uploads',
+        busy: '„Ausgelastet“-Ablehnungen',
+        busyHint: 'die Instanz war am Upload-Maximum',
+        tooLarge: 'Zu große Uploads',
+        tooLargeHint: 'über der erlaubten Größe abgelehnt',
+        quota: 'Erreichte Kontingente',
+        quotaHint: 'Dateien mangels Platz abgelehnt',
+      },
+      origin: {
+        title: 'Woher die Fotos kommen',
+        intro: 'Der Kanal, über den jeder Upload ankam.',
+        app: 'App (Browser)',
+        channel: 'Telegram',
+        host: 'Gastgeber, aus dem eigenen Bereich',
+      },
+      fate: {
+        title: 'Was aus den Fotos wird',
+        published: 'Veröffentlicht',
+        pending: 'Wartend',
+        rejected: 'Vom Gastgeber abgelehnt',
+        hidden: 'Vom Gastgeber ausgeblendet',
+        takenDown: 'Vom Betreiber entfernt',
+        moderation: (manual: string, auto: string) =>
+          `Moderation der im Zeitraum angelegten Abende: ${manual} prüfen jedes Foto, ${auto} veröffentlichen sofort.`,
+      },
+      sizes: {
+        title: 'Größe der Abende',
+        intro: 'Abende mit Gästefotos, nach Anzahl der empfangenen Fotos.',
+        byGuests: 'Und nach Anzahl der Gäste',
+        range: (from: string, to: string) => `${from} bis ${to}`,
+        atLeast: (from: string) => `${from} und mehr`,
+        small: (share: string) => `${share} der Abende bleiben unter 10 GB.`,
+      },
+      languages: {
+        title: 'Sprachen',
+        intro:
+          'Drei Arten zu zählen: wer organisiert, was den Gästen geschickt wird, was die Gäste lesen.',
+        hosts: {
+          title: 'Gastgeber',
+          hint: 'Sprache der E-Mails, pro im Zeitraum angelegtem Kunden.',
+        },
+        invitations: {
+          title: 'Einladungen',
+          hint: 'Sprache der Einladung, pro Event, das eine hat.',
+        },
+        guests: {
+          title: 'Gäste',
+          hint: 'Sprache der Seite bei der Ankunft, pro gekommenem Gast.',
+          notCounted:
+            'Schraffiert: noch nicht gezählt. Der Zähler startet mit dieser Version, die ersten Zahlen kommen mit den nächsten Abenden.',
+        },
+        callout: (guestShare: string, language: string, hosts: number, total: number) =>
+          `Zusammen lesen: ${guestShare} der Gäste lesen ${language}, während ${hosts} von ${total} Kunden es schreiben.`,
+      },
+      evenings: {
+        title: 'Was die Gäste tun',
+        intro: 'Im Zeitraum, alle Abende zusammen.',
+        reactions: 'Reaktionen',
+        missions: 'Missionen',
+        withMissions: 'Abende mit Missionen',
+        withoutMissions: 'Abende ohne',
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} Missionsfoto.`,
+            other: `${t.number(photos)} Missionsfotos.`,
+          }),
+        guestbook: 'Gästebuch',
+        words: 'Geschriebene Einträge',
+        voices: 'Sprachnachrichten',
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} Abend erhielt mindestens einen Eintrag.`,
+            other: `${t.number(events)} Abende erhielten mindestens einen Eintrag.`,
+          }),
+        invitations: 'Offene Einladungen',
+        invitationsHint: 'Events, die mit Einladungsseite angelegt wurden',
+        replies: 'Antworten',
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} Zusagen · ${no} Absagen · ${t.count(households, { one: `${t.number(households)} Haushalt`, other: `${t.number(households)} Haushalte` })}`,
+        announcements: 'Ankündigungen an der Wand',
+        announcementsHint: 'von den Gastgebern gesendet',
+        remote: 'Fernbedienung',
+        remoteHint: 'Abende, die per Telefon gesteuert wurden',
+      },
+      albums: {
+        title: 'Nach dem Abend',
+        intro: 'Was aus den Alben wird.',
+        shared: 'Geteilte Alben',
+        sharedHint: (opens: string) =>
+          `Freigabelink am Ende des Zeitraums aktiv · ${opens} Aufrufe`,
+        archives: 'Heruntergeladene Archive',
+        archivesHint: 'Downloads im Zeitraum',
+        books: 'Fotobücher',
+        booksHint: (ready: string) => `angefragt · ${ready} fertig`,
+        reels: 'Erinnerungsfilme',
+        reelsHint: 'erzeugt',
+        purgeHeld: 'Zurückgehaltene Löschungen',
+        purgeHeldHint: 'vom Betreiber behaltene Events, im Moment',
+      },
+      accounts: {
+        title: 'Kunden und Konten',
+        intro: 'Wer die Instanz nutzt.',
+        clients: 'Kunden',
+        clientsHint: (created: string, suspended: string) =>
+          `${created} im Zeitraum angelegt · ${suspended} gesperrt`,
+        accounts: 'Konten',
+        accountsHint: (seen: string) => `${seen} im Zeitraum angemeldet`,
+        events: 'Events',
+        eventsHint: (created: string, live: string) =>
+          `${created} im Zeitraum angelegt · ${live} live`,
+        rating: 'Bewertungen der Gastgeber',
+        ratingOutOf: '/ 5',
+        ratingNone: 'keine Bewertung',
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} Bewertung`, other: `${t.number(count)} Bewertungen` })} · ${fresh} zu lesen`,
+        secondFactor: 'Bestätigung in 2 Schritten',
+        secondFactorHint: 'Konten, die sie aktiviert haben',
+        storage: 'Zugeteilter Speicher',
+        storageHint: (used: string) => `den Kunden versprochen · ${used} belegt`,
+        signups: 'Anmeldeanfragen',
+        signupStatus: {
+          approved: 'Genehmigt',
+          pending: 'Wartend',
+          refused: 'Abgelehnt',
+          expired: 'Abgelaufen',
+          unconfirmed: 'Nie bestätigt',
+          approving: 'In Genehmigung',
+        },
+        signupLanguages: 'Nach Sprache der Anfrage',
+      },
+    },
   },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
@@ -3187,6 +3385,7 @@ export const de: UiText = {
       intro:
         'Wo Neuanmeldungen aufhören. Zahlen aus der Datenbank, ohne Analysewerkzeug und ohne Cookie.',
       periodLegend: 'Zeitraum',
+      period7d: 'Letzte 7 Tage',
       period30d: 'Letzte 30 Tage',
       period90d: 'Letzte 90 Tage',
       periodAll: 'Gesamte Zeit',

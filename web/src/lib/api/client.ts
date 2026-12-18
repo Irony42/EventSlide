@@ -9,6 +9,7 @@ import { signupApi } from './client/signup'
 import { siteApi } from './client/site'
 import { siteAnnouncementsApi } from './client/siteAnnouncements'
 import { siteServerApi } from './client/siteServer'
+import { siteStatsApi } from './client/siteStats'
 import { siteSignupsApi } from './client/siteSignups'
 
 /**
@@ -49,6 +50,7 @@ export const createApi = (transport: Transport) => ({
   ...siteSignupsApi(transport),
   ...siteAnnouncementsApi(transport),
   ...siteServerApi(transport),
+  ...siteStatsApi(transport),
   ...hostApi(transport),
   ...galleryApi(transport),
   ...guestInviteApi(transport),

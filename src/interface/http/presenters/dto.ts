@@ -7,7 +7,6 @@
  * uploader's raw EXIF. Note what is absent from every DTO below.
  */
 
-import type { SiteStats } from '../../../domain/site/instanceStats'
 import type { AnnouncementKind } from '../../../domain/announcements/announcementRules'
 import type { AnnouncementState } from '../../../domain/announcements/announcementSchedule'
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
@@ -1991,11 +1990,140 @@ export type Wire<T> = T extends Date
       ? { readonly [K in keyof T]: Wire<T[K]> }
       : T
 
+/** The seven languages the app is written in, as the statistics count them. */
+export type StatsLocale = 'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt'
+export type StatsLocaleCounts = Readonly<Record<StatsLocale, number>>
+export type StatsChangeDirection = 'up' | 'down' | 'same'
+export type StatsSignupStatus =
+  'unconfirmed' | 'pending' | 'approving' | 'approved' | 'refused' | 'expired'
+
+/** How a figure moved against the period of the same length before. `percent` is `null` from zero. */
+export interface StatsChangeDto {
+  readonly previous: number
+  readonly percent: number | null
+  readonly direction: StatsChangeDirection
+}
+
+export interface StatsSizeBucketDto {
+  readonly bucket: string
+  readonly events: number
+}
+
 /**
  * `GET /api/site/stats`: the operator's statistics of the instance over a period (spec 44, section 4). Counts,
- * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name.
+ * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name. Written
+ * out, and no comment inside the bodies, so that `dtoContract.test.ts` compares it with the web's; the presenter
+ * checks it against the domain's `SiteStats`.
  */
-export type SiteStatsDto = Wire<SiteStats>
+export interface SiteStatsDto {
+  readonly period: ActivationPeriod
+  readonly since: string | null
+  readonly asOf: string
+  readonly finishedMinPhotos: number
+  readonly activity: {
+    readonly photos: number
+    readonly clips: number
+    readonly clipSeconds: number
+    readonly guestsArrived: number
+    readonly guestsChannel: number
+    readonly senders: number
+    readonly reactions: number
+    readonly eventsHeld: number
+    readonly medianPhotosPerEvent: number | null
+    readonly bytesReceived: number
+    readonly averagePhotoBytes: number | null
+    readonly averageClipBytes: number | null
+    readonly highlighted: number
+    readonly changes: {
+      readonly photos: StatsChangeDto
+      readonly clips: StatsChangeDto
+      readonly guestsArrived: StatsChangeDto
+      readonly senders: StatsChangeDto
+      readonly reactions: StatsChangeDto
+      readonly eventsHeld: StatsChangeDto
+      readonly bytesReceived: StatsChangeDto
+    } | null
+  }
+  readonly daily: readonly {
+    readonly day: string
+    readonly photos: number
+    readonly clips: number
+  }[]
+  /** 168 cells; `weekday` 0 is Monday, `hour` is the local hour, `average100` is the average times 100. */
+  readonly heatmap: readonly {
+    readonly weekday: number
+    readonly hour: number
+    readonly average100: number
+  }[]
+  readonly load: {
+    readonly peakPerMinute: number
+    readonly peakAt: string | null
+    readonly busy: number
+    readonly tooLarge: number
+    readonly quotaReached: number
+  }
+  readonly origin: { readonly app: number; readonly channel: number; readonly host: number }
+  readonly fate: {
+    readonly published: number
+    readonly pending: number
+    readonly rejected: number
+    readonly hidden: number
+    readonly takenDown: number
+  }
+  readonly moderation: { readonly manual: number; readonly auto: number }
+  readonly sizes: {
+    readonly photos: readonly StatsSizeBucketDto[]
+    readonly guests: readonly StatsSizeBucketDto[]
+    readonly smallEvenings: { readonly events: number; readonly of: number }
+  }
+  readonly languages: {
+    readonly hosts: StatsLocaleCounts
+    readonly invitations: StatsLocaleCounts
+    readonly guests: StatsLocaleCounts | null
+    readonly signups: StatsLocaleCounts
+  }
+  readonly evenings: {
+    readonly reactionsByKind: Readonly<Record<ReactionKind, number>>
+    readonly withMissions: number
+    readonly withoutMissions: number
+    readonly missionPhotos: number
+    readonly guestbookWords: number
+    readonly guestbookVoices: number
+    readonly eventsWithWords: number
+    readonly invitationsOpen: number
+    readonly rsvpYes: number
+    readonly rsvpNo: number
+    readonly households: number
+    readonly announcements: number
+    readonly remoteEvents: number
+  }
+  readonly albums: {
+    readonly activeShareLinks: number
+    readonly linkOpens: number
+    readonly archiveDownloads: number
+    readonly booksRequested: number
+    readonly booksReady: number
+    readonly reelsReady: number
+    readonly purgeHeld: number
+  }
+  readonly accounts: {
+    readonly clients: number
+    readonly clientsCreated: number
+    readonly clientsSuspended: number
+    readonly accounts: number
+    readonly accountsSeen: number
+    readonly withSecondFactor: number
+    readonly events: number
+    readonly eventsCreated: number
+    readonly eventsLive: number
+    readonly ratings: number
+    readonly averageRating10: number | null
+    readonly feedbackNew: number
+    readonly promisedBytes: number
+    readonly usedBytes: number
+    readonly signups: Readonly<Record<StatsSignupStatus, number>>
+  }
+}
 
 /**
  * One line of the log as the **operator** reads it. Unlike the client's view it names the account
