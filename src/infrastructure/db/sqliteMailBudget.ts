@@ -1,4 +1,4 @@
-import type { MailBudget } from '../../application/ports/mailBudget'
+import type { MailBudget, MailTakeOptions } from '../../application/ports/mailBudget'
 import type { Db } from './connection'
 
 /**
@@ -10,28 +10,43 @@ import type { Db } from './connection'
  * statement, because the first insert of a day has no row to compare with.
  */
 export class SqliteMailBudget implements MailBudget {
-  /** `maxPerDay` is `MAIL_FOLLOWUP_MAX_PER_DAY`, or `null` for no ceiling. */
+  /**
+   * `maxPerDay` is `MAIL_FOLLOWUP_MAX_PER_DAY`, or `null` for no ceiling; `guestMaxPerDay` is
+   * `GUEST_MAIL_MAX_PER_DAY` (spec 45), the second ceiling a mail to a guest must also fit under.
+   */
   constructor(
     private readonly db: Db,
     private readonly maxPerDay: number | null,
+    private readonly guestMaxPerDay: number | null = null,
   ) {}
 
-  async take(day: string, n: number): Promise<boolean> {
+  async take(day: string, n: number, options: MailTakeOptions = {}): Promise<boolean> {
     // Nothing to take is not a success: no row is written for it.
     if (!(n >= 1)) return false
-    if (this.maxPerDay === null) {
-      await this.count(day, n)
-      return true
-    }
-    if (n > this.maxPerDay) return false
+    const guest = options.guest === true
+    // A ceiling of null is a ceiling no count reaches: one statement serves both cases.
+    const ceiling = this.maxPerDay ?? Number.MAX_SAFE_INTEGER
+    const guestCeiling = guest
+      ? (this.guestMaxPerDay ?? Number.MAX_SAFE_INTEGER)
+      : Number.MAX_SAFE_INTEGER
+    if (n > ceiling || n > guestCeiling) return false
     const result = this.db
       .prepare(
-        `INSERT INTO mail_daily_counts (day, count) VALUES (?, ?)
-         ON CONFLICT (day) DO UPDATE SET count = count + excluded.count
-                                   WHERE count + excluded.count <= ?`,
+        `INSERT INTO mail_daily_counts (day, count, guest_count) VALUES (?, ?, ?)
+         ON CONFLICT (day) DO UPDATE SET count = count + excluded.count,
+                                         guest_count = guest_count + excluded.guest_count
+                                   WHERE count + excluded.count <= ?
+                                     AND guest_count + excluded.guest_count <= ?`,
       )
-      .run(day, n, this.maxPerDay)
+      .run(day, n, guest ? n : 0, ceiling, guestCeiling)
     return result.changes === 1
+  }
+
+  async usedByGuests(day: string): Promise<number> {
+    const row = this.db
+      .prepare(`SELECT guest_count FROM mail_daily_counts WHERE day = ?`)
+      .get(day) as { guest_count: number } | undefined
+    return row?.guest_count ?? 0
   }
 
   async count(day: string, n: number): Promise<void> {

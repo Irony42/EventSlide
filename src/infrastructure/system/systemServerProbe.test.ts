@@ -1,25 +1,32 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createSystemServerProbe, type SystemServerProbe } from './systemServerProbe'
+import { createSystemServerProbe, isOwnTmpfs, type SystemServerProbe } from './systemServerProbe'
 
 /** Ring 3: a real folder, a fake `/sys/fs/cgroup`, and the real `node:os` for what it alone knows. */
 
 describe('the system server probe', () => {
   let root: string
   let media: string
+  let mounts: string
   let cgroup: string
   let probes: SystemServerProbe[]
 
   const probe = (
-    change: { cgroupRoot?: string; mediaRoot?: string; databasePath?: string } = {},
+    change: {
+      cgroupRoot?: string
+      mediaRoot?: string
+      databasePath?: string
+      mountsFile?: string
+    } = {},
   ) => {
     const made = createSystemServerProbe({
       mediaRoot: change.mediaRoot ?? media,
       databasePath: change.databasePath ?? join(root, 'data', 'eventslide.sqlite'),
       cgroupRoot: change.cgroupRoot ?? cgroup,
       tempDir: root,
+      mountsFile: change.mountsFile ?? mounts,
     })
     probes.push(made)
     return made
@@ -32,6 +39,8 @@ describe('the system server probe', () => {
     cgroup = join(root, 'cgroup')
     await mkdir(media)
     await mkdir(cgroup)
+    mounts = join(root, 'mounts')
+    await writeFile(mounts, `tmpfs ${root} tmpfs rw 0 0\n`)
     await mkdir(join(root, 'data'))
   })
 
@@ -154,6 +163,45 @@ describe('the system server probe', () => {
   it('reports no sameDiskAsMedia when the media device cannot be read', async () => {
     const reading = await probe({ mediaRoot: join(root, 'gone') }).read()
     expect(reading.database?.sameDiskAsMedia).toBe(false)
+  })
+
+  describe('the temporary folder', () => {
+    const table = (lines: string[]) => async () => {
+      await writeFile(mounts, lines.join('\n') + '\n')
+    }
+
+    it('is measured when it is a tmpfs of its own', async () => {
+      expect((await probe().read()).temp).not.toBeNull()
+    })
+
+    it('is measured under a longer mount point than the one that holds the data', async () => {
+      await table(['/dev/sda1 / ext4 rw 0 0', `tmpfs ${root} tmpfs rw 0 0`])()
+      expect((await probe().read()).temp).not.toBeNull()
+    })
+
+    it('is not measured when it sits on a disk of the data (an ext4 or overlay root)', async () => {
+      await table(['overlay / overlay rw 0 0', 'tmpfs /dev/shm tmpfs rw 0 0'])()
+      expect((await probe().read()).temp).toBeNull()
+    })
+
+    it('is not measured when a disk is mounted inside a tmpfs that holds it', async () => {
+      await table([`tmpfs ${dirname(root)} tmpfs rw 0 0`, `/dev/sdb1 ${root} ext4 rw 0 0`])()
+      expect((await probe().read()).temp).toBeNull()
+    })
+
+    it('is not measured when the machine has no mount table', async () => {
+      expect((await probe({ mountsFile: join(root, 'absent') }).read()).temp).toBeNull()
+    })
+
+    it('reads a mount point that has a space in its name', async () => {
+      const spaced = join(root, 'a b')
+      await mkdir(spaced)
+      await table([
+        `tmpfs ${spaced.replaceAll(' ', '\\040')} tmpfs rw 0 0`,
+        '/dev/sda1 / ext4 rw 0 0',
+      ])()
+      expect(await isOwnTmpfs(spaced, mounts)).toBe(true)
+    })
   })
 
   it('stops its minute timer', () => {

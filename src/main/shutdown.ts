@@ -22,6 +22,8 @@ import { setBackgroundTimeout } from '../infrastructure/time/backgroundTimers'
  */
 
 const defaultGrace = 15_000
+/** How long the shutdown waits for the guests' receipts in flight before the database closes (spec 45). */
+const defaultMailGrace = 5_000
 
 /** The one piece of `http.Server` this module touches, so a test can fake it. */
 export interface ShutdownServer {
@@ -36,7 +38,14 @@ export interface ShutdownDeps {
      * elapsed, to say what the forced exit cut. Absent counts as none.
      */
     readonly photoQueueDepth?: () => number
+    /**
+     * Settles the guests' receipts in flight (spec 45): a mail whose ledger row is claimed but not confirmed
+     * must not be cut by the database closing. Absent settles at once.
+     */
+    readonly mailIdle?: () => Promise<void>
   }
+  /** Milliseconds the shutdown waits for `mailIdle` before closing anyway. Defaults to 5s. */
+  readonly mailGrace?: number
   /** Milliseconds before the backstop forces an exit. Defaults to 15s. */
   readonly grace?: number
   /** Defaults to `process.exit`. Overridden in tests so nothing actually exits. */
@@ -56,9 +65,23 @@ export interface ShutdownDeps {
  */
 export const createShutdownHandler = (deps: ShutdownDeps): ((signal: string) => void) => {
   const grace = deps.grace ?? defaultGrace
+  const mailGrace = deps.mailGrace ?? defaultMailGrace
   const exit = deps.exit ?? ((code: number): void => process.exit(code))
   const drainStreams = deps.drainStreams
   let shuttingDown = false
+
+  /** A receipt in flight is given a few seconds to finish; a stuck relay does not hold the stop. */
+  const settleMail = async (idle: () => Promise<void>): Promise<void> => {
+    let timer: NodeJS.Timeout | undefined
+    const late = new Promise<void>((resolve) => {
+      timer = setBackgroundTimeout(resolve, mailGrace)
+    })
+    try {
+      await Promise.race([idle().catch(() => undefined), late])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
 
   return (signal: string): void => {
     if (shuttingDown) {
@@ -86,6 +109,8 @@ export const createShutdownHandler = (deps: ShutdownDeps): ((signal: string) => 
     deps.server.close(() => {
       void (async () => {
         try {
+          // Not awaited when nothing is wired: the dispose below then follows the close at once.
+          if (deps.container.mailIdle !== undefined) await settleMail(deps.container.mailIdle)
           await deps.container.dispose()
           deps.container.logger.info('shutdown complete')
           exit(0)

@@ -14,6 +14,7 @@ import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
 import type { ActivationPeriod } from '../../../domain/site/activationFunnel'
 import type { DiagnosticCheckId, DiagnosticState } from '../../../domain/site/diagnostic'
+import type { ServerHealthState } from '../../../domain/site/serverHealth'
 import type { EventStatus } from '../../../domain/events/eventStatus'
 import type {
   ThemeAmbiance,
@@ -1616,6 +1617,12 @@ export interface AboutFeaturesDto {
    */
   readonly hostMail: boolean
   /**
+   * The box writes to the guests who gave an address (spec 45, ADR 0030): it can deliver mail (`SMTP_URL` and
+   * `MAIL_FROM`) **and** `GUEST_MAILS` is `on`. The invitation's page offers its optional address field only when this
+   * is `true`. Always present; a client that cannot read it treats it as `false`.
+   */
+  readonly guestMail: boolean
+  /**
    * `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): a host may type the event's address. When `false`, a create
    * that sends a `slug` is refused with `400 event.customSlugNotAllowed`, so the creation form does not
    * offer the field at all. Always present.
@@ -1887,6 +1894,45 @@ export interface SiteEventDto {
   readonly quotaBytes: number
   readonly usedBytes: number
   readonly photoCount: number
+}
+
+/** The seven languages of the interface, the keys of a count per language. */
+export type SiteLocaleCountsDto = Readonly<
+  Record<'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt', number>
+>
+
+/** One event's figures on a client's stats page: counts, one closed language, a rhythm of counts. */
+export interface SiteEventStatsDto {
+  readonly eventId: string
+  readonly clips: number
+  readonly guests: number
+  readonly senders: number
+  readonly reactions: number
+  readonly peakPerMinute: number
+  readonly invitationLanguage: keyof SiteLocaleCountsDto | null
+  readonly rhythmStart: string | null
+  readonly rhythm: readonly number[]
+}
+
+/**
+ * `GET /api/site/clients/:clientId/stats`: one client's figures, counts only (docs/API.md §1, spec 44).
+ * `guestLocales` is `null` while no guest language is counted; `rhythm` is sends per 15-minute slot
+ * from `rhythmStart`.
+ */
+export interface SiteClientStatsDto {
+  readonly totals: {
+    readonly photos: number
+    readonly hostPhotos: number
+    readonly clips: number
+    readonly hostClips: number
+    readonly clipDurationMs: number
+    readonly guests: number
+    readonly telegramGuests: number
+    readonly senders: number
+    readonly reactions: number
+    readonly guestLocales: SiteLocaleCountsDto | null
+  }
+  readonly events: readonly SiteEventStatsDto[]
 }
 
 export interface SiteEventPageDto {
@@ -2371,6 +2417,8 @@ export interface RsvpDto {
   readonly diet: string | null
   readonly message: string | null
   readonly source: 'open' | 'household' | 'host'
+  /** The guest gave an address to be written to (spec 45): an envelope. **Never the address.** */
+  readonly hasMail: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -2424,6 +2472,10 @@ export interface RsvpListResponseDto {
   readonly unseen: number
   /** The caller ticked the daily summary of the replies for this event (spec 32, R2). */
   readonly rsvpDigest: boolean
+  /** How many replies gave an address (spec 45): a number, never the addresses. */
+  readonly mailCount: number
+  /** The invitation's own switch for the mails to guests (on by default). */
+  readonly guestMails: boolean
 }
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
@@ -2449,6 +2501,8 @@ export interface GuestRsvpPageDto {
   }
   /** A guest who answered "no" may leave a word in the guestbook (lot 4): allowed, and the guestbook takes entries now. */
   readonly absentNoteAvailable: boolean
+  /** The invitation's switch for the mails to guests (spec 45); the page also needs `features.guestMail`. */
+  readonly mailOffered: boolean
   /** Only when the host chose to show who comes: the people coming, and the first names allowed. */
   readonly proof?: { readonly count: number; readonly names: readonly string[] }
 }
@@ -2476,6 +2530,11 @@ export interface GuestOwnRsvpDto {
   readonly updatedAt: string
 }
 
+/** The address a guest gave, as they read it back: masked (`a***@domaine.fr`), or `null`. */
+export interface GuestMailDto {
+  readonly masked: string
+}
+
 /** `201` of `POST /api/i/:token/absent-note`: said, and nothing else. */
 export interface GuestAbsentNoteResponseDto {
   readonly absentNoteSent: true
@@ -2483,6 +2542,8 @@ export interface GuestAbsentNoteResponseDto {
 
 export interface GuestOwnRsvpResponseDto {
   readonly rsvp: GuestOwnRsvpDto
+  /** Spec 45: where the mails go, masked; `null` when the guest gave no address. */
+  readonly mail: GuestMailDto | null
 }
 
 /**
@@ -2492,6 +2553,8 @@ export interface GuestOwnRsvpResponseDto {
  */
 export interface GuestRsvpCreatedDto extends GuestOwnRsvpResponseDto {
   readonly editToken: string
+  /** G1 is on its way (also said to the honeypot) or the call gave no address. */
+  readonly receipt: 'sending' | 'none'
 }
 
 /** One household of the host's guest list, with the link's token and the reply that answers for it. */
@@ -2541,6 +2604,8 @@ export interface GuestHouseholdResponseDto {
     /** Its reply, when it gave one. */
     readonly rsvp?: GuestOwnRsvpDto
   }
+  /** Spec 45: where the household's mails go, masked; `null` when it gave no address. */
+  readonly mail: GuestMailDto | null
 }
 
 /**
@@ -2800,4 +2865,95 @@ export interface SiteDiagnosticCheckDto {
 
 export interface SiteDiagnosticDto {
   readonly checks: readonly SiteDiagnosticCheckDto[]
+}
+
+/**
+ * `GET /api/site/server` (spec 44, section 3; docs/API.md): the box's room, pulse, load and services.
+ * Counts, instants, flags and closed ids; the only free text is the two version strings of `identity`.
+ * Instants are ISO text. Disks the box could not read, and the figures that have no ceiling, are `null`.
+ */
+export interface SiteServerDto {
+  readonly health: ServerHealthState
+  readonly identity: {
+    readonly appVersion: string
+    readonly nodeVersion: string
+    readonly appStartedAt: string
+    readonly machineUptimeSeconds: number
+    readonly cores: number
+  }
+  readonly disk: {
+    readonly media: { readonly freeBytes: number; readonly totalBytes: number } | null
+    readonly database: {
+      readonly freeBytes: number
+      readonly totalBytes: number
+      readonly sameDiskAsMedia: boolean
+    } | null
+  }
+  readonly memory: {
+    readonly appBytes: number
+    readonly appLimitBytes: number | null
+    readonly heapBytes: number
+    readonly rssBytes: number
+    readonly machineTotalBytes: number
+    readonly machineFreeBytes: number
+  }
+  readonly cpu: {
+    readonly load1x100: number
+    readonly load5x100: number
+    readonly load15x100: number
+  }
+  readonly loop: { readonly p99Ms: number; readonly maxMs: number }
+  readonly database: { readonly fileBytes: number; readonly walBytes: number } | null
+  readonly temp: { readonly usedBytes: number; readonly totalBytes: number } | null
+  readonly http: {
+    readonly serverErrors24h: number
+    readonly lastServerErrorAt: string | null
+    readonly medianMs: number
+    readonly p95Ms: number
+  }
+  readonly signupReserve: { readonly requiredBytes: number; readonly allows: boolean }
+  readonly now: {
+    readonly uploads: {
+      readonly photosInFlight: number
+      readonly photosMax: number
+      readonly clipsInFlight: number
+      readonly clipsMax: number
+    }
+    readonly photoProcessing: {
+      readonly running: number
+      readonly limit: number
+      readonly waiting: number
+    }
+    readonly clips: {
+      readonly converting: number
+      readonly queued: number
+      readonly averageSeconds: number | null
+      readonly failed24h: number
+    }
+    readonly streams: { readonly open: number; readonly wallScreens: number }
+    readonly liveEvents: number
+  }
+  readonly services: {
+    readonly mailsToday: number
+    readonly mailDailyCap: number | null
+    readonly pushSubscriptions: number
+    readonly telegramGroups: number
+    readonly telegramLate: number
+    readonly checks: readonly { readonly id: DiagnosticCheckId; readonly state: DiagnosticState }[]
+  }
+  readonly history: readonly {
+    readonly at: string
+    readonly memoryBytes: number
+    readonly load1x100: number
+    readonly loopP99Ms: number
+  }[]
+  readonly diskTrend: {
+    readonly days: readonly {
+      readonly at: string
+      readonly usedBytes: number
+      readonly freeBytes: number
+    }[]
+    readonly growthBytesPerDay: number
+    readonly daysToFull: number | null
+  }
 }

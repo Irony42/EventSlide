@@ -158,6 +158,10 @@ const PUBLIC_ROUTES: Readonly<Record<string, string>> = {
   'delete /api/i/:token/rsvp':
     'a guest deletes their own reply, behind the same two tokens: an operator holding neither ' +
     'is a stranger to it',
+  'post /api/i/mail-stop/:stopToken':
+    'a guest erases their own address (spec 45): the stop token in the mail **is** the credential, and ' +
+    'all it can do is erase that one address; the answer is `204` for every token, so an operator holding ' +
+    'none is a stranger to it and learns nothing',
   'post /api/i/:token/absent-note':
     'the word of a guest who answered no (spec 30, lot 4): the invitation’s token **and** the reply’s own token, in a header, ' +
     'bound to the event, the same neutral refusals as the reply itself; an operator holding neither is a stranger to it',
@@ -313,6 +317,9 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/clients/:clientId/events':
     'one client’s events as ids, statuses, dates and sizes, through the same read model: ' +
     'there is no name, slug, join code or photograph in the row type for it to hand out',
+  'get /api/site/clients/:clientId/stats':
+    'one client’s figures as counts (photos, clips, guests, reactions, a rhythm per quarter hour) and one ' +
+    'closed language code, read through aggregate statements that select nothing else: no photograph, caption or guest',
   'get /api/site/accounts':
     'every account by address, with its clients, through the read model: never a hash, ' +
     'never a display name, and no event is read',
@@ -609,6 +616,7 @@ const PARAMETERS: Readonly<Record<string, string>> = {
   clipJobId: A_PHOTO,
   missionId: A_PHOTO,
   announcementId: A_PHOTO,
+  stopToken: A_PHOTO,
   bindingId: A_PHOTO,
   entryId: A_PHOTO,
   signupId: A_PHOTO,
