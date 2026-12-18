@@ -620,6 +620,29 @@ export const guestMailStoresContract = (
         expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'promoted', 'other')).toBe(false)
       })
 
+      it('counts, for one event kind and exact key, the mails sent and the ones settled without', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        await admit('r-3')
+        await subject.ledger.note(rid('r-1'), WEDDING, 'album', 'album@d', AT, 'sent')
+        await subject.ledger.note(rid('r-2'), WEDDING, 'album', 'album@d', AT, 'skipped')
+        await subject.ledger.enqueue(rid('r-3'), WEDDING, 'album', 'album@d', DUE)
+        await subject.ledger.note(rid('r-1'), WEDDING, 'album', 'album@other', AT, 'sent')
+
+        expect(await subject.ledger.countByKey(WEDDING, 'album', 'album@d')).toEqual({
+          sent: 1,
+          skipped: 1,
+        })
+        expect(await subject.ledger.countByKey(WEDDING, 'album', 'none')).toEqual({
+          sent: 0,
+          skipped: 0,
+        })
+        expect(await subject.ledger.countByKey(WEDDING, 'eve', 'album@d')).toEqual({
+          sent: 0,
+          skipped: 0,
+        })
+      })
+
       it('lists a mail whose deadline is this very instant, and settles unsent those whose deadline went by', async () => {
         await admit('r-1')
         await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'edge', T0)

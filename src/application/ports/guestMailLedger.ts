@@ -112,6 +112,13 @@ export interface GuestMailLedger {
    */
   isSettled(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean>
 
+  /** How many rows of this event, kind and exact key the relay accepted (`sent`) and how many were settled without a mail (`skipped`). Queued rows are in neither. */
+  countByKey(
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+  ): Promise<{ readonly sent: number; readonly skipped: number }>
+
   /** The queued mails whose deadline passed before `now` and that nothing settled yet, at most `limit`, the oldest first. */
   expired(now: Date, limit: number): Promise<readonly ExpiredGuestMail[]>
 

@@ -177,6 +177,11 @@ export const AUDIT_ACTIONS = {
   'event.guestInviteCancelled': { subject: 'event', details: {} },
   /** The owner reinstated a cancelled party (`restoreGuestInvite`, spec 45): G8b is queued for those who got G8. */
   'event.guestInviteRestored': { subject: 'event', details: {} },
+  /**
+   * The owner made a gallery link **and** asked for it to be mailed to the guests who gave an address (`createShareLink`,
+   * spec 45, G7): `mailed` says how many guests the round is written to, never which, never the link.
+   */
+  'event.albumMailed': { subject: 'event', details: { mailed: detail.integer } },
   /** The owner changed the link (`rotateGuestInviteToken`): the old one and its printed QR are dead. */
   'event.guestInviteRotated': { subject: 'event', details: {} },
   /**
