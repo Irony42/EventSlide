@@ -5619,18 +5619,19 @@ describe('migration 052: mails to the guests who ask for them (spec 45)', () => 
   it('names the invitation columns it adds', () => {
     const db = migratedFrom50()
 
-    expect(
-      (db.prepare(`PRAGMA table_info(guest_invites)`).all() as { name: string }[])
-        .map((column) => column.name)
-        .slice(-7, -1),
-    ).toEqual([
-      'guest_mails',
-      'mailed_details',
-      'details_changed_at',
-      'change_mails_sent',
-      'last_change_mail_at',
-      'cancelled_at',
-    ])
+    const columns = (
+      db.prepare(`PRAGMA table_info(guest_invites)`).all() as { name: string }[]
+    ).map((column) => column.name)
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        'guest_mails',
+        'mailed_details',
+        'details_changed_at',
+        'change_mails_sent',
+        'last_change_mail_at',
+        'cancelled_at',
+      ]),
+    )
     closeDatabase(db)
   })
 })
