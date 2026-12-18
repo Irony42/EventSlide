@@ -17,6 +17,17 @@ import {
 } from '../../../application/usecases/guestRsvps/ownRsvp'
 import { makeViewHousehold } from '../../../application/usecases/guestRsvps/viewHousehold'
 import { aHousehold } from '../../../domain/guestRsvps/testing/householdFixtures'
+import { FakeClientRepository } from '../../../application/testing/fakeClientRepository'
+import { FakeGuestContactRepository } from '../../../application/testing/fakeGuestContactRepository'
+import { FakeGuestMailLedger } from '../../../application/testing/fakeGuestMailLedger'
+import { FakeGuestMailThrottle } from '../../../application/testing/fakeGuestMailThrottle'
+import { FakeMailBudget } from '../../../application/testing/fakeMailBudget'
+import { FakeMailer } from '../../../application/testing/fakeMailer'
+import { createGuestMailGate } from '../../../application/usecases/guestMail/guestMailGate'
+import { makeGuestMailGateReader } from '../../../application/usecases/guestMail/guestMailGateReader'
+import { makeGuestMailReceipts } from '../../../application/usecases/guestMail/guestReceipts'
+import { makeStopGuestMails } from '../../../application/usecases/guestMail/stopGuestMails'
+import { makeViewOwnMail } from '../../../application/usecases/guestRsvps/viewOwnMail'
 import { makeSubmitRsvp } from '../../../application/usecases/guestRsvps/submitRsvp'
 import { DEFAULT_RSVP_FORM } from '../../../domain/guestRsvps/rsvpForm'
 import { asEventId } from '../../../domain/shared/ids'
@@ -176,5 +187,150 @@ describe('the log canary: a guest’s reply', () => {
     ]) {
       expect(output).not.toContain(secret)
     }
+  })
+})
+
+/* ---- The address and the stop token (spec 45) ---------------------------------------------------- */
+
+const ADDRESS = 'canary.adresse.4d1e7b9a@example.test'
+const NEW_ADDRESS = 'canary.autre.4d1e7b9a@example.test'
+const BAD_ADDRESS = 'canary-pas-une-adresse-4d1e7b9a'
+const BOGUS_STOP = 'canary-bogus-stop-token-4d1e7b9a'
+
+const mailJourney = async (): Promise<{ stopToken: string; editToken: string }> => {
+  const logger = createPinoLogger({ level: 'trace', pretty: false, bindings: INSTANCE })
+  const events = new FakeEventRepository().seed(
+    anEvent({ id: LIVE, slug: 'vive', joinCode: 'H7K2QM', status: 'live' }),
+  )
+  const invites = new FakeGuestInviteRepository()
+  invites.seed(
+    aGuestInvite({
+      eventId: LIVE,
+      tokenByte: 1,
+      enabled: true,
+      title: 'Fête',
+      startsAt: '2099-12-13T18:00:00Z',
+      timeZone: 'Europe/Paris',
+    }),
+  )
+  await invites.saveRsvpSettings(LIVE, {
+    enabled: true,
+    deadline: null,
+    closedAt: null,
+    form: DEFAULT_RSVP_FORM,
+  })
+  const contacts = new FakeGuestContactRepository()
+  const mailLedger = new FakeGuestMailLedger().withContacts(contacts)
+  const rsvps = new FakeGuestRsvpRepository({ contacts, mailLedger })
+  const households = new FakeGuestHouseholdRepository()
+  const secrets = new FakeSecretTokens()
+  // The relay refuses the first mail, and its error text names the address, as a real relay's does.
+  const mailer = new FakeMailer().failNextWith('rejected')
+  const receipts = makeGuestMailReceipts({
+    ledger: mailLedger,
+    contacts,
+    rsvps,
+    throttle: new FakeGuestMailThrottle(),
+    budget: new FakeMailBudget(null, null),
+    mailer,
+    logger,
+    digest: (text) => secrets.digestOf(text),
+    gate: createGuestMailGate(
+      true,
+      makeGuestMailGateReader({ events, invites, clients: new FakeClientRepository() }),
+    ),
+    secrets,
+    publicUrl: 'https://app.example.test',
+  })
+  const own = {
+    events,
+    invites,
+    rsvps,
+    households,
+    secrets,
+    bus: new RecordingEventBus(),
+    clock: new FakeClock(AT),
+    guestMail: receipts,
+  }
+  const subject = buildServerHarness({
+    logger,
+    config: { accessLog: { enabled: true, level: 'trace', pretty: false, ...INSTANCE } },
+    usecases: {
+      viewGuestInvite: makeViewGuestInvite({ events, invites, rsvps, clock: own.clock }),
+      submitRsvp: makeSubmitRsvp({ ...own, ids: new SequentialIdGenerator() }),
+      getOwnRsvp: makeGetOwnRsvp(own),
+      updateOwnRsvp: makeUpdateOwnRsvp(own),
+      deleteOwnRsvp: makeDeleteOwnRsvp(own),
+      viewOwnMail: makeViewOwnMail(own),
+      stopGuestMails: makeStopGuestMails({ contacts, bus: own.bus }),
+    },
+  })
+
+  const agent = request.agent(subject.app)
+  const csrf = csrfTokenFrom((await agent.get(`/api/i/${INVITE}`)).headers)
+  const url = `/api/i/${INVITE}/rsvp`
+  const created = await agent
+    .post(url)
+    .set(CSRF_HEADER, csrf)
+    .send({ name: NAME, answer: 'yes', adults: 1, kids: 0, email: ADDRESS })
+  const editToken = created.body.editToken as string
+  await receipts.idle()
+  const stopToken = (await contacts.findByEmail(LIVE, ADDRESS))[0]?.stopToken ?? ''
+
+  await agent.get(url).set('X-Rsvp-Token', editToken)
+  await agent
+    .put(url)
+    .set(CSRF_HEADER, csrf)
+    .set('X-Rsvp-Token', editToken)
+    .send({ name: NAME, answer: 'yes', adults: 1, kids: 0, email: NEW_ADDRESS })
+  await receipts.idle()
+  // Refusals: an address that is none, a non-text, the honeypot with an address.
+  await agent
+    .post(url)
+    .set(CSRF_HEADER, csrf)
+    .send({ name: NAME, answer: 'yes', email: BAD_ADDRESS })
+  await agent
+    .post(url)
+    .set(CSRF_HEADER, csrf)
+    .send({ name: NAME, answer: 'yes', email: [ADDRESS] })
+  await agent
+    .post(url)
+    .set(CSRF_HEADER, csrf)
+    .send({ name: NAME, answer: 'yes', email: ADDRESS, website: WORD })
+  // The stop route: with the real token (as a mail client posts it, no cookie, no CSRF) and with one that opens nothing.
+  await request(subject.app)
+    .post(`/api/i/mail-stop/${stopToken}`)
+    .type('form')
+    .send('List-Unsubscribe=One-Click')
+  await request(subject.app).post(`/api/i/mail-stop/${BOGUS_STOP}`).send({})
+  await receipts.idle()
+  return { stopToken, editToken }
+}
+
+describe('the log canary: the address and the stop token of a guest’s mails (spec 45)', () => {
+  it('writes neither the address (a failed relay’s error included), nor the stop token, nor a stop token that opens nothing, on any channel', async () => {
+    let planted = { stopToken: '', editToken: '' }
+    const output = await captureAllOutputWhile(async () => {
+      planted = await mailJourney()
+    })
+
+    expect(planted.stopToken).not.toBe('')
+    expect(output.length).toBeGreaterThan(0)
+    for (const secret of [
+      ADDRESS,
+      NEW_ADDRESS,
+      BAD_ADDRESS,
+      'canary.adresse',
+      'example.test',
+      planted.stopToken,
+      BOGUS_STOP,
+      planted.editToken,
+      NAME,
+      WORD,
+    ]) {
+      expect(output).not.toContain(secret)
+    }
+    // The route's own line is there, by its pattern: the access log named it by its pattern.
+    expect(output).toContain('POST /api/i/mail-stop/:stopToken 204')
   })
 })
