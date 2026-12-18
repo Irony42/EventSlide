@@ -14,6 +14,7 @@ import {
   fakeApi,
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
+import type { RsvpReplyInput } from '../../../lib/api/client/invite'
 import { RsvpsPage } from './RsvpsPage'
 
 /**
@@ -118,5 +119,88 @@ describe('the guests’ mails on the replies page (spec 45)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(text.mailFailed)
     expect(screen.getByRole('checkbox', { name: text.mailToggleLabel })).toBeChecked()
+  })
+})
+
+describe('promoting a guest who gave an address (spec 45, G3)', () => {
+  const waitingList = (): RsvpListResponseDto =>
+    list({
+      rsvps: [
+        anRsvp({ id: 'r-lea', name: 'Léa Martin', answer: 'waitlist', hasMail: true }),
+        anRsvp({ id: 'r-tom', name: 'Tom Durand', answer: 'waitlist', hasMail: false }),
+      ],
+      stats: anRsvpStats({ waitlist: { responses: 2, people: 4 } }),
+    })
+  const open = async (name: string) => {
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name }))
+    return { user, detail: await screen.findByRole('dialog', { name }) }
+  }
+
+  it('says the guest will be written to when the reply has an envelope, and keeps the plain word when it has none', async () => {
+    render(waitingList())
+
+    const { detail } = await open('Léa Martin')
+    expect(within(detail).getByRole('button', { name: text.promoteMail })).toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: text.promote })).toBeNull()
+    within(detail).getByRole('button', { name: text.closeDetail }).click()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    const second = await open('Tom Durand')
+    expect(within(second.detail).getByRole('button', { name: text.promote })).toBeInTheDocument()
+    expect(within(second.detail).queryByRole('button', { name: text.promoteMail })).toBeNull()
+  })
+
+  it('says the mail waits for the day limit when the server held it', async () => {
+    const updateRsvp = vi.fn(async (_slug: string, _id: string, _input: RsvpReplyInput) => ({
+      rsvp: anRsvp({ id: 'r-lea', answer: 'yes' }),
+      guestMail: 'held' as const,
+    }))
+    render(waitingList(), true, { updateRsvp })
+
+    const { user, detail } = await open('Léa Martin')
+    await user.click(within(detail).getByRole('button', { name: text.promoteMail }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(text.promoteMailHeld)
+  })
+
+  it('says the mail could not leave when the relay refused it, and the reply is confirmed', async () => {
+    const updateRsvp = vi.fn(async (_slug: string, _id: string, _input: RsvpReplyInput) => ({
+      rsvp: anRsvp({ id: 'r-lea', answer: 'yes' }),
+      guestMail: 'unsent' as const,
+    }))
+    render(waitingList(), true, { updateRsvp })
+
+    const { user, detail } = await open('Léa Martin')
+    await user.click(within(detail).getByRole('button', { name: text.promoteMail }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(text.promoteMailUnsent)
+  })
+
+  it('says nothing when the mail left', async () => {
+    const updateRsvp = vi.fn(async (_slug: string, _id: string, _input: RsvpReplyInput) => ({
+      rsvp: anRsvp({ id: 'r-lea', answer: 'yes' }),
+      guestMail: 'sent' as const,
+    }))
+    render(waitingList(), true, { updateRsvp })
+
+    const { user, detail } = await open('Léa Martin')
+    await user.click(within(detail).getByRole('button', { name: text.promoteMail }))
+
+    await waitFor(() => expect(updateRsvp).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('opens on the waiting list when the host mail leads there (H1), and on the whole list otherwise', async () => {
+    renderWithProviders(<RsvpsPage />, {
+      api: fakeApi({ rsvps: vi.fn(async () => waitingList()), about: boxMails(true) }),
+      route: '/admin/events/camille-et-sacha/rsvps?tab=waitlist',
+      path: '/admin/events/:slug/rsvps',
+    })
+
+    const tabs = await screen.findByRole('group', { name: text.tabsLabel })
+    expect(
+      within(tabs).getByRole('button', { name: new RegExp(`^${text.tabWaitlist}`) }),
+    ).toHaveAttribute('aria-pressed', 'true')
   })
 })

@@ -174,12 +174,13 @@ function Replies({
   const { rsvpForm: settings, rsvps, stats } = data
   const form = settings.form
 
-  const [tab, setTab] = useState<RsvpTab>('all')
+  const [search, setSearch] = useSearchParams()
+  // H1's e-mail leads here with `?tab=waitlist` (spec 45): the waiting list opens first, once.
+  const [tab, setTab] = useState<RsvpTab>(search.get('tab') === 'waitlist' ? 'waitlist' : 'all')
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [dialog, setDialog] = useState<Dialogs>({ kind: 'none' })
   // "Voir la réponse" of the guest list leads here with `?reply=<id>`: that reply's drawer opens, once.
-  const [search, setSearch] = useSearchParams()
   const wanted = search.get('reply')
   const [opened, setOpened] = useState<string | null>(null)
   if (wanted !== null && wanted !== opened && rsvps.some((reply) => reply.id === wanted)) {
@@ -190,6 +191,8 @@ function Replies({
     if (wanted !== null) setSearch({}, { replace: true })
   }, [wanted, setSearch])
   const [problem, setProblem] = useState<string | null>(null)
+  /** What became of the e-mail of the last promotion, when it did not leave at once. */
+  const [promotionMail, setPromotionMail] = useState<'held' | 'unsent' | null>(null)
   const printing = usePrintList()
   const [acting, setActing] = useState(false)
   // Judged against a clock that moves: a page left open past the deadline says so.
@@ -349,7 +352,13 @@ function Replies({
       asked,
     )
     try {
-      await api.updateRsvp(slug, reply.id, input)
+      const answered = await api.updateRsvp(slug, reply.id, input)
+      // The guest's mail (spec 45, G3): what did not leave is said, what left is not news.
+      setPromotionMail(
+        answered.guestMail === 'held' || answered.guestMail === 'unsent'
+          ? answered.guestMail
+          : null,
+      )
       state.reload()
     } catch (cause) {
       if (isGone(cause)) state.reload()
@@ -406,6 +415,15 @@ function Replies({
           <Button size="sm" onClick={state.reload}>
             {text.retry}
           </Button>
+        </Notice>
+      )}
+      {promotionMail === null ? null : (
+        <Notice
+          tone={promotionMail === 'unsent' ? 'danger' : 'warning'}
+          variant="boxed"
+          role="status"
+        >
+          {promotionMail === 'held' ? text.promoteMailHeld : text.promoteMailUnsent}
         </Notice>
       )}
       {problem === null ? null : (

@@ -274,7 +274,7 @@ when the stream reconnects, so a dropped connection costs a few seconds, not a r
 
 - **before the replies are erased**, 7 days and 1 day before (the list is to be downloaded by the day before at the latest): always sent, no switch, like the warning before a purge;
 - **a daily summary**, if an owner ticked it for this event on the Réponses page: at most one a day, from 09:00 in the invitation's zone, only when there is something new since their last visit or summary;
-- **three days before the deadline** while households of the guest list have not answered, **once the deadline stopped the replies** (the summary, with the menus and the number of diets), and **when every place is taken** (once per capacity value).
+- **three days before the deadline** while households of the guest list have not answered, **once the deadline stopped the replies** (the summary, with the menus and the number of diets), **when every place is taken** (once per capacity value), **when a place was freed** while a waiting reply fits in it (spec 45: three at most per event) and **at the first reply of a guest** (once, to the owners who did not tick the daily summary).
 
 None of these mails carries the name of a guest, a diet, a word or a photograph: the number of replies, the host's own menu labels, the event's name and one link. The reminder, the summary after the deadline and the "full" notice follow the **account's** "replies" switch (and the daily summary needs both its tick and that switch); outside 08:00 to 21:00 in the invitation's zone (Europe/Paris without one) a notice waits for the next pass. `MAIL_FOLLOWUP_MAX_PER_DAY` bounds how many follow-up mails the box sends a day. The badge and the open page remain the notice for everything else.
 

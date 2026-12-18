@@ -103,7 +103,14 @@ export function RsvpDetail({
                   }
                 }}
               >
-                {confirming === reply.id ? text.promoteAnyway : text.promote}
+                {/* A guest who gave an address is written to (spec 45, G3): the button says it before the host clicks. */}
+                {reply.hasMail
+                  ? confirming === reply.id
+                    ? text.promoteMailAnyway
+                    : text.promoteMail
+                  : confirming === reply.id
+                    ? text.promoteAnyway
+                    : text.promote}
               </Button>
             ) : null}
             <Button variant="primary" disabled={locked} onClick={() => onEdit(reply)}>

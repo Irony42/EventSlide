@@ -4626,6 +4626,12 @@ export const de: UiText = {
       promoteOver: (capacity: number) =>
         `Diese Beförderung übersteigt die Kapazität von ${capacity}.`,
       promoteAnyway: 'Trotzdem befördern',
+      promoteMail: 'Bestätigen und per E-Mail benachrichtigen',
+      promoteMailAnyway: 'Trotzdem bestätigen und per E-Mail benachrichtigen',
+      promoteMailHeld:
+        'Die E-Mail an den Gast geht raus, sobald das Tageslimit für den Versand es erlaubt.',
+      promoteMailUnsent:
+        'Die E-Mail an den Gast konnte nicht gesendet werden. Die Antwort ist trotzdem bestätigt.',
       overCapacity: (capacity: number) => `über der Kapazität von ${capacity}`,
       waitlistOrderHint: 'Älteste zuerst: In dieser Reihenfolge befördern.',
       tileNoReply: 'Ohne Antwort',

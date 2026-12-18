@@ -4474,6 +4474,11 @@ export const en: UiText = {
       detailWaitlistHint: 'On the waiting list: this reply does not count in the places.',
       promoteOver: (capacity: number) => `This promotion goes past the capacity of ${capacity}.`,
       promoteAnyway: 'Promote anyway',
+      promoteMail: 'Confirm and notify by e-mail',
+      promoteMailAnyway: 'Confirm anyway and notify by e-mail',
+      promoteMailHeld: 'The guest’s e-mail will go out as soon as the day’s sending limit allows.',
+      promoteMailUnsent:
+        'The guest’s e-mail could not be sent. The reply is confirmed all the same.',
       overCapacity: (capacity: number) => `over the capacity of ${capacity}`,
       waitlistOrderHint: 'Oldest first: promote in this order.',
       tileNoReply: 'No reply yet',

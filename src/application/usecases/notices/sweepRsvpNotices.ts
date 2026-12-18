@@ -195,7 +195,7 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
 
     let candidates: readonly EventId[]
     /** The events with a guest reply in the last 48 hours: the only ones H2 looks at. */
-    let firstCandidates: ReadonlySet<EventId> = new Set()
+    let firstCandidates: ReadonlySet<EventId>
     try {
       const horizon = addDays(now, HORIZON_DAYS)
       const byRetention = await rsvps.eventsWithRepliesExpiringBefore(horizon)
