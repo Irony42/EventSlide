@@ -4403,7 +4403,9 @@ whether an address is on file nor, by its timing, anything about it. The recover
 so two taps cannot both win and a reply that is gone consumes nothing), and bound to the event. **Asking never changes what the guest holds**: the reply's token is replaced only when a link is opened. Links live in
 `guest_recover_links` (migration 053), up to three per reply, the oldest dropped: each is armed just before the relay is asked (so a mailed link is always armed) and taken back, alone, if the relay refuses, so a
 second request never kills a link still valid and a stranger who spends the address's three daily recovery mails cannot kill a link already sent. A changed, erased or stopped address and an erased reply take their links. What a stranger can do (accepted, spec 45 § 7) is use up those three mails for
-an address for a day; the guest can still ask the host. The honeypot sends nothing. A household's reply gets the household's own link: the secret its holders already share.
+an address for a day; the guest can still ask the host. **Accepted risk:** anyone who knows an address can spend its three recovery mails of the day, and the page tells that person "on its way" while nothing leaves
+(the counters refuse silently, as they must, or the answer would tell whether an address is on file); the guest whose mails were spent sees "on its way" too and waits for a mail that does not come until the next UTC day. The request has its own per-address
+limiter (`GUEST_RECOVER_PER_IP_PER_MINUTE`, 10 a minute, apart from the replies' write budget), which bounds how fast one client can try addresses, not how many mails a known address can lose. The honeypot sends nothing. A household's reply gets the household's own link: the secret its holders already share.
 
 ### Tokens stay out of logs
 

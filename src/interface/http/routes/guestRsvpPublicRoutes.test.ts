@@ -676,6 +676,27 @@ describe('POST /api/i/:token/rsvp/recover and /confirm (spec 45, G2)', () => {
   })
 })
 
+describe('the recovery request’s own limiter (spec 45)', () => {
+  it('allows ten a minute per address, then 429, apart from the replies’ write budget', async () => {
+    const world = await buildWorld({ write: 6_000 })
+    const { post } = await guest(world)
+    const RECOVER = `${URL}/recover`
+    const ADDRESS = 'lea.martin@example.test'
+
+    const statuses: number[] = []
+    for (let i = 0; i < 10; i += 1) statuses.push((await post({ email: ADDRESS }, RECOVER)).status)
+    const eleventh = await post({ email: ADDRESS }, RECOVER)
+    const answer = await post(ANSWER)
+    const confirm = await post({ recoverToken: 'x' }, `${URL}/recover/confirm`)
+
+    expect(new Set(statuses)).toEqual(new Set([202]))
+    expect([eleventh.status, eleventh.body.error.code]).toEqual([429, 'rate.limited'])
+    // The other writes of the same address are not spent by it.
+    expect(answer.status).toBe(201)
+    expect(confirm.status).toBe(404)
+  })
+})
+
 describe('the limiters of the replies', () => {
   it('limits the writes per address across the three methods, one budget, and leaves the reads alone', async () => {
     const world = await buildWorld({ write: 3 })

@@ -62,6 +62,8 @@ export interface GuestRsvpPublicRouteDeps extends Omit<RouteDeps, 'usecases'> {
   >
   /** One instance for the three writes: built once by `server.ts`. */
   readonly rsvpWriteLimiters: readonly RequestHandler[]
+  /** The recovery request's own budget per address (10 a minute), on top of the write limiters. */
+  readonly recoverLimiter: RequestHandler
   /** The page's own read limiter, **shared** with `guestInvitePublicRoutes`: one budget for a guesser. */
   readonly inviteReadLimiter: RequestHandler
 }
@@ -85,6 +87,7 @@ const householdTokenOf = (req: Request): string | undefined => req.get(HOUSEHOLD
 export const guestRsvpPublicRoutes = ({
   usecases,
   rsvpWriteLimiters,
+  recoverLimiter,
   inviteReadLimiter: read,
 }: GuestRsvpPublicRouteDeps): Router => {
   const router = Router()
@@ -138,6 +141,7 @@ export const guestRsvpPublicRoutes = ({
    */
   router.post(
     '/i/:token/rsvp/recover',
+    recoverLimiter,
     ...rsvpWriteLimiters,
     asyncHandler(async (req, res) => {
       const token = tokenOf(req)
