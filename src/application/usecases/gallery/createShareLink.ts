@@ -1,3 +1,5 @@
+import { AuditEntry } from '../../../domain/audit/auditEntry'
+import { galleryUrl } from '../../../domain/gallery/galleryUrl'
 import { ShareLink } from '../../../domain/gallery/shareLink'
 import { ShareLinkLifetime } from '../../../domain/gallery/shareLinkLifetime'
 import { DomainError } from '../../../domain/shared/errors'
@@ -5,6 +7,7 @@ import type { EventId, UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import { Password } from '../../../domain/users/password'
 import type { PasswordHash } from '../../../domain/users/user'
+import type { AuditRecorder } from '../../ports/auditLog'
 import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GallerySigner } from '../../ports/gallerySigner'
@@ -12,6 +15,7 @@ import type { IdGenerator } from '../../ports/idGenerator'
 import type { PasswordHasher } from '../../ports/passwordHasher'
 import type { ShareLinkRepository } from '../../ports/shareLinkRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import type { GuestAlbumMails } from '../guestMail/albumGuestMails'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
 
 /**
@@ -41,12 +45,16 @@ export interface CreateShareLinkInput {
   readonly lifetimeDays?: number | null
   /** Absent, `null` or empty is "no password". */
   readonly password?: string | null
+  /** Also mail the link to the guests who gave an address (spec 45, G7). Absent is no. */
+  readonly mailGuests?: boolean
 }
 
 export interface CreatedShareLink {
   readonly link: ShareLink
   /** The secret for the URL. The only time it exists outside the host's message. */
   readonly token: string
+  /** Set when the host asked to mail the guests: how many the round is written to (it leaves in the background). */
+  readonly guestMail: { readonly sending: number } | null
 }
 
 export interface CreateShareLinkDeps {
@@ -57,6 +65,10 @@ export interface CreateShareLinkDeps {
   readonly signer: GallerySigner
   readonly ids: IdGenerator
   readonly clock: Clock
+  readonly audit: AuditRecorder
+  readonly albumMails: Pick<GuestAlbumMails, 'plan'>
+  /** The configured origin, without a trailing slash. */
+  readonly publicUrl: string
 }
 
 export type CreateShareLink = (
@@ -72,8 +84,11 @@ export const makeCreateShareLink =
     signer,
     ids,
     clock,
+    audit,
+    albumMails,
+    publicUrl,
   }: CreateShareLinkDeps): CreateShareLink =>
-  async ({ eventId, actorId, lifetimeDays, password }) => {
+  async ({ eventId, actorId, lifetimeDays, password, mailGuests }) => {
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
@@ -112,7 +127,35 @@ export const makeCreateShareLink =
     )
     if (!link.ok) return link
 
-    await shareLinks.replaceCurrent(link.value, now)
+    // G7: the plain link is in this request and nowhere else, so the mails are planned here and leave in the background,
+    // once the link exists. The audit line comes first: an act the log cannot take changes nothing.
+    let guestMail: CreatedShareLink['guestMail'] = null
+    let start: () => void = () => undefined
+    if (mailGuests === true) {
+      const planned = await albumMails.plan(event, {
+        galleryUrl: galleryUrl(publicUrl, minted.token),
+        expiresAt: link.value.expiresAt,
+        protectedByPassword: link.value.requiresPassword,
+        at: now,
+      })
+      if (planned.count > 0) {
+        const line = AuditEntry.create({
+          at: now,
+          actor: { kind: 'member', userId: actorId },
+          action: 'event.albumMailed',
+          subject: { type: 'event', id: event.id },
+          clientId: event.clientId,
+          details: { mailed: planned.count },
+        })
+        if (!line.ok) return line
+        await audit.record(line.value)
+        start = planned.start
+      }
+      guestMail = { sending: planned.count }
+    }
 
-    return ok({ link: link.value, token: minted.token })
+    await shareLinks.replaceCurrent(link.value, now)
+    start()
+
+    return ok({ link: link.value, token: minted.token, guestMail })
   }

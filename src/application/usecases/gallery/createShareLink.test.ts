@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import type { AlbumMailRound, GuestAlbumMails } from '../guestMail/albumGuestMails'
+import { FakeAuditLog } from '../../testing/fakeAuditLog'
+import { albumMailDeps } from '../../testing/albumMailsStub'
 import { anEvent, AT } from '../../testing/builders'
 import {
   buildGalleryWorld,
@@ -17,11 +20,17 @@ const DAY = 24 * 60 * 60 * 1000
 
 describe('createShareLink', () => {
   let world: GalleryWorld
+  const deps = albumMailDeps()
 
   const create = (
     input: Partial<CreateShareLinkInput> = {},
     signer: GallerySigner = world.signer,
-  ) => makeCreateShareLink({ ...world, signer })({ eventId: WEDDING, actorId: OWNER, ...input })
+  ) =>
+    makeCreateShareLink({ ...world, signer, ...deps })({
+      eventId: WEDDING,
+      actorId: OWNER,
+      ...input,
+    })
 
   beforeEach(() => {
     world = buildGalleryWorld()
@@ -171,5 +180,122 @@ describe('createShareLink', () => {
 
     expect(!result.ok && result.error.code).toBe('shareLink.digestInvalid')
     expect(world.shareLinks.all()).toEqual([])
+  })
+
+  describe('mailGuests (spec 45, G7)', () => {
+    const planning = (count: number) => {
+      const planned: { event: string; round: AlbumMailRound }[] = []
+      const started: number[] = []
+      const albumMails = {
+        plan: async (event: { id: string }, round: AlbumMailRound) => {
+          planned.push({ event: event.id, round })
+          return { count, start: () => void started.push(count) }
+        },
+      }
+      return { planned, started, albumMails }
+    }
+    const createWith = (
+      albumMails: Pick<GuestAlbumMails, 'plan'>,
+      input: Partial<CreateShareLinkInput> = {},
+    ) =>
+      makeCreateShareLink({ ...world, ...deps, albumMails })({
+        eventId: WEDDING,
+        actorId: OWNER,
+        ...input,
+      })
+
+    it('plans the mail with the plain link, its closing instant and whether a password protects it, then starts it', async () => {
+      const { planned, started, albumMails } = planning(3)
+
+      const result = await createWith(albumMails, {
+        mailGuests: true,
+        password: 'un mot de passe long',
+      })
+
+      expect(result.ok && result.value.guestMail).toEqual({ sending: 3 })
+      expect(planned).toEqual([
+        {
+          event: WEDDING,
+          round: {
+            galleryUrl: 'https://app.example.test/g/token-1',
+            expiresAt: new Date(AT.getTime() + 30 * DAY),
+            protectedByPassword: true,
+            at: AT,
+          },
+        },
+      ])
+      expect(started).toEqual([3])
+    })
+
+    it('writes one audit line with the number and nothing else, before the mails start', async () => {
+      const { albumMails } = planning(2)
+      const audit = new FakeAuditLog().withAccounts(OWNER)
+
+      await makeCreateShareLink({ ...world, ...deps, audit, albumMails })({
+        eventId: WEDDING,
+        actorId: OWNER,
+        mailGuests: true,
+      })
+
+      const lines = audit.all()
+      expect(lines.map((line) => [line.action, line.details])).toEqual([
+        ['event.albumMailed', { mailed: 2 }],
+      ])
+    })
+
+    it('does not ask, audit or start anything when the host did not tick the box', async () => {
+      const { planned, started, albumMails } = planning(3)
+
+      const result = await createWith(albumMails, {})
+
+      expect(result.ok && result.value.guestMail).toBeNull()
+      expect(planned).toEqual([])
+      expect(started).toEqual([])
+    })
+
+    it('says nobody, audits nothing and starts nothing when no guest can be written to', async () => {
+      const { started, albumMails } = planning(0)
+
+      const result = await createWith(albumMails, { mailGuests: true })
+
+      expect(result.ok && result.value.guestMail).toEqual({ sending: 0 })
+      expect(started).toEqual([])
+    })
+
+    it('starts nothing, and keeps the old link, when the audit line cannot be made', async () => {
+      const { started, albumMails } = planning(2)
+      world.events.seed(
+        anEvent({
+          id: 'bad id!',
+          ownerId: OWNER,
+          slug: 'odd',
+          joinCode: 'A2B3C4',
+        }),
+      )
+      world.memberships.seed({
+        eventId: asEventId('bad id!'),
+        userId: OWNER,
+        role: 'owner',
+        grantedAt: AT,
+      })
+
+      const result = await createWith(albumMails, {
+        eventId: asEventId('bad id!'),
+        mailGuests: true,
+      })
+
+      expect(result.ok).toBe(false)
+      expect(started).toEqual([])
+      expect(world.shareLinks.all()).toEqual([])
+    })
+
+    it('does not plan anything for a refused act', async () => {
+      const { planned, albumMails } = planning(2)
+
+      const result = await createWith(albumMails, { actorId: STRANGER, mailGuests: true })
+
+      expect(result.ok).toBe(false)
+      expect(planned).toEqual([])
+    })
   })
 })

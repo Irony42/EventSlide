@@ -11,6 +11,7 @@ import {
 } from '../../../domain/shared/ids'
 import type { Result } from '../../../domain/shared/result'
 import { AT, anEvent } from '../../testing/builders'
+import { albumMailDeps } from '../../testing/albumMailsStub'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
@@ -165,6 +166,7 @@ const CASES: readonly Case[] = [
         signer: gone(),
         ids: gone(),
         clock: gone(),
+        ...albumMailDeps(),
       })({ eventId: EVENT, actorId }),
   },
   {
@@ -478,6 +480,7 @@ const INVALID_INPUTS: readonly Pick<Case, 'name' | 'ask'>[] = [
         signer: gone(),
         ids: gone(),
         clock: gone(),
+        ...albumMailDeps(),
       })({ eventId: EVENT, actorId, lifetimeDays: -1 }),
   },
   {
