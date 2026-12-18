@@ -11,11 +11,19 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { Locale } from '../../../lib/i18n/locale'
 import type { UiText } from '../../../lib/i18n/translations'
 import { PrintCard, type PrintCardInvitation, type PrintCardTexts } from './PrintCard'
+import {
+  CARREAU_BORDERS,
+  CARREAU_MOTIFS,
+  type CarreauBorder,
+  type CarreauMotif,
+} from '../../../lib/print/tiles'
 import { PRINT_SWATCHES, PRINT_SWATCH_IDS } from '../../../lib/print/printColours'
 import {
+  CONSERVE_VARIANTS,
   GRILLE_DISCS,
-  OFFERED_PRINT_DESIGNS,
+  PRINT_DESIGNS,
   PRINT_TEXT_LIMITS,
+  type ConserveVariant,
   type GrilleDisc,
   type PrintDesign,
   type PrintTextField,
@@ -129,7 +137,7 @@ export type DesignPickerProps = Pick<
   | 'eventColour'
   | 'locale'
 > & {
-  /** The designs offered, in order: all that are drawn by default. */
+  /** The designs offered, in order: all twenty by default. */
   readonly designs?: readonly PrintDesign[]
   /** Set for an invitation: the thumbnails then show the invitation layouts. */
   readonly invitation?: PrintCardInvitation | undefined
@@ -148,7 +156,7 @@ export function DesignPicker({
   colour,
   eventColour,
   locale,
-  designs = OFFERED_PRINT_DESIGNS,
+  designs = PRINT_DESIGNS,
   invitation,
   name = 'print-design',
 }: DesignPickerProps) {
@@ -431,5 +439,109 @@ export function DiscControl({
         </label>
       ))}
     </fieldset>
+  )
+}
+
+/** One radio group of a design's variants: the legend, the choices and the one that is on. */
+function VariantGroup<Choice extends string>({
+  name,
+  legend,
+  choices,
+  labelOf,
+  value,
+  onChange,
+}: {
+  readonly name: string
+  readonly legend: string
+  readonly choices: readonly Choice[]
+  readonly labelOf: (choice: Choice) => string
+  readonly value: Choice
+  readonly onChange: (choice: Choice) => void
+}) {
+  return (
+    <fieldset className={styles['group']}>
+      <legend className={styles['legend']}>{legend}</legend>
+      {choices.map((choice) => (
+        <label key={choice} className={styles['radio']}>
+          <input
+            type="radio"
+            name={name}
+            value={choice}
+            checked={value === choice}
+            onChange={() => onChange(choice)}
+          />
+          {labelOf(choice)}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+/** Carreau's two controls (spec 46 §4.6): the tile pattern, and the width of the border (thin is lighter on ink). */
+export function CarreauControls({
+  motif,
+  border,
+  onMotif,
+  onBorder,
+}: {
+  readonly motif: CarreauMotif
+  readonly border: CarreauBorder
+  readonly onMotif: (motif: CarreauMotif) => void
+  readonly onBorder: (border: CarreauBorder) => void
+}) {
+  const t = useTranslations()
+  const motifs: Readonly<Record<CarreauMotif, string>> = {
+    marguerite: t.admin.printMotifDaisy,
+    losange: t.admin.printMotifLozenge,
+    croix: t.admin.printMotifCross,
+  }
+  const borders: Readonly<Record<CarreauBorder, string>> = {
+    full: t.admin.printBorderFull,
+    thin: t.admin.printBorderThin,
+  }
+  return (
+    <>
+      <VariantGroup
+        name="print-motif"
+        legend={t.admin.printKitMotif}
+        choices={CARREAU_MOTIFS}
+        labelOf={(choice) => motifs[choice]}
+        value={motif}
+        onChange={onMotif}
+      />
+      <VariantGroup
+        name="print-border"
+        legend={t.admin.printKitBorder}
+        choices={CARREAU_BORDERS}
+        labelOf={(choice) => borders[choice]}
+        value={border}
+        onChange={onBorder}
+      />
+    </>
+  )
+}
+
+/** Conserve's control (spec 46 §4.6): solid, or lines only (the cartridge nearly spared). */
+export function TinControl({
+  variant,
+  onVariant,
+}: {
+  readonly variant: ConserveVariant
+  readonly onVariant: (variant: ConserveVariant) => void
+}) {
+  const t = useTranslations()
+  const labels: Readonly<Record<ConserveVariant, string>> = {
+    full: t.admin.printTinSolid,
+    lines: t.admin.printTinLines,
+  }
+  return (
+    <VariantGroup
+      name="print-tin"
+      legend={t.admin.printKitTin}
+      choices={CONSERVE_VARIANTS}
+      labelOf={(choice) => labels[choice]}
+      value={variant}
+      onChange={onVariant}
+    />
   )
 }

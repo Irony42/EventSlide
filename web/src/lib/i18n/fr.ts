@@ -1914,6 +1914,16 @@ export const fr = {
     printKitDisc: 'Disque de la Grille',
     printDiscFill: 'Disque plein',
     printDiscOutline: 'Disque en contour',
+    printKitMotif: 'Motif du carreau',
+    printMotifDaisy: 'Marguerite',
+    printMotifLozenge: 'Losange',
+    printMotifCross: 'Croix',
+    printKitBorder: 'Bordure du carreau',
+    printBorderFull: 'Bordure pleine',
+    printBorderThin: 'Bordure fine',
+    printKitTin: 'Boîte de la conserve',
+    printTinSolid: 'Pleine',
+    printTinLines: 'Filets seuls',
     printWorkshopLabel: 'Réglages de la carte',
     printPanelTexts: 'Textes',
     printPanelColours: 'Couleurs',
@@ -4188,6 +4198,16 @@ export const fr = {
     /* Spec 46: the fixed words of the designs, one block per design. */
     designs: {
       quine: { sticker: 'BINGO\n!', free: 'Libre' },
+      conserve: {
+        vintage: 'Millésime',
+        limited: 'Édition\nlimitée',
+        contest: 'Hors\nconcours',
+        grandPrize: 'Grand prix',
+        tableNo: (n: string) => `table n° ${n}`,
+        evening: 'de la fête',
+        ingredients: 'Ingrédients :',
+        net: 'Poids net : 1 soirée',
+      },
     },
   },
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */

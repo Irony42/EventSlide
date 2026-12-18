@@ -1936,6 +1936,16 @@ export const it: UiText = {
     printKitDisc: 'Disco della griglia',
     printDiscFill: 'Disco pieno',
     printDiscOutline: 'Solo contorno',
+    printKitMotif: 'Motivo della piastrella',
+    printMotifDaisy: 'Margherita',
+    printMotifLozenge: 'Rombo',
+    printMotifCross: 'Croce',
+    printKitBorder: 'Bordo della piastrella',
+    printBorderFull: 'Bordo pieno',
+    printBorderThin: 'Bordo sottile',
+    printKitTin: 'Stile della scatoletta',
+    printTinSolid: 'Piena',
+    printTinLines: 'Solo linee',
     printWorkshopLabel: 'Impostazioni del biglietto',
     printPanelTexts: 'Testi',
     printPanelColours: 'Colori',
@@ -3473,6 +3483,16 @@ export const it: UiText = {
     /* Spec 46: the fixed words of the designs, one block per design. */
     designs: {
       quine: { sticker: 'BINGO\n!', free: 'Libero' },
+      conserve: {
+        vintage: 'Annata',
+        limited: 'Serie\nlimitata',
+        contest: 'Fuori\nconcorso',
+        grandPrize: 'Premio',
+        tableNo: (n: string) => `tavolo ${n}`,
+        evening: 'di serata',
+        ingredients: 'Ingredienti:',
+        net: 'Peso netto: 1 serata',
+      },
     },
   },
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */

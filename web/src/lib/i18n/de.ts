@@ -1980,6 +1980,16 @@ export const de: UiText = {
     printKitDisc: 'Scheibe der Raster-Vorlage',
     printDiscFill: 'Voll',
     printDiscOutline: 'Nur Kontur',
+    printKitMotif: 'Fliesenmuster',
+    printMotifDaisy: 'Margerite',
+    printMotifLozenge: 'Raute',
+    printMotifCross: 'Kreuz',
+    printKitBorder: 'Rand der Fliese',
+    printBorderFull: 'Breiter Rand',
+    printBorderThin: 'Schmaler Rand',
+    printKitTin: 'Stil der Dose',
+    printTinSolid: 'Gefüllt',
+    printTinLines: 'Nur Linien',
     printWorkshopLabel: 'Karteneinstellungen',
     printPanelTexts: 'Texte',
     printPanelColours: 'Farben',
@@ -3537,6 +3547,16 @@ export const de: UiText = {
     /* Spec 46: the fixed words of the designs, one block per design. */
     designs: {
       quine: { sticker: 'BINGO\n!', free: 'Frei' },
+      conserve: {
+        vintage: 'Jahrgang',
+        limited: 'Edition\nlimitiert',
+        contest: 'Außer\nKonkurrenz',
+        grandPrize: 'Hauptpreis',
+        tableNo: (n: string) => `Tisch ${n}`,
+        evening: 'des Abends',
+        ingredients: 'Zutaten:',
+        net: 'Nettogewicht: 1 Fest',
+      },
     },
   },
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */

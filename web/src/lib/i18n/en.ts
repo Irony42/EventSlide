@@ -1888,6 +1888,16 @@ export const en: UiText = {
     printKitDisc: 'Grid disc',
     printDiscFill: 'Solid disc',
     printDiscOutline: 'Outline only',
+    printKitMotif: 'Tile pattern',
+    printMotifDaisy: 'Daisy',
+    printMotifLozenge: 'Lozenge',
+    printMotifCross: 'Cross',
+    printKitBorder: 'Tile border',
+    printBorderFull: 'Full border',
+    printBorderThin: 'Thin border',
+    printKitTin: 'Tin style',
+    printTinSolid: 'Solid',
+    printTinLines: 'Lines only',
     printWorkshopLabel: 'Card settings',
     printPanelTexts: 'Text',
     printPanelColours: 'Colours',
@@ -3417,6 +3427,16 @@ export const en: UiText = {
     /* Spec 46: the fixed words of the designs, one block per design. */
     designs: {
       quine: { sticker: 'BINGO\n!', free: 'Free' },
+      conserve: {
+        vintage: 'Vintage',
+        limited: 'Limited\nedition',
+        contest: 'Out of\ncontest',
+        grandPrize: 'Grand prize',
+        tableNo: (n: string) => `table ${n}`,
+        evening: 'tonight',
+        ingredients: 'Ingredients:',
+        net: 'Net weight: 1 party',
+      },
     },
   },
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */

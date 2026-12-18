@@ -1410,6 +1410,16 @@ export const nl: UiText = {
     printKitDisc: 'Schijf van het raster',
     printDiscFill: 'Gevulde schijf',
     printDiscOutline: 'Alleen de contour',
+    printKitMotif: 'Motief van de tegel',
+    printMotifDaisy: 'Madeliefje',
+    printMotifLozenge: 'Ruit',
+    printMotifCross: 'Kruis',
+    printKitBorder: 'Rand van de tegel',
+    printBorderFull: 'Brede rand',
+    printBorderThin: 'Smalle rand',
+    printKitTin: 'Stijl van het blik',
+    printTinSolid: 'Gevuld',
+    printTinLines: 'Alleen lijnen',
     printWorkshopLabel: 'Instellingen van de kaart',
     printPanelTexts: 'Teksten',
     printPanelColours: 'Kleuren',
@@ -3398,6 +3408,16 @@ export const nl: UiText = {
     /* Spec 46: the fixed words of the designs, one block per design. */
     designs: {
       quine: { sticker: 'BINGO\n!', free: 'Vrij' },
+      conserve: {
+        vintage: 'Jaargang',
+        limited: 'Oplage\nbeperkt',
+        contest: 'Buiten\nconcours',
+        grandPrize: 'Hoofdprijs',
+        tableNo: (n: string) => `tafel ${n}`,
+        evening: 'vanavond',
+        ingredients: 'Ingrediënten:',
+        net: 'Netto: 1 feestje',
+      },
     },
   },
   challenge: {

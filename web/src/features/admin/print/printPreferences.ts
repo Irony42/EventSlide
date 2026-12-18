@@ -1,11 +1,18 @@
 import { SUPPORTED_LOCALES, type Locale } from '../../../lib/i18n/locale'
+import {
+  isCarreauBorder,
+  isCarreauMotif,
+  type CarreauBorder,
+  type CarreauMotif,
+} from '../../../lib/print/tiles'
 import { PRINT_FORMATS, PRINT_INKS, isHexColour, type PrintFormat, type PrintInk } from './printKit'
 import { isPrintPanel, type PrintPanel } from './printWorkshop'
 import {
   PRINT_TEXT_LIMITS,
+  isConserveVariant,
   isGrilleDisc,
-  isUndrawnDesign,
   isPrintDesign,
+  type ConserveVariant,
   type GrilleDisc,
   type PrintDesign,
   type PrintTextField,
@@ -39,6 +46,11 @@ export interface PrintPreferences {
   readonly focusY?: number
   /** Grille's disc (spec 46): flat or outline; absent is flat. */
   readonly disc?: GrilleDisc
+  /** Carreau's pattern and border; absent is the daisy, full. */
+  readonly motif?: CarreauMotif
+  readonly border?: CarreauBorder
+  /** Conserve's look; absent is solid. */
+  readonly variant?: ConserveVariant
   /** The rail entry that was open, so the page opens where the host left it. */
   readonly panel?: PrintPanel
 }
@@ -87,6 +99,9 @@ export const readPrintPreferences = (slug: string): PrintPreferences => {
       focusY,
       panel,
       disc,
+      motif,
+      border,
+      variant,
     } = parsed as Record<string, unknown>
     const keptTexts = textsOf(texts)
     return {
@@ -94,14 +109,16 @@ export const readPrintPreferences = (slug: string): PrintPreferences => {
       ...(isLocale(language) ? { language } : {}),
       ...(isInk(ink) ? { ink } : {}),
       ...(typeof logo === 'boolean' ? { logo } : {}),
-      // A design not drawn yet (spec 46, until P2) is dropped: nothing offers it, so no radio would show selected.
-      ...(isPrintDesign(design) && !isUndrawnDesign(design) ? { design } : {}),
+      ...(isPrintDesign(design) ? { design } : {}),
       ...(keptTexts === undefined ? {} : { texts: keptTexts }),
       ...(typeof steps === 'boolean' ? { steps } : {}),
       ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),
       ...(isPercent(focusX) ? { focusX } : {}),
       ...(isPercent(focusY) ? { focusY } : {}),
       ...(isGrilleDisc(disc) ? { disc } : {}),
+      ...(isCarreauMotif(motif) ? { motif } : {}),
+      ...(isCarreauBorder(border) ? { border } : {}),
+      ...(isConserveVariant(variant) ? { variant } : {}),
       ...(isPrintPanel(panel) ? { panel } : {}),
     }
   } catch {
