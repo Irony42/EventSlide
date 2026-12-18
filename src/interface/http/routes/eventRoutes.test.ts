@@ -302,6 +302,8 @@ const buildWorld = ({
           events,
           users,
           memberships,
+          tokens,
+          clock: deps.clock,
           issueInvitation: makeIssueInvitation({
             tokens,
             secrets: new FakeSecretTokens(),
@@ -3621,7 +3623,7 @@ describe('the host event routes', () => {
   })
 
   describe('PATCH /api/events/:slug/moderators/:userId', () => {
-    it('lets the owner make a moderator a co-host and back, answering the member', async () => {
+    it('lets the owner make a moderator a co-host and back, answering the role they now hold', async () => {
       const agent = await signedIn(world, 'owner')
 
       const up = await agent
@@ -3632,6 +3634,7 @@ describe('the host event routes', () => {
         .send({ role: 'moderator' })
 
       expect([up.status, down.status]).toEqual([200, 200])
+      expect([up.body, down.body]).toEqual([{ role: 'cohost' }, { role: 'moderator' }])
       expect(
         (await world.memberships.listForEvent(WEDDING)).find((m) => m.userId === MODERATOR)?.role,
       ).toBe('moderator')

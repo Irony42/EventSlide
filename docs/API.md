@@ -5073,8 +5073,8 @@ owner's alone (`403`, `required: "owner"`). Every removal is audited (`event.mem
 { "role": "cohost" }
 ```
 
-**Owner only** (`manageCohosts`). Makes a member a co-host, or a moderator again; the answer is the member as
-`GET …/moderators` lists them. Asking for the role the member already holds changes nothing and writes nothing.
+**Owner only** (`manageCohosts`). Makes a member a co-host, or a moderator again; the answer is `{ "role": … }`, the
+role the member now holds. Asking for the role the member already holds changes nothing and writes nothing.
 Demoting a co-host ends the shared-gallery links they made (the link reads its author's standing on every request,
 SECURITY §15) and their push subscriptions for this event. **Errors** — `409 membership.notChangeable` (the owner,
 or yourself), `404 membership.notFound`, `400 request.invalid` (a role that is neither value; `owner` is not one).
