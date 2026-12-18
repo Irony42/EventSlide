@@ -3814,6 +3814,9 @@ export const fr = {
         'Les courbes gardent 24 h en mémoire, une mesure par minute : elles repartent de zéro quand l’appli redémarre.',
     },
     instance: {
+      periodNamed: (label: string) => `Période\u00a0: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}\u00a0: ${value}${share === null ? '' : ` (${share})`}`,
       periodLegend: 'Période',
       period: { '7d': '7 jours', '30d': '30 jours', '90d': '90 jours', all: 'Depuis le début' },
       scope:
@@ -3837,8 +3840,8 @@ export const fr = {
         guests: 'Invités venus',
         guestsHint: (channel: string) => `dont ${channel} par Telegram`,
         senders: 'Invités qui envoient',
-        sendersHint: (count: string, perSender: string | null) =>
-          `${count} envoyeurs${perSender === null ? '' : ` · ${perSender} photos chacun`}`,
+        sendersHint: (count: number, perSender: string | null) =>
+          `${t.count(count, { one: `${t.number(count)} envoyeur`, other: `${t.number(count)} envoyeurs` })}${perSender === null ? '' : ` · ${perSender} photos chacun`}`,
         reactions: 'Réactions',
         reactionsHint: (perPhoto: string) => `${perPhoto} par photo`,
         events: 'Soirées tenues',
@@ -3866,6 +3869,9 @@ export const fr = {
         title: 'Quand les photos arrivent',
         intro: 'Moyenne par heure et par jour de la semaine, à l’heure de l’instance.',
         label: 'Photos et clips reçus, selon le jour de la semaine et l’heure',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Pic\u00a0: ${weekday}, ${hour}\u00a0h, ${average} par heure en moyenne\u00a0; ${perWeek} par semaine en moyenne.`,
+        summaryNone: 'Aucun envoi sur la période.',
         less: 'moins',
         more: 'plus',
         tip: (weekday: string, hour: number, average: string) =>
@@ -3934,16 +3940,24 @@ export const fr = {
         missions: 'Missions',
         withMissions: 'Soirées avec missions',
         withoutMissions: 'Soirées sans',
-        missionsHint: (photos: string) => `${photos} photos de mission.`,
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} photo de mission.`,
+            other: `${t.number(photos)} photos de mission.`,
+          }),
         guestbook: 'Livre d’or',
         words: 'Mots écrits',
         voices: 'Messages vocaux',
-        guestbookHint: (events: string) => `${events} soirées ont reçu au moins un mot.`,
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} soirée a reçu au moins un mot.`,
+            other: `${t.number(events)} soirées ont reçu au moins un mot.`,
+          }),
         invitations: 'Invitations ouvertes',
         invitationsHint: 'évènements créés avec une page d’invitation',
         replies: 'Réponses',
-        repliesHint: (yes: string, no: string, households: string) =>
-          `${yes} oui · ${no} non · ${households} foyers`,
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} oui · ${no} non · ${t.count(households, { one: `${t.number(households)} foyer`, other: `${t.number(households)} foyers` })}`,
         announcements: 'Annonces au mur',
         announcementsHint: 'envoyées par les hôtes',
         remote: 'Télécommande',
@@ -3978,7 +3992,8 @@ export const fr = {
         rating: 'Avis des hôtes',
         ratingOutOf: '/ 5',
         ratingNone: 'aucun avis',
-        ratingHint: (count: string, fresh: string) => `${count} avis · ${fresh} à lire`,
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} avis`, other: `${t.number(count)} avis` })} · ${fresh} à lire`,
         secondFactor: 'Vérification en 2 étapes',
         secondFactorHint: 'comptes qui l’ont activée',
         storage: 'Stockage alloué',

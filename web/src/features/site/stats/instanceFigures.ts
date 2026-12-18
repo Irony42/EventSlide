@@ -117,12 +117,41 @@ export const busiestDay = (
   return best
 }
 
-/** The two ends of a size bucket: `1-49` is 1 to 49, `1000+` is 1000 and more. */
+/** The two ends of a size bucket: `1-49` is 1 to 49, `1000+` is 1000 and more; `null` for anything else. */
 export const bucketBounds = (
   bucket: string,
-): { readonly from: number; readonly to: number | null } => {
-  const [from = '0', to] = bucket.replace('+', '-').split('-')
-  return { from: Number(from), to: to === undefined || to === '' ? null : Number(to) }
+): { readonly from: number; readonly to: number | null } | null => {
+  const match = /^(\d+)(?:-(\d+)|(\+))$/.exec(bucket)
+  if (match === null) return null
+  return { from: Number(match[1]), to: match[3] === '+' ? null : Number(match[2]) }
+}
+
+/** `part / whole` held to 0 to 1: two populations counted over a period need not be nested, a share must not pass 100 %. */
+export const cappedRatio = (part: number, whole: number): number | null => {
+  const value = ratio(part, whole)
+  return value === null ? null : Math.min(1, value)
+}
+
+/** The busiest weekday and hour of the grid, and the media of a whole week on average; `null` when empty. */
+export const heatSummary = (
+  grid: readonly (readonly number[])[],
+): {
+  readonly row: number
+  readonly hour: number
+  readonly peak: number
+  readonly perWeek: number
+} | null => {
+  let best: { row: number; hour: number; peak: number } | null = null
+  let perWeek = 0
+  grid.forEach((cells, row) =>
+    cells.forEach((value, hour) => {
+      perWeek += value
+      if (value > 0 && (best === null || value > best.peak)) best = { row, hour, peak: value }
+    }),
+  )
+  return best === null
+    ? null
+    : { ...(best as { row: number; hour: number; peak: number }), perWeek }
 }
 
 /** The share (0 to 1) of the evenings that stay under the small-evening ceiling, or `null` with none. */

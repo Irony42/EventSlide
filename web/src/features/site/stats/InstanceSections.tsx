@@ -15,23 +15,32 @@ import type { UiText } from '../../../lib/i18n/translations'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
-import { BarList, Heatmap, StackedColumns, StatTile, StatTiles, type BarRow } from './charts'
+import {
+  BarList,
+  Heatmap,
+  StackedColumns,
+  StatTile,
+  StatTiles,
+  type BarListProps,
+  type BarRow,
+} from './charts'
 import {
   SIGNUP_ORDER,
   STATS_LOCALES,
   bucketBounds,
   busiestDay,
   calloutLanguage,
+  cappedRatio,
   capitalized,
   changeView,
   clipDuration,
   dailyColumns,
   guestsAgainstHosts,
   heatGrid,
+  heatSummary,
   hourLabels,
   languageRows,
   ratingOf,
-  ratio,
   roundedRatio,
   smallShare,
 } from './instanceFigures'
@@ -80,12 +89,23 @@ export function InstanceSections({
   const load = useCallback((signal: AbortSignal) => api.siteStats(period, signal), [api, period])
   const stats = useLoader(load)
   const text = t.siteStats.instance
-  const failed = !stats.loading && stats.error !== null && stats.data === null
+  // The figures on screen may belong to the period before the one chosen (a read in flight, or one that
+  // failed): they are then dimmed and marked busy, and dropped when the new read failed.
+  const failed = !stats.loading && stats.error !== null
+  const behind = stats.data !== null && stats.data.period !== period
+  const data = behind && failed ? null : stats.data
+  const busy = stats.loading || behind
+  const named = text.periodNamed(text.period[period])
+  const shown = (content: ReactNode): ReactNode => (
+    <div aria-busy={busy} className={busy ? styles['stale'] : undefined}>
+      {content}
+    </div>
+  )
 
   return (
     <>
       <section id={anchorOf('activity')} className={page['section']}>
-        <Card as="h2" title={text.activity.title} subtitle={text.activity.intro}>
+        <Card as="h2" title={text.activity.title} subtitle={`${text.activity.intro} ${named}`}>
           <div className={styles['stack']}>
             <div className={styles['toolbar']}>
               <ChoiceChips
@@ -95,42 +115,49 @@ export function InstanceSections({
                 onChange={(value) => onPeriod(value as ActivationPeriod)}
               />
             </div>
-            {stats.loading && stats.data === null ? <Pending label={t.app.loading} /> : null}
+            {busy ? <Pending label={t.app.loading} /> : null}
             {failed ? (
               <LoadFailure message={text.loadFailed} onRetry={stats.reload} as="h3" />
             ) : null}
-            {stats.data === null ? null : <Activity stats={stats.data} />}
+            {data === null ? null : shown(<Activity stats={data} />)}
           </div>
         </Card>
-        {stats.data === null ? null : <ActivityCharts stats={stats.data} />}
+        {data === null ? null : shown(<ActivityCharts stats={data} />)}
       </section>
       <section id={anchorOf('languages')} className={page['section']}>
-        <Card as="h2" title={text.languages.title} subtitle={text.languages.intro}>
-          {stats.data === null ? <Waiting /> : <Languages stats={stats.data} />}
+        <Card as="h2" title={text.languages.title} subtitle={`${text.languages.intro} ${named}`}>
+          {data === null ? <Waiting busy={busy} /> : shown(<Languages stats={data} />)}
         </Card>
       </section>
       <section id={anchorOf('evenings')} className={page['section']}>
-        <Card as="h2" title={text.evenings.title} subtitle={text.evenings.intro}>
-          {stats.data === null ? <Waiting /> : <Evenings stats={stats.data} />}
+        <Card as="h2" title={text.evenings.title} subtitle={`${text.evenings.intro} ${named}`}>
+          {data === null ? <Waiting busy={busy} /> : shown(<Evenings stats={data} />)}
         </Card>
       </section>
       <section id={anchorOf('albums')} className={page['section']}>
-        <Card as="h2" title={text.albums.title} subtitle={text.albums.intro}>
-          {stats.data === null ? <Waiting /> : <Albums stats={stats.data} />}
+        <Card as="h2" title={text.albums.title} subtitle={`${text.albums.intro} ${named}`}>
+          {data === null ? <Waiting busy={busy} /> : shown(<Albums stats={data} />)}
         </Card>
       </section>
       <section id={anchorOf('accounts')} className={page['section']}>
-        <Card as="h2" title={text.accounts.title} subtitle={text.accounts.intro}>
-          {stats.data === null ? <Waiting /> : <Accounts stats={stats.data} />}
+        <Card as="h2" title={text.accounts.title} subtitle={`${text.accounts.intro} ${named}`}>
+          {data === null ? <Waiting busy={busy} /> : shown(<Accounts stats={data} />)}
         </Card>
       </section>
     </>
   )
 }
 
-/** Under a part whose figures have not arrived: nothing to say that the first part does not already say. */
-function Waiting() {
-  return null
+/** `BarList` with the tooltip in the reader's own punctuation (the colon is spaced in French only). */
+function Bars(props: Omit<BarListProps, 'tooltip'>) {
+  const text = useTranslationsStats()
+  return <BarList {...props} tooltip={text.barTip} />
+}
+
+/** Under a part whose figures have not arrived: the wait is said once, where the figures will be. */
+function Waiting({ busy }: { readonly busy: boolean }) {
+  const t = useTranslations()
+  return busy ? <Pending label={t.app.loading} /> : null
 }
 
 /** The move against the period before, as a sentence, or `null`. */
@@ -169,7 +196,9 @@ function Activity({ stats }: { readonly stats: SiteStatsDto }) {
   const formats = useFormats()
   const { activity: a, changes } = { activity: stats.activity, changes: stats.activity.changes }
   const duration = clipDuration(a.clipSeconds)
-  const senderShare = ratio(a.senders, a.guestsArrived)
+  // Senders and arrivals are counted over the same period but not the same people (a guest who came
+  // before sends during it), so the share is held at 100 %.
+  const senderShare = cappedRatio(a.senders, a.guestsArrived)
   const perSender = roundedRatio(a.photos, a.senders, 1)
   const perPhoto = roundedRatio(a.reactions, a.photos, 1)
   const to = formatDay(stats.asOf, formats.locale) ?? stats.asOf
@@ -208,7 +237,7 @@ function Activity({ stats }: { readonly stats: SiteStatsDto }) {
           hint={hintOf(
             changeText(changes?.senders, formats, text),
             text.activity.sendersHint(
-              formats.number(a.senders),
+              a.senders,
               perSender === null ? null : formats.decimal(perSender),
             ),
           )}
@@ -264,6 +293,16 @@ function ActivityCharts({ stats }: { readonly stats: SiteStatsDto }) {
   const weekdays = weekdayNames(locale, 'short')
   const longWeekdays = weekdayNames(locale, 'long')
   const grid = heatGrid(stats.heatmap)
+  const summary = heatSummary(grid)
+  const heatLabel =
+    summary === null
+      ? `${text.heat.label}. ${text.heat.summaryNone}`
+      : `${text.heat.label}. ${text.heat.summary(
+          longWeekdays[summary.row] ?? '',
+          summary.hour,
+          formats.decimal(summary.peak),
+          formats.decimal(summary.perWeek),
+        )}`
   const peakAt = stats.load.peakAt === null ? null : formatDateTime(stats.load.peakAt, locale)
   const small = smallShare(stats.sizes.smallEvenings)
 
@@ -291,7 +330,7 @@ function ActivityCharts({ stats }: { readonly stats: SiteStatsDto }) {
             rowLabels={weekdays}
             columnLabels={hourLabels()}
             values={grid}
-            label={text.heat.label}
+            label={heatLabel}
             lessLabel={text.heat.less}
             moreLabel={text.heat.more}
             tooltip={(row, column, value) =>
@@ -328,7 +367,7 @@ function ActivityCharts({ stats }: { readonly stats: SiteStatsDto }) {
       <div className={styles['pair']}>
         <Card as="h3" title={text.origin.title} subtitle={text.origin.intro}>
           <div className={styles['stack']}>
-            <BarList
+            <Bars
               rows={[
                 { key: 'app', label: text.origin.app, value: stats.origin.app },
                 { key: 'channel', label: text.origin.channel, value: stats.origin.channel },
@@ -337,7 +376,7 @@ function ActivityCharts({ stats }: { readonly stats: SiteStatsDto }) {
             />
             <div className={styles['panel']}>
               <h4 className={styles['panelTitle']}>{text.fate.title}</h4>
-              <BarList
+              <Bars
                 rows={[
                   { key: 'published', label: text.fate.published, value: stats.fate.published },
                   { key: 'pending', label: text.fate.pending, value: stats.fate.pending },
@@ -357,10 +396,10 @@ function ActivityCharts({ stats }: { readonly stats: SiteStatsDto }) {
         </Card>
         <Card as="h3" title={text.sizes.title} subtitle={text.sizes.intro}>
           <div className={styles['stack']}>
-            <BarList hideShare rows={sizeRows(stats.sizes.photos, formats, text.sizes)} />
+            <Bars hideShare rows={sizeRows(stats.sizes.photos, formats, text.sizes)} />
             <div className={styles['panel']}>
               <h4 className={styles['panelTitle']}>{text.sizes.byGuests}</h4>
-              <BarList hideShare rows={sizeRows(stats.sizes.guests, formats, text.sizes)} />
+              <Bars hideShare rows={sizeRows(stats.sizes.guests, formats, text.sizes)} />
               {small === null ? null : (
                 <p className={styles['note']}>{text.sizes.small(formats.percent(small))}</p>
               )}
@@ -378,15 +417,14 @@ const sizeRows = (
   text: InstanceText['sizes'],
 ): BarRow[] => {
   return buckets.map(({ bucket, events }) => {
-    const { from, to } = bucketBounds(bucket)
-    return {
-      key: bucket,
-      label:
-        to === null
-          ? text.atLeast(formats.number(from))
-          : text.range(formats.number(from), formats.number(to)),
-      value: events,
-    }
+    const bounds = bucketBounds(bucket)
+    const label =
+      bounds === null
+        ? bucket
+        : bounds.to === null
+          ? text.atLeast(formats.number(bounds.from))
+          : text.range(formats.number(bounds.from), formats.number(bounds.to))
+    return { key: bucket, label, value: events }
   })
 }
 
@@ -416,11 +454,7 @@ function LanguageList({ counts }: { readonly counts: StatsLocaleCounts }) {
   const text = useTranslationsStats()
   const { locale } = useFormats()
   const rows = languageBars(counts, locale)
-  return rows.length === 0 ? (
-    <p className={styles['note']}>{text.noData}</p>
-  ) : (
-    <BarList rows={rows} />
-  )
+  return rows.length === 0 ? <p className={styles['note']}>{text.noData}</p> : <Bars rows={rows} />
 }
 
 function Languages({ stats }: { readonly stats: SiteStatsDto }) {
@@ -455,7 +489,9 @@ function Languages({ stats }: { readonly stats: SiteStatsDto }) {
           <h3 className={styles['panelTitle']}>{text.guests.title}</h3>
           {languages.guests === null ? (
             <>
-              <BarList hatched hideShare rows={placeholder} formatValue={() => '–'} />
+              <div aria-hidden="true">
+                <Bars hatched hideShare rows={placeholder} formatValue={() => '–'} />
+              </div>
               <p className={styles['note']} role="status">
                 {text.guests.notCounted}
               </p>
@@ -500,29 +536,29 @@ function Evenings({ stats }: { readonly stats: SiteStatsDto }) {
       <div className={styles['pair']}>
         <div className={styles['panel']}>
           <h3 className={styles['panelTitle']}>{text.reactions}</h3>
-          <BarList rows={reactionRows} />
+          <Bars rows={reactionRows} />
         </div>
         <div className={styles['panel']}>
           <h3 className={styles['panelTitle']}>{text.missions}</h3>
-          <BarList
+          <Bars
             hideShare
             rows={[
               { key: 'with', label: text.withMissions, value: e.withMissions },
               { key: 'without', label: text.withoutMissions, value: e.withoutMissions },
             ]}
           />
-          <p className={styles['note']}>{text.missionsHint(formats.number(e.missionPhotos))}</p>
+          <p className={styles['note']}>{text.missionsHint(e.missionPhotos)}</p>
         </div>
         <div className={styles['panel']}>
           <h3 className={styles['panelTitle']}>{text.guestbook}</h3>
-          <BarList
+          <Bars
             hideShare
             rows={[
               { key: 'words', label: text.words, value: e.guestbookWords },
               { key: 'voices', label: text.voices, value: e.guestbookVoices },
             ]}
           />
-          <p className={styles['note']}>{text.guestbookHint(formats.number(e.eventsWithWords))}</p>
+          <p className={styles['note']}>{text.guestbookHint(e.eventsWithWords)}</p>
         </div>
       </div>
       <StatTiles>
@@ -534,11 +570,7 @@ function Evenings({ stats }: { readonly stats: SiteStatsDto }) {
         <StatTile
           label={text.replies}
           value={formats.number(e.rsvpYes + e.rsvpNo)}
-          hint={text.repliesHint(
-            formats.number(e.rsvpYes),
-            formats.number(e.rsvpNo),
-            formats.number(e.households),
-          )}
+          hint={text.repliesHint(formats.number(e.rsvpYes), formats.number(e.rsvpNo), e.households)}
         />
         <StatTile
           label={text.announcements}
@@ -625,7 +657,7 @@ function Accounts({ stats }: { readonly stats: SiteStatsDto }) {
           hint={
             rating === null
               ? text.ratingNone
-              : text.ratingHint(formats.number(a.ratings), formats.number(a.feedbackNew))
+              : text.ratingHint(a.ratings, formats.number(a.feedbackNew))
           }
         />
         <StatTile
@@ -642,7 +674,7 @@ function Accounts({ stats }: { readonly stats: SiteStatsDto }) {
       <div className={styles['pair']}>
         <div className={styles['panel']}>
           <h3 className={styles['panelTitle']}>{text.signups}</h3>
-          <BarList rows={signupRows} />
+          <Bars rows={signupRows} />
         </div>
         <div className={styles['panel']}>
           <h3 className={styles['panelTitle']}>{text.signupLanguages}</h3>

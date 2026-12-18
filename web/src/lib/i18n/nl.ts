@@ -3035,6 +3035,9 @@ export const nl: UiText = {
         'De curven houden 24 u in het geheugen, één meting per minuut: ze beginnen opnieuw bij nul als de app herstart.',
     },
     instance: {
+      periodNamed: (label: string) => `Periode: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
       periodLegend: 'Periode',
       period: { '7d': '7 dagen', '30d': '30 dagen', '90d': '90 dagen', all: 'Sinds het begin' },
       scope:
@@ -3057,8 +3060,8 @@ export const nl: UiText = {
         guests: 'Gekomen gasten',
         guestsHint: (channel: string) => `waarvan ${channel} via Telegram`,
         senders: 'Gasten die versturen',
-        sendersHint: (count: string, perSender: string | null) =>
-          `${count} afzenders${perSender === null ? '' : ` · ${perSender} foto’s per persoon`}`,
+        sendersHint: (count: number, perSender: string | null) =>
+          `${t.count(count, { one: `${t.number(count)} afzender`, other: `${t.number(count)} afzenders` })}${perSender === null ? '' : ` · ${perSender} foto’s per persoon`}`,
         reactions: 'Reacties',
         reactionsHint: (perPhoto: string) => `${perPhoto} per foto`,
         events: 'Gehouden avonden',
@@ -3086,6 +3089,9 @@ export const nl: UiText = {
         title: 'Wanneer de foto’s binnenkomen',
         intro: 'Gemiddelde per uur en per dag van de week, in de tijdzone van de instantie.',
         label: 'Ontvangen foto’s en clips, per dag van de week en uur',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Piek: ${weekday}, ${hour} uur, gemiddeld ${average} per uur; gemiddeld ${perWeek} per week.`,
+        summaryNone: 'Geen uploads in de periode.',
         less: 'minder',
         more: 'meer',
         tip: (weekday: string, hour: number, average: string) =>
@@ -3156,16 +3162,24 @@ export const nl: UiText = {
         missions: 'Missies',
         withMissions: 'Avonden met missies',
         withoutMissions: 'Avonden zonder',
-        missionsHint: (photos: string) => `${photos} missiefoto’s.`,
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} missiefoto.`,
+            other: `${t.number(photos)} missiefoto’s.`,
+          }),
         guestbook: 'Gastenboek',
         words: 'Geschreven berichten',
         voices: 'Spraakberichten',
-        guestbookHint: (events: string) => `${events} avonden kregen minstens één bericht.`,
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} avond kreeg minstens één bericht.`,
+            other: `${t.number(events)} avonden kregen minstens één bericht.`,
+          }),
         invitations: 'Open uitnodigingen',
         invitationsHint: 'evenementen aangemaakt met een uitnodigingspagina',
         replies: 'Antwoorden',
-        repliesHint: (yes: string, no: string, households: string) =>
-          `${yes} ja · ${no} nee · ${households} huishoudens`,
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} ja · ${no} nee · ${t.count(households, { one: `${t.number(households)} huishouden`, other: `${t.number(households)} huishoudens` })}`,
         announcements: 'Mededelingen op de muur',
         announcementsHint: 'verstuurd door de gastheren',
         remote: 'Afstandsbediening',
@@ -3200,7 +3214,8 @@ export const nl: UiText = {
         rating: 'Beoordelingen van gastheren',
         ratingOutOf: '/ 5',
         ratingNone: 'geen beoordeling',
-        ratingHint: (count: string, fresh: string) => `${count} beoordelingen · ${fresh} te lezen`,
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} beoordeling`, other: `${t.number(count)} beoordelingen` })} · ${fresh} te lezen`,
         secondFactor: 'Verificatie in 2 stappen',
         secondFactorHint: 'accounts die haar hebben ingeschakeld',
         storage: 'Toegewezen opslag',

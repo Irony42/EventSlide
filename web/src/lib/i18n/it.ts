@@ -3107,6 +3107,9 @@ export const it: UiText = {
         'Le curve tengono 24 h in memoria, una misura al minuto: ripartono da zero quando l’app si riavvia.',
     },
     instance: {
+      periodNamed: (label: string) => `Periodo: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
       periodLegend: 'Periodo',
       period: { '7d': '7 giorni', '30d': '30 giorni', '90d': '90 giorni', all: 'Dall’inizio' },
       scope: 'Cifre di tutta l’istanza: i tuoi eventi e le foto di prova sono esclusi.',
@@ -3128,8 +3131,8 @@ export const it: UiText = {
         guests: 'Ospiti arrivati',
         guestsHint: (channel: string) => `${channel} tramite Telegram`,
         senders: 'Ospiti che inviano',
-        sendersHint: (count: string, perSender: string | null) =>
-          `${count} mittenti${perSender === null ? '' : ` · ${perSender} foto ciascuno`}`,
+        sendersHint: (count: number, perSender: string | null) =>
+          `${t.count(count, { one: `${t.number(count)} mittente`, other: `${t.number(count)} mittenti` })}${perSender === null ? '' : ` · ${perSender} foto ciascuno`}`,
         reactions: 'Reazioni',
         reactionsHint: (perPhoto: string) => `${perPhoto} per foto`,
         events: 'Serate tenute',
@@ -3157,6 +3160,9 @@ export const it: UiText = {
         title: 'Quando arrivano le foto',
         intro: 'Media per ora e per giorno della settimana, nel fuso orario dell’istanza.',
         label: 'Foto e clip ricevute, per giorno della settimana e ora',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Picco: ${weekday}, ore ${hour}, ${average} all’ora in media; ${perWeek} a settimana in media.`,
+        summaryNone: 'Nessun invio nel periodo.',
         less: 'meno',
         more: 'più',
         tip: (weekday: string, hour: number, average: string) =>
@@ -3228,16 +3234,24 @@ export const it: UiText = {
         missions: 'Missioni',
         withMissions: 'Serate con missioni',
         withoutMissions: 'Serate senza',
-        missionsHint: (photos: string) => `${photos} foto di missione.`,
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} foto di missione.`,
+            other: `${t.number(photos)} foto di missione.`,
+          }),
         guestbook: 'Libro degli ospiti',
         words: 'Messaggi scritti',
         voices: 'Messaggi vocali',
-        guestbookHint: (events: string) => `${events} serate hanno ricevuto almeno un messaggio.`,
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} serata ha ricevuto almeno un messaggio.`,
+            other: `${t.number(events)} serate hanno ricevuto almeno un messaggio.`,
+          }),
         invitations: 'Inviti aperti',
         invitationsHint: 'eventi creati con una pagina d’invito',
         replies: 'Risposte',
-        repliesHint: (yes: string, no: string, households: string) =>
-          `${yes} sì · ${no} no · ${households} nuclei`,
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} sì · ${no} no · ${t.count(households, { one: `${t.number(households)} nucleo`, other: `${t.number(households)} nuclei` })}`,
         announcements: 'Annunci sul maxischermo',
         announcementsHint: 'inviati dagli organizzatori',
         remote: 'Telecomando',
@@ -3272,7 +3286,8 @@ export const it: UiText = {
         rating: 'Valutazioni degli organizzatori',
         ratingOutOf: '/ 5',
         ratingNone: 'nessuna valutazione',
-        ratingHint: (count: string, fresh: string) => `${count} valutazioni · ${fresh} da leggere`,
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} valutazione`, other: `${t.number(count)} valutazioni` })} · ${fresh} da leggere`,
         secondFactor: 'Verifica in 2 passaggi',
         secondFactorHint: 'account che l’hanno attivata',
         storage: 'Spazio assegnato',

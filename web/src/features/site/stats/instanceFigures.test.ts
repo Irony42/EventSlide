@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { aSiteStats } from '../../../testing/aSiteStats'
 import {
   bucketBounds,
+  cappedRatio,
+  heatSummary,
   busiestDay,
   calloutLanguage,
   capitalized,
@@ -168,6 +170,12 @@ describe('bucketBounds', () => {
     expect(bucketBounds('1000+')).toEqual({ from: 1000, to: null })
     expect(bucketBounds('150+')).toEqual({ from: 150, to: null })
   })
+
+  it('answers nothing for a bucket it does not know how to read', () => {
+    for (const bucket of ['', 'abc', '1-', '-5', '1-2-3', '10++', 'x+']) {
+      expect(bucketBounds(bucket), bucket).toBeNull()
+    }
+  })
 })
 
 describe('smallShare and ratingOf', () => {
@@ -197,5 +205,28 @@ describe('capitalized', () => {
   it('puts the first letter in capitals and leaves an empty text alone', () => {
     expect(capitalized('français', 'fr')).toBe('Français')
     expect(capitalized('', 'fr')).toBe('')
+  })
+})
+
+describe('cappedRatio', () => {
+  it('is a share held at 100 %, for two populations that need not be nested', () => {
+    expect(cappedRatio(1, 4)).toBe(0.25)
+    expect(cappedRatio(9, 4)).toBe(1)
+    expect(cappedRatio(1, 0)).toBeNull()
+  })
+})
+
+describe('heatSummary', () => {
+  it('names the busiest weekday and hour, and the media of a week on average', () => {
+    const grid = heatGrid(aSiteStats().heatmap)
+
+    const summary = heatSummary(grid)
+
+    expect(summary).toMatchObject({ row: 5, hour: 22, peak: 12.5 })
+    expect(summary?.perWeek).toBeCloseTo(12.5 + 7 * 6 * 1.2 - 1.2, 5)
+  })
+
+  it('is nothing when no media came', () => {
+    expect(heatSummary(heatGrid([]))).toBeNull()
   })
 })

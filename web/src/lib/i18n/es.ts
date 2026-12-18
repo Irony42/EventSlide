@@ -3135,6 +3135,9 @@ export const es: UiText = {
         'Las curvas guardan 24 h en memoria, una lectura por minuto: vuelven a cero cuando la app se reinicia.',
     },
     instance: {
+      periodNamed: (label: string) => `Periodo: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
       periodLegend: 'Periodo',
       period: { '7d': '7 días', '30d': '30 días', '90d': '90 días', all: 'Desde el principio' },
       scope:
@@ -3157,8 +3160,8 @@ export const es: UiText = {
         guests: 'Invitados que vinieron',
         guestsHint: (channel: string) => `${channel} por Telegram`,
         senders: 'Invitados que envían',
-        sendersHint: (count: string, perSender: string | null) =>
-          `${count} remitentes${perSender === null ? '' : ` · ${perSender} fotos cada uno`}`,
+        sendersHint: (count: number, perSender: string | null) =>
+          `${t.count(count, { one: `${t.number(count)} remitente`, other: `${t.number(count)} remitentes` })}${perSender === null ? '' : ` · ${perSender} fotos cada uno`}`,
         reactions: 'Reacciones',
         reactionsHint: (perPhoto: string) => `${perPhoto} por foto`,
         events: 'Veladas celebradas',
@@ -3187,6 +3190,9 @@ export const es: UiText = {
         title: 'Cuándo llegan las fotos',
         intro: 'Media por hora y por día de la semana, en la zona horaria de la instancia.',
         label: 'Fotos y clips recibidos, según el día de la semana y la hora',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Pico: ${weekday}, ${hour} h, ${average} por hora de media; ${perWeek} por semana de media.`,
+        summaryNone: 'Ningún envío en el periodo.',
         less: 'menos',
         more: 'más',
         tip: (weekday: string, hour: number, average: string) =>
@@ -3258,16 +3264,24 @@ export const es: UiText = {
         missions: 'Misiones',
         withMissions: 'Veladas con misiones',
         withoutMissions: 'Veladas sin misiones',
-        missionsHint: (photos: string) => `${photos} fotos de misión.`,
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} foto de misión.`,
+            other: `${t.number(photos)} fotos de misión.`,
+          }),
         guestbook: 'Libro de oro',
         words: 'Mensajes escritos',
         voices: 'Mensajes de voz',
-        guestbookHint: (events: string) => `${events} veladas recibieron al menos un mensaje.`,
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} velada recibió al menos un mensaje.`,
+            other: `${t.number(events)} veladas recibieron al menos un mensaje.`,
+          }),
         invitations: 'Invitaciones abiertas',
         invitationsHint: 'eventos creados con página de invitación',
         replies: 'Respuestas',
-        repliesHint: (yes: string, no: string, households: string) =>
-          `${yes} sí · ${no} no · ${households} hogares`,
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} sí · ${no} no · ${t.count(households, { one: `${t.number(households)} hogar`, other: `${t.number(households)} hogares` })}`,
         announcements: 'Anuncios en el muro',
         announcementsHint: 'enviados por los anfitriones',
         remote: 'Mando a distancia',
@@ -3302,7 +3316,8 @@ export const es: UiText = {
         rating: 'Valoraciones de los anfitriones',
         ratingOutOf: '/ 5',
         ratingNone: 'sin valoraciones',
-        ratingHint: (count: string, fresh: string) => `${count} valoraciones · ${fresh} por leer`,
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} valoración`, other: `${t.number(count)} valoraciones` })} · ${fresh} por leer`,
         secondFactor: 'Verificación en 2 pasos',
         secondFactorHint: 'cuentas que la activaron',
         storage: 'Almacenamiento asignado',

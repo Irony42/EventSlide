@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
+import type { Api } from '../../../lib/api/client'
+import type { SiteStatsDto } from '../../../lib/api/dto'
+import { deferred } from '../../../testing/deferred'
 import { aSiteStats } from '../../../testing/aSiteStats'
 import { consoleApi, openConsole } from '../../../testing/siteConsole'
 
@@ -39,6 +42,22 @@ describe('the Activité part', () => {
     expect(within(events).getByText(text.changeNew)).toBeVisible()
   })
 
+  it('holds the share of guests who send at 100 %, when senders outnumber arrivals', async () => {
+    const base = aSiteStats()
+    const stats = { ...base, activity: { ...base.activity, senders: 5_000, guestsArrived: 2_930 } }
+    await open(consoleApi({ siteStats: vi.fn(async () => stats) }))
+
+    const senders = screen.getByText(text.activity.senders).closest('div')!
+    expect(within(senders).getByText(`100${NBSP}%`)).toBeVisible()
+  })
+
+  it('says in the heatmap’s name when and how much the photos arrive', async () => {
+    await open()
+
+    const heat = screen.getByRole('img', { name: new RegExp(`^${text.heat.label}`) })
+    expect(heat.getAttribute('aria-label')).toMatch(/Pic.*Samedi, 22.*par semaine/)
+  })
+
   it('says nothing about a change for all time', async () => {
     const stats = aSiteStats({
       period: 'all',
@@ -72,7 +91,7 @@ describe('the Activité part', () => {
         name: new RegExp(`^Photos et clips reçus par jour, sur 3${NBSP}jours`),
       }),
     ).toBeVisible()
-    const heat = screen.getByRole('img', { name: text.heat.label })
+    const heat = screen.getByRole('img', { name: new RegExp(`^${text.heat.label}`) })
     const cells = heat.querySelectorAll('[title]')
     expect(cells).toHaveLength(168)
     expect(cells[5 * 24 + 22]?.getAttribute('title')).toMatch(/^Samedi, 22/)
@@ -82,6 +101,64 @@ describe('the Activité part', () => {
   it('explains an empty period instead of drawing nothing', async () => {
     await open()
     expect(screen.queryByText(text.noData)).toBeNull()
+  })
+})
+
+describe('the period, while it changes', () => {
+  it('names the period under every part, and keeps the choice in one place', async () => {
+    await open()
+
+    for (const id of ['activity', 'languages', 'evenings', 'albums', 'accounts']) {
+      const section = document.getElementById(`stats-${id}`)!
+      expect(
+        within(section).getByText(new RegExp(`Période${NBSP}: 30${NBSP}jours\\.`)),
+      ).toBeVisible()
+    }
+  })
+
+  it('marks the figures busy and dims them while the new period is read', async () => {
+    const answer = deferred<SiteStatsDto>()
+    const siteStats = vi
+      .fn<Api['siteStats']>()
+      .mockResolvedValueOnce(aSiteStats())
+      .mockReturnValueOnce(answer.promise)
+    await open(consoleApi({ siteStats }))
+
+    await userEvent.click(screen.getByLabelText(text.period['7d']))
+
+    const section = document.getElementById('stats-albums')!
+    expect(section.querySelector('[aria-busy="true"]')).not.toBeNull()
+    answer.resolve(aSiteStats({ period: '7d' }))
+    await waitFor(() => expect(section.querySelector('[aria-busy="true"]')).toBeNull())
+  })
+
+  it('says the new period could not be read, and does not leave the old figures under its chip', async () => {
+    const siteStats = vi
+      .fn<Api['siteStats']>()
+      .mockResolvedValueOnce(aSiteStats())
+      .mockRejectedValueOnce(new Error('down'))
+    await open(consoleApi({ siteStats }))
+
+    await userEvent.click(screen.getByLabelText(text.period['7d']))
+
+    expect(await screen.findByText(text.loadFailed)).toBeVisible()
+    expect(screen.queryByText(text.activity.photos)).toBeNull()
+    expect(screen.queryByText(text.evenings.reactions)).toBeNull()
+  })
+
+  it('waits, in the lower parts too, until the first figures arrive', async () => {
+    const answer = deferred<SiteStatsDto>()
+    openConsole('/admin/site/stats', consoleApi({ siteStats: vi.fn(() => answer.promise) }))
+
+    const section = await waitFor(() => {
+      const found = document.getElementById('stats-albums')
+      expect(found).not.toBeNull()
+      return found!
+    })
+
+    expect(within(section).getByRole('status')).toBeVisible()
+    answer.resolve(aSiteStats())
+    expect(await within(section).findByText(text.albums.shared)).toBeVisible()
   })
 })
 
@@ -110,6 +187,10 @@ describe('the Langues part', () => {
     expect(within(section).getByText(text.languages.guests.notCounted)).toBeVisible()
     expect(section.querySelector('ul[class*="hatched"]')).not.toBeNull()
     expect(within(section).queryByText(/des invités lisent/)).toBeNull()
+    // The placeholder list says nothing to a screen reader: the status note carries the meaning.
+    expect(
+      section.querySelector('ul[class*="hatched"]')?.closest('[aria-hidden="true"]'),
+    ).not.toBeNull()
   })
 })
 

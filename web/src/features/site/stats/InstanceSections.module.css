@@ -54,3 +54,7 @@
   font-weight: 600;
   color: var(--text-primary);
 }
+
+.stale {
+  opacity: 0.55;
+}

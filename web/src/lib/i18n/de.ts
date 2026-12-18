@@ -3172,6 +3172,9 @@ export const de: UiText = {
         'Die Kurven behalten 24 Std. im Speicher, ein Messwert pro Minute: Beim Neustart der App beginnen sie wieder bei null.',
     },
     instance: {
+      periodNamed: (label: string) => `Zeitraum: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
       periodLegend: 'Zeitraum',
       period: { '7d': '7 Tage', '30d': '30 Tage', '90d': '90 Tage', all: 'Seit Beginn' },
       scope:
@@ -3194,8 +3197,8 @@ export const de: UiText = {
         guests: 'Gekommene Gäste',
         guestsHint: (channel: string) => `davon ${channel} über Telegram`,
         senders: 'Gäste, die senden',
-        sendersHint: (count: string, perSender: string | null) =>
-          `${count} Absender${perSender === null ? '' : ` · je ${perSender} Fotos`}`,
+        sendersHint: (count: number, perSender: string | null) =>
+          `${t.count(count, { one: `${t.number(count)} Absender`, other: `${t.number(count)} Absender` })}${perSender === null ? '' : ` · je ${perSender} Fotos`}`,
         reactions: 'Reaktionen',
         reactionsHint: (perPhoto: string) => `${perPhoto} pro Foto`,
         events: 'Veranstaltete Abende',
@@ -3223,6 +3226,9 @@ export const de: UiText = {
         title: 'Wann die Fotos ankommen',
         intro: 'Durchschnitt pro Stunde und Wochentag, in der Zeitzone der Instanz.',
         label: 'Empfangene Fotos und Clips nach Wochentag und Stunde',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Spitze: ${weekday}, ${hour} Uhr, ${average} pro Stunde im Durchschnitt; ${perWeek} pro Woche im Durchschnitt.`,
+        summaryNone: 'Keine Uploads im Zeitraum.',
         less: 'weniger',
         more: 'mehr',
         tip: (weekday: string, hour: number, average: string) =>
@@ -3294,16 +3300,24 @@ export const de: UiText = {
         missions: 'Missionen',
         withMissions: 'Abende mit Missionen',
         withoutMissions: 'Abende ohne',
-        missionsHint: (photos: string) => `${photos} Missionsfotos.`,
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} Missionsfoto.`,
+            other: `${t.number(photos)} Missionsfotos.`,
+          }),
         guestbook: 'Gästebuch',
         words: 'Geschriebene Einträge',
         voices: 'Sprachnachrichten',
-        guestbookHint: (events: string) => `${events} Abende erhielten mindestens einen Eintrag.`,
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} Abend erhielt mindestens einen Eintrag.`,
+            other: `${t.number(events)} Abende erhielten mindestens einen Eintrag.`,
+          }),
         invitations: 'Offene Einladungen',
         invitationsHint: 'Events, die mit Einladungsseite angelegt wurden',
         replies: 'Antworten',
-        repliesHint: (yes: string, no: string, households: string) =>
-          `${yes} Zusagen · ${no} Absagen · ${households} Haushalte`,
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} Zusagen · ${no} Absagen · ${t.count(households, { one: `${t.number(households)} Haushalt`, other: `${t.number(households)} Haushalte` })}`,
         announcements: 'Ankündigungen an der Wand',
         announcementsHint: 'von den Gastgebern gesendet',
         remote: 'Fernbedienung',
@@ -3338,7 +3352,8 @@ export const de: UiText = {
         rating: 'Bewertungen der Gastgeber',
         ratingOutOf: '/ 5',
         ratingNone: 'keine Bewertung',
-        ratingHint: (count: string, fresh: string) => `${count} Bewertungen · ${fresh} zu lesen`,
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} Bewertung`, other: `${t.number(count)} Bewertungen` })} · ${fresh} zu lesen`,
         secondFactor: 'Bestätigung in 2 Schritten',
         secondFactorHint: 'Konten, die sie aktiviert haben',
         storage: 'Zugeteilter Speicher',

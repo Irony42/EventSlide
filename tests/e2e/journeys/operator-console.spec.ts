@@ -186,12 +186,19 @@ test.describe('the operator’s console', () => {
     const activity = fr.siteStats.instance
     await expect(page.getByRole('heading', { name: activity.activity.title })).toBeVisible()
     await expect(page.getByText(activity.activity.photos, { exact: true })).toBeVisible()
-    await expect(page.getByRole('img', { name: activity.heat.label })).toBeVisible()
+    await expect(
+      page.getByRole('img', { name: new RegExp(`^${activity.heat.label}`) }),
+    ).toBeVisible()
+    const albums = page.locator('#stats-albums')
+    await expect(albums.getByText(activity.periodNamed(activity.period['30d']))).toBeVisible()
     const periodRead = page.waitForResponse((response) =>
       response.url().includes('/api/site/stats?period=7d'),
     )
     await page.getByRole('radio', { name: activity.period['7d'] }).check({ force: true })
     expect((await periodRead).status()).toBe(200)
+    // The figures were read again for the period named: every part says so, and none is left busy.
+    await expect(albums.getByText(activity.periodNamed(activity.period['7d']))).toBeVisible()
+    await expect(albums.locator('[aria-busy="true"]')).toHaveCount(0)
     await noContentOnScreen(page)
     await page.getByRole('link', { name: fr.site.navClients, exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: fr.site.clientsTitle })).toBeVisible()
