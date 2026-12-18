@@ -547,3 +547,43 @@ describe('the guest list, through the real container (spec 30, lot 3)', () => {
     expect(db.prepare('SELECT COUNT(*) AS n FROM guest_households').get()).toEqual({ n: 0 })
   })
 })
+
+describe('cancelling the party, through the real container (spec 45)', () => {
+  it('cancels over the real database: the page says so, the replies close, the audit has no content, restoring puts it back', async () => {
+    const { db, agent, csrf } = await boot()
+    await agent.put(`${BASE}/rsvp-form`).set(CSRF_HEADER, csrf()).send({ enabled: true })
+    const token = (await agent.get(`${BASE}/guest-invite`)).body.guestInvite.url.split('/i/')[1]
+
+    expect((await agent.get(`${BASE}/guest-invite/cancellation`)).body).toEqual({
+      cancelled: false,
+      willMail: 0,
+    })
+    await agent.post(`${BASE}/guest-invite/cancel`).set(CSRF_HEADER, csrf()).send({}).expect(204)
+
+    const page = await agent.get(`/api/i/${String(token)}`)
+    expect(page.body.state).toBe('cancelled')
+    expect(page.body.rsvp.state).toBe('off')
+    expect(page.body.address).toBeUndefined()
+    expect(
+      db
+        .prepare(
+          'SELECT cancelled_at IS NOT NULL AS c, rsvp_closed_at IS NOT NULL AS r FROM guest_invites',
+        )
+        .get(),
+    ).toEqual({ c: 1, r: 1 })
+    expect((await agent.get(`${BASE}/guest-invite/cancellation`)).body.cancelled).toBe(true)
+
+    await agent.post(`${BASE}/guest-invite/restore`).set(CSRF_HEADER, csrf()).send({}).expect(204)
+
+    expect((await agent.get(`/api/i/${String(token)}`)).body.state).not.toBe('cancelled')
+    const lines = db
+      .prepare<[], { readonly action: string; readonly details: string }>(
+        `SELECT action, details FROM audit_log WHERE action LIKE 'event.guestInvite%' ORDER BY seq`,
+      )
+      .all()
+    expect(lines.map((line) => line.action)).toEqual(
+      expect.arrayContaining(['event.guestInviteCancelled', 'event.guestInviteRestored']),
+    )
+    expect(lines.every((line) => line.details === '{}')).toBe(true)
+  })
+})

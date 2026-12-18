@@ -451,6 +451,8 @@ describe('a suspended client, through the real composition root', () => {
     { method: 'post', path: '/api/events/:eventSlug/guest-invite/enable', body: {} },
     { method: 'post', path: '/api/events/:eventSlug/guest-invite/disable', body: {} },
     { method: 'post', path: '/api/events/:eventSlug/guest-invite/rotate', body: {} },
+    { method: 'post', path: '/api/events/:eventSlug/guest-invite/cancel', body: {} },
+    { method: 'post', path: '/api/events/:eventSlug/guest-invite/restore', body: {} },
     // The guests' replies (spec 30): a frozen event's owner reads them and cannot change them.
     { method: 'put', path: '/api/events/:eventSlug/rsvp-form', body: { enabled: true } },
     { method: 'post', path: '/api/events/:eventSlug/rsvp-form/close', body: {} },
