@@ -44,6 +44,59 @@ describe('ShareLinkPanel', () => {
     )
   })
 
+  describe('the mail to the guests (spec 45, G7)', () => {
+    const audienceOf = (audience: number): Partial<Api> => ({
+      shareLink: vi.fn(async () => ({ link: null, guestMail: { audience, sent: 0, unsent: 0 } })),
+    })
+
+    it('offers the choice with the number of guests and mails them when it is ticked', async () => {
+      const api = fakeApi({
+        ...audienceOf(7),
+        createShareLink: vi.fn(async () => ({
+          link: aShareLink(),
+          url: 'https://photos.example.test/g/x',
+          guestMail: { sending: 7 },
+        })),
+      })
+      render(api)
+
+      await userEvent.click(await screen.findByRole('checkbox', { name: fr.albumCard.mailTick(7) }))
+      await userEvent.click(screen.getByRole('button', { name: fr.admin.shareLinkCreate }))
+
+      await waitFor(() =>
+        expect(api.createShareLink).toHaveBeenCalledWith(SLUG, {
+          expiresInDays: 30,
+          password: '',
+          mailGuests: true,
+        }),
+      )
+      expect(await screen.findByTestId('album-mail-status')).toHaveTextContent(
+        'Envoi du lien à 7 invités…',
+      )
+      expect(screen.getByRole('checkbox', { name: fr.albumCard.mailTick(7) })).not.toBeChecked()
+    })
+
+    it('sends no mail when the choice is left alone, and offers none without an address', async () => {
+      const api = fakeApi(audienceOf(3))
+      render(api)
+      await screen.findByRole('checkbox', { name: fr.albumCard.mailTick(3) })
+
+      await userEvent.click(screen.getByRole('button', { name: fr.admin.shareLinkCreate }))
+
+      await waitFor(() =>
+        expect(api.createShareLink).toHaveBeenCalledWith(SLUG, { expiresInDays: 30, password: '' }),
+      )
+      expect(screen.queryByTestId('album-mail-status')).toBeNull()
+    })
+
+    it('offers no choice when no guest left an address', async () => {
+      render(fakeApi(audienceOf(0)))
+      await screen.findByText(fr.admin.shareLinkNone)
+
+      expect(screen.queryByRole('checkbox')).toBeNull()
+    })
+  })
+
   it('makes a link for the lifetime chosen', async () => {
     const api = fakeApi()
     render(api)

@@ -5479,6 +5479,25 @@ export const pt: UiText = {
     leaveWarning:
       'O link não foi copiado e não será mostrado de novo. Sair desta página mesmo assim?',
     options: 'Escolher uma duração ou uma senha',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Enviar também o link por e-mail ao convidado que o pediu',
+        other: `Enviar também o link por e-mail aos ${t.number(count)} convidados que o pediram`,
+      }),
+    mailHint:
+      'Só recebem a mensagem os convidados que deram o endereço para esta festa. Você nunca vê esses endereços.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Enviando o link a 1 convidado…',
+        other: `Enviando o link a ${t.number(count)} convidados…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Enviado a 1 convidado',
+        other: `Enviado a ${t.number(count)} convidados`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 enviado', other: `${t.number(sent)} enviados` })}, ${t.count(unsent, { one: '1 não enviado', other: `${t.number(unsent)} não enviados` })}: limite diário de envios. Crie um novo link amanhã para alcançá-los.`,
   },
   siteFeedback: {
     title: 'Opiniões dos anfitriões',

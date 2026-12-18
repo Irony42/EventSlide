@@ -1708,6 +1708,13 @@ describe('the shared gallery’s requests', () => {
     expect(only().body).toEqual({ password: 'une phrase de passe' })
   })
 
+  it('asks for the mail to the guests only when the host ticked it', async () => {
+    await subject().createShareLink(SLUG, { mailGuests: true })
+    await subject().createShareLink(SLUG, { mailGuests: false })
+
+    expect(calls.map((call) => call.body)).toEqual([{ mailGuests: true }, {}])
+  })
+
   it('asks for the next page with the cursor the server sealed, and the first without one', async () => {
     await subject().galleryPhotos(GALLERY_TOKEN, 'scellé.1')
     await subject().galleryPhotos(GALLERY_TOKEN, null)

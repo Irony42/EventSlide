@@ -6430,6 +6430,22 @@ export const fr = {
     leaveWarning:
       'Le lien n’a pas été copié et ne sera plus affiché. Quitter cette page quand même ?',
     options: 'Choisir une durée ou un mot de passe',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Envoyer aussi le lien par e-mail à l’invité qui l’a demandé',
+        other: `Envoyer aussi le lien par e-mail aux ${t.number(count)} invités qui l’ont demandé`,
+      }),
+    mailHint:
+      'Seuls les invités qui ont donné leur adresse pour cette fête reçoivent le message. Vous ne voyez jamais ces adresses.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Envoi du lien à 1 invité…',
+        other: `Envoi du lien à ${t.number(count)} invités…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, { one: 'Envoyé à 1 invité', other: `Envoyé à ${t.number(count)} invités` }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 envoyé', other: `${t.number(sent)} envoyés` })}, ${t.count(unsent, { one: '1 non parti', other: `${t.number(unsent)} non partis` })}\u00a0: limite d’envois du jour. Créez un nouveau lien demain pour les joindre.`,
   },
   /** The operator's page: every feedback, its agreement to publish, and what the operator did with it. */
   siteFeedback: {

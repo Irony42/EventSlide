@@ -5674,6 +5674,25 @@ export const it: UiText = {
     leaveWarning:
       'Il link non è stato copiato e non verrà più mostrato. Lasciare comunque questa pagina?',
     options: 'Scegliere una durata o una password',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Invia anche il link per e-mail all’invitato che lo ha richiesto',
+        other: `Invia anche il link per e-mail ai ${t.number(count)} invitati che lo hanno richiesto`,
+      }),
+    mailHint:
+      'Solo gli invitati che hanno lasciato il loro indirizzo per questa festa ricevono il messaggio. Non vedrete mai questi indirizzi.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Invio del link a 1 invitato…',
+        other: `Invio del link a ${t.number(count)} invitati…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Inviato a 1 invitato',
+        other: `Inviato a ${t.number(count)} invitati`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 inviato', other: `${t.number(sent)} inviati` })}, ${t.count(unsent, { one: '1 non inviato', other: `${t.number(unsent)} non inviati` })}: limite giornaliero di invii. Create un nuovo link domani per raggiungerli.`,
   },
   siteFeedback: {
     title: 'Opinioni degli organizzatori',

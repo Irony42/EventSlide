@@ -5607,6 +5607,22 @@ export const en: UiText = {
     leaveWarning:
       'The link has not been copied and will not be shown again. Leave this page anyway?',
     options: 'Choose a duration or a password',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Also send the link by e-mail to the guest who asked for it',
+        other: `Also send the link by e-mail to the ${t.number(count)} guests who asked for it`,
+      }),
+    mailHint:
+      'Only guests who gave their address for this event get the message. You never see these addresses.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Sending the link to 1 guest…',
+        other: `Sending the link to ${t.number(count)} guests…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, { one: 'Sent to 1 guest', other: `Sent to ${t.number(count)} guests` }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 sent', other: `${t.number(sent)} sent` })}, ${t.count(unsent, { one: '1 not sent', other: `${t.number(unsent)} not sent` })}: daily sending limit. Make a new link tomorrow to reach them.`,
   },
   siteFeedback: {
     title: 'Hosts’ feedback',

@@ -15,11 +15,15 @@ export interface ShareLinkDto {
 }
 export interface ShareLinkResponse {
   readonly link: ShareLinkDto | null
+  /** The mail of the link to the guests (spec 45, G7): numbers only. Absent from an older server. */
+  readonly guestMail?: { readonly audience: number; readonly sent: number; readonly unsent: number }
 }
 /** The new link and its address — the only time the address exists anywhere but here. */
 export interface ShareLinkCreated {
   readonly link: ShareLinkDto
   readonly url: string
+  /** Present when the host asked to mail the guests: how many the mails are leaving for. */
+  readonly guestMail?: { readonly sending: number }
 }
 /** What a guest who opened the link sees above the grid. */
 export interface GalleryDto {

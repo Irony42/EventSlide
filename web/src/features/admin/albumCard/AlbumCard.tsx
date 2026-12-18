@@ -16,6 +16,7 @@ import { sectionHref } from '../eventLayout/eventSections'
 import { useCreateShareLink } from '../hooks/useEventActions'
 import { useShareLink } from '../hooks/useEventData'
 import { useLeaveWarning } from '../hooks/useLeaveWarning'
+import { AlbumMailStatus, AlbumMailTick } from '../albumMail/AlbumMail'
 import { isAlbumCardCandidate, shouldOfferAlbumCard } from './albumCardRule'
 import styles from './AlbumCard.module.css'
 import { canShareText, shareText } from './shareMessage'
@@ -63,6 +64,8 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
   const [created, setCreated] = useState<ShareLinkCreated | null>(null)
   const [message, setMessage] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
+  /** Also mail the link to the guests who asked (spec 45, G7): offered only when there are some. */
+  const [mailGuests, setMailGuests] = useState(false)
   /** The address left this page: the message or the link was copied or shared. */
   const [left, setLeft] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
@@ -70,9 +73,12 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
 
   useLeaveWarning(created !== null && !left, t.albumCard.leaveWarning)
 
+  const audience = shareLink.data?.guestMail?.audience ?? 0
+
   const make = () => {
     setFailure(null)
-    void create.run('create', event.slug, {}).then((result) => {
+    const input = mailGuests ? { mailGuests: true } : {}
+    void create.run('create', event.slug, input).then((result) => {
       if (!result.ok) {
         setFailure(result.message)
         return
@@ -82,6 +88,7 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
       setLeft(false)
       setCopyFailed(false)
       setCreated(result.value)
+      setMailGuests(false)
     })
   }
 
@@ -138,6 +145,7 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
             <>
               <p className={styles['text']}>{t.albumCard.body}</p>
               <p className={styles['hint']}>{t.albumCard.lifetimeHint}</p>
+              <AlbumMailTick audience={audience} checked={mailGuests} onChange={setMailGuests} />
               {failure === null ? null : (
                 <Notice tone="danger" role="alert" variant="inline">
                   {failure}
@@ -147,6 +155,14 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
           ) : (
             <div className={styles['created']}>
               <p className={styles['text']}>{t.albumCard.created}</p>
+              {created.guestMail === undefined || created.guestMail.sending <= 0 ? null : (
+                <AlbumMailStatus
+                  sending={created.guestMail.sending}
+                  sent={shareLink.data?.guestMail?.sent ?? 0}
+                  unsent={shareLink.data?.guestMail?.unsent ?? 0}
+                  reload={shareLink.reload}
+                />
+              )}
               <Field label={t.admin.shareLinkUrl}>
                 {(control) => (
                   <TextInput

@@ -182,6 +182,8 @@ export interface ChallengeInput {
 export interface ShareLinkInput {
   readonly expiresInDays?: number
   readonly password?: string
+  /** Also mail the link to the guests who gave an address (spec 45, G7). */
+  readonly mailGuests?: boolean
 } /**
  * What the host's invitation form sends: the address, and the language of the page, which is
  * the language the invitation is mailed in. No password and no name — the person chooses
@@ -619,6 +621,7 @@ export const hostApi = (transport: Transport) => ({
       ...(input.password === undefined || input.password === ''
         ? {}
         : { password: input.password }),
+      ...(input.mailGuests === true ? { mailGuests: true } : {}),
     }),
 
   revokeShareLink: (slug: string): Promise<void> =>

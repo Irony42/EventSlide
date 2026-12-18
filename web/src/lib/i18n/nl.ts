@@ -5580,6 +5580,25 @@ export const nl: UiText = {
     leaveWarning:
       'De link is niet gekopieerd en wordt niet opnieuw getoond. Deze pagina toch verlaten?',
     options: 'Een duur of een wachtwoord kiezen',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Stuur de link ook per e-mail naar de gast die erom vroeg',
+        other: `Stuur de link ook per e-mail naar de ${t.number(count)} gasten die erom vroegen`,
+      }),
+    mailHint:
+      'Alleen gasten die hun adres voor dit feest hebben opgegeven, krijgen het bericht. U ziet die adressen nooit.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'De link wordt naar 1 gast gestuurd…',
+        other: `De link wordt naar ${t.number(count)} gasten gestuurd…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Naar 1 gast gestuurd',
+        other: `Naar ${t.number(count)} gasten gestuurd`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 verstuurd', other: `${t.number(sent)} verstuurd` })}, ${t.count(unsent, { one: '1 niet verstuurd', other: `${t.number(unsent)} niet verstuurd` })}: daglimiet voor verzending. Maak morgen een nieuwe link om hen te bereiken.`,
   },
   siteFeedback: {
     title: 'Meningen van organisatoren',

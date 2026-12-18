@@ -5786,6 +5786,22 @@ export const de: UiText = {
     leaveWarning:
       'Der Link wurde nicht kopiert und wird nicht mehr angezeigt. Diese Seite trotzdem verlassen?',
     options: 'Dauer oder Passwort wählen',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Den Link auch per E-Mail an den Gast senden, der ihn angefordert hat',
+        other: `Den Link auch per E-Mail an die ${t.number(count)} Gäste senden, die ihn angefordert haben`,
+      }),
+    mailHint:
+      'Nur Gäste, die für dieses Fest ihre Adresse angegeben haben, erhalten die Nachricht. Sie sehen diese Adressen nie.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Der Link wird an 1 Gast gesendet…',
+        other: `Der Link wird an ${t.number(count)} Gäste gesendet…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, { one: 'An 1 Gast gesendet', other: `An ${t.number(count)} Gäste gesendet` }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 gesendet', other: `${t.number(sent)} gesendet` })}, ${t.count(unsent, { one: '1 nicht gesendet', other: `${t.number(unsent)} nicht gesendet` })}: Tageslimit für den Versand. Erstellen Sie morgen einen neuen Link, um sie zu erreichen.`,
   },
   siteFeedback: {
     title: 'Meinungen der Gastgeber',
