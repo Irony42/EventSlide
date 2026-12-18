@@ -4591,9 +4591,9 @@ export const de: UiText = {
       mailCountNone: 'Kein Gast möchte Neuigkeiten per E-Mail erhalten.',
       mailCountOne: '1 Gast erhält Neuigkeiten per E-Mail.',
       mailCount: (count: number) => `${count} Gäste erhalten Neuigkeiten per E-Mail.`,
-      mailUnsentOne: '1 E-Mail an einen Gast konnte nicht gesendet werden (Tageslimit).',
+      mailUnsentOne: '1 E-Mail an einen Gast konnte nicht rechtzeitig gesendet werden.',
       mailUnsent: (count: number) =>
-        `${count} E-Mails an Gäste konnten nicht gesendet werden (Tageslimit).`,
+        `${count} E-Mails an Gäste konnten nicht rechtzeitig gesendet werden.`,
       mailIcon: 'Erhält E-Mails',
       mailFailed:
         'Die Auswahl konnte nicht gespeichert werden. Versuchen Sie es gleich noch einmal.',
