@@ -87,9 +87,10 @@ const toSettingsDto = (view: SettingsView): RsvpSettingsDto => ({
 
 /**
  * `hasMail` is the list's own fact (one read for the page, `GET …/rsvps`): a single reply answered after a write says
- * `false`, and the page keeps the envelope it already had. **The address is never in a DTO.**
+ * `false`, and the page keeps the envelope it already had. `mailOnPromote` is the same kind of fact: a promotion of this reply would
+ * write to the guest now (an address, and a relay, the gate and the start date); the list says it, a write answers `false`. **The address is never in a DTO.**
  */
-export const toRsvpDto = (rsvp: GuestRsvp, hasMail = false): RsvpDto => ({
+export const toRsvpDto = (rsvp: GuestRsvp, hasMail = false, mailOnPromote = false): RsvpDto => ({
   id: rsvp.id,
   householdId: rsvp.householdId,
   name: rsvp.name,
@@ -100,6 +101,7 @@ export const toRsvpDto = (rsvp: GuestRsvp, hasMail = false): RsvpDto => ({
   message: rsvp.message,
   source: rsvp.source,
   hasMail,
+  mailOnPromote,
   details: {
     companions: [...rsvp.details.companions],
     meals: [...rsvp.details.meals],
@@ -149,7 +151,9 @@ const toStatsDto = (stats: RsvpStats): RsvpStatsDto => ({
 
 export const toRsvpListResponseDto = (view: RsvpList): RsvpListResponseDto => ({
   rsvpForm: toSettingsDto(view),
-  rsvps: view.rsvps.map((rsvp) => toRsvpDto(rsvp, view.withMail.has(rsvp.id))),
+  rsvps: view.rsvps.map((rsvp) =>
+    toRsvpDto(rsvp, view.withMail.has(rsvp.id), view.mailOnPromote.has(rsvp.id)),
+  ),
   stats: toStatsDto(view.stats),
   unseen: view.unseen,
   rsvpDigest: view.rsvpDigest,

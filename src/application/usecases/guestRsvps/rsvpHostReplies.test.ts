@@ -19,6 +19,9 @@ import {
 } from '../../testing/rsvpScene'
 import { asEventId } from '../../../domain/shared/ids'
 
+/** A box that does not mail: the promotion writes to nobody. */
+const NO_PROMOTION = { announce: async () => 'none' as const, canAnnounce: async () => false }
+
 /**
  * The replies the host reads and writes (spec 30): the list with its figures, the replies the host
  * types, corrects and deletes, the spreadsheet, the badge, and the erasure by the sweeper.
@@ -685,7 +688,7 @@ describe('the replies use cases pass a refusal of the audit log back, before the
       answer: 'yes',
       adults: 1,
     })
-    const updated = await makeHostUpdateRsvp(deps)({
+    const updated = await makeHostUpdateRsvp({ ...deps, promotion: NO_PROMOTION })({
       eventId: UNAUDITABLE,
       actorId: OWNER,
       rsvpId: asGuestRsvpId('r-1'),

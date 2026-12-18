@@ -401,6 +401,7 @@ export const eventsUseCases = (
     households: adapters.guestHouseholds,
     preferences: adapters.mailPreferences,
     contacts: adapters.guestContacts,
+    promotion: guestPromotion,
     clock: adapters.clock,
   }),
   setRsvpDigest: makeSetRsvpDigest({

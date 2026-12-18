@@ -23,9 +23,28 @@ import { deliverQueuedMail, type QueuedMailDeps } from './queuedGuestMail'
 
 const PROMOTED_PREFIX = 'promoted@'
 
+/** How long the host's request waits for the relay before answering `held` (the delivery goes on and settles the row). */
+export const PROMOTION_SEND_WAIT_MS = 5000
+
+/** Starts a timer and answers how to cancel it. Injected so a test moves no real time. */
+export type PromotionTimer = (ms: number, fire: () => void) => () => void
+
+const realTimer: PromotionTimer = (ms, fire) => {
+  const handle = setTimeout(fire, ms)
+  return () => clearTimeout(handle)
+}
+
 export type PromotionMail = 'sent' | 'held' | 'unsent' | 'none'
 
 export interface PromoteGuestMail {
+  /**
+   * Whether a promotion of a reply that gave an address would write to the guest **now**: a relay, a start date (the page the
+   * mail points to is served only with one) and the gate open for the kind (the feature, the invitation's switch, its
+   * cancellation, the event and its client). The page reads it to say what the button does; the guest's own address and stop
+   * are the reply's (`hasMail`).
+   */
+  canAnnounce(event: Event, invite: GuestInvite): Promise<boolean>
+
   announce(input: {
     readonly event: Event
     readonly invite: GuestInvite
@@ -34,7 +53,22 @@ export interface PromoteGuestMail {
   }): Promise<PromotionMail>
 }
 
-export const makePromoteGuestMail = (deps: QueuedMailDeps): PromoteGuestMail => ({
+export const makePromoteGuestMail = (
+  deps: QueuedMailDeps,
+  timer: PromotionTimer = realTimer,
+): PromoteGuestMail => ({
+  async canAnnounce(event, invite) {
+    try {
+      return (
+        deps.mailer.canDeliver &&
+        invite.content.startsAt !== null &&
+        (await deps.gate(event.id, 'promoted'))
+      )
+    } catch {
+      return false
+    }
+  },
+
   async announce({ event, invite, rsvp, now }) {
     let queued = false
     try {
@@ -49,7 +83,7 @@ export const makePromoteGuestMail = (deps: QueuedMailDeps): PromoteGuestMail => 
       if (await deps.ledger.hasSentWithPrefix(rsvp.id, 'promoted', PROMOTED_PREFIX)) return 'none'
       await deps.ledger.enqueue(rsvp.id, event.id, 'promoted', key, dueUntil)
       queued = true
-      const outcome = await deliverQueuedMail(
+      const attempt = deliverQueuedMail(
         deps,
         event,
         invite,
@@ -58,12 +92,19 @@ export const makePromoteGuestMail = (deps: QueuedMailDeps): PromoteGuestMail => 
         // The host's own act: the quiet hours are for what the sweep sends on its own.
         false,
       )
+      // A relay that is slow must not hold the host's request: after a while the answer is `held`, and the attempt goes on in
+      // the background and settles the row as it always does (a later sweep finds it settled, or still queued if it never ran).
+      const outcome = await new Promise<Awaited<typeof attempt> | 'late'>((resolve, reject) => {
+        const cancel = timer(PROMOTION_SEND_WAIT_MS, () => resolve('late'))
+        attempt.then(resolve, reject).finally(cancel)
+      })
       switch (outcome) {
         case 'sent':
           return 'sent'
         case 'budget':
         case 'throttled':
         case 'unclaimed':
+        case 'late':
           return 'held'
         case 'refused':
         case 'failed':

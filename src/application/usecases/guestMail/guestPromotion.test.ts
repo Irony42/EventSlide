@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asGuestRsvpId } from '../../../domain/shared/ids'
+import type { PromotionTimer } from './promoteGuestMail'
 import { aGuestInvite } from '../../testing/builders'
 import { OWNER, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
 
@@ -263,10 +264,30 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
   })
 
   describe('a promotion, a demotion and a promotion again', () => {
+    /** A guest who changes their reply and no longer fits goes back to the list: the host cannot do it. */
+    const demote = async (): Promise<void> => {
+      const held = await scene.rsvps.findById(WEDDING, asGuestRsvpId(waiting))
+      if (held === null) throw new Error('no reply')
+      await scene.rsvps.update(
+        held.withReply(
+          {
+            name: held.name,
+            answer: 'waitlist',
+            adults: held.adults,
+            kids: held.kids,
+            diet: held.diet,
+            message: held.message,
+            extras: held.details,
+          },
+          scene.clock.now(),
+        ),
+      )
+    }
+
     it('settles the mail still waiting for the first round: one "place confirmed" per reply', async () => {
       scene.mailBudget.take = async () => false
       await promote()
-      await send(waiting, 'no')
+      await demote()
       scene.clock.advance(1000)
       await promote()
       scene.mailBudget.take = async () => true
@@ -278,7 +299,7 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
 
     it('queues no second mail once one was sent for this reply', async () => {
       await promote()
-      await send(waiting, 'no')
+      await demote()
       scene.clock.advance(1000)
 
       const again = await promote()
@@ -333,14 +354,16 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
       scene.mailBudget.take = async () => false
       await promote()
       scene.mailBudget.take = async () => true
-      // A hundred rows of a kind the queue cannot write yet, due earlier: they stay at the head of every page.
+      // A hundred rows of a kind the queue cannot write yet, due before the promotion's 72 hours: they stay at the head of every
+      // page, and the promotion stands behind them.
+      const base = scene.clock.now().getTime() + 20 * HOUR
       for (let i = 0; i < 100; i += 1) {
         await scene.mailLedger.enqueue(
           asGuestRsvpId(waiting),
           WEDDING,
           'changed',
           `changed@${i}`,
-          new Date(START.getTime() - 1000 + i),
+          new Date(base + i * 1000),
         )
       }
       scene.clock.advance(9 * HOUR)
@@ -506,5 +529,178 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
         error: 'unknown',
       })
     })
+  })
+})
+
+describe('the host is not held by a slow relay', () => {
+  const ADDRESS = 'hugo.durand@example.test'
+
+  /** A timer that fires only when the test says so. */
+  const manualTimer = () => {
+    const pending: { fire: () => void; cancelled: boolean }[] = []
+    const timer: PromotionTimer = (_ms, fire) => {
+      const entry = { fire, cancelled: false }
+      pending.push(entry)
+      return () => {
+        entry.cancelled = true
+      }
+    }
+    return {
+      timer,
+      elapse: () => pending.filter((entry) => !entry.cancelled).forEach((entry) => entry.fire()),
+    }
+  }
+
+  const arrange = async (timer: PromotionTimer) => {
+    const scene = await rsvpScene({ promotionTimer: timer })
+    await scene.enable({ eventId: WEDDING, actorId: OWNER })
+    await scene.saveForm({ eventId: WEDDING, actorId: OWNER, enabled: true, form: { capacity: 1 } })
+    const token = await scene.token()
+    await scene.submit({ token, name: 'Léa Martin', answer: 'yes', adults: 1 })
+    const sent = await scene.submit({
+      token,
+      name: 'Hugo Durand',
+      answer: 'yes',
+      adults: 1,
+      email: ADDRESS,
+    })
+    if (!sent.ok) throw new Error('no reply made')
+    await scene.guestMail.idle()
+    const promote = () =>
+      scene.hostUpdate({
+        eventId: WEDDING,
+        actorId: OWNER,
+        rsvpId: asGuestRsvpId(sent.value.rsvp.id),
+        name: 'Hugo Durand',
+        answer: 'yes',
+        adults: 1,
+      })
+    return { scene, promote }
+  }
+
+  it('answers held after the wait, and the delivery goes on and settles the row once', async () => {
+    const clock = manualTimer()
+    const { scene, promote } = await arrange(clock.timer)
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const send = scene.mailer.send.bind(scene.mailer)
+    scene.mailer.send = async (mail) => {
+      await gate
+      return send(mail)
+    }
+
+    const answered = promote()
+    await Promise.resolve()
+    await new Promise((resolve) => setImmediate(resolve))
+    clock.elapse()
+    const promoted = await answered
+
+    expect(promoted.ok && promoted.value.guestMail).toBe('held')
+    expect(scene.mailer.sent.filter((m) => m.subject.startsWith('Une place'))).toEqual([])
+    release()
+    await new Promise((resolve) => setImmediate(resolve))
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(scene.mailer.sent.filter((m) => m.subject.startsWith('Une place'))).toHaveLength(1)
+    scene.clock.advance(9 * HOUR)
+    expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0 })
+    expect(scene.mailer.sent.filter((m) => m.subject.startsWith('Une place'))).toHaveLength(1)
+  })
+
+  it('answers held, not unsent, when something fails once the mail is queued', async () => {
+    const { scene, promote } = await arrange(() => {
+      throw new TypeError('no timer')
+    })
+
+    const promoted = await promote()
+
+    expect(promoted.ok && promoted.value.guestMail).toBe('held')
+    // The attempt had started: it goes on and the one mail leaves, once.
+    await new Promise((resolve) => setImmediate(resolve))
+    scene.clock.advance(9 * HOUR)
+    await scene.sweepGuestMails()
+    expect(scene.mailer.sent.filter((m) => m.subject.startsWith('Une place'))).toHaveLength(1)
+  })
+
+  it('cancels the wait when the relay answers in time', async () => {
+    const clock = manualTimer()
+    const { promote } = await arrange(clock.timer)
+
+    const promoted = await promote()
+    clock.elapse()
+
+    expect(promoted.ok && promoted.value.guestMail).toBe('sent')
+  })
+})
+
+describe('what the button may promise (canAnnounce and the list)', () => {
+  const ADDRESS = 'hugo.durand@example.test'
+  let scene: RsvpScene
+  let id: string
+
+  beforeEach(async () => {
+    scene = await rsvpScene()
+    await scene.enable({ eventId: WEDDING, actorId: OWNER })
+    await scene.saveForm({ eventId: WEDDING, actorId: OWNER, enabled: true })
+    const token = await scene.token()
+    const sent = await scene.submit({
+      token,
+      name: 'Hugo Durand',
+      answer: 'yes',
+      adults: 1,
+      email: ADDRESS,
+    })
+    if (!sent.ok) throw new Error('no reply made')
+    id = sent.value.rsvp.id
+    await scene.guestMail.idle()
+  })
+
+  const says = async (): Promise<boolean | undefined> => {
+    const listed = await scene.list({ eventId: WEDDING, actorId: OWNER })
+    if (!listed.ok) throw new Error('not listed')
+    return listed.value.mailOnPromote.has(asGuestRsvpId(id))
+  }
+
+  it('is true when a mail would leave', async () => {
+    expect(await says()).toBe(true)
+  })
+
+  it('is false for a reply without an address', async () => {
+    const token = await scene.token()
+    const bare = await scene.submit({ token, name: 'Inès Bernard', answer: 'yes', adults: 1 })
+    if (!bare.ok) throw new Error('no reply made')
+    const listed = await scene.list({ eventId: WEDDING, actorId: OWNER })
+    expect(listed.ok && listed.value.mailOnPromote.has(asGuestRsvpId(bare.value.rsvp.id))).toBe(
+      false,
+    )
+  })
+
+  it('is false when the invitation does not mail, there is no relay, or the guest stopped', async () => {
+    await scene.invites.setGuestMails(WEDDING, false)
+    expect(await says()).toBe(false)
+    await scene.invites.setGuestMails(WEDDING, true)
+
+    Object.defineProperty(scene.mailer, 'canDeliver', { value: false })
+    expect(await says()).toBe(false)
+    Object.defineProperty(scene.mailer, 'canDeliver', { value: true })
+
+    await scene.contacts.remove(WEDDING, asGuestRsvpId(id))
+    expect(await says()).toBe(false)
+  })
+
+  it('is false for a party with no start date: the page is not served', async () => {
+    await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+    expect(await says()).toBe(false)
+  })
+
+  it('is false, and never throws, when what it reads fails', async () => {
+    Object.defineProperty(scene.mailer, 'canDeliver', {
+      get: () => {
+        throw new TypeError('relay unreachable')
+      },
+    })
+
+    expect(await says()).toBe(false)
   })
 })

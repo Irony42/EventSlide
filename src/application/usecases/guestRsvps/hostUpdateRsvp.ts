@@ -58,8 +58,8 @@ export interface HostUpdateRsvpDeps extends RsvpAccessDeps {
   readonly audit: AuditRecorder
   readonly bus: EventBus
   readonly clock: Clock
-  /** G3, the mail of a promotion. Absent on a box built without the feature: a promotion then writes to nobody. */
-  readonly promotion?: PromoteGuestMail
+  /** G3, the mail of a promotion (it answers `none` on a box that does not mail). */
+  readonly promotion: PromoteGuestMail
 }
 
 export interface HostUpdatedRsvp {
@@ -153,14 +153,13 @@ export const makeHostUpdateRsvp =
     await keepOwnWriteSeen(deps.rsvps, eventId, actorId, unseenBefore, now)
     announceRsvpsChanged(deps.bus, eventId)
     const promoted = held.answer === 'waitlist' && changed.answer === 'yes'
-    const guestMail =
-      promoted && deps.promotion !== undefined
-        ? await deps.promotion.announce({
-            event: needed.value.event,
-            invite: needed.value.invite,
-            rsvp: changed,
-            now,
-          })
-        : 'none'
+    const guestMail = promoted
+      ? await deps.promotion.announce({
+          event: needed.value.event,
+          invite: needed.value.invite,
+          rsvp: changed,
+          now,
+        })
+      : 'none'
     return ok({ rsvp: changed, guestMail })
   }

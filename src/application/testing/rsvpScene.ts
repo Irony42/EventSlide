@@ -5,7 +5,7 @@ import { makeExportRsvps } from '../usecases/guestRsvps/exportRsvps'
 import { makeGetRsvpForm } from '../usecases/guestRsvps/getRsvpForm'
 import { makeHostAddRsvp } from '../usecases/guestRsvps/hostAddRsvp'
 import { makeHostDeleteRsvp } from '../usecases/guestRsvps/hostDeleteRsvp'
-import { makePromoteGuestMail } from '../usecases/guestMail/promoteGuestMail'
+import { makePromoteGuestMail, type PromotionTimer } from '../usecases/guestMail/promoteGuestMail'
 import { makeSweepGuestMails } from '../usecases/guestMail/sweepGuestMails'
 import { makeHostUpdateRsvp } from '../usecases/guestRsvps/hostUpdateRsvp'
 import { makeListRsvps } from '../usecases/guestRsvps/listRsvps'
@@ -151,7 +151,11 @@ export interface RsvpScene extends GuestInviteScene {
 
 /** The scene, and the wedding's invitation saved with a date (replies hang on it). */
 export const rsvpScene = async (
-  options: { invited?: boolean; guestMails?: boolean } = {},
+  options: {
+    invited?: boolean
+    guestMails?: boolean
+    promotionTimer?: PromotionTimer
+  } = {},
 ): Promise<RsvpScene> => {
   const base = await guestInviteScene()
   const contacts = new FakeGuestContactRepository()
@@ -192,7 +196,7 @@ export const rsvpScene = async (
     publicUrl: 'https://app.example.test',
   }
   const guestMail = makeGuestMailReceipts(mailDeps)
-  const promotion = makePromoteGuestMail(mailDeps)
+  const promotion = makePromoteGuestMail(mailDeps, options.promotionTimer)
   const sweepGuestMails = makeSweepGuestMails({ ...mailDeps, events, invites, clock })
   const recover = makeGuestRecover({ ...mailDeps, events, invites, households, clock })
   const retired: string[] = []
@@ -222,7 +226,15 @@ export const rsvpScene = async (
     saveForm: makeSaveRsvpForm({ ...access, rsvps, audit, bus, clock, ids }),
     close: makeCloseRsvps({ ...access, rsvps, audit, bus, clock }),
     reopen: makeReopenRsvps({ ...access, rsvps, audit, bus, clock }),
-    list: makeListRsvps({ ...access, rsvps, households, preferences, contacts, clock }),
+    list: makeListRsvps({
+      ...access,
+      rsvps,
+      households,
+      preferences,
+      contacts,
+      promotion,
+      clock,
+    }),
     preferences,
     setDigest: makeSetRsvpDigest({ ...access, preferences }),
     hostAdd: makeHostAddRsvp({ ...access, rsvps, audit, bus, ids, clock }),
