@@ -2566,6 +2566,8 @@ export const nl: UiText = {
     'gallery.tooManyAttempts': 'Te veel pogingen. Probeer het over een kwartier opnieuw.',
     'gallery.cursorInvalid': 'De lijst met foto’s is veranderd. Laad de pagina opnieuw.',
     'shareLink.lifetimeInvalid': 'Kies een duur tussen 1 en 90 dagen.',
+    'shareLink.mailing':
+      'De e-mails van de vorige link worden nog verstuurd. Probeer het zo meteen opnieuw.',
 
     'upload.busy': 'Er worden veel foto’s verstuurd. Probeer het zo meteen opnieuw.',
     'upload.timedOut': 'Het verzenden duurde te lang. Probeer het opnieuw.',
@@ -5598,7 +5600,9 @@ export const nl: UiText = {
         other: `Naar ${t.number(count)} gasten gestuurd`,
       }),
     mailPartial: (sent: number, unsent: number) =>
-      `${t.count(sent, { one: '1 verstuurd', other: `${t.number(sent)} verstuurd` })}, ${t.count(unsent, { one: '1 niet verstuurd', other: `${t.number(unsent)} niet verstuurd` })}: daglimiet voor verzending. Maak morgen een nieuwe link om hen te bereiken.`,
+      `${t.count(sent, { one: '1 verstuurd', other: `${t.number(sent)} verstuurd` })}, ${t.count(unsent, { one: '1 kon niet worden verstuurd', other: `${t.number(unsent)} konden niet worden verstuurd` })} (daglimiet voor verzending of weigering door de mailserver). Een nieuwe link, met het vakje aangevinkt, gaat naar alle gasten.`,
+    mailDegraded:
+      'De link is gemaakt. De verzending naar de gasten kon niet worden voorbereid: stuur hun de link zelf.',
   },
   siteFeedback: {
     title: 'Meningen van organisatoren',

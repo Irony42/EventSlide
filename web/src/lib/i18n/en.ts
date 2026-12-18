@@ -731,6 +731,8 @@ export const en: UiText = {
     'gallery.tooManyAttempts': 'Too many attempts. Try again in a quarter of an hour.',
     'gallery.cursorInvalid': 'The list of photos has changed. Reload the page.',
     'shareLink.lifetimeInvalid': 'Choose a length between 1 and 90 days.',
+    'shareLink.mailing':
+      'The e-mails of the previous link are still being sent. Try again in a moment.',
 
     'upload.busy': 'A lot of uploads are in progress. Try again in a moment.',
     'upload.timedOut': 'The upload took too long. Try again.',
@@ -5622,7 +5624,9 @@ export const en: UiText = {
     mailDone: (count: number) =>
       t.count(count, { one: 'Sent to 1 guest', other: `Sent to ${t.number(count)} guests` }),
     mailPartial: (sent: number, unsent: number) =>
-      `${t.count(sent, { one: '1 sent', other: `${t.number(sent)} sent` })}, ${t.count(unsent, { one: '1 not sent', other: `${t.number(unsent)} not sent` })}: daily sending limit. Make a new link tomorrow to reach them.`,
+      `${t.count(sent, { one: '1 sent', other: `${t.number(sent)} sent` })}, ${t.count(unsent, { one: '1 could not be sent', other: `${t.number(unsent)} could not be sent` })} (daily sending limit or the mail server refused them). A new link, with the box ticked, is sent to all the guests.`,
+    mailDegraded:
+      'The link is made. The mails to the guests could not be set up: send them the link yourself.',
   },
   siteFeedback: {
     title: 'Hosts’ feedback',

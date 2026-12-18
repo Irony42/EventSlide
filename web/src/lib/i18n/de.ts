@@ -798,6 +798,8 @@ export const de: UiText = {
     'gallery.tooManyAttempts': 'Zu viele Versuche. Versuchen Sie es in einer Viertelstunde erneut.',
     'gallery.cursorInvalid': 'Die Liste der Fotos hat sich geändert. Laden Sie die Seite neu.',
     'shareLink.lifetimeInvalid': 'Wählen Sie eine Dauer zwischen 1 und 90 Tagen.',
+    'shareLink.mailing':
+      'Die E-Mails des vorherigen Links werden noch gesendet. Versuchen Sie es gleich noch einmal.',
 
     'upload.busy': 'Es laufen gerade viele Uploads. Versuchen Sie es gleich noch einmal.',
     'upload.timedOut': 'Der Upload hat zu lange gedauert. Versuchen Sie es noch einmal.',
@@ -5801,7 +5803,9 @@ export const de: UiText = {
     mailDone: (count: number) =>
       t.count(count, { one: 'An 1 Gast gesendet', other: `An ${t.number(count)} Gäste gesendet` }),
     mailPartial: (sent: number, unsent: number) =>
-      `${t.count(sent, { one: '1 gesendet', other: `${t.number(sent)} gesendet` })}, ${t.count(unsent, { one: '1 nicht gesendet', other: `${t.number(unsent)} nicht gesendet` })}: Tageslimit für den Versand. Erstellen Sie morgen einen neuen Link, um sie zu erreichen.`,
+      `${t.count(sent, { one: '1 gesendet', other: `${t.number(sent)} gesendet` })}, ${t.count(unsent, { one: '1 konnte nicht gesendet werden', other: `${t.number(unsent)} konnten nicht gesendet werden` })} (Tageslimit für den Versand oder Ablehnung durch den Mailserver). Ein neuer Link mit gesetztem Häkchen geht an alle Gäste.`,
+    mailDegraded:
+      'Der Link ist erstellt. Der Versand an die Gäste konnte nicht vorbereitet werden: Senden Sie ihnen den Link selbst.',
   },
   siteFeedback: {
     title: 'Meinungen der Gastgeber',

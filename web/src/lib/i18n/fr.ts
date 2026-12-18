@@ -3206,6 +3206,8 @@ export const fr = {
     'gallery.tooManyAttempts': 'Trop de tentatives. Réessayez dans un quart d’heure.',
     'gallery.cursorInvalid': 'La liste des photos a changé. Rechargez la page.',
     'shareLink.lifetimeInvalid': 'Choisissez une durée entre 1 et 90 jours.',
+    'shareLink.mailing':
+      'Les e-mails du lien précédent sont encore en cours d’envoi. Réessayez dans un instant.',
 
     /* ---- Added by the upload concurrency cap and the free-disk-space guard
             (G3-06 / P4-10). `upload.busy` clears in seconds — the client may retry at
@@ -6445,7 +6447,9 @@ export const fr = {
     mailDone: (count: number) =>
       t.count(count, { one: 'Envoyé à 1 invité', other: `Envoyé à ${t.number(count)} invités` }),
     mailPartial: (sent: number, unsent: number) =>
-      `${t.count(sent, { one: '1 envoyé', other: `${t.number(sent)} envoyés` })}, ${t.count(unsent, { one: '1 non parti', other: `${t.number(unsent)} non partis` })}\u00a0: limite d’envois du jour. Créez un nouveau lien demain pour les joindre.`,
+      `${t.count(sent, { one: '1 envoyé', other: `${t.number(sent)} envoyés` })}, ${t.count(unsent, { one: '1 n’a pas pu partir', other: `${t.number(unsent)} n’ont pas pu partir` })} (limite d’envois du jour ou refus de la messagerie). Un nouveau lien, avec la case cochée, sera envoyé à tous les invités.`,
+    mailDegraded:
+      'Le lien est créé. L’envoi aux invités n’a pas pu être préparé\u00a0: envoyez-leur le lien vous-même.',
   },
   /** The operator's page: every feedback, its agreement to publish, and what the operator did with it. */
   siteFeedback: {

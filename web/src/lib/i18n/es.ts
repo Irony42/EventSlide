@@ -759,6 +759,8 @@ export const es: UiText = {
       'Demasiados intentos. Vuelva a intentarlo dentro de un cuarto de hora.',
     'gallery.cursorInvalid': 'La lista de fotos ha cambiado. Vuelva a cargar la página.',
     'shareLink.lifetimeInvalid': 'Elija una duración de entre 1 y 90 días.',
+    'shareLink.mailing':
+      'Los correos del enlace anterior aún se están enviando. Inténtelo de nuevo en un momento.',
 
     'upload.busy': 'Se están realizando muchos envíos. Inténtelo de nuevo en un momento.',
     'upload.timedOut': 'El envío ha tardado demasiado. Inténtelo de nuevo.',
@@ -5727,7 +5729,9 @@ export const es: UiText = {
         other: `Enviado a ${t.number(count)} invitados`,
       }),
     mailPartial: (sent: number, unsent: number) =>
-      `${t.count(sent, { one: '1 enviado', other: `${t.number(sent)} enviados` })}, ${t.count(unsent, { one: '1 sin enviar', other: `${t.number(unsent)} sin enviar` })}: límite diario de envíos. Cree un enlace nuevo mañana para llegar a ellos.`,
+      `${t.count(sent, { one: '1 enviado', other: `${t.number(sent)} enviados` })}, ${t.count(unsent, { one: '1 no pudo salir', other: `${t.number(unsent)} no pudieron salir` })} (límite diario de envíos o rechazo del servidor de correo). Un enlace nuevo, con la casilla marcada, se enviará a todos los invitados.`,
+    mailDegraded:
+      'El enlace está creado. No se pudo preparar el envío a los invitados: envíeles usted el enlace.',
   },
   siteFeedback: {
     title: 'Opiniones de los anfitriones',
