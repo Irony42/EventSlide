@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { Fragment, type CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { bareLink, capital, oneLine, placeOf, startOf } from '../../../lib/print/invitationLines'
@@ -80,6 +80,24 @@ const at = (x: number, y: number, w: number, h: number, size?: number): CSSPrope
     '--h': h,
     ...(size === undefined ? {} : { '--size': `${size}cqw` }),
   }) as CSSProperties
+
+/** A link breaks after a slash, never inside a segment (an identifier is not cut in two). */
+function Link({ value }: { readonly value: string }) {
+  const parts = value.split('/')
+  return (
+    <>
+      {parts.map((part, index) => (
+        <Fragment key={`${index}|${part}`}>
+          <span className={styles['nowrap']}>
+            {part}
+            {index < parts.length - 1 ? '/' : null}
+          </span>
+          {index < parts.length - 1 ? <wbr /> : null}
+        </Fragment>
+      ))}
+    </>
+  )
+}
 
 /** The bottle's neck, drawn over the green of the story. */
 function Bottle() {
@@ -202,7 +220,7 @@ export function Cuvee({
             style={{ '--size': '3.4cqw' } as CSSProperties}
           >
             {invitation.replyOn ? t.replyLink : t.detailsLink}
-            {link}
+            <Link value={link} />
           </div>
         </div>
       ) : (
@@ -226,14 +244,15 @@ export function Cuvee({
               {t.cuveeContent}
             </div>
           )}
-          {short ? null : (
+          {/* The story prints the link once, under the label (`reply`). */}
+          {short || story ? null : (
             <div
               className={styles['linkLine']}
               {...TEXT}
               data-address
               style={{ '--size': '3.4cqw' } as CSSProperties}
             >
-              {link}
+              <Link value={link} />
             </div>
           )}
         </div>
@@ -311,7 +330,7 @@ export function Cuvee({
           className={styles['photo']}
           style={
             {
-              ...at(cx0 - rx * 0.4, vintageY + ry * 0.27, rx * 0.8, ry * 0.5),
+              ...at(cx0 - rx * 0.4, vintageY + ry * 0.33, rx * 0.8, ry * 0.44),
               '--fx': `${focusX}%`,
               '--fy': `${focusY}%`,
             } as CSSProperties

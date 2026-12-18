@@ -319,4 +319,15 @@ describe('Cahier Seyès', () => {
     const pieces = [...container.querySelectorAll('span[class*="nb"]')].map((n) => n.textContent)
     expect(pieces).toContain('Jean-Michel')
   })
+
+  it('prints the readable link of a Cuvée story once, and keeps each identifier whole', () => {
+    const link = 'Infos : evtsl.fr/i/00000000/00000008'
+    const story = draw({ ...INVITATION, link }, { design: 'cuvee', surface: 'story' })
+    expect(textOf(story.container).match(/00000008/g)).toHaveLength(1)
+    const square = draw({ ...INVITATION, link }, { design: 'cuvee', surface: 'square' })
+    const pieces = [...square.container.querySelectorAll('span[class*="nowrap"]')].map(
+      (n) => n.textContent,
+    )
+    expect(pieces).toEqual(['evtsl.fr/', 'i/', '00000000/', '00000008'])
+  })
 })

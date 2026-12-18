@@ -355,3 +355,94 @@ for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
       })
     }
   }
+
+/**
+ * A short text is not shrunk to the fit floor (spec 46 P10 review). The strict-fit audit passes a line
+ * that is shrunk and whole, so a title box too small for « chez Inès et Malo » went unseen: on the
+ * square and the story the host's names were the smallest text of the card. The title keeps at least
+ * 4 cqw (the floor is 2.35), with or without a photo medallion, and so does a long hyphenated place.
+ */
+for (const design of ['bocal', 'cuvee'] as const)
+  for (const withPhoto of [false, true]) {
+    test(`${design}: a short title and a long hyphenated place stay well above the fit floor (${withPhoto ? 'photo' : 'no photo'})`, async ({
+      app,
+      surfaces,
+    }) => {
+      test.setTimeout(120_000)
+      const { host: page } = surfaces
+      const event = await app.seedEvent({ slug: `floor-${design}-${withPhoto}`, name: 'Chez Inès' })
+      const headers = await csrfHeaders(page.request, app)
+      await page.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
+        headers,
+        data: {
+          title: design === 'bocal' ? 'Crémaillère chez Inès et Malo' : 'Cuvée des 40 ans de Léa',
+          startsAt: '2027-04-17T17:00:00Z',
+          endsAt: null,
+          timeZone: 'Europe/Paris',
+          venueName: 'Maison de Saint-Jean-de-Luz',
+          address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
+          message: 'Venez avec un sourire.',
+          language: 'fr',
+        },
+      })
+      await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+        headers,
+        data: {},
+      })
+      for (const surface of ['paper', 'square', 'story'] as const) {
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+        await page.evaluate(
+          ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+          [
+            event.slug,
+            JSON.stringify({
+              design,
+              colour: '#c9323a',
+              showAddress: true,
+              shot: surface === 'story' ? 'story' : 'square',
+            }),
+          ] as const,
+        )
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+        if (withPhoto) {
+          await page.getByTestId('print-photo-input').setInputFiles({
+            name: 'photo.jpg',
+            mimeType: 'image/jpeg',
+            buffer: await orangePhoto(),
+          })
+        }
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+        await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+        if (surface !== 'paper') await page.getByRole('tab', { name: host.tabImage }).click()
+        await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 400),
+            ),
+        )
+        const sizes = await page.evaluate(() => {
+          const card = document.querySelector<HTMLElement>('[data-print-card]')
+          if (card === null) return null
+          const probe = document.createElement('div')
+          probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:100cqw'
+          card.firstElementChild?.appendChild(probe)
+          const cqw = probe.getBoundingClientRect().width / 100
+          probe.remove()
+          const size = (selector: string): number | null => {
+            const element = card.querySelector<HTMLElement>(selector)
+            return element === null ? null : parseFloat(getComputedStyle(element).fontSize) / cqw
+          }
+          return {
+            title: size('[data-text][class*="title"]'),
+            items: size('[data-text][class*="items"]'),
+          }
+        })
+        expect(sizes?.title, `${surface} title`).toBeGreaterThan(4)
+        if (design === 'bocal' && surface !== 'paper')
+          expect(sizes?.items, `${surface} places`).toBeGreaterThan(2.9)
+        expect(await fitViolations(page), surface).toEqual([])
+      }
+    })
+  }

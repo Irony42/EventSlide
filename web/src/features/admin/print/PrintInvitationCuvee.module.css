@@ -238,6 +238,11 @@ article[data-print-card='cuvee'] {
   overflow-wrap: anywhere;
 }
 
+/* A link breaks before itself, never inside its identifier: a long one shrinks instead. */
+.nowrap {
+  white-space: nowrap;
+}
+
 .qrSpot {
   z-index: 4;
   inline-size: auto;

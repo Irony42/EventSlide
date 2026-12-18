@@ -2720,7 +2720,7 @@
 /* spec46 P10: Cuvée (an invitation), a bottle's label. The bottle green is the host's colour (`--pd-color`); the other
    inks are the mock-up's own hexadecimal and are flat (no gradient, no foil). */
 [data-print-card='cuvee'] {
-  --pd-cuvee-ground: color-mix(in srgb, var(--pd-tone) 65%, #000);
+  --pd-cuvee-ground: var(--pd-tone);
   --pd-cuvee-wax: #7d1d2e;
   --pd-cuvee-grey: #5d5d55;
   --pd-font-bodoni: 'Bodoni Moda', 'Didot', serif;

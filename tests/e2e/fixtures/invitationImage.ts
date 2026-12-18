@@ -266,6 +266,7 @@ export const DISTANCE_LIMITS: Readonly<
   Ronéo: { chromium: 6, webkit: 7 },
   // Spec 46 P9: an SVG cord stretched (preserveAspectRatio none), tilted sheets: provisional limits, to be measured on CI.
   'Carnet de bal': { chromium: 6, webkit: 7 },
-  Bocal: { chromium: 7, webkit: 7 },
-  Cuvée: { chromium: 7, webkit: 7 },
+  // Spec 46 P10: chromium measured on 18/12 (Bocal 4.1, Cuvée 2.5 on both shapes) with some margin; webkit still provisional (not run locally).
+  Bocal: { chromium: 5, webkit: 7 },
+  Cuvée: { chromium: 3.5, webkit: 7 },
 }
