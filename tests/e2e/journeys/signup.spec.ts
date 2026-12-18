@@ -530,7 +530,11 @@ test('"Create your wall": a guest follows the album line, signs up, and the oper
     )
     await signupTab.getByRole('button', { name: fr.signup.submit }).click()
     expect((await posted).postDataJSON()).toMatchObject({ from: 'gallery' })
-    await confirmAddress(signupTab, sink, email)
+    const confirmLink = await waitFor('the confirmation mail', () =>
+      linkIn(sink, email, CONFIRM_SUBJECT, CONFIRM_LINK),
+    )
+    await signupTab.goto(confirmLink)
+    await expect(signupTab.getByRole('heading', { name: fr.signup.confirmTitle })).toBeVisible()
     await signupTab.getByLabel(fr.auth.invitationName).fill('Nina')
     await signupTab.getByLabel(fr.auth.password, { exact: true }).fill(PASSWORD)
     await signupTab.getByLabel(fr.auth.invitationConfirmPassword, { exact: true }).fill(PASSWORD)
@@ -543,9 +547,9 @@ test('"Create your wall": a guest follows the album line, signs up, and the oper
     const gallery = operator.page.getByRole('row', {
       name: new RegExp(fr.siteSignups.originGallery),
     })
-    await expect(gallery.getByRole('cell').allTextContents()).resolves.toEqual(['1', '1', '1', '1'])
+    await expect(gallery.getByRole('cell')).toHaveText(['1', '1', '1', '1'])
     const direct = operator.page.getByRole('row', { name: new RegExp(fr.siteSignups.originDirect) })
-    await expect(direct.getByRole('cell').allTextContents()).resolves.toEqual(['0', '0', '0', '0'])
+    await expect(direct.getByRole('cell')).toHaveText(['0', '0', '0', '0'])
 
     // The projected wall never carries the line, whatever the host chose.
     const wall = await guest.page.context().newPage()
