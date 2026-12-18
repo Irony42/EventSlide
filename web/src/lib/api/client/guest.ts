@@ -80,13 +80,20 @@ export const guestApi = (transport: Transport) => ({
 
   /**
    * `testToken` is the rehearsal's key (spec 38): with it the arrival is the rehearsal's guest, the one a
-   * draft lets in. Omitted for every real guest.
+   * draft lets in. Omitted for every real guest. `locale` is the language on the phone's screen (spec 44): the box counts
+   * it for a new guest and keeps nothing of it.
    */
-  join: (joinCode: string, displayName: string | null, testToken?: string): Promise<JoinResponse> =>
+  join: (
+    joinCode: string,
+    displayName: string | null,
+    testToken?: string,
+    locale?: string,
+  ): Promise<JoinResponse> =>
     transport.post('/api/join', {
       joinCode,
       displayName,
       ...(testToken === undefined ? {} : { testToken }),
+      ...(locale === undefined ? {} : { locale }),
     }),
 
   /**
