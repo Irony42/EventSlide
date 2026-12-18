@@ -4287,6 +4287,29 @@ describe('mail to the guests (GUEST_MAILS and GUEST_MAIL_MAX_PER_DAY, spec 45)',
     expect(issues[0]).not.toContain(`'${value}'`)
   })
 
+  it('refuses a guests ceiling at or above the host mail one, and accepts one below it or either one alone', () => {
+    const issues = (guest: string, host: string) =>
+      refusalIssues({ ...DEV, GUEST_MAIL_MAX_PER_DAY: guest, MAIL_FOLLOWUP_MAX_PER_DAY: host })
+
+    expect(issues('100', '100')).toEqual([
+      expect.stringMatching(/^GUEST_MAIL_MAX_PER_DAY: .*must be lower than MAIL_FOLLOWUP_MAX_PER_DAY/),
+    ])
+    expect(issues('101', '100')).toHaveLength(1)
+    expect(
+      loadConfig({ ...DEV, GUEST_MAIL_MAX_PER_DAY: '99', MAIL_FOLLOWUP_MAX_PER_DAY: '100' })
+        .guestMail.maxPerDay,
+    ).toBe(99)
+    expect(loadConfig({ ...DEV, GUEST_MAIL_MAX_PER_DAY: '500' }).guestMail.maxPerDay).toBe(500)
+    expect(
+      loadConfig({ ...DEV, GUEST_MAIL_MAX_PER_DAY: 'off', MAIL_FOLLOWUP_MAX_PER_DAY: '10' })
+        .guestMail.maxPerDay,
+    ).toBeNull()
+    expect(
+      loadConfig({ ...DEV, GUEST_MAIL_MAX_PER_DAY: '500', MAIL_FOLLOWUP_MAX_PER_DAY: 'off' })
+        .guestMail.maxPerDay,
+    ).toBe(500)
+  })
+
   it('needs no relay to be set: it only matters once there is one', () => {
     expect(loadConfig({ ...DEV, GUEST_MAILS: 'on' }).mail.smtp).toBeNull()
   })
