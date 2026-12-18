@@ -2423,13 +2423,33 @@ export const de: UiText = {
       classique: 'Klassisch',
       magazine: 'Magazin',
       souvenir: 'Souvenir',
+      noir: 'Schwarzes Album',
+      planche: 'Kontaktbogen',
+      collection: 'Sammelalbum',
+      gazette: 'Die Gazette',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Schlicht, elfenbeinfarbenes Papier',
       magazine: 'Große Fotos, große Titel',
       souvenir: 'Polaroids und handgeschriebene Worte',
+      noir: 'Schwarze Seiten, Fotos in Fotoecken',
+      planche: 'Kontaktbögen, mit Bleistift eingekreist',
+      collection: 'Nummerierte Sticker zum Einkleben',
+      gazette: 'Eine Abendzeitung in Spalten',
+      riso: 'Zwei Farben, Fotos in einem Ton',
     },
     bookStyleFromWall: 'Nach dem Ambiente Ihrer Leinwand gewählt.',
+    bookNoirInkNote:
+      'Hoher Farbauftrag: durchgehend schwarze Seiten, beim Druck „tiefes Schwarz“ anfragen. Der Einband ist aus schwarzem Leinen.',
+    bookPlancheInkNote:
+      'Mittlerer bis hoher Farbauftrag: helles Barytpapier, volle schwarze Filmstreifen. Der Einband ist eine Filmrolle.',
+    bookCollectionInkNote:
+      'Mittlerer Farbauftrag: hellblauer Grund, Einband in der Farbe des Abends.',
+    bookGazetteInkNote:
+      'Mittlerer Farbauftrag: helles Zeitungspapier, Bänder in der Farbe des Abends. Der Einband ist eine Titelseite.',
+    bookRisoInkNote:
+      'Mittlerer bis starker Farbauftrag (Flächen): nur zwei Farben, das Blau und die Farbe des Abends. Ist diese Farbe hell, wird die Scheibe nicht mehr über das Blau gedruckt. Für die Druckerei entsteht eine Fassung ohne Transparenz.',
     bookTitle: 'Titel',
     bookSubtitle: 'Untertitel',
     bookSubtitleHint: 'Leer gelassen: das Datum des Abends.',
@@ -5576,7 +5596,7 @@ export const de: UiText = {
     previewLabel: 'Vorschau des Buchs',
     previewNote: 'Vorschau: Das endgültige Layout entsteht bei der Erstellung.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} Seiten · ${t.number(photos)} Fotos · Stil ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} Seite`, other: `${t.number(pages)} Seiten` })} · ${t.count(photos, { one: `${t.number(photos)} Foto`, other: `${t.number(photos)} Fotos` })} · Stil ${style}`,
     refreshing: 'Vorschau wird aktualisiert…',
     failed: 'Die Vorschau konnte nicht geladen werden.',
     retry: 'Erneut versuchen',

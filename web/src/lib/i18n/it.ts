@@ -2369,13 +2369,33 @@ export const it: UiText = {
       classique: 'Classico',
       magazine: 'Rivista',
       souvenir: 'Ricordo',
+      noir: 'Album nero',
+      planche: 'Provino',
+      collection: 'Collezione',
+      gazette: 'La Gazzetta',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Sobrio, carta avorio',
       magazine: 'Foto grandi, titoli grandi',
       souvenir: 'Polaroid e parole scritte a mano',
+      noir: 'Pagine nere, foto con angolini',
+      planche: 'Provini cerchiati a matita',
+      collection: 'Figurine numerate da incollare',
+      gazette: 'Un giornale della serata, in colonne',
+      riso: 'Due inchiostri, foto in un solo tono',
     },
     bookStyleFromWall: 'Scelto in base all’atmosfera del tuo schermo.',
+    bookNoirInkNote:
+      'Inchiostro abbondante: pagine nere piene, chiedi alla tipografia il nero intenso. La copertina è in tela nera.',
+    bookPlancheInkNote:
+      'Inchiostro medio-abbondante: carta baritata chiara, strisce di pellicola nere piene. La copertina è un rullino.',
+    bookCollectionInkNote:
+      'Inchiostro medio: fondo azzurro chiaro, copertina nel colore pieno della serata.',
+    bookGazetteInkNote:
+      'Inchiostro medio: carta da giornale chiara, fasce del colore della serata. La copertina è una prima pagina.',
+    bookRisoInkNote:
+      'Inchiostro medio-forte (campiture): solo due inchiostri, il blu e il colore della serata. Se quel colore è chiaro, il disco non viene più stampato in sovrastampa sul blu. Per la tipografia si prepara una versione senza trasparenze.',
     bookTitle: 'Titolo',
     bookSubtitle: 'Sottotitolo',
     bookSubtitleHint: 'Vuoto: la data della serata.',
@@ -5468,7 +5488,7 @@ export const it: UiText = {
     previewLabel: 'Anteprima del libro',
     previewNote: 'Anteprima: l’impaginazione finale si fa alla creazione.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pagine · ${t.number(photos)} foto · stile ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagine` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto` })} · stile ${style}`,
     refreshing: 'Aggiornamento dell’anteprima…',
     failed: 'Impossibile caricare l’anteprima.',
     retry: 'Riprova',

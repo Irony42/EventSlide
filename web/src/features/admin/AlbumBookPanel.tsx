@@ -34,6 +34,11 @@ import {
 } from './hooks/useAlbumBook'
 import classique from './bookStyles/classique.svg'
 import magazine from './bookStyles/magazine.svg'
+import collection from './bookStyles/collection.svg'
+import gazette from './bookStyles/gazette.svg'
+import noir from './bookStyles/noir.svg'
+import planche from './bookStyles/planche.svg'
+import riso from './bookStyles/riso.svg'
 import souvenir from './bookStyles/souvenir.svg'
 import styles from './AlbumBookPanel.module.css'
 
@@ -45,8 +50,17 @@ export interface AlbumBookPanelProps {
   readonly ambiance: ThemeAmbiance
 }
 
-/** The fixed thumbnails of the three styles: drawings, not a render of the host's own photographs. */
-const THUMBNAILS: Readonly<Record<AlbumBookStyle, string>> = { classique, magazine, souvenir }
+/** The fixed thumbnails of the styles: drawings, not a render of the host's own photographs. */
+const THUMBNAILS: Readonly<Record<AlbumBookStyle, string>> = {
+  classique,
+  magazine,
+  souvenir,
+  noir,
+  planche,
+  gazette,
+  collection,
+  riso,
+}
 
 type Book = Exclude<AlbumBookDto, { status: 'none' }>
 type Loaded = Exclude<AlbumBookRead, 'unsupported'>
@@ -331,6 +345,17 @@ export function BookForm({ slug, book, defaultTitle, ambiance, onRequested }: Bo
             </label>
           ))}
         </div>
+        {style === 'noir' ? <p className={styles['hint']}>{t.admin.bookNoirInkNote}</p> : null}
+        {style === 'planche' ? (
+          <p className={styles['hint']}>{t.admin.bookPlancheInkNote}</p>
+        ) : null}
+        {style === 'collection' ? (
+          <p className={styles['hint']}>{t.admin.bookCollectionInkNote}</p>
+        ) : null}
+        {style === 'gazette' ? (
+          <p className={styles['hint']}>{t.admin.bookGazetteInkNote}</p>
+        ) : null}
+        {style === 'riso' ? <p className={styles['hint']}>{t.admin.bookRisoInkNote}</p> : null}
         {last === null ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
       </fieldset>
 
