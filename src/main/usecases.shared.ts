@@ -53,6 +53,10 @@ import {
   makeGuestCancelMails,
   type GuestCancelMails,
 } from '../application/usecases/guestMail/cancelGuestMails'
+import {
+  makeGuestAlbumMails,
+  type GuestAlbumMails,
+} from '../application/usecases/guestMail/albumGuestMails'
 import { makeGuestRecover } from '../application/usecases/guestMail/guestRecover'
 import type { GuestRecover } from '../application/usecases/guestMail/guestRecover'
 import { createGuestMailGate } from '../application/usecases/guestMail/guestMailGate'
@@ -190,6 +194,8 @@ export interface SharedHooks {
   readonly guestPromotion: PromoteGuestMail
   /** G8 and G8b, the cancellation and the restoration of the party (spec 45). */
   readonly guestCancel: GuestCancelMails
+  /** G7, the gallery link mailed to the guests who asked (spec 45). */
+  readonly guestAlbum: GuestAlbumMails
 }
 
 /**
@@ -266,6 +272,12 @@ export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): Sha
       ...guestMailDeps,
       rsvps: adapters.guestRsvps,
       contacts: adapters.guestContacts,
+    }),
+    guestAlbum: makeGuestAlbumMails({
+      ...guestMailDeps,
+      rsvps: adapters.guestRsvps,
+      contacts: adapters.guestContacts,
+      invites: adapters.guestInvites,
     }),
     guestRecover: makeGuestRecover({
       ...guestMailDeps,

@@ -2596,6 +2596,8 @@ export const nl: UiText = {
     'gallery.tooManyAttempts': 'Te veel pogingen. Probeer het over een kwartier opnieuw.',
     'gallery.cursorInvalid': 'De lijst met foto’s is veranderd. Laad de pagina opnieuw.',
     'shareLink.lifetimeInvalid': 'Kies een duur tussen 1 en 90 dagen.',
+    'shareLink.mailing':
+      'De e-mails van de vorige link worden nog verstuurd. Probeer het zo meteen opnieuw.',
 
     'upload.busy': 'Er worden veel foto’s verstuurd. Probeer het zo meteen opnieuw.',
     'upload.timedOut': 'Het verzenden duurde te lang. Probeer het opnieuw.',
@@ -5637,6 +5639,27 @@ export const nl: UiText = {
     leaveWarning:
       'De link is niet gekopieerd en wordt niet opnieuw getoond. Deze pagina toch verlaten?',
     options: 'Een duur of een wachtwoord kiezen',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Stuur de link ook per e-mail naar de gast die erom vroeg',
+        other: `Stuur de link ook per e-mail naar de ${t.number(count)} gasten die erom vroegen`,
+      }),
+    mailHint:
+      'Alleen gasten die hun adres voor dit feest hebben opgegeven, krijgen het bericht. U ziet die adressen nooit.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'De link wordt naar 1 gast gestuurd…',
+        other: `De link wordt naar ${t.number(count)} gasten gestuurd…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Naar 1 gast gestuurd',
+        other: `Naar ${t.number(count)} gasten gestuurd`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 verstuurd', other: `${t.number(sent)} verstuurd` })}, ${t.count(unsent, { one: '1 kon niet worden verstuurd', other: `${t.number(unsent)} konden niet worden verstuurd` })} (daglimiet voor verzending of weigering door de mailserver). Een nieuwe link, met het vakje aangevinkt, gaat naar alle gasten.`,
+    mailDegraded:
+      'De link is gemaakt. De verzending naar de gasten kon niet worden voorbereid: stuur hun de link zelf.',
   },
   siteFeedback: {
     title: 'Meningen van organisatoren',

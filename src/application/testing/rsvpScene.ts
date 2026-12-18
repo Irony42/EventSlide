@@ -6,6 +6,7 @@ import { makeGetRsvpForm } from '../usecases/guestRsvps/getRsvpForm'
 import { makeHostAddRsvp } from '../usecases/guestRsvps/hostAddRsvp'
 import { makeHostDeleteRsvp } from '../usecases/guestRsvps/hostDeleteRsvp'
 import { makePromoteGuestMail, type PromotionTimer } from '../usecases/guestMail/promoteGuestMail'
+import { makeGuestAlbumMails, type GuestAlbumMails } from '../usecases/guestMail/albumGuestMails'
 import { makeGuestCancelMails, type GuestCancelMails } from '../usecases/guestMail/cancelGuestMails'
 import {
   makeCancelGuestInvite,
@@ -144,6 +145,8 @@ export interface RsvpScene extends GuestInviteScene {
   readonly gate: ReturnType<typeof createGuestMailGate>
   /** G8 and G8b (spec 45): the host's cancel, restore and the dialog's count; `cancelMails.idle()` waits for the attempts. */
   readonly cancelMails: GuestCancelMails
+  /** G7 (spec 45): the gallery link mailed to the guests; `albumMails.idle()` waits for the round. */
+  readonly albumMails: GuestAlbumMails
   readonly cancel: ReturnType<typeof makeCancelGuestInvite>
   readonly restore: ReturnType<typeof makeRestoreGuestInvite>
   readonly previewCancel: ReturnType<typeof makePreviewGuestInviteCancellation>
@@ -211,6 +214,7 @@ export const rsvpScene = async (
   const promotion = makePromoteGuestMail(mailDeps, options.promotionTimer)
   const sweepGuestMails = makeSweepGuestMails({ ...mailDeps, events, invites, clock })
   const cancelMails = makeGuestCancelMails(mailDeps)
+  const albumMails = makeGuestAlbumMails({ ...mailDeps, invites })
   const cancelDeps = { ...access, audit, clock, mails: cancelMails }
   const recover = makeGuestRecover({ ...mailDeps, events, invites, households, clock })
   const retired: string[] = []
@@ -303,6 +307,7 @@ export const rsvpScene = async (
     sweepGuestMails,
     gate,
     cancelMails,
+    albumMails,
     cancel: makeCancelGuestInvite(cancelDeps),
     restore: makeRestoreGuestInvite(cancelDeps),
     previewCancel: makePreviewGuestInviteCancellation(cancelDeps),

@@ -71,6 +71,11 @@ export interface GroupSend {
   /** The mail's own condition on a reply as it is when the mail is about to leave. */
   readonly recheck?: (rsvp: GuestRsvp) => boolean
   readonly build: (to: EmailAddress, contact: GuestContact, rsvp: GuestRsvp) => OutgoingMail
+  /**
+   * The caller has already left out the replies settled under this key (one batch read, `settledRsvps`): the group asks
+   * the ledger nothing per reply before the claim, and `anySent` then only says what this pass sent.
+   */
+  readonly noneSettled?: boolean
 }
 
 export interface GroupResult {
@@ -86,6 +91,8 @@ export interface GroupResult {
   readonly anySent: boolean
   /** The replies whose mail this pass **tried and the budget or a ceiling held** (not those it never reached). */
   readonly heldRsvps: readonly GuestRsvpId[]
+  /** The replies whose mail the relay refused or that failed after the claim: settled, never retried. */
+  readonly refusedRsvps: readonly GuestRsvpId[]
 }
 
 export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promise<GroupResult> => {
@@ -97,10 +104,13 @@ export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promis
   let anySent = false
   let budgetOut = false
   const heldRsvps: GuestRsvpId[] = []
+  const refusedRsvps: GuestRsvpId[] = []
 
   const waiting: GroupRecipient[] = []
   for (const recipient of group.recipients) {
-    if (await deps.ledger.isSettled(recipient.rsvp.id, kind, key)) {
+    if (group.noneSettled === true) {
+      waiting.push(recipient)
+    } else if (await deps.ledger.isSettled(recipient.rsvp.id, kind, key)) {
       if (await deps.ledger.hasSent(recipient.rsvp.id, kind, key)) anySent = true
     } else {
       waiting.push(recipient)
@@ -129,6 +139,7 @@ export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promis
         anySent = true
       } else if (outcome === 'refused' || outcome === 'failed') {
         refused += 1
+        refusedRsvps.push(rsvp.id)
       } else if (outcome === 'budget') {
         // The day's budget is the box's: this mail and every one behind it wait.
         held += waiting.length - (from + index)
@@ -142,5 +153,5 @@ export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promis
       // gone, skipped, lost, closed, stale: settled by `deliverGuestMail`, nothing to send.
     }
   }
-  return { sent, refused, held, budgetOut, anySent, heldRsvps }
+  return { sent, refused, held, budgetOut, anySent, heldRsvps, refusedRsvps }
 }

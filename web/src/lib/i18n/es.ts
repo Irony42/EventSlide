@@ -760,6 +760,8 @@ export const es: UiText = {
       'Demasiados intentos. Vuelva a intentarlo dentro de un cuarto de hora.',
     'gallery.cursorInvalid': 'La lista de fotos ha cambiado. Vuelva a cargar la página.',
     'shareLink.lifetimeInvalid': 'Elija una duración de entre 1 y 90 días.',
+    'shareLink.mailing':
+      'Los correos del enlace anterior aún se están enviando. Inténtelo de nuevo en un momento.',
 
     'upload.busy': 'Se están realizando muchos envíos. Inténtelo de nuevo en un momento.',
     'upload.timedOut': 'El envío ha tardado demasiado. Inténtelo de nuevo.',
@@ -5766,6 +5768,27 @@ export const es: UiText = {
     leaveWarning:
       'El enlace no se ha copiado y no volverá a mostrarse. ¿Salir de esta página de todos modos?',
     options: 'Elegir una duración o una contraseña',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Enviar también el enlace por correo al invitado que lo pidió',
+        other: `Enviar también el enlace por correo a los ${t.number(count)} invitados que lo pidieron`,
+      }),
+    mailHint:
+      'Solo reciben el mensaje los invitados que dieron su dirección para esta fiesta. Usted nunca ve esas direcciones.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Enviando el enlace a 1 invitado…',
+        other: `Enviando el enlace a ${t.number(count)} invitados…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Enviado a 1 invitado',
+        other: `Enviado a ${t.number(count)} invitados`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 enviado', other: `${t.number(sent)} enviados` })}, ${t.count(unsent, { one: '1 no pudo salir', other: `${t.number(unsent)} no pudieron salir` })} (límite diario de envíos o rechazo del servidor de correo). Un enlace nuevo, con la casilla marcada, se enviará a todos los invitados.`,
+    mailDegraded:
+      'El enlace está creado. No se pudo preparar el envío a los invitados: envíeles usted el enlace.',
   },
   siteFeedback: {
     title: 'Opiniones de los anfitriones',

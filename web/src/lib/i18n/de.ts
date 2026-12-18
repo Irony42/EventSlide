@@ -799,6 +799,8 @@ export const de: UiText = {
     'gallery.tooManyAttempts': 'Zu viele Versuche. Versuchen Sie es in einer Viertelstunde erneut.',
     'gallery.cursorInvalid': 'Die Liste der Fotos hat sich geändert. Laden Sie die Seite neu.',
     'shareLink.lifetimeInvalid': 'Wählen Sie eine Dauer zwischen 1 und 90 Tagen.',
+    'shareLink.mailing':
+      'Die E-Mails des vorherigen Links werden noch gesendet. Versuchen Sie es gleich noch einmal.',
 
     'upload.busy': 'Es laufen gerade viele Uploads. Versuchen Sie es gleich noch einmal.',
     'upload.timedOut': 'Der Upload hat zu lange gedauert. Versuchen Sie es noch einmal.',
@@ -5844,6 +5846,24 @@ export const de: UiText = {
     leaveWarning:
       'Der Link wurde nicht kopiert und wird nicht mehr angezeigt. Diese Seite trotzdem verlassen?',
     options: 'Dauer oder Passwort wählen',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Den Link auch per E-Mail an den Gast senden, der ihn angefordert hat',
+        other: `Den Link auch per E-Mail an die ${t.number(count)} Gäste senden, die ihn angefordert haben`,
+      }),
+    mailHint:
+      'Nur Gäste, die für dieses Fest ihre Adresse angegeben haben, erhalten die Nachricht. Sie sehen diese Adressen nie.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Der Link wird an 1 Gast gesendet…',
+        other: `Der Link wird an ${t.number(count)} Gäste gesendet…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, { one: 'An 1 Gast gesendet', other: `An ${t.number(count)} Gäste gesendet` }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 gesendet', other: `${t.number(sent)} gesendet` })}, ${t.count(unsent, { one: '1 konnte nicht gesendet werden', other: `${t.number(unsent)} konnten nicht gesendet werden` })} (Tageslimit für den Versand oder Ablehnung durch den Mailserver). Ein neuer Link mit gesetztem Häkchen geht an alle Gäste.`,
+    mailDegraded:
+      'Der Link ist erstellt. Der Versand an die Gäste konnte nicht vorbereitet werden: Senden Sie ihnen den Link selbst.',
   },
   siteFeedback: {
     title: 'Meinungen der Gastgeber',
