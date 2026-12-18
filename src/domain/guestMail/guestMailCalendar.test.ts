@@ -3,7 +3,10 @@ import type { InviteSchedule } from '../guestInvites/inviteStateOf'
 import { DEFAULT_RSVP_SETTINGS, type RsvpSettings } from '../guestRsvps/rsvpSettings'
 import {
   eveDue,
+  eveHeldKey,
   eveKey,
+  eveSkippedAfterChange,
+  eveWindowEnd,
   eveReferenceDay,
   maybeNudgeDue,
   startsInTheEvening,
@@ -36,6 +39,16 @@ describe('eveKey', () => {
   it('is one key per reference day, so a start moved by an hour owes no second mail', () => {
     expect(eveKey(at('2027-05-14T17:30:00.000Z'), PARIS)).toBe('eve@2027-05-14')
     expect(eveKey(at('2027-05-14T18:30:00.000Z'), PARIS)).toBe('eve@2027-05-14')
+  })
+})
+
+describe('eveHeldKey', () => {
+  it('is one marker per reference day, and not the key of the mail itself', () => {
+    expect(eveHeldKey(at('2027-05-14T17:30:00.000Z'), PARIS)).toBe('held@2027-05-14')
+    expect(eveHeldKey(at('2027-05-14T22:30:00.000Z'), PARIS)).toBe('held@2027-05-14')
+    expect(eveHeldKey(at('2027-05-14T17:30:00.000Z'), PARIS)).not.toBe(
+      eveKey(at('2027-05-14T17:30:00.000Z'), PARIS),
+    )
   })
 })
 
@@ -84,6 +97,13 @@ describe('startsInTheEvening', () => {
     expect(startsInTheEvening(at('2027-05-14T14:59:00.000Z'), PARIS)).toBe(false)
     expect(startsInTheEvening(at('2027-05-14T15:00:00.000Z'), PARIS)).toBe(true)
   })
+
+  it('says it too for a party in the small hours, which belongs to the evening before', () => {
+    // 00:30 and 05:59 on the 15th, 06:00 is the morning.
+    expect(startsInTheEvening(at('2027-05-14T22:30:00.000Z'), PARIS)).toBe(true)
+    expect(startsInTheEvening(at('2027-05-15T03:59:00.000Z'), PARIS)).toBe(true)
+    expect(startsInTheEvening(at('2027-05-15T04:00:00.000Z'), PARIS)).toBe(false)
+  })
 })
 
 describe('maybeNudgeDue', () => {
@@ -120,5 +140,44 @@ describe('maybeNudgeDue', () => {
     expect(
       maybeNudgeDue(settings({ deadline: null }), SCHEDULE, 'open', at('2026-12-04T10:00:00.000Z')),
     ).toBeNull()
+  })
+})
+
+describe('eveWindowEnd', () => {
+  it('is 21:00 on the day before the reference day, where the party is', () => {
+    // The party on the 14th: the window closes on the 13th at 21:00 in Paris (UTC+2), 19:00 UTC.
+    expect(eveWindowEnd(at('2027-05-14T17:30:00.000Z'), PARIS)).toEqual(
+      at('2027-05-13T19:00:00.000Z'),
+    )
+  })
+
+  it('closes the evening before a party that starts at 00:30', () => {
+    // 00:30 on the 15th counts for the 14th: the window is the 13th's.
+    expect(eveWindowEnd(at('2027-05-14T22:30:00.000Z'), PARIS)).toEqual(
+      at('2027-05-13T19:00:00.000Z'),
+    )
+  })
+
+  it('still closes at 21:00 on the day the clocks go forward and on the day they go back', () => {
+    // Paris, 28 March 2027 (23 hours long, 21:00 is UTC+2) and 31 October 2027 (25 hours, 21:00 is UTC+1).
+    expect(eveWindowEnd(at('2027-03-29T17:00:00.000Z'), PARIS)).toEqual(
+      at('2027-03-28T19:00:00.000Z'),
+    )
+    expect(eveWindowEnd(at('2027-11-01T17:00:00.000Z'), PARIS)).toEqual(
+      at('2027-10-31T20:00:00.000Z'),
+    )
+  })
+})
+
+describe('eveSkippedAfterChange', () => {
+  const NOW = at('2027-05-13T10:00:00.000Z')
+
+  it('is false when no change mail ever left', () => {
+    expect(eveSkippedAfterChange(null, NOW)).toBe(false)
+  })
+
+  it('is true for a change mail of the last 24 hours and false from the 24th hour on', () => {
+    expect(eveSkippedAfterChange(at('2027-05-12T10:00:01.000Z'), NOW)).toBe(true)
+    expect(eveSkippedAfterChange(at('2027-05-12T10:00:00.000Z'), NOW)).toBe(false)
   })
 })

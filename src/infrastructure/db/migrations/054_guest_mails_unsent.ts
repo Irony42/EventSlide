@@ -12,6 +12,9 @@ import type { Migration } from '../migrator'
  * answer), never a host's edit or a promotion, which G4 reads to leave out a guest who replied after the change. Existing
  * replies are backfilled from `updated_at` (a reply typed by the host stays `NULL`: it reads as its creation).
  *
+ * And the partial index on `guest_invites.starts_at` that the eve's candidates read (G5, every sweep: the parties that start in
+ * the next two days).
+ *
  * Kept in one file so that renumbering it after another migration lands is a two-line change.
  */
 export const migration054: Migration = {
@@ -23,5 +26,6 @@ export const migration054: Migration = {
       ALTER TABLE guest_invites ADD COLUMN change_round_at TEXT;
       ALTER TABLE guest_rsvps ADD COLUMN guest_updated_at TEXT;
       UPDATE guest_rsvps SET guest_updated_at = updated_at WHERE source <> 'host';
+      CREATE INDEX idx_guest_invites_starts_at ON guest_invites (starts_at) WHERE starts_at IS NOT NULL;
   `,
 }
