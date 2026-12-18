@@ -161,27 +161,15 @@ describe('G4, the invitation changed (spec 45)', () => {
     await reply('Lea', 'yes')
     morning()
     await edit({ venueName: 'Le Moulin' })
-    const baseline = (await state())?.mailedDetails
-    // A write the save would have cleared: the sweep still settles it, and counts no mail.
-    await scene.invites.setChangeTracking(WEDDING, {
-      mailed: {
-        startsLocal: '2026-12-13T19:00',
-        venueName: 'Salle des fêtes',
-        address: '1 rue du Four, Lyon',
-      },
-      changedAt: scene.clock.now(),
-    })
-    await scene.invites.saveContent(
-      (await scene.invites.findByEvent(WEDDING))!.withContent(
-        { venueName: 'Salle des fêtes' },
-        scene.clock.now(),
-      ).value as never,
-    )
+    // A write that bypassed the save (so left the trace): the sweep still settles it, and counts no mail.
+    const held = (await scene.invites.findByEvent(WEDDING))!
+    const reverted = held.withContent({ venueName: 'Salle des fêtes' }, scene.clock.now())
+    if (!reverted.ok) throw new Error('not reverted')
+    await scene.invites.saveContent(reverted.value)
     scene.clock.advance(3 * HOUR)
 
     await scene.sweepGuestMails()
 
-    expect(baseline).not.toBeNull()
     expect(changeMails()).toEqual([])
     expect(await state()).toMatchObject({ detailsChangedAt: null, changeMailsSent: 0 })
   })
@@ -436,7 +424,7 @@ describe('G4, the invitation changed (spec 45)', () => {
       await edit({ venueName: 'Le Moulin' })
       scene.clock.advance(2 * HOUR)
       limit(1)
-      scene.mailer.failNextWith('transport')
+      scene.mailer.failNextWith('rejected')
 
       expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, unsent: 1, skippedBudget: 1 })
       scene.clock.advance(DAY)
@@ -528,7 +516,7 @@ describe('G4, the invitation changed (spec 45)', () => {
     })
 
     it('settles a relay refusal and tells the others, without trying the refused one again', async () => {
-      scene.mailer.failNextWith('transport')
+      scene.mailer.failNextWith('rejected')
 
       const report = await scene.sweepGuestMails()
 
@@ -538,7 +526,7 @@ describe('G4, the invitation changed (spec 45)', () => {
     })
 
     it('counts no change mail when every one was refused', async () => {
-      scene.mailer.failNextWith('transport').failNextWith('transport')
+      scene.mailer.failNextWith('rejected').failNextWith('rejected')
 
       await scene.sweepGuestMails()
 

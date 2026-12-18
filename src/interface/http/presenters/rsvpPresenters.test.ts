@@ -137,6 +137,7 @@ describe('toRsvpListResponseDto', () => {
       mailOnPromote: new Set([asGuestRsvpId('r-2')]),
       mailCount: 1,
       guestMails: true,
+      unsentGuestMails: 4,
     }
 
     const dto = toRsvpListResponseDto(list)
@@ -147,6 +148,7 @@ describe('toRsvpListResponseDto', () => {
     expect(dto.rsvps.map((rsvp) => rsvp.hasMail)).toEqual([false, true])
     expect(dto.mailCount).toBe(1)
     expect(dto.guestMails).toBe(true)
+    expect(dto.unsentGuestMails).toBe(4)
     expect(dto.rsvps.map((rsvp) => rsvp.name)).toEqual(['Léa', 'Tom'])
     expect(dto.stats).toEqual(statsOf(rsvps))
     // A maybe's diet is not told to the caterer: the panel, the file and the list agree.

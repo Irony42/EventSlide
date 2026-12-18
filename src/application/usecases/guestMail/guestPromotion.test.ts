@@ -150,6 +150,18 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
     expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
   })
 
+  it('counts the promotion mail the budget held until it went stale, for the host, once', async () => {
+    scene.mailBudget.take = async () => false
+    await promote()
+    scene.clock.advance(72 * HOUR + 1)
+
+    await scene.sweepGuestMails()
+
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(1)
+    await scene.sweepGuestMails()
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(1)
+  })
+
   it('is not worth sending at the very instant the 72 hours end', async () => {
     scene.mailBudget.take = async () => false
     await promote()

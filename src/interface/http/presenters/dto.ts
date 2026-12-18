@@ -2443,6 +2443,8 @@ export interface RsvpListResponseDto {
   readonly mailCount: number
   /** The invitation's own switch for the mails to guests (on by default). */
   readonly guestMails: boolean
+  /** Mails to guests that could not leave in time (the day's limit): a number, nothing more. */
+  readonly unsentGuestMails: number
 }
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */

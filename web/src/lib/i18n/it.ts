@@ -4501,6 +4501,9 @@ export const it: UiText = {
       mailCountNone: 'Nessun invitato ha chiesto di ricevere le novità per e-mail.',
       mailCountOne: '1 invitato riceverà le novità per e-mail.',
       mailCount: (count: number) => `${count} invitati riceveranno le novità per e-mail.`,
+      mailUnsentOne: '1 e-mail a un invitato non è potuta partire (limite di invii giornaliero).',
+      mailUnsent: (count: number) =>
+        `${count} e-mail a invitati non sono potute partire (limite di invii giornaliero).`,
       mailIcon: 'Riceverà e-mail',
       mailFailed: 'La scelta non è stata salvata. Riprova tra un momento.',
       catererTitle: 'Catering',

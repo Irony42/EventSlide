@@ -585,6 +585,7 @@ describe('an address given with a reply, and its receipt (spec 45)', () => {
 
       expect(listed.ok && listed.value.mailCount).toBe(1)
       expect(listed.ok && listed.value.guestMails).toBe(true)
+      expect(listed.ok && listed.value.unsentGuestMails).toBe(0)
       expect(listed.ok && [...listed.value.withMail]).toHaveLength(1)
       expect(JSON.stringify(listed)).not.toContain(ADDRESS)
     })
