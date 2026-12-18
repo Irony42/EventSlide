@@ -10,6 +10,7 @@ import { makeSetPreparationDismissed } from '../application/usecases/preparation
 import { makeApplyEventSchedules } from '../application/usecases/events/applyEventSchedules'
 import { makeChangeEventStatus } from '../application/usecases/events/changeEventStatus'
 import { makeCreateEvent } from '../application/usecases/events/createEvent'
+import { makeDuplicateEvent } from '../application/usecases/events/duplicateEvent'
 import { makeGetEventBySlug } from '../application/usecases/events/getEventBySlug'
 import { makeListEventsForHost } from '../application/usecases/events/listEventsForHost'
 import { makeListModerators } from '../application/usecases/events/listModerators'
@@ -37,6 +38,7 @@ import { makeUpdateEventSettings } from '../application/usecases/events/updateEv
 import { makeGetEventLimits } from '../application/usecases/events/getEventLimits'
 import { makeSweepPurgeNotices } from '../application/usecases/events/sweepPurgeNotices'
 import { makeGetEventView } from '../application/usecases/events/getEventView'
+import { makeGuestMailGateReader } from '../application/usecases/guestMail/guestMailGateReader'
 import { makeViewGuestInvite } from '../application/usecases/guestInvites/viewGuestInvite'
 import { makeGetGuestInviteLogoMedia } from '../application/usecases/guestInvites/getGuestInviteLogoMedia'
 import { makeGetGuestInvite } from '../application/usecases/guestInvites/getGuestInvite'
@@ -44,6 +46,9 @@ import { makeSaveGuestInvite } from '../application/usecases/guestInvites/saveGu
 import { makeEnableGuestInvite } from '../application/usecases/guestInvites/enableGuestInvite'
 import { makeDisableGuestInvite } from '../application/usecases/guestInvites/disableGuestInvite'
 import { makeRotateGuestInviteToken } from '../application/usecases/guestInvites/rotateGuestInviteToken'
+import { makeViewOwnMail } from '../application/usecases/guestRsvps/viewOwnMail'
+import type { GuestRecover } from '../application/usecases/guestMail/guestRecover'
+import { makeStopGuestMails } from '../application/usecases/guestMail/stopGuestMails'
 import { makeSubmitRsvp } from '../application/usecases/guestRsvps/submitRsvp'
 import {
   makeDeleteOwnRsvp,
@@ -88,12 +93,13 @@ import type { Adapters, UseCasePolicy } from './usecases'
 import type { SharedHooks } from './usecases.shared'
 
 /** The three use cases of a guest's own reply read the same things. */
-type NoteHooks = Pick<SharedHooks, 'invalidateBook' | 'invalidateExport'>
+type NoteHooks = Pick<SharedHooks, 'invalidateBook' | 'invalidateExport' | 'guestMail'>
 
 const ownRsvpDeps = (adapters: Adapters, hooks: NoteHooks): OwnRsvpDeps => ({
   // What prints the guestbook hears of an erased reply that held a note (lot 4).
   invalidateBook: hooks.invalidateBook,
   invalidateExport: hooks.invalidateExport,
+  guestMail: hooks.guestMail,
   events: adapters.events,
   invites: adapters.guestInvites,
   rsvps: adapters.guestRsvps,
@@ -114,14 +120,12 @@ const eraseTestSessionOf = (adapters: Adapters) =>
     clock: adapters.clock,
   })
 
-/** The events slice of the use-case bag: composition only, built by `buildUseCases`. */
-export const eventsUseCases = (
-  adapters: Adapters,
-  policy: UseCasePolicy,
-  { invalidateBook, invalidateExport, eraseWallRemote }: SharedHooks,
-) => ({
-  // events
-  createEvent: makeCreateEvent({
+/**
+ * The creation use case, built from the adapters and the policy. A stateless factory: the route's
+ * `createEvent` and the one `duplicateEvent` calls are two instances of the same rules.
+ */
+const createEventOf = (adapters: Adapters, policy: UseCasePolicy) =>
+  makeCreateEvent({
     events: adapters.events,
     clients: adapters.clients,
     users: adapters.users,
@@ -134,6 +138,34 @@ export const eventsUseCases = (
     allowCustomSlugs: policy.events.allowCustomSlugs,
     joinCodeLength: policy.events.joinCodeLength,
     preparation: adapters.preparation,
+  })
+
+/** The events slice of the use-case bag: composition only, built by `buildUseCases`. */
+export const eventsUseCases = (
+  adapters: Adapters,
+  policy: UseCasePolicy,
+  {
+    invalidateBook,
+    invalidateExport,
+    eraseWallRemote,
+    guestMail,
+    guestRecover,
+    guestPromotion,
+  }: SharedHooks,
+) => ({
+  // events
+  createEvent: createEventOf(adapters, policy),
+  /** "Repartir d'une de vos soirées": the owner's draft copy of an event (`POST /events/:slug/duplicate`). */
+  duplicateEvent: makeDuplicateEvent({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    createEvent: createEventOf(adapters, policy),
+    media: adapters.media,
+    missions: adapters.missions,
+    guestInvites: adapters.guestInvites,
+    ids: adapters.ids,
+    clock: adapters.clock,
+    logger: adapters.logger,
   }),
   getEventBySlug: makeGetEventBySlug({ events: adapters.events }),
   getEventView: makeGetEventView({
@@ -249,6 +281,11 @@ export const eventsUseCases = (
     invites: adapters.guestInvites,
     rsvps: adapters.guestRsvps,
     clock: adapters.clock,
+    gateReader: makeGuestMailGateReader({
+      events: adapters.events,
+      invites: adapters.guestInvites,
+      clients: adapters.clients,
+    }),
   }),
   // The guests' replies, the guests' side (spec 30): public, one refusal, the token bound to the event.
   submitRsvp: makeSubmitRsvp({
@@ -260,10 +297,29 @@ export const eventsUseCases = (
     ids: adapters.ids,
     bus: adapters.bus,
     clock: adapters.clock,
+    guestMail,
   }),
-  getOwnRsvp: makeGetOwnRsvp(ownRsvpDeps(adapters, { invalidateBook, invalidateExport })),
-  updateOwnRsvp: makeUpdateOwnRsvp(ownRsvpDeps(adapters, { invalidateBook, invalidateExport })),
-  deleteOwnRsvp: makeDeleteOwnRsvp(ownRsvpDeps(adapters, { invalidateBook, invalidateExport })),
+  viewOwnMail: makeViewOwnMail({
+    events: adapters.events,
+    invites: adapters.guestInvites,
+    rsvps: adapters.guestRsvps,
+    households: adapters.guestHouseholds,
+    secrets: adapters.secretTokens,
+    guestMail,
+  }),
+  requestRecoverLink: (input: Parameters<GuestRecover['request']>[0]) =>
+    guestRecover.request(input),
+  confirmRecover: (input: Parameters<GuestRecover['confirm']>[0]) => guestRecover.confirm(input),
+  stopGuestMails: makeStopGuestMails({ contacts: adapters.guestContacts, bus: adapters.bus }),
+  getOwnRsvp: makeGetOwnRsvp(
+    ownRsvpDeps(adapters, { invalidateBook, invalidateExport, guestMail }),
+  ),
+  updateOwnRsvp: makeUpdateOwnRsvp(
+    ownRsvpDeps(adapters, { invalidateBook, invalidateExport, guestMail }),
+  ),
+  deleteOwnRsvp: makeDeleteOwnRsvp(
+    ownRsvpDeps(adapters, { invalidateBook, invalidateExport, guestMail }),
+  ),
   // The word of a guest who cannot come: the guestbook's own door, with an author made for it.
   postAbsentNote: makePostAbsentNote({
     events: adapters.events,
@@ -365,6 +421,8 @@ export const eventsUseCases = (
     rsvps: adapters.guestRsvps,
     households: adapters.guestHouseholds,
     preferences: adapters.mailPreferences,
+    contacts: adapters.guestContacts,
+    promotion: guestPromotion,
     clock: adapters.clock,
   }),
   setRsvpDigest: makeSetRsvpDigest({
@@ -392,6 +450,7 @@ export const eventsUseCases = (
     audit: adapters.audit,
     bus: adapters.bus,
     clock: adapters.clock,
+    promotion: guestPromotion,
   }),
   hostDeleteRsvp: makeHostDeleteRsvp({
     events: adapters.events,

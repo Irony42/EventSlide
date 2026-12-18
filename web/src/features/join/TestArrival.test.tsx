@@ -84,6 +84,6 @@ describe('JoinPage with ?test=', () => {
     renderArrival('/join/H7K2QM?test=', api)
 
     expect(await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })).toBeVisible()
-    expect(api.join).toHaveBeenCalledWith('H7K2QM', null)
+    expect(api.join).toHaveBeenCalledWith('H7K2QM', null, undefined, 'fr')
   })
 })

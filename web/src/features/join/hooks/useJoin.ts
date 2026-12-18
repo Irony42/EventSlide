@@ -4,7 +4,7 @@ import { useApi } from '../../../lib/useApi'
 import { leaveGuestEvent, rememberGuestSession } from '../../../lib/guestSession'
 import { ApiError } from '../../../lib/http'
 import { messageForError } from '../../../lib/i18n/translations'
-import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import type { PublicEventDto } from '../../../lib/api/dto'
 
 /**
@@ -74,6 +74,8 @@ const opensAtOf = (cause: unknown): string | null => {
 
 export const useJoin = (): JoinState => {
   const text = useTranslations()
+  // The language on screen at the arrival: the server counts it for a new guest (spec 44) and keeps nothing of it.
+  const { locale } = useLocale()
   const api = useApi()
   const navigate = useNavigate()
   const from = fromOf(useLocation().state)
@@ -148,7 +150,7 @@ export const useJoin = (): JoinState => {
         opensAt: null,
       }))
 
-      api.join(input.code.trim(), input.displayName).then(
+      api.join(input.code.trim(), input.displayName, undefined, locale).then(
         (response) => {
           inFlight.current = null
           // Written before the liveness check: the upload screen needs this even when
@@ -193,7 +195,7 @@ export const useJoin = (): JoinState => {
         },
       )
     },
-    [api, continueToUpload, text],
+    [api, continueToUpload, text, locale],
   )
 
   return { ...state, join, continueToUpload, leave, reset }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { AbsentNote } from './AbsentNote'
 import { Button } from '../../design-system/components/Button'
 import { Icon, type IconName } from '../../design-system/components/Icon'
@@ -7,10 +7,12 @@ import { RingTile } from '../../design-system/components/RingTile'
 import { Seal } from '../../design-system/components/Seal'
 import { Spinner } from '../../design-system/components/Spinner'
 import { Stub } from '../../design-system/components/Stub'
+import type { GuestRsvpInput } from '../../lib/api/client/invite'
 import type { GuestOwnRsvpDto, GuestRsvpPageDto } from '../../lib/api/dto'
 import { copyToClipboard } from '../../lib/clipboard'
 import { messageForCode } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
+import { useAbout } from '../../lib/useAbout'
 import {
   EMPTY_DRAFT,
   bump,
@@ -36,6 +38,7 @@ import {
   recapLines,
 } from '../../lib/rsvp/rsvpTexts'
 import styles from './GuestRsvpBlock.module.css'
+import { GuestRsvpRecover } from './GuestRsvpRecover'
 import { useGuestRsvp } from './useGuestRsvp'
 
 /**
@@ -147,6 +150,20 @@ export function GuestRsvpBlock({
   const [asking, setAsking] = useState(false)
   const [copied, setCopied] = useState(false)
   const [deleted, setDeleted] = useState(false)
+  // The address (spec 45): offered when the box sends mail to guests and the invitation allows it. Kept out of
+  // the draft: it is not part of what a reply says, and it is never shown back, only masked.
+  const boxMails = useAbout().features.guestMail === true && rsvp.mailOffered && interactive
+  // The server said the mails are off for this invitation since the page was read (`409 rsvp.emailOff`): the field
+  // goes, the draft stays, and the guest sends the reply again without an address.
+  const [mailRefused, setMailRefused] = useState(false)
+  // A new or changed address may be typed; letting the held one go is offered whatever the box says now.
+  const mailOffered = boxMails && !mailRefused
+  const mailEmailRef = useRef<HTMLInputElement>(null)
+  const mailHintId = useId()
+  const mailErrorId = useId()
+  const [wantsMail, setWantsMail] = useState(false)
+  const [mailAddress, setMailAddress] = useState('')
+  const [stopMail, setStopMail] = useState(false)
 
   // A household answers with the host's form, its own places as the ceiling and the counter always asked.
   const household = state.household
@@ -193,6 +210,11 @@ export function GuestRsvpBlock({
     )
   }, [householdMoments, onHouseholdMoments])
   const failureCode = state.failure
+  // Adjusted while rendering, like the household's name below: the refusal is remembered once it is read.
+  if (failureCode === 'rsvp.emailOff' && !mailRefused) setMailRefused(true)
+  useEffect(() => {
+    if (failureCode === 'rsvp.emailInvalid') mailEmailRef.current?.focus()
+  }, [failureCode])
   // The server ignores a moment the form (or the household) no longer has, so "none chosen" after
   // something was ticked means the page is stale; the plain "forgot to tick" case is not.
   const momentsStale = failureCode === 'rsvp.momentsRequired' && draft.moments.length > 0
@@ -245,6 +267,19 @@ export function GuestRsvpBlock({
     : state.householdIncomplete
       ? t.householdIncomplete
       : null
+  const recoverNotice = state.recoverExpired ? (
+    <p className={styles['deleted']} role="alert">
+      {t.recoverExpired}
+    </p>
+  ) : state.recoverFailed ? (
+    <div className={styles['deleted']} role="alert">
+      <p>{t.recoverOpenFailed}</p>
+      <Button type="button" onClick={state.retryRecover}>
+        {t.recoverRetry}
+      </Button>
+    </div>
+  ) : null
+
   const deadNotice =
     deadText === null || deleted ? null : (
       <p className={styles['deleted']} role="status">
@@ -283,7 +318,21 @@ export function GuestRsvpBlock({
       state.reject('rsvp.nameEmpty')
       return
     }
-    const input = inputOf({ ...draft, answer }, form)
+    const typed = mailAddress.trim()
+    // The address rides with the reply: a new one, a different one, or `null` to let it go. Nothing typed
+    // and nothing ticked leaves what the reply holds as it is.
+    const mailPart: Pick<GuestRsvpInput, 'email'> = !interactive
+      ? {}
+      : heldMail !== null
+        ? stopMail
+          ? { email: null }
+          : typed === '' || !mailOffered
+            ? {}
+            : { email: typed }
+        : wantsMail && mailOffered
+          ? { email: typed }
+          : {}
+    const input: GuestRsvpInput = { ...inputOf({ ...draft, answer }, form), ...mailPart }
     // A reply that brings people comes to at least one moment, as the server judges it: no round
     // trip to be told what the screen already shows (the stale-page case is read from the same code).
     if (answer !== 'no' && input.moments !== undefined && input.moments.length === 0) {
@@ -295,12 +344,18 @@ export function GuestRsvpBlock({
     if (ok) {
       setEditing(false)
       setDraft(emptyDraft)
+      setWantsMail(false)
+      setMailAddress('')
+      setStopMail(false)
     }
   }
 
   const startEditing = (current: GuestOwnRsvpDto) => {
     state.clearFailure()
     setDraft(draftOf(current, form, { clamp: true }))
+    setWantsMail(false)
+    setMailAddress('')
+    setStopMail(false)
     setEditing(true)
     setAsking(false)
   }
@@ -384,6 +439,12 @@ export function GuestRsvpBlock({
     </div>
   )
 
+  // The device knows no reply: a guest who lost their link can ask for it again (spec 45, G2).
+  const recover =
+    boxMails && state.own === null && state.household === null && state.older === null ? (
+      <GuestRsvpRecover token={token} />
+    ) : null
+
   const people = peopleOfDraft(draft, form)
   /** Nothing ticked after the server asked for one. */
   const momentsMissing = failureCode === 'rsvp.momentsRequired' && draft.moments.length === 0
@@ -394,6 +455,81 @@ export function GuestRsvpBlock({
     own.reply.answer !== 'no' &&
     form.moments.length > 0 &&
     momentLabels(own.reply.moments, form).length === 0
+  const heldMail = editing && own !== null ? own.mail : null
+  /** Said once, by the field itself: the general notice below the form leaves it out. */
+  const emailInvalid = failureCode === 'rsvp.emailInvalid' && mailOffered
+  const addressInput = (hint: boolean) => (
+    <input
+      ref={mailEmailRef}
+      type="email"
+      name="email"
+      autoComplete="email"
+      maxLength={320}
+      value={mailAddress}
+      aria-invalid={emailInvalid ? true : undefined}
+      aria-describedby={[hint ? mailHintId : null, mailErrorId]
+        .filter((id) => id !== null)
+        .join(' ')}
+      onChange={(event) => setMailAddress(event.target.value)}
+    />
+  )
+  // Rendered empty first, so that a screen reader that watches it hears the message when it comes.
+  const emailError = (
+    <span id={mailErrorId} role="alert" className={styles['shownLine']}>
+      {emailInvalid ? failureText(failureCode) : null}
+    </span>
+  )
+  const mailFields =
+    heldMail !== null ? (
+      <div className={styles['shown']}>
+        <p>{t.mailHeld(heldMail)}</p>
+        {stopMail || !mailOffered ? null : (
+          <>
+            <label className={styles['field']}>
+              <span>
+                {t.mailChangeLabel} <small>{t.optional}</small>
+              </span>
+              {addressInput(false)}
+            </label>
+            {emailError}
+          </>
+        )}
+        <label className={styles['check']}>
+          <input
+            type="checkbox"
+            name="stopMail"
+            checked={stopMail}
+            onChange={(event) => setStopMail(event.target.checked)}
+          />
+          <span>{t.mailStopLabel}</span>
+        </label>
+      </div>
+    ) : (
+      <div className={styles['shown']}>
+        <label className={styles['check']}>
+          <input
+            type="checkbox"
+            name="wantsMail"
+            checked={wantsMail}
+            onChange={(event) => setWantsMail(event.target.checked)}
+          />
+          <span>{t.mailLabel}</span>
+        </label>
+        {wantsMail ? (
+          <>
+            <label className={styles['field']}>
+              <span>{t.mailAddressLabel}</span>
+              {addressInput(true)}
+            </label>
+            {emailError}
+            <small id={mailHintId} className={styles['shownLine']}>
+              {t.mailHint}
+            </small>
+          </>
+        ) : null}
+      </div>
+    )
+
   const formFields =
     draft.answer === null ? null : (
       <form className={styles['form']} onSubmit={send(draft.answer)} noValidate>
@@ -598,6 +734,7 @@ export function GuestRsvpBlock({
             onChange={(event) => set({ message: event.target.value })}
           />
         </label>
+        {interactive && (mailOffered || heldMail !== null) ? mailFields : null}
         {/* The honeypot: a person never sees it, a script fills every field it finds. */}
         {editing ? null : (
           <label className={styles['trap']} aria-hidden="true">
@@ -612,7 +749,7 @@ export function GuestRsvpBlock({
             />
           </label>
         )}
-        {failure === null ? null : (
+        {failure === null || emailInvalid ? null : (
           <Notice tone="danger" variant="boxed" role="alert" id={momentsErrorId}>
             {failure}
           </Notice>
@@ -722,6 +859,11 @@ export function GuestRsvpBlock({
           </div>
         )}
         <Stub lines={recapLines(reply, form, t)} />
+        {own.mail === null ? null : (
+          <p className={styles['notice']} role="status">
+            {state.receipt ? t.mailSent(own.mail) : t.mailHeld(own.mail)}
+          </p>
+        )}
         {open ? (
           <Button variant="secondary" size="lg" block onClick={() => startEditing(reply)}>
             {t.edit}
@@ -795,6 +937,8 @@ export function GuestRsvpBlock({
           <h2>{t.closedTitle}</h2>
           <p>{t.closedSub}</p>
         </div>
+        {recoverNotice}
+        {recover}
       </section>
     )
   }
@@ -803,6 +947,7 @@ export function GuestRsvpBlock({
     <section className={styles['block']}>
       {deleted ? <p className={styles['deleted']}>{t.deleted}</p> : null}
       {state.forgotten && !deleted ? <p className={styles['deleted']}>{t.forgotten}</p> : null}
+      {deleted ? null : recoverNotice}
       {deadNotice}
       {greeting}
       <h2>{t.title}</h2>
@@ -819,6 +964,7 @@ export function GuestRsvpBlock({
       {choices}
       {formFields}
       {draft.answer === null ? proof : null}
+      {recover}
     </section>
   )
 }

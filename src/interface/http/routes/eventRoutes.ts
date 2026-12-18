@@ -30,6 +30,7 @@ import type { EventStatsResponseDto, GuestListResponseDto } from '../presenters/
 import { sendError, sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import {
   createEventBody,
+  duplicateEventBody,
   eventScheduleBody,
   eventSlugParams,
   eventStatusBody,
@@ -221,6 +222,34 @@ export const eventRoutes = ({
 
   // ---------------------------------------------------------------- one event --
 
+  /**
+   * "Repartir d'une de vos soirées": a draft copy of this event's configuration, owned by the
+   * caller. `requireCapability('duplicateEvent')` answers a stranger 404 and a moderator 403 before anything runs,
+   * and the use case asks again. The limiter is the creation one: a duplicate is a creation.
+   */
+  router.post(
+    '/events/:eventSlug/duplicate',
+    requireCapability('duplicateEvent', deps),
+    creationLimiter,
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const body = duplicateEventBody.parse(req.body)
+
+      const result = await usecases.duplicateEvent({
+        sourceId: scope.event.id,
+        actorId: scope.user.userId,
+        name: body.name,
+        ...(body.slug === undefined ? {} : { slug: body.slug }),
+        ...(body.startsAt === undefined
+          ? {}
+          : { startsAt: body.startsAt === null ? null : new Date(body.startsAt) }),
+      })
+
+      // The caller owns the copy: `createEvent` granted that membership.
+      await sendEvent(res, result, { role: 'owner', userId: scope.user.userId }, 201)
+    }),
+  )
+
   router.get(
     '/events/:eventSlug',
     requireCapability('moderate', deps),
@@ -275,6 +304,9 @@ export const eventRoutes = ({
           ...(body.allowGuestbook === undefined ? {} : { allowGuestbook: body.allowGuestbook }),
           ...(body.allowGuestSave === undefined ? {} : { allowGuestSave: body.allowGuestSave }),
           ...(body.guestbookOnWall === undefined ? {} : { guestbookOnWall: body.guestbookOnWall }),
+          ...(body.guestSignupInvite === undefined
+            ? {}
+            : { guestSignupInvite: body.guestSignupInvite }),
           ...(body.allowGuestSelfDelete === undefined
             ? {}
             : { allowGuestSelfDelete: body.allowGuestSelfDelete }),

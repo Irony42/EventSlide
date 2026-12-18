@@ -16,12 +16,13 @@ import { MS_PER_DAY } from '../shared/time'
  * accounts and their events are in none of them.
  */
 
-export const ACTIVATION_PERIODS = ['30d', '90d', 'all'] as const
+export const ACTIVATION_PERIODS = ['7d', '30d', '90d', 'all'] as const
 export type ActivationPeriod = (typeof ACTIVATION_PERIODS)[number]
 
 export const DEFAULT_ACTIVATION_PERIOD: ActivationPeriod = '30d'
 
 const PERIOD_DAYS: Readonly<Record<ActivationPeriod, number | null>> = {
+  '7d': 7,
   '30d': 30,
   '90d': 90,
   all: null,

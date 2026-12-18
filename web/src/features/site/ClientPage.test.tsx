@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { fr } from '../../lib/i18n/fr'
 import { ApiError } from '../../lib/http'
 import type { Api } from '../../lib/api/client'
-import type { SiteClientDto } from '../../lib/api/dto'
+import type { SiteClientDto, SiteClientStatsDto, SiteEventStatsDto } from '../../lib/api/dto'
 import {
   aSiteClient,
   aSiteEvent,
@@ -1181,5 +1181,159 @@ describe('a client’s page: deleting it for good', () => {
     await heading()
 
     expect(screen.getByRole('button', { name: fr.site.eraseAction })).toBeEnabled()
+  })
+})
+
+describe('a client’s page: its figures', () => {
+  const TOTALS: SiteClientStatsDto['totals'] = {
+    photos: 1284,
+    hostPhotos: 97,
+    clips: 42,
+    hostClips: 2,
+    clipDurationMs: 12 * 60_000,
+    guests: 186,
+    telegramGuests: 22,
+    senders: 130,
+    reactions: 1910,
+    guestLocales: { fr: 84, en: 16, de: 0, es: 0, it: 0, nl: 0, pt: 0 },
+  }
+  const EVENT_STATS: SiteEventStatsDto = {
+    eventId: EVENT_ID,
+    clips: 33,
+    guests: 128,
+    senders: 96,
+    reactions: 1398,
+    peakPerMinute: 24,
+    invitationLanguage: 'fr',
+    rhythmStart: '2026-12-17T17:00:00.000Z',
+    rhythm: [2, 5, 9, 80, 3],
+  }
+
+  const withStats = (totals = TOTALS, events = [EVENT_STATS]) =>
+    withClient(aSiteClient(), {
+      siteClientStats: vi.fn(async () => ({ totals, events })),
+    })
+
+  it('shows the totals as tiles, with the guest languages as shares', async () => {
+    open(withStats())
+
+    const card = (await screen.findByRole('heading', { name: fr.site.clientStats.title })).closest(
+      'section',
+    ) as HTMLElement
+    const scope = within(card)
+
+    expect(await scope.findByText('1 284')).toBeVisible()
+    expect(scope.getByText(fr.site.clientStats.photosOfHost(97))).toBeVisible()
+    expect(scope.getByText(fr.site.clientStats.clipMinutes(12))).toBeVisible()
+    expect(scope.getByText(fr.site.clientStats.guestsOfTelegram(22))).toBeVisible()
+    expect(scope.getByText(/FR.*84/)).toBeVisible()
+    expect(scope.getByText(/EN.*16/)).toBeVisible()
+    expect(scope.queryByText(fr.site.clientStats.notCounted)).toBeNull()
+  })
+
+  it('says the guest languages are not counted yet, instead of printing zeros', async () => {
+    open(withStats({ ...TOTALS, guestLocales: null }))
+
+    expect(await screen.findByText(fr.site.clientStats.notCounted)).toBeVisible()
+    expect(screen.queryByText(/FR.*0\s?%/)).toBeNull()
+  })
+
+  it('shows dashes, not NaN, for a client with no guest and no photograph', async () => {
+    open(
+      withStats(
+        {
+          ...TOTALS,
+          photos: 0,
+          hostPhotos: 0,
+          clips: 0,
+          clipDurationMs: 0,
+          guests: 0,
+          telegramGuests: 0,
+          senders: 0,
+          reactions: 0,
+          guestLocales: null,
+        },
+        [],
+      ),
+    )
+
+    await screen.findByText(fr.site.clientStats.notCounted)
+    expect(document.body).not.toHaveTextContent(/NaN|Infinity/)
+  })
+
+  it('adds the figures to each event row, with the rhythm told by its peak', async () => {
+    open(withStats())
+
+    const table = await screen.findByRole('table', { name: fr.site.eventsTableLabel })
+    const row = within(within(table).getByRole('row', { name: new RegExp(EVENT_ID.slice(0, 8)) }))
+
+    expect(await row.findByText('1 398')).toBeVisible()
+    expect(row.getByText('128')).toBeVisible()
+    expect(row.getByText('75 %'.replace(' ', ' '))).toBeVisible()
+    expect(row.getByText(fr.site.clientStats.peakValue(24))).toBeVisible()
+    expect(row.getByText('FR')).toBeVisible()
+    expect(row.getByRole('img', { name: fr.site.clientStats.rhythmPeak(80) })).toBeVisible()
+  })
+
+  it('says "aucune" for an event with no invitation and dashes where the figures are not known', async () => {
+    open(
+      withStats(TOTALS, [
+        { ...EVENT_STATS, invitationLanguage: null, rhythm: [], rhythmStart: null },
+      ]),
+    )
+
+    const table = await screen.findByRole('table', { name: fr.site.eventsTableLabel })
+
+    expect(await within(table).findByText(fr.site.clientStats.invitationNone)).toBeVisible()
+    expect(within(table).queryByRole('img')).toBeNull()
+  })
+
+  it('keeps the events table and says the figures could not be read, when they could not', async () => {
+    open(
+      withClient(aSiteClient(), {
+        siteClientStats: vi.fn(async () => {
+          throw new ApiError(500, 'server.error')
+        }),
+      }),
+    )
+
+    expect(await screen.findByRole('table', { name: fr.site.eventsTableLabel })).toBeVisible()
+    expect(await screen.findByText(fr.app.loadFailed)).toBeVisible()
+  })
+
+  it('asks for the figures of the next page, under the cursor of the events, when the table loads more', async () => {
+    const ids = Array.from({ length: 50 }, (_, index) => `first-${String(index).padStart(2, '0')}`)
+    const last = ids[49] ?? ''
+    const second = 'second-01'
+    const siteClientEvents = vi
+      .fn<Api['siteClientEvents']>()
+      .mockResolvedValueOnce({ items: ids.map((id) => aSiteEvent({ id })), next: last })
+      .mockResolvedValueOnce({ items: [aSiteEvent({ id: second })], next: null })
+    const siteClientStats = vi.fn<Api['siteClientStats']>(async (_client, query) => ({
+      totals: TOTALS,
+      events:
+        query?.after === last
+          ? [{ ...EVENT_STATS, eventId: second, reactions: 7777 }]
+          : [{ ...EVENT_STATS, eventId: 'first-00', reactions: 1111 }],
+    }))
+    open(withClient(aSiteClient(), { siteClientEvents, siteClientStats }))
+
+    expect(await screen.findByText('1 111')).toBeVisible()
+    expect(screen.queryByText('7 777')).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: fr.site.more }))
+
+    expect(await screen.findByText('7 777')).toBeVisible()
+    expect(siteClientStats).toHaveBeenCalledWith(CLIENT_ID, { after: last, limit: 50 })
+    expect(siteClientStats).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks for the figures of the client it shows, and only that', async () => {
+    const api = withStats()
+    open(api)
+
+    await screen.findByRole('table', { name: fr.site.eventsTableLabel })
+
+    expect(api.siteClientStats).toHaveBeenCalledWith(CLIENT_ID, { limit: 50 }, expect.anything())
+    expect(callsOutsideTheConsole(api)).toEqual([])
   })
 })

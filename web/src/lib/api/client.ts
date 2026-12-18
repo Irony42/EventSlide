@@ -8,6 +8,8 @@ import { guestInviteApi } from './client/invite'
 import { signupApi } from './client/signup'
 import { siteApi } from './client/site'
 import { siteAnnouncementsApi } from './client/siteAnnouncements'
+import { siteServerApi } from './client/siteServer'
+import { siteStatsApi } from './client/siteStats'
 import { siteSignupsApi } from './client/siteSignups'
 
 /**
@@ -33,6 +35,7 @@ export type {
   AnnouncementPatchInput,
   ChallengeInput,
   CreateEventInput,
+  DuplicateEventInput,
   EventScheduleInput,
   EventSettingsPatch,
   MissionInput,
@@ -47,6 +50,8 @@ export const createApi = (transport: Transport) => ({
   ...siteApi(transport),
   ...siteSignupsApi(transport),
   ...siteAnnouncementsApi(transport),
+  ...siteServerApi(transport),
+  ...siteStatsApi(transport),
   ...hostApi(transport),
   ...galleryApi(transport),
   ...guestInviteApi(transport),

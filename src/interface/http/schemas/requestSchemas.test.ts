@@ -8,6 +8,7 @@ import {
   changePasswordBody,
   confirmSecondFactorBody,
   createEventBody,
+  duplicateEventBody,
   enrollSecondFactorBody,
   eventScheduleBody,
   eventSlugParams,
@@ -108,6 +109,12 @@ describe('photoVariantParams', () => {
 })
 
 describe('joinBody', () => {
+  it('reads the language of the phone, and drops one it does not know instead of refusing the join', () => {
+    expect(joinBody.parse({ joinCode: 'H7K2QM', locale: 'pt' }).locale).toBe('pt')
+    expect(joinBody.parse({ joinCode: 'H7K2QM', locale: 'klingon' }).locale).toBeUndefined()
+    expect(joinBody.parse({ joinCode: 'H7K2QM' }).locale).toBeUndefined()
+  })
+
   it('accepts a code and a name', () => {
     expect(joinBody.safeParse({ joinCode: 'H7K2QM', displayName: 'Léa' }).success).toBe(true)
   })
@@ -189,6 +196,38 @@ describe('changePasswordBody', () => {
         newPassword: 'a much longer passphrase with spaces',
       }).success,
     ).toBe(true)
+  })
+})
+
+describe('duplicateEventBody', () => {
+  it('accepts a name alone', () => {
+    expect(duplicateEventBody.safeParse({ name: 'Noël 2027' }).success).toBe(true)
+  })
+
+  it('accepts a slug, a start and an explicit null start, as the create form sends them', () => {
+    expect(
+      duplicateEventBody.safeParse({
+        name: 'Noël 2027',
+        slug: 'noel-2027',
+        startsAt: '2027-12-24T19:00:00.000Z',
+      }).success,
+    ).toBe(true)
+    expect(duplicateEventBody.safeParse({ name: 'Noël 2027', startsAt: null }).success).toBe(true)
+  })
+
+  it('requires a name: the server has no copy of its own to put there', () => {
+    expect(duplicateEventBody.safeParse({}).success).toBe(false)
+  })
+
+  it.each([
+    ['template', 'wedding'],
+    ['ambiance', 'minuit'],
+    ['wallLanguage', 'en'],
+    ['clientId', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'],
+    ['quotaBytes', 1_000_000_000],
+    ['ownerId', 'user-1'],
+  ])('refuses %s: look, language, client and quota come from the source', (key, value) => {
+    expect(duplicateEventBody.safeParse({ name: 'Noël 2027', [key]: value }).success).toBe(false)
   })
 })
 

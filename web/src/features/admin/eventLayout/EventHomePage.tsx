@@ -17,6 +17,7 @@ import { daysUntil } from '../preparation/preparationView'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import {
   allowsModeration,
+  canDuplicateEvent,
   canManageEvent,
   isAfterEvening,
   lifecycleActions,
@@ -41,6 +42,8 @@ import { EventAccessCard } from './EventAccessCard'
 import { sectionHref } from './eventSections'
 import { useEventPage } from './useEventPage'
 import { FeedbackCard } from '../feedback/FeedbackCard'
+import { AlbumCard } from '../albumCard/AlbumCard'
+import { isAlbumCardCandidate } from '../albumCard/albumCardRule'
 import styles from './EventHomePage.module.css'
 
 /** Where each tile of the "Maintenant" card that used to scroll to a panel now leads. */
@@ -172,6 +175,15 @@ export function EventHomePage() {
           {event.pendingCount > 0 ? (
             <Badge tone="warning">{t.moderation.pending(event.pendingCount)}</Badge>
           ) : null}
+          {/* The next evening from this one ("Repartir d'une de vos soirées"): the owner's. */}
+          {canDuplicateEvent(event.role) ? (
+            <Link
+              className={styles['duplicateLink']}
+              to={`/admin/events/new?from=${encodeURIComponent(event.slug)}`}
+            >
+              {t.admin.duplicate.link}
+            </Link>
+          ) : null}
           <Button
             ref={tourButton}
             size="sm"
@@ -200,6 +212,14 @@ export function EventHomePage() {
           </Notice>
         )}
       </header>
+
+      {/* The day after: send the album to the guests, before the favour asked of the host below. Only for
+          an owner of a finished event with something to show, so the link is read for no one else. */}
+      {isAlbumCardCandidate(event) ? (
+        <div className={styles['screenOnly']}>
+          <AlbumCard event={event} />
+        </div>
+      ) : null}
 
       {/* After the party (spec 43): only when this is the event the account is asked about. */}
       {isOwner ? (

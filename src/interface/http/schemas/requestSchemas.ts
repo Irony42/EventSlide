@@ -15,7 +15,9 @@ import { MODERATION_DECISIONS } from '../../../domain/moderation/moderationDecis
 import { SERVED_VARIANTS } from '../../../domain/photos/mediaVariant'
 import { PHOTO_STATUSES } from '../../../domain/photos/photoStatus'
 import { REACTION_KINDS } from '../../../domain/reactions/reactionKind'
+import { SIGNUP_ORIGINS } from '../../../domain/signups/signupOrigin'
 import { EmailAddress } from '../../../domain/users/emailAddress'
+import { GUEST_LOCALES } from '../../../domain/stats/statsMetric'
 import { GUIDED_TOURS } from '../../../domain/users/guidedTour'
 import {
   accentHueRange,
@@ -218,6 +220,9 @@ export const joinBody = z.strictObject({
   displayName: z.string().max(120).nullish(),
   // The rehearsal's key (spec 38). Absent for every real guest.
   testToken: z.string().min(1).max(128).optional(),
+  // The language the phone shows (spec 44): counted for a new guest, stored nowhere. An unknown tag is
+  // dropped, not refused (a statistic never fails an arrival), and an old client that sends none is the ordinary case.
+  locale: z.enum(GUEST_LOCALES).optional().catch(undefined),
 })
 
 // -------------------------------------------------------------------- guest --
@@ -487,6 +492,17 @@ export const createEventBody = z.strictObject({
   clientId: uuid.optional(),
 })
 
+/**
+ * Starting a new event from one of the host's own (`POST /events/:eventSlug/duplicate`): the three
+ * things only the host can say, taken from the create form's own fields so the two cannot drift.
+ * **Strict**, and that is the design: the language and look come from the source, the quota is the
+ * box's default and the client is the source's, so `template`, `ambiance`, `wallLanguage`,
+ * `clientId` and `quotaBytes` are `400 request.invalid` here rather than ignored.
+ */
+export const duplicateEventBody = createEventBody
+  .pick({ name: true, slug: true, startsAt: true })
+  .strict()
+
 export const renameEventBody = z.strictObject({ name: z.string().min(1).max(200) })
 
 /**
@@ -504,6 +520,7 @@ export const updateSettingsBody = z.strictObject({
   allowGuestbook: z.boolean().optional(),
   allowGuestSave: z.boolean().optional(),
   guestbookOnWall: z.boolean().optional(),
+  guestSignupInvite: z.boolean().optional(),
   allowGuestSelfDelete: z.boolean().optional(),
   guestSelfDeleteGraceSeconds: z.number().int().min(0).max(86_400).optional(),
   retentionDays: z.number().int().min(1).max(3_650).nullable().optional(),
@@ -793,7 +810,15 @@ export const guestInviteBody = z.strictObject({
   // Spec 33: the blocks are judged one by one by the domain; only the size of the list is bounded here.
   practicalInfo: z.array(z.unknown()).max(20).optional(),
   addressAfterReply: z.boolean().optional(),
+  // Spec 45: the invitation's own switch for the mails to guests.
+  guestMails: z.boolean().optional(),
 })
+
+/**
+ * `POST /api/i/mail-stop/:stopToken` (spec 45): only the **shape** of the token is bounded; whether it opens
+ * anything is never told. The body is ignored (RFC 8058 posts List-Unsubscribe=One-Click as a form).
+ */
+export const mailStopParams = z.object({ stopToken: z.string().min(1).max(128) })
 
 /**
  * The token of a public invitation link. Only its **shape** is bounded here (a request cannot
@@ -1020,6 +1045,12 @@ export const signupRequestBody = z.strictObject({
   eventDate: z.string().max(32).optional(),
   locale: z.enum(CLIENT_LOCALES).default(DEFAULT_CLIENT_LOCALE),
   website: z.string().max(400),
+  /**
+   * Which kind of page the visitor came from (`/signup?from=gallery`): one of three constants, **never** an
+   * identifier. An unknown or malformed value is dropped silently rather than answered `400`: a stale or tampered
+   * link must still sign up, and the answer must not depend on it.
+   */
+  from: z.enum(SIGNUP_ORIGINS).optional().catch(undefined),
 })
 
 /**
@@ -1224,6 +1255,8 @@ export const guestRsvpBody = z.strictObject({
   answers: z.unknown().optional(),
   moments: z.unknown().optional(),
   showName: z.unknown().optional(),
+  // Spec 45: the address the guest gives to be written to. `null` erases it; the domain judges the address itself.
+  email: z.string().max(320).nullable().optional(),
 })
 
 /**
@@ -1232,6 +1265,19 @@ export const guestRsvpBody = z.strictObject({
  * whether it holds text.
  */
 export const guestRsvpCreateBody = guestRsvpBody.extend({ website: z.unknown().optional() })
+
+/**
+ * `POST /api/i/:token/rsvp/recover` (spec 45, G2): the address the guest gave with their reply. **Any value is accepted
+ * here** (a value that is not an address is answered like one that matches nothing: the status and the body must not
+ * tell), the use case judges it. The honeypot is the creation's.
+ */
+export const guestRecoverBody = z.strictObject({
+  email: z.unknown().optional(),
+  website: z.unknown().optional(),
+})
+
+/** `POST /api/i/:token/rsvp/recover/confirm`: the one-hour link's token, judged by the use case. */
+export const guestRecoverConfirmBody = z.strictObject({ recoverToken: z.unknown().optional() })
 
 /**
  * `POST /i/:token/absent-note` (spec 30, lot 4): the word of a guest who cannot come. The text is the

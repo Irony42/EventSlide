@@ -1,4 +1,5 @@
 import { Badge } from '../../../design-system/components/Badge'
+import { Icon } from '../../../design-system/components/Icon'
 import { cx } from '../../../design-system/classNames'
 import type { RsvpDto, RsvpFormDto } from '../../../lib/api/dto'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
@@ -87,6 +88,17 @@ export function RsvpTable({ rows, form, onOpen }: RsvpTableProps) {
                 <button type="button" className={styles['open']} onClick={() => onOpen(reply)}>
                   {reply.name}
                 </button>
+                {/* An envelope, never the address: the host only learns that this guest will be written to. */}
+                {reply.hasMail ? (
+                  <span
+                    className={styles['mail']}
+                    role="img"
+                    aria-label={text.mailIcon}
+                    title={text.mailIcon}
+                  >
+                    <Icon name="mail" size="sm" />
+                  </span>
+                ) : null}
               </th>
               <td role="cell" data-label={text.colAnswer}>
                 <Badge tone={answerTone(reply.answer)}>{answerName[reply.answer]}</Badge>

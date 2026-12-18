@@ -169,6 +169,11 @@ export interface HttpConfig {
    * account's "E-mails" switches mean anything on this box.
    */
   readonly hostMailNotices: boolean
+  /**
+   * `GUEST_MAILS=on` (spec 45, ADR 0030). With a mailer that delivers it is `features.guestMail` in `/api/about`: whether
+   * the box takes an address with a reply and writes to the guests who gave one. No route reads it yet (PR 1).
+   */
+  readonly guestMails: boolean
   /** `HOST_FEEDBACK=on` (spec 43, ADR 0025): off, every route of the hosts' feedback but `GET /api/me/feedback` answers `404 feature.unavailable`. */
   readonly hostFeedback: boolean
   /**

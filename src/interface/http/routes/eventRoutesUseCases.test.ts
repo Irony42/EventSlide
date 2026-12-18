@@ -87,7 +87,13 @@ describe('the answers that carry an event', () => {
   const MARIAGE = anEvent({ id: 'evt-1', slug: 'mariage', ownerId: OWNER, status: 'live' })
   const VIEW = {
     event: MARIAGE,
-    counts: { photoCount: 777, pendingCount: 7, guestCount: 77, usedBytes: 7_777 },
+    counts: {
+      photoCount: 777,
+      pendingCount: 7,
+      publishedCount: 0,
+      guestCount: 77,
+      usedBytes: 7_777,
+    },
     limits: { quotaBytes: 4_242, liveWindowEnd: null },
     now: new Date('2026-06-20T18:00:00.000Z'),
     readyCount: null,
@@ -175,6 +181,7 @@ describe('the answers that carry an event', () => {
       expect(response.body).toMatchObject({
         photoCount: 777,
         pendingCount: 7,
+        publishedCount: 0,
         guestCount: 77,
         usedBytes: 7_777,
         quotaBytes: 4_242,

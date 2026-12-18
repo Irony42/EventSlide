@@ -44,7 +44,7 @@ describe('capabilities by role', () => {
     expect(held('moderator')).toEqual(['moderate'])
   })
 
-  it('a co-host holds every capability an owner holds except manageCohosts, setRetention, archiveEvent, rotateJoinCode and deleteEvent', () => {
+  it('a co-host holds every capability an owner holds except manageCohosts, setRetention, archiveEvent, rotateJoinCode, deleteEvent and duplicateEvent', () => {
     // Written out, so that adding a capability forces a decision here.
     expect(held('cohost')).toEqual([
       'moderate',
@@ -75,6 +75,7 @@ describe('capabilities by role', () => {
       'archiveEvent',
       'rotateJoinCode',
       'deleteEvent',
+      'duplicateEvent',
     ] as const) {
       expect(minimumRoleFor(capability)).toBe('owner')
     }

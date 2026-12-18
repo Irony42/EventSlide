@@ -648,7 +648,7 @@ not the route: the retention inside `PATCH …/settings`, and the `archived` tar
 A co-host may remove themself and moderators, never an owner or another co-host; may invite moderators, never
 a co-host. `src/main/eventRoleMatrix.container.test.ts` reads the capability off
 every mounted route and fails on a host route that declares none. The SQL that reads who gets a notice
-(`rolesHolding`) binds its role list from the same table. Migration 052 adds the `cohost` value; an invitation
+(`rolesHolding`) binds its role list from the same table. Migration 056 adds the `cohost` value; an invitation
 row keeps its role in `granted_event_role`, read through `COALESCE` so a row this code cannot read fails closed to
 `moderator`. A client's own roles (`owner` / `member` of a client) are a different table and unchanged.
 
@@ -1206,6 +1206,8 @@ ended, so an export the use case refuses (`404`, `409 highlight.empty`) gives it
 photo book are single files served with `Range`, not archives, and are not counted. A `HEAD` on either export (the console's preflight) is answered by the same limiter **without taking a slot** (`preflight`): `204` or the same `429` / `503`, and no use case runs.
 
 **§** Saving a photograph from the feed (spec 24, the section "Saving from the feed" below): a flood ceiling per client address and event, ahead of the token check (600 a minute, a venue being one address); 40 a minute per **guest**, right after it; and the saves **open at once**, counted **per guest and never per address** (two) with a ceiling for the box (64). All three are constants in `middleware/rateLimit.ts` (`SAVES_PER_ADDRESS_PER_MINUTE`, `SAVES_PER_GUEST_PER_MINUTE`, `SAVES_OPEN_PER_GUEST`, `SAVES_OPEN_TOTAL`), not settings, and **starting values that were not measured on a real box**; `docs/OPERATING.md` says how to measure them. A room shares the venue's address, so a concurrency ceiling per address would refuse most of two hundred guests at the end of the evening. The concurrency counters are the route's own, apart from the gallery's ZIP and the host's exports: guests cannot fill the places of a host's export. The refusals carry `Retry-After: 30`, and the client never retries on its own.
+
+**¶** The guests' feed stream (`GET /api/events/:slug/feed/stream`, ADR 0026, docs/API.md §7). It is the one route a **guest** holds open for hours, so it is bounded by what is held: **2 open streams per guest** (never per address, a room shares one), **1 000 on the box** and **600 per event** (`GUEST_STREAMS_PER_GUEST`, `GUEST_STREAMS_TOTAL` in `middleware/rateLimit.ts`, `GUEST_STREAMS_PER_EVENT` in `realtime/guestFeedStream.ts`: constants, not settings, and **starting values that were not measured on a real box**: the file-descriptor limit of the container and the reverse proxy's connection limit are to be checked before they move). Their counters are their own, so the phones cannot fill the places of the projector's stream or of the console's. The route sits behind `requireGuest`, so a stranger holding the join code cannot keep sockets open. What it says is **closed**: an allow-list of six facts (`GUEST_FEED_SIGNALS`, the opposite of the public channel's default: a type nobody listed is not heard), collapsed into one `feed.changed` frame without photo, count or author. `photo.uploaded` is not listed (a guest would learn that something waits in moderation) and neither is `reaction.added` (a tap would wake every phone). The reveal gate is applied **to the signal** as well as to the wall read (ADR 0013, point 7): the state of the evening is read at every flush, never cached, and while it is held the photo facts are dropped, so that a disposable-camera evening gives no frame at all, hence nothing to count or to time. **Accepted:** a guest revoked after opening the stream keeps it until it ends (the wall it re-reads is public, so no data is lost); it is refused at its next connection. It holds one slot and receives the constant `feed.changed` frame until then, which carries nothing. **Also accepted, and open:** the box-wide 1 000 is shared by every event, so someone holding a public join code could fill it with identities of two streams each; the join budgets (`joinLimiter`, `joinCreationLimiter`) bound how fast, a per-event share of the total is the next step if it is ever seen. A phone that hangs up before the route runs takes no slot and joins no channel (`res.destroyed` is checked by the limiter and by `openGuestFeedIn`).
 
 **(defect)** The two upload rows describe three independent limits and there are two.
 `uploadLimiter` in `middleware/rateLimit.ts` mints a single bucket keyed by
@@ -3085,7 +3087,9 @@ other surface a stranger reaches shows what a projector in a room already shows;
 hands out the originals, so it was built as a public surface from the first line. The
 code is `src/application/usecases/gallery/` (the rule is `galleryAccess.ts`),
 `src/interface/http/routes/galleryRoutes.ts` and `shareLinkRoutes.ts`, and the signer is
-`src/infrastructure/crypto/hmacGallerySigner.ts`.
+`src/infrastructure/crypto/hmacGallerySigner.ts`. The console's day-after card ("send the album to your guests")
+uses the same two owner-only endpoints with the same server rules and adds no route, no stored data and no surface: it keeps the
+address and the message in component state only and writes nothing but a `1` flag per event id to the browser's storage.
 
 | Control                                              | How                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Held by                                                                                                                                                                                               |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4350,6 +4354,17 @@ named test (`confirmSignupPassword.test.ts`, `signupRoutes.test.ts`, `issueInvit
 `signup.expired` and `signup.dailyCeilingReached`, subject `access_request`, no detail (and `signup.opened`, spec 37, whose one detail is the switch `withPassword`) (the vocabulary of `AUDIT_ACTIONS` has no free text, and the address is
 never a subject id). The operator's decisions (`signup.approved`, `signup.refused`) arrive with the operator's console.
 
+### The "Create your wall" line and the origin of a request (17/12)
+
+- **The origin is a closed enum** (`gallery`, `invitation`, `feed`), validated in the schema and again in the domain; anything else is dropped, so the field can carry
+  neither a token nor an event. It is never a free string stored or echoed (`signupRoutes.test.ts`, `signupRequest.test.ts`).
+- **No identifier crosses to `/signup`.** The link is built from a constant (`/signup?from=gallery`), never from the slug, a token or a join code, and the origin is read once
+  and held in memory (no `localStorage`, `sessionStorage` or cookie). The album and invitation links open a tab of their own with `noopener noreferrer`: both pages
+  already send `Referrer-Policy: no-referrer`, and a gallery address is a capability. The feed follows in the same tab, as the site footer does.
+- **The counters hold no personal data** (`signup_origin_counts`: a day, an origin, two integers) and are **not** erased by `eraseClient` or the 60-day sweep: that is
+  why they exist apart from the requests. They cannot be joined back to a person.
+- **The line is never on the wall, the upload page or the join screen**, and a payload carrying `signupInvite` does not make them render it (`WallPage.signupLine.test.tsx`).
+
 ## 31. The rehearsal: "Tester mon événement" (spec 38, ADR 0022)
 
 The host's rehearsal puts a **real photograph, sent by the real path, into the evening's own tables for at most twenty minutes**. It is the one place where
@@ -4401,3 +4416,58 @@ A draft's wall is served in **preparation mode** (its stream and its media too):
 guestbook, challenge, announcements, souvenir counts), with the same suspension and take-down answers as any wall, **and only while a rehearsal is open** (else the same 404 as an
 unknown event, so drafts cannot be enumerated). It exposes the event's name and look, never its join code or link, and no
 photograph but the rehearsal's and no guest's name.
+
+## 32. The mail to the guests (spec 45, ADR 0030)
+
+A guest may give an e-mail address with a reply (`GUEST_MAILS=on`, off by default). This is a new piece of personal data and a new unauthenticated write.
+
+### The address is the guest's, never the host's
+
+- **Stored once, beside the reply** (`guest_rsvp_contacts`, migration 052, `ON DELETE CASCADE` from the reply), erased with the reply, by the guest's own change or stop, by the retention sweep and by the erasure of the client.
+  No other table holds it. The ledger of the mails sent (`guest_mail_notices`) and the counters (`guest_mail_throttle`) key on a **digest** of the address (`addressKey`), never the address.
+- **No reader gives it back.** The host's list says `hasMail` and a count; a guest's own reply says it masked (`a***@domaine.fr`); a mail goes to the address read at send time.
+  **The masked form is visible to every holder of the reply's link**: the reply's own token, and, for a household, the household's link, which several people may hold (a family, a shared phone). It shows the first character of the local part and the domain, nothing more; a one-character local part shows `*@domaine.fr`, so the first character is never the whole of it. A household's link is a shared secret and the mask is its reader's hint, not a secret from them.
+  The reply's DTOs, the CSV exports, the audit log and every log line are tested not to contain it (`guestMail*` tests, the log canary in `guestRsvpPublicRoutes.test.ts`).
+- **An address is a thing a stranger can type**, so the mail is a service to the guest and not a way to write to someone: one receipt per address per day, ten mails per address
+  per day, a ceiling per event and per box (`GUEST_MAIL_MAX_PER_DAY`), three changes of address per reply per day, and the honeypot is answered like a real reply while writing and sending nothing.
+
+### `POST /api/i/mail-stop/:stopToken`: an unauthenticated route out of the CSRF gate, on purpose
+
+A mail client posts the one-click unsubscribe by itself, with no cookie and no CSRF token (RFC 8058), so the route is mounted **ahead of** the global `requireCsrfToken` (`server.ts`;
+the CSRF coverage test lists it among its few exceptions). What bounds it: the credential is the stop token (minted by the box, stored in clear in the row it erases, 128 bits at least);
+it can **only erase one address**, so a forged call harms nobody; it answers `204` for every token so it is no oracle; it has its own IP limiter and a 1 KB form parser of its own;
+a `GET` of the path does nothing, and the link a guest opens from the mail is a page that asks before it posts.
+
+### G2, "Recevoir mon lien": no oracle, and nobody is locked out by a stranger
+
+`POST /api/i/:token/rsvp/recover` answers `202` with the same body for every address, and the lookup, the counters and the send run in a completion nobody awaits, so the answer reveals neither
+whether an address is on file nor, by its timing, anything about it. The recovery token is 256 random bits, stored only as its SHA-256, valid an hour, opened once (one transaction consumes the link **and** replaces the reply's token,
+so two taps cannot both win and a reply that is gone consumes nothing), and bound to the event. **Asking never changes what the guest holds**: the reply's token is replaced only when a link is opened. Links live in
+`guest_recover_links` (migration 053), up to three per reply, the oldest dropped: each is armed just before the relay is asked (so a mailed link is always armed) and taken back, alone, if the relay refuses, so a
+second request never kills a link still valid and a stranger who spends the address's three daily recovery mails cannot kill a link already sent. A changed, erased or stopped address and an erased reply take their links. What a stranger can do (accepted, spec 45 § 7) is use up those three mails for
+an address for a day; the guest can still ask the host. **Accepted risk:** anyone who knows an address can spend its three recovery mails of the day, and the page tells that person "on its way" while nothing leaves
+(the counters refuse silently, as they must, or the answer would tell whether an address is on file); the guest whose mails were spent sees "on its way" too and waits for a mail that does not come until the next UTC day. The request has its own per-address
+limiter (`GUEST_RECOVER_PER_IP_PER_MINUTE`, 10 a minute, apart from the replies' write budget), which bounds how fast one client can try addresses, not how many mails a known address can lose. The honeypot sends nothing. A household's reply gets the household's own link: the secret its holders already share.
+
+### Tokens stay out of logs
+
+The stop token travels in the path of the unauthenticated route (a mail client has nothing else to send), so the access log and the error handler name the route, not the path:
+`/api/i/mail-stop/:token` (`loggablePath`, pinned in `errorHandler.test.ts`), like the gallery and invitation tokens. In the page link it travels in the fragment (`#s=`), which no server sees, and
+is removed from the address bar on arrival. A reply's link keeps its own `#r=` fragment. No mail body, subject or address is logged: a failed send logs the error's name only.
+
+## 33. Duplicating an event
+
+`POST /api/events/:slug/duplicate` reads one event's settings, files and rows and writes them into another, so it is held to these rules, each with a test
+(`duplicateEvent.test.ts`, `duplicateEvent.container.test.ts`, `eventRoutes.test.ts`).
+
+- **The owner's alone.** `canDuplicateEvent` is `role === 'owner'`, a grant of its own that widening `manage` does not widen: the copy makes the caller the owner
+  of a new event in **their** client, and a co-host is not a member of the owner's. A stranger gets the unknown-event 404 (same body), a moderator 403.
+- **The order is fixed**: the source is read, the role is required, the take-down and the suspension are checked, and only then is anything copied, so a refusal
+  has written nothing.
+- **The copy lands in the caller's client**, the source's when it has one: the ceilings, the policy and the per-hour limit are `createEvent`'s, not a copy of them.
+- **Media is scoped to the new event.** Logo and venue-photo bytes are copied under the **new** event's directory before its settings name them; the copy never
+  holds a path into the source's, so deleting either event cannot touch the other.
+- **What a guest or a third party holds does not travel**: no photograph, guest, token, share link, moderator, invitation recipient or Telegram connection, and the
+  invitation is created switched off with a new token.
+- **All or nothing.** A failure after the event row exists removes the row and the media directory and answers `500 event.duplicateFailed`. The attempt still
+  spends one slot of the account's hourly creation allowance.

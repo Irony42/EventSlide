@@ -36,6 +36,8 @@ export interface Formatters {
   readonly count: (value: number, forms: PluralForms) => string
   /** A number in this language's own grouping and decimal conventions. */
   readonly number: (value: number) => string
+  /** A figure with at most one decimal (an average), in this language's own conventions. */
+  readonly decimal: (value: number) => string
   /** A percentage, taken as 0–100 because that is what a progress bar computes. */
   readonly percent: (value: number) => string
 }
@@ -50,11 +52,13 @@ export interface Formatters {
 export const formattersFor = (locale: Locale): Formatters => {
   const plurals = new Intl.PluralRules(locale)
   const numbers = new Intl.NumberFormat(locale)
+  const decimals = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const percents = new Intl.NumberFormat(locale, { style: 'percent' })
 
   return {
     count: (value, forms) => forms[plurals.select(value)] ?? forms.other,
     number: (value) => numbers.format(value),
+    decimal: (value) => decimals.format(value),
     percent: (value) => percents.format(value / 100),
   }
 }

@@ -12,8 +12,8 @@
  * retention policy.
  *
  * Authorization asks a **capability**, never a role name and never an order. The three roles are
- * not a ladder: a co-host holds almost everything an owner does, but not five things, and a
- * number cannot say which five. One table (`CAPABILITIES`) says what each role holds; a second
+ * not a ladder: a co-host holds almost everything an owner does, but not six things, and a
+ * number cannot say which six. One table (`CAPABILITIES`) says what each role holds; a second
  * (`GRANTABLE`) says which roles a role may hand to someone else. A role absent from a row is
  * refused, so a role added later is a compile error until it has a row.
  */
@@ -44,6 +44,12 @@ export const EVENT_CAPABILITIES = [
   'rotateJoinCode',
   /** Deletion cascades to every photo of the event and is not undoable. */
   'deleteEvent',
+  /**
+   * Start a new event from this one. Its own capability and not `manageEvent`: duplicating makes
+   * the caller the **owner of a brand-new event**, so it is a grant of its own. Widening
+   * `manageEvent` to a role that is not a host must not widen this.
+   */
+  'duplicateEvent',
 ] as const
 
 export type EventCapability = (typeof EVENT_CAPABILITIES)[number]

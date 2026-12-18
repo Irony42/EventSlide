@@ -5,6 +5,7 @@ import { err, ok, type Result } from '../shared/result'
 import { isCalendarDay } from '../shared/localDay'
 import { addDays } from '../shared/time'
 import { SIGNUP_PENDING_EXPIRES_AFTER_DAYS } from './signupRetention'
+import { isSignupOrigin, type SignupOrigin } from './signupOrigin'
 import { ClientName } from '../clients/clientName'
 import { isClientLocale, type ClientLocale } from '../clients/clientLocale'
 import type { EmailAddress } from '../users/emailAddress'
@@ -60,6 +61,11 @@ export interface SignupRequest {
   /** `YYYY-MM-DD`, or `null`. */
   readonly eventDate: string | null
   readonly locale: ClientLocale
+  /**
+   * Which kind of page the visitor came from (the "Create your wall" line), `null` for a request made
+   * without one. First touch: a resend keeps the origin the request was made with. Never an identifier.
+   */
+  readonly origin: SignupOrigin | null
   readonly status: SignupStatus
   readonly createdAt: Date
   readonly confirmedAt: Date | null
@@ -80,6 +86,8 @@ export interface SignupFormInput {
   readonly note?: unknown
   readonly eventDate?: unknown
   readonly locale: unknown
+  /** Whatever the link carried; kept only when it is one of the three origins, dropped otherwise. */
+  readonly origin?: unknown
 }
 
 const utcDay = (at: Date): string => at.toISOString().slice(0, 10)
@@ -134,6 +142,7 @@ export const createSignupRequest = (
     note: note.value,
     eventDate: eventDate.value,
     locale: input.locale,
+    origin: isSignupOrigin(input.origin) ? input.origin : null,
     status: 'unconfirmed',
     createdAt: now,
     confirmedAt: null,

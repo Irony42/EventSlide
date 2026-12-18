@@ -41,6 +41,7 @@ import type {
 } from '../../application/usecases/feedback/siteFeedback'
 import type { ListHostAnnouncements } from '../../application/usecases/site/listHostAnnouncements'
 import type { SendHostAnnouncement } from '../../application/usecases/site/sendHostAnnouncement'
+import type { GetSignupOrigins } from '../../application/usecases/signups/getSignupOrigins'
 import type { ListSignupsForOperator } from '../../application/usecases/signups/listSignupsForOperator'
 import type { RefuseSignup } from '../../application/usecases/signups/refuseSignup'
 import type { RenameClient } from '../../application/usecases/clients/renameClient'
@@ -60,11 +61,14 @@ import type { SetEventPurgeHold } from '../../application/usecases/site/setEvent
 import type { SetEventTakedown } from '../../application/usecases/site/setEventTakedown'
 import type { SetGuestbookTakedown } from '../../application/usecases/site/setGuestbookTakedown'
 import type { SetPhotoTakedown } from '../../application/usecases/site/setPhotoTakedown'
+import type { GetSiteStats } from '../../application/usecases/site/getSiteStats'
+import type { RecordEngagement } from '../../application/usecases/stats/recordEngagement'
 import type { GetActivationFunnel } from '../../application/usecases/site/getActivationFunnel'
 import type { GetDiagnostic } from '../../application/usecases/site/getDiagnostic'
 import type { GetServerStatus } from '../../application/usecases/site/getServerStatus'
 import type { ListSiteAccounts } from '../../application/usecases/site/listSiteAccounts'
 import type { ListSiteAudit } from '../../application/usecases/site/listSiteAudit'
+import type { GetSiteClientStats } from '../../application/usecases/site/getSiteClientStats'
 import type { ListSiteClientEvents } from '../../application/usecases/site/listSiteClientEvents'
 import type { ListSiteClients } from '../../application/usecases/site/listSiteClients'
 import type { GetClientLimits } from '../../application/usecases/clients/getClientLimits'
@@ -74,6 +78,7 @@ import type { GetEventView } from '../../application/usecases/events/getEventVie
 
 import type { ChangeEventStatus } from '../../application/usecases/events/changeEventStatus'
 import type { CreateEvent } from '../../application/usecases/events/createEvent'
+import type { DuplicateEvent } from '../../application/usecases/events/duplicateEvent'
 import type { GetEventBySlug } from '../../application/usecases/events/getEventBySlug'
 import type { ListEventsForHost } from '../../application/usecases/events/listEventsForHost'
 import type { ListModerators } from '../../application/usecases/events/listModerators'
@@ -168,6 +173,9 @@ import type { DisableGuestInvite } from '../../application/usecases/guestInvites
 import type { RotateGuestInviteToken } from '../../application/usecases/guestInvites/rotateGuestInviteToken'
 import type { GetRsvpForm } from '../../application/usecases/guestRsvps/getRsvpForm'
 import type { SaveRsvpForm } from '../../application/usecases/guestRsvps/saveRsvpForm'
+import type { ViewOwnMail } from '../../application/usecases/guestRsvps/viewOwnMail'
+import type { GuestRecover } from '../../application/usecases/guestMail/guestRecover'
+import type { StopGuestMails } from '../../application/usecases/guestMail/stopGuestMails'
 import type { SubmitRsvp } from '../../application/usecases/guestRsvps/submitRsvp'
 import type {
   DeleteOwnRsvp,
@@ -292,17 +300,23 @@ export interface HttpUseCases {
   // the box, content-free (`SiteOverview`) ...
   readonly listSiteClients: ListSiteClients
   readonly listSiteClientEvents: ListSiteClientEvents
+  readonly getSiteClientStats: GetSiteClientStats
   readonly listSiteAccounts: ListSiteAccounts
   readonly getActivationFunnel: GetActivationFunnel
+  /** The instance statistics (spec 44). */
+  readonly getSiteStats: GetSiteStats
   readonly getDiagnostic: GetDiagnostic
   /** The server monitor: the box's room, pulse, load and services (spec 44). */
   readonly getServerStatus: GetServerStatus
+  /** Counts an event of the box for the statistics (spec 44): the refusals the HTTP layer answers with. */
+  readonly recordEngagement: RecordEngagement
   readonly listSiteAudit: ListSiteAudit
   // ... and what it does to a client and its owner, each audited and each reading the caller's site
   // role again for itself where the operator guard (R1, R2) is concerned
   readonly provisionClientOwner: ProvisionClientOwner
   // ... and the operator side of the self-service signup (spec 31, ADR 0018)
   readonly listSignupsForOperator: ListSignupsForOperator
+  readonly getSignupOrigins: GetSignupOrigins
   readonly approveSignup: ApproveSignup
   readonly refuseSignup: RefuseSignup
   // ... and the operator's announcements to the hosts (spec 32, lot 2, A8)
@@ -341,6 +355,7 @@ export interface HttpUseCases {
 
   // events
   readonly createEvent: CreateEvent
+  readonly duplicateEvent: DuplicateEvent
   readonly getEventBySlug: GetEventBySlug
   readonly getEventView: GetEventView
   readonly listEventsForHost: ListEventsForHost
@@ -451,6 +466,10 @@ export interface HttpUseCases {
   readonly rotateGuestInviteToken: RotateGuestInviteToken
   readonly submitRsvp: SubmitRsvp
   readonly getOwnRsvp: GetOwnRsvp
+  readonly viewOwnMail: ViewOwnMail
+  readonly stopGuestMails: StopGuestMails
+  readonly requestRecoverLink: GuestRecover['request']
+  readonly confirmRecover: GuestRecover['confirm']
   readonly updateOwnRsvp: UpdateOwnRsvp
   readonly deleteOwnRsvp: DeleteOwnRsvp
   readonly getRsvpForm: GetRsvpForm

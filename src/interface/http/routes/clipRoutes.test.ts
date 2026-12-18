@@ -134,6 +134,7 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
           uploadTempDir: tempDir,
           maxClipBytes: options.maxClipBytes ?? 5_000_000,
           usecases: {
+            recordEngagement: async () => {},
             uploadClip: makeUploadClip({
               events: deps.events,
               clients: world.clients,
@@ -959,6 +960,7 @@ describe('POST /api/events/:eventSlug/clips, with the limiter the router builds 
             uploadTempDir: join(tempRoot, '.uploads'),
             maxClipBytes: 5_000_000,
             usecases: {
+              recordEngagement: async () => {},
               uploadClip: () => {
                 reached += 1
                 return new Promise((resolve) => {

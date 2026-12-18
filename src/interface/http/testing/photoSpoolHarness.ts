@@ -139,6 +139,8 @@ export const build = (options: Options = {}): Subject => {
           usecases: {
             ...notWiredUseCases(),
             uploadPhotos: options.useCase?.(withStore) ?? uploadPhotos,
+            // The refusal counter (spec 44) reports to this; the spool tests do not read it.
+            recordEngagement: async () => {},
           },
         }),
       )

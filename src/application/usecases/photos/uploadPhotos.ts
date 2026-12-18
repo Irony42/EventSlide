@@ -32,7 +32,9 @@ import type {
   PhotoRefusal,
   PhotoRepository,
 } from '../../ports/photoRepository'
+import { isQuotaRefusal } from '../../../domain/stats/statsMetric'
 import { clientBytesOf, clientContextOf } from '../clients/clientContextOf'
+import type { RecordEngagement } from '../stats/recordEngagement'
 
 /**
  * Guest photo ingest: the request this product exists for, and the one place where a
@@ -152,6 +154,11 @@ export interface UploadPhotosDeps {
   readonly ids: IdGenerator
   readonly logger: Logger
   readonly limits: UploadLimits
+  /**
+   * Counts the files refused for want of room (spec 44, section 5.2). Absent: nothing is counted. A failed count
+   * is logged by the counter and never changes the answer.
+   */
+  readonly engagement?: RecordEngagement
   /** What the rehearsal needs (spec 38). Absent: a rehearsal is refused as an expired link. */
   readonly rehearsal?: {
     readonly preparation: Pick<PreparationRepository, 'findTestSession' | 'attachTestPhoto'>
@@ -823,8 +830,8 @@ const settleAdmissions = async (
 }
 
 export const makeUploadPhotos = (deps: UploadPhotosDeps): UploadPhotos => {
-  const { events, clients, photos, bus, clock } = deps
-  return async ({
+  const { events, clients, photos, bus, clock, engagement } = deps
+  const upload: UploadPhotos = async ({
     eventId,
     author,
     files,
@@ -978,5 +985,18 @@ export const makeUploadPhotos = (deps: UploadPhotosDeps): UploadPhotos => {
       outcomes: settle(ingested.value.outcomes, turnedAway, committed.value.lostTo),
       published,
     })
+  }
+
+  return async (input) => {
+    const result = await upload(input)
+    if (result.ok && engagement !== undefined && input.authorIsTest !== true) {
+      const full = result.value.outcomes.filter(
+        (outcome) => outcome.kind === 'refused' && isQuotaRefusal(outcome.error.code),
+      ).length
+      if (full > 0) {
+        await engagement({ eventId: input.eventId, metric: 'uploadQuotaReached', delta: full })
+      }
+    }
+    return result
   }
 }

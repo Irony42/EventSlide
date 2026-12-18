@@ -110,6 +110,7 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
           : {}),
         // The rehearsal's key (spec 38): the arrival is then the rehearsal's guest.
         ...(body.testToken === undefined ? {} : { testToken: body.testToken }),
+        ...(body.locale === undefined ? {} : { locale: body.locale }),
       })
 
       sendResult(res, result, (response, joined) => {

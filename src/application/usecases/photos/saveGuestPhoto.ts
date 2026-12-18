@@ -29,7 +29,8 @@ import type { PhotoMedia } from './getPhotoMedia'
  *    `event.notFound`.
  * 2. **The host's switch**, read now and never remembered: `save.disabled`. The one refusal that
  *    names itself, because a guest may know the host turned it off, and the feed that was open
- *    when they did is told by this very answer (it has no live channel).
+ *    when they did is told by this very answer (a live feed has already dropped its buttons; one
+ *    whose stream is down has not).
  * 3. **The row, scoped by the event** (`findById(eventId, photoId)`): another event's photograph
  *    and one the operator took down answer nothing.
  * 4. **A still, visible to the public**: the rendition table says which kinds are saved, and the

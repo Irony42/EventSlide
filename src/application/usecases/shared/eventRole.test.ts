@@ -70,7 +70,7 @@ describe('requireEventRole', () => {
     expect(result.ok && result.value).toBe('moderator')
   })
 
-  it.each(['manageEvent', 'deleteEvent', 'inviteModerators', 'rotateJoinCode'] as const)(
+  it.each(['manageEvent', 'deleteEvent', 'inviteModerators', 'rotateJoinCode', 'duplicateEvent'] as const)(
     'tells a moderator that %s is the host’s, which they may know as a member',
     async (requirement) => {
       const result = await ask(MODERATOR, requirement)
@@ -86,6 +86,7 @@ describe('requireEventRole', () => {
     ['manageEvent', 'cohost'],
     ['inviteModerators', 'cohost'],
     ['deleteEvent', 'owner'],
+    ['duplicateEvent', 'owner'],
     ['setRetention', 'owner'],
     ['archiveEvent', 'owner'],
     ['rotateJoinCode', 'owner'],

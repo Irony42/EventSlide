@@ -13,6 +13,9 @@ import {
   makeCreateEvent,
   type EventCreationPolicy,
 } from '../../../application/usecases/events/createEvent'
+import { makeDuplicateEvent } from '../../../application/usecases/events/duplicateEvent'
+import { FakeGuestInviteRepository } from '../../../application/testing/fakeGuestInviteRepository'
+import { FakeMissionRepository } from '../../../application/testing/fakeMissionRepository'
 import { makeGetEventBySlug } from '../../../application/usecases/events/getEventBySlug'
 import { makeGetEventLimits } from '../../../application/usecases/events/getEventLimits'
 import { makeGetEventView } from '../../../application/usecases/events/getEventView'
@@ -195,6 +198,8 @@ interface BuildWorldOptions {
   readonly mailer?: 'fake' | 'none'
   /** Overrides of the per-account hourly limits; a test about one narrows it. */
   readonly rateLimits?: Partial<HttpConfig['rateLimits']>
+  /** `ALLOW_CUSTOM_SLUGS`. Defaults to on, as a self-hosted box has it. */
+  readonly allowCustomSlugs?: boolean
 }
 
 const buildWorld = ({
@@ -202,6 +207,7 @@ const buildWorld = ({
   eventCreation = 'anyAccount',
   mailer: mailerChoice = 'fake',
   rateLimits = {},
+  allowCustomSlugs = true,
 }: BuildWorldOptions = {}): World => {
   const users = new FakeUserRepository()
   const photos = new FakePhotoRepository()
@@ -239,6 +245,19 @@ const buildWorld = ({
       // accounts live in has to be the world the gate asks.
       const deps: HttpDeps = { ...harnessDeps, events, memberships, users }
 
+      const createEvent = makeCreateEvent({
+        events,
+        clients,
+        users,
+        eventCreation,
+        ids,
+        clock: deps.clock,
+        defaultQuotaBytes: DEFAULT_QUOTA_BYTES,
+        maxQuotaBytes: MAX_QUOTA_BYTES,
+        ...CORE_DEFAULTS,
+        allowCustomSlugs,
+      })
+
       const usecases: HttpUseCases = {
         authenticateUser: absent('authenticateUser'),
         changePassword: absent('changePassword'),
@@ -257,13 +276,17 @@ const buildWorld = ({
         approvePasswordReset: absent('approvePasswordReset'),
         listSiteClients: absent('listSiteClients'),
         listSiteClientEvents: absent('listSiteClientEvents'),
+        getSiteClientStats: absent('getSiteClientStats'),
         listSiteAccounts: absent('listSiteAccounts'),
         getActivationFunnel: absent('getActivationFunnel'),
+        getSiteStats: absent('getSiteStats'),
+        recordEngagement: absent('recordEngagement'),
         getDiagnostic: absent('getDiagnostic'),
         getServerStatus: absent('getServerStatus'),
         listSiteAudit: absent('listSiteAudit'),
         provisionClientOwner: absent('provisionClientOwner'),
         listSignupsForOperator: absent('listSignupsForOperator'),
+        getSignupOrigins: absent('getSignupOrigins'),
         approveSignup: absent('approveSignup'),
         refuseSignup: absent('refuseSignup'),
         sendHostAnnouncement: absent('sendHostAnnouncement'),
@@ -317,16 +340,17 @@ const buildWorld = ({
         previewInvitation: absent('previewInvitation'),
         acceptInvitation: absent('acceptInvitation'),
 
-        createEvent: makeCreateEvent({
+        createEvent,
+        duplicateEvent: makeDuplicateEvent({
           events,
-          clients,
-          users,
-          eventCreation,
+          memberships,
+          createEvent,
+          media,
+          missions: new FakeMissionRepository(photos),
+          guestInvites: new FakeGuestInviteRepository(),
           ids,
           clock: deps.clock,
-          defaultQuotaBytes: DEFAULT_QUOTA_BYTES,
-          maxQuotaBytes: MAX_QUOTA_BYTES,
-          ...CORE_DEFAULTS,
+          logger: deps.logger,
         }),
         getEventBySlug: makeGetEventBySlug({ events }),
         getEventView: makeGetEventView({
@@ -450,6 +474,10 @@ const buildWorld = ({
         disableGuestInvite: absent('disableGuestInvite'),
         rotateGuestInviteToken: absent('rotateGuestInviteToken'),
         submitRsvp: absent('submitRsvp'),
+        viewOwnMail: absent('viewOwnMail'),
+        stopGuestMails: absent('stopGuestMails'),
+        requestRecoverLink: absent('requestRecoverLink'),
+        confirmRecover: absent('confirmRecover'),
         getOwnRsvp: absent('getOwnRsvp'),
         updateOwnRsvp: absent('updateOwnRsvp'),
         deleteOwnRsvp: absent('deleteOwnRsvp'),
@@ -723,6 +751,12 @@ const ROUTES: readonly RouteCase[] = [
     name: 'POST /events',
     requires: 'user',
     call: (client) => client.post('/api/events').send({ name: 'Un mariage en juin' }),
+  },
+  {
+    name: 'POST /events/:slug/duplicate',
+    requires: 'owner',
+    call: (client, slug) =>
+      client.post(`/api/events/${slug}/duplicate`).send({ name: 'Une autre soirée' }),
   },
   {
     name: 'GET /events/:slug',
@@ -1020,6 +1054,7 @@ describe('the host event routes', () => {
           status: 'draft',
           photoCount: 2,
           pendingCount: 1,
+          publishedCount: 1,
           guestCount: 3,
           usedBytes: 3_000_000,
           createdAt: AT.toISOString(),
@@ -1191,6 +1226,7 @@ describe('the host event routes', () => {
         // A brand-new event: no photos, no guests, nothing used.
         photoCount: 0,
         pendingCount: 0,
+        publishedCount: 0,
         guestCount: 0,
         usedBytes: 0,
       })
@@ -1476,6 +1512,169 @@ describe('the host event routes', () => {
     })
   })
 
+  describe('POST /api/events/:slug/duplicate', () => {
+    const duplicate = (agent: Agent, body: object, slug: string = SLUG) =>
+      agent.post(`/api/events/${slug}/duplicate`).send(body)
+
+    it('answers 201 with a new draft the caller owns, under another slug and join code', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await duplicate(agent, { name: 'Camille & Sacha, la suite' })
+
+      expect(response.status).toBe(201)
+      expect(response.body).toMatchObject({
+        name: 'Camille & Sacha, la suite',
+        status: 'draft',
+        role: 'owner',
+      })
+      expect(response.body.slug).not.toBe(SLUG)
+      expect(response.body.joinCode).not.toBe('H7K2QM')
+    })
+
+    it('carries the source’s settings into the copy, and the copy shows in the dashboard', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const created = await duplicate(agent, { name: 'La suite', slug: 'la-suite' })
+      const copy = await world.events.findBySlug(slugOf('la-suite'))
+      const dashboard = await agent.get('/api/events')
+
+      expect(created.status).toBe(201)
+      expect(copy?.settings.retentionDays).toBe(30)
+      expect(copy?.settings.maxPhotosPerGuest).toBe(20)
+      expect(dashboard.body.items.map((item: { slug: string }) => item.slug)).toContain('la-suite')
+    })
+
+    it('takes the start the host typed, and no schedule', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await duplicate(agent, {
+        name: 'La suite',
+        startsAt: '2027-06-20T19:00:00.000Z',
+      })
+
+      expect(response.status).toBe(201)
+      expect(response.body).toMatchObject({
+        startsAt: '2027-06-20T19:00:00.000Z',
+        scheduledOpenAt: null,
+        scheduledCloseAt: null,
+      })
+    })
+
+    it('answers 404 for a host of another event, never 403, and creates nothing', async () => {
+      const agent = await signedIn(world, 'gala-owner')
+
+      const response = await duplicate(agent, { name: 'Une copie', slug: 'une-copie' })
+
+      expect(response.status).toBe(404)
+      expect(response.body.error.code).toBe('event.notFound')
+      expect(await world.events.findBySlug(slugOf('une-copie'))).toBeNull()
+    })
+
+    it('answers 404 for an event of another client, even to a member of a client', async () => {
+      const owner = await signedIn(world, 'client-member')
+      const own = await owner.post('/api/events').send({ name: 'Soirée de la cliente' })
+      const agent = await signedIn(world, 'two-clients-member')
+
+      const response = await duplicate(agent, { name: 'Une copie' }, String(own.body.slug))
+
+      expect(response.status).toBe(404)
+      expect(response.body.error.code).toBe('event.notFound')
+    })
+
+    it('answers 403 for a moderator of the event and creates nothing', async () => {
+      const agent = await signedIn(world, 'moderator')
+
+      const response = await duplicate(agent, { name: 'Une copie', slug: 'une-copie' })
+
+      expect(response.status).toBe(403)
+      expect(await world.events.findBySlug(slugOf('une-copie'))).toBeNull()
+    })
+
+    it.each([
+      ['a template', { template: 'wedding' }],
+      ['an ambiance', { ambiance: 'minuit' }],
+      ['a wall language', { wallLanguage: 'en' }],
+      ['a client', { clientId: CLIENT_ONE }],
+      ['a quota', { quotaBytes: 1_000_000_000 }],
+      ['an unknown key', { ownerId: OWNER }],
+    ])(
+      'answers 400 request.invalid for %s: the copy takes its look from the source',
+      async (_n, extra) => {
+        const agent = await signedIn(world, 'owner')
+
+        const response = await duplicate(agent, { name: 'Une copie', ...extra })
+
+        expect(response.status).toBe(400)
+        expect(response.body.error.code).toBe('request.invalid')
+      },
+    )
+
+    it('answers 400 request.invalid without a name', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await duplicate(agent, {})
+
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('request.invalid')
+    })
+
+    it('answers 409 event.slugUnavailable for a slug the box already holds', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await duplicate(agent, { name: 'Une copie', slug: SLUG })
+
+      expect(response.status).toBe(409)
+      expect(response.body.error.code).toBe('event.slugUnavailable')
+    })
+
+    it('answers 400 event.customSlugNotAllowed when the box refuses custom slugs', async () => {
+      const strict = buildWorld({ allowCustomSlugs: false })
+      const agent = await signedIn(strict, 'owner')
+
+      const response = await duplicate(agent, { name: 'Une copie', slug: 'une-copie' })
+
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('event.customSlugNotAllowed')
+    })
+
+    it('answers 409 client.ceilingReached at the client’s maximum of events', async () => {
+      world.clients.seed(
+        aClient({ id: CLIENT_ONE, name: 'Atelier Camille', ceilings: { maxEvents: 1 } }),
+      )
+      const agent = await signedIn(world, 'client-member')
+      const created = await agent.post('/api/events').send({ name: 'Un premier soir' })
+
+      const response = await duplicate(agent, { name: 'Un second soir' }, String(created.body.slug))
+
+      expect(response.status).toBe(409)
+      expect(response.body.error.code).toBe('client.ceilingReached')
+    })
+
+    it('answers 403 to the owner of an event whose client is suspended', async () => {
+      const agent = await signedIn(world, 'client-member')
+      const created = await agent.post('/api/events').send({ name: 'Un premier soir' })
+      world.clients.seed(aClient({ id: CLIENT_ONE, name: 'Atelier Camille', suspendedAt: AT }))
+
+      const response = await duplicate(agent, { name: 'Un second soir' }, String(created.body.slug))
+
+      expect(response.status).toBe(403)
+      expect(response.body.error.code).toBe('client.suspended')
+    })
+
+    it('answers 429 event.creationRateLimited once duplicates and creations spend the hour’s allowance', async () => {
+      const narrow = buildWorld({ creationLimit: 2 })
+      const agent = request.agent(narrow.app)
+      await agent.post('/sign-in/owner').expect(204)
+
+      await agent.post('/api/events').send({ name: 'Premier évènement' }).expect(201)
+      await duplicate(agent, { name: 'Une copie' }).expect(201)
+      const refused = await duplicate(agent, { name: 'Une autre copie' })
+
+      expect(refused.status).toBe(429)
+      expect(refused.body.error.code).toBe('event.creationRateLimited')
+    })
+  })
+
   describe('GET /api/events/:slug: the badge of the guests replies (spec 30)', () => {
     it('tells the owner how many replies they have not seen, counted for their own account', async () => {
       world.rsvps.addMember(WEDDING, asUserId(OWNER)).addMember(WEDDING, asUserId(MODERATOR))
@@ -1526,6 +1725,7 @@ describe('the host event routes', () => {
         quotaBytes: 5_000_000_000,
         photoCount: 2,
         pendingCount: 1,
+        publishedCount: 1,
         guestCount: 3,
         usedBytes: 3_000_000,
         settings: {
@@ -1880,6 +2080,38 @@ describe('the host event routes', () => {
       expect(response.status).toBe(400)
     })
 
+    it('persists guestSignupInvite alone, which the route forwards field by field (the "Create your wall" line)', async () => {
+      const agent = await signedIn(world, 'owner')
+      const before = await agent.get(`/api/events/${SLUG}`)
+
+      const patched = await agent
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: false })
+      const read = await agent.get(`/api/events/${SLUG}`)
+
+      expect(before.body.settings.guestSignupInvite).toBe(true)
+      expect(patched.status).toBe(200)
+      expect(patched.body.settings.guestSignupInvite).toBe(false)
+      expect(read.body.settings).toEqual({ ...before.body.settings, guestSignupInvite: false })
+    })
+
+    it('refuses a non-boolean guestSignupInvite, and a moderator’s patch of it (the role gate of allowGuestSave)', async () => {
+      const owner = await signedIn(world, 'owner')
+      const moderator = await signedIn(world, 'moderator')
+
+      const wrong = await owner
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: 'oui' })
+      const refused = await moderator
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: false })
+
+      expect(wrong.status).toBe(400)
+      expect(refused.status).toBe(403)
+      const read = await owner.get(`/api/events/${SLUG}`)
+      expect(read.body.settings.guestSignupInvite).toBe(true)
+    })
+
     describe('guestbookVoice (spec 25)', () => {
       const patch = (agent: Agent, guestbookVoice: unknown) =>
         agent.patch(`/api/events/${SLUG}/settings`).send({ guestbookVoice })
@@ -2122,6 +2354,7 @@ describe('the host event routes', () => {
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         guestbookVoice: { enabled: true, sealed: true, opensAtMs: 1_900_000_000_000 },
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,
@@ -2147,6 +2380,7 @@ describe('the host event routes', () => {
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         guestbookVoice: { enabled: true, sealed: true, opensAtMs: 1_900_000_000_000 },
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,

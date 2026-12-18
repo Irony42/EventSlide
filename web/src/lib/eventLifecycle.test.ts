@@ -3,6 +3,7 @@ import {
   allowsModeration,
   canArchiveEvent,
   canDeleteEvent,
+  canDuplicateEvent,
   canManageCohosts,
   canManageEvent,
   canRotateJoinCode,
@@ -210,5 +211,13 @@ describe('who may change the lifecycle', () => {
 
     expect(moves('owner')).toEqual(['live', 'archived'])
     expect(moves('cohost')).toEqual(['live'])
+  })
+})
+
+describe('who may start a new event from this one', () => {
+  // The same fact as `canDuplicateEvent` in `src/domain/events/eventRole.test.ts`.
+  it('is the owner’s alone, as the domain says', () => {
+    expect(canDuplicateEvent('owner')).toBe(true)
+    expect(canDuplicateEvent('moderator')).toBe(false)
   })
 })

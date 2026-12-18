@@ -403,6 +403,33 @@ export const saveConcurrencyLimiter = ({
 }: { readonly perGuest?: number; readonly total?: number } = {}): StreamLimiter =>
   streamConnectionLimiter({ perClient: perGuest, total, key: guestKey })
 
+/**
+ * How many guest feed streams (`GET /events/:slug/feed/stream`) one guest holds open. Two covers a
+ * reload whose old socket is still closing; a third is a phone that forgot to close one.
+ */
+export const GUEST_STREAMS_PER_GUEST = 2
+
+/**
+ * How many guest feed streams the box holds open, all events together. A constant and not an
+ * environment variable (ADR 0026): it must be checked against the box's file-descriptor limit and the
+ * reverse proxy's before it moves, and a knob nobody sets would only be a second place to forget.
+ */
+export const GUEST_STREAMS_TOTAL = 1000
+
+/**
+ * The concurrency bound of the guest feed's stream: {@link GUEST_STREAMS_PER_GUEST} per **guest**, not
+ * per address (a room behind one venue Wi-Fi shares one), {@link GUEST_STREAMS_TOTAL} on the box, with
+ * **counters of its own** so that guests cannot fill the places of the wall's stream or of the
+ * moderation console's (`MAX_STREAMS_PER_CLIENT`, `MAX_STREAMS_TOTAL`), nor the reverse. Mount it
+ * **after `requireGuest`**, which is what puts the guest on the request. The refusals are the stream
+ * limiter's own: `429` for the guest, `503` for the box, both with a `Retry-After`.
+ */
+export const guestFeedStreamLimiter = ({
+  perGuest = GUEST_STREAMS_PER_GUEST,
+  total = GUEST_STREAMS_TOTAL,
+}: { readonly perGuest?: number; readonly total?: number } = {}): StreamLimiter =>
+  streamConnectionLimiter({ perClient: perGuest, total, key: guestKey })
+
 // -------------------------------------------------------------- event creation --
 
 /**
@@ -666,6 +693,31 @@ export const guestInviteLimiter = (perMinute: number): RateLimitRequestHandler =
   limiter(perMinute, 'rate.limited', clientKey)
 
 /**
+ * `POST /api/i/mail-stop/:stopToken` (spec 45): per address only. The token is the credential and it carries no
+ * event, so nothing else keys it, and the limiter's memory never holds one. Built once by `server.ts`.
+ */
+/**
+ * The stop route's own budget per address per minute (spec 45). A constant, apart from the replies' write budget: a
+ * mail client or a scanner posting a handful of links must not be refused because a household is busy answering, and
+ * the route writes at most one erasure per call.
+ */
+export const GUEST_MAIL_STOP_PER_IP_PER_MINUTE = 120
+
+export const guestMailStopLimiter = (perMinute: number): RateLimitRequestHandler =>
+  limiter(perMinute, 'rate.limited', clientKey)
+
+/**
+ * `POST /api/i/:token/rsvp/recover` (spec 45, G2): ten a minute per address, **apart from** the replies' write budget
+ * (which a household busy answering can use up, and which is sized for answers, not for mails). The request always
+ * says "on its way", so a script can ask for nothing more than the address's three mails a day; this bounds how fast
+ * one client can try addresses. A constant, like the stop route's.
+ */
+export const GUEST_RECOVER_PER_IP_PER_MINUTE = 10
+
+export const guestRecoverLimiter = (perMinute: number): RateLimitRequestHandler =>
+  limiter(perMinute, 'rate.limited', clientKey)
+
+/**
  * What one invitation may take in writes to its replies per minute, **from every address together**.
  * A constant, like the guestbook's per-guest figure: the per-address budget is the setting
  * (`GUEST_RSVP_RATE_LIMIT_PER_MINUTE`), and this one only bounds a flood spread over many
@@ -846,6 +898,10 @@ export const streamConnectionLimiter = ({
   }
 
   const acquire: RequestHandler = (req, res, next) => {
+    // A phone that hung up during the middlewares in front (an `await` each) has already emitted
+    // its `close`: a slot taken now would never be given back, and two such aborts would lock a
+    // guest out until the process restarts. There is nobody to answer.
+    if (res.destroyed) return
     if (refused(req, res)) return
 
     const key = keyOf(req)

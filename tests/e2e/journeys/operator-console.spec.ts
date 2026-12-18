@@ -170,6 +170,41 @@ test.describe('the operator’s console', () => {
     // The client's public wall answers while the client is in good standing.
     expect((await request.get(box().url(`/api/events/${EVENT_SLUG}/wall`))).status()).toBe(200)
 
+    // ---- the statistics page: the box's own figures, and still no content (spec 44) ----
+
+    await page.getByRole('link', { name: fr.siteStats.nav }).click()
+    await expect(page.getByRole('heading', { level: 1, name: fr.siteStats.title })).toBeVisible()
+    // The verdict follows the runner's load (reactivity, CPU), so any of the three is a read server.
+    const { ok, watch, alert } = fr.siteStats.server.health
+    await expect(page.getByText(new RegExp(`^(?:${ok}|${watch}|${alert})$`)).first()).toBeVisible()
+    // The two 24-hour charts are drawn (an `<svg role="img">`, not an `<img>`), and the disk is read.
+    // The label is matched up to its first comma: the accessible name is whitespace-normalised, so a
+    // no-break space inside the label would never match, and the chart appends its figures.
+    const curveName = fr.siteStats.server.memory.curveLabel.split(',')[0] ?? ''
+    await expect(page.getByRole('img', { name: new RegExp(`^${curveName}`) }).first()).toBeVisible()
+    await expect(page.getByRole('meter', { name: fr.siteStats.server.disk.title })).toBeVisible()
+    // The instance's own figures (T2): the Activité part reads `/api/site/stats`, draws the heatmap, and
+    // the operator's choice of period reads it again. Counts only: nothing here names an event.
+    const activity = fr.siteStats.instance
+    await expect(page.getByRole('heading', { name: activity.activity.title })).toBeVisible()
+    await expect(page.getByText(activity.activity.photos, { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('img', { name: new RegExp(`^${activity.heat.label}`) }),
+    ).toBeVisible()
+    const albums = page.locator('#stats-albums')
+    await expect(albums.getByText(activity.periodNamed(activity.period['30d']))).toBeVisible()
+    const periodRead = page.waitForResponse((response) =>
+      response.url().includes('/api/site/stats?period=7d'),
+    )
+    await page.getByRole('radio', { name: activity.period['7d'] }).check({ force: true })
+    expect((await periodRead).status()).toBe(200)
+    // The figures were read again for the period named: every part says so, and none is left busy.
+    await expect(albums.getByText(activity.periodNamed(activity.period['7d']))).toBeVisible()
+    await expect(albums.locator('[aria-busy="true"]')).toHaveCount(0)
+    await noContentOnScreen(page)
+    await page.getByRole('link', { name: fr.site.navClients, exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: fr.site.clientsTitle })).toBeVisible()
+
     // ---- the client's own page: its event as a shape ---------------------------------
 
     await row.getByRole('link', { name: clientName }).click()
@@ -180,6 +215,17 @@ test.describe('the operator’s console', () => {
       page
         .getByRole('table', { name: fr.site.eventsTableLabel })
         .getByText(fr.site.eventStatuses.live),
+    ).toBeVisible()
+    // The client's figures (spec 44): the card of totals, and the rhythm of its one evening, as counts.
+    const figures = page
+      .getByRole('heading', { name: fr.site.clientStats.title })
+      .locator('xpath=ancestor::section[1]')
+    await expect(figures).toContainText(fr.site.clientStats.photosOfHost(0))
+    await expect(figures).toContainText(fr.site.clientStats.guestsOfTelegram(0))
+    await expect(
+      page
+        .getByRole('table', { name: fr.site.eventsTableLabel })
+        .getByRole('img', { name: fr.site.clientStats.rhythmPeak(1) }),
     ).toBeVisible()
     await noContentOnScreen(page)
 
