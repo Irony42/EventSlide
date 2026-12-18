@@ -461,3 +461,24 @@ that has a « moment » plays it, with one setting per event to switch it off.
   motion shows the words without movement; a frozen wall plays nothing; a paused wall plays only a host moment.
 - **Not built.** A sunset-hour trigger for Riviera (the host's button only), and a « cut short » button on the
   remote (the server route exists).
+
+## Amendment of 18/12/2026: about twenty-five more families for spec 46
+
+**Decision (maintainer, 18/12/2026, from the mock-ups of 17/12):** fifteen new designs (five table cards and
+posters, five invitations, five photo-book styles) each bring their own typography, so the bundled OFL families grow
+from sixteen to about forty. Principle 7 above stands unchanged: every face is bundled, never fetched,
+OFL, latin and latin-ext, `font-display: swap`, and a browser downloads a face only when an element on screen uses
+it. A host who never opens the print page pays nothing.
+
+- **Where they are used.** On the web only by the host's print and invitation pages (the card, the image of an
+  invitation, the preview of a book style); guests and the wall load none of them. The photo book's PDF embeds
+  `.ttf` subsets from `src/infrastructure/media/fonts/`, as the three existing styles do.
+- **Shared families come first.** The ones both tracks of the spec draw (Libre Franklin, Barlow Condensed,
+  Bricolage Grotesque 400, Playfair Display 900) were added once, in the first PR (P0): about 36 kB (latin
+  and latin-ext) per Barlow Condensed weight, 55 kB for the Libre Franklin variable file, 33 kB for the Bricolage
+  400 and 35 kB for the Playfair 900 instances. Every other family arrives with the PR of the design that uses it.
+- **Licences.** Each family keeps its OFL text in `web/public/licenses/OFL-<Family>.txt` (and beside the `.ttf` for
+  the book); `NOTICE` lists the web families. A family with a Reserved Font Name is never shipped as a modified
+  instance under that name: the book track reads each copyright line before instantiating a variable font.
+- **The cost is not paid at the root.** No ambiance, the root look nor Sur mesure gains a face: the "five families"
+  budget of the ambiances is untouched, and `--font-carton` and `--font-display` are unchanged.
