@@ -1300,6 +1300,36 @@ describe('POST /api/i/mail-stop/:stopToken (spec 45)', () => {
     expect(answers.map((answer) => answer.status)).toEqual([204, 204, 204, 204])
   })
 
+  it('answers 204 to a body it cannot read, and to one the namespace parser would have refused', async () => {
+    const token = await stopTokenOfReply()
+
+    const malformed = await request(world.app)
+      .post(`/api/i/mail-stop/${token}`)
+      .set('Content-Type', 'application/json')
+      .send('{"List-Unsubscribe": ')
+    const large = await request(world.app)
+      .post(`/api/i/mail-stop/${token}`)
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ pad: 'x'.repeat(3_000) }))
+
+    expect([malformed.status, large.status]).toEqual([204, 204])
+    // The malformed one was not erased by it, the next clean call does the work.
+    expect(await world.contacts.countFor(LIVE)).toBe(1)
+  })
+
+  it('has a budget of its own: 120 a minute per address, whatever the replies’ write limit is', async () => {
+    const strict = await buildWorld({ write: 3 })
+
+    const statuses = new Set<number>()
+    for (let i = 0; i < 120; i += 1) {
+      statuses.add((await request(strict.app).post('/api/i/mail-stop/unknown').send({})).status)
+    }
+    const flooded = await request(strict.app).post('/api/i/mail-stop/unknown').send({})
+
+    expect([...statuses]).toEqual([204])
+    expect([flooded.status, flooded.body.error.code]).toEqual([429, 'rate.limited'])
+  }, 60_000)
+
   it('refuses a GET: a link a virus scanner follows never erases anything', async () => {
     const token = await stopTokenOfReply()
 
