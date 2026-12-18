@@ -259,48 +259,49 @@ where they have an authenticator, within the last five minutes, or the answer is
 send it. That is stricter than the plan's table, which names the irreversible acts only; a console prompts
 once before a session of writes. The reads ask for none. A state-changing request meets CSRF first.
 
-| Route                                                 | What it is                                                 | Step-up | Audit line(s)                                            |
-| ----------------------------------------------------- | ---------------------------------------------------------- | :-----: | -------------------------------------------------------- |
-| `GET /api/site/clients`                               | every client with its ceilings and what it uses            |    —    | —                                                        |
-| `GET /api/site/clients/:clientId/events`              | one client's events as shapes and sizes                    |    —    | —                                                        |
-| `GET /api/site/accounts`                              | every account, by address                                  |    —    | —                                                        |
-| `GET /api/site/activation`                            | the activation funnel: counts over a period                |    —    | —                                                        |
-| `GET /api/site/diagnostic`                            | which optional capabilities work: a state each             |    —    | —                                                        |
-| `GET /api/site/server`                                | the box's room, pulse, load and services (server monitor)  |    —    | —                                                        |
-| `GET /api/site/audit`                                 | the audit log                                              |    —    | —                                                        |
-| `GET /api/site/client-defaults`                       | the ceilings a new client starts with                      |    —    | —                                                        |
-| `POST /api/site/clients`                              | open a client and invite its owner                         |   yes   | `client.created`, `invitation.issued`                    |
-| `PATCH /api/site/clients/:clientId`                   | rename a client                                            |   yes   | `client.renamed`                                         |
-| `PUT /api/site/clients/:clientId/ceilings`            | change a client's ceilings, **with a reason**              |   yes   | `client.ceilingsChanged` (and `client.periodReset`)      |
-| `POST /api/site/clients/:clientId/suspend`            | freeze a client                                            |   yes   | `client.suspended`                                       |
-| `POST /api/site/clients/:clientId/resume`             | lift a suspension                                          |   yes   | `client.resumed`                                         |
-| `GET /api/site/events/lookup?q=`                      | which event a slug, code, address or exact name names      |    —    | —                                                        |
-| `GET /api/site/events/:eventId`                       | one event's takedown state                                 |    —    | —                                                        |
-| `GET /api/site/photos/:photoId`                       | where a photograph is, and whether it is down              |    —    | —                                                        |
-| `POST /api/site/photos/:photoId/take-down`            | take a photograph down by its id, **with a reason**        |   yes   | `photo.takenDown`                                        |
-| `POST /api/site/photos/:photoId/restore`              | put it back                                                |   yes   | `photo.restored`                                         |
-| `GET /api/site/guestbook-entries/:entryId`            | where a guestbook message is, and whether it is down       |    —    | —                                                        |
-| `POST /api/site/guestbook-entries/:entryId/take-down` | take a guestbook message down by its id, **with a reason** |   yes   | `guestbook.takenDown`                                    |
-| `POST /api/site/guestbook-entries/:entryId/restore`   | put it back                                                |   yes   | `guestbook.restored`                                     |
-| `POST /api/site/events/:eventId/take-down`            | take a whole event down, **with a reason**                 |   yes   | `event.takenDown`                                        |
-| `POST /api/site/events/:eventId/restore`              | put it back                                                |   yes   | `event.restored`                                         |
-| `POST /api/site/events/:eventId/purge-hold`           | hold an event's purge (evidence), **with a reason**        |   yes   | `event.purgeHeld`                                        |
-| `POST /api/site/events/:eventId/purge-release`        | release the hold                                           |   yes   | `event.purgeReleased`                                    |
-| `POST /api/site/clients/:clientId/invitations`        | invite somebody into a client's account                    |   yes   | `invitation.issued`                                      |
-| `POST /api/site/accounts/:userId/password-reset`      | reset an account's password                                |   yes   | `account.resetRequested`, `account.resetIssued`          |
-| `POST /api/site/clients/:clientId/offboard`           | end an engagement                                          |   yes   | `client.offboarded`                                      |
-| `POST /api/site/clients/:clientId/erase`              | delete a client at once, with everything it holds          |   yes   | `client.erased`, `account.deleted`, `client.finalized`   |
-| `POST /api/site/accounts/:userId/disable`             | switch an account off                                      |   yes   | `account.disabled` (one line per client)                 |
-| `POST /api/site/accounts/:userId/enable`              | switch an account back on                                  |   yes   | `account.enabled` (one line per client)                  |
-| `DELETE /api/site/accounts/:userId`                   | delete an account (erasure request)                        |   yes   | `account.deleted` (one line per client)                  |
-| `GET /api/site/signups`                               | the confirmed signup requests of one state (spec 31)       |    —    | —                                                        |
-| `POST /api/site/signups/:signupId/approve`            | approve a request: open the client, invite its owner       |   yes   | `signup.approved`, `client.created`, `invitation.issued` |
-| `POST /api/site/signups/:signupId/refuse`             | refuse a request, with no reason                           |   yes   | `signup.refused`                                         |
-| `GET /api/site/announcements`                         | the announcements to the hosts and how far they went       |    —    | —                                                        |
-| `POST /api/site/announcements`                        | write an announcement to every host (spec 32, A8)          |   yes   | `account.hostAnnouncementSent` (a number)                |
-| `GET /api/site/feedback`                              | the hosts' feedback, at most 200 rows (spec 43)            |    —    | —                                                        |
-| `PATCH /api/site/feedback/:feedbackId`                | publish, set aside or reopen a feedback (spec 43)          |   yes   | `account.feedbackStatusSet` (two booleans)               |
-| `DELETE /api/site/feedback/:feedbackId`               | clear the trace of a published feedback taken back         |   yes   | —                                                        |
+| Route                                                 | What it is                                                        | Step-up | Audit line(s)                                            |
+| ----------------------------------------------------- | ----------------------------------------------------------------- | :-----: | -------------------------------------------------------- |
+| `GET /api/site/clients`                               | every client with its ceilings and what it uses                   |    —    | —                                                        |
+| `GET /api/site/clients/:clientId/events`              | one client's events as shapes and sizes                           |    —    | —                                                        |
+| `GET /api/site/accounts`                              | every account, by address                                         |    —    | —                                                        |
+| `GET /api/site/activation`                            | the activation funnel: counts over a period                       |    —    | —                                                        |
+| `GET /api/site/stats`                                 | the instance statistics: counts, sizes and instants over a period |    —    | —                                                        |
+| `GET /api/site/diagnostic`                            | which optional capabilities work: a state each                    |    —    | —                                                        |
+| `GET /api/site/server`                                | the box's room, pulse, load and services (server monitor)         |    —    | —                                                        |
+| `GET /api/site/audit`                                 | the audit log                                                     |    —    | —                                                        |
+| `GET /api/site/client-defaults`                       | the ceilings a new client starts with                             |    —    | —                                                        |
+| `POST /api/site/clients`                              | open a client and invite its owner                                |   yes   | `client.created`, `invitation.issued`                    |
+| `PATCH /api/site/clients/:clientId`                   | rename a client                                                   |   yes   | `client.renamed`                                         |
+| `PUT /api/site/clients/:clientId/ceilings`            | change a client's ceilings, **with a reason**                     |   yes   | `client.ceilingsChanged` (and `client.periodReset`)      |
+| `POST /api/site/clients/:clientId/suspend`            | freeze a client                                                   |   yes   | `client.suspended`                                       |
+| `POST /api/site/clients/:clientId/resume`             | lift a suspension                                                 |   yes   | `client.resumed`                                         |
+| `GET /api/site/events/lookup?q=`                      | which event a slug, code, address or exact name names             |    —    | —                                                        |
+| `GET /api/site/events/:eventId`                       | one event's takedown state                                        |    —    | —                                                        |
+| `GET /api/site/photos/:photoId`                       | where a photograph is, and whether it is down                     |    —    | —                                                        |
+| `POST /api/site/photos/:photoId/take-down`            | take a photograph down by its id, **with a reason**               |   yes   | `photo.takenDown`                                        |
+| `POST /api/site/photos/:photoId/restore`              | put it back                                                       |   yes   | `photo.restored`                                         |
+| `GET /api/site/guestbook-entries/:entryId`            | where a guestbook message is, and whether it is down              |    —    | —                                                        |
+| `POST /api/site/guestbook-entries/:entryId/take-down` | take a guestbook message down by its id, **with a reason**        |   yes   | `guestbook.takenDown`                                    |
+| `POST /api/site/guestbook-entries/:entryId/restore`   | put it back                                                       |   yes   | `guestbook.restored`                                     |
+| `POST /api/site/events/:eventId/take-down`            | take a whole event down, **with a reason**                        |   yes   | `event.takenDown`                                        |
+| `POST /api/site/events/:eventId/restore`              | put it back                                                       |   yes   | `event.restored`                                         |
+| `POST /api/site/events/:eventId/purge-hold`           | hold an event's purge (evidence), **with a reason**               |   yes   | `event.purgeHeld`                                        |
+| `POST /api/site/events/:eventId/purge-release`        | release the hold                                                  |   yes   | `event.purgeReleased`                                    |
+| `POST /api/site/clients/:clientId/invitations`        | invite somebody into a client's account                           |   yes   | `invitation.issued`                                      |
+| `POST /api/site/accounts/:userId/password-reset`      | reset an account's password                                       |   yes   | `account.resetRequested`, `account.resetIssued`          |
+| `POST /api/site/clients/:clientId/offboard`           | end an engagement                                                 |   yes   | `client.offboarded`                                      |
+| `POST /api/site/clients/:clientId/erase`              | delete a client at once, with everything it holds                 |   yes   | `client.erased`, `account.deleted`, `client.finalized`   |
+| `POST /api/site/accounts/:userId/disable`             | switch an account off                                             |   yes   | `account.disabled` (one line per client)                 |
+| `POST /api/site/accounts/:userId/enable`              | switch an account back on                                         |   yes   | `account.enabled` (one line per client)                  |
+| `DELETE /api/site/accounts/:userId`                   | delete an account (erasure request)                               |   yes   | `account.deleted` (one line per client)                  |
+| `GET /api/site/signups`                               | the confirmed signup requests of one state (spec 31)              |    —    | —                                                        |
+| `POST /api/site/signups/:signupId/approve`            | approve a request: open the client, invite its owner              |   yes   | `signup.approved`, `client.created`, `invitation.issued` |
+| `POST /api/site/signups/:signupId/refuse`             | refuse a request, with no reason                                  |   yes   | `signup.refused`                                         |
+| `GET /api/site/announcements`                         | the announcements to the hosts and how far they went              |    —    | —                                                        |
+| `POST /api/site/announcements`                        | write an announcement to every host (spec 32, A8)                 |   yes   | `account.hostAnnouncementSent` (a number)                |
+| `GET /api/site/feedback`                              | the hosts' feedback, at most 200 rows (spec 43)                   |    —    | —                                                        |
+| `PATCH /api/site/feedback/:feedbackId`                | publish, set aside or reopen a feedback (spec 43)                 |   yes   | `account.feedbackStatusSet` (two booleans)               |
+| `DELETE /api/site/feedback/:feedbackId`               | clear the trace of a published feedback taken back                |   yes   | —                                                        |
 
 **The reads show shapes and sizes, never what a client or a guest made.** A client row is an id, a name,
 its ceilings, the instants it was created, suspended and set to be purged, and four counts and a byte sum;
@@ -389,7 +390,7 @@ is deleted, or cut (spec 40). `wall.remoteChanged` (spec 40) is the same kind: p
 
 #### `GET /api/site/activation`
 
-`?period=30d|90d|all` (absent is `30d`; any other value or key is **400**). **200**, `Cache-Control: no-store`
+`?period=7d|30d|90d|all` (absent is `30d`; any other value or key is **400**). **200**, `Cache-Control: no-store`
 
 ```json
 {
@@ -410,6 +411,30 @@ Accounts (cohort: `users.created_at >= since`): `created` = accounts that own a 
 them, whatever their status (an event the operator took down included); `withGuestPhoto` = at least one photograph or clip sent by a guest, the rehearsal's (`is_test`) and the ones an
 operator took down excluded, whatever the moderation status of the others; `finished` = at least `finishedMinPhotos` of them (`FINISHED_MIN_PHOTOS`, the threshold
 of spec 43); `shared` = finished, and with a shared-gallery link (revoked or expired included) or a sealed ZIP archive.
+
+#### `GET /api/site/stats`
+
+`?period=7d|30d|90d|all` (absent is `30d`; any other value or key is **400**). **200**, `Cache-Control: no-store`. The operator's statistics of the instance
+(spec 44), in the closed vocabulary of the overview (`SITE_STATS_SHAPE`): **counts, sizes and instants only, no free text**, no
+id, name, slug, caption or address. Every instant is ISO 8601. The operator's own accounts and the events they own are in no figure; a photograph of the
+rehearsal or one the operator took down is not a received photograph (`fate.takenDown` counts the latter, and only there).
+
+| Key                                            | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `period`, `since`, `asOf`, `finishedMinPhotos` | as `/activation`; `since` is `null` for `all`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `activity`                                     | photographs, clips, `clipSeconds`, guests who arrived (`guestsArrived`, of which `guestsChannel`: Telegram), `senders`, `reactions`, `eventsHeld` (evenings that reached `finishedMinPhotos` guest sends in the period), `medianPhotosPerEvent` (`null` with none), `bytesReceived`, `averagePhotoBytes`, `averageClipBytes` (`null` with none), `highlighted`, and `changes`: for seven of them `{ previous, percent, direction }` against the period of the same length before (`percent` is the size of the move, `null` from zero; `direction` is `up`, `down` or `same`); `changes` is `null` for `all` |
+| `daily`                                        | `[{ day, photos, clips }]`, one entry per **local** day (the box's own time zone, `TZ` of the container), `day` being the first instant of that day the series covers; at most the last 366 days. The box counts media by UTC hour and the local day is worked out from that                                                                                                                                                                                                                                                                                                                                 |
+| `heatmap`                                      | 168 cells `{ weekday (0 is Monday), hour (local), average100 }`: media received per such weekday and hour, on average over the days of the series, times 100                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `load`                                         | `peakPerMinute` and `peakAt` (the busiest minute, `null` with none), and the refusals of the period: `busy` (`429 upload.busy`, a full clip queue), `tooLarge`, `quotaReached` (a file refused for want of room in the event or in its client; counted per file)                                                                                                                                                                                                                                                                                                                                             |
+| `origin`, `fate`, `moderation`                 | where the media came from (`app`, `channel`, `host`); what became of them (`published`, `pending`, `rejected`, `hidden`, `takenDown`); evenings created in the period by the moderation their host chose (`manual`, `auto`)                                                                                                                                                                                                                                                                                                                                                                                  |
+| `sizes`                                        | histograms of the evenings that received guest media in the period, by number of guest sends (`1-49`, `50-199`, `200-499`, `500-999`, `1000+`) and by number of guests (`1-24`, `25-74`, `75-149`, `150+`), and `smallEvenings` (`events` under 10 GiB out of `of`)                                                                                                                                                                                                                                                                                                                                          |
+| `languages`                                    | per language (`fr en de es it nl pt`): `hosts` (clients created, their mail language), `invitations` (evenings created with an invitation), `guests` (arrivals counted, **`null` while none has ever been counted**: the counter dates from 3.26), `signups` (requests)                                                                                                                                                                                                                                                                                                                                      |
+| `evenings`, `albums`, `accounts`               | reactions by kind, missions, guestbook words and voices, invitations, replies, households, announcements, remote-controlled evenings; share links, link opens, archive downloads, books, souvenir films, purge holds; clients, accounts, 2FA, evenings, hosts' ratings (`averageRating10`: the mean times ten), promised and used bytes, signup requests by status                                                                                                                                                                                                                                           |
+
+**What is not here, because the database cannot answer it reliably:** the bytes an archive download served, the events purged in a period and the bytes that
+freed (nothing journals a purge), and the evenings due to be purged within a week (the retention is a client ceiling and an event setting, not a column).
+No migration: the refusals and the guests' languages are counters in `event_stats_counters`, per event and UTC day, and **go with the event** when it is purged.
+**Granularity:** a counter cannot be cut inside a day, so a window covers the whole UTC days it ends in and the first day is left out when the window starts part-way through it (the figures are then slightly short of the media figures, never longer). `albums.usedBytes` deliberately includes taken-down media: it is disk use, not what was received. The answer is kept for 60 seconds per period, so a reload inside that minute shows the same figures and `asOf`.
 
 #### `GET /api/site/diagnostic`
 
@@ -1368,6 +1393,10 @@ The front door. Resolves a join code, creates a guest, and sets the `es_guest` c
 `I`/`L` → `1` and `O` → `0`, so a guest reading a printed card in a dark room still
 gets in. `displayName` is optional — absent, `null` or blank means an anonymous guest,
 which is allowed.
+
+`locale` (optional, one of `fr en de es it nl pt`, spec 44) is the language the phone shows. The box counts it **once per arrival of a new guest**
+(a re-join on the same phone counts nothing; a phone that lost its cookie arrives as a new guest and counts again, so this is arrivals, not people), as an integer per event and UTC day (`guestLocale:<code>` in `event_stats_counters`), and stores it nowhere on the guest. An absent or
+unknown value counts nothing and never fails the join.
 
 **200**
 

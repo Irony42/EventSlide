@@ -121,6 +121,7 @@ describe('the upload buckets of buildServer', () => {
         voice: { maxBytes: 4_000_000, uploadTempDir: staging },
       },
       usecases: {
+        recordEngagement: async () => {},
         uploadPhotos: () =>
           gate(
             'photo',
