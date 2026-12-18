@@ -909,3 +909,49 @@ describe('an e-mail address has one bound where a person types one (HTTP-L-09)',
     expect(accepts(oneTooLong)).toBe(false)
   })
 })
+
+describe('the design choices of the photo book (spec 46)', () => {
+  const QUERY = {
+    title: 'x',
+    style: 'classique',
+    selection: 'all',
+    showAuthors: 'true',
+    showCaptions: 'true',
+    includeGuestbook: 'false',
+  }
+
+  it('reads the flags of a preview query as 0 or 1 and leaves absent ones absent', () => {
+    const read = allSchemas.previewBookQuery.parse({
+      ...QUERY,
+      timeline: '1',
+      hourFooter: '0',
+      cover: 'cloth',
+    })
+
+    expect(read).toMatchObject({ timeline: true, hourFooter: false, cover: 'cloth' })
+    expect(read).not.toHaveProperty('emptyCases')
+    expect(read).not.toHaveProperty('opener')
+  })
+
+  it.each(['true', 'false', '2', '', 'yes'])('refuses %j as a preview flag', (value) => {
+    expect(allSchemas.previewBookQuery.safeParse({ ...QUERY, timeline: value }).success).toBe(false)
+  })
+
+  it('refuses a design choice the lists do not have, in the query and in the body', () => {
+    expect(allSchemas.previewBookQuery.safeParse({ ...QUERY, endpapers: 'marble' }).success).toBe(
+      false,
+    )
+    expect(
+      allSchemas.requestBookBody.safeParse({
+        title: 'x',
+        style: 'classique',
+        selection: { kind: 'all' },
+        showAuthors: true,
+        showCaptions: true,
+        includeGuestbook: false,
+        printVersion: false,
+        opener: 'slide',
+      }).success,
+    ).toBe(false)
+  })
+})

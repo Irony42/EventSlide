@@ -7,7 +7,13 @@ import {
 } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../domain/book/bookInput'
-import type { BookOptionsV2, BookSelection, BookStyle } from '../../../domain/book/bookOptionsV2'
+import {
+  designOptionsOf,
+  type BookDesignOptions,
+  type BookOptionsV2,
+  type BookSelection,
+  type BookStyle,
+} from '../../../domain/book/bookOptionsV2'
 import { composeBook } from '../../../domain/book/bookPlan'
 import {
   BOOK_STYLE_DEFS,
@@ -68,6 +74,13 @@ export interface PreviewAlbumBookInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly cover?: BookDesignOptions['cover']
+  readonly opener?: BookDesignOptions['opener']
+  readonly endpapers?: BookDesignOptions['endpapers']
+  readonly guestbook?: BookDesignOptions['guestbook']
+  readonly timeline?: BookDesignOptions['timeline']
+  readonly hourFooter?: BookDesignOptions['hourFooter']
+  readonly emptyCases?: BookDesignOptions['emptyCases']
   readonly timeZone?: string | undefined
 }
 
@@ -225,6 +238,7 @@ export const makePreviewAlbumBook =
       includeGuestbook: input.includeGuestbook,
       printVersion: false,
       timeZone,
+      ...designOptionsOf(input),
     }
 
     const now = clock.now()

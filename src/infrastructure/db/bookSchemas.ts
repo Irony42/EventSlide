@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { BOOK_STYLES, type BookOptionsV2 } from '../../domain/book/bookOptionsV2'
+import {
+  BOOK_COVERS,
+  BOOK_ENDPAPERS,
+  BOOK_GUESTBOOKS,
+  BOOK_OPENERS,
+  BOOK_STYLES,
+  type BookOptionsV2,
+} from '../../domain/book/bookOptionsV2'
 import type { BookPlan } from '../../domain/book/bookPlan'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
 import { EVENT_LANGUAGES } from '../../domain/events/eventLanguage'
@@ -32,6 +39,14 @@ export const bookOptionsSchema: z.ZodType<BookOptionsV2, unknown> = z
     includeGuestbook: z.boolean(),
     printVersion: z.boolean(),
     timeZone: z.string().min(1).max(64),
+    // Spec 46: optional, absent in every row written before it.
+    cover: z.enum(BOOK_COVERS).optional(),
+    opener: z.enum(BOOK_OPENERS).optional(),
+    endpapers: z.enum(BOOK_ENDPAPERS).optional(),
+    guestbook: z.enum(BOOK_GUESTBOOKS).optional(),
+    timeline: z.boolean().optional(),
+    hourFooter: z.boolean().optional(),
+    emptyCases: z.boolean().optional(),
   })
   .strict()
 

@@ -2057,6 +2057,25 @@ export type AlbumBookDto =
         readonly includeGuestbook: boolean
         readonly printVersion: boolean
         readonly timeZone: string
+        /** Spec 46: the design choices, present only once the host made one. */
+        readonly cover?:
+          | 'auto'
+          | 'plain'
+          | 'photoFull'
+          | 'cloth'
+          | 'masthead'
+          | 'typeBig'
+          | 'cahier'
+          | 'roll'
+          | undefined
+        readonly opener?:
+          'auto' | 'hour' | 'contact' | 'bandeau' | 'glassine' | 'tab' | 'flat' | undefined
+        readonly endpapers?: 'none' | 'colour' | 'mosaic' | 'pattern' | undefined
+        readonly guestbook?:
+          'auto' | 'postcards' | 'letters' | 'columns' | 'cards' | 'pencil' | 'back' | undefined
+        readonly timeline?: boolean | undefined
+        readonly hourFooter?: boolean | undefined
+        readonly emptyCases?: boolean | undefined
       }
       /** The photographs the plan kept, once the render has begun. */
       readonly selectedCount: number | null

@@ -17,8 +17,74 @@ export type BookSelectionTarget = (typeof BOOK_SELECTION_TARGETS)[number]
 export type BookSelection =
   { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: BookSelectionTarget }
 
+/**
+ * The design choices of spec 46, all optional: an absent one is the default (`auto` for the
+ * enumerations, `none` for the endpapers, `false` for the flags), so a book stored before them reads
+ * the same and a stored options object stays byte-for-byte what it was until the host picks one.
+ * The renderer reads them from B6 on; until then a stored choice is kept and ignored.
+ */
+export const BOOK_COVERS = [
+  'auto',
+  'plain',
+  'photoFull',
+  'cloth',
+  'masthead',
+  'typeBig',
+  'cahier',
+  'roll',
+] as const
+export type BookCoverChoice = (typeof BOOK_COVERS)[number]
+export const BOOK_OPENERS = [
+  'auto',
+  'hour',
+  'contact',
+  'bandeau',
+  'glassine',
+  'tab',
+  'flat',
+] as const
+export type BookOpenerChoice = (typeof BOOK_OPENERS)[number]
+export const BOOK_ENDPAPERS = ['none', 'colour', 'mosaic', 'pattern'] as const
+export type BookEndpapersChoice = (typeof BOOK_ENDPAPERS)[number]
+export const BOOK_GUESTBOOKS = [
+  'auto',
+  'postcards',
+  'letters',
+  'columns',
+  'cards',
+  'pencil',
+  'back',
+] as const
+export type BookGuestbookChoice = (typeof BOOK_GUESTBOOKS)[number]
+
+export interface BookDesignOptions {
+  readonly cover?: BookCoverChoice | undefined
+  readonly opener?: BookOpenerChoice | undefined
+  readonly endpapers?: BookEndpapersChoice | undefined
+  readonly guestbook?: BookGuestbookChoice | undefined
+  /** The evening's curve of photographs per quarter of an hour. */
+  readonly timeline?: boolean | undefined
+  /** The hour of the first photograph of a page beside its folio. */
+  readonly hourFooter?: boolean | undefined
+  /** Cases left empty for the photographs the selection did not keep (Collection). */
+  readonly emptyCases?: boolean | undefined
+}
+
+/** The design choices that were actually made: an undefined one is left out, so that a stored object stays as small as the host's choices. */
+export const designOptionsOf = (source: BookDesignOptions): BookDesignOptions => {
+  const kept: { -readonly [K in keyof BookDesignOptions]: BookDesignOptions[K] } = {}
+  if (source.cover !== undefined) kept.cover = source.cover
+  if (source.opener !== undefined) kept.opener = source.opener
+  if (source.endpapers !== undefined) kept.endpapers = source.endpapers
+  if (source.guestbook !== undefined) kept.guestbook = source.guestbook
+  if (source.timeline !== undefined) kept.timeline = source.timeline
+  if (source.hourFooter !== undefined) kept.hourFooter = source.hourFooter
+  if (source.emptyCases !== undefined) kept.emptyCases = source.emptyCases
+  return kept
+}
+
 /** What the host chose, version 2. The title and subtitle are the host's text, not a guest's. */
-export interface BookOptionsV2 {
+export interface BookOptionsV2 extends BookDesignOptions {
   readonly title: string
   readonly subtitle: string
   readonly language: EventLanguage

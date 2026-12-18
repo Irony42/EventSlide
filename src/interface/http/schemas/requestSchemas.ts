@@ -1,7 +1,13 @@
 import { z } from 'zod'
 import { CLIENT_LOCALES, DEFAULT_CLIENT_LOCALE } from '../../../domain/clients/clientLocale'
 import { BOOK_LAYOUTS } from '../../../domain/book/bookLayout'
-import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
+import {
+  BOOK_COVERS,
+  BOOK_ENDPAPERS,
+  BOOK_GUESTBOOKS,
+  BOOK_OPENERS,
+  BOOK_STYLES,
+} from '../../../domain/book/bookOptionsV2'
 import { WALL_QR_PLACEMENTS } from '../../../domain/events/wallJoinCard'
 import { WALL_SOUND_TONES } from '../../../domain/events/wallSound'
 import { WALL_LAYOUTS } from '../../../domain/slideshow/wallLayout'
@@ -965,6 +971,14 @@ const requestBookBodyV2 = z.strictObject({
   showCaptions: z.boolean(),
   includeGuestbook: z.boolean(),
   printVersion: z.boolean(),
+  // Spec 46: the design choices, each optional (absent is the default).
+  cover: z.enum(BOOK_COVERS).optional(),
+  opener: z.enum(BOOK_OPENERS).optional(),
+  endpapers: z.enum(BOOK_ENDPAPERS).optional(),
+  guestbook: z.enum(BOOK_GUESTBOOKS).optional(),
+  timeline: z.boolean().optional(),
+  hourFooter: z.boolean().optional(),
+  emptyCases: z.boolean().optional(),
   /** The browser's zone; the domain keeps it only if `Intl` reads it, else Paris. Never logged. */
   timeZone: z.string().min(1).max(64).optional(),
 })
@@ -1108,6 +1122,9 @@ export const galleryGrantQuery = z.strictObject({
 /** A boolean in a query string: the two words, nothing else. */
 const queryFlag = z.enum(['true', 'false']).transform((value) => value === 'true')
 
+/** The compact flag of a design option in a query string (spec 46): `1` or `0`, nothing else. */
+const queryBit = z.enum(['0', '1']).transform((value) => value === '1')
+
 /**
  * `GET /events/:eventSlug/book/preview` (spec 26): the options of `POST …/book`, as a query, so that
  * the preview is planned from what the host has chosen. Strict like every query. The title and
@@ -1127,6 +1144,14 @@ export const previewBookQuery = z.strictObject({
   showAuthors: queryFlag,
   showCaptions: queryFlag,
   includeGuestbook: queryFlag,
+  // Spec 46: the design choices. Enumerations by name, flags as `0`/`1`; absent is the default.
+  cover: z.enum(BOOK_COVERS).optional(),
+  opener: z.enum(BOOK_OPENERS).optional(),
+  endpapers: z.enum(BOOK_ENDPAPERS).optional(),
+  guestbook: z.enum(BOOK_GUESTBOOKS).optional(),
+  timeline: queryBit.optional(),
+  hourFooter: queryBit.optional(),
+  emptyCases: queryBit.optional(),
   timeZone: z.string().min(1).max(64).optional(),
 })
 

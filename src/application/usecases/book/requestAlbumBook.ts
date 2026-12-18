@@ -9,6 +9,8 @@ import type { BookLayout } from '../../../domain/book/bookLayout'
 import {
   legacyBookOptions,
   type BookSelection,
+  designOptionsOf,
+  type BookDesignOptions,
   type BookStyle,
 } from '../../../domain/book/bookOptionsV2'
 import { normalizeTimeZone } from '../../../domain/book/bookTime'
@@ -71,6 +73,14 @@ export interface RequestAlbumBookV2 extends RequestFields {
   readonly selection: BookSelection
   readonly includeGuestbook: boolean
   readonly printVersion: boolean
+  /** The design choices of spec 46, each optional. */
+  readonly cover?: BookDesignOptions['cover']
+  readonly opener?: BookDesignOptions['opener']
+  readonly endpapers?: BookDesignOptions['endpapers']
+  readonly guestbook?: BookDesignOptions['guestbook']
+  readonly timeline?: BookDesignOptions['timeline']
+  readonly hourFooter?: BookDesignOptions['hourFooter']
+  readonly emptyCases?: BookDesignOptions['emptyCases']
   /** The host's browser zone; anything unreadable or absent becomes Paris. */
   readonly timeZone?: string | undefined
 }
@@ -159,6 +169,7 @@ export const makeRequestAlbumBook =
             includeGuestbook: input.includeGuestbook,
             printVersion: input.printVersion && policy.printEnabled,
             timeZone: normalizeTimeZone(input.timeZone),
+            ...designOptionsOf(input),
           }
     const book = requestBook(input.eventId, options, now)
     await books.saveRequest(book)

@@ -4037,6 +4037,36 @@ describe('migration 034: the photo book v2', () => {
     closeDatabase(db)
   })
 
+  it('leaves a migrated row without a design choice of spec 46: an old row stays what it was', () => {
+    const db = migratedAt(33)
+    seedV1(db)
+
+    migrate(db, migrations)
+
+    const rows = db.prepare(`SELECT options_json FROM album_books`).all() as {
+      options_json: string
+    }[]
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      const read = bookOptionsSchema.parse(JSON.parse(row.options_json)) as unknown as Record<
+        string,
+        unknown
+      >
+      for (const key of [
+        'cover',
+        'opener',
+        'endpapers',
+        'guestbook',
+        'timeline',
+        'hourFooter',
+        'emptyCases',
+      ]) {
+        expect(read, key).not.toHaveProperty(key)
+      }
+    }
+    closeDatabase(db)
+  })
+
   it('rewrites every options_json as legacyBookOptions would, and reads it back through the strict schema', () => {
     const db = migratedAt(33)
     seedV1(db)
