@@ -209,7 +209,7 @@ article[data-surface='story'] {
   block-size: 26cqw;
   z-index: 2;
   transform: rotate(-2.2deg);
-  background: #fff;
+  background: var(--pd-paper);
   outline: 0.25cqw solid color-mix(in srgb, var(--pd-seyes-ink) 13%, transparent);
 }
 
