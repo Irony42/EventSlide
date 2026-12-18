@@ -83,6 +83,14 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   host reopens them if they want. A guest whose cancellation never left is told nothing, and the cancellation still waiting is settled; cancelling
   again settles a "back" still waiting. The deletion dialog says that deleting erases the addresses at once, without any e-mail, and leads to the
   cancellation first. Audit: `event.guestInviteCancelled`, `event.guestInviteRestored` (no content, no address).
+  **The album by e-mail** (spec 45, PR 8): when the host makes the gallery link (the day-after card, or the share panel), a box says
+  "Envoyer aussi le lien par e-mail aux N invités qui l'ont demandé" (absent when N is 0). Ticked, the link is written in the same request
+  to the yes and maybe replies that gave an address and **never received an album mail**: "Les photos de la soirée sont en ligne", the link,
+  its closing day and, when a password protects it, that the host will give it. Nothing the host or a guest typed travels except the
+  invitation's title and venue name through the usual one-line filter. It leaves by batches of ten against the guests' daily budget; **what the
+  day refuses is not retried** (the link is kept nowhere in clear) and the panel says "N envoyés, M non partis : limite d'envois du jour": the
+  host makes a new link another day and ticks again, and only the guests who got nothing are written to. A cancelled invitation, a box
+  without the feature or an invitation switched off writes nobody. Audit: `event.albumMailed` (a number).
   The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you

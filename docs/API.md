@@ -5196,9 +5196,16 @@ this one, then `POST`s with an empty body (the defaults) once the host presses t
     "expiresAt": "2026-07-21T10:00:00.000Z",
     "hasPassword": true,
     "available": true
-  }
+  },
+  "guestMail": { "audience": 42, "sent": 40, "unsent": 2 }
 }
 ```
+
+`guestMail` (spec 45, G7) is **numbers only**: `audience` is how many guests a link made now would be e-mailed to (the replies that
+say yes or maybe, gave an address and never received an album mail; **0** whenever the box would write to nobody: no relay,
+`GUEST_MAILS` off, the invitation's switch off or the invitation cancelled), `sent` and `unsent` are the round of the day the current
+link was made (mails the relay took, and guests the day's budget, a ceiling or the relay kept the mail from). It never carries an address
+or the link; a failure to compute it answers zeros, and the link itself is still served.
 
 `link` is `null` when the event has none. An expired link is still reported until it is
 replaced, with `available: false`; so is one made by a co-owner whose account has since
@@ -5208,7 +5215,7 @@ below.
 
 ### `POST /api/events/:slug/share-link`
 
-**`owner`**. `{ "expiresInDays"?: 1–90, "password"?: string | null }`, **`.strict()`**.
+**`owner`**. `{ "expiresInDays"?: 1–90, "password"?: string | null, "mailGuests"?: boolean }`, **`.strict()`**.
 Absent lifetime is 30 days; absent, `null` or empty password is none. Any event status,
 archived included — the album is usually sent after the event is over.
 
@@ -5216,6 +5223,15 @@ archived included — the album is usually sent after the event is over.
 "<PUBLIC_URL>/g/<token>" }`. Making a link **revokes the current one in the same
 transaction**, so a link that has gone further than meant is dealt with by making a new
 one.
+
+**`mailGuests: true`** (spec 45, G7) also e-mails the link to the guests who gave an address, **in this request**: the plain link
+exists only here, so the mails are written from it and it is kept nowhere. The answer then carries `"guestMail": { "sending": n }`, the
+number of guests the mails are leaving for (they leave in the background, by batches of ten against the guests' daily budget); the console
+reads `guestMail` of the `GET` above afterwards. **What the budget, a ceiling or the relay refuses is not retried** (there is nothing to
+retry from): it is counted as `unsent`, and the host reaches those guests by making a new link another day (a guest who already received
+an album mail is not written to again). Absent or `false` writes nobody and adds no `guestMail` to the answer. One audit line,
+`event.albumMailed` with the number `mailed`, written before the mails start and only when at least one guest is written to; never an
+address, never the link.
 
 **Errors** — `400 shareLink.lifetimeInvalid` outside 1–90 days; the account policy's
 `400 password.*` codes (twelve characters, not the event's name); `400 request.invalid`
