@@ -8,6 +8,7 @@ import { drawPaper } from './paper'
 import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
 import { drawSticker } from './collection'
+import { drawMastheadBack, drawMastheadCover } from './gazette'
 
 /** The front cover (and the screen book's first page): the cover photograph and the title. */
 export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
@@ -25,6 +26,10 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   }
   if (input.style.cover === 'flatColour') {
     await drawFlatCover(ctx, hasPhoto ? id : null)
+    return
+  }
+  if (input.style.cover === 'masthead') {
+    await drawMastheadCover(ctx, hasPhoto ? id : null)
     return
   }
   const title = (rect: Rect, color: string, size: number, align: 'left' | 'center' = 'center'): number =>
@@ -204,6 +209,10 @@ const drawFlatCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void
 export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   const { input } = ctx
   await drawPaper(ctx)
+  if (input.style.cover === 'masthead') {
+    drawMastheadBack(ctx)
+    return
+  }
   const cloth = input.style.cover === 'cloth'
   const roll = input.style.cover === 'roll'
   const flat = input.style.cover === 'flatColour'

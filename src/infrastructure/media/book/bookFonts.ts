@@ -48,6 +48,13 @@ export const BOOK_FACE_FILES: Readonly<
     body: 'ArchivoNarrow-Regular.ttf',
     authors: 'ArchivoNarrow-Bold.ttf',
   },
+  gazette: {
+    title: 'PlayfairDisplay-Black.ttf',
+    body: 'SourceSerif4-Regular.ttf',
+    authors: 'LibreFranklin-Bold.ttf',
+    // The italic of a standfirst (the `dek` of a newspaper).
+    caption: 'SourceSerif4-Italic.ttf',
+  },
   collection: {
     title: 'BarlowCondensed-ExtraBoldItalic.ttf',
     body: 'Barlow-Regular.ttf',

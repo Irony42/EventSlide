@@ -1,0 +1,467 @@
+import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterNumeral, contentsEntries } from '../../../../domain/book/bookContents'
+import { chapterBrief, editionsLine, standfirst } from '../../../../domain/book/bookGazette'
+import type { PlanPage } from '../../../../domain/book/bookPlan'
+import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
+import type { PhotoId } from '../../../../domain/shared/ids'
+import { drawColumns } from './columns'
+import { MM, TRIM_PT, body, drawText, noteOrnament, type DrawContext, type Rect } from './context'
+import { imageBox, imageFor } from './images'
+import { sheetBox } from './furniture'
+import type { PhotoExtras } from './photos'
+
+/**
+ * La Gazette (spec 46, 7.3): the book as a newspaper. A masthead front page, a section band and a headline for each
+ * chapter, photographs in a white frame with their credit line, the guest book as the readers' letters in two columns,
+ * classified ads on the back, the masthead box at the end. Flat vector throughout; one red, the event's colour.
+ *
+ * Every figure comes from the plan (`bookGazette`): only the words around it are the style's.
+ */
+
+const G = GAZETTE_TOKENS
+const mm = (value: number): number => (value / 210) * 100
+
+/** A rectangle in millimetres of the cut page, as points on the sheet. */
+const at = (ctx: DrawContext, x: number, y: number, w: number, h: number): Rect => sheetBox(ctx, mm(x), mm(y), mm(w), mm(h))
+
+// ------------------------------------------------------------------ furniture --
+
+/** The rule under a masthead and a section band: heavy over light. */
+export const doubleRule = (ctx: DrawContext, box: Rect): void => {
+  const { doc, input } = ctx
+  doc.save().rect(box.x, box.y, box.w, G.ruleHeavy * MM).fill(input.colours.ink).restore()
+  doc.save().rect(box.x, box.y + 2 * MM - G.ruleLight * MM, box.w, G.ruleLight * MM).fill(input.colours.ink).restore()
+}
+
+/** Two thin rules a hair apart, that close a column of text. */
+const closingRule = (ctx: DrawContext, box: Rect): void => {
+  const { doc, input } = ctx
+  doc.save().rect(box.x, box.y, box.w, G.ruleLight * MM).fill(input.colours.ink).restore()
+  doc.save().rect(box.x, box.y + 1.2 * MM - G.ruleLight * MM, box.w, G.ruleLight * MM).fill(input.colours.ink).restore()
+}
+
+const hairline = (ctx: DrawContext, box: Rect): void => {
+  ctx.doc.save().rect(box.x, box.y, box.w, G.ruleLight * MM).fill(ctx.input.colours.ink).restore()
+}
+
+/** A section band: the event's colour, the name of the section on the left, a note on the right, in the palette's ink. */
+export const sectionBand = (ctx: DrawContext, box: Rect, left: string, right: string | null): void => {
+  const { doc, input } = ctx
+  doc.save().rect(box.x, box.y, box.w, box.h).fill(input.colours.accent).restore()
+  noteOrnament(ctx, 'band', box)
+  const inset = 3 * MM
+  const shareLeft = right === null ? 1 : 0.62
+  drawText(ctx, left, { x: box.x + inset, y: box.y, w: box.w * shareLeft - inset - (right === null ? inset : 0), h: box.h }, {
+    role: 'authors',
+    size: 11,
+    color: input.colours.accentInk,
+    noBreak: true,
+    minSize: 7,
+    valign: 'middle',
+  })
+  if (right !== null) {
+    drawText(ctx, right, { x: box.x + box.w * shareLeft, y: box.y, w: box.w * (1 - shareLeft) - inset, h: box.h }, {
+      role: 'authors',
+      size: 11,
+      color: input.colours.accentInk,
+      noBreak: true,
+      minSize: 7,
+      align: 'right',
+      valign: 'middle',
+    })
+  }
+}
+
+/** The credit line of a photograph: "Photo: Léa, 21:47", the name never cut at its hyphen. */
+export const bylineOf = (ctx: DrawContext, extras: Pick<PhotoExtras, 'author' | 'time'>): string =>
+  extras.time === null || extras.time === undefined
+    ? ''
+    : ctx.input.texts.gazette.byline(extras.author, extras.time)
+
+// ------------------------------------------------------------------- photographs --
+
+/**
+ * A photograph in its white frame: whole, never cropped, the frame hugging it and centred in the slot, its credit line under
+ * the frame and, on a large slot, its caption in italic under that.
+ */
+export const drawWhiteFrame = async (
+  ctx: DrawContext,
+  id: PhotoId,
+  slot: Rect,
+  extras: PhotoExtras,
+): Promise<void> => {
+  const { doc, input } = ctx
+  const large = slot.w >= 0.5 * TRIM_PT
+  const pad = (large ? G.frameWidth : 1.1) * MM
+  const bylineH = large ? 12 : 9
+  const captionH = extras.caption !== null && large ? 30 : 0
+  const room = bylineH + 3 + (captionH > 0 ? captionH + 3 : 0)
+  const avail: Rect = { x: slot.x + pad, y: slot.y + pad, w: slot.w - 2 * pad, h: Math.max(slot.h - room - 2 * pad, 6 * MM) }
+  const image = await imageFor(ctx, id, avail, 'contain')
+  const photo = imageBox(image, avail)
+  const frame: Rect = { x: photo.x - pad, y: photo.y - pad, w: photo.w + 2 * pad, h: photo.h + 2 * pad }
+  doc.save().rect(frame.x, frame.y, frame.w, frame.h).fill(G.frame).restore()
+  doc.save().rect(frame.x, frame.y, frame.w, frame.h).lineWidth(G.frameLine * MM).strokeColor(input.colours.ink).stroke().restore()
+  noteOrnament(ctx, 'frame', frame)
+  doc.image(image.jpeg, photo.x, photo.y, { width: photo.w, height: photo.h })
+  const credit = bylineOf(ctx, extras)
+  let y = frame.y + frame.h + 3
+  if (credit !== '') {
+    drawText(ctx, credit, { x: slot.x, y, w: slot.w, h: bylineH }, {
+      role: 'authors',
+      size: large ? 9 : 7,
+      color: input.colours.ink,
+      noBreak: true,
+      minSize: 6,
+      align: 'center',
+    })
+    y += bylineH + 3
+  }
+  if (captionH > 0 && extras.caption !== null) {
+    drawText(ctx, extras.caption, { x: slot.x, y, w: slot.w, h: captionH }, {
+      role: 'caption',
+      size: 12.5,
+      fit: true,
+      minSize: 8,
+      color: input.colours.ink,
+      align: 'center',
+    })
+  }
+}
+
+// ---------------------------------------------------------------------- front --
+
+/** The cover photograph's own credit line is not in the page texts: the cover carries it. */
+const coverExtras = (ctx: DrawContext): PhotoExtras => ({
+  caption: null,
+  author: ctx.input.cover.photoAuthor ?? null,
+  mission: null,
+  hearts: 0,
+  time: ctx.input.cover.photoTime ?? null,
+})
+
+/** The grid of sections at the foot of the front page: each one's name and its hours and count, four to a row. */
+const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
+  const { input } = ctx
+  const gap = 5 * MM
+  const columns = 4
+  const cell = (box.w - gap * (columns - 1)) / columns
+  const rowH = 11 * MM
+  input.plan.chapters.slice(0, 8).forEach((chapter, i) => {
+    const x = box.x + (i % columns) * (cell + gap)
+    const y = box.y + Math.floor(i / columns) * rowH
+    drawText(ctx, `${chapterNumeral(chapter.index)} · ${chapterTitleText(chapter.title, input.language)}`, { x, y, w: cell, h: 12 }, {
+      role: 'authors',
+      size: 9,
+      color: input.colours.ink,
+      noBreak: true,
+      minSize: 6.5,
+    })
+    drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), { x, y: y + 12, w: cell, h: 12 }, {
+      role: 'body',
+      size: 9,
+      color: input.colours.ink,
+      noBreak: true,
+      minSize: 6.5,
+    })
+  })
+}
+
+/** The front page: the masthead (nameplate between two ears), the headline, the standfirst, the photograph, the sections. */
+export const drawMastheadCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void> => {
+  const { doc, input } = ctx
+  const words = input.texts.gazette
+  const { plan } = input
+  const ear = (x: number, first: string, second: string): void => {
+    const box = at(ctx, x, 12, 38, 19)
+    doc.save().rect(box.x, box.y, box.w, box.h).lineWidth(G.ruleLight * MM).strokeColor(input.colours.ink).stroke().restore()
+    noteOrnament(ctx, 'ear', box)
+    const inner = 2 * MM
+    for (const [row, line] of [first, second].entries()) {
+      drawText(ctx, line, { x: box.x + inner, y: box.y + 2.2 * MM + row * 6.4 * MM, w: box.w - 2 * inner, h: 12 }, {
+        role: 'authors',
+        size: 9,
+        color: input.colours.ink,
+        noBreak: true,
+        minSize: 6,
+      })
+    }
+  }
+  ear(15, words.issue, words.edition)
+  ear(157, input.texts.photoCount(plan.counts.photos), words.guests(plan.counts.photographers))
+  drawText(ctx, words.name, at(ctx, 57, 8, 96, 26), {
+    role: 'title',
+    size: 54,
+    color: input.colours.ink,
+    noBreak: true,
+    minSize: 22,
+    align: 'center',
+    valign: 'middle',
+  })
+  doubleRule(ctx, at(ctx, 15, 36, 180, 2))
+  drawText(ctx, input.cover.subtitle, at(ctx, 15, 41, 180, 9), {
+    role: 'authors',
+    size: 9,
+    fit: true,
+    minSize: 6.5,
+    color: input.colours.ink,
+  })
+  const editions = editionsLine(plan, input.timeZone, input.language)
+  if (editions !== null) {
+    drawText(ctx, editions, at(ctx, 15, 50.5, 180, 5), {
+      role: 'body',
+      size: 9,
+      color: input.colours.ink,
+      noBreak: true,
+      minSize: 6.5,
+    })
+  }
+  hairline(ctx, at(ctx, 15, 57, 180, 0.3))
+  sectionBand(ctx, at(ctx, 15, 59, 44, 6), words.front, null)
+  const lead = id !== null && ctx.bytes.has(id)
+  if (lead) {
+    drawText(ctx, input.cover.title, at(ctx, 15, 67, 180, 31), {
+      role: 'title',
+      size: 34,
+      fit: true,
+      minSize: 16,
+      color: input.colours.ink,
+    })
+    drawText(ctx, standfirst(plan, input.language), at(ctx, 15, 99, 180, 13), {
+      role: 'caption',
+      size: 12.5,
+      fit: true,
+      minSize: 8,
+      color: input.colours.ink,
+    })
+    await drawWhiteFrame(ctx, id, at(ctx, 15, 114, 180, 56), coverExtras(ctx))
+    hairline(ctx, at(ctx, 15, 173, 180, 0.3))
+    drawSectionGrid(ctx, at(ctx, 15, 176, 180, 23))
+  } else {
+    drawText(ctx, input.cover.title, at(ctx, 15, 68, 180, 62), {
+      role: 'title',
+      size: 54,
+      fit: true,
+      minSize: 22,
+      color: input.colours.ink,
+    })
+    drawText(ctx, standfirst(plan, input.language), at(ctx, 15, 134, 180, 18), {
+      role: 'caption',
+      size: 12.5,
+      fit: true,
+      minSize: 8,
+      color: input.colours.ink,
+    })
+    hairline(ctx, at(ctx, 15, 160, 180, 0.3))
+    drawSectionGrid(ctx, at(ctx, 15, 165, 180, 34))
+  }
+}
+
+// ----------------------------------------------------------------------- back --
+
+/** The back cover: the nameplate, "In this issue" with its dotted leaders, the classified ads, the title and the mention. */
+export const drawMastheadBack = (ctx: DrawContext): void => {
+  const { doc, input } = ctx
+  const words = input.texts.gazette
+  drawText(ctx, words.name, at(ctx, 15, 14, 180, 22), {
+    role: 'title',
+    size: 34,
+    color: input.colours.ink,
+    noBreak: true,
+    minSize: 16,
+    align: 'center',
+    valign: 'middle',
+  })
+  doubleRule(ctx, at(ctx, 15, 40, 180, 2))
+  drawText(ctx, words.inIssue, at(ctx, 15, 46, 120, 8), {
+    role: 'authors',
+    size: 14,
+    color: input.colours.ink,
+    noBreak: true,
+    minSize: 9,
+  })
+  const rows = contentsEntries(input.plan, input.language)
+  const list = at(ctx, 15, 57, 180, 66)
+  const step = Math.min(15, list.h / Math.max(1, rows.length))
+  const size = Math.min(10.5, step * 0.62)
+  rows.forEach((row, i) => {
+    const y = list.y + i * step
+    const numberW = 26
+    drawText(ctx, row.label, { x: list.x, y, w: list.w - numberW - 24, h: step }, {
+      role: 'body',
+      size,
+      color: input.colours.ink,
+      noBreak: true,
+      minSize: 6.5,
+    })
+    drawText(ctx, String(row.page), { x: list.x + list.w - numberW, y, w: numberW, h: step }, {
+      role: 'authors',
+      size,
+      color: input.colours.ink,
+      noBreak: true,
+      minSize: 6.5,
+      align: 'right',
+    })
+    doc.save().moveTo(list.x + list.w * 0.46, y + step * 0.72).lineTo(list.x + list.w - numberW - 4, y + step * 0.72)
+      .dash(0.5, { space: 2.2 }).lineWidth(0.6).strokeColor(input.colours.ink).stroke().restore()
+  })
+  closingRule(ctx, at(ctx, 15, 128, 180, 1.2))
+  drawText(ctx, words.classifieds, at(ctx, 15, 133, 180, 7), {
+    role: 'authors',
+    size: 11,
+    color: input.colours.ink,
+    noBreak: true,
+    minSize: 7,
+  })
+  const gap = 4 * MM
+  const cell = (list.w - 2 * gap) / 3
+  for (const [i, ad] of words.ads.entries()) {
+    const box: Rect = { x: list.x + i * (cell + gap), y: at(ctx, 0, 142, 0, 0).y, w: cell, h: 34 * MM }
+    doc.save().rect(box.x, box.y, box.w, box.h).fill(G.frame).restore()
+    doc.save().rect(box.x, box.y, box.w, box.h).lineWidth(G.ruleLight * MM).strokeColor(input.colours.ink).stroke().restore()
+    noteOrnament(ctx, 'ad', box)
+    const inner = 2.4 * MM
+    drawText(ctx, ad, { x: box.x + inner, y: box.y + inner, w: box.w - 2 * inner, h: box.h - 2 * inner }, {
+      role: 'body',
+      size: 9.5,
+      fit: true,
+      minSize: 6.5,
+      color: input.colours.ink,
+      lineGap: 1,
+    })
+  }
+  drawText(ctx, input.cover.title, at(ctx, 15, 182, 180, 6), {
+    role: 'authors',
+    size: 9,
+    color: input.colours.ink,
+    fit: true,
+    minSize: 6.5,
+  })
+  drawText(ctx, input.texts.createdWith, at(ctx, 25, 192, 160, 5), {
+    role: 'authors',
+    size: body(ctx, 8),
+    color: input.colours.ink,
+    align: 'center',
+    opacity: 0.6,
+  })
+}
+
+// ------------------------------------------------------------------- sections --
+
+/** A section's opening page: the band, the headline, the lead photograph, the brief in three columns. */
+export const drawBandeau = async (ctx: DrawContext, page: PlanPage): Promise<void> => {
+  const { input, texts } = ctx
+  const chapter = input.plan.chapters[page.chapter ?? 0]
+  if (chapter === undefined) return
+  const title = chapterTitleText(chapter.title, input.language)
+  sectionBand(
+    ctx,
+    at(ctx, 12.6, 12.6, 184.8, 9),
+    `${input.texts.gazette.name} · ${chapterNumeral(chapter.index)}`,
+    chapterSubtitleText(chapter, input.timeZone, input.language),
+  )
+  doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
+  drawText(ctx, title, at(ctx, 12.6, 29, 184.8, 28), {
+    role: 'title',
+    size: 40,
+    fit: true,
+    minSize: 20,
+    color: input.colours.ink,
+  })
+  const lead = page.slots[0]
+  if (lead !== undefined) {
+    await drawWhiteFrame(ctx, lead.photoId, at(ctx, 12.6, 62, 184.8, 84), {
+      caption: texts.captions[0] ?? null,
+      author: texts.authors[0] ?? null,
+      mission: null,
+      hearts: 0,
+      time: texts.times[0] ?? null,
+    })
+  }
+  drawColumns(ctx, chapterBrief(input.plan, page.chapter ?? 0, input.timeZone, input.language), at(ctx, 12.6, 152, 184.8, 44), {
+    role: 'body',
+    size: 10,
+    minSize: input.style.minBodySize,
+    color: input.colours.ink,
+    columns: 3,
+    gutter: G.gutter * MM,
+    rule: input.colours.ink,
+  })
+}
+
+/** The readers' letters: a band, then the guest book flowing in two columns. */
+export const drawLetters = (ctx: DrawContext, first: boolean): void => {
+  const { input, texts } = ctx
+  sectionBand(
+    ctx,
+    at(ctx, 12.6, 12.6, 184.8, 9),
+    input.texts.gazette.letters,
+    first ? `${input.plan.includedMessages.toLocaleString(input.language)} ${input.texts.statMessages}` : null,
+  )
+  doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
+  const paragraphs = texts.messages.flatMap((message) => [
+    ...message.text.split('\n').filter((line) => line.trim() !== ''),
+    ...(message.author === null ? [] : [`— ${message.author}`]),
+  ])
+  const names = new Set(texts.messages.flatMap((message) => (message.author === null ? [] : [`— ${message.author}`])))
+  drawColumns(ctx, paragraphs, at(ctx, 12.6, 30, 184.8, 165), {
+    role: 'body',
+    size: 10.5,
+    minSize: input.style.minBodySize,
+    color: input.colours.ink,
+    columns: 2,
+    gutter: G.gutter * MM,
+    rule: input.colours.ink,
+    lineGap: 1.5,
+    paragraphGap: 5,
+    keepWhole: (paragraph) => names.has(paragraph),
+  })
+}
+
+/** The last page but one: the thanks, then the masthead box ("l'ours") with its mentions in two columns. */
+export const drawOurs = (ctx: DrawContext): void => {
+  const { input, texts } = ctx
+  const words = input.texts.gazette
+  sectionBand(ctx, at(ctx, 12.6, 12.6, 184.8, 9), words.ours, null)
+  doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
+  const named = texts.photographers
+  const count = input.plan.photographers.length
+  drawText(ctx, named.length > 0 ? input.texts.thanksTo(count) : input.texts.thanksAnonymous(count), at(ctx, 12.6, 30, 184.8, 30), {
+    role: 'title',
+    size: 28,
+    fit: true,
+    minSize: 14,
+    color: input.colours.ink,
+  })
+  drawText(ctx, named.map((p) => `${p.name} (${p.photoCount})`).join('  ·  '), at(ctx, 12.6, 64, 184.8, 84), {
+    role: 'body',
+    size: body(ctx, 12),
+    fit: true,
+    minSize: body(ctx, 7),
+    color: input.colours.ink,
+    lineGap: 3,
+  })
+  closingRule(ctx, at(ctx, 12.6, 156, 184.8, 1.2))
+  drawColumns(ctx, [words.made, words.circulation], at(ctx, 12.6, 162, 184.8, 30), {
+    role: 'body',
+    size: 10.5,
+    minSize: body(ctx, 9),
+    color: input.colours.ink,
+    columns: 2,
+    gutter: G.gutter * MM,
+    rule: input.colours.ink,
+  })
+}
+
+/** The closing page: the sign-off in the headline face, then the notes and the mention. */
+export const drawSignoff = (ctx: DrawContext): void => {
+  drawText(ctx, ctx.input.texts.gazette.signoff, at(ctx, 15, 30, 180, 24), {
+    role: 'title',
+    size: 30,
+    fit: true,
+    minSize: 16,
+    color: ctx.input.colours.ink,
+    align: 'center',
+  })
+  doubleRule(ctx, at(ctx, 60, 58, 90, 2))
+}

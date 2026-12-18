@@ -44,6 +44,13 @@ export interface BookStyleDef {
   /** The closing page is the tally of a collection ("Collection complete n / n") rather than a list of names. */
   readonly completionPage: boolean
   /**
+   * The only style set in columns (La Gazette): the guest book flows in two columns of one box, and the text of a
+   * chapter opener in three, with pdfkit's own `columns`.
+   */
+  readonly columns: boolean
+  /** The last page is the masthead's `ours` (who made the number), not a list of thanks. */
+  readonly ours: boolean
+  /**
    * The smallest size, in points at 21 cm, of the text of a story page (stats labels, dates, subtitles,
    * contents entries, thanks, closing notes). A handwriting face reads smaller at the same size: Caveat
    * has a small x-height, so Souvenir asks for 11, the others for 9.
@@ -51,12 +58,13 @@ export interface BookStyleDef {
   readonly minBodySize: number
 }
 
-export type BookMount = 'none' | 'polaroid' | 'corners' | 'frame' | 'sticker'
-export type BookPaperKind = 'plain' | 'kraft' | 'darkMatte' | 'barytaMatte' | 'coatedMatte'
-export type BookCaptionStyle = 'plain' | 'gel' | 'frameNo' | 'stickerNo'
-export type BookChapterOpener = 'centered' | 'glassine' | 'contact' | 'series'
+export type BookMount = 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker'
+export type BookPaperKind =
+  'plain' | 'kraft' | 'darkMatte' | 'barytaMatte' | 'newsprint' | 'coatedMatte'
+export type BookCaptionStyle = 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
+export type BookChapterOpener = 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series'
 export type BookFullTemplate = 'page' | 'single' | 'inset'
-export type BookCover = 'plain' | 'photoFull' | 'cloth' | 'roll' | 'flatColour'
+export type BookCover = 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour'
 
 export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
   classique: {
@@ -79,6 +87,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'plain',
     chapterOpener: 'centered',
     completionPage: false,
+    columns: false,
+    ours: false,
     minBodySize: 9,
   },
   magazine: {
@@ -101,6 +111,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'plain',
     chapterOpener: 'centered',
     completionPage: false,
+    columns: false,
+    ours: false,
     minBodySize: 9,
   },
   souvenir: {
@@ -123,6 +135,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'plain',
     chapterOpener: 'centered',
     completionPage: false,
+    columns: false,
+    ours: false,
     minBodySize: 11,
   },
   noir: {
@@ -145,6 +159,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'gel',
     chapterOpener: 'glassine',
     completionPage: false,
+    columns: false,
+    ours: false,
     // Light ink on black wants 11 pt, but Libre Caslon Text is wide: at 11 pt a 500-character message overflows its box (drawBook.styles.test).
     minBodySize: 10.5,
   },
@@ -168,6 +184,33 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'frameNo',
     chapterOpener: 'contact',
     completionPage: false,
+    columns: false,
+    ours: false,
+    minBodySize: 9,
+  },
+  gazette: {
+    id: 'gazette',
+    paper: '#e6e5de',
+    ink: '#1b1b1a',
+    titleFont: 'Playfair Display',
+    bodyFont: 'Source Serif 4',
+    fallbackFont: 'Noto Serif',
+    photoMarginPct: 6,
+    fullBleed: false,
+    // Spec 46 7.3 says `wide` oui; a double-page photograph cannot be mounted in a white frame, so the issue has none.
+    wide: false,
+    mount: 'whiteFrame',
+    paperKind: 'newsprint',
+    fullTemplate: 'single',
+    cover: 'masthead',
+    loud: false,
+    heartsBadge: false,
+    missionOverlay: false,
+    captionStyle: 'byline',
+    chapterOpener: 'bandeau',
+    completionPage: false,
+    columns: true,
+    ours: true,
     minBodySize: 9,
   },
   collection: {
@@ -190,6 +233,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'stickerNo',
     chapterOpener: 'series',
     completionPage: true,
+    columns: false,
+    ours: false,
     minBodySize: 9,
   },
 }
@@ -229,6 +274,24 @@ export const PLANCHE_TOKENS = {
   views: 36,
   /** Most pencil circles on a sheet. */
   circles: 6,
+} as const
+
+/**
+ * La Gazette (spec 46, 7.3): the newsprint, the typographic black, the grey of a halftone, the white of a frame. The red of
+ * the front page is the event's colour (the band of a section, with the ink the palette gives it).
+ */
+export const GAZETTE_TOKENS = {
+  frame: '#f3f2ec',
+  grey: '#b9b8b0',
+  /** The photograph's white frame, in millimetres, and the hairline round it. */
+  frameWidth: 1.6,
+  frameLine: 0.3,
+  /** The gutter between two columns, in millimetres (spec: 4), and the rule down it. */
+  gutter: 4,
+  columnRule: 0.25,
+  /** The three rules of a masthead: heavy over light, in millimetres. */
+  ruleHeavy: 0.9,
+  ruleLight: 0.3,
 } as const
 
 /** Collection (spec 46, 7.4): the navy and the yellow of the stickers, the cases still to fill. */

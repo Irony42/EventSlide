@@ -13,6 +13,7 @@ export const BOOK_STYLES = [
   'souvenir',
   'noir',
   'planche',
+  'gazette',
   'collection',
 ] as const
 export type BookStyle = (typeof BOOK_STYLES)[number]

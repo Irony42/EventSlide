@@ -2065,7 +2065,7 @@ export type AlbumBookDto =
         readonly title: string
         readonly subtitle: string
         readonly language: string
-        readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'collection'
+        readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
         readonly selection:
           { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
         readonly showAuthors: boolean
@@ -2244,6 +2244,7 @@ export interface BookPreviewPhotoDto {
   /** The mission as the book prints it, in the book's language. */
   readonly missionLabel: string | null
   readonly authorLabel: string | null
+  readonly byline: string
   readonly hearts: number
   /** The hour in the book's zone, the real number among the evening's photographs, and the rank among the book's. */
   readonly time: string
@@ -2289,13 +2290,34 @@ export interface BookPreviewPageDto {
   readonly stickerRange: string | null
 }
 
+/** What La Gazette prints around the plan's figures (`BookPreviewGazette` of the use case). */
+export interface BookPreviewGazetteDto {
+  readonly name: string
+  readonly issue: string
+  readonly edition: string
+  readonly photos: string
+  readonly guests: string
+  readonly editions: string | null
+  readonly front: string
+  readonly standfirst: string
+  readonly inIssue: string
+  readonly letters: string
+  readonly lettersCount: string
+  readonly classifieds: string
+  readonly ads: readonly string[]
+  readonly ours: string
+  readonly made: string
+  readonly circulation: string
+  readonly signoff: string
+}
+
 /**
  * `GET /events/:eventSlug/book/preview` (spec 26): the plan the PDF would be made from, for a moderator
  * of the event. It carries guest words (captions, first names, guest-book messages) on purpose: it is
  * the book's content, shown to the people who may ask for the book.
  */
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'collection'
+  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
   readonly colours: {
     readonly paper: string
     readonly ink: string
@@ -2310,10 +2332,10 @@ export interface BookPreviewDto {
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
-    readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'sticker'
-    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'flatColour'
-    readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'stickerNo'
-    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'series'
+    readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker'
+    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour'
+    readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
+    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series'
     readonly completionPage: boolean
     readonly minBodySize: number
   }
@@ -2333,6 +2355,7 @@ export interface BookPreviewDto {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    readonly brief: readonly string[]
     readonly series: string
     readonly stickers: string
   }[]
@@ -2357,6 +2380,7 @@ export interface BookPreviewDto {
     readonly emptyCase: string
     readonly collectionComplete: string
   }
+  readonly gazette: BookPreviewGazetteDto | null
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string

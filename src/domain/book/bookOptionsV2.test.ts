@@ -34,13 +34,14 @@ describe('defaultBookStyle', () => {
 })
 
 describe('closed lists', () => {
-  it('name six styles and three lengths', () => {
+  it('name seven styles and three lengths', () => {
     expect([...BOOK_STYLES]).toEqual([
       'classique',
       'magazine',
       'souvenir',
       'noir',
       'planche',
+      'gazette',
       'collection',
     ])
     expect([...BOOK_SELECTION_TARGETS]).toEqual([60, 120, 200])

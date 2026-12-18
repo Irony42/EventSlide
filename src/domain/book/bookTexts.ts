@@ -1,4 +1,5 @@
 import { EVENT_LANGUAGES, type EventLanguage } from '../events/eventLanguage'
+import { GAZETTE_TEXTS, type GazetteTexts } from './bookGazetteTexts'
 import type { DayMoment } from './bookTime'
 
 /**
@@ -45,9 +46,14 @@ export interface BookTexts {
   readonly collectionComplete: string
   readonly emptyCase: string
   readonly stickersIn: (count: number) => string
+  /** La Gazette: the nameplate, the sections, the credit line, the classifieds. */
+  readonly gazette: GazetteTexts
 }
 
-export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
+/** The table below, before the words of La Gazette (kept in their own file) are joined to it. */
+type BaseTexts = Omit<BookTexts, 'gazette'>
+
+const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
   fr: {
     createdWith: 'Album créé avec EventSlide',
     videosNotIncluded: (n) =>
@@ -386,6 +392,13 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     stickersIn: (n) => (n === 1 ? `1 cromo colado nesta série` : `${n} cromos colados nesta série`),
   },
 }
+
+export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = Object.fromEntries(
+  EVENT_LANGUAGES.map((language) => [
+    language,
+    { ...BASE_TEXTS[language], gazette: GAZETTE_TEXTS[language] },
+  ]),
+) as Record<EventLanguage, BookTexts>
 
 /** Every language of an event has a table; a language added to `EVENT_LANGUAGES` fails to compile here. */
 export const BOOK_LANGUAGES: readonly EventLanguage[] = EVENT_LANGUAGES

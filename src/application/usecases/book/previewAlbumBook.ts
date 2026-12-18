@@ -1,5 +1,6 @@
 import { checkBookSize } from '../../../domain/book/bookCaps'
 import { chapterSubtitleText, chapterTitleText } from '../../../domain/book/bookChapters'
+import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import {
   chapterNumeral,
   contentsEntries,
@@ -101,6 +102,8 @@ export interface BookPreviewPhoto {
   readonly missionLabel: string | null
   /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
   readonly authorLabel: string | null
+  /** The credit line of La Gazette ("Photo: Léa, 21:47"), in the book's language. */
+  readonly byline: string
   readonly hearts: number
   /** The hour in the book's zone ("21:47"), for the styles that print one. */
   readonly time: string
@@ -138,6 +141,27 @@ export interface BookPreviewPage {
   readonly stickerRange: string | null
 }
 
+/** What La Gazette prints around the plan's figures, in the book's language (`bookGazette`). */
+export interface BookPreviewGazette {
+  readonly name: string
+  readonly issue: string
+  readonly edition: string
+  readonly photos: string
+  readonly guests: string
+  readonly editions: string | null
+  readonly front: string
+  readonly standfirst: string
+  readonly inIssue: string
+  readonly letters: string
+  readonly lettersCount: string
+  readonly classifieds: string
+  readonly ads: readonly string[]
+  readonly ours: string
+  readonly made: string
+  readonly circulation: string
+  readonly signoff: string
+}
+
 export interface BookPreview {
   readonly style: BookStyle
   readonly colours: BookColours
@@ -171,6 +195,8 @@ export interface BookPreview {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    /** La Gazette's brief of the section: its short paragraphs, which the page sets in three columns. */
+    readonly brief: readonly string[]
     /** "Series 2" and "12 stickers stuck in this series" (Collection's opener). */
     readonly series: string
     readonly stickers: string
@@ -196,6 +222,8 @@ export interface BookPreview {
     readonly emptyCase: string
     readonly collectionComplete: string
   }
+  /** The words and figures of La Gazette's pages; `null` for every other style. */
+  readonly gazette: BookPreviewGazette | null
   /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
@@ -401,6 +429,8 @@ export const makePreviewAlbumBook =
       const photo = entities.get(id)!
       const author = nameOf(row.guestId)
       const mission = row.missionId === null ? null : (promptOfMission.get(row.missionId) ?? null)
+      const parts = localParts(row.createdAt.getTime(), timeZone)
+      const time = formatClock(parts.hour, parts.minute, language)
       return {
         id,
         width: row.width,
@@ -412,11 +442,9 @@ export const makePreviewAlbumBook =
         mission,
         missionLabel: mission === null ? null : texts.mission(mission),
         authorLabel: author === null ? null : texts.photoBy(author),
+        byline: texts.gazette.byline(author, time),
         hearts: plan.hearts[id] ?? 0,
-        time: (() => {
-          const parts = localParts(row.createdAt.getTime(), timeZone)
-          return formatClock(parts.hour, parts.minute, language)
-        })(),
+        time,
         photoNumber: numbers.photoNumbers[id]!,
         selectionNumber: numbers.selectionNumbers[id]!,
       }
@@ -532,6 +560,7 @@ export const makePreviewAlbumBook =
         firstPage: chapter.firstPage,
         series: texts.series(chapter.index + 1),
         stickers: texts.stickersIn(chapter.photoCount),
+        brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
       })),
       contents: contentsEntries(plan, language),
       stats: {
@@ -554,6 +583,27 @@ export const makePreviewAlbumBook =
         emptyCase: texts.emptyCase,
         collectionComplete: texts.collectionComplete,
       },
+      gazette: style.columns
+        ? {
+            name: texts.gazette.name,
+            issue: texts.gazette.issue,
+            edition: texts.gazette.edition,
+            photos: texts.photoCount(plan.counts.photos),
+            guests: texts.gazette.guests(plan.counts.photographers),
+            editions: editionsLine(plan, timeZone, language),
+            front: texts.gazette.front,
+            standfirst: standfirst(plan, language),
+            inIssue: texts.gazette.inIssue,
+            letters: texts.gazette.letters,
+            lettersCount: `${plan.includedMessages.toLocaleString(language)} ${texts.statMessages}`,
+            classifieds: texts.gazette.classifieds,
+            ads: texts.gazette.ads,
+            ours: texts.gazette.ours,
+            made: texts.gazette.made,
+            circulation: texts.gazette.circulation,
+            signoff: texts.gazette.signoff,
+          }
+        : null,
       completion: {
         kept: plan.selectedCount,
         total:

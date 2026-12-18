@@ -2,6 +2,7 @@ import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { DrawContext } from './context'
 import { drawChapter } from './chapters'
 import { drawMessages, drawQuote } from './guestbook'
+import { drawLetters } from './gazette'
 import { drawPaper } from './paper'
 import { drawContactSheet } from './planche'
 import { drawStickerPage } from './collection'
@@ -30,7 +31,7 @@ export const drawPage = async (
     case 'quote':
       return drawQuote(ctx)
     case 'messages':
-      return drawMessages(ctx, options.firstMessages)
+      return ctx.input.style.columns ? drawLetters(ctx, options.firstMessages) : drawMessages(ctx, options.firstMessages)
     case 'thanks':
       return drawThanks(ctx)
     case 'end':
@@ -51,7 +52,7 @@ export const drawPage = async (
         mission: texts.missions[0] ?? null,
         hearts: input.plan.hearts[id] ?? 0,
       })
-      if (options.half !== 'right') drawChapter(ctx, page, true)
+      if (options.half !== 'right') await drawChapter(ctx, page, true)
       return
     }
     default:

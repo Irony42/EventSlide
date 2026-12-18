@@ -120,7 +120,7 @@ const PLANCHE_RULES: PageRules = { ...DEFAULT_RULES, contained: true }
 
 const rulesOf = (style: BookStyleDef): PageRules => {
   if (style.mount === 'sticker') return COLLECTION_RULES
-  if (style.mount === 'frame') return PLANCHE_RULES
+  if (style.mount === 'frame' || style.mount === 'whiteFrame') return PLANCHE_RULES
   return DEFAULT_RULES
 }
 
@@ -557,6 +557,14 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
     }
     const lead = [...group].sort(byProminence)[0]!
     const slots = [{ photoId: lead.id }]
+    if (style.chapterOpener === 'bandeau') {
+      // La Gazette: the section's lead photograph is on its opening page, under the headline.
+      pages.push({ template: 'chapter', slots, chapter: index })
+      const content = layout(makeUnits(group.filter((photo) => photo !== lead)), 'chapter', false)
+      pages.push(...content)
+      closeChapter(index, content, group.filter((photo) => photo !== lead))
+      return
+    }
     const wideFits =
       style.wide &&
       orientationOf(lead) === 'landscape' &&

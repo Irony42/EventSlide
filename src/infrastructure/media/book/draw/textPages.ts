@@ -1,6 +1,7 @@
 import { contentsEntries } from '../../../../domain/book/bookContents'
 import { MM, TRIM_PT, body, drawText, faceFor, loud, type DrawContext, type Rect } from './context'
 import { drawCompletion } from './collection'
+import { drawOurs, drawSignoff } from './gazette'
 import { rule, sheetBox, textBox } from './furniture'
 import { putImage } from './images'
 import { pixelsFor, prepareContain } from '../bookImages'
@@ -117,6 +118,7 @@ export const drawStats = (ctx: DrawContext): void => {
 export const drawThanks = (ctx: DrawContext): void => {
   const { input, texts } = ctx
   if (input.style.completionPage) return drawCompletion(ctx)
+  if (input.style.ours) return drawOurs(ctx)
   const heading = textBox(ctx, 'thanks', 0)
   const list = textBox(ctx, 'thanks', 1)
   const named = texts.photographers
@@ -142,6 +144,7 @@ export const drawThanks = (ctx: DrawContext): void => {
 
 export const drawEnd = (ctx: DrawContext): void => {
   const { input } = ctx
+  if (input.style.ours) drawSignoff(ctx)
   const notes = [input.closing.videosNote, input.closing.voicesNote, input.closing.extraMessagesNote]
     .filter((note): note is string => note !== null)
     .join('\n')

@@ -5,8 +5,9 @@ import { body, drawText, loud, type DrawContext } from './context'
 import { rule, textBox } from './furniture'
 import { drawGlassine } from './noir'
 import { drawSeries } from './collection'
+import { drawBandeau } from './gazette'
 
-export const drawChapter = (ctx: DrawContext, page: PlanPage, overPhoto: boolean): void => {
+export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: boolean): Promise<void> => {
   const { input } = ctx
   const chapter = input.plan.chapters[page.chapter ?? 0]
   if (chapter === undefined) return
@@ -17,6 +18,10 @@ export const drawChapter = (ctx: DrawContext, page: PlanPage, overPhoto: boolean
       chapterTitleText(chapter.title, input.language),
       chapterSubtitleText(chapter, input.timeZone, input.language),
     )
+    return
+  }
+  if (input.style.chapterOpener === 'bandeau' && !overPhoto) {
+    await drawBandeau(ctx, page)
     return
   }
   if (input.style.chapterOpener === 'series' && !overPhoto) {
