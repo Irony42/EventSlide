@@ -1424,7 +1424,7 @@ export interface GuestInvitePageDto {
   readonly signupInvite: boolean
   /** Whether and how the guest may answer (spec 30); with `state: 'off'` the page shows no block. */
   readonly rsvp: GuestRsvpPageDto
-  readonly state: 'upcoming' | 'joinable' | 'over'
+  readonly state: 'upcoming' | 'joinable' | 'over' | 'cancelled'
   readonly title: string
   readonly when: {
     readonly startsAt: string
@@ -1450,6 +1450,23 @@ export interface GuestInvitePageDto {
   readonly theme: GuestInviteThemeDto
   readonly logoUrl?: string
   readonly joinUrl?: string
+}
+
+/** Why a cancel or restore writes to nobody (spec 45). */
+export type GuestInviteNoMailReasonDto =
+  'noAddress' | 'mailsOff' | 'inviteOff' | 'noRelay' | 'noStart' | 'begun' | 'noneTold' | 'unknown'
+
+/**
+ * `GET /events/:slug/guest-invite/cancellation` (spec 45): whether the party is cancelled and how many guests the next act
+ * (cancel, or restore) writes to by e-mail. A number: never an address.
+ */
+export interface GuestInviteCancellationDto {
+  readonly cancelled: boolean
+  /** Whether the party can still be cancelled: `false` for a closed event. */
+  readonly cancellable: boolean
+  readonly willMail: number
+  /** Why nobody will be written to when `willMail` is 0 (`null` otherwise): the dialog says it. */
+  readonly reason: GuestInviteNoMailReasonDto | null
 }
 
 /** What every host route of the guest invitation answers. */

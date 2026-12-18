@@ -830,6 +830,8 @@ export const de: UiText = {
     'guestInvite.needsDate': 'Fügen Sie das Startdatum hinzu, bevor Sie die Einladung aktivieren.',
     'guestInvite.eventArchived':
       'Die Veranstaltung ist archiviert: Die Einladung kann sich nicht mehr ändern.',
+    'guestInvite.eventClosed':
+      'Die Veranstaltung ist beendet: Die Feier kann nicht mehr abgesagt werden.',
     'rsvp.notFound': 'Diese Antwort gibt es nicht mehr.',
     'rsvp.closed': 'Die Antworten sind geschlossen.',
     'rsvp.off': 'Die Gastgeber bitten derzeit nicht um Antworten.',
@@ -2165,6 +2167,11 @@ export const de: UiText = {
     retentionOwnerOnly: 'Die Aufbewahrungsdauer legt der Veranstalter fest.',
     lastOwnerHint: 'Der letzte Veranstalter kann nicht entfernt werden.',
     purge: 'Veranstaltung löschen',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 Gast hat eine Adresse angegeben. Um ihn zu informieren, sagen Sie zuerst die Feier ab: Das Löschen der Veranstaltung entfernt seine Adresse sofort, ohne E-Mail.'
+        : `${count} Gäste haben eine Adresse angegeben. Um sie zu informieren, sagen Sie zuerst die Feier ab: Das Löschen der Veranstaltung entfernt ihre Adressen sofort, ohne E-Mail.`,
+    purgeGuestsAction: 'Zuerst die Feier absagen',
     purgeTitle: 'Diese Veranstaltung endgültig löschen?',
     purgeWarning:
       'Alle Fotos, alle Gäste und das Album werden gelöscht. Das lässt sich nicht rückgängig machen.',
@@ -4365,6 +4372,7 @@ export const de: UiText = {
         'Kommen Sie am Abend auf diese Seite zurück, um Ihre Fotos auf der Fotowand der Feier zu teilen.',
       notOpen: 'Die Fotowand ist noch nicht geöffnet.',
       over: 'Diese Feier ist zu Ende. Danke fürs Kommen.',
+      cancelled: 'Die Feier ist abgesagt. Die Antworten sind geschlossen.',
       gone: 'Diese Einladung ist nicht mehr verfügbar',
       goneSub: 'Der Link wurde vielleicht vom Veranstalter geändert. Fragen Sie nach dem neuen.',
       report: 'Diese Einladung melden',
@@ -4429,6 +4437,39 @@ export const de: UiText = {
         'Der alte Link und bereits gedruckte QR-Codes funktionieren nicht mehr. Denken Sie daran, neu zu drucken und den neuen Link zu senden. Der Code der Feier ändert sich nicht.',
       rotateConfirm: 'Link ändern',
       rotated: 'Neuer Link. Der alte funktioniert nicht mehr.',
+      cancelParty: 'Feier absagen',
+      cancelTitle: 'Die Feier absagen?',
+      cancelBody:
+        'Gäste, die den Link öffnen, sehen „Die Feier ist abgesagt“. Die Seite bleibt online, die Antworten werden geschlossen, und jede Person kann die eigene Antwort weiterhin lesen oder löschen.',
+      cancelMailNone:
+        'Niemand wird per E-Mail benachrichtigt: Kein Gast hat eine Adresse angegeben.',
+      cancelMailOne: '1 Gast wird per E-Mail benachrichtigt.',
+      cancelMail: (count: number) => `${count} Gäste werden per E-Mail benachrichtigt.`,
+      cancelConfirm: 'Feier absagen',
+      cancelDone: 'Feier abgesagt. Die Antworten sind geschlossen.',
+      cancelledStatus: 'Die Feier ist abgesagt. Die Antworten sind geschlossen.',
+      restoreParty: 'Wieder ansetzen',
+      restoreTitle: 'Die Feier wieder ansetzen?',
+      restoreBody:
+        'Die Einladungsseite ist wieder die einer Feier, die stattfindet. Die Antworten bleiben geschlossen: Öffnen Sie sie bei Bedarf auf der Seite „Antworten“ wieder.',
+      restoreMailNone: 'Niemand wird per E-Mail benachrichtigt.',
+      restoreMailOne: '1 Gast, der über die Absage informiert wurde, erhält eine E-Mail.',
+      restoreMail: (count: number) =>
+        `${count} Gäste, die über die Absage informiert wurden, erhalten eine E-Mail.`,
+      cancelMailInviteOff:
+        'Die Einladung ist deaktiviert: Ihre Seite antwortet „nicht verfügbar“, und niemand wird per E-Mail benachrichtigt. Die Absage erscheint, sobald Sie sie wieder aktivieren.',
+      restoreMailInviteOff:
+        'Die Einladung ist deaktiviert: Niemand wird per E-Mail benachrichtigt.',
+      mailsOff:
+        'E-Mails an Gäste sind für diese Veranstaltung ausgeschaltet: Niemand wird per E-Mail benachrichtigt.',
+      mailNoRelay:
+        'Diese Installation kann keine E-Mails versenden: Niemand wird per E-Mail benachrichtigt.',
+      mailNoStart: 'Die Einladung hat kein Datum: Niemand wird per E-Mail benachrichtigt.',
+      restoreMailBegun:
+        'Die Feier hat bereits begonnen: Niemand wird benachrichtigt, dass sie wieder stattfindet.',
+      mailUnknown: 'Wir konnten nicht prüfen, wie viele Gäste per E-Mail benachrichtigt werden.',
+      restoreConfirm: 'Feier wieder ansetzen',
+      restoreDone: 'Feier wieder angesetzt.',
       disable: 'Deaktivieren',
       disabled:
         'Einladung deaktiviert. Die Seite antwortet „nicht verfügbar“; beim erneuten Aktivieren gilt derselbe Link.',

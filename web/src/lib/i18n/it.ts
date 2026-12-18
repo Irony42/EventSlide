@@ -804,6 +804,7 @@ export const it: UiText = {
     'guestInvite.languageInvalid': 'Questa lingua non è disponibile.',
     'guestInvite.needsDate': 'Aggiunga la data di inizio prima di attivare l’invito.',
     'guestInvite.eventArchived': 'L’evento è archiviato: l’invito non può più cambiare.',
+    'guestInvite.eventClosed': 'L’evento è terminato: la festa non può più essere annullata.',
     'rsvp.notFound': 'Questa risposta non esiste più.',
     'rsvp.closed': 'Le risposte sono chiuse.',
     'rsvp.off': 'Chi organizza per ora non chiede risposte.',
@@ -2113,6 +2114,11 @@ export const it: UiText = {
     retentionOwnerOnly: 'La durata di conservazione è decisa dall’organizzatore.',
     lastOwnerHint: 'L’ultimo organizzatore non può essere rimosso.',
     purge: 'Elimina l’evento',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 invitato ha lasciato un indirizzo. Per avvisarlo, annulla prima la festa: eliminare l’evento cancella subito il suo indirizzo, senza e-mail.'
+        : `${count} invitati hanno lasciato un indirizzo. Per avvisarli, annulla prima la festa: eliminare l’evento cancella subito i loro indirizzi, senza e-mail.`,
+    purgeGuestsAction: 'Prima annulla la festa',
     purgeTitle: 'Eliminare definitivamente questo evento?',
     purgeWarning:
       'Tutte le foto, gli invitati e l’album saranno eliminati. L’operazione è definitiva.',
@@ -4286,6 +4292,7 @@ export const it: UiText = {
         'La sera della festa, torni su questa pagina per condividere le sue foto sul muro della festa.',
       notOpen: 'Il muro fotografico non è ancora aperto.',
       over: 'Questa festa è finita. Grazie di essere venuto.',
+      cancelled: 'La festa è annullata. Le risposte sono chiuse.',
       gone: 'Questo invito non è più disponibile',
       goneSub: 'L’organizzatore potrebbe aver cambiato il link. Gliene chieda uno nuovo.',
       report: 'Segnala questo invito',
@@ -4349,6 +4356,35 @@ export const it: UiText = {
         'Il vecchio link e i codici QR già stampati smetteranno di funzionare. Si ricordi di ristampare e di inviare il nuovo link. Il codice della festa non cambia.',
       rotateConfirm: 'Cambia il link',
       rotated: 'Nuovo link. Il vecchio non funziona più.',
+      cancelParty: 'Annulla la festa',
+      cancelTitle: 'Annullare la festa?',
+      cancelBody:
+        'Gli invitati che aprono il link vedono «La festa è annullata». La pagina resta online, le risposte si chiudono e ognuno può ancora leggere o cancellare la propria risposta.',
+      cancelMailNone: 'Nessuno sarà avvisato per e-mail: nessun invitato ha lasciato un indirizzo.',
+      cancelMailOne: '1 invitato sarà avvisato per e-mail.',
+      cancelMail: (count: number) => `${count} invitati saranno avvisati per e-mail.`,
+      cancelConfirm: 'Annulla la festa',
+      cancelDone: 'Festa annullata. Le risposte sono chiuse.',
+      cancelledStatus: 'La festa è annullata. Le risposte sono chiuse.',
+      restoreParty: 'Ripristina',
+      restoreTitle: 'Ripristinare la festa?',
+      restoreBody:
+        'La pagina dell’invito torna a essere quella di una festa che si fa. Le risposte restano chiuse: riaprile dalla pagina Risposte se vuoi.',
+      restoreMailNone: 'Nessuno sarà avvisato per e-mail.',
+      restoreMailOne: '1 invitato avvisato dell’annullamento riceverà un’e-mail.',
+      restoreMail: (count: number) =>
+        `${count} invitati avvisati dell’annullamento riceveranno un’e-mail.`,
+      cancelMailInviteOff:
+        'L’invito è disattivato: la sua pagina risponde «non disponibile» e nessuno sarà avvisato per e-mail. L’annullamento comparirà quando lo riattiverai.',
+      restoreMailInviteOff: 'L’invito è disattivato: nessuno sarà avvisato per e-mail.',
+      mailsOff:
+        'Le e-mail agli invitati sono disattivate per questo evento: nessuno sarà avvisato per e-mail.',
+      mailNoRelay: 'Questa installazione non può inviare e-mail: nessuno sarà avvisato per e-mail.',
+      mailNoStart: 'L’invito non ha una data: nessuno sarà avvisato per e-mail.',
+      restoreMailBegun: 'La festa è già iniziata: nessuno sarà avvisato che si fa.',
+      mailUnknown: 'Non è stato possibile verificare quanti invitati saranno avvisati per e-mail.',
+      restoreConfirm: 'Ripristina la festa',
+      restoreDone: 'Festa ripristinata.',
       disable: 'Disattiva',
       disabled:
         'Invito disattivato. La pagina risponde «non disponibile»; riattivandolo torna lo stesso link.',

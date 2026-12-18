@@ -76,6 +76,17 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   count. A party at 00:30 is announced as "C'est demain soir" with the hour after midnight ("samedi 00:30" for the Friday's evening).
   **A date moved from A to B and back to A does not send a second eve mail** (one mail per reply and reference day: the key does not
   change when the date comes back).
+  **Cancelling the party** (spec 45, PR 7): "Annuler la fête", in the invitation's link bar, closes the replies, puts the page in the
+  `cancelled` state and writes one e-mail to every yes, maybe and waitlist reply that gave an address: "La fête du <jour> est annulée", the
+  link to the page and the stop link, **no word of the host and nothing a guest typed**. The dialog says what the guests will see, that the page
+  stays online and the replies close, and how many guests will be told. The page says "La fête est annulée" with the date and the venue's
+  name: no address, no word, no way into the wall, no calendar; a guest can still read and erase their own reply. The mail goes through the
+  queue like "place confirmée": tried at once, replayed by the sweep for a week (not bound by the start), and a budget that refuses it is only
+  a delay; what could not leave in the week is counted in the Réponses page's number. "Rétablir" clears the state and writes "Finalement, la fête
+  du <jour> a bien lieu" **only to the guests who got the cancellation** (never past the start, a week at most); the replies stay closed, the
+  host reopens them if they want. A guest whose cancellation never left is told nothing, and the cancellation still waiting is settled; cancelling
+  again settles a "back" still waiting. The deletion dialog says that deleting erases the addresses at once, without any e-mail, and leads to the
+  cancellation first. Audit: `event.guestInviteCancelled`, `event.guestInviteRestored` (no content, no address).
   The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you

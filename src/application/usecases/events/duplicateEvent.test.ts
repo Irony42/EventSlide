@@ -578,6 +578,17 @@ describe('duplicateEvent', () => {
       })
     })
 
+    it('does not copy a cancellation of the source (spec 45): the copy is a live draft', async () => {
+      const world = await worldOf()
+      await seedInvite(world)
+      await world.invites.cancel(SOURCE, AT)
+
+      const copy = unwrap(await world.asOwner())
+
+      expect((await world.invites.findByEvent(copy.id))?.cancelledAt).toBeNull()
+      expect((await world.invites.findByEvent(SOURCE))?.cancelledAt).toEqual(AT)
+    })
+
     it('does not copy the title, dates, venue, address or message', async () => {
       const world = await worldOf()
       await seedInvite(world)

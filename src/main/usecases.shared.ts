@@ -49,6 +49,10 @@ import {
   makePromoteGuestMail,
   type PromoteGuestMail,
 } from '../application/usecases/guestMail/promoteGuestMail'
+import {
+  makeGuestCancelMails,
+  type GuestCancelMails,
+} from '../application/usecases/guestMail/cancelGuestMails'
 import { makeGuestRecover } from '../application/usecases/guestMail/guestRecover'
 import type { GuestRecover } from '../application/usecases/guestMail/guestRecover'
 import { createGuestMailGate } from '../application/usecases/guestMail/guestMailGate'
@@ -184,6 +188,8 @@ export interface SharedHooks {
   readonly guestRecover: GuestRecover
   /** G3, the mail of a promotion from the waiting list (spec 45): given to the host's correction of a reply. */
   readonly guestPromotion: PromoteGuestMail
+  /** G8 and G8b, the cancellation and the restoration of the party (spec 45). */
+  readonly guestCancel: GuestCancelMails
 }
 
 /**
@@ -256,6 +262,11 @@ export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): Sha
     feedbackErasure,
     guestMail: makeGuestMailReceipts(guestMailDeps),
     guestPromotion: makePromoteGuestMail(guestMailDeps),
+    guestCancel: makeGuestCancelMails({
+      ...guestMailDeps,
+      rsvps: adapters.guestRsvps,
+      contacts: adapters.guestContacts,
+    }),
     guestRecover: makeGuestRecover({
       ...guestMailDeps,
       rsvps: adapters.guestRsvps,

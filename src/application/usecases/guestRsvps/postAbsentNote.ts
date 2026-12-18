@@ -20,6 +20,7 @@ import { openPublicRsvp, type PublicRsvpDeps } from './publicRsvpAccess'
  * The same two keys as the reply itself (the reply's token, or a household's link) and the same
  * refusals first (`404 guestInvite.notAvailable`, `404 rsvp.notFound`). Then, in order:
  *
+ * 0. a **cancelled** invitation takes no note: `409 rsvp.off`, as a reply does;
  * 1. the reply must be a "no", the host must allow the note (`absentNote`, on by default), and the
  *    guestbook must take entries now: switched on, and the event live or closed for less than seven
  *    days; otherwise `409 rsvp.absentNoteUnavailable`;
@@ -79,10 +80,12 @@ export const makePostAbsentNote =
   async ({ token, editToken, householdToken, text, signature, website }) => {
     const opened = await openPublicRsvp(deps, token)
     if (!opened.ok) return opened
-    const { event, settings } = opened.value
+    const { event, invite, settings } = opened.value
     const own = await findOwnReply(deps, event, { editToken, householdToken })
     if (!own.ok) return own
     const { rsvp } = own.value
+    // A cancelled party takes no new word (spec 45): the page is only kept for the guests to read and erase their own reply.
+    if (invite.cancelledAt !== null) return err(DomainError.conflict('rsvp.off'))
 
     const now = deps.clock.now()
     if (

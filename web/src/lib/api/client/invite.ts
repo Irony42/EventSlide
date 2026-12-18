@@ -2,6 +2,7 @@ import type { Transport } from '../../http'
 import type {
   GuestAbsentNoteResponseDto,
   GuestInviteAddressDto,
+  GuestInviteCancellationDto,
   GuestInvitePageDto,
   GuestInviteResponse,
   GuestOwnRsvpResponseDto,
@@ -351,6 +352,21 @@ export const guestInviteApi = (transport: Transport) => ({
   /** "Coller une liste": one household per line, `Nom ; places`. Says what it left out. */
   importHouseholds: (slug: string, text: string): Promise<HouseholdImportResponseDto> =>
     transport.post(`/api/events/${encode(slug)}/households/import`, { text }),
+
+  /** The dialog's read (spec 45): is the party cancelled, and how many guests will the next act write to. */
+  guestInviteCancellation: (
+    slug: string,
+    signal?: AbortSignal,
+  ): Promise<GuestInviteCancellationDto> =>
+    transport.get(`/api/events/${encode(slug)}/guest-invite/cancellation`, undefined, signal),
+
+  /** "Annuler la fête": the replies close, the guests who left an address are told. */
+  cancelGuestInvite: (slug: string): Promise<void> =>
+    transport.post(`/api/events/${encode(slug)}/guest-invite/cancel`, {}),
+
+  /** "Rétablir": the replies stay closed, the guests who were told of the cancellation are told it is back. */
+  restoreGuestInvite: (slug: string): Promise<void> =>
+    transport.post(`/api/events/${encode(slug)}/guest-invite/restore`, {}),
 
   /** "Changer le lien": the old link stops at once. */
   rotateHousehold: (slug: string, id: string): Promise<HouseholdResponseDto> =>
