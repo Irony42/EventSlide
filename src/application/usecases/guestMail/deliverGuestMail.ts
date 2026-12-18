@@ -1,6 +1,7 @@
 import { addressKey } from '../../../domain/guestMail/guestAddress'
 import type { GuestMailKind } from '../../../domain/guestMail/guestMailKind'
 import {
+  GUEST_MAILS_PER_ADDRESS_PER_DAY,
   GUEST_MAILS_PER_EVENT_PER_DAY,
   RECEIPTS_PER_ADDRESS_PER_DAY,
   RECOVERS_PER_ADDRESS_PER_DAY,
@@ -27,14 +28,16 @@ import type { Mailer } from '../../ports/mailer'
  * send**:
  *
  * 1. **no relay** (`Mailer.canDeliver` is false): nothing happens and nothing is noted, the feature does not exist;
- * 2. a mail that is **no longer worth sending** is noted without being sent (`stale`);
+ * 2. the **gate** (`GuestMailDeps.gate`): the feature, the invitation's switch, its cancellation, the event and its client
+ *    say whether this event may be written to for this kind; closed, the mail is noted without being sent (`closed`);
+ *    then a mail that is **no longer worth sending** is noted without being sent (`stale`);
  * 3. **quiet hours**: it waits for the next pass and is not noted (`quiet`);
  * 4. the reply is read now: gone, no longer a recipient of this mail (`guestMailRecipients`), refused by the caller's
  *    own condition (`recheck`), or with no address left (stopped, erased): noted without being sent (`gone`,
  *    `skipped`);
- * 5. the **counters that do not live with the reply**: per address (5 receipts, 3 recovery mails a day across the
- *    box) and per event (200 a day). Refused, the mail is neither noted nor sent (`throttled`): it comes back on the
- *    next pass while it is fresh;
+ * 5. the **counters that do not live with the reply**: per address (5 receipts, 3 recovery mails, and 10 mails of any
+ *    kind a day across the box) and per event (200 a day). Refused, the mail is neither noted nor sent (`throttled`):
+ *    it comes back on the next pass while it is fresh. **A place taken is given back** when a later step refuses;
  * 6. the **guests' budget** (`take(day, 1, { guest: true })`, both ceilings): refused, neither noted nor sent
  *    (`budget`). A caller that sends a group takes its places by batches of ten and says `budget: 'held'`;
  * 7. **claimed before sent**: `claim` answers `true` to one call only, so a sweep that lost the race, or a guest who
@@ -44,12 +47,13 @@ import type { Mailer } from '../../ports/mailer'
  *    code**, never the address, the token or a link.
  *
  * Steps 5 and 6 spend a place that a lost race (7) or a refusal (8) does not give back: an over-count of one, accepted,
- * which only ever holds mail back a little sooner. It **never throws**: whatever a store or the mailer throws becomes
+ * which only ever holds mail back a little sooner. A refusal at step 5 or 6 gives back what the steps before it took. It **never throws**: whatever a store or the mailer throws becomes
  * `failed`, logged by code only.
  */
 
 export type GuestDeliveryOutcome =
   | 'noRelay'
+  | 'closed'
   | 'stale'
   | 'quiet'
   | 'gone'
@@ -71,6 +75,13 @@ export interface GuestMailDeps {
   readonly logger: Logger
   /** SHA-256 of a text, as the per-address counters key by it (`SecretTokens.digestOf`); the domain has no crypto. */
   readonly digest: (text: string) => string
+  /**
+   * Whether this event may be written to for this kind **now**, asked at every send: `GUEST_MAILS` is on, the
+   * invitation's `guest_mails` switch is on, the invitation is not cancelled (only `cancelled` and `restored`
+   * pass then), the event is not taken down and its client is neither suspended nor closing. Built by the
+   * composition root from those facts; a closed gate settles the mail as skipped.
+   */
+  readonly gate: (eventId: EventId, kind: GuestMailKind) => Promise<boolean>
 }
 
 export interface GuestMailInput {
@@ -107,6 +118,10 @@ export const deliverGuestMail = async (
     const settle = (): Promise<boolean> =>
       deps.ledger.note(rsvpId, eventId, kind, key, now, 'skipped')
 
+    if (!(await deps.gate(eventId, kind))) {
+      await settle()
+      return 'closed'
+    }
     if (!input.fresh) {
       await settle()
       return 'stale'
@@ -134,29 +149,28 @@ export const deliverGuestMail = async (
     }
 
     const day = budgetDayOf(now)
+    const addressScope = throttleScopeOfAddress(addressKey(contact.email, deps.digest))
     const addressCeiling = ADDRESS_CEILINGS[kind]
-    if (
-      addressCeiling !== undefined &&
-      !(await deps.throttle.take(
-        throttleScopeOfAddress(addressKey(contact.email, deps.digest)),
-        kind,
-        day,
-        addressCeiling,
-      ))
-    ) {
-      return 'throttled'
+    // Every place taken here is given back when a later step refuses the mail: a mail that does not go costs nothing.
+    const taken: { scope: string; kind: string }[] = []
+    const take = async (scope: string, bucket: string, max: number): Promise<boolean> => {
+      if (!(await deps.throttle.take(scope, bucket, day, max))) return false
+      taken.push({ scope, kind: bucket })
+      return true
+    }
+    const giveBack = async (): Promise<void> => {
+      for (const { scope, kind: bucket } of taken) await deps.throttle.release(scope, bucket, day)
     }
     if (
-      !(await deps.throttle.take(
-        throttleScopeOfEvent(eventId),
-        'all',
-        day,
-        GUEST_MAILS_PER_EVENT_PER_DAY,
-      ))
+      (addressCeiling !== undefined && !(await take(addressScope, kind, addressCeiling))) ||
+      !(await take(addressScope, 'all', GUEST_MAILS_PER_ADDRESS_PER_DAY)) ||
+      !(await take(throttleScopeOfEvent(eventId), 'all', GUEST_MAILS_PER_EVENT_PER_DAY))
     ) {
+      await giveBack()
       return 'throttled'
     }
     if (input.budget !== 'held' && !(await deps.budget.take(day, 1, { guest: true }))) {
+      await giveBack()
       return 'budget'
     }
 

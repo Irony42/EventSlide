@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aRsvp } from '../../../domain/guestRsvps/testing/rsvpFixtures'
 import {
+  GUEST_MAILS_PER_ADDRESS_PER_DAY,
   GUEST_MAILS_PER_EVENT_PER_DAY,
   RECEIPTS_PER_ADDRESS_PER_DAY,
   RECOVERS_PER_ADDRESS_PER_DAY,
@@ -52,6 +53,7 @@ const world = (
   const budget = new FakeMailBudget(options.budgetMax ?? null, options.guestMax ?? null)
   const mailer = new FakeMailer()
   const logger = new CapturingLogger()
+  const gateState = { open: true }
   const deps = {
     ledger,
     contacts,
@@ -61,6 +63,7 @@ const world = (
     mailer: options.mailer ?? mailer,
     logger,
     digest,
+    gate: async () => gateState.open,
   }
 
   /** A reply with an address, as `admit` stores both. */
@@ -90,7 +93,7 @@ const world = (
       ...over,
     })
 
-  return { ...deps, mailerFake: mailer, reply, deliver }
+  return { ...deps, mailerFake: mailer, reply, deliver, gateState }
 }
 
 describe('deliverGuestMail', () => {
@@ -228,6 +231,51 @@ describe('deliverGuestMail', () => {
       await w.reply('r-1')
 
       expect(await w.deliver({ fresh: false, quiet: true })).toBe('stale')
+    })
+  })
+
+  describe('the gate', () => {
+    it('settles a mail as skipped, and writes to nobody, when the gate is closed', async () => {
+      const w = world()
+      await w.reply('r-1')
+      w.gateState.open = false
+
+      expect(await w.deliver()).toBe('closed')
+
+      expect(w.mailerFake.sent).toEqual([])
+      expect(w.ledger.noted).toHaveLength(1)
+      expect(await w.ledger.hasSent(RSVP, 'promoted', 'p')).toBe(false)
+      expect(await w.budget.usedByGuests(DAY)).toBe(0)
+      expect(await w.throttle.used(throttleScopeOfEvent(EVENT), 'all', DAY)).toBe(0)
+    })
+
+    it('asks the gate for the event and the kind', async () => {
+      const w = world()
+      await w.reply('r-1')
+      const asked: unknown[] = []
+
+      await deliverGuestMail(
+        { ...w, gate: async (eventId, kind) => (asked.push(eventId, kind), true) },
+        {
+          eventId: EVENT,
+          rsvpId: RSVP,
+          kind: 'eve',
+          key: 'e',
+          fresh: true,
+          quiet: false,
+          now: NOW,
+          build: (to) => ({ to, subject: 's', text: 't' }),
+        },
+      )
+
+      expect(asked).toEqual([EVENT, 'eve'])
+    })
+
+    it('is asked before the relay is: a closed gate with no relay says there is no relay', async () => {
+      const w = world({ mailer: nullMailer })
+      w.gateState.open = false
+
+      expect(await w.deliver()).toBe('noRelay')
     })
   })
 
@@ -384,6 +432,45 @@ describe('deliverGuestMail', () => {
       expect(await w.throttle.used(throttleScopeOfAddress(digest(EMAIL)), 'promoted', DAY)).toBe(0)
     })
 
+    it('stops every kind at ten a day to one address across the box, whatever the kinds', async () => {
+      const w = world()
+      for (let i = 0; i <= GUEST_MAILS_PER_ADDRESS_PER_DAY; i += 1) await w.reply(`r-${i}`)
+      for (let i = 0; i < GUEST_MAILS_PER_ADDRESS_PER_DAY; i += 1) {
+        expect(await w.deliver({ rsvpId: asGuestRsvpId(`r-${i}`), key: `k${i}` })).toBe('sent')
+      }
+
+      const outcome = await w.deliver({
+        rsvpId: asGuestRsvpId(`r-${GUEST_MAILS_PER_ADDRESS_PER_DAY}`),
+        kind: 'eve',
+        key: 'more',
+      })
+
+      expect(outcome).toBe('throttled')
+      expect(await w.throttle.used(throttleScopeOfAddress(digest(EMAIL)), 'all', DAY)).toBe(
+        GUEST_MAILS_PER_ADDRESS_PER_DAY,
+      )
+      expect(await w.deliver({ now: new Date('2027-05-14T12:00:00.000Z') })).toBe('sent')
+    })
+
+    it('gives the places of the address back when the event is full: a mail that does not go costs nothing', async () => {
+      const w = world()
+      for (let i = 0; i < GUEST_MAILS_PER_EVENT_PER_DAY; i += 1) {
+        await w.throttle.take(
+          throttleScopeOfEvent(EVENT),
+          'all',
+          DAY,
+          GUEST_MAILS_PER_EVENT_PER_DAY,
+        )
+      }
+      await w.reply('r-1')
+
+      expect(await w.deliver({ kind: 'receipt', key: 'once' })).toBe('throttled')
+
+      const address = throttleScopeOfAddress(digest(EMAIL))
+      expect(await w.throttle.used(address, 'receipt', DAY)).toBe(0)
+      expect(await w.throttle.used(address, 'all', DAY)).toBe(0)
+    })
+
     it('stops every kind at the per-event ceiling, and lets the next day through', async () => {
       const w = world()
       for (let i = 0; i < GUEST_MAILS_PER_EVENT_PER_DAY; i += 1) {
@@ -415,6 +502,18 @@ describe('deliverGuestMail', () => {
       expect(outcome).toBe('budget')
       expect(w.ledger.noted).toHaveLength(1)
       expect(w.mailerFake.sent).toHaveLength(1)
+    })
+
+    it('gives every throttle place back when the budget refuses: the mail comes back with its places', async () => {
+      const w = world({ guestMax: 0 })
+      await w.reply('r-1')
+
+      expect(await w.deliver({ kind: 'receipt', key: 'once' })).toBe('budget')
+
+      const address = throttleScopeOfAddress(digest(EMAIL))
+      expect(await w.throttle.used(address, 'receipt', DAY)).toBe(0)
+      expect(await w.throttle.used(address, 'all', DAY)).toBe(0)
+      expect(await w.throttle.used(throttleScopeOfEvent(EVENT), 'all', DAY)).toBe(0)
     })
 
     it('holds a mail back when the day is full though the guests ceiling is not', async () => {
