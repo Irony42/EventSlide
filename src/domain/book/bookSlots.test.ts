@@ -36,4 +36,12 @@ describe('isContained', () => {
     expect(isContained(souvenir, 'full', slotForStyle(souvenir, 'full', 0))).toBe(false)
     expect(isContained(magazine, 'grid4', BOOK_TEMPLATES.grid4.slots[0]!)).toBe(false)
   })
+
+  it('contains every slot held in a frame, a white frame or a sticker, and none held on corners or in a polaroid', () => {
+    const slot = BOOK_TEMPLATES.grid4.slots[0]!
+    for (const mount of ['frame', 'whiteFrame', 'sticker'] as const)
+      expect(isContained({ ...magazine, mount }, 'grid4', slot), mount).toBe(true)
+    for (const mount of ['none', 'corners', 'polaroid'] as const)
+      expect(isContained({ ...magazine, mount }, 'grid4', slot), mount).toBe(false)
+  })
 })

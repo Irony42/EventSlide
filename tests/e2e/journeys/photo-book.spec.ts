@@ -146,7 +146,13 @@ test('a host chooses Album noir: the preview shows the corners and the cloth, th
   expect((await pdf.body()).subarray(0, 5).toString('latin1')).toBe('%PDF-')
 })
 
-for (const style of ['planche', 'collection'] as const) {
+const WITNESS = {
+  planche: { note: fr.admin.bookPlancheInkNote, drawn: 'i[class*="strip"]' },
+  gazette: { note: fr.admin.bookGazetteInkNote, drawn: '[data-ornament="ear"]' },
+  collection: { note: fr.admin.bookCollectionInkNote, drawn: '[data-sticker]' },
+} as const
+
+for (const style of ['planche', 'gazette', 'collection'] as const) {
   test(`a host chooses ${style}: the preview draws its cover, no word is clipped, the PDF is made`, async ({
     app,
     surfaces,
@@ -166,15 +172,9 @@ for (const style of ['planche', 'collection'] as const) {
 
     await host.goto(app.url(`/admin/events/${event.slug}/book`))
     await host.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames[style]) }).check()
-    await expect(
-      host.getByText(
-        style === 'planche' ? fr.admin.bookPlancheInkNote : fr.admin.bookCollectionInkNote,
-      ),
-    ).toBeVisible()
+    await expect(host.getByText(WITNESS[style].note)).toBeVisible()
     const preview = host.getByRole('group', { name: fr.bookPage.previewLabel })
-    await expect(
-      preview.locator(style === 'planche' ? 'i[class*="strip"]' : '[data-sticker]').first(),
-    ).toBeVisible()
+    await expect(preview.locator(WITNESS[style].drawn).first()).toBeVisible()
 
     // No text of the preview is clipped by its own box.
     const clipped = await preview.evaluate((root) =>
