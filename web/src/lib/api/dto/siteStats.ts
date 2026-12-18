@@ -1,17 +1,13 @@
 import type { ReactionKind } from './common'
 import type { ActivationPeriod } from './site'
 
-/**
- * The three shapes below are type aliases on purpose: the server side of `GET /api/site/stats` is
- * `Wire<SiteStats>` (an alias derived from the domain), and `dtoContract.test.ts` pairs interfaces only.
- */
 /** The seven languages the app is written in, as the statistics count them. */
 export type StatsLocale = 'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt'
 export type StatsLocaleCounts = Readonly<Record<StatsLocale, number>>
 
 export type StatsChangeDirection = 'up' | 'down' | 'same'
 /** How a figure moved against the period of the same length before. `percent` is `null` from zero. */
-export type StatsChangeDto = {
+export interface StatsChangeDto {
   readonly previous: number
   readonly percent: number | null
   readonly direction: StatsChangeDirection
@@ -20,16 +16,19 @@ export type StatsChangeDto = {
 export type StatsSignupStatus =
   'unconfirmed' | 'pending' | 'approving' | 'approved' | 'refused' | 'expired'
 
-export type StatsSizeBucketDto = {
+export interface StatsSizeBucketDto {
   readonly bucket: string
   readonly events: number
 }
 
 /**
  * `GET /api/site/stats` (spec 44, docs/API.md): the instance's figures over a period. Counts, sizes and
- * instants only, in a closed vocabulary: no name, no id, no free text. Instants are ISO text.
+ * instants only, in a closed vocabulary: no name, no id, no free text. Instants are ISO text. `languages.guests`
+ * is `null` while no arrival has ever been counted (the counter dates from 3.26); `accounts.averageRating10` is
+ * the hosts' mean rating times ten, `null` with no rating. Kept in step with the server's `SiteStatsDto`
+ * (`dtoContract.test.ts`), so no comment sits inside the type bodies.
  */
-export type SiteStatsDto = {
+export interface SiteStatsDto {
   readonly period: ActivationPeriod
   readonly since: string | null
   readonly asOf: string
@@ -93,7 +92,6 @@ export type SiteStatsDto = {
   readonly languages: {
     readonly hosts: StatsLocaleCounts
     readonly invitations: StatsLocaleCounts
-    /** `null` while no arrival has ever been counted (the counter dates from 3.26). */
     readonly guests: StatsLocaleCounts | null
     readonly signups: StatsLocaleCounts
   }
@@ -132,7 +130,6 @@ export type SiteStatsDto = {
     readonly eventsCreated: number
     readonly eventsLive: number
     readonly ratings: number
-    /** The hosts' mean rating times ten; `null` with no rating. */
     readonly averageRating10: number | null
     readonly feedbackNew: number
     readonly promisedBytes: number
