@@ -4851,7 +4851,7 @@ export const fr = {
       recoverBusy: 'Trop de demandes pour le moment. Réessayez plus tard.',
       recoverFailed: 'La demande n’a pas pu partir. Réessayez.',
       recoverExpired: 'Ce lien n’est plus valable. Demandez-en un nouveau.',
-      recoverOpenFailed: 'Le lien n’a pas pu être ouvert : la connexion a échoué. Réessayez.',
+      recoverOpenFailed: 'Le lien n’a pas pu être ouvert : la connexion a échoué. Réessayez.',
       recoverRetry: 'Réessayer',
       mailSent: (masked: string) => `Un e-mail avec votre lien part à ${masked}.`,
       noticeNames:
