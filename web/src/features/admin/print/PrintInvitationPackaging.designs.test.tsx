@@ -249,3 +249,43 @@ describe('Cuvée', () => {
     expect(oval?.getAttribute('data-oval-inset')).toBe('2')
   })
 })
+
+describe('Cuvée, the cards that leave something out', () => {
+  it('lists a moment without an hour as its label alone', () => {
+    const { container } = draw('cuvee', {
+      ...INVITATION,
+      moments: [{ when: '', label: 'Le gâteau' }],
+    })
+    expect(textOf(container)).toContain('Le gâteau')
+  })
+
+  it('keeps the host’s word off the back label of a household’s card', () => {
+    const { container } = draw(
+      'cuvee',
+      { ...INVITATION, moments: [] },
+      { forHousehold: 'Famille Okafor' },
+    )
+    expect(textOf(container)).toContain('Famille Okafor')
+    expect(textOf(container)).not.toContain('Venez voir ce qu’on a fabriqué')
+  })
+
+  it('prints the host’s word on the back label when there is no programme and no household', () => {
+    const { container } = draw('cuvee', { ...INVITATION, moments: [] })
+    expect(textOf(container)).toContain('Venez voir ce qu’on a fabriqué')
+  })
+
+  it('prints no word on the back label when the host wrote none', () => {
+    const { container } = draw('cuvee', { ...INVITATION, moments: [], message: null })
+    expect(textOf(container)).not.toContain('Venez voir')
+  })
+
+  it('prints the address alone on the label when the card has no venue', () => {
+    const { container } = draw('cuvee', { ...INVITATION, venue: null })
+    expect(textOf(container)).toContain('27 rue du Four, Rennes')
+  })
+
+  it('prints no place line when the card has neither venue nor address', () => {
+    const { container } = draw('cuvee', { ...INVITATION, venue: null, address: null })
+    expect(textOf(container)).not.toContain('Rennes')
+  })
+})
