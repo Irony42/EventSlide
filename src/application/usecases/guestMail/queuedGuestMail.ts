@@ -4,6 +4,7 @@ import { guestMail, guestMailBase } from '../../../domain/mail/guestMails'
 import type { GuestRsvpId } from '../../../domain/shared/ids'
 import type { PendingGuestMail } from '../../ports/guestMailLedger'
 import { deliverGuestMail, type GuestDeliveryOutcome, type GuestMailDeps } from './deliverGuestMail'
+import { cancelledKey } from './cancelKeys'
 import { guestMailLinks } from './guestReceipts'
 
 /**
@@ -41,7 +42,13 @@ export const deliverQueuedMail = async (
   // The page is served only with a start. A party that has begun is no news, except that it was cancelled: G8 is bound
   // by its week only (spec 45, section 3.1).
   const fresh = startsAt !== null && now < row.dueUntil && (kind === 'cancelled' || now < startsAt)
-  if (startsAt === null) {
+  // G8 is for the cancellation of **this** round only, G8b only while the party is not cancelled: a row of an earlier
+  // round, or one the invitation's state has overtaken, is settled and never leaves (spec 45, section 3.1).
+  const overtaken =
+    (kind === 'cancelled' &&
+      (invite.cancelledAt === null || row.key !== cancelledKey(invite.cancelledAt))) ||
+    (kind === 'restored' && invite.cancelledAt !== null)
+  if (startsAt === null || overtaken) {
     await deps.ledger.note(row.rsvpId, event.id, row.kind, row.key, now, 'skipped')
     return 'stale'
   }

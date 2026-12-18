@@ -270,6 +270,123 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
     })
   })
 
+  describe('a queued mail the invitation has moved past', () => {
+    const switchOff = {
+      'the guests’ mails are switched off': () => scene.invites.setGuestMails(WEDDING, false),
+      'the invitation is switched off': () =>
+        scene.invites.setEnabled(WEDDING, false, scene.clock.now()),
+    }
+    const switchOn = {
+      'the guests’ mails are switched off': () => scene.invites.setGuestMails(WEDDING, true),
+      'the invitation is switched off': () =>
+        scene.invites.setEnabled(WEDDING, true, scene.clock.now()),
+    }
+
+    it.each(Object.keys(switchOff))(
+      'settles the G8 waiting when the party is restored while %s: it never leaves once everything is back on',
+      async (what) => {
+        await reply('Léa', 'yes')
+        scene.mailBudget.take = async () => false
+        await cancel()
+        await switchOff[what as keyof typeof switchOff]()
+
+        await restore()
+        await switchOn[what as keyof typeof switchOn]()
+        scene.mailBudget.take = async () => true
+        // Settled by the restoration itself: a week on, the sweep does not count it as a mail that could not leave.
+        scene.clock.advance(8 * DAY)
+
+        expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 0 })
+        expect(cancelledMails()).toEqual([])
+        expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+      },
+    )
+
+    it('settles the G8b waiting when the party is cancelled again while the mails are off', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+      scene.mailBudget.take = async () => false
+      await restore()
+      await scene.invites.setGuestMails(WEDDING, false)
+      scene.clock.advance(HOUR)
+
+      await cancel()
+      await scene.invites.setGuestMails(WEDDING, true)
+      scene.mailBudget.take = async () => true
+      // Settled by the new cancellation: a week on, it is not counted as a mail that could not leave.
+      scene.clock.advance(8 * DAY)
+      await scene.sweepGuestMails()
+
+      expect(restoredMails()).toEqual([])
+      expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+    })
+
+    it('writes one G8 per round: cancel, restore, cancel again is told once, with the second round’s key', async () => {
+      const leaId = await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+      await cancel()
+      await restore()
+      scene.clock.advance(HOUR)
+      const second = scene.clock.now()
+      await cancel()
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(9 * HOUR)
+
+      await scene.sweepGuestMails()
+      await scene.sweepGuestMails()
+
+      expect(cancelledMails()).toHaveLength(1)
+      const first = new Date(second.getTime() - HOUR)
+      expect(
+        await scene.mailLedger.hasSent(asGuestRsvpId(leaId), 'cancelled', cancelledKey(second)),
+      ).toBe(true)
+      expect(
+        await scene.mailLedger.hasSent(asGuestRsvpId(leaId), 'cancelled', cancelledKey(first)),
+      ).toBe(false)
+    })
+
+    describe('when only the invitation, not the ledger, has moved', () => {
+      it('never sends the G8 of an earlier round: it is settled as stale', async () => {
+        await reply('Léa', 'yes')
+        scene.mailBudget.take = async () => false
+        await cancel()
+        await scene.invites.restore(WEDDING)
+        scene.clock.advance(HOUR)
+        await scene.invites.cancel(WEDDING, scene.clock.now())
+        scene.mailBudget.take = async () => true
+        scene.clock.advance(9 * HOUR)
+
+        expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+        expect(cancelledMails()).toEqual([])
+      })
+
+      it('never sends a G8 once the party is not cancelled', async () => {
+        await reply('Léa', 'yes')
+        scene.mailBudget.take = async () => false
+        await cancel()
+        await scene.invites.restore(WEDDING)
+        scene.mailBudget.take = async () => true
+        scene.clock.advance(9 * HOUR)
+
+        expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+        expect(cancelledMails()).toEqual([])
+      })
+
+      it('never sends a G8b while the party is cancelled', async () => {
+        await reply('Léa', 'yes')
+        await cancel()
+        scene.mailBudget.take = async () => false
+        await restore()
+        await scene.invites.cancel(WEDDING, scene.clock.now())
+        scene.mailBudget.take = async () => true
+        scene.clock.advance(9 * HOUR)
+
+        expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+        expect(restoredMails()).toEqual([])
+      })
+    })
+  })
+
   describe('restoring', () => {
     it('writes G8b only to the guests who got the cancellation', async () => {
       await reply('Léa', 'yes')

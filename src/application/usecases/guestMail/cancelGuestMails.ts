@@ -1,8 +1,9 @@
 import type { Event } from '../../../domain/events/event'
-import type { GuestInvite } from '../../../domain/guestInvites/guestInvite'
+import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { guestMailFreshUntil } from '../../../domain/guestMail/guestMailFreshness'
 import type { GuestMailKind } from '../../../domain/guestMail/guestMailKind'
 import type { PendingGuestMail } from '../../ports/guestMailLedger'
+import { cancelledKey, restoredKey } from './cancelKeys'
 import { groupRecipients, type GroupedMailDeps } from './groupedGuestMail'
 import { deliverQueuedMail } from './queuedGuestMail'
 
@@ -24,10 +25,7 @@ import { deliverQueuedMail } from './queuedGuestMail'
  * The mails carry no word of the host (`guestMails.ts`). Nothing here is logged with an address.
  */
 
-/** The ledger key of a round: one G8 per reply and per cancellation. */
-export const cancelledKey = (cancelledAt: Date): string => `cancelled@${cancelledAt.toISOString()}`
-
-export const restoredKey = (restoredAt: Date): string => `restored@${restoredAt.toISOString()}`
+export { cancelledKey, restoredKey }
 
 const CANCELLED_PREFIX = 'cancelled@'
 const RESTORED_PREFIX = 'restored@'
@@ -116,13 +114,18 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
       }
     },
 
-    async announce({ event, invite, at }) {
+    async announce({ event, invite: before, at }) {
+      // The invitation as the host's act leaves it: the queue judges each row against the state it finds.
+      const invite = GuestInvite.restore({ ...before.toProps(), cancelledAt: at })
+      // Whatever happens next, "it is back" must not leave while the party is cancelled (even with the gate closed now).
+      for (const rsvp of await deps.rsvps.listByEvent(event.id)) {
+        await deps.ledger.settleQueued(rsvp.id, 'restored', RESTORED_PREFIX, NO_EXCEPTION, at)
+      }
       if (!(await canWrite(event, invite, 'cancelled'))) return 0
       const key = cancelledKey(at)
       const dueUntil = guestMailFreshUntil('cancelled', at, null)
       const queued: PendingGuestMail[] = []
       for (const { rsvp } of await groupRecipients(deps, event.id, 'cancelled')) {
-        await deps.ledger.settleQueued(rsvp.id, 'restored', RESTORED_PREFIX, NO_EXCEPTION, at)
         if (await deps.ledger.enqueue(rsvp.id, event.id, 'cancelled', key, dueUntil)) {
           queued.push({ rsvpId: rsvp.id, eventId: event.id, kind: 'cancelled', key, dueUntil })
         }
@@ -131,10 +134,16 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
       return queued.length
     },
 
-    async lift({ event, invite, cancelledAt, at }) {
+    async lift({ event, invite: before, cancelledAt, at }) {
+      const invite = GuestInvite.restore({ ...before.toProps(), cancelledAt: null })
+      const wasKey = cancelledKey(cancelledAt)
+      // The G8 still waiting must not leave now that the party is back, **whether or not** a G8b can be written (the
+      // gate, the switch or the relay may be closed this minute and open again before the sweep comes).
+      for (const rsvp of await deps.rsvps.listByEvent(event.id)) {
+        await deps.ledger.settleQueued(rsvp.id, 'cancelled', CANCELLED_PREFIX, NO_EXCEPTION, at)
+      }
       const startsAt = await writableStart(event, invite, 'restored')
       if (startsAt === null) return 0
-      const wasKey = cancelledKey(cancelledAt)
       const key = restoredKey(at)
       const dueUntil = guestMailFreshUntil('restored', at, startsAt)
       const queued: PendingGuestMail[] = []
@@ -147,9 +156,6 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
           ) {
             queued.push({ rsvpId: rsvp.id, eventId: event.id, kind: 'restored', key, dueUntil })
           }
-        } else {
-          // They never heard of the cancellation: nothing to take back, and the pending G8 must not leave now.
-          await deps.ledger.settleQueued(rsvp.id, 'cancelled', CANCELLED_PREFIX, NO_EXCEPTION, at)
         }
       }
       attempt(event, invite, queued, at)
