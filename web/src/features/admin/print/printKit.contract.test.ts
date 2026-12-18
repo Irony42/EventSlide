@@ -75,6 +75,18 @@ describe('printKit against tokens.css', () => {
     expect(Number(zone)).toBeLessThan(qrShareOf('quine') * 100 + 0.1)
   })
 
+  it('draws the white square of Carreau at least as wide as the QR it holds, tiles and border apart', () => {
+    const medal = /\.cMedal \{[^}]*inline-size:\s*([\d.]+)cqw/.exec(NEW_CSS)?.[1]
+    const inset = /\.cSquare \{[^}]*inset:\s*([\d.]+)cqw/.exec(NEW_CSS)?.[1]
+    expect(Number(medal) - 2 * Number(inset)).toBeGreaterThanOrEqual(qrShareOf('carreau') * 100)
+  })
+
+  it('places the QR of Carreau and Conserve through a wrapper that is centred, never through .qr', () => {
+    const css = NEW_CSS.replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const wrapper of ['csQr', 'cQr'])
+      expect(css).toMatch(new RegExp('\\.' + wrapper + ' \\{[^}]*translate\\(-50%, -50%\\)'))
+  })
+
   it('gives every design a QR of 40 mm or more on the A6 card (share of 0.39 and above)', () => {
     for (const design of PRINT_DESIGNS) expect(qrShareOf(design)).toBeGreaterThanOrEqual(0.39)
   })

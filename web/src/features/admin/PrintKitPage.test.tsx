@@ -337,8 +337,8 @@ describe('PrintKitPage', () => {
     renderPage(apiFor())
     await screen.findByRole('heading', { name: fr.admin.printKitTitle })
 
-    // The open entry (Modèle) holds the seventeen designs that are drawn; the toolbar holds the three formats.
-    expect(screen.getAllByRole('radio')).toHaveLength(20)
+    // The open entry (Modèle) holds the twenty designs; the toolbar holds the three formats.
+    expect(screen.getAllByRole('radio')).toHaveLength(23)
     expect(screen.getByRole('radio', { name: fr.admin.printFormatShortCard })).toBeChecked()
     expect(screen.getByRole('combobox', { name: fr.admin.printKitLanguage })).toBeInTheDocument()
     expect(firstQr()).toHaveAccessibleName(fr.admin.qrAlt('Camille & Sacha'))
@@ -375,17 +375,18 @@ describe('PrintKitPage', () => {
       )
     })
 
-    it('offers only the designs that are drawn, and Grille’s disc only on Grille', async () => {
+    it('offers the twenty designs, and the variants of a design only on that design', async () => {
       const user = userEvent.setup()
       renderPage(apiFor())
       await screen.findByRole('heading', { name: fr.admin.printKitTitle })
       const paper = () => [...document.querySelectorAll('[data-format]')].at(-1) as HTMLElement
 
-      expect(screen.queryByRole('radio', { name: fr.admin.printDesignNames.carreau })).toBeNull()
+      for (const name of Object.values(fr.admin.printDesignNames)) {
+        expect(screen.getByRole('radio', { name })).toBeInTheDocument()
+      }
       expect(screen.queryByRole('radio', { name: fr.admin.printDiscOutline })).toBeNull()
-      expect(
-        screen.getByRole('radio', { name: fr.admin.printDesignNames.quine }),
-      ).toBeInTheDocument()
+      expect(screen.queryByRole('radio', { name: fr.admin.printMotifCross })).toBeNull()
+      expect(screen.queryByRole('radio', { name: fr.admin.printTinLines })).toBeNull()
 
       await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.grille }))
       await user.click(screen.getByRole('radio', { name: fr.admin.printDiscOutline }))
@@ -396,6 +397,39 @@ describe('PrintKitPage', () => {
       )
       await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.quine }))
       expect(screen.queryByRole('radio', { name: fr.admin.printDiscOutline })).toBeNull()
+    })
+
+    it('offers Carreau’s pattern and border, and the card wears the choice', async () => {
+      const user = userEvent.setup()
+      renderPage(apiFor())
+      await screen.findByRole('heading', { name: fr.admin.printKitTitle })
+      const paper = () => [...document.querySelectorAll('[data-format]')].at(-1) as HTMLElement
+
+      await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.carreau }))
+      expect(screen.getByRole('radio', { name: fr.admin.printMotifDaisy })).toBeChecked()
+      await user.click(screen.getByRole('radio', { name: fr.admin.printMotifCross }))
+      await user.click(screen.getByRole('radio', { name: fr.admin.printBorderThin }))
+
+      expect(paper().querySelectorAll('[data-border="thin"]')).toHaveLength(4)
+      const stored = window.localStorage.getItem('eventslide.print.camille-et-sacha') ?? ''
+      expect(stored).toContain('"motif":"croix"')
+      expect(stored).toContain('"border":"thin"')
+    })
+
+    it('offers Conserve’s lines only look, and the card wears it', async () => {
+      const user = userEvent.setup()
+      renderPage(apiFor())
+      await screen.findByRole('heading', { name: fr.admin.printKitTitle })
+      const paper = () => [...document.querySelectorAll('[data-format]')].at(-1) as HTMLElement
+
+      await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.conserve }))
+      expect(paper().querySelectorAll('[data-variant="full"]')).toHaveLength(4)
+      await user.click(screen.getByRole('radio', { name: fr.admin.printTinLines }))
+
+      expect(paper().querySelectorAll('[data-variant="lines"]')).toHaveLength(4)
+      expect(window.localStorage.getItem('eventslide.print.camille-et-sacha')).toContain(
+        '"variant":"lines"',
+      )
     })
 
     it('prints the name of the event until the host types a title, and the title after', async () => {

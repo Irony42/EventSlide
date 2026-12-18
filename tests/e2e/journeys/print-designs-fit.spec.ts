@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 
 /**
  * No text of the new print designs is ever cut (spec 46 §4.2, §12), measured in a real browser on
- * the host's real print page: Quine and Grille, three event colours (very light, the yellow, very
+ * the host's real print page: Quine, Carreau, Conserve, Fanzine and Grille (and the variants of Carreau and Conserve), three event colours (very light, the yellow, very
  * dark), French, German and English, and a loop of text vectors (the limits of
  * `PRINT_TEXT_LIMITS`, the realistic examples of the mock-up, a title of one 60-letter word, a title
  * in accented capitals, hyphenated names).
@@ -83,7 +83,17 @@ const VECTORS: readonly Vector[] = [
 
 const COLOURS = ['#fff3a0', '#e8c200', '#14213d'] as const
 const LANGUAGES = ['fr', 'de', 'en'] as const
-const DESIGNS = ['quine', 'grille'] as const
+/** Each look measured: a design, and the variants of Carreau and Conserve that move its boxes. */
+const LOOKS = [
+  { name: 'quine', design: 'quine' },
+  { name: 'carreau', design: 'carreau' },
+  { name: 'carreau-croix-thin', design: 'carreau', motif: 'croix', border: 'thin' },
+  { name: 'conserve', design: 'conserve' },
+  { name: 'conserve-lines', design: 'conserve', variant: 'lines' },
+  { name: 'fanzine', design: 'fanzine' },
+  { name: 'grille', design: 'grille' },
+] as const
+const DESIGNS = LOOKS
 
 const text = fr.admin
 
@@ -91,14 +101,15 @@ const fill = async (page: Page, label: string, value: string): Promise<void> => 
   await page.getByLabel(label, { exact: true }).fill(value)
 }
 
-for (const design of DESIGNS) {
-  test(`${design}: no text is cut, whatever the colour, the language and the words`, async ({
+for (const look of DESIGNS) {
+  const design = look.design
+  test(`${look.name}: no text is cut, whatever the colour, the language and the words`, async ({
     app,
     surfaces,
   }) => {
     test.setTimeout(240_000)
     const { host } = surfaces
-    const event = await app.seedEvent({ slug: `fit-${design}`, name: 'Camille & Sacha' })
+    const event = await app.seedEvent({ slug: `fit-${look.name}`, name: 'Camille & Sacha' })
     const address = app.url(`/admin/events/${event.slug}/print`)
     const failures: string[] = []
 
@@ -109,7 +120,7 @@ for (const design of DESIGNS) {
           ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
           [
             event.slug,
-            JSON.stringify({ design, colour, language, panel: 'texts', steps: true }),
+            JSON.stringify({ ...look, colour, language, panel: 'texts', steps: true }),
           ] as const,
         )
         await host.reload()
@@ -130,7 +141,7 @@ for (const design of DESIGNS) {
           expect(cards).toBeGreaterThan(0)
           for (const violation of await fitViolations(host)) {
             failures.push(
-              `${design} ${colour} ${language} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+              `${look.name} ${colour} ${language} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
             )
           }
         }
@@ -144,14 +155,15 @@ for (const design of DESIGNS) {
 // phone without a QR reader relies on, so it wraps on two lines and is never cut, with the table at its limit.
 const LONG_HOST = 'evenements.association-des-amis-du-vieux-moulin.fr'
 
-for (const design of DESIGNS) {
-  test(`${design}: the typed fallback of a long address is never cut`, async ({
+for (const look of DESIGNS) {
+  const design = look.design
+  test(`${look.name}: the typed fallback of a long address is never cut`, async ({
     app,
     surfaces,
   }) => {
     test.setTimeout(120_000)
     const { host } = surfaces
-    const event = await app.seedEvent({ slug: `fit-long-${design}`, name: 'Camille & Sacha' })
+    const event = await app.seedEvent({ slug: `fit-long-${look.name}`, name: 'Camille & Sacha' })
     const failures: string[] = []
     await host.route(`**/api/events/${event.slug}`, async (route) => {
       if (route.request().method() !== 'GET') return route.fallback()
@@ -168,7 +180,7 @@ for (const design of DESIGNS) {
         ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
         [
           event.slug,
-          JSON.stringify({ design, colour: '#e8c200', language, panel: 'texts', steps: true }),
+          JSON.stringify({ ...look, colour: '#e8c200', language, panel: 'texts', steps: true }),
         ] as const,
       )
       await host.reload()
@@ -181,10 +193,106 @@ for (const design of DESIGNS) {
       await expect(host.locator(`[data-print-card="${design}"]`).first()).toContainText(LONG_HOST)
       for (const violation of await fitViolations(host)) {
         failures.push(
-          `${design} ${language}: ${violation.rule} — ${violation.text} — ${violation.detail}`,
+          `${look.name} ${language}: ${violation.rule} — ${violation.text} — ${violation.detail}`,
         )
       }
     }
     expect(failures).toEqual([])
   })
 }
+
+// The fixed words of Conserve ("Millésime", the three medals, the list of ingredients, the net
+// weight) are text too: German lengthens them, and every language of the app must keep them whole.
+const SEVEN = ['fr', 'en', 'de', 'es', 'it', 'nl', 'pt'] as const
+
+test('conserve: its fixed words are never cut, in the seven languages, with a table number or without', async ({
+  app,
+  surfaces,
+}) => {
+  test.setTimeout(180_000)
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'fit-conserve-words', name: 'Camille & Sacha' })
+  const failures: string[] = []
+  for (const variant of ['full', 'lines'] as const) {
+    for (const language of SEVEN) {
+      await host.goto(app.url(`/admin/events/${event.slug}/print`))
+      await host.evaluate(
+        ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
+        [
+          event.slug,
+          JSON.stringify({
+            design: 'conserve',
+            variant,
+            colour: '#e8c200',
+            language,
+            panel: 'texts',
+            steps: true,
+          }),
+        ] as const,
+      )
+      await host.reload()
+      await expect(host.getByLabel(text.printKitTitleField, { exact: true })).toBeVisible()
+      await host.evaluate(() => document.fonts.ready)
+      for (const table of ['Table 12', 'Au salon']) {
+        await fill(host, text.printKitTitleField, 'Les 50 ans de Jo')
+        await fill(host, text.printKitNote, 'farine, beurre, 50 bougies, amis de longue date')
+        await fill(host, text.printKitDate, 'Samedi 7 juin 2026, chez Jo')
+        await fill(host, text.printKitTable, table)
+        await host.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        )
+        for (const violation of await fitViolations(host)) {
+          failures.push(
+            `${variant} ${language} "${table}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+          )
+        }
+      }
+    }
+  }
+  expect(failures).toEqual([])
+})
+
+test('fanzine: a photograph becomes vector dots, and the card still has no cut text', async ({
+  app,
+  surfaces,
+}) => {
+  test.setTimeout(120_000)
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'fit-fanzine-photo', name: 'Camille & Sacha' })
+  await host.goto(app.url(`/admin/events/${event.slug}/print`))
+  await host.evaluate(
+    ([slug, prefs]) => {
+      window.localStorage.setItem(`eventslide.print.${slug}`, prefs)
+      // A picture the page draws itself (a gradient and a disc), kept as the host's photograph is.
+      const canvas = document.createElement('canvas')
+      canvas.width = 240
+      canvas.height = 160
+      const context = canvas.getContext('2d')
+      if (context === null) throw new Error('no canvas')
+      const gradient = context.createLinearGradient(0, 0, 240, 160)
+      gradient.addColorStop(0, '#fff')
+      gradient.addColorStop(1, '#222')
+      context.fillStyle = gradient
+      context.fillRect(0, 0, 240, 160)
+      context.fillStyle = '#111'
+      context.beginPath()
+      context.arc(120, 80, 40, 0, 7)
+      context.fill()
+      window.localStorage.setItem(`eventslide.printPhoto.${slug}`, canvas.toDataURL('image/jpeg'))
+    },
+    [
+      event.slug,
+      JSON.stringify({ design: 'fanzine', colour: '#e8c200', panel: 'texts', steps: true }),
+    ] as const,
+  )
+  await host.reload()
+  await expect(host.getByLabel(text.printKitTitleField, { exact: true })).toBeVisible()
+  const dots = host.locator('[data-print-card="fanzine"] svg path[class*="fDots"]').first()
+  await expect(dots).toHaveAttribute('d', /^M/)
+  // No raster stands in for the dots: the frame holds an SVG and no image.
+  expect(await host.locator('[data-print-card="fanzine"] [data-print-photo] img').count()).toBe(0)
+  await host.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  expect(await fitViolations(host)).toEqual([])
+})
