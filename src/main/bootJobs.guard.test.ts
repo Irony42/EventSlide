@@ -26,6 +26,7 @@ const BOOT_JOBS = [
   'pushNotifier',
   'reservationReaper',
   'dbOptimizer',
+  'serverSampler',
 ] as const
 
 /** The jobs `source` starts, as `container.<name>.start()` or `container.<name>?.start()`. */

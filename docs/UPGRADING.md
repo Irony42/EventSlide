@@ -1465,20 +1465,28 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
   Guests download each ambiance's decor only when their event uses it.
 - **Nothing to set.** There is no switch to turn the decor off: a weak projecting machine sheds it by itself.
 
-## Upgrading to 3.26
+## Upgrading to 3.26 (not released yet)
 
 3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
-applies **one migration**, 051 (`guest_mails`: three new tables, six columns on `guest_invites` and one on
-`mail_daily_counts`, nothing existing is rewritten), and adds **two optional settings**. Back up before upgrading, as for
-any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z`
-as `v3.26.0`; the image is `ghcr.io/irony42/eventslide:3.26.0`.
+applies **two migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
+on `clip_jobs` for the server monitor) and 052 (`guest_mails`: three new tables, six columns on `guest_invites` and one on
+`mail_daily_counts`, nothing existing is rewritten), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
+or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
+
+### A Statistics page and a server monitor for the operator
+
+- On a box with `SITE_ADMIN=on`, the operator console has a **Statistics** page. Its first card, **Server**, shows the room on the
+  disks, the memory, the load, what is busy and what the services did, refreshed every ten seconds, with two 24-hour curves.
+  The curves are kept in memory and start again at every restart; the only history kept is the disk's, one reading a day.
+- **Nothing to set.** Memory against its ceiling needs cgroup v2 in a container; without it the card shows the process's
+  memory and no ceiling. The diagnostic and the activation funnel moved from the Clients page to the Statistics page.
 
 ### Mails to the guests (spec 45, ADR 0030): off until you turn them on
 
 - **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling of its
   own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed value
   refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no route, no mail.
-- **Migration 051** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
+- **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
   the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound them
   (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its
   cancellation. In this version **nothing reads or writes them yet**: the settings, the tables and `features.guestMail` of

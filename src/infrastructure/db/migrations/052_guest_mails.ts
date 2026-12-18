@@ -25,8 +25,8 @@ import type { Migration } from '../migrator'
  *
  * Kept in one file so that renumbering it after another migration lands is a two-line change.
  */
-export const migration051: Migration = {
-  id: 51,
+export const migration052: Migration = {
+  id: 52,
   name: 'guest_mails',
   sql: `
       CREATE TABLE IF NOT EXISTS guest_rsvp_contacts (

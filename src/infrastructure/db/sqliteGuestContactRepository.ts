@@ -7,7 +7,7 @@ import type { Db } from './connection'
 import { fromIsoText, toIsoText } from './rowMapping'
 
 /**
- * `guest_rsvp_contacts` (migration 051). The address is **written by `SqliteGuestRsvpRepository.admit`**, in the
+ * `guest_rsvp_contacts` (migration 052). The address is **written by `SqliteGuestRsvpRepository.admit`**, in the
  * transaction that decides the reply; this adapter reads it, erases it and runs the recovery link.
  *
  * Every statement is bound to the event but the stop link's (the token alone is the credential). The row goes with

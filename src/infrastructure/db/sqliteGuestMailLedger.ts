@@ -5,7 +5,7 @@ import type { Db } from './connection'
 import { fromIsoText, toIsoText } from './rowMapping'
 
 /**
- * `guest_mail_notices` (migration 051).
+ * `guest_mail_notices` (migration 052).
  *
  * `note` is one statement and its `changes` is the answer: the `INSERT … SELECT` from `guest_rsvps` (so a reply that
  * does not exist inserts no row, rather than failing on the foreign key) settles a row that is queued and does

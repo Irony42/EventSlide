@@ -2,7 +2,7 @@ import type { GuestMailThrottle } from '../../application/ports/guestMailThrottl
 import type { Db } from './connection'
 
 /**
- * `guest_mail_throttle` (migration 051): a scope, a kind, a UTC day and a count. **No address**: the scope of an
+ * `guest_mail_throttle` (migration 052): a scope, a kind, a UTC day and a count. **No address**: the scope of an
  * address is its digest. The counters depend on no reply.
  *
  * `take` is **one conditional statement**, like `SqliteMailBudget.take`: the upsert's `DO UPDATE … WHERE` leaves
