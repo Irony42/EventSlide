@@ -144,6 +144,41 @@ export interface SiteEventDto {
   readonly usedBytes: number
   readonly photoCount: number
 }
+/** The seven languages of the interface, the keys of a count per language. */
+export type SiteLocaleCountsDto = Readonly<
+  Record<'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt', number>
+>
+
+/** One event's figures (`GET /api/site/clients/:clientId/stats`): counts, one closed language, a rhythm of counts. */
+export interface SiteEventStatsDto {
+  readonly eventId: string
+  readonly clips: number
+  readonly guests: number
+  readonly senders: number
+  readonly reactions: number
+  readonly peakPerMinute: number
+  readonly invitationLanguage: keyof SiteLocaleCountsDto | null
+  readonly rhythmStart: string | null
+  readonly rhythm: readonly number[]
+}
+
+/** One client's figures: totals over its events, and one entry per event of the page asked for. */
+export interface SiteClientStatsDto {
+  readonly totals: {
+    readonly photos: number
+    readonly hostPhotos: number
+    readonly clips: number
+    readonly hostClips: number
+    readonly clipDurationMs: number
+    readonly guests: number
+    readonly telegramGuests: number
+    readonly senders: number
+    readonly reactions: number
+    readonly guestLocales: SiteLocaleCountsDto | null
+  }
+  readonly events: readonly SiteEventStatsDto[]
+}
+
 export interface SiteEventPageDto {
   readonly items: readonly SiteEventDto[]
   readonly next: string | null
