@@ -749,6 +749,7 @@ export const createContainer = async (
         : { publicKey: config.push.publicKey, allowedHosts: config.push.allowedHosts },
     operatorResetLinks: config.operatorResetLinks,
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback,
     defaultEventQuotaBytes: config.uploads.defaultEventQuotaBytes,
     maxEventQuotaBytes: config.uploads.maxEventQuotaBytes,

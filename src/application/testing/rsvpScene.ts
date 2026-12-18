@@ -30,6 +30,18 @@ import {
 } from '../usecases/guestRsvps/ownRsvp'
 import { makePostAbsentNote } from '../usecases/guestRsvps/postAbsentNote'
 import { makeCreateGuestbookEntry } from '../usecases/guestbook/createGuestbookEntry'
+import { FakeGuestContactRepository } from './fakeGuestContactRepository'
+import { FakeGuestMailLedger } from './fakeGuestMailLedger'
+import { FakeGuestMailThrottle } from './fakeGuestMailThrottle'
+import { FakeMailBudget } from './fakeMailBudget'
+import { FakeMailer } from './fakeMailer'
+import { FakeClientRepository } from './fakeClientRepository'
+import { CapturingLogger } from './capturingLogger'
+import { makeGuestMailReceipts, type GuestMailReceipts } from '../usecases/guestMail/guestReceipts'
+import { createGuestMailGate } from '../usecases/guestMail/guestMailGate'
+import { makeGuestMailGateReader } from '../usecases/guestMail/guestMailGateReader'
+import { makeViewOwnMail } from '../usecases/guestRsvps/viewOwnMail'
+import { makeStopGuestMails } from '../usecases/guestMail/stopGuestMails'
 import { FakeGuestRepository } from './fakeGuestRepository'
 import { FakeGuestbookRepository } from './fakeGuestbookRepository'
 import { makeSubmitRsvp } from '../usecases/guestRsvps/submitRsvp'
@@ -108,6 +120,16 @@ export interface RsvpScene extends GuestInviteScene {
   readonly viewHousehold: ReturnType<typeof makeViewHousehold>
   readonly viewAddress: ReturnType<typeof makeViewInviteAddress>
   readonly secrets: FakeSecretTokens
+  /** Spec 45: the stores and the relay behind an address a guest gives, and the gate that opens them. */
+  readonly contacts: FakeGuestContactRepository
+  readonly mailLedger: FakeGuestMailLedger
+  readonly mailer: FakeMailer
+  readonly mailBudget: FakeMailBudget
+  readonly mailThrottle: FakeGuestMailThrottle
+  readonly guestMail: GuestMailReceipts
+  readonly gate: ReturnType<typeof createGuestMailGate>
+  readonly viewOwnMail: ReturnType<typeof makeViewOwnMail>
+  readonly stopMails: ReturnType<typeof makeStopGuestMails>
   readonly preferences: FakeMailPreferenceRepository
   readonly setDigest: ReturnType<typeof makeSetRsvpDigest>
   readonly submit: ReturnType<typeof makeSubmitRsvp>
@@ -120,9 +142,13 @@ export interface RsvpScene extends GuestInviteScene {
 }
 
 /** The scene, and the wedding's invitation saved with a date (replies hang on it). */
-export const rsvpScene = async (options: { invited?: boolean } = {}): Promise<RsvpScene> => {
+export const rsvpScene = async (
+  options: { invited?: boolean; guestMails?: boolean } = {},
+): Promise<RsvpScene> => {
   const base = await guestInviteScene()
-  const rsvps = new FakeGuestRsvpRepository()
+  const contacts = new FakeGuestContactRepository()
+  const mailLedger = new FakeGuestMailLedger().withContacts(contacts)
+  const rsvps = new FakeGuestRsvpRepository({ contacts, mailLedger })
   const households = new FakeGuestHouseholdRepository(rsvps)
   const guests = new FakeGuestRepository()
   const preferences = new FakeMailPreferenceRepository().withMembers(
@@ -136,6 +162,26 @@ export const rsvpScene = async (options: { invited?: boolean } = {}): Promise<Rs
   const access = { events, memberships, invites }
   const publicAccess = { events, invites }
   const secrets = new FakeSecretTokens()
+  const mailer = new FakeMailer()
+  const mailBudget = new FakeMailBudget(null, null)
+  const mailThrottle = new FakeGuestMailThrottle()
+  const gate = createGuestMailGate(
+    options.guestMails ?? true,
+    makeGuestMailGateReader({ events, invites, clients: new FakeClientRepository() }),
+  )
+  const guestMail = makeGuestMailReceipts({
+    ledger: mailLedger,
+    contacts,
+    rsvps,
+    throttle: mailThrottle,
+    budget: mailBudget,
+    mailer,
+    logger: new CapturingLogger(),
+    digest: (text) => secrets.digestOf(text),
+    gate,
+    secrets,
+    publicUrl: 'https://app.example.test',
+  })
   const retired: string[] = []
   const invalidateBook = async (eventId: string, reason: string): Promise<void> =>
     void retired.push(`book:${eventId}:${reason}`)
@@ -163,7 +209,7 @@ export const rsvpScene = async (options: { invited?: boolean } = {}): Promise<Rs
     saveForm: makeSaveRsvpForm({ ...access, rsvps, audit, bus, clock, ids }),
     close: makeCloseRsvps({ ...access, rsvps, audit, bus, clock }),
     reopen: makeReopenRsvps({ ...access, rsvps, audit, bus, clock }),
-    list: makeListRsvps({ ...access, rsvps, households, preferences, clock }),
+    list: makeListRsvps({ ...access, rsvps, households, preferences, contacts, clock }),
     preferences,
     setDigest: makeSetRsvpDigest({ ...access, preferences }),
     hostAdd: makeHostAddRsvp({ ...access, rsvps, audit, bus, ids, clock }),
@@ -199,9 +245,35 @@ export const rsvpScene = async (options: { invited?: boolean } = {}): Promise<Rs
     viewHousehold: makeViewHousehold({ ...publicAccess, rsvps, households }),
     viewAddress: makeViewInviteAddress({ ...publicAccess, rsvps, households, secrets }),
     secrets,
-    submit: makeSubmitRsvp({ ...publicAccess, rsvps, households, secrets, ids, bus, clock }),
+    contacts,
+    mailLedger,
+    mailer,
+    mailBudget,
+    mailThrottle,
+    guestMail,
+    gate,
+    submit: makeSubmitRsvp({
+      ...publicAccess,
+      rsvps,
+      households,
+      secrets,
+      ids,
+      bus,
+      clock,
+      guestMail,
+    }),
     getOwn: makeGetOwnRsvp({ ...publicAccess, rsvps, households, secrets, bus, clock }),
-    updateOwn: makeUpdateOwnRsvp({ ...publicAccess, rsvps, households, secrets, bus, clock }),
+    updateOwn: makeUpdateOwnRsvp({
+      ...publicAccess,
+      rsvps,
+      households,
+      secrets,
+      bus,
+      clock,
+      guestMail,
+    }),
+    viewOwnMail: makeViewOwnMail({ ...publicAccess, rsvps, households, secrets, guestMail }),
+    stopMails: makeStopGuestMails({ contacts, bus }),
     deleteOwn: makeDeleteOwnRsvp({
       ...publicAccess,
       rsvps,

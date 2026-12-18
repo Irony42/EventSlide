@@ -2361,6 +2361,8 @@ export interface RsvpDto {
   readonly diet: string | null
   readonly message: string | null
   readonly source: 'open' | 'household' | 'host'
+  /** The guest gave an address to be written to (spec 45): an envelope. **Never the address.** */
+  readonly hasMail: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -2414,6 +2416,10 @@ export interface RsvpListResponseDto {
   readonly unseen: number
   /** The caller ticked the daily summary of the replies for this event (spec 32, R2). */
   readonly rsvpDigest: boolean
+  /** How many replies gave an address (spec 45): a number, never the addresses. */
+  readonly mailCount: number
+  /** The invitation's own switch for the mails to guests (on by default). */
+  readonly guestMails: boolean
 }
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
@@ -2466,6 +2472,11 @@ export interface GuestOwnRsvpDto {
   readonly updatedAt: string
 }
 
+/** The address a guest gave, as they read it back: masked (`a***@domaine.fr`), or `null`. */
+export interface GuestMailDto {
+  readonly masked: string
+}
+
 /** `201` of `POST /api/i/:token/absent-note`: said, and nothing else. */
 export interface GuestAbsentNoteResponseDto {
   readonly absentNoteSent: true
@@ -2473,6 +2484,8 @@ export interface GuestAbsentNoteResponseDto {
 
 export interface GuestOwnRsvpResponseDto {
   readonly rsvp: GuestOwnRsvpDto
+  /** Spec 45: where the mails go, masked; `null` when the guest gave no address. */
+  readonly mail: GuestMailDto | null
 }
 
 /**
@@ -2482,6 +2495,8 @@ export interface GuestOwnRsvpResponseDto {
  */
 export interface GuestRsvpCreatedDto extends GuestOwnRsvpResponseDto {
   readonly editToken: string
+  /** G1 is on its way (also said to the honeypot) or the call gave no address. */
+  readonly receipt: 'sending' | 'none'
 }
 
 /** One household of the host's guest list, with the link's token and the reply that answers for it. */

@@ -793,7 +793,15 @@ export const guestInviteBody = z.strictObject({
   // Spec 33: the blocks are judged one by one by the domain; only the size of the list is bounded here.
   practicalInfo: z.array(z.unknown()).max(20).optional(),
   addressAfterReply: z.boolean().optional(),
+  // Spec 45: the invitation's own switch for the mails to guests.
+  guestMails: z.boolean().optional(),
 })
+
+/**
+ * `POST /api/i/mail-stop/:stopToken` (spec 45): only the **shape** of the token is bounded; whether it opens
+ * anything is never told. The body is ignored (RFC 8058 posts List-Unsubscribe=One-Click as a form).
+ */
+export const mailStopParams = z.object({ stopToken: z.string().min(1).max(128) })
 
 /**
  * The token of a public invitation link. Only its **shape** is bounded here (a request cannot
@@ -1213,6 +1221,8 @@ export const guestRsvpBody = z.strictObject({
   answers: z.unknown().optional(),
   moments: z.unknown().optional(),
   showName: z.unknown().optional(),
+  // Spec 45: the address the guest gives to be written to. `null` erases it; the domain judges the address itself.
+  email: z.string().max(320).nullable().optional(),
 })
 
 /**

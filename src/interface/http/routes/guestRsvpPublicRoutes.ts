@@ -49,6 +49,7 @@ export interface GuestRsvpPublicRouteDeps extends Omit<RouteDeps, 'usecases'> {
     HttpUseCases,
     | 'submitRsvp'
     | 'getOwnRsvp'
+    | 'viewOwnMail'
     | 'updateOwnRsvp'
     | 'deleteOwnRsvp'
     | 'viewHousehold'
@@ -85,6 +86,16 @@ export const guestRsvpPublicRoutes = ({
   const router = Router()
   const notAvailable = (): DomainError => DomainError.notFound('guestInvite.notAvailable')
 
+  /** The address the reply holds, masked (spec 45), asked with the same two keys the call carried. */
+  const mailOf = async (req: Request, token: string): Promise<string | null> => {
+    const viewed = await usecases.viewOwnMail({
+      token,
+      editToken: editTokenOf(req),
+      householdToken: householdTokenOf(req),
+    })
+    return viewed.ok ? viewed.value : null
+  }
+
   router.post(
     '/i/:token/rsvp',
     ...rsvpWriteLimiters,
@@ -104,8 +115,13 @@ export const guestRsvpPublicRoutes = ({
         sendJson(
           response,
           created.editToken === null
-            ? toGuestOwnRsvpResponseDto(created.rsvp)
-            : toGuestRsvpCreatedDto({ rsvp: created.rsvp, editToken: created.editToken }),
+            ? { ...toGuestOwnRsvpResponseDto(created.rsvp, created.mail), receipt: created.receipt }
+            : toGuestRsvpCreatedDto({
+                rsvp: created.rsvp,
+                editToken: created.editToken,
+                mail: created.mail,
+                receipt: created.receipt,
+              }),
           created.created ? 201 : 200,
         ),
       )
@@ -164,8 +180,9 @@ export const guestRsvpPublicRoutes = ({
         householdToken: householdTokenOf(req),
       })
 
+      const mail = result.ok ? await mailOf(req, token) : null
       sendResult(res, result, (response, rsvp) =>
-        sendJson(response, toGuestOwnRsvpResponseDto(rsvp)),
+        sendJson(response, toGuestOwnRsvpResponseDto(rsvp, mail)),
       )
     }),
   )
@@ -185,8 +202,9 @@ export const guestRsvpPublicRoutes = ({
         ...body,
       })
 
+      const mail = result.ok ? await mailOf(req, token) : null
       sendResult(res, result, (response, rsvp) =>
-        sendJson(response, toGuestOwnRsvpResponseDto(rsvp)),
+        sendJson(response, toGuestOwnRsvpResponseDto(rsvp, mail)),
       )
     }),
   )

@@ -189,6 +189,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   disableGuestInvite: notWired('disableGuestInvite'),
   rotateGuestInviteToken: notWired('rotateGuestInviteToken'),
   submitRsvp: notWired('submitRsvp'),
+  viewOwnMail: notWired('viewOwnMail'),
+  stopGuestMails: notWired('stopGuestMails'),
   getOwnRsvp: notWired('getOwnRsvp'),
   updateOwnRsvp: notWired('updateOwnRsvp'),
   deleteOwnRsvp: notWired('deleteOwnRsvp'),

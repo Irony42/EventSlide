@@ -666,6 +666,13 @@ export const guestInviteLimiter = (perMinute: number): RateLimitRequestHandler =
   limiter(perMinute, 'rate.limited', clientKey)
 
 /**
+ * `POST /api/i/mail-stop/:stopToken` (spec 45): per address only. The token is the credential and it carries no
+ * event, so nothing else keys it, and the limiter's memory never holds one. Built once by `server.ts`.
+ */
+export const guestMailStopLimiter = (perMinute: number): RateLimitRequestHandler =>
+  limiter(perMinute, 'rate.limited', clientKey)
+
+/**
  * What one invitation may take in writes to its replies per minute, **from every address together**.
  * A constant, like the guestbook's per-guest figure: the per-address budget is the setting
  * (`GUEST_RSVP_RATE_LIMIT_PER_MINUTE`), and this one only bounds a flood spread over many

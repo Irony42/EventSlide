@@ -7,7 +7,10 @@ import { GuestInviteToken } from '../../domain/guestInvites/guestInviteToken'
 import { restoreRsvpForm } from '../../domain/guestRsvps/rsvpForm'
 import type { RsvpSettings } from '../../domain/guestRsvps/rsvpSettings'
 import { asEventId, type EventId } from '../../domain/shared/ids'
-import type { GuestInviteRepository } from '../../application/ports/guestInviteRepository'
+import type {
+  GuestInviteRepository,
+  GuestMailSettings,
+} from '../../application/ports/guestInviteRepository'
 import type { Db } from './connection'
 import { fromIsoText, fromNullableIsoText, toIsoText, toSqliteBoolean } from './rowMapping'
 
@@ -202,6 +205,23 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
       )
       .all(startingAfter.toISOString())
       .map((row) => asEventId(row.event_id))
+  }
+
+  async findMailSettings(eventId: EventId): Promise<GuestMailSettings | null> {
+    const row = this.db
+      .prepare<[string], { readonly guest_mails: number; readonly cancelled_at: string | null }>(
+        `SELECT guest_mails, cancelled_at FROM guest_invites WHERE event_id = ?`,
+      )
+      .get(eventId)
+    return row === undefined
+      ? null
+      : { guestMails: row.guest_mails === 1, cancelled: row.cancelled_at !== null }
+  }
+
+  async setGuestMails(eventId: EventId, on: boolean): Promise<void> {
+    this.db
+      .prepare<[number, string]>(`UPDATE guest_invites SET guest_mails = ? WHERE event_id = ?`)
+      .run(on ? 1 : 0, eventId)
   }
 
   async setRsvpClosedAt(eventId: EventId, closedAt: Date | null): Promise<void> {

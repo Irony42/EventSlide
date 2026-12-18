@@ -233,6 +233,8 @@ const usecasesFor = (
     disableGuestInvite: notWired,
     rotateGuestInviteToken: notWired,
     submitRsvp: notWired,
+    viewOwnMail: notWired,
+    stopGuestMails: notWired,
     getOwnRsvp: notWired,
     updateOwnRsvp: notWired,
     deleteOwnRsvp: notWired,

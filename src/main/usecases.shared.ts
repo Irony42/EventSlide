@@ -40,6 +40,12 @@ import {
   makeClearFeatured,
   makeEraseWallRemote,
 } from '../application/usecases/wallRemote/releaseWallRemote'
+import {
+  makeGuestMailReceipts,
+  type GuestMailReceipts,
+} from '../application/usecases/guestMail/guestReceipts'
+import { createGuestMailGate } from '../application/usecases/guestMail/guestMailGate'
+import { makeGuestMailGateReader } from '../application/usecases/guestMail/guestMailGateReader'
 import type { Adapters, UseCasePolicy } from './usecases'
 
 /** The ports every gallery use case's access rule reads. */
@@ -165,6 +171,8 @@ export interface SharedHooks {
   readonly feedbackNotice: FeedbackOperatorNotice
   /** The withdrawal rule of a host's feedback, for the deletion of an account and the erasure of a client (spec 43). */
   readonly feedbackErasure: FeedbackErasure
+  /** The address a guest gives with a reply and G1, the receipt (spec 45): one for the box, so tests and shutdown can wait on it. */
+  readonly guestMail: GuestMailReceipts
 }
 
 /**
@@ -205,6 +213,27 @@ export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): Sha
   return {
     feedbackNotice,
     feedbackErasure,
+    guestMail: makeGuestMailReceipts({
+      ledger: adapters.guestMailLedger,
+      contacts: adapters.guestContacts,
+      rsvps: adapters.guestRsvps,
+      throttle: adapters.guestMailThrottle,
+      budget: adapters.mailBudget,
+      mailer: adapters.mailer,
+      logger: adapters.logger,
+      digest: (text) => adapters.secretTokens.digestOf(text),
+      // Read at every send: GUEST_MAILS, the invitation's switch, the event and its client.
+      gate: createGuestMailGate(
+        policy.guestMails,
+        makeGuestMailGateReader({
+          events: adapters.events,
+          invites: adapters.guestInvites,
+          clients: adapters.clients,
+        }),
+      ),
+      secrets: adapters.secretTokens,
+      publicUrl: policy.publicUrl,
+    }),
     issueInvitation: invitationIssuer(adapters, policy),
     accountNotice: makeAccountNotice({
       users: adapters.users,

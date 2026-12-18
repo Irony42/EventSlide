@@ -275,6 +275,8 @@ export interface UseCasePolicy {
   }
   /** What an authenticator app shows above the digits: the box's operator, or the product. */
   readonly mfaIssuer: string
+  /** `GUEST_MAILS` is `on` (spec 45): the other half, with a relay, of whether a guest may give an address. */
+  readonly guestMails: boolean
   /** `HOST_MAIL_NOTICES` is not `off` (spec 32): half of what `available` in an account's mail page says. */
   readonly hostMailNotices: boolean
   /** The hosts' feedback (spec 43): `HOST_FEEDBACK`, the site the consent box names and where the operator is told. */

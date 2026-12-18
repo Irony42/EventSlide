@@ -83,7 +83,11 @@ const toSettingsDto = (view: SettingsView): RsvpSettingsDto => ({
   erasedAt: isoOrNull(view.erasedAt),
 })
 
-export const toRsvpDto = (rsvp: GuestRsvp): RsvpDto => ({
+/**
+ * `hasMail` is the list's own fact (one read for the page, `GET …/rsvps`): a single reply answered after a write says
+ * `false`, and the page keeps the envelope it already had. **The address is never in a DTO.**
+ */
+export const toRsvpDto = (rsvp: GuestRsvp, hasMail = false): RsvpDto => ({
   id: rsvp.id,
   householdId: rsvp.householdId,
   name: rsvp.name,
@@ -93,6 +97,7 @@ export const toRsvpDto = (rsvp: GuestRsvp): RsvpDto => ({
   diet: rsvp.diet,
   message: rsvp.message,
   source: rsvp.source,
+  hasMail,
   details: {
     companions: [...rsvp.details.companions],
     meals: [...rsvp.details.meals],
@@ -133,10 +138,12 @@ const toStatsDto = (stats: RsvpStats): RsvpStatsDto => ({
 
 export const toRsvpListResponseDto = (view: RsvpList): RsvpListResponseDto => ({
   rsvpForm: toSettingsDto(view),
-  rsvps: view.rsvps.map(toRsvpDto),
+  rsvps: view.rsvps.map((rsvp) => toRsvpDto(rsvp, view.withMail.has(rsvp.id))),
   stats: toStatsDto(view.stats),
   unseen: view.unseen,
   rsvpDigest: view.rsvpDigest,
+  mailCount: view.mailCount,
+  guestMails: view.guestMails,
 })
 
 /** What a guest reads of their own reply: nothing they could not already have typed. */
@@ -160,17 +167,25 @@ export const toGuestOwnRsvpDto = (rsvp: GuestRsvp): GuestOwnRsvpDto => ({
   updatedAt: rsvp.updatedAt.toISOString(),
 })
 
-export const toGuestOwnRsvpResponseDto = (rsvp: GuestRsvp): GuestOwnRsvpResponseDto => ({
+/** `mail` is the masked address the reply holds, or `null` (spec 45): never the address itself. */
+export const toGuestOwnRsvpResponseDto = (
+  rsvp: GuestRsvp,
+  mail: string | null = null,
+): GuestOwnRsvpResponseDto => ({
   rsvp: toGuestOwnRsvpDto(rsvp),
+  mail: mail === null ? null : { masked: mail },
 })
 
 /** `201`: the reply, and the token to keep, shown once. */
 export const toGuestRsvpCreatedDto = (created: {
   readonly rsvp: GuestRsvp
   readonly editToken: string
+  readonly mail: string | null
+  readonly receipt: 'sending' | 'none'
 }): GuestRsvpCreatedDto => ({
-  ...toGuestOwnRsvpResponseDto(created.rsvp),
+  ...toGuestOwnRsvpResponseDto(created.rsvp, created.mail),
   editToken: created.editToken,
+  receipt: created.receipt,
 })
 
 export const toHouseholdDto = ({ household, reply }: HostHousehold): HouseholdDto => ({
