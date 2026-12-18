@@ -80,24 +80,22 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
   ): void => {
     const run = async (): Promise<void> => {
       for (const row of rows) {
-        try {
-          // The host's own act: the quiet hours are for what the sweep sends on its own.
-          if ((await deliverQueuedMail(deps, event, invite, row, now, false)) === 'budget') return
-        } catch {
-          // Never throws out of the background: the row stays queued and the sweep tries it again.
-          deps.logger.error('a cancellation mail failed', { error: 'unknown' })
-        }
+        // The host's own act: the quiet hours are for what the sweep sends on its own. `deliverQueuedMail` never throws (a
+        // store or the relay failing is an outcome, and the row stays queued for the sweep).
+        if ((await deliverQueuedMail(deps, event, invite, row, now, false)) === 'budget') return
       }
     }
     const started = run().finally(() => inFlight.delete(started))
     inFlight.add(started)
   }
 
+  /** The party's start when this box may write a mail of this kind for the invitation, else null (the page is served with a start only). */
+  const writableStart = async (event: Event, invite: GuestInvite, kind: GuestMailKind) =>
+    deps.mailer.canDeliver && invite.enabled && (await deps.gate(event.id, kind))
+      ? invite.content.startsAt
+      : null
   const canWrite = async (event: Event, invite: GuestInvite, kind: GuestMailKind) =>
-    deps.mailer.canDeliver &&
-    invite.enabled &&
-    invite.content.startsAt !== null &&
-    (await deps.gate(event.id, kind))
+    (await writableStart(event, invite, kind)) !== null
 
   return {
     async willMail(event, invite) {
@@ -134,8 +132,8 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
     },
 
     async lift({ event, invite, cancelledAt, at }) {
-      const { startsAt } = invite.content
-      if (!(await canWrite(event, invite, 'restored')) || startsAt === null) return 0
+      const startsAt = await writableStart(event, invite, 'restored')
+      if (startsAt === null) return 0
       const wasKey = cancelledKey(cancelledAt)
       const key = restoredKey(at)
       const dueUntil = guestMailFreshUntil('restored', at, startsAt)

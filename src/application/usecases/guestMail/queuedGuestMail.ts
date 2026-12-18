@@ -40,8 +40,7 @@ export const deliverQueuedMail = async (
   const { startsAt } = invite.content
   // The page is served only with a start. A party that has begun is no news, except that it was cancelled: G8 is bound
   // by its week only (spec 45, section 3.1).
-  const fresh =
-    startsAt !== null && now < row.dueUntil && (kind === 'cancelled' || now < startsAt)
+  const fresh = startsAt !== null && now < row.dueUntil && (kind === 'cancelled' || now < startsAt)
   if (startsAt === null) {
     await deps.ledger.note(row.rsvpId, event.id, row.kind, row.key, now, 'skipped')
     return 'stale'

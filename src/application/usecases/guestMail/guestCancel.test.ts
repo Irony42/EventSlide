@@ -1,6 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asGuestRsvpId } from '../../../domain/shared/ids'
-import { OWNER, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
+import { asEventId } from '../../../domain/shared/ids'
+import { AT, aGuestInvite, anEvent } from '../../testing/builders'
+import {
+  ARCHIVED,
+  MODERATOR,
+  OWNER,
+  PARTY,
+  STRANGER,
+  WEDDING,
+  rsvpScene,
+  type RsvpScene,
+} from '../../testing/rsvpScene'
 import { cancelledKey } from './cancelGuestMails'
 
 /**
@@ -432,6 +443,99 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       const done = await blank.previewCancel({ eventId: WEDDING, actorId: OWNER })
 
       expect(!done.ok && done.error.code).toBe('guestInvite.notFound')
+    })
+  })
+
+  describe('who may, and what a broken collaborator changes', () => {
+    it.each([
+      ['a stranger', STRANGER, 'event.notFound'],
+      ['a moderator', MODERATOR, 'auth.forbidden'],
+    ])('refuses %s every act and the count', async (_who, actorId, code) => {
+      const acts = [
+        await scene.cancel({ eventId: WEDDING, actorId }),
+        await scene.restore({ eventId: WEDDING, actorId }),
+        await scene.previewCancel({ eventId: WEDDING, actorId }),
+      ]
+
+      expect(acts.map((act) => !act.ok && act.error.code)).toEqual([code, code, code])
+    })
+
+    it('refuses to cancel or restore on an archived event', async () => {
+      const cancelled = await scene.cancel({ eventId: ARCHIVED, actorId: OWNER })
+      const restored = await scene.restore({ eventId: ARCHIVED, actorId: OWNER })
+
+      expect(!cancelled.ok && cancelled.error.code).toBe('guestInvite.eventArchived')
+      expect(!restored.ok && restored.error.code).toBe('guestInvite.eventArchived')
+    })
+
+    it('answers 404 guestInvite.notFound to a cancel or a restore before anything is saved', async () => {
+      const blank = await rsvpScene({ invited: false })
+
+      const cancelled = await blank.cancel({ eventId: WEDDING, actorId: OWNER })
+      const restored = await blank.restore({ eventId: WEDDING, actorId: OWNER })
+
+      expect(!cancelled.ok && cancelled.error.code).toBe('guestInvite.notFound')
+      expect(!restored.ok && restored.error.code).toBe('guestInvite.notFound')
+    })
+
+    it('writes nobody when another host cancelled or restored in the same instant', async () => {
+      await reply('Léa', 'yes')
+      scene.invites.cancel = async () => false
+      const lost = await cancel()
+      expect(lost.ok && lost.value.mailed).toBe(0)
+
+      const real = await rsvpScene()
+      await real.enable({ eventId: WEDDING, actorId: OWNER })
+      await real.cancel({ eventId: WEDDING, actorId: OWNER })
+      real.invites.restore = async () => null
+      const raced = await real.restore({ eventId: WEDDING, actorId: OWNER })
+
+      expect(raced.ok && raced.value.mailed).toBe(0)
+      expect(cancelledMails()).toEqual([])
+    })
+
+    it('queues a round once: a row already waiting under the same instant is not queued twice', async () => {
+      const id = await reply('Léa', 'yes')
+      const at = scene.clock.now()
+      await scene.mailLedger.enqueue(
+        id,
+        WEDDING,
+        'cancelled',
+        cancelledKey(at),
+        new Date(at.getTime() + DAY),
+      )
+
+      const done = await cancel()
+
+      expect(done.ok && done.value.mailed).toBe(0)
+    })
+
+    it('writes nobody on restoring when the invitation has been switched off from mail since', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+      await scene.invites.setGuestMails(WEDDING, false)
+
+      const done = await restore()
+
+      expect(done.ok && done.value.mailed).toBe(0)
+      expect(restoredMails()).toEqual([])
+    })
+
+    it('stops before changing anything when the audit entry cannot be made', async () => {
+      const BAD = asEventId('evt not auditable')
+      scene.events.seed(
+        anEvent({ id: BAD, ownerId: OWNER, slug: 'sans-audit', joinCode: 'K9M2NP' }),
+      )
+      await scene.memberships.grant({ eventId: BAD, userId: OWNER, role: 'owner', grantedAt: AT })
+      scene.invites.seed(aGuestInvite({ eventId: BAD, enabled: true, tokenByte: 9, ...PARTY }))
+
+      const cancelled = await scene.cancel({ eventId: BAD, actorId: OWNER })
+      await scene.invites.cancel(BAD, AT)
+      const restored = await scene.restore({ eventId: BAD, actorId: OWNER })
+
+      expect(cancelled.ok).toBe(false)
+      expect(restored.ok).toBe(false)
+      expect((await scene.invites.findByEvent(BAD))?.cancelledAt).toEqual(AT)
     })
   })
 
