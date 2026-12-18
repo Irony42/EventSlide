@@ -2318,6 +2318,7 @@ export const fr = {
       noir: 'Album noir',
       planche: 'Planche-contact',
       collection: 'Collection',
+      gazette: 'La Gazette',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleHints: {
       classique: 'Sobre, papier ivoire',
@@ -2326,6 +2327,7 @@ export const fr = {
       noir: 'Pages noires, photos tenues par des coins',
       planche: 'Planche de vues, cercles au crayon',
       collection: 'Vignettes numérotées à coller',
+      gazette: 'Un journal de la soirée, en colonnes',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleFromWall: 'Choisi d’après l’ambiance de votre mur.',
     bookNoirInkNote:
@@ -2334,6 +2336,8 @@ export const fr = {
       'Encre moyenne à forte : fond baryté clair, bandes de film noires pleines. La couverture est un rouleau de pellicule.',
     bookCollectionInkNote:
       'Encre moyenne : fond bleu pâle, couverture en aplat de la couleur de la soirée.',
+    bookGazetteInkNote:
+      'Encre moyenne : papier journal clair, bandeaux de la couleur de la soirée. La couverture est une une de journal.',
     bookTitle: 'Titre',
     bookSubtitle: 'Sous-titre',
     bookSubtitleHint: 'Vide : la date de la soirée.',

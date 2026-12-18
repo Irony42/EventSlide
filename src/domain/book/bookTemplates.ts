@@ -109,7 +109,14 @@ const contactSlots = (): TemplateSlot[] =>
  * The photograph of a section's opening page in La Gazette (spec 46, 7.3): below the band and the headline, whole inside its
  * white frame. Only a style whose `chapterOpener` is `bandeau` puts a photograph on a `chapter` page.
  */
-export const BANDEAU_SLOT: TemplateSlot = { x: mm(15), y: mm(62), w: mm(180), h: mm(84), role: 'hero', contain: true }
+export const BANDEAU_SLOT: TemplateSlot = {
+  x: mm(15),
+  y: mm(62),
+  w: mm(180),
+  h: mm(84),
+  role: 'hero',
+  contain: true,
+}
 
 /** The stickers of Collection: three columns and two rows of 25.5 by 34 %, the page's heading above. */
 const stickerSlots = (): TemplateSlot[] =>

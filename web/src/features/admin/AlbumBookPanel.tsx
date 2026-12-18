@@ -35,6 +35,7 @@ import {
 import classique from './bookStyles/classique.svg'
 import magazine from './bookStyles/magazine.svg'
 import collection from './bookStyles/collection.svg'
+import gazette from './bookStyles/gazette.svg'
 import noir from './bookStyles/noir.svg'
 import planche from './bookStyles/planche.svg'
 import souvenir from './bookStyles/souvenir.svg'
@@ -55,6 +56,7 @@ const THUMBNAILS: Readonly<Record<AlbumBookStyle, string>> = {
   souvenir,
   noir,
   planche,
+  gazette,
   collection,
 }
 
@@ -347,6 +349,9 @@ export function BookForm({ slug, book, defaultTitle, ambiance, onRequested }: Bo
         ) : null}
         {style === 'collection' ? (
           <p className={styles['hint']}>{t.admin.bookCollectionInkNote}</p>
+        ) : null}
+        {style === 'gazette' ? (
+          <p className={styles['hint']}>{t.admin.bookGazetteInkNote}</p>
         ) : null}
         {last === null ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
       </fieldset>

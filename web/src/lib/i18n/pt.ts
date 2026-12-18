@@ -1743,6 +1743,7 @@ export const pt: UiText = {
       noir: 'Álbum preto',
       planche: 'Folha de contactos',
       collection: 'Coleção',
+      gazette: 'A Gazeta',
     },
     bookStyleHints: {
       classique: 'Sóbrio, papel marfim',
@@ -1751,6 +1752,7 @@ export const pt: UiText = {
       noir: 'Páginas pretas, fotos presas por cantoneiras',
       planche: 'Folhas de contactos, circuladas a lápis',
       collection: 'Cromos numerados para colar',
+      gazette: 'Um jornal da festa, em colunas',
     },
     bookStyleFromWall: 'Escolhido de acordo com o ambiente do seu telão.',
     bookNoirInkNote:
@@ -1758,6 +1760,8 @@ export const pt: UiText = {
     bookPlancheInkNote:
       'Tinta média a forte: papel baritado claro, tiras de filme pretas inteiras. A capa é um rolo de filme.',
     bookCollectionInkNote: 'Tinta média: fundo azul pálido, capa na cor lisa da festa.',
+    bookGazetteInkNote:
+      'Tinta média: papel de jornal claro, faixas na cor da festa. A capa é uma primeira página.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Em branco: a data da festa.',

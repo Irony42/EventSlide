@@ -677,7 +677,8 @@ export interface BookPreviewGazetteDto {
 }
 
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
+  readonly style:
+    'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
   readonly colours: {
     readonly paper: string
     readonly ink: string

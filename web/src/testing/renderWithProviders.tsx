@@ -756,6 +756,7 @@ export const aPreviewPhoto = (
   time: '21:47',
   photoNumber: 1,
   selectionNumber: 1,
+  byline: 'Photo\u00a0: Léa, 21:47',
   ...overrides,
 })
 
@@ -858,6 +859,7 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
   photoCount: 3,
   albumPhotos: 42,
   chapters: [],
+  gazette: null,
   contents: [],
   stats: { photos: 3, photographers: 1, hearts: 0, messages: 0 },
   texts: {

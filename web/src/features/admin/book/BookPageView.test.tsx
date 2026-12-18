@@ -200,6 +200,7 @@ describe('BookPageView, the pages', () => {
           firstPage: 20,
           series: 'Série 1',
           stickers: '12 vignettes',
+          brief: [],
         },
       ],
       pages: [aPreviewPage('chapter', [], [{ x: 20, y: 34, w: 60, h: 32 }], [], { chapter: 0 })],
@@ -403,6 +404,7 @@ describe('BookPageView, Album noir', () => {
           firstPage: 3,
           series: 'Série 1',
           stickers: '12 vignettes',
+          brief: [],
         },
       ],
       pages: [{ ...aPreviewPage('chapter', [], [{ x: 20, y: 34, w: 60, h: 32 }]), chapter: 0 }],
@@ -529,5 +531,123 @@ describe('BookPageView, Planche-contact and Collection (spec 46)', () => {
     expect(screen.getByText('005')).toBeInTheDocument()
     expect(screen.getByText('004')).toBeInTheDocument()
     expect(screen.getByText('Numéros 003 à 005')).toBeInTheDocument()
+  })
+})
+
+describe('BookPageView, La Gazette (spec 46, B4)', () => {
+  const GAZETTE = {
+    name: 'La Soirée',
+    issue: 'N° 1',
+    edition: 'Édition du 14 juin',
+    photos: '42 photos',
+    guests: '9 invités',
+    editions: null,
+    front: 'À la une',
+    standfirst: '42 photos, 9 photographes, 18 cœurs envoyés, 6 mots dans le livre d’or',
+    inIssue: 'Dans ce numéro',
+    letters: 'Courrier des lecteurs',
+    lettersCount: '6 mots dans le livre d’or',
+    classifieds: 'Petites annonces',
+    ads: ['Annonce un', 'Annonce deux', 'Annonce trois'],
+    ours: 'L’ours',
+    made: 'Fabrication : EventSlide',
+    circulation: 'Diffusion : un exemplaire',
+    signoff: 'À la prochaine !',
+  }
+  const gazetteLook = {
+    ...aBookPreview().look,
+    mount: 'whiteFrame' as const,
+    cover: 'masthead' as const,
+    captionStyle: 'byline' as const,
+    chapterOpener: 'bandeau' as const,
+  }
+  const chapter = {
+    index: 0,
+    numeral: 'I',
+    title: 'La soirée',
+    subtitle: 'de 19 h à 22 h · 4 photos',
+    firstPage: 3,
+    series: 'Série 1',
+    stickers: '12 vignettes',
+    brief: ['Arrivée : 19 h 02', 'Le plus aimé : 4 cœurs', 'Dans l’ordre'],
+  }
+
+  it('sets the front page as a masthead: the nameplate, two ears, the standfirst, the cover photograph in a frame', () => {
+    const preview = aBookPreview({
+      style: 'gazette',
+      look: gazetteLook,
+      gazette: GAZETTE,
+      chapters: [chapter],
+    })
+    const { container } = draw(preview, { kind: 'cover' })
+
+    expect(screen.getByText('La Soirée')).toBeVisible()
+    expect(container.querySelectorAll('[data-ornament="ear"]')).toHaveLength(2)
+    expect(screen.getByText(GAZETTE.standfirst)).toBeVisible()
+    expect(container.querySelectorAll('[data-ornament="frame"] img')).toHaveLength(1)
+    expect(screen.getByText('Photo : Léa, 21:47')).toBeVisible()
+  })
+
+  it('opens a section with a band, its lead photograph in a frame and its brief, one line each', () => {
+    const lead = aPreviewPhoto('p1', { caption: 'Le gâteau' })
+    const planned = aPreviewPage(
+      'chapter',
+      [lead],
+      [],
+      [{ x: 7, y: 30, w: 86, h: 38, contain: true, hero: true }],
+      {
+        chapter: 0,
+      },
+    )
+    const preview = aBookPreview({
+      style: 'gazette',
+      look: gazetteLook,
+      gazette: GAZETTE,
+      chapters: [chapter],
+      pages: [planned],
+    })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: planned,
+      index: 0,
+      half: null,
+      number: 1,
+    })
+
+    expect(container.querySelectorAll('[data-band]')).toHaveLength(1)
+    expect(screen.getByText('La Soirée · I')).toBeVisible()
+    expect(container.querySelectorAll('[data-ornament="frame"] img')).toHaveLength(1)
+    for (const line of chapter.brief) expect(screen.getByText(line)).toBeVisible()
+    expect(screen.getByText('Le gâteau')).toBeVisible()
+  })
+
+  it('sets the guest book as the readers’ letters, each message followed by its author on one line', () => {
+    const planned = aPreviewPage('messages', [], [], [], {
+      messages: [
+        { text: 'Merci pour cette soirée.', author: 'Léa' },
+        { text: 'Longue vie aux mariés !', author: null },
+      ],
+      firstMessages: true,
+    })
+    const preview = aBookPreview({
+      style: 'gazette',
+      look: gazetteLook,
+      gazette: GAZETTE,
+      pages: [planned],
+    })
+    draw(preview, { kind: 'page', page: planned, index: 0, half: null, number: 1 })
+
+    expect(screen.getByText('Courrier des lecteurs')).toBeVisible()
+    expect(screen.getByText('6 mots dans le livre d’or')).toBeVisible()
+    expect(screen.getByText('— Léa').className).toMatch(/gzName/)
+    expect(screen.queryByText(/^— $/)).toBeNull()
+  })
+
+  it('prints the classified ads on the back cover, one box each', () => {
+    const preview = aBookPreview({ style: 'gazette', look: gazetteLook, gazette: GAZETTE })
+    const { container } = draw(preview, { kind: 'back' })
+
+    expect(container.querySelectorAll('[data-ornament="ad"]')).toHaveLength(3)
+    expect(screen.getByText('Petites annonces')).toBeVisible()
   })
 })

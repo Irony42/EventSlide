@@ -1755,6 +1755,7 @@ export const nl: UiText = {
       noir: 'Zwart album',
       planche: 'Contactblad',
       collection: 'Collectie',
+      gazette: 'De Gazet',
     },
     bookStyleHints: {
       classique: 'Sober, ivoorkleurig papier',
@@ -1763,6 +1764,7 @@ export const nl: UiText = {
       noir: 'Zwarte pagina’s, foto’s in fotohoekjes',
       planche: 'Contactbladen, met potlood omcirkeld',
       collection: 'Genummerde stickers om te plakken',
+      gazette: 'Een krant van de avond, in kolommen',
     },
     bookStyleFromWall: 'Gekozen op basis van de sfeer van je wand.',
     bookNoirInkNote:
@@ -1771,6 +1773,8 @@ export const nl: UiText = {
       'Gemiddelde tot veel inkt: licht barietpapier, volle zwarte filmstroken. De kaft is een filmrol.',
     bookCollectionInkNote:
       'Gemiddelde inkt: lichtblauw papier, een kaft in de effen kleur van de avond.',
+    bookGazetteInkNote:
+      'Gemiddelde inkt: licht krantenpapier, banden in de kleur van de avond. De kaft is een voorpagina.',
     bookTitle: 'Titel',
     bookSubtitle: 'Ondertitel',
     bookSubtitleHint: 'Leeg: de datum van het feest.',

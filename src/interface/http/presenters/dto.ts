@@ -2065,7 +2065,8 @@ export type AlbumBookDto =
         readonly title: string
         readonly subtitle: string
         readonly language: string
-        readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
+        readonly style:
+          'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
         readonly selection:
           { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
         readonly showAuthors: boolean
@@ -2317,7 +2318,8 @@ export interface BookPreviewGazetteDto {
  * the book's content, shown to the people who may ask for the book.
  */
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
+  readonly style:
+    'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
   readonly colours: {
     readonly paper: string
     readonly ink: string

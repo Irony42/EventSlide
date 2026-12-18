@@ -35,6 +35,7 @@ export const BOOK_STYLES: readonly AlbumBookStyle[] = [
   'souvenir',
   'noir',
   'planche',
+  'gazette',
   'collection',
 ]
 

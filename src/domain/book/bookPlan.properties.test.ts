@@ -143,7 +143,8 @@ describe('composeBook properties (160 generated albums)', () => {
 
   it('never crops a photograph by more than 20 % (30 % for a Magazine full page; a mount that holds it whole never crops)', () => {
     for (const { seed, plan, input, options } of cases) {
-      if (['frame', 'whiteFrame', 'sticker'].includes(BOOK_STYLE_DEFS[options.style].mount)) continue
+      if (['frame', 'whiteFrame', 'sticker'].includes(BOOK_STYLE_DEFS[options.style].mount))
+        continue
       const bleeds = BOOK_STYLE_DEFS[options.style].fullBleed
       const known = photoById(input)
       for (const page of plan.pages) {
@@ -279,7 +280,8 @@ describe('the printer version of every generated plan', () => {
     for (const { seed, plan, options, input } of cases) {
       const print = planForPrint(plan.pages, options.style, sizesOf(input))
       if (print.kind !== 'ready') continue
-      if (['frame', 'whiteFrame', 'sticker'].includes(BOOK_STYLE_DEFS[options.style].mount)) continue
+      if (['frame', 'whiteFrame', 'sticker'].includes(BOOK_STYLE_DEFS[options.style].mount))
+        continue
       const known = photoById(input)
       const bleeds = BOOK_STYLE_DEFS[options.style].fullBleed
       for (const page of print.pages) {

@@ -2289,6 +2289,7 @@ export const it: UiText = {
       noir: 'Album nero',
       planche: 'Provino',
       collection: 'Collezione',
+      gazette: 'La Gazzetta',
     },
     bookStyleHints: {
       classique: 'Sobrio, carta avorio',
@@ -2297,6 +2298,7 @@ export const it: UiText = {
       noir: 'Pagine nere, foto con angolini',
       planche: 'Provini cerchiati a matita',
       collection: 'Figurine numerate da incollare',
+      gazette: 'Un giornale della serata, in colonne',
     },
     bookStyleFromWall: 'Scelto in base all’atmosfera del tuo schermo.',
     bookNoirInkNote:
@@ -2305,6 +2307,8 @@ export const it: UiText = {
       'Inchiostro medio-abbondante: carta baritata chiara, strisce di pellicola nere piene. La copertina è un rullino.',
     bookCollectionInkNote:
       'Inchiostro medio: fondo azzurro chiaro, copertina nel colore pieno della serata.',
+    bookGazetteInkNote:
+      'Inchiostro medio: carta da giornale chiara, fasce del colore della serata. La copertina è una prima pagina.',
     bookTitle: 'Titolo',
     bookSubtitle: 'Sottotitolo',
     bookSubtitleHint: 'Vuoto: la data della serata.',

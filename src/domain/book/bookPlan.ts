@@ -562,7 +562,11 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
       pages.push({ template: 'chapter', slots, chapter: index })
       const content = layout(makeUnits(group.filter((photo) => photo !== lead)), 'chapter', false)
       pages.push(...content)
-      closeChapter(index, content, group.filter((photo) => photo !== lead))
+      closeChapter(
+        index,
+        content,
+        group.filter((photo) => photo !== lead),
+      )
       return
     }
     const wideFits =

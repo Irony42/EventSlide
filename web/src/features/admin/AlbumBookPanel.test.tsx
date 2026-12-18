@@ -78,19 +78,19 @@ describe('AlbumBookPanel, the form', () => {
     expect(styleRadio(name)).toBeChecked()
   })
 
-  it('lays the six styles out as one radio group, each with its own words', async () => {
+  it('lays the seven styles out as one radio group, each with its own words', async () => {
     render(fakeApi())
     await screen.findByRole('button', { name: fr.admin.bookCreate })
 
     const group = screen.getByRole('group', { name: fr.admin.bookStyleLegend })
     const radios = within(group).getAllByRole('radio')
 
-    expect(radios).toHaveLength(6)
+    expect(radios).toHaveLength(7)
     expect(new Set(radios.map((radio) => radio.getAttribute('name'))).size).toBe(1)
     for (const hint of Object.values(fr.admin.bookStyleHints)) {
       expect(within(group).getByText(hint)).toBeVisible()
     }
-    expect(group.querySelectorAll('img[alt=""]')).toHaveLength(6)
+    expect(group.querySelectorAll('img[alt=""]')).toHaveLength(7)
   })
 
   it('says what Album noir asks of the printer once it is chosen, and only then', async () => {
@@ -101,6 +101,16 @@ describe('AlbumBookPanel, the form', () => {
     await userEvent.click(styleRadio('Album noir'))
 
     expect(screen.getByText(fr.admin.bookNoirInkNote)).toBeVisible()
+  })
+
+  it('says what La Gazette asks of the printer once it is chosen, and only then', async () => {
+    render(fakeApi())
+    await screen.findByRole('button', { name: fr.admin.bookCreate })
+    expect(screen.queryByText(fr.admin.bookGazetteInkNote)).toBeNull()
+
+    await userEvent.click(styleRadio('La Gazette'))
+
+    expect(screen.getByText(fr.admin.bookGazetteInkNote)).toBeVisible()
   })
 
   it('offers every photograph when the book holds them, and a selection to length when it does not', async () => {

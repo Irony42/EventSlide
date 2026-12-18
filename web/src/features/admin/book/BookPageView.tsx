@@ -12,6 +12,15 @@ import {
   usedPct,
 } from './bookGeometry'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
+import {
+  Bandeau,
+  Letters,
+  MastheadBack,
+  MastheadCover,
+  Ours,
+  Signoff,
+  WhiteFramePhoto,
+} from './BookGazette'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
 import type { Sheet } from './bookSpreads'
@@ -134,6 +143,8 @@ function Cover({ context }: { readonly context: Context }) {
   if (look.cover === 'roll') return <RollCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (look.cover === 'flatColour')
     return <FlatCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'masthead')
+    return <MastheadCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (preview.style === 'magazine') {
     const box = { x: 8, y: 66 + ptPct(14), w: 84, h: 22 }
     const size = fitSize(cover.title, box, 60, 24)
@@ -192,6 +203,7 @@ function Cover({ context }: { readonly context: Context }) {
 
 function BackCover({ context }: { readonly context: Context }) {
   const { preview } = context
+  if (preview.look.cover === 'masthead') return <MastheadBack preview={preview} />
   const box = { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)
@@ -340,6 +352,7 @@ function PlanPage({
       )
     }
     case 'messages':
+      if (preview.gazette !== null) return <Letters preview={preview} page={page} />
       return (
         <>
           {page.firstMessages ? (
@@ -374,6 +387,7 @@ function PlanPage({
       return <StickerPage preview={preview} page={page} quality={context.quality} />
     case 'thanks': {
       if (preview.look.completionPage) return <Completion preview={preview} />
+      if (preview.gazette !== null) return <Ours preview={preview} />
       const list = page.boxes[1]!
       const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
       return (
@@ -396,6 +410,7 @@ function PlanPage({
     case 'end':
       return (
         <>
+          {preview.gazette === null ? null : <Signoff preview={preview} />}
           <p
             className={cx(styles['text'], styles['body'], styles['center'], styles['notes'])}
             style={at(page.boxes[0]!, body(11))}
@@ -530,6 +545,9 @@ function Chapter({
   const { preview } = context
   const chapter = preview.chapters[page.chapter ?? 0]
   if (chapter === undefined) return null
+  if (preview.look.chapterOpener === 'bandeau' && !overPhoto) {
+    return <Bandeau preview={preview} page={page} quality={context.quality} />
+  }
   if (preview.look.chapterOpener === 'series' && !overPhoto) {
     return <Series preview={preview} index={page.chapter ?? 0} />
   }
@@ -622,6 +640,11 @@ function Photos({
               url={urlOf(context, photo)}
               enlarged={enlarged}
             />
+          )
+        }
+        if (preview.look.mount === 'whiteFrame') {
+          return (
+            <WhiteFramePhoto key={photo.id} photo={photo} slot={slot} url={urlOf(context, photo)} />
           )
         }
         if (preview.look.mount === 'sticker') {

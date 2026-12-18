@@ -2339,6 +2339,7 @@ export const de: UiText = {
       noir: 'Schwarzes Album',
       planche: 'Kontaktbogen',
       collection: 'Sammelalbum',
+      gazette: 'Die Gazette',
     },
     bookStyleHints: {
       classique: 'Schlicht, elfenbeinfarbenes Papier',
@@ -2347,6 +2348,7 @@ export const de: UiText = {
       noir: 'Schwarze Seiten, Fotos in Fotoecken',
       planche: 'Kontaktbögen, mit Bleistift eingekreist',
       collection: 'Nummerierte Sticker zum Einkleben',
+      gazette: 'Eine Abendzeitung in Spalten',
     },
     bookStyleFromWall: 'Nach dem Ambiente Ihrer Leinwand gewählt.',
     bookNoirInkNote:
@@ -2355,6 +2357,8 @@ export const de: UiText = {
       'Mittlerer bis hoher Farbauftrag: helles Barytpapier, volle schwarze Filmstreifen. Der Einband ist eine Filmrolle.',
     bookCollectionInkNote:
       'Mittlerer Farbauftrag: hellblauer Grund, Einband in der Farbe des Abends.',
+    bookGazetteInkNote:
+      'Mittlerer Farbauftrag: helles Zeitungspapier, Bänder in der Farbe des Abends. Der Einband ist eine Titelseite.',
     bookTitle: 'Titel',
     bookSubtitle: 'Untertitel',
     bookSubtitleHint: 'Leer gelassen: das Datum des Abends.',

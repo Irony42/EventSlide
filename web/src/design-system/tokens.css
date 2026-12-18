@@ -2250,6 +2250,12 @@
   --bk-font-barlow-condensed: 'Barlow Condensed', 'Archivo Narrow', var(--font-sans);
   --bk-font-barlow: 'Barlow', var(--font-sans);
   --bk-font-belle: 'La Belle Aurore', var(--pd-font-hand);
+  /* spec46 B4: La Gazette. The faces are the mock-up's; the preview falls back to the system serif and sans until they are shipped. */
+  --bk-font-playfair: 'Playfair Display', 'Noto Serif', var(--pd-font-serif);
+  --bk-font-source-serif: 'Source Serif 4', 'Noto Serif', Georgia, serif;
+  --bk-font-franklin: 'Libre Franklin', 'Noto Sans', var(--font-sans);
+  --bk-gazette-frame: #f3f2ec;
+  --bk-gazette-grey: #b9b8b0;
 
   --pd-font-serif: 'Cormorant Garamond', ui-serif, Georgia, serif;
   --pd-font-magazine: 'Fraunces', ui-serif, Georgia, serif;
