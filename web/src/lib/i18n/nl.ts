@@ -1752,13 +1752,17 @@ export const nl: UiText = {
       classique: 'Klassiek',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Zwart album',
     },
     bookStyleHints: {
       classique: 'Sober, ivoorkleurig papier',
       magazine: 'Grote foto’s, grote titels',
       souvenir: 'Polaroids en handgeschreven woorden',
+      noir: 'Zwarte pagina’s, foto’s in fotohoekjes',
     },
     bookStyleFromWall: 'Gekozen op basis van de sfeer van je wand.',
+    bookNoirInkNote:
+      'Veel inkt: volledig zwarte pagina’s, vraag de drukker om dieptezwart. De kaft is van zwart linnen.',
     bookTitle: 'Titel',
     bookSubtitle: 'Ondertitel',
     bookSubtitleHint: 'Leeg: de datum van het feest.',

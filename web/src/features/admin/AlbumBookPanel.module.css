@@ -46,11 +46,17 @@
   color: var(--text-muted);
 }
 
-/* The three styles: a real radio group, the thumbnail and the two lines inside one label. */
+/* The styles, two to a row on a phone and four on a desk (spec 46): a real radio group, the thumbnail and the two lines inside one label. */
 .styles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+@media (min-width: 64rem) {
+  .styles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .style {

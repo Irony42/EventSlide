@@ -102,3 +102,12 @@ export const usedPct = (text: string, widthPct: number, size: number): number =>
   const perLine = Math.max(1, Math.floor(((widthPct / 100) * TRIM_PT) / (size * 0.5)))
   return ptPct(Math.max(1, Math.ceil(text.length / perLine)) * size * 1.2)
 }
+
+/** The tilt of a photograph on its corners (Album noir), in degrees: the Souvenir hash, a quarter as wide. Same as the PDF's `cornersRotation`. */
+export const cornersRotation = (photoId: string): number => polaroidRotation(photoId) / 4
+
+const MM_PT = 72 / 25.4
+
+/** The size of a photograph's corners, in points: 7.5 mm, or 0.22 of the short side of a small one. */
+export const cornerSizePt = (frame: Box): number =>
+  Math.min(7.5 * MM_PT, 0.22 * (Math.min(frame.w, frame.h) / 100) * TRIM_PT)

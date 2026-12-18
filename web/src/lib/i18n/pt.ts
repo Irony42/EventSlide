@@ -1740,13 +1740,17 @@ export const pt: UiText = {
       classique: 'Clássico',
       magazine: 'Revista',
       souvenir: 'Lembrança',
+      noir: 'Álbum preto',
     },
     bookStyleHints: {
       classique: 'Sóbrio, papel marfim',
       magazine: 'Fotos grandes, títulos grandes',
       souvenir: 'Polaroids e recados à mão',
+      noir: 'Páginas pretas, fotos presas por cantoneiras',
     },
     bookStyleFromWall: 'Escolhido de acordo com o ambiente do seu telão.',
+    bookNoirInkNote:
+      'Tinta forte: páginas pretas inteiras, peça à gráfica o preto intenso. A capa é em tecido preto.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Em branco: a data da festa.',

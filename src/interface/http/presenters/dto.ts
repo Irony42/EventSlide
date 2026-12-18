@@ -2065,7 +2065,7 @@ export type AlbumBookDto =
         readonly title: string
         readonly subtitle: string
         readonly language: string
-        readonly style: 'classique' | 'magazine' | 'souvenir'
+        readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir'
         readonly selection:
           { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
         readonly showAuthors: boolean
@@ -2243,6 +2243,7 @@ export interface BookPreviewPhotoDto {
   readonly mission: string | null
   /** The mission as the book prints it, in the book's language. */
   readonly missionLabel: string | null
+  readonly authorLabel: string | null
   readonly hearts: number
 }
 
@@ -2278,7 +2279,7 @@ export interface BookPreviewPageDto {
  * the book's content, shown to the people who may ask for the book.
  */
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir'
+  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir'
   readonly colours: {
     readonly paper: string
     readonly ink: string
@@ -2286,11 +2287,16 @@ export interface BookPreviewDto {
     readonly accentText: string
     readonly accentStrong: string
     readonly accentInk: string
+    readonly accentOnGlass: string
   }
   /** What the style does to the page. */
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
+    readonly mount: 'none' | 'polaroid' | 'corners'
+    readonly cover: 'plain' | 'photoFull' | 'cloth'
+    readonly captionStyle: 'plain' | 'gel'
+    readonly chapterOpener: 'centered' | 'glassine'
     readonly minBodySize: number
   }
   readonly language: string

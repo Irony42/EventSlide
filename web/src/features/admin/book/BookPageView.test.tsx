@@ -35,7 +35,15 @@ describe('BookPageView, the covers', () => {
   it('runs the Magazine cover to the edges with the title over it', () => {
     const preview = aBookPreview({
       style: 'magazine',
-      look: { fullBleed: true, polaroid: false, minBodySize: 9 },
+      look: {
+        fullBleed: true,
+        polaroid: false,
+        mount: 'none',
+        cover: 'photoFull',
+        captionStyle: 'plain',
+        chapterOpener: 'centered',
+        minBodySize: 9,
+      },
     })
     const { container } = draw(preview, { kind: 'cover' })
 
@@ -46,7 +54,15 @@ describe('BookPageView, the covers', () => {
   it('holds a polaroid on the Souvenir cover, tilted and taped', () => {
     const preview = aBookPreview({
       style: 'souvenir',
-      look: { fullBleed: false, polaroid: true, minBodySize: 11 },
+      look: {
+        fullBleed: false,
+        polaroid: true,
+        mount: 'polaroid',
+        cover: 'plain',
+        captionStyle: 'plain',
+        chapterOpener: 'centered',
+        minBodySize: 11,
+      },
     })
     const { container } = draw(preview, { kind: 'cover' })
 
@@ -107,7 +123,15 @@ describe('BookPageView, the pages', () => {
     const hearted = [aPreviewPhoto('p1', { hearts: 5 })]
     const magazine = aBookPreview({
       style: 'magazine',
-      look: { fullBleed: true, polaroid: false, minBodySize: 9 },
+      look: {
+        fullBleed: true,
+        polaroid: false,
+        mount: 'none',
+        cover: 'photoFull',
+        captionStyle: 'plain',
+        chapterOpener: 'centered',
+        minBodySize: 9,
+      },
       pages: [aPreviewPage('full', hearted, [], slots)],
     })
     draw(magazine, page(magazine, 'full'))
@@ -267,7 +291,15 @@ describe('BookPageView, the pages', () => {
   it('draws Souvenir photographs as tilted polaroids with their caption and mission sticker', () => {
     const preview = aBookPreview({
       style: 'souvenir',
-      look: { fullBleed: false, polaroid: true, minBodySize: 11 },
+      look: {
+        fullBleed: false,
+        polaroid: true,
+        mount: 'polaroid',
+        cover: 'plain',
+        captionStyle: 'plain',
+        chapterOpener: 'centered',
+        minBodySize: 11,
+      },
       pages: [
         aPreviewPage(
           'twoSide',
@@ -281,5 +313,89 @@ describe('BookPageView, the pages', () => {
 
     expect(screen.getByText('Le bal')).toBeVisible()
     expect(screen.getByText('Mission : le bal')).toBeVisible()
+  })
+})
+
+const NOIR_LOOK = {
+  fullBleed: false,
+  polaroid: false,
+  mount: 'corners',
+  cover: 'cloth',
+  captionStyle: 'gel',
+  chapterOpener: 'glassine',
+  minBodySize: 11,
+} as const
+
+describe('BookPageView, Album noir', () => {
+  it('puts the cover photograph on four corners over the cloth, the title in gilt', () => {
+    const preview = aBookPreview({ style: 'noir', look: NOIR_LOOK })
+    const { container } = draw(preview, { kind: 'cover' })
+
+    expect(container.querySelector('[class*="cloth"]')).not.toBeNull()
+    expect(container.querySelectorAll('[class*="corner-"]')).toHaveLength(4)
+    expect(screen.getByText('Mariage').className).toMatch(/gilt/)
+    expect(
+      container.querySelector<HTMLElement>('[data-mount]')!.style.getPropertyValue('--rot'),
+    ).toMatch(/deg$/)
+  })
+
+  it('tilts a mounted photograph by one degree at most', () => {
+    const preview = aBookPreview({ style: 'noir', look: NOIR_LOOK })
+    const { container } = draw(preview, { kind: 'cover' })
+
+    const angle = parseFloat(
+      container.querySelector<HTMLElement>('[data-mount]')!.style.getPropertyValue('--rot'),
+    )
+    expect(Math.abs(angle)).toBeLessThanOrEqual(1)
+  })
+
+  it('draws the back cover on the cloth with the title in gilt', () => {
+    const preview = aBookPreview({ style: 'noir', look: NOIR_LOOK })
+    const { container } = draw(preview, { kind: 'back' })
+
+    expect(container.querySelector('[class*="cloth"]')).not.toBeNull()
+    expect(screen.getByText('Mariage').className).toMatch(/gilt/)
+  })
+
+  it('holds each photograph on corners with its caption in gel pen and its credit line', () => {
+    const preview = aBookPreview({
+      style: 'noir',
+      look: NOIR_LOOK,
+      pages: [
+        aPreviewPage(
+          'twoSide',
+          [aPreviewPhoto('p2', { caption: 'Le bal', authorLabel: 'photo Léa' })],
+          [],
+          [{ x: 8, y: 17, w: 41, h: 66, contain: false, hero: false }],
+        ),
+      ],
+    })
+    const { container } = draw(preview, page(preview, 'twoSide'))
+
+    expect(container.querySelectorAll('[data-mount]')).toHaveLength(1)
+    expect(screen.getByText('Le bal').className).toMatch(/caption/)
+    expect(screen.getByText('photo Léa')).toBeVisible()
+  })
+
+  it('opens a chapter on tracing paper with its numeral', () => {
+    const preview = aBookPreview({
+      style: 'noir',
+      look: NOIR_LOOK,
+      chapters: [
+        {
+          index: 0,
+          numeral: 'I',
+          title: 'La soirée',
+          subtitle: 'de 19 h à 22 h · 4 photos',
+          firstPage: 3,
+        },
+      ],
+      pages: [{ ...aPreviewPage('chapter', [], [{ x: 20, y: 34, w: 60, h: 32 }]), chapter: 0 }],
+    })
+    const { container } = draw(preview, page(preview, 'chapter'))
+
+    expect(container.querySelector('[class*="glass"]')).not.toBeNull()
+    expect(screen.getByText('I')).toBeVisible()
+    expect(screen.getByText('La soirée')).toBeVisible()
   })
 })

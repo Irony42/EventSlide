@@ -751,6 +751,7 @@ export const aPreviewPhoto = (
   author: null,
   mission: null,
   missionLabel: null,
+  authorLabel: null,
   hearts: 0,
   ...overrides,
 })
@@ -780,7 +781,15 @@ export const aPreviewPage = (
  */
 export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPreviewDto => ({
   style: 'classique',
-  look: { fullBleed: false, polaroid: false, minBodySize: 9 },
+  look: {
+    fullBleed: false,
+    polaroid: false,
+    mount: 'none',
+    cover: 'plain',
+    captionStyle: 'plain',
+    chapterOpener: 'centered',
+    minBodySize: 9,
+  },
   colours: {
     paper: '#f8f5ef',
     ink: '#2b2622',
@@ -788,6 +797,7 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     accentText: '#7a5a22',
     accentStrong: '#8f6a2a',
     accentInk: '#ffffff',
+    accentOnGlass: '#444444',
   },
   language: 'fr',
   cover: { title: 'Mariage', subtitle: '14 juin 2026', photo: aPreviewPhoto('p1') },

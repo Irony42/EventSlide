@@ -4,10 +4,10 @@ import { SUPPORTED_LOCALES } from '../../../web/src/lib/i18n/locale'
 import { TRANSLATIONS } from '../../../web/src/lib/i18n/testing/allTables'
 
 /**
- * The photo book's three style cards keep their words inside them, in every language, on a phone and
+ * The photo book's style cards keep their words inside them, in every language, on a phone and
  * on a laptop.
  *
- * The cards share the settings column three ways, about 100 px each, and German writes a style's
+ * The cards share the settings column two or four ways (a grid since spec 46), and German writes a style's
  * hint in one long word ("elfenbeinfarbenes", "handgeschriebene") that ran past the card's border.
  * Only a real layout measures text, so this is a journey: the host's book page, in each language,
  * at both widths.
@@ -32,6 +32,13 @@ for (const locale of SUPPORTED_LOCALES) {
     for (const size of WIDTHS) {
       await host.setViewportSize(size)
       await host.goto(app.url(`/admin/events/${event.slug}/book`))
+      // Two cards to a row on a phone, four on a laptop (spec 46): a ninth card would be a ninth.
+      const cards = host.locator('label:has(input[type=radio][name$="-style"])')
+      await expect(cards).toHaveCount(BOOK_STYLES.length)
+      const columns = await cards.evaluateAll(
+        (cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left))).size,
+      )
+      expect.soft(columns, `${locale} at ${size.width} px: columns`).toBe(size.width < 1000 ? 2 : 4)
       for (const style of BOOK_STYLES) {
         const radio = host.getByRole('radio', { name: new RegExp(t.admin.bookStyleNames[style]) })
         const card = host.locator('label', { has: radio })
@@ -47,11 +54,13 @@ for (const locale of SUPPORTED_LOCALES) {
             const box = (span.closest('label') as HTMLElement).getBoundingClientRect()
             return {
               overflow: span.scrollWidth - span.clientWidth,
+              tall: span.scrollHeight - span.clientHeight,
               inside: ink.left >= box.left && ink.right <= box.right,
             }
           })
           const where = `${locale} at ${size.width} px: « ${words} »`
           expect.soft(fit.overflow, where).toBeLessThanOrEqual(0)
+          expect.soft(fit.tall, where).toBeLessThanOrEqual(0)
           expect.soft(fit.inside, where).toBe(true)
         }
       }

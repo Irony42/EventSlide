@@ -45,6 +45,20 @@
   );
 }
 
+/* Album noir: black paper, light ink, the faces of the mock-up (stand-ins until the app ships them). */
+.noir {
+  --bk-title: var(--bk-font-caslon-display);
+  --bk-title-weight: 400;
+  --bk-body: var(--bk-font-caslon);
+  --bk-authors: var(--bk-font-caslon);
+  --bk-body-style: normal;
+}
+
+.noir .authors {
+  font-weight: 400;
+  font-style: italic;
+}
+
 .in {
   --pt: calc(100cqw / 595.28);
   position: absolute;
@@ -58,7 +72,11 @@
 .rule,
 .credit,
 .chapter,
-.contents {
+.contents,
+.mount,
+.glassFrame,
+.giltRule,
+.glassRule {
   position: absolute;
   inset-inline-start: calc(var(--x) * 1%);
   inset-block-start: calc(var(--y) * 1%);
@@ -400,4 +418,122 @@ p.authors {
 
 .thanksList {
   line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ Album noir -- */
+
+.mount {
+  box-sizing: border-box;
+  border: calc(1.13 * var(--pt)) solid var(--bk-noir-edge);
+  background: var(--bk-noir-behind);
+  rotate: var(--rot);
+}
+
+.mountPhoto {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* A photograph corner: a right-angled triangle, its right angle in the corner it holds. */
+.corner {
+  position: absolute;
+  inline-size: calc(var(--cs) * var(--pt));
+  block-size: calc(var(--cs) * var(--pt));
+  background: var(--bk-noir-corner);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.corner-a {
+  inset-inline-start: calc(-2.83 * var(--pt));
+  inset-block-start: calc(-2.83 * var(--pt));
+}
+
+.corner-b {
+  inset-inline-end: calc(-2.83 * var(--pt));
+  inset-block-start: calc(-2.83 * var(--pt));
+  rotate: 90deg;
+}
+
+.corner-d {
+  inset-inline-end: calc(-2.83 * var(--pt));
+  inset-block-end: calc(-2.83 * var(--pt));
+  rotate: 180deg;
+}
+
+.corner-e {
+  inset-inline-start: calc(-2.83 * var(--pt));
+  inset-block-end: calc(-2.83 * var(--pt));
+  rotate: 270deg;
+}
+
+.caption {
+  font-family: var(--bk-font-belle);
+  line-height: 1.2;
+  font-size: calc(var(--fs) * var(--pt));
+}
+
+.soft {
+  color: var(--bk-noir-soft);
+}
+
+.italic {
+  font-style: italic;
+}
+
+.gilt {
+  color: var(--bk-noir-gilt);
+}
+
+.giltRule {
+  block-size: 0;
+  border-block-start: calc(1 * var(--pt)) solid var(--bk-noir-gilt);
+}
+
+.giltLine {
+  border-block-start-color: var(--bk-noir-gilt);
+}
+
+/* The cloth: the weave of the mock-up, threads across and down, over the black. */
+.cloth {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      var(--bk-noir-weft) 0 calc(0.7 * var(--pt)),
+      transparent 0 calc(3 * var(--pt))
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--bk-noir-warp) 0 calc(0.7 * var(--pt)),
+      transparent 0 calc(3 * var(--pt))
+    ),
+    var(--bk-noir-cloth);
+}
+
+/* Tracing paper: a pale sheet, a thin frame, black ink, the accent rule darkened to read on it. */
+.glass {
+  position: absolute;
+  inset: 0;
+  background: var(--bk-noir-glass);
+}
+
+.glassFrame {
+  box-sizing: border-box;
+  border: calc(0.7 * var(--pt)) solid var(--bk-noir-glass-ink);
+}
+
+.glassRule {
+  block-size: 0;
+  border-block-start: calc(2.5 * var(--pt)) solid var(--bk-accent-on-glass);
+}
+
+.glassInk {
+  color: var(--bk-noir-glass-ink);
+}
+
+.glassSoft {
+  color: var(--bk-noir-glass-soft);
 }

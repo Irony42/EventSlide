@@ -2315,13 +2315,17 @@ export const fr = {
       classique: 'Classique',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Album noir',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleHints: {
       classique: 'Sobre, papier ivoire',
       magazine: 'Grandes photos, grands titres',
       souvenir: 'Polaroïds et mots manuscrits',
+      noir: 'Pages noires, photos tenues par des coins',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleFromWall: 'Choisi d’après l’ambiance de votre mur.',
+    bookNoirInkNote:
+      'Encre forte : pages noires pleines, à demander à l’imprimeur en noir riche. La couverture est en toile noire.',
     bookTitle: 'Titre',
     bookSubtitle: 'Sous-titre',
     bookSubtitleHint: 'Vide : la date de la soirée.',

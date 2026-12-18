@@ -2336,13 +2336,17 @@ export const de: UiText = {
       classique: 'Klassisch',
       magazine: 'Magazin',
       souvenir: 'Souvenir',
+      noir: 'Schwarzes Album',
     },
     bookStyleHints: {
       classique: 'Schlicht, elfenbeinfarbenes Papier',
       magazine: 'Große Fotos, große Titel',
       souvenir: 'Polaroids und handgeschriebene Worte',
+      noir: 'Schwarze Seiten, Fotos in Fotoecken',
     },
     bookStyleFromWall: 'Nach dem Ambiente Ihrer Leinwand gewählt.',
+    bookNoirInkNote:
+      'Hoher Farbauftrag: durchgehend schwarze Seiten, beim Druck „tiefes Schwarz“ anfragen. Der Einband ist aus schwarzem Leinen.',
     bookTitle: 'Titel',
     bookSubtitle: 'Untertitel',
     bookSubtitleHint: 'Leer gelassen: das Datum des Abends.',

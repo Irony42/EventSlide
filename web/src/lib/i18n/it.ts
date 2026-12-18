@@ -2286,13 +2286,17 @@ export const it: UiText = {
       classique: 'Classico',
       magazine: 'Rivista',
       souvenir: 'Ricordo',
+      noir: 'Album nero',
     },
     bookStyleHints: {
       classique: 'Sobrio, carta avorio',
       magazine: 'Foto grandi, titoli grandi',
       souvenir: 'Polaroid e parole scritte a mano',
+      noir: 'Pagine nere, foto con angolini',
     },
     bookStyleFromWall: 'Scelto in base all’atmosfera del tuo schermo.',
+    bookNoirInkNote:
+      'Inchiostro abbondante: pagine nere piene, chiedi alla tipografia il nero intenso. La copertina è in tela nera.',
     bookTitle: 'Titolo',
     bookSubtitle: 'Sottotitolo',
     bookSubtitleHint: 'Vuoto: la data della serata.',

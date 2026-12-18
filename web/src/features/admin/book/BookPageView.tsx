@@ -10,6 +10,7 @@ import {
   TRIM_PT,
   usedPct,
 } from './bookGeometry'
+import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
 
@@ -71,6 +72,7 @@ export function BookPageView({ preview, sheet, quality }: BookPageViewProps) {
     '--bk-accent': preview.colours.accent,
     '--bk-accent-text': preview.colours.accentText,
     '--bk-accent-strong': preview.colours.accentStrong,
+    '--bk-accent-on-glass': preview.colours.accentOnGlass,
   }
   return (
     <div
@@ -101,9 +103,19 @@ const content = (context: Context, sheet: Sheet): ReactNode => {
 // ------------------------------------------------------------------ covers --
 
 /** The short rule under a title: `share` of the box's width, centred, `y` percent down the page. */
-const Rule = ({ box, share, y }: { box: { x: number; w: number }; share: number; y: number }) => (
+const Rule = ({
+  box,
+  share,
+  y,
+  gilt = false,
+}: {
+  box: { x: number; w: number }
+  share: number
+  y: number
+  gilt?: boolean
+}) => (
   <i
-    className={styles['rule']}
+    className={cx(styles['rule'], gilt && styles['giltLine'])}
     style={{ '--x': box.x + (box.w * (1 - share)) / 2, '--w': box.w * share, '--y': y } as Vars}
   />
 )
@@ -112,6 +124,8 @@ function Cover({ context }: { readonly context: Context }) {
   const { preview } = context
   const { cover, look } = preview
   const photo = cover.photo
+  if (look.cover === 'cloth')
+    return <NoirCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (preview.style === 'magazine') {
     const box = { x: 8, y: 66 + ptPct(14), w: 84, h: 22 }
     const size = fitSize(cover.title, box, 60, 24)
@@ -173,12 +187,17 @@ function BackCover({ context }: { readonly context: Context }) {
   const box = { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)
+  const cloth = preview.look.cover === 'cloth'
   return (
     <>
-      <p className={cx(styles['text'], styles['title'], styles['center'])} style={at(box, size)}>
+      {cloth ? <Cloth /> : null}
+      <p
+        className={cx(styles['text'], styles['title'], styles['center'], cloth && styles['gilt'])}
+        style={at(box, size)}
+      >
         {preview.cover.title}
       </p>
-      <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} />
+      <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
       <p
         className={cx(styles['text'], styles['body'], styles['center'])}
         style={at(
@@ -487,6 +506,9 @@ function Chapter({
   const { preview } = context
   const chapter = preview.chapters[page.chapter ?? 0]
   if (chapter === undefined) return null
+  if (preview.look.chapterOpener === 'glassine' && !overPhoto) {
+    return <Glassine numeral={chapter.numeral} title={chapter.title} subtitle={chapter.subtitle} />
+  }
   const loud = preview.style === 'magazine'
   const box = page.boxes[0] ?? CHAPTER_BOX
   const body = Math.max(11, preview.look.minBodySize)
@@ -563,6 +585,11 @@ function Photos({
     <>
       {page.photos.map((photo, index) => {
         const slot = page.slots[index]!
+        if (preview.look.mount === 'corners') {
+          return (
+            <CornerPhoto key={photo.id} photo={photo} slot={slot} url={urlOf(context, photo)} />
+          )
+        }
         if (preview.look.polaroid) {
           return (
             <PolaroidPhoto

@@ -2236,13 +2236,17 @@ export const en: UiText = {
       classique: 'Classic',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Black album',
     },
     bookStyleHints: {
       classique: 'Understated, ivory paper',
       magazine: 'Big photos, big headlines',
       souvenir: 'Polaroids and handwritten words',
+      noir: 'Black pages, photos held by corners',
     },
     bookStyleFromWall: 'Chosen from the ambiance of your wall.',
+    bookNoirInkNote:
+      'Heavy ink: solid black pages, ask your printer for rich black. The cover is black cloth.',
     bookTitle: 'Title',
     bookSubtitle: 'Subtitle',
     bookSubtitleHint: 'Left empty: the date of the evening.',
