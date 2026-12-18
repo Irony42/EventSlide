@@ -5197,15 +5197,24 @@ this one, then `POST`s with an empty body (the defaults) once the host presses t
     "hasPassword": true,
     "available": true
   },
-  "guestMail": { "audience": 42, "sent": 40, "unsent": 2 }
+  "guestMail": {
+    "audience": 42,
+    "round": { "planned": 42, "sent": 40, "unsent": 2, "done": true }
+  }
 }
 ```
 
 `guestMail` (spec 45, G7) is **numbers only**: `audience` is how many guests a link made now would be e-mailed to (the replies that
-say yes or maybe, gave an address and never received an album mail; **0** whenever the box would write to nobody: no relay,
-`GUEST_MAILS` off, the invitation's switch off or the invitation cancelled), `sent` and `unsent` are the round of the day the current
-link was made (mails the relay took, and guests the day's budget, a ceiling or the relay kept the mail from). It never carries an address
-or the link; a failure to compute it answers zeros, and the link itself is still served.
+say yes or maybe and gave an address, one per address; **0** whenever the box would write to nobody: no relay, `GUEST_MAILS` off,
+the invitation's switch off or the invitation cancelled). `round` is the **current link's** round, read from the ledger by the link's
+id: `planned` the guests attempted (while it is in flight, the guests it writes to), `sent` the mails the relay took, `unsent` the guests
+the day's budget, a ceiling or the relay kept the mail from, and `done` `false` while a round of the event is in flight (one at a time:
+see the 409 below). `round` is `null` when the link has had none. It never carries an address or the link. The guest mail is read only
+once the link was read (a refused `GET` reads nothing more); when it cannot be read the link is still served with
+`{ "audience": 0, "round": null }`.
+
+**`GET /api/events/:slug/share-link/mail`** — **`owner`**, same guard, `Cache-Control: no-store`. `{ "round": {...} | null }`: the round alone,
+without working the audience out; what the console polls (with a delay that grows) until `done` is `true`.
 
 `link` is `null` when the event has none. An expired link is still reported until it is
 replaced, with `available: false`; so is one made by a co-owner whose account has since
@@ -5225,13 +5234,19 @@ transaction**, so a link that has gone further than meant is dealt with by makin
 one.
 
 **`mailGuests: true`** (spec 45, G7) also e-mails the link to the guests who gave an address, **in this request**: the plain link
-exists only here, so the mails are written from it and it is kept nowhere. The answer then carries `"guestMail": { "sending": n }`, the
-number of guests the mails are leaving for (they leave in the background, by batches of ten against the guests' daily budget); the console
-reads `guestMail` of the `GET` above afterwards. **What the budget, a ceiling or the relay refuses is not retried** (there is nothing to
-retry from): it is counted as `unsent`, and the host reaches those guests by making a new link another day (a guest who already received
-an album mail is not written to again). Absent or `false` writes nobody and adds no `guestMail` to the answer. One audit line,
-`event.albumMailed` with the number `mailed`, written before the mails start and only when at least one guest is written to; never an
-address, never the link.
+exists only here, so the mails are written from it and it is kept nowhere. The answer then carries `"guestMail": { "sending": n, "degraded": false }`, the
+number of guests the mails are leaving for (they leave in the background, by batches of ten against the guests' daily budget; **one mail
+per address**); the console follows `GET …/share-link/mail` until `done`. The rows are keyed by the link's **id**, so **a new link reaches every
+guest again**, including those who were sent the previous one. **What the budget, a ceiling or the relay refuses is not retried** (there is
+nothing to retry from): it is counted as `unsent` for that link, and the host reaches those guests with a new link. `degraded: true` means the
+mails could not be set up (logged by code, never the link): the link exists all the same, nobody is written to and the console says so
+neutrally. Absent or `false` writes nobody and adds no `guestMail` to the answer. One audit line, `event.albumMailed` with the number
+`planned` (the guests the round was set up for, written **before** the mails start and only when at least one guest is written to; audit
+before act on purpose, so an act the log cannot take changes nothing: it is what was planned, the round's real numbers are the
+`GET`'s); never an address, never the link.
+
+**One round at a time per event**: making a link (ticked or not) while the mails of the previous one are still leaving is
+`409 shareLink.mailing`, so the numbers of one link never mix with another's.
 
 **Errors** — `400 shareLink.lifetimeInvalid` outside 1–90 days; the account policy's
 `400 password.*` codes (twelve characters, not the event's name); `400 request.invalid`
