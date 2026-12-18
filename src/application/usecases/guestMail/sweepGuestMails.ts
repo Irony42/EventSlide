@@ -15,19 +15,19 @@ import {
 import { sweepMaybeGuestMail, type SweepMaybeDeps } from './sweepMaybeGuestMails'
 
 /**
- * The guests' mails that the retention sweep and \`npm run purge\` send (spec 45, section 5), in the order of the budget:
+ * The guests' mails that the retention sweep and `npm run purge` send (spec 45, section 5), in the order of the budget:
  *
  * 1. **the queue**: the mails noted "to send" in a request (G3 today, G8 and G8b later) and not yet sent are replayed while
  *    they are valid, in the order of their deadline. The queued mails past their deadline are settled without being sent,
- *    and counted for the host when they never left (\`unsentGuestMails\`);
- * 2. **G4**, the invitation changed (\`sweepChangedGuestMail\`);
- * 3. **G6**, the nudge to the \`maybe\` replies (\`sweepMaybeGuestMail\`).
+ *    and counted for the host when they never left (`unsentGuestMails`);
+ * 2. **G4**, the invitation changed (`sweepChangedGuestMail`);
+ * 3. **G6**, the nudge to the `maybe` replies (`sweepMaybeGuestMail`).
  *
  * (G5, the eve, comes last when it exists.) Everything leaves **from 08:00 to 21:00** in the invitation's zone, and a part
- * that meets the day's budget spent stops the next ones. Run **before** \`purgeExpiredRsvps\` in the same pass.
+ * that meets the day's budget spent stops the next ones. Run **before** `purgeExpiredRsvps` in the same pass.
  *
  * Without a relay **nothing is sent and nothing is noted**. A mail the day's budget or a ceiling refuses stays queued, or
- * stays to do (the next pass takes it again while it is valid). It never throws: a mail that cannot be examined is \`failed\`.
+ * stays to do (the next pass takes it again while it is valid). It never throws: a mail that cannot be examined is `failed`.
  */
 
 /** How many queued mails one pass looks at. */
