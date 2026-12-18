@@ -5242,9 +5242,8 @@ export const fr = {
       mailCountNone: 'Aucun invité n’a demandé à recevoir les nouvelles par e-mail.',
       mailCountOne: '1 invité recevra les nouvelles par e-mail.',
       mailCount: (count: number) => `${count} invités recevront les nouvelles par e-mail.`,
-      mailUnsentOne: '1 e-mail à un invité n’a pas pu partir (limite d’envois du jour).',
-      mailUnsent: (count: number) =>
-        `${count} e-mails à des invités n’ont pas pu partir (limite d’envois du jour).`,
+      mailUnsentOne: '1 e-mail à un invité n’a pas pu partir à temps.',
+      mailUnsent: (count: number) => `${count} e-mails à des invités n’ont pas pu partir à temps.`,
       mailIcon: 'Recevra les e-mails',
       mailFailed: 'Le choix n’a pas pu être enregistré. Réessayez dans un instant.',
       catererTitle: 'Traiteur',

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
+import { aRsvp } from '../../../domain/guestRsvps/testing/rsvpFixtures'
 import { asGuestRsvpId } from '../../../domain/shared/ids'
 import { OWNER, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
 
@@ -175,6 +176,67 @@ describe('G6, the nudge to the maybe (spec 45)', () => {
     expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
     expect(await unsent()).toBe(2)
     expect(nudges()).toEqual([])
+  })
+
+  it('counts nothing for a maybe who could not have been nudged: replies full at the deadline, or a reply that came after it', async () => {
+    await scene.saveForm({
+      eventId: WEDDING,
+      actorId: OWNER,
+      enabled: true,
+      deadline: DEADLINE,
+      form: { capacity: 1 },
+    })
+    await reply('Lea', 'yes')
+    await reply('Hugo', 'maybe')
+    scene.clock.set(DUE)
+    // The replies are full: the nudge was never due.
+    expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+    scene.clock.set(new Date('2026-12-11T10:00:00.000Z'))
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
+
+    expect(await unsent()).toBe(0)
+    expect(nudges()).toEqual([])
+  })
+
+  it('counts a maybe who gave an address after the deadline for nothing: nobody could have nudged it', async () => {
+    const after = new Date('2026-12-11T08:00:00.000Z')
+    const late = aRsvp({
+      id: 'late',
+      eventId: WEDDING,
+      answer: 'maybe',
+      createdAt: after,
+      updatedAt: after,
+    })
+    await scene.rsvps.admit(late, {
+      capacity: null,
+      contact: { email: ADDRESS('late'), stopToken: 'S-late' },
+    })
+    scene.mailLedger.withReplies({ rsvpId: late.id, eventId: WEDDING })
+    scene.clock.set(new Date('2026-12-11T10:00:00.000Z'))
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
+
+    expect(await unsent()).toBe(0)
+  })
+
+  it('settles and counts the missed nudges in one step: a store that fails keeps both for the next pass', async () => {
+    await reply('Hugo', 'maybe')
+    scene.clock.set(DUE)
+    scene.mailBudget.take = async () => false
+    await scene.sweepGuestMails()
+    scene.clock.set(new Date('2026-12-11T10:00:00.000Z'))
+    const settle = scene.mailLedger.settleSkipped.bind(scene.mailLedger)
+    scene.mailLedger.settleSkipped = async () => {
+      throw new Error('disk')
+    }
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ failed: 1 })
+    expect(await unsent()).toBe(0)
+
+    scene.mailLedger.settleSkipped = settle
+    expect(await scene.sweepGuestMails()).toMatchObject({ stale: 1 })
+    expect(await unsent()).toBe(1)
   })
 
   it('counts nothing after the deadline when the gate is closed, or the replies were closed by hand', async () => {

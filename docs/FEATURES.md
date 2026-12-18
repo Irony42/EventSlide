@@ -40,15 +40,18 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   "une place s'est libérée" (figures only: free places, replies waiting, how many fit; at most three mails **sent** per event, and only while
   one waiting reply fits: it fires whenever "a waiting reply now fits", a place freed by a guest or by the host's own action alike) and "première réponse" (once, to the owners who did not tick the daily summary, saying that it exists).
   **The guests are told when the invitation changes, and nudged when they said maybe** (spec 45, PR 5): when the host changes the day or
-  the hour of the start (as the invitation shows them), the venue's name or the address, the guests who answered yes, maybe or on the
+  the hour of the start (the instant **or** the hour shown, so 20:00 in Paris made 20:00 in Tokyo is told), the venue's name or the address, the guests who answered yes, maybe or on the
   waiting list and gave an address get one e-mail "L'invitation a changé" **two hours after the last correction** (three corrections
   make one mail; a change put back before it leaves sends nothing), in the invitation's waking hours. It gives the new day and hour and the
-  new venue name (a name that holds a web address is replaced by "le lieu a changé"), and for the address only that it changed: **never a
-  postal address in a mail**. A reply a guest changed after the change is not written to (it already saw it). At most one such mail a day
-  and three per party; a fourth change only moves the page. A change not mailed by the start is dropped. A guest who said _maybe_ gets one
+  new venue name (a name that holds a web address is replaced by "le lieu a changé"; a venue or address taken away says it is no longer
+  announced), and for the address only that it changed: **never a postal address in a mail**, and not even that line for a reply that cannot read
+  the address on the page (kept for those who come: a waiting-list reply). A reply a guest changed after the change is not written to (it already saw it). At most one such mail a day
+  and three per party (a round is counted when its first mail leaves, and a new save while it is half sent continues it: nobody is told
+  twice); a fourth change only moves the page. A change not mailed by the start is dropped, whatever kept it waiting. A guest who said _maybe_ gets one
   e-mail three days before the reply deadline ("Pouvez-vous confirmer avant le ... ?"), once per reply, while the replies are open. Both go
-  out in batches of ten through the retention sweep and `npm run purge`, behind the same gate as every guest mail. When the day's limit
-  kept mails from leaving until they stopped being worth sending, the Réponses page says how many (a number only).
+  out in batches of ten through the retention sweep and `npm run purge`, behind the same gate as every guest mail. When the day's limit, a gap or the quiet hours
+  kept a wanted mail from leaving in time, the Réponses page says how many until the party begins (a number only; it starts over when the
+  day or the hour changes).
   **The eve of the party** (spec 45, PR 6): the guests who answered yes and gave an address get one e-mail "C'est demain" (or "C'est demain
   soir", for a party that starts at 17:00 or later, or in the small hours) the day before, between 10:00 and 21:00 where the party is; a
   party that starts before 06:00 counts for the evening before. It gives the title, the hour, the venue's name (left out when it holds a web

@@ -47,7 +47,7 @@ export interface RsvpList extends RsvpSituation {
   readonly mailCount: number
   /** The invitation's own switch for the mails to guests (on by default). */
   readonly guestMails: boolean
-  /** Mails to guests that could not leave before they stopped being worth sending (the day's limit): a number only. */
+  /** Mails to guests that could not leave before they stopped being worth sending (the day's limit, a gap, the quiet hours): a number only, **0 once the party has begun**. */
   readonly unsentGuestMails: number
 }
 
@@ -91,6 +91,8 @@ export const makeListRsvps =
       opened.value.invite !== null &&
       (await deps.promotion.canAnnounce(opened.value.event, opened.value.invite))
     const mailSettings = await deps.invites.findMailSettings(eventId)
+    const startsAt = opened.value.invite?.content.startsAt ?? null
+    const partyBegun = startsAt !== null && deps.clock.now().getTime() >= startsAt.getTime()
     return ok({
       ...opened.value,
       ...situation,
@@ -102,6 +104,7 @@ export const makeListRsvps =
       mailOnPromote: open ? withMail : new Set(),
       mailCount: await deps.contacts.countFor(eventId),
       guestMails: mailSettings?.guestMails ?? true,
-      unsentGuestMails: mailSettings?.unsentGuestMails ?? 0,
+      // Said until the party begins: after it, a mail that could not leave is no longer something the host can act on.
+      unsentGuestMails: partyBegun ? 0 : (mailSettings?.unsentGuestMails ?? 0),
     })
   }

@@ -1470,7 +1470,7 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
 3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
 applies **four migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
 on `clip_jobs` for the server monitor), 052 (`guest_mails`: four new tables, six columns on `guest_invites` and one on
-`mail_daily_counts`, nothing existing is rewritten) 053 (`guest_recover_links`: one new table, the recovery links of a reply) and 054 (`guest_mails_unsent`: one column), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
+`mail_daily_counts`, nothing existing is rewritten) 053 (`guest_recover_links`: one new table, the recovery links of a reply) and 054 (`guest_mails_unsent`: two columns), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
 or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 
 ### A Statistics page and a server monitor for the operator
@@ -1487,7 +1487,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
   own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed value
   refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no route, no mail.
 - **Promotion from the waiting list writes to the guest (PR 4), and two host notices.** Nothing to set: the queue is replayed by the retention sweep (`RETENTION_SWEEP_INTERVAL_MINUTES`) and by `npm run purge`, before the replies' erasure. Two notices join the replies' family (**Security and e-mails**, "replies"; `HOST_MAIL_NOTICES=off` stops them): a place was freed while a waiting reply fits (at most three per event) and the first reply of a guest (to the owners who did not tick the daily summary). No migration.
-- **Migration 054** adds one counter to `guest_invites` (`unsent_guest_mails`: how many mails to guests could not leave in time; a number). **Migration 053** adds `guest_recover_links` (up to three recovery links per reply, indexed on the reply and the event; it goes with the reply and the event). The two `recover_*` columns of `guest_rsvp_contacts` (052) stay and are unused. **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
+- **Migration 054** adds two columns to `guest_invites`: `unsent_guest_mails` (how many mails to guests could not leave in time; a number) and `change_round_at` (the round of change mails in progress). **Migration 053** adds `guest_recover_links` (up to three recovery links per reply, indexed on the reply and the event; it goes with the reply and the event). The two `recover_*` columns of `guest_rsvp_contacts` (052) stay and are unused. **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
   the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound them
   (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its
   cancellation. In this version **nothing reads or writes them yet**: the settings, the tables and `features.guestMail` of

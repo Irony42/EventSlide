@@ -65,6 +65,9 @@ export type GuestMailFacts = Common &
         readonly newWhen: GuestMailWhen | null
         readonly venueChanged: boolean
         readonly addressChanged: boolean
+        /** The venue's name or the address was **cleared**: the mail says it is no longer announced, not that it is on the page. */
+        readonly venueRemoved?: boolean
+        readonly addressRemoved?: boolean
       }
     | { readonly kind: 'eve'; readonly evening: boolean }
     | { readonly kind: 'maybeNudge'; readonly deadline: string }
@@ -103,6 +106,8 @@ interface Words {
   readonly newVenueLine: (venue: string) => string
   readonly venueChangedLine: string
   readonly addressChangedLine: string
+  readonly venueRemovedLine: string
+  readonly addressRemovedLine: string
   readonly changedPage: string
   readonly eveSubject: (evening: boolean) => string
   readonly evePage: string
@@ -162,6 +167,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     newVenueLine: (v) => `Nouveau lieu${NBSP}: ${v}.`,
     venueChangedLine: 'Le lieu a changé, il est sur la page.',
     addressChangedLine: 'L’adresse a changé, ouvrez votre invitation pour la voir.',
+    venueRemovedLine: 'Le lieu n’est plus annoncé.',
+    addressRemovedLine: 'L’adresse n’est plus annoncée.',
     changedPage: `La page de l’invitation${NBSP}:`,
     eveSubject: (evening) => (evening ? 'C’est demain soir' : 'C’est demain'),
     evePage: `L’adresse, le programme et le lien pour rejoindre le mur sont sur la page${NBSP}:`,
@@ -218,6 +225,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     newVenueLine: (v) => `New venue: ${v}.`,
     venueChangedLine: 'The venue has changed, it is on the page.',
     addressChangedLine: 'The address has changed, open your invitation to see it.',
+    venueRemovedLine: 'The venue is no longer announced.',
+    addressRemovedLine: 'The address is no longer announced.',
     changedPage: 'The invitation page:',
     eveSubject: (evening) => (evening ? 'It is tomorrow evening' : 'It is tomorrow'),
     evePage: 'The address, the programme and the link to join the wall are on the page:',
@@ -275,6 +284,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     venueChangedLine: 'Der Ort hat sich geändert, er steht auf der Seite.',
     addressChangedLine:
       'Die Adresse hat sich geändert, öffnen Sie Ihre Einladung, um sie zu sehen.',
+    venueRemovedLine: 'Der Ort wird nicht mehr angekündigt.',
+    addressRemovedLine: 'Die Adresse wird nicht mehr angekündigt.',
     changedPage: 'Die Einladungsseite:',
     eveSubject: (evening) => (evening ? 'Morgen Abend ist es so weit' : 'Morgen ist es so weit'),
     evePage: 'Adresse, Programm und der Link zum Beitreten der Wand stehen auf der Seite:',
@@ -326,6 +337,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     newVenueLine: (v) => `Nuevo lugar: ${v}.`,
     venueChangedLine: 'El lugar ha cambiado, está en la página.',
     addressChangedLine: 'La dirección ha cambiado, abra su invitación para verla.',
+    venueRemovedLine: 'El lugar ya no se anuncia.',
+    addressRemovedLine: 'La dirección ya no se anuncia.',
     changedPage: 'La página de la invitación:',
     eveSubject: (evening) => (evening ? 'Es mañana por la noche' : 'Es mañana'),
     evePage: 'La dirección, el programa y el enlace para unirse a la pantalla están en la página:',
@@ -376,6 +389,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     newVenueLine: (v) => `Nuovo luogo: ${v}.`,
     venueChangedLine: 'Il luogo è cambiato, è sulla pagina.',
     addressChangedLine: 'L’indirizzo è cambiato, apra il suo invito per vederlo.',
+    venueRemovedLine: 'Il luogo non è più annunciato.',
+    addressRemovedLine: 'L’indirizzo non è più annunciato.',
     changedPage: 'La pagina dell’invito:',
     eveSubject: (evening) => (evening ? 'È domani sera' : 'È domani'),
     evePage: 'L’indirizzo, il programma e il link per unirsi al muro sono sulla pagina:',
@@ -427,6 +442,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     newVenueLine: (v) => `Nieuwe locatie: ${v}.`,
     venueChangedLine: 'De locatie is gewijzigd, ze staat op de pagina.',
     addressChangedLine: 'Het adres is gewijzigd, open uw uitnodiging om het te zien.',
+    venueRemovedLine: 'De locatie wordt niet meer aangekondigd.',
+    addressRemovedLine: 'Het adres wordt niet meer aangekondigd.',
     changedPage: 'De uitnodigingspagina:',
     eveSubject: (evening) => (evening ? 'Het is morgenavond' : 'Het is morgen'),
     evePage: 'Het adres, het programma en de link om de muur te openen staan op de pagina:',
@@ -477,6 +494,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     newVenueLine: (v) => `Novo local: ${v}.`,
     venueChangedLine: 'O local mudou, ele está na página.',
     addressChangedLine: 'O endereço mudou, abra o seu convite para vê-lo.',
+    venueRemovedLine: 'O local já não é anunciado.',
+    addressRemovedLine: 'O endereço já não é anunciado.',
     changedPage: 'A página do convite:',
     eveSubject: (evening) => (evening ? 'É amanhã à noite' : 'É amanhã'),
     evePage: 'O endereço, a programação e o link para entrar no telão estão na página:',
@@ -637,14 +656,20 @@ const bodyOf = (words: Words, facts: GuestMailFacts): readonly string[] => {
       return [
         words.changedIntro,
         ...(facts.newWhen === null ? [] : [words.newWhenLine(facts.newWhen)]),
-        ...(!facts.venueChanged
-          ? []
-          : [
-              facts.venueName === null
-                ? words.venueChangedLine
-                : words.newVenueLine(facts.venueName),
-            ]),
-        ...(facts.addressChanged ? [words.addressChangedLine] : []),
+        ...(facts.venueRemoved === true
+          ? [words.venueRemovedLine]
+          : !facts.venueChanged
+            ? []
+            : [
+                facts.venueName === null
+                  ? words.venueChangedLine
+                  : words.newVenueLine(facts.venueName),
+              ]),
+        ...(facts.addressRemoved === true
+          ? [words.addressRemovedLine]
+          : facts.addressChanged
+            ? [words.addressChangedLine]
+            : []),
         '',
         words.changedPage,
         facts.pageUrl,

@@ -3,7 +3,12 @@ import type { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { guestMail, guestMailBase } from '../../../domain/mail/guestMails'
 import type { GuestRsvpId } from '../../../domain/shared/ids'
 import type { PendingGuestMail } from '../../ports/guestMailLedger'
-import { deliverGuestMail, type GuestDeliveryOutcome, type GuestMailDeps } from './deliverGuestMail'
+import {
+  deliverGuestMail,
+  settleStale,
+  type GuestDeliveryOutcome,
+  type GuestMailDeps,
+} from './deliverGuestMail'
 import { guestMailLinks } from './guestReceipts'
 
 /**
@@ -40,7 +45,8 @@ export const deliverQueuedMail = async (
   // The page is served only with a start; a party that has begun is no news.
   const fresh = startsAt !== null && now < row.dueUntil && now < startsAt
   if (startsAt === null) {
-    await deps.ledger.note(row.rsvpId, event.id, row.kind, row.key, now, 'skipped')
+    // The page is not served any more: the mail is over, and counted when it was wanted (as when it is found stale below).
+    await settleStale(deps, { ...row, eventId: event.id, now }, true)
     return 'stale'
   }
   return deliverGuestMail(deps, {
@@ -49,6 +55,7 @@ export const deliverQueuedMail = async (
     kind: row.kind,
     key: row.key,
     fresh,
+    countIfStale: true,
     quiet,
     now,
     build: (to, contact) =>

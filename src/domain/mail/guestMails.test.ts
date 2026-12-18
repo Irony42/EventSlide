@@ -278,6 +278,34 @@ describe('G4, the change', () => {
     },
   )
 
+  it('says a venue or an address that was cleared is no longer announced, not that it is on the page', () => {
+    const mail = changed(
+      { venueChanged: true, venueRemoved: true, addressChanged: true, addressRemoved: true },
+      { venueName: null },
+    )
+
+    expect(mail.text).toContain('Le lieu n’est plus annoncé.')
+    expect(mail.text).toContain('L’adresse n’est plus annoncée.')
+    expect(mail.text).not.toContain('sur la page')
+    expect(mail.text).not.toContain('ouvrez votre invitation')
+  })
+
+  it.each(CLIENT_LOCALES)('in %s, a cleared venue and address have their own lines', (locale) => {
+    const cleared = changed(
+      { venueChanged: true, venueRemoved: true, addressChanged: true, addressRemoved: true },
+      { language: locale, venueName: null },
+    )
+    const moved = changed({ venueChanged: true, addressChanged: true }, { language: locale })
+
+    expect(cleared.text).not.toBe(moved.text)
+    expect(cleared.text).toContain(PAGE)
+    const lines = cleared.text.split('\n')
+    // Two lines of their own, and neither is the "changed" sentence of the same locale.
+    expect(
+      lines.filter((line) => moved.text.includes(line) === false).length,
+    ).toBeGreaterThanOrEqual(2)
+  })
+
   it('says nothing about the party when only the address changed', () => {
     const mail = changed({ addressChanged: true })
 

@@ -107,6 +107,11 @@ export interface GuestMailInput {
   readonly beforeSend?: () => Promise<void>
   /** Undoes `beforeSend` when the mail did not leave: the relay refused it, or something threw. */
   readonly afterNotSent?: () => Promise<void>
+  /**
+   * A queued mail found no longer worth sending is **counted for the host** (`unsentGuestMails`) when it was still wanted
+   * (the gate open, an address still there): settled and counted in one transaction (`settleStale`).
+   */
+  readonly countIfStale?: boolean
   /** Builds the mail from the address and the reply read now: the caller's facts, nothing else. */
   readonly build: (to: EmailAddress, contact: GuestContact, rsvp: GuestRsvp) => OutgoingMail
 }
@@ -115,6 +120,24 @@ export interface GuestMailInput {
 const ADDRESS_CEILINGS: Partial<Record<GuestMailKind, number>> = {
   receipt: RECEIPTS_PER_ADDRESS_PER_DAY,
   recover: RECOVERS_PER_ADDRESS_PER_DAY,
+}
+
+/**
+ * Settles, as skipped, a mail that is no longer worth sending. With `wanted`, a mail whose event may still be written to
+ * (the gate) and whose reply still has an address is **counted** among those that could not leave in time, in the same
+ * transaction as its settling: a mail switched off, stopped or erased never counts.
+ */
+export const settleStale = async (
+  deps: Pick<GuestMailDeps, 'ledger' | 'gate' | 'contacts'>,
+  mail: Pick<GuestMailInput, 'eventId' | 'rsvpId' | 'kind' | 'key' | 'now'>,
+  wanted: boolean,
+): Promise<void> => {
+  const { eventId, rsvpId, kind, key, now } = mail
+  const counted =
+    wanted &&
+    (await deps.gate(eventId, kind)) &&
+    (await deps.contacts.findByRsvp(eventId, rsvpId)) !== null
+  await deps.ledger.settleSkipped([{ eventId, rsvpId, kind, key, counted }], now)
 }
 
 export const deliverGuestMail = async (
@@ -133,7 +156,8 @@ export const deliverGuestMail = async (
       return 'closed'
     }
     if (!input.fresh) {
-      await settle()
+      if (input.countIfStale === true) await settleStale(deps, input, true)
+      else await settle()
       return 'stale'
     }
     if (input.quiet) return 'quiet'

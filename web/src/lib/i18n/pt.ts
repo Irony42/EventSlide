@@ -4326,9 +4326,9 @@ export const pt: UiText = {
       mailCountNone: 'Nenhum convidado pediu para receber as novidades por e-mail.',
       mailCountOne: '1 convidado receberá as novidades por e-mail.',
       mailCount: (count: number) => `${count} convidados receberão as novidades por e-mail.`,
-      mailUnsentOne: '1 e-mail para um convidado não pôde ser enviado (limite diário de envios).',
+      mailUnsentOne: '1 e-mail para um convidado não pôde ser enviado a tempo.',
       mailUnsent: (count: number) =>
-        `${count} e-mails para convidados não puderam ser enviados (limite diário de envios).`,
+        `${count} e-mails para convidados não puderam ser enviados a tempo.`,
       mailIcon: 'Receberá e-mails',
       mailFailed: 'Não foi possível salvar a escolha. Tente novamente em instantes.',
       catererTitle: 'Buffet',

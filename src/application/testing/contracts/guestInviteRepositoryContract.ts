@@ -332,6 +332,7 @@ export const guestInviteRepositoryContract = (
 
       describe('change tracking (spec 45, G4)', () => {
         const MAILED: TrackedDetails = {
+          startsAt: '2026-12-13T18:00:00.000Z',
           startsLocal: '2026-12-13T19:00',
           venueName: 'Salle',
           address: null,
@@ -343,7 +344,12 @@ export const guestInviteRepositoryContract = (
         it('knows nothing of an event without an invitation, and writes nothing to it', async () => {
           expect(await repo.findChangeState(WEDDING)).toBeNull()
           await repo.setChangeTracking(WEDDING, { mailed: MAILED, changedAt: T1 })
-          expect(await repo.completeChange(WEDDING, T1, MAILED, true, T2)).toBe(false)
+          expect(await repo.completeChange(WEDDING, T1, MAILED, 3)).toBe(false)
+          expect(await repo.markChangeRound(WEDDING, T1, T2)).toBe(false)
+          await repo.saveContent(aGuestInvite({ eventId: 'evt-wedding' }), () => ({
+            mailed: MAILED,
+            changedAt: T1,
+          }))
           await repo.addUnsentGuestMails(WEDDING, 2)
           expect(await repo.findChangeState(WEDDING)).toBeNull()
           expect(await repo.eventsWithPendingChange()).toEqual([])
@@ -395,6 +401,7 @@ export const guestInviteRepositoryContract = (
             detailsChangedAt: null,
             changeMailsSent: 0,
             lastChangeMailAt: null,
+            changeRoundAt: null,
           })
           expect(await repo.eventsWithPendingChange()).toEqual([])
         })
@@ -414,43 +421,98 @@ export const guestInviteRepositoryContract = (
           expect(await repo.eventsWithPendingChange()).toEqual([])
         })
 
-        it('settles the round it read and no other: a newer change stays', async () => {
+        it('settles the round it read and no other: a newer change stays, and nothing is counted for it', async () => {
           await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
           await repo.setChangeTracking(WEDDING, { mailed: MAILED, changedAt: T2 })
 
-          expect(await repo.completeChange(WEDDING, T1, NOW, true, T2)).toBe(false)
+          expect(await repo.completeChange(WEDDING, T1, NOW, 4)).toBe(false)
           expect(await repo.findChangeState(WEDDING)).toMatchObject({
             mailedDetails: MAILED,
             detailsChangedAt: T2,
             changeMailsSent: 0,
           })
+          expect((await repo.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
 
-          expect(await repo.completeChange(WEDDING, T2, NOW, true, T2)).toBe(true)
+          expect(await repo.completeChange(WEDDING, T2, NOW, 4)).toBe(true)
+          expect(await repo.findChangeState(WEDDING)).toEqual({
+            mailedDetails: NOW,
+            detailsChangedAt: null,
+            changeMailsSent: 0,
+            lastChangeMailAt: null,
+            changeRoundAt: null,
+          })
+          expect((await repo.findMailSettings(WEDDING))?.unsentGuestMails).toBe(4)
+          expect(await repo.completeChange(WEDDING, T2, NOW, 4)).toBe(false)
+          expect((await repo.findMailSettings(WEDDING))?.unsentGuestMails).toBe(4)
+        })
+
+        it('counts the first mail of a round once, keeps the round key, and clears both when the round is settled', async () => {
+          await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
+          await repo.setChangeTracking(WEDDING, { mailed: MAILED, changedAt: T1 })
+
+          expect(await repo.markChangeRound(WEDDING, T1, T2)).toBe(true)
+          expect(await repo.markChangeRound(WEDDING, T1, new Date(T2.getTime() + 1))).toBe(false)
+          expect(await repo.findChangeState(WEDDING)).toMatchObject({
+            changeMailsSent: 1,
+            lastChangeMailAt: T2,
+            changeRoundAt: T1,
+            detailsChangedAt: T1,
+          })
+
+          // A host saves again while the round is half sent: the round and its count stand.
+          await repo.setChangeTracking(WEDDING, { mailed: MAILED, changedAt: T2 })
+          expect(await repo.findChangeState(WEDDING)).toMatchObject({
+            changeMailsSent: 1,
+            changeRoundAt: T1,
+          })
+
+          expect(await repo.completeChange(WEDDING, T2, NOW, 0)).toBe(true)
           expect(await repo.findChangeState(WEDDING)).toEqual({
             mailedDetails: NOW,
             detailsChangedAt: null,
             changeMailsSent: 1,
             lastChangeMailAt: T2,
+            changeRoundAt: null,
           })
-          expect(await repo.completeChange(WEDDING, T2, NOW, true, T2)).toBe(false)
         })
 
-        it('moves the baseline without counting a mail that was not sent, and keeps the last mail date', async () => {
+        it('lists the events with a pending change, the oldest change first', async () => {
+          await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
+          await repo.create(aGuestInvite({ eventId: 'evt-gala', tokenByte: 2 }))
+          await repo.setChangeTracking(WEDDING, { mailed: MAILED, changedAt: T2 })
+          await repo.setChangeTracking(GALA, { mailed: MAILED, changedAt: T1 })
+
+          expect(await repo.eventsWithPendingChange()).toEqual([GALA, WEDDING])
+        })
+
+        it('writes the content and its trace together, from the state it reads, and resets the unsent count on request', async () => {
           await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
           await repo.setChangeTracking(WEDDING, { mailed: MAILED, changedAt: T1 })
-          await repo.completeChange(WEDDING, T1, NOW, true, T1)
-          await repo.setChangeTracking(WEDDING, { mailed: NOW, changedAt: T2 })
+          await repo.addUnsentGuestMails(WEDDING, 3)
+          const seen: (Date | null)[] = []
 
-          expect(
-            await repo.completeChange(WEDDING, T2, MAILED, false, new Date(T2.getTime() + 1)),
-          ).toBe(true)
-
-          expect(await repo.findChangeState(WEDDING)).toEqual({
-            mailedDetails: MAILED,
-            detailsChangedAt: null,
-            changeMailsSent: 1,
-            lastChangeMailAt: T1,
+          await repo.saveContent(
+            aGuestInvite({ eventId: 'evt-wedding', title: 'Autre' }),
+            (state) => {
+              seen.push(state.detailsChangedAt)
+              return { mailed: NOW, changedAt: T2, resetUnsent: false }
+            },
+          )
+          expect(seen).toEqual([T1])
+          expect((await repo.findByEvent(WEDDING))?.content.title).toBe('Autre')
+          expect(await repo.findChangeState(WEDDING)).toMatchObject({
+            mailedDetails: NOW,
+            detailsChangedAt: T2,
           })
+          expect((await repo.findMailSettings(WEDDING))?.unsentGuestMails).toBe(3)
+
+          await repo.saveContent(aGuestInvite({ eventId: 'evt-wedding' }), () => ({
+            mailed: NOW,
+            changedAt: null,
+            resetUnsent: true,
+          }))
+          expect((await repo.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+          expect((await repo.findChangeState(WEDDING))?.detailsChangedAt).toBeNull()
         })
 
         it('never touches the text of the invitation', async () => {

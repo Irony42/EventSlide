@@ -72,22 +72,33 @@ describe('changedFields', () => {
   it('names the start when the hour shown changes', () => {
     expect(
       changedFields(MAILED, trackedDetails(content({ startsAt: at('2027-05-14T18:30:00.000Z') }))),
-    ).toEqual(['startsLocal'])
+    ).toEqual(['startsAt', 'startsLocal'])
   })
 
   it('does not call a change the same instant shown the same way', () => {
-    // Another zone, another instant, the same wall clock: not a change.
+    // Winter: Paris and Tunis are both UTC+1, so the same instant reads the same in both zones.
+    const winter = trackedDetails(content({ startsAt: at('2027-01-14T17:30:00.000Z') }))
     expect(
       changedFields(
-        MAILED,
+        winter,
         trackedDetails(
-          content({ startsAt: at('2027-05-14T18:30:00.000Z'), timeZone: 'Europe/London' }),
+          content({ startsAt: at('2027-01-14T17:30:00.000Z'), timeZone: 'Africa/Tunis' }),
         ),
       ),
     ).toBeNull()
   })
 
-  it('calls a change a zone that moves the hour shown', () => {
+  it('calls a change 20:00 in Paris made 20:00 in Tokyo: the instant moved, the hour shown did not', () => {
+    const paris = trackedDetails(content({ startsAt: at('2027-05-14T18:00:00.000Z') }))
+    const tokyo = trackedDetails(
+      content({ startsAt: at('2027-05-14T11:00:00.000Z'), timeZone: 'Asia/Tokyo' }),
+    )
+    expect(paris.startsLocal).toBe('2027-05-14T20:00')
+    expect(tokyo.startsLocal).toBe('2027-05-14T20:00')
+    expect(changedFields(paris, tokyo)).toEqual(['startsAt'])
+  })
+
+  it('calls a change a zone fixed so that the hour shown moves, the instant staying', () => {
     expect(
       changedFields(
         MAILED,
@@ -98,19 +109,26 @@ describe('changedFields', () => {
     ).toEqual(['startsLocal'])
   })
 
+  it('follows daylight saving: the same instant reads another hour in Tunis in summer only', () => {
+    const summer = trackedDetails(content())
+    expect(changedFields(summer, trackedDetails(content({ timeZone: 'Africa/Tunis' })))).toEqual([
+      'startsLocal',
+    ])
+  })
+
   it('names the venue and the address, in a fixed order', () => {
     expect(
       changedFields(MAILED, trackedDetails(content({ venueName: 'Le Moulin', address: null }))),
     ).toEqual(['venueName', 'address'])
   })
 
-  it('names all three', () => {
+  it('names every tracked detail', () => {
     expect(
       changedFields(
         MAILED,
         trackedDetails(content({ startsAt: null, venueName: null, address: 'ailleurs' })),
       ),
-    ).toEqual(['startsLocal', 'venueName', 'address'])
+    ).toEqual(['startsAt', 'startsLocal', 'venueName', 'address'])
   })
 })
 
@@ -136,6 +154,13 @@ describe('changeMailDue', () => {
     expect(changeMailDue(CHANGED, 3, after(3 * HOUR - 1), after(3 * HOUR))).toBe('advance')
   })
 
+  it('continues a round already started without the daily gap nor the cap, after the two hours', () => {
+    const last = after(3 * HOUR - 1)
+    expect(changeMailDue(CHANGED, 3, last, after(3 * HOUR), true)).toBe('send')
+    expect(changeMailDue(CHANGED, 1, last, after(3 * HOUR), true)).toBe('send')
+    expect(changeMailDue(CHANGED, 1, last, after(2 * HOUR - 1), true)).toBe('wait')
+  })
+
   it('sends at most one a day: inside the day the change waits, it is not dropped', () => {
     const last = new Date(after(3 * HOUR).getTime() - 24 * HOUR + 1)
 
@@ -156,17 +181,24 @@ describe('changeMailKey and MAYBE_NUDGE_KEY', () => {
 
 describe('parseTrackedDetails', () => {
   it('reads back what was stored', () => {
-    const stored = { startsLocal: '2027-05-14T19:30', venueName: null, address: 'Quai 3' }
+    const stored = {
+      startsAt: '2027-05-14T17:30:00.000Z',
+      startsLocal: '2027-05-14T19:30',
+      venueName: null,
+      address: 'Quai 3',
+    }
     expect(parseTrackedDetails(stored)).toEqual(stored)
   })
 
   it.each([
     ['null', null],
     ['a text', 'x'],
-    ['a missing field', { startsLocal: null, venueName: null }],
-    ['a number', { startsLocal: 3, venueName: null, address: null }],
-    ['a bad venue', { startsLocal: null, venueName: 4, address: null }],
-    ['a bad address', { startsLocal: null, venueName: null, address: false }],
+    ['a missing field', { startsAt: null, startsLocal: null, venueName: null }],
+    ['no instant', { startsLocal: null, venueName: null, address: null }],
+    ['a number', { startsAt: null, startsLocal: 3, venueName: null, address: null }],
+    ['a bad instant', { startsAt: 3, startsLocal: null, venueName: null, address: null }],
+    ['a bad venue', { startsAt: null, startsLocal: null, venueName: 4, address: null }],
+    ['a bad address', { startsAt: null, startsLocal: null, venueName: null, address: false }],
   ])('takes %s for "no baseline"', (_name, raw) => {
     expect(parseTrackedDetails(raw)).toBeNull()
   })
@@ -182,13 +214,13 @@ describe('trackDetailsChange', () => {
   it('seeds the baseline from the content before the save when none exists, and dates the change', () => {
     expect(
       trackDetailsChange({ mailed: null, before: base, after: moved, changedAt: null, now: NOW }),
-    ).toEqual({ mailed: base, changedAt: NOW })
+    ).toEqual({ mailed: base, changedAt: NOW, resetUnsent: true })
   })
 
   it('seeds the baseline without a change when the save moved no tracked detail', () => {
     expect(
       trackDetailsChange({ mailed: null, before: base, after: base, changedAt: null, now: NOW }),
-    ).toEqual({ mailed: base, changedAt: null })
+    ).toEqual({ mailed: base, changedAt: null, resetUnsent: false })
   })
 
   it('dates every save that moves a detail: the mail waits after the LAST change', () => {
@@ -200,7 +232,7 @@ describe('trackDetailsChange', () => {
         changedAt: EARLIER,
         now: NOW,
       }),
-    ).toEqual({ mailed: base, changedAt: NOW })
+    ).toEqual({ mailed: base, changedAt: NOW, resetUnsent: true })
   })
 
   it('keeps the earlier date when the save touched no tracked detail', () => {
@@ -212,13 +244,13 @@ describe('trackDetailsChange', () => {
         changedAt: EARLIER,
         now: NOW,
       }),
-    ).toEqual({ mailed: base, changedAt: EARLIER })
+    ).toEqual({ mailed: base, changedAt: EARLIER, resetUnsent: false })
   })
 
   it('dates a pending change that has no date (a hand-edited row) from now', () => {
     expect(
       trackDetailsChange({ mailed: base, before: moved, after: moved, changedAt: null, now: NOW }),
-    ).toEqual({ mailed: base, changedAt: NOW })
+    ).toEqual({ mailed: base, changedAt: NOW, resetUnsent: false })
   })
 
   it('clears the change when the details are back to what was mailed', () => {
@@ -230,6 +262,23 @@ describe('trackDetailsChange', () => {
         changedAt: EARLIER,
         now: NOW,
       }),
-    ).toEqual({ mailed: base, changedAt: null })
+    ).toEqual({ mailed: base, changedAt: null, resetUnsent: true })
+  })
+
+  it('resets the count of mails that could not leave only when the day or the hour moved', () => {
+    const track = (before: TrackedDetails, after: TrackedDetails) =>
+      trackDetailsChange({ mailed: base, before, after, changedAt: null, now: NOW }).resetUnsent
+    expect(track(base, venue)).toBe(false)
+    expect(track(base, moved)).toBe(true)
+    // The same hour shown for another instant (another zone), and the same instant shown another hour.
+    expect(
+      track(
+        base,
+        trackedDetails(
+          content({ startsAt: at('2027-05-14T10:30:00.000Z'), timeZone: 'Asia/Tokyo' }),
+        ),
+      ),
+    ).toBe(true)
+    expect(track(base, trackedDetails(content({ timeZone: 'Asia/Tokyo' })))).toBe(true)
   })
 })

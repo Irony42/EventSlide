@@ -209,6 +209,7 @@ describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
 
     expect(await state()).toMatchObject({
       mailedDetails: {
+        startsAt: '2026-12-13T18:00:00.000Z',
         startsLocal: '2026-12-13T19:00',
         venueName: 'Salle',
         address: '1 rue du Four',
@@ -262,12 +263,53 @@ describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
     expect((await state())?.detailsChangedAt).not.toBeNull()
   })
 
-  it('writes no tracking when the invitation has no tracking row any more', async () => {
-    scene.invites.findChangeState = async () => null
+  it('writes the content and its trace in one call to the store, from the state read there', async () => {
+    scene.clock.advance(HOUR)
+    await edit({ venueName: 'Moulin' })
+    const trace = await state()
+    const baseline = {
+      startsAt: '2026-12-13T18:00:00.000Z',
+      startsLocal: '2026-12-13T19:00',
+      venueName: 'Salle',
+      address: '1 rue du Four',
+    }
+    expect(trace?.mailedDetails).toEqual(baseline)
+    const save = scene.invites.saveContent.bind(scene.invites)
+    const calls: boolean[] = []
+    scene.invites.saveContent = async (invite, track) => {
+      calls.push(track !== undefined)
+      // A sweep settles the round between the save's read of the invitation and its write: the Moulin was mailed.
+      await scene.invites.setChangeTracking(WEDDING, {
+        mailed: { ...baseline, venueName: 'Moulin' },
+        changedAt: null,
+      })
+      return save(invite, track)
+    }
+    scene.clock.advance(HOUR)
 
-    const saved = await edit({ venueName: 'Moulin' })
+    await edit({ venueName: 'Salle' })
 
-    expect(saved.ok).toBe(true)
+    // Back to the Salle after the Moulin was mailed: that is a change from what was mailed, dated now.
+    expect(calls).toEqual([true])
+    expect(await state()).toMatchObject({
+      mailedDetails: { venueName: 'Moulin' },
+      detailsChangedAt: scene.clock.now(),
+    })
+  })
+
+  it('starts the count of mails that could not leave over when the day or the hour moves, and only then', async () => {
+    await scene.invites.addUnsentGuestMails(WEDDING, 4)
+    scene.clock.advance(HOUR)
+
+    await edit({ venueName: 'Moulin' })
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(4)
+
+    await edit({ startsAt: '2026-12-13T19:00:00Z' })
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+
+    await scene.invites.addUnsentGuestMails(WEDDING, 2)
+    await edit({ timeZone: 'Asia/Tokyo' })
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
   })
 
   it('writes no tracking for a save that changes nothing, nor for the first save', async () => {
