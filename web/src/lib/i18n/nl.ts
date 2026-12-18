@@ -1305,6 +1305,21 @@ export const nl: UiText = {
     eventLoading: 'Evenement laden…',
     eventsEmpty: 'Nog geen evenementen.',
     create: 'Evenement aanmaken',
+    duplicate: {
+      link: 'Dupliceren',
+      fromLabel: 'Begin vanuit een van je evenementen',
+      fromScratch: 'Helemaal opnieuw beginnen',
+      heading: (eventName: string) => `Beginnen vanuit “${eventName}”`,
+      copyName: (eventName: string) => `${eventName} (kopie)`,
+      intro: 'Neemt de instellingen van het evenement over, niet wat de gasten erop hebben gezet.',
+      carried:
+        'Wat wordt overgenomen: het uiterlijk, de moderatie, de opdrachten, het gastenboek en de spraakberichten, de wegwerpcamera (zonder het moment van onthulling), het welkomstbericht, het logo, de foto van de locatie, de praktische info van de uitnodiging en de vragen van het antwoordformulier.',
+      notCarried:
+        'Wat niet wordt overgenomen: de foto’s, de gasten, hun antwoorden, de deellinks, de moderatoren en de Telegram-koppelingen. De data kies je opnieuw, en het adres en de feestcode zijn nieuw.',
+      submit: 'Aanmaken op basis van dit evenement',
+      none: 'Je hebt nog geen evenement om van te beginnen.',
+      unknownSource: 'Dit evenement bestaat niet of is niet van jou.',
+    },
     slugHint: 'Optioneel. Laat leeg om het uit de naam af te leiden.',
     slugPreviewLabel: 'Link van het feest',
     slugPreviewEmpty: 'Voer een naam in om de link te zien.',
@@ -2297,6 +2312,8 @@ export const nl: UiText = {
     'event.creationRateLimited':
       'Je hebt de laatste tijd te veel evenementen gemaakt. Probeer het later opnieuw.',
     'event.quotaAboveCeiling': 'Deze quota ligt boven de limiet die deze server toestaat.',
+    'event.duplicateFailed':
+      'De kopie kon niet worden voltooid. Er is niets aangemaakt, je kunt het opnieuw proberen.',
     'event.creationNotAllowed': 'Met je account kun je op deze server geen evenement maken.',
     'client.notFound': 'Dit klantaccount is niet gevonden.',
     'client.ownerRequired': 'Alleen een eigenaar van het account kan deze pagina bekijken.',

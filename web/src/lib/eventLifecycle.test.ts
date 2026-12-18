@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   allowsModeration,
+  canDuplicateEvent,
   canManageEvent,
   confirmationFor,
   isAfterEvening,
@@ -184,5 +185,13 @@ describe('who may change the lifecycle', () => {
   it('is the owner’s alone, as the domain says', () => {
     expect(canManageEvent('owner')).toBe(true)
     expect(canManageEvent('moderator')).toBe(false)
+  })
+})
+
+describe('who may start a new event from this one', () => {
+  // The same fact as `canDuplicateEvent` in `src/domain/events/eventRole.test.ts`.
+  it('is the owner’s alone, as the domain says', () => {
+    expect(canDuplicateEvent('owner')).toBe(true)
+    expect(canDuplicateEvent('moderator')).toBe(false)
   })
 })

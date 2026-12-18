@@ -1292,6 +1292,21 @@ export const pt: UiText = {
     eventLoading: 'Carregando o evento…',
     eventsEmpty: 'Nenhum evento por enquanto.',
     create: 'Criar o evento',
+    duplicate: {
+      link: 'Duplicar',
+      fromLabel: 'Partir de um dos seus eventos',
+      fromScratch: 'Começar do zero',
+      heading: (eventName: string) => `Partir do evento “${eventName}”`,
+      copyName: (eventName: string) => `${eventName} (cópia)`,
+      intro: 'Reaproveita os ajustes do evento, não o que os convidados enviaram.',
+      carried:
+        'O que é reaproveitado: a aparência, a moderação, as missões, o livro de visitas e as mensagens de voz, a câmera descartável (sem o horário da revelação), a mensagem de boas-vindas, o logotipo, a foto do local, as informações práticas do convite e as perguntas da resposta.',
+      notCarried:
+        'O que não é reaproveitado: as fotos, os convidados, as respostas deles, os links de compartilhamento, os moderadores e as conexões do Telegram. As datas são escolhidas de novo, e o endereço e o código da festa são novos.',
+      submit: 'Criar a partir deste evento',
+      none: 'Você ainda não tem um evento para reaproveitar.',
+      unknownSource: 'Este evento não existe ou não é seu.',
+    },
     slugHint: 'Opcional. Deixe em branco para deduzir do nome.',
     slugPreviewLabel: 'Link da festa',
     slugPreviewEmpty: 'Digite um nome para ver o link.',
@@ -2274,6 +2289,8 @@ export const pt: UiText = {
     'event.creationRateLimited':
       'Você criou eventos demais recentemente. Tente novamente mais tarde.',
     'event.quotaAboveCeiling': 'Esta cota ultrapassa o limite que este servidor permite.',
+    'event.duplicateFailed':
+      'Não foi possível concluir a cópia. Nada foi criado, você pode tentar de novo.',
     'event.creationNotAllowed': 'Sua conta não pode criar eventos neste servidor.',
     'client.notFound': 'Esta conta de cliente não foi encontrada.',
     'client.ownerRequired': 'Só um proprietário da conta pode ver esta página.',

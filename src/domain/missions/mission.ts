@@ -110,6 +110,16 @@ export class Mission {
     return new Mission({ ...this.props, prompt, scope })
   }
 
+  /**
+   * The same prompt and scope on another event, under a new id, for starting an event from
+   * another (the host's "duplicate"). **The creation instant is kept**, not restamped: a list is
+   * ordered `created_at, id`, so keeping it keeps the host's order. Nothing about completion is
+   * here to carry, which is the design of this entity.
+   */
+  copyTo(eventId: EventId, id: MissionId): Mission {
+    return new Mission({ ...this.props, id, eventId })
+  }
+
   equals(other: Mission): boolean {
     return this.props.id === other.props.id
   }

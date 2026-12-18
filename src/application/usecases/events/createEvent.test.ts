@@ -1480,3 +1480,109 @@ describe('createEvent: the preparation checklist (spec 38, line 2)', () => {
     expect(acknowledged).toEqual([])
   })
 })
+
+describe('createEvent starting from the settings of another event', () => {
+  const MEMBER = asUserId('user-member')
+  const CLIENT = asClientId('client-1')
+  const SOURCE_SETTINGS = EventSettings.create({
+    moderation: 'auto',
+    retentionDays: 400,
+    allowClips: true,
+    welcomeMessage: 'Bienvenue',
+  })
+
+  const setup = () => {
+    const memberships = new FakeMembershipRepository()
+    const clients = new FakeClientRepository()
+    const users = new FakeUserRepository()
+    const events = new FakeEventRepository({ memberships, clients })
+    const acknowledged: string[] = []
+    const create = makeCreateEvent({
+      events,
+      clients,
+      users,
+      eventCreation: 'anyAccount',
+      ids: new SequentialIdGenerator(),
+      clock: new FakeClock(),
+      defaultQuotaBytes: DEFAULT_QUOTA,
+      maxQuotaBytes: null,
+      ...CORE_DEFAULTS,
+      preparation: {
+        acknowledge: async (eventId, fact) => {
+          acknowledged.push(`${eventId}:${fact}`)
+        },
+      },
+    })
+    return { create, clients, users, events, acknowledged }
+  }
+
+  const startFrom = (): EventSettings => {
+    if (!SOURCE_SETTINGS.ok) throw new Error('fixture settings refused')
+    return SOURCE_SETTINGS.value
+  }
+
+  it('starts from the given settings instead of the defaults', async () => {
+    const { create } = setup()
+
+    const created = unwrap(
+      await create({ ownerId: OWNER, name: 'Camille', startFrom: startFrom() }),
+    )
+
+    expect(created.settings.toProps()).toEqual(startFrom().toProps())
+    expect(created.settings.toProps()).not.toEqual(EventSettings.default().toProps())
+  })
+
+  it('refuses a start-from together with a template, and creates nothing', async () => {
+    const { create, events } = setup()
+
+    const result = await create({
+      ownerId: OWNER,
+      name: 'Camille',
+      template: 'wedding',
+      startFrom: startFrom(),
+    })
+
+    expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
+      'invalid',
+      'event.startFromAndTemplate',
+    ])
+    expect(await events.listForUser(OWNER)).toEqual([])
+  })
+
+  it('still clamps copied retention to the client’s cap and drops clips when the client forbids them', async () => {
+    const { create, clients, users } = setup()
+    users.seed(aUser({ id: MEMBER, email: 'member@example.test' }))
+    clients.seed(aClient({ id: CLIENT, ceilings: { maxRetentionDays: 60, clipsAllowed: false } }))
+    await clients.grantMember({ clientId: CLIENT, userId: MEMBER, role: 'member', grantedAt: AT })
+
+    const created = unwrap(
+      await create({ ownerId: MEMBER, name: 'Camille', startFrom: startFrom() }),
+    )
+
+    expect(created.settings.retentionDays).toBe(60)
+    expect(created.settings.allowClips).toBe(false)
+    // What the ceilings leave alone is still the source's.
+    expect(created.settings.moderation).toBe('auto')
+    expect(created.settings.welcomeMessage).toBe('Bienvenue')
+  })
+
+  it('still refuses at the client’s max events', async () => {
+    const { create, clients, users } = setup()
+    users.seed(aUser({ id: MEMBER, email: 'member@example.test' }))
+    clients.seed(aClient({ id: CLIENT, ceilings: { maxEvents: 1 } }))
+    await clients.grantMember({ clientId: CLIENT, userId: MEMBER, role: 'member', grantedAt: AT })
+    await create({ ownerId: MEMBER, name: 'Un premier soir' })
+
+    const second = await create({ ownerId: MEMBER, name: 'Un second soir', startFrom: startFrom() })
+
+    expect(!second.ok && second.error.code).toBe('client.ceilingReached')
+  })
+
+  it('does not tick the preparation moderation line for a copied moderation mode', async () => {
+    const { create, acknowledged } = setup()
+
+    await create({ ownerId: OWNER, name: 'Camille', startFrom: startFrom() })
+
+    expect(acknowledged).toEqual([])
+  })
+})

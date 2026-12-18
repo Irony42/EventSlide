@@ -4414,3 +4414,20 @@ limiter (`GUEST_RECOVER_PER_IP_PER_MINUTE`, 10 a minute, apart from the replies'
 The stop token travels in the path of the unauthenticated route (a mail client has nothing else to send), so the access log and the error handler name the route, not the path:
 `/api/i/mail-stop/:token` (`loggablePath`, pinned in `errorHandler.test.ts`), like the gallery and invitation tokens. In the page link it travels in the fragment (`#s=`), which no server sees, and
 is removed from the address bar on arrival. A reply's link keeps its own `#r=` fragment. No mail body, subject or address is logged: a failed send logs the error's name only.
+
+## 33. Duplicating an event
+
+`POST /api/events/:slug/duplicate` reads one event's settings, files and rows and writes them into another, so it is held to these rules, each with a test
+(`duplicateEvent.test.ts`, `duplicateEvent.container.test.ts`, `eventRoutes.test.ts`).
+
+- **The owner's alone.** `canDuplicateEvent` is `role === 'owner'`, a grant of its own that widening `manage` does not widen: the copy makes the caller the owner
+  of a new event in **their** client, and a co-host is not a member of the owner's. A stranger gets the unknown-event 404 (same body), a moderator 403.
+- **The order is fixed**: the source is read, the role is required, the take-down and the suspension are checked, and only then is anything copied, so a refusal
+  has written nothing.
+- **The copy lands in the caller's client**, the source's when it has one: the ceilings, the policy and the per-hour limit are `createEvent`'s, not a copy of them.
+- **Media is scoped to the new event.** Logo and venue-photo bytes are copied under the **new** event's directory before its settings name them; the copy never
+  holds a path into the source's, so deleting either event cannot touch the other.
+- **What a guest or a third party holds does not travel**: no photograph, guest, token, share link, moderator, invitation recipient or Telegram connection, and the
+  invitation is created switched off with a new token.
+- **All or nothing.** A failure after the event row exists removes the row and the media directory and answers `500 event.duplicateFailed`. The attempt still
+  spends one slot of the account's hourly creation allowance.
