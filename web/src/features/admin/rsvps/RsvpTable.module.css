@@ -163,3 +163,10 @@
     white-space: normal;
   }
 }
+
+.mail {
+  display: inline-flex;
+  margin-inline-start: var(--space-3);
+  vertical-align: middle;
+  color: var(--text-muted);
+}

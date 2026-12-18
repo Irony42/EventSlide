@@ -2,7 +2,7 @@ import { GuestInvite } from '../../domain/guestInvites/guestInvite'
 import type { GuestInviteToken } from '../../domain/guestInvites/guestInviteToken'
 import { DEFAULT_RSVP_SETTINGS, type RsvpSettings } from '../../domain/guestRsvps/rsvpSettings'
 import type { EventId } from '../../domain/shared/ids'
-import type { GuestInviteRepository } from '../ports/guestInviteRepository'
+import type { GuestInviteRepository, GuestMailSettings } from '../ports/guestInviteRepository'
 
 /**
  * In-memory `GuestInviteRepository`: one row per event, a token that no two events share (the
@@ -12,6 +12,7 @@ import type { GuestInviteRepository } from '../ports/guestInviteRepository'
 export class FakeGuestInviteRepository implements GuestInviteRepository {
   private readonly rows = new Map<string, GuestInvite>()
   private readonly rsvp = new Map<string, RsvpSettings>()
+  private readonly mails = new Map<string, boolean>()
 
   /** Puts a row in without any check, for a test that needs a state the rules would refuse. */
   seed(...invites: readonly GuestInvite[]): this {
@@ -106,6 +107,15 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
       })
       .map(([id]) => id)
       .sort() as EventId[]
+  }
+
+  async findMailSettings(eventId: EventId): Promise<GuestMailSettings | null> {
+    if (!this.rows.has(eventId)) return null
+    return { guestMails: this.mails.get(eventId) ?? true, cancelled: false }
+  }
+
+  async setGuestMails(eventId: EventId, on: boolean): Promise<void> {
+    if (this.rows.has(eventId)) this.mails.set(eventId, on)
   }
 
   async setRsvpClosedAt(eventId: EventId, closedAt: Date | null): Promise<void> {

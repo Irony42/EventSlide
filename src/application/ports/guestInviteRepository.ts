@@ -15,6 +15,12 @@ import type { EventId } from '../../domain/shared/ids'
  * what it read over what somebody else wrote since: a save of the text never touches the switch
  * or the token, and a switch or a new token never touches the text.
  */
+/** What an invitation says about writing to its guests (spec 45). */
+export interface GuestMailSettings {
+  readonly guestMails: boolean
+  readonly cancelled: boolean
+}
+
 export interface GuestInviteRepository {
   findByEvent(eventId: EventId): Promise<GuestInvite | null>
 
@@ -70,6 +76,15 @@ export interface GuestInviteRepository {
    * invitation with no start is left out, a party gone by has nothing to fill). One bounded read.
    */
   eventsWithRsvpCapacity(startingAfter: Date): Promise<readonly EventId[]>
+
+  /**
+   * What the host decided about mails to the guests (spec 45): the invitation's own switch (`guest_mails`, on by
+   * default) and whether it was cancelled (`cancelled_at`). `null` when the event has no invitation.
+   */
+  findMailSettings(eventId: EventId): Promise<GuestMailSettings | null>
+
+  /** Turns the mails to the guests on or off for this invitation. Nothing else is touched. No row is a no-op. */
+  setGuestMails(eventId: EventId, on: boolean): Promise<void>
 
   /** Closes the replies at `closedAt`, or reopens them with `null`. Nothing else is touched. No row is a no-op. */
   setRsvpClosedAt(eventId: EventId, closedAt: Date | null): Promise<void>

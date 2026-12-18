@@ -79,6 +79,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
 
   listSiteClients: notWired('listSiteClients'),
   listSiteClientEvents: notWired('listSiteClientEvents'),
+  getSiteClientStats: notWired('getSiteClientStats'),
   listSiteAccounts: notWired('listSiteAccounts'),
   getActivationFunnel: notWired('getActivationFunnel'),
   getSiteStats: notWired('getSiteStats'),
@@ -191,6 +192,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   disableGuestInvite: notWired('disableGuestInvite'),
   rotateGuestInviteToken: notWired('rotateGuestInviteToken'),
   submitRsvp: notWired('submitRsvp'),
+  viewOwnMail: notWired('viewOwnMail'),
+  stopGuestMails: notWired('stopGuestMails'),
   getOwnRsvp: notWired('getOwnRsvp'),
   updateOwnRsvp: notWired('updateOwnRsvp'),
   deleteOwnRsvp: notWired('deleteOwnRsvp'),

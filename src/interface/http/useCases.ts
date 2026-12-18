@@ -67,6 +67,7 @@ import type { GetDiagnostic } from '../../application/usecases/site/getDiagnosti
 import type { GetServerStatus } from '../../application/usecases/site/getServerStatus'
 import type { ListSiteAccounts } from '../../application/usecases/site/listSiteAccounts'
 import type { ListSiteAudit } from '../../application/usecases/site/listSiteAudit'
+import type { GetSiteClientStats } from '../../application/usecases/site/getSiteClientStats'
 import type { ListSiteClientEvents } from '../../application/usecases/site/listSiteClientEvents'
 import type { ListSiteClients } from '../../application/usecases/site/listSiteClients'
 import type { GetClientLimits } from '../../application/usecases/clients/getClientLimits'
@@ -169,6 +170,8 @@ import type { DisableGuestInvite } from '../../application/usecases/guestInvites
 import type { RotateGuestInviteToken } from '../../application/usecases/guestInvites/rotateGuestInviteToken'
 import type { GetRsvpForm } from '../../application/usecases/guestRsvps/getRsvpForm'
 import type { SaveRsvpForm } from '../../application/usecases/guestRsvps/saveRsvpForm'
+import type { ViewOwnMail } from '../../application/usecases/guestRsvps/viewOwnMail'
+import type { StopGuestMails } from '../../application/usecases/guestMail/stopGuestMails'
 import type { SubmitRsvp } from '../../application/usecases/guestRsvps/submitRsvp'
 import type {
   DeleteOwnRsvp,
@@ -293,6 +296,7 @@ export interface HttpUseCases {
   // the box, content-free (`SiteOverview`) ...
   readonly listSiteClients: ListSiteClients
   readonly listSiteClientEvents: ListSiteClientEvents
+  readonly getSiteClientStats: GetSiteClientStats
   readonly listSiteAccounts: ListSiteAccounts
   readonly getActivationFunnel: GetActivationFunnel
   /** The instance statistics (spec 44). */
@@ -455,6 +459,8 @@ export interface HttpUseCases {
   readonly rotateGuestInviteToken: RotateGuestInviteToken
   readonly submitRsvp: SubmitRsvp
   readonly getOwnRsvp: GetOwnRsvp
+  readonly viewOwnMail: ViewOwnMail
+  readonly stopGuestMails: StopGuestMails
   readonly updateOwnRsvp: UpdateOwnRsvp
   readonly deleteOwnRsvp: DeleteOwnRsvp
   readonly getRsvpForm: GetRsvpForm

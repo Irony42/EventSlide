@@ -5,6 +5,8 @@
 Accepted. The first part came with the domain and the storage; **the household token in the clear** (decision 7) came with the
 households (spec 30, lot 3). Spec 30 still completes this record with Web Push without a dependency, with the notifications.
 
+> **Amended by [ADR 0030](0030-guest-mails.md):** a guest may give an optional address, for one party, to receive mails (decision 7 and the consequence "no address enters EventSlide" no longer hold when `GUEST_MAILS=on`).
+
 ## Date
 
 2026-11-22

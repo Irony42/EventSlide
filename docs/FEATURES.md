@@ -15,7 +15,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   spreadsheet. Replies update live, and a badge in the menu counts the ones not seen yet. A guest changes or erases
   their own reply from a private link, with no account; the diet is seen by the host alone, and everything is erased
   within two months of the party.
-- **The box writes to the host, never to a guest.** On a box with a mail relay, the owners of an event are told by e-mail what
+- **The box writes to the host, and to a guest only when the guest asked.** On a box with a mail relay, the owners of an event are told by e-mail what
   they would otherwise have to come and look at: the security changes of their account, the warning before the replies are
   erased, a reminder before the replies' deadline, the daily summary of the replies (ticked event by event), a notice when every
   place is taken, a finished archive, photo book or film, the end of an event with its figures, the wall about to close and an
@@ -23,6 +23,13 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   Each family of follow-up mails can be switched off from **Security and e-mails**, the whole box with `HOST_MAIL_NOTICES=off`;
   the security mails of the account and the warning before the replies are erased cannot be switched off. See
   [OPERATING.md](OPERATING.md#mail-to-the-hosts).
+- **A guest may ask for their link by e-mail (spec 45, off by default).** With `GUEST_MAILS=on` on a box that can send mail, the
+  reply form offers an unticked box, "Recevoir mon lien et les nouvelles de la fête par e-mail", and an address field. Ticking
+  it sends one e-mail with the link to the reply, at once. The guest sees where it goes with the address masked
+  (`a***@domaine.fr`) and can change it or stop the mails from their own reply; every mail carries a "ne plus recevoir" link
+  (and the one-click header mail clients read) that erases the address without any sign-in. **The host never sees an address**:
+  the Réponses page shows an envelope on the replies that gave one and a count, and a switch to stop offering the box on
+  that invitation. The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you
   approve it. Two hundred people are watching that screen; that is not a setting to leave to

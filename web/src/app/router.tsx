@@ -154,6 +154,10 @@ const CustomAmbiancePage = lazy(async () => ({
 const GuestInvitePage = lazy(async () => ({
   default: (await import('../features/guest-invite/GuestInvitePage')).GuestInvitePage,
 }))
+/** The page a mail's "stop" link opens (spec 45). */
+const GuestMailStopPage = lazy(async () => ({
+  default: (await import('../features/guest-invite/GuestMailStopPage')).GuestMailStopPage,
+}))
 
 const GalleryPage = lazy(async () => ({
   default: (await import('../features/gallery/GalleryPage')).GalleryPage,
@@ -204,6 +208,9 @@ const SiteSignupsPage = lazy(async () => ({
 }))
 const SiteAuditPage = lazy(async () => ({
   default: (await import('../features/site/AuditPage')).AuditPage,
+}))
+const SiteStatsPage = lazy(async () => ({
+  default: (await import('../features/site/stats/StatsPage')).StatsPage,
 }))
 const SiteTakedownPage = lazy(async () => ({
   default: (await import('../features/site/TakedownPage')).TakedownPage,
@@ -536,6 +543,7 @@ export function AppRoutes() {
         {/* An invitation, opened from a link or a QR code. The token is the whole credential. */}
         <Route element={<InvitationLayout />}>
           <Route path="/i/:token" element={titled('guestInvite', <GuestInvitePage />)} />
+          <Route path="/i/:token/stop" element={titled('guestMailStop', <GuestMailStopPage />)} />
         </Route>
 
         {/* Public, and behind no session: a projector has nobody to log it in. */}
@@ -740,6 +748,11 @@ export function AppRoutes() {
                     <Route
                       path="/admin/site/feedback"
                       element={titled('siteFeedback', <SiteFeedbackPage />)}
+                    />
+                    {/* The operator's statistics (spec 44): the server monitor first. */}
+                    <Route
+                      path="/admin/site/stats"
+                      element={titled('siteStats', <SiteStatsPage />)}
                     />
                     <Route
                       path="/admin/site/audit"

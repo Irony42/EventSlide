@@ -41,6 +41,8 @@ export interface GuestInviteInput {
   }[]
   /** Keep the address for those who answer "yes" or "maybe" (spec 33). */
   readonly addressAfterReply?: boolean
+  /** The invitation's own switch for the mails to guests (spec 45). */
+  readonly guestMails?: boolean
 }
 
 /**
@@ -60,6 +62,8 @@ export interface GuestRsvpInput {
   /** Ids of the moments the guest comes to (lot 4). */
   readonly moments?: readonly string[]
   readonly showName?: boolean
+  /** Spec 45: the address to write to (G1); `null` erases it; absent leaves it as it was. */
+  readonly email?: string | null
 }
 
 /** What a browser's `PushSubscription.toJSON()` holds, less its expiry: the address and the two keys. */
@@ -168,6 +172,13 @@ export const guestInviteApi = (transport: Transport) => ({
     input: GuestRsvpCreateInput,
     signal?: AbortSignal,
   ): Promise<GuestRsvpCreatedDto> => transport.post(`/api/i/${encode(token)}/rsvp`, input, signal),
+
+  /**
+   * "Ne plus recevoir" (spec 45): the stop token of a mail erases the address. `204` for any token, known or not,
+   * so nothing here says whether a token was good.
+   */
+  guestMailStop: (stopToken: string, signal?: AbortSignal): Promise<void> =>
+    transport.post(`/api/i/mail-stop/${encode(stopToken)}`, {}, signal),
 
   /**
    * What a household's personal link opens (spec 30, lot 3): its name, its places and its reply if it

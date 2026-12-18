@@ -1,3 +1,4 @@
+import { secondsUntilNextUtcDay } from '../../../domain/guestMail/guestMailLimits'
 import type { Event } from '../../../domain/events/event'
 import {
   formForHousehold,
@@ -30,6 +31,7 @@ import type { InvalidateBook } from '../book/invalidateAlbumBook'
 import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import { afterNotesErased, beforeNotesErased } from './absentNoteErasure'
 import { announceRsvpsChanged } from './rsvpAccess'
+import { askContact, type GuestMailReceipts } from '../guestMail/guestReceipts'
 
 /**
  * A guest reads, changes and deletes **their own** reply with the token they were given (spec 30,
@@ -60,6 +62,8 @@ export interface OwnRsvpDeps extends PublicRsvpDeps {
   readonly secrets: SecretTokens
   readonly bus: EventBus
   readonly clock: Clock
+  /** Spec 45: the door of an address and of G1. Absent, the box takes no address. */
+  readonly guestMail?: GuestMailReceipts
   /** What prints the guestbook, retired when an erased reply takes its note with it (lot 4). */
   readonly invalidateBook?: InvalidateBook
   readonly invalidateExport?: InvalidateExport
@@ -72,10 +76,13 @@ export interface OwnRsvpInput {
   readonly householdToken?: unknown
 }
 
+/** A change of the reply may also say what to do with its address (spec 45): absent leaves it, `null` erases it. */
+export interface UpdateOwnRsvpInput extends OwnRsvpInput, RawRsvpInput {
+  readonly email?: unknown
+}
+
 export type GetOwnRsvp = (input: OwnRsvpInput) => Promise<Result<GuestRsvp, DomainError>>
-export type UpdateOwnRsvp = (
-  input: OwnRsvpInput & RawRsvpInput,
-) => Promise<Result<GuestRsvp, DomainError>>
+export type UpdateOwnRsvp = (input: UpdateOwnRsvpInput) => Promise<Result<GuestRsvp, DomainError>>
 export type DeleteOwnRsvp = (input: OwnRsvpInput) => Promise<Result<void, DomainError>>
 
 /** The reply the caller holds the key to, and the household when the key is one's link. */
@@ -126,7 +133,7 @@ export const makeGetOwnRsvp =
 
 export const makeUpdateOwnRsvp =
   (deps: OwnRsvpDeps): UpdateOwnRsvp =>
-  async ({ token, editToken, householdToken, ...raw }) => {
+  async ({ token, editToken, householdToken, email, ...raw }) => {
     const opened = await openPublicRsvp(deps, token)
     if (!opened.ok) return opened
     const { event, settings } = opened.value
@@ -158,15 +165,44 @@ export const makeUpdateOwnRsvp =
       own.value.household,
     )
     const changed = own.value.rsvp.withReply(reply, now)
+    const asked = await askContact(deps.guestMail, event.id, email)
+    if (!asked.ok) return asked
+    // A receipt is due for a first address or a different one, never for the one the reply already holds.
+    const alreadyHeld =
+      asked.value.kind === 'address' &&
+      (await asked.value.receipts.holds(event, own.value.rsvp.id, asked.value.change.email))
     const admission = await deps.rsvps.admit(changed, {
       capacity: settings.form.capacity,
       changeOnly: true,
+      ...(asked.value.change === undefined ? {} : { contact: asked.value.change }),
     })
     if (admission.kind === 'gone') return err(DomainError.notFound('rsvp.notFound'))
+    // The address would change a fourth time today: nothing was written.
+    if (admission.kind === 'addressRefused') {
+      return err(
+        DomainError.rateLimited('rsvp.emailTooManyChanges', {
+          retryAfterSeconds: secondsUntilNextUtcDay(now),
+        }),
+      )
+    }
     if (admission.kind === 'refused') {
       return err(DomainError.conflict(admission.refusal === 'full' ? 'rsvp.full' : 'rsvp.tooMany'))
     }
     announceRsvpsChanged(deps.bus, event.id)
+    if (asked.value.kind === 'address' && !alreadyHeld) {
+      // Not awaited: the reply is written, and the mail goes on its own (it never throws).
+      void asked.value.receipts.send({
+        event,
+        invite: opened.value.invite,
+        rsvpId: admission.rsvp.id,
+        inviteToken: opened.value.invite.token.value,
+        secret:
+          own.value.household === null
+            ? { kind: 'reply', token: editToken as string }
+            : { kind: 'household', token: own.value.household.token.value },
+        now,
+      })
+    }
     // What was stored: a yes the places could not hold is a waiting-list entry.
     return ok(admission.rsvp)
   }

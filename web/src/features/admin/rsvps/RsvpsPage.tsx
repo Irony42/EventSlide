@@ -36,6 +36,7 @@ import { useEvent } from '../hooks/useEventData'
 import type { EventPageContext } from '../eventLayout/useEventPage'
 import { BrowserNotifications } from './BrowserNotifications'
 import { RsvpDigestOption } from './RsvpDigestOption'
+import { RsvpMailOption } from './RsvpMailOption'
 import { useAbout } from '../../../lib/useAbout'
 import { RsvpCaterer } from './RsvpCaterer'
 import { RsvpDetail } from './RsvpDetail'
@@ -615,7 +616,15 @@ function Replies({
               {about.features.hostMail ? (
                 <RsvpDigestOption slug={slug} initial={data.rsvpDigest} />
               ) : null}
-              <p className={styles['note']}>{text.notifyNoEmail}</p>
+              {about.features.guestMail === true ? (
+                <RsvpMailOption
+                  slug={slug}
+                  initial={data.guestMails ?? true}
+                  count={data.mailCount ?? 0}
+                />
+              ) : (
+                <p className={styles['note']}>{text.notifyNoEmail}</p>
+              )}
             </section>
           </aside>
         </div>
