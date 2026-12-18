@@ -165,6 +165,11 @@ import type { GetGuestInviteLogoMedia } from '../../application/usecases/guestIn
 import type { GetGuestInvite } from '../../application/usecases/guestInvites/getGuestInvite'
 import type { SaveGuestInvite } from '../../application/usecases/guestInvites/saveGuestInvite'
 import type { EnableGuestInvite } from '../../application/usecases/guestInvites/enableGuestInvite'
+import type {
+  CancelGuestInvite,
+  PreviewGuestInviteCancellation,
+  RestoreGuestInvite,
+} from '../../application/usecases/guestInvites/cancelGuestInvite'
 import type { DisableGuestInvite } from '../../application/usecases/guestInvites/disableGuestInvite'
 import type { RotateGuestInviteToken } from '../../application/usecases/guestInvites/rotateGuestInviteToken'
 import type { GetRsvpForm } from '../../application/usecases/guestRsvps/getRsvpForm'
@@ -455,6 +460,9 @@ export interface HttpUseCases {
   readonly saveGuestInvite: SaveGuestInvite
   readonly enableGuestInvite: EnableGuestInvite
   readonly disableGuestInvite: DisableGuestInvite
+  readonly cancelGuestInvite: CancelGuestInvite
+  readonly restoreGuestInvite: RestoreGuestInvite
+  readonly previewGuestInviteCancellation: PreviewGuestInviteCancellation
   readonly rotateGuestInviteToken: RotateGuestInviteToken
   readonly submitRsvp: SubmitRsvp
   readonly getOwnRsvp: GetOwnRsvp

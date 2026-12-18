@@ -3,7 +3,7 @@ import { asyncHandler } from '../middleware/asyncHandler'
 import { requireRole } from '../middleware/authz'
 import { hostScopeOf } from '../middleware/scope'
 import { toGuestInviteResponseDto } from '../presenters/presenters'
-import { sendJson, sendResult } from '../presenters/send'
+import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import { eventSlugParams, guestInviteActBody, guestInviteBody } from '../schemas/requestSchemas'
 import type { HttpUseCases, RouteDeps } from '../useCases'
 
@@ -27,6 +27,9 @@ export interface GuestInviteRouteDeps extends Omit<RouteDeps, 'usecases'> {
     | 'enableGuestInvite'
     | 'disableGuestInvite'
     | 'rotateGuestInviteToken'
+    | 'cancelGuestInvite'
+    | 'restoreGuestInvite'
+    | 'previewGuestInviteCancellation'
   >
 }
 
@@ -119,6 +122,52 @@ export const guestInviteRoutes = ({ deps, usecases, presenter }: GuestInviteRout
       sendResult(res, result, (response, view) =>
         sendJson(response, toGuestInviteResponseDto(view, presenter)),
       )
+    }),
+  )
+
+  /** What the cancel (or restore) dialog says: whether the party is cancelled and how many guests the act writes to. */
+  router.get(
+    '/events/:eventSlug/guest-invite/cancellation',
+    requireRole('owner', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const result = await usecases.previewGuestInviteCancellation({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+      })
+      sendResult(res, result, (response, view) =>
+        sendJson(response, { cancelled: view.cancelled, willMail: view.willMail }),
+      )
+    }),
+  )
+
+  /** "Annuler la fête" (spec 45): the replies close, the guests with an address are told. */
+  router.post(
+    '/events/:eventSlug/guest-invite/cancel',
+    requireRole('owner', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      guestInviteActBody.parse(req.body)
+      const result = await usecases.cancelGuestInvite({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+      })
+      sendResultNoContent(res, result)
+    }),
+  )
+
+  /** "Rétablir" (spec 45): the replies stay closed, the guests who were told of the cancellation are told it is back. */
+  router.post(
+    '/events/:eventSlug/guest-invite/restore',
+    requireRole('owner', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      guestInviteActBody.parse(req.body)
+      const result = await usecases.restoreGuestInvite({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+      })
+      sendResultNoContent(res, result)
     }),
   )
 
