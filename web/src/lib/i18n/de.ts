@@ -2071,6 +2071,9 @@ export const de: UiText = {
     moderatorEmail: 'E-Mail-Adresse des Moderators',
     moderatorEmailHint:
       'Die Person erhält eine Einladung, sieben Tage gültig, nur für diese Veranstaltung.',
+    moderatorEmailCohost: 'E-Mail-Adresse des Mitveranstalters',
+    moderatorEmailCohostHint:
+      'Die Person erhält eine Einladung, sieben Tage gültig, um diese Veranstaltung mit Ihnen zu verwalten.',
     inviteSubmit: 'Einladen',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Eine Einladung wurde an ${email} gesendet.`,

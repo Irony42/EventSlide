@@ -1500,6 +1500,9 @@ export const nl: UiText = {
     moderatorEmail: 'E-mailadres van de moderator',
     moderatorEmailHint:
       'De moderator krijgt een uitnodiging, zeven dagen geldig, om alleen dit evenement te modereren.',
+    moderatorEmailCohost: 'E-mailadres van de medeorganisator',
+    moderatorEmailCohostHint:
+      'De medeorganisator krijgt een uitnodiging, zeven dagen geldig, om dit evenement samen met u te beheren.',
     inviteSubmit: 'Uitnodigen',
     moderatorInviteSent: (email: string) => `Er is een uitnodiging verstuurd naar ${email}.`,
     inviteLinkCreated: (email: string) =>

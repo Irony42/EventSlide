@@ -338,8 +338,10 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
 
       <form className={styles['invite']} onSubmit={submitInvite} noValidate>
         <Field
-          label={t.admin.moderatorEmail}
-          hint={t.admin.moderatorEmailHint}
+          label={inviteRole === 'cohost' ? t.admin.moderatorEmailCohost : t.admin.moderatorEmail}
+          hint={
+            inviteRole === 'cohost' ? t.admin.moderatorEmailCohostHint : t.admin.moderatorEmailHint
+          }
           {...(inviteFailure === null ? {} : { error: inviteFailure })}
         >
           {(control) => (

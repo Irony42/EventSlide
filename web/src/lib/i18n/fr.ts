@@ -2005,6 +2005,9 @@ export const fr = {
     moderatorEmail: 'Adresse e-mail du modérateur',
     moderatorEmailHint:
       'Il recevra une invitation, valable sept jours, pour modérer cet évènement uniquement.',
+    moderatorEmailCohost: 'Adresse e-mail du co-organisateur',
+    moderatorEmailCohostHint:
+      'Il recevra une invitation, valable sept jours, pour gérer cet évènement avec vous.',
     inviteSubmit: 'Inviter',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Une invitation a été envoyée à ${email}.`,

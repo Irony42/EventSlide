@@ -2046,6 +2046,9 @@ export const es: UiText = {
     moderatorEmail: 'Correo del moderador',
     moderatorEmailHint:
       'Recibirá una invitación, válida durante siete días, solo para este evento.',
+    moderatorEmailCohost: 'Correo del coorganizador',
+    moderatorEmailCohostHint:
+      'Recibirá una invitación, válida durante siete días, para gestionar este evento con usted.',
     inviteSubmit: 'Invitar',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Se ha enviado una invitación a ${email}.`,

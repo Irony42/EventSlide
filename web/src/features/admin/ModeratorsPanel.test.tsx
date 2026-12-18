@@ -522,6 +522,20 @@ describe('ModeratorsPanel, the co-organiser role', () => {
     })
   })
 
+  it('words the e-mail label and help after the chosen role', async () => {
+    renderAs('owner', fakeApi({ listModerators: listOf(aModerator()) }))
+
+    expect(await screen.findByLabelText(fr.admin.moderatorEmail)).toBeVisible()
+    expect(screen.getByText(fr.admin.moderatorEmailHint)).toBeVisible()
+
+    await userEvent.selectOptions(screen.getByLabelText(fr.admin.inviteRole), 'cohost')
+
+    expect(screen.getByLabelText(fr.admin.moderatorEmailCohost)).toBeVisible()
+    expect(screen.getByText(fr.admin.moderatorEmailCohostHint)).toBeVisible()
+    expect(screen.queryByLabelText(fr.admin.moderatorEmail)).toBeNull()
+    expect(screen.queryByText(fr.admin.moderatorEmailHint)).toBeNull()
+  })
+
   it('offers a co-host no role choice and invites a moderator', async () => {
     const api = fakeApi({ listModerators: listOf(aModerator(), A_COHOST) })
 

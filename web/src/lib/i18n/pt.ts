@@ -1486,6 +1486,9 @@ export const pt: UiText = {
     moderatorEmail: 'E-mail do moderador',
     moderatorEmailHint:
       'Ele receberá um convite, válido por sete dias, para moderar somente este evento.',
+    moderatorEmailCohost: 'E-mail do coanfitrião',
+    moderatorEmailCohostHint:
+      'Ele receberá um convite, válido por sete dias, para gerir este evento com você.',
     inviteSubmit: 'Convidar',
     moderatorInviteSent: (email: string) => `Um convite foi enviado para ${email}.`,
     inviteLinkCreated: (email: string) =>
