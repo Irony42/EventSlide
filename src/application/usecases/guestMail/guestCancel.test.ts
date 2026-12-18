@@ -573,6 +573,19 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       expect(held.ok && held.value).toEqual({ cancelled: true, willMail: 0 })
     })
 
+    it('counts nobody for the restoration once the party has begun: no G8b is written then', async () => {
+      await reply('Léa', 'yes')
+      scene.clock.set(new Date('2026-12-12T10:00:00Z'))
+      await cancel()
+      const before = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+      scene.clock.set(new Date('2026-12-13T19:00:00Z'))
+
+      const begun = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(before.ok && before.value).toEqual({ cancelled: true, willMail: 1 })
+      expect(begun.ok && begun.value).toEqual({ cancelled: true, willMail: 0 })
+    })
+
     it('counts nobody when the box would write to nobody, and fails soft on a broken store', async () => {
       await reply('Léa', 'yes')
       await scene.invites.setGuestMails(WEDDING, false)

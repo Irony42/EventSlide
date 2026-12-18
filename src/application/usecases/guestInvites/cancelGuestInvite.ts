@@ -125,7 +125,8 @@ export const makePreviewGuestInviteCancellation =
     memberships,
     invites,
     mails,
-  }: Omit<GuestInviteCancellationDeps, 'audit' | 'clock'>): PreviewGuestInviteCancellation =>
+    clock,
+  }: Omit<GuestInviteCancellationDeps, 'audit'>): PreviewGuestInviteCancellation =>
   async ({ eventId, actorId }) => {
     const opened = await openGuestInvite({ events, memberships }, eventId, actorId, 'read')
     if (!opened.ok) return opened
@@ -133,6 +134,6 @@ export const makePreviewGuestInviteCancellation =
     if (invite === null) return err(DomainError.notFound('guestInvite.notFound'))
     return ok({
       cancelled: invite.cancelledAt !== null,
-      willMail: await mails.willMail(opened.value, invite),
+      willMail: await mails.willMail(opened.value, invite, clock.now()),
     })
   }

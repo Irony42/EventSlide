@@ -41,7 +41,7 @@ export interface GuestCancelMails {
    * How many guests the host's next act would write to: the recipients with an address when the party is not cancelled
    * (G8), those who got the cancellation when it is (G8b). The confirmation dialog says it.
    */
-  willMail(event: Event, invite: GuestInvite): Promise<number>
+  willMail(event: Event, invite: GuestInvite, now: Date): Promise<number>
 
   /** Queues G8 for the cancellation made at `at` and tries them in the background. How many were queued. */
   announce(input: {
@@ -95,13 +95,16 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
     (await writableStart(event, invite, kind)) !== null
 
   return {
-    async willMail(event, invite) {
+    async willMail(event, invite, now) {
       try {
-        if (!(await canWrite(event, invite, 'cancelled'))) return 0
+        const startsAt = await writableStart(event, invite, 'cancelled')
+        if (startsAt === null) return 0
         const cancelledAt = invite.cancelledAt
         if (cancelledAt === null) {
           return (await groupRecipients(deps, event.id, 'cancelled')).length
         }
+        // A party that has begun gets no "it is back" (`lift` writes none): the dialog must not promise it.
+        if (now >= startsAt) return 0
         const key = cancelledKey(cancelledAt)
         let told = 0
         for (const { rsvp } of await groupRecipients(deps, event.id, 'restored')) {
