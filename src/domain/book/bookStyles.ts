@@ -41,6 +41,8 @@ export interface BookStyleDef {
   readonly captionStyle: BookCaptionStyle
   /** How a chapter opens: `centered` on the page, `glassine` on a sheet of tracing paper laid in the album. */
   readonly chapterOpener: BookChapterOpener
+  /** The closing page is the tally of a collection ("Collection complete n / n") rather than a list of names. */
+  readonly completionPage: boolean
   /**
    * The smallest size, in points at 21 cm, of the text of a story page (stats labels, dates, subtitles,
    * contents entries, thanks, closing notes). A handwriting face reads smaller at the same size: Caveat
@@ -49,12 +51,12 @@ export interface BookStyleDef {
   readonly minBodySize: number
 }
 
-export type BookMount = 'none' | 'polaroid' | 'corners'
-export type BookPaperKind = 'plain' | 'kraft' | 'darkMatte'
-export type BookCaptionStyle = 'plain' | 'gel'
-export type BookChapterOpener = 'centered' | 'glassine'
+export type BookMount = 'none' | 'polaroid' | 'corners' | 'frame' | 'sticker'
+export type BookPaperKind = 'plain' | 'kraft' | 'darkMatte' | 'barytaMatte' | 'coatedMatte'
+export type BookCaptionStyle = 'plain' | 'gel' | 'frameNo' | 'stickerNo'
+export type BookChapterOpener = 'centered' | 'glassine' | 'contact' | 'series'
 export type BookFullTemplate = 'page' | 'single' | 'inset'
-export type BookCover = 'plain' | 'photoFull' | 'cloth'
+export type BookCover = 'plain' | 'photoFull' | 'cloth' | 'roll' | 'flatColour'
 
 export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
   classique: {
@@ -76,6 +78,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     missionOverlay: false,
     captionStyle: 'plain',
     chapterOpener: 'centered',
+    completionPage: false,
     minBodySize: 9,
   },
   magazine: {
@@ -97,6 +100,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     missionOverlay: true,
     captionStyle: 'plain',
     chapterOpener: 'centered',
+    completionPage: false,
     minBodySize: 9,
   },
   souvenir: {
@@ -118,6 +122,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     missionOverlay: false,
     captionStyle: 'plain',
     chapterOpener: 'centered',
+    completionPage: false,
     minBodySize: 11,
   },
   noir: {
@@ -139,7 +144,52 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     missionOverlay: false,
     captionStyle: 'gel',
     chapterOpener: 'glassine',
+    completionPage: false,
     minBodySize: 11,
+  },
+  planche: {
+    id: 'planche',
+    paper: '#f1f0ec',
+    ink: '#121212',
+    titleFont: 'Archivo Narrow',
+    bodyFont: 'Archivo Narrow',
+    fallbackFont: 'Noto Sans',
+    photoMarginPct: 7,
+    fullBleed: false,
+    wide: true,
+    mount: 'frame',
+    paperKind: 'barytaMatte',
+    fullTemplate: 'single',
+    cover: 'roll',
+    loud: false,
+    heartsBadge: false,
+    missionOverlay: false,
+    captionStyle: 'frameNo',
+    chapterOpener: 'contact',
+    completionPage: false,
+    minBodySize: 9,
+  },
+  collection: {
+    id: 'collection',
+    paper: '#e8ecf1',
+    ink: '#14213d',
+    titleFont: 'Barlow Condensed',
+    bodyFont: 'Barlow',
+    fallbackFont: 'Noto Sans',
+    photoMarginPct: 6,
+    fullBleed: false,
+    wide: false,
+    mount: 'sticker',
+    paperKind: 'coatedMatte',
+    fullTemplate: 'single',
+    cover: 'flatColour',
+    loud: false,
+    heartsBadge: false,
+    missionOverlay: false,
+    captionStyle: 'stickerNo',
+    chapterOpener: 'series',
+    completionPage: true,
+    minBodySize: 9,
   },
 }
 
@@ -160,6 +210,39 @@ export const NOIR_TOKENS = {
   mountLine: 0.4,
 } as const
 
+/** Planche-contact (spec 46, 7.2): the film, the amber of a frame number, the grey of a rule. The pencil is the event's colour. */
+export const PLANCHE_TOKENS = {
+  film: '#121212',
+  /** The strip between the frames of a contact sheet and the roll of its cover. */
+  strip: '#1e1e1e',
+  amber: '#e0891f',
+  grey: '#9a9a96',
+  /** The caption grey that reads on the baryta paper at 4.5:1. */
+  soft: '#4a4a47',
+  /** The sprocket holes of a roll, as cut in the paper. */
+  hole: '#efeee8',
+  /** The side of a frame's thumbnail on a contact sheet, in millimetres. */
+  frameWidth: 25,
+  frameHeight: 25 * (2 / 3),
+  /** Most views a sheet holds (6 by 6). */
+  views: 36,
+  /** Most pencil circles on a sheet. */
+  circles: 6,
+} as const
+
+/** Collection (spec 46, 7.4): the navy and the yellow of the stickers, the cases still to fill. */
+export const COLLECTION_TOKENS = {
+  navy: '#14213d',
+  empty: '#d0d7e0',
+  yellow: '#ffd23f',
+  sticker: '#ffffff',
+  silver: '#b4bdca',
+  /** The tilt of a sticker, at most, in degrees. */
+  tilt: 1.2,
+  /** Cells on a page of stickers. */
+  cells: 6,
+} as const
+
 export interface BookColours {
   readonly paper: string
   readonly ink: string
@@ -171,6 +254,8 @@ export interface BookColours {
   readonly accentInk: string
   /** The accent as text on the tracing paper of Album noir (darkened to 4.5:1); read only by styles that open on it. */
   readonly accentOnGlass: string
+  /** The accent as text on the black of a film (Planche-contact's roll cover); read only by styles that have one. */
+  readonly accentOnFilm: string
 }
 
 /** The style's colours with the theme's accent as the browser would compute it, in sRGB hex. */
@@ -185,6 +270,7 @@ export const resolveBookColours = (style: BookStyle, accentHue: number): BookCol
     accentStrong: oklchToHex(palette.strong),
     accentInk: oklchToHex(palette.ink),
     accentOnGlass: legibleAccent(accentHue, NOIR_TOKENS.glass, palette.accent.c),
+    accentOnFilm: legibleAccent(accentHue, PLANCHE_TOKENS.film, palette.accent.c),
   }
 }
 

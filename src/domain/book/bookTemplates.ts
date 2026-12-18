@@ -24,6 +24,8 @@ export const TEMPLATE_IDS = [
   'thanks',
   'end',
   'blank',
+  'contactSheet',
+  'sticker6',
 ] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
@@ -52,6 +54,9 @@ export interface BookTemplate {
   readonly texts: readonly TemplateText[]
 }
 
+/** Millimetres of a 210 mm page as percent of it. */
+const mm = (value: number): number => Math.round((value / 210) * 100 * 1000) / 1000
+
 const photo = (x: number, y: number, w: number, h: number): TemplateSlot => ({
   x,
   y,
@@ -66,6 +71,43 @@ const hero = (x: number, y: number, w: number, h: number): TemplateSlot => ({
   h,
   role: 'hero',
 })
+
+/**
+ * The contact sheet of Planche-contact (spec 46, 7.2): six strips of six frames of 25 by 16.7 mm, a black band
+ * of 3 mm round each frame, the sheet 171 mm wide and centred. Frame `i` is row `i / 6`, column `i % 6`.
+ */
+const CONTACT_PITCH = 27.5
+const CONTACT_FRAME_W = 25
+const CONTACT_FRAME_H = CONTACT_FRAME_W * (2 / 3)
+const CONTACT_X0 = (210 - 171) / 2
+const CONTACT_Y0 = 36
+const CONTACT_BAND = 3
+export const CONTACT_STRIP_H = CONTACT_FRAME_H + 6.4
+export const CONTACT_STRIP_GAP = 2.2
+export const CONTACT_STRIP = {
+  x: mm(CONTACT_X0),
+  w: mm(171),
+  h: mm(CONTACT_STRIP_H),
+  y: (row: number): number => mm(CONTACT_Y0 + row * (CONTACT_STRIP_H + CONTACT_STRIP_GAP)),
+  /** The band left above a frame, and the room under it for its number, in millimetres. */
+  band: CONTACT_BAND,
+} as const
+
+const contactSlots = (): TemplateSlot[] =>
+  Array.from({ length: 36 }, (_, i) => {
+    const row = Math.floor(i / 6)
+    const column = i % 6
+    return photo(
+      mm(CONTACT_X0 + 4.25 + column * CONTACT_PITCH),
+      mm(CONTACT_Y0 + row * (CONTACT_STRIP_H + CONTACT_STRIP_GAP) + CONTACT_BAND),
+      mm(CONTACT_FRAME_W),
+      mm(CONTACT_FRAME_H),
+    )
+  })
+
+/** The stickers of Collection: three columns and two rows of 25.5 by 34 %, the page's heading above. */
+const stickerSlots = (): TemplateSlot[] =>
+  [0, 1, 2, 3, 4, 5].map((i) => photo(8 + (i % 3) * 29.5, 16 + Math.floor(i / 3) * 40, 25.5, 34))
 
 export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
   full: { id: 'full', span: 1, slots: [hero(0, 0, 100, 100)], texts: [] },
@@ -199,6 +241,25 @@ export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
     ],
   },
   blank: { id: 'blank', span: 1, slots: [], texts: [] },
+  contactSheet: {
+    id: 'contactSheet',
+    span: 1,
+    slots: contactSlots(),
+    // The plate and the chapter's name, the views and the hours, the footnote, the folio.
+    texts: [
+      { x: mm(14.7), y: mm(11), w: mm(90), h: mm(9) },
+      { x: mm(14.7), y: mm(21), w: mm(90), h: mm(9) },
+      { x: mm(110), y: mm(12), w: mm(85.3), h: mm(18) },
+      { x: mm(14.7), y: mm(190), w: mm(120), h: mm(6) },
+      { x: mm(150), y: mm(190), w: mm(45.3), h: mm(6) },
+    ],
+  },
+  sticker6: {
+    id: 'sticker6',
+    span: 1,
+    slots: stickerSlots(),
+    texts: [{ x: 8, y: 6, w: 84, h: 7 }],
+  },
 }
 
 /** Pages that carry the chapters' photographs, by how many photographs they hold. */

@@ -36,7 +36,7 @@ const cases: Case[] = SEEDS.map((seed) => {
   const random = seeded(seed * 7919)
   const options: BookOptionsV2 = {
     ...OPTIONS,
-    style: BOOK_STYLES[Math.floor(random() * 3)]!,
+    style: BOOK_STYLES[Math.floor(random() * BOOK_STYLES.length)]!,
     selection: SELECTIONS[Math.floor(random() * 3)]!,
     includeGuestbook: random() < 0.6,
     timeZone: random() < 0.5 ? 'Europe/Paris' : 'UTC',
@@ -71,14 +71,24 @@ describe('composeBook properties (160 generated albums)', () => {
     expect(cases.some((c) => c.plan.pages.some((p) => p.template === 'strip6'))).toBe(true)
   })
 
-  it('shows every retained photograph exactly once outside the favourites page', () => {
+  it('shows every retained photograph once outside the favourites page (twice at most for a circled view of a contact sheet)', () => {
     for (const { seed, plan, input, options } of cases) {
       const shown = plan.pages
-        .filter((p) => p.template !== 'favourites')
+        .filter((p) => p.template !== 'favourites' && p.template !== 'contactSheet')
+        .flatMap((p) => p.slots.map((s) => s.photoId))
+      const sheets = plan.pages
+        .filter((p) => p.template === 'contactSheet')
         .flatMap((p) => p.slots.map((s) => s.photoId))
       expect(new Set(shown).size, `seed ${seed}`).toBe(shown.length)
-      expect(shown.length, `seed ${seed}`).toBe(plan.selectedCount)
-      if (options.selection.kind === 'all') expect(shown.length).toBe(input.photos.length)
+      expect(new Set(sheets).size, `seed ${seed}`).toBe(sheets.length)
+      // Every selected photograph is on a sheet or on a page, and one that is on both is circled.
+      expect(new Set([...shown, ...sheets]).size, `seed ${seed}`).toBe(plan.selectedCount)
+      const circled = new Set(plan.pages.flatMap((p) => p.circled ?? []))
+      for (const id of shown)
+        if (sheets.includes(id)) expect(circled.has(id), `seed ${seed}`).toBe(true)
+      if (options.selection.kind === 'all') {
+        expect(new Set([...shown, ...sheets]).size).toBe(input.photos.length)
+      }
     }
   })
 
@@ -103,7 +113,9 @@ describe('composeBook properties (160 generated albums)', () => {
   })
 
   it('keeps the chronological order between pages (inside a page the hero slot goes to the best photograph), a chapter lead and a burst aside', () => {
-    for (const { seed, plan, input } of cases) {
+    for (const { seed, plan, input, options } of cases) {
+      // A contact sheet is a sample: its enlargements and the photographs left over come after it, out of order by design.
+      if (BOOK_STYLE_DEFS[options.style].chapterOpener === 'contact') continue
       const known = photoById(input)
       const leads = leadIndexes(plan.pages)
       const shown = plan.pages
@@ -127,8 +139,9 @@ describe('composeBook properties (160 generated albums)', () => {
     }
   })
 
-  it('never crops a photograph by more than 20 % (30 % for a Magazine full page)', () => {
+  it('never crops a photograph by more than 20 % (30 % for a Magazine full page; a mount that holds it whole never crops)', () => {
     for (const { seed, plan, input, options } of cases) {
+      if (['frame', 'sticker'].includes(BOOK_STYLE_DEFS[options.style].mount)) continue
       const bleeds = BOOK_STYLE_DEFS[options.style].fullBleed
       const known = photoById(input)
       for (const page of plan.pages) {
@@ -146,7 +159,7 @@ describe('composeBook properties (160 generated albums)', () => {
 
   it('repeats a page template only for the single that always fits (and blank, messages)', () => {
     for (const { seed, plan } of cases) {
-      const allowed: TemplateId[] = ['single', 'messages', 'blank']
+      const allowed: TemplateId[] = ['single', 'messages', 'blank', 'sticker6', 'grid4']
       plan.pages.forEach((page, i) => {
         if (i > 0 && page.template === plan.pages[i - 1]!.template) {
           expect(allowed, `seed ${seed} page ${i} ${page.template}`).toContain(page.template)
@@ -170,6 +183,7 @@ describe('composeBook properties (160 generated albums)', () => {
       const openings: number[] = []
       for (const p of plan.pages) {
         if (p.template === 'chapter' || p.template === 'wide') openings.push(page)
+        if (p.template === 'contactSheet' && plan.chapters.length >= 2) openings.push(page)
         page += BOOK_TEMPLATES[p.template].span
       }
       for (const n of openings) expect(n % 2, `seed ${seed}`).toBe(0)
@@ -263,6 +277,7 @@ describe('the printer version of every generated plan', () => {
     for (const { seed, plan, options, input } of cases) {
       const print = planForPrint(plan.pages, options.style, sizesOf(input))
       if (print.kind !== 'ready') continue
+      if (['frame', 'sticker'].includes(BOOK_STYLE_DEFS[options.style].mount)) continue
       const known = photoById(input)
       const bleeds = BOOK_STYLE_DEFS[options.style].fullBleed
       for (const page of print.pages) {

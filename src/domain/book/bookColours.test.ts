@@ -72,7 +72,11 @@ describe('styles as data', () => {
   it('allow full bleed only in Magazine and polaroids only in Souvenir', () => {
     expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].fullBleed)).toEqual(['magazine'])
     expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].mount === 'polaroid')).toEqual(['souvenir'])
-    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].wide)).toEqual(['magazine', 'souvenir'])
+    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].wide)).toEqual([
+      'magazine',
+      'souvenir',
+      'planche',
+    ])
   })
 })
 
@@ -143,6 +147,8 @@ describe('the minimum size of story text', () => {
         magazine: 9,
         souvenir: 11,
         noir: 11,
+        planche: 9,
+        collection: 9,
       },
     )
   })

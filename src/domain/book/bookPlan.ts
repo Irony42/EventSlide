@@ -11,7 +11,7 @@ import {
 import { BOOK_MAX_MESSAGES } from './bookLimits'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
-import { BOOK_STYLE_DEFS } from './bookStyles'
+import { BOOK_STYLE_DEFS, COLLECTION_TOKENS, PLANCHE_TOKENS, type BookStyleDef } from './bookStyles'
 import {
   BOOK_TEMPLATES,
   PHOTO_PAGE_TEMPLATES,
@@ -33,6 +33,13 @@ export interface PlanPage {
   readonly messageIds?: readonly GuestbookEntryId[] | undefined
   /** The chapter an opening page belongs to. */
   readonly chapter?: number | undefined
+  /** On a `contactSheet`: the views circled in pencil, which the pages after it enlarge (spec 46, 7.2). */
+  readonly circled?: readonly PhotoId[] | undefined
+  /**
+   * On a `sticker6`: the numbers (`photoNumbers`) of the cases left empty because the selection did not keep that photograph
+   * (spec 46, 7.4). The page's cells are its photographs and these numbers, in number order.
+   */
+  readonly empties?: readonly number[] | undefined
 }
 
 export interface PlanPhotographer {
@@ -74,6 +81,46 @@ export const QUOTE_MAX_LENGTH = 280
 export const FAVOURITE_MIN_HEARTS = 3
 export const FAVOURITES_MIN = 3
 export const FAVOURITES_MAX = 5
+
+/**
+ * How a style lays photographs on pages. The default is the original rule (crop least, within the ceiling); a style that
+ * mounts every photograph whole (Planche-contact's frames, Collection's stickers) is never cropped, so the ceiling does
+ * not bind and only the shape is compared; Collection also stacks stickers six to a page, which may repeat.
+ */
+interface PageRules {
+  readonly templates: Readonly<Record<number, readonly TemplateId[]>>
+  /** Is a photograph contained whole in its slot (no crop ceiling)? */
+  readonly contained: boolean
+  /** The templates that may follow themselves. */
+  readonly repeat: readonly TemplateId[]
+  /** The page sizes to try for this run of photographs, in order of preference. */
+  readonly sizes: (run: readonly BookPhoto[], remaining: number, bigRun: number) => number[]
+}
+
+const DEFAULT_RULES: PageRules = {
+  templates: PHOTO_PAGE_TEMPLATES,
+  contained: false,
+  repeat: [],
+  sizes: (run, remaining, bigRun) => {
+    if (bigRun >= 2 && run.slice(0, 2).some((photo) => photoScore(photo) > 0)) return [2]
+    return remaining >= 12 ? [3, 2, 4, 6] : [3, 2, 4]
+  },
+}
+
+const COLLECTION_RULES: PageRules = {
+  templates: { ...PHOTO_PAGE_TEMPLATES, 4: ['grid4'], 6: ['sticker6'] },
+  contained: true,
+  repeat: ['sticker6', 'grid4'],
+  sizes: (_run, remaining) => (remaining >= COLLECTION_TOKENS.cells ? [6, 4, 3, 2] : [4, 3, 2]),
+}
+
+const PLANCHE_RULES: PageRules = { ...DEFAULT_RULES, contained: true }
+
+const rulesOf = (style: BookStyleDef): PageRules => {
+  if (style.mount === 'sticker') return COLLECTION_RULES
+  if (style.mount === 'frame') return PLANCHE_RULES
+  return DEFAULT_RULES
+}
 
 /** A group of photographs that stays on one page: a lone photograph or a burst chunk. */
 interface Unit {
@@ -128,12 +175,16 @@ const placePhotos = (template: TemplateId, photos: readonly BookPhoto[]): readon
   return slots.map((_, index) => (index === heroAt ? best : others[next++]!))
 }
 
-const totalLoss = (template: TemplateId, placed: readonly BookPhoto[]): number | null => {
+const totalLoss = (
+  template: TemplateId,
+  placed: readonly BookPhoto[],
+  contained: boolean,
+): number | null => {
   const { slots, span } = BOOK_TEMPLATES[template]
   let total = 0
   for (let i = 0; i < placed.length; i += 1) {
     const loss = cropLoss(placed[i]!, slots[i]!, span)
-    if (!withinCropCeiling(loss)) return null
+    if (!contained && !withinCropCeiling(loss)) return null
     total += loss
   }
   return total
@@ -143,13 +194,14 @@ const totalLoss = (template: TemplateId, placed: readonly BookPhoto[]): number |
 const bestMultiPage = (
   photos: readonly BookPhoto[],
   previous: TemplateId | null,
+  rules: PageRules,
 ): Placed | null => {
   let best: Placed | null = null
   let bestLoss = Infinity
-  for (const template of PHOTO_PAGE_TEMPLATES[photos.length]!) {
-    if (template === previous) continue
+  for (const template of rules.templates[photos.length]!) {
+    if (template === previous && !rules.repeat.includes(template)) continue
     const placed = placePhotos(template, photos)
-    const loss = totalLoss(template, placed)
+    const loss = totalLoss(template, placed, rules.contained)
     if (loss !== null && loss < bestLoss) {
       best = { template, photos: placed }
       bestLoss = loss
@@ -173,15 +225,13 @@ const pickPage = (
   bigRun: number,
   alone: boolean,
   fullCeiling: number,
+  rules: PageRules,
 ): Placed => {
   const head = run[0]!
-  let sizes: number[]
-  if (alone || head.highlighted) sizes = []
-  else if (bigRun >= 2 && run.slice(0, 2).some((photo) => photoScore(photo) > 0)) sizes = [2]
-  else sizes = remaining >= 12 ? [3, 2, 4, 6] : [3, 2, 4]
+  const sizes = alone || head.highlighted ? [] : rules.sizes(run, remaining, bigRun)
   for (const size of sizes) {
     if (size > run.length) continue
-    const placed = bestMultiPage(run.slice(0, size), previous)
+    const placed = bestMultiPage(run.slice(0, size), previous, rules)
     if (placed !== null) return placed
   }
   return singlePage(head, previous, fullCeiling)
@@ -199,6 +249,7 @@ const layoutPages = (
   previousTemplate: TemplateId | null,
   firstAlone: boolean,
   fullCeiling: number,
+  rules: PageRules = DEFAULT_RULES,
 ): PlanPage[] => {
   const out: PlanPage[] = []
   let queue = [...units]
@@ -210,7 +261,7 @@ const layoutPages = (
     let placed: Placed | null
     let consumed: number
     if (head.photos.length > 1) {
-      placed = bestMultiPage(head.photos, previous)
+      placed = bestMultiPage(head.photos, previous, rules)
       if (placed === null) {
         // Nothing fits the burst without cropping too much: it is read as separate photographs.
         queue = [...head.photos.map((photo) => ({ photos: [photo] })), ...queue.slice(1)]
@@ -226,7 +277,7 @@ const layoutPages = (
         run.push(unit.photos[0]!)
       }
       const remaining = queue.reduce((sum, unit) => sum + unit.photos.length, 0)
-      placed = pickPage(run, remaining, previous, bigRun, alone, fullCeiling)
+      placed = pickPage(run, remaining, previous, bigRun, alone, fullCeiling, rules)
       consumed = placed.photos.length
     }
     alone = false
@@ -262,6 +313,15 @@ const messagePages = (messages: readonly BookMessage[]): GuestbookEntryId[][] =>
   if (current.length > 0) pages.push(current)
   return pages
 }
+
+/**
+ * At most `size` of the items, evenly spread: every item when there are no more than `size`, else item `round(i * n / size)`
+ * for `i` below `size` (a step of more than one, so no item is taken twice). Deterministic: no random number.
+ */
+export const regularSample = <T>(items: readonly T[], size: number): T[] =>
+  items.length <= size
+    ? [...items]
+    : Array.from({ length: size }, (_, i) => items[Math.round((i * items.length) / size)]!)
 
 /** The rank, from 1, of each photograph in arrival order (ties broken by id: a total order). */
 export const numbersOf = (photos: readonly BookPhoto[]): Record<string, number> => {
@@ -336,6 +396,127 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
     return quote
   }
 
+  const rules = rulesOf(style)
+
+  /**
+   * The end of a chapter: the next opening is a left page, an even one. A quote fills the gap, else the last page of
+   * the chapter is cut in two, else a blank page. `content` is the chapter's pages after its opening, `rest` the
+   * photographs they hold.
+   */
+  const closeChapter = (
+    index: number,
+    content: readonly PlanPage[],
+    rest: readonly BookPhoto[],
+  ): void => {
+    if (index === ranges.length - 1 || nextPage() % 2 === 0) return
+    const quote = takeQuote()
+    if (quote !== undefined) {
+      pages.push({ template: 'quote', slots: [], messageIds: [quote.id] })
+      return
+    }
+    // Else a page with one photograph more: the last page of the chapter, cut in two.
+    const last = content[content.length - 1]
+    // A burst is one block: a page holding one of its photographs is never cut.
+    const inBurst = new Set<PhotoId>(findBursts(rest).flatMap((burst) => burst.map((p) => p.id)))
+    if (
+      last !== undefined &&
+      last === pages[pages.length - 1] &&
+      last.slots.length > 1 &&
+      last.empties === undefined &&
+      !last.slots.some((slot) => inBurst.has(slot.photoId))
+    ) {
+      const photos = last.slots.map((slot) => byId.get(slot.photoId)!).sort(byArrival)
+      const split = layoutPages(
+        photos.map((photo) => ({ photos: [photo] })),
+        pages[pages.length - 2]!.template,
+        true,
+        fullCeiling,
+        rules,
+      )
+      // One page became `split.length`: the parity flips only when that is even.
+      if (split.length % 2 === 0) {
+        pages.splice(pages.length - 1, 1, ...split)
+        return
+      }
+    }
+    pages.push({ template: 'blank', slots: [] })
+  }
+
+  /** A chapter of Planche-contact: its sheet, the enlargements of the circled views, then the photographs left over. */
+  const contactChapter = (index: number, group: readonly BookPhoto[]): void => {
+    const sampled = regularSample(group, PLANCHE_TOKENS.views)
+    const taken = new Set(sampled.map((photo) => photo.id))
+    const circled = sampled
+      .filter((photo) => photo.reactions > 0)
+      .sort((a, b) => b.reactions - a.reactions || byQuality(a, b))
+      .slice(0, PLANCHE_TOKENS.circles)
+      .sort(byArrival)
+    const circledIds = new Set(circled.map((photo) => photo.id))
+    pages.push({
+      template: 'contactSheet',
+      slots: sampled.map((photo) => ({ photoId: photo.id })),
+      circled: circled.map((photo) => photo.id),
+      chapter: index,
+    })
+    const start = pages.length
+    const enlarged = layoutPages(makeUnits(circled), 'contactSheet', false, fullCeiling, rules)
+    pages.push(...enlarged)
+    const rest = group.filter((photo) => !taken.has(photo.id) && !circledIds.has(photo.id))
+    pages.push(
+      ...layoutPages(
+        makeUnits(rest),
+        enlarged.at(-1)?.template ?? 'contactSheet',
+        false,
+        fullCeiling,
+        rules,
+      ),
+    )
+    closeChapter(index, pages.slice(start), [...circled, ...rest])
+  }
+
+  /** The numbers the selection left out of a chapter, as the empty cases of Collection (spec 46, 7.4). */
+  const holeBudget = { left: selected.length }
+  const holesBefore = (from: number, to: number): number[] => {
+    // Numbers strictly between `from` and `to` that no page of the book shows.
+    const out: number[] = []
+    for (let n = from + 1; n < to && holeBudget.left > 0; n += 1) {
+      if (!placedNumbers.has(n)) {
+        out.push(n)
+        holeBudget.left -= 1
+      }
+    }
+    return out
+  }
+
+  /** Collection with its empty cases: the chapter's numbers, kept and missing, six cells to a page. */
+  const emptyCasePages = (group: readonly BookPhoto[], leading: number): PlanPage[] => {
+    const cells: ({ readonly photo: BookPhoto } | { readonly empty: number })[] = []
+    let previousNumber = leading
+    for (const photo of group) {
+      const number = numbers[photo.id]!
+      for (const empty of holesBefore(previousNumber, number)) cells.push({ empty })
+      cells.push({ photo })
+      previousNumber = number
+    }
+    const out: PlanPage[] = []
+    for (let at = 0; at < cells.length; at += COLLECTION_TOKENS.cells) {
+      const chunk = cells.slice(at, at + COLLECTION_TOKENS.cells)
+      const photos = chunk.flatMap((cell) => ('photo' in cell ? [cell.photo] : []))
+      const empties = chunk.flatMap((cell) => ('empty' in cell ? [cell.empty] : []))
+      out.push({
+        template: 'sticker6',
+        slots: photos.map((photo) => ({ photoId: photo.id })),
+        ...(empties.length > 0 ? { empties } : {}),
+      })
+    }
+    return out
+  }
+
+  const wantsEmpties = options.emptyCases === true && style.mount === 'sticker'
+  const numbers = numbersOf(input.photos)
+  const placedNumbers = new Set(selected.map((photo) => numbers[photo.id]!))
+  let lastNumber = 0
+
   ranges.forEach((range, index) => {
     const group = selected.slice(range.start, range.end)
     chapters.push({
@@ -346,8 +527,24 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
       title: titles[index]!,
       firstPage: nextPage(),
     })
+    if (style.chapterOpener === 'contact') {
+      contactChapter(index, group)
+      return
+    }
+    // The empty cases of Collection sit between the numbers of the photographs it kept.
+    const layout = (
+      units: readonly Unit[],
+      previous: TemplateId | null,
+      alone: boolean,
+    ): PlanPage[] => {
+      if (!wantsEmpties) return layoutPages(units, previous, alone, fullCeiling, rules)
+      const photos = units.flatMap((unit) => unit.photos)
+      const pagesOf = emptyCasePages(photos, lastNumber)
+      lastNumber = photos.length === 0 ? lastNumber : numbers[photos[photos.length - 1]!.id]!
+      return pagesOf
+    }
     if (!hasOpenings) {
-      pages.push(...layoutPages(makeUnits(group), null, false, fullCeiling))
+      pages.push(...layout(makeUnits(group), null, false))
       return
     }
     const lead = [...group].sort(byProminence)[0]!
@@ -366,39 +563,9 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
       pages.push({ template: leadTemplate, slots, chapter: index })
     }
     const rest = group.filter((photo) => photo !== lead)
-    const content = layoutPages(makeUnits(rest), leadTemplate, false, fullCeiling)
+    const content = layout(makeUnits(rest), leadTemplate, false)
     pages.push(...content)
-
-    // The next opening is a left page, an even one.
-    if (index === ranges.length - 1 || nextPage() % 2 === 0) return
-    const quote = takeQuote()
-    if (quote !== undefined) {
-      pages.push({ template: 'quote', slots: [], messageIds: [quote.id] })
-      return
-    }
-    // Else a page with one photograph more: the last page of the chapter, cut in two.
-    const last = content[content.length - 1]
-    // A burst is one block: a page holding one of its photographs is never cut.
-    const inBurst = new Set<PhotoId>(findBursts(rest).flatMap((burst) => burst.map((p) => p.id)))
-    if (
-      last !== undefined &&
-      last.slots.length > 1 &&
-      !last.slots.some((slot) => inBurst.has(slot.photoId))
-    ) {
-      const photos = last.slots.map((slot) => byId.get(slot.photoId)!).sort(byArrival)
-      const split = layoutPages(
-        photos.map((photo) => ({ photos: [photo] })),
-        pages[pages.length - 2]!.template,
-        true,
-        fullCeiling,
-      )
-      // One page became `split.length`: the parity flips only when that is even.
-      if (split.length % 2 === 0) {
-        pages.splice(pages.length - 1, 1, ...split)
-        return
-      }
-    }
-    pages.push({ template: 'blank', slots: [] })
+    closeChapter(index, content, rest)
   })
 
   const hearts: Record<string, number> = {}
