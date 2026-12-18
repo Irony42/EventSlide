@@ -1329,6 +1329,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.siteClientEvents(CLIENT),
   },
   {
+    name: 'siteClientStats',
+    verb: 'get',
+    path: `/api/site/clients/${CLIENT}/stats`,
+    invoke: (client) => client.siteClientStats(CLIENT),
+  },
+  {
     name: 'siteActivation',
     verb: 'get',
     path: '/api/site/activation',
