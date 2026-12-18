@@ -13,17 +13,31 @@ export interface ShareLinkDto {
   /** Whether a guest opening it right now would see the album. */
   readonly available: boolean
 }
+/** How the guests' mail of the current link stands (spec 45, G7): numbers only. */
+export interface AlbumMailRoundDto {
+  /** The guests attempted (while the round is in flight, the guests it writes to). */
+  readonly planned: number
+  readonly sent: number
+  /** The guests the day's budget, a ceiling or the relay kept the mail from. */
+  readonly unsent: number
+  /** No round of this event is in flight. */
+  readonly done: boolean
+}
 export interface ShareLinkResponse {
   readonly link: ShareLinkDto | null
   /** The mail of the link to the guests (spec 45, G7): numbers only. Absent from an older server. */
-  readonly guestMail?: { readonly audience: number; readonly sent: number; readonly unsent: number }
+  readonly guestMail?: { readonly audience: number; readonly round: AlbumMailRoundDto | null }
+}
+/** What the page polls while the mails leave. */
+export interface AlbumMailRoundResponse {
+  readonly round: AlbumMailRoundDto | null
 }
 /** The new link and its address — the only time the address exists anywhere but here. */
 export interface ShareLinkCreated {
   readonly link: ShareLinkDto
   readonly url: string
-  /** Present when the host asked to mail the guests: how many the mails are leaving for. */
-  readonly guestMail?: { readonly sending: number }
+  /** Present when the host asked to mail the guests: how many the mails leave for, and whether the plan failed. */
+  readonly guestMail?: { readonly sending: number; readonly degraded: boolean }
 }
 /** What a guest who opened the link sees above the grid. */
 export interface GalleryDto {

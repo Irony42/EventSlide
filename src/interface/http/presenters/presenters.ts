@@ -1535,7 +1535,9 @@ export const toShareLinkCreatedDto = (
 ): ShareLinkCreatedDto => ({
   link: toShareLinkDto({ link, available: true }),
   url: galleryUrl(context.publicUrl, token),
-  ...(guestMail === null ? {} : { guestMail: { sending: guestMail.sending } }),
+  ...(guestMail === null
+    ? {}
+    : { guestMail: { sending: guestMail.sending, degraded: guestMail.degraded } }),
 })
 
 export const toGalleryDto = (view: GalleryView): GalleryDto => ({

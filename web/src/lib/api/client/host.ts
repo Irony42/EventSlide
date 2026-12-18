@@ -44,6 +44,7 @@ import type {
   TestSessionDto,
   ShareLinkCreated,
   ShareLinkResponse,
+  AlbumMailRoundResponse,
   TopPhotoDto,
 } from '../dto'
 import { encode } from './shared'
@@ -613,6 +614,10 @@ export const hostApi = (transport: Transport) => ({
   /** The host's link: its status, never its address, which is not stored. */
   shareLink: (slug: string, signal?: AbortSignal): Promise<ShareLinkResponse> =>
     transport.get(`/api/events/${encode(slug)}/share-link`, undefined, signal),
+
+  /** The round of the guests' mail of the current link, alone: what a page polls while the mails leave. */
+  albumMailRound: (slug: string, signal?: AbortSignal): Promise<AlbumMailRoundResponse> =>
+    transport.get(`/api/events/${encode(slug)}/share-link/mail`, undefined, signal),
 
   /** A new link, replacing the current one. The answer carries the address, once. */
   createShareLink: (slug: string, input: ShareLinkInput): Promise<ShareLinkCreated> =>

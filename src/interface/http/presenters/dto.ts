@@ -1540,17 +1540,37 @@ export interface ShareLinkResponseDto {
   readonly link: ShareLinkDto | null
   /**
    * The mail of the link to the guests (spec 45, G7), numbers only: how many guests the next link would be mailed to
-   * (`audience`, 0 when the box would write to nobody) and how the round of the current link's day went.
+   * (`audience`, 0 when the box would write to nobody) and how the round of the current link stands.
    */
-  readonly guestMail: { readonly audience: number; readonly sent: number; readonly unsent: number }
+  readonly guestMail: { readonly audience: number; readonly round: AlbumMailRoundDto | null }
+}
+
+/**
+ * How the guests' mail of the current link stands: the guests attempted (`planned`; while it is in flight, the guests it
+ * writes to), the mails the relay took, the guests it did not leave for (the day's budget, a ceiling or the relay), and
+ * whether the round is over.
+ */
+export interface AlbumMailRoundDto {
+  readonly planned: number
+  readonly sent: number
+  readonly unsent: number
+  readonly done: boolean
+}
+
+/** `GET /events/:slug/share-link/mail`: the round alone, what a page polls while the mails leave. */
+export interface AlbumMailRoundResponseDto {
+  readonly round: AlbumMailRoundDto | null
 }
 
 /** `POST /events/:slug/share-link`: the new link, and its address — the only time it exists. */
 export interface ShareLinkCreatedDto {
   readonly link: ShareLinkDto
   readonly url: string
-  /** Present when the host asked to mail the guests: how many the mails are leaving for. */
-  readonly guestMail?: { readonly sending: number }
+  /**
+   * Present when the host asked to mail the guests: how many the mails are leaving for, and whether the plan failed (the
+   * link exists all the same, and nobody is written to).
+   */
+  readonly guestMail?: { readonly sending: number; readonly degraded: boolean }
 }
 
 /**
