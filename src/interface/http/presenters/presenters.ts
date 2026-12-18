@@ -72,6 +72,7 @@ import type {
   GuestInviteDto,
   GuestInvitePageDto,
   PracticalInfoDto,
+  GuestInviteCancellationDto,
   GuestInviteResponseDto,
   ChallengeDto,
   GuestChallengeDto,
@@ -159,6 +160,7 @@ import { toGuestRsvpPageDto } from './rsvpPresenters'
 import type { GuestInviteView } from '../../../application/usecases/guestInvites/viewGuestInvite'
 import type { PracticalInfoItem } from '../../../domain/guestInvites/practicalInfo'
 import type { HostGuestInvite } from '../../../application/usecases/guestInvites/getGuestInvite'
+import type { GuestInviteCancellationPreview } from '../../../application/usecases/guestInvites/cancelGuestInvite'
 import type { HostAnnouncementList } from '../../../application/usecases/announcements/listAnnouncements'
 import type { ChannelsView } from '../../../application/usecases/channels/listBindings'
 import type { WallAnnouncements } from '../../../application/usecases/slideshow/getWallPlaylist'
@@ -1429,6 +1431,10 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
   ...(view.hasLogo ? { logoUrl: `/api/i/${encodeURIComponent(token)}/logo` } : {}),
   ...(view.joinCode === undefined ? {} : { joinUrl: `/join/${encodeURIComponent(view.joinCode)}` }),
 })
+
+export const toGuestInviteCancellationDto = (
+  view: GuestInviteCancellationPreview,
+): GuestInviteCancellationDto => ({ cancelled: view.cancelled, willMail: view.willMail })
 
 export const toGuestInviteResponseDto = (
   view: HostGuestInvite,

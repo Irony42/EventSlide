@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { asyncHandler } from '../middleware/asyncHandler'
 import { requireRole } from '../middleware/authz'
 import { hostScopeOf } from '../middleware/scope'
-import { toGuestInviteResponseDto } from '../presenters/presenters'
+import { toGuestInviteCancellationDto, toGuestInviteResponseDto } from '../presenters/presenters'
 import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import { eventSlugParams, guestInviteActBody, guestInviteBody } from '../schemas/requestSchemas'
 import type { HttpUseCases, RouteDeps } from '../useCases'
@@ -136,7 +136,7 @@ export const guestInviteRoutes = ({ deps, usecases, presenter }: GuestInviteRout
         actorId: scope.user.userId,
       })
       sendResult(res, result, (response, view) =>
-        sendJson(response, { cancelled: view.cancelled, willMail: view.willMail }),
+        sendJson(response, toGuestInviteCancellationDto(view)),
       )
     }),
   )

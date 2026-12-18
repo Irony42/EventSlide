@@ -1439,6 +1439,15 @@ export interface GuestInvitePageDto {
   readonly joinUrl?: string
 }
 
+/**
+ * `GET /events/:slug/guest-invite/cancellation` (spec 45): whether the party is cancelled and how many guests the next act
+ * (cancel, or restore) writes to by e-mail. A number: never an address.
+ */
+export interface GuestInviteCancellationDto {
+  readonly cancelled: boolean
+  readonly willMail: number
+}
+
 /** What every host route of the guest invitation answers. */
 export interface GuestInviteResponseDto {
   readonly guestInvite: GuestInviteDto

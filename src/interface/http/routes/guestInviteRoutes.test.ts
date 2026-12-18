@@ -541,14 +541,17 @@ describe('POST /api/events/:eventSlug/guest-invite/{cancel,restore} and GET …/
     )
   })
 
-  it.each(['cancel', 'restore'])('%s: 404 guestInvite.notFound before anything is saved', async (act) => {
-    const response = await (await signedIn(world, 'owner')).post(`${BASE}/${act}`).send({})
+  it.each(['cancel', 'restore'])(
+    '%s: 404 guestInvite.notFound before anything is saved',
+    async (act) => {
+      const response = await (await signedIn(world, 'owner')).post(`${BASE}/${act}`).send({})
 
-    expect(response.status).toBe(404)
-    expect(response.body.error.code).toBe('guestInvite.notFound')
-  })
+      expect(response.status).toBe(404)
+      expect(response.body.error.code).toBe('guestInvite.notFound')
+    },
+  )
 
-  it('the dialog\'s read: 404 before anything is saved', async () => {
+  it("the dialog's read: 404 before anything is saved", async () => {
     const response = await (await signedIn(world, 'owner')).get(`${BASE}/cancellation`)
 
     expect(response.status).toBe(404)
@@ -558,14 +561,17 @@ describe('POST /api/events/:eventSlug/guest-invite/{cancel,restore} and GET …/
     ['post', 'cancel'],
     ['post', 'restore'],
     ['get', 'cancellation'],
-  ] as const)('%s %s: a moderator is 403, the owner of another event 404, nobody 401', async (verb, act) => {
-    const call = async (who: 'moderator' | 'gala-owner') =>
-      (await signedIn(world, who))[verb](`${BASE}/${act}`).send({})
+  ] as const)(
+    '%s %s: a moderator is 403, the owner of another event 404, nobody 401',
+    async (verb, act) => {
+      const call = async (who: 'moderator' | 'gala-owner') =>
+        (await signedIn(world, who))[verb](`${BASE}/${act}`).send({})
 
-    expect((await call('moderator')).status).toBe(403)
-    expect((await call('gala-owner')).status).toBe(404)
-    expect((await request(world.app)[verb](`${BASE}/${act}`).send({})).status).toBe(401)
-  })
+      expect((await call('moderator')).status).toBe(403)
+      expect((await call('gala-owner')).status).toBe(404)
+      expect((await request(world.app)[verb](`${BASE}/${act}`).send({})).status).toBe(401)
+    },
+  )
 
   it.each(['cancel', 'restore'])('%s: a body with a key is a 400', async (act) => {
     const response = await (await saved()).post(`${BASE}/${act}`).send({ token: 'x' })
