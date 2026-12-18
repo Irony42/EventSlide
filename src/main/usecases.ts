@@ -281,6 +281,8 @@ export interface UseCasePolicy {
   }
   /** What an authenticator app shows above the digits: the box's operator, or the product. */
   readonly mfaIssuer: string
+  /** `GUEST_MAILS` is `on` (spec 45): the other half, with a relay, of whether a guest may give an address. */
+  readonly guestMails: boolean
   /** `HOST_MAIL_NOTICES` is not `off` (spec 32): half of what `available` in an account's mail page says. */
   readonly hostMailNotices: boolean
   /** The hosts' feedback (spec 43): `HOST_FEEDBACK`, the site the consent box names and where the operator is told. */
@@ -430,6 +432,8 @@ export const buildUseCases = (adapters: Adapters, policy: UseCasePolicy) => {
     invitationNotice: hooks.invitationNotice,
     /** The mail about an operator's act (spec 32, A4): no route reaches it; tests wait on `idle`. */
     takedownNotice: hooks.takedownNotice,
+    /** The guests' receipts (spec 45): no route reaches it; the shutdown and the tests wait on `idle`. */
+    guestMail: hooks.guestMail,
     //
     // **The only way a row ever leaves the audit log**, and so deliberately not reachable
     // from any route: `src/main/retentionSweeper.ts` is its one caller. No actor, because

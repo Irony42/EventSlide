@@ -2563,6 +2563,10 @@ export const nl: UiText = {
     'rsvp.closed': 'Antwoorden is niet meer mogelijk.',
     'rsvp.off': 'De organisator vraagt op dit moment niet om antwoorden.',
     'rsvp.tooMany': 'Deze uitnodiging heeft het maximale aantal antwoorden bereikt.',
+    'rsvp.emailInvalid': 'Dit e-mailadres is niet geldig.',
+    'rsvp.emailOff': 'Deze uitnodiging verstuurt op dit moment geen e-mails.',
+    'rsvp.emailTooManyChanges':
+      'Je hebt vandaag te vaak van adres gewisseld. Probeer het morgen opnieuw.',
     'rsvp.inviteRequired': 'Sla eerst de uitnodiging op.',
     'rsvp.nameEmpty': 'Vul je voor- en achternaam in.',
     'rsvp.nameInvalid': 'Deze naam is niet geldig.',
@@ -3731,6 +3735,16 @@ export const nl: UiText = {
     confirmWord: 'WISSEN',
     wordLabel: 'Bevestigingswoord',
   },
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Geen e-mails meer ontvangen',
+    sub: 'Er wordt voor dit feest geen e-mail meer naar je adres gestuurd. Je antwoord blijft bewaard.',
+    button: 'Geen e-mails meer ontvangen',
+    done: 'Klaar. Je ontvangt geen e-mails meer over dit feest.',
+    failed: 'Dat is niet gelukt. Probeer het zo opnieuw.',
+    missing: 'Deze link is onvolledig. Open hem vanuit de e-mail die je hebt ontvangen.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Uitnodiging',
@@ -4029,6 +4043,14 @@ export const nl: UiText = {
       notice:
         'Je antwoord is alleen zichtbaar voor de organisator. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
       showNameLabel: 'Mijn voornaam tonen aan de andere gasten',
+      mailLabel: 'Mijn link en het nieuws over het feest per e-mail ontvangen',
+      mailAddressLabel: 'Je e-mailadres',
+      mailHint:
+        'Je krijgt meteen een e-mail met je link. De organisator ziet je adres nooit, en met elke e-mail kun je met één klik stoppen.',
+      mailHeld: (masked: string) => `De e-mails over dit feest gaan naar ${masked}.`,
+      mailChangeLabel: 'Een ander adres',
+      mailStopLabel: 'Geen e-mails meer ontvangen over dit feest',
+      mailSent: (masked: string) => `Er is een e-mail met je link onderweg naar ${masked}.`,
       noticeNames:
         'Je antwoord is zichtbaar voor de organisator. Alleen je voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als je het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
       noticeCount:
@@ -4406,6 +4428,14 @@ export const nl: UiText = {
       notifyLive: 'Live overzicht',
       notifyLiveHint: 'Als het open staat, werkt het zichzelf bij bij elk antwoord.',
       notifyNoEmail: 'De instantie verstuurt geen e-mails naar de gasten.',
+      mailToggleLabel: 'Gasten e-mails laten ontvangen',
+      mailToggleHint:
+        'Er verschijnt een vakje in het antwoordformulier. Je ziet de adressen nooit, alleen hoeveel gasten er een hebben opgegeven.',
+      mailCountNone: 'Geen enkele gast wil nieuws per e-mail ontvangen.',
+      mailCountOne: '1 gast ontvangt nieuws per e-mail.',
+      mailCount: (count: number) => `${count} gasten ontvangen nieuws per e-mail.`,
+      mailIcon: 'Ontvangt e-mails',
+      mailFailed: 'De keuze kon niet worden opgeslagen. Probeer het zo opnieuw.',
       catererTitle: 'Catering',
       catererHint: 'Wat je hem moet vertellen: wie komt, zonder de “misschien”-antwoorden.',
       catererAdults: 'Volwassenen',
@@ -4859,6 +4889,7 @@ export const nl: UiText = {
     wall: 'Scherm van het feest',
     gallery: 'Gedeeld album',
     guestInvite: 'Uitnodiging',
+    guestMailStop: 'Geen e-mails meer ontvangen',
     guestInviteHost: 'Uitnodigingen',
     rsvps: 'Antwoorden',
     rsvpGuests: 'Gastenlijst',

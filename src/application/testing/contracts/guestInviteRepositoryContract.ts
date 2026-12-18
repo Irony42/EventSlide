@@ -304,6 +304,26 @@ export const guestInviteRepositoryContract = (
         expect(await repo.eventsWithRsvpCapacity(new Date('2020-01-01T00:00:00.000Z'))).toEqual([])
       })
 
+      it('reads and writes the switch of the mails to guests, on by default, and nothing else', async () => {
+        expect(await repo.findMailSettings(WEDDING)).toBeNull()
+        await repo.setGuestMails(WEDDING, false)
+        expect(await repo.findMailSettings(WEDDING)).toBeNull()
+
+        const invite = aGuestInvite({ eventId: 'evt-wedding' })
+        await repo.create(invite)
+        expect(await repo.findMailSettings(WEDDING)).toEqual({ guestMails: true, cancelled: false })
+
+        await repo.setGuestMails(WEDDING, false)
+        expect(await repo.findMailSettings(WEDDING)).toEqual({
+          guestMails: false,
+          cancelled: false,
+        })
+        expect((await repo.findByEvent(WEDDING))?.updatedAt).toEqual(invite.updatedAt)
+
+        await repo.setGuestMails(WEDDING, true)
+        expect((await repo.findMailSettings(WEDDING))?.guestMails).toBe(true)
+      })
+
       it('closes and reopens without touching the rest, and a save does not lift the closing', async () => {
         await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
         await repo.saveRsvpSettings(WEDDING, SETTINGS)

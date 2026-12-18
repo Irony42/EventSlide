@@ -100,6 +100,70 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('createShutdownHandler: the guests’ receipts in flight (spec 45)', () => {
+  const rig = (mailIdle: () => Promise<void>, mailGrace = 5_000) => {
+    const calls = new CallLog()
+    const exitCodes: number[] = []
+    let finishClose: () => void = () => {}
+    let exited: () => void = () => {}
+    const done = new Promise<void>((resolve) => {
+      exited = resolve
+    })
+    const container = calls.watch('container', {
+      logger: silentLogger(),
+      readiness: { markShuttingDown: (): void => {} },
+      dispose: async (): Promise<void> => {},
+      mailIdle,
+    }) as unknown as FakeContainer & { mailIdle: () => Promise<void> }
+    const handler = createShutdownHandler({
+      server: {
+        close: (callback) => {
+          finishClose = callback as () => void
+        },
+      },
+      container,
+      mailGrace,
+      exit: (code) => {
+        exitCodes.push(code)
+        exited()
+      },
+      drainStreams: () => {},
+    })
+    return { handler, calls, exitCodes, finishClose: () => finishClose(), done }
+  }
+
+  it('waits for the receipts in flight before the database closes', async () => {
+    let release: () => void = () => {}
+    const { handler, calls, finishClose, done } = rig(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    )
+
+    handler('SIGTERM')
+    finishClose()
+    await Promise.resolve()
+    expect(calls.sequenceOf('container.dispose')).toEqual([])
+    release()
+    await done
+
+    expect(calls.sequenceOf('container.mailIdle', 'container.dispose')).toEqual([
+      'container.mailIdle',
+      'container.dispose',
+    ])
+  })
+
+  it('does not wait longer than its grace on a relay that never answers', async () => {
+    vi.useFakeTimers()
+    const { handler, exitCodes, finishClose, done } = rig(() => new Promise<void>(() => {}), 5_000)
+
+    handler('SIGTERM')
+    finishClose()
+    await vi.advanceTimersByTimeAsync(5_000)
+    await done
+
+    expect(exitCodes).toEqual([0])
+  })
+})
+
 describe('createShutdownHandler: ordering (P4-06)', () => {
   it('flips readiness, drains SSE, then stops accepting connections, in that order', () => {
     const { handler, calls } = build()

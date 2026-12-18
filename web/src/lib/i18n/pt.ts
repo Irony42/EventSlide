@@ -2514,6 +2514,10 @@ export const pt: UiText = {
     'rsvp.closed': 'As respostas estão encerradas.',
     'rsvp.off': 'O anfitrião não pede resposta por enquanto.',
     'rsvp.tooMany': 'Este convite atingiu o número máximo de respostas.',
+    'rsvp.emailInvalid': 'Este endereço de e-mail não é válido.',
+    'rsvp.emailOff': 'Este convite não envia e-mails por enquanto.',
+    'rsvp.emailTooManyChanges':
+      'Você trocou de endereço vezes demais hoje. Tente novamente amanhã.',
     'rsvp.inviteRequired': 'Salve o convite primeiro.',
     'rsvp.nameEmpty': 'Informe seu nome e sobrenome.',
     'rsvp.nameInvalid': 'Este nome não é válido.',
@@ -3660,6 +3664,16 @@ export const pt: UiText = {
     confirmWord: 'EXCLUIR',
     wordLabel: 'Palavra de confirmação',
   },
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Parar de receber e-mails',
+    sub: 'Nenhum e-mail será mais enviado ao seu endereço para esta festa. Sua resposta continua salva.',
+    button: 'Parar de receber e-mails',
+    done: 'Pronto. Você não receberá mais e-mails desta festa.',
+    failed: 'Não foi possível concluir. Tente novamente em instantes.',
+    missing: 'Este link está incompleto. Abra-o a partir do e-mail que você recebeu.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Convite',
@@ -3954,6 +3968,14 @@ export const pt: UiText = {
       notice:
         'Sua resposta só é vista pelo anfitrião. Ela é apagada, no máximo, dois meses depois da festa. Você pode alterá-la ou excluí-la com o seu link.',
       showNameLabel: 'Mostrar meu primeiro nome aos outros convidados',
+      mailLabel: 'Receber meu link e as novidades da festa por e-mail',
+      mailAddressLabel: 'Seu endereço de e-mail',
+      mailHint:
+        'Um e-mail com o seu link é enviado na hora. O anfitrião nunca vê o seu endereço, e cada e-mail permite parar de receber com um clique.',
+      mailHeld: (masked: string) => `Os e-mails desta festa vão para ${masked}.`,
+      mailChangeLabel: 'Outro endereço',
+      mailStopLabel: 'Não receber mais e-mails desta festa',
+      mailSent: (masked: string) => `Um e-mail com o seu link está a caminho de ${masked}.`,
       noticeNames:
         'Sua resposta é vista pelo anfitrião. Apenas o seu primeiro nome pode ser mostrado a qualquer pessoa que tenha o link do convite, se você marcar a caixa. Ela é apagada, no máximo, dois meses depois da festa. Você pode alterá-la ou excluí-la com o seu link.',
       noticeCount:
@@ -4321,6 +4343,14 @@ export const pt: UiText = {
       notifyLive: 'Tabela ao vivo',
       notifyLiveHint: 'Aberta, ela se atualiza sozinha a cada resposta.',
       notifyNoEmail: 'A instância não envia nenhum e-mail aos convidados.',
+      mailToggleLabel: 'Oferecer aos convidados o recebimento de e-mails',
+      mailToggleHint:
+        'Uma caixa aparece no formulário de resposta. Você nunca vê os endereços, só quantos convidados informaram um.',
+      mailCountNone: 'Nenhum convidado pediu para receber as novidades por e-mail.',
+      mailCountOne: '1 convidado receberá as novidades por e-mail.',
+      mailCount: (count: number) => `${count} convidados receberão as novidades por e-mail.`,
+      mailIcon: 'Receberá e-mails',
+      mailFailed: 'Não foi possível salvar a escolha. Tente novamente em instantes.',
       catererTitle: 'Buffet',
       catererHint: 'O que é preciso dizer a ele: quem vai, sem os “talvez”.',
       catererAdults: 'Adultos',
@@ -4762,6 +4792,7 @@ export const pt: UiText = {
     wall: 'Telão da festa',
     gallery: 'Álbum compartilhado',
     guestInvite: 'Convite',
+    guestMailStop: 'Parar de receber e-mails',
     guestInviteHost: 'Convites',
     rsvps: 'Respostas',
     rsvpGuests: 'Lista de convidados',

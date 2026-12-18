@@ -762,6 +762,10 @@ export const en: UiText = {
     'rsvp.closed': 'Replies are closed.',
     'rsvp.off': 'The host is not asking for replies right now.',
     'rsvp.tooMany': 'This invitation has reached its maximum number of replies.',
+    'rsvp.emailInvalid': 'This e-mail address is not valid.',
+    'rsvp.emailOff': 'This invitation does not send e-mails right now.',
+    'rsvp.emailTooManyChanges':
+      'You have changed your address too often today. Try again tomorrow.',
     'rsvp.inviteRequired': 'Save the invitation first.',
     'rsvp.nameEmpty': 'Enter your first and last name.',
     'rsvp.nameInvalid': 'This name is not valid.',
@@ -3769,6 +3773,16 @@ export const en: UiText = {
     wordLabel: 'Confirmation word',
   },
   /* Added by spec 29 (guest invitations): the page a guest opens from an invitation. */
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Stop receiving e-mails',
+    sub: 'No more e-mails will be sent to your address for this party. Your reply stays saved.',
+    button: 'Stop receiving e-mails',
+    done: 'Done. You will not receive any more e-mails for this party.',
+    failed: 'That could not be done. Try again in a moment.',
+    missing: 'This link is incomplete. Open it from the e-mail you received.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Invitation',
@@ -4071,6 +4085,14 @@ export const en: UiText = {
       notice:
         'Your reply is seen only by the host. It is erased two months after the party at the latest. You can change or delete it with your link.',
       showNameLabel: 'Show my first name to the other guests',
+      mailLabel: 'E-mail me my link and news about the party',
+      mailAddressLabel: 'Your e-mail address',
+      mailHint:
+        'An e-mail with your link is sent right away. The host never sees your address, and every e-mail lets you stop them in one click.',
+      mailHeld: (masked: string) => `The e-mails for this party go to ${masked}.`,
+      mailChangeLabel: 'A different address',
+      mailStopLabel: 'Stop receiving e-mails for this party',
+      mailSent: (masked: string) => `An e-mail with your link is on its way to ${masked}.`,
       noticeNames:
         'Your reply is seen by the host. Only your first name can be shown to anyone who has the invitation link, if you tick the box. It is erased two months after the party at the latest. You can change or delete it with your link.',
       noticeCount:
@@ -4436,6 +4458,14 @@ export const en: UiText = {
       notifyLive: 'Live table',
       notifyLiveHint: 'While it is open, it updates by itself at every reply.',
       notifyNoEmail: 'The instance sends no e-mail to guests.',
+      mailToggleLabel: 'Offer guests to receive e-mails',
+      mailToggleHint:
+        'A box appears on the reply form. You never see the addresses, only how many guests gave one.',
+      mailCountNone: 'No guest asked to receive news by e-mail.',
+      mailCountOne: '1 guest will receive news by e-mail.',
+      mailCount: (count: number) => `${count} guests will receive news by e-mail.`,
+      mailIcon: 'Will receive e-mails',
+      mailFailed: 'The choice could not be saved. Try again in a moment.',
       catererTitle: 'Caterer',
       catererHint: 'What to tell them: those who are coming, without the “maybes”.',
       catererAdults: 'Adults',
@@ -4886,6 +4916,7 @@ export const en: UiText = {
     wall: 'Event screen',
     gallery: 'Shared album',
     guestInvite: 'Invitation',
+    guestMailStop: 'Stop receiving e-mails',
     guestInviteHost: 'Invitations',
     rsvps: 'Replies',
     rsvpGuests: 'Guest list',

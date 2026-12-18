@@ -13,6 +13,8 @@ import {
   GUESTBOOK_WRITES_PER_GUEST_PER_MINUTE,
   eventCreationLimiter,
   guestInviteLimiter,
+  GUEST_MAIL_STOP_PER_IP_PER_MINUTE,
+  guestMailStopLimiter,
   guestRsvpWriteLimiters,
   guestWriteLimiter,
   guestbookGuestLimiter,
@@ -43,6 +45,7 @@ import { wallRemoteRoutes } from './routes/wallRemoteRoutes'
 import { preparationRoutes } from './routes/preparationRoutes'
 import { guestInviteRoutes } from './routes/guestInviteRoutes'
 import { guestRsvpPublicRoutes } from './routes/guestRsvpPublicRoutes'
+import { guestMailStopRoutes } from './routes/guestMailStopRoutes'
 import { feedbackRoutes } from './routes/feedbackRoutes'
 import { mailPreferenceRoutes } from './routes/mailPreferenceRoutes'
 import { pushRoutes } from './routes/pushRoutes'
@@ -204,6 +207,21 @@ export const buildServer = ({
   // Signup (spec 31): the confirmation link's token is in the path of `/api/signup/confirm/<token>`, so the
   // same headers on every answer under `/api/signup`, a refusal by the body parser or the CSRF gate included.
   app.use('/api/signup', galleryHeaders)
+  // « Ne plus recevoir » (spec 45): the one unauthenticated write with **no CSRF token**, mounted ahead of the session and of
+  // `requireCsrfToken` on purpose: a mail client posts `List-Unsubscribe=One-Click` (RFC 8058) from a machine that holds
+  // no cookie. It can erase one address, with a token nobody but the mail's reader has; it answers `204` for any token.
+  // **Ahead of the `/api/i` JSON parser** (8 KB, `400` on a malformed body): the route reads its own 1 KB body, and a
+  // body it cannot read is still a `204`.
+  app.use(
+    '/api',
+    guestMailStopRoutes({
+      deps,
+      usecases,
+      presenter,
+      limiter: guestMailStopLimiter(GUEST_MAIL_STOP_PER_IP_PER_MINUTE),
+    }),
+  )
+
   // The guests' replies (spec 30) are the one public write here nobody is signed in for: **8 KB**, not
   // the global 64 KB. Mounted ahead of the global parser, which does not read a body already read, so
   // this limit is the one that applies (`413` beyond it).
@@ -216,7 +234,6 @@ export const buildServer = ({
   // The signup form is the other public write nobody is signed in for: **4 KB** (an address, a name, a
   // sentence and a date fit in a fraction of it), read ahead of the global parser for the reason above.
   app.use('/api/signup', express.json({ limit: '4kb' }))
-
   // Bounded well below any legitimate payload: the only JSON bodies here are a login,
   // a caption and a list of at most 200 photo ids. Uploads go through multer.
   app.use(express.json({ limit: '64kb' }))

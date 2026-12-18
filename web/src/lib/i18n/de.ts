@@ -831,6 +831,10 @@ export const de: UiText = {
     'rsvp.closed': 'Die Antworten sind geschlossen.',
     'rsvp.off': 'Die Gastgeber bitten derzeit nicht um Antworten.',
     'rsvp.tooMany': 'Diese Einladung hat die Höchstzahl an Antworten erreicht.',
+    'rsvp.emailInvalid': 'Diese E-Mail-Adresse ist ungültig.',
+    'rsvp.emailOff': 'Diese Einladung versendet derzeit keine E-Mails.',
+    'rsvp.emailTooManyChanges':
+      'Sie haben Ihre Adresse heute zu oft geändert. Versuchen Sie es morgen noch einmal.',
     'rsvp.inviteRequired': 'Speichern Sie zuerst die Einladung.',
     'rsvp.nameEmpty': 'Geben Sie Ihren Vor- und Nachnamen an.',
     'rsvp.nameInvalid': 'Dieser Name ist nicht gültig.',
@@ -3897,6 +3901,17 @@ export const de: UiText = {
     wordLabel: 'Bestätigungswort',
   },
   /* Added by spec 29 (guest invitations): the page a guest opens from an invitation. */
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Keine E-Mails mehr erhalten',
+    sub: 'An Ihre Adresse geht zu diesem Fest keine E-Mail mehr. Ihre Antwort bleibt gespeichert.',
+    button: 'Keine E-Mails mehr erhalten',
+    done: 'Erledigt. Sie erhalten keine E-Mails mehr zu diesem Fest.',
+    failed: 'Das hat nicht geklappt. Versuchen Sie es gleich noch einmal.',
+    missing:
+      'Dieser Link ist unvollständig. Öffnen Sie ihn aus der E-Mail, die Sie erhalten haben.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Einladung',
@@ -4205,6 +4220,14 @@ export const de: UiText = {
       notice:
         'Ihre Antwort sehen nur die Gastgeber. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
       showNameLabel: 'Meinen Vornamen anderen Gästen zeigen',
+      mailLabel: 'Meinen Link und Neuigkeiten zum Fest per E-Mail erhalten',
+      mailAddressLabel: 'Ihre E-Mail-Adresse',
+      mailHint:
+        'Eine E-Mail mit Ihrem Link geht sofort raus. Die Gastgeber sehen Ihre Adresse nie, und jede E-Mail lässt sich mit einem Klick abbestellen.',
+      mailHeld: (masked: string) => `Die E-Mails zu diesem Fest gehen an ${masked}.`,
+      mailChangeLabel: 'Eine andere Adresse',
+      mailStopLabel: 'Keine E-Mails mehr zu diesem Fest erhalten',
+      mailSent: (masked: string) => `Eine E-Mail mit Ihrem Link ist unterwegs an ${masked}.`,
       noticeNames:
         'Ihre Antwort sehen die Gastgeber. Nur Ihr Vorname kann jeder Person gezeigt werden, die den Einladungslink hat, wenn Sie das Kästchen ankreuzen. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
       noticeCount:
@@ -4583,6 +4606,15 @@ export const de: UiText = {
       notifyLive: 'Tabelle live',
       notifyLiveHint: 'Solange sie offen ist, aktualisiert sie sich bei jeder Antwort selbst.',
       notifyNoEmail: 'Die Instanz sendet Gästen keine E-Mails.',
+      mailToggleLabel: 'Gästen E-Mails anbieten',
+      mailToggleHint:
+        'Im Antwortformular erscheint ein Kästchen. Sie sehen die Adressen nie, nur wie viele Gäste eine angegeben haben.',
+      mailCountNone: 'Kein Gast möchte Neuigkeiten per E-Mail erhalten.',
+      mailCountOne: '1 Gast erhält Neuigkeiten per E-Mail.',
+      mailCount: (count: number) => `${count} Gäste erhalten Neuigkeiten per E-Mail.`,
+      mailIcon: 'Erhält E-Mails',
+      mailFailed:
+        'Die Auswahl konnte nicht gespeichert werden. Versuchen Sie es gleich noch einmal.',
       catererTitle: 'Catering',
       catererHint: 'Was dem Caterer zu sagen ist: wer kommt, ohne die „Vielleicht“.',
       catererAdults: 'Erwachsene',
@@ -5041,6 +5073,7 @@ export const de: UiText = {
     wall: 'Bildschirm der Veranstaltung',
     gallery: 'Geteiltes Album',
     guestInvite: 'Einladung',
+    guestMailStop: 'Keine E-Mails mehr erhalten',
     guestInviteHost: 'Einladungen',
     rsvps: 'Antworten',
     rsvpGuests: 'Gästeliste',
