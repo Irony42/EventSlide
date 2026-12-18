@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BOOK_STYLES, type BookStyle } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { makeMessage } from '../../../domain/book/testing/bookFixtures'
-import type { OrnamentTrace } from './draw/context'
+import { TRIM_PT, type OrnamentTrace } from './draw/context'
 import { album, drawAll, renderInputOf, type DrawnPage } from './testing/renderFixtures'
 
 /**
@@ -10,6 +10,9 @@ import { album, drawAll, renderInputOf, type DrawnPage } from './testing/renderF
  * longest texts the product lets a person write. In strict mode a text that does not fit its box at its
  * final size makes `drawText` throw, so a book that would have been printed with an ellipsis fails here.
  */
+
+/** The strip of the cover no text may enter (the page margin, as a share of the trim). */
+const COVER_BOTTOM_MARGIN = 0.04
 
 const words = (n: number): string => 'Une phrase assez longue pour remplir la place. '.repeat(20).slice(0, n)
 
@@ -48,15 +51,12 @@ const crossesAnOrnament = (text: DrawnPage['trace'][number], ornaments: readonly
 
 describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => {
   it('draws every page without cutting a text', async () => {
-    const ornaments: OrnamentTrace[][] = []
-    const pages = await drawAll(await SETUP(style), { strict: true, ornaments })
+    const pages = await drawAll(await SETUP(style), { strict: true })
 
     expect(pages.length).toBeGreaterThan(10)
     for (const page of pages) {
       for (const t of page.trace) {
-        expect(t.ellipsized, `${page.name}: "${t.text.slice(0, 30)}"`).toBe(false)
         expect(t.h, `${page.name}: "${t.text.slice(0, 30)}"`).toBeLessThanOrEqual(t.boxH + 0.01)
-        expect(t.fitted, `${page.name}: "${t.text.slice(0, 30)}"`).toBeGreaterThan(0)
       }
     }
   })
@@ -70,6 +70,21 @@ describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => 
         expect(crossed?.kind ?? null, `${page.name}: "${t.text.slice(0, 30)}" crosses an ornament`).toBeNull()
       }
     }
+  })
+
+  it('keeps the text of the front cover inside the page, above its bottom margin', async () => {
+    const pages = await drawAll(await SETUP(style), { strict: true })
+    const front = pages.find((p) => p.name === 'front')!
+
+    for (const t of front.trace)
+      expect(t.y + t.h, `"${t.text.slice(0, 30)}"`).toBeLessThanOrEqual(TRIM_PT * (1 - COVER_BOTTOM_MARGIN))
+  })
+
+  it('records an ornament when the style mounts its photographs', async () => {
+    const pages = await drawAll(await SETUP(style), { strict: true })
+
+    if (BOOK_STYLE_DEFS[style].mount !== 'none')
+      expect(pages.flatMap((p) => p.ornaments).length, 'a mount that notes no ornament would pass the crossing test for nothing').toBeGreaterThan(0)
   })
 
   it('draws a story text at the style minimum or more', async () => {

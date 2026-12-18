@@ -42,7 +42,11 @@ export interface OrnamentTrace extends Rect {
   readonly kind: string
 }
 
-/** Records the shape of an ornament for the tests; draws nothing. */
+/**
+ * Records the shape of an ornament for the tests; draws nothing. **Every ornament a style adds (frame,
+ * corner, tape, glassine, band, badge) must call it**: the bench that keeps texts off ornaments only knows
+ * the ones noted here, and passes vacuously for the others.
+ */
 export const noteOrnament = (ctx: DrawContext, kind: string, rect: Rect): void => {
   ctx.ornaments?.push({ kind, x: rect.x, y: rect.y, w: rect.w, h: rect.h })
 }
@@ -110,7 +114,8 @@ export interface TextOptions {
   readonly kicker?: boolean
   /**
    * Never break the line (a proper name, a compound like Saint-Aubin): the text is one line whose
-   * width is measured, and strict mode refuses one wider than its box. Nothing is injected in the text.
+   * width is measured: it shrinks toward `minSize` until it fits the width, and strict mode refuses what
+   * still does not. Nothing is injected in the text.
    */
   readonly noBreak?: boolean
 }
@@ -149,7 +154,7 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
     return doc.widthOfString(shown, { characterSpacing: spacing }) > box.w + EPSILON
   }
   let height = measure()
-  if (options.fit === true) {
+  if (options.fit === true || noBreak) {
     const floor = options.minSize ?? 6
     while ((height > box.h + EPSILON || tooWide()) && size > floor) {
       size -= 0.5

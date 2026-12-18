@@ -86,6 +86,19 @@ describe('drawText in strict mode', () => {
     expect(trace[0]!.h).toBeLessThan(2 * 12 * 1.3)
   })
 
+  it('shrinks a no-break name to its width outside strict mode, so it never runs past the box', () => {
+    const trace: TextTrace[] = []
+
+    drawText(contextOf({ trace }), 'Jean-Michel Okafor-Lefèvre-Saint-Aubin', { x: 0, y: 0, w: 70, h: 40 }, {
+      ...options,
+      noBreak: true,
+      minSize: 6,
+    })
+
+    expect(trace[0]!.fitted).toBeLessThan(12)
+    expect(trace[0]!.w).toBeLessThanOrEqual(70)
+  })
+
   it('lets a name shrink to fit its width when it is allowed to fit', () => {
     const trace: TextTrace[] = []
 

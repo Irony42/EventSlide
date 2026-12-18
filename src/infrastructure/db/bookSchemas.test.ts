@@ -72,37 +72,16 @@ describe('bookOptionsSchema, the design choices of spec 46', () => {
   })
 })
 
-describe('bookPlanSchema, the numbers of spec 46', () => {
-  const planOf = (): Record<string, unknown> => {
+describe('bookPlanSchema, spec 46', () => {
+  it('stores no rank table: a 3.26 plan stays readable by a 3.25 server', () => {
     const { photos, messages } = generateAlbum(9)
-    return JSON.parse(
+    const plan = JSON.parse(
       JSON.stringify(composeBook({ photos, messages, counts: COUNTS }, OPTIONS)),
     ) as Record<string, unknown>
-  }
 
-  it('reads a plan stored before them, with empty tables', () => {
-    const { photoNumbers: _p, selectionNumbers: _s, ...old } = planOf()
-
-    expect(bookPlanSchema.parse(old)).toMatchObject({ photoNumbers: {}, selectionNumbers: {} })
-  })
-
-  it('reads a new plan with its numbers, whole', () => {
-    const plan = planOf()
-
-    const read = bookPlanSchema.parse(plan)
-
-    expect(Object.keys(read.photoNumbers).length).toBeGreaterThan(0)
-    expect(read.photoNumbers).toEqual(plan['photoNumbers'])
-    expect(read.selectionNumbers).toEqual(plan['selectionNumbers'])
-  })
-
-  it.each([
-    ['a number of zero', { p1: 0 }],
-    ['a fractional number', { p1: 1.5 }],
-    ['text instead of a number', { p1: 'one' }],
-  ])('refuses %s in the numbers', (_name, numbers) => {
-    expect(bookPlanSchema.safeParse({ ...planOf(), photoNumbers: numbers }).success).toBe(false)
-    expect(bookPlanSchema.safeParse({ ...planOf(), selectionNumbers: numbers }).success).toBe(false)
+    expect(Object.keys(plan)).not.toContain('photoNumbers')
+    expect(Object.keys(plan)).not.toContain('selectionNumbers')
+    expect(bookPlanSchema.safeParse({ ...plan, photoNumbers: {} }).success).toBe(false)
   })
 })
 

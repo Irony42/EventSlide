@@ -90,9 +90,6 @@ export const bookPlanSchema: z.ZodType<BookPlan, unknown> = z
     includedMessages: count,
     extraMessages: count,
     hearts: z.record(id, count),
-    // Spec 46: absent from a plan written before it, hence the default; nothing reads them for such a book.
-    photoNumbers: z.record(id, z.number().int().min(1)).default({}),
-    selectionNumbers: z.record(id, z.number().int().min(1)).default({}),
     photographers: z.array(z.strictObject({ guestId: id.transform(asGuestId), photoCount: count })),
     favouritesPage: z.number().int().min(1).nullable(),
     guestbookPage: z.number().int().min(1).nullable(),
