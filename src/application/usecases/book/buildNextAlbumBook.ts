@@ -463,22 +463,18 @@ export const makeBuildNextAlbumBook = ({
       }
     }
 
-    const coverId = pickCoverPhoto(plan)
-    const coverRow = coverId === null ? undefined : rowAt.get(coverId)
-    const coverAuthorId =
-      coverId === null ? null : ((rowMeta.get(coverId) as PhotoMeta | undefined)?.guestId ?? null)
+    // A plan that reached the render holds at least one photograph (an empty book fails as `empty`
+    // above), and every photograph of the plan comes from `rows`: the cover always has its row.
+    const coverId = pickCoverPhoto(plan) as PhotoId
+    const coverRow = rowAt.get(coverId) as BookPhoto
+    const coverAuthorId = (rowMeta.get(coverId) as PhotoMeta).guestId
     const coverNames = await namesOf([coverAuthorId])
     const coverAuthor = textOrNull(
-      coverNames.get(coverAuthorId as GuestId) ?? null,
+      coverAuthorId === null ? null : (coverNames.get(coverAuthorId) ?? null),
       DisplayName.maxLength,
     )
-    const coverTime =
-      coverRow === undefined
-        ? null
-        : (() => {
-            const parts = localParts(coverRow.createdAt.getTime(), options.timeZone)
-            return formatClock(parts.hour, parts.minute, options.language)
-          })()
+    const coverParts = localParts(coverRow.createdAt.getTime(), options.timeZone)
+    const coverTime = formatClock(coverParts.hour, coverParts.minute, options.language)
     const { event } = context
     const logo = event.settings.logo
     const render = renderer.render({
