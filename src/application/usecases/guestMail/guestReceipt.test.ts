@@ -317,6 +317,25 @@ describe('an address given with a reply, and its receipt (spec 45)', () => {
       expect(await mails()).toHaveLength(1)
     })
 
+    it('tells the honeypot the same masked address a real reply would, with a household link and no address', async () => {
+      await scene.submit({ token, householdToken: LINK, ...ANSWER, email: ADDRESS })
+      await mails()
+      const sentBefore = scene.mailer.sent.length
+
+      const trap = await scene.submit({
+        token,
+        householdToken: LINK,
+        ...ANSWER,
+        website: 'http://spam.example',
+      })
+      const real = await scene.submit({ token, householdToken: LINK, ...ANSWER })
+
+      expect(trap.ok && trap.value.mail).toBe('l***@example.test')
+      expect(trap.ok && trap.value.mail).toEqual(real.ok && real.value.mail)
+      expect(trap.ok && trap.value.receipt).toBe('none')
+      expect(await mails()).toHaveLength(sentBefore)
+    })
+
     it('mails the household’s link when its reply is changed with the reply’s own token', async () => {
       const made = await scene.submit({ token, ...ANSWER, adults: 1, kids: 0 })
       const editToken = made.ok ? made.value.editToken : null

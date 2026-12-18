@@ -186,7 +186,8 @@ export const makeSubmitRsvp =
         editToken,
         created: existing === null,
         receipt,
-        mail: asked.value.kind === 'address' ? asked.value.masked : null,
+        // What a real reply says, read-only: a household's held address included, so the trap is no tell.
+        mail: await mailOf(deps.guestMail, event, rsvp.id, asked.value),
       })
     }
 
