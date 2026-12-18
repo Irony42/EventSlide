@@ -11,7 +11,10 @@ import { describe, expect, it } from 'vitest'
  */
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOKENS = readFileSync(join(ROOT, 'web/src/design-system/tokens.css'), 'utf8')
-const NOTICE = readFileSync(join(ROOT, 'NOTICE'), 'utf8').replace(/\s+/g, ' ')
+const NOTICE_FULL = readFileSync(join(ROOT, 'NOTICE'), 'utf8').replace(/\s+/g, ' ')
+// Only the bullet about the web faces counts: a family name elsewhere in NOTICE must not pass.
+const WEB_BULLET_START = 'the web application bundles self-hosted woff2'
+const NOTICE = NOTICE_FULL.slice(NOTICE_FULL.indexOf(WEB_BULLET_START)).split(' - ')[0] ?? ''
 
 interface Face {
   family: string
@@ -19,6 +22,8 @@ interface Face {
   style: string
   weight: string
 }
+
+const blocks: string[] = [...TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1] ?? '')
 
 const faces: Face[] = [...TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => {
   const body = m[1] ?? ''
@@ -42,7 +47,18 @@ describe('web font faces', () => {
   it('points every face at a file that is there', () => {
     for (const face of faces) {
       expect(face.file, face.family).not.toBe('')
-      expect(existsSync(join(ROOT, 'web/src/design-system/fonts', face.file)), face.file).toBe(true)
+      const path = join(ROOT, 'web/src/design-system/fonts', face.file)
+      expect(existsSync(path), face.file).toBe(true)
+      const bytes = readFileSync(path)
+      expect(bytes.subarray(0, 4).toString('latin1'), `${face.file} is not woff2`).toBe('wOF2')
+      expect(bytes.length, `${face.file} is truncated`).toBeGreaterThan(1000)
+    }
+  })
+
+  it('swaps every face in and gives it a unicode-range', () => {
+    for (const body of blocks) {
+      expect(body, body).toContain('font-display: swap')
+      expect(body, body).toContain('unicode-range')
     }
   })
 
