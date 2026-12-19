@@ -17,6 +17,8 @@ export interface BookPreviewPhoto {
   readonly width: number
   readonly height: number
   readonly caption: string | null
+  /** What the guest wrote, whatever the host chose to print (the editor offers it back). Draft preview only. */
+  readonly guestCaption: string | null
   readonly author: string | null
   readonly mission: string | null
   /** The mission as the book prints it ("Mission : …" in its language). */

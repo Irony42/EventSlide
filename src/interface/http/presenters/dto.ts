@@ -2498,6 +2498,8 @@ export interface BookPreviewPhotoDto {
   readonly thumbUrl: string
   readonly displayUrl: string
   readonly caption: string | null
+  /** What the guest wrote, as written, whatever the host chose to print. Only the draft preview carries it. */
+  readonly guestCaption?: string | null
   readonly author: string | null
   readonly mission: string | null
   /** The mission as the book prints it, in the book's language. */
@@ -3330,7 +3332,12 @@ export interface BookDraftDto {
   readonly composedAt: string | null
   readonly proof: BookProof
   readonly tray: {
-    readonly photos: readonly { readonly id: string; readonly thumbUrl: string }[]
+    readonly photos: readonly {
+      readonly id: string
+      readonly thumbUrl: string
+      /** Its hearts: the tray is sorted by them. */
+      readonly hearts: number
+    }[]
     readonly total: number
   }
 }

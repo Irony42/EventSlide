@@ -44,6 +44,8 @@ export interface BookDraftState {
   readonly tray: {
     /** Published photographs the plan does not place, loved first. */
     readonly photoIds: readonly PhotoId[]
+    /** The hearts of each, in the same order. */
+    readonly hearts: readonly number[]
     readonly total: number
   }
 }
@@ -100,12 +102,13 @@ export const stateOfDraft = (
         a.createdAt.getTime() - b.createdAt.getTime() ||
         ida.localeCompare(idb),
     )
-    .map(([id]) => id)
+  const page = outside.slice(trayOffset, trayOffset + BOOK_TRAY_PAGE)
   return {
     draft,
     proof,
     tray: {
-      photoIds: outside.slice(trayOffset, trayOffset + BOOK_TRAY_PAGE),
+      photoIds: page.map(([id]) => id),
+      hearts: page.map(([, photo]) => photo.hearts),
       total: outside.length,
     },
   }

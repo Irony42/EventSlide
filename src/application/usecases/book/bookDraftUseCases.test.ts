@@ -252,7 +252,7 @@ describe('getBookDraft', () => {
 
     expect(result.ok && result.value.draft.revision).toBe(2)
     expect(result.ok && result.value.proof).toBeDefined()
-    expect(result.ok && result.value.tray).toEqual({ photoIds: ['ph3', 'ph2'], total: 2 })
+    expect(result.ok && result.value.tray).toEqual({ photoIds: ['ph3', 'ph2'], hearts: [1, 0], total: 2 })
   })
 
   it('measures no guest caption when the book prints none', async () => {
