@@ -128,6 +128,18 @@ describe('the gates of every draft use case', () => {
     for (const result of results) expect(!result.ok && result.error.code).toBe('book.unavailable')
   })
 
+  it('refuses a suspended client, to read and to write', async () => {
+    events.seed(
+      anEvent({ id: 'event-s', slug: 'suspendu', joinCode: 'HHHHHH', clientSuspendedAt: AT }),
+    )
+
+    const written = await create(SETTINGS, asEventId('event-s'))
+    const read = await makeGetBookDraft(deps())({ eventId: asEventId('event-s') })
+
+    expect(!written.ok && written.error.code).toBe('client.suspended')
+    expect(!read.ok && read.error.code).toBe('client.suspended')
+  })
+
   it('answers book.notFound to a read or an edit while there is no draft', async () => {
     const read = await get()
     const edited = await edit(1, { op: 'setText', key: 'title', text: 'x' })
@@ -241,6 +253,14 @@ describe('getBookDraft', () => {
     expect(result.ok && result.value.draft.revision).toBe(2)
     expect(result.ok && result.value.proof).toBeDefined()
     expect(result.ok && result.value.tray).toEqual({ photoIds: ['ph3', 'ph2'], total: 2 })
+  })
+
+  it('measures no guest caption when the book prints none', async () => {
+    await create({ ...SETTINGS, showCaptions: false })
+
+    const result = await get()
+
+    expect(result.ok).toBe(true)
   })
 
   it('lists the tray by hearts, then arrival, then id, sixty at a time from an offset', async () => {

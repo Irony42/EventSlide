@@ -374,6 +374,34 @@ describe('buildNextAlbumBook on a book validated from a draft (spec 47)', () => 
     expect(renderer.books).toHaveLength(0)
   })
 
+  it('reports a lost copy as superseded when the row moved meanwhile', async () => {
+    await draftOf()
+    await request()
+    const queued = (await books.find(EVENT)) as AlbumBook
+    await books.save({ ...queued, validatedPlan: null, validatedEdits: null })
+    books.finish = async () => 'superseded'
+
+    expect(await build()).toEqual({ kind: 'superseded', eventId: EVENT })
+  })
+
+  it("builds a validated plan whose page ids are not the draft's own (a page with no id, another spelling) and a row with no revision", async () => {
+    await draftOf()
+    await request()
+    const queued = (await books.find(EVENT)) as AlbumBook
+    const plan = queued.validatedPlan as NonNullable<AlbumBook['validatedPlan']>
+    const [first, second, ...rest] = plan.pages
+    const { id: _dropped, ...withoutId } = first!
+    await books.save({
+      ...queued,
+      fromDraftRevision: null,
+      validatedPlan: { ...plan, pages: [withoutId, { ...second!, id: 'weird' }, ...rest] },
+    })
+
+    const outcome = await build()
+
+    expect(outcome.kind).toBe('built')
+  })
+
   it('treats a draft book with a plan but no edits as having lost its copy', async () => {
     await draftOf()
     await request()
@@ -403,5 +431,39 @@ describe('buildNextAlbumBook on a book validated from a draft (spec 47)', () => 
     await request()
     await build()
     expect(renderer.books[0]?.input.cover.title).toBe('Mariage')
+  })
+
+  it('refuses a host subtitle that is not one, and answers for a draft with the guest book on, the captions off and no printer version on the box', async () => {
+    await draftOf((draft) => ({
+      ...draft,
+      edits: { ...draft.edits, texts: { subtitle: 'x'.repeat(500) } },
+    }))
+    const refused = await request()
+    expect(refused.ok).toBe(false)
+
+    await drafts.delete(EVENT)
+    await draftOf((draft) => ({
+      ...draft,
+      options: {
+        ...draft.options,
+        includeGuestbook: true,
+        showCaptions: false,
+        printVersion: true,
+      },
+    }))
+    const policyOff = await makeRequestAlbumBook({
+      events,
+      clients: new FakeClientRepository(),
+      photos,
+      books,
+      drafts,
+      readFacts: readFacts(),
+      measurer,
+      bus: new RecordingEventBus(),
+      clock,
+      policy: { enabled: true, maxPerEventPerDay: 3, printEnabled: false, maxMessages: 60 },
+    })({ eventId: EVENT, fromDraft: { revision: 1 }, acknowledged: true })
+    expect(policyOff.ok).toBe(true)
+    expect((await books.find(EVENT))?.options.printVersion).toBe(false)
   })
 })

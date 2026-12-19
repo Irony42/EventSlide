@@ -98,7 +98,7 @@ export const stateOfDraft = (
       ([ida, a], [idb, b]) =>
         b.hearts - a.hearts ||
         a.createdAt.getTime() - b.createdAt.getTime() ||
-        (ida < idb ? -1 : ida > idb ? 1 : 0),
+        ida.localeCompare(idb),
     )
     .map(([id]) => id)
   return {

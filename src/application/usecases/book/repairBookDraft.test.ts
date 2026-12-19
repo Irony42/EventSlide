@@ -103,6 +103,21 @@ describe('the real draft repairer', () => {
     expect(logger.lines).toEqual([])
   })
 
+  it('stops quietly when the draft is deleted while the repair starts', async () => {
+    const gone: AlbumBookDraftRepository = {
+      find: async () => null,
+      summary: async () => ({ revision: 1, updatedAt: clock.now() }),
+      create: async () => false,
+      save: async () => false,
+      delete: async () => undefined,
+    }
+
+    await repairer(gone).repair(EVENT, { photoIds: [asPhotoId('ph1')] })
+
+    expect(bus.published).toEqual([])
+    expect(logger.lines).toEqual([])
+  })
+
   it('writes nothing and says nothing when the draft is already clean', async () => {
     await seedDraft()
 
