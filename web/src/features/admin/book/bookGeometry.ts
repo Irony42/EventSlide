@@ -43,6 +43,12 @@ export const containBox = (outer: Box, aspect: number): Box => {
   return { x: outer.x + (outer.w - w) / 2, y: outer.y + (outer.h - h) / 2, w, h }
 }
 
+/** Where a slot's photograph is really drawn: the slot, or the part of it a contained photograph fills. */
+export const drawnBox = (
+  slot: Box & { readonly contain?: boolean },
+  photo: { readonly width: number; readonly height: number },
+): Box => (slot.contain === true ? containBox(slot, photo.width / photo.height) : slot)
+
 export interface PolaroidFrame {
   /** The white frame, in percent of the page. */
   readonly frame: Box

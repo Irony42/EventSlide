@@ -168,3 +168,35 @@ describe('BookCropDialog', () => {
     expect(onSave).toHaveBeenCalledWith({ x: 0.5, y: 0.5 })
   })
 })
+
+describe('BookProof, which photograph a card is about', () => {
+  it('shows the thumbnail and the time of the photograph on each card', async () => {
+    const p = preview()
+    const ids = p.pages.flatMap((page) => page.photos.map((photo) => photo.id)).slice(0, 2)
+    renderWithProviders(
+      <BookProof
+        draft={aBookDraft({
+          proof: {
+            block: [],
+            check: ids.map((id) =>
+              item('captionNoBox', { key: `captionNoBox:${id}`, photoIds: [id] }),
+            ),
+            acked: [],
+            ok: [],
+            info: [],
+          },
+        })}
+        preview={p}
+        locked={false}
+        busy={false}
+        onSee={vi.fn()}
+        onFix={vi.fn()}
+        onAck={vi.fn()}
+      />,
+    )
+    const cards = await screen.findAllByRole('listitem')
+    const withShot = cards.filter((card) => card.querySelector('figure img') !== null)
+    expect(withShot).toHaveLength(2)
+    for (const card of withShot) expect(within(card).getByRole('figure')).toHaveTextContent(/\S/)
+  })
+})

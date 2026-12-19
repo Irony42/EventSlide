@@ -44,11 +44,21 @@ export function BookProof({ draft, preview, locked, busy, onSee, onFix, onAck }:
             : placeOf(preview, item.photoIds[0])
     const place = page === null ? null : page.number
     const fixes = fixesOf(item, preview)
+    const shown =
+      preview === null || item.photoIds?.[0] === undefined
+        ? null
+        : (placeOf(preview, item.photoIds[0])?.photo ?? null)
     return (
       <li key={item.key} className={cx(styles['point'], styles[level])}>
         <span className={styles['glyph']} aria-hidden="true">
           {level === 'block' ? '!' : level === 'check' ? '!' : '✓'}
         </span>
+        {shown === null ? null : (
+          <figure className={styles['shot']}>
+            <img src={shown.thumbUrl} alt="" />
+            <figcaption>{shown.time}</figcaption>
+          </figure>
+        )}
         <div className={styles['text']}>
           <p className={styles['title']}>{text.title}</p>
           {text.body === '' ? null : <p className={styles['body']}>{text.body}</p>}

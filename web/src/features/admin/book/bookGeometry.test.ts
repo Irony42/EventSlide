@@ -5,6 +5,7 @@ import {
   containBox,
   cornerSizePt,
   cornersRotation,
+  drawnBox,
   fitSize,
   polaroidFrame,
   polaroidRotation,
@@ -90,5 +91,20 @@ describe('focalObjectPosition mirrors the PDF crop (spec 47, 4.10)', () => {
     const at = focalObjectPosition({ width: w, height: h }, aspect, { x: fx, y: fy })
     expect(at.x).toBeCloseTo(ex, 6)
     expect(at.y).toBeCloseTo(ey, 6)
+  })
+})
+
+describe('drawnBox, where a photograph really is', () => {
+  const slot = { x: 10, y: 10, w: 80, h: 60 }
+  it('is the slot of a covering photograph', () => {
+    expect(drawnBox({ ...slot, contain: false }, { width: 100, height: 100 })).toEqual({ ...slot, contain: false })
+  })
+  it('is the part of the slot a contained photograph fills', () => {
+    expect(drawnBox({ ...slot, contain: true }, { width: 100, height: 100 })).toEqual({
+      x: 20,
+      y: 10,
+      w: 60,
+      h: 60,
+    })
   })
 })

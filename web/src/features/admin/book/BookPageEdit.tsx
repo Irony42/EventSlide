@@ -1,4 +1,5 @@
 import type { BookPreviewPageDto } from '../../../lib/api/dto'
+import { drawnBox } from './bookGeometry'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import styles from './BookPageEdit.module.css'
@@ -29,8 +30,8 @@ type Vars = React.CSSProperties & Record<`--${string}`, string | number>
 const NO_EDIT_TEMPLATES: ReadonlySet<string> = new Set(['favourites', 'contactSheet'])
 
 /**
- * The buttons laid over a page's photographs while the host edits: one per place, over the slot the
- * server drew, in percent of the page. A button is the only way to select a photograph (keyboard
+ * The buttons laid over a page's photographs while the host edits: one per place, over the photograph as
+ * drawn (a contained one is smaller than its slot), in percent of the page. A button is the only way to select a photograph (keyboard
  * included); it can also be dragged onto another place to swap the two. The photographs themselves
  * stay what `BookPageView` draws: this adds no pixel to the book.
  */
@@ -55,7 +56,7 @@ export function BookPageEdit({
         if (photo === undefined) return null
         const at: SlotAt = { page: id, slot: index }
         // A photograph over two faces is one place: each half covers its face whole.
-        const box = page.span === 2 ? { x: 0, y: 0, w: 100, h: 100 } : slot
+        const box = page.span === 2 ? { x: 0, y: 0, w: 100, h: 100 } : drawnBox(slot, photo)
         const level = edit.marks.get(photo.id)
         const label = t.bookEditor.photoButton(photo.author ?? photo.byline, level ?? null)
         return (
