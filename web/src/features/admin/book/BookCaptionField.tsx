@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { cx } from '../../../design-system/classNames'
 import { Textarea } from '../../../design-system/components/Textarea'
 import type { BookCaptionEdit } from '../../../lib/api/dto'
@@ -33,6 +33,8 @@ export interface BookCaptionFieldProps {
   /** What was typed is not to be written (another choice, an empty or too long field). */
   readonly onCancel: () => void
   readonly onFlush: () => void
+  /** The heading is already said by the row it sits in (the list of captions): kept for screen readers only. */
+  readonly quiet?: boolean
 }
 
 /**
@@ -44,6 +46,10 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
   const { guestCaption, guestName, edit, fit, busy } = props
   const t = useTranslations()
   const e = t.bookEditor
+  const uid = useId()
+  const titleId = `${uid}-title`
+  const textId = `${uid}-text`
+  const stateId = `${uid}-state`
   const [choice, setChoice] = useState<Choice>(choiceOf(edit))
   const [text, setText] = useState(edit?.mode === 'own' ? edit.text : (guestCaption ?? ''))
   const [typing, setTyping] = useState(false)
@@ -81,8 +87,8 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
   ]
 
   return (
-    <section className={styles['caption']} aria-labelledby="book-caption-title">
-      <h3 id="book-caption-title" className={styles['heading']}>
+    <section className={styles['caption']} aria-labelledby={titleId}>
+      <h3 id={titleId} className={cx(styles['heading'], props.quiet === true && styles['quiet'])}>
         {e.captionHeading}
       </h3>
       <div className={styles['choices']} role="group" aria-label={e.captionHeading}>
@@ -102,15 +108,15 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
       {choice === 'guest' && names ? <p className={styles['guest']}>{guestCaption}</p> : null}
       {choice === 'own' ? (
         <div className={styles['own']}>
-          <label className={styles['label']} htmlFor="book-caption-text">
+          <label className={styles['label']} htmlFor={textId}>
             {e.captionYours}
           </label>
           <Textarea
-            id="book-caption-text"
+            id={textId}
             value={text}
             maxLength={BOOK_CAPTION_MAX}
             aria-invalid={over || fit === 'overflow'}
-            aria-describedby="book-caption-state"
+            aria-describedby={stateId}
             onFocus={() => {
               setTyping(true)
             }}
@@ -127,7 +133,7 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
           />
           <div className={styles['meter']}>
             <span
-              id="book-caption-state"
+              id={stateId}
               role="status"
               className={cx(styles['fit'], state !== null && styles[state])}
             >

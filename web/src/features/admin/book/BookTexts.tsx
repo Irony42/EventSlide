@@ -1,0 +1,424 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '../../../design-system/components/Button'
+import type { BookCaptionEdit, BookDraftDto, BookEdit, BookPreviewDto } from '../../../lib/api/dto'
+import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { BookCaptionField } from './BookCaptionField'
+import { BookGuestbookPanel } from './BookGuestbookPanel'
+import { BookTextField, type TextOrigin } from './BookTextField'
+import { BOOK_TEXT_LIMITS, placementsOf } from './bookEditorModel'
+import styles from './BookTexts.module.css'
+
+export interface BookTextsProps {
+  readonly slug: string
+  readonly draft: BookDraftDto
+  readonly preview: BookPreviewDto | null
+  readonly busy: boolean
+  /** One operation now. */
+  readonly onApply: (edit: BookEdit) => void
+  /** A text being typed: written when the typing pauses, as one operation per `key`. */
+  readonly onType: (key: string, edit: BookEdit) => void
+  readonly onCancel: (key: string) => void
+  readonly onFlush: () => void
+}
+
+function Section(props: {
+  readonly title: string
+  readonly meta?: string | undefined
+  readonly defaultOpen?: boolean
+  readonly children: ReactNode
+}) {
+  return (
+    <details className={styles['section']} open={props.defaultOpen === true ? true : undefined}>
+      <summary className={styles['summary']}>
+        <span className={styles['sectionTitle']}>{props.title}</span>
+        {props.meta === undefined ? null : <span className={styles['meta']}>{props.meta}</span>}
+      </summary>
+      <div className={styles['sectionBody']}>{props.children}</div>
+    </details>
+  )
+}
+
+/** The dedication: a page of its own, added or taken out (its text is never automatic). */
+function DedicationFields(props: BookTextsProps) {
+  const { draft, preview, busy } = props
+  const t = useTranslations()
+  const e = t.bookEditor
+  const ded = draft.edits.dedication
+  const [adding, setAdding] = useState(false)
+  const now = useRef({ text: ded?.text ?? '', signature: ded?.signature ?? '' })
+  // The fields hold what the host typed until they leave them; an undo or another screen is followed after that.
+  const pending = useRef(false)
+  useEffect(() => {
+    if (ded !== null && !pending.current) now.current = { text: ded.text, signature: ded.signature }
+  }, [ded])
+  const flush = (): void => {
+    pending.current = false
+    props.onFlush()
+  }
+  const send = (patch: Partial<{ text: string; signature: string }>): void => {
+    pending.current = true
+    now.current = { ...now.current, ...patch }
+    if (now.current.text.trim() === '') {
+      props.onCancel('dedication')
+      // The words emptied on a written dedication take it out (the signature alone would print nothing); « Annuler » brings it back.
+      if (ded !== null && patch.text !== undefined)
+        props.onApply({ op: 'setDedication', value: null })
+    } else props.onType('dedication', { op: 'setDedication', value: now.current })
+  }
+  if (ded === null && !adding) {
+    return (
+      <Button type="button" variant="secondary" size="sm" onClick={() => setAdding(true)}>
+        {e.txDedicationAdd}
+      </Button>
+    )
+  }
+  return (
+    <>
+      <BookTextField
+        label={e.txDedicationText}
+        value={ded?.text ?? ''}
+        auto=""
+        plain
+        multiline
+        max={BOOK_TEXT_LIMITS.dedicationText}
+        origin="host"
+        fit={preview?.fits?.texts['dedication']}
+        busy={busy}
+        onType={(text) => send({ text: text ?? '' })}
+        onFlush={flush}
+      />
+      <BookTextField
+        label={e.txDedicationSignature}
+        value={ded?.signature ?? ''}
+        auto=""
+        plain
+        max={BOOK_TEXT_LIMITS.dedicationSignature}
+        origin="host"
+        fit={preview?.fits?.texts['dedicationSignature']}
+        busy={busy}
+        onType={(text) => send({ signature: text ?? '' })}
+        onFlush={flush}
+      />
+      <div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => {
+            props.onCancel('dedication')
+            setAdding(false)
+            if (ded !== null) props.onApply({ op: 'setDedication', value: null })
+          }}
+        >
+          {e.txDedicationRemove}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+/** An added page of text: its title and its words, written as one operation. */
+function TextPageFields(
+  props: BookTextsProps & { readonly page: BookDraftDto['edits']['textPages'][number] },
+) {
+  const { page, preview, busy } = props
+  const t = useTranslations()
+  const e = t.bookEditor
+  const now = useRef({ title: page.title, text: page.text })
+  const pending = useRef(false)
+  useEffect(() => {
+    if (!pending.current) now.current = { title: page.title, text: page.text }
+  }, [page.title, page.text])
+  const flush = (): void => {
+    pending.current = false
+    props.onFlush()
+  }
+  const send = (patch: Partial<{ title: string; text: string }>): void => {
+    pending.current = true
+    now.current = { ...now.current, ...patch }
+    props.onType(`textPage:${page.id}`, { op: 'setTextPage', id: page.id, ...now.current })
+  }
+  return (
+    <div className={styles['added']}>
+      <BookTextField
+        label={e.txPageTitle}
+        value={page.title}
+        auto=""
+        plain
+        max={BOOK_TEXT_LIMITS.textPageTitle}
+        origin="host"
+        fit={preview?.fits?.texts[`textPageTitle:${page.id}`]}
+        busy={busy}
+        onType={(title) => send({ title: title ?? '' })}
+        onFlush={flush}
+      />
+      <BookTextField
+        label={e.txPageText}
+        value={page.text}
+        auto=""
+        plain
+        multiline
+        max={BOOK_TEXT_LIMITS.textPageText}
+        origin="host"
+        fit={preview?.fits?.texts[`textPage:${page.id}`]}
+        busy={busy}
+        onType={(text) => send({ text: text ?? '' })}
+        onFlush={flush}
+      />
+      <div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => {
+            props.onCancel(`textPage:${page.id}`)
+            props.onApply({ op: 'deletePage', page: page.id })
+          }}
+        >
+          {e.txPageRemove}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+type Filter = 'all' | 'guest' | 'own' | 'none'
+
+/** « Légendes des photos »: the caption of every photograph in the book, three choices each. */
+function CaptionsList(props: BookTextsProps & { readonly preview: BookPreviewDto }) {
+  const { draft, preview, busy } = props
+  const t = useTranslations()
+  const e = t.bookEditor
+  const [filter, setFilter] = useState<Filter>('all')
+  const places = placementsOf(preview)
+  const kindOf = (id: string, guest: string | null | undefined): Exclude<Filter, 'all'> => {
+    const edit = draft.edits.captions[id]
+    if (edit?.mode === 'own') return 'own'
+    if (edit?.mode === 'hidden') return 'none'
+    return guest !== undefined && guest !== null && guest.trim() !== '' ? 'guest' : 'none'
+  }
+  const kinds = places.map((place) => kindOf(place.photo.id, place.photo.guestCaption))
+  const count = (kind: Filter): number =>
+    kind === 'all' ? kinds.length : kinds.filter((k) => k === kind).length
+  const filters: readonly (readonly [Filter, string])[] = [
+    ['all', e.txFilterAll(count('all'))],
+    ['guest', e.txFilterGuest(count('guest'))],
+    ['own', e.txFilterOwn(count('own'))],
+    ['none', e.txFilterNone(count('none'))],
+  ]
+  if (places.length === 0) return <p className={styles['hint']}>{e.txCaptionsEmpty}</p>
+  return (
+    <>
+      <div className={styles['filters']} role="group" aria-label={e.txCaptions}>
+        {filters.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={styles['filter']}
+            aria-pressed={filter === id}
+            onClick={() => setFilter(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <ul className={styles['rows']}>
+        {places.map((place, position) => {
+          if (filter !== 'all' && kinds[position] !== filter) return null
+          const photo = place.photo
+          const edit = draft.edits.captions[photo.id]
+          return (
+            <li key={photo.id} className={styles['row']}>
+              <div className={styles['rowHead']}>
+                <img className={styles['thumb']} src={photo.thumbUrl} alt="" />
+                <span className={styles['rowName']}>{e.photoOf(photo.author ?? photo.byline)}</span>
+                <span className={styles['rowPage']}>{e.txCaptionPage(place.number)}</span>
+              </div>
+              <BookCaptionField
+                quiet
+                guestCaption={photo.guestCaption ?? null}
+                guestName={photo.author ?? photo.byline}
+                edit={edit}
+                fit={preview.fits?.captions[photo.id]}
+                busy={busy}
+                onChoose={(caption: BookCaptionEdit | null) =>
+                  props.onApply({ op: 'setCaption', photoId: photo.id, caption })
+                }
+                onType={(text) =>
+                  props.onType(`caption:${photo.id}`, {
+                    op: 'setCaption',
+                    photoId: photo.id,
+                    caption: { mode: 'own', text },
+                  })
+                }
+                onCancel={() => props.onCancel(`caption:${photo.id}`)}
+                onFlush={props.onFlush}
+              />
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+/**
+ * « Textes et légendes » (spec 47, §4.2 and §4.3): every word printed in the book in one place. The automatic text is
+ * the grey placeholder, the host writes over it, « Rétablir » brings it back, and the book says at once whether the
+ * words fit their place. It decides nothing: each text is one operation the server judges.
+ */
+export function BookTexts(props: BookTextsProps) {
+  const { slug, draft, preview, busy } = props
+  const t = useTranslations()
+  const e = t.bookEditor
+  const edits = draft.edits
+
+  // The automatic text of each name, remembered while the host's own is on screen (the preview then shows theirs).
+  const [autos, setAutos] = useState<Readonly<Record<string, string>>>({})
+  const seen: Record<string, string> = {}
+  if (preview !== null) {
+    if (edits.texts['title'] === undefined) seen['title'] = preview.cover.title
+    if (edits.texts['subtitle'] === undefined) seen['subtitle'] = preview.cover.subtitle
+    if (edits.texts['thanksTitle'] === undefined) seen['thanksTitle'] = preview.thanks.heading
+    for (const chapter of preview.chapters) {
+      const own = edits.chapters[chapter.index]
+      if (own?.title === undefined) seen[`chapter:${chapter.index}:title`] = chapter.title
+      if (own?.subtitle === undefined) seen[`chapter:${chapter.index}:subtitle`] = chapter.subtitle
+    }
+  }
+  if (Object.entries(seen).some(([key, text]) => autos[key] !== text))
+    setAutos({ ...autos, ...seen })
+
+  const originOf = (key: string): TextOrigin => preview?.textOrigins?.[key] ?? 'auto'
+  const fitOf = (key: string) => preview?.fits?.texts[key]
+
+  const hostText = (
+    key: 'title' | 'subtitle' | 'back' | 'thanksTitle' | 'endNote',
+    label: string,
+  ) => (
+    <BookTextField
+      key={key}
+      label={label}
+      value={edits.texts[key] ?? null}
+      auto={autos[key] ?? ''}
+      max={BOOK_TEXT_LIMITS[key]}
+      multiline={key === 'back' || key === 'endNote'}
+      origin={originOf(key)}
+      fit={fitOf(key)}
+      busy={busy}
+      onType={(text) => props.onType(`text:${key}`, { op: 'setText', key, text })}
+      onFlush={props.onFlush}
+      onRestore={() => {
+        props.onCancel(`text:${key}`)
+        props.onApply({ op: 'setText', key, text: null })
+      }}
+    />
+  )
+  const chapterText = (index: number, field: 'title' | 'subtitle', label: string) => {
+    const key = `chapter:${index}:${field}`
+    return (
+      <BookTextField
+        key={key}
+        label={label}
+        value={edits.chapters[index]?.[field] ?? null}
+        auto={autos[key] ?? ''}
+        max={field === 'title' ? BOOK_TEXT_LIMITS.chapterTitle : BOOK_TEXT_LIMITS.chapterSubtitle}
+        origin={originOf(key)}
+        fit={fitOf(key)}
+        busy={busy}
+        onType={(text) => props.onType(key, { op: 'setChapterText', chapter: index, field, text })}
+        onFlush={props.onFlush}
+        onRestore={() => {
+          props.onCancel(key)
+          props.onApply({ op: 'setChapterText', chapter: index, field, text: null })
+        }}
+      />
+    )
+  }
+
+  const coverCount = draft.options.printVersion ? 3 : 2
+  return (
+    <div className={styles['texts']}>
+      <h2 className={styles['title']}>{e.tabTexts}</h2>
+      <p className={styles['hint']}>{e.txIntro}</p>
+
+      <Section title={e.txCover} meta={e.txCount(coverCount)} defaultOpen>
+        {hostText('title', e.txTitle)}
+        {hostText('subtitle', e.txSubtitle)}
+        {draft.options.printVersion ? hostText('back', e.txBack) : null}
+      </Section>
+
+      {preview !== null && preview.chapters.length > 0 ? (
+        <Section title={e.txChapters} meta={e.txCount(preview.chapters.length * 2)}>
+          {preview.chapters.map((chapter) => (
+            <div key={chapter.index} className={styles['group']}>
+              {chapterText(chapter.index, 'title', e.txChapterTitle(chapter.index + 1))}
+              {chapterText(chapter.index, 'subtitle', e.txChapterSubtitle(chapter.index + 1))}
+            </div>
+          ))}
+        </Section>
+      ) : null}
+
+      <Section
+        title={e.txDedication}
+        meta={edits.dedication === null ? undefined : e.txDedicationMeta}
+      >
+        <DedicationFields {...props} />
+      </Section>
+
+      <Section title={e.txThanks}>
+        {hostText('thanksTitle', e.txThanksTitle)}
+        {hostText('endNote', e.txEndNote)}
+      </Section>
+
+      <Section
+        title={e.txPages}
+        meta={edits.textPages.length === 0 ? e.txPagesNone : e.txCount(edits.textPages.length)}
+      >
+        {edits.textPages.map((page) => (
+          <TextPageFields key={page.id} {...props} page={page} />
+        ))}
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => props.onApply({ op: 'addTextPage', chapter: null })}
+          >
+            {e.txPageAdd}
+          </Button>
+        </div>
+      </Section>
+
+      {preview === null ? null : (
+        <Section
+          title={e.txCaptions}
+          meta={e.txCaptionsOf(
+            placementsOf(preview).filter((place) => {
+              const edit = edits.captions[place.photo.id]
+              if (edit !== undefined) return edit.mode === 'own'
+              return (place.photo.guestCaption ?? '').trim() !== ''
+            }).length,
+            placementsOf(preview).length,
+          )}
+        >
+          <CaptionsList {...props} preview={preview} />
+        </Section>
+      )}
+
+      <Section title={e.txGuestbook} defaultOpen={false}>
+        <BookGuestbookPanel
+          slug={slug}
+          included={draft.options.includeGuestbook}
+          excluded={edits.guestbook.excluded}
+          quote={edits.guestbook.quote}
+          busy={busy}
+          onApply={props.onApply}
+        />
+      </Section>
+    </div>
+  )
+}

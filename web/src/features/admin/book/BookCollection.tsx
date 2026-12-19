@@ -169,7 +169,7 @@ export function Series({
   const title = chapter.title.toUpperCase()
   return (
     <>
-      <i className={styles['band']} style={{ '--h': 47.6 } as Vars} />
+      <i className={styles['collectionBand']} style={{ '--h': 47.6 } as Vars} />
       <p
         className={cx(styles['text'], styles['title'], styles['onAccent'])}
         style={at({ x: MM(14), y: MM(14), w: MM(150), h: MM(12) }, 20)}

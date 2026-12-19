@@ -45,6 +45,23 @@ export const placeOf = (preview: BookPreviewDto, photoId: string): PhotoPlace | 
   return null
 }
 
+/** Every photograph the preview draws, in reading order, with its place. */
+export const placementsOf = (preview: BookPreviewDto): readonly PhotoPlace[] => {
+  const sheets = sheetsOf(preview)
+  const places: PhotoPlace[] = []
+  for (let face = 0; face < sheets.length; face++) {
+    const sheet = sheets[face]!
+    if (sheet.kind !== 'page' || (sheet.half === 'right' && sheet.page.span === 2)) continue
+    const id = sheet.page.id
+    if (id === undefined || id === null) continue
+    sheet.page.photos.forEach((photo, slot) => {
+      if (sheet.page.slots[slot] === undefined) return
+      places.push({ pageId: id, slot, page: sheet.page, photo, number: sheet.number, face })
+    })
+  }
+  return places
+}
+
 /** The face of a page, by its id, and the page's number. */
 export const faceOfPageId = (
   preview: BookPreviewDto,
@@ -162,3 +179,18 @@ export const proofSummary = (
   yellow: draft.proof.check.length,
   green: draft.proof.ok.length,
 })
+
+/** The limits of the texts (the server's `BOOK_EDIT_LIMITS`). */
+export const BOOK_TEXT_LIMITS = {
+  title: 80,
+  subtitle: 80,
+  back: 200,
+  thanksTitle: 120,
+  endNote: 300,
+  dedicationText: 400,
+  dedicationSignature: 60,
+  chapterTitle: 60,
+  chapterSubtitle: 80,
+  textPageTitle: 60,
+  textPageText: 600,
+} as const
