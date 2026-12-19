@@ -1172,7 +1172,7 @@ describe('GET /api/events/:eventSlug/book/draft', () => {
     const read = await agent.get(DRAFT_URL)
 
     expect(read.body.tray.total).toBe(1)
-    expect(read.body.tray.photos[0]).toMatchObject({ id: 'p-wedding' })
+    expect(read.body.tray.photos[0]).toMatchObject({ id: 'p-wedding', hearts: 0 })
     expect(read.body.tray.photos[0].thumbUrl).toContain('/api/events/mariage/photos/p-wedding/')
   })
 
@@ -1224,6 +1224,31 @@ describe('GET /api/events/:eventSlug/book/draft/preview', () => {
     expect(response.body.fits).toEqual({ texts: {}, captions: {} })
     expect(response.body.cover.title).toBe('Mariage de Camille')
     expect(response.body.cover.photo.thumbUrl).toContain('/api/events/mariage/photos/')
+  })
+
+  it('gives back what the guest wrote even when the host hid it, and the automatic preview does not', async () => {
+    const { agent, created } = await withDraft()
+    const first = (await agent.get(PREVIEW_URL)).body.pages.find(
+      (page: { photos: unknown[] }) => page.photos.length > 0,
+    ).photos[0]
+    await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send({
+        revision: created.body.revision,
+        edit: { op: 'setCaption', photoId: first.id, caption: { mode: 'hidden' } },
+      })
+      .expect(200)
+
+    const draft = (await agent.get(PREVIEW_URL)).body.pages
+      .flatMap((page: { photos: { id: string; caption: string | null }[] }) => page.photos)
+      .find((photo: { id: string }) => photo.id === first.id)
+    const automatic = (
+      await agent.get(`/api/events/mariage/book/preview?${PREVIEW_QUERY}`)
+    ).body.pages.flatMap((page: { photos: object[] }) => page.photos)[0]
+
+    expect(draft.caption).toBeNull()
+    expect(draft).toHaveProperty('guestCaption')
+    expect(automatic).not.toHaveProperty('guestCaption')
   })
 
   it('applies the host texts and says where they come from and whether they fit', async () => {

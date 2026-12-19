@@ -37,6 +37,8 @@ export interface BookSettingsProps {
   readonly choices: BookChoices
   readonly limits: BookLimits
   readonly fromWall: boolean
+  /** A draft always prints captions: each photograph has its own state (spec 47, §4.3), so the switch is not offered. */
+  readonly hideCaptions?: boolean
   /** A change, and what the preview should show for it. */
   readonly onChange: (patch: Partial<BookChoices>, look?: LookAt) => void
 }
@@ -46,7 +48,13 @@ export interface BookSettingsProps {
  * content. Controlled and rule-free: what is possible comes from `limits` (the box's ceilings and the
  * album as it is now), and every change goes up so that the preview can show it at once.
  */
-export function BookSettings({ choices, limits, fromWall, onChange }: BookSettingsProps) {
+export function BookSettings({
+  choices,
+  limits,
+  fromWall,
+  hideCaptions = false,
+  onChange,
+}: BookSettingsProps) {
   const t = useTranslations()
   const group = useId()
   const allFits = limits.photos <= limits.maxPhotos
@@ -181,13 +189,15 @@ export function BookSettings({ choices, limits, fromWall, onChange }: BookSettin
           checked={choices.showAuthors}
           onChange={(showAuthors) => onChange({ showAuthors }, showAuthors ? 'authors' : undefined)}
         />
-        <CheckboxField
-          label={t.admin.bookShowCaptions}
-          checked={choices.showCaptions}
-          onChange={(showCaptions) =>
-            onChange({ showCaptions }, showCaptions ? 'captions' : undefined)
-          }
-        />
+        {hideCaptions ? null : (
+          <CheckboxField
+            label={t.admin.bookShowCaptions}
+            checked={choices.showCaptions}
+            onChange={(showCaptions) =>
+              onChange({ showCaptions }, showCaptions ? 'captions' : undefined)
+            }
+          />
+        )}
         {limits.messages > 0 ? (
           <CheckboxField
             label={t.admin.bookGuestbook}

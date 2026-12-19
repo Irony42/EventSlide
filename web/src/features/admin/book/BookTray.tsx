@@ -4,6 +4,16 @@ import type { BookDraftDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import styles from './BookTray.module.css'
 
+/** « ♥ 15 »: drawn small over the photograph, spelled out (« 15 cœurs ») for a screen reader. Nothing for a photograph nobody loved. */
+function Hearts({ count, label }: { readonly count: number; readonly label: string }) {
+  if (count < 1) return null
+  return (
+    <span className={styles['hearts']} role="img" aria-label={label}>
+      <span aria-hidden="true">♥ {count}</span>
+    </span>
+  )
+}
+
 export interface BookTrayProps {
   readonly tray: BookDraftDto['tray']
   /** The host is choosing the photograph that takes a place: every photograph of the tray is a button. */
@@ -50,10 +60,12 @@ export function BookTray({ tray, choosing, busy, onChoose, onMore, onCancel }: B
                   onClick={() => onChoose(photo.id)}
                 >
                   <img src={photo.thumbUrl} alt="" loading="lazy" />
+                  <Hearts count={photo.hearts} label={e.photoHearts(photo.hearts)} />
                 </button>
               ) : (
                 <span className={styles['photo']}>
                   <img src={photo.thumbUrl} alt={e.trayPhotoAlt} loading="lazy" />
+                  <Hearts count={photo.hearts} label={e.photoHearts(photo.hearts)} />
                 </span>
               )}
             </li>

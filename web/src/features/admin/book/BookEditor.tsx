@@ -12,6 +12,8 @@ import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { Downloads } from '../AlbumBookPanel'
 import { BookCropDialog } from './BookCropDialog'
+import { BookDraftSettings } from './BookDraftSettings'
+import type { BookLimits } from './bookOptions'
 import type { PageEdit } from './BookPageEdit'
 import { BookPhotoSheet } from './BookPhotoSheet'
 import { BookProof, type ProofFix } from './BookProof'
@@ -25,7 +27,7 @@ import { useBookDraft } from './useBookDraft'
 import pageStyles from './BookPage.module.css'
 import styles from './BookEditor.module.css'
 
-type Tab = 'proof' | 'edit'
+type Tab = 'settings' | 'proof' | 'edit'
 type Mode = 'replace' | 'move' | null
 
 export interface BookEditorProps {
@@ -236,6 +238,20 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   }
 
   const redCount = draft.proof.block.length
+  // A caption of the host's that does not fit its place blocks the validation, as a red point of the proof does.
+  const tooLong = Object.entries(draft.edits.captions)
+    .filter(
+      ([photoId, caption]) =>
+        caption.mode === 'own' && preview?.fits?.captions[photoId] === 'overflow',
+    )
+    .map(([photoId]) => photoId)
+  const limits: BookLimits = {
+    photos: book.albumCounts.photos,
+    messages: book.albumCounts.messages,
+    maxPhotos: book.offer.maxPhotos,
+    maxMessages: book.offer.maxMessages,
+    printOffered: book.offer.printVersion,
+  }
   const summary =
     preview === null
       ? ''
@@ -299,7 +315,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             <Button
               variant="primary"
               onClick={() => setValidating(true)}
-              disabled={d.saving || preview === null}
+              disabled={d.saving || preview === null || !d.settled || tooLong.length > 0}
             >
               {e.validate}
             </Button>
@@ -308,7 +324,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       </header>
 
       <div className={styles['tabs']} role="tablist" aria-label={e.tabsLabel}>
-        {(['proof', 'edit'] as const).map((id) => (
+        {(['settings', 'proof', 'edit'] as const).map((id) => (
           <button
             key={id}
             type="button"
@@ -319,7 +335,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             className={styles['tab']}
             onClick={() => setTab(id)}
           >
-            {id === 'proof' ? e.tabProof : e.tabEdit}
+            {id === 'settings' ? e.tabSettings : id === 'proof' ? e.tabProof : e.tabEdit}
             {id === 'proof' && redCount > 0 ? (
               <span className={styles['count']}>
                 {redCount}
@@ -340,6 +356,19 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           {d.error}{' '}
           <button type="button" className={styles['link']} onClick={d.reload}>
             {t.bookPage.retry}
+          </button>
+        </Notice>
+      )}
+
+      {tooLong.length === 0 || locked ? null : (
+        <Notice tone="danger" variant="inline" role="alert">
+          {e.captionBlocked(tooLong.length)}{' '}
+          <button
+            type="button"
+            className={styles['link']}
+            onClick={() => select(tooLong[0] ?? null)}
+          >
+            {e.captionSee}
           </button>
         </Notice>
       )}
@@ -373,6 +402,16 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 </>
               )}
             </section>
+          ) : tab === 'settings' ? (
+            <BookDraftSettings
+              key={JSON.stringify(draft.options)}
+              draft={draft}
+              limits={limits}
+              busy={d.saving}
+              onRecompose={d.recompose}
+              onApplied={() => toast.show(e.settingsApplied)}
+              onError={(message) => toast.show(message, { tone: 'danger' })}
+            />
           ) : tab === 'proof' ? (
             <BookProof
               draft={draft}
@@ -419,6 +458,18 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                   if (ok) select(null)
                 })
               }
+              onCaption={(caption) =>
+                void run({ op: 'setCaption', photoId: place.photo.id, caption }, e.captionChanged)
+              }
+              onCaptionType={(text) =>
+                d.type(`caption:${place.photo.id}`, {
+                  op: 'setCaption',
+                  photoId: place.photo.id,
+                  caption: { mode: 'own', text },
+                })
+              }
+              onCaptionCancel={() => d.cancelTyping(`caption:${place.photo.id}`)}
+              onCaptionFlush={d.flushTyping}
               onLayout={(template) =>
                 void run({ op: 'setTemplate', page: place.pageId, template }, e.layoutSet)
               }

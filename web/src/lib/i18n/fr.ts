@@ -6461,6 +6461,43 @@ export const fr = {
     trayMore: 'Voir les suivantes',
     trayPhotoChoose: 'Mettre cette photo à la place',
     trayPhotoAlt: 'Photo hors du livre',
+    tabSettings: 'Réglages',
+    settingsHeading: 'Réglages du livre',
+    settingsHint:
+      'Style, photos, prénoms, livre d’or, version imprimeur. Rien n’est changé avant que vous confirmiez.',
+    settingsApply: 'Appliquer les réglages',
+    settingsPending: 'Calcul de ce qui change…',
+    settingsConfirmTitle: 'Appliquer ces réglages\u00a0?',
+    settingsConfirm: 'Appliquer',
+    settingsKept: 'Vos textes, vos légendes et les photos que vous avez retirées sont gardés.',
+    settingsPlanKept: 'La mise en page est gardée\u00a0: seul le dessin change.',
+    settingsRearranged: (pages: number) =>
+      t.count(pages, {
+        one: 'La page que vous avez arrangée à la main est refaite.',
+        other: `${t.number(pages)} pages que vous avez arrangées à la main sont refaites.`,
+      }),
+    settingsLostTitles: (chapters: string) =>
+      `Les titres de chapitre que vous avez écrits sont perdus (chapitres ${chapters}).`,
+    settingsNoUndo: 'Vos gestes précédents ne pourront plus être annulés.',
+    settingsApplied: 'Réglages appliqués.',
+    captionHeading: 'Légende dans le livre',
+    captionGuest: (name: string) => `Celle de ${name}`,
+    captionNone: 'Aucune',
+    captionOwn: 'La mienne',
+    captionYours: 'Votre légende',
+    captionFitOk: 'Tient sur la page',
+    captionFitSmaller: 'Tient, en plus petit',
+    captionFitOver: 'Trop long',
+    captionOverHint:
+      'Raccourcissez-la\u00a0: le livre ne peut pas être validé avec une légende qui ne tient pas.',
+    captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
+    captionChanged: 'Légende enregistrée.',
+    captionBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Une légende est trop longue\u00a0: raccourcissez-la pour valider le livre.',
+        other: `${t.number(count)} légendes sont trop longues\u00a0: raccourcissez-les pour valider le livre.`,
+      }),
+    captionSee: 'Voir la légende',
     removed: 'Photo retirée du livre.',
     replaced: 'Photo remplacée.',
     swapped: 'Photos échangées.',

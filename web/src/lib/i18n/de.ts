@@ -5822,6 +5822,43 @@ export const de: UiText = {
     trayMore: 'Weitere anzeigen',
     trayPhotoChoose: 'Dieses Foto stattdessen verwenden',
     trayPhotoAlt: 'Foto außerhalb des Buchs',
+    tabSettings: 'Einstellungen',
+    settingsHeading: 'Einstellungen des Buchs',
+    settingsHint:
+      'Stil, Fotos, Vornamen, Gästebuch, Druckversion. Nichts ändert sich, bevor Sie bestätigen.',
+    settingsApply: 'Einstellungen anwenden',
+    settingsPending: 'Wir berechnen, was sich ändert …',
+    settingsConfirmTitle: 'Diese Einstellungen anwenden?',
+    settingsConfirm: 'Anwenden',
+    settingsKept: 'Ihre Texte, Ihre Bildunterschriften und die entfernten Fotos bleiben erhalten.',
+    settingsPlanKept: 'Das Layout bleibt erhalten: nur die Darstellung ändert sich.',
+    settingsRearranged: (pages: number) =>
+      t.count(pages, {
+        one: 'Die von Hand angeordnete Seite wird neu erstellt.',
+        other: `${t.number(pages)} von Hand angeordnete Seiten werden neu erstellt.`,
+      }),
+    settingsLostTitles: (chapters: string) =>
+      `Die von Ihnen geschriebenen Kapitelüberschriften gehen verloren (Kapitel ${chapters}).`,
+    settingsNoUndo: 'Ihre bisherigen Schritte können nicht mehr rückgängig gemacht werden.',
+    settingsApplied: 'Einstellungen angewendet.',
+    captionHeading: 'Bildunterschrift im Buch',
+    captionGuest: (name: string) => `Die von ${name}`,
+    captionNone: 'Keine',
+    captionOwn: 'Meine',
+    captionYours: 'Ihre Bildunterschrift',
+    captionFitOk: 'Passt auf die Seite',
+    captionFitSmaller: 'Passt, in kleinerer Schrift',
+    captionFitOver: 'Zu lang',
+    captionOverHint:
+      'Kürzen Sie sie: Das Buch lässt sich mit einer zu langen Bildunterschrift nicht abschließen.',
+    captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
+    captionChanged: 'Bildunterschrift gespeichert.',
+    captionBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Eine Bildunterschrift ist zu lang: Kürzen Sie sie, um das Buch abzuschließen.',
+        other: `${t.number(count)} Bildunterschriften sind zu lang: Kürzen Sie sie, um das Buch abzuschließen.`,
+      }),
+    captionSee: 'Bildunterschrift ansehen',
     removed: 'Foto aus dem Buch entfernt.',
     replaced: 'Foto ersetzt.',
     swapped: 'Fotos getauscht.',

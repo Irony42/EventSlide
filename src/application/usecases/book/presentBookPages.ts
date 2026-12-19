@@ -131,6 +131,7 @@ export const presentBookPages = (
       width: row.width,
       height: row.height,
       caption: captionOf(id),
+      guestCaption: textOrNull(facts.captions.get(id) ?? null, Caption.maxLength),
       author,
       mission,
       missionLabel: mission === null ? null : texts.mission(mission),

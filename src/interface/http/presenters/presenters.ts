@@ -291,8 +291,13 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
   }
 }
 
-const toBookPreviewPhotoDto = (slug: string, photo: BookPreviewPhoto): BookPreviewPhotoDto => ({
+const toBookPreviewPhotoDto = (
+  slug: string,
+  { guestCaption, ...photo }: BookPreviewPhoto,
+  draft: boolean,
+): BookPreviewPhotoDto => ({
   ...photo,
+  ...(draft ? { guestCaption } : {}),
   thumbUrl: mediaUrl(slug, photo.id, THUMB_VARIANT.photo),
   displayUrl: mediaUrl(slug, photo.id, DISPLAY_VARIANT.photo),
 })
@@ -309,11 +314,11 @@ export const toBookPreviewDto = (
   ...preview,
   gazette: preview.gazette satisfies BookPreviewGazetteDto | null,
   riso: preview.riso satisfies BookPreviewRisoDto | null,
-  cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo) },
+  cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,
-    photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo)),
+    photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   })),
   ...(draft ? { fits, textOrigins } : {}),
 })
@@ -1848,8 +1853,9 @@ export const toBookDraftDto = (slug: string, state: BookDraftState): BookDraftDt
   composedAt: isoOrNull(state.draft.composedAt),
   proof: state.proof,
   tray: {
-    photos: state.tray.photoIds.map((id) => ({
+    photos: state.tray.photoIds.map((id, index) => ({
       id,
+      hearts: state.tray.hearts[index] ?? 0,
       thumbUrl: mediaUrl(slug, id, THUMB_VARIANT.photo),
     })),
     total: state.tray.total,

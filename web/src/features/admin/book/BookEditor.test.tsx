@@ -491,7 +491,7 @@ describe('BookEditor, the tray and the failures of a read', () => {
   it('asks for the next sixty photographs of the tray, from where it stopped, and adds them', async () => {
     const more = {
       ...aBookDraft(),
-      tray: { photos: [{ id: 't9', thumbUrl: '/t9.jpg' }], total: 3 },
+      tray: { photos: [{ id: 't9', thumbUrl: '/t9.jpg', hearts: 0 }], total: 3 },
     }
     const bookDraft = vi.fn(async (_slug: string, offset: number) =>
       offset === 0 ? long(3) : more,

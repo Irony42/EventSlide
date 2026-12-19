@@ -610,6 +610,29 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.editBookDraft(SLUG, 3, { op: 'removePhoto', photoId: 'p1' }),
   },
   {
+    name: 'recomposeBookDraft',
+    verb: 'put',
+    path: `/api/events/${SLUG}/book/draft/options`,
+    invoke: (client) =>
+      client.recomposeBookDraft(
+        SLUG,
+        3,
+        {
+          title: 'Mariage',
+          subtitle: '',
+          language: 'fr',
+          style: 'classique',
+          selection: { kind: 'all' },
+          showAuthors: true,
+          showCaptions: true,
+          includeGuestbook: false,
+          printVersion: true,
+          timeZone: 'Europe/Paris',
+        },
+        true,
+      ),
+  },
+  {
     name: 'deleteBookDraft',
     verb: 'del',
     path: `/api/events/${SLUG}/book/draft`,

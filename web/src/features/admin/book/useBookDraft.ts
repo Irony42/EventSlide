@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { BookDraftDto, BookEdit, BookPreviewDto } from '../../../lib/api/dto'
+import type {
+  BookDraftDto,
+  BookEdit,
+  BookOptionsV2,
+  BookPreviewDto,
+  RecomposeReport,
+} from '../../../lib/api/dto'
 import { ApiError, isAbortError } from '../../../lib/http'
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -13,6 +19,11 @@ export const BOOK_UNDO_DEPTH = 50
 export const BOOK_DRAFT_SIGNAL_MS = 400
 /** How long the preview waits after a change of revision (a second edit right behind the first costs one read). */
 export const BOOK_DRAFT_PREVIEW_MS = 120
+/**
+ * How long a text waits after the last key before it is written: the write limiter lets 120 operations through a
+ * minute, and a caption typed letter by letter would spend them in a few seconds.
+ */
+export const BOOK_DRAFT_TEXT_MS = 700
 
 interface Step {
   /** The operation that undoes the step (the server made it). */
@@ -25,6 +36,11 @@ export type BookDraftPhase = 'loading' | 'ready' | 'missing' | 'failed'
 
 export type EditResult =
   | { readonly ok: true }
+  | { readonly ok: false; readonly message: string; readonly conflict: boolean }
+
+/** What a change of settings costs (`report`), and whether it was made (`dryRun` is only asked). */
+export type RecomposeResult =
+  | { readonly ok: true; readonly report: RecomposeReport }
   | { readonly ok: false; readonly message: string; readonly conflict: boolean }
 
 export interface BookDraftState {
@@ -48,6 +64,17 @@ export interface BookDraftState {
   readonly reload: () => void
   /** The next sixty of the tray. */
   readonly moreTray: () => void
+  /**
+   * New settings (the whole of the options). `dryRun`: only what it would cost, the draft on screen is not touched. Made
+   * for real, the draft is the recomposed one and the undo stacks go: they were made for a plan that is gone.
+   */
+  readonly recompose: (options: BookOptionsV2, dryRun: boolean) => Promise<RecomposeResult>
+  /** A text being typed: written ${BOOK_DRAFT_TEXT_MS} ms after the last key of the same `key`, as one operation. */
+  readonly type: (key: string, edit: BookEdit) => void
+  /** The text typed under `key` is not written after all (the host chose something else, or emptied the field). */
+  readonly cancelTyping: (key: string) => void
+  /** Writes the texts still waiting for the end of the typing, at once. */
+  readonly flushTyping: () => void
   /** Drops the draft (« Revenir au livre automatique »). */
   readonly discard: () => Promise<EditResult>
 }
@@ -290,6 +317,69 @@ export const useBookDraft = (slug: string): BookDraftState => {
     )
   }, [api, slug, draft, fail])
 
+  const recompose = useCallback(
+    (options: BookOptionsV2, dryRun: boolean): Promise<RecomposeResult> =>
+      enqueue(async (): Promise<RecomposeResult> => {
+        const at = revision.current
+        if (at === null) return { ok: false, message: '', conflict: false }
+        setSaving((n) => n + 1)
+        try {
+          const answer = await api.recomposeBookDraft(slug, at, options, dryRun)
+          // A dry run is a question: its draft is the one that would be, never the one that is.
+          if (!dryRun) {
+            const { dryRun: _asked, report: _cost, ...fresh } = answer
+            if (alive.current) {
+              accept(fresh)
+              setStacks([], [])
+            }
+          }
+          return { ok: true, report: answer.report }
+        } catch (cause) {
+          const conflict = cause instanceof ApiError && cause.code === 'book.draftConflict'
+          if (conflict && alive.current) {
+            setStacks([], [])
+            setChangedElsewhere((n) => n + 1)
+            await read(false)
+          }
+          return { ok: false, message: fail(cause), conflict }
+        } finally {
+          if (alive.current) setSaving((n) => n - 1)
+        }
+      }),
+    [api, slug, enqueue, accept, read, fail, setStacks],
+  )
+
+  const typing = useRef(new Map<string, { edit: BookEdit; timer: number }>())
+  const type = useCallback(
+    (key: string, edit: BookEdit) => {
+      const waiting = typing.current.get(key)
+      if (waiting !== undefined) window.clearTimeout(waiting.timer)
+      const timer = window.setTimeout(() => {
+        typing.current.delete(key)
+        void apply(edit).then((result) => {
+          if (!result.ok && !result.conflict && alive.current) setError(result.message)
+        })
+      }, BOOK_DRAFT_TEXT_MS)
+      typing.current.set(key, { edit, timer })
+    },
+    [apply],
+  )
+  const cancelTyping = useCallback((key: string) => {
+    const waiting = typing.current.get(key)
+    if (waiting !== undefined) window.clearTimeout(waiting.timer)
+    typing.current.delete(key)
+  }, [])
+  const flushTyping = useCallback(() => {
+    const waiting = [...typing.current.values()]
+    typing.current.clear()
+    for (const { edit, timer } of waiting) {
+      window.clearTimeout(timer)
+      void apply(edit).then((result) => {
+        if (!result.ok && !result.conflict && alive.current) setError(result.message)
+      })
+    }
+  }, [apply])
+
   const discard = useCallback(
     (): Promise<EditResult> =>
       enqueue(async () => {
@@ -325,6 +415,10 @@ export const useBookDraft = (slug: string): BookDraftState => {
     redo,
     reload,
     moreTray,
+    recompose,
+    type,
+    cancelTyping,
+    flushTyping,
     discard,
   }
 }

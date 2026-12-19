@@ -31,6 +31,8 @@ import type {
   BookDraftDto,
   BookEdit,
   BookDraftEditDto,
+  BookDraftOptionsDto,
+  BookOptionsV2,
   AlbumBookSelection,
   AlbumBookStyle,
   AlbumExportDto,
@@ -453,6 +455,14 @@ export const hostApi = (transport: Transport) => ({
   /** One operation, on the revision the host read: `409 book.draftConflict` when it moved. */
   editBookDraft: (slug: string, revision: number, edit: BookEdit): Promise<BookDraftEditDto> =>
     transport.post(`/api/events/${encode(slug)}/book/draft/edits`, { revision, edit }),
+  /** New settings on the draft: `dryRun` answers what it would cost without changing anything. The body is the whole of the options. */
+  recomposeBookDraft: (
+    slug: string,
+    revision: number,
+    options: BookOptionsV2,
+    dryRun: boolean,
+  ): Promise<BookDraftOptionsDto> =>
+    transport.put(`/api/events/${encode(slug)}/book/draft/options`, { revision, options, dryRun }),
   deleteBookDraft: (slug: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/book/draft`),
 

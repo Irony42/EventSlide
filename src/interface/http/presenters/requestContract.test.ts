@@ -689,9 +689,6 @@ const NO_CLIENT_CALLER: Readonly<Record<string, string>> = {
   // the panel's own body in client.test.ts.
   requestBookBody:
     'a union of the 3.14 body and the 3.15 one, which the object-schema pairing cannot read; both are pinned in bookRoutes.test.ts',
-  // The host's draft of the photo book (spec 47): the settings panel (`PUT …/draft/options`) is track 4b. Held at ring 4 in bookRoutes.test.ts.
-  bookDraftOptionsBody:
-    "the draft editor's settings panel, which calls it, is track 4b of spec 47; held in bookRoutes.test.ts",
   // `GET /api/events/:slug/photos` — the host's full gallery. Implemented and tested at
   // ring 4, but nothing in `web/src` calls it yet; the console reads the moderation
   // queue instead. `dtoContract.test.ts` records the same gap from the response side.
