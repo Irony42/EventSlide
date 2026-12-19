@@ -180,7 +180,7 @@ export const makeRequestAlbumBook =
     const now = clock.now()
     const since = bookWindowStart(now)
     // A request the host did not cause (the previous book failed, or a removal voided it) is not charged.
-    const { counted, oldest } = await countedRequests(books, input.eventId, since, existing)
+    const { counted, oldest } = await countedRequests(books, input.eventId, since)
     const limit = checkBookDailyLimit(
       counted,
       policy.maxPerEventPerDay,

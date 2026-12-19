@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/book/albumBook'
 import { bookPhotoOf, createDraft, type BookDraft } from '../../../domain/book/bookDraft'
+import { applyBookEdit, type BookEdit } from '../../../domain/book/bookEditPlan'
 import { asEventId } from '../../../domain/shared/ids'
 import { AT, anEvent, aPhoto, atPlus } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
@@ -57,8 +58,9 @@ const seed = async (
   at: number,
   status: 'published' | 'hidden' = 'published',
   file = true,
+  caption: string | null = null,
 ) => {
-  const photo = aPhoto({ id, eventId: 'event-1', status, createdAt: atPlus(at) })
+  const photo = aPhoto({ id, eventId: 'event-1', status, createdAt: atPlus(at), caption })
   photos.seed(photo)
   if (file) await media.put(photo.eventId, photo.hashFor('display'), 'display', BYTES)
 }
@@ -270,6 +272,28 @@ describe('requestAlbumBook from a draft (spec 47)', () => {
     }
   })
 
+  it('keeps a request given back after the book was redone: a removal between two validations costs nothing, durably', async () => {
+    await draftOf()
+    for (let n = 0; n < 2; n += 1) {
+      clock.advance(60_000)
+      expect((await request()).ok).toBe(true)
+      await build()
+    }
+    // A guest's photograph leaves: the book (v2) goes stale, its request is given back.
+    await books.invalidate(EVENT, 'photoRemoved', clock.now())
+    clock.advance(60_000)
+    expect((await request()).ok).toBe(true)
+    await build()
+
+    // Counted: v1 and v3. The fourth validation passes, the fifth is the third counted request.
+    clock.advance(60_000)
+    expect((await request()).ok).toBe(true)
+    await build()
+    clock.advance(60_000)
+    const fifth = await request()
+    expect(!fifth.ok && fifth.error.code).toBe('book.dailyLimitReached')
+  })
+
   it('counts a request whose previous book is done, or stale for another reason', async () => {
     for (const [status, staleReason] of [
       ['done', null],
@@ -433,6 +457,65 @@ describe('buildNextAlbumBook on a book validated from a draft (spec 47)', () => 
     await request()
     await build()
     expect(renderer.books[0]?.input.cover.title).toBe('Mariage')
+  })
+
+  it('hands the renderer what the host wrote: dedication, text page, end note, back, thanks title, captions and focal points', async () => {
+    await seed('p1', 1_000, 'published', true, 'Guest one')
+    await seed('p2', 2_000, 'published', true, 'Guest two')
+    await seed('p3', 3_000, 'published', true, 'Guest three')
+    const { facts } = await readFacts()(EVENT, clock.now(), 60)
+    const apply = (draft: BookDraft, edit: BookEdit): BookDraft => {
+      const result = applyBookEdit(draft, edit, facts)
+      if (!result.ok) throw new Error(`refused ${edit.op} ${JSON.stringify(result.error)}`)
+      return result.value.draft
+    }
+    await draftOf((start) => {
+      let draft = apply(start, {
+        op: 'setDedication',
+        value: { text: 'Pour Léa', signature: 'Pierre' },
+      })
+      draft = apply(draft, { op: 'addTextPage', chapter: null })
+      const entry = draft.edits.textPages[0]!
+      draft = apply(draft, {
+        op: 'setTextPage',
+        id: entry.id,
+        title: 'Le menu',
+        text: 'Entrée, plat, dessert',
+      })
+      draft = apply(draft, { op: 'setText', key: 'endNote', text: 'À bientôt' })
+      draft = apply(draft, { op: 'setText', key: 'back', text: 'Merci à tous' })
+      draft = apply(draft, { op: 'setText', key: 'thanksTitle', text: 'Merci à vous' })
+      draft = apply(draft, {
+        op: 'setCaption',
+        photoId: 'p2' as never,
+        caption: { mode: 'hidden' },
+      })
+      draft = apply(draft, {
+        op: 'setCaption',
+        photoId: 'p3' as never,
+        caption: { mode: 'own', text: 'La mienne' },
+      })
+      return apply(draft, { op: 'setFocal', photoId: 'p1' as never, focal: { x: 0.2, y: 0.8 } })
+    })
+    await request()
+    await build()
+
+    const book = renderer.books[0]!
+    expect(book.input.host).toMatchObject({
+      dedication: { text: 'Pour Léa', signature: 'Pierre' },
+      endNote: 'À bientôt',
+      back: 'Merci à tous',
+      thanksTitle: 'Merci à vous',
+      focal: { p1: { x: 0.2, y: 0.8 } },
+    })
+    expect(Object.values(book.input.host!.textPages)).toEqual([
+      { title: 'Le menu', text: 'Entrée, plat, dessert' },
+    ])
+    const captions = book.texts.flatMap((page) => page.captions)
+    expect(captions).toContain('Guest one')
+    expect(captions).toContain('La mienne')
+    expect(captions).not.toContain('Guest two')
+    expect(captions).not.toContain('Guest three')
   })
 
   it('refuses a host subtitle that is not one, and answers for a draft with the guest book on, the captions off and no printer version on the box', async () => {

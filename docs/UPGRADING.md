@@ -1595,14 +1595,18 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
 
 ## Upgrading to 3.27
 
-The photo-book editor (spec 47) applies **one migration**, 057 (`album_book_drafts`): a new table that holds the host's
+The photo-book editor (spec 47) applies **two migrations**. 058 (`album_book_request_refund`) adds a `refunded` column to the
+`album_book_requests` ledger of the daily ceiling and backfills it: a request whose book failed, or was voided by a
+removal, is given back for good and no longer counts even after the book is redone. Nothing else changes.
+
+Migration 057 (`album_book_drafts`) is a new table that holds the host's
 draft of the book, and four columns added to `album_books` (`version`, `from_draft_revision`, `validated_plan_json`,
 `validated_edits_json`) without rebuilding it. Every existing book reads as an automatic book of version 0, and nothing
 else is rewritten. It adds no setting. Back up before upgrading, as for any release.
 
 ### Going back after a book was validated from a draft
 
-As for any migration, the old build refuses a database that has 057 applied ("downgrading is not supported"), and the
+As for any migration, the old build refuses a database that has 057 or 058 applied ("downgrading is not supported"), and the
 way back is the archive taken before the upgrade ([Going back](#going-back)). **That is the supported path.** What
 follows is for someone who has taken the guard off a 3.26 build anyway (unsupported): it reads `corrupt` a plan carrying
 the new pages (`dedication`, `textPage`) or page ids, so remove the books validated from a draft first:

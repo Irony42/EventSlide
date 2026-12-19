@@ -60,7 +60,10 @@ export interface AlbumBookRepository {
   /** After a crash: every `running` book goes back to `queued`. Answers how many. */
   recoverRunning(): Promise<number>
 
-  /** Requests made for this event at or after `since`, a deleted book's included. */
+  /**
+   * Requests made for this event at or after `since`, a deleted book's included; the ones a failure or a removal gave back
+   * (`refundsRequest`, marked when the book got there) are left out, whatever became of the book since.
+   */
   countRequestsSince(eventId: EventId, since: Date): Promise<number>
 
   /** The earliest request of this event at or after `since`, or `null`: when a slot frees up. */

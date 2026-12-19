@@ -6192,3 +6192,58 @@ describe('migration 057: the photo-book drafts and the validated columns', () =>
     closeDatabase(db)
   })
 })
+
+describe('migration 058: a request a book made void is given back for good', () => {
+  const AT = '2026-12-19T12:00:00.000Z'
+  const T2 = '2026-12-19T13:00:00.000Z'
+
+  it('058 refunds the requests of the failed and removal-stale books, and only those', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 58),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('owner', 'o@example.test', 'x', ?)`,
+    ).run(AT)
+    const books: [string, string, string | null][] = [
+      ['a', 'failed', null],
+      ['b', 'stale', 'photoRemoved'],
+      ['c', 'stale', 'fileMissing'],
+      ['d', 'done', null],
+    ]
+    for (const [id, status, reason] of books) {
+      db.prepare(
+        `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+         VALUES (?, 'owner', ?, ?, ?, 'draft', '{}', 1, ?)`,
+      ).run(id, id, id, id.toUpperCase().repeat(6), AT)
+      db.prepare(
+        `INSERT INTO album_books (event_id, status, options_json, requested_at, snapshot_at, stale_reason, failure_code)
+         VALUES (?, ?, '{}', ?, ?, ?, ?)`,
+      ).run(id, status, T2, T2, reason, status === 'failed' ? 'unexpected' : null)
+      // An older request of the same event stays counted; the book's own is the one given back.
+      db.prepare(`INSERT INTO album_book_requests (event_id, requested_at) VALUES (?, ?)`).run(
+        id,
+        AT,
+      )
+      db.prepare(`INSERT INTO album_book_requests (event_id, requested_at) VALUES (?, ?)`).run(
+        id,
+        T2,
+      )
+    }
+    migrate(db, migrations)
+    expect(
+      db
+        .prepare(`SELECT event_id, requested_at, refunded FROM album_book_requests ORDER BY id`)
+        .all()
+        .filter((row) => (row as { refunded: number }).refunded === 1),
+    ).toEqual([
+      { event_id: 'a', requested_at: T2, refunded: 1 },
+      { event_id: 'b', requested_at: T2, refunded: 1 },
+    ])
+    expect(
+      db.prepare(`SELECT COUNT(*) AS n FROM album_book_requests WHERE refunded = 0`).get(),
+    ).toEqual({ n: 6 })
+    closeDatabase(db)
+  })
+})
