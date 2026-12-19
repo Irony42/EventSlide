@@ -229,3 +229,123 @@
 .spread strong {
   color: var(--text-primary);
 }
+
+.headline {
+  display: contents;
+}
+
+.history {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/*
+ * On a phone: one column. The title and the save state on one line, the tabs in one row that slides,
+ * the book first and then what the tab says, and the two actions docked at the foot of the screen
+ * (the photo sheet takes that place while a photo is open).
+ */
+@container editor (max-width: 40rem) {
+  .bar {
+    display: contents;
+  }
+
+  .headline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .title {
+    flex: 1;
+  }
+
+  .history {
+    order: 2;
+    font-size: var(--text-lg);
+  }
+
+  .saved {
+    order: 3;
+    flex-basis: 100%;
+    margin-inline-end: 0;
+  }
+
+  .barActions {
+    order: 9;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--z-nav);
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    background: var(--surface-base);
+    border-block-start: 1px solid var(--border-subtle);
+  }
+
+  .editor:has(.body[data-sheet='open']) .barActions {
+    display: none;
+  }
+
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab,
+  .revert {
+    flex: none;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+
+  .revert {
+    margin-inline-start: var(--space-3);
+  }
+
+  .viewer {
+    block-size: calc(100cqw + 9rem);
+  }
+
+  .body[data-tab='edit'] .side,
+  .body[data-tab='proof'] .side {
+    order: 2;
+  }
+
+  .body[data-tab='settings'] .stage,
+  .body[data-tab='texts'] .stage {
+    display: none;
+  }
+
+  .body[data-sheet='open'] .side {
+    position: sticky;
+    inset-block-end: var(--book-kb, 0px);
+    z-index: var(--z-nav);
+    max-block-size: 52dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .body[data-sheet='open'] .side::before {
+    content: '';
+    display: block;
+    inline-size: 2.5rem;
+    block-size: 0.3rem;
+    margin: 0 auto var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--border-strong);
+  }
+}

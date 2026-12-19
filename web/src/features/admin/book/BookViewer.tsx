@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto } from '../../../lib/api/dto'
@@ -8,6 +8,9 @@ import type { PageEdit, ProofLevel } from './BookPageEdit'
 import { SINGLE_BELOW_PX, STRIP_WINDOW, spreadLabel, stripLabel } from './bookLabels'
 import { findSpread, sheetsOf, singlesOf, spreadOfFace, spreadsOf, type Sheet } from './bookSpreads'
 import styles from './BookViewer.module.css'
+
+/** Least horizontal travel of a finger that turns the page. */
+export const SWIPE_PX = 50
 
 /** The worst point of the proof on the faces of a spread. */
 const markOf = (
@@ -114,6 +117,18 @@ export function BookViewer({
     onFace(spreads[clamped]!.at)
   }
 
+  // A swipe along the page turns it; a mostly vertical one is the page scrolling and is left alone.
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const onTouchEnd = (event: TouchEvent): void => {
+    const from = touch.current
+    touch.current = null
+    const end = event.changedTouches[0]
+    if (from === null || end === undefined) return
+    const dx = end.clientX - from.x
+    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > 2 * Math.abs(end.clientY - from.y))
+      go(index + (dx < 0 ? 1 : -1))
+  }
+
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'ArrowLeft') go(index - 1)
     else if (event.key === 'ArrowRight') go(index + 1)
@@ -132,6 +147,14 @@ export function BookViewer({
         aria-roledescription="carousel"
         aria-label={t.bookPage.previewLabel}
         onKeyDown={onKeyDown}
+        onTouchStart={(event) => {
+          const start = event.touches[0]
+          touch.current =
+            event.touches.length === 1 && start !== undefined
+              ? { x: start.clientX, y: start.clientY }
+              : null
+        }}
+        onTouchEnd={onTouchEnd}
       >
         <div className={cx(styles['spread'], alone && styles['alone'])} data-spread={index}>
           <div className={styles['face']}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
@@ -25,6 +25,7 @@ import { faceOfPageId, marksOf, placeOf } from './bookEditorModel'
 import { spreadLabel } from './bookLabels'
 import { sheetsOf, spreadOfFace, spreadsOf } from './bookSpreads'
 import { useBookDraft } from './useBookDraft'
+import { useKeyboardInset } from './useKeyboardInset'
 import pageStyles from './BookPage.module.css'
 import styles from './BookEditor.module.css'
 
@@ -55,6 +56,22 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const request = useValidateBookDraft()
 
   const [tab, setTab] = useState<Tab>('proof')
+  const stageRef = useRef<HTMLElement>(null)
+  useKeyboardInset(tab === 'edit')
+  // On a phone the photo panel is a sheet over the lower half and the keyboard covers the rest: the page being
+  // written on is brought back to the top, so the caption shows live above the keyboard.
+  const showPage = useCallback((): void => {
+    if (typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 40rem)').matches)
+      return
+    stageRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [])
+  const keepPageInView = useCallback(
+    (event: { target: EventTarget }): void => {
+      const field = event.target
+      if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) showPage()
+    },
+    [showPage],
+  )
   const [face, setFace] = useState(1)
   const [selected, setSelected] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>(null)
@@ -88,6 +105,11 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     [draft, preview],
   )
   const place = selected === null || preview === null ? null : placeOf(preview, selected)
+  // A photo touched opens the sheet over the lower half: the page it is on goes back in view above it.
+  const placed = place?.photo.id ?? null
+  useEffect(() => {
+    if (placed !== null) showPage()
+  }, [placed, showPage])
   const asked = book.status === 'none' ? null : book
   const madeFromThis =
     asked !== null &&
@@ -280,13 +302,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   return (
     <div className={styles['editor']}>
       <header className={styles['bar']}>
-        <h1 className={styles['title']}>{t.admin.book}</h1>
-        <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
-          {d.saving ? e.saving : e.saved}
-        </p>
-        <div className={styles['barActions']}>
+        <div className={styles['headline']}>
+          <h1 className={styles['title']}>{t.admin.book}</h1>
+          <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
+            {d.saving ? e.saving : e.saved}
+          </p>
           {locked ? null : (
-            <>
+            <div className={styles['history']}>
               <Button
                 variant="ghost"
                 onClick={() => void doUndo()}
@@ -303,8 +325,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               >
                 <span aria-hidden="true">↷</span>
               </Button>
-            </>
+            </div>
           )}
+        </div>
+        <div className={styles['barActions']}>
           <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
             {e.browse}
           </Button>
@@ -380,9 +404,14 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         </Notice>
       )}
 
-      <div className={styles['body']}>
+      <div
+        className={styles['body']}
+        data-tab={tab}
+        data-sheet={tab === 'edit' && place !== null && !locked ? 'open' : 'closed'}
+      >
         <div
           className={styles['side']}
+          onFocusCapture={keepPageInView}
           role="tabpanel"
           id="book-panel"
           aria-labelledby={`book-tab-${tab}`}
@@ -504,6 +533,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
         <section
           className={styles['stage']}
+          ref={stageRef}
           aria-label={t.bookPage.previewLabel}
           aria-busy={!d.settled}
         >
