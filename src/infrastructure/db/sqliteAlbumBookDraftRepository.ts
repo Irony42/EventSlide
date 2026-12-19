@@ -85,7 +85,9 @@ export class SqliteAlbumBookDraftRepository implements AlbumBookDraftRepository 
         `SELECT revision, updated_at FROM album_book_drafts WHERE event_id = ?`,
       )
       .get(eventId)
-    return row === undefined ? null : { revision: row.revision, updatedAt: fromIsoText(row.updated_at) }
+    return row === undefined
+      ? null
+      : { revision: row.revision, updatedAt: fromIsoText(row.updated_at) }
   }
 
   async create(eventId: EventId, draft: BookDraft, now: Date): Promise<boolean> {

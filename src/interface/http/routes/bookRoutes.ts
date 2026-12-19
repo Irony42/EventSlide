@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type RequestHandler } from 'express'
 import type { BookFileKind } from '../../../application/ports/bookFileStore'
 import { requireCapability } from '../middleware/authz'
 import {
@@ -175,14 +175,15 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   }
 
   // Whatever the answer, a draft is never stored by a cache (a 400 on a malformed body included).
-  router.use('/events/:eventSlug/book/draft', (_req, res, next) => {
+  const noStore: RequestHandler = (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store')
     next()
-  })
+  }
 
   router.post(
     '/events/:eventSlug/book/draft',
     requireCapability('moderate', deps),
+    noStore,
     draftWriteLimiter,
     withModerator(async ({ eventId, slug }, req, res) => {
       const body = createBookDraftBody.parse(req.body)
@@ -197,6 +198,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   router.get(
     '/events/:eventSlug/book/draft',
     requireCapability('moderate', deps),
+    noStore,
     draftReadLimiter,
     withModerator(async ({ eventId, slug }, req, res) => {
       const query = bookDraftQuery.parse(req.query)
@@ -211,6 +213,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   router.post(
     '/events/:eventSlug/book/draft/edits',
     requireCapability('moderate', deps),
+    noStore,
     draftWriteLimiter,
     withModerator(async ({ eventId, slug }, req, res) => {
       const body = bookDraftEditBody.parse(req.body)
@@ -228,6 +231,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   router.put(
     '/events/:eventSlug/book/draft/options',
     requireCapability('moderate', deps),
+    noStore,
     draftWriteLimiter,
     withModerator(async ({ eventId, slug }, req, res) => {
       const body = bookDraftOptionsBody.parse(req.body)
@@ -251,6 +255,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   router.delete(
     '/events/:eventSlug/book/draft',
     requireCapability('moderate', deps),
+    noStore,
     draftWriteLimiter,
     withModerator(async ({ eventId }, _req, res) => {
       const result = await usecases.deleteBookDraft({ eventId })
