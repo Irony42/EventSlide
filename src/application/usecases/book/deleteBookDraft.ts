@@ -16,7 +16,9 @@ export const makeDeleteBookDraft =
   async ({ eventId }) => {
     const opened = await openBookDraft(deps, eventId, 'write')
     if (!opened.ok) return opened
+    const existed = (await deps.drafts.summary(eventId)) !== null
     await deps.drafts.delete(eventId)
-    deps.bus.publish({ type: 'book.draftChanged', eventId, revision: 0 })
+    // Nothing to tell the other tabs when there was no draft.
+    if (existed) deps.bus.publish({ type: 'book.draftChanged', eventId, revision: 0 })
     return ok(undefined)
   }

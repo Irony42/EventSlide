@@ -35,6 +35,9 @@ const causeName = (cause: unknown): string => (cause instanceof Error ? cause.na
 export const makeBookDraftRepairer = (deps: RepairBookDraftDeps): BookDraftRepairer => ({
   async repair(eventId, removed) {
     try {
+      // Most events have no draft: do not read the album for them (a bulk removal calls this once per photograph).
+      if ((await deps.drafts.summary(eventId)) === null) return
+      // The facts are read once: a retry repairs against them, and a later removal runs its own repair (the fail-closed read covers the gap).
       const read = await deps.readFacts(eventId, deps.clock.now(), deps.maxMessages)
       for (let attempt = 0; attempt < BOOK_REPAIR_ATTEMPTS; attempt += 1) {
         const stored = await deps.drafts.find(eventId)

@@ -115,6 +115,19 @@ describe('the gates of every draft use case', () => {
     expect(!refused.ok && refused.error.code).toBe('book.notAllowed')
   })
 
+  it('asks every use case the same gates: a function switched off refuses all five', async () => {
+    await create()
+    policy.enabled = false
+    const results = await Promise.all([
+      get(),
+      create(),
+      edit(1, { op: 'setText', key: 'title', text: 'x' }),
+      recomposeWith(1, SETTINGS),
+      makeDeleteBookDraft(deps())({ eventId: EVENT }),
+    ])
+    for (const result of results) expect(!result.ok && result.error.code).toBe('book.unavailable')
+  })
+
   it('answers book.notFound to a read or an edit while there is no draft', async () => {
     const read = await get()
     const edited = await edit(1, { op: 'setText', key: 'title', text: 'x' })
@@ -313,7 +326,9 @@ describe('editBookDraft', () => {
   it('refuses an operation that breaks an invariant, or names an id outside the event: book.editInvalid', async () => {
     await create()
 
-    const outside = await edit(1, { op: 'removePhoto', photoId: asPhotoId('another-events-photo') })
+    events.seed(anEvent({ id: 'event-9', slug: 'autre', joinCode: 'GGGGGG' }))
+    photos.seed(aPhoto({ id: 'other-photo', eventId: 'event-9', status: 'published' }))
+    const outside = await edit(1, { op: 'removePhoto', photoId: asPhotoId('other-photo') })
     const tooLong = await edit(1, { op: 'setText', key: 'title', text: 'x'.repeat(5_000) })
 
     for (const result of [outside, tooLong]) {
@@ -416,6 +431,7 @@ describe('deleteBookDraft', () => {
 
     expect(first.ok && second.ok).toBe(true)
     expect(await drafts.find(EVENT)).toBeNull()
+    expect(bus.published.filter((e) => e.type === 'book.draftChanged')).toHaveLength(2)
     expect(bus.published.filter((e) => e.type === 'book.draftChanged').pop()).toEqual({
       type: 'book.draftChanged',
       eventId: EVENT,

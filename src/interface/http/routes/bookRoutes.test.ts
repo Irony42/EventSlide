@@ -1179,6 +1179,33 @@ describe('GET /api/events/:eventSlug/book/draft', () => {
   })
 })
 
+describe('the draft write limiter', () => {
+  it('allows 120 writes a minute across the four write routes, then answers 429; reads and POST /book are not touched', async () => {
+    const { agent } = await withDraft()
+    const setText = (n: number) =>
+      agent
+        .post(`${DRAFT_URL}/edits`)
+        .send({ revision: 1, edit: { op: 'setText', key: 'title', text: `t${n}` } })
+    // The write of `withDraft` is the first; edits at a stale revision still spend the budget (409), as does a dry run.
+    for (let n = 0; n < 60; n += 1) await setText(n)
+    for (let n = 0; n < 59; n += 1) {
+      await agent
+        .put(`${DRAFT_URL}/options`)
+        .send({ revision: 1, options: SETTINGS, dryRun: true })
+        .expect(409)
+    }
+
+    const limited = await agent.delete(DRAFT_URL)
+    const read = await agent.get(DRAFT_URL)
+    const book = await agent.get('/api/events/mariage/book')
+
+    expect(limited.status).toBe(429)
+    expect(limited.body.error.code).toBe('rate.limited')
+    expect(read.status).toBe(200)
+    expect(book.status).toBe(200)
+  })
+})
+
 describe('POST /api/events/:eventSlug/book/draft/edits', () => {
   const edit = (
     revision: number,

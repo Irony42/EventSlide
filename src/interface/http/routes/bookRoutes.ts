@@ -174,6 +174,12 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
     return false
   }
 
+  // Whatever the answer, a draft is never stored by a cache (a 400 on a malformed body included).
+  router.use('/events/:eventSlug/book/draft', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store')
+    next()
+  })
+
   router.post(
     '/events/:eventSlug/book/draft',
     requireCapability('moderate', deps),

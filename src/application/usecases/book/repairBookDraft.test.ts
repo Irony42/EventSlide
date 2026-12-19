@@ -83,6 +83,26 @@ describe('the real draft repairer', () => {
     expect(bus.published).toEqual([])
   })
 
+  it('does not read the album at all for an event with no draft', async () => {
+    let reads = 0
+    const counting = makeBookDraftRepairer({
+      drafts,
+      readFacts: async () => {
+        reads += 1
+        throw new Error('must not be read')
+      },
+      bus,
+      clock,
+      logger,
+      maxMessages: 60,
+    })
+
+    await counting.repair(EVENT, { photoIds: [asPhotoId('ph1')] })
+
+    expect(reads).toBe(0)
+    expect(logger.lines).toEqual([])
+  })
+
   it('writes nothing and says nothing when the draft is already clean', async () => {
     await seedDraft()
 
@@ -170,7 +190,7 @@ describe('the real draft repairer', () => {
   it('swallows a failing read or write, logging the class of the error only', async () => {
     await seedDraft()
     const broken: AlbumBookDraftRepository = {
-      ...drafts,
+      summary: async () => ({ revision: 1, updatedAt: clock.now() }),
       find: async () => {
         throw new TypeError('boom with a guest word: Léa a dit bravo')
       },
@@ -183,7 +203,7 @@ describe('the real draft repairer', () => {
     expect(JSON.stringify(logger.lines)).not.toContain('Léa')
 
     const odd: AlbumBookDraftRepository = {
-      ...drafts,
+      summary: async () => ({ revision: 1, updatedAt: clock.now() }),
       find: async () => {
         throw 'not an error object'
       },
