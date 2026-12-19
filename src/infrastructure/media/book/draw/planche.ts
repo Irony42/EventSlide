@@ -1,4 +1,4 @@
-import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import type { BookPlan, PlanPage } from '../../../../domain/book/bookPlan'
 import { PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES, CONTACT_STRIP } from '../../../../domain/book/bookTemplates'
@@ -140,14 +140,14 @@ export const drawContactSheet = async (ctx: DrawContext, page: PlanPage): Promis
       minSize: 14,
       color: input.colours.ink,
     })
-    drawText(ctx, chapterTitleText(chapter.title, input.language), textBox(ctx, 'contactSheet', 1), {
+    drawText(ctx, chapterTitleWith(chapter, input.language, input.host), textBox(ctx, 'contactSheet', 1), {
       role: 'authors',
       size: 17,
       fit: true,
       minSize: 9,
       color: input.colours.accentText,
     })
-    const meta = `${input.texts.views(page.slots.length, chapter.photoCount)}\n${chapterSubtitleText(chapter, input.timeZone, input.language).split(' · ')[0]}`
+    const meta = `${input.texts.views(page.slots.length, chapter.photoCount)}\n${chapterSubtitleWith(chapter, input.timeZone, input.language, input.host).split(' · ')[0]}`
     drawText(ctx, meta, textBox(ctx, 'contactSheet', 2), {
       role: 'authors',
       size: 12,

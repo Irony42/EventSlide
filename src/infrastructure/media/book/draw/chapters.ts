@@ -1,5 +1,5 @@
 import type { PlanPage } from '../../../../domain/book/bookPlan'
-import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import { chapterNumeral } from '../../../../domain/book/bookContents'
 import { body, drawText, loud, type DrawContext } from './context'
 import { rule, textBox } from './furniture'
@@ -16,8 +16,8 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     drawGlassine(
       ctx,
       chapterNumeral(chapter.index),
-      chapterTitleText(chapter.title, input.language),
-      chapterSubtitleText(chapter, input.timeZone, input.language),
+      chapterTitleWith(chapter, input.language, input.host),
+      chapterSubtitleWith(chapter, input.timeZone, input.language, input.host),
     )
     return
   }
@@ -51,7 +51,7 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     align: 'center',
   })
   y += 6
-  y += drawText(ctx, chapterTitleText(chapter.title, input.language), { ...box, y, h: 70 }, {
+  y += drawText(ctx, chapterTitleWith(chapter, input.language, input.host), { ...box, y, h: 70 }, {
     role: 'title',
     size: loud(ctx) ? 36 : 26,
     fit: true,
@@ -60,7 +60,7 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     align: 'center',
   })
   rule(ctx, box.x + box.w / 2, y + 8, box.w * 0.25)
-  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), { ...box, y: y + 18, h: 30 }, {
+  drawText(ctx, chapterSubtitleWith(chapter, input.timeZone, input.language, input.host), { ...box, y: y + 18, h: 30 }, {
     role: loud(ctx) ? 'authors' : 'body',
     kicker: loud(ctx),
     size: body(ctx, 11),

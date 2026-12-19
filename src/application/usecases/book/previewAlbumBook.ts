@@ -1,5 +1,9 @@
 import { checkBookSize } from '../../../domain/book/bookCaps'
-import { chapterSubtitleText, chapterTitleText } from '../../../domain/book/bookChapters'
+import {
+  chapterSubtitleWith,
+  chapterTitleWith,
+  type BookHostTexts,
+} from '../../../domain/book/bookHostTexts'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import { risoInks } from '../../../domain/book/bookRiso'
 import {
@@ -91,6 +95,11 @@ export interface PreviewAlbumBookInput {
   readonly hourFooter?: BookDesignOptions['hourFooter']
   readonly emptyCases?: BookDesignOptions['emptyCases']
   readonly timeZone?: string | undefined
+  /**
+   * Spec 47: what the host wrote over the automatic book (a draft's texts, dedication, text pages, focal points), already
+   * `pdfSafeText`. `title` and `subtitle` above are the effective ones.
+   */
+  readonly host?: BookHostTexts | undefined
 }
 
 export interface BookPreviewPhoto {
@@ -134,6 +143,8 @@ export interface BookPreviewPage {
     readonly hero: boolean
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
+    /** The centre of the crop the host chose (0 to 1), `null` for the book's own (`attention`). */
+    readonly focal: { readonly x: number; readonly y: number } | null
   })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
@@ -146,6 +157,10 @@ export interface BookPreviewPage {
   /** A `sticker6`: where its empty cases are, with the number each one stands for, and the range it covers. */
   readonly empties: readonly (PreviewBox & { readonly number: number })[]
   readonly stickerRange: string | null
+  /** A `dedication` page: the host's words and signature. */
+  readonly dedication: { readonly text: string; readonly signature: string } | null
+  /** A `textPage`: the host's title and text. */
+  readonly textPage: { readonly title: string; readonly text: string } | null
 }
 
 /** What Riso prints, and the colours its two inks make: the shadow of a title and the overlap (`bookRiso`). */
@@ -250,6 +265,8 @@ export interface BookPreview {
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]
   }
   readonly closingNotes: readonly string[]
+  /** The host's line of the last page, above the mention. */
+  readonly endNote: string | null
 }
 
 export type PreviewAlbumBook = (
@@ -497,7 +514,7 @@ export const makePreviewAlbumBook =
             ? {
                 plate: texts.plate(chapter.index + 1),
                 views: texts.views(page.slots.length, chapter.photoCount),
-                hours: chapterSubtitleText(chapter, timeZone, language).split(' · ')[0]!,
+                hours: chapterSubtitleWith(chapter, timeZone, language, input.host).split(' · ')[0]!,
               }
             : null,
         empties:
@@ -523,6 +540,7 @@ export const makePreviewAlbumBook =
             h,
             contain: isContained(style, page.template, slot),
             hero: slot.role === 'hero',
+            focal: input.host?.focal[photos[index]!.id] ?? null,
             caption: captionPlace(
               style.id,
               {
@@ -541,6 +559,9 @@ export const makePreviewAlbumBook =
           return { text: pdfSafeText(entry.text.value, 500), author: nameOf(entry.guestId) }
         }),
         firstMessages: first,
+        dedication: page.template === 'dedication' ? (input.host?.dedication ?? null) : null,
+        textPage:
+          page.template === 'textPage' ? (input.host?.textPages[page.id ?? ''] ?? null) : null,
       }
     })
 
@@ -585,14 +606,14 @@ export const makePreviewAlbumBook =
       chapters: plan.chapters.map((chapter) => ({
         index: chapter.index,
         numeral: chapterNumeral(chapter.index),
-        title: chapterTitleText(chapter.title, language),
-        subtitle: chapterSubtitleText(chapter, timeZone, language),
+        title: chapterTitleWith(chapter, language, input.host),
+        subtitle: chapterSubtitleWith(chapter, timeZone, language, input.host),
         firstPage: chapter.firstPage,
         series: texts.series(chapter.index + 1),
         stickers: texts.stickersIn(chapter.photoCount),
         brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
       })),
-      contents: contentsEntries(plan, language),
+      contents: contentsEntries(plan, language, input.host),
       stats: {
         photos: plan.counts.photos,
         photographers: plan.counts.photographers,
@@ -660,11 +681,13 @@ export const makePreviewAlbumBook =
       },
       thanks: {
         heading:
-          thanked.length > 0
+          input.host?.thanksTitle ??
+          (thanked.length > 0
             ? texts.thanksTo(plan.photographers.length)
-            : texts.thanksAnonymous(plan.photographers.length),
+            : texts.thanksAnonymous(plan.photographers.length)),
         names: thanked,
       },
       closingNotes,
+      endNote: input.host?.endNote ?? null,
     })
   }

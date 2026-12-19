@@ -154,30 +154,107 @@ const thanksTitle = (style: BookStyle): TextSpec => {
   }
 }
 
+/** A box in millimetres of the cut page. */
+export interface BoxMm {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+/**
+ * Where the host's `back` (the fourth of the printer cover) and `endNote` (the last page, above the mention) are drawn, per
+ * style, in millimetres: the drawing and the measure read the same table. They sit in the room each style's page leaves.
+ */
+const HOST_BOXES_MM: Readonly<Record<'back' | 'endNote', Readonly<Record<BookStyle, BoxMm>>>> = {
+  back: {
+    classique: { x: 31.5, y: 159.6, w: 147, h: 18.9 },
+    souvenir: { x: 31.5, y: 159.6, w: 147, h: 18.9 },
+    magazine: { x: 31.5, y: 159.6, w: 147, h: 18.9 },
+    noir: { x: 31.5, y: 159.6, w: 147, h: 18.9 },
+    planche: { x: 31.5, y: 159.6, w: 147, h: 18.9 },
+    collection: { x: 31.5, y: 159.6, w: 147, h: 18.9 },
+    // In place of the three small ads, in a frame of their own.
+    gazette: { x: 15, y: 142, w: 180, h: 34 },
+    riso: { x: 14, y: 140, w: 182, h: 9 },
+  },
+  endNote: {
+    classique: { x: 31.5, y: 37, w: 147, h: 40 },
+    souvenir: { x: 31.5, y: 37, w: 147, h: 40 },
+    magazine: { x: 31.5, y: 37, w: 147, h: 40 },
+    noir: { x: 31.5, y: 37, w: 147, h: 40 },
+    planche: { x: 31.5, y: 37, w: 147, h: 40 },
+    collection: { x: 31.5, y: 37, w: 147, h: 40 },
+    // Between the double rule under the sign-off and the notes.
+    gazette: { x: 15, y: 64, w: 180, h: 18 },
+    // Under the doubled goodbye; the notes move down to make room when there is one.
+    riso: { x: 14, y: 100, w: 182, h: 26 },
+  },
+}
+export const hostBoxMm = (style: BookStyle, key: 'back' | 'endNote'): BoxMm =>
+  HOST_BOXES_MM[key][style]
+
+/** The face of the dedication: an italic where the style has one, else its body face. */
+export const dedicationRole = (style: BookStyle): 'body' | 'authors' | 'caption' =>
+  style === 'noir' ? 'authors' : style === 'gazette' ? 'caption' : 'body'
+
 /** The closing note of the last page (`body`: the style's smallest body size at the floor). */
 const endNote = (style: BookStyle): TextSpec => {
-  const min = BOOK_STYLE_DEFS[style].minBodySize
-  if (style === 'riso') return { role: 'body', ...mm(182, 60), size: 11, floor: 8, lineGap: 3 }
+  const box = hostBoxMm(style, 'endNote')
   return {
     role: 'body',
-    ...textTemplateBox('end', 0),
+    ...mm(box.w, box.h),
     size: 11,
-    floor: Math.max(7, min),
-    lineGap: 3,
+    floor: Math.max(7, BOOK_STYLE_DEFS[style].minBodySize),
+    lineGap: style === 'gazette' ? 1 : 3,
   }
 }
+
+/** The fourth of the printer cover. */
+const backText = (style: BookStyle): TextSpec => {
+  const box = hostBoxMm(style, 'back')
+  // The Gazette's back is a frame with a margin of 2.4 mm.
+  const inner = style === 'gazette' ? 4.8 : 0
+  return {
+    role: 'body',
+    ...mm(box.w - inner, box.h - inner),
+    size: style === 'riso' ? 9 : style === 'gazette' ? 11 : 10,
+    floor: Math.max(7, BOOK_STYLE_DEFS[style].minBodySize),
+    lineGap: style === 'gazette' ? 1 : 0,
+  }
+}
+
+/** The dedication: centred italic text in the box of the page, the signature has a line of its own. */
+const dedication = (style: BookStyle): TextSpec => ({
+  role: dedicationRole(style),
+  ...textTemplateBox('dedication', 0),
+  size: 15,
+  floor: Math.max(9, BOOK_STYLE_DEFS[style].minBodySize),
+  lineGap: 4,
+})
+
+/** The text of a page of the host's own: the title shrinks to fit its line, the body is what is measured. */
+const textPage = (style: BookStyle): TextSpec => ({
+  role: 'body',
+  ...textTemplateBox('textPage', 1),
+  size: 12,
+  floor: Math.max(8, BOOK_STYLE_DEFS[style].minBodySize),
+  lineGap: 3,
+})
 
 const CHAPTER_KEY = /^chapter:(\d+):(title|subtitle)$/
 
 /**
  * The spec of a text of the book, by the key `BookFits` and the proof use, or `null` when the book draws it in no box of
- * its own (yet: `back`, `dedication` and `textPage:<id>` get theirs with their pages, spec 47 PR 2c). `null` is read as
- * "fits".
+ * its own. `null` is read as "fits".
  */
 export const hostTextSpec = (style: BookStyle, key: string): TextSpec | null => {
   if (key === 'title' || key === 'subtitle') return COVER[style][key]
   if (key === 'thanksTitle') return thanksTitle(style)
   if (key === 'endNote') return endNote(style)
+  if (key === 'back') return backText(style)
+  if (key === 'dedication') return dedication(style)
+  if (key.startsWith('textPage:')) return textPage(style)
   const chapter = CHAPTER_KEY.exec(key)
   if (chapter !== null) return CHAPTER[style][chapter[2] as Field]
   return null

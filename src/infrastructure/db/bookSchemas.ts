@@ -197,6 +197,12 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
       .nullable(),
   }),
   z.strictObject({
+    op: z.literal('setTextPage'),
+    id: pageRef,
+    title: z.string().max(2000),
+    text: z.string().max(4000),
+  }),
+  z.strictObject({
     op: z.literal('setCaption'),
     photoId,
     caption: z
@@ -225,6 +231,7 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
     after: pageRef,
     photoIds: z.array(photoId).min(1).max(60),
   }),
+  z.strictObject({ op: z.literal('addTextPage'), chapter: z.number().int().min(0).max(7).nullable() }),
   z.strictObject({ op: z.literal('deletePage'), page: pageRef }),
   z.strictObject({ op: z.literal('resetPage'), page: pageRef }),
   z.strictObject({

@@ -1,5 +1,6 @@
 import { contentsEntries } from '../../../../domain/book/bookContents'
-import { MM, TRIM_PT, body, drawText, faceFor, inkAt, loud, type DrawContext, type Rect } from './context'
+import { dedicationRole, hostBoxMm } from '../../../../domain/book/bookTextBoxes'
+import { MM, TRIM_PT, body, drawText, faceFor, inkAt, loud, thanksHeading, type DrawContext, type Rect } from './context'
 import { drawCompletion } from './collection'
 import { drawOurs, drawSignoff } from './gazette'
 import { rule, sheetBox, textBox } from './furniture'
@@ -50,7 +51,7 @@ export const drawContents = (ctx: DrawContext): void => {
     align: 'center',
     kicker: false,
   })
-  const lines = contentsEntries(input.plan, input.language)
+  const lines = contentsEntries(input.plan, input.language, input.host)
   const step = Math.min(26, list.h / Math.max(1, lines.length))
   const numberWidth = 28
   lines.forEach((line, i) => {
@@ -125,8 +126,7 @@ export const drawThanks = (ctx: DrawContext): void => {
   const heading = textBox(ctx, 'thanks', 0)
   const list = textBox(ctx, 'thanks', 1)
   const named = texts.photographers
-  const count = input.plan.photographers.length
-  drawText(ctx, named.length > 0 ? input.texts.thanksTo(count) : input.texts.thanksAnonymous(count), heading, {
+  drawText(ctx, thanksHeading(ctx), heading, {
     role: 'title',
     size: 20,
     fit: true,
@@ -152,6 +152,21 @@ export const drawEnd = (ctx: DrawContext): void => {
   const notes = [input.closing.videosNote, input.closing.voicesNote, input.closing.extraMessagesNote]
     .filter((note): note is string => note !== null)
     .join('\n')
+  // The Gazette's sign-off draws the host's line itself, between its rule and the notes.
+  const endNote = input.style.ours ? null : (input.host?.endNote ?? null)
+  if (endNote !== null) {
+    const room = hostBoxMm(input.style.id, 'endNote')
+    drawText(ctx, endNote, sheetBox(ctx, (room.x / 210) * 100, (room.y / 210) * 100, (room.w / 210) * 100, (room.h / 210) * 100), {
+      role: 'body',
+      size: body(ctx, 11),
+      fit: true,
+      minSize: body(ctx, 7),
+      color: input.colours.ink,
+      align: 'center',
+      valign: 'middle',
+      lineGap: 3,
+    })
+  }
   drawText(ctx, notes, textBox(ctx, 'end', 0), {
     role: 'body',
     size: body(ctx, 11),
@@ -168,5 +183,61 @@ export const drawEnd = (ctx: DrawContext): void => {
     color: input.colours.ink,
     align: 'center',
     opacity: 0.6,
+  })
+}
+
+/** The dedication (spec 47, 4.9): a left-hand page, the words centred in italic where the style has one, the signature under. */
+export const drawDedication = (ctx: DrawContext): void => {
+  const { input } = ctx
+  const dedication = input.host?.dedication
+  if (dedication === undefined || dedication === null) return
+  const role = dedicationRole(input.style.id)
+  const box = textBox(ctx, 'dedication', 0)
+  const used = drawText(ctx, dedication.text, box, {
+    role,
+    size: 15,
+    fit: true,
+    minSize: Math.max(9, input.style.minBodySize),
+    color: input.colours.ink,
+    align: 'center',
+    valign: 'middle',
+    lineGap: 4,
+  })
+  const signature = textBox(ctx, 'dedication', 1)
+  rule(ctx, signature.x + signature.w / 2, box.y + (box.h + used) / 2 + 12, signature.w * 0.3)
+  drawText(ctx, dedication.signature, signature, {
+    role: 'authors',
+    size: body(ctx, 11),
+    fit: true,
+    minSize: body(ctx, 8),
+    color: input.colours.accentText,
+    align: 'center',
+    kicker: loud(ctx),
+  })
+}
+
+/** A page of the host's own words: a title and a free text. `id` is the page's, the key of its entry in the draft. */
+export const drawTextPage = (ctx: DrawContext, id: string): void => {
+  const { input } = ctx
+  const page = input.host?.textPages[id]
+  if (page === undefined) return
+  const heading = textBox(ctx, 'textPage', 0)
+  const used = drawText(ctx, page.title, heading, {
+    role: 'title',
+    size: loud(ctx) ? 30 : 22,
+    fit: true,
+    minSize: 14,
+    color: input.colours.ink,
+    align: 'center',
+  })
+  const bodyBox = textBox(ctx, 'textPage', 1)
+  if (page.title !== '') rule(ctx, heading.x + heading.w / 2, heading.y + used + 8, heading.w * 0.2)
+  drawText(ctx, page.text, bodyBox, {
+    role: 'body',
+    size: body(ctx, 12),
+    fit: true,
+    minSize: Math.max(8, input.style.minBodySize),
+    color: input.colours.ink,
+    lineGap: 3,
   })
 }

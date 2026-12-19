@@ -56,6 +56,12 @@ export type BookEdit =
       readonly value: { readonly text: string; readonly signature: string } | null
     }
   | {
+      readonly op: 'setTextPage'
+      readonly id: string
+      readonly title: string
+      readonly text: string
+    }
+  | {
       readonly op: 'setCaption'
       readonly photoId: PhotoId
       readonly caption: BookCaptionEdit | null
@@ -79,6 +85,8 @@ export type BookEdit =
   | { readonly op: 'setTemplate'; readonly page: string; readonly template: TemplateId }
   | { readonly op: 'setCover'; readonly photoId: PhotoId | null }
   | { readonly op: 'addPhotoPage'; readonly after: string; readonly photoIds: readonly PhotoId[] }
+  /** An empty page of the host's own words, at the end of the chapter (`null`: before the thanks). */
+  | { readonly op: 'addTextPage'; readonly chapter: number | null }
   | { readonly op: 'deletePage'; readonly page: string }
   | { readonly op: 'resetPage'; readonly page: string }
   | { readonly op: 'ackProof'; readonly key: string; readonly acked?: boolean }
@@ -217,6 +225,52 @@ export const repaginate = (pages: readonly PlanPage[], seq: Seq, openings: boole
     }
     if (page.chapter !== undefined) previousChapter = page.chapter
     add(page)
+  }
+  return out
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// the host's own pages
+
+/** Is this page one the host's entries make (the dedication, a page of text)? */
+const isHostPage = (page: PlanPage): boolean =>
+  page.template === 'dedication' || page.template === 'textPage'
+
+/**
+ * The pages of the host's entries, put where they go (4.9): the dedication on the page after the title, a page of text at the end of its
+ * chapter (the last page that belongs to it) or, with no chapter, before the thanks. The pages are made from `edits` every
+ * time, so the two can never disagree: a draft has a dedication page iff it has a dedication, and a page of text per entry.
+ * A page that exists keeps its place among its neighbours' ids only by being rebuilt in the same spot.
+ */
+export const placeHostPages = (
+  pages: readonly PlanPage[],
+  edits: Pick<BookEdits, 'dedication' | 'textPages'>,
+): PlanPage[] => {
+  const out = pages.filter((page) => !isHostPage(page))
+  if (edits.dedication !== null) {
+    out.splice(out[0]?.template === 'title' ? 1 : 0, 0, {
+      id: 'dedication',
+      template: 'dedication',
+      slots: [],
+    })
+  }
+  for (const entry of edits.textPages) {
+    const page: PlanPage = { id: entry.id, template: 'textPage', slots: [] }
+    const owner = chapterMap(out)
+    let at = -1
+    if (entry.chapter !== null) {
+      for (let index = out.length - 1; index >= 0; index -= 1) {
+        if (owner[index] === entry.chapter && out[index]!.template !== 'blank') {
+          at = index + 1
+          break
+        }
+      }
+    }
+    if (at === -1) {
+      const thanks = out.findIndex((candidate) => candidate.template === 'thanks')
+      at = thanks === -1 ? out.length : thanks
+    }
+    out.splice(at, 0, page)
   }
   return out
 }
@@ -429,6 +483,12 @@ export const repairDraft = (
   }
   const chapters = keep.map((chapter, position) => ({ ...chapter, index: position }))
   if (chapters.length < 2) pages = pages.filter((page) => page.template !== 'contents')
+  // The host's pages follow the host's entries; an entry of a chapter that is gone, or of a book with no opening, has none.
+  const textPages = draft.edits.textPages.map((entry) => {
+    const moved = entry.chapter === null || !open ? undefined : newIndex.get(entry.chapter)
+    return { ...entry, chapter: moved ?? null }
+  })
+  pages = placeHostPages(pages, { dedication: draft.edits.dedication, textPages })
 
   // Messages: out of the guest book, and a quote page that lost its message takes the next one or becomes blank.
   pages = pages
@@ -467,6 +527,7 @@ export const repairDraft = (
   const edits: BookEdits = {
     ...draft.edits,
     chapters: chapterEdits,
+    textPages,
     captions: without(draft.edits.captions),
     focal: without(draft.edits.focal),
     removedPhotos: draft.edits.removedPhotos.filter((id) => !gonePhotos.has(id)),
@@ -543,6 +604,12 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
     if (count(template) !== 1) out.push(`${template}.once`)
   }
   if (count('contents') !== (chapters.length >= 2 ? 1 : 0)) out.push('contents')
+  if (count('dedication') !== (draft.edits.dedication === null ? 0 : 1)) out.push('dedication')
+  if (draft.edits.dedication !== null && pages[1]?.template !== 'dedication')
+    out.push('dedication.place')
+  const entryIds = draft.edits.textPages.map((entry) => entry.id)
+  const pageIds = pages.filter((page) => page.template === 'textPage').map(idOf)
+  if (!sameJson(entryIds, pageIds)) out.push('textPage.pages')
   pages.forEach((page, index) => {
     const opens =
       chapters.length >= 2 &&
@@ -647,7 +714,16 @@ export const templatesFor = (draft: BookDraft, count: number): readonly Template
 
 type Shaping = Exclude<
   BookEdit,
-  | { op: 'setText' | 'setChapterText' | 'setDedication' | 'setCaption' | 'setFocal' | 'setCover' }
+  | {
+      op:
+        | 'setText'
+        | 'setChapterText'
+        | 'setDedication'
+        | 'setTextPage'
+        | 'setCaption'
+        | 'setFocal'
+        | 'setCover'
+    }
   | { op: 'ackProof' | 'restorePhoto' | 'restore' }
 >
 
@@ -720,6 +796,24 @@ export const applyBookEdit = (
         value: edits.dedication,
       })
     }
+    case 'setTextPage': {
+      const entry = edits.textPages.find((candidate) => candidate.id === edit.id)
+      if (
+        entry === undefined ||
+        characterCount(edit.title) > BOOK_EDIT_LIMITS.textPageTitle ||
+        characterCount(edit.text) > BOOK_EDIT_LIMITS.textPageText
+      ) {
+        return invalid('text')
+      }
+      return done(
+        withEdits({
+          textPages: edits.textPages.map((candidate) =>
+            candidate.id === edit.id ? { ...candidate, title: edit.title, text: edit.text } : candidate,
+          ),
+        }),
+        { op: 'setTextPage', id: edit.id, title: entry.title, text: entry.text },
+      )
+    }
     case 'setCaption': {
       if (!facts.photos.has(edit.photoId)) return invalid('photo')
       if (edit.caption?.mode === 'own' && !textOk(edit.caption.text, BOOK_EDIT_LIMITS.caption)) {
@@ -770,7 +864,7 @@ export const applyBookEdit = (
         edit.replace.some((id) => !ids.has(id)) ||
         !edit.pages.every(
           (page, index) =>
-            isMintedId(page.id, draft.pageSeq) &&
+            (isMintedId(page.id, draft.pageSeq) || page.id === 'dedication') &&
             edit.pages.findIndex((p) => p.id === page.id) === index,
         ) ||
         (edit.after !== null && (!ids.has(edit.after) || taken.has(edit.after))) ||
@@ -893,8 +987,35 @@ const shape = (
       edits = { ...edits, removedPhotos: edits.removedPhotos.filter((id) => !unique.has(id)) }
       return finish()
     }
+    case 'addTextPage': {
+      const open = pages.some((page) => page.chapter !== undefined)
+      if (
+        edit.chapter !== null &&
+        (!open || !draft.plan.chapters.some((chapter) => chapter.index === edit.chapter))
+      ) {
+        return invalid('chapter')
+      }
+      edits = {
+        ...edits,
+        textPages: [
+          ...edits.textPages,
+          { id: mint(seq), chapter: edit.chapter, title: '', text: '' },
+        ],
+      }
+      return finish()
+    }
     case 'deletePage': {
       const index = at(edit.page)
+      const target = pages[index]
+      // The host's own pages go with their entry: the pages are made from the entries.
+      if (target?.template === 'dedication') {
+        edits = { ...edits, dedication: null }
+        return finish()
+      }
+      if (target?.template === 'textPage') {
+        edits = { ...edits, textPages: edits.textPages.filter((entry) => entry.id !== edit.page) }
+        return finish()
+      }
       if (index === -1 || !isPhotoPage(pages[index]!)) return invalid('page')
       next.splice(index, 1)
       return finish()
