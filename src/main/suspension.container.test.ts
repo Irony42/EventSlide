@@ -535,6 +535,42 @@ describe('a suspended client, through the real composition root', () => {
       body: { title: 'Livre', layout: 'one', showAuthors: true, showCaptions: true },
     },
     { method: 'delete', path: '/api/events/:eventSlug/book', body: {} },
+    // The host's draft of the book (spec 47): frozen with the book.
+    {
+      method: 'post',
+      path: '/api/events/:eventSlug/book/draft',
+      body: {
+        title: 'Livre',
+        style: 'classique',
+        selection: { kind: 'all' },
+        showAuthors: true,
+        showCaptions: true,
+        includeGuestbook: false,
+        printVersion: false,
+      },
+    },
+    {
+      method: 'post',
+      path: '/api/events/:eventSlug/book/draft/edits',
+      body: { revision: 1, edit: { op: 'resetPage', page: 'p1' } },
+    },
+    {
+      method: 'put',
+      path: '/api/events/:eventSlug/book/draft/options',
+      body: {
+        revision: 1,
+        options: {
+          title: 'Livre',
+          style: 'classique',
+          selection: { kind: 'all' },
+          showAuthors: true,
+          showCaptions: true,
+          includeGuestbook: false,
+          printVersion: false,
+        },
+      },
+    },
+    { method: 'delete', path: '/api/events/:eventSlug/book/draft', body: {} },
     // The verified archive (spec 22): a suspension without an offboarding refuses it, like the ZIP.
     { method: 'post', path: '/api/events/:eventSlug/export', body: {} },
     { method: 'post', path: '/api/events/:eventSlug/highlights/reel', body: {} },
