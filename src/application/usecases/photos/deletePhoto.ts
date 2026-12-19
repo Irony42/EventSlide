@@ -113,7 +113,7 @@ export const makeDeletePhoto = ({
 
     // Bytes first, then the row; `removePhotoRecord` carries the argument and the guards.
     await invalidateReel?.(eventId, [photoId])
-    if (isInBook(photo.status)) await invalidateBook?.(eventId, 'photoRemoved')
+    if (isInBook(photo.status)) await invalidateBook?.(eventId, 'photoRemoved', { photoIds: [photoId] })
     // The archive holds published and hidden photographs alike (`isInAlbum`).
     if (isInAlbum(photo.status)) await invalidateExport?.(eventId, 'photoRemoved')
     // The wall stops featuring it before it is gone (spec 40).

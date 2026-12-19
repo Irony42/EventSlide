@@ -2431,6 +2431,13 @@ export const nl: UiText = {
     'highlight.empty': 'Nog geen favorieten.',
     'book.alreadyRunning': 'Er wordt al een boek voorbereid.',
     'book.empty': 'Er is nog geen foto goedgekeurd: er is geen boek om te maken.',
+    'book.draftExists':
+      'Er bestaat al een concept: ga terug naar het automatische boek om een nieuw te maken.',
+    'book.draftConflict':
+      'Het concept is intussen gewijzigd: laad het opnieuw voordat u verdergaat.',
+    'book.proofBlocking':
+      'Er zijn nog rode punten te verhelpen voordat het boek kan worden bevestigd.',
+    'book.editInvalid': 'Deze wijziging is niet mogelijk in dit boek.',
     'book.dailyLimitReached':
       'Je hebt de limiet aan boeken voor vandaag bereikt. Probeer het morgen opnieuw.',
     'book.unavailable': 'Fotoboeken zijn op dit moment niet beschikbaar.',

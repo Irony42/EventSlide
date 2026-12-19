@@ -135,11 +135,14 @@ export const makeModeratePhotosBulk =
     if (!isHighlightable(status)) await invalidateReel?.(eventId, partition.applicable)
 
     // Only a photograph that was in the book can spoil it: moving a pending one is not a removal.
-    const leaving = found.some(
-      (photo) =>
-        photo !== null && partition.applicable.includes(photo.id) && isInBook(photo.status),
+    const leavingBook = found.flatMap((photo) =>
+      photo !== null && partition.applicable.includes(photo.id) && isInBook(photo.status)
+        ? [photo.id]
+        : [],
     )
-    if (leaving && !isInBook(status)) await invalidateBook?.(eventId, 'photoRemoved')
+    if (leavingBook.length > 0 && !isInBook(status)) {
+      await invalidateBook?.(eventId, 'photoRemoved', { photoIds: leavingBook })
+    }
 
     // The archive keeps published and hidden photographs: only leaving the album spoils it.
     const leavingAlbum = found.some(

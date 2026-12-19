@@ -1,6 +1,7 @@
 import type { BookStaleReason } from '../../../domain/book/albumBookStatus'
 import type { EventId } from '../../../domain/shared/ids'
 import type { AlbumBookRepository } from '../../ports/albumBookRepository'
+import type { RemovedContent } from '../../ports/bookDraftRepairer'
 import type { BookFileStore } from '../../ports/bookFileStore'
 import type { Clock } from '../../ports/clock'
 import type { EventBus } from '../../ports/eventBus'
@@ -32,11 +33,16 @@ export interface InvalidateAlbumBookDeps {
   readonly logger: Logger
 }
 
-export type InvalidateBook = (eventId: EventId, reason: BookStaleReason) => Promise<void>
+export type InvalidateBook = (
+  eventId: EventId,
+  reason: BookStaleReason,
+  removed?: RemovedContent,
+) => Promise<void>
 
 export const makeInvalidateAlbumBook =
   ({ books, bookFiles, bus, clock, logger }: InvalidateAlbumBookDeps): InvalidateBook =>
   async (eventId, reason) => {
+    // `removed` is for the draft repair (`makeInvalidateAndRepairBook`): retiring the file needs only the reason.
     try {
       const current = await books.find(eventId)
       if (current === null) return

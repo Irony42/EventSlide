@@ -5,10 +5,14 @@ import { DomainError } from '../../../domain/shared/errors'
 import type { EventId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { AlbumBookRepository } from '../../ports/albumBookRepository'
+import type { AlbumBookDraftRepository } from '../../ports/albumBookDraftRepository'
 import type { BookFileStore } from '../../ports/bookFileStore'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { PhotoRepository } from '../../ports/photoRepository'
+import type { Clock } from '../../ports/clock'
+import { bookWindowStart } from '../../../domain/book/bookCaps'
+import { countedRequests } from './bookDailyCount'
 import { requireReadable } from '../shared/eventRole'
 
 /**
@@ -26,16 +30,21 @@ export interface AlbumCounts {
 
 export interface GetAlbumBookDeps {
   readonly events: EventRepository
-  readonly books: Pick<AlbumBookRepository, 'find'>
+  readonly books: Pick<AlbumBookRepository, 'find' | 'countRequestsSince' | 'firstRequestSince'>
   readonly photos: Pick<PhotoRepository, 'countPublishedPhotos'>
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenByStatuses'>
   readonly bookFiles: Pick<BookFileStore, 'stat'>
+  /** The host's draft (spec 47): only its existence and revision are read here. */
+  readonly drafts: Pick<AlbumBookDraftRepository, 'summary'>
   /** `BOOK_MAX_PHOTOS`: "every photograph" is refused above it, which the form must say. */
   readonly maxPhotos: number
   /** `BOOK_MAX_MESSAGES`: the most guest-book messages one book prints. */
   readonly maxMessages: number
   /** `BOOK_PRINT_ENABLED`: whether the form offers the printer version. */
   readonly printEnabled: boolean
+  /** `BOOK_MAX_PER_EVENT_PER_DAY`: the ceiling `requestsLeftToday` is counted against. */
+  readonly maxPerEventPerDay: number
+  readonly clock: Clock
 }
 
 /** What the box lets a book be, so the form offers only that. */
@@ -51,6 +60,10 @@ export interface AlbumBookState {
   readonly offer: BookOffer
   /** The sizes of the two printer files of a finished book that has them, else `null`. */
   readonly printFiles: { readonly interior: number; readonly cover: number } | null
+  /** Books the host may still ask for in the rolling day (spec 47): a request a removal or a failure voided is not counted. */
+  readonly requestsLeftToday: number
+  /** The host's draft of the book (spec 47), or `null`: the page offers to go on editing it, or to start one. */
+  readonly draft: { readonly revision: number; readonly updatedAt: Date } | null
 }
 
 export type GetAlbumBook = (input: {
@@ -64,9 +77,12 @@ export const makeGetAlbumBook =
     photos,
     guestbook,
     bookFiles,
+    drafts,
     maxPhotos,
     maxMessages,
     printEnabled,
+    maxPerEventPerDay,
+    clock,
   }: GetAlbumBookDeps): GetAlbumBook =>
   async ({ eventId }) => {
     const event = await events.findById(eventId)
@@ -89,10 +105,13 @@ export const makeGetAlbumBook =
       if (interior !== null && cover !== null)
         printFiles = { interior: interior.size, cover: cover.size }
     }
+    const { counted } = await countedRequests(books, eventId, bookWindowStart(clock.now()), book)
     return ok({
       book,
       counts: { photos: published, messages: messages.length },
       offer: { maxPhotos, maxMessages, printVersion: printEnabled },
       printFiles,
+      requestsLeftToday: Math.max(0, maxPerEventPerDay - counted),
+      draft: await drafts.summary(eventId),
     })
   }

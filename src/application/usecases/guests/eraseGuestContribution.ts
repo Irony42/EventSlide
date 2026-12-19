@@ -194,9 +194,10 @@ export const makeEraseGuestContribution = ({
     )
     // One call too: the guest's published photographs are in the book, and the book is a file the
     // erasure must reach (a copy the host already downloaded is out of reach, as with the ZIP).
-    if ((await authoredBy(eventId, guestId)).some((photo) => isInBook(photo.status))) {
-      await invalidateBook?.(eventId, 'photoRemoved')
-    }
+    const inBook = (await authoredBy(eventId, guestId))
+      .filter((photo) => isInBook(photo.status))
+      .map((photo) => photo.id)
+    if (inBook.length > 0) await invalidateBook?.(eventId, 'photoRemoved', { photoIds: inBook })
     // The archive too, and for both halves of what it holds of this guest: the photographs and
     // clips (`guestErased`) and the messages that `guestbook.txt` carries (`guestbookChanged`).
     if ((await authoredBy(eventId, guestId)).some((photo) => isInAlbum(photo.status))) {

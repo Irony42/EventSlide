@@ -7,9 +7,9 @@ import {
   bookOptionsSchema,
   bookPlanSchema,
   bookProofAcksSchema,
-} from './bookSchemas'
+} from '../../application/schemas/bookSchemas'
 import type { Db } from './connection'
-import { fromNullableIsoText, toIsoText } from './rowMapping'
+import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 
 /**
  * `AlbumBookDraftRepository` over SQLite (spec 47). Like `album_books`, a row is not trusted: every document is parsed
@@ -77,6 +77,17 @@ export class SqliteAlbumBookDraftRepository implements AlbumBookDraftRepository 
       .prepare<[string], DraftRow>(`SELECT ${COLUMNS} FROM album_book_drafts WHERE event_id = ?`)
       .get(eventId)
     return row === undefined ? null : toDraft(row)
+  }
+
+  async summary(eventId: EventId): Promise<{ revision: number; updatedAt: Date } | null> {
+    const row = this.db
+      .prepare<[string], { revision: number; updated_at: string }>(
+        `SELECT revision, updated_at FROM album_book_drafts WHERE event_id = ?`,
+      )
+      .get(eventId)
+    return row === undefined
+      ? null
+      : { revision: row.revision, updatedAt: fromIsoText(row.updated_at) }
   }
 
   async create(eventId: EventId, draft: BookDraft, now: Date): Promise<boolean> {

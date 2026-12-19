@@ -204,6 +204,10 @@ const DOCUMENTED_CODES: readonly string[] = [
   // The photo book (spec 04).
   'book.alreadyRunning',
   'book.empty',
+  'book.draftExists',
+  'book.draftConflict',
+  'book.proofBlocking',
+  'book.editInvalid',
   'book.dailyLimitReached',
   'book.unavailable',
   'book.notAllowed',

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { bookEditSchema } from '../../../application/schemas/bookSchemas'
 import { CLIENT_LOCALES, DEFAULT_CLIENT_LOCALE } from '../../../domain/clients/clientLocale'
 import { BOOK_LAYOUTS } from '../../../domain/book/bookLayout'
 import {
@@ -1012,7 +1013,44 @@ const requestBookBodyV2 = z.strictObject({
  * Either body, strictly: a v1 body that carries a v2 field (or the other way round) matches neither
  * and is a `400 request.invalid`, so nobody believes a choice was taken that was dropped.
  */
-export const requestBookBody = z.union([requestBookBodyV2, requestBookBodyV1])
+/**
+ * Spec 47: validate the host's draft at the revision the page saw. `acknowledged` must be `true` (the validation dialog's
+ * yes), and nothing else rides along: the options and the pages are the draft's own.
+ */
+const requestBookBodyFromDraft = z.strictObject({
+  fromDraft: z.strictObject({ revision: z.number().int().min(1) }),
+  acknowledged: z.literal(true),
+})
+
+export const requestBookBody = z.union([
+  requestBookBodyV2,
+  requestBookBodyV1,
+  requestBookBodyFromDraft,
+])
+
+/**
+ * The host's draft of the photo book (spec 47). `POST …/book/draft` takes the settings of the dialog, the v2 body of
+ * `POST …/book`, and nothing else.
+ */
+export const createBookDraftBody = requestBookBodyV2
+
+/** `GET …/book/draft`: the tray lists sixty photographs at a time, from `tray`. */
+export const bookDraftQuery = z.strictObject({
+  tray: z.coerce.number().int().min(0).max(100_000).default(0),
+})
+
+/** `POST …/book/draft/edits`: one operation, at the revision the page saw. */
+export const bookDraftEditBody = z.strictObject({
+  revision: z.number().int().min(1),
+  edit: bookEditSchema,
+})
+
+/** `PUT …/book/draft/options`: new settings at the revision the page saw; `dryRun` only says what would be lost. */
+export const bookDraftOptionsBody = z.strictObject({
+  revision: z.number().int().min(1),
+  options: requestBookBodyV2,
+  dryRun: z.boolean().default(false),
+})
 
 export const topPhotosQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(10),

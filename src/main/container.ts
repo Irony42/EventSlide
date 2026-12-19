@@ -108,7 +108,10 @@ import { createPinoLogger } from '../infrastructure/logging/pinoLogger'
 import { nullMailer } from '../infrastructure/mail/nullMailer'
 import { createSmtpMailer } from '../infrastructure/mail/smtpMailer'
 import type { Clock } from '../application/ports/clock'
+import type { BookDraftRepairer } from '../application/ports/bookDraftRepairer'
 import type { ImageProcessor } from '../application/ports/imageProcessor'
+import { makeBookDraftRepairer } from '../application/usecases/book/repairBookDraft'
+import { makeReadBookFacts } from '../application/usecases/book/readBookFacts'
 import type { PhotoProcessingGate } from '../application/ports/photoProcessingGate'
 import { systemClock } from '../infrastructure/time/systemClock'
 import { fsStagedUploadStore } from '../infrastructure/system/fsStagedUploadStore'
@@ -127,6 +130,7 @@ import { createAlbumBookWorker, type AlbumBookWorker } from './albumBookWorker'
 import { createAlbumExportWorker, type AlbumExportWorker } from './exportWorker'
 import { exportWorkerUseCases } from './usecases.exportWorker'
 import { SqliteAlbumBookRepository } from '../infrastructure/db/sqliteAlbumBookRepository'
+import { SqliteAlbumBookDraftRepository } from '../infrastructure/db/sqliteAlbumBookDraftRepository'
 import { SqliteAlbumExportRepository } from '../infrastructure/db/sqliteAlbumExportRepository'
 import { createPdfkitTextMeasurer } from '../infrastructure/media/book/bookTextMeasurer'
 import { createFsBookFileStore } from '../infrastructure/media/fsBookFileStore'
@@ -369,6 +373,8 @@ export interface ContainerOptions {
   readonly decorate?: {
     readonly imageProcessor?: (real: ImageProcessor) => ImageProcessor
     readonly photoProcessingGate?: (real: PhotoProcessingGate) => PhotoProcessingGate
+    /** Spec 47: a look at the draft repairs the removal paths ask for (a decorator: it must delegate). */
+    readonly bookDraftRepairer?: (real: BookDraftRepairer) => BookDraftRepairer
   }
 }
 
@@ -632,6 +638,12 @@ export const createContainer = async (
     streams: () => streamHub.inUse(),
   })
 
+  // The repository instances the draft repairer reads and writes through are the adapters' own.
+  const photoRepository = new SqlitePhotoRepository(db)
+  const reactionRepository = new SqliteReactionRepository(db)
+  const guestbookRepository = new SqliteGuestbookRepository(db)
+  const bookDraftRepository = new SqliteAlbumBookDraftRepository(db)
+
   const adapters: Adapters = {
     clock: options.clock ?? systemClock,
     /**
@@ -648,12 +660,28 @@ export const createContainer = async (
     logger,
     bus,
     events: new SqliteEventRepository(db),
-    photos: new SqlitePhotoRepository(db),
+    photos: photoRepository,
     clips: new SqliteClipJobRepository(db),
     reels: new SqliteReelRepository(db),
     books: new SqliteAlbumBookRepository(db),
-    bookFiles: createFsBookFileStore(mediaRoot),
+    bookDrafts: bookDraftRepository,
     bookText: createPdfkitTextMeasurer(),
+    bookFiles: createFsBookFileStore(mediaRoot),
+    // Spec 47, 4.5: what a removal takes out of the evening leaves the host's draft too.
+    bookDraftRepairer: (options.decorate?.bookDraftRepairer ?? ((real) => real))(
+      makeBookDraftRepairer({
+        drafts: bookDraftRepository,
+        readFacts: makeReadBookFacts({
+          photos: photoRepository,
+          reactions: reactionRepository,
+          guestbook: guestbookRepository,
+        }),
+        bus,
+        clock: options.clock ?? systemClock,
+        logger,
+        maxMessages: config.books.maxMessages,
+      }),
+    ),
     exports: new SqliteAlbumExportRepository(db),
     exportFiles: createFsExportFileStore(mediaRoot),
     reelRenderer,
@@ -664,7 +692,7 @@ export const createContainer = async (
     // HKDF-derived from the guest-token secret under its own label: no new secret to require.
     channelSenderKeyer: createHmacChannelSenderKeyer(config.secrets.guestToken),
     messagingChannels,
-    reactions: new SqliteReactionRepository(db),
+    reactions: reactionRepository,
     eventStats: new SqliteEventStatsRepository(db),
     missions: new SqliteMissionRepository(db),
     challenges: new SqliteChallengeRepository(db),
@@ -675,7 +703,7 @@ export const createContainer = async (
     guestRsvps: new SqliteGuestRsvpRepository(db),
     guestHouseholds: new SqliteGuestHouseholdRepository(db),
     pushSubscriptions: new SqlitePushSubscriptionRepository(db),
-    guestbook: new SqliteGuestbookRepository(db),
+    guestbook: guestbookRepository,
     voices: new SqliteGuestbookVoiceRepository(db),
     users: new SqliteUserRepository(db),
     memberships: new SqliteMembershipRepository(db),

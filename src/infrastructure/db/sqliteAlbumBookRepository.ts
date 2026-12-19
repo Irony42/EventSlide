@@ -19,7 +19,11 @@ import {
 import type { BookEdits } from '../../domain/book/bookDraft'
 import type { BookPlan } from '../../domain/book/bookPlan'
 import { asEventId, type EventId } from '../../domain/shared/ids'
-import { bookEditsSchema, bookOptionsSchema, bookPlanSchema } from './bookSchemas'
+import {
+  bookEditsSchema,
+  bookOptionsSchema,
+  bookPlanSchema,
+} from '../../application/schemas/bookSchemas'
 import type { Db } from './connection'
 import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 

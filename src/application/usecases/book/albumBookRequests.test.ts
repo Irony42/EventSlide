@@ -13,6 +13,10 @@ import {
   atPlus,
 } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
+import { FakeAlbumBookDraftRepository } from '../../testing/fakeAlbumBookDraftRepository'
+import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
+import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
+import { makeReadBookFacts } from './readBookFacts'
 import { FakeAlbumBookRepository } from '../../testing/fakeAlbumBookRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeBookFileStore } from '../../testing/fakeBookFileStore'
@@ -71,14 +75,21 @@ const request = (input: Partial<RequestAlbumBookV1> = {}) =>
     clients,
     photos,
     books,
+    ...draftDeps(),
     bus,
     clock,
-    policy: { enabled, maxPerEventPerDay: 3, printEnabled: true },
+    policy: { enabled, maxPerEventPerDay: 3, printEnabled: true, maxMessages: 60 },
   })({ ...INPUT, ...input })
 
 const invalidate = () => makeInvalidateAlbumBook({ books, bookFiles, bus, clock, logger })
 const download = () => makeDownloadAlbumBook({ events, books, bookFiles, clock })
 let guestbook: FakeGuestbookRepository
+let drafts: FakeAlbumBookDraftRepository
+const draftDeps = () => ({
+  drafts,
+  readFacts: makeReadBookFacts({ photos, reactions: new FakeReactionRepository(), guestbook }),
+  measurer: new FakeBookTextMeasurer(),
+})
 const get = () =>
   makeGetAlbumBook({
     events,
@@ -86,9 +97,12 @@ const get = () =>
     photos,
     guestbook,
     bookFiles,
+    drafts,
     maxPhotos: 300,
     maxMessages: 60,
     printEnabled: true,
+    maxPerEventPerDay: 3,
+    clock,
   })
 const remove = () => makeDeleteAlbumBook({ events, books, bookFiles, bus })
 
@@ -124,6 +138,7 @@ beforeEach(() => {
   books = new FakeAlbumBookRepository()
   bookFiles = new FakeBookFileStore()
   guestbook = new FakeGuestbookRepository()
+  drafts = new FakeAlbumBookDraftRepository()
   bus = new RecordingEventBus()
   clock = new FakeClock(atPlus(60_000))
   logger = new CapturingLogger()
@@ -192,9 +207,10 @@ describe('requestAlbumBook', () => {
         clients,
         photos,
         books,
+        ...draftDeps(),
         bus,
         clock,
-        policy: { enabled, maxPerEventPerDay: 3, printEnabled: true },
+        policy: { enabled, maxPerEventPerDay: 3, printEnabled: true, maxMessages: 60 },
       })({ ...V2, ...input })
 
     it('is a v2 body even when the layout key is present but undefined', async () => {
@@ -342,8 +358,7 @@ describe('requestAlbumBook', () => {
       expect((await request()).ok).toBe(true)
       await books.claimNext(clock.now())
       const queued = await books.find(EVENT)
-      if (queued !== null)
-        await books.save({ ...queued, status: 'failed', failureCode: 'unexpected' })
+      if (queued !== null) await books.save({ ...queued, status: 'done', doneAt: clock.now() })
       clock.advance(60_000)
     }
 
@@ -658,9 +673,12 @@ describe('getAlbumBook, the form counts and the printer files', () => {
       photos,
       guestbook,
       bookFiles,
+      drafts,
       maxPhotos: 120,
       maxMessages: 25,
       printEnabled: false,
+      maxPerEventPerDay: 3,
+      clock,
     })({ eventId: EVENT })
     expect(limited.ok && limited.value.offer).toEqual({
       maxPhotos: 120,
@@ -745,9 +763,10 @@ describe('requestAlbumBook, the printer switch', () => {
       clients,
       photos,
       books,
+      ...draftDeps(),
       bus,
       clock,
-      policy: { enabled, maxPerEventPerDay: 3, printEnabled: false },
+      policy: { enabled, maxPerEventPerDay: 3, printEnabled: false, maxMessages: 60 },
     })({
       eventId: EVENT,
       title: 'Mariage',

@@ -16,7 +16,7 @@ import { VOICE_BLOCKING_RESEND_SQL, VOICE_IN_FLIGHT_SQL } from './guestbookVoice
 import { DUE_VOICE_SQL } from './sqliteGuestbookVoiceRepository'
 import { legacyBookOptions } from '../../domain/book/bookOptionsV2'
 import type { EventLanguage } from '../../domain/events/eventLanguage'
-import { bookOptionsSchema } from './bookSchemas'
+import { bookOptionsSchema } from '../../application/schemas/bookSchemas'
 
 const freshDb = (): Db => openDatabase({ path: ':memory:' })
 

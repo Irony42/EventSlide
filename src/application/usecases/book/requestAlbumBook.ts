@@ -1,4 +1,9 @@
-import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/book/albumBook'
+import {
+  requestBook,
+  type BookFromDraft,
+  type AlbumBook,
+  type BookOptions,
+} from '../../../domain/book/albumBook'
 import { isActive } from '../../../domain/book/albumBookStatus'
 import {
   bookRetryAfterSeconds,
@@ -13,12 +18,16 @@ import {
   type BookDesignOptions,
   type BookStyle,
 } from '../../../domain/book/bookOptionsV2'
+import { repairDraft } from '../../../domain/book/bookEditPlan'
+import { proofBook } from '../../../domain/book/bookProof'
 import { normalizeTimeZone } from '../../../domain/book/bookTime'
 import { parseBookSubtitle, parseBookTitle } from '../../../domain/book/bookTitle'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
 import { DomainError } from '../../../domain/shared/errors'
 import type { EventId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
+import type { AlbumBookDraftRepository } from '../../ports/albumBookDraftRepository'
+import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
 import type { AlbumBookRepository } from '../../ports/albumBookRepository'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { Clock } from '../../ports/clock'
@@ -26,6 +35,9 @@ import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import { clientContextOf } from '../clients/clientContextOf'
+import { countedRequests } from './bookDailyCount'
+import { measureBookFits } from './bookFits'
+import type { ReadBookFacts } from './readBookFacts'
 import { requireWritable } from '../shared/eventRole'
 
 /**
@@ -46,6 +58,10 @@ export interface RequestAlbumBookDeps {
   readonly clients: ClientRepository
   readonly photos: Pick<PhotoRepository, 'countsByStatus'>
   readonly books: AlbumBookRepository
+  /** The host's draft (spec 47): read to validate it, and its mere existence refuses an automatic request. */
+  readonly drafts: Pick<AlbumBookDraftRepository, 'find'>
+  readonly readFacts: ReadBookFacts
+  readonly measurer: BookTextMeasurer
   readonly bus: EventBus
   readonly clock: Clock
   readonly policy: {
@@ -53,6 +69,8 @@ export interface RequestAlbumBookDeps {
     readonly maxPerEventPerDay: number
     /** `false`: the printer version is not offered on this box, a request for it is made without it. */
     readonly printEnabled: boolean
+    /** `BOOK_MAX_MESSAGES`: the guest-book messages a book prints, as the facts read them. */
+    readonly maxMessages: number
   }
 }
 
@@ -93,7 +111,18 @@ export interface RequestAlbumBookV1 extends RequestFields {
   readonly layout: BookLayout
 }
 
-export type RequestAlbumBookInput = RequestAlbumBookV1 | RequestAlbumBookV2
+/**
+ * Spec 47: validate the host's draft. The options and the pages come from the draft, at the revision the host saw;
+ * `acknowledged` is the host's yes in the validation dialog (the yellow points are looked at).
+ */
+export interface RequestAlbumBookFromDraft {
+  readonly eventId: EventId
+  readonly fromDraft: { readonly revision: number }
+  readonly acknowledged: true
+}
+
+export type RequestAlbumBookInput =
+  RequestAlbumBookV1 | RequestAlbumBookV2 | RequestAlbumBookFromDraft
 
 export type RequestAlbumBook = (
   input: RequestAlbumBookInput,
@@ -105,6 +134,9 @@ export const makeRequestAlbumBook =
     clients,
     photos,
     books,
+    drafts,
+    readFacts,
+    measurer,
     bus,
     clock,
     policy,
@@ -126,10 +158,19 @@ export const makeRequestAlbumBook =
       return err(DomainError.conflict('book.alreadyRunning'))
     }
 
-    const title = parseBookTitle(input.title)
-    if (!title.ok) return title
-    const subtitle = parseBookSubtitle(input.subtitle)
-    if (!subtitle.ok) return subtitle
+    const asked = 'fromDraft' in input ? input : null
+    const draft = await drafts.find(input.eventId)
+    // An automatic request would be a second plan next to the host's own: the host goes back to the automatic book on purpose.
+    if (asked === null && draft !== null) return err(DomainError.conflict('book.draftExists'))
+    if (asked !== null && (draft === null || draft.revision !== asked.fromDraft.revision)) {
+      return err(DomainError.conflict('book.draftConflict'))
+    }
+
+    const fields = asked === null ? (input as RequestAlbumBookV1 | RequestAlbumBookV2) : null
+    const title = fields === null ? null : parseBookTitle(fields.title)
+    if (title !== null && !title.ok) return title
+    const subtitle = fields === null ? null : parseBookSubtitle(fields.subtitle)
+    if (subtitle !== null && !subtitle.ok) return subtitle
 
     // Only the empty case here: `published` also counts videos, which the book leaves out, so
     // the ceiling is judged by the worker on what it will really print.
@@ -138,40 +179,78 @@ export const makeRequestAlbumBook =
 
     const now = clock.now()
     const since = bookWindowStart(now)
-    const requested = await books.countRequestsSince(input.eventId, since)
-    const oldest = requested === 0 ? null : await books.firstRequestSince(input.eventId, since)
+    // A request the host did not cause (the previous book failed, or a removal voided it) is not charged.
+    const { counted, oldest } = await countedRequests(books, input.eventId, since, existing)
     const limit = checkBookDailyLimit(
-      requested,
+      counted,
       policy.maxPerEventPerDay,
       oldest === null ? 1 : bookRetryAfterSeconds(oldest, now),
     )
     if (!limit.ok) return limit
 
-    const language = input.language ?? event.settings.wallLanguage
-    const options: BookOptions =
-      input.layout !== undefined
-        ? legacyBookOptions({
-            title: title.value,
-            subtitle: subtitle.value,
-            language,
-            layout: input.layout,
-            showAuthors: input.showAuthors,
-            showCaptions: input.showCaptions,
-          })
-        : {
-            title: title.value,
-            subtitle: subtitle.value,
-            language,
-            style: input.style,
-            selection: input.selection,
-            showAuthors: input.showAuthors,
-            showCaptions: input.showCaptions,
-            includeGuestbook: input.includeGuestbook,
-            printVersion: input.printVersion && policy.printEnabled,
-            timeZone: normalizeTimeZone(input.timeZone),
-            ...designOptionsOf(input),
-          }
-    const book = requestBook(input.eventId, options, now)
+    let options: BookOptions
+    let validated: BookFromDraft | undefined
+    if (asked !== null && draft !== null) {
+      // Fail closed: the draft is read against what is published now, then proofed with the real measure.
+      const read = await readFacts(
+        input.eventId,
+        now,
+        draft.options.includeGuestbook ? policy.maxMessages : 0,
+      )
+      const repaired = repairDraft(draft, read.facts)
+      const fits = measureBookFits(
+        repaired,
+        repaired.options.showCaptions ? read.captions : new Map(),
+        measurer,
+      )
+      // The host's cover texts are judged by the same rules as the dialog's (spec 47, 4.2), on the effective text.
+      const hostTitle = repaired.edits.texts.title
+      if (hostTitle !== undefined && hostTitle.trim() !== '') {
+        const parsed = parseBookTitle(hostTitle)
+        if (!parsed.ok) return parsed
+      }
+      const hostSubtitle = repaired.edits.texts.subtitle
+      if (hostSubtitle !== undefined) {
+        const parsed = parseBookSubtitle(hostSubtitle)
+        if (!parsed.ok) return parsed
+      }
+      const proof = proofBook(repaired, read.facts, fits)
+      if (proof.block.length > 0) {
+        return err(DomainError.conflict('book.proofBlocking', { count: proof.block.length }))
+      }
+      options = {
+        ...repaired.options,
+        printVersion: repaired.options.printVersion && policy.printEnabled,
+      }
+      validated = { revision: draft.revision, plan: repaired.plan, edits: repaired.edits }
+    } else {
+      const v = fields as RequestAlbumBookV1 | RequestAlbumBookV2
+      const language = v.language ?? event.settings.wallLanguage
+      options =
+        v.layout !== undefined
+          ? legacyBookOptions({
+              title: (title as { value: string }).value,
+              subtitle: (subtitle as { value: string }).value,
+              language,
+              layout: v.layout,
+              showAuthors: v.showAuthors,
+              showCaptions: v.showCaptions,
+            })
+          : {
+              title: (title as { value: string }).value,
+              subtitle: (subtitle as { value: string }).value,
+              language,
+              style: v.style,
+              selection: v.selection,
+              showAuthors: v.showAuthors,
+              showCaptions: v.showCaptions,
+              includeGuestbook: v.includeGuestbook,
+              printVersion: v.printVersion && policy.printEnabled,
+              timeZone: normalizeTimeZone(v.timeZone),
+              ...designOptionsOf(v),
+            }
+    }
+    const book = requestBook(input.eventId, options, now, validated)
     await books.saveRequest(book)
 
     // After the row says it is queued: a subscriber must never learn of work that cannot be done

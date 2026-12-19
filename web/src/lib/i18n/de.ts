@@ -576,6 +576,13 @@ export const de: UiText = {
     'highlight.empty': 'Noch keine Favoriten.',
     'book.alreadyRunning': 'Ein Fotobuch wird bereits vorbereitet.',
     'book.empty': 'Noch kein veröffentlichtes Foto: Es gibt kein Fotobuch zu erstellen.',
+    'book.draftExists':
+      'Es gibt bereits einen Entwurf: Kehren Sie zum automatischen Buch zurück, um ein neues zu erstellen.',
+    'book.draftConflict':
+      'Der Entwurf hat sich inzwischen geändert: Laden Sie ihn neu, bevor Sie fortfahren.',
+    'book.proofBlocking':
+      'Es sind noch rote Punkte zu beheben, bevor das Buch bestätigt werden kann.',
+    'book.editInvalid': 'Diese Änderung ist an diesem Buch nicht möglich.',
     'book.dailyLimitReached':
       'Sie haben das Tageslimit für Fotobücher erreicht. Versuchen Sie es morgen wieder.',
     'book.unavailable': 'Fotobücher sind im Moment nicht verfügbar.',

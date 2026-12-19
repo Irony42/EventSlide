@@ -6,6 +6,11 @@ describe('signal audience', () => {
     expect(canReceiveSignal('book.changed', 'public')).toBe(false)
     expect(canReceiveSignal('book.changed', 'moderation')).toBe(true)
   })
+  it('keeps the draft signal off the public channel and the guest feed (a room must not learn the host is editing)', () => {
+    expect(canReceiveSignal('book.draftChanged', 'public')).toBe(false)
+    expect(canReceiveSignal('book.draftChanged', 'guest')).toBe(false)
+    expect(canReceiveSignal('book.draftChanged', 'moderation')).toBe(true)
+  })
   it('keeps the archive signal off the public channel (a room must not learn the host is exporting)', () => {
     expect(canReceiveSignal('export.changed', 'public')).toBe(false)
     expect(canReceiveSignal('export.changed', 'moderation')).toBe(true)
@@ -37,6 +42,7 @@ describe('signal audience', () => {
   it('lists exactly the private signals', () => {
     expect([...MODERATION_ONLY_SIGNALS]).toEqual([
       'book.changed',
+      'book.draftChanged',
       'export.changed',
       'guestbook.voice',
       'voice.queued',

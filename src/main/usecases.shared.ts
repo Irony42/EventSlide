@@ -33,7 +33,9 @@ import { makeIssueInvitation } from '../application/usecases/auth/issueInvitatio
 import { makeVerifySecondFactor } from '../application/usecases/auth/verifySecondFactor'
 import { makeRecordEngagement } from '../application/usecases/stats/recordEngagement'
 import { makeInvalidateReel } from '../application/usecases/highlights/invalidateReel'
+import type { InvalidateBook } from '../application/usecases/book/invalidateAlbumBook'
 import { makeInvalidateAlbumBook } from '../application/usecases/book/invalidateAlbumBook'
+import { makeInvalidateAndRepairBook } from '../application/usecases/book/invalidateAndRepairBook'
 import { makeInvalidateAlbumExport } from '../application/usecases/exports/invalidateAlbumExport'
 import { makeCreateClient } from '../application/usecases/clients/createClient'
 import {
@@ -165,7 +167,7 @@ export const clientCreator = (adapters: Adapters) =>
 export interface SharedHooks {
   readonly issueInvitation: ReturnType<typeof invitationIssuer>
   readonly invalidateReel: ReturnType<typeof makeInvalidateReel>
-  readonly invalidateBook: ReturnType<typeof makeInvalidateAlbumBook>
+  readonly invalidateBook: InvalidateBook
   readonly invalidateExport: ReturnType<typeof makeInvalidateAlbumExport>
   readonly engagement: ReturnType<typeof makeRecordEngagement>
   /** Ends the wall remote's featuring of a photograph that leaves `published` or goes (spec 40). */
@@ -353,11 +355,15 @@ export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): Sha
       clock: adapters.clock,
       logger: adapters.logger,
     }),
-    invalidateBook: makeInvalidateAlbumBook({
-      books: adapters.books,
-      bookFiles: adapters.bookFiles,
-      bus: adapters.bus,
-      clock: adapters.clock,
+    invalidateBook: makeInvalidateAndRepairBook({
+      invalidate: makeInvalidateAlbumBook({
+        books: adapters.books,
+        bookFiles: adapters.bookFiles,
+        bus: adapters.bus,
+        clock: adapters.clock,
+        logger: adapters.logger,
+      }),
+      repairer: adapters.bookDraftRepairer,
       logger: adapters.logger,
     }),
     invalidateExport: makeInvalidateAlbumExport({

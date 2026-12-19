@@ -10,6 +10,9 @@ import type { EventId } from '../../domain/shared/ids'
 export interface AlbumBookDraftRepository {
   find(eventId: EventId): Promise<BookDraft | null>
 
+  /** What the book page needs to say a draft exists: its revision and when it last changed, without reading its pages. */
+  summary(eventId: EventId): Promise<{ readonly revision: number; readonly updatedAt: Date } | null>
+
   /** Writes the first draft of the event; `false` (nothing written) when it already has one. */
   create(eventId: EventId, draft: BookDraft, now: Date): Promise<boolean>
 

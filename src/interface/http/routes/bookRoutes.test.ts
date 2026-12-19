@@ -11,8 +11,11 @@ import type { HttpUseCases } from '../useCases'
 import { AT, aGuest, anEvent, aPhoto } from '../../../application/testing/builders'
 import { FakeGuestInviteRepository } from '../../../application/testing/fakeGuestInviteRepository'
 import { FakeGuestbookRepository } from '../../../application/testing/fakeGuestbookRepository'
-import { FakeAlbumBookRepository } from '../../../application/testing/fakeAlbumBookRepository'
+import { FakeAlbumBookDraftRepository } from '../../../application/testing/fakeAlbumBookDraftRepository'
 import { FakeBookTextMeasurer } from '../../../application/testing/fakeBookTextMeasurer'
+import { FakeReactionRepository } from '../../../application/testing/fakeReactionRepository'
+import { makeReadBookFacts } from '../../../application/usecases/book/readBookFacts'
+import { FakeAlbumBookRepository } from '../../../application/testing/fakeAlbumBookRepository'
 import { FakeBookFileStore } from '../../../application/testing/fakeBookFileStore'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
 import { makeDeleteAlbumBook } from '../../../application/usecases/book/deleteAlbumBook'
@@ -20,9 +23,19 @@ import { makeDownloadAlbumBook } from '../../../application/usecases/book/downlo
 import { makeGetAlbumBook } from '../../../application/usecases/book/getAlbumBook'
 import { makePreviewAlbumBook } from '../../../application/usecases/book/previewAlbumBook'
 import { FakeMissionRepository } from '../../../application/testing/fakeMissionRepository'
-import { FakeReactionRepository } from '../../../application/testing/fakeReactionRepository'
 import { makeRequestAlbumBook } from '../../../application/usecases/book/requestAlbumBook'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
+import { CapturingLogger } from '../../../application/testing/capturingLogger'
+import type { BookDraftDeps } from '../../../application/usecases/book/bookDraftAccess'
+import { makeCreateBookDraft } from '../../../application/usecases/book/createBookDraft'
+import { makeDeleteBookDraft } from '../../../application/usecases/book/deleteBookDraft'
+import { makeEditBookDraft } from '../../../application/usecases/book/editBookDraft'
+import { makeGetBookDraft } from '../../../application/usecases/book/getBookDraft'
+import {
+  makePreviewBookDraft,
+  type PreviewBookDraftDeps,
+} from '../../../application/usecases/book/previewBookDraft'
+import { makeRecomposeBookDraft } from '../../../application/usecases/book/recomposeBookDraft'
 
 /**
  * The photo book's HTTP surface (spec 04, ring 4): who may call what, what each answer looks like,
@@ -57,13 +70,63 @@ const BODY = {
 interface World extends Harness {
   readonly books: FakeAlbumBookRepository
   readonly bookFiles: FakeBookFileStore
+  readonly drafts: FakeAlbumBookDraftRepository
   readonly state: { enabled: boolean; printEnabled: boolean; failCounts: boolean }
+}
+
+const draftUseCases = (input: {
+  readonly events: BookDraftDeps['events']
+  readonly clients: BookDraftDeps['clients']
+  readonly drafts: BookDraftDeps['drafts']
+  readonly photos: FakePhotoRepository
+  readonly bus: BookDraftDeps['bus']
+  readonly clock: BookDraftDeps['clock']
+  readonly guests: PreviewBookDraftDeps['guests']
+  readonly missions: PreviewBookDraftDeps['missions']
+  readonly state: { enabled: boolean }
+}) => {
+  const draftDeps: BookDraftDeps = {
+    events: input.events,
+    clients: input.clients,
+    drafts: input.drafts,
+    readFacts: makeReadBookFacts({
+      photos: input.photos,
+      reactions: new FakeReactionRepository(),
+      guestbook: new FakeGuestbookRepository(),
+    }),
+    measurer: new FakeBookTextMeasurer(),
+    bus: input.bus,
+    clock: input.clock,
+    logger: new CapturingLogger(),
+    policy: {
+      get enabled() {
+        return input.state.enabled
+      },
+      maxPhotos: 300,
+      maxMessages: 60,
+      printEnabled: true,
+    },
+  }
+  return {
+    getBookDraft: makeGetBookDraft(draftDeps),
+    createBookDraft: makeCreateBookDraft(draftDeps),
+    editBookDraft: makeEditBookDraft(draftDeps),
+    recomposeBookDraft: makeRecomposeBookDraft(draftDeps),
+    deleteBookDraft: makeDeleteBookDraft(draftDeps),
+    previewBookDraft: makePreviewBookDraft({
+      ...draftDeps,
+      guests: input.guests,
+      missions: input.missions,
+      invites: new FakeGuestInviteRepository(),
+    }),
+  }
 }
 
 const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
   const books = new FakeAlbumBookRepository()
   const bookFiles = new FakeBookFileStore()
   const photos = new FakePhotoRepository()
+  const drafts = new FakeAlbumBookDraftRepository()
   const state = { enabled: true, printEnabled: true, failCounts: false }
 
   const harness = buildHarness({
@@ -83,9 +146,17 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             clients: base.clients,
             photos,
             books,
+            drafts,
+            readFacts: makeReadBookFacts({
+              photos,
+              reactions: new FakeReactionRepository(),
+              guestbook: new FakeGuestbookRepository(),
+            }),
+            measurer: new FakeBookTextMeasurer(),
             bus: deps.bus,
             clock: deps.clock,
             policy: {
+              maxMessages: 60,
               get enabled() {
                 return state.enabled
               },
@@ -105,9 +176,12 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             photos,
             guestbook: new FakeGuestbookRepository(),
             bookFiles,
+            drafts,
             maxPhotos: 300,
             maxMessages: 60,
             printEnabled: state.printEnabled,
+            maxPerEventPerDay: 3,
+            clock: deps.clock,
           })(input)
         },
         previewAlbumBook: makePreviewAlbumBook({
@@ -135,6 +209,17 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
           bookFiles,
           bus: deps.bus,
         }),
+        ...draftUseCases({
+          events: deps.events,
+          clients: base.clients,
+          drafts,
+          photos,
+          bus: deps.bus,
+          clock: deps.clock,
+          guests: base.guests,
+          missions: new FakeMissionRepository(photos),
+          state,
+        }),
       }
       app.use('/api', bookRoutes({ deps, usecases, presenter: PRESENTER }))
     },
@@ -155,7 +240,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
     aPhoto({ id: 'p-gala', eventId: GALA, status: 'published' }),
   )
 
-  return Object.assign(harness, { books, bookFiles, state })
+  return Object.assign(harness, { books, bookFiles, drafts, state })
 }
 
 const signedIn = async (subject: World, who: 'owner' | 'moderator' | 'gala') => {
@@ -286,6 +371,8 @@ describe('POST /api/events/:eventSlug/book', () => {
       staleReason: null,
       albumCounts: { photos: 1, messages: 0 },
       offer: { maxPhotos: 300, maxMessages: 60, printVersion: true },
+      requestsLeftToday: 2,
+      draft: null,
     })
   })
 
@@ -403,6 +490,8 @@ describe('GET /api/events/:eventSlug/book', () => {
       status: 'none',
       albumCounts: { photos: 1, messages: 0 },
       offer: { maxPhotos: 300, maxMessages: 60, printVersion: true },
+      requestsLeftToday: 3,
+      draft: null,
     })
 
     await agent.post('/api/events/mariage/book').send(BODY).expect(202)
@@ -419,6 +508,8 @@ describe('GET /api/events/:eventSlug/book', () => {
       status: 'none',
       albumCounts: { photos: 1, messages: 0 },
       offer: { maxPhotos: 300, maxMessages: 60, printVersion: true },
+      requestsLeftToday: 3,
+      draft: null,
     })
   })
 })
@@ -859,5 +950,603 @@ describe('GET /api/events/:eventSlug/book/preview', () => {
 
     expect(response.status).toBe(409)
     expect(response.body.error.code).toBe('book.empty')
+  })
+})
+
+// ------------------------------------------------------------------------- the host's draft (spec 47)
+
+const SETTINGS = {
+  title: 'Mariage de Camille',
+  subtitle: '14 juin 2026',
+  style: 'classique',
+  selection: { kind: 'all' },
+  showAuthors: true,
+  showCaptions: true,
+  includeGuestbook: false,
+  printVersion: false,
+} as const
+
+const DRAFT_URL = '/api/events/mariage/book/draft'
+
+/** A draft started by the owner, and the agent that started it. */
+const withDraft = async (who: 'owner' | 'moderator' = 'owner') => {
+  const agent = await signedIn(subject, who)
+  const created = await agent.post(DRAFT_URL).send(SETTINGS)
+  expect(created.status).toBe(201)
+  return { agent, created }
+}
+
+describe('who may call the draft routes', () => {
+  const DRAFT_ROUTES = [
+    ['post', DRAFT_URL, SETTINGS],
+    ['get', DRAFT_URL, undefined],
+    [
+      'post',
+      `${DRAFT_URL}/edits`,
+      { revision: 1, edit: { op: 'setText', key: 'title', text: 'x' } },
+    ],
+    ['put', `${DRAFT_URL}/options`, { revision: 1, options: SETTINGS }],
+    ['delete', DRAFT_URL, undefined],
+    ['get', `${DRAFT_URL}/preview`, undefined],
+  ] as const
+
+  it.each(DRAFT_ROUTES)('%s %s answers 401 without a session', async (method, url, body) => {
+    const response = await request(subject.app)[method](url).send(body)
+
+    expect(response.status).toBe(401)
+  })
+
+  it.each(DRAFT_ROUTES)(
+    '%s %s answers 404 to a moderator of another event',
+    async (method, url, body) => {
+      const agent = await signedIn(subject, 'gala')
+
+      const response = await agent[method](url).send(body)
+
+      expect(response.status).toBe(404)
+      expect(response.body.error.code).toBe('event.notFound')
+    },
+  )
+
+  it.each(DRAFT_ROUTES)('%s %s refuses a guest device token', async (method, url, body) => {
+    const cookie = `${GUEST_COOKIE}=${subject.issueGuestToken(WEDDING, GUEST)}`
+
+    const response = await request(subject.app)[method](url).set('Cookie', cookie).send(body)
+
+    expect(response.status).toBe(401)
+  })
+
+  it('lets a moderator, not only the owner, start, edit and read the draft (decision 2)', async () => {
+    const { agent, created } = await withDraft('moderator')
+
+    const edited = await agent.post(`${DRAFT_URL}/edits`).send({
+      revision: created.body.revision,
+      edit: { op: 'setText', key: 'title', text: 'Mine' },
+    })
+    const read = await agent.get(DRAFT_URL)
+
+    expect(edited.status).toBe(200)
+    expect(read.status).toBe(200)
+    expect(read.body.edits.texts.title).toBe('Mine')
+  })
+})
+
+describe('POST /api/events/:eventSlug/book/draft', () => {
+  it('answers 201 with the draft at revision 1: options, pages with ids, proof and tray, never cached', async () => {
+    const { created } = await withDraft()
+
+    expect(created.headers['cache-control']).toBe('no-store')
+    expect(created.body).toMatchObject({
+      revision: 1,
+      options: { title: 'Mariage de Camille', style: 'classique' },
+      edits: { texts: {}, removedPhotos: [] },
+      acks: [],
+      tray: { photos: [], total: 0 },
+    })
+    expect(
+      created.body.plan.pages.every((page: { id?: string }) => typeof page.id === 'string'),
+    ).toBe(true)
+    expect(created.body.proof).toHaveProperty('block')
+    expect(JSON.stringify(created.body)).toContain('p-wedding')
+  })
+
+  it('announces book.draftChanged on the bus', async () => {
+    await withDraft()
+
+    expect(subject.bus.published).toContainEqual({
+      type: 'book.draftChanged',
+      eventId: asEventId(WEDDING),
+      revision: 1,
+    })
+  })
+
+  it('answers 409 book.draftExists to a second draft', async () => {
+    const { agent } = await withDraft()
+
+    const again = await agent.post(DRAFT_URL).send(SETTINGS)
+
+    expect(again.status).toBe(409)
+    expect(again.body.error.code).toBe('book.draftExists')
+  })
+
+  it.each([
+    ['an unknown key', { ...SETTINGS, layout: 'four' }],
+    ['no style', { ...SETTINGS, style: undefined }],
+    ['an unknown style', { ...SETTINGS, style: 'neon' }],
+  ])('answers 400 for %s', async (_name, body) => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.post(DRAFT_URL).send(body)
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('request.invalid')
+  })
+
+  it('answers 503 book.unavailable when the function is switched off', async () => {
+    subject.state.enabled = false
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.post(DRAFT_URL).send(SETTINGS)
+
+    expect(response.status).toBe(503)
+    expect(response.body.error.code).toBe('book.unavailable')
+  })
+
+  it('makes an automatic request answer 409 book.draftExists, and leaves a finished book alone', async () => {
+    const { agent } = await withDraft()
+
+    const automatic = await agent.post('/api/events/mariage/book').send(BODY)
+
+    expect(automatic.status).toBe(409)
+    expect(automatic.body.error.code).toBe('book.draftExists')
+  })
+})
+
+describe('GET /api/events/:eventSlug/book/draft', () => {
+  it('answers 404 book.notFound while there is no draft', async () => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.get(DRAFT_URL)
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('book.notFound')
+  })
+
+  it('reads the draft, never stored by a cache, and refuses a query it does not know', async () => {
+    const { agent } = await withDraft()
+
+    const read = await agent.get(DRAFT_URL)
+    const withOffset = await agent.get(`${DRAFT_URL}?tray=60`)
+    const bad = await agent.get(`${DRAFT_URL}?tray=-1`)
+    const extra = await agent.get(`${DRAFT_URL}?page=2`)
+
+    expect(read.status).toBe(200)
+    expect(read.headers['cache-control']).toBe('no-store')
+    expect(read.body.revision).toBe(1)
+    expect(withOffset.status).toBe(200)
+    expect(bad.status).toBe(400)
+    expect(extra.status).toBe(400)
+  })
+
+  it('fails closed: a photograph that is not published is never shown, stored in the draft or not', async () => {
+    const { agent } = await withDraft()
+    const stored = (await subject.drafts.find(asEventId(WEDDING)))!
+    await subject.drafts.save(
+      asEventId(WEDDING),
+      {
+        ...stored,
+        revision: 2,
+        plan: {
+          ...stored.plan,
+          pages: stored.plan.pages.map((page) =>
+            page.slots.length > 0
+              ? { ...page, slots: [...page.slots, { photoId: 'p-gone' as never }] }
+              : page,
+          ),
+        },
+      },
+      1,
+      subject.clock.now(),
+    )
+
+    const read = await agent.get(DRAFT_URL)
+
+    expect(read.status).toBe(200)
+    expect(JSON.stringify(read.body)).not.toContain('p-gone')
+  })
+
+  it('lists the photographs the plan does not place, with the thumbnail the API already serves', async () => {
+    const { agent } = await withDraft()
+    const stored = (await subject.drafts.find(asEventId(WEDDING)))!
+    await subject.drafts.save(
+      asEventId(WEDDING),
+      {
+        ...stored,
+        revision: 2,
+        plan: { ...stored.plan, pages: stored.plan.pages.map((page) => ({ ...page, slots: [] })) },
+      },
+      1,
+      subject.clock.now(),
+    )
+
+    const read = await agent.get(DRAFT_URL)
+
+    expect(read.body.tray.total).toBe(1)
+    expect(read.body.tray.photos[0]).toMatchObject({ id: 'p-wedding' })
+    expect(read.body.tray.photos[0].thumbUrl).toContain('/api/events/mariage/photos/p-wedding/')
+  })
+
+  it('counts its reads apart from the writes and from the book request limiter, and the preview counts with the reads', async () => {
+    const { agent } = await withDraft()
+    const preview = `/api/events/mariage/book/preview?${PREVIEW_QUERY}`
+
+    for (let n = 0; n < 30; n += 1) await agent.get(DRAFT_URL).expect(200)
+    for (let n = 0; n < 30; n += 1) await agent.get(preview).expect(200)
+    const limited = await agent.get(DRAFT_URL)
+    const previewLimited = await agent.get(preview)
+    const write = await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send({ revision: 1, edit: { op: 'setText', key: 'title', text: 'still allowed' } })
+    const request = await agent.get('/api/events/mariage/book')
+
+    expect(limited.status).toBe(429)
+    expect(limited.body.error.code).toBe('rate.limited')
+    expect(previewLimited.status).toBe(429)
+    expect(write.status).toBe(200)
+    expect(request.status).toBe(200)
+  })
+})
+
+describe('GET /api/events/:eventSlug/book/draft/preview', () => {
+  const PREVIEW_URL = `${DRAFT_URL}/preview`
+
+  it('answers 404 book.notFound while there is no draft', async () => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('book.notFound')
+  })
+
+  it('draws the draft: page ids, no text origin yet, fits empty, never cached', async () => {
+    const { agent } = await withDraft()
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body.pages.length).toBeGreaterThan(0)
+    expect(response.body.pages.every((page: { id?: string }) => typeof page.id === 'string')).toBe(
+      true,
+    )
+    expect(response.body.textOrigins).toEqual({})
+    expect(response.body.fits).toEqual({ texts: {}, captions: {} })
+    expect(response.body.cover.title).toBe('Mariage de Camille')
+    expect(response.body.cover.photo.thumbUrl).toContain('/api/events/mariage/photos/')
+  })
+
+  it('applies the host texts and says where they come from and whether they fit', async () => {
+    const { agent, created } = await withDraft()
+    await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send({
+        revision: created.body.revision,
+        edit: { op: 'setText', key: 'title', text: 'Titre du livre' },
+      })
+      .expect(200)
+    await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send({
+        revision: created.body.revision + 1,
+        edit: { op: 'setText', key: 'subtitle', text: 'M'.repeat(80) },
+      })
+      .expect(200)
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.body.cover.title).toBe('Titre du livre')
+    expect(response.body.textOrigins).toMatchObject({ title: 'host', subtitle: 'host' })
+    expect(response.body.fits.texts.title).toBe('ok')
+    expect(response.body.fits.texts.subtitle).toBe('overflow')
+  })
+
+  it('is read by a moderator too, and fails closed on a photograph that is no longer published', async () => {
+    const { agent } = await withDraft('moderator')
+    const stored = (await subject.drafts.find(asEventId(WEDDING)))!
+    await subject.drafts.save(
+      asEventId(WEDDING),
+      {
+        ...stored,
+        revision: 2,
+        plan: {
+          ...stored.plan,
+          pages: stored.plan.pages.map((page) =>
+            page.slots.length > 0
+              ? { ...page, slots: [...page.slots, { photoId: 'p-gone' as never }] }
+              : page,
+          ),
+        },
+      },
+      1,
+      subject.clock.now(),
+    )
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(200)
+    expect(JSON.stringify(response.body)).not.toContain('p-gone')
+  })
+
+  it('answers 503 book.unavailable when the function is switched off', async () => {
+    const { agent } = await withDraft()
+    subject.state.enabled = false
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(503)
+    expect(response.headers['cache-control']).toBe('no-store')
+  })
+
+  it('leaves the automatic preview as it was: no page id, no fits, no origins', async () => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.get(`/api/events/mariage/book/preview?${PREVIEW_QUERY}`)
+
+    expect(response.status).toBe(200)
+    expect(response.body).not.toHaveProperty('fits')
+    expect(response.body).not.toHaveProperty('textOrigins')
+    expect(response.body.pages[0]).not.toHaveProperty('id')
+  })
+})
+
+describe('the draft write limiter', () => {
+  it('allows 120 writes a minute across the four write routes, then answers 429; reads and POST /book are not touched', async () => {
+    const { agent } = await withDraft()
+    const setText = (n: number) =>
+      agent
+        .post(`${DRAFT_URL}/edits`)
+        .send({ revision: 1, edit: { op: 'setText', key: 'title', text: `t${n}` } })
+    // The write of `withDraft` is the first; edits at a stale revision still spend the budget (409), as does a dry run.
+    for (let n = 0; n < 60; n += 1) await setText(n)
+    for (let n = 0; n < 59; n += 1) {
+      await agent
+        .put(`${DRAFT_URL}/options`)
+        .send({ revision: 1, options: SETTINGS, dryRun: true })
+        .expect(409)
+    }
+
+    const limited = await agent.delete(DRAFT_URL)
+    const read = await agent.get(DRAFT_URL)
+    const book = await agent.get('/api/events/mariage/book')
+
+    expect(limited.status).toBe(429)
+    expect(limited.body.error.code).toBe('rate.limited')
+    expect(read.status).toBe(200)
+    expect(book.status).toBe(200)
+  })
+})
+
+describe('POST /api/events/:eventSlug/book/draft/edits', () => {
+  const edit = (
+    revision: number,
+    op: object = { op: 'setText', key: 'title', text: 'Pour Léa' },
+  ) => ({
+    revision,
+    edit: op,
+  })
+
+  it('applies the operation, answers the draft at the next revision with the inverse, and announces it', async () => {
+    const { agent } = await withDraft()
+
+    const response = await agent.post(`${DRAFT_URL}/edits`).send(edit(1))
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body.revision).toBe(2)
+    expect(response.body.edits.texts.title).toBe('Pour Léa')
+    expect(response.body.inverse).toEqual({ op: 'setText', key: 'title', text: null })
+    expect(subject.bus.published).toContainEqual({
+      type: 'book.draftChanged',
+      eventId: asEventId(WEDDING),
+      revision: 2,
+    })
+  })
+
+  it('undoes by sending the inverse back, and redoes by sending the operation again', async () => {
+    const { agent } = await withDraft()
+    const done = await agent.post(`${DRAFT_URL}/edits`).send(edit(1))
+
+    const undone = await agent.post(`${DRAFT_URL}/edits`).send(edit(2, done.body.inverse))
+    const redone = await agent.post(`${DRAFT_URL}/edits`).send(edit(3))
+
+    expect(undone.body.edits.texts).toEqual({})
+    expect(redone.body.edits.texts.title).toBe('Pour Léa')
+    expect(redone.body.revision).toBe(4)
+  })
+
+  it('answers 409 book.draftConflict to a revision that moved, and writes nothing', async () => {
+    const { agent } = await withDraft()
+    await agent.post(`${DRAFT_URL}/edits`).send(edit(1)).expect(200)
+
+    const stale = await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send(edit(1, { op: 'setText', key: 'title', text: 'Autre' }))
+
+    expect(stale.status).toBe(409)
+    expect(stale.body.error.code).toBe('book.draftConflict')
+    expect((await agent.get(DRAFT_URL)).body.edits.texts.title).toBe('Pour Léa')
+  })
+
+  it('answers 409 book.draftConflict to a restore that no longer fits, whatever the revision', async () => {
+    const { agent } = await withDraft()
+
+    const response = await agent.post(`${DRAFT_URL}/edits`).send(
+      edit(1, {
+        op: 'restore',
+        after: null,
+        replace: ['p-unknown'],
+        pages: [],
+        edits: {},
+        removed: { added: [], dropped: [] },
+      }),
+    )
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('book.draftConflict')
+  })
+
+  it('answers 400 book.editInvalid to an operation that breaks an invariant or names a photograph outside the event', async () => {
+    const { agent } = await withDraft()
+
+    const outside = await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send(edit(1, { op: 'removePhoto', photoId: 'p-gala' }))
+    const tooLong = await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send(edit(1, { op: 'setText', key: 'title', text: 'x'.repeat(1_000) }))
+
+    for (const response of [outside, tooLong]) {
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('book.editInvalid')
+    }
+    // It does not say whether that id exists elsewhere.
+    expect(JSON.stringify(outside.body)).not.toContain('gala')
+  })
+
+  it.each([
+    ['an unknown operation', { revision: 1, edit: { op: 'explode' } }],
+    [
+      'an extra key on an operation',
+      { revision: 1, edit: { op: 'resetPage', page: 'p1', more: 1 } },
+    ],
+    ['no revision', { edit: { op: 'resetPage', page: 'p1' } }],
+    ['a revision of 0', { revision: 0, edit: { op: 'resetPage', page: 'p1' } }],
+    [
+      'an extra key on the body',
+      { revision: 1, edit: { op: 'resetPage', page: 'p1' }, force: true },
+    ],
+    [
+      'a focal point outside the photograph',
+      { revision: 1, edit: { op: 'setFocal', photoId: 'p-wedding', focal: { x: 2, y: 0 } } },
+    ],
+  ])('answers 400 request.invalid for %s', async (_name, body) => {
+    const { agent } = await withDraft()
+
+    const response = await agent.post(`${DRAFT_URL}/edits`).send(body)
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('request.invalid')
+  })
+
+  it('answers 404 book.notFound while there is no draft', async () => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.post(`${DRAFT_URL}/edits`).send(edit(1))
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('book.notFound')
+  })
+
+  it('answers 503 book.unavailable when the function is switched off', async () => {
+    const { agent } = await withDraft()
+    subject.state.enabled = false
+
+    const response = await agent.post(`${DRAFT_URL}/edits`).send(edit(1))
+
+    expect(response.status).toBe(503)
+    expect(response.body.error.code).toBe('book.unavailable')
+  })
+})
+
+describe('PUT /api/events/:eventSlug/book/draft/options', () => {
+  it('with dryRun says what would be lost and writes nothing', async () => {
+    const { agent } = await withDraft()
+
+    const response = await agent
+      .put(`${DRAFT_URL}/options`)
+      .send({ revision: 1, options: { ...SETTINGS, style: 'noir' }, dryRun: true })
+
+    expect(response.status).toBe(200)
+    expect(response.body.dryRun).toBe(true)
+    expect(response.body.report).toEqual(
+      expect.objectContaining({
+        lostChapterTitles: expect.any(Array),
+        rearrangedPages: expect.any(Number),
+      }),
+    )
+    expect((await agent.get(DRAFT_URL)).body).toMatchObject({
+      revision: 1,
+      options: { style: 'classique' },
+    })
+  })
+
+  it('recomposes at the next revision and announces it', async () => {
+    const { agent } = await withDraft()
+
+    const response = await agent
+      .put(`${DRAFT_URL}/options`)
+      .send({ revision: 1, options: { ...SETTINGS, style: 'noir' } })
+
+    expect(response.status).toBe(200)
+    expect(response.body).toMatchObject({ revision: 2, dryRun: false, options: { style: 'noir' } })
+    expect(subject.bus.published).toContainEqual({
+      type: 'book.draftChanged',
+      eventId: asEventId(WEDDING),
+      revision: 2,
+    })
+  })
+
+  it('answers 409 book.draftConflict to a revision that moved, and 400 to a body it does not know', async () => {
+    const { agent } = await withDraft()
+
+    const stale = await agent.put(`${DRAFT_URL}/options`).send({ revision: 7, options: SETTINGS })
+    const bad = await agent
+      .put(`${DRAFT_URL}/options`)
+      .send({ revision: 1, options: SETTINGS, extra: 1 })
+
+    expect(stale.status).toBe(409)
+    expect(stale.body.error.code).toBe('book.draftConflict')
+    expect(bad.status).toBe(400)
+  })
+})
+
+describe('DELETE /api/events/:eventSlug/book/draft', () => {
+  it('answers 204, removes the draft only, announces revision 0 and is idempotent', async () => {
+    await seedDoneBook(subject, WEDDING, 'mariage')
+    const { agent } = await withDraft()
+
+    const first = await agent.delete(DRAFT_URL)
+    const second = await agent.delete(DRAFT_URL)
+
+    expect(first.status).toBe(204)
+    expect(second.status).toBe(204)
+    expect((await agent.get(DRAFT_URL)).status).toBe(404)
+    expect((await agent.get('/api/events/mariage/book')).body.status).toBe('done')
+    expect(subject.bus.published.at(-1)).toEqual({
+      type: 'book.draftChanged',
+      eventId: asEventId(WEDDING),
+      revision: 0,
+    })
+  })
+
+  it('is left alone by DELETE /book', async () => {
+    const { agent } = await withDraft()
+
+    await agent.delete('/api/events/mariage/book').expect(204)
+
+    expect((await agent.get(DRAFT_URL)).status).toBe(200)
+  })
+})
+
+describe('GET /api/events/:eventSlug/book and the draft', () => {
+  it('says draft null, then the revision and the time of the last write', async () => {
+    const agent = await signedIn(subject, 'owner')
+    const before = await agent.get('/api/events/mariage/book')
+    await agent.post(DRAFT_URL).send(SETTINGS).expect(201)
+    const after = await agent.get('/api/events/mariage/book')
+
+    expect(before.body.draft).toBeNull()
+    expect(after.body.draft).toEqual({ revision: 1, updatedAt: subject.clock.now().toISOString() })
   })
 })

@@ -99,6 +99,17 @@ export const albumBookDraftRepositoryContract = (
       expect(await repo.find(WEDDING)).toBeNull()
     })
 
+    it('summarises a draft by its revision and the time of its last write, and nothing for none', async () => {
+      expect(await repo.summary(WEDDING)).toBeNull()
+      await repo.create(WEDDING, DRAFT, NOW)
+      expect(await repo.summary(WEDDING)).toEqual({ revision: 1, updatedAt: NOW })
+
+      const later = new Date('2026-12-19T11:00:00.000Z')
+      await repo.save(WEDDING, { ...DRAFT, revision: 2 }, 1, later)
+      expect(await repo.summary(WEDDING)).toEqual({ revision: 2, updatedAt: later })
+      expect(await repo.summary(GALA)).toBeNull()
+    })
+
     it('round-trips a draft: options, plan with page ids, edits, acks, notices, pageSeq, composedAt', async () => {
       expect(await repo.create(WEDDING, DRAFT, NOW)).toBe(true)
 

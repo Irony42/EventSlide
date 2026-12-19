@@ -341,6 +341,24 @@ const usecasesFor = (
     previewAlbumBook: async () => {
       throw new Error('previewAlbumBook is not wired in this suite')
     },
+    getBookDraft: async () => {
+      throw new Error('getBookDraft is not wired in this suite')
+    },
+    createBookDraft: async () => {
+      throw new Error('createBookDraft is not wired in this suite')
+    },
+    editBookDraft: async () => {
+      throw new Error('editBookDraft is not wired in this suite')
+    },
+    recomposeBookDraft: async () => {
+      throw new Error('recomposeBookDraft is not wired in this suite')
+    },
+    previewBookDraft: async () => {
+      throw new Error('previewBookDraft is not wired in this suite')
+    },
+    deleteBookDraft: async () => {
+      throw new Error('deleteBookDraft is not wired in this suite')
+    },
     downloadAlbumBook: async () => {
       throw new Error('downloadAlbumBook is not wired in this suite')
     },
