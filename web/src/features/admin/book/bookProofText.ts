@@ -61,6 +61,8 @@ export const pointText = (
       return { title: e.noticePageRefreshedTitle, body: e.noticePageRefreshedBody }
     case 'coverReset':
       return { title: e.noticeCoverResetTitle, body: e.noticeCoverResetBody }
+    case 'photoRemoved':
+      return { title: e.noticePhotoRemovedTitle, body: e.noticePhotoRemovedBody }
     default:
       return { title: e.otherTitle, body: '' }
   }

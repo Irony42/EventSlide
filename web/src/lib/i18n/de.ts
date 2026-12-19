@@ -5900,6 +5900,9 @@ export const de: UiText = {
     noticePageRefreshedTitle: 'Eine Seite wurde neu gestaltet',
     noticePageRefreshedBody:
       'Ein Foto dieser Seite ist nicht mehr im Album: Das Buch hat die Seite neu gestaltet, um die Lücke zu füllen.',
+    noticePhotoRemovedTitle: 'Foto aus dem Album entfernt',
+    noticePhotoRemovedBody:
+      'Ein Foto hat das Album verlassen und damit das Buch. Das bereits bestätigte PDF ist nicht mehr aktuell: Bestätigen Sie erneut, um es neu zu erstellen.',
     noticeCoverResetTitle: 'Titelbild ersetzt',
     noticeCoverResetBody:
       'Das Titelbild ist nicht mehr im Album: Das Buch hat ein anderes gewählt.',

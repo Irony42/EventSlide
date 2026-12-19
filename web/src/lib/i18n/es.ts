@@ -5821,6 +5821,9 @@ export const es: UiText = {
     noticePageRefreshedTitle: 'Se rehízo una página',
     noticePageRefreshedBody:
       'Una foto de esta página ya no está en el álbum: el libro rehízo la página para llenar el hueco.',
+    noticePhotoRemovedTitle: 'Foto retirada del álbum',
+    noticePhotoRemovedBody:
+      'Una foto salió del álbum y por tanto del libro. El PDF ya validado está desactualizado: valídelo de nuevo para rehacerlo.',
     noticeCoverResetTitle: 'Portada sustituida',
     noticeCoverResetBody: 'La foto de portada ya no está en el álbum: el libro eligió otra.',
     captionHeading: 'Pie de foto en el libro',

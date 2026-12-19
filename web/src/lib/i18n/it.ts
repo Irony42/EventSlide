@@ -5788,6 +5788,9 @@ export const it: UiText = {
     noticePageRefreshedTitle: 'Una pagina è stata rifatta',
     noticePageRefreshedBody:
       'Una foto di questa pagina non è più nell’album: il libro ha rifatto la pagina per colmare il vuoto.',
+    noticePhotoRemovedTitle: "Foto rimossa dall'album",
+    noticePhotoRemovedBody:
+      "Una foto ha lasciato l'album e quindi il libro. Il PDF già convalidato non è più aggiornato: convalidalo di nuovo per rifarlo.",
     noticeCoverResetTitle: 'Copertina sostituita',
     noticeCoverResetBody:
       'La foto di copertina non è più nell’album: il libro ne ha scelta un’altra.',

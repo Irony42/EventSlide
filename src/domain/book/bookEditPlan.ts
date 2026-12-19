@@ -562,6 +562,7 @@ export const repairDraft = (
     draft.options.includeGuestbook,
   )
   const live = new Set(plan.pages.map(idOf))
+  const lost = [...gonePhotos].some((id) => !hostRemoved.has(id))
   const notices: BookNotice[] = [
     ...draft.notices,
     ...refreshed.map((pageId): BookNotice => ({
@@ -570,6 +571,8 @@ export const repairDraft = (
       pageId,
     })),
     ...(coverGone ? [{ key: 'cover:reset', kind: 'coverReset' as const }] : []),
+    // A photograph left the album (a guest, a moderator, a takedown): the host is told, once, whatever the count.
+    ...(lost ? [{ key: 'photo:removed', kind: 'photoRemoved' as const }] : []),
   ].filter(
     (notice, position, all) =>
       all.findIndex((other) => other.key === notice.key) === position &&
@@ -696,6 +699,9 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
     },
   }
 }
+
+/** Where the crop of a photograph the host has not framed is centred (the renderer's own default). */
+const CENTRE_FOCAL: BookFocal = { x: 0.5, y: 0.5 }
 
 /** Can these photographs fill this template? Crop within the ceiling, unless the style holds them whole or they have a focal point. */
 export const templateFits = (
@@ -979,7 +985,14 @@ const shape = (
       const ids = photoIdsOf(page)
       if (!isPhotoPage(page) && !isLeadPage(page)) return invalid('template')
       if (!templatesFor(draft, ids.length).includes(edit.template)) return invalid('template')
-      if (!templateFits(draft, edit.template, ids, facts)) return invalid('crop')
+      // A photograph the template would crop too far is not refused: the host has not framed it, so the centre is
+      // chosen for them (a `focal` entry they can move afterwards), and the inverse puts the entries back.
+      if (!templateFits(draft, edit.template, ids, facts)) {
+        const centred = Object.fromEntries(
+          ids.flatMap((id) => (edits.focal[id] === undefined ? [[id, CENTRE_FOCAL]] : [])),
+        )
+        edits = { ...edits, focal: { ...edits.focal, ...centred } }
+      }
       next = next.map((candidate, position) =>
         position === index ? { ...candidate, template: edit.template } : candidate,
       )

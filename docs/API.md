@@ -3426,6 +3426,8 @@ draft read against what is published now (red points `block` the validation, `ch
 `tray` lists the published photographs the plan does not place, most loved first, sixty at a time (`?tray=60` for the next sixty).
 A photograph that leaves the evening (deleted, hidden, rejected, taken down, erased with its guest) is taken out of the draft by the removal
 path itself, with up to five tries when the revision moves meanwhile, and a failure is logged without any text; the fail-closed read is the net.
+That repair adds one notice, `{ "key": "photo:removed", "kind": "photoRemoved" }` (no page, no id), once, whatever the number of photographs that left (a photograph the host took out of the book herself raises none).
+Changing the template of a page to one that would crop its photographs too far is accepted: the photographs the host has not framed get a centre `focal` point `{x: 0.5, y: 0.5}` (the undo puts the entries back), so `book.editInvalid` with `reason: "crop"` is no longer answered to `setTemplate`.
 Rate limits, per account and per minute, with a counter of their own that shares nothing with the book request limiter: **120 writes**
 (`…/draft/edits`, `…/draft/options`, `POST` and `DELETE …/draft`) and **60 reads** (`GET …/draft` and `GET …/book/preview`, which counts
 with them): `429 rate.limited`. The signal `book.draftChanged` (`{ eventId, revision }` on the bus, the type alone on the host's stream, never on the

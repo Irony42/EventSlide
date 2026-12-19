@@ -892,7 +892,7 @@ export type BookEdits = {
 /** A point the book itself raises (a page redrawn, a cover reset) and keeps until the host has read it. */
 export type BookNotice = {
   readonly key: string
-  readonly kind: 'pageRefreshed' | 'coverReset'
+  readonly kind: 'pageRefreshed' | 'coverReset' | 'photoRemoved'
   readonly pageId?: string | undefined
 }
 
