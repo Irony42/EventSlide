@@ -495,7 +495,9 @@ function PlanPage({
           >
             {dedication.text}
           </p>
-          <Rule box={words} share={0.3} y={words.y + (words.h + used) / 2 + ptPct(12)} />
+          {dedication.signature === '' ? null : (
+            <Rule box={words} share={0.3} y={words.y + (words.h + used) / 2 + ptPct(12)} />
+          )}
           <p
             className={cx(
               styles['text'],
@@ -867,7 +869,7 @@ function FlatPhoto({
         className={cx(styles['photo'], slot.contain && styles['contain'], bleeds && styles['edge'])}
         style={{
           ...boxVars(bleeds ? { x: 0, y: 0, w: 100, h: 100 } : slot),
-          ...aimOf(photo, slot, page.span),
+          ...aimOf(photo, bleeds ? { ...slot, x: 0, y: 0, w: 100, h: 100 } : slot, page.span),
         }}
         src={urlOf(context, photo)}
         alt=""

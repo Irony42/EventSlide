@@ -204,7 +204,9 @@ export const drawDedication = (ctx: DrawContext): void => {
     lineGap: 4,
   })
   const signature = textBox(ctx, 'dedication', 1)
-  rule(ctx, signature.x + signature.w / 2, box.y + (box.h + used) / 2 + 12, signature.w * 0.3)
+  if (dedication.signature !== '') {
+    rule(ctx, signature.x + signature.w / 2, box.y + (box.h + used) / 2 + 12, signature.w * 0.3)
+  }
   drawText(ctx, dedication.signature, signature, {
     role: 'authors',
     size: body(ctx, 11),

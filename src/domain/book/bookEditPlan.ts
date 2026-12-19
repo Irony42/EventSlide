@@ -485,11 +485,14 @@ export const repairDraft = (
   const chapters = keep.map((chapter, position) => ({ ...chapter, index: position }))
   if (chapters.length < 2) pages = pages.filter((page) => page.template !== 'contents')
   // The host's pages follow the host's entries; an entry of a chapter that is gone, or of a book with no opening, has none.
-  const textPages = draft.edits.textPages.map((entry) => {
+  const placed = draft.edits.textPages.map((entry) => {
     const moved = entry.chapter === null || !open ? undefined : newIndex.get(entry.chapter)
     return { ...entry, chapter: moved ?? null }
   })
-  pages = placeHostPages(pages, { dedication: draft.edits.dedication, textPages })
+  pages = placeHostPages(pages, { dedication: draft.edits.dedication, textPages: placed })
+  // The entries are kept in the order of their pages, so that placing them again changes nothing.
+  const pageOrder = pages.filter((page) => page.template === 'textPage').map(idOf)
+  const textPages = pageOrder.map((id) => placed.find((entry) => entry.id === id)!)
 
   // Messages: out of the guest book, and a quote page that lost its message takes the next one or becomes blank.
   pages = pages

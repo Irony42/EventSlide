@@ -101,3 +101,45 @@ describe.each(BOOK_STYLES)('%s: the proof measures what the drawing draws', (sty
     }
   })
 })
+
+describe('the host back and end note in the styles that lay them out on their own', () => {
+  it('draws the Gazette end note once, in its sign-off, and the host back in place of the three ads', async () => {
+    const { input } = await hostInputOf(setupOf('gazette'), USUAL)
+    const pages = await drawAll(input, { strict: true })
+    const traces = pages.flatMap((p) => p.trace)
+    expect(traces.filter((t) => t.text === input.host!.endNote)).toHaveLength(1)
+    const back = pages.find((p) => p.name === 'back')!
+    expect(back.trace.some((t) => t.text === input.host!.back)).toBe(true)
+    for (const ad of input.texts.gazette.ads) expect(back.trace.some((t) => t.text === ad)).toBe(false)
+    expect(back.ornaments.filter((o) => o.kind === 'ad')).toHaveLength(1)
+  })
+
+  it('keeps the three ads of the Gazette back when the host wrote none', async () => {
+    const input = await renderInputOf(setupOf('gazette'))
+    const back = (await drawAll(input)).find((p) => p.name === 'back')!
+    expect(back.ornaments.filter((o) => o.kind === 'ad')).toHaveLength(3)
+  })
+
+  it('moves the notes of the Riso last page down to make room for the host line', async () => {
+    const { input } = await hostInputOf(setupOf('riso'), USUAL)
+    const end = (await drawAll(input, { strict: true })).find((p) => p.name.endsWith(':end'))!
+    const note = end.trace.find((t) => t.text === input.host!.endNote)!
+    const notes = end.trace.find((t) => t.text.includes(input.closing.videosNote!))!
+    expect(notes.y).toBeGreaterThan(note.y + note.h)
+    const plain = await renderInputOf(setupOf('riso'))
+    const bare = (await drawAll(plain)).find((p) => p.name.endsWith(':end'))!
+    expect(bare.trace.find((t) => t.text.includes(plain.closing.videosNote!))!.y).toBeLessThan(notes.y)
+  })
+
+  it('draws no rule under a dedication without a signature', async () => {
+    const { input } = await hostInputOf(setupOf('classique'), { ...USUAL, signature: 0 })
+    const page = (await drawAll(input)).find((p) => p.name.endsWith(':dedication'))!
+    expect(page.trace.map((t) => t.text)).not.toContain('')
+  })
+})
+
+describe('the sizes the measure assumes are the ones the drawing starts from', () => {
+  it('has no style whose smallest body size is over the 11 and 12 points of the end note and the page of text', () => {
+    for (const style of BOOK_STYLES) expect(BOOK_STYLE_DEFS[style].minBodySize).toBeLessThanOrEqual(11)
+  })
+})

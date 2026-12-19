@@ -1,4 +1,5 @@
 import { checkBookSize } from '../../../domain/book/bookCaps'
+import { chapterSubtitleText } from '../../../domain/book/bookChapters'
 import {
   chapterSubtitleWith,
   chapterTitleWith,
@@ -525,9 +526,7 @@ export const makePreviewAlbumBook =
             ? {
                 plate: texts.plate(chapter.index + 1),
                 views: texts.views(page.slots.length, chapter.photoCount),
-                hours: chapterSubtitleWith(chapter, timeZone, language, input.host).split(
-                  ' · ',
-                )[0]!,
+                hours: chapterSubtitleText(chapter, timeZone, language).split(' · ')[0]!,
               }
             : null,
         empties:

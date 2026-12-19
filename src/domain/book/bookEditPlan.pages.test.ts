@@ -178,6 +178,18 @@ describe('pages of text (4.9)', () => {
     expect(done.draft.edits.textPages[0]!.chapter).toBeNull()
   })
 
+  it('accepts pages added out of order, and keeps the entries in the order of their pages', () => {
+    let d = add(draft, 1).draft
+    d = add(d, 0).draft
+    d = add(d, null).draft
+    d = add(d, 0).draft
+    const order = d.plan.pages.filter((p) => p.template === 'textPage').map(idOf)
+    expect(d.edits.textPages.map((e) => e.id)).toEqual(order)
+    expect(d.edits.textPages.map((e) => e.chapter)).toEqual([0, 0, 1, null])
+    const again = placeHostPages(d.plan.pages, d.edits).filter((p) => p.template === 'textPage')
+    expect(again.map(idOf)).toEqual(order)
+  })
+
   it('changes only the page it names when several pages of text exist', () => {
     const two = add(add(draft, 0).draft, 1).draft
     const [first, second] = two.edits.textPages
