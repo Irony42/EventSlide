@@ -167,6 +167,14 @@ interface Seq {
 }
 const mint = (seq: Seq): string => `p${seq.next++}`
 
+/** Names the pages a rebuild made: the first keeps `first`, the others are new. */
+const reid =
+  (first: string, seq: Seq) =>
+  (page: PlanPage, position: number): PlanPage => ({
+    ...page,
+    id: position === 0 ? first : mint(seq),
+  })
+
 // ---------------------------------------------------------------------------------------------------------------
 // repaginate
 
@@ -269,7 +277,7 @@ export const recomputePlanSummary = (
 // repairDraft
 
 const messagesOnPages = (pages: readonly PlanPage[]): GuestbookEntryId[] =>
-  pages.filter((page) => page.template === 'messages').flatMap((page) => page.messageIds ?? [])
+  pages.filter((page) => page.template === 'messages').flatMap((page) => page.messageIds!)
 
 /** The guest book of a draft, rebuilt from `ids`: where it was, else before `thanks`. */
 const reflowMessages = (
@@ -278,12 +286,11 @@ const reflowMessages = (
   facts: BookFacts,
   seq: Seq,
 ): PlanPage[] => {
-  const reusable = pages.filter((page) => page.template === 'messages').map(idOf)
   const rest = pages.filter((page) => page.template !== 'messages')
   const at = pages.findIndex((page) => page.template === 'messages')
   const sorted = ids.map((id) => ({ id, ...facts.messages.get(id)! })).sort(byArrival)
-  const built = messagePages(sorted).map((messageIds, position): PlanPage => ({
-    id: reusable[position] ?? mint(seq),
+  const built = messagePages(sorted).map((messageIds): PlanPage => ({
+    id: mint(seq),
     template: 'messages',
     slots: [],
     messageIds,
@@ -349,14 +356,14 @@ export const repairDraft = (
       if (slots.length > 0 || page.empties !== undefined) pages.push({ ...page, slots })
     } else if (page.chapter !== undefined) {
       pages.push({ ...page, slots })
-      if (slots.length === 0) pending.push(idOf(page))
+      pending.push(idOf(page))
       if (forced) refreshed.push(idOf(page))
     } else if (slots.length > 0) {
       const rebuilt = pagesForPhotos(
         slots.map((slot) => bookPhotoOf(slot.photoId, facts.photos.get(slot.photoId)!)),
-        pages.at(-1)?.template ?? null,
+        pages.at(-1)!.template,
         style,
-      ).map((made, position) => ({ ...made, id: position === 0 ? idOf(page) : mint(seq) }))
+      ).map(reid(idOf(page), seq))
       pages.push(...rebuilt)
       if (forced) refreshed.push(idOf(page))
     }
@@ -382,7 +389,7 @@ export const repairDraft = (
         .map((id) => bookPhotoOf(id, facts.photos.get(id)!)),
       pages[sourceAt - 1]!.template,
       style,
-    ).map((made, position) => ({ ...made, id: position === 0 ? idOf(source) : mint(seq) }))
+    ).map(reid(idOf(source), seq))
     pages = pages.flatMap((page) => {
       if (idOf(page) === leadId) return [{ ...page, slots: [{ photoId: best }] }]
       return idOf(page) === idOf(source) ? rebuilt : [page]
@@ -412,7 +419,7 @@ export const repairDraft = (
   pages = pages
     .map((page) =>
       page.template === 'messages'
-        ? { ...page, messageIds: (page.messageIds ?? []).filter((id) => !leaves.has(id)) }
+        ? { ...page, messageIds: page.messageIds!.filter((id) => !leaves.has(id)) }
         : page,
     )
     .filter((page) => page.template !== 'messages' || page.messageIds!.length > 0)
@@ -586,7 +593,7 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
   const now = after.edits.removedPhotos
   return {
     op: 'restore',
-    after: region.start === 0 ? null : idOf(before.plan.pages[region.start - 1]!),
+    after: idOf(before.plan.pages[region.start - 1]!),
     replace: region.after.map(idOf),
     pages: region.before,
     edits: patch as Partial<BookEdits>,
@@ -620,7 +627,7 @@ const templatesFor = (draft: BookDraft, count: number): readonly TemplateId[] =>
   if (count === 1) return ['full', 'single']
   const style = BOOK_STYLE_DEFS[draft.options.style]
   if (style.mount === 'sticker' && count === 4) return ['grid4']
-  return PHOTO_PAGE_TEMPLATES[count] ?? []
+  return PHOTO_PAGE_TEMPLATES[count]!
 }
 
 type Shaping = Exclude<
@@ -872,7 +879,7 @@ const shape = (
         asPhotos(photoIdsOf(pages[index]!)),
         pages[index - 1]!.template,
         style,
-      ).map((page, position) => ({ ...page, id: position === 0 ? edit.page : mint(seq) }))
+      ).map(reid(edit.page, seq))
       next.splice(index, 1, ...made)
       return finish()
     }
