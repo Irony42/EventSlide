@@ -170,8 +170,8 @@ export const drawColumns = (
     size -= 0.5
     laid = layoutAt(ctx, paragraphs, size, columnWidth, lineGap)
   }
-  const ellipsized = outruns()
-  if (ellipsized && ctx.strict === true) throw new TextOverflowError(text, laid.counts.reduce((a, b) => a + b, 0), box.h, size)
+  const overflowed = outruns()
+  if (overflowed && ctx.strict === true) throw new TextOverflowError(text, laid.counts.reduce((a, b) => a + b, 0), box.h, size)
 
   // The shortest column height the text fits in: a line at a time.
   let height = laid.lineAdvance
@@ -224,6 +224,6 @@ export const drawColumns = (
     })
   }
   doc.restore()
-  ctx.trace?.push({ text, x: box.x, y: box.y, w: box.w, h: height, size, boxH: box.h, fitted: size, ellipsized })
+  ctx.trace?.push({ text, x: box.x, y: box.y, w: box.w, h: height, size, boxH: box.h, fitted: size, overflowed })
   return height
 }

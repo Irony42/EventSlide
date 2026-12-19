@@ -70,7 +70,7 @@ describe('noir, a handwritten caption its face cannot draw', () => {
 
     const drawn = pages.flatMap((page) => page.trace).filter((t) => t.text.startsWith('Ĳsselmeer'))
     expect(drawn.length).toBeGreaterThan(0)
-    expect(drawn.every((t) => !t.ellipsized && t.h <= t.boxH + 0.5)).toBe(true)
+    expect(drawn.every((t) => !t.overflowed && t.h <= t.boxH + 0.5)).toBe(true)
   })
 })
 
@@ -91,7 +91,7 @@ describe('collection, an Ĳ its Barlow faces cannot draw', () => {
     const traces = pages.flatMap((page) => page.trace)
     const drawn = traces.filter((t) => t.text.startsWith('Ĳsselmeer'))
     expect(drawn.length).toBeGreaterThan(1)
-    expect(drawn.every((t) => !t.ellipsized && t.h <= t.boxH + 0.5)).toBe(true)
+    expect(drawn.every((t) => !t.overflowed && t.h <= t.boxH + 0.5)).toBe(true)
   })
 })
 
@@ -117,7 +117,7 @@ describe('gazette, an Ĳ its Source Serif faces cannot draw', () => {
     const drawn = traces.filter((t) => t.text.startsWith('Ĳsselmeer'))
     expect(drawn.some((t) => t.text.length > 200)).toBe(true)
     expect(drawn.length).toBeGreaterThan(1)
-    expect(drawn.every((t) => !t.ellipsized && t.h <= t.boxH + 0.5)).toBe(true)
+    expect(drawn.every((t) => !t.overflowed && t.h <= t.boxH + 0.5)).toBe(true)
   })
 })
 
@@ -201,7 +201,7 @@ describe('gazette, the section band note in every language', () => {
       )
       const drawn = page.trace.find((t) => t.text === dateline)
       expect(drawn, `${language}: "${dateline}"`).toBeDefined()
-      expect(drawn!.ellipsized, language).toBe(false)
+      expect(drawn!.overflowed, language).toBe(false)
       expect(drawn!.fitted, language).toBeGreaterThanOrEqual(7)
     }
   })

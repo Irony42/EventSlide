@@ -33,7 +33,7 @@ export interface DrawContext {
   readonly ornaments?: OrnamentTrace[]
   /**
    * Strict mode (the tests turn it on, a book never does): a text that does not fit its box at its
-   * final size throws instead of being ellipsized, so a clipped text is a failure, not a surprise.
+   * final size throws instead of overflowing, so an overflowing text is a failure, not a surprise.
    */
   readonly strict?: boolean
 }
@@ -65,8 +65,8 @@ export interface TextTrace {
   readonly boxH: number
   /** The size it was finally drawn at, after the fit (what `size` already says; this is the name the specs use). */
   readonly fitted: number
-  /** Did it overflow its box, so that the renderer drew an ellipsis (or, strict, would have thrown)? */
-  readonly ellipsized: boolean
+  /** Did it overflow its box at its floor size? It is drawn whole, past the box (never cut); strict mode throws instead. */
+  readonly overflowed: boolean
 }
 
 export const origin = (mode: Mode): number => (mode === 'print' ? BLEED_PT : 0)
@@ -102,8 +102,10 @@ export const toRect = (
 // ------------------------------------------------------------------- text --
 
 /** The face a text is drawn in: the style's own if it has every glyph, the family's fallback if not. */
-export const faceFor = (ctx: DrawContext, role: FaceRole, text: string): string => {
-  const { faces } = ctx
+export const faceFor = (ctx: DrawContext, role: FaceRole, text: string): string => faceOf(ctx.faces, role, text)
+
+/** The same choice from the faces alone: the measurer (spec 47, 4.8) and the drawing must pick one face. */
+export const faceOf = (faces: Faces, role: FaceRole, text: string): string => {
   if (faces.designed[role] && covers(faces.paths[role], text)) return faces.paths[role]
   if (!faces.designed[role]) return faces.paths[role]
   return role === 'title' ? faces.fallback.bold : faces.fallback.regular
@@ -171,8 +173,8 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
       height = measure()
     }
   }
-  const ellipsized = height > box.h + EPSILON || tooWide()
-  if (ellipsized && ctx.strict === true) {
+  const overflowed = height > box.h + EPSILON || tooWide()
+  if (overflowed && ctx.strict === true) {
     throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
   }
   const y = options.valign === 'middle' ? box.y + Math.max(0, (box.h - height) / 2) : box.y
@@ -184,14 +186,13 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
   doc.text(shown, box.x, y, {
     characterSpacing: spacing,
     width: box.w,
-    height: box.h,
+    // No `height` and no `ellipsis`: pdfkit clips the lines past `height` even without an ellipsis, and a text is never cut.
     align: options.align ?? 'left',
     lineGap,
     ...(noBreak ? { lineBreak: false } : {}),
-    ellipsis: ctx.strict !== true,
   })
   doc.restore()
-  ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size, boxH: box.h, fitted: size, ellipsized })
+  ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size, boxH: box.h, fitted: size, overflowed })
   return height
 }
 
