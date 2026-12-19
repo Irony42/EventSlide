@@ -22,6 +22,7 @@ import { pickCoverPhoto } from '../src/domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../src/domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2 } from '../src/domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../src/domain/book/bookPlan'
+import { programmeLabelsOf, programmeSlotsOf } from '../src/domain/book/bookProgramme'
 import { planForPrint } from '../src/domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../src/domain/book/bookStyles'
 import { BOOK_TEXTS } from '../src/domain/book/bookTexts'
@@ -44,6 +45,8 @@ const IMAGES = flag('--images') ?? 'C:/src/eventslide-suivi/maquettes/livre-phot
 /** `--styles riso,noir` draws only those styles (all of them by default). */
 const ONLY = flag('--styles')?.split(',')
 const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes(style))
+/** `--programme` names the chapters from a demonstration invitation programme (spec 47, PR 6). */
+const PROGRAMME = process.argv.includes('--programme')
 const COUNT = Number(flag('--photos') ?? 74)
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
@@ -131,8 +134,20 @@ const main = async (): Promise<void> => {
       printVersion: true,
       timeZone: 'Europe/Paris',
     }
+    const moments = [
+      { id: 'aaaaaaaa', label: 'La cérémonie', time: '16:10', place: 'Chapelle des Grands Chênes' },
+      { id: 'bbbbbbbb', label: 'Le dîner dans la grange', time: '19:50', place: 'Domaine des Grands Chênes, salle de réception' },
+      { id: 'cccccccc', label: 'La soirée dansante', day: 1, time: '00:05' },
+    ]
+    const programme = PROGRAMME
+      ? {
+          slots: programmeSlotsOf({ startsAt: new Date(start), timeZone: 'Europe/Paris' }, moments),
+          labels: programmeLabelsOf(moments),
+        }
+      : null
     const plan = composeBook(
       {
+        ...(programme === null ? {} : { programme: programme.slots }),
         photos,
         messages,
         counts: {
@@ -182,6 +197,7 @@ const main = async (): Promise<void> => {
       language: 'fr',
       timeZone: options.timeZone,
       texts,
+      ...(programme === null ? {} : { programme: programme.labels }),
       cover: {
         title: options.title,
         subtitle: formatLongDate(start, options.timeZone, 'fr'),

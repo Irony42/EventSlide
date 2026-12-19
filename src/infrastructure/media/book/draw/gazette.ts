@@ -52,7 +52,15 @@ export const sectionBand = (ctx: DrawContext, box: Rect, left: string, right: st
   const inset = 3 * MM
   // The PDF measures the real fonts and shrinks each text to fit, so its split may differ from the preview's, which
   // estimates widths (BAND_LEFT_SHARE in BookGazette.tsx) and keeps more of the band for the note.
-  const shareLeft = right === null ? 1 : 0.62
+  let shareLeft = right === null ? 1 : 0.62
+  if (right !== null) {
+    // A note too long for its share even at the floor size (a programme moment's place) takes what the name leaves.
+    doc.font(faceFor(ctx, 'authors', right)).fontSize(7)
+    if (doc.widthOfString(right) > box.w * (1 - shareLeft) - inset) {
+      doc.font(faceFor(ctx, 'authors', left)).fontSize(11)
+      shareLeft = Math.min(shareLeft, (doc.widthOfString(left) + 2 * inset) / box.w)
+    }
+  }
   drawText(ctx, left, { x: box.x + inset, y: box.y, w: box.w * shareLeft - inset - (right === null ? inset : 0), h: box.h }, {
     role: 'authors',
     size: 11,
@@ -155,6 +163,9 @@ const sizeFitting = (ctx: DrawContext, text: string, role: 'authors' | 'body', w
   return at
 }
 
+/** The grid's smallest size: 6.5 was enough for a time-of-day title, a 40-character programme label needs a little less. */
+const GRID_FLOOR = 5.5
+
 /** The grid of sections at the foot of the front page: each one's name and its hours and count, four to a row, one size for all. */
 const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   const { input } = ctx
@@ -165,12 +176,13 @@ const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   // A book has eight sections at most (MAX_CHAPTERS), the grid's two rows: every one is listed.
   const cells = input.plan.chapters.map((chapter) => ({
     title: `${chapterNumeral(chapter.index)} · ${chapterNameText(chapter, input.language, input.programme)}`,
-    subtitle: chapterSubtitleText(chapter, input.timeZone, input.language, input.programme),
+    // The grid is a summary in cells 29 mm wide: the hours and the count only, never a programme moment's place.
+    subtitle: chapterSubtitleText(chapter, input.timeZone, input.language),
   }))
   let size = 9
   for (const c of cells) {
-    size = Math.min(size, sizeFitting(ctx, c.title, 'authors', cell, 9, 6.5))
-    size = Math.min(size, sizeFitting(ctx, c.subtitle, 'body', cell, 9, 6.5))
+    size = Math.min(size, sizeFitting(ctx, c.title, 'authors', cell, 9, GRID_FLOOR))
+    size = Math.min(size, sizeFitting(ctx, c.subtitle, 'body', cell, 9, GRID_FLOOR))
   }
   cells.forEach((c, i) => {
     const x = box.x + (i % columns) * (cell + gap)

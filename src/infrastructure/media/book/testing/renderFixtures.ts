@@ -4,6 +4,7 @@ import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
+import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
 import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
 import { BOOK_STYLE_DEFS, resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
@@ -54,6 +55,8 @@ export interface FixtureSetup {
   readonly photographerName?: (i: number) => string
   readonly title?: string
   readonly subtitle?: string
+  /** Spec 47, PR 6: moments placed in time (composition) and their words (drawing). */
+  readonly programme?: { readonly slots: readonly ProgrammeSlot[]; readonly labels: ProgrammeLabels }
 }
 
 /** The input of a book the way the use case builds it, with real JPEGs. */
@@ -61,7 +64,12 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   const options: BookOptionsV2 = { ...OPTIONS, ...setup.options }
   const messages = setup.messages ?? []
   const plan = composeBook(
-    { photos: setup.photos, messages, counts: { ...COUNTS, messages: messages.length } },
+    {
+      photos: setup.photos,
+      messages,
+      counts: { ...COUNTS, messages: messages.length },
+      ...(setup.programme === undefined ? {} : { programme: setup.programme.slots }),
+    },
     options,
   )
   const bytes = new Map<string, Uint8Array>()
@@ -90,6 +98,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     language: options.language,
     timeZone: options.timeZone,
     texts,
+    ...(setup.programme === undefined ? {} : { programme: setup.programme.labels }),
     cover: {
       title: setup.title ?? 'Mariage de Léa',
       subtitle: setup.subtitle ?? '14 juin 2026',

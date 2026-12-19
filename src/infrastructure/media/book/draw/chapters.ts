@@ -64,6 +64,9 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     role: loud(ctx) ? 'authors' : 'body',
     kicker: loud(ctx),
     size: body(ctx, 11),
+    // A programme moment's place can make the line long.
+    fit: true,
+    minSize: 7,
     color: ink,
     align: 'center',
   })
