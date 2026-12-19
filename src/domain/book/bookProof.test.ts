@@ -1,0 +1,284 @@
+import { describe, expect, it } from 'vitest'
+import type { GuestbookEntryId, PhotoId } from '../shared/ids'
+import { idOf, type BookDraft, type BookFacts, type PhotoFact } from './bookDraft'
+import { applyBookEdit, proofKey, type BookEdit } from './bookEditPlan'
+import {
+  BOOK_DPI_BLOCK,
+  BOOK_DPI_WARN,
+  dpiAt,
+  proofBook,
+  resolutionLevel,
+  type BookFits,
+} from './bookProof'
+import { findCase } from './testing/draftFixtures'
+
+const calm: BookFits = { texts: {}, captions: {} }
+const base = findCase((c) => c.draft.plan.chapters.length >= 2 && c.facts.messages.size > 8)
+const { draft, facts } = base
+const lone = draft.plan.pages.find((p) => p.template === 'single' && p.chapter === undefined)!
+const loneId = lone.slots[0]!.photoId
+
+/** The draft with the photograph `id` made `px` pixels square, and the printer's version asked for. */
+const sized = (id: PhotoId, px: number, printVersion = true) => {
+  const photos = new Map(facts.photos)
+  photos.set(id, { ...facts.photos.get(id)!, width: px, height: px })
+  return {
+    facts: { ...facts, photos } as BookFacts,
+    draft: { ...draft, options: { ...draft.options, printVersion } } as BookDraft,
+  }
+}
+
+describe('resolutionLevel: the limits, exactly', () => {
+  it('blocks under 150 dpi, warns from 150 to 199, is sharp from 200', () => {
+    expect(BOOK_DPI_BLOCK).toBe(150)
+    expect(BOOK_DPI_WARN).toBe(200)
+    expect(resolutionLevel(149.999)).toBe('block')
+    expect(resolutionLevel(150)).toBe('warn')
+    expect(resolutionLevel(199.999)).toBe('warn')
+    expect(resolutionLevel(200)).toBe('sharp')
+  })
+
+  it('measures the pixels of the display rendition (2560 at most) over the inches a photograph covers', () => {
+    expect(dpiAt({ width: 1000, height: 1000 }, { w: 254, h: 254 }, true)).toBeCloseTo(100)
+    expect(dpiAt({ width: 5000, height: 5000 }, { w: 254, h: 254 }, true)).toBeCloseTo(256)
+    expect(dpiAt({ width: 1000, height: 500 }, { w: 254, h: 254 }, true)).toBeCloseTo(100)
+    expect(dpiAt({ width: 1000, height: 500 }, { w: 254, h: 254 }, false)).toBeCloseTo(50)
+  })
+})
+
+describe('proofBook: the resolution at its place, for the printer only', () => {
+  it('blocks a photograph under 150 dpi where it sits, warns under 200, and counts the sharp ones', () => {
+    // A `single` holds a photograph in 159.6 x 138.6 mm: a square one is limited by its height.
+    const low = sized(loneId, 818)
+    const proofLow = proofBook(low.draft, low.facts, calm)
+    expect(proofLow.block.map((i) => i.key)).toContain(proofKey('dpiBlock', [loneId]))
+    expect(proofLow.block.find((i) => i.photoIds?.[0] === loneId)).toMatchObject({
+      kind: 'dpiBlock',
+      pageId: idOf(lone),
+    })
+    const warn = sized(loneId, 819)
+    const proofWarn = proofBook(warn.draft, warn.facts, calm)
+    expect(proofWarn.block.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
+    expect(proofWarn.check.map((i) => i.key)).toContain(proofKey('dpiWarn', [loneId]))
+    const fine = sized(loneId, 1092)
+    const proofFine = proofBook(fine.draft, fine.facts, calm)
+    expect(proofFine.check.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
+    expect(proofFine.block.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
+    expect(proofFine.ok.find((i) => i.kind === 'sharp')!.count).toBeGreaterThan(0)
+  })
+
+  it('says nothing of the resolution when no printer’s version is asked for', () => {
+    const low = sized(loneId, 100, false)
+    const proof = proofBook(low.draft, low.facts, calm)
+    expect(proof.block.some((i) => i.kind === 'dpiBlock')).toBe(false)
+    expect(proof.check.some((i) => i.kind === 'dpiWarn')).toBe(false)
+    expect(proof.ok.find((i) => i.kind === 'sharp')!.count).toBeGreaterThan(0)
+  })
+
+  it('judges a photograph that fills its slot on the cropped area, a contained one on the whole', () => {
+    const full = draft.plan.pages.find((p) => p.template === 'full' && p.chapter === undefined)
+    if (full === undefined) return
+    const id = full.slots[0]!.photoId
+    const tall = sized(id, 900)
+    const proof = proofBook(tall.draft, tall.facts, calm)
+    expect([...proof.block, ...proof.check].some((i) => i.photoIds?.[0] === id)).toBe(true)
+  })
+
+  it('judges a double page on the printer’s plan, where it is no longer double', () => {
+    const c = findCase((x) => x.draft.plan.pages.some((p) => p.template === 'wide'), 'magazine')
+    const wide = c.draft.plan.pages.find((p) => p.template === 'wide')!
+    const id = wide.slots[0]!.photoId
+    const photos = new Map(c.facts.photos)
+    photos.set(id, { ...c.facts.photos.get(id)!, width: 1000, height: 600 })
+    const printing = { ...c.draft, options: { ...c.draft.options, printVersion: true } }
+    const proof = proofBook(printing, { ...c.facts, photos }, calm)
+    const item = [...proof.block, ...proof.check].find((i) => i.photoIds?.[0] === id)
+    expect(item?.pageId).toBe(idOf(wide))
+  })
+
+  it('warns that the printer’s version will not be made past 200 pages', () => {
+    const c = findCase((x) => x.draft.plan.pages.length > 200)
+    const printing = { ...c.draft, options: { ...c.draft.options, printVersion: true } }
+    const proof = proofBook(printing, c.facts, calm)
+    expect(proof.check.find((i) => i.kind === 'printTooLong')!.count).toBeGreaterThan(200)
+  })
+})
+
+describe('proofBook: texts, captions, guest book, repairs', () => {
+  const must = (d: BookDraft, edit: BookEdit) => {
+    const result = applyBookEdit(d, edit, facts)
+    if (!result.ok) throw new Error(JSON.stringify(result.error))
+    return result.value.draft
+  }
+
+  it('blocks a text of the host that does not fit at the floor, never one of the book’s own', () => {
+    let d = must(draft, { op: 'setText', key: 'title', text: 'Un très long titre' })
+    d = must(d, { op: 'setDedication', value: { text: 'Merci', signature: '' } })
+    d = must(d, { op: 'setChapterText', chapter: 0, field: 'subtitle', text: 'Sous-titre' })
+    const proof = proofBook(d, facts, {
+      texts: {
+        title: 'overflow',
+        dedication: 'overflow',
+        'chapter:0:subtitle': 'overflow',
+        subtitle: 'overflow',
+        back: 'smaller',
+      },
+      captions: {},
+    })
+    expect(proof.block.map((i) => i.textKey).sort()).toEqual([
+      'chapter:0:subtitle',
+      'dedication',
+      'title',
+    ])
+    expect(proof.ok.some((i) => i.kind === 'textsFit')).toBe(false)
+    expect(proofBook(d, facts, { texts: { title: 'smaller' }, captions: {} }).block).toEqual([])
+    expect(proofBook(d, facts, calm).ok.find((i) => i.kind === 'textsFit')!.count).toBe(3)
+  })
+
+  it('blocks an empty page of text and one whose text does not fit', () => {
+    const withPage: BookDraft = {
+      ...draft,
+      edits: {
+        ...draft.edits,
+        textPages: [
+          { id: 'tp1', chapter: null, title: 'Mots', text: ' ' },
+          { id: 'tp2', chapter: null, title: 'Mots', text: 'x' },
+        ],
+      },
+    }
+    const proof = proofBook(withPage, facts, {
+      texts: { 'textPage:tp2': 'overflow' },
+      captions: {},
+    })
+    expect(proof.block.map((i) => i.kind).sort()).toEqual(['textOverflow', 'textPageEmpty'])
+  })
+
+  it('warns of a caption with no box at its place, or too long for it, never of one that is hidden', () => {
+    const multi = findCase(
+      (c) =>
+        c.draft.plan.pages.some((p) => p.template === 'grid4') &&
+        [...c.facts.photos.values()].some((f) => f.hasCaption),
+      'gazette',
+    )
+    const grid = multi.draft.plan.pages.find(
+      (p) =>
+        p.template === 'grid4' &&
+        p.slots.some((s) => multi.facts.photos.get(s.photoId)!.hasCaption),
+    )
+    if (grid !== undefined) {
+      const id = grid.slots.find((s) => multi.facts.photos.get(s.photoId)!.hasCaption)!.photoId
+      const proof = proofBook(multi.draft, multi.facts, calm)
+      expect(proof.check.map((i) => i.key)).toContain(proofKey('captionNoBox', [id]))
+      const hidden = applyBookEdit(
+        multi.draft,
+        { op: 'setCaption', photoId: id, caption: { mode: 'hidden' } },
+        multi.facts,
+      )
+      if (hidden.ok)
+        expect(
+          proofBook(hidden.value.draft, multi.facts, calm).check.map((i) => i.key),
+        ).not.toContain(proofKey('captionNoBox', [id]))
+    }
+    const captioned = lone.slots[0]!.photoId
+    const photos = new Map(facts.photos)
+    photos.set(captioned, { ...facts.photos.get(captioned)!, hasCaption: true })
+    const guest = { ...facts, photos }
+    const tooLong = proofBook(draft, guest, { texts: {}, captions: { [captioned]: 'overflow' } })
+    expect(tooLong.check.map((i) => i.key)).toContain(proofKey('captionTooLong', [captioned]))
+    const own = must(draft, {
+      op: 'setCaption',
+      photoId: captioned,
+      caption: { mode: 'own', text: 'La mienne' },
+    })
+    const ownProof = proofBook(own, guest, { texts: {}, captions: { [captioned]: 'overflow' } })
+    expect(ownProof.check.some((i) => i.kind === 'captionTooLong')).toBe(false)
+    const none = proofBook(draft, facts, { texts: {}, captions: { [captioned]: 'overflow' } })
+    expect(none.check.some((i) => i.kind === 'captionTooLong')).toBe(false)
+  })
+
+  it('counts the words left out of the book, unticked or past the ceiling', () => {
+    const id = draft.plan.pages.find((p) => p.template === 'messages')!.messageIds![0]!
+    const off = must(draft, { op: 'setGuestbook', messageId: id, included: false })
+    const proof = proofBook(off, facts, calm)
+    const item = proof.check.find((i) => i.kind === 'guestbookOut')!
+    expect(item.count).toBe(1)
+    expect(item.key).toBe(proofKey('guestbookOut', [id]))
+    const no = proofBook(
+      { ...off, options: { ...off.options, includeGuestbook: false } },
+      facts,
+      calm,
+    )
+    expect(no.check.some((i) => i.kind === 'guestbookOut')).toBe(false)
+  })
+
+  it('shows what the book repaired itself, and a point left as it is comes back when its key changes', () => {
+    const noticed: BookDraft = {
+      ...draft,
+      notices: [
+        { key: 'refreshed:p9', kind: 'pageRefreshed', pageId: 'p9' },
+        { key: 'cover:reset', kind: 'coverReset' },
+      ],
+    }
+    const proof = proofBook(noticed, facts, calm)
+    expect(proof.check.map((i) => i.key)).toEqual(['refreshed:p9', 'cover:reset'])
+    const left = proofBook({ ...noticed, acks: ['cover:reset'] }, facts, calm)
+    expect(left.check.map((i) => i.key)).toEqual(['refreshed:p9'])
+    expect(left.acked.map((i) => i.key)).toEqual(['cover:reset'])
+    const warn = sized(loneId, 819)
+    const first = proofBook(warn.draft, warn.facts, calm).check.find((i) => i.kind === 'dpiWarn')!
+    const acked = proofBook({ ...warn.draft, acks: [first.key] }, warn.facts, calm)
+    expect(acked.check.some((i) => i.key === first.key)).toBe(false)
+    const worse = sized(loneId, 818)
+    expect(
+      proofBook({ ...worse.draft, acks: [first.key] }, worse.facts, calm).block.some(
+        (i) => i.photoIds?.[0] === loneId,
+      ),
+    ).toBe(true)
+  })
+
+  it('says how many photographs arrived since the draft, with no level', () => {
+    const early: BookDraft = { ...draft, composedAt: new Date(0) }
+    const none = proofBook({ ...draft, composedAt: new Date(8.64e15) }, facts, calm)
+    expect(none.info).toEqual([])
+    const free = [...facts.photos].filter(
+      ([id]) => !draft.plan.pages.some((p) => p.slots.some((s) => s.photoId === id)),
+    )
+    const photos = new Map(facts.photos)
+    const later = new Date(8.64e15 - 1)
+    photos.set('late' as PhotoId, {
+      ...(facts.photos.values().next().value as PhotoFact),
+      createdAt: later,
+    })
+    const proof = proofBook({ ...early, composedAt: new Date(1) }, { ...facts, photos }, calm)
+    expect(proof.info).toEqual([
+      {
+        key: 'newPhotos',
+        kind: 'newPhotos',
+        count: 1 + free.filter(([, f]) => f.createdAt.getTime() > 1).length,
+      },
+    ])
+    const removedLate = proofBook(
+      {
+        ...early,
+        composedAt: new Date(1),
+        edits: { ...early.edits, removedPhotos: ['late' as PhotoId] },
+      },
+      { ...facts, photos },
+      calm,
+    )
+    expect(removedLate.info[0]?.count ?? 0).toBe(
+      free.filter(([, f]) => f.createdAt.getTime() > 1).length,
+    )
+    expect(proofBook({ ...draft, composedAt: null }, facts, calm).info).toEqual([])
+  })
+
+  it('counts the good checks: sharp photographs, texts that fit, a cover, the parity', () => {
+    const covered = must(draft, { op: 'setCover', photoId: loneId })
+    const proof = proofBook(covered, facts, calm)
+    expect(proof.ok.map((i) => i.kind)).toEqual(['sharp', 'textsFit', 'parity', 'cover'])
+    expect(proofBook(draft, facts, calm).ok.some((i) => i.kind === 'cover')).toBe(false)
+    expect(proof.block).toEqual([])
+    expect(draft.plan.pages.length % 2).toBe(0)
+    void ({} as GuestbookEntryId)
+  })
+})

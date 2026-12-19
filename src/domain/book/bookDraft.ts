@@ -101,6 +101,8 @@ export interface PhotoFact {
   readonly createdAt: Date
   readonly hearts: number
   readonly highlighted: boolean
+  /** Has the guest written a caption? (a fact about the photograph, not the words) */
+  readonly hasCaption: boolean
 }
 
 export interface MessageFact {
@@ -126,6 +128,7 @@ export const factsOf = (input: BookInput): BookFacts => ({
         createdAt: photo.createdAt,
         hearts: photo.reactions,
         highlighted: photo.highlighted,
+        hasCaption: photo.hasCaption,
       },
     ]),
   ),
@@ -148,7 +151,7 @@ export const bookPhotoOf = (id: PhotoId, fact: PhotoFact): BookPhoto => ({
   highlighted: fact.highlighted,
   missionId: null,
   challengeId: null,
-  hasCaption: false,
+  hasCaption: fact.hasCaption,
 })
 
 /** The id of a page of a draft. */

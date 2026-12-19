@@ -1,0 +1,233 @@
+import type { GuestbookEntryId, PhotoId } from '../shared/ids'
+import { proofKey } from './bookEditPlan'
+import type { BookDraft, BookFacts } from './bookDraft'
+import { idOf } from './bookDraft'
+import { captionLayout } from './bookCaptionLayout'
+import type { PlanPage } from './bookPlan'
+import { planForPrint, PRINT_TRIM_MM } from './bookPrint'
+import { isContained, slotForStyle } from './bookSlots'
+import { BOOK_STYLE_DEFS } from './bookStyles'
+import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
+
+/** Spec 47, 4.7: the proof. Pure: the measure of the texts comes in as `fits`. */
+
+/** Under this resolution at its place, a photograph does not print well enough to be sent to the printer. */
+export const BOOK_DPI_BLOCK = 150
+/** Under this, the host is told. From 200 on, a photograph is sharp enough. */
+export const BOOK_DPI_WARN = 200
+/** The longest side of the `display` rendition the book is drawn from. */
+export const DISPLAY_LONG_SIDE = 2560
+
+export type TextFit = 'ok' | 'smaller' | 'overflow'
+
+/**
+ * What the measurer said of the texts: the host's texts by name (`title`, `subtitle`, `back`, `thanksTitle`, `endNote`,
+ * `dedication`, `chapter:<i>:title`, `chapter:<i>:subtitle`, `textPage:<id>`) and the guests' captions by photograph, each
+ * at the place it is drawn. A missing entry is a text that fits.
+ */
+export interface BookFits {
+  readonly texts: Readonly<Record<string, TextFit>>
+  readonly captions: Readonly<Record<string, TextFit>>
+}
+
+export interface BookProofItem {
+  /** Stable: the kind and the ids, so a point that changes is a new point and loses its "leave as is". */
+  readonly key: string
+  readonly kind: string
+  readonly pageId?: string | undefined
+  readonly photoIds?: readonly PhotoId[] | undefined
+  readonly textKey?: string | undefined
+  /** How many, for the points that count (messages out of the book, new photographs, good checks). */
+  readonly count?: number | undefined
+  /** The resolution, for a photograph that is short of it. */
+  readonly dpi?: number | undefined
+}
+
+export interface BookProof {
+  /** Red: to correct before the book is validated. */
+  readonly block: readonly BookProofItem[]
+  /** Yellow: to look at, that the host may leave as it is. */
+  readonly check: readonly BookProofItem[]
+  /** Yellow points the host left as they are. */
+  readonly acked: readonly BookProofItem[]
+  /** Good checks, to count. */
+  readonly ok: readonly BookProofItem[]
+  /** Said, with no level. */
+  readonly info: readonly BookProofItem[]
+}
+
+const MM_PER_INCH = 25.4
+
+/** 150 dpi is the least that prints: under it blocks, from 150 to 199 warns, from 200 on is sharp. */
+export const resolutionLevel = (dpi: number): 'block' | 'warn' | 'sharp' =>
+  dpi < BOOK_DPI_BLOCK ? 'block' : dpi < BOOK_DPI_WARN ? 'warn' : 'sharp'
+
+/** The resolution of a photograph at its place: its pixels, capped as `display` is, over the inches it covers. */
+export const dpiAt = (
+  photo: { readonly width: number; readonly height: number },
+  boxMm: { readonly w: number; readonly h: number },
+  contained: boolean,
+): number => {
+  const scale = Math.min(1, DISPLAY_LONG_SIDE / Math.max(photo.width, photo.height))
+  const [w, h] = [photo.width * scale, photo.height * scale]
+  const mmPerPixel = contained
+    ? Math.min(boxMm.w / w, boxMm.h / h)
+    : Math.max(boxMm.w / w, boxMm.h / h)
+  return MM_PER_INCH / mmPerPixel
+}
+
+/** The photographs on pages that carry one place each (not the contact sheet's frames nor the favourites' copies). */
+const placements = (pages: readonly PlanPage[]) =>
+  pages.flatMap((page) =>
+    page.template === 'favourites' || page.template === 'contactSheet'
+      ? []
+      : page.slots.map((slot, index) => ({ page, slot: index, photoId: slot.photoId })),
+  )
+
+/**
+ * The proof of a draft (4.7). `block` stops the validation, `check` may be left as it is (`acks`), `ok` counts what is good.
+ * The resolution counts for the printer's version only, on the printer's plan.
+ */
+export const proofBook = (draft: BookDraft, facts: BookFacts, fits: BookFits): BookProof => {
+  const { options, plan, edits } = draft
+  const style = BOOK_STYLE_DEFS[options.style]
+  const block: BookProofItem[] = []
+  const check: BookProofItem[] = []
+  const info: BookProofItem[] = []
+  let sharp = 0
+
+  // Resolution, on the plan the printer gets.
+  let pages = plan.pages
+  if (options.printVersion) {
+    const sizes = new Map([...facts.photos].map(([id, fact]) => [id as string, fact]))
+    const printed = planForPrint(plan.pages, options.style, sizes)
+    if (printed.kind === 'ready') pages = printed.pages
+    else {
+      check.push({
+        key: proofKey('printPages', [String(printed.pageCount)]),
+        kind: 'printTooLong',
+        count: printed.pageCount,
+      })
+    }
+  }
+  const seen = new Map<PhotoId, { dpi: number; pageId: string }>()
+  for (const { page, slot, photoId } of placements(pages)) {
+    const fact = facts.photos.get(photoId)!
+    const place = slotForStyle(style, page.template, slot)
+    const span = BOOK_TEMPLATES[page.template].span
+    const dpi = dpiAt(
+      fact,
+      { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM },
+      isContained(style, page.template, place),
+    )
+    const known = seen.get(photoId)
+    if (known === undefined || dpi < known.dpi) seen.set(photoId, { dpi, pageId: idOf(page) })
+  }
+  if (options.printVersion) {
+    for (const [photoId, { dpi, pageId }] of seen) {
+      const dpiRounded = Math.round(dpi)
+      const level = resolutionLevel(dpi)
+      if (level === 'block') {
+        block.push({
+          key: proofKey('dpiBlock', [photoId]),
+          kind: 'dpiBlock',
+          pageId,
+          photoIds: [photoId],
+          dpi: dpiRounded,
+        })
+      } else if (level === 'warn') {
+        check.push({
+          key: proofKey('dpiWarn', [photoId]),
+          kind: 'dpiWarn',
+          pageId,
+          photoIds: [photoId],
+          dpi: dpiRounded,
+        })
+      } else sharp += 1
+    }
+  } else sharp = seen.size
+
+  // The host's own texts: one that does not fit its box at the floor size blocks.
+  const hostTexts = new Set<string>([
+    ...Object.keys(edits.texts),
+    ...(edits.dedication === null ? [] : ['dedication']),
+    ...Object.entries(edits.chapters).flatMap(([index, texts]) =>
+      Object.keys(texts).map((field) => `chapter:${index}:${field}`),
+    ),
+    ...edits.textPages.map((textPage) => `textPage:${textPage.id}`),
+  ])
+  const overflowing = [...hostTexts].filter((name) => fits.texts[name] === 'overflow')
+  for (const name of overflowing) {
+    block.push({ key: proofKey('textOverflow', [name]), kind: 'textOverflow', textKey: name })
+  }
+  for (const textPage of edits.textPages) {
+    if (textPage.text.trim() === '') {
+      block.push({
+        key: proofKey('textPageEmpty', [textPage.id]),
+        kind: 'textPageEmpty',
+        pageId: textPage.id,
+      })
+    }
+  }
+
+  // Captions: one that has no box at its place, or that does not fit, is not printed.
+  for (const { page, slot, photoId } of placements(plan.pages)) {
+    const caption = edits.captions[photoId]
+    const has =
+      caption === undefined ? facts.photos.get(photoId)!.hasCaption : caption.mode === 'own'
+    if (!has) continue
+    if (captionLayout(options.style, page.template, slot, true).caption === null) {
+      check.push({
+        key: proofKey('captionNoBox', [photoId]),
+        kind: 'captionNoBox',
+        pageId: idOf(page),
+        photoIds: [photoId],
+      })
+    } else if (caption === undefined && fits.captions[photoId] === 'overflow') {
+      check.push({
+        key: proofKey('captionTooLong', [photoId]),
+        kind: 'captionTooLong',
+        pageId: idOf(page),
+        photoIds: [photoId],
+      })
+    }
+  }
+
+  // Words of the guest book outside the book: unticked, or past the ceiling.
+  const inBook = new Set<GuestbookEntryId>(plan.pages.flatMap((page) => page.messageIds ?? []))
+  const out = [...facts.messages.keys()].filter((id) => !inBook.has(id)).sort()
+  if (options.includeGuestbook && out.length > 0) {
+    check.push({ key: proofKey('guestbookOut', out), kind: 'guestbookOut', count: out.length })
+  }
+
+  // What the book repaired itself.
+  for (const notice of draft.notices) {
+    check.push({ key: notice.key, kind: notice.kind, pageId: notice.pageId })
+  }
+
+  // New photographs since the draft was composed: said, not judged.
+  const placed = new Set<PhotoId>(
+    plan.pages.flatMap((page) => page.slots.map((slot) => slot.photoId)),
+  )
+  const removed = new Set<PhotoId>(edits.removedPhotos)
+  const since = draft.composedAt?.getTime() ?? Infinity
+  const fresh = [...facts.photos].filter(
+    ([id, fact]) => !placed.has(id) && !removed.has(id) && fact.createdAt.getTime() > since,
+  )
+  if (fresh.length > 0) info.push({ key: 'newPhotos', kind: 'newPhotos', count: fresh.length })
+
+  const acked = new Set(draft.acks)
+  const ok: BookProofItem[] = []
+  if (sharp > 0) ok.push({ key: 'ok:sharp', kind: 'sharp', count: sharp })
+  if (overflowing.length === 0)
+    ok.push({ key: 'ok:texts', kind: 'textsFit', count: hostTexts.size })
+  if (pageCountOf(plan.pages) % 2 === 0) ok.push({ key: 'ok:parity', kind: 'parity', count: 1 })
+  if (edits.coverPhoto !== null) ok.push({ key: 'ok:cover', kind: 'cover', count: 1 })
+  return {
+    block,
+    check: check.filter((item) => !acked.has(item.key)),
+    acked: check.filter((item) => acked.has(item.key)),
+    ok,
+    info,
+  }
+}
