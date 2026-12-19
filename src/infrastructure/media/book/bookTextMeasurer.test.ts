@@ -5,8 +5,9 @@ import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { facesOf } from './bookFonts'
 import { createPdfkitTextMeasurer } from './bookTextMeasurer'
-import { MM, drawText, type DrawContext, type TextTrace } from './draw/context'
-import { FLOOR, drawDoubledTitle } from './draw/riso'
+import { MM, drawText, faceOf, type DrawContext, type TextTrace } from './draw/context'
+import { FLOOR, LEADING, drawDoubledTitle, fontAt, layDoubledTitle, wrapAtSpaces } from './draw/riso'
+import { doubledTitleSize } from '../../../domain/book/bookRiso'
 
 const STYLES = Object.keys(BOOK_STYLE_DEFS) as BookStyle[]
 const LONG = 'Une phrase assez longue pour remplir la place, Ĳsselmeer et Saint-Aubin. '
@@ -169,5 +170,32 @@ describe('a doubled title that cannot fit is measured at once', () => {
     })
     expect(measured).toEqual({ fit: 'overflow', size: FLOOR })
     expect(Date.now() - started).toBeLessThan(3000)
+  })
+})
+
+describe("the doubled title shortcut gives the answer of the plain descent", () => {
+  it("agrees with a descent that has none, on boxes around the limit", () => {
+    const text = LONG.repeat(5)
+    const font = fontAt(faceOf(facesFor(), "title", text))
+    const reference = (h: number) => {
+      let size = doubledTitleSize(text, 52, 28)
+      const lay = (at: number) => {
+        const lines = wrapAtSpaces(font, text, at, 182 * MM)
+        return { size: at, over: lines.length * at * LEADING > h + 0.01 }
+      }
+      let laid = lay(size)
+      while (laid.over && size > FLOOR) {
+        size -= 0.5
+        laid = lay(size)
+      }
+      return laid
+    }
+    for (let h = 20; h <= 60; h += 2.5) {
+      const got = layDoubledTitle(font, text, { w: 182 * MM, h: h * MM }, 52, 28)
+      expect({ h, size: got.size, over: got.over }).toEqual({ h, ...reference(h * MM) })
+    }
+    function facesFor() {
+      return facesOf(BOOK_STYLE_DEFS.riso)
+    }
   })
 })

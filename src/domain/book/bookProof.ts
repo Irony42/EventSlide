@@ -22,7 +22,8 @@ export type TextFit = 'ok' | 'smaller' | 'overflow'
 
 /**
  * What the measurer said of the texts: the host's texts by name (`title`, `subtitle`, `back`, `thanksTitle`, `endNote`,
- * `dedication`, `dedicationSignature`, `textPageTitle:<id>`, `chapter:<i>:title`, `chapter:<i>:subtitle`, `textPage:<id>`) and the guests' captions by photograph, each
+ * `dedication`, `dedicationSignature`, `textPageTitle:<id>`, `chapter:<i>:title`, `chapter:<i>:subtitle`,
+ * `textPage:<id>`) and the guests' captions by photograph, each
  * at the place it is drawn. A missing entry is a text that fits.
  */
 export interface BookFits {

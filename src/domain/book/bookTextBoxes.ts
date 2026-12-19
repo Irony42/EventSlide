@@ -80,7 +80,7 @@ const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>
     subtitle: { role: 'authors', ...mm(178, 10), size: 11, floor: 9 },
   },
   riso: {
-    // The cover's doubled title (`drawDuotoneCover`); the title page has a taller box.
+    // The cover's doubled title (`drawDuotoneCover`); the title page (182 x 70 mm, 48/28) has a taller box, so 'overflow' here is safe for both and 'smaller' may be conservative there.
     title: { role: 'title', ...mm(182, 56), size: 52, floor: 12, doubled: { big: 52, small: 28 } },
     subtitle: { role: 'authors', ...mm(140, 14), size: 11, floor: 8 },
   },

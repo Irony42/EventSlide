@@ -188,10 +188,10 @@ export const layDoubledTitle = (
     const wide = lines.some((line) => widthOf(font, line, at) > box.w + EPSILON)
     return { lines, height, size: at, over: height > box.h + EPSILON || wide }
   }
-  // Far too long for the box even at the floor (the lines it needs there, at the least, are taller than the box): nothing
-  // between the start and the floor can fit, so skip the descent (it is slow on a very long text).
-  const least = Math.ceil(widthOf(font, text, FLOOR) / box.w)
-  if (least * FLOOR * LEADING > box.h + EPSILON) return lay(FLOOR)
+  // Too tall at the floor: the lines only grow with the size, so nothing between the start and the floor fits. Skip the descent
+  // (it is slow on a very long text).
+  const atFloor = lay(FLOOR)
+  if (atFloor.over) return atFloor
   let size = doubledTitleSize(text, big, small)
   let laid = lay(size)
   while (laid.over && size > FLOOR) {
