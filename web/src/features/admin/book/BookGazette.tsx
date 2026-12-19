@@ -6,7 +6,14 @@ import type {
   BookPreviewPageDto,
   BookPreviewPhotoDto,
 } from '../../../lib/api/dto'
-import { containBox, fitSize, ptPct, TRIM_PT } from './bookGeometry'
+import {
+  NO_SLOT_CAPTION,
+  containBox,
+  fitSize,
+  ptPct,
+  TRIM_PT,
+  type SlotCaption,
+} from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -106,13 +113,13 @@ export function WhiteFramePhoto({
   url,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box
+  readonly slot: Box & { readonly caption: SlotCaption }
   readonly url: string
 }) {
   const large = slot.w >= 50
   const pad = ptPct((large ? 1.6 : 1.1) * 2.835)
   const bylineH = large ? 14 : 10
-  const captionH = photo.caption !== null && large ? 30 : 0
+  const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
   const room = bylineH + 3 + (captionH > 0 ? captionH + 3 : 0)
   const avail = {
     x: slot.x + pad,
@@ -227,7 +234,11 @@ export function MastheadCover({
       >
         {gazette.standfirst}
       </p>
-      <WhiteFramePhoto photo={cover.photo} slot={mm(15, 113, 180, 64)} url={photoUrl} />
+      <WhiteFramePhoto
+        photo={cover.photo}
+        slot={{ ...mm(15, 113, 180, 64), caption: NO_SLOT_CAPTION }}
+        url={photoUrl}
+      />
       <i className={styles['gzHair']} style={boxVars(mm(15, 178, 180, 0.3))} />
       <SectionGrid preview={preview} box={mm(15, 181, 180, 19)} />
     </>

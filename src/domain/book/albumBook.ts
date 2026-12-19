@@ -9,6 +9,7 @@ import {
   type BookStaleReason,
 } from './albumBookStatus'
 import type { BookOptionsV2 } from './bookOptionsV2'
+import type { BookEdits } from './bookDraft'
 import type { BookPlan } from './bookPlan'
 
 /** What the host chose in the dialog (spec 26): the options of the v2 book, a 3.14 request converted. */
@@ -45,13 +46,38 @@ export interface AlbumBook {
   readonly expiresAt: Date | null
   readonly failureCode: BookFailureCode | null
   readonly staleReason: BookStaleReason | null
+  /** Books finished for this event (spec 47): carried over a new request, +1 when a book becomes `done`. */
+  readonly version: number
+  /** The draft revision this book was validated from; `null` for an automatic book. */
+  readonly fromDraftRevision: number | null
+  /**
+   * The plan and the edits as validated (spec 47 section 5): the only copy of a validated book, the draft may change
+   * afterwards. Voided wherever `plan` is, except when a crashed render is recovered. Ids and host text only.
+   */
+  readonly validatedPlan: BookPlan | null
+  readonly validatedEdits: BookEdits | null
 }
+
+/** What a book validated from a draft carries (spec 47). */
+export interface BookFromDraft {
+  readonly revision: number
+  readonly plan: BookPlan
+  readonly edits: BookEdits
+}
+
+/** What a void book keeps of its validated copy: nothing. */
+const NO_VALIDATED = { validatedPlan: null, validatedEdits: null } as const
 
 const illegal = (from: AlbumBookStatus, to: AlbumBookStatus): DomainError =>
   DomainError.conflict('book.illegalTransition', { from, to })
 
 /** A fresh request. It replaces whatever the row held: a rebuild starts from nothing. */
-export const requestBook = (eventId: EventId, options: BookOptions, now: Date): AlbumBook => ({
+export const requestBook = (
+  eventId: EventId,
+  options: BookOptions,
+  now: Date,
+  fromDraft?: BookFromDraft,
+): AlbumBook => ({
   eventId,
   status: 'queued',
   options,
@@ -71,6 +97,10 @@ export const requestBook = (eventId: EventId, options: BookOptions, now: Date): 
   expiresAt: null,
   failureCode: null,
   staleReason: null,
+  version: 0,
+  fromDraftRevision: fromDraft?.revision ?? null,
+  validatedPlan: fromDraft?.plan ?? null,
+  validatedEdits: fromDraft?.edits ?? null,
 })
 
 export const startBook = (book: AlbumBook, now: Date): Result<AlbumBook, DomainError> =>
@@ -109,8 +139,8 @@ export const finishBook = (
   if (!canTransition(book.status, to)) return err(illegal(book.status, to))
   return ok(
     voided
-      ? { ...book, status: 'stale', staleReason: staleReasonOf(book), plan: null }
-      : { ...book, status: 'done', doneAt: now, ...result },
+      ? { ...book, status: 'stale', staleReason: staleReasonOf(book), plan: null, ...NO_VALIDATED }
+      : { ...book, status: 'done', doneAt: now, ...result, version: book.version + 1 },
   )
 }
 
@@ -157,7 +187,7 @@ export const recordPlan = (book: AlbumBook, plan: BookPlan): Result<AlbumBook, D
 
 export const failBook = (book: AlbumBook, code: BookFailureCode): Result<AlbumBook, DomainError> =>
   canTransition(book.status, 'failed')
-    ? ok({ ...book, status: 'failed', failureCode: code, plan: null })
+    ? ok({ ...book, status: 'failed', failureCode: code, plan: null, ...NO_VALIDATED })
     : err(illegal(book.status, 'failed'))
 
 /**
@@ -167,10 +197,17 @@ export const failBook = (book: AlbumBook, code: BookFailureCode): Result<AlbumBo
  */
 export const invalidateBook = (book: AlbumBook, reason: BookStaleReason, now: Date): AlbumBook => {
   if (book.status === 'done') {
-    return { ...book, status: 'stale', invalidatedAt: now, staleReason: reason, plan: null }
+    return {
+      ...book,
+      status: 'stale',
+      invalidatedAt: now,
+      staleReason: reason,
+      plan: null,
+      ...NO_VALIDATED,
+    }
   }
   if (book.status === 'queued' || book.status === 'running') {
-    return { ...book, invalidatedAt: now, staleReason: reason, plan: null }
+    return { ...book, invalidatedAt: now, staleReason: reason, plan: null, ...NO_VALIDATED }
   }
   return book
 }

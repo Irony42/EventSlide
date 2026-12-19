@@ -8,7 +8,12 @@ import {
   type BookOptionsV2,
 } from '../../domain/book/bookOptionsV2'
 import type { BookPlan } from '../../domain/book/bookPlan'
-import { BOOK_EDIT_LIMITS, BOOK_TEXT_KEYS, type BookEdits } from '../../domain/book/bookDraft'
+import {
+  BOOK_EDIT_LIMITS,
+  BOOK_TEXT_KEYS,
+  type BookEdits,
+  type BookNotice,
+} from '../../domain/book/bookDraft'
 import type { BookEdit } from '../../domain/book/bookEditPlan'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
 import { characterCount } from '../../domain/shared/plainText'
@@ -177,6 +182,17 @@ export const bookProofAcksSchema: z.ZodType<readonly string[], unknown> = z
   .array(z.string().min(1).max(600))
   .max(1000)
 
+/** The points of the proof the book itself raised (`key` and a page id: never an id of guest content). */
+export const bookNoticesSchema: z.ZodType<readonly BookNotice[], unknown> = z
+  .array(
+    z.strictObject({
+      key: z.string().min(1).max(100),
+      kind: z.enum(['pageRefreshed', 'coverReset']),
+      pageId: z.string().min(1).max(32).optional(),
+    }),
+  )
+  .max(1000)
+
 const pageRef = z.string().min(1).max(32)
 const slotRef = z.strictObject({ page: pageRef, slot: z.number().int().min(0).max(35) })
 const photoId = id.transform(asPhotoId)
@@ -200,6 +216,12 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
     value: z
       .strictObject({ text: z.string().max(2000), signature: z.string().max(2000) })
       .nullable(),
+  }),
+  z.strictObject({
+    op: z.literal('setTextPage'),
+    id: pageRef,
+    title: z.string().max(2000),
+    text: z.string().max(4000),
   }),
   z.strictObject({
     op: z.literal('setCaption'),
@@ -229,6 +251,10 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
     op: z.literal('addPhotoPage'),
     after: pageRef,
     photoIds: z.array(photoId).min(1).max(60),
+  }),
+  z.strictObject({
+    op: z.literal('addTextPage'),
+    chapter: z.number().int().min(0).max(7).nullable(),
   }),
   z.strictObject({ op: z.literal('deletePage'), page: pageRef }),
   z.strictObject({ op: z.literal('resetPage'), page: pageRef }),

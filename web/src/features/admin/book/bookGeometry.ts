@@ -8,6 +8,16 @@
 /** A page of the book, in points (210 mm). */
 export const TRIM_PT = (210 * 72) / 25.4
 
+/** Where a photograph's caption goes, in points of its slot: what the server's `captionLayout` says (spec 47, 4.3). */
+export interface SlotCaption {
+  readonly room: number
+  readonly box: Box | null
+  readonly credit: 'joined' | 'below' | 'pen' | null
+}
+
+/** A slot whose photograph has no caption to place (a cover's): no room taken, no box. */
+export const NO_SLOT_CAPTION: SlotCaption = { room: 0, box: null, credit: null }
+
 export interface Box {
   readonly x: number
   readonly y: number
@@ -120,7 +130,7 @@ export const stickerFrame = (
   slot: Box,
   aspect: number,
   hero: boolean,
-  captioned: boolean,
+  captionRoom: number,
 ): { frame: Box; photo: Box; padPct: number; bandPt: number } => {
   const toPt = (v: number): number => (v / 100) * TRIM_PT
   const w = toPt(slot.w)
@@ -128,7 +138,7 @@ export const stickerFrame = (
   const pad = Math.min(2.2 * MM_PT, 0.04 * Math.min(w, h))
   const size = hero ? 11 : 7.5
   const band = size * 1.25 + 6
-  const caption = hero && captioned ? 30 : 0
+  const caption = captionRoom
   const avail = {
     x: slot.x,
     y: slot.y,
@@ -154,3 +164,26 @@ export const stickerFrame = (
 
 /** Hearts a photograph needs to be a favourite (mirrors `FAVOURITE_MIN_HEARTS` in `src/domain/book/bookPlan.ts`). */
 export const FAVOURITE_MIN_HEARTS = 3
+
+/**
+ * Where a photograph the host aimed sits in its box, as CSS `object-position` percentages (spec 47, 4.10). The same rule as the
+ * PDF's crop (`src/domain/book/bookFocal.ts`, `focalObjectPosition`; a contract test holds the two equal): the region of the box's
+ * shape, as large as the photograph allows, centred as near the point as the photograph's edges let it.
+ */
+export const focalObjectPosition = (
+  image: { readonly width: number; readonly height: number },
+  boxAspect: number,
+  focal: { readonly x: number; readonly y: number },
+): { readonly x: number; readonly y: number } => {
+  const wide = image.width / image.height > boxAspect
+  const width = wide ? image.height * boxAspect : image.width
+  const height = wide ? image.height : image.width / boxAspect
+  const roomX = image.width - width
+  const roomY = image.height - height
+  const left = Math.min(Math.max(focal.x * image.width - width / 2, 0), roomX)
+  const top = Math.min(Math.max(focal.y * image.height - height / 2, 0), roomY)
+  return {
+    x: roomX < 1e-9 ? 50 : (left / roomX) * 100,
+    y: roomY < 1e-9 ? 50 : (top / roomY) * 100,
+  }
+}

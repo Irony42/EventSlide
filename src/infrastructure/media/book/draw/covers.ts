@@ -1,4 +1,5 @@
 import { COLLECTION_TOKENS, NOIR_TOKENS, PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
+import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { pixelsFor, prepareContain } from '../bookImages'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { MM, TRIM_PT, body, drawText, noteOrnament, origin, type DrawContext, type Rect } from './context'
@@ -250,6 +251,18 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
     color: ink,
     align: 'center',
   })
+  const back = input.host?.back ?? null
+  if (back !== null) {
+    const room = hostBoxMm(input.style.id, 'back')
+    drawText(ctx, back, sheetBox(ctx, (room.x / 210) * 100, (room.y / 210) * 100, (room.w / 210) * 100, (room.h / 210) * 100), {
+      role: 'body',
+      size: 10,
+      fit: true,
+      minSize: Math.max(7, input.style.minBodySize),
+      color: ink,
+      align: 'center',
+    })
+  }
   if (input.logo !== null) {
     const slot = sheetBox(ctx, 42, 62, 16, 12)
     putImage(ctx, await prepareContain(input.logo, pixelsFor(slot.w / MM, 150), pixelsFor(slot.h / MM, 150), 85), slot)

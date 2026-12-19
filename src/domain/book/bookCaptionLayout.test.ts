@@ -18,12 +18,13 @@ describe('captionLayout: where a caption goes, per style (spec 47, 4.3)', () => 
     expect(captionLayout('classique', 'full', 0, true).caption).not.toBeNull()
   })
 
-  it('Magazine runs a full page to the edge: the caption and the author share a band on the photograph', () => {
+  it('Magazine runs a full page to the edge: the caption and the author share a band on the photograph (a double page: the right-hand page, no author)', () => {
     for (const template of ['full', 'wide'] as const) {
       const layout = captionLayout('magazine', template, 0, true)
       expect(layout.photo.h).toBe(100)
-      expect(layout.caption!.y + layout.caption!.h).toBeCloseTo(100)
-      expect(layout.credit).toBe('joined')
+      // The line starts 6 pt into a band of 12 % of the page and runs as far as the band's own height: the drawing's box.
+      expect(layout.caption!.y).toBeGreaterThan(template === 'full' ? 80 : 85)
+      expect(layout.credit).toBe(template === 'full' ? 'joined' : null)
       expect(captionLayout('magazine', template, 0, false).caption).toBeNull()
     }
   })
@@ -32,7 +33,9 @@ describe('captionLayout: where a caption goes, per style (spec 47, 4.3)', () => 
     for (const style of ['classique', 'magazine'] as const) {
       const layout = captionLayout(style, 'grid4', 0, true)
       expect(layout.photo.h).toBe(100)
-      expect(layout.caption!.y + layout.caption!.h).toBeCloseTo(100)
+      // The 10 pt line sits 3.5 pt into the 15 pt bar on the foot of the photograph.
+      expect(layout.caption!.y).toBeGreaterThan(50)
+      expect(layout.caption!.y + layout.caption!.h).toBeLessThan(100)
       expect(layout.credit).toBeNull()
       expect(captionLayout(style, 'grid4', 0, false).caption).toBeNull()
     }
@@ -41,7 +44,9 @@ describe('captionLayout: where a caption goes, per style (spec 47, 4.3)', () => 
   it('Souvenir writes it in the band of the polaroid', () => {
     const layout = captionLayout('souvenir', 'twoStack', 0, true)
     expect(layout.caption!.h).toBeGreaterThan(0)
-    expect(layout.photo.h + layout.caption!.h).toBeCloseTo(100)
+    // Four fifths of the band, centred in it.
+    expect(layout.photo.h + layout.caption!.h / 0.8).toBeCloseTo(100)
+    expect(layout.caption!.y + layout.caption!.h).toBeLessThan(100)
     expect(captionLayout('souvenir', 'twoStack', 0, false).caption).toBeNull()
     expect(captionLayout('souvenir', 'twoStack', 0, false).photo.h).toBeLessThan(100)
   })
@@ -97,7 +102,10 @@ describe('captionLayout: where a caption goes, per style (spec 47, 4.3)', () => 
             expect(photo.h).toBeLessThanOrEqual(100)
             if (caption !== null) {
               expect(caption.y).toBeGreaterThanOrEqual(0)
-              expect(caption.y + caption.h).toBeLessThanOrEqual(100.0001)
+              // The one box that leaves its slot: Magazine's band, which the drawing starts 6 pt into.
+              expect(caption.y + caption.h).toBeLessThanOrEqual(
+                style === 'magazine' && template === 'full' ? 102 : 100.0001,
+              )
               expect(caption.h).toBeGreaterThan(0)
             }
           }

@@ -21,6 +21,7 @@ import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteReposito
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
@@ -81,6 +82,7 @@ const makeWorld = (maxPhotos = 300): World => {
     preview: makePreviewAlbumBook({
       ...state,
       clock: new FakeClock(atPlus(24 * 3_600_000)),
+      measurer: new FakeBookTextMeasurer(),
       policy: { enabled: true, maxPhotos, maxMessages: 60 },
     }),
   }
@@ -132,6 +134,7 @@ describe('previewAlbumBook', () => {
         missions: world.missions,
         invites: world.invites,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
+        measurer: new FakeBookTextMeasurer(),
         policy: { enabled: false, maxPhotos: 300, maxMessages: 60 },
       })
       expect(await off(INPUT)).toMatchObject({ ok: false, error: { code: 'book.unavailable' } })
@@ -182,6 +185,14 @@ describe('previewAlbumBook', () => {
   })
 
   describe('the plan is the one the PDF is made from', () => {
+    it('names no page and no text origin for the automatic book, and measures nothing', async () => {
+      seedMany(3)
+      const book = await preview()
+      expect(book.pages.every((page) => page.id === null)).toBe(true)
+      expect(book.textOrigins).toEqual({})
+      expect(book.fits.texts).toEqual({})
+    })
+
     it('lays out the same pages as composeBook on the same photographs', async () => {
       seedMany(30)
       const book = await preview()
@@ -418,6 +429,7 @@ describe('previewAlbumBook', () => {
         clients: world.clients,
         invites: world.invites,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
+        measurer: new FakeBookTextMeasurer(),
         policy: { enabled: true, maxPhotos: 300, maxMessages: 1 },
       })
       seedMany(3)
@@ -462,6 +474,19 @@ describe('La Gazette', () => {
 })
 
 describe('where things sit on the page', () => {
+  it("says where each photograph's caption goes (captionLayout), and gives a photograph without one no box", async () => {
+    seed({ id: 'p1', caption: 'Le gâteau' })
+    const withCaption = (await preview({ style: 'noir' })).pages.find((p) => p.photos.length > 0)!
+    expect(withCaption.slots[0]!.caption).toMatchObject({ credit: 'pen' })
+    expect(withCaption.slots[0]!.caption.box!.h).toBeGreaterThan(0)
+    expect(withCaption.slots[0]!.caption.room).toBeGreaterThan(withCaption.slots[0]!.caption.box!.h)
+
+    const bare = (await preview({ style: 'noir', showCaptions: false })).pages.find(
+      (p) => p.photos.length > 0,
+    )!
+    expect(bare.slots[0]!.caption).toEqual({ room: 0, box: null, credit: 'pen' })
+  })
+
   it('gives each photograph the slot its style gives it, and says whether it is contained', async () => {
     seed({ id: 'p1' })
     const classique = await preview({ style: 'classique' })
@@ -600,7 +625,7 @@ describe('previewAlbumBook: the invitation’s programme (spec 47, PR 6)', () =>
       },
     })
     const book = await preview()
-    expect(book.chapters.map((chapter) => chapter.titleOrigin)).toEqual(['auto', 'programme'])
+    expect(book.textOrigins).toEqual({ 'chapter:1:title': 'programme' })
     expect(book.chapters[1]!.title).toBe('Le dîner')
     expect(book.chapters[1]!.subtitle).toContain(' · La grange · ')
     expect(book.chapters[0]!.title).not.toBe('Le dîner')
@@ -610,6 +635,6 @@ describe('previewAlbumBook: the invitation’s programme (spec 47, PR 6)', () =>
   it('keeps every title automatic when the event has no programme', async () => {
     seedMany(30)
     const book = await preview()
-    expect(book.chapters.every((chapter) => chapter.titleOrigin === 'auto')).toBe(true)
+    expect(book.textOrigins).toEqual({})
   })
 })

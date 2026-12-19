@@ -1,3 +1,4 @@
+import type { BookHostTexts } from '../../domain/book/bookHostTexts'
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
 import type { BookColours, BookStyleDef } from '../../domain/book/bookStyles'
 import type { ProgrammeLabels } from '../../domain/book/bookProgramme'
@@ -58,6 +59,12 @@ export interface BookRenderInput {
     readonly photoAuthor?: string | null
     readonly photoTime?: string | null
   }
+  /**
+   * Spec 47: what the host wrote over the automatic book (a draft's texts, dedication, text pages, focal points), already
+   * `pdfSafeText`. Absent for an automatic book, which draws exactly what it always drew. The cover's title and subtitle
+   * above are the effective ones: the caller has chosen the host's over the options'.
+   */
+  readonly host?: BookHostTexts
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
   /** The `display` rendition (a JPEG), on demand. A photograph that cannot be read ends the render. */

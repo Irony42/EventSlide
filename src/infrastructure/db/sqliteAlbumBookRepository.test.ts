@@ -4,6 +4,7 @@ import {
   albumBookRepositoryContract,
 } from '../../application/testing/contracts/albumBookRepositoryContract'
 import { requestBook } from '../../domain/book/albumBook'
+import { emptyEdits, type BookEdits } from '../../domain/book/bookDraft'
 import type { BookPlan } from '../../domain/book/bookPlan'
 import { asEventId } from '../../domain/shared/ids'
 import { closeDatabase, openDatabase, type Db } from './connection'
@@ -154,5 +155,87 @@ describe('SqliteAlbumBookRepository', () => {
       await expect(repo.find(wedding)).rejects.toThrow(/print_skipped/)
       closeDatabase(db)
     })
+  })
+})
+
+describe('the validated columns', () => {
+  const wedding = asEventId('evt-wedding')
+  const options = {
+    title: 'T',
+    subtitle: '',
+    language: 'en',
+    style: 'classique',
+    selection: { kind: 'all' },
+    showAuthors: false,
+    showCaptions: false,
+    includeGuestbook: false,
+    printVersion: false,
+    timeZone: 'Europe/Paris',
+  } as const
+  const plan = {
+    chapters: [],
+    pages: [{ id: 'p1', template: 'title', slots: [] }],
+    selectedCount: 0,
+    counts: { photos: 0, photographers: 0, hearts: 0, messages: 0, voices: 0, videos: 0 },
+    includedMessages: 0,
+    extraMessages: 0,
+    hearts: {},
+    photographers: [],
+    favouritesPage: null,
+    guestbookPage: null,
+  } as BookPlan
+
+  it('refuses to write edits that carry a guest text or an unknown key', async () => {
+    const db = migratedDatabase()
+    const repo = new SqliteAlbumBookRepository(db)
+    const edits = { ...emptyEdits(), note: 'Léa, 06 12 34 56 78' } as unknown as BookEdits
+
+    await expect(
+      repo.saveRequest(requestBook(wedding, options, new Date(AT), { revision: 1, plan, edits })),
+    ).rejects.toThrow()
+
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM album_books`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it.each(['validated_plan_json', 'validated_edits_json'])(
+    'refuses to read a row whose %s was tampered with',
+    async (column) => {
+      const db = migratedDatabase()
+      const repo = new SqliteAlbumBookRepository(db)
+      await repo.saveRequest(
+        requestBook(wedding, options, new Date(AT), { revision: 1, plan, edits: emptyEdits() }),
+      )
+      db.prepare(`UPDATE album_books SET ${column} = '{"pages":1}'`).run()
+
+      await expect(repo.find(wedding)).rejects.toThrow(new RegExp(column))
+      closeDatabase(db)
+    },
+  )
+
+  it('stores the validated copy as two JSON documents, and nothing for an automatic book', async () => {
+    const db = migratedDatabase()
+    const repo = new SqliteAlbumBookRepository(db)
+    await repo.saveRequest(
+      requestBook(wedding, options, new Date(AT), { revision: 2, plan, edits: emptyEdits() }),
+    )
+    const row = db
+      .prepare<[], Record<string, unknown>>(
+        `SELECT from_draft_revision, validated_plan_json, validated_edits_json FROM album_books`,
+      )
+      .get()
+    expect(row?.['from_draft_revision']).toBe(2)
+    expect(JSON.parse(String(row?.['validated_plan_json']))).toEqual(plan)
+    expect(JSON.parse(String(row?.['validated_edits_json']))).toEqual(emptyEdits())
+
+    await repo.saveRequest(requestBook(wedding, options, new Date(AT)))
+    expect(
+      db
+        .prepare(
+          `SELECT from_draft_revision, validated_plan_json, validated_edits_json FROM album_books`,
+        )
+        .get(),
+    ).toEqual({ from_draft_revision: null, validated_plan_json: null, validated_edits_json: null })
+    closeDatabase(db)
   })
 })

@@ -1,10 +1,11 @@
 import type { PlanPage } from '../../../../domain/book/bookPlan'
+import { CAPTION_BAR, polaroidBand } from '../../../../domain/book/bookCaptionLayout'
 import { polaroidRotation } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from '../../../../domain/book/bookTemplates'
 import { isContained, slotForStyle } from '../../../../domain/book/bookSlots'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { shadowImage, type Prepared } from '../bookImages'
-import { TRIM_PT, body, drawText, loud, noteOrnament, origin, toRect, type DrawContext, type Rect } from './context'
+import { TRIM_PT, body, drawText, loud, noteOrnament, origin, placeOf, toRect, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor, putImage, sharedImage } from './images'
 import { sheetBox } from './furniture'
 import { drawCornerMount } from './noir'
@@ -44,7 +45,7 @@ export const slotFor = (ctx: DrawContext, template: TemplateId, index: number): 
 /** The border and the caption band of a polaroid in a slot, and the room left for the photograph. */
 export const polaroidRoom = (slot: Rect): { pad: number; band: number; avail: Rect } => {
   const pad = 0.04 * Math.min(slot.w, slot.h)
-  const band = Math.max(22, 0.14 * slot.h)
+  const band = polaroidBand(slot.h)
   return { pad, band, avail: { x: slot.x, y: slot.y, w: slot.w - 2 * pad, h: slot.h - pad - band } }
 }
 
@@ -73,6 +74,7 @@ export const drawPolaroid = async (
 ): Promise<void> => {
   const { doc, input } = ctx
   const { pad, band, avail } = polaroidRoom(slot)
+  const place = placeOf(ctx, slot, false, extras.caption !== null)
   const image = await imageFor(ctx, id, avail, 'contain')
   const { frame, photo } = polaroidFrame(slot, image)
   const cx = frame.x + frame.w / 2
@@ -86,11 +88,11 @@ export const drawPolaroid = async (
   doc.rect(frame.x, frame.y, frame.w, frame.h).fill('#ffffff')
   noteOrnament(ctx, 'polaroid', frame)
   doc.image(image.jpeg, photo.x, photo.y, { width: photo.w, height: photo.h })
-  if (extras.caption !== null) {
+  if (extras.caption !== null && place.box !== null) {
     drawText(
       ctx,
       extras.caption,
-      { x: photo.x, y: photo.y + photo.h + band * 0.1, w: photo.w, h: band * 0.8 },
+      { x: photo.x, y: photo.y + photo.h + (band - place.box.h) / 2, w: photo.w, h: place.box.h },
       {
         role: 'body',
         size: 16,
@@ -183,11 +185,12 @@ export const drawPhoto = async (
   putImage(ctx, image, target)
 
   const shown = contain ? imageBox(image, target) : target
+  const place = placeOf(ctx, rect, false, extras.caption !== null, template)
   const below: Rect = { x: rect.x, y: shown.y + shown.h + 4, w: rect.w, h: 0.07 * TRIM_PT }
   if (template === 'single' || (template === 'full' && style.fullTemplate === 'single')) {
     let y = shown.y + shown.h + 6
-    if (extras.caption !== null) {
-      y += drawText(ctx, extras.caption, { ...below, y }, {
+    if (extras.caption !== null && place.box !== null) {
+      y += drawText(ctx, extras.caption, { ...below, y, h: place.box.h }, {
         role: 'body',
         size: 11,
         fit: true,
@@ -215,6 +218,8 @@ export const drawPhoto = async (
       })
     }
   } else if (bleeds && (extras.caption !== null || extras.author !== null)) {
+    // The caption's own box is the band's less its first 6 pt; with only an author the band is the same.
+    const text = placeOf(ctx, rect, false, true, template).box!
     const band: Rect = {
       x: rect.x,
       y: rect.y + rect.h - 0.12 * TRIM_PT,
@@ -223,20 +228,20 @@ export const drawPhoto = async (
     }
     doc.save().opacity(0.45).rect(band.x, band.y, band.w, band.h).fill('#000000').restore()
     noteOrnament(ctx, 'band', band)
-    drawText(ctx, [extras.caption, extras.author].filter(Boolean).join('  '), { ...band, x: band.x + 0.06 * TRIM_PT, w: band.w - 0.12 * TRIM_PT, y: band.y + 6 }, {
+    drawText(ctx, [extras.caption, extras.author].filter(Boolean).join('  '), { x: rect.x + text.x, y: rect.y + text.y, w: text.w, h: text.h }, {
       role: 'body',
       size: 11,
       fit: true,
       minSize: 7,
       color: '#ffffff',
     })
-  } else if (extras.caption !== null) {
+  } else if (extras.caption !== null && place.box !== null) {
     // Pages of several photographs have no room beneath a photograph: the line goes on a soft bar
     // at its foot.
-    const bar: Rect = { x: shown.x, y: shown.y + shown.h - 15, w: shown.w, h: 15 }
+    const bar: Rect = { x: shown.x, y: shown.y + shown.h - CAPTION_BAR.height, w: shown.w, h: CAPTION_BAR.height }
     doc.save().opacity(0.5).rect(bar.x, bar.y, bar.w, bar.h).fill('#000000').restore()
     noteOrnament(ctx, 'bar', bar)
-    drawText(ctx, extras.caption, { ...bar, x: bar.x + 5, y: bar.y + 3.5, w: bar.w - 10, h: 10 }, {
+    drawText(ctx, extras.caption, { x: bar.x + CAPTION_BAR.insetX, y: bar.y + CAPTION_BAR.insetY, w: bar.w - 2 * CAPTION_BAR.insetX, h: place.box.h }, {
       role: 'body',
       size: 7,
       fit: true,
@@ -308,8 +313,10 @@ export const drawWideHalf = async (
     height: whole.h,
   })
   doc.restore()
-  if (half === 'right' && extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: origin(mode) + 0.06 * TRIM_PT, y: origin(mode) + 0.9 * TRIM_PT, w: 0.88 * TRIM_PT, h: 14 }, {
+  const place = placeOf(ctx, { x: 0, y: 0, w: 2 * TRIM_PT, h: TRIM_PT }, true, extras.caption !== null, 'wide')
+  if (half === 'right' && extras.caption !== null && place.box !== null) {
+    const at = place.box
+    drawText(ctx, extras.caption, { x: origin(mode) + at.x - TRIM_PT, y: origin(mode) + at.y, w: at.w, h: at.h }, {
       role: 'body',
       size: 10,
       color: '#ffffff',

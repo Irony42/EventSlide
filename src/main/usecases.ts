@@ -77,6 +77,7 @@ import type { AccountHoldings } from '../application/ports/accountHoldings'
 import { type EventCreationPolicy } from '../application/usecases/events/createEvent'
 import type { AlbumBookRepository } from '../application/ports/albumBookRepository'
 import type { BookFileStore } from '../application/ports/bookFileStore'
+import type { BookTextMeasurer } from '../application/ports/bookTextMeasurer'
 import type { AlbumExportRepository } from '../application/ports/albumExportRepository'
 import type { ExportFileStore } from '../application/ports/exportFileStore'
 import type { ReelRenderer } from '../application/ports/reelRenderer'
@@ -130,6 +131,7 @@ export interface Adapters {
   /** The event's photo book (spec 04): its row, and the PDF file it names. */
   readonly books: AlbumBookRepository
   readonly bookFiles: BookFileStore
+  readonly bookText: BookTextMeasurer
   /** The event's verified archive (spec 22): its row, and the ZIP file it names. */
   readonly exports: AlbumExportRepository
   readonly exportFiles: ExportFileStore

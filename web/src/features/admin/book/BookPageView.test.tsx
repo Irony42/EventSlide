@@ -111,8 +111,24 @@ describe('BookPageView, the pages', () => {
           [aPreviewPhoto('p2', { caption: 'Les mariés' }), aPreviewPhoto('p3')],
           [],
           [
-            { x: 17, y: 8, w: 66, h: 41, contain: false, hero: false },
-            { x: 17, y: 51, w: 66, h: 41, contain: false, hero: false },
+            {
+              x: 17,
+              y: 8,
+              w: 66,
+              h: 41,
+              contain: false,
+              hero: false,
+              caption: { room: 0, box: null, credit: null },
+            },
+            {
+              x: 17,
+              y: 51,
+              w: 66,
+              h: 41,
+              contain: false,
+              hero: false,
+              caption: { room: 0, box: null, credit: null },
+            },
           ],
         ),
       ],
@@ -123,7 +139,17 @@ describe('BookPageView, the pages', () => {
   })
 
   it('counts the hearts on the hero of a Magazine page only', () => {
-    const slots = [{ x: 0, y: 0, w: 100, h: 100, contain: false, hero: true }]
+    const slots = [
+      {
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        contain: false,
+        hero: true,
+        caption: { room: 0, box: null, credit: null },
+      },
+    ]
     const hearted = [aPreviewPhoto('p1', { hearts: 5 })]
     const magazine = aBookPreview({
       style: 'magazine',
@@ -150,7 +176,17 @@ describe('BookPageView, the pages', () => {
           'single',
           [aPreviewPhoto('p1', { hearts: 5 })],
           [],
-          [{ x: 12, y: 10, w: 76, h: 66, contain: true, hero: true }],
+          [
+            {
+              x: 12,
+              y: 10,
+              w: 76,
+              h: 66,
+              contain: true,
+              hero: true,
+              caption: { room: 0, box: null, credit: null },
+            },
+          ],
         ),
       ],
     })
@@ -314,7 +350,17 @@ describe('BookPageView, the pages', () => {
           'twoSide',
           [aPreviewPhoto('p2', { caption: 'Le bal', missionLabel: 'Mission : le bal' })],
           [],
-          [{ x: 8, y: 17, w: 41, h: 66, contain: false, hero: false }],
+          [
+            {
+              x: 8,
+              y: 17,
+              w: 41,
+              h: 66,
+              contain: false,
+              hero: false,
+              caption: { room: 0, box: null, credit: null },
+            },
+          ],
         ),
       ],
     })
@@ -381,7 +427,17 @@ describe('BookPageView, Album noir', () => {
           'twoSide',
           [aPreviewPhoto('p2', { caption: 'Le bal', authorLabel: 'photo Léa' })],
           [],
-          [{ x: 8, y: 17, w: 41, h: 66, contain: false, hero: false }],
+          [
+            {
+              x: 8,
+              y: 17,
+              w: 41,
+              h: 66,
+              contain: false,
+              hero: false,
+              caption: { room: 0, box: null, credit: null },
+            },
+          ],
         ),
       ],
     })
@@ -487,6 +543,7 @@ describe('BookPageView, Planche-contact and Collection (spec 46)', () => {
       h: 8,
       contain: true,
       hero: false,
+      caption: { room: 0, box: null, credit: null },
     }))
     const boxes = [0, 1, 2, 3].map((i) => ({ x: 9, y: 4 + i, w: 40, h: 3 }))
     const page = aPreviewPage('contactSheet', photos, boxes, slots, {
@@ -514,6 +571,7 @@ describe('BookPageView, Planche-contact and Collection (spec 46)', () => {
       h: 34,
       contain: true,
       hero: false,
+      caption: { room: 0, box: null, credit: null },
     }))
     const page = aPreviewPage('sticker6', photos, [{ x: 8, y: 6, w: 84, h: 7 }], slots, {
       empties: [{ x: 8, y: 56, w: 25, h: 34, number: 4 }],
@@ -595,7 +653,17 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
       'chapter',
       [lead],
       [],
-      [{ x: 7, y: 30, w: 86, h: 38, contain: true, hero: true }],
+      [
+        {
+          x: 7,
+          y: 30,
+          w: 86,
+          h: 38,
+          contain: true,
+          hero: true,
+          caption: { room: 50, box: { x: 0, y: 0, w: 0, h: 30 }, credit: 'below' },
+        },
+      ],
       {
         chapter: 0,
       },
@@ -641,7 +709,17 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
         'chapter',
         [aPreviewPhoto('p1')],
         [],
-        [{ x: 7, y: 30, w: 86, h: 38, contain: true, hero: true }],
+        [
+          {
+            x: 7,
+            y: 30,
+            w: 86,
+            h: 38,
+            contain: true,
+            hero: true,
+            caption: { room: 0, box: null, credit: null },
+          },
+        ],
         { chapter: 0 },
       )
       const { container, unmount } = draw(
@@ -787,7 +865,17 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
       'chapter',
       [lead],
       [],
-      [{ x: 10, y: 30, w: 30, h: 30, contain: true, hero: true }],
+      [
+        {
+          x: 10,
+          y: 30,
+          w: 30,
+          h: 30,
+          contain: true,
+          hero: true,
+          caption: { room: 0, box: null, credit: null },
+        },
+      ],
       {
         chapter: 0,
       },
@@ -927,7 +1015,17 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
       'single',
       [aPreviewPhoto('p1', { author: 'Léa', time: '21:47', photoNumber: 17 })],
       [],
-      [{ x: 7, y: 10, w: 86, h: 70, contain: true, hero: true }],
+      [
+        {
+          x: 7,
+          y: 10,
+          w: 86,
+          h: 70,
+          contain: true,
+          hero: true,
+          caption: { room: 0, box: null, credit: null },
+        },
+      ],
     )
     const single = draw(risoPreview({ pages: [lone] }), {
       kind: 'page',
@@ -949,8 +1047,24 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
       ],
       [],
       [
-        { x: 7, y: 10, w: 40, h: 40, contain: true, hero: false },
-        { x: 53, y: 10, w: 40, h: 40, contain: true, hero: false },
+        {
+          x: 7,
+          y: 10,
+          w: 40,
+          h: 40,
+          contain: true,
+          hero: false,
+          caption: { room: 0, box: null, credit: null },
+        },
+        {
+          x: 53,
+          y: 10,
+          w: 40,
+          h: 40,
+          contain: true,
+          hero: false,
+          caption: { room: 0, box: null, credit: null },
+        },
       ],
     )
     const shared = draw(risoPreview({ pages: [duo] }), {
@@ -1020,7 +1134,17 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
       'full',
       [aPreviewPhoto('p1', { author: null, time: '22:05' })],
       [],
-      [{ x: 0, y: 0, w: 100, h: 100, contain: false, hero: false }],
+      [
+        {
+          x: 0,
+          y: 0,
+          w: 100,
+          h: 100,
+          contain: false,
+          hero: false,
+          caption: { room: 0, box: null, credit: null },
+        },
+      ],
     )
     const { container } = draw(risoPreview({ pages: [full] }), sheetOf(full), 'thumb')
 
@@ -1029,7 +1153,17 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
   })
 
   it('writes the caption of a lone photograph under it, and none for a photograph that has no caption', () => {
-    const slots = [{ x: 7, y: 10, w: 86, h: 70, contain: false, hero: true }]
+    const slots = [
+      {
+        x: 7,
+        y: 10,
+        w: 86,
+        h: 70,
+        contain: false,
+        hero: true,
+        caption: { room: 30, box: { x: 0, y: 0, w: 0, h: 26 }, credit: null },
+      },
+    ]
     const withCaption = aPreviewPage(
       'single',
       [aPreviewPhoto('p1', { caption: 'Le bouquet' })],
@@ -1066,7 +1200,17 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
       'single',
       [aPreviewPhoto('p1')],
       [],
-      [{ x: 7, y: 10, w: 86, h: 70, contain: true, hero: true }],
+      [
+        {
+          x: 7,
+          y: 10,
+          w: 86,
+          h: 70,
+          contain: true,
+          hero: true,
+          caption: { room: 0, box: null, credit: null },
+        },
+      ],
     )
     const chapterPage = aPreviewPage('chapter', [], [], [], { chapter: 0 })
     const preview = risoPreview({ riso: null, pages: [lone, chapterPage] })
@@ -1083,5 +1227,77 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
     cover.unmount()
     draw(preview, { kind: 'back' })
     expect(screen.queryByText(RISO.proof)).toBeNull()
+  })
+})
+
+describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
+  const boxes = [
+    { x: 20, y: 32, w: 60, h: 36 },
+    { x: 25, y: 72, w: 50, h: 6 },
+  ]
+
+  it('writes the dedication in italic with the signature under it', () => {
+    const dedication = aPreviewPage('dedication', [], boxes, [], {
+      dedication: { text: 'Pour Mamie Jo', signature: 'Camille & Sacha' },
+    })
+    const preview = aBookPreview({ pages: [dedication] })
+    draw(preview, page(preview, 'dedication'))
+
+    expect(screen.getByText('Pour Mamie Jo').className).toMatch(/italic/)
+    expect(screen.getByText('Camille & Sacha')).toBeVisible()
+  })
+
+  it('draws nothing for a dedication page the preview carries no words for', () => {
+    const preview = aBookPreview({ pages: [aPreviewPage('dedication', [], boxes)] })
+    expect(draw(preview, page(preview, 'dedication')).container.querySelector('p')).toBeNull()
+  })
+
+  it('writes a page of text: its title, then its words', () => {
+    const textPage = aPreviewPage('textPage', [], boxes, [], {
+      textPage: { title: 'Le programme', text: 'Brunch à onze heures' },
+    })
+    const preview = aBookPreview({ pages: [textPage] })
+    draw(preview, page(preview, 'textPage'))
+
+    expect(screen.getByText('Le programme')).toBeVisible()
+    expect(screen.getByText('Brunch à onze heures')).toBeVisible()
+  })
+
+  it('draws nothing for a page of text the preview carries no words for', () => {
+    const preview = aBookPreview({ pages: [aPreviewPage('textPage', [], boxes)] })
+    expect(draw(preview, page(preview, 'textPage')).container.querySelector('p')).toBeNull()
+  })
+
+  it('writes the host line of the closing page, above the notes', () => {
+    const preview = aBookPreview({
+      closingNotes: ['2 vidéos ne figurent pas dans ce livre'],
+      endNote: { text: 'À l’année prochaine', box: { x: 15, y: 18, w: 70, h: 19 } },
+    })
+    draw(preview, page(preview, 'end'))
+
+    expect(screen.getByText('À l’année prochaine')).toBeVisible()
+    expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
+  })
+
+  it('aims a photograph the host cropped with object-position, and leaves the others alone', () => {
+    const slot = {
+      x: 8,
+      y: 8,
+      w: 84,
+      h: 84,
+      contain: false,
+      hero: true,
+      caption: { room: 0, box: null, credit: null },
+    }
+    const photo = aPreviewPhoto('p1', { width: 3000, height: 2000 })
+    const aimed = aPreviewPage('twoStack', [photo], [], [{ ...slot, focal: { x: 0, y: 0.5 } }])
+    const preview = aBookPreview({ pages: [aimed] })
+    const { container } = draw(preview, page(preview, 'twoStack'))
+    expect((container.querySelector('img') as HTMLElement).style.objectPosition).toBe('0% 50%')
+
+    const plain = aPreviewPage('twoStack', [photo], [], [slot])
+    const other = aBookPreview({ pages: [plain] })
+    const { container: untouched } = draw(other, page(other, 'twoStack'))
+    expect((untouched.querySelector('img') as HTMLElement).style.objectPosition).toBe('')
   })
 })

@@ -123,6 +123,10 @@ p.authors {
   text-align: center;
 }
 
+.italic {
+  font-style: italic;
+}
+
 .left {
   text-align: start;
 }

@@ -177,5 +177,6 @@ export const makeRequestAlbumBook =
     // After the row says it is queued: a subscriber must never learn of work that cannot be done
     // yet. This is what wakes the worker.
     bus.publish({ type: 'book.changed', eventId: input.eventId })
-    return ok(book)
+    // As stored: the repository carries over the count of books the event already finished (spec 47).
+    return ok({ ...book, version: existing?.version ?? 0 })
   }

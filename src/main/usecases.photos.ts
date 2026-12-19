@@ -180,6 +180,7 @@ export const photosUseCases = (
     missions: adapters.missions,
     invites: adapters.guestInvites,
     clock: adapters.clock,
+    measurer: adapters.bookText,
     policy: policy.book,
   }),
   downloadAlbumBook: makeDownloadAlbumBook({

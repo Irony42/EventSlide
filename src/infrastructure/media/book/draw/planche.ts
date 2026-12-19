@@ -1,9 +1,10 @@
-import { chapterNameText, chapterSubtitleText } from '../../../../domain/book/bookChapters'
+import { chapterSubtitleText } from '../../../../domain/book/bookChapters'
+import { chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import type { BookPlan, PlanPage } from '../../../../domain/book/bookPlan'
 import { PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES, CONTACT_STRIP } from '../../../../domain/book/bookTemplates'
 import type { PhotoId } from '../../../../domain/shared/ids'
-import { MM, TRIM_PT, drawText, noteOrnament, toRect, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, drawText, noteOrnament, placeOf, toRect, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor, putImage } from './images'
 import { textBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -140,14 +141,14 @@ export const drawContactSheet = async (ctx: DrawContext, page: PlanPage): Promis
       minSize: 14,
       color: input.colours.ink,
     })
-    drawText(ctx, chapterNameText(chapter, input.language, input.programme), textBox(ctx, 'contactSheet', 1), {
+    drawText(ctx, chapterTitleWith(chapter, input.language, input.host, input.programme), textBox(ctx, 'contactSheet', 1), {
       role: 'authors',
       size: 17,
       fit: true,
       minSize: 9,
       color: input.colours.accentText,
     })
-    const meta = `${input.texts.views(page.slots.length, chapter.photoCount)}\n${chapterSubtitleText(chapter, input.timeZone, input.language, input.programme).split(' · ')[0]}`
+    const meta = `${input.texts.views(page.slots.length, chapter.photoCount)}\n${chapterSubtitleText(chapter, input.timeZone, input.language).split(' · ')[0]}`
     drawText(ctx, meta, textBox(ctx, 'contactSheet', 2), {
       role: 'authors',
       size: 12,
@@ -208,7 +209,7 @@ export const drawFrameMount = async (
   const large = slot.w >= 0.5 * TRIM_PT
   const chipH = large ? 15 : 11
   const size = large ? 10 : 7.5
-  const captionH = extras.caption === null ? 0 : large ? 26 : 16
+  const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
   const room = chipH + 4 + captionH + (captionH > 0 ? 2 : 0)
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - room, 6 * MM) }
   const line = 0.3 * MM

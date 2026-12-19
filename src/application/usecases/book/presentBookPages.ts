@@ -1,0 +1,413 @@
+import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
+import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
+import {
+  chapterSubtitleWith,
+  chapterTitleWith,
+  dedicationOf,
+  effectiveCoverTexts,
+  focalOf,
+  hostTextsOf,
+  textPageOf,
+} from '../../../domain/book/bookHostTexts'
+import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
+import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
+import { risoInks } from '../../../domain/book/bookRiso'
+import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
+import { pickCoverPhoto } from '../../../domain/book/bookCover'
+import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
+import type { BookPhoto } from '../../../domain/book/bookInput'
+import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
+import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book/bookPlan'
+import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
+import { captionPlace, PAGE_PT } from '../../../domain/book/bookCaptionLayout'
+import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
+import { BOOK_TEMPLATES, pageCountOf } from '../../../domain/book/bookTemplates'
+import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
+import { formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
+import { pdfSafeText } from '../../../domain/book/pdfSafeText'
+import { DisplayName } from '../../../domain/guests/displayName'
+import { Caption } from '../../../domain/photos/caption'
+import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../../../domain/shared/ids'
+import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
+import { measureBookFits } from './bookFits'
+import type {
+  BookPreview,
+  BookPreviewPage,
+  BookPreviewPhoto,
+  BookTextOrigin,
+  PreviewBox,
+} from './bookPreviewModel'
+
+/** The photographers listed on the thanks page of a preview: more are cut, the PDF fits them all. */
+export const MAX_THANKED = 300
+
+/** The words the preview shows are cut by the same rules the PDF applies (`pdfSafeText`); empty ones are no words. */
+export const textOrNull = (text: string | null, maxLength: number): string | null => {
+  if (text === null) return null
+  const safe = pdfSafeText(text, maxLength)
+  return safe === '' ? null : safe
+}
+
+/** What is published about the book's photographs and messages now, and the album's own figures (spec 47, 5). */
+export interface BookPresentFacts {
+  readonly options: BookOptionsV2
+  /** The published photographs the plan draws from (clips left out), with the figures the plan was composed from. */
+  readonly rows: readonly BookPhoto[]
+  /** The guests' captions as written, by photograph. */
+  readonly captions: ReadonlyMap<PhotoId, string | null>
+  /** The guest-book entries the plan can place. */
+  readonly messages: ReadonlyMap<
+    GuestbookEntryId,
+    { readonly text: string; readonly guestId: GuestId | null }
+  >
+  readonly videos: number
+  readonly voices: number
+  /** The start of the event, for the date under an empty subtitle. */
+  readonly startsAt: Date | null
+  readonly accentHue: number
+  /** The invitation's programme (spec 47, PR 6): the labels a chapter's title and place come from. Empty when it has none. */
+  readonly programme: ProgrammeLabels
+}
+
+/**
+ * The words read for the plan (guest names, mission prompts), and the host's edits when the book is a draft. Guest
+ * words are shown as they are: this function never writes them.
+ */
+export interface BookPresentTexts {
+  /** Empty when names are off: every answer is then `null`. */
+  readonly names: ReadonlyMap<GuestId, string>
+  /** The prompts of the missions the plan's photographs answer, already made safe. */
+  readonly prompts: ReadonlyMap<MissionId, string>
+  readonly edits: BookEdits | null
+}
+
+/**
+ * Spec 47, 5: the presentation of a plan, apart from its composition and its reads, so the live preview and a draft
+ * both come out of one function. Pure but for the measurer (injected: it is the one `drawText` uses).
+ */
+export const presentBookPages = (
+  plan: BookPlan,
+  facts: BookPresentFacts,
+  words: BookPresentTexts,
+  measurer: BookTextMeasurer,
+): BookPreview => {
+  const { options, rows } = facts
+  const { language, timeZone } = options
+  const { names } = words
+  const edits = words.edits ?? emptyEdits()
+  // The host's words, already `pdfSafeText` (an automatic book has none): one source for every text (spec 47, 4.2).
+  const host = hostTextsOf(edits)
+  const metaOf = new Map(rows.map((row) => [row.id, row]))
+  const entryById = facts.messages
+  const promptOfMission = words.prompts
+  const videos = facts.videos
+  const voices = facts.voices
+  const texts = BOOK_TEXTS[language]
+  const style = BOOK_STYLE_DEFS[options.style]
+  // Nobody is asked for when names are off, so the table is empty and every answer is `null`.
+  const nameOf = (guestId: GuestId | null): string | null =>
+    guestId === null ? null : textOrNull(names.get(guestId) ?? null, DisplayName.maxLength)
+
+  // The host's own caption replaces the guest's, and "hidden" removes it; a guest's caption is shown as written.
+  const captionOf = (id: PhotoId): string | null => {
+    const edit = edits.captions[id]
+    if (edit !== undefined) {
+      return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)
+    }
+    return options.showCaptions
+      ? textOrNull(facts.captions.get(id) ?? null, Caption.maxLength)
+      : null
+  }
+
+  const numbers = bookNumbers(plan, rows)
+  const previewPhoto = (id: PhotoId): BookPreviewPhoto => {
+    const row = metaOf.get(id)!
+    const author = nameOf(row.guestId)
+    const mission = row.missionId === null ? null : (promptOfMission.get(row.missionId) ?? null)
+    const parts = localParts(row.createdAt.getTime(), timeZone)
+    const time = formatClock(parts.hour, parts.minute, language)
+    return {
+      id,
+      width: row.width,
+      height: row.height,
+      caption: captionOf(id),
+      author,
+      mission,
+      missionLabel: mission === null ? null : texts.mission(mission),
+      authorLabel: author === null ? null : texts.photoBy(author),
+      byline: texts.gazette.byline(author, time),
+      hearts: plan.hearts[id] ?? 0,
+      time,
+      photoNumber: numbers.photoNumbers[id]!,
+      selectionNumber: numbers.selectionNumbers[id]!,
+    }
+  }
+
+  let messagesSeen = false
+  const pages: BookPreviewPage[] = plan.pages.map((page) => {
+    const isMessages = page.template === 'messages'
+    const first = isMessages && !messagesSeen
+    if (isMessages) messagesSeen = true
+    // A page of stickers puts each photograph in the cell its number gives it, and leaves the empty cases their own.
+    const cells = page.template === 'sticker6' ? stickerCellsOf(page, numbers.photoNumbers) : null
+    const cellOf = (index: number): number =>
+      cells === null
+        ? index
+        : cells.findIndex((cell) => cell.kind === 'photo' && cell.index === index)
+    const photos = page.slots.map((slot) => previewPhoto(slot.photoId))
+    const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
+    const boxOf = (cell: number): PreviewBox => {
+      const { x, y, w, h } = slotForStyle(style, page.template, cell)
+      return { x, y, w, h }
+    }
+    return {
+      id: page.id ?? null,
+      template: page.template,
+      span: BOOK_TEMPLATES[page.template].span,
+      chapter: page.chapter ?? null,
+      photos,
+      circled: page.circled ?? [],
+      sheet:
+        page.template === 'contactSheet' && chapter !== undefined
+          ? {
+              plate: texts.plate(chapter.index + 1),
+              views: texts.views(page.slots.length, chapter.photoCount),
+              hours: chapterSubtitleText(chapter, timeZone, language).split(' · ')[0]!,
+            }
+          : null,
+      empties:
+        cells === null
+          ? []
+          : cells.flatMap((cell, at) =>
+              cell.kind === 'empty' ? [{ ...boxOf(at), number: cell.number }] : [],
+            ),
+      stickerRange:
+        cells === null || cells.length === 0
+          ? null
+          : texts.numbersRange(
+              String(cells[0]!.number).padStart(3, '0'),
+              String(cells[cells.length - 1]!.number).padStart(3, '0'),
+            ),
+      slots: page.slots.map((_, index) => {
+        const slot = slotForStyle(style, page.template, cellOf(index))
+        const { x, y, w, h } = slot
+        return {
+          x,
+          y,
+          w,
+          h,
+          contain: isContained(style, page.template, slot),
+          hero: slot.role === 'hero',
+          focal: focalOf(host, page.slots[index]!.photoId),
+          caption: captionPlace(
+            style.id,
+            {
+              template: page.template,
+              w: (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
+              h: (h / 100) * PAGE_PT,
+              hero: slot.role === 'hero',
+            },
+            photos[index]!.caption !== null,
+          ),
+        }
+      }),
+      boxes: BOOK_TEMPLATES[page.template].texts.map(({ x, y, w, h }) => ({ x, y, w, h })),
+      messages: (page.messageIds ?? []).map((id) => {
+        const entry = entryById.get(id)!
+        return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
+      }),
+      firstMessages: first,
+      dedication: dedicationOf(page, host),
+      textPage: textPageOf(page, host),
+    }
+  })
+
+  // A plan of a non-empty album always has a photograph, hence a cover.
+  const cover = effectiveCoverTexts(options, edits)
+  const coverId = pickCoverPhoto(plan)!
+  const thanked = plan.photographers.slice(0, MAX_THANKED).flatMap((p) => {
+    const name = nameOf(p.guestId)
+    return name === null ? [] : [{ name, photoCount: p.photoCount }]
+  })
+  const closingNotes = [
+    videosNoteFor(videos, language),
+    voices === 0 ? null : texts.voicesNotIncluded(voices),
+    plan.extraMessages === 0 ? null : texts.extraMessages(plan.extraMessages),
+  ].filter((note): note is string => note !== null)
+
+  const shownCaptions = new Map<PhotoId, string>()
+  for (const page of plan.pages) {
+    for (const slot of page.slots) {
+      const caption = captionOf(slot.photoId)
+      if (caption !== null) shownCaptions.set(slot.photoId, caption)
+    }
+  }
+
+  // The host's own captions are measured as they are shown (made safe and cut), not as typed.
+  const shownEditedCaptions = Object.fromEntries(
+    Object.entries(edits.captions).map(([id, edit]) => [
+      id,
+      edit.mode === 'own'
+        ? { mode: 'own' as const, text: shownCaptions.get(id as PhotoId) ?? '' }
+        : edit,
+    ]),
+  )
+
+  return {
+    style: options.style,
+    colours: resolveBookColours(options.style, facts.accentHue),
+    look: {
+      fullBleed: style.fullBleed,
+      polaroid: style.mount === 'polaroid',
+      mount: style.mount,
+      cover: style.cover,
+      captionStyle: style.captionStyle,
+      chapterOpener: style.chapterOpener,
+      completionPage: style.completionPage,
+      minBodySize: style.minBodySize,
+    },
+    language,
+    cover: {
+      title: pdfSafeText(cover.title, 80),
+      subtitle:
+        cover.subtitle === ''
+          ? formatLongDate((facts.startsAt ?? rows[0]!.createdAt).getTime(), timeZone, language)
+          : pdfSafeText(cover.subtitle, 80),
+      photo: previewPhoto(coverId),
+    },
+    pages,
+    pageCount: pageCountOf(plan.pages) + 2,
+    photoCount: plan.selectedCount,
+    albumPhotos: rows.length,
+    chapters: plan.chapters.map((chapter) => ({
+      index: chapter.index,
+      numeral: chapterNumeral(chapter.index),
+      title: chapterTitleWith(chapter, language, host, facts.programme),
+      subtitle: chapterSubtitleWith(chapter, timeZone, language, host, facts.programme),
+      firstPage: chapter.firstPage,
+      series: texts.series(chapter.index + 1),
+      stickers: texts.stickersIn(chapter.photoCount),
+      brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
+    })),
+    contents: contentsEntries(plan, language, host, facts.programme),
+    stats: {
+      photos: plan.counts.photos,
+      photographers: plan.counts.photographers,
+      hearts: plan.counts.hearts,
+      messages: plan.includedMessages,
+    },
+    texts: {
+      contents: texts.contents,
+      statsTitle: texts.statsTitle,
+      statPhotos: texts.statPhotos,
+      statPhotographers: texts.statPhotographers,
+      statHearts: texts.statHearts,
+      statMessages: texts.statMessages,
+      favourites: texts.favourites,
+      guestbook: texts.guestbook,
+      createdWith: texts.createdWith,
+      circledNote: texts.circledNote,
+      emptyCase: texts.emptyCase,
+      collectionComplete: texts.collectionComplete,
+    },
+    gazette: style.columns
+      ? {
+          name: texts.gazette.name,
+          issue: texts.gazette.issue,
+          edition: texts.gazette.edition,
+          photos: texts.photoCount(plan.counts.photos),
+          guests: texts.gazette.guests(plan.counts.photographers),
+          editions: editionsLine(plan, timeZone, language),
+          front: texts.gazette.front,
+          standfirst: standfirst(plan, language),
+          inIssue: texts.gazette.inIssue,
+          letters: texts.gazette.letters,
+          lettersCount: `${plan.includedMessages.toLocaleString(language)} ${texts.statMessages}`,
+          classifieds: texts.gazette.classifieds,
+          ads: texts.gazette.ads,
+          ours: texts.gazette.ours,
+          made: texts.gazette.made,
+          circulation: texts.gazette.circulation,
+          signoff: texts.gazette.signoff,
+        }
+      : null,
+    riso:
+      style.mount === 'duotone'
+        ? (() => {
+            const inks = risoInks(
+              resolveBookColours(options.style, facts.accentHue).accent,
+              style.paper,
+            )
+            return {
+              thanks: texts.riso.thanks,
+              bye: texts.riso.bye,
+              proof: texts.riso.proof,
+              light: inks.light,
+              shadow: inks.shadow,
+              overlap: inks.overlap,
+            }
+          })()
+        : null,
+    completion: {
+      kept: plan.selectedCount,
+      total:
+        plan.selectedCount + plan.pages.reduce((sum, page) => sum + (page.empties?.length ?? 0), 0),
+      holes: plan.pages.some((page) => page.empties !== undefined),
+    },
+    thanks: {
+      heading:
+        host.thanksTitle ??
+        (thanked.length > 0
+          ? texts.thanksTo(plan.photographers.length)
+          : texts.thanksAnonymous(plan.photographers.length)),
+      names: thanked,
+    },
+    closingNotes,
+    endNote:
+      host.endNote === null
+        ? null
+        : { text: host.endNote, box: percentOf(hostBoxMm(options.style, 'endNote')) },
+    textOrigins: textOriginsOf(edits, plan, facts.programme),
+    // Measured for a draft only: the live preview stays cheap and the browser has no use for its verdicts.
+    fits:
+      words.edits === null
+        ? { texts: {}, captions: {} }
+        : measureBookFits(
+            { options, plan, edits: { ...edits, captions: shownEditedCaptions } },
+            shownCaptions,
+            measurer,
+          ),
+  }
+}
+
+/** A box in millimetres of the cut page, in percent of it. */
+const percentOf = (box: BoxMm): PreviewBox => ({
+  x: (box.x / 210) * 100,
+  y: (box.y / 210) * 100,
+  w: (box.w / 210) * 100,
+  h: (box.h / 210) * 100,
+})
+
+/**
+ * Every text the host wrote is `host`; a chapter title taken from the invitation's programme is `programme` (the host's
+ * own title wins over it); the others are the book's own.
+ */
+const textOriginsOf = (
+  edits: BookEdits,
+  plan: BookPlan,
+  programme: ProgrammeLabels,
+): Record<string, BookTextOrigin> => {
+  const origins: Record<string, BookTextOrigin> = {}
+  for (const chapter of plan.chapters) {
+    if (programmeWordsOf(chapter, programme) !== undefined) {
+      origins[`chapter:${chapter.index}:title`] = 'programme'
+    }
+  }
+  for (const key of Object.keys(edits.texts)) origins[key] = 'host'
+  if (edits.dedication !== null) origins['dedication'] = 'host'
+  for (const [index, fields] of Object.entries(edits.chapters)) {
+    for (const field of Object.keys(fields)) origins[`chapter:${index}:${field}`] = 'host'
+  }
+  for (const page of edits.textPages) origins[`textPage:${page.id}`] = 'host'
+  return origins
+}

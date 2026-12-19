@@ -276,6 +276,7 @@ describe('the real schema', () => {
 
     expect(tableNames(db)).toEqual([
       'account_tokens',
+      'album_book_drafts',
       'album_book_requests',
       'album_books',
       'audit_log',
@@ -6061,6 +6062,133 @@ describe('migration 056: the co-host role', () => {
     expect(() =>
       db.prepare(`UPDATE account_tokens SET event_role = 'cohost' WHERE id = 't1'`).run(),
     ).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+})
+
+describe('migration 057: the photo-book drafts and the validated columns', () => {
+  const AT = '2026-12-19T12:00:00.000Z'
+  const PLAN = '{"chapters":[],"pages":[{"template":"title","slots":[]}]}'
+
+  /** A 3.26 database: an event with a `done` book, a plan, and the request that made it. */
+  const seededAt56 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 57),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('owner', 'o@example.test', 'x', ?)`,
+    ).run(AT)
+    for (const id of ['e', 'f']) {
+      db.prepare(
+        `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+         VALUES (?, 'owner', ?, ?, ?, 'draft', '{}', 1, ?)`,
+      ).run(id, id, id, id.toUpperCase().repeat(6), AT)
+    }
+    db.prepare(
+      `INSERT INTO album_books (event_id, status, options_json, requested_at, snapshot_at, done_at, photo_count,
+                                skipped_count, page_count, byte_size, expires_at, plan_json, selected_count)
+       VALUES ('e', 'done', '{"title":"Mariage"}', ?, ?, ?, 12, 1, 24, 5000, ?, ?, 12)`,
+    ).run(AT, AT, AT, '2027-01-01T00:00:00.000Z', PLAN)
+    db.prepare(
+      `INSERT INTO album_books (event_id, status, options_json, requested_at, snapshot_at)
+       VALUES ('f', 'queued', '{"title":"Gala"}', ?, ?)`,
+    ).run(AT, AT)
+    db.prepare(`INSERT INTO album_book_requests (event_id, requested_at) VALUES ('e', ?)`).run(AT)
+    return db
+  }
+
+  it('057 keeps every book row and reads it as an automatic book of version 0', () => {
+    const db = seededAt56()
+    migrate(db, migrations)
+
+    expect(
+      db
+        .prepare(
+          `SELECT event_id, status, options_json, photo_count, page_count, byte_size, plan_json, selected_count,
+                  version, from_draft_revision, validated_plan_json, validated_edits_json
+             FROM album_books ORDER BY event_id`,
+        )
+        .all(),
+    ).toEqual([
+      {
+        event_id: 'e',
+        status: 'done',
+        options_json: '{"title":"Mariage"}',
+        photo_count: 12,
+        page_count: 24,
+        byte_size: 5000,
+        plan_json: PLAN,
+        selected_count: 12,
+        version: 0,
+        from_draft_revision: null,
+        validated_plan_json: null,
+        validated_edits_json: null,
+      },
+      {
+        event_id: 'f',
+        status: 'queued',
+        options_json: '{"title":"Gala"}',
+        photo_count: null,
+        page_count: null,
+        byte_size: null,
+        plan_json: null,
+        selected_count: null,
+        version: 0,
+        from_draft_revision: null,
+        validated_plan_json: null,
+        validated_edits_json: null,
+      },
+    ])
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM album_book_requests`).get()).toEqual({ n: 1 })
+    closeDatabase(db)
+  })
+
+  it('057 adds the four columns to album_books without rebuilding it (same columns before them, same CHECKs)', () => {
+    const db = seededAt56()
+    const before = (db.prepare(`PRAGMA table_info(album_books)`).all() as { name: string }[]).map(
+      (column) => column.name,
+    )
+    migrate(db, migrations)
+    const after = (db.prepare(`PRAGMA table_info(album_books)`).all() as { name: string }[]).map(
+      (column) => column.name,
+    )
+
+    expect(after).toEqual([
+      ...before,
+      'version',
+      'from_draft_revision',
+      'validated_plan_json',
+      'validated_edits_json',
+    ])
+    expect(() =>
+      db.prepare(`UPDATE album_books SET status = 'weird' WHERE event_id = 'e'`).run(),
+    ).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+
+  it('057 creates the drafts table: one row per event, valid JSON only, removed with the event', () => {
+    const db = seededAt56()
+    migrate(db, migrations)
+    const insert = (event: string, plan = '{}'): void => {
+      db.prepare(
+        `INSERT INTO album_book_drafts (event_id, revision, page_seq, options_json, plan_json, edits_json,
+                                        acks_json, notices_json, created_at, updated_at)
+         VALUES (?, 1, 1, '{}', ?, '{}', '[]', '[]', ?, ?)`,
+      ).run(event, plan, AT, AT)
+    }
+
+    insert('e')
+    expect(() => insert('e')).toThrow(/UNIQUE|PRIMARY/)
+    expect(() => insert('f', 'not json')).toThrow(/CHECK/)
+    expect(() => insert('nobody')).toThrow(/FOREIGN KEY/)
+    expect(() =>
+      db.prepare(`UPDATE album_book_drafts SET revision = -1 WHERE event_id = 'e'`).run(),
+    ).toThrow(/CHECK/)
+
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM album_book_drafts`).get()).toEqual({ n: 0 })
     closeDatabase(db)
   })
 })

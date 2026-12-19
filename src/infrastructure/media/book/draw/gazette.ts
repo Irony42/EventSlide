@@ -1,11 +1,12 @@
-import { chapterNameText, chapterSubtitleText } from '../../../../domain/book/bookChapters'
+import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
+import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import { chapterNumeral, contentsEntries } from '../../../../domain/book/bookContents'
 import { chapterBrief, editionsLine, standfirst } from '../../../../domain/book/bookGazette'
 import type { PlanChapter, PlanPage } from '../../../../domain/book/bookPlan'
 import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { drawColumns } from './columns'
-import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, placeOf, thanksHeading, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor } from './images'
 import { sheetBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -104,7 +105,7 @@ export const drawWhiteFrame = async (
   const large = slot.w >= 0.5 * TRIM_PT
   const pad = (large ? G.frameWidth : 1.1) * MM
   const bylineH = large ? 14 : 10
-  const captionH = extras.caption !== null && large ? 30 : 0
+  const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
   const room = bylineH + 3 + (captionH > 0 ? captionH + 3 : 0)
   const avail: Rect = { x: slot.x + pad, y: slot.y + pad, w: slot.w - 2 * pad, h: Math.max(slot.h - room - 2 * pad, 6 * MM) }
   const image = await imageFor(ctx, id, avail, 'contain')
@@ -173,16 +174,17 @@ const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   // A book has eight sections at most (MAX_CHAPTERS), the grid's two rows: every one is listed.
   /** A programme label too wide for a cell at the floor size gives way to the time-of-day title there (it is whole in the contents and on its opener). */
   const nameIn = (chapter: PlanChapter): string => {
-    const named = `${chapterNumeral(chapter.index)} · ${chapterNameText(chapter, input.language, input.programme)}`
+    const named = `${chapterNumeral(chapter.index)} · ${chapterTitleWith(chapter, input.language, input.host, input.programme)}`
     ctx.doc.font(faceFor(ctx, 'authors', named)).fontSize(6.5)
     return ctx.doc.widthOfString(named) > cell
-      ? `${chapterNumeral(chapter.index)} · ${chapterNameText({ ...chapter, programmeMomentId: undefined }, input.language)}`
+      ? `${chapterNumeral(chapter.index)} · ${chapterTitleWith({ ...chapter, programmeMomentId: undefined }, input.language, input.host)}`
       : named
   }
   const cells = input.plan.chapters.map((chapter) => ({
     title: nameIn(chapter),
-    // The grid is a summary in cells 29 mm wide: the hours and the count only, never a programme moment's place.
-    subtitle: chapterSubtitleText(chapter, input.timeZone, input.language),
+    // The grid is a summary in cells 29 mm wide: the hours and the count only, never a programme moment's place
+    // (a subtitle the host wrote still shows).
+    subtitle: chapterSubtitleWith(chapter, input.timeZone, input.language, input.host),
   }))
   let size = 9
   for (const c of cells) {
@@ -313,7 +315,7 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
     noBreak: true,
     minSize: 9,
   })
-  const rows = contentsEntries(input.plan, input.language, input.programme)
+  const rows = contentsEntries(input.plan, input.language, input.host, input.programme)
   const list = at(ctx, 15, 57, 180, 66)
   const step = Math.min(15, list.h / Math.max(1, rows.length))
   const size = Math.min(10.5, step * 0.62)
@@ -354,9 +356,27 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
     noBreak: true,
     minSize: 7,
   })
+  const back = input.host?.back ?? null
+  if (back !== null) {
+    // The host's own words take the place of the three small ads, in a frame like theirs.
+    const room = hostBoxMm('gazette', 'back')
+    const box = at(ctx, room.x, room.y, room.w, room.h)
+    doc.save().rect(box.x, box.y, box.w, box.h).fill(G.frame).restore()
+    doc.save().rect(box.x, box.y, box.w, box.h).lineWidth(G.ruleLight * MM).strokeColor(input.colours.ink).stroke().restore()
+    noteOrnament(ctx, 'ad', box)
+    const inner = 2.4 * MM
+    drawText(ctx, back, { x: box.x + inner, y: box.y + inner, w: box.w - 2 * inner, h: box.h - 2 * inner }, {
+      role: 'body',
+      size: 11,
+      fit: true,
+      minSize: Math.max(7, input.style.minBodySize),
+      color: input.colours.ink,
+      lineGap: 1,
+    })
+  }
   const gap = 4 * MM
   const cell = (list.w - 2 * gap) / 3
-  for (const [i, ad] of words.ads.entries()) {
+  for (const [i, ad] of back === null ? words.ads.entries() : []) {
     const box: Rect = { x: list.x + i * (cell + gap), y: at(ctx, 0, 142, 0, 0).y, w: cell, h: 34 * MM }
     doc.save().rect(box.x, box.y, box.w, box.h).fill(G.frame).restore()
     doc.save().rect(box.x, box.y, box.w, box.h).lineWidth(G.ruleLight * MM).strokeColor(input.colours.ink).stroke().restore()
@@ -394,12 +414,12 @@ export const drawBandeau = async (ctx: DrawContext, page: PlanPage): Promise<voi
   const { input, texts } = ctx
   const chapter = input.plan.chapters[page.chapter ?? 0]
   if (chapter === undefined) return
-  const title = chapterNameText(chapter, input.language, input.programme)
+  const title = chapterTitleWith(chapter, input.language, input.host, input.programme)
   sectionBand(
     ctx,
     at(ctx, 12.6, 12.6, 184.8, 9),
     `${input.texts.gazette.name} · ${chapterNumeral(chapter.index)}`,
-    chapterSubtitleText(chapter, input.timeZone, input.language, input.programme),
+    chapterSubtitleWith(chapter, input.timeZone, input.language, input.host, input.programme),
   )
   doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
   drawText(ctx, title, at(ctx, 12.6, 29, 184.8, 28), {
@@ -467,8 +487,7 @@ export const drawOurs = (ctx: DrawContext): void => {
   sectionBand(ctx, at(ctx, 12.6, 12.6, 184.8, 9), words.ours, null)
   doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
   const named = texts.photographers
-  const count = input.plan.photographers.length
-  drawText(ctx, named.length > 0 ? input.texts.thanksTo(count) : input.texts.thanksAnonymous(count), at(ctx, 12.6, 30, 184.8, 30), {
+  drawText(ctx, thanksHeading(ctx), at(ctx, 12.6, 30, 184.8, 30), {
     role: 'title',
     size: 28,
     fit: true,
@@ -529,4 +548,17 @@ export const drawSignoff = (ctx: DrawContext): void => {
     align: 'center',
   })
   doubleRule(ctx, at(ctx, 60, 58, 90, 2))
+  const endNote = ctx.input.host?.endNote ?? null
+  if (endNote !== null) {
+    const room = hostBoxMm('gazette', 'endNote')
+    drawText(ctx, endNote, at(ctx, room.x, room.y, room.w, room.h), {
+      role: 'body',
+      size: 11,
+      fit: true,
+      minSize: Math.max(7, ctx.input.style.minBodySize),
+      color: ctx.input.colours.ink,
+      align: 'center',
+      lineGap: 1,
+    })
+  }
 }

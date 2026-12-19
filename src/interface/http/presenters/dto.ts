@@ -2336,6 +2336,10 @@ export type AlbumBookDto =
       }
       /** The photographs the plan kept, once the render has begun. */
       readonly selectedCount: number | null
+      /** Books finished for this event so far (spec 47): 0 until the first one. */
+      readonly version: number
+      /** The draft revision the book was validated from; `null` for an automatic book. */
+      readonly fromDraftRevision: number | null
       /** The files of a finished book: the screen book, and the printer version's two when it was made. */
       readonly files?: {
         readonly screen: { readonly byteSize: number }
@@ -2507,6 +2511,19 @@ export interface BookPreviewPageDto {
     readonly h: number
     readonly contain: boolean
     readonly hero: boolean
+    /** The centre of the crop the host chose (0 to 1); `null`: the book's own crop. */
+    readonly focal?: { readonly x: number; readonly y: number } | null
+    /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
+    readonly caption: {
+      readonly room: number
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      } | null
+      readonly credit: 'joined' | 'below' | 'pen' | null
+    }
   }[]
   /** The boxes the page's texts are drawn in. */
   readonly boxes: readonly {
@@ -2529,6 +2546,10 @@ export interface BookPreviewPageDto {
     readonly number: number
   }[]
   readonly stickerRange: string | null
+  /** A dedication page: the host's words and signature. */
+  readonly dedication?: { readonly text: string; readonly signature: string } | null
+  /** A page of the host's own words. */
+  readonly textPage?: { readonly title: string; readonly text: string } | null
 }
 
 /** What Riso prints and the inks it is printed in (`BookPreviewRiso` of the use case). */
@@ -2606,7 +2627,6 @@ export interface BookPreviewDto {
     readonly index: number
     readonly numeral: string
     readonly title: string
-    readonly titleOrigin?: 'auto' | 'programme'
     readonly subtitle: string
     readonly firstPage: number
     readonly brief: readonly string[]
@@ -2642,6 +2662,11 @@ export interface BookPreviewDto {
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]
   }
   readonly closingNotes: readonly string[]
+  /** The host's line of the last page, above the mention. */
+  readonly endNote?: {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  } | null
 }
 
 // ---------------------------------------------------------- guests' replies --

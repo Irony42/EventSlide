@@ -1,0 +1,189 @@
+import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
+import type { ContentsEntry } from '../../../domain/book/bookContents'
+import type { BookStyle } from '../../../domain/book/bookOptionsV2'
+import type { BookFits } from '../../../domain/book/bookProof'
+import type { BookColours, BookStyleDef } from '../../../domain/book/bookStyles'
+import type { TemplateId } from '../../../domain/book/bookTemplates'
+import type { EventLanguage } from '../../../domain/events/eventLanguage'
+import type { PhotoId } from '../../../domain/shared/ids'
+
+/** The view model of the book preview (spec 26, spec 47): what `presentBookPages` says and the browser draws. */
+
+/** Where a text of the book comes from: the book's own words, the programme of the evening, or the host's hand. */
+export type BookTextOrigin = 'auto' | 'programme' | 'host'
+
+export interface BookPreviewPhoto {
+  readonly id: PhotoId
+  readonly width: number
+  readonly height: number
+  readonly caption: string | null
+  readonly author: string | null
+  readonly mission: string | null
+  /** The mission as the book prints it ("Mission : …" in its language). */
+  readonly missionLabel: string | null
+  /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
+  readonly authorLabel: string | null
+  /** The credit line of La Gazette ("Photo: Léa, 21:47"), in the book's language. */
+  readonly byline: string
+  readonly hearts: number
+  /** The hour in the book's zone ("21:47"), for the styles that print one. */
+  readonly time: string
+  /** The real number of the photograph among the evening's (`photoNumbers`), and its rank among the book's. */
+  readonly photoNumber: number
+  readonly selectionNumber: number
+}
+
+/** A box on the page, in percent of the cut page (of a double page for a `wide` photograph). */
+export interface PreviewBox {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+export interface BookPreviewPage {
+  /** The page's id in a draft (spec 47); `null` in the automatic book, whose pages are not named. */
+  readonly id: string | null
+  readonly template: TemplateId
+  /** Page widths the template covers: a `wide` one runs over a double page. */
+  readonly span: 1 | 2
+  readonly chapter: number | null
+  readonly photos: readonly BookPreviewPhoto[]
+  /** Where each photograph sits in this style, in the order of `photos`. */
+  readonly slots: readonly (PreviewBox & {
+    readonly contain: boolean
+    readonly hero: boolean
+    /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
+    readonly caption: CaptionPlace
+    /** The centre of the crop the host chose (0 to 1), `null` for the book's own (`attention`). */
+    readonly focal: { readonly x: number; readonly y: number } | null
+  })[]
+  /** The boxes the page's texts are drawn in (the template's own). */
+  readonly boxes: readonly PreviewBox[]
+  readonly messages: readonly { readonly text: string; readonly author: string | null }[]
+  /** The first `messages` page carries the guest book's heading. */
+  readonly firstMessages: boolean
+  /** A `contactSheet`: the views circled in pencil (ids), and the words of its header. */
+  readonly circled: readonly PhotoId[]
+  readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
+  /** A `sticker6`: where its empty cases are, with the number each one stands for, and the range it covers. */
+  readonly empties: readonly (PreviewBox & { readonly number: number })[]
+  readonly stickerRange: string | null
+  /** A `dedication` page: the host's words and signature. */
+  readonly dedication: { readonly text: string; readonly signature: string } | null
+  /** A `textPage`: the host's title and text. */
+  readonly textPage: { readonly title: string; readonly text: string } | null
+}
+
+/** What Riso prints, and the colours its two inks make: the shadow of a title and the overlap (`bookRiso`). */
+export interface BookPreviewRiso {
+  readonly thanks: string
+  readonly bye: string
+  readonly proof: string
+  readonly light: boolean
+  readonly shadow: string
+  readonly overlap: string
+}
+
+/** What La Gazette prints around the plan's figures, in the book's language (`bookGazette`). */
+export interface BookPreviewGazette {
+  readonly name: string
+  readonly issue: string
+  readonly edition: string
+  readonly photos: string
+  readonly guests: string
+  readonly editions: string | null
+  readonly front: string
+  readonly standfirst: string
+  readonly inIssue: string
+  readonly letters: string
+  readonly lettersCount: string
+  readonly classifieds: string
+  readonly ads: readonly string[]
+  readonly ours: string
+  readonly made: string
+  readonly circulation: string
+  readonly signoff: string
+}
+
+export interface BookPreview {
+  readonly style: BookStyle
+  readonly colours: BookColours
+  /** What the style does to the page, as `bookStyles.ts` says it. */
+  readonly look: {
+    readonly fullBleed: boolean
+    readonly polaroid: boolean
+    readonly mount: BookStyleDef['mount']
+    readonly cover: BookStyleDef['cover']
+    readonly captionStyle: BookStyleDef['captionStyle']
+    readonly chapterOpener: BookStyleDef['chapterOpener']
+    readonly completionPage: boolean
+    readonly minBodySize: number
+  }
+  readonly language: EventLanguage
+  readonly cover: {
+    readonly title: string
+    readonly subtitle: string
+    readonly photo: BookPreviewPhoto
+  }
+  /** The plan's pages in order; the screen book adds the cover before and an inside cover. */
+  readonly pages: readonly BookPreviewPage[]
+  /** What the PDF will say it has: the plan's pages plus the cover and its inside. */
+  readonly pageCount: number
+  readonly photoCount: number
+  /** Published photographs in the album now (clips left out). */
+  readonly albumPhotos: number
+  readonly chapters: readonly {
+    readonly index: number
+    readonly numeral: string
+    readonly title: string
+    readonly subtitle: string
+    readonly firstPage: number
+    /** La Gazette's brief of the section: its short paragraphs, which the page sets in three columns. */
+    readonly brief: readonly string[]
+    /** "Series 2" and "12 stickers stuck in this series" (Collection's opener). */
+    readonly series: string
+    readonly stickers: string
+  }[]
+  readonly contents: readonly ContentsEntry[]
+  readonly stats: {
+    readonly photos: number
+    readonly photographers: number
+    readonly hearts: number
+    readonly messages: number
+  }
+  readonly texts: {
+    readonly contents: string
+    readonly statsTitle: string
+    readonly statPhotos: string
+    readonly statPhotographers: string
+    readonly statHearts: string
+    readonly statMessages: string
+    readonly favourites: string
+    readonly guestbook: string
+    readonly createdWith: string
+    readonly circledNote: string
+    readonly emptyCase: string
+    readonly collectionComplete: string
+  }
+  /** The words and figures of La Gazette's pages; `null` for every other style. */
+  readonly gazette: BookPreviewGazette | null
+  /** Riso's words and inks; `null` for every other style. */
+  readonly riso: BookPreviewRiso | null
+  /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
+  readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
+  readonly thanks: {
+    readonly heading: string
+    readonly names: readonly { readonly name: string; readonly photoCount: number }[]
+  }
+  readonly closingNotes: readonly string[]
+  /** The host's line of the last page, above the mention. */
+  readonly endNote: { readonly text: string; readonly box: PreviewBox } | null
+  /**
+   * Where each text of the book comes from, by the key `proofBook` uses (`title`, `subtitle`, `back`, `thanksTitle`,
+   * `endNote`, `dedication`, `chapter:<i>:title`, `chapter:<i>:subtitle`). A key absent is `auto`: only the host's and the programme's texts are listed.
+   */
+  readonly textOrigins: Readonly<Record<string, BookTextOrigin>>
+  /** What the measurer says of the host's texts and of the captions, at the place and size they are drawn. */
+  readonly fits: BookFits
+}

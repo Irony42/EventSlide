@@ -259,6 +259,8 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     pageCount: book.pageCount,
     byteSize: book.byteSize,
     selectedCount: book.selectedCount,
+    version: book.version,
+    fromDraftRevision: book.fromDraftRevision,
     ...(book.status === 'done' && book.byteSize !== null
       ? {
           files: {
@@ -288,12 +290,16 @@ const toBookPreviewPhotoDto = (slug: string, photo: BookPreviewPhoto): BookPrevi
 })
 
 /** The book preview as the moderator's page reads it: ids become the URLs the API already serves. */
-export const toBookPreviewDto = (slug: string, preview: BookPreview): BookPreviewDto => ({
+// `fits`, `textOrigins` and the page ids are the draft's (spec 47, PR 4 declares them in the DTO): not sent yet.
+export const toBookPreviewDto = (
+  slug: string,
+  { fits: _fits, textOrigins: _origins, ...preview }: BookPreview,
+): BookPreviewDto => ({
   ...preview,
   gazette: preview.gazette satisfies BookPreviewGazetteDto | null,
   riso: preview.riso satisfies BookPreviewRisoDto | null,
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo) },
-  pages: preview.pages.map((page): BookPreviewPageDto => ({
+  pages: preview.pages.map(({ id: _id, ...page }): BookPreviewPageDto => ({
     ...page,
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo)),
   })),

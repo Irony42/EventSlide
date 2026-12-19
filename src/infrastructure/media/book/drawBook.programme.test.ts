@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chapterSubtitleText } from '../../../domain/book/bookChapters'
+import { emptyEdits } from '../../../domain/book/bookDraft'
+import { chapterSubtitleWith, chapterTitleWith, hostTextsOf } from '../../../domain/book/bookHostTexts'
 import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../domain/book/bookProgramme'
 import { MINUTE, T0, guest, makePhoto } from '../../../domain/book/testing/bookFixtures'
@@ -83,5 +85,43 @@ describe('gazette, eight chapters named from the programme', () => {
     const traces = (await drawAll(input, { strict: true })).flatMap((page) => page.trace)
     // The opener and the contents still carry the whole label.
     expect(traces.some((t) => t.text.includes(LABEL))).toBe(true)
+  })
+})
+
+describe('precedence: the host\'s words over the programme\'s label over the automatic title', () => {
+  it('draws the host title and subtitle where she wrote them, the label elsewhere, and no place under her subtitle', async () => {
+    const base = await renderInputOf({
+      photos: album(28),
+      options: { style: 'classique', includeGuestbook: false },
+      programme: { slots: SLOTS, labels: LABELS },
+    })
+    const host = hostTextsOf({
+      ...emptyEdits(),
+      chapters: { 0: { subtitle: 'Sous-titre de Léa' }, 1: { title: 'Titre de Léa' } },
+    })
+    const traces = (await drawAll({ ...base, host }, { strict: true })).flatMap((page) => page.trace)
+    const drawn = (text: string) => traces.some((t) => t.text.includes(text))
+    // Chapter 0: the programme's label stays (the host wrote only the subtitle), her subtitle replaces hours and place.
+    expect(drawn(LABEL)).toBe(true)
+    expect(drawn('Sous-titre de Léa')).toBe(true)
+    expect(drawn(PLACE)).toBe(false)
+    // Chapter 1: her title wins over "Brunch".
+    expect(drawn('Titre de Léa')).toBe(true)
+    expect(drawn('Brunch')).toBe(false)
+  })
+
+  it('orders host > programme > automatic in the shared helpers', async () => {
+    const input = await renderInputOf({
+      photos: album(28),
+      options: { style: 'classique', includeGuestbook: false },
+      programme: { slots: SLOTS, labels: LABELS },
+    })
+    const chapter = input.plan.chapters[0]!
+    const auto = chapterTitleWith({ ...chapter, programmeMomentId: undefined }, 'fr', undefined, LABELS)
+    expect(chapterTitleWith(chapter, 'fr', undefined, LABELS)).toBe(LABEL)
+    expect(chapterTitleWith(chapter, 'fr', undefined, new Map())).toBe(auto)
+    const host = hostTextsOf({ ...emptyEdits(), chapters: { 0: { title: 'Titre de Léa' } } })
+    expect(chapterTitleWith(chapter, 'fr', host, LABELS)).toBe('Titre de Léa')
+    expect(chapterSubtitleWith(chapter, 'Europe/Paris', 'fr', host, LABELS)).toContain(PLACE)
   })
 })
