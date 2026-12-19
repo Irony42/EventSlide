@@ -221,6 +221,15 @@ describe('requestAlbumBook from a draft (spec 47)', () => {
     expect(await books.find(EVENT)).toBeNull()
   })
 
+  it('lets a text that fits under its base size through: only an overflow blocks', async () => {
+    await draftOf((draft) => ({
+      ...draft,
+      edits: { ...draft.edits, texts: { title: 'SMALLER' } },
+    }))
+
+    expect((await request()).ok).toBe(true)
+  })
+
   it('judges the host cover title by the rules of the dialog', async () => {
     await draftOf((draft) => ({
       ...draft,

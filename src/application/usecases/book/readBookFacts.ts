@@ -58,8 +58,8 @@ export const makeReadBookFacts =
           hasCaption: photo.caption !== null,
         })
         if (photo.caption !== null) {
-          const text = pdfSafeText(photo.caption.toString(), Caption.maxLength)
-          if (text !== '') captions.set(photo.id, text)
+          // May be empty once made drawable: the measure leaves an empty text out.
+          captions.set(photo.id, pdfSafeText(photo.caption.toString(), Caption.maxLength))
         }
       }
       cursor = page.nextCursor

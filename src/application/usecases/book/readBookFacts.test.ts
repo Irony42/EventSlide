@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { asEventId, asGuestbookEntryId, asPhotoId } from '../../../domain/shared/ids'
+import { aClip, aReaction, aGuestbookEntry, aPhoto, atPlus } from '../../testing/builders'
+import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
+import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
+import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
+import { makeReadBookFacts } from './readBookFacts'
+
+const EVENT = asEventId('event-1')
+
+describe('readBookFacts', () => {
+  it('walks every page of the album, and knows a host’s photograph and a loved one', async () => {
+    const photos = new FakePhotoRepository()
+    const reactions = new FakeReactionRepository()
+    for (let n = 0; n < 205; n += 1) {
+      photos.seed(
+        aPhoto({
+          id: `q${String(n).padStart(3, '0')}`,
+          eventId: 'event-1',
+          status: 'published',
+          createdAt: atPlus(n),
+          ...(n === 0 ? { author: { kind: 'host' as const, id: 'host-1' } } : {}),
+        }),
+      )
+    }
+    reactions.seed(aReaction({ id: 'r1', photoId: 'q001', guestId: 'guest-a' }))
+
+    const read = await makeReadBookFacts({
+      photos,
+      reactions,
+      guestbook: new FakeGuestbookRepository(),
+    })(EVENT, atPlus(60_000), 60)
+
+    expect(read.facts.photos.size).toBe(205)
+    expect(read.facts.photos.get(asPhotoId('q000'))?.guestId).toBeNull()
+    expect(read.facts.photos.get(asPhotoId('q001'))?.hearts).toBe(1)
+  })
+
+  it('reads the published photographs (clips left out), their captions, and the written messages up to the cap', async () => {
+    const photos = new FakePhotoRepository()
+    photos.seed(
+      aPhoto({ id: 'p1', eventId: 'event-1', status: 'published', caption: 'Le gâteau' }),
+      aPhoto({ id: 'p2', eventId: 'event-1', status: 'published', createdAt: atPlus(1_000) }),
+      aPhoto({ id: 'p3', eventId: 'event-1', status: 'hidden' }),
+      aClip({ id: 'c1', eventId: 'event-1', status: 'published' }),
+    )
+    const guestbook = new FakeGuestbookRepository()
+    guestbook.seed(
+      aGuestbookEntry({
+        id: 'm1',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        text: 'Mot',
+        createdAt: atPlus(1),
+        moderation: 'auto',
+      }),
+      aGuestbookEntry({
+        id: 'm2',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        text: 'Mot',
+        createdAt: atPlus(1),
+        moderation: 'auto',
+      }),
+    )
+
+    const read = await makeReadBookFacts({
+      photos,
+      reactions: new FakeReactionRepository(),
+      guestbook,
+    })(EVENT, atPlus(60_000), 1)
+
+    expect([...read.facts.photos.keys()].sort()).toEqual([asPhotoId('p1'), asPhotoId('p2')])
+    expect(read.captions.get(asPhotoId('p1'))).toBe('Le gâteau')
+    expect(read.captions.has(asPhotoId('p2'))).toBe(false)
+    expect(read.facts.photos.get(asPhotoId('p2'))?.hearts).toBe(0)
+    expect([...read.facts.messages.keys()]).toHaveLength(1)
+    expect(asGuestbookEntryId('m1')).toBeDefined()
+  })
+
+  it('reads no message when the book has none (cap 0)', async () => {
+    const guestbook = new FakeGuestbookRepository()
+    guestbook.seed(
+      aGuestbookEntry({
+        id: 'm1',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        text: 'Mot',
+        createdAt: atPlus(1),
+        moderation: 'auto',
+      }),
+    )
+
+    const read = await makeReadBookFacts({
+      photos: new FakePhotoRepository(),
+      reactions: new FakeReactionRepository(),
+      guestbook,
+    })(EVENT, atPlus(60_000), 0)
+
+    expect(read.facts.messages.size).toBe(0)
+  })
+})
