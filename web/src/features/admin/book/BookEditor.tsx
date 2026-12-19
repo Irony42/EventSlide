@@ -89,6 +89,9 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     asked !== null &&
     draft !== null &&
     asked.fromDraftRevision === draft.revision &&
+    // A draft made again after « Revenir au livre automatique » counts its revisions from 1: a book asked
+    // before it was composed is an older one, not this draft's.
+    (draft.composedAt === null || asked.requestedAt >= draft.composedAt) &&
     (asked.status === 'queued' || asked.status === 'running' || asked.status === 'done')
   // The validated book is read as it is until the host asks to change it again.
   const locked = madeFromThis && reopened !== draft.revision

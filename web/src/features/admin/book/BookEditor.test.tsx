@@ -666,6 +666,7 @@ describe('BookEditor, validating', () => {
 
   it('shows the validated book with its downloads, and reopens the draft on “Modifier à nouveau”', async () => {
     const done = aBook('done', {
+      requestedAt: '2026-12-19T11:00:00.000Z',
       fromDraftRevision: 3,
       version: 2,
       doneAt: '2026-12-19T10:14:00.000Z',
@@ -694,8 +695,21 @@ describe('BookEditor, validating', () => {
     expect(screen.queryByText(/Livre validé le/)).toBeNull()
   })
 
+  it('does not take a book made from an earlier draft for this one, though the revision is the same', async () => {
+    const older = aBook('done', {
+      fromDraftRevision: 3,
+      requestedAt: '2026-12-01T10:00:00.000Z',
+      draft: { revision: 3, updatedAt: '' },
+      files: { screen: { byteSize: 31_000_000 } },
+    })
+    open({}, older, { ...clean, composedAt: '2026-12-19T09:00:00.000Z' })
+    expect(await validateButton()).toBeVisible()
+    expect(screen.queryByText(/Livre validé le/)).toBeNull()
+  })
+
   it('says the book is being made, with no download, while the server renders the validated draft', async () => {
     const running = aBook('running', {
+      requestedAt: '2026-12-19T11:00:00.000Z',
       fromDraftRevision: 3,
       draft: { revision: 3, updatedAt: '' },
     })
