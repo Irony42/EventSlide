@@ -192,13 +192,16 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
         pageId: idOf(page),
         photoIds: [photoId],
       })
-    } else if (caption === undefined && fits.captions[photoId] === 'overflow') {
-      check.push({
+    } else if (fits.captions[photoId] === 'overflow') {
+      // A guest's caption that does not fit is a point to look at; the host's own is a text they wrote: they shorten it.
+      const item = {
         key: proofKey('captionTooLong', [photoId]),
         kind: 'captionTooLong',
         pageId: idOf(page),
         photoIds: [photoId],
-      })
+      }
+      if (caption?.mode === 'own') block.push(item)
+      else check.push(item)
     }
   }
 

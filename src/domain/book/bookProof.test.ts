@@ -236,7 +236,20 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
       caption: { mode: 'own', text: 'La mienne' },
     })
     const ownProof = proofBook(own, guest, { texts: {}, captions: { [captioned]: 'overflow' } })
+    // The host's own caption is a text they wrote: too long, it blocks the validation instead of being a yellow point.
+    expect(ownProof.block.map((i) => i.key)).toContain(proofKey('captionTooLong', [captioned]))
     expect(ownProof.check.some((i) => i.kind === 'captionTooLong')).toBe(false)
+    const hiddenCaption = must(draft, {
+      op: 'setCaption',
+      photoId: captioned,
+      caption: { mode: 'hidden' },
+    })
+    const hiddenProof = proofBook(hiddenCaption, guest, {
+      texts: {},
+      captions: { [captioned]: 'overflow' },
+    })
+    expect(hiddenProof.block.some((i) => i.kind === 'captionTooLong')).toBe(false)
+    expect(hiddenProof.check.some((i) => i.kind === 'captionTooLong')).toBe(false)
     const none = proofBook(draft, facts, { texts: {}, captions: { [captioned]: 'overflow' } })
     expect(none.check.some((i) => i.kind === 'captionTooLong')).toBe(false)
   })
