@@ -159,9 +159,47 @@ export const wrapAtSpaces = (font: Font, text: string, size: number, width: numb
   return lines
 }
 
-const LEADING = 0.95
+export const LEADING = 0.95
 const EPSILON = 0.01
-const FLOOR = 12
+export const FLOOR = 12
+
+export interface DoubledLayout {
+  readonly lines: string[]
+  readonly height: number
+  readonly size: number
+  /** Still too tall or too wide at the floor. */
+  readonly over: boolean
+}
+
+/**
+ * How a doubled title sets in a box: its own lines (at spaces only), shrunk in half points from its size down to 12 pt. The
+ * drawing and the measurer of the proof (spec 47, 4.8) both ask it, so a title the proof calls fitting is the one drawn whole.
+ */
+export const layDoubledTitle = (
+  font: Font,
+  text: string,
+  box: { readonly w: number; readonly h: number },
+  big: number,
+  small: number,
+): DoubledLayout => {
+  const lay = (at: number): DoubledLayout => {
+    const lines = wrapAtSpaces(font, text, at, box.w)
+    const height = lines.length * at * LEADING
+    const wide = lines.some((line) => widthOf(font, line, at) > box.w + EPSILON)
+    return { lines, height, size: at, over: height > box.h + EPSILON || wide }
+  }
+  // Far too long for the box even at the floor (the lines it needs there, at the least, are taller than the box): nothing
+  // between the start and the floor can fit, so skip the descent (it is slow on a very long text).
+  const least = Math.ceil(widthOf(font, text, FLOOR) / box.w)
+  if (least * FLOOR * LEADING > box.h + EPSILON) return lay(FLOOR)
+  let size = doubledTitleSize(text, big, small)
+  let laid = lay(size)
+  while (laid.over && size > FLOOR) {
+    size -= 0.5
+    laid = lay(size)
+  }
+  return laid
+}
 
 export interface DoubledOptions {
   /** The size of a short title and of a very long one (`doubledTitleSize`). */
@@ -184,18 +222,8 @@ export const drawDoubledTitle = (ctx: DrawContext, text: string, box: Rect, opti
   const inks = inksOf(ctx)
   const path = faceFor(ctx, 'title', text)
   const font = fontAt(path)
-  let size = doubledTitleSize(text, options.big, options.small)
-  const fits = (at: number): { lines: string[]; height: number; over: boolean } => {
-    const lines = wrapAtSpaces(font, text, at, box.w)
-    const height = lines.length * at * LEADING
-    const wide = lines.some((line) => widthOf(font, line, at) > box.w + EPSILON)
-    return { lines, height, over: height > box.h + EPSILON || wide }
-  }
-  let laid = fits(size)
-  while (laid.over && size > FLOOR) {
-    size -= 0.5
-    laid = fits(size)
-  }
+  const laid = layDoubledTitle(font, text, box, options.big, options.small)
+  const size = laid.size
   if (laid.over && ctx.strict === true) throw new TextOverflowError(text, laid.height, box.h, size)
   // Past the floor the title is drawn whole, a line over the box at most; it is never cut.
   const lines = laid.lines

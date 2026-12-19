@@ -21,6 +21,8 @@ export interface TextSpec {
   /** The drawing prints it in capitals: the text is measured so. */
   readonly upper?: boolean
   readonly lineGap?: number
+  /** A Riso doubled title: `size` is the big one, `doubled.small` the size of a very long one. */
+  readonly doubled?: { readonly big: number; readonly small: number }
 }
 
 /** A millimetre of the sheet, in points. */
@@ -78,8 +80,8 @@ const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>
     subtitle: { role: 'authors', ...mm(178, 10), size: 11, floor: 9 },
   },
   riso: {
-    // The doubled title is laid out by `drawDoubledTitle` (its own wrapping and leading): not measured here yet.
-    title: null,
+    // The cover's doubled title (`drawDuotoneCover`); the title page has a taller box.
+    title: { role: 'title', ...mm(182, 56), size: 52, floor: 12, doubled: { big: 52, small: 28 } },
     subtitle: { role: 'authors', ...mm(140, 14), size: 11, floor: 8 },
   },
 }
@@ -130,7 +132,7 @@ const CHAPTER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null
     subtitle: { role: 'authors', ...mm(182, 12), size: 12, floor: 9 },
   },
   riso: {
-    title: null,
+    title: { role: 'title', ...mm(182, 44), size: 56, floor: 12, doubled: { big: 56, small: 38 } },
     subtitle: { role: 'body', ...mm(182, 10), size: 11, floor: 8 },
   },
 }
@@ -242,6 +244,26 @@ const textPage = (style: BookStyle): TextSpec => ({
   lineGap: 3,
 })
 
+/** The signature under the dedication: one line of its own, in capitals where the style is loud. */
+const dedicationSignature = (style: BookStyle): TextSpec => {
+  const min = BOOK_STYLE_DEFS[style].minBodySize
+  return {
+    role: 'authors',
+    ...textTemplateBox('dedication', 1),
+    size: Math.max(11, min),
+    floor: Math.max(8, min),
+    ...(BOOK_STYLE_DEFS[style].loud ? { kicker: true } : {}),
+  }
+}
+
+/** The title of a page of the host's own: centred over the text, a larger size where the style is loud. */
+const textPageTitle = (style: BookStyle): TextSpec => ({
+  role: 'title',
+  ...textTemplateBox('textPage', 0),
+  size: BOOK_STYLE_DEFS[style].loud ? 30 : 22,
+  floor: 14,
+})
+
 const CHAPTER_KEY = /^chapter:(\d+):(title|subtitle)$/
 
 /**
@@ -254,7 +276,9 @@ export const hostTextSpec = (style: BookStyle, key: string): TextSpec | null => 
   if (key === 'endNote') return endNote(style)
   if (key === 'back') return backText(style)
   if (key === 'dedication') return dedication(style)
+  if (key === 'dedicationSignature') return dedicationSignature(style)
   if (key.startsWith('textPage:')) return textPage(style)
+  if (key.startsWith('textPageTitle:')) return textPageTitle(style)
   const chapter = CHAPTER_KEY.exec(key)
   if (chapter !== null) return CHAPTER[style][chapter[2] as Field]
   return null

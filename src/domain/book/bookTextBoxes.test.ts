@@ -13,11 +13,6 @@ describe('the boxes of the host texts (spec 47, 4.8)', () => {
     (style) => {
       for (const key of ['title', 'subtitle', 'thanksTitle', 'endNote']) {
         const spec = hostTextSpec(style, key)
-        // The Riso doubled title is laid out by its own function: not measured here.
-        if (style === 'riso' && key === 'title') {
-          expect(spec).toBeNull()
-          continue
-        }
         expect(spec, `${style} ${key}`).not.toBeNull()
         if (spec === null) continue
         expect(spec.width).toBeGreaterThan(0)
@@ -130,5 +125,34 @@ describe('the box of a caption', () => {
       size: 11,
       floor: 7,
     })
+  })
+})
+
+describe('the Riso doubled titles (spec 47, 4.8)', () => {
+  const MM = 72 / 25.4
+  it('the cover and the chapter opener are the boxes and sizes drawDuotoneCover and drawDuotoneChapter use', () => {
+    const cover = hostTextSpec('riso', 'title')!
+    expect(cover).toMatchObject({
+      role: 'title',
+      size: 52,
+      floor: 12,
+      doubled: { big: 52, small: 28 },
+    })
+    expect(cover.width).toBeCloseTo(182 * MM, 9)
+    expect(cover.height).toBeCloseTo(56 * MM, 9)
+    const chapter = hostTextSpec('riso', 'chapter:2:title')!
+    expect(chapter).toMatchObject({
+      role: 'title',
+      size: 56,
+      floor: 12,
+      doubled: { big: 56, small: 38 },
+    })
+    expect(chapter.width).toBeCloseTo(182 * MM, 9)
+    expect(chapter.height).toBeCloseTo(44 * MM, 9)
+  })
+
+  it('no other style has a doubled title', () => {
+    for (const style of STYLES.filter((s) => s !== 'riso'))
+      expect(hostTextSpec(style, 'title')!.doubled, style).toBeUndefined()
   })
 })

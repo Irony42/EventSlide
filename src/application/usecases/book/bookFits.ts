@@ -28,6 +28,7 @@ export const measureBookFits = (
       floor: spec.floor,
       ...(spec.lineGap === undefined ? {} : { lineGap: spec.lineGap }),
       ...(spec.kicker === undefined ? {} : { kicker: spec.kicker }),
+      ...(spec.doubled === undefined ? {} : { doubled: spec.doubled }),
     }).fit
 
   const texts: Record<string, TextFit> = {}
@@ -42,8 +43,13 @@ export const measureBookFits = (
     ...(draft.edits.dedication === null
       ? []
       : [['dedication', draft.edits.dedication.text] as [string, string]]),
-    // The body of a page of text is what is measured: its title shrinks to its line and cannot overflow.
-    ...draft.edits.textPages.map((page): [string, string] => [`textPage:${page.id}`, page.text]),
+    ...(draft.edits.dedication === null || draft.edits.dedication.signature === ''
+      ? []
+      : [['dedicationSignature', draft.edits.dedication.signature] as [string, string]]),
+    ...draft.edits.textPages.flatMap((page): [string, string][] => [
+      [`textPage:${page.id}`, page.text],
+      ...(page.title === '' ? [] : [[`textPageTitle:${page.id}`, page.title] as [string, string]]),
+    ]),
   ]
   for (const [key, text] of named) {
     const spec = hostTextSpec(style, key)

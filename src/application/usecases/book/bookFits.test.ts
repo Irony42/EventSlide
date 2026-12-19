@@ -34,6 +34,26 @@ const edited = (over: Partial<BookDraft['edits']>): BookDraft => ({
 })
 
 describe('the fits of a draft (spec 47, 4.8)', () => {
+  it('hands a Riso doubled title to the measurer as one: its own big and small sizes, and none for another style', () => {
+    const riso = findCase((c) => c.draft.plan.chapters.length >= 1, 'riso').draft
+    const { measurer, asked } = recording()
+    measureBookFits(
+      {
+        ...riso,
+        edits: { ...riso.edits, texts: { title: 'Mariage' }, chapters: { 0: { title: 'Le bal' } } },
+      },
+      new Map(),
+      measurer,
+    )
+    expect(asked.map((r) => r.doubled)).toEqual([
+      { big: 52, small: 28 },
+      { big: 56, small: 38 },
+    ])
+    const plain = recording()
+    measureBookFits(edited({ texts: { title: 'Mariage' } }), new Map(), plain.measurer)
+    expect(plain.asked[0]!.doubled).toBeUndefined()
+  })
+
   it('measures the host texts he wrote, in the box of his style, and nothing else', () => {
     const { measurer, asked } = recording()
     const fits = measureBookFits(

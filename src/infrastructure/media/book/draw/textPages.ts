@@ -186,6 +186,10 @@ export const drawEnd = (ctx: DrawContext): void => {
   })
 }
 
+/** Points between the dedication's words and its rule, and between the rule and the signature. */
+export const DEDICATION_RULE_GAP = 12
+export const DEDICATION_SIGNATURE_GAP = 8
+
 /** The dedication (spec 47, 4.9): a left-hand page, the words centred in italic where the style has one, the signature under. */
 export const drawDedication = (ctx: DrawContext): void => {
   const { input } = ctx
@@ -203,10 +207,12 @@ export const drawDedication = (ctx: DrawContext): void => {
     valign: 'middle',
     lineGap: 4,
   })
-  const signature = textBox(ctx, 'dedication', 1)
-  if (dedication.signature !== '') {
-    rule(ctx, signature.x + signature.w / 2, box.y + (box.h + used) / 2 + 12, signature.w * 0.3)
-  }
+  const room = textBox(ctx, 'dedication', 1)
+  // The rule sits a fixed 12 pt under the words, the signature a fixed 8 pt under the rule, whatever the style and however
+  // short the words: never lower than its own box, so it stays in the safe zone.
+  const ruleY = box.y + (box.h + used) / 2 + DEDICATION_RULE_GAP
+  const signature = { ...room, y: Math.min(ruleY + DEDICATION_SIGNATURE_GAP, room.y) }
+  if (dedication.signature !== '') rule(ctx, room.x + room.w / 2, ruleY, room.w * 0.3)
   drawText(ctx, dedication.signature, signature, {
     role: 'authors',
     size: body(ctx, 11),

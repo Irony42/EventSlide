@@ -5,7 +5,8 @@ import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { facesOf } from './bookFonts'
 import { createPdfkitTextMeasurer } from './bookTextMeasurer'
-import { drawText, type DrawContext, type TextTrace } from './draw/context'
+import { MM, drawText, type DrawContext, type TextTrace } from './draw/context'
+import { FLOOR, drawDoubledTitle } from './draw/riso'
 
 const STYLES = Object.keys(BOOK_STYLE_DEFS) as BookStyle[]
 const LONG = 'Une phrase assez longue pour remplir la place, Ĳsselmeer et Saint-Aubin. '
@@ -77,5 +78,96 @@ describe('the pdfkit text measurer gives the verdict drawText draws (spec 47, 4.
     console.info(`book measure, 200 pages x 6 texts, cold: ${elapsed.toFixed(0)} ms`)
     // The spec target is 500 ms (about 200 ms alone); the gate runs under coverage and in parallel, so it holds a looser bound.
     expect(elapsed).toBeLessThan(1500)
+  })
+})
+
+describe('the doubled Riso titles are measured as drawDoubledTitle draws them (spec 47, 4.8)', () => {
+  const measurer = createPdfkitTextMeasurer()
+  const TITLES = [
+    'Léa',
+    'Mariage de Léa et Tom',
+    'Anniversaire de Marie-Charlotte et Jean-Baptiste, 80 ans',
+    'Un très long titre de chapitre qui court sur plusieurs lignes de la page entière, ' + LONG,
+    LONG.repeat(6),
+    'Supercalifragilisticexpialidocious-Supercalifragilisticexpialidocious',
+  ]
+  const BOXES_MM = [
+    { w: 182, h: 56, big: 52, small: 28 },
+    { w: 182, h: 44, big: 56, small: 38 },
+    { w: 60, h: 20, big: 40, small: 24 },
+  ]
+  const draw = (text: string, box: (typeof BOXES_MM)[number]): { size: number; over: boolean } => {
+    const doc = new PDFDocument({ size: [595, 595], margin: 0 })
+    doc.on('data', () => undefined)
+    const trace: TextTrace[] = []
+    const colours = { accent: '#e8412c', paper: '#f6f1e4' }
+    const ctx = {
+      doc,
+      mode: 'screen',
+      withPrint: false,
+      input: { style: BOOK_STYLE_DEFS.riso, colours } as unknown as BookRenderInput,
+      faces: facesOf(BOOK_STYLE_DEFS.riso),
+      bytes: new Map(),
+      prepared: new Map(),
+      texts: { captions: [], authors: [], missions: [], times: [], messages: [], photographers: [] },
+      trace,
+    } as unknown as DrawContext
+    drawDoubledTitle(ctx, text, { x: 0, y: 0, w: box.w * MM, h: box.h * MM }, { big: box.big, small: box.small })
+    return { size: trace[0]!.size, over: trace[0]!.overflowed }
+  }
+
+  it.each(BOXES_MM)('same size and same overflow as the drawing, box $w x $h', (box) => {
+    for (const text of TITLES) {
+      const real = draw(text, box)
+      const measured = measurer.measure({
+        style: 'riso',
+        role: 'title',
+        text,
+        width: box.w * MM,
+        height: box.h * MM,
+        size: box.big,
+        floor: FLOOR,
+        doubled: { big: box.big, small: box.small },
+      })
+      expect({ text: text.slice(0, 20), size: measured.size, over: measured.fit === 'overflow' }).toEqual({
+        text: text.slice(0, 20),
+        size: real.size,
+        over: real.over,
+      })
+    }
+  })
+
+  it('says ok for a short title, smaller for one that shrinks, overflow past the floor', () => {
+    const base = { style: 'riso', role: 'title', width: 182 * MM, height: 56 * MM, size: 52, floor: FLOOR, doubled: { big: 52, small: 28 } } as const
+    expect(measurer.measure({ ...base, text: 'Léa' }).fit).toBe('ok')
+    expect(measurer.measure({ ...base, height: 10 * MM, text: 'Mariage de Léa et Tom, le grand jour' }).fit).toBe('smaller')
+    expect(measurer.measure({ ...base, text: LONG.repeat(40) }).fit).toBe('overflow')
+  })
+
+  it('answers the same twice (cache) and does not mix a doubled title with a plain one', () => {
+    const box = { style: 'riso', role: 'title', width: 182 * MM, height: 56 * MM, size: 52, floor: FLOOR } as const
+    const doubled = { ...box, text: 'Mariage de Léa et Tom', doubled: { big: 52, small: 28 } }
+    expect(measurer.measure(doubled)).toEqual(measurer.measure(doubled))
+    expect(measurer.measure({ ...box, text: 'Mariage de Léa et Tom' })).not.toEqual(measurer.measure(doubled))
+  })
+})
+
+describe('a doubled title that cannot fit is measured at once', () => {
+  it('answers overflow at the floor for a text of 15 000 characters, as the drawing would', () => {
+    const measurer = createPdfkitTextMeasurer()
+    const text = 'Un mot très long qui n’en finit pas, '.repeat(400)
+    const started = Date.now()
+    const measured = measurer.measure({
+      style: 'riso',
+      role: 'title',
+      text,
+      width: 182 * MM,
+      height: 56 * MM,
+      size: 52,
+      floor: FLOOR,
+      doubled: { big: 52, small: 28 },
+    })
+    expect(measured).toEqual({ fit: 'overflow', size: FLOOR })
+    expect(Date.now() - started).toBeLessThan(3000)
   })
 })

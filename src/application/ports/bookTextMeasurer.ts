@@ -17,6 +17,8 @@ export interface TextMeasureRequest {
   /** One line whose width is measured (a proper name): it shrinks until it fits the width. */
   readonly noBreak?: boolean
   readonly kicker?: boolean
+  /** A Riso doubled title: laid out by its own rule (lines at spaces, leading 0.95, size from `big` to `small`, floor 12). */
+  readonly doubled?: { readonly big: number; readonly small: number }
 }
 
 export interface TextMeasure {
