@@ -96,18 +96,21 @@ export function BookTextField(props: BookTextFieldProps) {
               {origin === 'programme' ? e.txProgramme : e.txAuto}
             </span>
           ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                setText('')
-                props.onRestore?.()
-              }}
-            >
-              {e.txRestore}
-            </Button>
+            <>
+              <span className={cx(styles['tag'], styles['mine'])}>{e.txMine}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  setText('')
+                  props.onRestore?.()
+                }}
+              >
+                {e.txRestore}
+              </Button>
+            </>
           )}
         </div>
       )}

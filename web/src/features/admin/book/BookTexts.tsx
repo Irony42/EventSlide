@@ -41,7 +41,8 @@ function Section(props: {
 /** The dedication: a page of its own, added or taken out (its text is never automatic). */
 function DedicationFields(props: BookTextsProps) {
   const { draft, preview, busy } = props
-  const e = useTranslations().bookEditor
+  const t = useTranslations()
+  const e = t.bookEditor
   const ded = draft.edits.dedication
   const [adding, setAdding] = useState(false)
   const now = useRef({ text: ded?.text ?? '', signature: ded?.signature ?? '' })
@@ -122,7 +123,8 @@ function TextPageFields(
   props: BookTextsProps & { readonly page: BookDraftDto['edits']['textPages'][number] },
 ) {
   const { page, preview, busy } = props
-  const e = useTranslations().bookEditor
+  const t = useTranslations()
+  const e = t.bookEditor
   const now = useRef({ title: page.title, text: page.text })
   const pending = useRef(false)
   useEffect(() => {
@@ -187,7 +189,8 @@ type Filter = 'all' | 'guest' | 'own' | 'none'
 /** « Légendes des photos »: the caption of every photograph in the book, three choices each. */
 function CaptionsList(props: BookTextsProps & { readonly preview: BookPreviewDto }) {
   const { draft, preview, busy } = props
-  const e = useTranslations().bookEditor
+  const t = useTranslations()
+  const e = t.bookEditor
   const [filter, setFilter] = useState<Filter>('all')
   const places = placementsOf(preview)
   const kindOf = (id: string, guest: string | null | undefined): Exclude<Filter, 'all'> => {
@@ -268,7 +271,8 @@ function CaptionsList(props: BookTextsProps & { readonly preview: BookPreviewDto
  */
 export function BookTexts(props: BookTextsProps) {
   const { slug, draft, preview, busy } = props
-  const e = useTranslations().bookEditor
+  const t = useTranslations()
+  const e = t.bookEditor
   const edits = draft.edits
 
   // The automatic text of each name, remembered while the host's own is on screen (the preview then shows theirs).

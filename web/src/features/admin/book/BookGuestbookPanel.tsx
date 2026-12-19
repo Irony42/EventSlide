@@ -23,7 +23,8 @@ export interface BookGuestbookPanelProps {
  * which come in and which one becomes the large quotation; the words themselves are never edited here.
  */
 export function BookGuestbookPanel(props: BookGuestbookPanelProps) {
-  const e = useTranslations().bookEditor
+  const t = useTranslations()
+  const e = t.bookEditor
   // Off in the settings, nothing is read: the words would not be printed.
   return props.included ? (
     <GuestbookWords {...props} />
@@ -34,7 +35,8 @@ export function BookGuestbookPanel(props: BookGuestbookPanelProps) {
 
 function GuestbookWords(props: BookGuestbookPanelProps) {
   const { slug, excluded, quote, busy } = props
-  const e = useTranslations().bookEditor
+  const t = useTranslations()
+  const e = t.bookEditor
   const api = useApi()
   const load = useCallback(
     (signal: AbortSignal) => api.guestbookQueue(slug, signal, { status: 'published' }),
