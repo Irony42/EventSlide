@@ -1,0 +1,30 @@
+import type { BookDraftRepairer } from '../../ports/bookDraftRepairer'
+import type { Logger } from '../../ports/logger'
+import type { InvalidateBook } from './invalidateAlbumBook'
+
+/**
+ * The hook the removal paths receive (spec 47, 4.5): retire the validated book first, then take
+ * what was removed out of the host's draft. The order matters: a failed repair leaves the book
+ * already retired, and the fail-closed read hides the removed id from the draft meanwhile.
+ *
+ * Never throws, whatever either step does. A failed repair is logged without any text.
+ * A caption edit removes nothing: it only retires the file.
+ */
+export const makeInvalidateAndRepairBook =
+  (deps: {
+    readonly invalidate: InvalidateBook
+    readonly repairer: BookDraftRepairer
+    readonly logger: Logger
+  }): InvalidateBook =>
+  async (eventId, reason, removed) => {
+    await deps.invalidate(eventId, reason, removed)
+    if (reason === 'captionChanged') return
+    try {
+      await deps.repairer.repair(eventId, removed)
+    } catch (cause) {
+      deps.logger.warn('could not repair the book draft; the fail-closed read hides what left', {
+        eventId,
+        cause: cause instanceof Error ? cause.name : 'unknown',
+      })
+    }
+  }

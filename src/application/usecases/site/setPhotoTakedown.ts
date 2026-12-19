@@ -105,7 +105,7 @@ export const makeSetPhotoTakedown =
 
     if (down) await invalidateReel?.(located.eventId, [photoId])
     if (down) await clearFeatured?.(located.eventId, [photoId])
-    if (down) await invalidateBook?.(located.eventId, 'photoRemoved')
+    if (down) await invalidateBook?.(located.eventId, 'photoRemoved', { photoIds: [photoId] })
     // A taken-down photograph is left out of every read, the archive's included.
     if (down) await invalidateExport?.(located.eventId, 'takenDown')
     await photos.setTakenDown(located.eventId, photoId, down ? at : null)
