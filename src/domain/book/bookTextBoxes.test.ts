@@ -11,8 +11,14 @@ describe('the boxes of the host texts (spec 47, 4.8)', () => {
     '%s has a box for the cover title and subtitle, the floor under the base size',
     (style) => {
       for (const key of ['title', 'subtitle', 'thanksTitle', 'endNote']) {
-        const spec = hostTextSpec(style, key)!
+        const spec = hostTextSpec(style, key)
+        // The Riso doubled title is laid out by its own function: not measured here.
+        if (style === 'riso' && key === 'title') {
+          expect(spec).toBeNull()
+          continue
+        }
         expect(spec, `${style} ${key}`).not.toBeNull()
+        if (spec === null) continue
         expect(spec.width).toBeGreaterThan(0)
         expect(spec.height).toBeGreaterThan(0)
         expect(spec.floor).toBeLessThanOrEqual(spec.size)
@@ -35,12 +41,14 @@ describe('the boxes of the host texts (spec 47, 4.8)', () => {
 
   it('takes the end note at the style own smallest body size', () => {
     expect(hostTextSpec('souvenir', 'endNote')!.floor).toBe(BOOK_STYLE_DEFS.souvenir.minBodySize)
+    expect(hostTextSpec('classique', 'endNote')!.lineGap).toBe(3)
     expect(hostTextSpec('riso', 'endNote')!.height).toBeGreaterThan(
       hostTextSpec('classique', 'endNote')!.height,
     )
   })
 
   it('shapes the thanks heading per style', () => {
+    expect(hostTextSpec('collection', 'thanksTitle')).toMatchObject({ size: 18, floor: 12 })
     expect(hostTextSpec('riso', 'thanksTitle')!.height).toBeLessThan(
       hostTextSpec('gazette', 'thanksTitle')!.height,
     )
@@ -79,6 +87,16 @@ describe('the box of a caption', () => {
     expect(at('single').role).toBe('caption')
     expect(at('single').size).toBe(15)
     expect(at('grid4').size).toBe(10)
+  })
+
+  it('gives a caption only the room the drawing leaves it under the byline, the chip or the sticker', () => {
+    const at = (style: BookStyle) =>
+      captionSpec(style, 'single', 0, captionLayout(style, 'single', 0, true).caption!)
+    expect(at('gazette').height).toBe(30)
+    expect(at('planche').height).toBe(26)
+    expect(at('riso').height).toBe(26)
+    expect(captionSpec('collection', 'single', 0, { w: 100, h: 20 }).height).toBe(22)
+    expect(captionSpec('planche', 'grid4', 0, { w: 100, h: 20 }).height).toBe(16)
   })
 
   it('keeps the faces of the other styles', () => {

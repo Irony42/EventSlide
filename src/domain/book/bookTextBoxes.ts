@@ -38,8 +38,9 @@ const pct = (width: number, height: number) => ({
 
 type Field = 'title' | 'subtitle'
 
-const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec>>>> = {
-  // `plain`: the title in a 76 % x 14 % box (the strictest, the cover photograph or not).
+const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>>> = {
+  // `plain`: the title in a 76 % x 14 % box, the cover photograph or not. The magazine is measured in its own photographic
+  // layout (84 % x 22 %), the one a book with a cover photograph draws; the plain one is its fallback.
   classique: {
     title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
     subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 12 },
@@ -77,8 +78,8 @@ const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec>>>> = {
     subtitle: { role: 'authors', ...mm(178, 10), size: 11, floor: 9 },
   },
   riso: {
-    // The doubled title: its floor is the one of `drawDoubledTitle`.
-    title: { role: 'title', ...mm(182, 56), size: 52, floor: 12 },
+    // The doubled title is laid out by `drawDoubledTitle` (its own wrapping and leading): not measured here yet.
+    title: null,
     subtitle: { role: 'authors', ...mm(140, 14), size: 11, floor: 8 },
   },
 }
@@ -129,7 +130,7 @@ const CHAPTER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null
     subtitle: { role: 'authors', ...mm(182, 12), size: 12, floor: 9 },
   },
   riso: {
-    title: { role: 'title', ...mm(182, 44), size: 56, floor: 12 },
+    title: null,
     subtitle: { role: 'body', ...mm(182, 10), size: 11, floor: 8 },
   },
 }
@@ -146,6 +147,8 @@ const thanksTitle = (style: BookStyle): TextSpec => {
       return { role: 'title', ...mm(182, 14), size: 20, floor: 12 }
     case 'gazette':
       return { role: 'title', ...mm(184.8, 30), size: 28, floor: 14 }
+    case 'collection':
+      return { role: 'title', ...pct(70, 6), size: 18, floor: 12 }
     default:
       return { role: 'title', ...textTemplateBox('thanks', 0), size: 20, floor: 12 }
   }
@@ -160,6 +163,7 @@ const endNote = (style: BookStyle): TextSpec => {
     ...textTemplateBox('end', 0),
     size: 11,
     floor: Math.max(7, min),
+    lineGap: 3,
   }
 }
 
@@ -196,19 +200,22 @@ export const captionSpec = (
   const width = (box.w / 100) * slotW
   const height = (box.h / 100) * slotH
   const large = slotW >= 0.5 * PAGE_PT
+  // In the styles that put a byline or a chip above the caption, `captionLayout` gives the whole room: the caption itself
+  // gets what the drawing leaves it.
+  const room = (room: number) => ({ width, height: room })
   switch (def.captionStyle) {
     case 'gel':
       return { role: 'caption', width, height, size: large ? 15 : 10, floor: 7 }
     case 'byline':
-      return { role: 'caption', width, height, size: 12.5, floor: 8 }
+      return { role: 'caption', ...room(30), size: 12.5, floor: 8 }
     case 'frameNo':
-      return { role: 'body', width, height, size: large ? 11 : 8, floor: 6 }
+      return { role: 'body', ...room(large ? 26 : 16), size: large ? 11 : 8, floor: 6 }
     case 'stickerNo':
-      return { role: 'body', width, height, size: 11, floor: 7 }
+      return { role: 'body', ...room(22), size: 11, floor: 7 }
     default:
       break
   }
-  if (def.mount === 'duotone') return { role: 'title', width, height, size: 18, floor: 9 }
+  if (def.mount === 'duotone') return { role: 'title', ...room(26), size: 18, floor: 9 }
   // A bar of 15 pt on the foot of a photograph on a page of several: 7 pt, 5 at the least.
   if (Math.abs(height - 15) < 0.01)
     return { role: 'body', width: width - 10, height: 10, size: 7, floor: 5 }

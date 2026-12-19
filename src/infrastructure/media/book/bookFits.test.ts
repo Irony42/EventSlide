@@ -24,14 +24,18 @@ describe('the fits of a draft, measured with pdfkit in the 8 styles (spec 47, 4.
     }
     const ok = measureBookFits(usual, new Map(), measurer)
     expect(Object.values(ok.texts)).not.toContain('overflow')
-    expect(Object.keys(ok.texts).length).toBeGreaterThanOrEqual(4)
+    expect(Object.keys(ok.texts).length).toBeGreaterThanOrEqual(3)
     const huge = 'Un mot très long qui n’en finit pas, '.repeat(400)
     const over = measureBookFits(
       { ...draft, edits: { ...draft.edits, texts: { title: huge, thanksTitle: huge, endNote: huge } } },
       new Map(),
       measurer,
     )
-    expect(over.texts).toEqual({ title: 'overflow', thanksTitle: 'overflow', endNote: 'overflow' })
+    expect(over.texts).toEqual({
+      ...(style === 'riso' ? {} : { title: 'overflow' }),
+      thanksTitle: 'overflow',
+      endNote: 'overflow',
+    })
   })
 
   it('a title at its 80 characters still fits every cover (the limit is held by the boxes)', () => {
