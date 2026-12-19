@@ -182,6 +182,22 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     expect(calmer.block).toEqual([])
   })
 
+  it('does not block on the title line of a page of text that has no title, nor on a signature never written', () => {
+    const untitled: BookDraft = {
+      ...draft,
+      edits: {
+        ...draft.edits,
+        dedication: { text: 'Pour vous', signature: '' },
+        textPages: [{ id: 'tp1', chapter: null, title: '', text: 'x' }],
+      },
+    }
+    const proof = proofBook(untitled, facts, {
+      texts: { dedicationSignature: 'overflow', 'textPageTitle:tp1': 'overflow' },
+      captions: {},
+    })
+    expect(proof.block).toEqual([])
+  })
+
   it('warns of a caption with no box at its place, or too long for it, never of one that is hidden', () => {
     const multi = findCase(
       (c) =>
