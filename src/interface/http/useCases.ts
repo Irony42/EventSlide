@@ -137,6 +137,7 @@ import type { GetBookDraft } from '../../application/usecases/book/getBookDraft'
 import type { RecomposeBookDraft } from '../../application/usecases/book/recomposeBookDraft'
 import type { GetAlbumBook } from '../../application/usecases/book/getAlbumBook'
 import type { PreviewAlbumBook } from '../../application/usecases/book/previewAlbumBook'
+import type { PreviewBookDraft } from '../../application/usecases/book/previewBookDraft'
 import type { RequestAlbumBook } from '../../application/usecases/book/requestAlbumBook'
 import type { DownloadAlbumExport } from '../../application/usecases/exports/downloadAlbumExport'
 import type { GetAlbumExport } from '../../application/usecases/exports/getAlbumExport'
@@ -427,6 +428,7 @@ export interface HttpUseCases {
   readonly editBookDraft: EditBookDraft
   readonly recomposeBookDraft: RecomposeBookDraft
   readonly deleteBookDraft: DeleteBookDraft
+  readonly previewBookDraft: PreviewBookDraft
   readonly downloadAlbumBook: DownloadAlbumBook
   readonly deleteAlbumBook: DeleteAlbumBook
   // the verified archive (spec 22)

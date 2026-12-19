@@ -55,6 +55,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   editBookDraft: notWired('editBookDraft'),
   recomposeBookDraft: notWired('recomposeBookDraft'),
   deleteBookDraft: notWired('deleteBookDraft'),
+  previewBookDraft: notWired('previewBookDraft'),
   downloadAlbumBook: notWired('downloadAlbumBook'),
   deleteAlbumBook: notWired('deleteAlbumBook'),
   requestAlbumExport: notWired('requestAlbumExport'),

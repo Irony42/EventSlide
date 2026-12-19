@@ -353,6 +353,9 @@ const usecasesFor = (
     recomposeBookDraft: async () => {
       throw new Error('recomposeBookDraft is not wired in this suite')
     },
+    previewBookDraft: async () => {
+      throw new Error('previewBookDraft is not wired in this suite')
+    },
     deleteBookDraft: async () => {
       throw new Error('deleteBookDraft is not wired in this suite')
     },

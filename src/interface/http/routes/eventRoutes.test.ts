@@ -574,6 +574,7 @@ const buildWorld = ({
         editBookDraft: absent('editBookDraft'),
         recomposeBookDraft: absent('recomposeBookDraft'),
         deleteBookDraft: absent('deleteBookDraft'),
+        previewBookDraft: absent('previewBookDraft'),
         downloadAlbumBook: absent('downloadAlbumBook'),
         deleteAlbumBook: absent('deleteAlbumBook'),
         requestAlbumExport: absent('requestAlbumExport'),
