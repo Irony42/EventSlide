@@ -781,5 +781,8 @@ export interface BookPreviewDto {
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]
   }
   readonly closingNotes: readonly string[]
-  readonly endNote?: string | null
+  readonly endNote?: {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  } | null
 }

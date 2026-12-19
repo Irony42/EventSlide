@@ -21,7 +21,11 @@ import type { BookChunk } from '../src/application/ports/bookFileStore'
 import { pickCoverPhoto } from '../src/domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../src/domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2 } from '../src/domain/book/bookOptionsV2'
+import { createDraft, factsOf } from '../src/domain/book/bookDraft'
+import { applyBookEdit, type BookEdit } from '../src/domain/book/bookEditPlan'
+import { hostTextsOf } from '../src/domain/book/bookHostTexts'
 import { bookNumbers, composeBook, type PlanPage } from '../src/domain/book/bookPlan'
+import { pageCountOf } from '../src/domain/book/bookTemplates'
 import { planForPrint } from '../src/domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../src/domain/book/bookStyles'
 import { BOOK_TEXTS } from '../src/domain/book/bookTexts'
@@ -44,6 +48,8 @@ const IMAGES = flag('--images') ?? 'C:/src/eventslide-suivi/maquettes/livre-phot
 /** `--styles riso,noir` draws only those styles (all of them by default). */
 const ONLY = flag('--styles')?.split(',')
 const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes(style))
+/** `--draft` draws a draft in which the host used everything (spec 47): dedication, a page of text, her own texts, a focal point. */
+const DRAFT = process.argv.includes('--draft')
 const COUNT = Number(flag('--photos') ?? 74)
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
@@ -74,6 +80,9 @@ const SHAPES: [number, number][] = [
   [1600, 1600],
   [2000, 1500],
 ]
+
+/** The pages of each book as the PDF has them (the plan's plus the two covers), to read a negative `--pages` entry from the end. */
+const totals = new Map<string, number>()
 
 const main = async (): Promise<void> => {
   await mkdir(OUT, { recursive: true })
@@ -131,21 +140,49 @@ const main = async (): Promise<void> => {
       printVersion: true,
       timeZone: 'Europe/Paris',
     }
-    const plan = composeBook(
-      {
-        photos,
-        messages,
-        counts: {
-          photos: photos.length,
-          photographers: GUESTS.length,
-          hearts: photos.reduce((n, p) => n + p.reactions, 0),
-          messages: messages.length,
-          voices: 2,
-          videos: 3,
-        },
+    const bookInput = {
+      photos,
+      messages,
+      counts: {
+        photos: photos.length,
+        photographers: GUESTS.length,
+        hearts: photos.reduce((n, p) => n + p.reactions, 0),
+        messages: messages.length,
+        voices: 2,
+        videos: 3,
       },
-      options,
-    )
+    }
+    let plan = composeBook(bookInput, options)
+    let host: BookRenderInput['host']
+    let coverTitle = options.title
+    let coverSubtitle = formatLongDate(start, options.timeZone, 'fr')
+    if (DRAFT) {
+      const facts = factsOf(bookInput)
+      let draft = createDraft(bookInput, options, new Date(0))
+      const long = 'Un titre très long pour voir où il se pose, jusqu’à la limite des quatre-vingts signes permis ici.'
+      const steps: BookEdit[] = [
+        { op: 'setDedication', value: { text: 'Pour Mamie Jo, qui a dansé jusqu’au bout de la nuit et nous a appris que la fête ne s’arrête que lorsqu’on le décide.', signature: 'Camille & Sacha' } },
+        { op: 'addTextPage', chapter: 0 },
+        { op: 'setText', key: 'thanksTitle', text: 'Merci à vous tous, venus de si loin pour nous' },
+        { op: 'setText', key: 'endNote', text: 'On se retrouve l’année prochaine, au même endroit, avec la même musique et encore plus de guirlandes. Gardez la date !' },
+        { op: 'setText', key: 'back', text: 'Un album fait de 74 photos prises par vous, pour garder cette journée de juin longtemps.' },
+        { op: 'setChapterText', chapter: 0, field: 'title', text: 'Avant que tout commence' },
+        { op: 'setChapterText', chapter: 0, field: 'subtitle', text: 'Les préparatifs, les rires, les derniers réglages' },
+        { op: 'setFocal', photoId: photos[0]!.id, focal: { x: 0.15, y: 0.25 } },
+      ]
+      for (const step of steps) {
+        const done = applyBookEdit(draft, step, facts)
+        if (!done.ok) throw new Error(`refused ${step.op}`)
+        draft = done.value.draft
+      }
+      const entry = draft.edits.textPages[0]!
+      const set = applyBookEdit(draft, { op: 'setTextPage', id: entry.id, title: 'Le programme du lendemain', text: 'Brunch dès onze heures dans le jardin, pour ceux qui tiennent encore debout. Café, jus de fruits et restes de gâteau. Les enfants pourront se baigner dans la rivière, sous bonne garde. Nous finirons par une photo de groupe, la dernière, celle que nous encadrerons.' }, facts)
+      if (!set.ok) throw new Error('refused setTextPage')
+      draft = set.value.draft
+      plan = draft.plan
+      host = hostTextsOf(draft.edits)
+      coverTitle = long.slice(0, 80)
+    }
     const print = planForPrint(plan.pages, style, new Map(photos.map((p) => [p.id, p])))
     const texts = BOOK_TEXTS.fr
     const nameOf = (guest: string | null): string | null =>
@@ -183,10 +220,11 @@ const main = async (): Promise<void> => {
       timeZone: options.timeZone,
       texts,
       cover: {
-        title: options.title,
-        subtitle: formatLongDate(start, options.timeZone, 'fr'),
+        title: coverTitle,
+        subtitle: coverSubtitle,
         photoId: pickCoverPhoto(plan),
       },
+      ...(host === undefined ? {} : { host }),
       logo: null,
       photo: async (id) => bytes.get(id) as Uint8Array,
       pageTexts,
@@ -216,6 +254,7 @@ const main = async (): Promise<void> => {
         `peak ${(peak / 1048576).toFixed(0)} MB, screen ${megabytes('screen')} MB, ` +
         `interior ${megabytes('printInterior')} MB, cover ${megabytes('printCover')} MB`,
     )
+    totals.set(style, pageCountOf(plan.pages) + 2)
     const names = {
       screen: `${style}.pdf`,
       printInterior: `${style}-imprimeur.pdf`,
@@ -235,7 +274,8 @@ const main = async (): Promise<void> => {
     browser = await chromium.launch({ headless: true })
   }
   for (const style of STYLES) {
-    for (const n of PAGES) {
+    for (const wanted of PAGES) {
+      const n = wanted < 0 ? (totals.get(style) as number) + 1 + wanted : wanted
       const url = `file:///${join(OUT, `${style}.pdf`).replaceAll('\\', '/')}#page=${n}&zoom=page-fit&toolbar=0&navpanes=0&view=Fit`
       // A page of its own each time: the viewer ignores a changed #page on the document it holds.
       const page = await browser.newPage({ viewport: { width: 1000, height: 1000 } })

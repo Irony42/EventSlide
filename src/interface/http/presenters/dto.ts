@@ -2659,7 +2659,10 @@ export interface BookPreviewDto {
   }
   readonly closingNotes: readonly string[]
   /** The host's line of the last page, above the mention. */
-  readonly endNote: string | null
+  readonly endNote: {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  } | null
 }
 
 // ---------------------------------------------------------- guests' replies --

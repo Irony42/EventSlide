@@ -97,3 +97,54 @@ describe('once', () => {
     expect(calls).toBe(2)
   })
 })
+
+describe('prepareCover with a focal point (spec 47, 4.10)', () => {
+  /** A 600 x 300 photograph: red on its left half, blue on its right. */
+  const split = async (): Promise<Uint8Array> =>
+    sharp({ create: { width: 600, height: 300, channels: 3, background: '#0000ff' } })
+      .composite([
+        {
+          input: await sharp({
+            create: { width: 300, height: 300, channels: 3, background: '#ff0000' },
+          })
+            .png()
+            .toBuffer(),
+          left: 0,
+          top: 0,
+        },
+      ])
+      .jpeg({ quality: 95 })
+      .toBuffer()
+  const redShare = async (bytes: Uint8Array): Promise<number> => {
+    const { channels } = await sharp(bytes).stats()
+    return channels[0]!.mean / 255
+  }
+
+  it('takes the region of the box nearest the point: left of the photograph, right of it, and the middle', async () => {
+    const photo = await split()
+    const left = await prepareCover(photo, 200, 200, 90, { x: 0, y: 0.5 })
+    const right = await prepareCover(photo, 200, 200, 90, { x: 1, y: 0.5 })
+    const middle = await prepareCover(photo, 200, 200, 90, { x: 0.5, y: 0.5 })
+    // A 300 x 300 region at the left is all red, at the right all blue, centred it is half and half.
+    expect(await redShare(left.jpeg)).toBeGreaterThan(0.9)
+    expect(await redShare(right.jpeg)).toBeLessThan(0.1)
+    expect(await redShare(middle.jpeg)).toBeCloseTo(0.5, 1)
+    expect([left.width, left.height]).toEqual([200, 200])
+  })
+
+  it('keeps the box size and the book\'s own crop when there is no point', async () => {
+    const photo = await split()
+    const own = await prepareCover(photo, 200, 200, 90)
+    const none = await prepareCover(photo, 200, 200, 90, null)
+    expect(none.jpeg.equals(own.jpeg)).toBe(true)
+  })
+
+  it('reads the size of a photograph stored turned by its EXIF orientation', async () => {
+    const turned = await sharp({ create: { width: 600, height: 300, channels: 3, background: '#00ff00' } })
+      .withMetadata({ orientation: 6 })
+      .jpeg()
+      .toBuffer()
+    const prepared = await prepareCover(turned, 100, 100, 90, { x: 0.5, y: 0.5 })
+    expect([prepared.width, prepared.height]).toEqual([100, 100])
+  })
+})

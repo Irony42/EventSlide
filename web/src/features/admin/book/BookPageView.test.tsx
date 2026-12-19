@@ -1229,3 +1229,70 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
     expect(screen.queryByText(RISO.proof)).toBeNull()
   })
 })
+
+describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
+  const boxes = [
+    { x: 20, y: 32, w: 60, h: 36 },
+    { x: 25, y: 72, w: 50, h: 6 },
+  ]
+
+  it('writes the dedication in italic with the signature under it', () => {
+    const dedication = aPreviewPage('dedication', [], boxes, [], {
+      dedication: { text: 'Pour Mamie Jo', signature: 'Camille & Sacha' },
+    })
+    const preview = aBookPreview({ pages: [dedication] })
+    draw(preview, page(preview, 'dedication'))
+
+    expect(screen.getByText('Pour Mamie Jo').className).toMatch(/italic/)
+    expect(screen.getByText('Camille & Sacha')).toBeVisible()
+  })
+
+  it('draws nothing for a dedication page the preview carries no words for', () => {
+    const preview = aBookPreview({ pages: [aPreviewPage('dedication', [], boxes)] })
+    expect(draw(preview, page(preview, 'dedication')).container.querySelector('p')).toBeNull()
+  })
+
+  it('writes a page of text: its title, then its words', () => {
+    const textPage = aPreviewPage('textPage', [], boxes, [], {
+      textPage: { title: 'Le programme', text: 'Brunch à onze heures' },
+    })
+    const preview = aBookPreview({ pages: [textPage] })
+    draw(preview, page(preview, 'textPage'))
+
+    expect(screen.getByText('Le programme')).toBeVisible()
+    expect(screen.getByText('Brunch à onze heures')).toBeVisible()
+  })
+
+  it('draws nothing for a page of text the preview carries no words for', () => {
+    const preview = aBookPreview({ pages: [aPreviewPage('textPage', [], boxes)] })
+    expect(draw(preview, page(preview, 'textPage')).container.querySelector('p')).toBeNull()
+  })
+
+  it('writes the host line of the closing page, above the notes', () => {
+    const preview = aBookPreview({
+      closingNotes: ['2 vidéos ne figurent pas dans ce livre'],
+      endNote: { text: 'À l’année prochaine', box: { x: 15, y: 18, w: 70, h: 19 } },
+    })
+    draw(preview, page(preview, 'end'))
+
+    expect(screen.getByText('À l’année prochaine')).toBeVisible()
+    expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
+  })
+
+  it('aims a photograph the host cropped with object-position, and leaves the others alone', () => {
+    const slot = {
+      x: 8, y: 8, w: 84, h: 84, contain: false, hero: true,
+      caption: { room: 0, box: null, credit: null },
+    }
+    const photo = aPreviewPhoto('p1', { width: 3000, height: 2000 })
+    const aimed = aPreviewPage('twoStack', [photo], [], [{ ...slot, focal: { x: 0, y: 0.5 } }])
+    const preview = aBookPreview({ pages: [aimed] })
+    const { container } = draw(preview, page(preview, 'twoStack'))
+    expect((container.querySelector('img') as HTMLElement).style.objectPosition).toBe('0% 50%')
+
+    const plain = aPreviewPage('twoStack', [photo], [], [slot])
+    const other = aBookPreview({ pages: [plain] })
+    const { container: untouched } = draw(other, page(other, 'twoStack'))
+    expect((untouched.querySelector('img') as HTMLElement).style.objectPosition).toBe('')
+  })
+})

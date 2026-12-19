@@ -28,6 +28,7 @@ import {
   type BookStyleDef,
 } from '../../../domain/book/bookStyles'
 import { captionPlace, PAGE_PT, type CaptionPlace } from '../../../domain/book/bookCaptionLayout'
+import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import { BOOK_TEMPLATES, pageCountOf, type TemplateId } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
@@ -266,7 +267,7 @@ export interface BookPreview {
   }
   readonly closingNotes: readonly string[]
   /** The host's line of the last page, above the mention. */
-  readonly endNote: string | null
+  readonly endNote: { readonly text: string; readonly box: PreviewBox } | null
 }
 
 export type PreviewAlbumBook = (
@@ -289,6 +290,14 @@ export interface PreviewAlbumBookDeps {
     readonly maxMessages: number
   }
 }
+
+/** A box in millimetres of the cut page, in percent of it. */
+const percentOf = (box: BoxMm): PreviewBox => ({
+  x: (box.x / 210) * 100,
+  y: (box.y / 210) * 100,
+  w: (box.w / 210) * 100,
+  h: (box.h / 210) * 100,
+})
 
 const textOrNull = (text: string | null, maxLength: number): string | null => {
   if (text === null) return null
@@ -688,6 +697,9 @@ export const makePreviewAlbumBook =
         names: thanked,
       },
       closingNotes,
-      endNote: input.host?.endNote ?? null,
+      endNote:
+        input.host?.endNote == null
+          ? null
+          : { text: input.host.endNote, box: percentOf(hostBoxMm(options.style, 'endNote')) },
     })
   }
