@@ -66,6 +66,20 @@ describe('the composed book hook', () => {
     expect(logged).not.toContain('Léa')
   })
 
+  it('still repairs when the retirement throws, and never throws itself', async () => {
+    const order: string[] = []
+    const hook = makeInvalidateAndRepairBook({
+      invalidate: async () => {
+        throw new Error('disk')
+      },
+      repairer: { repair: async () => void order.push('repair') },
+      logger: new CapturingLogger(),
+    })
+
+    await expect(hook(EVENT, 'photoRemoved', removed)).resolves.toBeUndefined()
+    expect(order).toEqual(['repair'])
+  })
+
   it('swallows a repair failure that is not an Error', async () => {
     const { hook } = scene(async () => {
       throw 'plain'

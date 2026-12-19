@@ -48,6 +48,8 @@ interface HookCall {
   readonly reason: string | null
   /** The names the third argument gives (`photoIds`, `messageIds`); empty when there is none. */
   readonly names: readonly string[]
+  /** `photoIds: []`: it names the property and no id. */
+  readonly emptyIds: boolean
 }
 
 /**
@@ -69,6 +71,15 @@ const hookCalls = (source: string): readonly HookCall[] => {
         const [, reason, removed] = node.arguments
         found.push({
           reason: reason !== undefined && ts.isStringLiteralLike(reason) ? reason.text : null,
+          emptyIds:
+            removed !== undefined &&
+            ts.isObjectLiteralExpression(removed) &&
+            removed.properties.some(
+              (property) =>
+                ts.isPropertyAssignment(property) &&
+                ts.isArrayLiteralExpression(property.initializer) &&
+                property.initializer.elements.length === 0,
+            ),
           names:
             removed !== undefined && ts.isObjectLiteralExpression(removed)
               ? removed.properties.flatMap((property) =>
@@ -133,8 +144,15 @@ describe('the use cases that can take a photograph out of the evening', () => {
       'photos/deletePhoto.ts',
       'site/setPhotoTakedown.ts',
     ])
+    // A reason the guard cannot read (a variable) would hide a path from it: none is allowed.
+    const unreadable = touching.flatMap((path) =>
+      callsOf(path)
+        .filter((call) => call.reason === null)
+        .map(() => posix(path)),
+    )
+    expect(unreadable).toEqual([])
     const withoutIds = photoCalls
-      .filter(({ call }) => !call.names.includes('photoIds'))
+      .filter(({ call }) => !call.names.includes('photoIds') || call.emptyIds)
       .map(({ name }) => name)
     expect(withoutIds).toEqual([])
   })
@@ -147,9 +165,9 @@ describe('the use cases that can take a photograph out of the evening', () => {
     `
 
     expect(hookCalls(source)).toEqual([
-      { reason: null, names: ['photoIds'] },
-      { reason: 'photoRemoved', names: [] },
-      { reason: 'photoRemoved', names: ['photoIds'] },
+      { reason: null, names: ['photoIds'], emptyIds: false },
+      { reason: 'photoRemoved', names: [], emptyIds: false },
+      { reason: 'photoRemoved', names: ['photoIds'], emptyIds: false },
     ])
   })
 

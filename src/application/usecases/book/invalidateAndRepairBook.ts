@@ -17,7 +17,14 @@ export const makeInvalidateAndRepairBook =
     readonly logger: Logger
   }): InvalidateBook =>
   async (eventId, reason, removed) => {
-    await deps.invalidate(eventId, reason, removed)
+    try {
+      await deps.invalidate(eventId, reason, removed)
+    } catch (cause) {
+      deps.logger.warn('could not retire a photo book', {
+        eventId,
+        cause: cause instanceof Error ? cause.name : 'unknown',
+      })
+    }
     if (reason === 'captionChanged') return
     try {
       await deps.repairer.repair(eventId, removed)
