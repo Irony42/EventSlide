@@ -102,6 +102,7 @@ import type { DiskSpaceChecker } from '../application/ports/diskSpace'
 import { noticeUseCases } from './usecases.notices'
 import { feedbackUseCases } from './usecases.feedback'
 import { signupUseCases } from './usecases.signups'
+import type { BookDraftRepairer } from '../application/ports/bookDraftRepairer'
 import { buildSharedHooks } from './usecases.shared'
 /**
  * Every adapter the use cases need, as ports.
@@ -136,6 +137,8 @@ export interface Adapters {
   readonly bookDrafts: AlbumBookDraftRepository
   /** Measures a text as the PDF draws it (spec 47, 4.8). */
   readonly bookText: BookTextMeasurer
+  /** Takes what left the evening out of the host's book draft (spec 47). */
+  readonly bookDraftRepairer: BookDraftRepairer
   /** The event's verified archive (spec 22): its row, and the ZIP file it names. */
   readonly exports: AlbumExportRepository
   readonly exportFiles: ExportFileStore

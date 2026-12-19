@@ -108,7 +108,9 @@ import { createPinoLogger } from '../infrastructure/logging/pinoLogger'
 import { nullMailer } from '../infrastructure/mail/nullMailer'
 import { createSmtpMailer } from '../infrastructure/mail/smtpMailer'
 import type { Clock } from '../application/ports/clock'
+import type { BookDraftRepairer } from '../application/ports/bookDraftRepairer'
 import type { ImageProcessor } from '../application/ports/imageProcessor'
+import { noopBookDraftRepairer } from './noopBookDraftRepairer'
 import type { PhotoProcessingGate } from '../application/ports/photoProcessingGate'
 import { systemClock } from '../infrastructure/time/systemClock'
 import { fsStagedUploadStore } from '../infrastructure/system/fsStagedUploadStore'
@@ -370,6 +372,8 @@ export interface ContainerOptions {
   readonly decorate?: {
     readonly imageProcessor?: (real: ImageProcessor) => ImageProcessor
     readonly photoProcessingGate?: (real: PhotoProcessingGate) => PhotoProcessingGate
+    /** Spec 47: a look at the draft repairs the removal paths ask for (a decorator: it must delegate). */
+    readonly bookDraftRepairer?: (real: BookDraftRepairer) => BookDraftRepairer
   }
 }
 
@@ -656,6 +660,10 @@ export const createContainer = async (
     bookDrafts: new SqliteAlbumBookDraftRepository(db),
     bookText: createPdfkitTextMeasurer(),
     bookFiles: createFsBookFileStore(mediaRoot),
+    // The real repairer arrives with the draft API; until then the automatic book has no draft.
+    bookDraftRepairer: (options.decorate?.bookDraftRepairer ?? ((real) => real))(
+      noopBookDraftRepairer,
+    ),
     exports: new SqliteAlbumExportRepository(db),
     exportFiles: createFsExportFileStore(mediaRoot),
     reelRenderer,

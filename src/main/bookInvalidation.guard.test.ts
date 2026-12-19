@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -42,6 +43,62 @@ const sourcesUnder = (directory: string): readonly string[] =>
 
 const posix = (path: string): string => relative(USE_CASES, path).split('\\').join('/')
 
+/** One `invalidateBook(...)` call found in a source file: its reason and whether it names ids. */
+interface HookCall {
+  readonly reason: string | null
+  /** The names the third argument gives (`photoIds`, `messageIds`); empty when there is none. */
+  readonly names: readonly string[]
+  /** `photoIds: []`: it names the property and no id. */
+  readonly emptyIds: boolean
+}
+
+/**
+ * Reads the calls from the TypeScript syntax tree, not from the text: an argument that holds
+ * parentheses, a line break or a comment cannot hide a call or fake one.
+ */
+const hookCalls = (source: string): readonly HookCall[] => {
+  const file = ts.createSourceFile('use-case.ts', source, ts.ScriptTarget.Latest, true)
+  const found: HookCall[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression
+      const name = ts.isIdentifier(callee)
+        ? callee.text
+        : ts.isPropertyAccessExpression(callee)
+          ? callee.name.text
+          : null
+      if (name === 'invalidateBook') {
+        const [, reason, removed] = node.arguments
+        found.push({
+          reason: reason !== undefined && ts.isStringLiteralLike(reason) ? reason.text : null,
+          emptyIds:
+            removed !== undefined &&
+            ts.isObjectLiteralExpression(removed) &&
+            removed.properties.some(
+              (property) =>
+                ts.isPropertyAssignment(property) &&
+                ts.isArrayLiteralExpression(property.initializer) &&
+                property.initializer.elements.length === 0,
+            ),
+          names:
+            removed !== undefined && ts.isObjectLiteralExpression(removed)
+              ? removed.properties.flatMap((property) =>
+                  property.name !== undefined && ts.isIdentifier(property.name)
+                    ? [property.name.text]
+                    : [],
+                )
+              : [],
+        })
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return found
+}
+
+const callsOf = (path: string): readonly HookCall[] => hookCalls(readFileSync(path, 'utf8'))
+
 describe('the use cases that can take a photograph out of the evening', () => {
   const touching = sourcesUnder(USE_CASES).filter((path) =>
     REMOVES_OR_UNPUBLISHES.test(readFileSync(path, 'utf8')),
@@ -73,6 +130,47 @@ describe('the use cases that can take a photograph out of the evening', () => {
     ])
   })
 
+  it('every photo path passes the ids of what it removes (spec 47, 4.5)', () => {
+    const photoCalls = touching.flatMap((path) =>
+      callsOf(path)
+        .filter((call) => call.reason === 'photoRemoved')
+        .map((call) => ({ name: posix(path), call })),
+    )
+
+    expect([...new Set(photoCalls.map(({ name }) => name))].sort()).toEqual([
+      'guests/eraseGuestContribution.ts',
+      'moderation/moderatePhoto.ts',
+      'moderation/moderatePhotosBulk.ts',
+      'photos/deletePhoto.ts',
+      'site/setPhotoTakedown.ts',
+    ])
+    // A reason the guard cannot read (a variable) would hide a path from it: none is allowed.
+    const unreadable = touching.flatMap((path) =>
+      callsOf(path)
+        .filter((call) => call.reason === null)
+        .map(() => posix(path)),
+    )
+    expect(unreadable).toEqual([])
+    const withoutIds = photoCalls
+      .filter(({ call }) => !call.names.includes('photoIds') || call.emptyIds)
+      .map(({ name }) => name)
+    expect(withoutIds).toEqual([])
+  })
+
+  it('reads a call whose arguments hold parentheses, and sees a missing third argument', () => {
+    const source = `
+      await invalidateBook?.(eventId, pick(a, (b) => b), { photoIds: ids.map((id) => id) })
+      await hooks.invalidateBook(eventId, 'photoRemoved')
+      await invalidateBook?.(eventId, 'photoRemoved', { photoIds: [photoId] })
+    `
+
+    expect(hookCalls(source)).toEqual([
+      { reason: null, names: ['photoIds'], emptyIds: false },
+      { reason: 'photoRemoved', names: [], emptyIds: false },
+      { reason: 'photoRemoved', names: ['photoIds'], emptyIds: false },
+    ])
+  })
+
   it('keeps no exemption for a file that no longer touches a photograph', () => {
     const stale = Object.keys(CANNOT_SPOIL_A_BOOK).filter(
       (name) => !touching.map(posix).includes(name),
@@ -101,7 +199,7 @@ describe('the use cases that can take a guest-book message out of the evening', 
     REMOVES_A_MESSAGE.test(readFileSync(path, 'utf8')),
   )
   const retires = (path: string): boolean =>
-    /invalidateBook\??\.?\([^)]*'messageRemoved'/.test(readFileSync(path, 'utf8'))
+    callsOf(path).some((call) => call.reason === 'messageRemoved')
 
   it('each retires the photo book for a removed message, or says in writing why it cannot', () => {
     const unaccounted = touching
@@ -123,7 +221,7 @@ describe('the use cases that can take a guest-book message out of the evening', 
 
   it('calls the hook twice, before the removal and after it, so a book requested in between is retired too', () => {
     const calls = (path: string): number =>
-      readFileSync(path, 'utf8').split("'messageRemoved'").length - 1
+      callsOf(path).filter((call) => call.reason === 'messageRemoved').length
 
     for (const path of touching.filter(retires)) {
       expect(calls(path), posix(path)).toBeGreaterThanOrEqual(2)
