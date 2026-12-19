@@ -13,7 +13,13 @@ import {
 import { findCase } from './testing/draftFixtures'
 
 const calm: BookFits = { texts: {}, captions: {} }
-const base = findCase((c) => c.draft.plan.chapters.length >= 2 && c.facts.messages.size > 8)
+const base = findCase(
+  (c) => c.draft.plan.chapters.length >= 2 && c.facts.messages.size > 8,
+  'classique',
+  {
+    selection: { kind: 'best', target: 60 },
+  },
+)
 const { draft, facts } = base
 const lone = draft.plan.pages.find((p) => p.template === 'single' && p.chapter === undefined)!
 const loneId = lone.slots[0]!.photoId
@@ -85,7 +91,9 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
   })
 
   it('judges a double page on the printer’s plan, where it is no longer double', () => {
-    const c = findCase((x) => x.draft.plan.pages.some((p) => p.template === 'wide'), 'magazine')
+    const c = findCase((x) => x.draft.plan.pages.some((p) => p.template === 'wide'), 'magazine', {
+      selection: { kind: 'best', target: 60 },
+    })
     const wide = c.draft.plan.pages.find((p) => p.template === 'wide')!
     const id = wide.slots[0]!.photoId
     const photos = new Map(c.facts.photos)
@@ -280,5 +288,17 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     expect(proof.block).toEqual([])
     expect(draft.plan.pages.length % 2).toBe(0)
     void ({} as GuestbookEntryId)
+  })
+
+  it('counts no sharp photograph when none is, and no parity when the book has an odd number of pages', () => {
+    const photos = new Map(
+      [...facts.photos].map(([id, fact]) => [id, { ...fact, width: 100, height: 100 }]),
+    )
+    const blurry = { ...draft, options: { ...draft.options, printVersion: true } }
+    const proof = proofBook(blurry, { ...facts, photos }, calm)
+    expect(proof.ok.some((i) => i.kind === 'sharp')).toBe(false)
+    expect(proof.block.length).toBeGreaterThan(0)
+    const odd = { ...draft, plan: { ...draft.plan, pages: draft.plan.pages.slice(0, -1) } }
+    expect(proofBook(odd, facts, calm).ok.some((i) => i.kind === 'parity')).toBe(false)
   })
 })

@@ -120,8 +120,8 @@ export const proofBook = (draft: BookDraft, facts: BookFacts, fits: BookFits): B
       { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM },
       isContained(style, page.template, place),
     )
-    const known = seen.get(photoId)
-    if (known === undefined || dpi < known.dpi) seen.set(photoId, { dpi, pageId: idOf(page) })
+    // A photograph is on one page only (invariant `photo.twice`), so there is nothing to compare.
+    seen.set(photoId, { dpi, pageId: idOf(page) })
   }
   if (options.printVersion) {
     for (const [photoId, { dpi, pageId }] of seen) {

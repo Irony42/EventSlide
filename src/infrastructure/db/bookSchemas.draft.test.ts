@@ -30,7 +30,10 @@ describe('bookEditsSchema (spec 47, 4.2)', () => {
     ['a focal point outside the photograph', { ...emptyEdits(), focal: { p1: { x: 1.01, y: 0 } } }],
     ['an unknown caption mode', { ...emptyEdits(), captions: { p1: { mode: 'guest' } } }],
     ['a chapter key that is not a number', { ...emptyEdits(), chapters: { a: { title: 'x' } } }],
-    ['a hidden caption that carries words', { ...emptyEdits(), captions: { p1: { mode: 'hidden', text: 'guest words' } } }],
+    [
+      'a hidden caption that carries words',
+      { ...emptyEdits(), captions: { p1: { mode: 'hidden', text: 'guest words' } } },
+    ],
     ['a caption with no text', { ...emptyEdits(), captions: { p1: { mode: 'own', text: '' } } }],
   ])('refuses %s', (_name, value) => {
     expect(bookEditsSchema.safeParse(value).success).toBe(false)
