@@ -16,7 +16,6 @@ export interface TextSpec {
   readonly height: number
   readonly size: number
   readonly floor: number
-  readonly noBreak?: boolean
   readonly kicker?: boolean
   /** The drawing prints it in capitals: the text is measured so. */
   readonly upper?: boolean

@@ -27,7 +27,6 @@ export const measureBookFits = (
       size: spec.size,
       floor: spec.floor,
       ...(spec.lineGap === undefined ? {} : { lineGap: spec.lineGap }),
-      ...(spec.noBreak === undefined ? {} : { noBreak: spec.noBreak }),
       ...(spec.kicker === undefined ? {} : { kicker: spec.kicker }),
     }).fit
 

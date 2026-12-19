@@ -85,7 +85,6 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
       second.measurer,
     )
     expect(second.asked[0]).toMatchObject({ kicker: true })
-    expect(second.asked[0]).not.toHaveProperty('noBreak')
   })
 
   it('measures the caption of a placed photograph in the room the layout leaves it', () => {
