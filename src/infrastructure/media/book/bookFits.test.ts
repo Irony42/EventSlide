@@ -32,7 +32,7 @@ describe('the fits of a draft, measured with pdfkit in the 8 styles (spec 47, 4.
       measurer,
     )
     expect(over.texts).toEqual({
-      ...(style === 'riso' ? {} : { title: 'overflow' }),
+      title: 'overflow',
       thanksTitle: 'overflow',
       endNote: 'overflow',
     })

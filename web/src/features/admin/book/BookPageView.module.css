@@ -359,10 +359,14 @@ p.authors {
 
 .row {
   display: flex;
-  align-items: baseline;
+  align-items: last baseline;
   gap: calc(6 * var(--pt));
-  block-size: calc(var(--step) * var(--pt));
-  overflow: hidden;
+  min-block-size: calc(var(--step) * var(--pt));
+}
+
+/* A long title wraps; the leader and the number stay on its last line. */
+.row > span:first-child {
+  min-inline-size: 0;
 }
 
 .leader {

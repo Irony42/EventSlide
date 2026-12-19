@@ -34,6 +34,26 @@ const edited = (over: Partial<BookDraft['edits']>): BookDraft => ({
 })
 
 describe('the fits of a draft (spec 47, 4.8)', () => {
+  it('hands a Riso doubled title to the measurer as one: its own big and small sizes, and none for another style', () => {
+    const riso = findCase((c) => c.draft.plan.chapters.length >= 1, 'riso').draft
+    const { measurer, asked } = recording()
+    measureBookFits(
+      {
+        ...riso,
+        edits: { ...riso.edits, texts: { title: 'Mariage' }, chapters: { 0: { title: 'Le bal' } } },
+      },
+      new Map(),
+      measurer,
+    )
+    expect(asked.map((r) => r.doubled)).toEqual([
+      { big: 52, small: 28 },
+      { big: 56, small: 38 },
+    ])
+    const plain = recording()
+    measureBookFits(edited({ texts: { title: 'Mariage' } }), new Map(), plain.measurer)
+    expect(plain.asked[0]!.doubled).toBeUndefined()
+  })
+
   it('measures the host texts he wrote, in the box of his style, and nothing else', () => {
     const { measurer, asked } = recording()
     const fits = measureBookFits(
@@ -49,7 +69,7 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
     expect(asked[0]).toMatchObject({ role: 'title', size: 32, floor: 14, text: 'Mariage' })
   })
 
-  it('measures the back, the dedication and the page of text in their own boxes', () => {
+  it('measures the back, the dedication, its signature and the page of text and its title in their own boxes', () => {
     const { measurer, asked } = recording()
     const fits = measureBookFits(
       edited({
@@ -60,9 +80,35 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
       new Map(),
       measurer,
     )
-    expect(fits.texts).toEqual({ back: 'overflow', dedication: 'overflow', 'textPage:p9': 'ok' })
-    // The dedication's text is measured, not its signature; the page of text's body, not its title.
-    expect(asked.map((r) => r.text)).toEqual(['x'.repeat(100), 'y'.repeat(100), 'zzzzz'])
+    expect(fits.texts).toEqual({
+      back: 'overflow',
+      dedication: 'overflow',
+      dedicationSignature: 'ok',
+      'textPage:p9': 'ok',
+      'textPageTitle:p9': 'ok',
+    })
+    expect(asked.map((r) => r.text)).toEqual([
+      'x'.repeat(100),
+      'y'.repeat(100),
+      'Léa',
+      'zzzzz',
+      'Titre',
+    ])
+    expect(asked[2]).toMatchObject({ role: 'authors', size: 11 })
+    expect(asked[4]).toMatchObject({ role: 'title', size: 22, floor: 14 })
+  })
+
+  it('leaves out a signature and a title that are empty', () => {
+    const { measurer } = recording()
+    const fits = measureBookFits(
+      edited({
+        dedication: { text: 'y', signature: '' },
+        textPages: [{ id: 'p9', chapter: null, title: '', text: 'z' }],
+      }),
+      new Map(),
+      measurer,
+    )
+    expect(Object.keys(fits.texts).sort()).toEqual(['dedication', 'textPage:p9'])
   })
 
   it('leaves a text with no box of its own out, which the proof reads as fitting', () => {

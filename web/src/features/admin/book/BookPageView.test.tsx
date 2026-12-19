@@ -1301,3 +1301,122 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     expect((untouched.querySelector('img') as HTMLElement).style.objectPosition).toBe('')
   })
 })
+
+describe('BookPageView, the host aimed crop in every style that crops (spec 47, 4.10)', () => {
+  const base = aBookPreview().look
+  const slotOf = (box: { x: number; y: number; w: number; h: number }, aimed: boolean) => ({
+    ...box,
+    contain: false,
+    hero: true,
+    ...(aimed ? { focal: { x: 0, y: 0.5 } } : {}),
+    caption: { room: 0, box: null, credit: null },
+  })
+  const positions = (container: HTMLElement): string[] =>
+    [...container.querySelectorAll('img')].map((img) => img.style.objectPosition)
+  const photo = aPreviewPhoto('p1', { width: 3000, height: 2000 })
+
+  it('aims the two halves of a double-page photograph', () => {
+    const wide = aPreviewPage(
+      'wide',
+      [photo],
+      [],
+      [{ ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false), focal: { x: 0.5, y: 0 } }],
+      {
+        span: 2,
+      },
+    )
+    const preview = aBookPreview({ pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'left',
+      number: 1,
+    })
+    // A 2:1 box on a 3:2 photograph: the whole width is shown, the point only moves it up and down.
+    expect(positions(container)).toEqual(['50% 0%'])
+    const tall = aPreviewPhoto('p2', { width: 2000, height: 3000 })
+    const high = aPreviewPage(
+      'wide',
+      [tall],
+      [],
+      [{ ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false), focal: { x: 0.5, y: 1 } }],
+      {
+        span: 2,
+      },
+    )
+    const other = aBookPreview({ pages: [high] })
+    const right = draw(other, { kind: 'page', page: high, index: 0, half: 'right', number: 2 })
+    expect(positions(right.container)).toEqual(['50% 100%'])
+  })
+
+  it('aims the Riso photographs, on a shared page and on a full one', () => {
+    const look = { ...base, mount: 'duotone' as const, captionStyle: 'plain' as const }
+    const shared = aPreviewPage(
+      'twoStack',
+      [photo],
+      [],
+      [slotOf({ x: 8, y: 8, w: 40, h: 40 }, true)],
+    )
+    const preview = aBookPreview({ style: 'riso', look, pages: [shared] })
+    const { container } = draw(preview, page(preview, 'twoStack'))
+    expect(positions(container)).toContain('0% 50%')
+    const full = aPreviewPage('full', [photo], [], [slotOf({ x: 0, y: 0, w: 100, h: 100 }, true)])
+    const bleeding = aBookPreview({ style: 'riso', look, pages: [full] })
+    const fullView = draw(bleeding, page(bleeding, 'full'))
+    expect(positions(fullView.container)).toContain('0% 50%')
+  })
+
+  it('leaves a Riso photograph the host did not aim alone', () => {
+    const look = { ...base, mount: 'duotone' as const, captionStyle: 'plain' as const }
+    const shared = aPreviewPage(
+      'twoStack',
+      [photo],
+      [],
+      [slotOf({ x: 8, y: 8, w: 40, h: 40 }, false)],
+    )
+    const preview = aBookPreview({ style: 'riso', look, pages: [shared] })
+    const { container } = draw(preview, page(preview, 'twoStack'))
+    expect(positions(container).every((value) => value === '')).toBe(true)
+  })
+
+  it('aims the frames of a contact sheet, a crop to a box of its own shape', () => {
+    const look = { ...base, mount: 'frame' as const, captionStyle: 'plain' as const }
+    const sheet = aPreviewPage(
+      'contactSheet',
+      [photo],
+      [
+        { x: 9, y: 4, w: 40, h: 3 },
+        { x: 9, y: 5, w: 40, h: 3 },
+        { x: 9, y: 6, w: 40, h: 3 },
+        { x: 9, y: 7, w: 40, h: 3 },
+      ],
+      [slotOf({ x: 9, y: 17, w: 12, h: 12 }, true)],
+      { sheet: { plate: 'Planche 1', views: '1 vue', hours: '21:00' } },
+    )
+    const preview = aBookPreview({ style: 'planche', look, pages: [sheet] })
+    const { container } = draw(preview, page(preview, 'contactSheet'))
+    expect(positions(container)).toContain('0% 50%')
+  })
+
+  it('aims a polaroid and leaves an unaimed one alone', () => {
+    const look = { ...base, polaroid: true, mount: 'polaroid' as const }
+    const aimed = aPreviewPage(
+      'twoSide',
+      [photo],
+      [],
+      [slotOf({ x: 8, y: 17, w: 41, h: 66 }, true)],
+    )
+    const preview = aBookPreview({ style: 'souvenir', look, pages: [aimed] })
+    const { container } = draw(preview, page(preview, 'twoSide'))
+    expect(positions(container).some((value) => value.endsWith('%'))).toBe(true)
+    const plain = aPreviewPage(
+      'twoSide',
+      [photo],
+      [],
+      [slotOf({ x: 8, y: 17, w: 41, h: 66 }, false)],
+    )
+    const untouched = aBookPreview({ style: 'souvenir', look, pages: [plain] })
+    expect(positions(draw(untouched, page(untouched, 'twoSide')).container)).toEqual([''])
+  })
+})

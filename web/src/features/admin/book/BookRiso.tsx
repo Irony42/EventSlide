@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { containBox, fitSize, ptPct, type SlotCaption } from './bookGeometry'
+import { aimStyle, containBox, fitSize, ptPct, type SlotCaption } from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -129,15 +129,17 @@ function ToneImage({
   url,
   box,
   fit,
+  aim = {},
 }: {
   readonly url: string
   readonly box: Box
   readonly fit: boolean
+  readonly aim?: CSSProperties
 }) {
   return (
     <img
       className={cx(styles['rsTone'], fit && styles['rsContain'])}
-      style={boxVars(box)}
+      style={{ ...boxVars(box), ...aim }}
       src={url}
       alt=""
       loading="lazy"
@@ -283,6 +285,8 @@ export function RisoPhoto({
   hero,
   contain,
   quality,
+  focal = null,
+  span = 1,
 }: {
   readonly preview: BookPreviewDto
   readonly photo: BookPreviewPhotoDto
@@ -291,6 +295,9 @@ export function RisoPhoto({
   readonly hero: boolean
   readonly contain: boolean
   readonly quality: 'thumb' | 'display'
+  /** The point the host aimed at (spec 47, 4.10), and the page widths of the box. */
+  readonly focal?: { readonly x: number; readonly y: number } | null
+  readonly span?: number
 }) {
   const light = preview.riso?.light ?? false
   const url = urlOf(quality, photo)
@@ -299,7 +306,12 @@ export function RisoPhoto({
     return (
       <>
         <RisoFilters />
-        <ToneImage url={url} box={{ x: 0, y: 0, w: 100, h: 100 - strip }} fit={false} />
+        <ToneImage
+          url={url}
+          box={{ x: 0, y: 0, w: 100, h: 100 - strip }}
+          fit={false}
+          aim={aimStyle(photo, { w: 100, h: 100 - strip }, span, focal)}
+        />
         <p
           className={cx(styles['text'], styles['authors'], styles['left'], styles['nowrap'])}
           style={at(
@@ -336,7 +348,12 @@ export function RisoPhoto({
           align="right"
         />
       ) : null}
-      <ToneImage url={url} box={shown} fit={false} />
+      <ToneImage
+        url={url}
+        box={shown}
+        fit={false}
+        aim={contain ? {} : aimStyle(photo, shown, span, focal)}
+      />
       {discBox === null ? null : <Disc box={discBox} light={light} />}
       {captionBox !== null && photo.caption !== null ? (
         <p
