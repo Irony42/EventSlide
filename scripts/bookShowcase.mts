@@ -53,6 +53,38 @@ const DRAFT = process.argv.includes('--draft')
 const COUNT = Number(flag('--photos') ?? 74)
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
+/**
+ * The host's captions of the draft variant, on the first photograph pages: her own words on three photographs (one at the
+ * limit of 140 characters, so that it is drawn at its floor), and the guest's caption hidden on a fourth. `taken` answers,
+ * per photograph, what the book prints: her text, or `null` for none.
+ */
+const captionSteps = (
+  plan: ReturnType<typeof composeBook>,
+  photos: readonly BookPhoto[],
+  taken: Map<string, string | null>,
+): BookEdit[] => {
+  const placed = plan.pages
+    .filter((page) => page.template !== 'favourites' && page.template !== 'contactSheet')
+    .flatMap((page) => page.slots.map((slot) => slot.photoId))
+  const long =
+    'Ce soir-là, personne ne voulait partir : on a dansé, chanté, ri aux éclats, et la lumière des guirlandes a tout éclairé.'
+  const steps: BookEdit[] = []
+  const own = (photoId: BookPhoto['id'], text: string): void => {
+    taken.set(photoId, text)
+    steps.push({ op: 'setCaption', photoId, caption: { mode: 'own', text } })
+  }
+  if (placed[0] !== undefined) own(placed[0], 'Les préparatifs')
+  if (placed[1] !== undefined) own(placed[1], 'Mamie Jo, la reine de la piste')
+  if (placed[2] !== undefined) own(placed[2], long.slice(0, 140))
+  // A guest caption (the even photographs have one) the host does not want printed.
+  const hidden = placed.slice(3).find((id) => photos.findIndex((p) => p.id === id) % 2 === 0)
+  if (hidden !== undefined) {
+    taken.set(hidden, null)
+    steps.push({ op: 'setCaption', photoId: hidden, caption: { mode: 'hidden' } })
+  }
+  return steps
+}
+
 const GUESTS = ['Léa', 'Hugo', 'Inès', 'Karim', 'Mamie Jo', 'Camille', 'Sacha', 'Noor', 'Tom']
 const CAPTIONS = [
   'On y est !',
@@ -154,6 +186,8 @@ const main = async (): Promise<void> => {
     }
     let plan = composeBook(bookInput, options)
     let host: BookRenderInput['host']
+    /** The host's own captions of a draft: a text of her own, or none at all (spec 47). */
+    const hostCaptions = new Map<string, string | null>()
     let coverTitle = options.title
     const coverSubtitle = formatLongDate(start, options.timeZone, 'fr')
     if (DRAFT) {
@@ -193,6 +227,17 @@ const main = async (): Promise<void> => {
           text: 'Les préparatifs, les rires, les derniers réglages',
         },
         { op: 'setFocal', photoId: photos[0]!.id, focal: { x: 0.15, y: 0.25 } },
+        // Every chapter title is the host's own, the longest one at its limit.
+        ...plan.chapters.slice(1).map((_, i): BookEdit => ({
+          op: 'setChapterText',
+          chapter: i + 1,
+          field: 'title',
+          text:
+            i === 0
+              ? 'Le grand soir, les discours, la piste de danse et le gâteau'
+              : `Chapitre ${i + 2} : la suite de la fête`,
+        })),
+        ...captionSteps(plan, photos, hostCaptions),
       ]
       for (const step of steps) {
         const done = applyBookEdit(draft, step, facts)
@@ -224,6 +269,7 @@ const main = async (): Promise<void> => {
     const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
       captions: page.slots.map((slot) => {
         const i = photoIndex.get(slot.photoId) as number
+        if (hostCaptions.has(slot.photoId)) return hostCaptions.get(slot.photoId) as string | null
         return i % 2 === 0 ? (CAPTIONS[i % CAPTIONS.length] as string) : null
       }),
       authors: page.slots.map((slot) =>

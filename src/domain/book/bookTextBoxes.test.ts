@@ -156,3 +156,25 @@ describe('the Riso doubled titles (spec 47, 4.8)', () => {
       expect(hostTextSpec(style, 'title')!.doubled, style).toBeUndefined()
   })
 })
+
+describe('the signature of a dedication and the title of a page of text (spec 47, 4.8)', () => {
+  it.each(STYLES)('%s: both have a box, a size and a floor read off the drawing', (style) => {
+    const signature = hostTextSpec(style, 'dedicationSignature')!
+    const loud = BOOK_STYLE_DEFS[style].loud
+    expect(signature).toMatchObject({
+      role: 'authors',
+      size: Math.max(11, BOOK_STYLE_DEFS[style].minBodySize),
+    })
+    expect(signature.kicker === true).toBe(loud)
+    expect(signature.width).toBeCloseTo(
+      (BOOK_TEMPLATES.dedication.texts[1]!.w / 100) * 595.2755905511812,
+      6,
+    )
+    const title = hostTextSpec(style, 'textPageTitle:p1')!
+    expect(title).toMatchObject({ role: 'title', size: loud ? 30 : 22, floor: 14 })
+    expect(title.height).toBeCloseTo(
+      (BOOK_TEMPLATES.textPage.texts[0]!.h / 100) * 595.2755905511812,
+      6,
+    )
+  })
+})

@@ -93,6 +93,8 @@ describe.each(BOOK_STYLES)('%s: the proof measures what the drawing draws', (sty
       ['endNote', host.endNote!],
       ['thanksTitle', host.thanksTitle!],
       [`textPage:${edits.textPages[0]!.id}`, Object.values(host.textPages)[0]!.text],
+      ['dedicationSignature', host.dedication!.signature],
+      [`textPageTitle:${edits.textPages[0]!.id}`, Object.values(host.textPages)[0]!.title],
     ]
     for (const [key, text] of pairs) {
       const trace = traces.find((t) => t.text === text)
@@ -141,5 +143,19 @@ describe('the host back and end note in the styles that lay them out on their ow
 describe('the sizes the measure assumes are the ones the drawing starts from', () => {
   it('has no style whose smallest body size is over the 11 and 12 points of the end note and the page of text', () => {
     for (const style of BOOK_STYLES) expect(BOOK_STYLE_DEFS[style].minBodySize).toBeLessThanOrEqual(11)
+  })
+})
+
+describe.each(BOOK_STYLES)('%s: the dedication signature', (style) => {
+  it.each([5, 60, 400])('sits a short fixed distance under the words (%i characters), inside the safe zone', async (length) => {
+    const { input } = await hostInputOf(setupOf(style), { ...USUAL, dedication: length })
+    const page = (await drawAll(input)).find((p) => p.name.endsWith(':dedication'))!
+    const words = page.trace.find((t) => t.text === input.host!.dedication!.text)!
+    const signature = page.trace.find((t) => t.text === input.host!.dedication!.signature)!
+    const gap = signature.y - (words.y + words.h)
+    // 12 pt to the rule, 8 pt to the signature (the old page left up to a third of the page between them).
+    expect(gap).toBeGreaterThanOrEqual(19.9)
+    expect(gap).toBeLessThanOrEqual(20.5)
+    expect(signature.y + signature.h).toBeLessThanOrEqual(TRIM_PT - 10 * (72 / 25.4) + 0.01)
   })
 })

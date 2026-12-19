@@ -69,7 +69,7 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
     expect(asked[0]).toMatchObject({ role: 'title', size: 32, floor: 14, text: 'Mariage' })
   })
 
-  it('measures the back, the dedication and the page of text in their own boxes', () => {
+  it('measures the back, the dedication, its signature and the page of text and its title in their own boxes', () => {
     const { measurer, asked } = recording()
     const fits = measureBookFits(
       edited({
@@ -80,9 +80,35 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
       new Map(),
       measurer,
     )
-    expect(fits.texts).toEqual({ back: 'overflow', dedication: 'overflow', 'textPage:p9': 'ok' })
-    // The dedication's text is measured, not its signature; the page of text's body, not its title.
-    expect(asked.map((r) => r.text)).toEqual(['x'.repeat(100), 'y'.repeat(100), 'zzzzz'])
+    expect(fits.texts).toEqual({
+      back: 'overflow',
+      dedication: 'overflow',
+      dedicationSignature: 'ok',
+      'textPage:p9': 'ok',
+      'textPageTitle:p9': 'ok',
+    })
+    expect(asked.map((r) => r.text)).toEqual([
+      'x'.repeat(100),
+      'y'.repeat(100),
+      'Léa',
+      'zzzzz',
+      'Titre',
+    ])
+    expect(asked[2]).toMatchObject({ role: 'authors', size: 11 })
+    expect(asked[4]).toMatchObject({ role: 'title', size: 22, floor: 14 })
+  })
+
+  it('leaves out a signature and a title that are empty', () => {
+    const { measurer } = recording()
+    const fits = measureBookFits(
+      edited({
+        dedication: { text: 'y', signature: '' },
+        textPages: [{ id: 'p9', chapter: null, title: '', text: 'z' }],
+      }),
+      new Map(),
+      measurer,
+    )
+    expect(Object.keys(fits.texts).sort()).toEqual(['dedication', 'textPage:p9'])
   })
 
   it('leaves a text with no box of its own out, which the proof reads as fitting', () => {

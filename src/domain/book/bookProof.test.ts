@@ -161,6 +161,27 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     expect(proof.block.map((i) => i.kind).sort()).toEqual(['textOverflow', 'textPageEmpty'])
   })
 
+  it('blocks a dedication signature or a page title that does not fit its line', () => {
+    const withBoth: BookDraft = {
+      ...draft,
+      edits: {
+        ...draft.edits,
+        dedication: { text: 'Pour vous', signature: 'x' },
+        textPages: [{ id: 'tp1', chapter: null, title: 'Mots', text: 'x' }],
+      },
+    }
+    const proof = proofBook(withBoth, facts, {
+      texts: { dedicationSignature: 'overflow', 'textPageTitle:tp1': 'overflow' },
+      captions: {},
+    })
+    expect(proof.block.map((i) => i.textKey).sort()).toEqual([
+      'dedicationSignature',
+      'textPageTitle:tp1',
+    ])
+    const calmer = proofBook(withBoth, facts, { texts: {}, captions: {} })
+    expect(calmer.block).toEqual([])
+  })
+
   it('warns of a caption with no box at its place, or too long for it, never of one that is hidden', () => {
     const multi = findCase(
       (c) =>
