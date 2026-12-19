@@ -12,7 +12,7 @@ import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
  * which the proof reads as "fits". The draft is expected to be repaired against what is published (`proofBook` does it).
  */
 export const measureBookFits = (
-  draft: BookDraft,
+  draft: Pick<BookDraft, 'options' | 'plan' | 'edits'>,
   captionTexts: ReadonlyMap<PhotoId, string>,
   measurer: BookTextMeasurer,
 ): BookFits => {

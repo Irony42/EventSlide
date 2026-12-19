@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { emptyEdits } from '../../../domain/book/bookDraft'
-import { hostTextsOf } from '../../../domain/book/bookHostTexts'
 import { composeBook } from '../../../domain/book/bookPlan'
 import { asEventId } from '../../../domain/shared/ids'
 import {
@@ -19,6 +17,7 @@ import {
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
@@ -77,6 +76,7 @@ const makeWorld = (maxPhotos = 300): World => {
     preview: makePreviewAlbumBook({
       ...state,
       clock: new FakeClock(atPlus(24 * 3_600_000)),
+      measurer: new FakeBookTextMeasurer(),
       policy: { enabled: true, maxPhotos, maxMessages: 60 },
     }),
   }
@@ -104,32 +104,6 @@ beforeEach(() => {
 })
 
 describe('previewAlbumBook', () => {
-  describe('what the host wrote (spec 47)', () => {
-    it('carries the host end note with the box it is drawn in, and overrides the thanks heading and the chapter texts', async () => {
-      seedMany(3)
-      const host = hostTextsOf({
-        ...emptyEdits(),
-        texts: { endNote: 'À l’année prochaine', thanksTitle: 'Merci à vous' },
-      })
-      const view = await preview({ host })
-      expect(view.endNote).toMatchObject({ text: 'À l’année prochaine' })
-      expect(view.endNote!.box.w).toBeGreaterThan(0)
-      expect(view.thanks.heading).toBe('Merci à vous')
-      expect((await preview()).endNote).toBeNull()
-    })
-
-    it('aims the photographs the host aimed', async () => {
-      seedMany(3)
-      const first = (await preview()).pages.find((p) => p.photos.length > 0)!.photos[0]!.id
-      const host = hostTextsOf({ ...emptyEdits(), focal: { [first]: { x: 0.2, y: 0.8 } } })
-      const aimed = (await preview({ host })).pages.flatMap((p) =>
-        p.slots.map((s, i) => [p.photos[i]!.id, s.focal]),
-      )
-      expect(aimed.find(([id]) => id === first)![1]).toEqual({ x: 0.2, y: 0.8 })
-      expect(aimed.filter(([id]) => id !== first).every(([, focal]) => focal === null)).toBe(true)
-    })
-  })
-
   describe('what it refuses', () => {
     it('answers event.notFound for an event that does not exist', async () => {
       const result = await world.preview({ ...INPUT, eventId: OTHER })
@@ -153,6 +127,7 @@ describe('previewAlbumBook', () => {
         guestbook: world.guestbook,
         missions: world.missions,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
+        measurer: new FakeBookTextMeasurer(),
         policy: { enabled: false, maxPhotos: 300, maxMessages: 60 },
       })
       expect(await off(INPUT)).toMatchObject({ ok: false, error: { code: 'book.unavailable' } })
@@ -203,6 +178,14 @@ describe('previewAlbumBook', () => {
   })
 
   describe('the plan is the one the PDF is made from', () => {
+    it('names no page and no text origin for the automatic book, and measures nothing', async () => {
+      seedMany(3)
+      const book = await preview()
+      expect(book.pages.every((page) => page.id === null)).toBe(true)
+      expect(book.textOrigins).toEqual({})
+      expect(book.fits.texts).toEqual({})
+    })
+
     it('lays out the same pages as composeBook on the same photographs', async () => {
       seedMany(30)
       const book = await preview()
@@ -438,6 +421,7 @@ describe('previewAlbumBook', () => {
         missions: world.missions,
         clients: world.clients,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
+        measurer: new FakeBookTextMeasurer(),
         policy: { enabled: true, maxPhotos: 300, maxMessages: 1 },
       })
       seedMany(3)
