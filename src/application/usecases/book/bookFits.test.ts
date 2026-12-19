@@ -49,13 +49,27 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
     expect(asked[0]).toMatchObject({ role: 'title', size: 32, floor: 14, text: 'Mariage' })
   })
 
-  it('leaves a text with no box of its own out, which the proof reads as fitting', () => {
+  it('measures the back, the dedication and the page of text in their own boxes', () => {
     const { measurer, asked } = recording()
     const fits = measureBookFits(
       edited({
         texts: { back: 'x'.repeat(100) },
-        dedication: { text: 'x'.repeat(100), signature: '' },
+        dedication: { text: 'y'.repeat(100), signature: 'Léa' },
+        textPages: [{ id: 'p9', chapter: null, title: 'Titre', text: 'z'.repeat(5) }],
       }),
+      new Map(),
+      measurer,
+    )
+    expect(fits.texts).toEqual({ back: 'overflow', dedication: 'overflow', 'textPage:p9': 'ok' })
+    // The dedication's text is measured, not its signature; the page of text's body, not its title.
+    expect(asked.map((r) => r.text)).toEqual(['x'.repeat(100), 'y'.repeat(100), 'zzzzz'])
+  })
+
+  it('leaves a text with no box of its own out, which the proof reads as fitting', () => {
+    const { measurer, asked } = recording()
+    const planche = findCase((c) => c.draft.plan.chapters.length >= 2, 'planche').draft
+    const fits = measureBookFits(
+      { ...planche, edits: { ...planche.edits, chapters: { 1: { subtitle: 'x'.repeat(30) } } } },
       new Map(),
       measurer,
     )
