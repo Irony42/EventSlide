@@ -5529,7 +5529,7 @@ export const pt: UiText = {
     settingsConfirmTitle: 'Aplicar estas definições?',
     settingsConfirm: 'Aplicar',
     settingsKept: 'Os seus textos, as suas legendas e as fotografias que retirou são mantidos.',
-    settingsPlanKept: 'A paginação é mantida: só o desenho muda.',
+    settingsPlanKept: 'A disposição das páginas é mantida: só o desenho muda.',
     settingsRearranged: (pages: number) =>
       t.count(pages, {
         one: 'A página que arrumou à mão é refeita.',

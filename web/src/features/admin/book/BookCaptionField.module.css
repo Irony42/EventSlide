@@ -20,7 +20,7 @@
 .choice {
   flex: 1 1 0;
   min-inline-size: 0;
-  min-block-size: 2.75rem;
+  min-block-size: var(--touch-min);
   padding: var(--space-2);
   border: 0;
   background: var(--surface-raised);
