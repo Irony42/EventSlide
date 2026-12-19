@@ -1,5 +1,6 @@
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
 import type { BookColours, BookStyleDef } from '../../domain/book/bookStyles'
+import type { ProgrammeLabels } from '../../domain/book/bookProgramme'
 import type { BookTexts } from '../../domain/book/bookTexts'
 import type { EventLanguage } from '../../domain/events/eventLanguage'
 import type { PhotoId } from '../../domain/shared/ids'
@@ -46,6 +47,8 @@ export interface BookRenderInput {
   /** The host's zone: the hours of a chapter's subtitle are read in it. */
   readonly timeZone: string
   readonly texts: BookTexts
+  /** Spec 47, PR 6: the words of the invitation's programme moments, read when the book is drawn; absent or short of an id, that chapter keeps its time-of-day title. */
+  readonly programme?: ProgrammeLabels
   readonly cover: {
     /** Already `pdfSafeText`; the date of the first photograph when the host left the subtitle empty. */
     readonly title: string

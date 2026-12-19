@@ -2606,6 +2606,7 @@ export interface BookPreviewDto {
     readonly index: number
     readonly numeral: string
     readonly title: string
+    readonly titleOrigin: 'auto' | 'programme'
     readonly subtitle: string
     readonly firstPage: number
     readonly brief: readonly string[]

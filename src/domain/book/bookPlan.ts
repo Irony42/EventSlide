@@ -1,4 +1,5 @@
 import type { GuestbookEntryId, GuestId, PhotoId } from '../shared/ids'
+import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
 import {
   byArrival,
@@ -438,6 +439,10 @@ export const composeBook = (
   const times = selected.map((photo) => photo.createdAt.getTime())
   const ranges = splitIntoRanges(times)
   const titles = chapterTitles(times, ranges, options.timeZone)
+  const moments = matchProgramme(
+    ranges.map((range) => times[range.start]!),
+    input.programme ?? [],
+  )
   const style = BOOK_STYLE_DEFS[options.style]
   // A style that bleeds may crop a photograph a little more for a full page.
   const fullCeiling = cropCeilingFor('full', style.fullBleed)
@@ -611,6 +616,7 @@ export const composeBook = (
       endMs: times[range.end - 1]!,
       photoCount: group.length,
       title: titles[index]!,
+      ...(moments[index] === null ? {} : { programmeMomentId: moments[index]! }),
       firstPage: nextPage(),
     })
     if (style.chapterOpener === 'contact') {

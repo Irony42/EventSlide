@@ -50,7 +50,7 @@ export const drawContents = (ctx: DrawContext): void => {
     align: 'center',
     kicker: false,
   })
-  const lines = contentsEntries(input.plan, input.language)
+  const lines = contentsEntries(input.plan, input.language, input.programme)
   const step = Math.min(26, list.h / Math.max(1, lines.length))
   const numberWidth = 28
   lines.forEach((line, i) => {

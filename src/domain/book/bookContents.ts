@@ -1,5 +1,6 @@
 import type { EventLanguage } from '../events/eventLanguage'
-import { chapterTitleText } from './bookChapters'
+import { chapterNameText } from './bookChapters'
+import type { ProgrammeLabels } from './bookProgramme'
 import type { BookPlan } from './bookPlan'
 import { BOOK_TEXTS } from './bookTexts'
 
@@ -21,10 +22,11 @@ export interface ContentsEntry {
 export const contentsEntries = (
   plan: BookPlan,
   language: EventLanguage,
+  programme?: ProgrammeLabels,
 ): readonly ContentsEntry[] => {
   const texts = BOOK_TEXTS[language]
   const lines: ContentsEntry[] = plan.chapters.map((chapter) => ({
-    label: `${chapterNumeral(chapter.index)} · ${chapterTitleText(chapter.title, language)}`,
+    label: `${chapterNumeral(chapter.index)} · ${chapterNameText(chapter, language, programme)}`,
     page: chapter.firstPage,
   }))
   if (plan.favouritesPage !== null) {

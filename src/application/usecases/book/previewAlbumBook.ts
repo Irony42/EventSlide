@@ -1,5 +1,10 @@
+import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { checkBookSize } from '../../../domain/book/bookCaps'
-import { chapterSubtitleText, chapterTitleText } from '../../../domain/book/bookChapters'
+import {
+  chapterNameText,
+  chapterSubtitleText,
+  programmeWordsOf,
+} from '../../../domain/book/bookChapters'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import { risoInks } from '../../../domain/book/bookRiso'
 import {
@@ -204,6 +209,8 @@ export interface BookPreview {
     readonly index: number
     readonly numeral: string
     readonly title: string
+    /** Where the title comes from: the time of day (`auto`) or the invitation's programme (`programme`, with its place in the subtitle). */
+    readonly titleOrigin: 'auto' | 'programme'
     readonly subtitle: string
     readonly firstPage: number
     /** La Gazette's brief of the section: its short paragraphs, which the page sets in three columns. */
@@ -258,6 +265,8 @@ export interface PreviewAlbumBookDeps {
   readonly guests: Pick<GuestRepository, 'findNamesByIds'>
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenForBook' | 'listByStatuses'>
   readonly missions: Pick<MissionRepository, 'findByIds'>
+  /** The invitation's programme (spec 47, PR 6): read only. */
+  readonly invites: BookProgrammeSource
   readonly clock: Clock
   /** `BOOK_MAX_PHOTOS` and `BOOK_MAX_MESSAGES`: the ceilings of the real book. */
   readonly policy: {
@@ -282,6 +291,7 @@ export const makePreviewAlbumBook =
     guests,
     guestbook,
     missions,
+    invites,
     clock,
     policy,
   }: PreviewAlbumBookDeps): PreviewAlbumBook =>
@@ -377,8 +387,10 @@ export const makePreviewAlbumBook =
         ).length
       : 0
 
+    const programme = await readBookProgramme(invites, eventId)
     const plan = composeBook(
       {
+        programme: programme.slots,
         photos: rows,
         messages,
         counts: {
@@ -490,7 +502,9 @@ export const makePreviewAlbumBook =
             ? {
                 plate: texts.plate(chapter.index + 1),
                 views: texts.views(page.slots.length, chapter.photoCount),
-                hours: chapterSubtitleText(chapter, timeZone, language).split(' · ')[0]!,
+                hours: chapterSubtitleText(chapter, timeZone, language, programme.labels).split(
+                  ' · ',
+                )[0]!,
               }
             : null,
         empties:
@@ -568,14 +582,16 @@ export const makePreviewAlbumBook =
       chapters: plan.chapters.map((chapter) => ({
         index: chapter.index,
         numeral: chapterNumeral(chapter.index),
-        title: chapterTitleText(chapter.title, language),
-        subtitle: chapterSubtitleText(chapter, timeZone, language),
+        title: chapterNameText(chapter, language, programme.labels),
+        titleOrigin:
+          programmeWordsOf(chapter, programme.labels) === undefined ? 'auto' : 'programme',
+        subtitle: chapterSubtitleText(chapter, timeZone, language, programme.labels),
         firstPage: chapter.firstPage,
         series: texts.series(chapter.index + 1),
         stickers: texts.stickersIn(chapter.photoCount),
         brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
       })),
-      contents: contentsEntries(plan, language),
+      contents: contentsEntries(plan, language, programme.labels),
       stats: {
         photos: plan.counts.photos,
         photographers: plan.counts.photographers,

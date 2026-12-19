@@ -1,4 +1,4 @@
-import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterNameText, chapterSubtitleText } from '../../../../domain/book/bookChapters'
 import { chapterNumeral, contentsEntries } from '../../../../domain/book/bookContents'
 import { chapterBrief, editionsLine, standfirst } from '../../../../domain/book/bookGazette'
 import type { PlanPage } from '../../../../domain/book/bookPlan'
@@ -164,8 +164,8 @@ const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   const rowH = 11 * MM
   // A book has eight sections at most (MAX_CHAPTERS), the grid's two rows: every one is listed.
   const cells = input.plan.chapters.map((chapter) => ({
-    title: `${chapterNumeral(chapter.index)} · ${chapterTitleText(chapter.title, input.language)}`,
-    subtitle: chapterSubtitleText(chapter, input.timeZone, input.language),
+    title: `${chapterNumeral(chapter.index)} · ${chapterNameText(chapter, input.language, input.programme)}`,
+    subtitle: chapterSubtitleText(chapter, input.timeZone, input.language, input.programme),
   }))
   let size = 9
   for (const c of cells) {
@@ -296,7 +296,7 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
     noBreak: true,
     minSize: 9,
   })
-  const rows = contentsEntries(input.plan, input.language)
+  const rows = contentsEntries(input.plan, input.language, input.programme)
   const list = at(ctx, 15, 57, 180, 66)
   const step = Math.min(15, list.h / Math.max(1, rows.length))
   const size = Math.min(10.5, step * 0.62)
@@ -377,12 +377,12 @@ export const drawBandeau = async (ctx: DrawContext, page: PlanPage): Promise<voi
   const { input, texts } = ctx
   const chapter = input.plan.chapters[page.chapter ?? 0]
   if (chapter === undefined) return
-  const title = chapterTitleText(chapter.title, input.language)
+  const title = chapterNameText(chapter, input.language, input.programme)
   sectionBand(
     ctx,
     at(ctx, 12.6, 12.6, 184.8, 9),
     `${input.texts.gazette.name} · ${chapterNumeral(chapter.index)}`,
-    chapterSubtitleText(chapter, input.timeZone, input.language),
+    chapterSubtitleText(chapter, input.timeZone, input.language, input.programme),
   )
   doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
   drawText(ctx, title, at(ctx, 12.6, 29, 184.8, 28), {

@@ -1,4 +1,4 @@
-import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterNameText, chapterSubtitleText } from '../../../../domain/book/bookChapters'
 import { FAVOURITE_MIN_HEARTS, stickerCellsOf, type PlanChapter, type PlanPage } from '../../../../domain/book/bookPlan'
 import { COLLECTION_TOKENS, polaroidRotation } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES } from '../../../../domain/book/bookTemplates'
@@ -162,7 +162,7 @@ export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
     noBreak: true,
     minSize: 12,
   })
-  drawText(ctx, chapterTitleText(chapter.title, input.language).toUpperCase(), at(14, 30, 182, 54), {
+  drawText(ctx, chapterNameText(chapter, input.language, input.programme).toUpperCase(), at(14, 30, 182, 54), {
     role: 'title',
     size: 60,
     fit: true,
@@ -170,7 +170,7 @@ export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
     color: input.colours.accentInk,
     valign: 'middle',
   })
-  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), at(14, 112, 182, 12), {
+  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language, input.programme), at(14, 112, 182, 12), {
     role: 'authors',
     size: 12,
     fit: true,

@@ -1,3 +1,4 @@
+import type { ProgrammeSlot } from './bookProgramme'
 import type { ChallengeId, GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 
 /**
@@ -48,6 +49,8 @@ export interface BookInput {
   readonly photos: readonly BookPhoto[]
   readonly messages: readonly BookMessage[]
   readonly counts: BookCounts
+  /** Spec 47, PR 6: the moments of the invitation's programme placed in time (ids and instants only). Absent: no chapter takes one. */
+  readonly programme?: readonly ProgrammeSlot[] | undefined
 }
 
 export type PhotoOrientation = 'landscape' | 'portrait' | 'square'

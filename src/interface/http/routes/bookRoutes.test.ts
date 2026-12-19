@@ -9,6 +9,7 @@ import type { PresenterContext } from '../presenters/presenters'
 import type { HttpConfig } from '../types'
 import type { HttpUseCases } from '../useCases'
 import { AT, aGuest, anEvent, aPhoto } from '../../../application/testing/builders'
+import { FakeGuestInviteRepository } from '../../../application/testing/fakeGuestInviteRepository'
 import { FakeGuestbookRepository } from '../../../application/testing/fakeGuestbookRepository'
 import { FakeAlbumBookRepository } from '../../../application/testing/fakeAlbumBookRepository'
 import { FakeBookFileStore } from '../../../application/testing/fakeBookFileStore'
@@ -116,6 +117,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
           guests: base.guests,
           guestbook: new FakeGuestbookRepository(),
           missions: new FakeMissionRepository(photos),
+          invites: new FakeGuestInviteRepository(),
           clock: deps.clock,
           policy: { enabled: state.enabled, maxPhotos: 300, maxMessages: 60 },
         }),

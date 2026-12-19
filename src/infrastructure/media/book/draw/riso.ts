@@ -1,5 +1,5 @@
 import { openSync, type Font } from 'fontkit'
-import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterNameText, chapterSubtitleText } from '../../../../domain/book/bookChapters'
 import type { PlanChapter } from '../../../../domain/book/bookPlan'
 import {
   discOf,
@@ -552,13 +552,13 @@ export const drawFlatOpener = (ctx: DrawContext, chapter: PlanChapter): void => 
   noteOrnament(ctx, 'flat', { x: 0, y: 0, w: sheet, h: sheet })
   // The figure stays above the title: its box ends at 124 mm, the title's starts at 134.
   drawOutline(ctx, String(chapter.index + 1), mmBox(ctx, -6, 2, 230, 122), 430, 'center')
-  drawDoubledTitle(ctx, chapterTitleText(chapter.title, input.language), mmBox(ctx, 14, 134, 182, 44), {
+  drawDoubledTitle(ctx, chapterNameText(chapter, input.language, input.programme), mmBox(ctx, 14, 134, 182, 44), {
     big: 56,
     small: 38,
     knock: true,
     under: inks.accent,
   })
-  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), mmBox(ctx, 14, 184, 182, 10), {
+  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language, input.programme), mmBox(ctx, 14, 184, 182, 10), {
     role: 'body',
     size: 11,
     fit: true,

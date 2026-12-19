@@ -178,6 +178,7 @@ export const photosUseCases = (
     guests: adapters.guests,
     guestbook: adapters.guestbook,
     missions: adapters.missions,
+    invites: adapters.guestInvites,
     clock: adapters.clock,
     policy: policy.book,
   }),
