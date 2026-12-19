@@ -191,6 +191,22 @@ describe('BookEditor, the caption chooser', () => {
     )
   })
 
+  it('gives the guest’s caption back by deleting the host’s choice, never by copying the text', async () => {
+    const draft = aBookDraft({
+      edits: { ...aBookDraft().edits, captions: { p1: { mode: 'hidden' } } },
+    })
+    const { api, user } = open({}, draft)
+    await selectFirstPhoto(user)
+    await user.click(await screen.findByRole('button', { name: e.captionGuest('Auteur p1') }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
+        op: 'setCaption',
+        photoId: 'p1',
+        caption: null,
+      }),
+    )
+  })
+
   it('pre-fills « La mienne » with the guest’s caption, in the field only, and writes it as the host’s own', async () => {
     const { api, user } = open()
     await selectFirstPhoto(user)
