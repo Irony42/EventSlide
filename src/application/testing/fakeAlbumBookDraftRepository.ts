@@ -7,18 +7,20 @@ export class FakeAlbumBookDraftRepository implements AlbumBookDraftRepository {
   private readonly drafts = new Map<EventId, BookDraft>()
 
   async find(eventId: EventId): Promise<BookDraft | null> {
-    return this.drafts.get(eventId) ?? null
+    const draft = this.drafts.get(eventId)
+    return draft === undefined ? null : structuredClone(draft)
   }
 
   async create(eventId: EventId, draft: BookDraft): Promise<boolean> {
     if (this.drafts.has(eventId)) return false
-    this.drafts.set(eventId, draft)
+    this.drafts.set(eventId, structuredClone(draft))
     return true
   }
 
   async save(eventId: EventId, draft: BookDraft, expectedRevision: number): Promise<boolean> {
     if (this.drafts.get(eventId)?.revision !== expectedRevision) return false
-    this.drafts.set(eventId, draft)
+    if (draft.revision <= expectedRevision) return false
+    this.drafts.set(eventId, structuredClone(draft))
     return true
   }
 

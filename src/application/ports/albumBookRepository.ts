@@ -23,7 +23,10 @@ export interface AlbumBookRepository {
    */
   saveRequest(book: AlbumBook): Promise<void>
 
-  /** Writes the book as it now stands. Update-only: a book that was never requested is refused. */
+  /**
+   * Writes the book as it now stands, `version` included: hand it a book read just before, never the one `requestBook` made.
+   * Update-only: a book that was never requested is refused.
+   */
   save(book: AlbumBook): Promise<void>
 
   /**

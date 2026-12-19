@@ -106,7 +106,7 @@ export class SqliteAlbumBookDraftRepository implements AlbumBookDraftRepository 
              revision = @revision, page_seq = @page_seq, options_json = @options_json,
              plan_json = @plan_json, edits_json = @edits_json, acks_json = @acks_json,
              notices_json = @notices_json, composed_at = @composed_at, updated_at = @now
-           WHERE event_id = @event_id AND revision = @expected`,
+           WHERE event_id = @event_id AND revision = @expected AND @revision > @expected`,
         )
         .run({ ...toParams(eventId, draft, now), expected: expectedRevision }).changes === 1
     )

@@ -145,6 +145,15 @@ export const albumBookDraftRepositoryContract = (
       expect(await repo.find(WEDDING)).toEqual({ ...DRAFT, revision: 2 })
     })
 
+    it('refuses a save that does not raise the revision', async () => {
+      await repo.create(WEDDING, DRAFT, NOW)
+
+      expect(await repo.save(WEDDING, { ...DRAFT, acks: ['x'] }, 1, NOW)).toBe(false)
+      expect(await repo.save(WEDDING, { ...DRAFT, revision: 0 }, 1, NOW)).toBe(false)
+
+      expect(await repo.find(WEDDING)).toEqual(DRAFT)
+    })
+
     it('refuses a save when there is no draft', async () => {
       expect(await repo.save(WEDDING, DRAFT, 1, NOW)).toBe(false)
       expect(await repo.find(WEDDING)).toBeNull()

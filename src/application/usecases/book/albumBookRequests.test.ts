@@ -304,6 +304,17 @@ describe('requestAlbumBook', () => {
     expect(!running.ok && running.error.code).toBe('book.alreadyRunning')
   })
 
+  it('answers with the count of books the event already finished, not a fresh zero (spec 47)', async () => {
+    await seedDoneBook()
+    const done = await books.find(EVENT)
+    if (done === null) throw new Error('arrange')
+    await books.save({ ...done, version: 2 })
+
+    const again = await request()
+
+    expect(again.ok && again.value.version).toBe(2)
+  })
+
   it('lets the host ask again once the book is done, failed or stale', async () => {
     await seedDoneBook()
 

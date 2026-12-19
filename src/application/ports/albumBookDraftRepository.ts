@@ -15,7 +15,7 @@ export interface AlbumBookDraftRepository {
 
   /**
    * Replaces the draft, **and takes `draft.revision` as the new revision**, only while the stored revision is still
-   * `expectedRevision`: two organisers never overwrite each other in silence. `false` (nothing written) when the
+   * `expectedRevision` **and the new one is greater** (a revision never repeats): two organisers never overwrite each other in silence. `false` (nothing written) when the
    * revision moved or the draft is gone.
    */
   save(eventId: EventId, draft: BookDraft, expectedRevision: number, now: Date): Promise<boolean>

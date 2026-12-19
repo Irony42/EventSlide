@@ -1603,10 +1603,9 @@ else is rewritten. It adds no setting. Back up before upgrading, as for any rele
 ### Going back after a book was validated from a draft
 
 As for any migration, the old build refuses a database that has 057 applied ("downgrading is not supported"), and the
-way back is the archive taken before the upgrade ([Going back](#going-back)). The table of drafts is ignored by a build
-that does not know it. If you ever run a 3.26 build over a database that went through 057 **and** you hold a book
-validated from a draft, that build reads `corrupt` a plan carrying the new pages (`dedication`, `textPage`) or page ids.
-Before going back to it, remove those books and their files:
+way back is the archive taken before the upgrade ([Going back](#going-back)). **That is the supported path.** What
+follows is for someone who has taken the guard off a 3.26 build anyway (unsupported): it reads `corrupt` a plan carrying
+the new pages (`dedication`, `textPage`) or page ids, so remove the books validated from a draft first:
 
 ```sql
 DELETE FROM album_books WHERE from_draft_revision IS NOT NULL;
