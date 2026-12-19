@@ -57,8 +57,12 @@ function DedicationFields(props: BookTextsProps) {
   const send = (patch: Partial<{ text: string; signature: string }>): void => {
     pending.current = true
     now.current = { ...now.current, ...patch }
-    if (now.current.text.trim() === '') props.onCancel('dedication')
-    else props.onType('dedication', { op: 'setDedication', value: now.current })
+    if (now.current.text.trim() === '') {
+      props.onCancel('dedication')
+      // The words emptied on a written dedication take it out (the signature alone would print nothing); « Annuler » brings it back.
+      if (ded !== null && patch.text !== undefined)
+        props.onApply({ op: 'setDedication', value: null })
+    } else props.onType('dedication', { op: 'setDedication', value: now.current })
   }
   if (ded === null && !adding) {
     return (

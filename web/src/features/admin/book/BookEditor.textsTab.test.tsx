@@ -199,6 +199,16 @@ describe('BookEditor, the texts and captions tab', () => {
     expect(sent(api)).toEqual({ op: 'setDedication', value: null })
   })
 
+  it('takes the dedication out when its words are emptied', async () => {
+    const { api, user } = await open(
+      withEdits({ dedication: { text: 'À nos parents', signature: 'Léa' } }),
+    )
+    await user.click(await openSection(e.txDedication))
+    await user.clear(screen.getByRole('textbox', { name: e.txDedicationText }))
+    await waitFor(() => expect(api.editBookDraft).toHaveBeenCalledTimes(1))
+    expect(sent(api)).toEqual({ op: 'setDedication', value: null })
+  })
+
   it('adds a page of text and removes it', async () => {
     const { api, user } = await open(
       withEdits({ textPages: [{ id: 'p9', chapter: null, title: 'Mot', text: 'Bonjour' }] }),

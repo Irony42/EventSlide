@@ -5708,7 +5708,10 @@ export const en: UiText = {
     txGuestbookNote:
       'The guests’ words are printed as they wrote them. You choose which ones go in and which one becomes the large quotation, not what they say.',
     txGuestbookCount: (inBook: number, total: number) =>
-      `${t.number(inBook)} of ${t.number(total)} words in the book`,
+      t.count(total, {
+        one: `${t.number(inBook)} of ${t.number(total)} word in the book`,
+        other: `${t.number(inBook)} of ${t.number(total)} words in the book`,
+      }),
     txGuestbookQuote: 'As the quotation',
     txGuestbookAnonymous: 'A guest',
     txGuestbookInclude: (name: string) => `Put ${name}’s words in the book`,

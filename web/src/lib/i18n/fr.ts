@@ -6530,7 +6530,10 @@ export const fr = {
     txGuestbookNote:
       'Les mots des invités sont imprimés tels qu’ils les ont écrits. Vous choisissez lesquels entrent et lequel devient une citation en grand, pas leur texte.',
     txGuestbookCount: (inBook: number, total: number) =>
-      `${t.number(inBook)} mots sur ${t.number(total)} dans le livre`,
+      t.count(total, {
+        one: `${t.number(inBook)} mot sur ${t.number(total)} dans le livre`,
+        other: `${t.number(inBook)} mots sur ${t.number(total)} dans le livre`,
+      }),
     txGuestbookQuote: 'En citation',
     txGuestbookAnonymous: 'Un invité',
     txGuestbookInclude: (name: string) => `Mettre le mot de ${name} dans le livre`,
