@@ -30,6 +30,8 @@ export interface PlanSlot {
 
 /** A page of the book, ids only. `slots` follow the order of the template's own slots. */
 export interface PlanPage {
+  /** Spec 47: only a draft names its pages (`withPageIds`); `composeBook` never does. */
+  readonly id?: string | undefined
   readonly template: TemplateId
   readonly slots: readonly PlanSlot[]
   readonly messageIds?: readonly GuestbookEntryId[] | undefined
@@ -294,8 +296,46 @@ const layoutPages = (
   return out
 }
 
+/**
+ * Spec 47: pages for photographs a draft has to place again (a page that lost a photograph, a page added from the tray),
+ * in a style: a page of 2, 3, 4 or 6 with the template that crops least, a lone photograph on a `single` or `full`, and
+ * anything else (5, or a set that fits no template) on pages of its own. Never more than 6 to a page.
+ */
+export const pagesForPhotos = (
+  photos: readonly BookPhoto[],
+  previous: TemplateId | null,
+  style: BookStyleDef,
+): PlanPage[] => {
+  const rules = rulesOf(style)
+  const fullCeiling = cropCeilingFor('full', style.fullBleed)
+  const slotsOf = (placed: readonly BookPhoto[]): PlanSlot[] =>
+    placed.map((photo) => ({ photoId: photo.id }))
+  const chunks: BookPhoto[][] = []
+  const sorted = [...photos].sort(byArrival)
+  if (sorted.length === 5) chunks.push(sorted.slice(0, 3), sorted.slice(3))
+  else if (sorted.length > 6) {
+    for (let at = 0; at < sorted.length; at += 6) chunks.push(sorted.slice(at, at + 6))
+  } else if (sorted.length > 0) chunks.push(sorted)
+  const out: PlanPage[] = []
+  let before = previous
+  for (const chunk of chunks) {
+    const placed = chunk.length > 1 ? bestMultiPage(chunk, before, rules) : null
+    const pages =
+      placed === null
+        ? chunk.map((photo): PlanPage => {
+            const single = singlePage(photo, before, fullCeiling)
+            before = single.template
+            return { template: single.template, slots: slotsOf([photo]) }
+          })
+        : [{ template: placed.template, slots: slotsOf(placed.photos) }]
+    out.push(...pages)
+    before = pages[pages.length - 1]!.template
+  }
+  return out
+}
+
 /** The messages the `messages` pages hold: at most 4 a page and 900 characters of budget. */
-const messagePages = (messages: readonly BookMessage[]): GuestbookEntryId[][] => {
+export const messagePages = (messages: readonly BookMessage[]): GuestbookEntryId[][] => {
   const pages: GuestbookEntryId[][] = []
   let current: GuestbookEntryId[] = []
   let used = 0
@@ -354,14 +394,47 @@ export const bookNumbers = (
   }
 }
 
+/** Spec 47: what a draft imposes on a recomposition. Absent, `composeBook` is what it always was. */
+export interface ComposeOverrides {
+  /** Photographs the host took out of the book: never selected. */
+  readonly excludePhotos?: readonly PhotoId[] | undefined
+  /** Messages the host unticked: never in the guest book. */
+  readonly excludeMessages?: readonly GuestbookEntryId[] | undefined
+  /** The message the host chose to quote: kept in the guest book even past the ceiling, and quoted first. */
+  readonly quote?: GuestbookEntryId | null | undefined
+}
+
+/** The first 60 written messages without the unticked ones, plus the imposed quote if it is a message of the album. */
+const guestbookOf = (
+  all: readonly BookMessage[],
+  excluded: ReadonlySet<GuestbookEntryId>,
+  quote: GuestbookEntryId | null | undefined,
+): BookMessage[] => {
+  const first = [...all]
+    .sort(byArrival)
+    .slice(0, BOOK_MAX_MESSAGES)
+    .filter((message) => !excluded.has(message.id))
+  const imposed = all.find((message) => message.id === quote && !excluded.has(message.id))
+  return imposed === undefined || first.includes(imposed)
+    ? first
+    : [...first, imposed].sort(byArrival)
+}
+
 /**
  * **The** function of spec 26: the pages of a book from frozen numbers.
  *
  * Deterministic: no clock, no random number, and every ordering is total (arrival, then id), so
  * neither the order the rows arrive in nor anything but the arguments can change the result.
  */
-export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan => {
-  const selected = selectPhotos(input.photos, options.selection)
+export const composeBook = (
+  input: BookInput,
+  options: BookOptionsV2,
+  overrides?: ComposeOverrides,
+): BookPlan => {
+  const excludedPhotos = new Set<PhotoId>(overrides?.excludePhotos ?? [])
+  const excludedMessages = new Set<GuestbookEntryId>(overrides?.excludeMessages ?? [])
+  const kept = input.photos.filter((photo) => !excludedPhotos.has(photo.id))
+  const selected = selectPhotos(kept, options.selection)
   const times = selected.map((photo) => photo.createdAt.getTime())
   const ranges = splitIntoRanges(times)
   const titles = chapterTitles(times, ranges, options.timeZone)
@@ -369,8 +442,9 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
   // A style that bleeds may crop a photograph a little more for a full page.
   const fullCeiling = cropCeilingFor('full', style.fullBleed)
   const messages = options.includeGuestbook
-    ? [...input.messages].sort(byArrival).slice(0, BOOK_MAX_MESSAGES)
+    ? guestbookOf(input.messages, excludedMessages, overrides?.quote)
     : []
+  const forcedQuote = overrides?.quote ?? null
   const cited = new Set<GuestbookEntryId>()
   const byId = new Map(selected.map((photo) => [photo.id, photo]))
 
@@ -385,6 +459,11 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
 
   /** The longest message of a quotable length not yet cited, cited from now on. */
   const takeQuote = (): BookMessage | undefined => {
+    const forced = messages.find((message) => message.id === forcedQuote)
+    if (forced !== undefined && !cited.has(forced.id)) {
+      cited.add(forced.id)
+      return forced
+    }
     const quotable = messages
       .filter(
         (message) =>
