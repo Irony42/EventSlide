@@ -5,7 +5,7 @@ import type { BookPreviewDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookPageView } from './BookPageView'
 import type { PageEdit, ProofLevel } from './BookPageEdit'
-import { SINGLE_BELOW_PX, STRIP_WINDOW, spreadLabel } from './bookLabels'
+import { SINGLE_BELOW_PX, STRIP_WINDOW, spreadLabel, stripLabel } from './bookLabels'
 import { findSpread, sheetsOf, singlesOf, spreadOfFace, spreadsOf, type Sheet } from './bookSpreads'
 import styles from './BookViewer.module.css'
 
@@ -219,6 +219,11 @@ export function BookViewer({
                   </>
                 ) : (
                   <span className={styles['chip']}>{position + 1}</span>
+                )}
+                {pageMarks === undefined || stripLabel(t, item) === '' ? null : (
+                  <span className={styles['label']} aria-hidden="true">
+                    {stripLabel(t, item)}
+                  </span>
                 )}
                 {mark === undefined ? null : (
                   <i className={cx(styles['mark'], styles[mark])} aria-hidden="true" />

@@ -220,3 +220,12 @@
     padding-inline-end: var(--space-2);
   }
 }
+
+.spread {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.spread strong {
+  color: var(--text-primary);
+}

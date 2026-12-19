@@ -69,7 +69,13 @@ describe('BookPhotoSheet', () => {
     setup({
       proof: { ...clean, block: [{ key: 'k', kind: 'dpiBlock', photoIds: ['p1'], dpi: 79 }] },
     })
-    expect(screen.getByText(e.resolutionBlock)).toBeVisible()
+    expect(screen.getByText(`${e.resolutionBlock} (79 dpi)`)).toBeVisible()
+  })
+
+  it('writes the hearts of the photograph with a heart, and spells them out for a screen reader', () => {
+    setup()
+    expect(screen.getByLabelText(/cœur/)).toBeVisible()
+    expect(screen.getByText(/♥/)).toBeVisible()
   })
 
   it('says the photograph is a little short when the proof only warns, even if left as it is', () => {

@@ -5592,8 +5592,10 @@ export const en: UiText = {
     lockedHint: 'This book is approved. Touch “Edit again” to change it.',
     photoHeading: 'Photo',
     photoOf: (name: string) => `Photo by ${name}`,
-    photoMeta: (time: string, hearts: number, page: number) =>
-      `${time} · ${t.count(hearts, { one: `${t.number(hearts)} heart`, other: `${t.number(hearts)} hearts` })} · page ${page}`,
+    photoPage: (page: number) => `page ${page}`,
+    photoHearts: (hearts: number) =>
+      `${t.count(hearts, { one: `${t.number(hearts)} heart`, other: `${t.number(hearts)} hearts` })}`,
+    stripCover: 'Cover',
     resolutionSharp: 'Sharp in print',
     resolutionWarn: 'A little soft when large',
     resolutionBlock: 'Too small for this spot',

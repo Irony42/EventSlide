@@ -32,6 +32,12 @@ const resolutionOf = (draft: BookDraftDto, photoId: string): 'block' | 'warn' | 
   return draft.options.printVersion ? 'sharp' : null
 }
 
+/** The resolution the proof gives for a photograph that is short of it. */
+const dpiOf = (draft: BookDraftDto, photoId: string): number =>
+  draft.proof.block.find(
+    (item) => item.kind === 'dpiBlock' && item.photoIds?.includes(photoId) === true,
+  )?.dpi ?? 0
+
 /**
  * The sheet of the photograph the host touched (spec 47, §3): who sent it, how sharp it prints, and what
  * can be done with it: replace it, swap it, crop it, enlarge it, make it the cover, take it out of the book, or
@@ -57,14 +63,20 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
           <p id="book-photo-title" className={styles['title']}>
             {e.photoOf(photo.author ?? photo.byline)}
           </p>
-          <p className={styles['meta']}>{e.photoMeta(photo.time, photo.hearts, place.number)}</p>
+          <p className={styles['meta']}>
+            {photo.time} ·{' '}
+            <span title={e.photoHearts(photo.hearts)} aria-label={e.photoHearts(photo.hearts)}>
+              <span aria-hidden="true">♥ {photo.hearts}</span>
+            </span>{' '}
+            · {e.photoPage(place.number)}
+          </p>
           {resolution === null ? null : (
             <span className={cx(styles['badge'], styles[resolution])}>
               {resolution === 'sharp'
                 ? e.resolutionSharp
                 : resolution === 'warn'
                   ? e.resolutionWarn
-                  : e.resolutionBlock}
+                  : `${e.resolutionBlock} (${dpiOf(draft, photo.id)} dpi)`}
             </span>
           )}
         </div>

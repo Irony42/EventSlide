@@ -5663,8 +5663,10 @@ export const it: UiText = {
     lockedHint: 'Questo libro è convalidato. Tocchi «Modifica di nuovo» per cambiarlo.',
     photoHeading: 'Foto',
     photoOf: (name: string) => `Foto di ${name}`,
-    photoMeta: (time: string, hearts: number, page: number) =>
-      `${time} · ${t.count(hearts, { one: `${t.number(hearts)} cuore`, other: `${t.number(hearts)} cuori` })} · pagina ${page}`,
+    photoPage: (page: number) => `pagina ${page}`,
+    photoHearts: (hearts: number) =>
+      `${t.count(hearts, { one: `${t.number(hearts)} cuore`, other: `${t.number(hearts)} cuori` })}`,
+    stripCover: 'Cop.',
     resolutionSharp: 'Nitida in stampa',
     resolutionWarn: 'Un po’ sfocata in grande',
     resolutionBlock: 'Troppo piccola per questo posto',

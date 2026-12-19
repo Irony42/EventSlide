@@ -5473,8 +5473,10 @@ export const pt: UiText = {
     lockedHint: 'Este fotolivro está aprovado. Toque em “Editar de novo” para alterá-lo.',
     photoHeading: 'Foto',
     photoOf: (name: string) => `Foto de ${name}`,
-    photoMeta: (time: string, hearts: number, page: number) =>
-      `${time} · ${t.count(hearts, { one: `${t.number(hearts)} coração`, other: `${t.number(hearts)} corações` })} · página ${page}`,
+    photoPage: (page: number) => `página ${page}`,
+    photoHearts: (hearts: number) =>
+      `${t.count(hearts, { one: `${t.number(hearts)} coração`, other: `${t.number(hearts)} corações` })}`,
+    stripCover: 'Capa',
     resolutionSharp: 'Nítida na impressão',
     resolutionWarn: 'Um pouco borrada em tamanho grande',
     resolutionBlock: 'Pequena demais para este lugar',

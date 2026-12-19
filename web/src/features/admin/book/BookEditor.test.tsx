@@ -410,6 +410,25 @@ describe('BookEditor, the other gestures of the sheet', () => {
     expect(screen.queryByText(e.replaceHint)).toBeNull()
   })
 
+  it('leaves the replacing of a photograph with Escape', async () => {
+    const { user } = open()
+    await sheetOf(user)
+    await user.click(screen.getByRole('button', { name: e.replace }))
+    expect(screen.getByText(e.replaceHint)).toBeVisible()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByText(e.replaceHint)).toBeNull()
+  })
+
+  it('names the open spread above the book, and labels the miniatures with their pages', async () => {
+    const { user } = open()
+    await goToPhotoPage(user)
+    // Once above the book, once in the viewer's own position line.
+    await screen.findAllByText(fr.bookPage.pageNumbers(2, 3))
+    expect(screen.getAllByText(fr.bookPage.pageNumbers(2, 3))).toHaveLength(2)
+    expect(screen.getByText(e.stripCover, { exact: true })).toBeVisible()
+    expect(screen.getByText('2-3')).toBeVisible()
+  })
+
   it('goes back to the automatic book once the host confirmed, and keeps the draft when they did not', async () => {
     const deleteBookDraft = vi.fn(async () => undefined)
     const { reloadBook, user } = open({ deleteBookDraft })

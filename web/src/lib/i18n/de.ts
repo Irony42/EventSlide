@@ -5775,8 +5775,10 @@ export const de: UiText = {
     lockedHint: 'Dieses Buch ist freigegeben. Tippen Sie auf „Erneut bearbeiten“, um es zu ändern.',
     photoHeading: 'Foto',
     photoOf: (name: string) => `Foto von ${name}`,
-    photoMeta: (time: string, hearts: number, page: number) =>
-      `${time} · ${t.count(hearts, { one: `${t.number(hearts)} Herz`, other: `${t.number(hearts)} Herzen` })} · Seite ${page}`,
+    photoPage: (page: number) => `Seite ${page}`,
+    photoHearts: (hearts: number) =>
+      `${t.count(hearts, { one: `${t.number(hearts)} Herz`, other: `${t.number(hearts)} Herzen` })}`,
+    stripCover: 'Cover',
     resolutionSharp: 'Scharf im Druck',
     resolutionWarn: 'In Groß etwas unscharf',
     resolutionBlock: 'Zu klein für diesen Platz',

@@ -6414,8 +6414,10 @@ export const fr = {
     lockedHint: 'Ce livre est validé. Touchez «\u00a0Modifier à nouveau\u00a0» pour le changer.',
     photoHeading: 'Photo',
     photoOf: (name: string) => `Photo de ${name}`,
-    photoMeta: (time: string, hearts: number, page: number) =>
-      `${time} · ${t.count(hearts, { one: `${t.number(hearts)} cœur`, other: `${t.number(hearts)} cœurs` })} · page ${page}`,
+    photoPage: (page: number) => `page ${page}`,
+    photoHearts: (hearts: number) =>
+      `${t.count(hearts, { one: `${t.number(hearts)} cœur`, other: `${t.number(hearts)} cœurs` })}`,
+    stripCover: 'Couv.',
     resolutionSharp: 'Nette à l’impression',
     resolutionWarn: 'Un peu floue en grand',
     resolutionBlock: 'Trop petite pour cette place',

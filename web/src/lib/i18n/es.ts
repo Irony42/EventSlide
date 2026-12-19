@@ -5696,8 +5696,10 @@ export const es: UiText = {
     lockedHint: 'Este libro está validado. Toque «Editar de nuevo» para cambiarlo.',
     photoHeading: 'Foto',
     photoOf: (name: string) => `Foto de ${name}`,
-    photoMeta: (time: string, hearts: number, page: number) =>
-      `${time} · ${t.count(hearts, { one: `${t.number(hearts)} corazón`, other: `${t.number(hearts)} corazones` })} · página ${page}`,
+    photoPage: (page: number) => `página ${page}`,
+    photoHearts: (hearts: number) =>
+      `${t.count(hearts, { one: `${t.number(hearts)} corazón`, other: `${t.number(hearts)} corazones` })}`,
+    stripCover: 'Port.',
     resolutionSharp: 'Nítida al imprimir',
     resolutionWarn: 'Algo borrosa en grande',
     resolutionBlock: 'Demasiado pequeña para este sitio',

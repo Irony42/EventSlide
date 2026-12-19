@@ -19,6 +19,8 @@ import { BookTray } from './BookTray'
 import { BookValidateDialog } from './BookValidateDialog'
 import { BookViewer } from './BookViewer'
 import { faceOfPageId, marksOf, placeOf } from './bookEditorModel'
+import { spreadLabel } from './bookLabels'
+import { sheetsOf, spreadOfFace, spreadsOf } from './bookSpreads'
 import { useBookDraft } from './useBookDraft'
 import pageStyles from './BookPage.module.css'
 import styles from './BookEditor.module.css'
@@ -53,6 +55,16 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const [face, setFace] = useState(1)
   const [selected, setSelected] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>(null)
+  // Escape leaves the replacing or swapping a photograph is in the middle of.
+  const inMode = mode !== null
+  useEffect(() => {
+    if (!inMode) return undefined
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setMode(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [inMode])
   const [cropping, setCropping] = useState(false)
   const [validating, setValidating] = useState(false)
   const [big, setBig] = useState(false)
@@ -228,6 +240,20 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           preview.photoCount,
           t.admin.bookStyleNames[preview.style],
         )
+  // What the open spread is: its pages, and the layout each one wears.
+  const spreadText = (() => {
+    if (preview === null) return null
+    const spreads = spreadsOf(sheetsOf(preview))
+    const open = spreads[spreadOfFace(spreads, face)]
+    if (open === undefined) return null
+    const names = [open.left, open.right].flatMap((sheet) =>
+      sheet?.kind === 'page'
+        ? [(e.layouts as Record<string, string | undefined>)[sheet.page.template]]
+        : [],
+    )
+    const known = [...new Set(names.filter((name): name is string => name !== undefined))]
+    return { label: spreadLabel(t, open), layouts: known.join(' · ') }
+  })()
   const working = madeFromThis && asked !== null && asked.status !== 'done'
 
   return (
@@ -409,6 +435,12 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           aria-busy={!d.settled}
         >
           <div className={styles['summary']}>
+            {spreadText === null ? null : (
+              <span className={styles['spread']}>
+                <strong>{spreadText.label}</strong>
+                {spreadText.layouts === '' ? null : ` · ${spreadText.layouts}`}
+              </span>
+            )}
             <span className={cx(styles['badge'], locked && styles['badgeDone'])}>
               {locked ? e.badgeValidated : e.badgeDraft}
             </span>

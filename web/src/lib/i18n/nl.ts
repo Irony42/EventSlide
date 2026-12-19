@@ -5574,8 +5574,10 @@ export const nl: UiText = {
     lockedHint: 'Dit boek is goedgekeurd. Tik op “Opnieuw aanpassen” om het te wijzigen.',
     photoHeading: 'Foto',
     photoOf: (name: string) => `Foto van ${name}`,
-    photoMeta: (time: string, hearts: number, page: number) =>
-      `${time} · ${t.count(hearts, { one: `${t.number(hearts)} hartje`, other: `${t.number(hearts)} hartjes` })} · pagina ${page}`,
+    photoPage: (page: number) => `pagina ${page}`,
+    photoHearts: (hearts: number) =>
+      `${t.count(hearts, { one: `${t.number(hearts)} hartje`, other: `${t.number(hearts)} hartjes` })}`,
+    stripCover: 'Omsl.',
     resolutionSharp: 'Scherp in druk',
     resolutionWarn: 'Wat onscherp in groot formaat',
     resolutionBlock: 'Te klein voor deze plek',
