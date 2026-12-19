@@ -128,6 +128,7 @@ import { createAlbumExportWorker, type AlbumExportWorker } from './exportWorker'
 import { exportWorkerUseCases } from './usecases.exportWorker'
 import { SqliteAlbumBookRepository } from '../infrastructure/db/sqliteAlbumBookRepository'
 import { SqliteAlbumExportRepository } from '../infrastructure/db/sqliteAlbumExportRepository'
+import { createPdfkitTextMeasurer } from '../infrastructure/media/book/bookTextMeasurer'
 import { createFsBookFileStore } from '../infrastructure/media/fsBookFileStore'
 import { createFsExportFileStore } from '../infrastructure/media/fsExportFileStore'
 import { createPdfBookRenderer } from '../infrastructure/media/pdfBookRenderer'
@@ -652,6 +653,7 @@ export const createContainer = async (
     reels: new SqliteReelRepository(db),
     books: new SqliteAlbumBookRepository(db),
     bookFiles: createFsBookFileStore(mediaRoot),
+    bookText: createPdfkitTextMeasurer(),
     exports: new SqliteAlbumExportRepository(db),
     exportFiles: createFsExportFileStore(mediaRoot),
     reelRenderer,

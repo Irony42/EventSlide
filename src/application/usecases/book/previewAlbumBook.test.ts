@@ -17,6 +17,7 @@ import {
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
@@ -75,6 +76,7 @@ const makeWorld = (maxPhotos = 300): World => {
     preview: makePreviewAlbumBook({
       ...state,
       clock: new FakeClock(atPlus(24 * 3_600_000)),
+      measurer: new FakeBookTextMeasurer(),
       policy: { enabled: true, maxPhotos, maxMessages: 60 },
     }),
   }
@@ -125,6 +127,7 @@ describe('previewAlbumBook', () => {
         guestbook: world.guestbook,
         missions: world.missions,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
+        measurer: new FakeBookTextMeasurer(),
         policy: { enabled: false, maxPhotos: 300, maxMessages: 60 },
       })
       expect(await off(INPUT)).toMatchObject({ ok: false, error: { code: 'book.unavailable' } })
@@ -175,6 +178,14 @@ describe('previewAlbumBook', () => {
   })
 
   describe('the plan is the one the PDF is made from', () => {
+    it('names no page and no text origin for the automatic book, and measures its captions', async () => {
+      seedMany(3)
+      const book = await preview()
+      expect(book.pages.every((page) => page.id === null)).toBe(true)
+      expect(book.textOrigins).toEqual({})
+      expect(book.fits.texts).toEqual({})
+    })
+
     it('lays out the same pages as composeBook on the same photographs', async () => {
       seedMany(30)
       const book = await preview()
@@ -410,6 +421,7 @@ describe('previewAlbumBook', () => {
         missions: world.missions,
         clients: world.clients,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
+        measurer: new FakeBookTextMeasurer(),
         policy: { enabled: true, maxPhotos: 300, maxMessages: 1 },
       })
       seedMany(3)
