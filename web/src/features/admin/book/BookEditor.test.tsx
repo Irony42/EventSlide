@@ -5,6 +5,7 @@ import { ApiError } from '../../../lib/http'
 import { fr } from '../../../lib/i18n/fr'
 import type { Api } from '../../../lib/api/client'
 import type { AlbumBookDto, BookDraftDto, BookDraftEditDto } from '../../../lib/api/dto'
+import { deferred } from '../../../testing/deferred'
 import { flushPromises } from '../../../testing/flushPromises'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import {
@@ -151,6 +152,35 @@ describe('BookEditor, reading the draft', () => {
     await screen.findByRole('heading', { name: e.proofTitle })
     act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
     await waitFor(() => expect(screen.queryByText(e.changedElsewhere)).toBeNull())
+  })
+})
+
+describe('BookEditor, a read that arrives late', () => {
+  it('drops a read older than the host\u2019s own write, and does not say the book changed elsewhere', async () => {
+    const late = deferred<BookDraftDto>()
+    let reads = 0
+    const { api, user } = open({
+      bookDraft: vi.fn(async () => {
+        reads += 1
+        return reads === 2 ? late.promise : aBookDraft()
+      }),
+    })
+    await goToPhotoPage(user)
+    await screen.findByRole('button', { name: /Auteur p1/ })
+    // A signal starts a read that stays in flight while the host writes.
+    act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
+    await waitFor(() => expect(reads).toBe(2))
+    await user.click(screen.getByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.remove }))
+    await screen.findByText(e.removed)
+    await act(async () => late.resolve(aBookDraft({ revision: 1 })))
+    await flushPromises()
+    expect(screen.queryByText(e.changedElsewhere)).toBeNull()
+    // The next write is still made on the host's own revision, not on the old one the late read carried.
+    await user.click(screen.getAllByRole('button', { name: e.undo })[0]!)
+    await waitFor(() =>
+      expect(vi.mocked(api.editBookDraft)).toHaveBeenLastCalledWith(SLUG, 2, expect.anything()),
+    )
   })
 })
 

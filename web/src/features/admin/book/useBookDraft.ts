@@ -95,7 +95,16 @@ export const useBookDraft = (slug: string): BookDraftState => {
 
   const accept = useCallback((next: BookDraftDto) => {
     revision.current = next.revision
-    setDraft(next)
+    // The tray pages the host asked for stay when the draft is read again: the read brings the first page only.
+    setDraft((current) => {
+      const kept = current?.tray.photos ?? []
+      if (kept.length <= next.tray.photos.length) return next
+      const known = new Set(next.tray.photos.map((photo) => photo.id))
+      const extra = kept
+        .filter((photo) => !known.has(photo.id))
+        .slice(0, Math.max(0, next.tray.total - next.tray.photos.length))
+      return { ...next, tray: { ...next.tray, photos: [...next.tray.photos, ...extra] } }
+    })
     setPhase('ready')
     setError(null)
   }, [])
@@ -108,13 +117,12 @@ export const useBookDraft = (slug: string): BookDraftState => {
       try {
         const next = await api.bookDraft(slug, 0)
         if (!alive.current) return
-        if (elsewhere && revision.current !== null && next.revision !== revision.current) {
+        // A read that raced an own write and lost is older than what the host has: dropped, and not said.
+        if (elsewhere && revision.current !== null && next.revision < revision.current) return
+        if (elsewhere && revision.current !== null && next.revision > revision.current) {
           setChangedElsewhere((n) => n + 1)
         }
-        // A read that raced an own write and lost is not newer than what the host has.
-        if (!elsewhere || revision.current === null || next.revision >= revision.current) {
-          accept(next)
-        }
+        accept(next)
       } catch (cause) {
         if (!alive.current || isAbortError(cause)) return
         if (cause instanceof ApiError && cause.code === 'book.notFound') {
@@ -191,7 +199,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
           // The book moved under the host's hands: what was to be undone belongs to a book that is gone.
           setStacks([], [])
           setChangedElsewhere((n) => n + 1)
-          void read(false)
+          await read(false)
         }
         return { result: { ok: false, message: fail(cause), conflict } }
       } finally {

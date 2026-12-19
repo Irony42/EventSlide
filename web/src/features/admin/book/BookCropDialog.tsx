@@ -34,6 +34,8 @@ export function BookCropDialog({
   const [point, setPoint] = useState(focal ?? { x: 0.5, y: 0.5 })
 
   const touch = (event: MouseEvent<HTMLButtonElement>): void => {
+    // A key press on the picture is a click with no position: the sliders are the keyboard's way.
+    if (event.detail === 0) return
     const box = event.currentTarget.getBoundingClientRect()
     if (box.width === 0 || box.height === 0) return
     setPoint({
