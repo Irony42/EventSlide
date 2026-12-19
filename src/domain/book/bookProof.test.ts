@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GuestbookEntryId, PhotoId } from '../shared/ids'
 import { idOf, type BookDraft, type BookFacts, type PhotoFact } from './bookDraft'
-import { applyBookEdit, proofKey, type BookEdit } from './bookEditPlan'
+import { applyBookEdit, proofDigest, proofKey, type BookEdit } from './bookEditPlan'
 import {
   BOOK_DPI_BLOCK,
   BOOK_DPI_WARN,
@@ -210,7 +210,7 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     const proof = proofBook(off, facts, calm)
     const item = proof.check.find((i) => i.kind === 'guestbookOut')!
     expect(item.count).toBe(1)
-    expect(item.key).toBe(proofKey('guestbookOut', [id]))
+    expect(item.key).toBe(proofKey('guestbookOut', ['1', proofDigest([id])]))
     const no = proofBook(
       { ...off, options: { ...off.options, includeGuestbook: false } },
       facts,

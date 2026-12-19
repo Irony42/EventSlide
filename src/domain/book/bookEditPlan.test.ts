@@ -528,16 +528,10 @@ describe('applyBookEdit: undo cannot bring a removed content back', () => {
     const lone = singles(draft)[0]!
     const id = lone.slots[0]!.photoId
     const prev = draft.plan.pages[draft.plan.pages.findIndex((p) => idOf(p) === idOf(lone)) - 1]!
-    const removed = { ...draft, edits: { ...draft.edits, removedPhotos: [id] } }
-    const undo: BookEdit = {
-      op: 'restore',
-      after: idOf(prev),
-      replace: [idOf(lone)],
-      pages: [lone],
-      edits: {},
-      removed: { added: [], dropped: [] },
-    }
-    const undone = must(removed, undo, facts)
+    const deleted = must(draft, { op: 'deletePage', page: idOf(lone) }, facts)
+    const removed = { ...deleted.draft, edits: { ...deleted.draft.edits, removedPhotos: [id] } }
+    const undone = must(removed, deleted.inverse, facts)
+    expect(prev).toBeDefined()
     expect(photosOf(undone.draft)).not.toContain(id)
     expect(undone.draft.edits.removedPhotos).toEqual([id])
   })
@@ -746,12 +740,8 @@ describe('repairDraft: a content that went (4.5)', () => {
   it('takes a message out of the guest book, the exclusions, the quote and the points', () => {
     const id = draft.plan.pages.find((p) => p.template === 'messages')!.messageIds![0]!
     const edited = must(draft, { op: 'setGuestbook', messageId: id, included: false }, facts).draft
-    const repaired = repairDraft(
-      { ...edited, acks: [proofKey('book', [id])] },
-      withoutMessages(facts, [id]),
-    )
+    const repaired = repairDraft(edited, withoutMessages(facts, [id]))
     noRest(repaired, id)
-    expect(repaired.acks).toEqual([])
     noRest(repairDraft(draft, facts, { messageIds: [id] }), id)
     const quoted = draft.plan.pages.find((p) => p.template === 'quote')!.messageIds![0]!
     const out = repairDraft(draft, withoutMessages(facts, [quoted]))

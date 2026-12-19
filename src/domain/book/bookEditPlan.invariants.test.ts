@@ -9,7 +9,7 @@ import {
   type BookEdit,
 } from './bookEditPlan'
 import type { PlanPage } from './bookPlan'
-import { draftCase, findCase, withoutMessages, withoutPhotos } from './testing/draftFixtures'
+import { draftCase, findCase, withoutPhotos } from './testing/draftFixtures'
 
 const base = findCase((c) => c.draft.plan.chapters.length >= 2 && c.facts.messages.size > 8)
 const { draft, facts } = base
@@ -152,11 +152,11 @@ describe('draftViolations: each invariant of 4.4 is checked', () => {
       op: 'restore',
       after: idOf(page),
       replace: [],
-      pages: [{ ...page, id: 'dup' }],
+      pages: [{ ...page, id: `p${draft.pageSeq + 1}` }],
       edits: {},
       removed: { added: [], dropped: [] },
     }
-    const result = applyBookEdit(draft, edit, facts)
+    const result = applyBookEdit({ ...draft, pageSeq: draft.pageSeq + 5 }, edit, facts)
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.error.details).toEqual({ reason: 'invariant' })
   })
@@ -246,14 +246,20 @@ describe('repairDraft: the corners', () => {
   })
 
   it('drops a point left on a content that no longer exists, whatever its kind', () => {
-    const noted = { ...draft, acks: [proofKey('dpi', ['ghost'])] }
+    const noted = { ...draft, acks: [proofKey('dpiWarn', ['ghost'])] }
     expect(repairDraft(noted, facts).acks).toEqual([])
     const kept = { ...draft, acks: ['refreshed:p3', 'cover:reset'] }
     expect(repairDraft(kept, facts).acks).toEqual(['refreshed:p3', 'cover:reset'])
-    const message = draft.plan.pages.find((p) => p.template === 'messages')!.messageIds![0]!
-    const asked = { ...draft, acks: [proofKey('book', [message])] }
-    expect(repairDraft(asked, withoutMessages(facts, [message])).acks).toEqual([])
-    expect(repairDraft(asked, facts).acks).toEqual(asked.acks)
+    // A point that names no photograph (the length of the printer's book, the guest book's digest) stays whatever it counts.
+    const general = {
+      ...draft,
+      acks: [proofKey('printPages', ['240']), proofKey('guestbookOut', ['2', 'x1'])],
+    }
+    expect(repairDraft(general, facts).acks).toEqual(general.acks)
+    expect(applyBookEdit(draft, { op: 'ackProof', key: 'printPages:240' }, facts)).toMatchObject({
+      ok: true,
+      value: { draft: { acks: ['printPages:240'] } },
+    })
   })
 })
 

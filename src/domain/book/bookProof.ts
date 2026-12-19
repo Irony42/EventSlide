@@ -1,5 +1,5 @@
 import type { GuestbookEntryId, PhotoId } from '../shared/ids'
-import { proofKey } from './bookEditPlan'
+import { proofDigest, proofKey, repairDraft } from './bookEditPlan'
 import type { BookDraft, BookFacts } from './bookDraft'
 import { idOf } from './bookDraft'
 import { captionLayout } from './bookCaptionLayout'
@@ -88,7 +88,9 @@ const placements = (pages: readonly PlanPage[]) =>
  * The proof of a draft (4.7). `block` stops the validation, `check` may be left as it is (`acks`), `ok` counts what is good.
  * The resolution counts for the printer's version only, on the printer's plan.
  */
-export const proofBook = (draft: BookDraft, facts: BookFacts, fits: BookFits): BookProof => {
+export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): BookProof => {
+  // Fail closed: the proof reads the draft as repaired against what is published now.
+  const draft = repairDraft(stored, facts)
   const { options, plan, edits } = draft
   const style = BOOK_STYLE_DEFS[options.style]
   const block: BookProofItem[] = []
@@ -197,7 +199,11 @@ export const proofBook = (draft: BookDraft, facts: BookFacts, fits: BookFits): B
   const inBook = new Set<GuestbookEntryId>(plan.pages.flatMap((page) => page.messageIds ?? []))
   const out = [...facts.messages.keys()].filter((id) => !inBook.has(id)).sort()
   if (options.includeGuestbook && out.length > 0) {
-    check.push({ key: proofKey('guestbookOut', out), kind: 'guestbookOut', count: out.length })
+    check.push({
+      key: proofKey('guestbookOut', [String(out.length), proofDigest(out)]),
+      kind: 'guestbookOut',
+      count: out.length,
+    })
   }
 
   // What the book repaired itself.

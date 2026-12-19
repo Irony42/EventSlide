@@ -106,11 +106,26 @@ const conflict = (): Result<never, DomainError> => err(DomainError.invalid('book
 
 /** The key of a point of the proof: its kind and the ids it is about, so that a changed point is a new point. */
 export const proofKey = (kind: string, ids: readonly string[]): string => `${kind}:${ids.join(',')}`
+/** A page id the draft minted itself: `p<n>` with n below the next one. */
+const isMintedId = (id: string | undefined, seq: number): boolean => {
+  const match = /^p(\d{1,9})$/.exec(id ?? '')
+  return match !== null && Number(match[1]) < seq
+}
 const idsOfKey = (key: string): string[] => key.slice(key.indexOf(':') + 1).split(',')
-/** The points the book raises itself (`BookNotice`) carry a page id, not an id of guest content. */
-const isNoticeKey = (key: string): boolean =>
-  key.startsWith('refreshed:') || key.startsWith('cover:')
-
+/** The points of the proof whose key names photographs: they go with the photograph. The others name no content id. */
+const PHOTO_KEY_KINDS: ReadonlySet<string> = new Set([
+  'dpiBlock',
+  'dpiWarn',
+  'captionNoBox',
+  'captionTooLong',
+])
+const namesPhotos = (key: string): boolean => PHOTO_KEY_KINDS.has(key.slice(0, key.indexOf(':')))
+/** A short stable digest of ids, for the key of a point that is about many of them (FNV-1a, 32 bits). */
+export const proofDigest = (ids: readonly string[]): string => {
+  let hash = 0x811c9dc5
+  for (const char of ids.join(',')) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0
+  return hash.toString(36)
+}
 const PHOTO_TEMPLATE_SET: ReadonlySet<TemplateId> = new Set([
   'full',
   'single',
@@ -445,7 +460,9 @@ export const repairDraft = (
   // The host's entries: a gone id leaves all of them.
   const without = <T>(record: Readonly<Record<string, T>>): Record<string, T> =>
     Object.fromEntries(Object.entries(record).filter(([id]) => !gonePhotos.has(id as PhotoId)))
-  const coverGone = draft.edits.coverPhoto !== null && gonePhotos.has(draft.edits.coverPhoto)
+  const cover = draft.edits.coverPhoto
+  const coverGone = cover !== null && gonePhotos.has(cover)
+  const coverRemoved = cover !== null && hostRemoved.has(cover)
   const quote = draft.edits.guestbook.quote
   const edits: BookEdits = {
     ...draft.edits,
@@ -453,7 +470,7 @@ export const repairDraft = (
     captions: without(draft.edits.captions),
     focal: without(draft.edits.focal),
     removedPhotos: draft.edits.removedPhotos.filter((id) => !gonePhotos.has(id)),
-    coverPhoto: coverGone ? null : draft.edits.coverPhoto,
+    coverPhoto: coverGone || coverRemoved ? null : cover,
     guestbook: {
       excluded: draft.edits.guestbook.excluded.filter((id) => !goneMessages.has(id)),
       quote: quote !== null && goneMessages.has(quote) ? null : quote,
@@ -461,12 +478,9 @@ export const repairDraft = (
   }
   const acks = draft.acks.filter(
     (key) =>
-      isNoticeKey(key) ||
+      !namesPhotos(key) ||
       !idsOfKey(key).some(
-        (id) =>
-          gonePhotos.has(id as PhotoId) ||
-          goneMessages.has(id as GuestbookEntryId) ||
-          (!facts.photos.has(id as PhotoId) && !facts.messages.has(id as GuestbookEntryId)),
+        (id) => gonePhotos.has(id as PhotoId) || !facts.photos.has(id as PhotoId),
       ),
   )
 
@@ -514,7 +528,8 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
   }
   for (const [id, times] of seen) if (times > 1 && !sheet.has(id)) out.push('photo.twice')
   const cover = draft.edits.coverPhoto
-  if (cover !== null && !facts.photos.has(cover)) out.push('cover')
+  if (cover !== null && (!facts.photos.has(cover) || draft.edits.removedPhotos.includes(cover)))
+    out.push('cover')
   const excluded = new Set<GuestbookEntryId>(draft.edits.guestbook.excluded)
   for (const id of pages.flatMap((page) => page.messageIds ?? [])) {
     if (!facts.messages.has(id) || excluded.has(id)) out.push('message.unavailable')
@@ -593,7 +608,7 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
   const now = after.edits.removedPhotos
   return {
     op: 'restore',
-    after: idOf(before.plan.pages[region.start - 1]!),
+    after: region.start === 0 ? null : idOf(before.plan.pages[region.start - 1]!),
     replace: region.after.map(idOf),
     pages: region.before,
     edits: patch as Partial<BookEdits>,
@@ -641,13 +656,16 @@ type Shaping = Exclude<
  * or refuses: an id outside the album, a rule of the template, an invariant. It never writes anything.
  */
 export const applyBookEdit = (
-  draft: BookDraft,
+  stored: BookDraft,
   edit: BookEdit,
   facts: BookFacts,
 ): Result<BookEditResult, DomainError> => {
+  // Fail closed: a draft read before a photograph left is repaired first, so no operation ever meets an id the album lost.
+  const draft = repairDraft(stored, facts)
   const done = (next: BookDraft, inverse?: BookEdit): Result<BookEditResult, DomainError> => {
     const repaired = repairDraft(next, facts)
     if (draftViolations(repaired, facts).length > 0) return invalid('invariant')
+    // The revision is the caller's: the use case that saves the draft bumps it, so a pure edit never changes it.
     const final = { ...repaired, revision: draft.revision }
     return ok({ draft: final, inverse: inverse ?? regionInverse(draft, final) })
   }
@@ -725,7 +743,11 @@ export const applyBookEdit = (
       })
     }
     case 'setCover': {
-      if (edit.photoId !== null && !facts.photos.has(edit.photoId)) return invalid('photo')
+      if (
+        edit.photoId !== null &&
+        (!facts.photos.has(edit.photoId) || edits.removedPhotos.includes(edit.photoId))
+      )
+        return invalid('photo')
       return done(withEdits({ coverPhoto: edit.photoId }), {
         op: 'setCover',
         photoId: edits.coverPhoto,
@@ -746,6 +768,11 @@ export const applyBookEdit = (
       const taken = new Set(edit.replace)
       if (
         edit.replace.some((id) => !ids.has(id)) ||
+        !edit.pages.every(
+          (page, index) =>
+            isMintedId(page.id, draft.pageSeq) &&
+            edit.pages.findIndex((p) => p.id === page.id) === index,
+        ) ||
         (edit.after !== null && (!ids.has(edit.after) || taken.has(edit.after))) ||
         edit.pages.some((page) => ids.has(idOf(page)) && !taken.has(idOf(page)))
       ) {
@@ -897,6 +924,7 @@ const shape = (
         }
         return finish()
       }
+      if (!draft.options.includeGuestbook) return invalid('guestbook')
       const book = messagesOnPages(next)
       const quoted = next.find((page) => page.template === 'quote')?.messageIds?.[0]
       if (book.includes(edit.messageId) || quoted === edit.messageId) return invalid('message')

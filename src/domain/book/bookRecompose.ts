@@ -62,18 +62,13 @@ const planKey = (options: BookOptionsV2): string =>
 
 /**
  * Can the plan stay as it is under `next`? Only when the style is the only change and every page keeps a template the
- * new style allows: the same kind of opening and mounting, and for the pages of photographs a template that fits.
+ * new style allows: the same kind of opening, and for the pages of photographs a template that fits.
  */
 const staysValid = (draft: BookDraft, next: BookOptionsV2, input: BookInput): boolean => {
   const { options } = draft
   const [was, will] = [BOOK_STYLE_DEFS[options.style], BOOK_STYLE_DEFS[next.style]]
   const sameOptions = planKey(options) === planKey(next)
-  if (
-    !sameOptions ||
-    was.chapterOpener !== will.chapterOpener ||
-    was.mount !== will.mount ||
-    was.wide !== will.wide
-  ) {
+  if (!sameOptions || was.chapterOpener !== will.chapterOpener || was.wide !== will.wide) {
     return false
   }
   const facts = factsOf(input)

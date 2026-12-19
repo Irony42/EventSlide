@@ -236,7 +236,7 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
     op: z.literal('restore'),
     after: pageRef.nullable(),
     replace: z.array(pageRef).max(500),
-    pages: z.array(planPageSchema).max(500),
+    pages: z.array(planPageSchema.required({ id: true })).max(500),
     // The partial `edits` of an undo: the same keys, strict.
     edits: z.strictObject({
       texts: bookEditsPartial('texts'),

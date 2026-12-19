@@ -96,4 +96,28 @@ describe('bookEditSchema and the acks', () => {
     expect(bookProofAcksSchema.safeParse(['']).success).toBe(false)
     expect(bookProofAcksSchema.safeParse(Array(1001).fill('a')).success).toBe(false)
   })
+
+  it('refuses a key on a page that the schema does not know, in a plan and in a restore', () => {
+    const { draft } = findCase((c) => c.draft.plan.pages.some((p) => p.template === 'single'))
+    const page = draft.plan.pages.find((p) => p.template === 'single')!
+    const plan = JSON.parse(JSON.stringify(draft.plan))
+    expect(bookPlanSchema.safeParse(plan).success).toBe(true)
+    plan.pages[1] = { ...plan.pages[1], text: 'smuggled' }
+    expect(bookPlanSchema.safeParse(plan).success).toBe(false)
+    const restore = {
+      op: 'restore',
+      after: null,
+      replace: [],
+      edits: {},
+      removed: { added: [], dropped: [] },
+    }
+    const clean = JSON.parse(JSON.stringify(page))
+    expect(bookEditSchema.safeParse({ ...restore, pages: [clean] }).success).toBe(true)
+    expect(
+      bookEditSchema.safeParse({ ...restore, pages: [{ ...clean, text: 'smuggled' }] }).success,
+    ).toBe(false)
+    expect(
+      bookEditSchema.safeParse({ ...restore, pages: [{ ...clean, id: undefined }] }).success,
+    ).toBe(false)
+  })
 })
