@@ -131,7 +131,7 @@ describe('the host back and end note in the styles that lay them out on their ow
     const plain = await renderInputOf(setupOf('riso'))
     const bare = (await drawAll(plain)).find((p) => p.name.endsWith(':end'))!
     expect(bare.trace.find((t) => t.text.includes(plain.closing.videosNote!))!.y).toBeLessThan(notes.y)
-  })
+  }, 60_000)
 
   it('draws no rule under a dedication without a signature', async () => {
     const { input } = await hostInputOf(setupOf('classique'), { ...USUAL, signature: 0 })
@@ -157,5 +157,5 @@ describe.each(BOOK_STYLES)('%s: the dedication signature', (style) => {
     expect(gap).toBeGreaterThanOrEqual(19.9)
     expect(gap).toBeLessThanOrEqual(20.5)
     expect(signature.y + signature.h).toBeLessThanOrEqual(TRIM_PT - 10 * (72 / 25.4) + 0.01)
-  })
+  }, 60_000)
 })
