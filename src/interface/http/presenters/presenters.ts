@@ -1,3 +1,4 @@
+import type { BookDraftState } from '../../../application/usecases/book/bookDraftAccess'
 import { allowedDecisionsFrom } from '../../../domain/moderation/moderationDecision'
 import type { Challenge } from '../../../domain/challenges/challenge'
 import type { Event } from '../../../domain/events/event'
@@ -33,6 +34,7 @@ import type {
   PreparationGroupDto,
   PreparationItemDto,
   TestSessionDto,
+  BookDraftDto,
   BookPreviewDto,
   BookPreviewGazetteDto,
   BookPreviewRisoDto,
@@ -248,7 +250,11 @@ const isoOrNull = (date: Date | null): string | null => (date === null ? null : 
 /** The photo book as the host's screen reads it (spec 04, spec 26); `none` when none was ever asked for. */
 export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
   const { book, counts, offer, printFiles, requestsLeftToday } = state
-  if (book === null) return { status: 'none', albumCounts: counts, offer, requestsLeftToday }
+  const draft =
+    state.draft === null
+      ? null
+      : { revision: state.draft.revision, updatedAt: iso(state.draft.updatedAt) }
+  if (book === null) return { status: 'none', albumCounts: counts, offer, requestsLeftToday, draft }
   return {
     status: book.status,
     options: book.options,
@@ -281,6 +287,7 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     albumCounts: counts,
     offer,
     requestsLeftToday,
+    draft,
   }
 }
 
@@ -1819,4 +1826,23 @@ export const toPreparationDto = (view: PreparationOverview): PreparationDto => (
   dismissed: view.dismissed,
   collapsed: view.collapsed,
   test: { state: view.test.state, expiresAt: isoOrNull(view.test.expiresAt) },
+})
+
+/** The draft as the moderator's page reads it: the tray's ids become the thumbnails the API already serves. */
+export const toBookDraftDto = (slug: string, state: BookDraftState): BookDraftDto => ({
+  revision: state.draft.revision,
+  options: state.draft.options,
+  plan: state.draft.plan,
+  edits: state.draft.edits,
+  acks: state.draft.acks,
+  notices: state.draft.notices,
+  composedAt: isoOrNull(state.draft.composedAt),
+  proof: state.proof,
+  tray: {
+    photos: state.tray.photoIds.map((id) => ({
+      id,
+      thumbUrl: mediaUrl(slug, id, THUMB_VARIANT.photo),
+    })),
+    total: state.tray.total,
+  },
 })

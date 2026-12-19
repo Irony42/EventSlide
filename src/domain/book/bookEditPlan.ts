@@ -102,7 +102,7 @@ export interface BookEditResult {
 
 const invalid = (reason: string): Result<never, DomainError> =>
   err(DomainError.invalid('book.editInvalid', { reason }))
-const conflict = (): Result<never, DomainError> => err(DomainError.invalid('book.draftConflict'))
+const conflict = (): Result<never, DomainError> => err(DomainError.conflict('book.draftConflict'))
 
 /** The key of a point of the proof: its kind and the ids it is about, so that a changed point is a new point. */
 export const proofKey = (kind: string, ids: readonly string[]): string => `${kind}:${ids.join(',')}`

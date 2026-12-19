@@ -109,6 +109,13 @@ export type DomainEvent =
    */
   | { readonly type: 'book.changed'; readonly eventId: EventId }
   /**
+   * The host's draft of the photo book moved (spec 47): written by an edit, a recomposition or a
+   * repair, created or deleted (`revision` 0). Another tab or another organiser reloads the draft.
+   * **For the host's console only**, like `book.changed`; the stream sends the type alone, the page
+   * compares the revision it reads with its own.
+   */
+  | { readonly type: 'book.draftChanged'; readonly eventId: EventId; readonly revision: number }
+  /**
    * The verified archive of the event moved (spec 22): asked for, started, sealed, failed, voided,
    * sent in full or gone. An invalidation signal with no data, like `book.changed`: the console
    * refetches. **For the host's console only**: `signalAudience.ts` keeps it off the public wall's

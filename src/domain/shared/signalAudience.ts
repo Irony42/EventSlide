@@ -12,6 +12,8 @@ export type SignalAudience = 'public' | 'moderation' | 'guest'
 
 export const MODERATION_ONLY_SIGNALS: readonly string[] = [
   'book.changed',
+  // The host's draft of the book (spec 47): a screen of the console, never of a room.
+  'book.draftChanged',
   'export.changed',
   // A voice message of the guestbook (spec 25). The wall re-reads its playlist on every public
   // signal, so a type left off this list would make every room read for a sound it never plays.

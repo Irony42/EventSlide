@@ -65,6 +65,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
   const books = new FakeAlbumBookRepository()
   const bookFiles = new FakeBookFileStore()
   const photos = new FakePhotoRepository()
+  const drafts = new FakeAlbumBookDraftRepository()
   const state = { enabled: true, printEnabled: true, failCounts: false }
 
   const harness = buildHarness({
@@ -84,7 +85,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             clients: base.clients,
             photos,
             books,
-            drafts: new FakeAlbumBookDraftRepository(),
+            drafts,
             readFacts: makeReadBookFacts({
               photos,
               reactions: new FakeReactionRepository(),
@@ -114,6 +115,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             photos,
             guestbook: new FakeGuestbookRepository(),
             bookFiles,
+            drafts,
             maxPhotos: 300,
             maxMessages: 60,
             printEnabled: state.printEnabled,

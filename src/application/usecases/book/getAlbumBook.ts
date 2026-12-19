@@ -5,6 +5,7 @@ import { DomainError } from '../../../domain/shared/errors'
 import type { EventId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { AlbumBookRepository } from '../../ports/albumBookRepository'
+import type { AlbumBookDraftRepository } from '../../ports/albumBookDraftRepository'
 import type { BookFileStore } from '../../ports/bookFileStore'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
@@ -33,6 +34,8 @@ export interface GetAlbumBookDeps {
   readonly photos: Pick<PhotoRepository, 'countPublishedPhotos'>
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenByStatuses'>
   readonly bookFiles: Pick<BookFileStore, 'stat'>
+  /** The host's draft (spec 47): only its existence and revision are read here. */
+  readonly drafts: Pick<AlbumBookDraftRepository, 'summary'>
   /** `BOOK_MAX_PHOTOS`: "every photograph" is refused above it, which the form must say. */
   readonly maxPhotos: number
   /** `BOOK_MAX_MESSAGES`: the most guest-book messages one book prints. */
@@ -59,6 +62,8 @@ export interface AlbumBookState {
   readonly printFiles: { readonly interior: number; readonly cover: number } | null
   /** Books the host may still ask for in the rolling day (spec 47): a request a removal or a failure voided is not counted. */
   readonly requestsLeftToday: number
+  /** The host's draft of the book (spec 47), or `null`: the page offers to go on editing it, or to start one. */
+  readonly draft: { readonly revision: number; readonly updatedAt: Date } | null
 }
 
 export type GetAlbumBook = (input: {
@@ -72,6 +77,7 @@ export const makeGetAlbumBook =
     photos,
     guestbook,
     bookFiles,
+    drafts,
     maxPhotos,
     maxMessages,
     printEnabled,
@@ -106,5 +112,6 @@ export const makeGetAlbumBook =
       offer: { maxPhotos, maxMessages, printVersion: printEnabled },
       printFiles,
       requestsLeftToday: Math.max(0, maxPerEventPerDay - counted),
+      draft: await drafts.summary(eventId),
     })
   }

@@ -123,6 +123,8 @@ export type AlbumBookDto =
       }
       /** Books the host may still ask for in the rolling day (spec 47). */
       readonly requestsLeftToday: number
+      /** The host's draft of the book (spec 47), when there is one. */
+      readonly draft: { readonly revision: number; readonly updatedAt: string } | null
     }
   | {
       readonly status: 'queued' | 'running' | 'done' | 'failed' | 'stale'
@@ -182,6 +184,8 @@ export type AlbumBookDto =
       }
       /** Books the host may still ask for in the rolling day (spec 47). */
       readonly requestsLeftToday: number
+      /** The host's draft of the book (spec 47), when there is one. */
+      readonly draft: { readonly revision: number; readonly updatedAt: string } | null
     }
 /** The three styles of the photo book (spec 26). */
 export type AlbumBookStyle =

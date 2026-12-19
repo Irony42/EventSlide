@@ -903,7 +903,7 @@ export const aNoBook = (
     maxMessages: 60,
     printVersion: true,
   },
-): AlbumBookDto => ({ status: 'none', albumCounts, offer, requestsLeftToday: 3 })
+): AlbumBookDto => ({ status: 'none', albumCounts, offer, requestsLeftToday: 3, draft: null })
 
 /** A book of the given status, with the choices the form opens on by default. */
 export const aBook = (
@@ -932,6 +932,7 @@ export const aBook = (
   selectedCount: null,
   version: 0,
   requestsLeftToday: 3,
+  draft: null,
   fromDraftRevision: null,
   printSkipped: null,
   expiresAt: null,

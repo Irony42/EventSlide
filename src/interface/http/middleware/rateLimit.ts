@@ -531,6 +531,18 @@ export const venuePhotoLimiter = (perHour: number): RateLimitRequestHandler =>
 export const bookRequestLimiter = (perHour: number): RateLimitRequestHandler =>
   windowLimiter({ windowMs: 60 * 60_000, limit: perHour, code: 'rate.limited', key: accountKey })
 
+/**
+ * The host's draft of the photo book (spec 47): a window of one minute, **per account**, with a counter of its own that shares
+ * nothing with `bookRequestLimiter` (twenty an hour, for `POST /book`). A text typed in the editor leaves as
+ * `setText` every 350 ms, so the writes (`edits`, `options`) get 120 a minute, and the reads (`GET /book/draft`, and the
+ * preview, which had no limiter) 60. Each is built once and shared by the routes it covers, so they count together.
+ */
+export const BOOK_DRAFT_WRITES_PER_ACCOUNT_PER_MINUTE = 120
+export const BOOK_DRAFT_READS_PER_ACCOUNT_PER_MINUTE = 60
+
+export const bookDraftLimiter = (perMinute: number): RateLimitRequestHandler =>
+  windowLimiter({ windowMs: 60_000, limit: perMinute, code: 'rate.limited', key: accountKey })
+
 // ------------------------------------------------------ verified archive --
 
 /**

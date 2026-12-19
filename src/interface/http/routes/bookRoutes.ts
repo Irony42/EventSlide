@@ -3,12 +3,21 @@ import type { BookFileKind } from '../../../application/ports/bookFileStore'
 import { requireCapability } from '../middleware/authz'
 import {
   BOOK_DOWNLOADS_PER_ACCOUNT_PER_MINUTE,
+  BOOK_DRAFT_READS_PER_ACCOUNT_PER_MINUTE,
+  BOOK_DRAFT_WRITES_PER_ACCOUNT_PER_MINUTE,
   bookDownloadLimiter,
+  bookDraftLimiter,
   bookRequestLimiter,
 } from '../middleware/rateLimit'
 import { withModerator } from '../middleware/scope'
-import type { AlbumBookDto, BookPreviewDto } from '../presenters/dto'
-import { toAlbumBookDto, toBookPreviewDto } from '../presenters/presenters'
+import type {
+  AlbumBookDto,
+  BookDraftDto,
+  BookDraftEditDto,
+  BookDraftOptionsDto,
+  BookPreviewDto,
+} from '../presenters/dto'
+import { toAlbumBookDto, toBookDraftDto, toBookPreviewDto } from '../presenters/presenters'
 import {
   sendError,
   sendErrorAt,
@@ -16,8 +25,17 @@ import {
   sendResult,
   sendResultNoContent,
 } from '../presenters/send'
+import type { DomainError } from '../../../domain/shared/errors'
+import type { Result } from '../../../domain/shared/result'
 import { serveRanged } from '../presenters/serveRanged'
-import { previewBookQuery, requestBookBody } from '../schemas/requestSchemas'
+import {
+  bookDraftEditBody,
+  bookDraftOptionsBody,
+  bookDraftQuery,
+  createBookDraftBody,
+  previewBookQuery,
+  requestBookBody,
+} from '../schemas/requestSchemas'
 import type { RouteDeps } from '../useCases'
 
 /**
@@ -38,6 +56,9 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   const router = Router()
   const requestLimiter = bookRequestLimiter(deps.config.rateLimits.bookRequestsPerHour)
   const downloadLimiter = bookDownloadLimiter(BOOK_DOWNLOADS_PER_ACCOUNT_PER_MINUTE)
+  // The draft's own counters (spec 47): the reads (the draft and the preview) count together, the writes apart.
+  const draftReadLimiter = bookDraftLimiter(BOOK_DRAFT_READS_PER_ACCOUNT_PER_MINUTE)
+  const draftWriteLimiter = bookDraftLimiter(BOOK_DRAFT_WRITES_PER_ACCOUNT_PER_MINUTE)
 
   router.post(
     '/events/:eventSlug/book',
@@ -72,6 +93,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
             offer: { maxPhotos: 0, maxMessages: 0, printVersion: false },
             printFiles: null,
             requestsLeftToday: 0,
+            draft: null,
           },
         ),
         202,
@@ -99,6 +121,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   router.get(
     '/events/:eventSlug/book/preview',
     requireCapability('moderate', deps),
+    draftReadLimiter,
     withModerator(async ({ eventId, slug }, req, res) => {
       const query = previewBookQuery.parse(req.query)
       const result = await usecases.previewAlbumBook({
@@ -131,6 +154,102 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
       sendResult(res, result, (response, preview) =>
         sendJson<BookPreviewDto>(response, toBookPreviewDto(slug, preview)),
       )
+    }),
+  )
+
+  /**
+   * The host's draft of the book (spec 47). A moderator of the event, like the book (moderators may edit, decision 2): it
+   * carries ids and the host's own words, never a guest's text. `book.unavailable` is a `503`, as for the preview.
+   * The draft's page view model (`presentBookPages`) comes with the preview route that waits for PR 2d.
+   */
+  const unavailable = <T>(
+    res: Parameters<typeof sendErrorAt>[0],
+    result: Result<T, DomainError>,
+  ) => {
+    res.setHeader('Cache-Control', 'no-store')
+    if (!result.ok && result.error.code === 'book.unavailable') {
+      sendErrorAt(res, 503, result.error)
+      return true
+    }
+    return false
+  }
+
+  router.post(
+    '/events/:eventSlug/book/draft',
+    requireCapability('moderate', deps),
+    draftWriteLimiter,
+    withModerator(async ({ eventId, slug }, req, res) => {
+      const body = createBookDraftBody.parse(req.body)
+      const result = await usecases.createBookDraft({ eventId, ...body })
+      if (unavailable(res, result)) return
+      sendResult(res, result, (response, state) =>
+        sendJson<BookDraftDto>(response, toBookDraftDto(slug, state), 201),
+      )
+    }),
+  )
+
+  router.get(
+    '/events/:eventSlug/book/draft',
+    requireCapability('moderate', deps),
+    draftReadLimiter,
+    withModerator(async ({ eventId, slug }, req, res) => {
+      const query = bookDraftQuery.parse(req.query)
+      const result = await usecases.getBookDraft({ eventId, trayOffset: query.tray })
+      if (unavailable(res, result)) return
+      sendResult(res, result, (response, state) =>
+        sendJson<BookDraftDto>(response, toBookDraftDto(slug, state)),
+      )
+    }),
+  )
+
+  router.post(
+    '/events/:eventSlug/book/draft/edits',
+    requireCapability('moderate', deps),
+    draftWriteLimiter,
+    withModerator(async ({ eventId, slug }, req, res) => {
+      const body = bookDraftEditBody.parse(req.body)
+      const result = await usecases.editBookDraft({ eventId, ...body })
+      if (unavailable(res, result)) return
+      sendResult(res, result, (response, state) =>
+        sendJson<BookDraftEditDto>(response, {
+          ...toBookDraftDto(slug, state),
+          inverse: state.inverse,
+        }),
+      )
+    }),
+  )
+
+  router.put(
+    '/events/:eventSlug/book/draft/options',
+    requireCapability('moderate', deps),
+    draftWriteLimiter,
+    withModerator(async ({ eventId, slug }, req, res) => {
+      const body = bookDraftOptionsBody.parse(req.body)
+      const result = await usecases.recomposeBookDraft({
+        eventId,
+        revision: body.revision,
+        dryRun: body.dryRun,
+        settings: body.options,
+      })
+      if (unavailable(res, result)) return
+      sendResult(res, result, (response, state) =>
+        sendJson<BookDraftOptionsDto>(response, {
+          ...toBookDraftDto(slug, state),
+          dryRun: body.dryRun,
+          report: state.report,
+        }),
+      )
+    }),
+  )
+
+  router.delete(
+    '/events/:eventSlug/book/draft',
+    requireCapability('moderate', deps),
+    draftWriteLimiter,
+    withModerator(async ({ eventId }, _req, res) => {
+      const result = await usecases.deleteBookDraft({ eventId })
+      if (unavailable(res, result)) return
+      sendResultNoContent(res, result)
     }),
   )
 

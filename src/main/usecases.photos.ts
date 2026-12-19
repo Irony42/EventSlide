@@ -2,6 +2,12 @@ import { makeDeletePhoto } from '../application/usecases/photos/deletePhoto'
 import { makeGetReelMedia } from '../application/usecases/highlights/getReelMedia'
 import { makeDeleteAlbumBook } from '../application/usecases/book/deleteAlbumBook'
 import { makeDownloadAlbumBook } from '../application/usecases/book/downloadAlbumBook'
+import { makeCreateBookDraft } from '../application/usecases/book/createBookDraft'
+import { makeDeleteBookDraft } from '../application/usecases/book/deleteBookDraft'
+import { makeEditBookDraft } from '../application/usecases/book/editBookDraft'
+import { makeGetBookDraft } from '../application/usecases/book/getBookDraft'
+import { makeRecomposeBookDraft } from '../application/usecases/book/recomposeBookDraft'
+import type { BookDraftDeps } from '../application/usecases/book/bookDraftAccess'
 import { makeGetAlbumBook } from '../application/usecases/book/getAlbumBook'
 import { makePreviewAlbumBook } from '../application/usecases/book/previewAlbumBook'
 import { makeReadBookFacts } from '../application/usecases/book/readBookFacts'
@@ -174,6 +180,7 @@ export const photosUseCases = (
     photos: adapters.photos,
     guestbook: adapters.guestbook,
     bookFiles: adapters.bookFiles,
+    drafts: adapters.bookDrafts,
     maxPhotos: policy.book.maxPhotos,
     maxMessages: policy.book.maxMessages,
     printEnabled: policy.book.printEnabled,
@@ -191,6 +198,12 @@ export const photosUseCases = (
     clock: adapters.clock,
     policy: policy.book,
   }),
+  // the host's draft of the book (spec 47)
+  getBookDraft: makeGetBookDraft(draftDepsOf(adapters, policy)),
+  createBookDraft: makeCreateBookDraft(draftDepsOf(adapters, policy)),
+  editBookDraft: makeEditBookDraft(draftDepsOf(adapters, policy)),
+  recomposeBookDraft: makeRecomposeBookDraft(draftDepsOf(adapters, policy)),
+  deleteBookDraft: makeDeleteBookDraft(draftDepsOf(adapters, policy)),
   downloadAlbumBook: makeDownloadAlbumBook({
     events: adapters.events,
     books: adapters.books,
@@ -275,4 +288,21 @@ export const photosUseCases = (
     archive: adapters.archive,
     logger: adapters.logger,
   }),
+})
+
+/** What every use case on the host's draft of the photo book reads (spec 47). */
+const draftDepsOf = (adapters: Adapters, policy: UseCasePolicy): BookDraftDeps => ({
+  events: adapters.events,
+  clients: adapters.clients,
+  drafts: adapters.bookDrafts,
+  readFacts: makeReadBookFacts({
+    photos: adapters.photos,
+    reactions: adapters.reactions,
+    guestbook: adapters.guestbook,
+  }),
+  measurer: adapters.bookText,
+  bus: adapters.bus,
+  clock: adapters.clock,
+  logger: adapters.logger,
+  policy: policy.book,
 })

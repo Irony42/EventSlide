@@ -85,7 +85,7 @@ const draftOf = async (edit: (draft: BookDraft) => BookDraft = (d) => d): Promis
     clock.now(),
   )
   const edited = edit(draft)
-  await drafts.create(EVENT, edited)
+  await drafts.create(EVENT, edited, clock.now())
   return edited
 }
 
@@ -299,6 +299,7 @@ describe('requestAlbumBook from a draft (spec 47)', () => {
         photos,
         guestbook,
         bookFiles: new FakeBookFileStore(),
+        drafts,
         maxPhotos: 300,
         maxMessages: 60,
         printEnabled: true,

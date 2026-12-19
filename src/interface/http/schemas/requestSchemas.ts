@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { bookEditSchema } from '../../../application/schemas/bookSchemas'
 import { CLIENT_LOCALES, DEFAULT_CLIENT_LOCALE } from '../../../domain/clients/clientLocale'
 import { BOOK_LAYOUTS } from '../../../domain/book/bookLayout'
 import {
@@ -1026,6 +1027,30 @@ export const requestBookBody = z.union([
   requestBookBodyV1,
   requestBookBodyFromDraft,
 ])
+
+/**
+ * The host's draft of the photo book (spec 47). `POST …/book/draft` takes the settings of the dialog, the v2 body of
+ * `POST …/book`, and nothing else.
+ */
+export const createBookDraftBody = requestBookBodyV2
+
+/** `GET …/book/draft`: the tray lists sixty photographs at a time, from `tray`. */
+export const bookDraftQuery = z.strictObject({
+  tray: z.coerce.number().int().min(0).max(100_000).default(0),
+})
+
+/** `POST …/book/draft/edits`: one operation, at the revision the page saw. */
+export const bookDraftEditBody = z.strictObject({
+  revision: z.number().int().min(1),
+  edit: bookEditSchema,
+})
+
+/** `PUT …/book/draft/options`: new settings at the revision the page saw; `dryRun` only says what would be lost. */
+export const bookDraftOptionsBody = z.strictObject({
+  revision: z.number().int().min(1),
+  options: requestBookBodyV2,
+  dryRun: z.boolean().default(false),
+})
 
 export const topPhotosQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(10),

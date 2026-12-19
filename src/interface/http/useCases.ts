@@ -130,6 +130,11 @@ import type { RequestReel } from '../../application/usecases/highlights/requestR
 import type { ExportHighlights } from '../../application/usecases/highlights/exportHighlights'
 import type { DeleteAlbumBook } from '../../application/usecases/book/deleteAlbumBook'
 import type { DownloadAlbumBook } from '../../application/usecases/book/downloadAlbumBook'
+import type { CreateBookDraft } from '../../application/usecases/book/createBookDraft'
+import type { DeleteBookDraft } from '../../application/usecases/book/deleteBookDraft'
+import type { EditBookDraft } from '../../application/usecases/book/editBookDraft'
+import type { GetBookDraft } from '../../application/usecases/book/getBookDraft'
+import type { RecomposeBookDraft } from '../../application/usecases/book/recomposeBookDraft'
 import type { GetAlbumBook } from '../../application/usecases/book/getAlbumBook'
 import type { PreviewAlbumBook } from '../../application/usecases/book/previewAlbumBook'
 import type { RequestAlbumBook } from '../../application/usecases/book/requestAlbumBook'
@@ -416,6 +421,12 @@ export interface HttpUseCases {
   readonly requestAlbumBook: RequestAlbumBook
   readonly getAlbumBook: GetAlbumBook
   readonly previewAlbumBook: PreviewAlbumBook
+  // the host's draft of the book (spec 47)
+  readonly getBookDraft: GetBookDraft
+  readonly createBookDraft: CreateBookDraft
+  readonly editBookDraft: EditBookDraft
+  readonly recomposeBookDraft: RecomposeBookDraft
+  readonly deleteBookDraft: DeleteBookDraft
   readonly downloadAlbumBook: DownloadAlbumBook
   readonly deleteAlbumBook: DeleteAlbumBook
   // the verified archive (spec 22)

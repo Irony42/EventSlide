@@ -110,7 +110,8 @@ import { createSmtpMailer } from '../infrastructure/mail/smtpMailer'
 import type { Clock } from '../application/ports/clock'
 import type { BookDraftRepairer } from '../application/ports/bookDraftRepairer'
 import type { ImageProcessor } from '../application/ports/imageProcessor'
-import { noopBookDraftRepairer } from './noopBookDraftRepairer'
+import { makeBookDraftRepairer } from '../application/usecases/book/repairBookDraft'
+import { makeReadBookFacts } from '../application/usecases/book/readBookFacts'
 import type { PhotoProcessingGate } from '../application/ports/photoProcessingGate'
 import { systemClock } from '../infrastructure/time/systemClock'
 import { fsStagedUploadStore } from '../infrastructure/system/fsStagedUploadStore'
@@ -637,6 +638,12 @@ export const createContainer = async (
     streams: () => streamHub.inUse(),
   })
 
+  // The repository instances the draft repairer reads and writes through are the adapters' own.
+  const photoRepository = new SqlitePhotoRepository(db)
+  const reactionRepository = new SqliteReactionRepository(db)
+  const guestbookRepository = new SqliteGuestbookRepository(db)
+  const bookDraftRepository = new SqliteAlbumBookDraftRepository(db)
+
   const adapters: Adapters = {
     clock: options.clock ?? systemClock,
     /**
@@ -653,16 +660,27 @@ export const createContainer = async (
     logger,
     bus,
     events: new SqliteEventRepository(db),
-    photos: new SqlitePhotoRepository(db),
+    photos: photoRepository,
     clips: new SqliteClipJobRepository(db),
     reels: new SqliteReelRepository(db),
     books: new SqliteAlbumBookRepository(db),
-    bookDrafts: new SqliteAlbumBookDraftRepository(db),
+    bookDrafts: bookDraftRepository,
     bookText: createPdfkitTextMeasurer(),
     bookFiles: createFsBookFileStore(mediaRoot),
-    // The real repairer arrives with the draft API; until then the automatic book has no draft.
+    // Spec 47, 4.5: what a removal takes out of the evening leaves the host's draft too.
     bookDraftRepairer: (options.decorate?.bookDraftRepairer ?? ((real) => real))(
-      noopBookDraftRepairer,
+      makeBookDraftRepairer({
+        drafts: bookDraftRepository,
+        readFacts: makeReadBookFacts({
+          photos: photoRepository,
+          reactions: reactionRepository,
+          guestbook: guestbookRepository,
+        }),
+        bus,
+        clock: options.clock ?? systemClock,
+        logger,
+        maxMessages: config.books.maxMessages,
+      }),
     ),
     exports: new SqliteAlbumExportRepository(db),
     exportFiles: createFsExportFileStore(mediaRoot),
@@ -674,7 +692,7 @@ export const createContainer = async (
     // HKDF-derived from the guest-token secret under its own label: no new secret to require.
     channelSenderKeyer: createHmacChannelSenderKeyer(config.secrets.guestToken),
     messagingChannels,
-    reactions: new SqliteReactionRepository(db),
+    reactions: reactionRepository,
     eventStats: new SqliteEventStatsRepository(db),
     missions: new SqliteMissionRepository(db),
     challenges: new SqliteChallengeRepository(db),
@@ -685,7 +703,7 @@ export const createContainer = async (
     guestRsvps: new SqliteGuestRsvpRepository(db),
     guestHouseholds: new SqliteGuestHouseholdRepository(db),
     pushSubscriptions: new SqlitePushSubscriptionRepository(db),
-    guestbook: new SqliteGuestbookRepository(db),
+    guestbook: guestbookRepository,
     voices: new SqliteGuestbookVoiceRepository(db),
     users: new SqliteUserRepository(db),
     memberships: new SqliteMembershipRepository(db),
