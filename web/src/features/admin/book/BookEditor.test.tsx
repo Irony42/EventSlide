@@ -452,6 +452,79 @@ describe('BookEditor, the other gestures of the sheet', () => {
   })
 })
 
+describe('BookEditor, the tray and the failures of a read', () => {
+  const long = (total: number) => {
+    const base = aBookDraft()
+    return { ...base, tray: { ...base.tray, total } }
+  }
+
+  it('asks for the next sixty photographs of the tray, from where it stopped, and adds them', async () => {
+    const more = {
+      ...aBookDraft(),
+      tray: { photos: [{ id: 't9', thumbUrl: '/t9.jpg' }], total: 3 },
+    }
+    const bookDraft = vi.fn(async (_slug: string, offset: number) =>
+      offset === 0 ? long(3) : more,
+    )
+    const { user } = open({ bookDraft })
+    await user.click(await screen.findByRole('button', { name: e.trayMore }))
+    await waitFor(() => expect(bookDraft).toHaveBeenCalledWith(SLUG, 2))
+    await waitFor(() => expect(screen.getAllByAltText(e.trayPhotoAlt)).toHaveLength(3))
+    expect(screen.queryByRole('button', { name: e.trayMore })).toBeNull()
+  })
+
+  it('says the tray could not be read further, and keeps what it has', async () => {
+    let calls = 0
+    const { user } = open({
+      bookDraft: vi.fn(async () => {
+        calls += 1
+        if (calls > 1) throw new ApiError(500, 'server.error')
+        return long(3)
+      }),
+    })
+    await user.click(await screen.findByRole('button', { name: e.trayMore }))
+    await flushPromises()
+    expect(screen.getAllByAltText(e.trayPhotoAlt)).toHaveLength(2)
+  })
+
+  it('offers to try again when the first read fails, and opens the editor when it works', async () => {
+    let calls = 0
+    const { user } = open({
+      bookDraft: vi.fn(async () => {
+        calls += 1
+        if (calls === 1) throw new ApiError(500, 'server.error')
+        return aBookDraft()
+      }),
+    })
+    await user.click(await screen.findByRole('button', { name: fr.app.retry }))
+    expect(await screen.findByRole('heading', { name: e.proofTitle })).toBeVisible()
+  })
+
+  it('keeps the book on screen when the preview cannot be drawn, and says so', async () => {
+    open({
+      bookDraftPreview: vi.fn(async () => {
+        throw new ApiError(429, 'rate.limited')
+      }),
+    })
+    expect(await screen.findByRole('alert')).toBeVisible()
+  })
+
+  it('drops the draft from the screen when it is deleted elsewhere', async () => {
+    let gone = false
+    const { api } = open({
+      bookDraft: vi.fn(async () => {
+        if (gone) throw new ApiError(404, 'book.notFound')
+        return aBookDraft()
+      }),
+    })
+    await screen.findByRole('heading', { name: e.proofTitle })
+    gone = true
+    act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
+    expect(await screen.findByText(e.gone)).toBeVisible()
+    expect(api.bookDraft).toHaveBeenCalled()
+  })
+})
+
 describe('BookEditor, a refused operation', () => {
   it('says the book was changed elsewhere, once, when an operation finds the revision moved', async () => {
     const { user } = open({
