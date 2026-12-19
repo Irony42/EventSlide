@@ -17,6 +17,7 @@ import type {
   AlbumBookDto,
   BookDraftDto,
   BookDraftEditDto,
+  BookDraftOptionsDto,
   BookPreviewDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
@@ -936,7 +937,18 @@ export const aNoBook = (
 /** The host's draft of the book (spec 47): the plan of `aBookPreview` with its pages named, nothing edited, a clean proof. */
 export const aBookDraft = (overrides: Partial<BookDraftDto> = {}): BookDraftDto => ({
   revision: 1,
-  options: { title: 'Mariage', style: 'classique', printVersion: false, language: 'fr' },
+  options: {
+    title: 'Mariage',
+    subtitle: '',
+    language: 'fr',
+    style: 'classique',
+    selection: { kind: 'all' },
+    showAuthors: true,
+    showCaptions: true,
+    includeGuestbook: false,
+    printVersion: false,
+    timeZone: 'Europe/Paris',
+  },
   plan: {
     pages: [
       { id: 'p1', template: 'title', slots: [] },
@@ -947,14 +959,25 @@ export const aBookDraft = (overrides: Partial<BookDraftDto> = {}): BookDraftDto 
       { id: 'p6', template: 'end', slots: [] },
     ],
   },
-  edits: { coverPhoto: null, focal: {}, removedPhotos: [] },
+  edits: {
+    texts: {},
+    dedication: null,
+    chapters: {},
+    captions: {},
+    coverPhoto: null,
+    focal: {},
+    removedPhotos: [],
+    guestbook: { excluded: [], quote: null },
+    textPages: [],
+  },
   acks: [],
+  notices: [],
   composedAt: '2026-12-19T10:00:00.000Z',
   proof: { block: [], check: [], acked: [], ok: [], info: [] },
   tray: {
     photos: [
-      { id: 't1', thumbUrl: '/api/events/camille/photos/t1/thumb' },
-      { id: 't2', thumbUrl: '/api/events/camille/photos/t2/thumb' },
+      { id: 't1', thumbUrl: '/api/events/camille/photos/t1/thumb', hearts: 0 },
+      { id: 't2', thumbUrl: '/api/events/camille/photos/t2/thumb', hearts: 0 },
     ],
     total: 2,
   },
@@ -1375,6 +1398,11 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => ({
     ...aBookDraft({ revision: 2 }),
     inverse: { op: 'restorePhoto', photoId: 'p1' },
+  })),
+  recomposeBookDraft: vi.fn(async (): Promise<BookDraftOptionsDto> => ({
+    ...aBookDraft({ revision: 2 }),
+    dryRun: false,
+    report: { lostChapterTitles: [], rearrangedPages: 0, planKept: true },
   })),
   deleteBookDraft: vi.fn(async () => undefined),
   requestReel: vi.fn(async () => ({

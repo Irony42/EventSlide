@@ -1,6 +1,7 @@
 import { Button } from '../../../design-system/components/Button'
 import { cx } from '../../../design-system/classNames'
-import type { BookDraftDto, BookPreviewDto } from '../../../lib/api/dto'
+import type { BookCaptionEdit, BookDraftDto, BookPreviewDto } from '../../../lib/api/dto'
+import { BookCaptionField } from './BookCaptionField'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { LAYOUT_SLOTS, layoutsFor, type PhotoPlace } from './bookEditorModel'
 import styles from './BookPhotoSheet.module.css'
@@ -18,6 +19,10 @@ export interface BookPhotoSheetProps {
   readonly onResize: () => void
   readonly onCover: () => void
   readonly onRemove: () => void
+  /** The host picked one of the three captions (`null`: the guest's own again). */
+  readonly onCaption: (caption: BookCaptionEdit | null) => void
+  readonly onCaptionType: (text: string) => void
+  readonly onCaptionFlush: () => void
   readonly onLayout: (template: string) => void
   readonly onResetPage: () => void
   readonly onCancelMode: () => void
@@ -90,6 +95,18 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
           </button>
         </p>
       )}
+
+      <BookCaptionField
+        key={photo.id}
+        guestCaption={photo.guestCaption ?? null}
+        guestName={photo.author ?? photo.byline}
+        edit={draft.edits.captions[photo.id]}
+        fit={preview.fits?.captions[photo.id]}
+        busy={busy}
+        onChoose={props.onCaption}
+        onType={props.onCaptionType}
+        onFlush={props.onCaptionFlush}
+      />
 
       <h3 className={styles['group']}>{e.actions}</h3>
       <div className={styles['buttons']}>

@@ -5621,6 +5621,43 @@ export const nl: UiText = {
     trayMore: 'Volgende tonen',
     trayPhotoChoose: 'Deze foto op die plek zetten',
     trayPhotoAlt: 'Foto buiten het boek',
+    tabSettings: 'Instellingen',
+    settingsHeading: 'Instellingen van het boek',
+    settingsHint:
+      'Stijl, foto’s, voornamen, gastenboek, drukversie. Er verandert niets voordat u bevestigt.',
+    settingsApply: 'Instellingen toepassen',
+    settingsPending: 'We berekenen wat er verandert…',
+    settingsConfirmTitle: 'Deze instellingen toepassen?',
+    settingsConfirm: 'Toepassen',
+    settingsKept: 'Uw teksten, uw bijschriften en de foto’s die u verwijderde blijven behouden.',
+    settingsPlanKept: 'De opmaak blijft behouden: alleen de tekening verandert.',
+    settingsRearranged: (pages: number) =>
+      t.count(pages, {
+        one: 'De pagina die u met de hand schikte wordt opnieuw gemaakt.',
+        other: `${t.number(pages)} pagina’s die u met de hand schikte worden opnieuw gemaakt.`,
+      }),
+    settingsLostTitles: (chapters: string) =>
+      `De hoofdstuktitels die u schreef gaan verloren (hoofdstukken ${chapters}).`,
+    settingsNoUndo: 'Uw eerdere handelingen kunnen niet meer ongedaan worden gemaakt.',
+    settingsApplied: 'Instellingen toegepast.',
+    captionHeading: 'Bijschrift in het boek',
+    captionGuest: (name: string) => `Dat van ${name}`,
+    captionNone: 'Geen',
+    captionOwn: 'Mijn eigen',
+    captionYours: 'Uw bijschrift',
+    captionFitOk: 'Past op de pagina',
+    captionFitSmaller: 'Past, in kleiner lettertype',
+    captionFitOver: 'Te lang',
+    captionOverHint:
+      'Kort het in: het boek kan niet worden bevestigd met een bijschrift dat niet past.',
+    captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
+    captionChanged: 'Bijschrift opgeslagen.',
+    captionBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Eén bijschrift is te lang: kort het in om het boek te bevestigen.',
+        other: `${t.number(count)} bijschriften zijn te lang: kort ze in om het boek te bevestigen.`,
+      }),
+    captionSee: 'Bijschrift bekijken',
     removed: 'Foto uit het boek gehaald.',
     replaced: 'Foto vervangen.',
     swapped: 'Foto’s gewisseld.',

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
-import type { BookProofDto } from '../../../lib/api/dto'
+import type { BookEdits, BookProofDto } from '../../../lib/api/dto'
 import {
   aBookDraft,
   aBookDraftPreview,
@@ -21,9 +21,26 @@ const setup = (
     readonly printVersion?: boolean
     readonly pagePhotos?: number
     readonly template?: string
+    readonly captions?: BookEdits['captions']
+    readonly guestCaption?: string | null
+    readonly fit?: 'ok' | 'smaller' | 'overflow'
   } = {},
 ) => {
-  const preview = aBookDraftPreview()
+  const base0 = aBookDraftPreview()
+  const preview = {
+    ...base0,
+    pages: base0.pages.map((p) => ({
+      ...p,
+      photos: p.photos.map((ph) =>
+        ph.id === 'p1'
+          ? { ...ph, guestCaption: overrides.guestCaption ?? null, author: 'Hugo' }
+          : ph,
+      ),
+    })),
+    ...(overrides.fit === undefined
+      ? {}
+      : { fits: { texts: {}, captions: { p1: overrides.fit } } }),
+  }
   const place = placeOf(preview, 'p1')!
   const photos = overrides.pagePhotos ?? 1
   const page = {
@@ -38,7 +55,11 @@ const setup = (
     ...base,
     proof: overrides.proof ?? clean,
     options: { ...base.options, printVersion: overrides.printVersion ?? false },
-    edits: { ...base.edits, coverPhoto: overrides.cover ?? null },
+    edits: {
+      ...base.edits,
+      coverPhoto: overrides.cover ?? null,
+      captions: overrides.captions ?? {},
+    },
   }
   const on = {
     onReplace: vi.fn(),
@@ -47,6 +68,9 @@ const setup = (
     onResize: vi.fn(),
     onCover: vi.fn(),
     onRemove: vi.fn(),
+    onCaption: vi.fn(),
+    onCaptionType: vi.fn(),
+    onCaptionFlush: vi.fn(),
     onLayout: vi.fn(),
     onResetPage: vi.fn(),
     onCancelMode: vi.fn(),

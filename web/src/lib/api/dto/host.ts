@@ -620,6 +620,8 @@ export interface BookPreviewPhotoDto {
   readonly thumbUrl: string
   readonly displayUrl: string
   readonly caption: string | null
+  /** What the guest wrote, as written, whatever the host chose to print. Only the draft preview carries it. */
+  readonly guestCaption?: string | null
   readonly author: string | null
   readonly mission: string | null
   /** The mission as the book prints it, in the book's language. */
@@ -838,22 +840,60 @@ export type BookDraftPageDto = {
   readonly chapter?: number
 }
 
-/** The settings of a draft, named as the server names them (the parts the editor reads). */
+/** What the host chose, version 2 (the server's `BookOptionsV2`): the draft keeps every field, the editor sends them all back. */
 export type BookOptionsV2 = {
   readonly title: string
-  readonly style: AlbumBookStyle
-  readonly printVersion: boolean
+  readonly subtitle: string
   readonly language: string
+  readonly style: AlbumBookStyle
+  readonly selection: AlbumBookSelection
+  readonly showAuthors: boolean
+  readonly showCaptions: boolean
+  readonly includeGuestbook: boolean
+  readonly printVersion: boolean
+  readonly timeZone: string
+  /** Spec 46's design choices: absent is the default. A recompose that leaves them out resets them. */
+  readonly cover?: string | undefined
+  readonly opener?: string | undefined
+  readonly endpapers?: string | undefined
+  readonly guestbook?: string | undefined
+  readonly timeline?: boolean | undefined
+  readonly hourFooter?: boolean | undefined
+  readonly emptyCases?: boolean | undefined
 }
 
 /** The draft's plan: its pages. */
 export type BookPlan = { readonly pages: readonly BookDraftPageDto[] }
 
-/** What the host changed by hand on the draft. */
+/** The host's own words about a photograph: no caption at all, or theirs in place of the guest's (never a rewrite of it). */
+export type BookCaptionEdit =
+  { readonly mode: 'hidden' } | { readonly mode: 'own'; readonly text: string }
+
+/** What the host changed by hand on the draft. An absent value is "automatic". */
 export type BookEdits = {
+  readonly texts: Readonly<Record<string, string>>
+  readonly dedication: { readonly text: string; readonly signature: string } | null
+  readonly chapters: Readonly<
+    Record<number, { readonly title?: string; readonly subtitle?: string }>
+  >
+  readonly captions: Readonly<Record<string, BookCaptionEdit>>
   readonly coverPhoto: string | null
   readonly focal: Readonly<Record<string, { readonly x: number; readonly y: number }>>
   readonly removedPhotos: readonly string[]
+  readonly guestbook: { readonly excluded: readonly string[]; readonly quote: string | null }
+  readonly textPages: readonly {
+    readonly id: string
+    readonly chapter: number | null
+    readonly title: string
+    readonly text: string
+  }[]
+}
+
+/** A point the book itself raises (a page redrawn, a cover reset) and keeps until the host has read it. */
+export type BookNotice = {
+  readonly key: string
+  readonly kind: 'pageRefreshed' | 'coverReset'
+  readonly pageId?: string | undefined
 }
 
 /**
@@ -866,11 +906,17 @@ export interface BookDraftDto {
   readonly plan: BookPlan
   readonly edits: BookEdits
   readonly acks: readonly string[]
+  readonly notices: readonly BookNotice[]
   readonly composedAt: string | null
   readonly proof: BookProofDto
   /** The published photographs the plan does not place, loved first, sixty at a time. */
   readonly tray: {
-    readonly photos: readonly { readonly id: string; readonly thumbUrl: string }[]
+    readonly photos: readonly {
+      readonly id: string
+      readonly thumbUrl: string
+      /** Its hearts: the tray is sorted by them. */
+      readonly hearts: number
+    }[]
     readonly total: number
   }
 }
@@ -898,6 +944,11 @@ export type BookEdit =
       readonly photoId: string
       readonly focal: { readonly x: number; readonly y: number } | null
     }
+  | {
+      readonly op: 'setCaption'
+      readonly photoId: string
+      readonly caption: BookCaptionEdit | null
+    }
   | { readonly op: 'ackProof'; readonly key: string; readonly acked?: boolean }
   /** What an undo carries back: the server made it, the editor sends it as it came. */
   | { readonly op: 'restore'; readonly [field: string]: unknown }
@@ -905,4 +956,20 @@ export type BookEdit =
 /** The answer of an operation: the draft at the next revision and the operation that undoes it (redo sends the operation again). */
 export interface BookDraftEditDto extends BookDraftDto {
   readonly inverse: BookEdit
+}
+
+/** What a change of settings would cost the host's work (the server's `RecomposeReport`). */
+export type RecomposeReport = {
+  /** The chapters (by their index in the old book) whose titles written by the host are lost. */
+  readonly lostChapterTitles: readonly number[]
+  /** The pages the host arranged by hand, which are made again. */
+  readonly rearrangedPages: number
+  /** The plan was kept as it is: only the drawing changes. */
+  readonly planKept: boolean
+}
+
+/** The answer of a change of settings: the draft as it is (or, with `dryRun`, as it would be) and what it costs. */
+export interface BookDraftOptionsDto extends BookDraftDto {
+  readonly dryRun: boolean
+  readonly report: RecomposeReport
 }
