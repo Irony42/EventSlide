@@ -43,7 +43,9 @@ describe('the boxes of the host texts (spec 47, 4.8)', () => {
   it('measures the back, the dedication and a page of text in the box they are drawn in', () => {
     expect(hostTextSpec('classique', 'back')).toMatchObject({ role: 'body', size: 10, floor: 9 })
     // The Gazette's back is a frame with a margin, the Riso's a line under the proof strip.
-    expect(hostTextSpec('gazette', 'back')!.height).toBeGreaterThan(hostTextSpec('riso', 'back')!.height)
+    expect(hostTextSpec('gazette', 'back')!.height).toBeGreaterThan(
+      hostTextSpec('riso', 'back')!.height,
+    )
     expect(hostTextSpec('noir', 'dedication')!.role).toBe('authors')
     expect(hostTextSpec('gazette', 'dedication')!.role).toBe('caption')
     expect(hostTextSpec('classique', 'dedication')).toMatchObject({ size: 15, lineGap: 4 })

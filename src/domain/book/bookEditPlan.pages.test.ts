@@ -13,7 +13,8 @@ import { findCase } from './testing/draftFixtures'
 
 const must = (draft: BookDraft, edit: BookEdit, facts: BookFacts) => {
   const result = applyBookEdit(draft, edit, facts)
-  if (!result.ok) throw new Error(`refused: ${result.error.code} ${JSON.stringify(result.error.details)}`)
+  if (!result.ok)
+    throw new Error(`refused: ${result.error.code} ${JSON.stringify(result.error.details)}`)
   expect(draftViolations(result.value.draft, facts)).toEqual([])
   return result.value
 }
@@ -98,9 +99,7 @@ describe('pages of text (4.9)', () => {
     const next = done.plan.pages.findIndex((p) => p.chapter === 1)
     expect(at).toBeLessThan(next)
     // Nothing but blanks between it and the next opening.
-    expect(
-      done.plan.pages.slice(at + 1, next).every((p) => p.template === 'blank'),
-    ).toBe(true)
+    expect(done.plan.pages.slice(at + 1, next).every((p) => p.template === 'blank')).toBe(true)
     expect(done.plan.pages.slice(0, at).some((p) => p.chapter === 0)).toBe(true)
   })
 
@@ -134,7 +133,11 @@ describe('pages of text (4.9)', () => {
       title: '',
       text: '',
     })
-    const longest = must(made, { op: 'setTextPage', id, title: 'a'.repeat(60), text: 'b'.repeat(600) }, facts)
+    const longest = must(
+      made,
+      { op: 'setTextPage', id, title: 'a'.repeat(60), text: 'b'.repeat(600) },
+      facts,
+    )
     expect(longest.draft.edits.textPages[0]!.text).toHaveLength(600)
     expect(refused(made, { op: 'setTextPage', id, title: 'a'.repeat(61), text: '' }, facts)).toBe(
       'book.editInvalid',
@@ -159,7 +162,10 @@ describe('pages of text (4.9)', () => {
 
   it('moves to "before the thanks" when its chapter is gone', () => {
     const made = add(draft, 2).draft
-    const fewer = { ...made, edits: { ...made.edits, textPages: [{ ...made.edits.textPages[0]!, chapter: 7 }] } }
+    const fewer = {
+      ...made,
+      edits: { ...made.edits, textPages: [{ ...made.edits.textPages[0]!, chapter: 7 }] },
+    }
     const repaired = repairDraft(fewer, facts)
     expect(repaired.edits.textPages[0]!.chapter).toBeNull()
     expect(nextAfterTextPage(repaired)).toBe('thanks')
@@ -170,6 +176,25 @@ describe('pages of text (4.9)', () => {
     expect(refused(plain, { op: 'addTextPage', chapter: 0 }, f)).toBe('book.editInvalid')
     const done = must(plain, { op: 'addTextPage', chapter: null }, f)
     expect(done.draft.edits.textPages[0]!.chapter).toBeNull()
+  })
+
+  it('changes only the page it names when several pages of text exist', () => {
+    const two = add(add(draft, 0).draft, 1).draft
+    const [first, second] = two.edits.textPages
+    const set = must(two, { op: 'setTextPage', id: second!.id, title: 'B', text: 'bb' }, facts)
+    expect(set.draft.edits.textPages[0]).toEqual(first)
+    expect(set.draft.edits.textPages[1]).toMatchObject({ title: 'B', text: 'bb' })
+  })
+
+  it('is a violation to have an entry without its page, and a page without its entry', () => {
+    const made = add(draft, 0).draft
+    const without = {
+      ...made,
+      plan: { ...made.plan, pages: made.plan.pages.filter((p) => p.template !== 'textPage') },
+    }
+    expect(draftViolations(without, facts)).toContain('textPage.pages')
+    const orphan = { ...made, edits: { ...made.edits, textPages: [] } }
+    expect(draftViolations(orphan, facts)).toContain('textPage.pages')
   })
 
   it('shifts the numbers of what follows it', () => {

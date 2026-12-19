@@ -14,7 +14,7 @@ const cases: [number, number, number, number, number, number, number][] = [
 ]
 
 describe('the crop the host aimed', () => {
-  it.each(cases)('%i x %i, box %d, point (%d, %d): %d %%, %d %%', (w, h, aspect, fx, fy, ex, ey) => {
+  it.each(cases)('image %i x %i, box %f, point (%f, %f)', (w, h, aspect, fx, fy, ex, ey) => {
     const at = focalObjectPosition({ width: w, height: h }, aspect, { x: fx, y: fy })
     expect(at.x).toBeCloseTo(ex, 6)
     expect(at.y).toBeCloseTo(ey, 6)

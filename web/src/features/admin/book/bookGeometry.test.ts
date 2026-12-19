@@ -86,7 +86,7 @@ describe('focalObjectPosition mirrors the PDF crop (spec 47, 4.10)', () => {
     [2000, 2000, 1, 0.1, 0.9, 50, 50],
     [3000, 2000, 2, 0.5, 0.2, 50, 0],
   ]
-  it.each(cases)('%i x %i, box %d, point (%d, %d): %d %%, %d %%', (w, h, aspect, fx, fy, ex, ey) => {
+  it.each(cases)('image %i x %i, box %f, point (%f, %f)', (w, h, aspect, fx, fy, ex, ey) => {
     const at = focalObjectPosition({ width: w, height: h }, aspect, { x: fx, y: fy })
     expect(at.x).toBeCloseTo(ex, 6)
     expect(at.y).toBeCloseTo(ey, 6)

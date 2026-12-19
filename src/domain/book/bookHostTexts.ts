@@ -3,6 +3,7 @@ import type { PhotoId } from '../shared/ids'
 import { BOOK_EDIT_LIMITS, type BookEdits, type BookFocal } from './bookDraft'
 import { chapterSubtitleText, chapterTitleText, type PlanChapter } from './bookChapters'
 import type { BookOptionsV2 } from './bookOptionsV2'
+import type { PlanPage } from './bookPlan'
 import { pdfSafeText } from './pdfSafeText'
 
 /**
@@ -20,7 +21,9 @@ export interface BookHostTexts {
   /** By the id of the page. */
   readonly textPages: Readonly<Record<string, { readonly title: string; readonly text: string }>>
   /** By the index of the chapter. */
-  readonly chapters: Readonly<Record<number, { readonly title?: string; readonly subtitle?: string }>>
+  readonly chapters: Readonly<
+    Record<number, { readonly title?: string; readonly subtitle?: string }>
+  >
   /** The centre of the crop the host chose, by photograph (0 to 1). */
   readonly focal: Readonly<Record<string, BookFocal>>
 }
@@ -60,7 +63,10 @@ export const hostTextsOf = (edits: BookEdits): BookHostTexts => {
         ? null
         : {
             text: pdfSafeText(edits.dedication.text, BOOK_EDIT_LIMITS.dedicationText),
-            signature: pdfSafeText(edits.dedication.signature, BOOK_EDIT_LIMITS.dedicationSignature),
+            signature: pdfSafeText(
+              edits.dedication.signature,
+              BOOK_EDIT_LIMITS.dedicationSignature,
+            ),
           },
     textPages,
     chapters,
@@ -99,3 +105,17 @@ export const chapterSubtitleWith = (
 /** The centre of a photograph's crop, `null` when the host chose none. */
 export const focalOf = (host: BookHostTexts | undefined, id: PhotoId): BookFocal | null =>
   host?.focal[id] ?? null
+
+/** The words of a `dedication` page, `null` for any other page or a book with none. */
+export const dedicationOf = (
+  page: Pick<PlanPage, 'template'>,
+  host: BookHostTexts | undefined,
+): BookHostTexts['dedication'] =>
+  page.template === 'dedication' ? (host?.dedication ?? null) : null
+
+/** The words of a `textPage`, found by the id of the page. */
+export const textPageOf = (
+  page: Pick<PlanPage, 'template' | 'id'>,
+  host: BookHostTexts | undefined,
+): BookHostTexts['textPages'][string] | null =>
+  page.template === 'textPage' ? (host?.textPages[page.id ?? ''] ?? null) : null

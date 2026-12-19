@@ -155,19 +155,43 @@ const main = async (): Promise<void> => {
     let plan = composeBook(bookInput, options)
     let host: BookRenderInput['host']
     let coverTitle = options.title
-    let coverSubtitle = formatLongDate(start, options.timeZone, 'fr')
+    const coverSubtitle = formatLongDate(start, options.timeZone, 'fr')
     if (DRAFT) {
       const facts = factsOf(bookInput)
       let draft = createDraft(bookInput, options, new Date(0))
-      const long = 'Un titre très long pour voir où il se pose, jusqu’à la limite des quatre-vingts signes permis ici.'
+      const long =
+        'Un titre très long pour voir où il se pose, jusqu’à la limite des quatre-vingts signes permis ici.'
       const steps: BookEdit[] = [
-        { op: 'setDedication', value: { text: 'Pour Mamie Jo, qui a dansé jusqu’au bout de la nuit et nous a appris que la fête ne s’arrête que lorsqu’on le décide.', signature: 'Camille & Sacha' } },
+        {
+          op: 'setDedication',
+          value: {
+            text: 'Pour Mamie Jo, qui a dansé jusqu’au bout de la nuit et nous a appris que la fête ne s’arrête que lorsqu’on le décide.',
+            signature: 'Camille & Sacha',
+          },
+        },
         { op: 'addTextPage', chapter: 0 },
-        { op: 'setText', key: 'thanksTitle', text: 'Merci à vous tous, venus de si loin pour nous' },
-        { op: 'setText', key: 'endNote', text: 'On se retrouve l’année prochaine, au même endroit, avec la même musique et encore plus de guirlandes. Gardez la date !' },
-        { op: 'setText', key: 'back', text: 'Un album fait de 74 photos prises par vous, pour garder cette journée de juin longtemps.' },
+        {
+          op: 'setText',
+          key: 'thanksTitle',
+          text: 'Merci à vous tous, venus de si loin pour nous',
+        },
+        {
+          op: 'setText',
+          key: 'endNote',
+          text: 'On se retrouve l’année prochaine, au même endroit, avec la même musique et encore plus de guirlandes. Gardez la date !',
+        },
+        {
+          op: 'setText',
+          key: 'back',
+          text: 'Un album fait de 74 photos prises par vous, pour garder cette journée de juin longtemps.',
+        },
         { op: 'setChapterText', chapter: 0, field: 'title', text: 'Avant que tout commence' },
-        { op: 'setChapterText', chapter: 0, field: 'subtitle', text: 'Les préparatifs, les rires, les derniers réglages' },
+        {
+          op: 'setChapterText',
+          chapter: 0,
+          field: 'subtitle',
+          text: 'Les préparatifs, les rires, les derniers réglages',
+        },
         { op: 'setFocal', photoId: photos[0]!.id, focal: { x: 0.15, y: 0.25 } },
       ]
       for (const step of steps) {
@@ -176,7 +200,16 @@ const main = async (): Promise<void> => {
         draft = done.value.draft
       }
       const entry = draft.edits.textPages[0]!
-      const set = applyBookEdit(draft, { op: 'setTextPage', id: entry.id, title: 'Le programme du lendemain', text: 'Brunch dès onze heures dans le jardin, pour ceux qui tiennent encore debout. Café, jus de fruits et restes de gâteau. Les enfants pourront se baigner dans la rivière, sous bonne garde. Nous finirons par une photo de groupe, la dernière, celle que nous encadrerons.' }, facts)
+      const set = applyBookEdit(
+        draft,
+        {
+          op: 'setTextPage',
+          id: entry.id,
+          title: 'Le programme du lendemain',
+          text: 'Brunch dès onze heures dans le jardin, pour ceux qui tiennent encore debout. Café, jus de fruits et restes de gâteau. Les enfants pourront se baigner dans la rivière, sous bonne garde. Nous finirons par une photo de groupe, la dernière, celle que nous encadrerons.',
+        },
+        facts,
+      )
       if (!set.ok) throw new Error('refused setTextPage')
       draft = set.value.draft
       plan = draft.plan

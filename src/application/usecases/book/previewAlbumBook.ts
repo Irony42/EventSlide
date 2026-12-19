@@ -2,6 +2,8 @@ import { checkBookSize } from '../../../domain/book/bookCaps'
 import {
   chapterSubtitleWith,
   chapterTitleWith,
+  dedicationOf,
+  textPageOf,
   type BookHostTexts,
 } from '../../../domain/book/bookHostTexts'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
@@ -523,7 +525,9 @@ export const makePreviewAlbumBook =
             ? {
                 plate: texts.plate(chapter.index + 1),
                 views: texts.views(page.slots.length, chapter.photoCount),
-                hours: chapterSubtitleWith(chapter, timeZone, language, input.host).split(' · ')[0]!,
+                hours: chapterSubtitleWith(chapter, timeZone, language, input.host).split(
+                  ' · ',
+                )[0]!,
               }
             : null,
         empties:
@@ -568,9 +572,8 @@ export const makePreviewAlbumBook =
           return { text: pdfSafeText(entry.text.value, 500), author: nameOf(entry.guestId) }
         }),
         firstMessages: first,
-        dedication: page.template === 'dedication' ? (input.host?.dedication ?? null) : null,
-        textPage:
-          page.template === 'textPage' ? (input.host?.textPages[page.id ?? ''] ?? null) : null,
+        dedication: dedicationOf(page, input.host),
+        textPage: textPageOf(page, input.host),
       }
     })
 

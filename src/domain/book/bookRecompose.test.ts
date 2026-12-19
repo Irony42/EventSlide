@@ -127,7 +127,9 @@ describe('recompose: the settings change (4.6)', () => {
     )
     const old = new Set(worked.draft.plan.pages.map(idOf))
     // The host's own pages are named by their entries (the dedication, a page of text) and keep their names.
-    const made = after.plan.pages.filter((p) => p.template !== 'dedication' && p.template !== 'textPage')
+    const made = after.plan.pages.filter(
+      (p) => p.template !== 'dedication' && p.template !== 'textPage',
+    )
     expect(made.every((p) => !old.has(idOf(p)))).toBe(true)
     expect(after.pageSeq).toBeGreaterThan(worked.draft.pageSeq)
   })

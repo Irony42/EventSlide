@@ -431,7 +431,10 @@ function PlanPage({
           {preview.endNote == null ? null : (
             <p
               className={cx(styles['text'], styles['body'], styles['center'], styles['middle'])}
-              style={at(preview.endNote.box, fitSize(preview.endNote.text, preview.endNote.box, body(11), body(7)))}
+              style={at(
+                preview.endNote.box,
+                fitSize(preview.endNote.text, preview.endNote.box, body(11), body(7)),
+              )}
             >
               {preview.endNote.text}
             </p>
@@ -481,14 +484,25 @@ function PlanPage({
       return (
         <>
           <p
-            className={cx(styles['text'], styles['body'], styles['center'], styles['middle'], styles['italic'])}
+            className={cx(
+              styles['text'],
+              styles['body'],
+              styles['center'],
+              styles['middle'],
+              styles['italic'],
+            )}
             style={at(words, size)}
           >
             {dedication.text}
           </p>
           <Rule box={words} share={0.3} y={words.y + (words.h + used) / 2 + ptPct(12)} />
           <p
-            className={cx(styles['text'], styles['authors'], styles['center'], styles['accentText'])}
+            className={cx(
+              styles['text'],
+              styles['authors'],
+              styles['center'],
+              styles['accentText'],
+            )}
             style={at(signature, body(11))}
           >
             {dedication.signature}
@@ -511,7 +525,10 @@ function PlanPage({
           </p>
           <p
             className={cx(styles['text'], styles['body'])}
-            style={at(text, fitSize(textPage.text, text, body(12), Math.max(8, preview.look.minBodySize)))}
+            style={at(
+              text,
+              fitSize(textPage.text, text, body(12), Math.max(8, preview.look.minBodySize)),
+            )}
           >
             {textPage.text}
           </p>

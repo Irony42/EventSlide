@@ -248,7 +248,8 @@ export const placeHostPages = (
 ): PlanPage[] => {
   const out = pages.filter((page) => !isHostPage(page))
   if (edits.dedication !== null) {
-    out.splice(out[0]?.template === 'title' ? 1 : 0, 0, {
+    // The title is the first page of every book (an invariant): the dedication is the one after it.
+    out.splice(1, 0, {
       id: 'dedication',
       template: 'dedication',
       slots: [],
@@ -268,7 +269,7 @@ export const placeHostPages = (
     }
     if (at === -1) {
       const thanks = out.findIndex((candidate) => candidate.template === 'thanks')
-      at = thanks === -1 ? out.length : thanks
+      at = thanks
     }
     out.splice(at, 0, page)
   }
@@ -808,7 +809,9 @@ export const applyBookEdit = (
       return done(
         withEdits({
           textPages: edits.textPages.map((candidate) =>
-            candidate.id === edit.id ? { ...candidate, title: edit.title, text: edit.text } : candidate,
+            candidate.id === edit.id
+              ? { ...candidate, title: edit.title, text: edit.text }
+              : candidate,
           ),
         }),
         { op: 'setTextPage', id: edit.id, title: entry.title, text: entry.text },

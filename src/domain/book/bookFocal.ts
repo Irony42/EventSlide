@@ -51,11 +51,7 @@ export const focalObjectPosition = (
 }
 
 /** The pixel rectangle `sharp.extract` takes: whole pixels, inside the image, never empty. */
-export const extractRect = (
-  image: PixelSize,
-  boxAspect: number,
-  focal: BookFocal,
-): CropRegion => {
+export const extractRect = (image: PixelSize, boxAspect: number, focal: BookFocal): CropRegion => {
   const region = focalRegion(image, boxAspect, focal)
   const width = clamp(Math.round(region.width), 1, image.width)
   const height = clamp(Math.round(region.height), 1, image.height)

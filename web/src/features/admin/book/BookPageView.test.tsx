@@ -1281,7 +1281,12 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
 
   it('aims a photograph the host cropped with object-position, and leaves the others alone', () => {
     const slot = {
-      x: 8, y: 8, w: 84, h: 84, contain: false, hero: true,
+      x: 8,
+      y: 8,
+      w: 84,
+      h: 84,
+      contain: false,
+      hero: true,
       caption: { room: 0, box: null, credit: null },
     }
     const photo = aPreviewPhoto('p1', { width: 3000, height: 2000 })
