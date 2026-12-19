@@ -39,6 +39,8 @@ const NOT_PUBLIC_READERS: Readonly<Record<string, string>> = {
     'the photo book is built for the host from a request only a moderator makes, and served through the event to its owner',
   'book/previewAlbumBook.ts':
     'the host’s live preview of the book, behind requireCapability("moderator"): it plans the pages the PDF would have and is never reachable by a guest or the wall',
+  'book/readBookFacts.ts':
+    'the facts a book draft is read against, for a moderator who validates it: ids and numbers, and the caption lengths to measure, shown to nobody',
   'book/getAlbumBook.ts':
     'the host’s form: it counts the published photographs for a moderator of the event, and shows nobody a photograph',
   'site/setGuestbookTakedown.ts':

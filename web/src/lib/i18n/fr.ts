@@ -3034,8 +3034,8 @@ export const fr = {
     'book.alreadyRunning': 'Un livre est déjà en préparation.',
     'book.empty': 'Aucune photo publiée pour l’instant : il n’y a pas de livre à faire.',
     'book.draftExists':
-      'Un brouillon existe déjà : revenez au livre automatique pour en refaire un.',
-    'book.draftConflict': 'Le brouillon a changé entre-temps : rechargez-le avant de continuer.',
+      'Un brouillon existe déjà : revenez au livre automatique pour en refaire un.',
+    'book.draftConflict': 'Le brouillon a changé entre-temps : rechargez-le avant de continuer.',
     'book.proofBlocking': 'Il reste des points rouges à corriger avant de valider le livre.',
     'book.editInvalid': 'Cette modification n’est pas possible sur ce livre.',
     'book.dailyLimitReached':
