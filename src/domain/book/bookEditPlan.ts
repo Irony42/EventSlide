@@ -1,0 +1,932 @@
+import { DomainError } from '../shared/errors'
+import type { GuestbookEntryId, GuestId, PhotoId } from '../shared/ids'
+import { characterCount } from '../shared/plainText'
+import { err, ok, type Result } from '../shared/result'
+import {
+  BOOK_EDIT_LIMITS,
+  bookPhotoOf,
+  idOf,
+  type BookCaptionEdit,
+  type BookDraft,
+  type BookEdits,
+  type BookFacts,
+  type BookFocal,
+  type BookNotice,
+  type BookTextKey,
+} from './bookDraft'
+import { byArrival } from './bookInput'
+import { BOOK_MAX_MESSAGES } from './bookLimits'
+import {
+  messagePages,
+  pagesForPhotos,
+  QUOTE_MAX_LENGTH,
+  QUOTE_MIN_LENGTH,
+  type BookPlan,
+  type PlanPage,
+} from './bookPlan'
+import { byProminence } from './bookSelection'
+import { BOOK_STYLE_DEFS } from './bookStyles'
+import {
+  BOOK_TEMPLATES,
+  PHOTO_PAGE_TEMPLATES,
+  cropCeilingFor,
+  cropLoss,
+  pageCountOf,
+  withinCropCeiling,
+  type TemplateId,
+} from './bookTemplates'
+
+/** Spec 47, 4.4: the arrangement of the pages of a draft. Pure: the album comes in as `BookFacts`. */
+
+export interface SlotRef {
+  readonly page: string
+  readonly slot: number
+}
+
+export type BookEdit =
+  | { readonly op: 'setText'; readonly key: BookTextKey; readonly text: string | null }
+  | {
+      readonly op: 'setChapterText'
+      readonly chapter: number
+      readonly field: 'title' | 'subtitle'
+      readonly text: string | null
+    }
+  | {
+      readonly op: 'setDedication'
+      readonly value: { readonly text: string; readonly signature: string } | null
+    }
+  | {
+      readonly op: 'setCaption'
+      readonly photoId: PhotoId
+      readonly caption: BookCaptionEdit | null
+    }
+  | { readonly op: 'setFocal'; readonly photoId: PhotoId; readonly focal: BookFocal | null }
+  | {
+      readonly op: 'setGuestbook'
+      readonly messageId: GuestbookEntryId
+      readonly included: boolean
+    }
+  | { readonly op: 'setQuote'; readonly messageId: GuestbookEntryId | null }
+  | { readonly op: 'swapSlots'; readonly a: SlotRef; readonly b: SlotRef }
+  | {
+      readonly op: 'replacePhoto'
+      readonly page: string
+      readonly slot: number
+      readonly photoId: PhotoId
+    }
+  | { readonly op: 'removePhoto'; readonly photoId: PhotoId }
+  | { readonly op: 'restorePhoto'; readonly photoId: PhotoId }
+  | { readonly op: 'setTemplate'; readonly page: string; readonly template: TemplateId }
+  | { readonly op: 'setCover'; readonly photoId: PhotoId | null }
+  | { readonly op: 'addPhotoPage'; readonly after: string; readonly photoIds: readonly PhotoId[] }
+  | { readonly op: 'deletePage'; readonly page: string }
+  | { readonly op: 'resetPage'; readonly page: string }
+  | { readonly op: 'ackProof'; readonly key: string; readonly acked?: boolean }
+  | {
+      readonly op: 'restore'
+      /** The id of the page before the region (`null`: the region starts the book). */
+      readonly after: string | null
+      /** The ids of the pages to take out. */
+      readonly replace: readonly string[]
+      /** The pages as they were, in order. */
+      readonly pages: readonly PlanPage[]
+      readonly edits: Partial<BookEdits>
+      /** What the operation added to and took from `removedPhotos`. */
+      readonly removed: { readonly added: readonly PhotoId[]; readonly dropped: readonly PhotoId[] }
+    }
+
+export interface BookEditResult {
+  readonly draft: BookDraft
+  readonly inverse: BookEdit
+}
+
+const invalid = (reason: string): Result<never, DomainError> =>
+  err(DomainError.invalid('book.editInvalid', { reason }))
+const conflict = (): Result<never, DomainError> => err(DomainError.invalid('book.draftConflict'))
+
+/** The key of a point of the proof: its kind and the ids it is about, so that a changed point is a new point. */
+export const proofKey = (kind: string, ids: readonly string[]): string => `${kind}:${ids.join(',')}`
+const idsOfKey = (key: string): string[] => key.slice(key.indexOf(':') + 1).split(',')
+/** The points the book raises itself (`BookNotice`) carry a page id, not an id of guest content. */
+const isNoticeKey = (key: string): boolean =>
+  key.startsWith('refreshed:') || key.startsWith('cover:')
+
+const PHOTO_TEMPLATE_SET: ReadonlySet<TemplateId> = new Set([
+  'full',
+  'single',
+  'twoStack',
+  'twoSide',
+  'heroTwo',
+  'grid4',
+  'strip6',
+  'portraitHero',
+  'threePortraits',
+  'grid4Portrait',
+])
+const TAIL_TEMPLATES: ReadonlySet<TemplateId> = new Set(['favourites', 'messages', 'thanks', 'end'])
+const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set(['wide', 'single', 'full'])
+
+/** A page of photographs the host may rearrange freely: not an opening. */
+const isPhotoPage = (page: PlanPage): boolean =>
+  PHOTO_TEMPLATE_SET.has(page.template) && page.chapter === undefined
+/** The page of an opening that carries the chapter's lead photograph. */
+const isLeadPage = (page: PlanPage): boolean =>
+  page.chapter !== undefined && LEAD_TEMPLATES.has(page.template)
+/** A page whose slots the host may swap and replace. */
+const isArrangeable = (page: PlanPage): boolean =>
+  isPhotoPage(page) || isLeadPage(page) || (page.template === 'chapter' && page.slots.length > 0)
+
+/** JSON with the keys in order: two pages are the same page whatever order their keys were written in. */
+export const canonicalJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    typeof item === 'object' && item !== null && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : item,
+  )
+const sameJson = (a: unknown, b: unknown): boolean => canonicalJson(a) === canonicalJson(b)
+
+/** The chapter each page belongs to, `null` before the first opening and from the favourites on. */
+const chapterMap = (pages: readonly PlanPage[]): (number | null)[] => {
+  let current: number | null = null
+  return pages.map((page) => {
+    if (page.chapter !== undefined) current = page.chapter
+    else if (TAIL_TEMPLATES.has(page.template)) current = null
+    return current
+  })
+}
+
+/** The number of the page at `index` (1 for the title). */
+const numberAt = (pages: readonly PlanPage[], index: number): number =>
+  pageCountOf(pages.slice(0, index)) + 1
+
+const photoIdsOf = (page: PlanPage): PhotoId[] => page.slots.map((slot) => slot.photoId)
+
+/** Mints ids for the pages an operation creates. */
+interface Seq {
+  next: number
+}
+const mint = (seq: Seq): string => `p${seq.next++}`
+
+// ---------------------------------------------------------------------------------------------------------------
+// repaginate
+
+/**
+ * Even pages for the openings and an even total, with blank pages put back where they are needed (4.4): every blank is
+ * taken out and one is put back before an opening that would fall on an odd page, and before `thanks` when the pages
+ * before it are odd (a book of a single chapter has no opening to place). On a plan `composeBook` made it changes nothing. Counts in `span`, so `wide` counts for two.
+ */
+export const repaginate = (pages: readonly PlanPage[], seq: Seq, openings: boolean): PlanPage[] => {
+  const out: PlanPage[] = []
+  let count = 0
+  let previousChapter: number | null = null
+  const add = (page: PlanPage): void => {
+    out.push(page)
+    count += BOOK_TEMPLATES[page.template].span
+  }
+  const odd = (): boolean => count % 2 === 1
+  // A blank that is still needed keeps the id it had.
+  const spare = pages.filter((page) => page.template === 'blank').map(idOf)
+  for (const page of pages) {
+    if (page.template === 'blank') continue
+    const opens = openings && page.chapter !== undefined && page.chapter !== previousChapter
+    if ((opens && !odd()) || (page.template === 'thanks' && odd())) {
+      add({ id: spare.shift() ?? mint(seq), template: 'blank', slots: [] })
+    }
+    if (page.chapter !== undefined) previousChapter = page.chapter
+    add(page)
+  }
+  return out
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// recomputePlanSummary
+
+/**
+ * Everything the pages imply (4.4): the chapters' first pages, hours and counts, the selection, the hearts, the
+ * photographers and the guest book. `counts` stays: the render recounts it.
+ */
+export const recomputePlanSummary = (
+  plan: BookPlan,
+  facts: BookFacts,
+  includeGuestbook: boolean,
+): BookPlan => {
+  const owner = chapterMap(plan.pages)
+  // A book with a single chapter has no opening: every page of photographs is that chapter's.
+  const open = plan.pages.some((page) => page.chapter !== undefined)
+  const chapters = plan.chapters.map((chapter) => {
+    const ids = new Set<PhotoId>()
+    plan.pages.forEach((page, index) => {
+      const mine = open ? owner[index] === chapter.index : page.template !== 'favourites'
+      if (mine) for (const id of photoIdsOf(page)) ids.add(id)
+    })
+    const times = [...ids].map((id) => facts.photos.get(id)!.createdAt.getTime())
+    const first = plan.pages.findIndex((page) => page.chapter === chapter.index)
+    return {
+      ...chapter,
+      photoCount: ids.size,
+      startMs: times.length > 0 ? Math.min(...times) : chapter.startMs,
+      endMs: times.length > 0 ? Math.max(...times) : chapter.endMs,
+      firstPage: first === -1 ? chapter.firstPage : numberAt(plan.pages, first),
+    }
+  })
+  const selected = new Set<PhotoId>()
+  for (const page of plan.pages) {
+    if (page.template !== 'favourites') for (const id of photoIdsOf(page)) selected.add(id)
+  }
+  const hearts: Record<string, number> = {}
+  const perGuest = new Map<GuestId, number>()
+  const byTime = (a: PhotoId, b: PhotoId): number =>
+    byArrival(
+      { createdAt: facts.photos.get(a)!.createdAt, id: a },
+      { createdAt: facts.photos.get(b)!.createdAt, id: b },
+    )
+  for (const id of [...selected].sort(byTime)) {
+    const fact = facts.photos.get(id)!
+    if (fact.hearts > 0) hearts[id] = fact.hearts
+    if (fact.guestId !== null) perGuest.set(fact.guestId, (perGuest.get(fact.guestId) ?? 0) + 1)
+  }
+  const photographers = [...perGuest]
+    .map(([guestId, photoCount]) => ({ guestId, photoCount }))
+    .sort((a, b) => b.photoCount - a.photoCount || (a.guestId < b.guestId ? -1 : 1))
+  const favourites = plan.pages.findIndex((page) => page.template === 'favourites')
+  const guestbook = plan.pages.findIndex((page) => page.template === 'messages')
+  const included = new Set<GuestbookEntryId>(plan.pages.flatMap((page) => page.messageIds ?? []))
+    .size
+  return {
+    ...plan,
+    chapters,
+    selectedCount: selected.size,
+    hearts,
+    photographers,
+    favouritesPage: favourites === -1 ? null : numberAt(plan.pages, favourites),
+    guestbookPage: guestbook === -1 ? null : numberAt(plan.pages, guestbook),
+    includedMessages: included,
+    extraMessages: includeGuestbook ? Math.max(0, plan.counts.messages - included) : 0,
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// repairDraft
+
+const messagesOnPages = (pages: readonly PlanPage[]): GuestbookEntryId[] =>
+  pages.filter((page) => page.template === 'messages').flatMap((page) => page.messageIds ?? [])
+
+/** The guest book of a draft, rebuilt from `ids`: where it was, else before `thanks`. */
+const reflowMessages = (
+  pages: readonly PlanPage[],
+  ids: readonly GuestbookEntryId[],
+  facts: BookFacts,
+  seq: Seq,
+): PlanPage[] => {
+  const reusable = pages.filter((page) => page.template === 'messages').map(idOf)
+  const rest = pages.filter((page) => page.template !== 'messages')
+  const at = pages.findIndex((page) => page.template === 'messages')
+  const sorted = ids.map((id) => ({ id, ...facts.messages.get(id)! })).sort(byArrival)
+  const built = messagePages(sorted).map((messageIds, position): PlanPage => ({
+    id: reusable[position] ?? mint(seq),
+    template: 'messages',
+    slots: [],
+    messageIds,
+  }))
+  const insertAt = at === -1 ? rest.findIndex((page) => page.template === 'thanks') : at
+  return [...rest.slice(0, insertAt), ...built, ...rest.slice(insertAt)]
+}
+
+/**
+ * Takes out of the draft whatever is no longer published (and what the caller says is going), then rearranges (4.5).
+ * Fail closed: an id absent from `facts` is gone, whether or not a hook told us. A gone id leaves **every** field.
+ * A photograph the host took out of the book (`removedPhotos`) leaves the pages the same way, but keeps its other entries.
+ */
+export const repairDraft = (
+  draft: BookDraft,
+  facts: BookFacts,
+  removed: {
+    readonly photoIds?: readonly PhotoId[]
+    readonly messageIds?: readonly GuestbookEntryId[]
+  } = {},
+): BookDraft => {
+  const seq: Seq = { next: draft.pageSeq }
+  const style = BOOK_STYLE_DEFS[draft.options.style]
+  const told = new Set<PhotoId>(removed.photoIds ?? [])
+  const toldMessages = new Set<GuestbookEntryId>(removed.messageIds ?? [])
+  const referenced: PhotoId[] = [
+    ...draft.plan.pages.flatMap((page) => [...photoIdsOf(page), ...(page.circled ?? [])]),
+    ...(Object.keys(draft.edits.captions) as PhotoId[]),
+    ...(Object.keys(draft.edits.focal) as PhotoId[]),
+    ...draft.edits.removedPhotos,
+    ...(draft.edits.coverPhoto === null ? [] : [draft.edits.coverPhoto]),
+  ]
+  const referencedMessages: GuestbookEntryId[] = [
+    ...draft.plan.pages.flatMap((page) => page.messageIds ?? []),
+    ...draft.edits.guestbook.excluded,
+    ...(draft.edits.guestbook.quote === null ? [] : [draft.edits.guestbook.quote]),
+  ]
+  const gonePhotos = new Set(referenced.filter((id) => !facts.photos.has(id) || told.has(id)))
+  const goneMessages = new Set(
+    referencedMessages.filter((id) => !facts.messages.has(id) || toldMessages.has(id)),
+  )
+  const hostRemoved = new Set<PhotoId>(draft.edits.removedPhotos)
+  const dropped = (id: PhotoId): boolean => gonePhotos.has(id) || hostRemoved.has(id)
+  // A message the host unticked leaves the pages as a gone one does.
+  const leaves = new Set([...goneMessages, ...draft.edits.guestbook.excluded])
+  const refreshed: string[] = []
+
+  let pages: PlanPage[] = []
+  const pending: string[] = []
+  for (const page of draft.plan.pages) {
+    if (![...photoIdsOf(page), ...(page.circled ?? [])].some(dropped)) {
+      pages.push(page)
+      continue
+    }
+    const slots = page.slots.filter((slot) => !dropped(slot.photoId))
+    const forced = page.slots.some((slot) => gonePhotos.has(slot.photoId))
+    if (page.template === 'favourites') {
+      pages.push({ ...page, slots })
+    } else if (page.template === 'contactSheet') {
+      const circled = (page.circled ?? []).filter((id) => !dropped(id))
+      if (slots.length > 0) pages.push({ ...page, slots, circled })
+    } else if (page.template === 'sticker6') {
+      if (slots.length > 0 || page.empties !== undefined) pages.push({ ...page, slots })
+    } else if (page.chapter !== undefined) {
+      pages.push({ ...page, slots })
+      if (slots.length === 0) pending.push(idOf(page))
+      if (forced) refreshed.push(idOf(page))
+    } else if (slots.length > 0) {
+      const rebuilt = pagesForPhotos(
+        slots.map((slot) => bookPhotoOf(slot.photoId, facts.photos.get(slot.photoId)!)),
+        pages.at(-1)?.template ?? null,
+        style,
+      ).map((made, position) => ({ ...made, id: position === 0 ? idOf(page) : mint(seq) }))
+      pages.push(...rebuilt)
+      if (forced) refreshed.push(idOf(page))
+    }
+  }
+
+  // An opening that lost its photograph takes the chapter's best remaining one; a chapter with none loses its opening.
+  for (const leadId of pending) {
+    const owner = chapterMap(pages)
+    const lead = pages.find((page) => idOf(page) === leadId)!
+    const pool = pages.flatMap((page, at) =>
+      owner[at] === lead.chapter && isPhotoPage(page) ? photoIdsOf(page) : [],
+    )
+    const best = pool.map((id) => bookPhotoOf(id, facts.photos.get(id)!)).sort(byProminence)[0]?.id
+    if (best === undefined) {
+      pages = pages.filter((page) => page.chapter !== lead.chapter)
+      continue
+    }
+    const sourceAt = pages.findIndex((page) => isPhotoPage(page) && photoIdsOf(page).includes(best))
+    const source = pages[sourceAt]!
+    const rebuilt = pagesForPhotos(
+      photoIdsOf(source)
+        .filter((id) => id !== best)
+        .map((id) => bookPhotoOf(id, facts.photos.get(id)!)),
+      pages[sourceAt - 1]!.template,
+      style,
+    ).map((made, position) => ({ ...made, id: position === 0 ? idOf(source) : mint(seq) }))
+    pages = pages.flatMap((page) => {
+      if (idOf(page) === leadId) return [{ ...page, slots: [{ photoId: best }] }]
+      return idOf(page) === idOf(source) ? rebuilt : [page]
+    })
+  }
+  pages = pages.filter((page) => page.template !== 'favourites' || page.slots.length >= 3)
+
+  // A chapter with no opening left is gone; the ones after it move up, and so do the host's titles for them.
+  const open = draft.plan.pages.some((page) => page.chapter !== undefined)
+  const present = new Set(
+    pages.flatMap((page) => (page.chapter === undefined ? [] : [page.chapter])),
+  )
+  const keep = draft.plan.chapters.filter((chapter) => !open || present.has(chapter.index))
+  const newIndex = new Map(keep.map((chapter, position) => [chapter.index, position]))
+  pages = pages.map((page) =>
+    page.chapter === undefined ? page : { ...page, chapter: newIndex.get(page.chapter)! },
+  )
+  const chapterEdits: Record<number, { title?: string; subtitle?: string }> = {}
+  for (const [key, value] of Object.entries(draft.edits.chapters)) {
+    const moved = newIndex.get(Number(key))
+    if (moved !== undefined) chapterEdits[moved] = value
+  }
+  const chapters = keep.map((chapter, position) => ({ ...chapter, index: position }))
+  if (chapters.length < 2) pages = pages.filter((page) => page.template !== 'contents')
+
+  // Messages: out of the guest book, and a quote page that lost its message takes the next one or becomes blank.
+  pages = pages
+    .map((page) =>
+      page.template === 'messages'
+        ? { ...page, messageIds: (page.messageIds ?? []).filter((id) => !leaves.has(id)) }
+        : page,
+    )
+    .filter((page) => page.template !== 'messages' || page.messageIds!.length > 0)
+  pages = pages.map((page) => {
+    if (page.template !== 'quote' || !leaves.has(page.messageIds![0]!)) return page
+    const next = messagesOnPages(pages)
+      .map((id) => ({ id, ...facts.messages.get(id)! }))
+      .filter((m) => m.length >= QUOTE_MIN_LENGTH && m.length <= QUOTE_MAX_LENGTH)
+      .sort((a, b) => b.length - a.length || byArrival(a, b))[0]
+    return next === undefined
+      ? { id: page.id, template: 'blank' as const, slots: [] }
+      : { ...page, messageIds: [next.id] }
+  })
+  const quoted = pages.find((page) => page.template === 'quote')?.messageIds?.[0]
+  pages = pages
+    .map((page) =>
+      page.template === 'messages'
+        ? { ...page, messageIds: page.messageIds!.filter((id) => id !== quoted) }
+        : page,
+    )
+    .filter((page) => page.template !== 'messages' || page.messageIds!.length > 0)
+
+  // The host's entries: a gone id leaves all of them.
+  const without = <T>(record: Readonly<Record<string, T>>): Record<string, T> =>
+    Object.fromEntries(Object.entries(record).filter(([id]) => !gonePhotos.has(id as PhotoId)))
+  const coverGone = draft.edits.coverPhoto !== null && gonePhotos.has(draft.edits.coverPhoto)
+  const quote = draft.edits.guestbook.quote
+  const edits: BookEdits = {
+    ...draft.edits,
+    chapters: chapterEdits,
+    captions: without(draft.edits.captions),
+    focal: without(draft.edits.focal),
+    removedPhotos: draft.edits.removedPhotos.filter((id) => !gonePhotos.has(id)),
+    coverPhoto: coverGone ? null : draft.edits.coverPhoto,
+    guestbook: {
+      excluded: draft.edits.guestbook.excluded.filter((id) => !goneMessages.has(id)),
+      quote: quote !== null && goneMessages.has(quote) ? null : quote,
+    },
+  }
+  const acks = draft.acks.filter(
+    (key) =>
+      isNoticeKey(key) ||
+      !idsOfKey(key).some(
+        (id) =>
+          gonePhotos.has(id as PhotoId) ||
+          goneMessages.has(id as GuestbookEntryId) ||
+          (!facts.photos.has(id as PhotoId) && !facts.messages.has(id as GuestbookEntryId)),
+      ),
+  )
+
+  const plan = recomputePlanSummary(
+    { ...draft.plan, chapters, pages: repaginate(pages, seq, chapters.length >= 2) },
+    facts,
+    draft.options.includeGuestbook,
+  )
+  const live = new Set(plan.pages.map(idOf))
+  const notices: BookNotice[] = [
+    ...draft.notices,
+    ...refreshed.map((pageId): BookNotice => ({
+      key: `refreshed:${pageId}`,
+      kind: 'pageRefreshed',
+      pageId,
+    })),
+    ...(coverGone ? [{ key: 'cover:reset', kind: 'coverReset' as const }] : []),
+  ].filter(
+    (notice, position, all) =>
+      all.findIndex((other) => other.key === notice.key) === position &&
+      (notice.pageId === undefined || live.has(notice.pageId)),
+  )
+  return { ...draft, plan, edits, acks, notices, pageSeq: seq.next }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// invariants
+
+/** What must hold after any operation (4.4). The domain refuses to produce a wrong plan. */
+export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] => {
+  const { pages, chapters } = draft.plan
+  const out: string[] = []
+  const removed = new Set<PhotoId>(draft.edits.removedPhotos)
+  const seen = new Map<PhotoId, number>()
+  const sheet = new Set<PhotoId>(
+    pages.filter((page) => page.template === 'contactSheet').flatMap(photoIdsOf),
+  )
+  for (const page of pages) {
+    for (const id of [...photoIdsOf(page), ...(page.circled ?? [])]) {
+      if (!facts.photos.has(id) || removed.has(id)) out.push('photo.unavailable')
+    }
+    if (page.template !== 'favourites' && page.template !== 'contactSheet') {
+      for (const id of photoIdsOf(page)) seen.set(id, (seen.get(id) ?? 0) + 1)
+    }
+  }
+  for (const [id, times] of seen) if (times > 1 && !sheet.has(id)) out.push('photo.twice')
+  const cover = draft.edits.coverPhoto
+  if (cover !== null && !facts.photos.has(cover)) out.push('cover')
+  const excluded = new Set<GuestbookEntryId>(draft.edits.guestbook.excluded)
+  for (const id of pages.flatMap((page) => page.messageIds ?? [])) {
+    if (!facts.messages.has(id) || excluded.has(id)) out.push('message.unavailable')
+  }
+  if (pageCountOf(pages) % 2 === 1) out.push('parity.total')
+  if (pages[0]?.template !== 'title') out.push('title.first')
+  if (pages.at(-1)?.template !== 'end' || pages.at(-2)?.template !== 'thanks') out.push('end.last')
+  const count = (template: TemplateId): number =>
+    pages.filter((page) => page.template === template).length
+  for (const template of ['title', 'stats', 'thanks', 'end'] as const) {
+    if (count(template) !== 1) out.push(`${template}.once`)
+  }
+  if (count('contents') !== (chapters.length >= 2 ? 1 : 0)) out.push('contents')
+  pages.forEach((page, index) => {
+    const opens =
+      chapters.length >= 2 &&
+      page.chapter !== undefined &&
+      pages[index - 1]?.chapter !== page.chapter
+    if (opens && numberAt(pages, index) % 2 === 1) out.push('parity.opening')
+  })
+  return out
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// applyBookEdit
+
+const setOrDelete = <T>(
+  record: Readonly<Record<string, T>>,
+  key: string,
+  value: T | null,
+): Record<string, T> => {
+  const { [key]: _old, ...rest } = record
+  return value === null ? rest : { ...rest, [key]: value }
+}
+
+const textOk = (text: string, max: number): boolean =>
+  text.trim() !== '' && characterCount(text) <= max
+
+const replaceSlots = (
+  pages: readonly PlanPage[],
+  index: number,
+  slots: PlanPage['slots'],
+): PlanPage[] => pages.map((page, at) => (at === index ? { ...page, slots } : page))
+
+/** The pages that differ before and after, as the shortest run between an identical head and an identical tail. */
+const regionOf = (before: readonly PlanPage[], after: readonly PlanPage[]) => {
+  let start = 0
+  while (start < before.length && start < after.length && sameJson(before[start], after[start])) {
+    start += 1
+  }
+  let end = 0
+  while (
+    end < before.length - start &&
+    end < after.length - start &&
+    sameJson(before[before.length - 1 - end], after[after.length - 1 - end])
+  ) {
+    end += 1
+  }
+  return {
+    start,
+    before: before.slice(start, before.length - end),
+    after: after.slice(start, after.length - end),
+  }
+}
+
+/** The operation that takes `after` back to `before`. */
+const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
+  const region = regionOf(before.plan.pages, after.plan.pages)
+  const patch: Record<string, unknown> = {}
+  for (const key of Object.keys(before.edits) as (keyof BookEdits)[]) {
+    if (key !== 'removedPhotos' && !sameJson(before.edits[key], after.edits[key])) {
+      patch[key] = before.edits[key]
+    }
+  }
+  const was = before.edits.removedPhotos
+  const now = after.edits.removedPhotos
+  return {
+    op: 'restore',
+    after: region.start === 0 ? null : idOf(before.plan.pages[region.start - 1]!),
+    replace: region.after.map(idOf),
+    pages: region.before,
+    edits: patch as Partial<BookEdits>,
+    removed: {
+      added: now.filter((id) => !was.includes(id)),
+      dropped: was.filter((id) => !now.includes(id)),
+    },
+  }
+}
+
+/** Can these photographs fill this template? Crop within the ceiling, unless the style holds them whole or they have a focal point. */
+const templateFits = (
+  draft: BookDraft,
+  template: TemplateId,
+  ids: readonly PhotoId[],
+  facts: BookFacts,
+): boolean => {
+  const style = BOOK_STYLE_DEFS[draft.options.style]
+  const geometry = BOOK_TEMPLATES[template]
+  const contained =
+    style.mount === 'frame' || style.mount === 'whiteFrame' || style.mount === 'sticker'
+  return ids.every((id, slot) => {
+    if (contained || draft.edits.focal[id] !== undefined) return true
+    const loss = cropLoss(facts.photos.get(id)!, geometry.slots[slot]!, geometry.span)
+    return withinCropCeiling(loss, cropCeilingFor(template, style.fullBleed))
+  })
+}
+
+/** The templates a page of `count` photographs may wear in the draft's style. */
+const templatesFor = (draft: BookDraft, count: number): readonly TemplateId[] => {
+  if (count === 1) return ['full', 'single']
+  const style = BOOK_STYLE_DEFS[draft.options.style]
+  if (style.mount === 'sticker' && count === 4) return ['grid4']
+  return PHOTO_PAGE_TEMPLATES[count] ?? []
+}
+
+type Shaping = Exclude<
+  BookEdit,
+  | { op: 'setText' | 'setChapterText' | 'setDedication' | 'setCaption' | 'setFocal' | 'setCover' }
+  | { op: 'ackProof' | 'restorePhoto' | 'restore' }
+>
+
+/**
+ * One operation on a draft (4.4). It returns the new draft **repaired against the facts** and the operation that undoes it,
+ * or refuses: an id outside the album, a rule of the template, an invariant. It never writes anything.
+ */
+export const applyBookEdit = (
+  draft: BookDraft,
+  edit: BookEdit,
+  facts: BookFacts,
+): Result<BookEditResult, DomainError> => {
+  const done = (next: BookDraft, inverse?: BookEdit): Result<BookEditResult, DomainError> => {
+    const repaired = repairDraft(next, facts)
+    if (draftViolations(repaired, facts).length > 0) return invalid('invariant')
+    const final = { ...repaired, revision: draft.revision }
+    return ok({ draft: final, inverse: inverse ?? regionInverse(draft, final) })
+  }
+  const withEdits = (patch: Partial<BookEdits>): BookDraft => ({
+    ...draft,
+    edits: { ...draft.edits, ...patch },
+  })
+  const edits = draft.edits
+
+  switch (edit.op) {
+    case 'setText': {
+      if (edit.text !== null && !textOk(edit.text, BOOK_EDIT_LIMITS[edit.key]))
+        return invalid('text')
+      return done(withEdits({ texts: setOrDelete(edits.texts, edit.key, edit.text) }), {
+        op: 'setText',
+        key: edit.key,
+        text: edits.texts[edit.key] ?? null,
+      })
+    }
+    case 'setChapterText': {
+      const max =
+        edit.field === 'title' ? BOOK_EDIT_LIMITS.chapterTitle : BOOK_EDIT_LIMITS.chapterSubtitle
+      if (!draft.plan.chapters.some((chapter) => chapter.index === edit.chapter)) {
+        return invalid('chapter')
+      }
+      if (edit.text !== null && !textOk(edit.text, max)) return invalid('text')
+      const current: Record<string, string> = { ...edits.chapters[edit.chapter] }
+      const next = setOrDelete(current, edit.field, edit.text)
+      const chapters = setOrDelete<Record<string, string>>(
+        edits.chapters as Readonly<Record<string, Record<string, string>>>,
+        String(edit.chapter),
+        Object.keys(next).length === 0 ? null : next,
+      )
+      return done(withEdits({ chapters }), {
+        op: 'setChapterText',
+        chapter: edit.chapter,
+        field: edit.field,
+        text: current[edit.field] ?? null,
+      })
+    }
+    case 'setDedication': {
+      const value = edit.value
+      if (
+        value !== null &&
+        (!textOk(value.text, BOOK_EDIT_LIMITS.dedicationText) ||
+          characterCount(value.signature) > BOOK_EDIT_LIMITS.dedicationSignature)
+      ) {
+        return invalid('text')
+      }
+      return done(withEdits({ dedication: value }), {
+        op: 'setDedication',
+        value: edits.dedication,
+      })
+    }
+    case 'setCaption': {
+      if (!facts.photos.has(edit.photoId)) return invalid('photo')
+      if (edit.caption?.mode === 'own' && !textOk(edit.caption.text, BOOK_EDIT_LIMITS.caption)) {
+        return invalid('text')
+      }
+      return done(
+        withEdits({ captions: setOrDelete(edits.captions, edit.photoId, edit.caption) }),
+        { op: 'setCaption', photoId: edit.photoId, caption: edits.captions[edit.photoId] ?? null },
+      )
+    }
+    case 'setFocal': {
+      const focal = edit.focal
+      if (!facts.photos.has(edit.photoId)) return invalid('photo')
+      if (focal !== null && !(focal.x >= 0 && focal.x <= 1 && focal.y >= 0 && focal.y <= 1)) {
+        return invalid('focal')
+      }
+      return done(withEdits({ focal: setOrDelete(edits.focal, edit.photoId, focal) }), {
+        op: 'setFocal',
+        photoId: edit.photoId,
+        focal: edits.focal[edit.photoId] ?? null,
+      })
+    }
+    case 'setCover': {
+      if (edit.photoId !== null && !facts.photos.has(edit.photoId)) return invalid('photo')
+      return done(withEdits({ coverPhoto: edit.photoId }), {
+        op: 'setCover',
+        photoId: edits.coverPhoto,
+      })
+    }
+    case 'ackProof': {
+      const acked = edit.acked !== false
+      const acks = [...draft.acks.filter((key) => key !== edit.key), ...(acked ? [edit.key] : [])]
+      return done({ ...draft, acks }, { op: 'ackProof', key: edit.key, acked: !acked })
+    }
+    case 'restorePhoto': {
+      if (!edits.removedPhotos.includes(edit.photoId)) return invalid('photo')
+      const removedPhotos = edits.removedPhotos.filter((id) => id !== edit.photoId)
+      return done(withEdits({ removedPhotos }), { op: 'removePhoto', photoId: edit.photoId })
+    }
+    case 'restore': {
+      const ids = new Set(draft.plan.pages.map(idOf))
+      const taken = new Set(edit.replace)
+      if (
+        edit.replace.some((id) => !ids.has(id)) ||
+        (edit.after !== null && (!ids.has(edit.after) || taken.has(edit.after))) ||
+        edit.pages.some((page) => ids.has(idOf(page)) && !taken.has(idOf(page)))
+      ) {
+        return conflict()
+      }
+      const rest = draft.plan.pages.filter((page) => !taken.has(idOf(page)))
+      const at = edit.after === null ? 0 : rest.findIndex((page) => idOf(page) === edit.after) + 1
+      // A photograph the host removed since the operation stays removed: `repairDraft` takes it off the restored pages.
+      const removedPhotos = [
+        ...edits.removedPhotos.filter((id) => !edit.removed.added.includes(id)),
+        ...edit.removed.dropped.filter((id) => !edits.removedPhotos.includes(id)),
+      ]
+      return done({
+        ...draft,
+        plan: { ...draft.plan, pages: [...rest.slice(0, at), ...edit.pages, ...rest.slice(at)] },
+        edits: { ...edits, ...edit.edits, removedPhotos },
+      })
+    }
+    default:
+      return shape(draft, edit, facts, done)
+  }
+}
+
+/** The operations that change the pages: their inverse is a `restore` of the region they touched. */
+const shape = (
+  draft: BookDraft,
+  edit: Shaping,
+  facts: BookFacts,
+  done: (next: BookDraft) => Result<BookEditResult, DomainError>,
+): Result<BookEditResult, DomainError> => {
+  const pages = draft.plan.pages
+  const style = BOOK_STYLE_DEFS[draft.options.style]
+  const seq: Seq = { next: draft.pageSeq }
+  let next: PlanPage[] = [...pages]
+  let edits: BookEdits = draft.edits
+  const used = new Set<PhotoId>(
+    pages.flatMap((page) => (page.template === 'favourites' ? [] : photoIdsOf(page))),
+  )
+  const at = (id: string): number => pages.findIndex((page) => idOf(page) === id)
+  const photoAt = (ref: SlotRef): PhotoId | undefined =>
+    pages[at(ref.page)]?.slots[ref.slot]?.photoId
+  const asPhotos = (ids: readonly PhotoId[]) =>
+    ids.map((id) => bookPhotoOf(id, facts.photos.get(id)!))
+  const finish = (): Result<BookEditResult, DomainError> =>
+    done({ ...draft, plan: { ...draft.plan, pages: next }, edits, pageSeq: seq.next })
+
+  switch (edit.op) {
+    case 'swapSlots': {
+      const [ia, ib] = [at(edit.a.page), at(edit.b.page)]
+      const [pa, pb] = [photoAt(edit.a), photoAt(edit.b)]
+      if (pa === undefined || pb === undefined) return invalid('slot')
+      if (!isArrangeable(pages[ia]!) || !isArrangeable(pages[ib]!)) return invalid('slot')
+      const put = (list: PlanPage[], ref: SlotRef, index: number, photoId: PhotoId): PlanPage[] =>
+        replaceSlots(
+          list,
+          index,
+          list[index]!.slots.map((slot, position) => (position === ref.slot ? { photoId } : slot)),
+        )
+      next = put(put(next, edit.a, ia, pb), edit.b, ib, pa)
+      return finish()
+    }
+    case 'replacePhoto': {
+      const index = at(edit.page)
+      if (photoAt(edit) === undefined || !isArrangeable(pages[index]!)) return invalid('slot')
+      if (!facts.photos.has(edit.photoId) || used.has(edit.photoId)) return invalid('photo')
+      next = replaceSlots(
+        next,
+        index,
+        pages[index]!.slots.map((slot, position) =>
+          position === edit.slot ? { photoId: edit.photoId } : slot,
+        ),
+      )
+      edits = { ...edits, removedPhotos: edits.removedPhotos.filter((id) => id !== edit.photoId) }
+      return finish()
+    }
+    case 'removePhoto': {
+      if (!used.has(edit.photoId) || edits.removedPhotos.includes(edit.photoId)) {
+        return invalid('photo')
+      }
+      edits = { ...edits, removedPhotos: [...edits.removedPhotos, edit.photoId] }
+      return finish()
+    }
+    case 'setTemplate': {
+      const index = at(edit.page)
+      const page = pages[index]
+      if (page === undefined) return invalid('page')
+      if (page.template === 'wide') {
+        if (edit.template !== 'full' && edit.template !== 'single') return invalid('template')
+        next.splice(
+          index,
+          1,
+          { id: mint(seq), template: 'chapter', slots: [], chapter: page.chapter },
+          { id: idOf(page), template: edit.template, slots: page.slots, chapter: page.chapter },
+        )
+        return finish()
+      }
+      const ids = photoIdsOf(page)
+      if (!isPhotoPage(page) && !isLeadPage(page)) return invalid('template')
+      if (!templatesFor(draft, ids.length).includes(edit.template)) return invalid('template')
+      if (!templateFits(draft, edit.template, ids, facts)) return invalid('crop')
+      next = next.map((candidate, position) =>
+        position === index ? { ...candidate, template: edit.template } : candidate,
+      )
+      return finish()
+    }
+    case 'addPhotoPage': {
+      const index = at(edit.after)
+      const unique = new Set(edit.photoIds)
+      const before = pages.findIndex((page) => page.template === 'thanks')
+      if (index === -1 || index >= before) return invalid('page')
+      if (edit.photoIds.length === 0 || unique.size !== edit.photoIds.length)
+        return invalid('photo')
+      if (edit.photoIds.some((id) => !facts.photos.has(id) || used.has(id))) return invalid('photo')
+      const made = pagesForPhotos(asPhotos(edit.photoIds), pages[index]!.template, style).map(
+        (page) => ({ ...page, id: mint(seq) }),
+      )
+      next.splice(index + 1, 0, ...made)
+      edits = { ...edits, removedPhotos: edits.removedPhotos.filter((id) => !unique.has(id)) }
+      return finish()
+    }
+    case 'deletePage': {
+      const index = at(edit.page)
+      if (index === -1 || !isPhotoPage(pages[index]!)) return invalid('page')
+      next.splice(index, 1)
+      return finish()
+    }
+    case 'resetPage': {
+      const index = at(edit.page)
+      if (index === -1 || !isPhotoPage(pages[index]!)) return invalid('page')
+      const made = pagesForPhotos(
+        asPhotos(photoIdsOf(pages[index]!)),
+        pages[index - 1]!.template,
+        style,
+      ).map((page, position) => ({ ...page, id: position === 0 ? edit.page : mint(seq) }))
+      next.splice(index, 1, ...made)
+      return finish()
+    }
+    case 'setGuestbook': {
+      if (!facts.messages.has(edit.messageId)) return invalid('message')
+      const excluded = edits.guestbook.excluded
+      if (!edit.included) {
+        if (excluded.includes(edit.messageId)) return invalid('message')
+        edits = {
+          ...edits,
+          guestbook: {
+            excluded: [...excluded, edit.messageId],
+            quote: edits.guestbook.quote === edit.messageId ? null : edits.guestbook.quote,
+          },
+        }
+        return finish()
+      }
+      const book = messagesOnPages(next)
+      const quoted = next.find((page) => page.template === 'quote')?.messageIds?.[0]
+      if (book.includes(edit.messageId) || quoted === edit.messageId) return invalid('message')
+      if (book.length + (quoted === undefined ? 0 : 1) >= BOOK_MAX_MESSAGES)
+        return invalid('message')
+      next = reflowMessages(next, [...book, edit.messageId], facts, seq)
+      edits = {
+        ...edits,
+        guestbook: { ...edits.guestbook, excluded: excluded.filter((id) => id !== edit.messageId) },
+      }
+      return finish()
+    }
+    default: {
+      // setQuote
+      const chosen = edit.messageId
+      if (chosen !== null) {
+        const fact = facts.messages.get(chosen)
+        if (
+          fact === undefined ||
+          edits.guestbook.excluded.includes(chosen) ||
+          fact.length < QUOTE_MIN_LENGTH ||
+          fact.length > QUOTE_MAX_LENGTH
+        ) {
+          return invalid('message')
+        }
+        const index = next.findIndex((page) => page.template === 'quote')
+        if (index !== -1) {
+          const previous = next[index]!.messageIds![0]!
+          const book = messagesOnPages(next).filter((id) => id !== chosen)
+          next = next.map((page, position) =>
+            position === index ? { ...page, messageIds: [chosen] } : page,
+          )
+          next = reflowMessages(next, previous === chosen ? book : [...book, previous], facts, seq)
+        }
+      }
+      edits = { ...edits, guestbook: { ...edits.guestbook, quote: chosen } }
+      return finish()
+    }
+  }
+}

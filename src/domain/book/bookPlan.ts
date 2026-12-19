@@ -296,8 +296,46 @@ const layoutPages = (
   return out
 }
 
+/**
+ * Spec 47: pages for photographs a draft has to place again (a page that lost a photograph, a page added from the tray),
+ * in a style: a page of 2, 3, 4 or 6 with the template that crops least, a lone photograph on a `single` or `full`, and
+ * anything else (5, or a set that fits no template) on pages of its own. Never more than 6 to a page.
+ */
+export const pagesForPhotos = (
+  photos: readonly BookPhoto[],
+  previous: TemplateId | null,
+  style: BookStyleDef,
+): PlanPage[] => {
+  const rules = rulesOf(style)
+  const fullCeiling = cropCeilingFor('full', style.fullBleed)
+  const slotsOf = (placed: readonly BookPhoto[]): PlanSlot[] =>
+    placed.map((photo) => ({ photoId: photo.id }))
+  const chunks: BookPhoto[][] = []
+  const sorted = [...photos].sort(byArrival)
+  if (sorted.length === 5) chunks.push(sorted.slice(0, 3), sorted.slice(3))
+  else if (sorted.length > 6) {
+    for (let at = 0; at < sorted.length; at += 6) chunks.push(sorted.slice(at, at + 6))
+  } else if (sorted.length > 0) chunks.push(sorted)
+  const out: PlanPage[] = []
+  let before = previous
+  for (const chunk of chunks) {
+    const placed = chunk.length > 1 ? bestMultiPage(chunk, before, rules) : null
+    const pages =
+      placed === null
+        ? chunk.map((photo): PlanPage => {
+            const single = singlePage(photo, before, fullCeiling)
+            before = single.template
+            return { template: single.template, slots: slotsOf([photo]) }
+          })
+        : [{ template: placed.template, slots: slotsOf(placed.photos) }]
+    out.push(...pages)
+    before = pages[pages.length - 1]!.template
+  }
+  return out
+}
+
 /** The messages the `messages` pages hold: at most 4 a page and 900 characters of budget. */
-const messagePages = (messages: readonly BookMessage[]): GuestbookEntryId[][] => {
+export const messagePages = (messages: readonly BookMessage[]): GuestbookEntryId[][] => {
   const pages: GuestbookEntryId[][] = []
   let current: GuestbookEntryId[] = []
   let used = 0
