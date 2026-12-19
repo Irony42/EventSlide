@@ -367,3 +367,116 @@ describe('BookEditor, what the book repaired by itself', () => {
     expect(screen.getByText(e.noticeCoverResetTitle)).toBeVisible()
   })
 })
+
+describe('BookEditor, the guest book panel, edge cases', () => {
+  const queue = (items: unknown[]) =>
+    vi.fn(async () => ({
+      items,
+      pendingCount: 0,
+      voiceProcessing: 0,
+      voiceSealed: false,
+      voiceOpensAtMs: null,
+      serverNowMs: 0,
+    }))
+  const word = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    text: `Mot ${id}`,
+    authorName: `Invité ${id}`,
+    status: 'published',
+    createdAt: '2026-12-19T10:00:00.000Z',
+    allowedDecisions: [],
+    voice: null,
+    ...over,
+  })
+  const openIt = async (guestbookQueue: Api['guestbookQueue'], quote: string | null = null) => {
+    const made = await open(
+      withEdits({ guestbook: { excluded: [], quote } }, { includeGuestbook: true }),
+      preview(),
+      { guestbookQueue },
+    )
+    await made.user.click(await openSection(e.txGuestbook))
+    return made
+  }
+
+  it('lists no recording: a voice message has no words to print', async () => {
+    await openIt(
+      queue([
+        word('m1'),
+        word('m2', {
+          text: null,
+          voice: { state: 'ready', durationMs: 4000, bytes: 1, caption: null },
+        }),
+      ]),
+    )
+    await screen.findByText('Mot m1')
+    expect(screen.getByText(e.txGuestbookCount(1, 1))).toBeVisible()
+  })
+
+  it('names a guest with no name as « un invité »', async () => {
+    await openIt(queue([word('m1', { authorName: null })]))
+    expect(await screen.findByText(e.txGuestbookAnonymous)).toBeVisible()
+  })
+
+  it('says so when no word is published', async () => {
+    await openIt(queue([]))
+    expect(await screen.findByText(e.txGuestbookEmpty)).toBeVisible()
+  })
+
+  it('offers to read again when the words cannot be read', async () => {
+    const failing = vi.fn(async () => {
+      throw new Error('boom')
+    })
+    await openIt(failing as unknown as Api['guestbookQueue'])
+    expect(await screen.findByRole('button', { name: fr.app.retry })).toBeVisible()
+  })
+
+  it('lets the host take the quotation off the word that carries it', async () => {
+    const { api, user } = await openIt(queue([word('m1')]), 'm1')
+    await user.click(await screen.findByRole('button', { name: e.txGuestbookQuote }))
+    await waitFor(() => expect(api.editBookDraft).toHaveBeenCalledTimes(1))
+    expect(sent(api)).toEqual({ op: 'setQuote', messageId: null })
+  })
+})
+
+describe('BookEditor, the texts tab, edge cases', () => {
+  it('follows an undo: the field shows the host’s text again', async () => {
+    const { user } = await open(withEdits({ texts: { title: 'Notre titre' } }))
+    const field = await screen.findByRole('textbox', { name: e.txTitle })
+    expect(field).toHaveValue('Notre titre')
+    expect(screen.getByText(e.txMine)).toBeVisible()
+    await user.clear(field)
+    expect(field).toHaveValue('')
+  })
+
+  it('says a text of the host’s is red as soon as the measurer says it overflows, even on a page title', async () => {
+    const pv = preview({
+      fits: { texts: { 'textPage:p9': 'overflow', dedication: 'smaller' }, captions: {} },
+    })
+    const { user } = await open(
+      withEdits({
+        textPages: [{ id: 'p9', chapter: null, title: 'Mot', text: 'Bonjour' }],
+        dedication: { text: 'À nos parents', signature: '' },
+      }),
+      pv,
+    )
+    await user.click(await openSection(e.txPages))
+    await user.click(await openSection(e.txDedication))
+    expect(await screen.findByText(e.txFitOver)).toBeVisible()
+    expect(screen.getByText(e.txFitSmaller)).toBeVisible()
+  })
+
+  it('shows the count of printed captions and an empty list when the book has no photograph', async () => {
+    const { user } = await open(aBookDraft(), preview({ pages: [] }))
+    await user.click(await openSection(e.txCaptions))
+    expect(await screen.findByText(e.txCaptionsEmpty)).toBeVisible()
+  })
+
+  it('lists the captions the host chose to hide among those without one', async () => {
+    const draft = withEdits({ captions: { p1: { mode: 'hidden' } } })
+    const { user } = await open(draft)
+    await user.click(await openSection(e.txCaptions))
+    expect(await screen.findByRole('button', { name: e.txFilterNone(3) })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: e.txFilterOwn(0) }))
+    expect(screen.queryByText(e.photoOf('Auteur p1'))).toBeNull()
+  })
+})
