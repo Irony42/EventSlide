@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chapterSubtitleText } from '../../../domain/book/bookChapters'
 import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../domain/book/bookProgramme'
-import { MINUTE, T0 } from '../../../domain/book/testing/bookFixtures'
+import { MINUTE, T0, guest, makePhoto } from '../../../domain/book/testing/bookFixtures'
 import { album, drawAll, renderInputOf } from './testing/renderFixtures'
 
 /**
@@ -59,5 +59,29 @@ describe.each(BOOK_STYLES)('%s, chapters named from the programme', (style) => {
     const traces = (await drawAll(input, { strict: true })).flatMap((page) => page.trace)
     expect(traces.some((t) => t.text.toUpperCase().includes(LABEL.toUpperCase()))).toBe(false)
     expect(traces.some((t) => t.text.includes(PLACE))).toBe(false)
+  })
+})
+
+describe('gazette, eight chapters named from the programme', () => {
+  it('draws the cover grid whole: a label too wide for its cell gives way to the time-of-day title there', async () => {
+    // Eight chapters of seven photographs, three hours apart.
+    const photos = Array.from({ length: 8 }, (_, c) =>
+      Array.from({ length: 7 }, (_, i) => makePhoto({ minute: c * 180 + i, guestId: guest(i + 1) })),
+    ).flat()
+    const slots = Array.from({ length: 8 }, (_, c) => ({
+      id: `0000000${c}`,
+      atMs: T0 + c * 180 * MINUTE,
+    }))
+    const labels: ProgrammeLabels = new Map(slots.map((slot) => [slot.id, { label: LABEL, place: PLACE }]))
+    const input = await renderInputOf({
+      photos,
+      options: { style: 'gazette', includeGuestbook: false },
+      programme: { slots, labels },
+    })
+    expect(input.plan.chapters).toHaveLength(8)
+    expect(input.plan.chapters.every((chapter) => chapter.programmeMomentId !== undefined)).toBe(true)
+    const traces = (await drawAll(input, { strict: true })).flatMap((page) => page.trace)
+    // The opener and the contents still carry the whole label.
+    expect(traces.some((t) => t.text.includes(LABEL))).toBe(true)
   })
 })

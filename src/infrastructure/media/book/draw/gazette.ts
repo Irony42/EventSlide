@@ -1,7 +1,7 @@
 import { chapterNameText, chapterSubtitleText } from '../../../../domain/book/bookChapters'
 import { chapterNumeral, contentsEntries } from '../../../../domain/book/bookContents'
 import { chapterBrief, editionsLine, standfirst } from '../../../../domain/book/bookGazette'
-import type { PlanPage } from '../../../../domain/book/bookPlan'
+import type { PlanChapter, PlanPage } from '../../../../domain/book/bookPlan'
 import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { drawColumns } from './columns'
@@ -163,9 +163,6 @@ const sizeFitting = (ctx: DrawContext, text: string, role: 'authors' | 'body', w
   return at
 }
 
-/** The grid's smallest size: 6.5 was enough for a time-of-day title, a 40-character programme label needs a little less. */
-const GRID_FLOOR = 5.5
-
 /** The grid of sections at the foot of the front page: each one's name and its hours and count, four to a row, one size for all. */
 const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   const { input } = ctx
@@ -174,15 +171,23 @@ const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   const cell = (box.w - gap * (columns - 1)) / columns
   const rowH = 11 * MM
   // A book has eight sections at most (MAX_CHAPTERS), the grid's two rows: every one is listed.
+  /** A programme label too wide for a cell at the floor size gives way to the time-of-day title there (it is whole in the contents and on its opener). */
+  const nameIn = (chapter: PlanChapter): string => {
+    const named = `${chapterNumeral(chapter.index)} · ${chapterNameText(chapter, input.language, input.programme)}`
+    ctx.doc.font(faceFor(ctx, 'authors', named)).fontSize(6.5)
+    return ctx.doc.widthOfString(named) > cell
+      ? `${chapterNumeral(chapter.index)} · ${chapterNameText({ ...chapter, programmeMomentId: undefined }, input.language)}`
+      : named
+  }
   const cells = input.plan.chapters.map((chapter) => ({
-    title: `${chapterNumeral(chapter.index)} · ${chapterNameText(chapter, input.language, input.programme)}`,
+    title: nameIn(chapter),
     // The grid is a summary in cells 29 mm wide: the hours and the count only, never a programme moment's place.
     subtitle: chapterSubtitleText(chapter, input.timeZone, input.language),
   }))
   let size = 9
   for (const c of cells) {
-    size = Math.min(size, sizeFitting(ctx, c.title, 'authors', cell, 9, GRID_FLOOR))
-    size = Math.min(size, sizeFitting(ctx, c.subtitle, 'body', cell, 9, GRID_FLOOR))
+    size = Math.min(size, sizeFitting(ctx, c.title, 'authors', cell, 9, 6.5))
+    size = Math.min(size, sizeFitting(ctx, c.subtitle, 'body', cell, 9, 6.5))
   }
   cells.forEach((c, i) => {
     const x = box.x + (i % columns) * (cell + gap)
