@@ -39,6 +39,11 @@ export const measureBookFits = (
         text,
       ]),
     ),
+    ...(draft.edits.dedication === null
+      ? []
+      : [['dedication', draft.edits.dedication.text] as [string, string]]),
+    // The body of a page of text is what is measured: its title shrinks to its line and cannot overflow.
+    ...draft.edits.textPages.map((page): [string, string] => [`textPage:${page.id}`, page.text]),
   ]
   for (const [key, text] of named) {
     const spec = hostTextSpec(style, key)

@@ -1,5 +1,5 @@
 import { openSync, type Font } from 'fontkit'
-import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import type { PlanChapter } from '../../../../domain/book/bookPlan'
 import {
   discOf,
@@ -13,6 +13,7 @@ import {
 } from '../../../../domain/book/bookRiso'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { duotone, pixelsFor, prepareContain, type Prepared } from '../bookImages'
+import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { multiplied } from './blend'
 import {
   MM,
@@ -23,6 +24,7 @@ import {
   noteOrnament,
   origin,
   placeOf,
+  thanksHeading,
   type DrawContext,
   type Rect,
 } from './context'
@@ -501,6 +503,17 @@ export const drawDuotoneBack = async (ctx: DrawContext): Promise<void> => {
     color: paper,
   })
   drawText(ctx, input.cover.subtitle, mmBox(ctx, 14, 84, 182, 20), { role: 'body', size: 11, fit: true, minSize: 8, color: paper })
+  const back = input.host?.back ?? null
+  if (back !== null) {
+    const room = hostBoxMm('riso', 'back')
+    drawText(ctx, back, mmBox(ctx, room.x, room.y, room.w, room.h), {
+      role: 'body',
+      size: 9,
+      fit: true,
+      minSize: Math.max(7, input.style.minBodySize),
+      color: paper,
+    })
+  }
   if (!inks.light) {
     const strip = mmBox(ctx, 14, 150, 182, 40)
     const column = (strip.w - 2 * 4 * MM) / 3
@@ -556,13 +569,13 @@ export const drawFlatOpener = (ctx: DrawContext, chapter: PlanChapter): void => 
   noteOrnament(ctx, 'flat', { x: 0, y: 0, w: sheet, h: sheet })
   // The figure stays above the title: its box ends at 124 mm, the title's starts at 134.
   drawOutline(ctx, String(chapter.index + 1), mmBox(ctx, -6, 2, 230, 122), 430, 'center')
-  drawDoubledTitle(ctx, chapterTitleText(chapter.title, input.language), mmBox(ctx, 14, 134, 182, 44), {
+  drawDoubledTitle(ctx, chapterTitleWith(chapter, input.language, input.host), mmBox(ctx, 14, 134, 182, 44), {
     big: 56,
     small: 38,
     knock: true,
     under: inks.accent,
   })
-  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), mmBox(ctx, 14, 184, 182, 10), {
+  drawText(ctx, chapterSubtitleWith(chapter, input.timeZone, input.language, input.host), mmBox(ctx, 14, 184, 182, 10), {
     role: 'body',
     size: 11,
     fit: true,
@@ -576,8 +589,7 @@ export const drawDuotoneThanks = (ctx: DrawContext): void => {
   const { input, texts } = ctx
   drawDoubledTitle(ctx, input.texts.riso.thanks, mmBox(ctx, 14, 18, 182, 60), { big: 78, small: 40 })
   const named = texts.photographers
-  const count = input.plan.photographers.length
-  drawText(ctx, named.length > 0 ? input.texts.thanksTo(count) : input.texts.thanksAnonymous(count), mmBox(ctx, 14, 96, 182, 14), {
+  drawText(ctx, thanksHeading(ctx), mmBox(ctx, 14, 96, 182, 14), {
     role: 'title',
     size: 20,
     fit: true,
@@ -602,7 +614,20 @@ export const drawDuotoneEnd = (ctx: DrawContext): void => {
   const notes = [input.closing.videosNote, input.closing.voicesNote, input.closing.extraMessagesNote]
     .filter((note): note is string => note !== null)
     .join('\n')
-  drawText(ctx, notes, mmBox(ctx, 14, 110, 182, 60), {
+  // The host's line takes the room under the goodbye; the notes move down to leave it (without one, nothing moves).
+  const endNote = input.host?.endNote ?? null
+  if (endNote !== null) {
+    const room = hostBoxMm('riso', 'endNote')
+    drawText(ctx, endNote, mmBox(ctx, room.x, room.y, room.w, room.h), {
+      role: 'body',
+      size: 11,
+      fit: true,
+      minSize: Math.max(7, input.style.minBodySize),
+      color: input.colours.ink,
+      lineGap: 3,
+    })
+  }
+  drawText(ctx, notes, endNote === null ? mmBox(ctx, 14, 110, 182, 60) : mmBox(ctx, 14, 130, 182, 44), {
     role: 'body',
     size: 11,
     fit: true,

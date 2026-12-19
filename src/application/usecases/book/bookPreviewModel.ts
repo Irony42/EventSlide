@@ -55,6 +55,8 @@ export interface BookPreviewPage {
     readonly hero: boolean
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
+    /** The centre of the crop the host chose (0 to 1), `null` for the book's own (`attention`). */
+    readonly focal: { readonly x: number; readonly y: number } | null
   })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
@@ -67,6 +69,10 @@ export interface BookPreviewPage {
   /** A `sticker6`: where its empty cases are, with the number each one stands for, and the range it covers. */
   readonly empties: readonly (PreviewBox & { readonly number: number })[]
   readonly stickerRange: string | null
+  /** A `dedication` page: the host's words and signature. */
+  readonly dedication: { readonly text: string; readonly signature: string } | null
+  /** A `textPage`: the host's title and text. */
+  readonly textPage: { readonly title: string; readonly text: string } | null
 }
 
 /** What Riso prints, and the colours its two inks make: the shadow of a title and the overlap (`bookRiso`). */
@@ -171,6 +177,8 @@ export interface BookPreview {
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]
   }
   readonly closingNotes: readonly string[]
+  /** The host's line of the last page, above the mention. */
+  readonly endNote: { readonly text: string; readonly box: PreviewBox } | null
   /**
    * Where each text of the book comes from, by the key `proofBook` uses (`title`, `subtitle`, `back`, `thanksTitle`,
    * `endNote`, `dedication`, `chapter:<i>:title`, `chapter:<i>:subtitle`). A key absent is `auto`: only the host's and the programme's texts are listed.

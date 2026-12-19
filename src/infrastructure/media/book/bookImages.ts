@@ -1,4 +1,6 @@
 import sharp from 'sharp'
+import type { BookFocal } from '../../../domain/book/bookDraft'
+import { extractRect } from '../../../domain/book/bookFocal'
 import { NIGHT_MEAN, RISO_TOKENS, toneLevel } from '../../../domain/book/bookRiso'
 
 /**
@@ -35,14 +37,34 @@ export const prepareCover = async (
   width: number,
   height: number,
   quality: number,
-): Promise<Prepared> =>
-  toPrepared(
+  focal?: BookFocal | null,
+): Promise<Prepared> => {
+  if (focal === undefined || focal === null) {
+    return toPrepared(
+      await sharp(bytes)
+        .rotate()
+        .resize(width, height, { fit: 'cover', position: 'attention' })
+        .jpeg({ quality })
+        .toBuffer({ resolveWithObject: true }),
+    )
+  }
+  // The host aimed the crop (spec 47, 4.10): the region of the box's shape nearest its point, then the box's size.
+  const meta = await sharp(bytes).metadata()
+  const turned = (meta.orientation ?? 1) >= 5
+  const image = {
+    width: (turned ? meta.height : meta.width) ?? width,
+    height: (turned ? meta.width : meta.height) ?? height,
+  }
+  const rect = extractRect(image, width / height, focal)
+  return toPrepared(
     await sharp(bytes)
       .rotate()
-      .resize(width, height, { fit: 'cover', position: 'attention' })
+      .extract(rect)
+      .resize(width, height, { fit: 'cover' })
       .jpeg({ quality })
       .toBuffer({ resolveWithObject: true }),
   )
+}
 
 /** A photograph contained whole in a box, never cropped, never enlarged past its own pixels. */
 export const prepareContain = async (

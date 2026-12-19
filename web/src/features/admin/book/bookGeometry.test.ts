@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  focalObjectPosition,
   TRIM_PT,
   containBox,
   cornerSizePt,
@@ -69,5 +70,25 @@ describe('cornersRotation', () => {
   it('makes a corner 7.5 mm on a large photograph and smaller on a small one', () => {
     expect(cornerSizePt({ x: 0, y: 0, w: 40, h: 30 })).toBeCloseTo(7.5 * (72 / 25.4), 6)
     expect(cornerSizePt({ x: 0, y: 0, w: 10, h: 8 })).toBeLessThan(7.5 * (72 / 25.4))
+  })
+})
+
+describe('focalObjectPosition mirrors the PDF crop (spec 47, 4.10)', () => {
+  // The same cases as `src/domain/book/bookFocal.test.ts`: the two rules must give the same answer.
+  const cases: [number, number, number, number, number, number, number][] = [
+    // image w, h, box aspect, focal x, y, expected x %, y %
+    [3000, 2000, 1, 0, 0.5, 0, 50],
+    [3000, 2000, 1, 1, 0.5, 100, 50],
+    [3000, 2000, 1, 0.5, 0.5, 50, 50],
+    [3000, 2000, 1, 0.25, 0.9, 0, 50],
+    [2000, 3000, 1, 0.5, 0, 50, 0],
+    [2000, 3000, 1, 0.5, 0.5, 50, 50],
+    [2000, 2000, 1, 0.1, 0.9, 50, 50],
+    [3000, 2000, 2, 0.5, 0.2, 50, 0],
+  ]
+  it.each(cases)('image %i x %i, box %f, point (%f, %f)', (w, h, aspect, fx, fy, ex, ey) => {
+    const at = focalObjectPosition({ width: w, height: h }, aspect, { x: fx, y: fy })
+    expect(at.x).toBeCloseTo(ex, 6)
+    expect(at.y).toBeCloseTo(ey, 6)
   })
 })

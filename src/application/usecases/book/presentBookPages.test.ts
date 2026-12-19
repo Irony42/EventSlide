@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { placeHostPages } from '../../../domain/book/bookEditPlan'
 import { draftCase } from '../../../domain/book/testing/draftFixtures'
 import { emptyEdits, type BookDraft, type BookEdits } from '../../../domain/book/bookDraft'
 import type { BookPhoto } from '../../../domain/book/bookInput'
@@ -138,5 +139,78 @@ describe('presentBookPages', () => {
     const shown = preview.pages.flatMap((page) => page.photos).find((photo) => photo.id === id)
     expect(shown?.caption).toBe(long)
     expect(preview.fits.captions[id]).toBe('overflow')
+  })
+
+  describe('what the host wrote (spec 47, 2c fields)', () => {
+    const withHostPages = (edits: BookEdits) => {
+      const { draft, rows } = album()
+      const plan = { ...draft.plan, pages: placeHostPages(draft.plan.pages, edits) }
+      return { draft: { ...draft, plan }, rows }
+    }
+
+    it('carries the end note with its box, and the thanks heading, for a draft only', () => {
+      const edits: BookEdits = {
+        ...emptyEdits(),
+        texts: { endNote: 'À l’année prochaine', thanksTitle: 'Merci à vous' },
+      }
+      const { draft, rows } = album()
+      const { preview } = present(draft, rows, edits)
+      expect(preview.endNote).toMatchObject({ text: 'À l’année prochaine' })
+      expect(preview.endNote!.box.w).toBeGreaterThan(0)
+      expect(preview.thanks.heading).toBe('Merci à vous')
+      expect(present(draft, rows, emptyEdits()).preview.endNote).toBeNull()
+      expect(present(draft, rows, null).preview.endNote).toBeNull()
+    })
+
+    it('shows the dedication and the text page on their own pages and nowhere else', () => {
+      const edits: BookEdits = {
+        ...emptyEdits(),
+        dedication: { text: 'Pour nous', signature: 'P.' },
+        textPages: [{ id: 'tp1', chapter: 0, title: 'Mot', text: 'Bonsoir' }],
+      }
+      const { draft, rows } = withHostPages(edits)
+      const { preview } = present(draft, rows, edits)
+      const dedications = preview.pages.filter((page) => page.dedication !== null)
+      expect(dedications.map((page) => page.template)).toEqual(['dedication'])
+      expect(dedications[0]!.dedication).toEqual({ text: 'Pour nous', signature: 'P.' })
+      const texts = preview.pages.filter((page) => page.textPage !== null)
+      expect(texts.map((page) => [page.template, page.id])).toEqual([['textPage', 'tp1']])
+      expect(texts[0]!.textPage).toEqual({ title: 'Mot', text: 'Bonsoir' })
+      expect(
+        preview.pages
+          .filter((page) => page.template === 'title')
+          .every((p) => p.textPage === null && p.dedication === null),
+      ).toBe(true)
+    })
+
+    it('has neither on an automatic book', () => {
+      const { draft, rows } = album()
+      const { preview } = present(draft, rows, null)
+      expect(
+        preview.pages.every((page) => page.dedication === null && page.textPage === null),
+      ).toBe(true)
+    })
+
+    it('aims the photographs the host aimed', () => {
+      const { draft, rows } = album()
+      const first = rows[0]!.id
+      const edits: BookEdits = { ...emptyEdits(), focal: { [first]: { x: 0.2, y: 0.8 } } }
+      const { preview } = present(draft, rows, edits)
+      const aimed = preview.pages.flatMap((p) => p.slots.map((s, i) => [p.photos[i]!.id, s.focal]))
+      expect(aimed.find(([id]) => id === first)![1]).toEqual({ x: 0.2, y: 0.8 })
+      expect(aimed.filter(([id]) => id !== first).every(([, focal]) => focal === null)).toBe(true)
+    })
+
+    it('prints the host title and subtitle on the cover and the host chapter titles in the contents', () => {
+      const edits: BookEdits = {
+        ...emptyEdits(),
+        texts: { title: 'Notre soirée', subtitle: 'Juin' },
+        chapters: { 0: { title: 'Le début' } },
+      }
+      const { draft, rows } = album()
+      const { preview } = present(draft, rows, edits)
+      expect(preview.cover).toMatchObject({ title: 'Notre soirée', subtitle: 'Juin' })
+      expect(preview.contents[0]!.label).toContain('Le début')
+    })
   })
 })

@@ -1,4 +1,13 @@
-import { chapterSubtitleText, chapterTitleText } from '../../../domain/book/bookChapters'
+import {
+  chapterSubtitleWith,
+  chapterTitleWith,
+  dedicationOf,
+  effectiveCoverTexts,
+  focalOf,
+  hostTextsOf,
+  textPageOf,
+} from '../../../domain/book/bookHostTexts'
+import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import { risoInks } from '../../../domain/book/bookRiso'
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
@@ -82,6 +91,8 @@ export const presentBookPages = (
   const { language, timeZone } = options
   const { names } = words
   const edits = words.edits ?? emptyEdits()
+  // The host's words, already `pdfSafeText` (an automatic book has none): one source for every text (spec 47, 4.2).
+  const host = hostTextsOf(edits)
   const metaOf = new Map(rows.map((row) => [row.id, row]))
   const entryById = facts.messages
   const promptOfMission = words.prompts
@@ -157,7 +168,7 @@ export const presentBookPages = (
           ? {
               plate: texts.plate(chapter.index + 1),
               views: texts.views(page.slots.length, chapter.photoCount),
-              hours: chapterSubtitleText(chapter, timeZone, language).split(' · ')[0]!,
+              hours: chapterSubtitleWith(chapter, timeZone, language, host).split(' · ')[0]!,
             }
           : null,
       empties:
@@ -183,6 +194,7 @@ export const presentBookPages = (
           h,
           contain: isContained(style, page.template, slot),
           hero: slot.role === 'hero',
+          focal: focalOf(host, page.slots[index]!.photoId),
           caption: captionPlace(
             style.id,
             {
@@ -201,14 +213,13 @@ export const presentBookPages = (
         return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
       }),
       firstMessages: first,
+      dedication: dedicationOf(page, host),
+      textPage: textPageOf(page, host),
     }
   })
 
   // A plan of a non-empty album always has a photograph, hence a cover.
-  const chapterEdit = (index: number, field: 'title' | 'subtitle'): string | null => {
-    const text = edits.chapters[index]?.[field]
-    return text === undefined ? null : pdfSafeText(text, 80)
-  }
+  const cover = effectiveCoverTexts(options, edits)
   const coverId = pickCoverPhoto(plan)!
   const thanked = plan.photographers.slice(0, MAX_THANKED).flatMap((p) => {
     const name = nameOf(p.guestId)
@@ -253,11 +264,11 @@ export const presentBookPages = (
     },
     language,
     cover: {
-      title: pdfSafeText(options.title, 80),
+      title: pdfSafeText(cover.title, 80),
       subtitle:
-        options.subtitle === ''
+        cover.subtitle === ''
           ? formatLongDate((facts.startsAt ?? rows[0]!.createdAt).getTime(), timeZone, language)
-          : pdfSafeText(options.subtitle, 80),
+          : pdfSafeText(cover.subtitle, 80),
       photo: previewPhoto(coverId),
     },
     pages,
@@ -267,15 +278,14 @@ export const presentBookPages = (
     chapters: plan.chapters.map((chapter) => ({
       index: chapter.index,
       numeral: chapterNumeral(chapter.index),
-      title: chapterEdit(chapter.index, 'title') ?? chapterTitleText(chapter.title, language),
-      subtitle:
-        chapterEdit(chapter.index, 'subtitle') ?? chapterSubtitleText(chapter, timeZone, language),
+      title: chapterTitleWith(chapter, language, host),
+      subtitle: chapterSubtitleWith(chapter, timeZone, language, host),
       firstPage: chapter.firstPage,
       series: texts.series(chapter.index + 1),
       stickers: texts.stickersIn(chapter.photoCount),
       brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
     })),
-    contents: contentsEntries(plan, language),
+    contents: contentsEntries(plan, language, host),
     stats: {
       photos: plan.counts.photos,
       photographers: plan.counts.photographers,
@@ -342,12 +352,17 @@ export const presentBookPages = (
     },
     thanks: {
       heading:
-        thanked.length > 0
+        host.thanksTitle ??
+        (thanked.length > 0
           ? texts.thanksTo(plan.photographers.length)
-          : texts.thanksAnonymous(plan.photographers.length),
+          : texts.thanksAnonymous(plan.photographers.length)),
       names: thanked,
     },
     closingNotes,
+    endNote:
+      host.endNote === null
+        ? null
+        : { text: host.endNote, box: percentOf(hostBoxMm(options.style, 'endNote')) },
     textOrigins: textOriginsOf(edits),
     // Measured for a draft only: the live preview stays cheap and the browser has no use for its verdicts.
     fits:
@@ -360,6 +375,14 @@ export const presentBookPages = (
           ),
   }
 }
+
+/** A box in millimetres of the cut page, in percent of it. */
+const percentOf = (box: BoxMm): PreviewBox => ({
+  x: (box.x / 210) * 100,
+  y: (box.y / 210) * 100,
+  w: (box.w / 210) * 100,
+  h: (box.h / 210) * 100,
+})
 
 /** Every text the host wrote is `host`; the others are the book's own (`programme` arrives with the chapter titles of spec 47, PR 6). */
 const textOriginsOf = (edits: BookEdits): Record<string, BookTextOrigin> => {
