@@ -748,7 +748,7 @@ p.authors {
   background: var(--bk-navy);
 }
 
-.band {
+.collectionBand {
   position: absolute;
   inset-inline: 0;
   inset-block-start: 0;

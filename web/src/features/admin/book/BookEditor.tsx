@@ -17,6 +17,7 @@ import type { BookLimits } from './bookOptions'
 import type { PageEdit } from './BookPageEdit'
 import { BookPhotoSheet } from './BookPhotoSheet'
 import { BookProof, type ProofFix } from './BookProof'
+import { BookTexts } from './BookTexts'
 import { BookTray } from './BookTray'
 import { BookValidateDialog } from './BookValidateDialog'
 import { BookViewer } from './BookViewer'
@@ -27,7 +28,7 @@ import { useBookDraft } from './useBookDraft'
 import pageStyles from './BookPage.module.css'
 import styles from './BookEditor.module.css'
 
-type Tab = 'settings' | 'proof' | 'edit'
+type Tab = 'settings' | 'proof' | 'edit' | 'texts'
 type Mode = 'replace' | 'move' | null
 
 export interface BookEditorProps {
@@ -324,7 +325,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       </header>
 
       <div className={styles['tabs']} role="tablist" aria-label={e.tabsLabel}>
-        {(['settings', 'proof', 'edit'] as const).map((id) => (
+        {(['settings', 'proof', 'edit', 'texts'] as const).map((id) => (
           <button
             key={id}
             type="button"
@@ -335,7 +336,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             className={styles['tab']}
             onClick={() => setTab(id)}
           >
-            {id === 'settings' ? e.tabSettings : id === 'proof' ? e.tabProof : e.tabEdit}
+            {id === 'settings'
+              ? e.tabSettings
+              : id === 'proof'
+                ? e.tabProof
+                : id === 'edit'
+                  ? e.tabEdit
+                  : e.tabTexts}
             {id === 'proof' && redCount > 0 ? (
               <span className={styles['count']}>
                 {redCount}
@@ -411,6 +418,17 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               onRecompose={d.recompose}
               onApplied={() => toast.show(e.settingsApplied)}
               onError={(message) => toast.show(message, { tone: 'danger' })}
+            />
+          ) : tab === 'texts' ? (
+            <BookTexts
+              slug={slug}
+              draft={draft}
+              preview={preview}
+              busy={d.saving}
+              onApply={(edit) => void run(edit, e.textsSaved)}
+              onType={d.type}
+              onCancel={d.cancelTyping}
+              onFlush={d.flushTyping}
             />
           ) : tab === 'proof' ? (
             <BookProof

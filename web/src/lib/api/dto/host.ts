@@ -949,6 +949,32 @@ export type BookEdit =
       readonly photoId: string
       readonly caption: BookCaptionEdit | null
     }
+  | {
+      readonly op: 'setText'
+      readonly key: 'title' | 'subtitle' | 'back' | 'thanksTitle' | 'endNote'
+      /** `null`: the automatic text again. */
+      readonly text: string | null
+    }
+  | {
+      readonly op: 'setChapterText'
+      readonly chapter: number
+      readonly field: 'title' | 'subtitle'
+      readonly text: string | null
+    }
+  | {
+      readonly op: 'setDedication'
+      readonly value: { readonly text: string; readonly signature: string } | null
+    }
+  | {
+      readonly op: 'setTextPage'
+      readonly id: string
+      readonly title: string
+      readonly text: string
+    }
+  | { readonly op: 'addTextPage'; readonly chapter: number | null }
+  | { readonly op: 'deletePage'; readonly page: string }
+  | { readonly op: 'setGuestbook'; readonly messageId: string; readonly included: boolean }
+  | { readonly op: 'setQuote'; readonly messageId: string | null }
   | { readonly op: 'ackProof'; readonly key: string; readonly acked?: boolean }
   /** What an undo carries back: the server made it, the editor sends it as it came. */
   | { readonly op: 'restore'; readonly [field: string]: unknown }

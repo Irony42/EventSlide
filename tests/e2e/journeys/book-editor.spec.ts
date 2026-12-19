@@ -4,7 +4,8 @@ import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
  * The photo book editor (spec 47, track 4a): the host opens the draft, takes a photograph out of the
- * book, takes it back with the undo of the toast, validates the book once they said they read it,
+ * book, takes it back with the undo of the toast, writes an end note too long (validation blocked) then
+ * shortens it, validates the book once they said they read it,
  * and the real worker renders it from that revision.
  *
  * It crosses the draft routes, the preview, the revision check and the worker, which a component
@@ -47,6 +48,30 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   await expect(host.getByText(e.trayTitle)).toBeVisible()
   await host.getByRole('button', { name: e.undo }).last().click()
   await expect(host.getByText(e.undone)).toBeVisible()
+
+  // A text of the host's own that is too long for its place: the book says so at once and cannot be
+  // validated with it (a lone photograph has no box small enough to overflow a caption: the caption's
+  // own block is in the proof's domain test and the component test).
+  // (The Gazette's end-note box is the smallest: 300 characters do not fit it.)
+  await host.getByRole('tab', { name: e.tabSettings }).click()
+  await host.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames.gazette) }).check()
+  await host.getByRole('button', { name: e.settingsApply }).click()
+  await host.getByRole('dialog').getByRole('button', { name: e.settingsConfirm }).click()
+  await expect(host.getByRole('dialog')).toBeHidden()
+  await host.getByRole('tab', { name: e.tabTexts }).click()
+  await host.locator('summary', { hasText: e.txThanks }).click()
+  const endNote = host.getByRole('textbox', { name: e.txEndNote })
+  await endNote.fill('W'.repeat(300))
+  await expect(host.getByText(e.txFitOver)).toBeVisible({ timeout: 15_000 })
+  await host.getByRole('button', { name: e.validate }).click()
+  const blocked = host.getByRole('dialog')
+  await blocked.getByRole('checkbox', { name: e.readBox }).check()
+  await expect(blocked.getByRole('button', { name: e.validateConfirm })).toBeDisabled()
+  await host.keyboard.press('Escape')
+  await expect(blocked).toBeHidden()
+  // Shortened, it fits and the book can be validated again.
+  await endNote.fill('Merci à tous')
+  await expect(host.getByText(e.txFitOver)).toBeHidden({ timeout: 15_000 })
 
   // Validate: the button waits for the box.
   await host.getByRole('button', { name: e.validate }).click()

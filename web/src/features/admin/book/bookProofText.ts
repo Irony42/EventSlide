@@ -57,6 +57,10 @@ export const pointText = (
       return { title: e.guestbookOutTitle, body: e.guestbookOutBody(item.count ?? 0) }
     case 'printTooLong':
       return { title: e.printTooLongTitle, body: e.printTooLongBody(item.count ?? 0) }
+    case 'pageRefreshed':
+      return { title: e.noticePageRefreshedTitle, body: e.noticePageRefreshedBody }
+    case 'coverReset':
+      return { title: e.noticeCoverResetTitle, body: e.noticeCoverResetBody }
     default:
       return { title: e.otherTitle, body: '' }
   }

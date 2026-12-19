@@ -148,10 +148,6 @@ const UNREAD_BY_CLIENT: Readonly<Record<string, readonly string[]>> = {
   // Spec 45, PR 1: the box says whether it takes an address with a reply; the invitation page that reads it is
   // PR 2, which removes this entry.
   AboutFeaturesDto: ['guestMail'],
-  // Spec 47: the notices of a draft (the texts the plan could not place) are read by the texts panel, track 4b of the
-  // editor, which removes this entry. The first half of the editor reads the proof, not the notices.
-  BookDraftDto: ['notices'],
-  BookDraftEditDto: ['notices'],
   // The clip facet and the host's switch over video were exempted here while only the
   // server spine of roadmap 1.4 existed. The web surfaces have since landed and read
   // every one of those fields, so the entries are gone rather than kept as a habit — an
