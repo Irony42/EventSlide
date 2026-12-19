@@ -605,7 +605,7 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
 }
 
 /** Can these photographs fill this template? Crop within the ceiling, unless the style holds them whole or they have a focal point. */
-const templateFits = (
+export const templateFits = (
   draft: BookDraft,
   template: TemplateId,
   ids: readonly PhotoId[],
@@ -623,7 +623,7 @@ const templateFits = (
 }
 
 /** The templates a page of `count` photographs may wear in the draft's style. */
-const templatesFor = (draft: BookDraft, count: number): readonly TemplateId[] => {
+export const templatesFor = (draft: BookDraft, count: number): readonly TemplateId[] => {
   if (count === 1) return ['full', 'single']
   const style = BOOK_STYLE_DEFS[draft.options.style]
   if (style.mount === 'sticker' && count === 4) return ['grid4']

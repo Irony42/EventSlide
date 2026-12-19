@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import { idOf } from './bookDraft'
+import { applyBookEdit, draftViolations, type BookEdit } from './bookEditPlan'
+import type { BookStyle } from './bookOptionsV2'
+import { recompose } from './bookRecompose'
+import { findCase } from './testing/draftFixtures'
+
+const base = findCase((c) => c.draft.plan.chapters.length >= 3 && c.facts.messages.size > 8)
+const { draft, input, facts } = base
+
+const must = (d: typeof draft, edit: BookEdit) => {
+  const result = applyBookEdit(d, edit, facts)
+  if (!result.ok) throw new Error(JSON.stringify(result.error))
+  return result.value.draft
+}
+
+/** A draft carrying one of every kind of work of the host. */
+const worked = (() => {
+  let d = draft
+  const page = d.plan.pages.find((p) => p.template === 'twoStack' || p.template === 'twoSide')!
+  const photo = page.slots[0]!.photoId
+  d = must(d, { op: 'setText', key: 'title', text: 'Nos 30 ans' })
+  d = must(d, { op: 'setDedication', value: { text: 'Pour vous', signature: 'Léa' } })
+  d = must(d, { op: 'setCaption', photoId: photo, caption: { mode: 'own', text: 'Ma légende' } })
+  d = must(d, { op: 'setFocal', photoId: photo, focal: { x: 0.3, y: 0.7 } })
+  d = must(d, { op: 'setCover', photoId: photo })
+  d = must(d, { op: 'setChapterText', chapter: 0, field: 'title', text: 'Le début' })
+  d = must(d, { op: 'setChapterText', chapter: 2, field: 'title', text: 'La fin' })
+  const other = page.slots[1]!.photoId
+  d = must(d, { op: 'removePhoto', photoId: other })
+  return { draft: d, photo, removed: other }
+})()
+
+describe('recompose: the settings change (4.6)', () => {
+  it('keeps the plan when only the language, the names or the printing change', () => {
+    const next = {
+      ...worked.draft.options,
+      language: 'en' as const,
+      showAuthors: false,
+      printVersion: true,
+    }
+    const { draft: after, report } = recompose(worked.draft, next, input)
+    expect(report).toEqual({ lostChapterTitles: [], rearrangedPages: 0, planKept: true })
+    expect(after.plan).toBe(worked.draft.plan)
+    expect(after.options).toEqual(next)
+  })
+
+  it('keeps the plan on a change of style when every page keeps a template the style allows', () => {
+    const quiet = findCase((c) => c.draft.plan.chapters.length >= 2, 'classique')
+    const next = { ...quiet.draft.options, style: 'souvenir' as BookStyle }
+    const result = recompose(quiet.draft, next, quiet.input)
+    expect(result.report.planKept).toBe(result.draft.plan === quiet.draft.plan)
+    expect(result.draft.options.style).toBe('souvenir')
+    expect(draftViolations(result.draft, quiet.facts)).toEqual([])
+  })
+
+  it('composes again when the style opens chapters another way, and says what the host arranged by hand', () => {
+    const next = { ...worked.draft.options, style: 'planche' as const }
+    const { draft: after, report } = recompose(worked.draft, next, input)
+    expect(report.planKept).toBe(false)
+    expect(report.rearrangedPages).toBeGreaterThan(0)
+    expect(after.plan.pages.some((p) => p.template === 'contactSheet')).toBe(true)
+    expect(draftViolations(after, facts)).toEqual([])
+  })
+
+  it('keeps every text, caption, focal point, cover and dedication of the host', () => {
+    const next = { ...worked.draft.options, style: 'gazette' as const }
+    const { draft: after } = recompose(worked.draft, next, input)
+    expect(after.edits.texts).toEqual({ title: 'Nos 30 ans' })
+    expect(after.edits.dedication).toEqual({ text: 'Pour vous', signature: 'Léa' })
+    expect(after.edits.captions[worked.photo]).toEqual({ mode: 'own', text: 'Ma légende' })
+    expect(after.edits.focal[worked.photo]).toEqual({ x: 0.3, y: 0.7 })
+    expect(after.edits.coverPhoto).toBe(worked.photo)
+    expect(after.edits.chapters[0]).toEqual({ title: 'Le début' })
+  })
+
+  it('does not bring back a photograph the host took out', () => {
+    const next = {
+      ...worked.draft.options,
+      selection: { kind: 'all' as const },
+      style: 'magazine' as const,
+    }
+    const { draft: after } = recompose(worked.draft, next, input)
+    expect(JSON.stringify(after.plan.pages)).not.toContain(`"${worked.removed}"`)
+    expect(after.edits.removedPhotos).toEqual([worked.removed])
+  })
+
+  it('loses the titles of the chapters that no longer exist, and says which', () => {
+    const next = {
+      ...worked.draft.options,
+      selection: { kind: 'best' as const, target: 60 as const },
+      style: 'planche' as const,
+    }
+    const { draft: after, report } = recompose(worked.draft, next, input)
+    const lost = report.lostChapterTitles
+    expect(lost).toEqual(lost.filter((index) => index >= after.plan.chapters.length))
+    expect(
+      Object.keys(after.edits.chapters)
+        .map(Number)
+        .every((index) => index < after.plan.chapters.length),
+    ).toBe(true)
+    if (after.plan.chapters.length < 3) expect(lost).toEqual([2])
+  })
+
+  it('keeps the unticked messages out and the chosen quote in', () => {
+    const book = draft.plan.pages.find((p) => p.template === 'messages')!.messageIds!
+    const fit = book.find(
+      (id) => facts.messages.get(id)!.length >= 40 && facts.messages.get(id)!.length <= 280,
+    )!
+    let d = must(draft, {
+      op: 'setGuestbook',
+      messageId: book.find((id) => id !== fit)!,
+      included: false,
+    })
+    d = must(d, { op: 'setQuote', messageId: fit })
+    const { draft: after } = recompose(d, { ...d.options, style: 'riso' }, input)
+    expect(JSON.stringify(after.plan.pages)).not.toContain(`"${d.edits.guestbook.excluded[0]}"`)
+    expect(after.edits.guestbook.quote).toBe(fit)
+    expect(draftViolations(after, facts)).toEqual([])
+  })
+
+  it('never gives a page the id of a page that existed', () => {
+    const { draft: after } = recompose(
+      worked.draft,
+      { ...worked.draft.options, style: 'collection' },
+      input,
+    )
+    const old = new Set(worked.draft.plan.pages.map(idOf))
+    expect(after.plan.pages.every((p) => !old.has(idOf(p)))).toBe(true)
+    expect(after.pageSeq).toBeGreaterThan(worked.draft.pageSeq)
+  })
+
+  it('a book the host did not touch rearranges no page', () => {
+    const { report } = recompose(draft, { ...draft.options, style: 'planche' }, input)
+    expect(report.rearrangedPages).toBe(0)
+    expect(report.planKept).toBe(false)
+  })
+})
