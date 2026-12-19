@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { cx } from '../../../design-system/classNames'
 import { Textarea } from '../../../design-system/components/Textarea'
 import type { BookCaptionEdit } from '../../../lib/api/dto'
@@ -46,16 +46,18 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
   const e = t.bookEditor
   const [choice, setChoice] = useState<Choice>(choiceOf(edit))
   const [text, setText] = useState(edit?.mode === 'own' ? edit.text : (guestCaption ?? ''))
-  const typing = useRef(false)
+  const [typing, setTyping] = useState(false)
 
   // An undo, a redo or another screen changed the host's choice: the field follows (not while the host types).
   const editMode = edit?.mode
   const editText = edit?.mode === 'own' ? edit.text : null
-  useEffect(() => {
-    if (typing.current) return
+  const signature = `${editMode ?? ''}|${editText ?? ''}`
+  const [seen, setSeen] = useState(signature)
+  if (seen !== signature && !typing) {
+    setSeen(signature)
     setChoice(editMode === undefined ? 'guest' : editMode === 'hidden' ? 'none' : 'own')
     if (editText !== null) setText(editText)
-  }, [editMode, editText])
+  }
 
   const used = lengthOf(text)
   const over = choice === 'own' && used > BOOK_CAPTION_MAX
@@ -109,7 +111,7 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
             aria-invalid={over || fit === 'overflow'}
             aria-describedby="book-caption-state"
             onFocus={() => {
-              typing.current = true
+              setTyping(true)
             }}
             onChange={(event) => {
               const next = event.target.value
@@ -118,7 +120,7 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
               else props.onCancel()
             }}
             onBlur={() => {
-              typing.current = false
+              setTyping(false)
               props.onFlush()
             }}
           />
