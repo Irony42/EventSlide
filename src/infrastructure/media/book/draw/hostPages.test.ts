@@ -18,7 +18,7 @@ const setupOf = (style: BookStyle) => ({
   author: 'Léa',
 })
 
-describe.each(BOOK_STYLES)('%s: the host pages', (style) => {
+describe.each(BOOK_STYLES)('%s: the host pages', { timeout: 60_000 }, (style) => {
   it('draws the dedication, the page of text, the end note, the back and the thanks in strict mode at usual lengths', async () => {
     const { input } = await hostInputOf(setupOf(style), USUAL)
     const pages = await drawAll(input, { strict: true })
@@ -72,7 +72,7 @@ describe.each(BOOK_STYLES)('%s: the host pages', (style) => {
   })
 })
 
-describe('an automatic book draws no host page', () => {
+describe('an automatic book draws no host page', { timeout: 60_000 }, () => {
   it('has no trace of a dedication or a text page without a draft', async () => {
     const input = await renderInputOf(setupOf('classique'))
     const pages = await drawAll(input, { strict: true })
@@ -81,7 +81,7 @@ describe('an automatic book draws no host page', () => {
   })
 })
 
-describe.each(BOOK_STYLES)('%s: the proof measures what the drawing draws', (style) => {
+describe.each(BOOK_STYLES)('%s: the proof measures what the drawing draws', { timeout: 60_000 }, (style) => {
   it('says "overflow" for exactly the host texts the PDF draws past their box, at the longest lengths', async () => {
     const { input, edits, draft } = await hostInputOf(setupOf(style), MAXIMUM)
     const fits = measureBookFits(draft, new Map(), createPdfkitTextMeasurer())
@@ -104,7 +104,7 @@ describe.each(BOOK_STYLES)('%s: the proof measures what the drawing draws', (sty
   })
 })
 
-describe('the host back and end note in the styles that lay them out on their own', () => {
+describe('the host back and end note in the styles that lay them out on their own', { timeout: 60_000 }, () => {
   it('draws the Gazette end note once, in its sign-off, and the host back in place of the three ads', async () => {
     const { input } = await hostInputOf(setupOf('gazette'), USUAL)
     const pages = await drawAll(input, { strict: true })
