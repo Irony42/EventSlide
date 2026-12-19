@@ -108,6 +108,7 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
           <Textarea
             id="book-caption-text"
             value={text}
+            maxLength={BOOK_CAPTION_MAX}
             aria-invalid={over || fit === 'overflow'}
             aria-describedby="book-caption-state"
             onFocus={() => {
