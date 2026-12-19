@@ -592,6 +592,15 @@ function Contents({
   const rows = preview.contents
   const listHeightPt = (list.h / 100) * TRIM_PT
   const step = Math.min(26, listHeightPt / Math.max(1, rows.length))
+  // A long title wraps and pushes the next entry down, as in the PDF: the list shrinks (to 8 pt) until it fits the page.
+  const labelWidthPt = (list.w / 100) * TRIM_PT * 0.86 - 28
+  const heightAt = (size: number): number =>
+    rows.reduce((sum, row) => {
+      const lines = Math.max(1, Math.ceil((row.label.length * 0.5 * size) / labelWidthPt))
+      return sum + (lines === 1 ? (step * size) / body : lines * size * 1.2 + size * 0.9)
+    }, 0)
+  let size = body
+  while (heightAt(size) > listHeightPt && size > Math.min(body, Math.max(8, preview.look.minBodySize))) size -= 0.5
   return (
     <>
       <p
@@ -602,17 +611,17 @@ function Contents({
       </p>
       <ol
         className={cx(styles['text'], styles['contents'])}
-        style={{ ...boxVars(list), '--step': step } as Vars}
+        style={{ ...boxVars(list), '--step': (step * size) / body } as Vars}
       >
         {rows.map((row) => (
           <li key={`${row.label}-${row.page}`} className={styles['row']}>
-            <span className={styles['body']} style={pt(body)}>
+            <span className={styles['body']} style={pt(size)}>
               {row.label}
             </span>
             <i className={styles['leader']} />
             <span
               className={cx(styles['authors'], styles['accentText'])}
-              style={pt(Math.max(10, preview.look.minBodySize))}
+              style={pt(Math.min(size, Math.max(10, preview.look.minBodySize)))}
             >
               {row.page}
             </span>
