@@ -20,7 +20,7 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
-## [3.26.1] - 2026-12-18
+## [3.26.1] - 2026-12-19
 
 Everything merged to `main` after the tag `v3.26.0`: pull request #818. This is a patch release for hosts: the
 preview of a photo book in the "Riso" style no longer shows the photographs in negative. No migration, no new
