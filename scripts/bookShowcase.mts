@@ -136,7 +136,12 @@ const main = async (): Promise<void> => {
     }
     const moments = [
       { id: 'aaaaaaaa', label: 'La cérémonie', time: '16:10', place: 'Chapelle des Grands Chênes' },
-      { id: 'bbbbbbbb', label: 'Le dîner dans la grange', time: '19:50', place: 'Domaine des Grands Chênes, salle de réception' },
+      {
+        id: 'bbbbbbbb',
+        label: 'Le dîner dans la grange',
+        time: '19:50',
+        place: 'Domaine des Grands Chênes, salle de réception',
+      },
       { id: 'cccccccc', label: 'La soirée dansante', day: 1, time: '00:05' },
     ]
     const programme = PROGRAMME
