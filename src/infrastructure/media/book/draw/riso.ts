@@ -194,7 +194,8 @@ export const drawDoubledTitle = (ctx: DrawContext, text: string, box: Rect, opti
     laid = fits(size)
   }
   if (laid.over && ctx.strict === true) throw new TextOverflowError(text, laid.height, box.h, size)
-  const lines = laid.over ? laid.lines.slice(0, Math.max(1, Math.floor(box.h / (size * LEADING)))) : laid.lines
+  // Past the floor the title is drawn whole, a line over the box at most; it is never cut.
+  const lines = laid.lines
   // A knocked-out title is the paper on an ink; the second impression is the blue. A normal one is the blue, then the theme colour.
   const under = options.under ?? ctx.input.colours.paper
   const knock = options.knock === true && !inks.light
@@ -240,7 +241,7 @@ export const drawDoubledTitle = (ctx: DrawContext, text: string, box: Rect, opti
   }
   const height = lines.length * size * LEADING
   const widest = Math.max(...lines.map((line) => widthOf(font, line, size)))
-  ctx.trace?.push({ text, x: box.x, y: box.y, w: widest, h: height, size, boxH: box.h, fitted: size, ellipsized: laid.over })
+  ctx.trace?.push({ text, x: box.x, y: box.y, w: widest, h: height, size, boxH: box.h, fitted: size, overflowed: laid.over })
   return height
 }
 
