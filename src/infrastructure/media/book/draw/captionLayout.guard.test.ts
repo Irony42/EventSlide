@@ -19,7 +19,7 @@ describe('the captions the PDF writes are the boxes captionLayout says', () => {
     const input = await renderInputOf({
       photos: album(40, (i) => (i < 3 ? 4 : 0)),
       options: { style },
-      captions: () => CAPTION,
+      captions: (i) => (i % 3 === 1 ? null : CAPTION),
       author: 'Léa',
     })
     const pages = await drawAll(input)
@@ -32,8 +32,9 @@ describe('the captions the PDF writes are the boxes captionLayout says', () => {
       if (plan.template === 'chapter' || plan.slots.length === 0 || plan.template === 'contactSheet' || plan.template === 'sticker6') continue
       const name = plan.template === 'wide' ? `${i}:wideright` : `${i}:${plan.template}`
       const drawn = pages.find((p) => p.name === name)!.trace.filter((t) => t.text.startsWith(CAPTION))
+      const texts = await input.pageTexts(plan)
       const expected = plan.slots.flatMap((_slot, index) => {
-        const layout = captionLayout(style, plan.template, index, true)
+        const layout = captionLayout(style, plan.template, index, texts.captions[index] != null)
         if (layout.caption === null) return []
         const slot = slotForStyle(def, plan.template, index)
         return [

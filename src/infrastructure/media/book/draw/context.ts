@@ -201,7 +201,8 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
 /**
  * Where the caption of a photograph in `slot` goes (spec 47, 4.3): the domain's `captionPlace`, read by every style's
  * drawing so that the preview and the proof place the caption where the PDF does. A mount that is not tied to a template
- * (a cover's photograph) passes none: only the polaroid band, the single and the bleeding page tell templates apart.
+ * (a cover's photograph) passes none (`grid4` stands for "any": only the polaroid band, the single, the favourites page and
+ * the bleeding page tell templates apart, and those callers pass theirs): only the polaroid band, the single and the bleeding page tell templates apart.
  */
 export const placeOf = (
   ctx: DrawContext,

@@ -62,6 +62,7 @@ export interface SlotGeometry {
   readonly hero: boolean
 }
 
+/** A box on the foot of the slot: for the styles that stack the caption above or below other lines, the box's `y` is the bottom of its room, not where it is drawn (the photograph's own shape moves it). */
 const footBox = (g: SlotGeometry, h: number, x = 0, w = g.w): CaptionBoxPt => ({
   x,
   y: g.h - h,

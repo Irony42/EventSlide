@@ -638,7 +638,12 @@ export interface BookPreviewPageDto {
     /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
     readonly caption: {
       readonly room: number
-      readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      } | null
       readonly credit: 'joined' | 'below' | 'pen' | null
     }
   }[]
