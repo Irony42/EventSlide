@@ -29,7 +29,7 @@ import type {
   AlbumBookDto,
   BookPreviewDto,
   BookDraftDto,
-  BookDraftEdit,
+  BookEdit,
   BookDraftEditDto,
   AlbumBookSelection,
   AlbumBookStyle,
@@ -207,12 +207,6 @@ export interface AlbumBookInput {
   readonly printVersion: boolean
   /** The browser's own zone: the dates of the book are written in it. */
   readonly timeZone: string
-}
-
-/** Validating a draft (spec 47): the revision the host read, and their word that they read the texts, the captions and the names. */
-export interface AlbumBookFromDraftInput {
-  readonly fromDraft: { readonly revision: number }
-  readonly acknowledged: true
 }
 
 /** What the preview of the book is planned from: the options of the request, without the printer version. */
@@ -431,10 +425,15 @@ export const hostApi = (transport: Transport) => ({
       signal,
     ),
 
-  requestAlbumBook: (
-    slug: string,
-    body: AlbumBookInput | AlbumBookFromDraftInput,
-  ): Promise<AlbumBookDto> => transport.post(`/api/events/${encode(slug)}/book`, body),
+  requestAlbumBook: (slug: string, body: AlbumBookInput): Promise<AlbumBookDto> =>
+    transport.post(`/api/events/${encode(slug)}/book`, body),
+
+  /** Validating a draft (spec 47): the revision the host read, and their word that they read the texts, the captions and the names. */
+  validateBookDraft: (slug: string, revision: number): Promise<AlbumBookDto> =>
+    transport.post(`/api/events/${encode(slug)}/book`, {
+      fromDraft: { revision },
+      acknowledged: true,
+    }),
 
   deleteAlbumBook: (slug: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/book`),
@@ -452,7 +451,7 @@ export const hostApi = (transport: Transport) => ({
   bookDraftPreview: (slug: string, signal?: AbortSignal): Promise<BookPreviewDto> =>
     transport.get(`/api/events/${encode(slug)}/book/draft/preview`, undefined, signal),
   /** One operation, on the revision the host read: `409 book.draftConflict` when it moved. */
-  editBookDraft: (slug: string, revision: number, edit: BookDraftEdit): Promise<BookDraftEditDto> =>
+  editBookDraft: (slug: string, revision: number, edit: BookEdit): Promise<BookDraftEditDto> =>
     transport.post(`/api/events/${encode(slug)}/book/draft/edits`, { revision, edit }),
   deleteBookDraft: (slug: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/book/draft`),

@@ -6,10 +6,10 @@ import { Dialog } from '../../../design-system/components/Dialog'
 import { Notice } from '../../../design-system/components/Notice'
 import { useToast } from '../../../design-system/components/useToast'
 import { cx } from '../../../design-system/classNames'
-import type { AlbumBookDto, BookDraftEdit, BookProofItemDto } from '../../../lib/api/dto'
+import type { AlbumBookDto, BookEdit, BookProofItemDto } from '../../../lib/api/dto'
 import { formatDateTime } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
-import { useRequestAlbumBook } from '../hooks/useAlbumBook'
+import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { Downloads } from '../AlbumBookPanel'
 import { BookCropDialog } from './BookCropDialog'
 import type { PageEdit } from './BookPageEdit'
@@ -47,7 +47,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const { locale } = useLocale()
   const toast = useToast()
   const d = useBookDraft(slug)
-  const request = useRequestAlbumBook()
+  const request = useValidateBookDraft()
 
   const [tab, setTab] = useState<Tab>('proof')
   const [face, setFace] = useState(1)
@@ -102,7 +102,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
   /** One operation, with the sentence that says it was done and the way back. */
   const run = useCallback(
-    async (edit: BookDraftEdit, done: string): Promise<boolean> => {
+    async (edit: BookEdit, done: string): Promise<boolean> => {
       const result = await d.apply(edit)
       if (!result.ok) {
         // A conflict has its own sentence, said when the draft is read again.
@@ -171,10 +171,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
   const validate = async (): Promise<void> => {
     if (draft === null) return
-    const result = await request.run('validate', slug, {
-      fromDraft: { revision: draft.revision },
-      acknowledged: true,
-    })
+    const result = await request.run('validate', slug, draft.revision)
     if (!result.ok) {
       toast.show(result.message, { tone: 'danger' })
       d.reload()

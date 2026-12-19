@@ -563,6 +563,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
       }),
   },
   {
+    name: 'validateBookDraft',
+    verb: 'post',
+    path: `/api/events/${SLUG}/book`,
+    invoke: (client) => client.validateBookDraft(SLUG, 4),
+  },
+  {
     name: 'deleteAlbumBook',
     verb: 'del',
     path: `/api/events/${SLUG}/book`,

@@ -29,7 +29,6 @@ export type { GuestInviteInput } from './client/invite'
 export type { SignupConfirmInput, SignupInput } from './client/signup'
 export type { SiteProvisionInput, SiteInvitationInput, SiteResetInput } from './client/site'
 export type {
-  AlbumBookFromDraftInput,
   AlbumBookInput,
   AlbumBookPreviewInput,
   AnnouncementInput,

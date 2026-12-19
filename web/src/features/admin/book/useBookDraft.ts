@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { BookDraftDto, BookDraftEdit, BookPreviewDto } from '../../../lib/api/dto'
+import type { BookDraftDto, BookEdit, BookPreviewDto } from '../../../lib/api/dto'
 import { ApiError, isAbortError } from '../../../lib/http'
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -16,9 +16,9 @@ export const BOOK_DRAFT_PREVIEW_MS = 120
 
 interface Step {
   /** The operation that undoes the step (the server made it). */
-  readonly undo: BookDraftEdit
+  readonly undo: BookEdit
   /** The operation that does it again. */
-  readonly redo: BookDraftEdit
+  readonly redo: BookEdit
 }
 
 export type BookDraftPhase = 'loading' | 'ready' | 'missing' | 'failed'
@@ -42,7 +42,7 @@ export interface BookDraftState {
   readonly canUndo: boolean
   readonly canRedo: boolean
   /** One operation. The operations run one after the other, each on the revision the last one made. */
-  readonly apply: (edit: BookDraftEdit) => Promise<EditResult>
+  readonly apply: (edit: BookEdit) => Promise<EditResult>
   readonly undo: () => Promise<EditResult>
   readonly redo: () => Promise<EditResult>
   readonly reload: () => void
@@ -184,7 +184,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
 
   /** Sends one operation on the revision of the moment. `null`: the draft is gone or not read yet. */
   const send = useCallback(
-    async (edit: BookDraftEdit): Promise<{ result: EditResult; made?: Step }> => {
+    async (edit: BookEdit): Promise<{ result: EditResult; made?: Step }> => {
       const at = revision.current
       if (at === null) return { result: { ok: false, message: '', conflict: false } }
       setSaving((n) => n + 1)
@@ -210,7 +210,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
   )
 
   const apply = useCallback(
-    (edit: BookDraftEdit): Promise<EditResult> =>
+    (edit: BookEdit): Promise<EditResult> =>
       enqueue(async () => {
         const { result, made } = await send(edit)
         if (made !== undefined && alive.current) {

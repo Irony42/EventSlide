@@ -455,8 +455,8 @@ describe('BookEditor, validating', () => {
   const clean = aBookDraft({ revision: 3 })
 
   it('asks the server to make the book from the revision on screen, once the host said they read it', async () => {
-    const requestAlbumBook = vi.fn(async (): Promise<AlbumBookDto> => aBook('queued'))
-    const { reloadBook, user } = open({ requestAlbumBook }, withDraft(clean), clean)
+    const validateBookDraft = vi.fn(async (): Promise<AlbumBookDto> => aBook('queued'))
+    const { reloadBook, user } = open({ validateBookDraft }, withDraft(clean), clean)
     await user.click(await validateButton())
     const dialog = await screen.findByRole('dialog')
     const confirm = within(dialog).getByRole('button', { name: e.validateConfirm })
@@ -464,12 +464,7 @@ describe('BookEditor, validating', () => {
 
     await user.click(within(dialog).getByRole('checkbox', { name: e.readBox }))
     await user.click(confirm)
-    await waitFor(() =>
-      expect(requestAlbumBook).toHaveBeenCalledWith(SLUG, {
-        fromDraft: { revision: 3 },
-        acknowledged: true,
-      }),
-    )
+    await waitFor(() => expect(validateBookDraft).toHaveBeenCalledWith(SLUG, 3))
     await waitFor(() => expect(reloadBook).toHaveBeenCalled())
   })
 

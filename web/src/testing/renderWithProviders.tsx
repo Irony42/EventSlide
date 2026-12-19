@@ -1364,6 +1364,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   albumBook: vi.fn(async (): Promise<AlbumBookDto> => aNoBook()),
   albumBookPreview: vi.fn(async (): Promise<BookPreviewDto> => aBookPreview()),
   requestAlbumBook: vi.fn(async (): Promise<AlbumBookDto> => aNoBook()),
+  validateBookDraft: vi.fn(async (): Promise<AlbumBookDto> => aNoBook()),
   deleteAlbumBook: vi.fn(async () => undefined),
   // No draft: the server's own answer.
   bookDraft: vi.fn(async (): Promise<BookDraftDto> => {
