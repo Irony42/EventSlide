@@ -2,7 +2,7 @@ import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import { chapterNumeral, contentsEntries } from '../../../../domain/book/bookContents'
 import { chapterBrief, editionsLine, standfirst } from '../../../../domain/book/bookGazette'
-import type { PlanPage } from '../../../../domain/book/bookPlan'
+import type { PlanChapter, PlanPage } from '../../../../domain/book/bookPlan'
 import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { drawColumns } from './columns'
@@ -53,7 +53,15 @@ export const sectionBand = (ctx: DrawContext, box: Rect, left: string, right: st
   const inset = 3 * MM
   // The PDF measures the real fonts and shrinks each text to fit, so its split may differ from the preview's, which
   // estimates widths (BAND_LEFT_SHARE in BookGazette.tsx) and keeps more of the band for the note.
-  const shareLeft = right === null ? 1 : 0.62
+  let shareLeft = right === null ? 1 : 0.62
+  if (right !== null) {
+    // A note too long for its share even at the floor size (a programme moment's place) takes what the name leaves.
+    doc.font(faceFor(ctx, 'authors', right)).fontSize(7)
+    if (doc.widthOfString(right) > box.w * (1 - shareLeft) - inset) {
+      doc.font(faceFor(ctx, 'authors', left)).fontSize(11)
+      shareLeft = Math.min(shareLeft, (doc.widthOfString(left) + 2 * inset) / box.w)
+    }
+  }
   drawText(ctx, left, { x: box.x + inset, y: box.y, w: box.w * shareLeft - inset - (right === null ? inset : 0), h: box.h }, {
     role: 'authors',
     size: 11,
@@ -164,8 +172,18 @@ const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   const cell = (box.w - gap * (columns - 1)) / columns
   const rowH = 11 * MM
   // A book has eight sections at most (MAX_CHAPTERS), the grid's two rows: every one is listed.
+  /** A programme label too wide for a cell at the floor size gives way to the time-of-day title there (it is whole in the contents and on its opener). */
+  const nameIn = (chapter: PlanChapter): string => {
+    const named = `${chapterNumeral(chapter.index)} · ${chapterTitleWith(chapter, input.language, input.host, input.programme)}`
+    ctx.doc.font(faceFor(ctx, 'authors', named)).fontSize(6.5)
+    return ctx.doc.widthOfString(named) > cell
+      ? `${chapterNumeral(chapter.index)} · ${chapterTitleWith({ ...chapter, programmeMomentId: undefined }, input.language, input.host)}`
+      : named
+  }
   const cells = input.plan.chapters.map((chapter) => ({
-    title: `${chapterNumeral(chapter.index)} · ${chapterTitleWith(chapter, input.language, input.host)}`,
+    title: nameIn(chapter),
+    // The grid is a summary in cells 29 mm wide: the hours and the count only, never a programme moment's place
+    // (a subtitle the host wrote still shows).
     subtitle: chapterSubtitleWith(chapter, input.timeZone, input.language, input.host),
   }))
   let size = 9
@@ -297,7 +315,7 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
     noBreak: true,
     minSize: 9,
   })
-  const rows = contentsEntries(input.plan, input.language, input.host)
+  const rows = contentsEntries(input.plan, input.language, input.host, input.programme)
   const list = at(ctx, 15, 57, 180, 66)
   const step = Math.min(15, list.h / Math.max(1, rows.length))
   const size = Math.min(10.5, step * 0.62)
@@ -396,12 +414,12 @@ export const drawBandeau = async (ctx: DrawContext, page: PlanPage): Promise<voi
   const { input, texts } = ctx
   const chapter = input.plan.chapters[page.chapter ?? 0]
   if (chapter === undefined) return
-  const title = chapterTitleWith(chapter, input.language, input.host)
+  const title = chapterTitleWith(chapter, input.language, input.host, input.programme)
   sectionBand(
     ctx,
     at(ctx, 12.6, 12.6, 184.8, 9),
     `${input.texts.gazette.name} · ${chapterNumeral(chapter.index)}`,
-    chapterSubtitleWith(chapter, input.timeZone, input.language, input.host),
+    chapterSubtitleWith(chapter, input.timeZone, input.language, input.host, input.programme),
   )
   doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
   drawText(ctx, title, at(ctx, 12.6, 29, 184.8, 28), {

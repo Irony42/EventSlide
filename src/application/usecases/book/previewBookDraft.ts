@@ -7,6 +7,7 @@ import { messagesWanted, openBookDraft, type BookDraftDeps } from './bookDraftAc
 import type { BookPreview } from './bookPreviewModel'
 import { presentBookPages } from './presentBookPages'
 import { readPresentWords } from './readPresentWords'
+import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { repairDraft } from '../../../domain/book/bookEditPlan'
 
 /**
@@ -22,6 +23,8 @@ export type PreviewBookDraft = (input: {
 export interface PreviewBookDraftDeps extends BookDraftDeps {
   readonly guests: Pick<GuestRepository, 'findNamesByIds'>
   readonly missions: Pick<MissionRepository, 'findByIds'>
+  /** The invitation's programme (spec 47, PR 6): its labels name the chapters it matches. Read only. */
+  readonly invites: BookProgrammeSource
 }
 
 export const makePreviewBookDraft =
@@ -38,6 +41,7 @@ export const makePreviewBookDraft =
       messagesWanted(stored.options, deps.policy.maxMessages),
     )
     const draft = repairDraft(stored, read.facts)
+    const programme = await readBookProgramme(deps.invites, eventId)
     const { names, prompts } = await readPresentWords(deps, {
       eventId,
       plan: draft.plan,
@@ -57,6 +61,7 @@ export const makePreviewBookDraft =
           voices: read.input.counts.voices,
           startsAt: event.startsAt ?? null,
           accentHue: event.settings.theme.accentHue,
+          programme: programme.labels,
         },
         { names, prompts, edits: draft.edits },
         deps.measurer,

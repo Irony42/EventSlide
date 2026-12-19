@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/book/albumBook'
 import { bookPhotoOf, createDraft, type BookDraft } from '../../../domain/book/bookDraft'
 import { asEventId } from '../../../domain/shared/ids'
@@ -113,6 +114,7 @@ const build = () => {
     reactions,
     guestbook,
     missions: new FakeMissionRepository(photos),
+    invites: new FakeGuestInviteRepository(),
     media,
     books,
     bookFiles: new FakeBookFileStore(),

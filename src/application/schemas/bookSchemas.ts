@@ -86,6 +86,11 @@ export const bookPlanSchema: z.ZodType<BookPlan, unknown> = z
           moment: z.enum(['morning', 'afternoon', 'evening', 'night']),
           continued: z.boolean(),
         }),
+        // Spec 47: the id of a programme moment (eight hex characters), never its words.
+        programmeMomentId: z
+          .string()
+          .regex(/^[0-9a-f]{8}$/)
+          .optional(),
         firstPage: z.number().int().min(1),
       }),
     ),

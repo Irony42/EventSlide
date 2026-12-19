@@ -12,8 +12,9 @@ import {
   type BookEdit,
 } from './bookEditPlan'
 import { BOOK_STYLES } from './bookOptionsV2'
-import type { PlanPage } from './bookPlan'
-import { seeded } from './testing/bookFixtures'
+import { composeBook, type PlanPage } from './bookPlan'
+import { COUNTS, OPTIONS, guest, makePhoto, seeded } from './testing/bookFixtures'
+import { createDraft, factsOf } from './bookDraft'
 import { draftCase, findCase, withoutMessages, withoutPhotos } from './testing/draftFixtures'
 
 const must = (draft: BookDraft, edit: BookEdit, facts: BookFacts) => {
@@ -881,5 +882,26 @@ describe('the inverse of a focal point put over another', () => {
     expect(second.value.inverse).toEqual({ op: 'setFocal', photoId, focal: { x: 0.2, y: 0.3 } })
     const back = must(second.value.draft, second.value.inverse, facts).draft
     expect(back.edits.focal[photoId]).toEqual({ x: 0.2, y: 0.3 })
+  })
+})
+
+describe('repairDraft: programme titles (spec 47, PR 6)', () => {
+  it('keeps a chapter’s moment while its first photograph stays, and drops it when that photograph leaves', () => {
+    const photos = Array.from({ length: 30 }, (_, i) =>
+      makePhoto({ minute: i < 15 ? i : 200 + i, guestId: guest(i + 1) }),
+    )
+    const input = { photos, messages: [], counts: COUNTS }
+    const second = composeBook(input, OPTIONS).chapters[1]!
+    const draft = createDraft(
+      { ...input, programme: [{ id: 'aaaaaaaa', atMs: second.startMs }] },
+      OPTIONS,
+      new Date(0),
+    )
+    const facts = factsOf(input)
+    expect(repairDraft(draft, facts).plan.chapters[1]!.programmeMomentId).toBe('aaaaaaaa')
+    const first = photos.find((photo) => photo.createdAt.getTime() === second.startMs)!
+    const later = repairDraft(draft, withoutPhotos(facts, [first.id]))
+    expect(later.plan.chapters[1]!.startMs).toBeGreaterThan(second.startMs)
+    expect(later.plan.chapters[1]!.programmeMomentId).toBeUndefined()
   })
 })

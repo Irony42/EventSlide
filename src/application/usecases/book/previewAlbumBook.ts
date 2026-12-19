@@ -1,3 +1,4 @@
+import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { checkBookSize } from '../../../domain/book/bookCaps'
 import type { BookMessage, BookPhoto } from '../../../domain/book/bookInput'
 import {
@@ -90,6 +91,8 @@ export interface PreviewAlbumBookDeps {
   readonly guests: Pick<GuestRepository, 'findNamesByIds'>
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenForBook' | 'listByStatuses'>
   readonly missions: Pick<MissionRepository, 'findByIds'>
+  /** The invitation's programme (spec 47, PR 6): read only. */
+  readonly invites: BookProgrammeSource
   readonly clock: Clock
   /** The measure of `drawText`, to tell which texts fit (spec 47, 4.8). */
   readonly measurer: BookTextMeasurer
@@ -110,6 +113,7 @@ export const makePreviewAlbumBook =
     guests,
     guestbook,
     missions,
+    invites,
     clock,
     measurer,
     policy,
@@ -206,8 +210,10 @@ export const makePreviewAlbumBook =
         ).length
       : 0
 
+    const programme = await readBookProgramme(invites, eventId)
     const plan = composeBook(
       {
+        programme: programme.slots,
         photos: rows,
         messages,
         counts: {
@@ -256,6 +262,7 @@ export const makePreviewAlbumBook =
           voices,
           startsAt: event.startsAt ?? null,
           accentHue: event.settings.theme.accentHue,
+          programme: programme.labels,
         },
         { names, prompts, edits: null },
         measurer,

@@ -1,3 +1,4 @@
+import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
@@ -107,6 +108,8 @@ export interface BuildNextAlbumBookDeps {
   >
   /** The prompts of the missions the photographs answer. */
   readonly missions: Pick<MissionRepository, 'findByIds'>
+  /** The invitation's programme (spec 47, PR 6): read only. */
+  readonly invites: BookProgrammeSource
   readonly media: MediaStore
   readonly books: AlbumBookRepository
   readonly bookFiles: BookFileStore
@@ -195,6 +198,7 @@ export const makeBuildNextAlbumBook = ({
   reactions,
   guestbook,
   missions,
+  invites,
   media,
   books,
   bookFiles,
@@ -361,6 +365,7 @@ export const makeBuildNextAlbumBook = ({
       : 0
 
     const input: BookInput = {
+      programme: (await readBookProgramme(invites, eventId)).slots,
       photos: rows,
       messages,
       counts: {
@@ -544,6 +549,8 @@ export const makeBuildNextAlbumBook = ({
       language: options.language,
       timeZone: options.timeZone,
       texts,
+      // Read again here, as the words of a caption are: a moment renamed or deleted since the plan was made is followed.
+      programme: (await readBookProgramme(invites, eventId)).labels,
       cover: {
         title: pdfSafeText(coverTitle, 80),
         subtitle:

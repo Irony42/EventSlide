@@ -163,7 +163,7 @@ export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
     noBreak: true,
     minSize: 12,
   })
-  drawText(ctx, chapterTitleWith(chapter, input.language, input.host).toUpperCase(), at(14, 30, 182, 54), {
+  drawText(ctx, chapterTitleWith(chapter, input.language, input.host, input.programme).toUpperCase(), at(14, 30, 182, 54), {
     role: 'title',
     size: 60,
     fit: true,
@@ -171,7 +171,7 @@ export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
     color: input.colours.accentInk,
     valign: 'middle',
   })
-  drawText(ctx, chapterSubtitleWith(chapter, input.timeZone, input.language, input.host), at(14, 112, 182, 12), {
+  drawText(ctx, chapterSubtitleWith(chapter, input.timeZone, input.language, input.host, input.programme), at(14, 112, 182, 12), {
     role: 'authors',
     size: 12,
     fit: true,

@@ -299,10 +299,17 @@ export const recomputePlanSummary = (
     })
     const times = [...ids].map((id) => facts.photos.get(id)!.createdAt.getTime())
     const first = plan.pages.findIndex((page) => page.chapter === chapter.index)
+    const startMs = times.length > 0 ? Math.min(...times) : chapter.startMs
+    // A chapter named from the programme was matched on its first photograph (spec 47, PR 6): when an edit moves
+    // that, the match is void and the chapter takes its time-of-day title again (fail closed).
+    const { programmeMomentId, ...rest } = chapter
     return {
-      ...chapter,
+      ...(startMs === chapter.startMs && programmeMomentId !== undefined
+        ? { programmeMomentId }
+        : {}),
+      ...rest,
       photoCount: ids.size,
-      startMs: times.length > 0 ? Math.min(...times) : chapter.startMs,
+      startMs,
       endMs: times.length > 0 ? Math.max(...times) : chapter.endMs,
       firstPage: first === -1 ? chapter.firstPage : numberAt(plan.pages, first),
     }

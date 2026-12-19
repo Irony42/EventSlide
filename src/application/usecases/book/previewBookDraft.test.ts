@@ -16,6 +16,7 @@ import { RecordingEventBus } from '../../testing/recordingEventBus'
 import { makeCreateBookDraft } from './createBookDraft'
 import { makePreviewBookDraft } from './previewBookDraft'
 import { makeReadBookFacts } from './readBookFacts'
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 
 const EVENT = asEventId('event-1')
 
@@ -60,6 +61,7 @@ const world = () => {
     policy: { enabled: true, maxPhotos: 300, maxMessages: 60, printEnabled: true },
     guests,
     missions: new FakeMissionRepository(photos),
+    invites: new FakeGuestInviteRepository(),
   }
   return deps
 }

@@ -196,6 +196,7 @@ export const photosUseCases = (
     guests: adapters.guests,
     guestbook: adapters.guestbook,
     missions: adapters.missions,
+    invites: adapters.guestInvites,
     clock: adapters.clock,
     measurer: adapters.bookText,
     policy: policy.book,
@@ -210,6 +211,7 @@ export const photosUseCases = (
     ...draftDepsOf(adapters, policy),
     guests: adapters.guests,
     missions: adapters.missions,
+    invites: adapters.guestInvites,
   }),
   downloadAlbumBook: makeDownloadAlbumBook({
     events: adapters.events,

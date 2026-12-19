@@ -1,4 +1,5 @@
-import { chapterSubtitleText } from '../../../domain/book/bookChapters'
+import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
+import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
   chapterSubtitleWith,
   chapterTitleWith,
@@ -64,6 +65,8 @@ export interface BookPresentFacts {
   /** The start of the event, for the date under an empty subtitle. */
   readonly startsAt: Date | null
   readonly accentHue: number
+  /** The invitation's programme (spec 47, PR 6): the labels a chapter's title and place come from. Empty when it has none. */
+  readonly programme: ProgrammeLabels
 }
 
 /**
@@ -279,14 +282,14 @@ export const presentBookPages = (
     chapters: plan.chapters.map((chapter) => ({
       index: chapter.index,
       numeral: chapterNumeral(chapter.index),
-      title: chapterTitleWith(chapter, language, host),
-      subtitle: chapterSubtitleWith(chapter, timeZone, language, host),
+      title: chapterTitleWith(chapter, language, host, facts.programme),
+      subtitle: chapterSubtitleWith(chapter, timeZone, language, host, facts.programme),
       firstPage: chapter.firstPage,
       series: texts.series(chapter.index + 1),
       stickers: texts.stickersIn(chapter.photoCount),
       brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
     })),
-    contents: contentsEntries(plan, language, host),
+    contents: contentsEntries(plan, language, host, facts.programme),
     stats: {
       photos: plan.counts.photos,
       photographers: plan.counts.photographers,
@@ -364,7 +367,7 @@ export const presentBookPages = (
       host.endNote === null
         ? null
         : { text: host.endNote, box: percentOf(hostBoxMm(options.style, 'endNote')) },
-    textOrigins: textOriginsOf(edits),
+    textOrigins: textOriginsOf(edits, plan, facts.programme),
     // Measured for a draft only: the live preview stays cheap and the browser has no use for its verdicts.
     fits:
       words.edits === null
@@ -385,9 +388,21 @@ const percentOf = (box: BoxMm): PreviewBox => ({
   h: (box.h / 210) * 100,
 })
 
-/** Every text the host wrote is `host`; the others are the book's own (`programme` arrives with the chapter titles of spec 47, PR 6). */
-const textOriginsOf = (edits: BookEdits): Record<string, BookTextOrigin> => {
+/**
+ * Every text the host wrote is `host`; a chapter title taken from the invitation's programme is `programme` (the host's
+ * own title wins over it); the others are the book's own.
+ */
+const textOriginsOf = (
+  edits: BookEdits,
+  plan: BookPlan,
+  programme: ProgrammeLabels,
+): Record<string, BookTextOrigin> => {
   const origins: Record<string, BookTextOrigin> = {}
+  for (const chapter of plan.chapters) {
+    if (programmeWordsOf(chapter, programme) !== undefined) {
+      origins[`chapter:${chapter.index}:title`] = 'programme'
+    }
+  }
   for (const key of Object.keys(edits.texts)) origins[key] = 'host'
   if (edits.dedication !== null) origins['dedication'] = 'host'
   for (const [index, fields] of Object.entries(edits.chapters)) {

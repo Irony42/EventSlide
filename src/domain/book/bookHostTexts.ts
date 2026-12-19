@@ -1,7 +1,8 @@
 import type { EventLanguage } from '../events/eventLanguage'
 import type { PhotoId } from '../shared/ids'
 import { BOOK_EDIT_LIMITS, type BookEdits, type BookFocal } from './bookDraft'
-import { chapterSubtitleText, chapterTitleText, type PlanChapter } from './bookChapters'
+import { chapterNameText, chapterSubtitleText, type PlanChapter } from './bookChapters'
+import type { ProgrammeLabels } from './bookProgramme'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import type { PlanPage } from './bookPlan'
 import { pdfSafeText } from './pdfSafeText'
@@ -86,21 +87,27 @@ export const effectiveCoverTexts = (
   subtitle: edits.texts.subtitle ?? options.subtitle,
 })
 
-/** A chapter's title: the host's over the automatic one (the moment of the day). */
+/** A chapter's title: the host's over the programme's label over the automatic one (the moment of the day). */
 export const chapterTitleWith = (
-  chapter: Pick<PlanChapter, 'index' | 'title'>,
+  chapter: Pick<PlanChapter, 'index' | 'title' | 'programmeMomentId'>,
   language: EventLanguage,
   host: BookHostTexts | undefined,
-): string => host?.chapters[chapter.index]?.title ?? chapterTitleText(chapter.title, language)
+  programme?: ProgrammeLabels,
+): string => host?.chapters[chapter.index]?.title ?? chapterNameText(chapter, language, programme)
 
-/** A chapter's subtitle: the host's over the automatic one (the hours and the count). */
+/**
+ * A chapter's subtitle: the host's over the automatic one (the hours, the programme's place and the count). The place
+ * goes in only when the host did not write the subtitle.
+ */
 export const chapterSubtitleWith = (
-  chapter: Pick<PlanChapter, 'index' | 'startMs' | 'endMs' | 'photoCount'>,
+  chapter: Pick<PlanChapter, 'index' | 'startMs' | 'endMs' | 'photoCount' | 'programmeMomentId'>,
   timeZone: string,
   language: EventLanguage,
   host: BookHostTexts | undefined,
+  programme?: ProgrammeLabels,
 ): string =>
-  host?.chapters[chapter.index]?.subtitle ?? chapterSubtitleText(chapter, timeZone, language)
+  host?.chapters[chapter.index]?.subtitle ??
+  chapterSubtitleText(chapter, timeZone, language, programme)
 
 /** The centre of a photograph's crop, `null` when the host chose none. */
 export const focalOf = (host: BookHostTexts | undefined, id: PhotoId): BookFocal | null =>

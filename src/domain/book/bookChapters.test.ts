@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CHAPTER_GAP_MS,
+  chapterNameText,
   chapterSubtitleText,
   chapterTitleText,
   chapterTitles,
@@ -177,6 +178,48 @@ describe('chapter texts', () => {
     // Two minutes apart is still a range.
     expect(chapterSubtitleText({ ...lone, endMs: lone.endMs + MINUTE }, 'UTC', 'fr')).toBe(
       'de 19 h 30 à 19 h 31 · 1 photo',
+    )
+  })
+})
+
+describe('programme titles (spec 47, PR 6)', () => {
+  const chapter = {
+    startMs: T0,
+    endMs: T0 + 90 * MINUTE,
+    photoCount: 84,
+    title: { weekday: null, moment: 'evening', continued: false } as const,
+  }
+  const programme = new Map([
+    ['aaaaaaaa', { label: 'Le dîner', place: 'Salle des fêtes' }],
+    ['bbbbbbbb', { label: 'Brunch', place: null }],
+  ])
+
+  it('names a chapter by its moment, and falls back to the time of day when the moment is gone', () => {
+    const named = { ...chapter, programmeMomentId: 'aaaaaaaa' }
+    expect(chapterNameText(named, 'fr', programme)).toBe('Le dîner')
+    expect(chapterNameText(named, 'fr', new Map())).toBe(chapterTitleText(chapter.title, 'fr'))
+    expect(chapterNameText(named, 'fr')).toBe(chapterTitleText(chapter.title, 'fr'))
+    expect(chapterNameText(chapter, 'fr', programme)).toBe(chapterTitleText(chapter.title, 'fr'))
+  })
+
+  it('puts the place in the subtitle, before the photo count', () => {
+    const named = { ...chapter, programmeMomentId: 'aaaaaaaa' }
+    expect(chapterSubtitleText(named, 'Europe/Paris', 'fr', programme)).toBe(
+      'de 20 h 00 à 21 h 30 · Salle des fêtes · 84 photos',
+    )
+    expect(
+      chapterSubtitleText(
+        { ...chapter, programmeMomentId: 'bbbbbbbb' },
+        'Europe/Paris',
+        'fr',
+        programme,
+      ),
+    ).toBe('de 20 h 00 à 21 h 30 · 84 photos')
+    expect(chapterSubtitleText(named, 'Europe/Paris', 'fr', new Map())).toBe(
+      'de 20 h 00 à 21 h 30 · 84 photos',
+    )
+    expect(chapterSubtitleText(chapter, 'Europe/Paris', 'fr')).toBe(
+      'de 20 h 00 à 21 h 30 · 84 photos',
     )
   })
 })

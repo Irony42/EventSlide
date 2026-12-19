@@ -70,3 +70,34 @@ describe('composeBook: overrides (spec 47, 4.6)', () => {
     expect(plan.includedMessages).toBe(0)
   })
 })
+
+describe('composeBook: programme (spec 47, PR 6)', () => {
+  const many = Array.from({ length: 30 }, (_, i) =>
+    makePhoto({ minute: i < 15 ? i : 200 + i, guestId: guest(i + 1) }),
+  )
+  const base = { photos: many, messages: [], counts: COUNTS }
+
+  it('is the same plan with no programme, with an empty one, and when no moment is near', () => {
+    const plain = composeBook(base, OPTIONS)
+    expect(composeBook({ ...base, programme: [] }, OPTIONS)).toEqual(plain)
+    const far = [{ id: 'aaaaaaaa', atMs: many[0]!.createdAt.getTime() + 12 * 3_600_000 }]
+    expect(composeBook({ ...base, programme: far }, OPTIONS)).toEqual(plain)
+    expect(plain.chapters.every((chapter) => !('programmeMomentId' in chapter))).toBe(true)
+  })
+
+  it('marks the chapter that starts within 30 minutes of a moment, and only that', () => {
+    const plain = composeBook(base, OPTIONS)
+    expect(plain.chapters).toHaveLength(2)
+    const second = plain.chapters[1]!.startMs
+    const plan = composeBook(
+      { ...base, programme: [{ id: 'aaaaaaaa', atMs: second - 20 * 60_000 }] },
+      OPTIONS,
+    )
+    expect(plan.chapters.map((chapter) => chapter.programmeMomentId)).toEqual([
+      undefined,
+      'aaaaaaaa',
+    ])
+    // Nothing else of the plan moves.
+    expect({ ...plan, chapters: [] }).toEqual({ ...plain, chapters: [] })
+  })
+})
