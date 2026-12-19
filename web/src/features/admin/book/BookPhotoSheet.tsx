@@ -65,7 +65,7 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
           </p>
           <p className={styles['meta']}>
             {photo.time} ·{' '}
-            <span title={e.photoHearts(photo.hearts)} aria-label={e.photoHearts(photo.hearts)}>
+            <span role="img" aria-label={e.photoHearts(photo.hearts)}>
               <span aria-hidden="true">♥ {photo.hearts}</span>
             </span>{' '}
             · {e.photoPage(place.number)}

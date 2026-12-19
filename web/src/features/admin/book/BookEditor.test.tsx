@@ -419,6 +419,17 @@ describe('BookEditor, the other gestures of the sheet', () => {
     expect(screen.queryByText(e.replaceHint)).toBeNull()
   })
 
+  it('keeps the replacing when Escape only closes a dialog', async () => {
+    const { user } = open()
+    await sheetOf(user)
+    await user.click(screen.getByRole('button', { name: e.replace }))
+    await user.click(screen.getByRole('button', { name: e.crop }))
+    await screen.findByRole('dialog')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText(e.replaceHint)).toBeVisible()
+  })
+
   it('names the open spread above the book, and labels the miniatures with their pages', async () => {
     const { user } = open()
     await goToPhotoPage(user)

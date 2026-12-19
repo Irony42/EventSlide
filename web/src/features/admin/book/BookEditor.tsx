@@ -60,7 +60,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   useEffect(() => {
     if (!inMode) return undefined
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setMode(null)
+      // A dialog closed by Escape has already handled it.
+      if (event.key === 'Escape' && !event.defaultPrevented) setMode(null)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)

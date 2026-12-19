@@ -74,7 +74,7 @@ describe('BookPhotoSheet', () => {
 
   it('writes the hearts of the photograph with a heart, and spells them out for a screen reader', () => {
     setup()
-    expect(screen.getByLabelText(/cœur/)).toBeVisible()
+    expect(screen.getByRole('img', { name: /cœur/ })).toBeVisible()
     expect(screen.getByText(/♥/)).toBeVisible()
   })
 
