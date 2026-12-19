@@ -9,6 +9,7 @@ import {
   type BookOptions,
   type BookResult,
 } from '../../../domain/book/albumBook'
+import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
 import type { BookPlan } from '../../../domain/book/bookPlan'
 import { asEventId, asGuestbookEntryId, asGuestId, asPhotoId } from '../../../domain/shared/ids'
 
@@ -42,6 +43,13 @@ const PLAN: BookPlan = {
   photographers: [{ guestId: asGuestId('g1'), photoCount: 3 }],
   favouritesPage: null,
   guestbookPage: 7,
+}
+
+const EDITS: BookEdits = {
+  ...emptyEdits(),
+  texts: { title: 'Pour Léa' },
+  captions: { p1: { mode: 'own', text: 'Le premier regard' } },
+  removedPhotos: [asPhotoId('p9')],
 }
 
 const WEDDING = asEventId('evt-wedding')
@@ -161,7 +169,7 @@ export const albumBookRepositoryContract = (
       await makeDone()
       const again = await request(WEDDING, 30)
 
-      expect(await repo.find(WEDDING)).toEqual(again)
+      expect(await repo.find(WEDDING)).toEqual({ ...again, version: 1 })
       expect((await repo.find(WEDDING))?.status).toBe('queued')
     })
 
@@ -494,6 +502,134 @@ export const albumBookRepositoryContract = (
       await repo.saveRequest(requestBook(WEDDING, OPTIONS, at(5)))
 
       expect((await repo.find(WEDDING))?.plan).toBeNull()
+    })
+
+    // ---------------------------------------------- the validated copy (spec 47) --
+    const requestValidated = async (eventId = WEDDING, minutes = 0): Promise<AlbumBook> => {
+      const book = requestBook(eventId, OPTIONS, at(minutes), {
+        revision: 3,
+        plan: PLAN,
+        edits: EDITS,
+      })
+      await repo.saveRequest(book)
+      return book
+    }
+
+    it('round-trips a book validated from a draft: revision, plan and edits', async () => {
+      const book = await requestValidated()
+
+      expect(await repo.find(WEDDING)).toEqual(book)
+      expect(await repo.find(WEDDING)).toMatchObject({
+        fromDraftRevision: 3,
+        validatedPlan: PLAN,
+        validatedEdits: EDITS,
+      })
+    })
+
+    it('voids the validated copy wherever the plan is voided, and keeps the draft revision', async () => {
+      await requestValidated()
+
+      expect(await repo.invalidate(WEDDING, 'captionChanged', at(5))).toMatchObject({
+        validatedPlan: null,
+        validatedEdits: null,
+        fromDraftRevision: 3,
+      })
+      expect(await repo.find(WEDDING)).toMatchObject({ validatedPlan: null, validatedEdits: null })
+    })
+
+    it('voids the validated copy of a done book a fact makes stale', async () => {
+      await requestValidated()
+      await repo.claimNext(at(1))
+      await repo.finish(WEDDING, { kind: 'finished', result: RESULT }, at(2))
+      expect(await repo.find(WEDDING)).toMatchObject({ validatedPlan: PLAN, validatedEdits: EDITS })
+
+      await repo.invalidate(WEDDING, 'photoRemoved', at(3))
+
+      expect(await repo.find(WEDDING)).toMatchObject({
+        status: 'stale',
+        validatedPlan: null,
+        validatedEdits: null,
+      })
+    })
+
+    it('voids the validated copy of a render a fact voided while it ran', async () => {
+      await requestValidated()
+      await repo.claimNext(at(1))
+      await repo.invalidate(WEDDING, 'messageRemoved', at(2))
+
+      expect(await repo.finish(WEDDING, { kind: 'finished', result: RESULT }, at(3))).toBe('stale')
+
+      expect(await repo.find(WEDDING)).toMatchObject({ validatedPlan: null, validatedEdits: null })
+    })
+
+    it('voids the validated copy of a failed render', async () => {
+      await requestValidated()
+      await repo.claimNext(at(1))
+
+      await repo.finish(WEDDING, { kind: 'failed', code: 'unexpected' }, at(2))
+
+      expect(await repo.find(WEDDING)).toMatchObject({
+        status: 'failed',
+        validatedPlan: null,
+        validatedEdits: null,
+      })
+    })
+
+    it('keeps the validated copy when a crashed render is recovered', async () => {
+      await requestValidated()
+      await repo.claimNext(at(1))
+      await repo.recordPlan(WEDDING, PLAN)
+
+      expect(await repo.recoverRunning()).toBe(1)
+
+      expect(await repo.find(WEDDING)).toMatchObject({
+        status: 'queued',
+        plan: null,
+        fromDraftRevision: 3,
+        validatedPlan: PLAN,
+        validatedEdits: EDITS,
+      })
+    })
+
+    it('replaces the validated copy with a new request, and clears it for an automatic one', async () => {
+      await requestValidated()
+      await request(WEDDING, 5)
+
+      expect(await repo.find(WEDDING)).toMatchObject({
+        fromDraftRevision: null,
+        validatedPlan: null,
+        validatedEdits: null,
+      })
+    })
+
+    it('counts finished books: a new request carries the version, a finish adds one', async () => {
+      expect((await request())?.version).toBe(0)
+      await repo.claimNext(at(1))
+      await repo.finish(WEDDING, { kind: 'finished', result: RESULT }, at(2))
+      expect((await repo.find(WEDDING))?.version).toBe(1)
+
+      await request(WEDDING, 5)
+      expect((await repo.find(WEDDING))?.version).toBe(1)
+      await repo.claimNext(at(6))
+      await repo.finish(WEDDING, { kind: 'finished', result: RESULT }, at(7))
+      expect((await repo.find(WEDDING))?.version).toBe(2)
+    })
+
+    it('does not count a failed or stale end, and counts per event', async () => {
+      await request()
+      await repo.claimNext(at(1))
+      await repo.finish(WEDDING, { kind: 'failed', code: 'unexpected' }, at(2))
+      await request(GALA, 3)
+
+      expect((await repo.find(WEDDING))?.version).toBe(0)
+      expect((await repo.find(GALA))?.version).toBe(0)
+    })
+
+    it('starts over after the book is deleted', async () => {
+      await makeDone()
+      await repo.delete(WEDDING)
+
+      expect((await request())?.version).toBe(0)
     })
 
     it('counts the printer files in the bytes a box holds', async () => {

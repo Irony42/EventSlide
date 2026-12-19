@@ -16,9 +16,10 @@ import {
   isBookStaleReason,
   type BookStaleReason,
 } from '../../domain/book/albumBookStatus'
+import type { BookEdits } from '../../domain/book/bookDraft'
 import type { BookPlan } from '../../domain/book/bookPlan'
 import { asEventId, type EventId } from '../../domain/shared/ids'
-import { bookOptionsSchema, bookPlanSchema } from './bookSchemas'
+import { bookEditsSchema, bookOptionsSchema, bookPlanSchema } from './bookSchemas'
 import type { Db } from './connection'
 import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 
@@ -50,11 +51,16 @@ interface BookRow {
   readonly selected_count: number | null
   readonly print_byte_size: number | null
   readonly print_skipped: string | null
+  readonly version: number
+  readonly from_draft_revision: number | null
+  readonly validated_plan_json: string | null
+  readonly validated_edits_json: string | null
 }
 
 const COLUMNS = `event_id, status, options_json, requested_at, snapshot_at, invalidated_at,
   started_at, done_at, photo_count, skipped_count, page_count, byte_size, expires_at,
-  failure_code, stale_reason, plan_json, selected_count, print_byte_size, print_skipped`
+  failure_code, stale_reason, plan_json, selected_count, print_byte_size, print_skipped, version, from_draft_revision, validated_plan_json,
+  validated_edits_json`
 
 const corrupt = (field: string): Error => new Error(`album_books row has an unreadable ${field}`)
 
@@ -70,6 +76,16 @@ const toBook = (row: BookRow): AlbumBook => {
   if (!options.success) throw corrupt('options_json')
   const plan = row.plan_json === null ? null : bookPlanSchema.safeParse(JSON.parse(row.plan_json))
   if (plan !== null && !plan.success) throw corrupt('plan_json')
+  const validatedPlan =
+    row.validated_plan_json === null
+      ? null
+      : bookPlanSchema.safeParse(JSON.parse(row.validated_plan_json))
+  if (validatedPlan !== null && !validatedPlan.success) throw corrupt('validated_plan_json')
+  const validatedEdits =
+    row.validated_edits_json === null
+      ? null
+      : bookEditsSchema.safeParse(JSON.parse(row.validated_edits_json))
+  if (validatedEdits !== null && !validatedEdits.success) throw corrupt('validated_edits_json')
   return {
     eventId: asEventId(row.event_id),
     status: row.status,
@@ -90,6 +106,10 @@ const toBook = (row: BookRow): AlbumBook => {
     expiresAt: fromNullableIsoText(row.expires_at),
     failureCode: row.failure_code,
     staleReason: row.stale_reason,
+    version: row.version,
+    fromDraftRevision: row.from_draft_revision,
+    validatedPlan: validatedPlan === null ? null : validatedPlan.data,
+    validatedEdits: validatedEdits === null ? null : validatedEdits.data,
   }
 }
 
@@ -98,6 +118,9 @@ const nullableIso = (date: Date | null): string | null => (date === null ? null 
 /** The plan as stored: validated again on the way in, so no other shape can reach the column. */
 const planJson = (plan: BookPlan | null): string | null =>
   plan === null ? null : JSON.stringify(bookPlanSchema.parse(plan))
+
+const editsJson = (edits: BookEdits | null): string | null =>
+  edits === null ? null : JSON.stringify(bookEditsSchema.parse(edits))
 
 const toParams = (book: AlbumBook): Record<string, string | number | null> => ({
   event_id: book.eventId,
@@ -119,14 +142,23 @@ const toParams = (book: AlbumBook): Record<string, string | number | null> => ({
   expires_at: nullableIso(book.expiresAt),
   failure_code: book.failureCode,
   stale_reason: book.staleReason,
+  version: book.version,
+  from_draft_revision: book.fromDraftRevision,
+  validated_plan_json: planJson(book.validatedPlan),
+  validated_edits_json: editsJson(book.validatedEdits),
 })
 
+/**
+ * `version` is **not** in the update list: a new request keeps the count of books the event finished (spec 47).
+ * The validated columns are, with `plan_json`: a new request replaces them (`NULL` for an automatic book).
+ */
 const UPSERT = `
   INSERT INTO album_books (${COLUMNS})
   VALUES (@event_id, @status, @options_json, @requested_at, @snapshot_at, @invalidated_at,
           @started_at, @done_at, @photo_count, @skipped_count, @page_count, @byte_size,
           @expires_at, @failure_code, @stale_reason, @plan_json, @selected_count,
-          @print_byte_size, @print_skipped)
+          @print_byte_size, @print_skipped, @version, @from_draft_revision, @validated_plan_json,
+          @validated_edits_json)
   ON CONFLICT (event_id) DO UPDATE SET
     status = excluded.status, options_json = excluded.options_json,
     requested_at = excluded.requested_at, snapshot_at = excluded.snapshot_at,
@@ -136,7 +168,10 @@ const UPSERT = `
     byte_size = excluded.byte_size, expires_at = excluded.expires_at,
     failure_code = excluded.failure_code, stale_reason = excluded.stale_reason,
     plan_json = excluded.plan_json, selected_count = excluded.selected_count,
-    print_byte_size = excluded.print_byte_size, print_skipped = excluded.print_skipped
+    print_byte_size = excluded.print_byte_size, print_skipped = excluded.print_skipped,
+    from_draft_revision = excluded.from_draft_revision,
+    validated_plan_json = excluded.validated_plan_json,
+    validated_edits_json = excluded.validated_edits_json
 `
 
 const UPDATE = `
@@ -147,7 +182,9 @@ const UPDATE = `
     page_count = @page_count, byte_size = @byte_size, expires_at = @expires_at,
     failure_code = @failure_code, stale_reason = @stale_reason, plan_json = @plan_json,
     selected_count = @selected_count, print_byte_size = @print_byte_size,
-    print_skipped = @print_skipped
+    print_skipped = @print_skipped, version = @version,
+    from_draft_revision = @from_draft_revision, validated_plan_json = @validated_plan_json,
+    validated_edits_json = @validated_edits_json
   WHERE event_id = @event_id
 `
 
@@ -259,6 +296,7 @@ export class SqliteAlbumBookRepository implements AlbumBookRepository {
       .immediate()
   }
 
+  /** A crash: the plan goes, the validated copy stays (it is what the render is relaunched from). */
   async recoverRunning(): Promise<number> {
     return this.db
       .prepare(

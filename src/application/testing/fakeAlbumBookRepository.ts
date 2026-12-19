@@ -26,7 +26,8 @@ export class FakeAlbumBookRepository implements AlbumBookRepository {
   }
 
   async saveRequest(book: AlbumBook): Promise<void> {
-    this.books.set(book.eventId, book)
+    // A new request keeps the count of books this event finished (the SQL upsert leaves `version` alone).
+    this.books.set(book.eventId, { ...book, version: this.books.get(book.eventId)?.version ?? 0 })
     this.requests.push({ eventId: book.eventId, at: book.requestedAt })
   }
 

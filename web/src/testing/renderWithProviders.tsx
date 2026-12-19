@@ -930,6 +930,8 @@ export const aBook = (
   pageCount: null,
   byteSize: null,
   selectedCount: null,
+  version: 0,
+  fromDraftRevision: null,
   printSkipped: null,
   expiresAt: null,
   failureCode: null,

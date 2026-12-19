@@ -8,7 +8,12 @@ import {
   type BookOptionsV2,
 } from '../../domain/book/bookOptionsV2'
 import type { BookPlan } from '../../domain/book/bookPlan'
-import { BOOK_EDIT_LIMITS, BOOK_TEXT_KEYS, type BookEdits } from '../../domain/book/bookDraft'
+import {
+  BOOK_EDIT_LIMITS,
+  BOOK_TEXT_KEYS,
+  type BookEdits,
+  type BookNotice,
+} from '../../domain/book/bookDraft'
 import type { BookEdit } from '../../domain/book/bookEditPlan'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
 import { characterCount } from '../../domain/shared/plainText'
@@ -170,6 +175,17 @@ export const bookEditsSchema = z.strictObject(bookEditsShape) as unknown as z.Zo
 /** The points of the proof the host left as they are (4.7). */
 export const bookProofAcksSchema: z.ZodType<readonly string[], unknown> = z
   .array(z.string().min(1).max(600))
+  .max(1000)
+
+/** The points of the proof the book itself raised (`key` and a page id: never an id of guest content). */
+export const bookNoticesSchema: z.ZodType<readonly BookNotice[], unknown> = z
+  .array(
+    z.strictObject({
+      key: z.string().min(1).max(100),
+      kind: z.enum(['pageRefreshed', 'coverReset']),
+      pageId: z.string().min(1).max(32).optional(),
+    }),
+  )
   .max(1000)
 
 const pageRef = z.string().min(1).max(32)

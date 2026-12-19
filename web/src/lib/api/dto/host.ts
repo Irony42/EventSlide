@@ -155,6 +155,10 @@ export type AlbumBookDto =
       readonly byteSize: number | null
       /** The photographs the plan kept, once the render has begun. */
       readonly selectedCount: number | null
+      /** Books finished for this event so far (spec 47): 0 until the first one. */
+      readonly version: number
+      /** The draft revision the book was validated from; `null` for an automatic book. */
+      readonly fromDraftRevision: number | null
       /** A finished book: the screen file, and the printer version's two when it was made. */
       readonly files?: {
         readonly screen: { readonly byteSize: number }

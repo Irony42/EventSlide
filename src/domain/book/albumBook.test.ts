@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { asEventId } from '../shared/ids'
+import { emptyEdits } from './bookDraft'
 import type { BookPlan } from './bookPlan'
 import {
   failBook,
@@ -202,5 +203,73 @@ describe('finishOf', () => {
     expect(finishOf(unwrap(failBook(running, 'empty')))).toBe('failed')
     expect(finishOf(queued)).toBe('superseded')
     expect(finishOf(running)).toBe('superseded')
+  })
+})
+
+describe('the validated copy of a book (spec 47)', () => {
+  const EDITS = { ...emptyEdits(), texts: { title: 'Notre livre' } }
+  const validated = requestBook(asEventId('e1'), OPTIONS, T0, {
+    revision: 4,
+    plan: PLAN,
+    edits: EDITS,
+  })
+  const validatedRunning = unwrap(startBook(validated, T1))
+
+  it('starts empty for an automatic book, version 0', () => {
+    expect(queued).toMatchObject({
+      version: 0,
+      fromDraftRevision: null,
+      validatedPlan: null,
+      validatedEdits: null,
+    })
+  })
+  it('carries the draft revision, the plan and the edits of a validated request', () => {
+    expect(validated).toMatchObject({
+      version: 0,
+      fromDraftRevision: 4,
+      validatedPlan: PLAN,
+      validatedEdits: EDITS,
+    })
+  })
+  it('is voided with the plan by every fact that voids the book, whatever its state', () => {
+    for (const book of [
+      validated,
+      validatedRunning,
+      unwrap(finishBook(validatedRunning, RESULT, T2)),
+    ]) {
+      const voided = invalidateBook(book, 'photoRemoved', T2)
+      expect(voided).toMatchObject({
+        validatedPlan: null,
+        validatedEdits: null,
+        fromDraftRevision: 4,
+      })
+    }
+  })
+  it('is dropped when the render fails or a fact arrived during it', () => {
+    expect(unwrap(failBook(validatedRunning, 'unexpected'))).toMatchObject({
+      validatedPlan: null,
+      validatedEdits: null,
+    })
+    const voided = invalidateBook(validatedRunning, 'messageRemoved', T2)
+    expect(unwrap(finishBook(voided, RESULT, T2))).toMatchObject({
+      status: 'stale',
+      validatedPlan: null,
+      validatedEdits: null,
+    })
+  })
+  it('is the only copy of a finished book: it stays, and the version goes up by one', () => {
+    const done = unwrap(finishBook(validatedRunning, RESULT, T2))
+    expect(done).toMatchObject({
+      status: 'done',
+      version: 1,
+      validatedPlan: PLAN,
+      validatedEdits: EDITS,
+    })
+    expect(unwrap(finishBook({ ...running, version: 2 }, RESULT, T2)).version).toBe(3)
+  })
+  it('does not count a stale or failed end as a finished book', () => {
+    const voided = invalidateBook({ ...validatedRunning, version: 2 }, 'photoRemoved', T2)
+    expect(unwrap(finishBook(voided, RESULT, T2)).version).toBe(2)
+    expect(unwrap(failBook({ ...validatedRunning, version: 2 }, 'unexpected')).version).toBe(2)
   })
 })
