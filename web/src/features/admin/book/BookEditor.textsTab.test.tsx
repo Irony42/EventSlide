@@ -481,3 +481,43 @@ describe('BookEditor, the texts tab, edge cases', () => {
     expect(screen.queryByText(e.photoOf('Auteur p1'))).toBeNull()
   })
 })
+
+describe('BookEditor, emptied fields and unsigned photographs', () => {
+  it('writes a dedication with an empty signature when the signature is cleared', async () => {
+    const { api, user } = await open(
+      withEdits({ dedication: { text: 'À nos parents', signature: 'Léa' } }),
+    )
+    await user.click(await openSection(e.txDedication))
+    await user.clear(screen.getByRole('textbox', { name: e.txDedicationSignature }))
+    await waitFor(() => expect(api.editBookDraft).toHaveBeenCalledTimes(1), WAIT)
+    expect(sent(api)).toEqual({
+      op: 'setDedication',
+      value: { text: 'À nos parents', signature: '' },
+    })
+  })
+
+  it('writes an added page with an empty title or empty words when they are cleared', async () => {
+    const { api, user } = await open(
+      withEdits({ textPages: [{ id: 'p9', chapter: null, title: 'Mot', text: 'Bonjour' }] }),
+    )
+    await user.click(await openSection(e.txPages))
+    await user.clear(screen.getByRole('textbox', { name: e.txPageTitle }))
+    await user.clear(screen.getByRole('textbox', { name: e.txPageText }))
+    await waitFor(() => expect(api.editBookDraft).toHaveBeenCalled(), WAIT)
+    expect(sent(api)).toEqual({ op: 'setTextPage', id: 'p9', title: '', text: 'Bonjour' })
+  })
+
+  it('names the photographer of an unsigned photograph by its credit line', async () => {
+    const base = preview()
+    const pv = {
+      ...base,
+      pages: base.pages.map((page) => ({
+        ...page,
+        photos: page.photos.map((photo) => ({ ...photo, author: null, byline: 'Léa' })),
+      })),
+    }
+    const { user } = await open(aBookDraft(), pv)
+    await user.click(await openSection(e.txCaptions))
+    expect((await screen.findAllByText(e.photoOf('Léa'))).length).toBeGreaterThan(0)
+  })
+})
