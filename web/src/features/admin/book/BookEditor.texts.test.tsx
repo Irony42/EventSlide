@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ApiError } from '../../../lib/http'
 import { fr } from '../../../lib/i18n/fr'
 import type { Api } from '../../../lib/api/client'
 import type {
@@ -157,6 +158,72 @@ describe('BookEditor, the settings tab', () => {
     expect(body).toMatchObject({ style: 'noir', cover: 'plain', hourFooter: true, language: 'de' })
   })
 
+  const pickNoir = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames.noir) }))
+    await user.click(screen.getByRole('button', { name: e.settingsApply }))
+  }
+
+  it('says why when the server refuses the question, and opens no report', async () => {
+    const recomposeBookDraft = vi.fn(async (): Promise<BookDraftOptionsDto> => {
+      throw new ApiError(400, 'request.invalid')
+    })
+    const { user } = await openSettings({ recomposeBookDraft })
+    await pickNoir(user)
+    await waitFor(() => expect(recomposeBookDraft).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('reads the draft again, and says the book moved, when a change of settings meets a conflict', async () => {
+    const recomposeBookDraft = vi.fn(async (): Promise<BookDraftOptionsDto> => {
+      throw new ApiError(409, 'book.draftConflict')
+    })
+    const { api, user } = await openSettings({ recomposeBookDraft })
+    await pickNoir(user)
+    expect(await screen.findByText(e.changedElsewhere)).toBeVisible()
+    expect(vi.mocked(api.bookDraft).mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('keeps the report short when the layout is redone and nothing of the host’s is lost', async () => {
+    const recomposeBookDraft = vi.fn(
+      async (_s: string, _r: number, _o: unknown, dryRun: boolean) => ({
+        ...aBookDraft({ revision: 9 }),
+        dryRun,
+        report: { lostChapterTitles: [], rearrangedPages: 0, planKept: false },
+      }),
+    )
+    const { user } = await openSettings({ recomposeBookDraft })
+    await pickNoir(user)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByText(e.settingsPlanKept)).toBeNull()
+    expect(within(dialog).queryByText(e.settingsRearranged(1))).toBeNull()
+    expect(within(dialog).getByText(e.settingsKept)).toBeVisible()
+  })
+
+  it('says why when the recompose itself is refused after the host confirmed', async () => {
+    const recomposeBookDraft = vi.fn(
+      async (_s: string, _r: number, _o: unknown, dryRun: boolean) => {
+        if (!dryRun) throw new ApiError(429, 'rateLimit.exceeded')
+        return optionsAnswer(aBookDraft({ revision: 9 }), dryRun)
+      },
+    )
+    const { user } = await openSettings({ recomposeBookDraft })
+    await pickNoir(user)
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: e.settingsConfirm }))
+    await waitFor(() => expect(recomposeBookDraft).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByText(e.settingsApplied)).toBeNull()
+  })
+
+  it('says the settings are applied once the recompose is made, and forgets the undo of before', async () => {
+    const { user } = await openSettings()
+    await pickNoir(user)
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: e.settingsConfirm }))
+    expect(await screen.findByText(e.settingsApplied)).toBeVisible()
+    expect(screen.getByRole('button', { name: e.undo })).toBeDisabled()
+  })
+
   it('does not offer the switch of captions: each photograph says for itself', async () => {
     await openSettings()
     expect(screen.queryByRole('checkbox', { name: fr.admin.bookShowCaptions })).toBeNull()
@@ -267,6 +334,34 @@ describe('BookEditor, the caption chooser', () => {
     await new Promise((resolve) => setTimeout(resolve, BOOK_DRAFT_TEXT_MS + 300))
     const sent = vi.mocked(api.editBookDraft).mock.calls.map((call) => call[2])
     expect(sent).toEqual([{ op: 'setCaption', photoId: 'p1', caption: { mode: 'hidden' } }])
+  })
+
+  it('says why when writing the typed caption is refused', async () => {
+    const draft = aBookDraft({
+      edits: { ...aBookDraft().edits, captions: { p1: { mode: 'own', text: 'Ab' } } },
+    })
+    const { user } = open(
+      {
+        editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => {
+          throw new ApiError(429, 'rateLimit.exceeded')
+        }),
+      },
+      draft,
+    )
+    await selectFirstPhoto(user)
+    const field = await screen.findByRole('textbox', { name: e.captionYours })
+    await user.type(field, 'c')
+    await user.tab()
+    expect(await screen.findByRole('alert')).toBeVisible()
+  })
+
+  it('does not write « La mienne » while there is no text to write', async () => {
+    const { api, user } = open({}, aBookDraft(), preview({ guestCaption: '' }))
+    await selectFirstPhoto(user)
+    await user.click(await screen.findByRole('button', { name: e.captionOwn }))
+    expect(screen.getByRole('textbox', { name: e.captionYours })).toHaveValue('')
+    expect(screen.queryByText(e.captionFitOk)).toBeNull()
+    expect(api.editBookDraft).not.toHaveBeenCalled()
   })
 
   it('writes what is waiting at once when the host leaves the field', async () => {
