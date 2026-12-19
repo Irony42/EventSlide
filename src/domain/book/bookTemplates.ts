@@ -26,6 +26,9 @@ export const TEMPLATE_IDS = [
   'blank',
   'contactSheet',
   'sticker6',
+  // Spec 47, 4.9: the pages the host adds. Only a draft has them; `composeBook` never makes one.
+  'dedication',
+  'textPage',
 ] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
@@ -271,6 +274,26 @@ export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
     span: 1,
     slots: stickerSlots(),
     texts: [{ x: 8, y: 6, w: 84, h: 7 }],
+  },
+  // A left-hand page after the title: the dedication, centred, and the signature under it.
+  dedication: {
+    id: 'dedication',
+    span: 1,
+    slots: [],
+    texts: [
+      { x: 20, y: 32, w: 60, h: 36 },
+      { x: 25, y: 72, w: 50, h: 6 },
+    ],
+  },
+  // A page of the host's own words: a title and a free text.
+  textPage: {
+    id: 'textPage',
+    span: 1,
+    slots: [],
+    texts: [
+      { x: 15, y: 12, w: 70, h: 10 },
+      { x: 15, y: 28, w: 70, h: 60 },
+    ],
   },
 }
 

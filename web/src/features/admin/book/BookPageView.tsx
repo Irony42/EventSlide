@@ -5,6 +5,7 @@ import {
   containBox,
   FAVOURITE_MIN_HEARTS,
   fitSize,
+  focalObjectPosition,
   polaroidFrame,
   polaroidRotation,
   ptPct,
@@ -427,6 +428,17 @@ function PlanPage({
       return (
         <>
           {preview.gazette === null ? null : <Signoff gazette={preview.gazette} />}
+          {preview.endNote == null ? null : (
+            <p
+              className={cx(styles['text'], styles['body'], styles['center'], styles['middle'])}
+              style={at(
+                preview.endNote.box,
+                fitSize(preview.endNote.text, preview.endNote.box, body(11), body(7)),
+              )}
+            >
+              {preview.endNote.text}
+            </p>
+          )}
           <p
             className={cx(styles['text'], styles['body'], styles['center'], styles['notes'])}
             style={at(page.boxes[0]!, body(11))}
@@ -463,6 +475,68 @@ function PlanPage({
       )
     case 'blank':
       return null
+    case 'dedication': {
+      const { dedication } = page
+      if (dedication == null) return null
+      const [words, signature] = [page.boxes[0]!, page.boxes[1]!]
+      const size = fitSize(dedication.text, words, 15, Math.max(9, preview.look.minBodySize))
+      const used = usedPct(dedication.text, words.w, size)
+      return (
+        <>
+          <p
+            className={cx(
+              styles['text'],
+              styles['body'],
+              styles['center'],
+              styles['middle'],
+              styles['italic'],
+            )}
+            style={at(words, size)}
+          >
+            {dedication.text}
+          </p>
+          {dedication.signature === '' ? null : (
+            <Rule box={words} share={0.3} y={words.y + (words.h + used) / 2 + ptPct(12)} />
+          )}
+          <p
+            className={cx(
+              styles['text'],
+              styles['authors'],
+              styles['center'],
+              styles['accentText'],
+            )}
+            style={at(signature, body(11))}
+          >
+            {dedication.signature}
+          </p>
+        </>
+      )
+    }
+    case 'textPage': {
+      const { textPage } = page
+      if (textPage == null) return null
+      const [heading, text] = [page.boxes[0]!, page.boxes[1]!]
+      const size = fitSize(textPage.title, heading, loud ? 30 : 22, 14)
+      return (
+        <>
+          <p
+            className={cx(styles['text'], styles['title'], styles['center'])}
+            style={at(heading, size)}
+          >
+            {textPage.title}
+          </p>
+          <p
+            className={cx(styles['text'], styles['body'])}
+            style={at(
+              text,
+              fitSize(textPage.text, text, body(12), Math.max(8, preview.look.minBodySize)),
+            )}
+          >
+            {textPage.text}
+          </p>
+        </>
+      )
+    }
     case 'wide':
       return <Wide context={context} page={page} half={half ?? 'left'} />
     default:
@@ -717,6 +791,17 @@ function Photos({
   )
 }
 
+/** `object-position` of a photograph the host aimed: what the PDF crops to (spec 47, 4.10). Nothing for the book's own crop. */
+const aimOf = (
+  photo: BookPreviewPhotoDto,
+  slot: BookPreviewPageDto['slots'][number],
+  span: number,
+): CSSProperties => {
+  if (slot.focal == null || slot.contain) return {}
+  const at = focalObjectPosition(photo, (slot.w * span) / slot.h, slot.focal)
+  return { objectPosition: `${at.x}% ${at.y}%` }
+}
+
 function FlatPhoto({
   context,
   page,
@@ -782,7 +867,10 @@ function FlatPhoto({
     <>
       <img
         className={cx(styles['photo'], slot.contain && styles['contain'], bleeds && styles['edge'])}
-        style={boxVars(bleeds ? { x: 0, y: 0, w: 100, h: 100 } : slot)}
+        style={{
+          ...boxVars(bleeds ? { x: 0, y: 0, w: 100, h: 100 } : slot),
+          ...aimOf(photo, bleeds ? { ...slot, x: 0, y: 0, w: 100, h: 100 } : slot, page.span),
+        }}
         src={urlOf(context, photo)}
         alt=""
         loading="lazy"

@@ -217,3 +217,12 @@ export const body = (ctx: DrawContext, size: number): number => Math.max(size, c
 
 /** Magazine speaks louder: bigger numbers and titles, uppercase kickers. */
 export const loud = (ctx: DrawContext): boolean => ctx.input.style.loud
+
+/** The heading of the thanks page: the host's own, else "Thank you to our N photographers" (the names stay automatic). */
+export const thanksHeading = (ctx: DrawContext): string => {
+  const host = ctx.input.host?.thanksTitle
+  if (host !== undefined && host !== null) return host
+  const count = ctx.input.plan.photographers.length
+  const { texts, input } = ctx
+  return texts.photographers.length > 0 ? input.texts.thanksTo(count) : input.texts.thanksAnonymous(count)
+}

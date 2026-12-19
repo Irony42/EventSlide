@@ -7,7 +7,7 @@ import { drawPaper } from './paper'
 import { drawContactSheet } from './planche'
 import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
-import { drawContents, drawEnd, drawStats, drawThanks, drawTitlePage } from './textPages'
+import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawThanks, drawTitlePage } from './textPages'
 
 // ------------------------------------------------------------- one page --
 
@@ -40,6 +40,10 @@ export const drawPage = async (
       return drawFavourites(ctx, page)
     case 'blank':
       return
+    case 'dedication':
+      return drawDedication(ctx)
+    case 'textPage':
+      return drawTextPage(ctx, page.id ?? '')
     case 'contactSheet':
       return drawContactSheet(ctx, page)
     case 'sticker6':
