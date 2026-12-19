@@ -1,7 +1,14 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { containBox, fitSize, polaroidRotation, ptPct, type SlotCaption } from './bookGeometry'
+import {
+  aimStyle,
+  containBox,
+  fitSize,
+  polaroidRotation,
+  ptPct,
+  type SlotCaption,
+} from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -75,7 +82,7 @@ export function ContactSheet({
           <span key={photo.id}>
             <img
               className={styles['frame']}
-              style={boxVars(slot)}
+              style={{ ...boxVars(slot), ...aimStyle(photo, slot, page.span, slot.focal) }}
               src={urlOf(quality, photo)}
               alt=""
               loading="lazy"

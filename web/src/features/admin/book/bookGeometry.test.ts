@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  aimStyle,
   focalObjectPosition,
   TRIM_PT,
   containBox,
@@ -90,5 +91,21 @@ describe('focalObjectPosition mirrors the PDF crop (spec 47, 4.10)', () => {
     const at = focalObjectPosition({ width: w, height: h }, aspect, { x: fx, y: fy })
     expect(at.x).toBeCloseTo(ex, 6)
     expect(at.y).toBeCloseTo(ey, 6)
+  })
+})
+
+describe('aimStyle', () => {
+  const image = { width: 3000, height: 2000 }
+  it('says nothing without a point, so the book keeps its own crop', () => {
+    expect(aimStyle(image, { w: 50, h: 50 }, 1, null)).toEqual({})
+    expect(aimStyle(image, { w: 50, h: 50 }, 1, undefined)).toEqual({})
+  })
+  it('turns the point into object-position for the box shape, a double page counting twice as wide', () => {
+    expect(aimStyle(image, { w: 50, h: 50 }, 1, { x: 0, y: 0.5 })).toEqual({
+      objectPosition: '0% 50%',
+    })
+    expect(aimStyle(image, { w: 100, h: 100 }, 2, { x: 0.5, y: 0 })).toEqual({
+      objectPosition: '50% 0%',
+    })
   })
 })

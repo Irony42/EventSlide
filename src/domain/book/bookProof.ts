@@ -22,7 +22,8 @@ export type TextFit = 'ok' | 'smaller' | 'overflow'
 
 /**
  * What the measurer said of the texts: the host's texts by name (`title`, `subtitle`, `back`, `thanksTitle`, `endNote`,
- * `dedication`, `chapter:<i>:title`, `chapter:<i>:subtitle`, `textPage:<id>`) and the guests' captions by photograph, each
+ * `dedication`, `dedicationSignature`, `textPageTitle:<id>`, `chapter:<i>:title`, `chapter:<i>:subtitle`,
+ * `textPage:<id>`) and the guests' captions by photograph, each
  * at the place it is drawn. A missing entry is a text that fits.
  */
 export interface BookFits {
@@ -153,10 +154,16 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
   const hostTexts = new Set<string>([
     ...Object.keys(edits.texts),
     ...(edits.dedication === null ? [] : ['dedication']),
+    ...(edits.dedication === null || edits.dedication.signature === ''
+      ? []
+      : ['dedicationSignature']),
     ...Object.entries(edits.chapters).flatMap(([index, texts]) =>
       Object.keys(texts).map((field) => `chapter:${index}:${field}`),
     ),
-    ...edits.textPages.map((textPage) => `textPage:${textPage.id}`),
+    ...edits.textPages.flatMap((textPage) => [
+      `textPage:${textPage.id}`,
+      ...(textPage.title === '' ? [] : [`textPageTitle:${textPage.id}`]),
+    ]),
   ])
   const overflowing = [...hostTexts].filter((name) => fits.texts[name] === 'overflow')
   for (const name of overflowing) {

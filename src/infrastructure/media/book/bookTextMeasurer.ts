@@ -1,8 +1,10 @@
 import PDFDocument from 'pdfkit'
 import type { BookTextMeasurer, TextMeasure, TextMeasureRequest } from '../../../application/ports/bookTextMeasurer'
+import { doubledTitleSize } from '../../../domain/book/bookRiso'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { facesOf, type Faces } from './bookFonts'
 import { faceOf } from './draw/context'
+import { fontAt, layDoubledTitle } from './draw/riso'
 
 const EPSILON = 0.01
 const CACHE_MAX = 20000
@@ -26,9 +28,20 @@ export const createPdfkitTextMeasurer = (): BookTextMeasurer => {
   }
   return {
     measure(r) {
-      const key = JSON.stringify([r.style, r.role, r.text, r.size, r.floor, r.width, r.height, r.lineGap, r.noBreak, r.kicker])
+      const key = JSON.stringify([r.style, r.role, r.text, r.size, r.floor, r.width, r.height, r.lineGap, r.noBreak, r.kicker, r.doubled])
       const hit = cache.get(key)
       if (hit !== undefined) return hit
+      if (r.doubled !== undefined) {
+        const font = fontAt(faceOf(facesFor(r.style), 'title', r.text))
+        const laid = layDoubledTitle(font, r.text, { w: r.width, h: r.height }, r.doubled.big, r.doubled.small)
+        const done: TextMeasure = {
+          fit: laid.over ? 'overflow' : laid.size < doubledTitleSize(r.text, r.doubled.big, r.doubled.small) ? 'smaller' : 'ok',
+          size: laid.size,
+        }
+        if (cache.size >= CACHE_MAX) cache.clear()
+        cache.set(key, done)
+        return done
+      }
       const shown = r.kicker === true ? r.text.toUpperCase() : r.text
       const spacing = r.kicker === true ? 1.4 : 0
       const lineGap = r.lineGap ?? 0

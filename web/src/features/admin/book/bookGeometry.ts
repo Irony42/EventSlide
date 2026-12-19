@@ -187,3 +187,19 @@ export const focalObjectPosition = (
     y: roomY < 1e-9 ? 50 : (top / roomY) * 100,
   }
 }
+
+/**
+ * The `object-position` style of a photograph the host aimed, in a box of `box` (percent of the page) on a page `span` wide per
+ * unit of height: what every style component that crops with `object-fit: cover` spreads onto its `<img>` (spec 47, 4.10).
+ * Nothing without a point or when the photograph is shown whole: the book keeps its own crop.
+ */
+export const aimStyle = (
+  photo: { readonly width: number; readonly height: number },
+  box: { readonly w: number; readonly h: number },
+  span: number,
+  focal: { readonly x: number; readonly y: number } | null | undefined,
+): { readonly objectPosition?: string } => {
+  if (focal == null) return {}
+  const at = focalObjectPosition(photo, (box.w * span) / box.h, focal)
+  return { objectPosition: `${at.x}% ${at.y}%` }
+}

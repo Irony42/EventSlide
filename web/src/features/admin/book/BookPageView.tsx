@@ -5,7 +5,7 @@ import {
   containBox,
   FAVOURITE_MIN_HEARTS,
   fitSize,
-  focalObjectPosition,
+  aimStyle,
   polaroidFrame,
   polaroidRotation,
   ptPct,
@@ -592,6 +592,19 @@ function Contents({
   const rows = preview.contents
   const listHeightPt = (list.h / 100) * TRIM_PT
   const step = Math.min(26, listHeightPt / Math.max(1, rows.length))
+  // A long title wraps and pushes the next entry down, as in the PDF: the list shrinks (to 8 pt) until it fits the page.
+  const labelWidthPt = (list.w / 100) * TRIM_PT * 0.86 - 28
+  const heightAt = (size: number): number =>
+    rows.reduce((sum, row) => {
+      const lines = Math.max(1, Math.ceil((row.label.length * 0.5 * size) / labelWidthPt))
+      return sum + (lines === 1 ? (step * size) / body : lines * size * 1.2 + size * 0.9)
+    }, 0)
+  let size = body
+  while (
+    heightAt(size) > listHeightPt &&
+    size > Math.min(body, Math.max(8, preview.look.minBodySize))
+  )
+    size -= 0.5
   return (
     <>
       <p
@@ -602,17 +615,17 @@ function Contents({
       </p>
       <ol
         className={cx(styles['text'], styles['contents'])}
-        style={{ ...boxVars(list), '--step': step } as Vars}
+        style={{ ...boxVars(list), '--step': (step * size) / body } as Vars}
       >
         {rows.map((row) => (
           <li key={`${row.label}-${row.page}`} className={styles['row']}>
-            <span className={styles['body']} style={pt(body)}>
+            <span className={styles['body']} style={pt(size)}>
               {row.label}
             </span>
             <i className={styles['leader']} />
             <span
               className={cx(styles['authors'], styles['accentText'])}
-              style={pt(Math.max(10, preview.look.minBodySize))}
+              style={pt(Math.min(size, Math.max(10, preview.look.minBodySize)))}
             >
               {row.page}
             </span>
@@ -686,11 +699,13 @@ function Wide({
 }) {
   const photo = page.photos[0]
   if (photo === undefined) return null
+  const wideSlot = page.slots[0]
   return (
     <>
       <div className={styles['wide']}>
         <img
           className={cx(styles['wideImage'], half === 'right' && styles['wideRight'])}
+          style={wideSlot === undefined ? undefined : aimOf(photo, wideSlot, page.span)}
           src={urlOf(context, photo)}
           alt=""
           loading="lazy"
@@ -746,6 +761,8 @@ function Photos({
               hero={slot.hero}
               contain={slot.contain}
               quality={context.quality}
+              focal={slot.focal ?? null}
+              span={page.span}
             />
           )
         }
@@ -780,6 +797,8 @@ function Photos({
               slot={slot}
               caption={photo.caption}
               mission={photo.missionLabel}
+              focal={slot.contain ? null : (slot.focal ?? null)}
+              span={page.span}
             />
           )
         }
@@ -796,11 +815,7 @@ const aimOf = (
   photo: BookPreviewPhotoDto,
   slot: BookPreviewPageDto['slots'][number],
   span: number,
-): CSSProperties => {
-  if (slot.focal == null || slot.contain) return {}
-  const at = focalObjectPosition(photo, (slot.w * span) / slot.h, slot.focal)
-  return { objectPosition: `${at.x}% ${at.y}%` }
-}
+): CSSProperties => (slot.contain ? {} : aimStyle(photo, slot, span, slot.focal))
 
 function FlatPhoto({
   context,
@@ -891,12 +906,17 @@ function PolaroidPhoto({
   slot,
   caption,
   mission,
+  focal = null,
+  span = 1,
 }: {
   readonly context: Context
   readonly photo: BookPreviewPhotoDto
   readonly slot: { x: number; y: number; w: number; h: number }
   readonly caption: string | null
   readonly mission: string | null
+  /** The point the host aimed at, and the page widths of the box (spec 47, 4.10). */
+  readonly focal?: { readonly x: number; readonly y: number } | null
+  readonly span?: number
 }) {
   const { frame, photo: inner, bandPt, padPct } = polaroidFrame(slot, aspectOf(photo))
   const vars: Vars = {
@@ -914,6 +934,7 @@ function PolaroidPhoto({
             '--py': ((inner.y - frame.y) / frame.h) * 100,
             '--pw': (inner.w / frame.w) * 100,
             '--ph': (inner.h / frame.h) * 100,
+            ...aimStyle(photo, inner, span, focal),
           } as Vars
         }
         src={urlOf(context, photo)}
