@@ -71,6 +71,8 @@ export interface BookDraftState {
   readonly recompose: (options: BookOptionsV2, dryRun: boolean) => Promise<RecomposeResult>
   /** A text being typed: written ${BOOK_DRAFT_TEXT_MS} ms after the last key of the same `key`, as one operation. */
   readonly type: (key: string, edit: BookEdit) => void
+  /** The text typed under `key` is not written after all (the host chose something else, or emptied the field). */
+  readonly cancelTyping: (key: string) => void
   /** Writes the texts still waiting for the end of the typing, at once. */
   readonly flushTyping: () => void
   /** Drops the draft (« Revenir au livre automatique »). */
@@ -362,12 +364,19 @@ export const useBookDraft = (slug: string): BookDraftState => {
     },
     [apply],
   )
+  const cancelTyping = useCallback((key: string) => {
+    const waiting = typing.current.get(key)
+    if (waiting !== undefined) window.clearTimeout(waiting.timer)
+    typing.current.delete(key)
+  }, [])
   const flushTyping = useCallback(() => {
     const waiting = [...typing.current.values()]
     typing.current.clear()
     for (const { edit, timer } of waiting) {
       window.clearTimeout(timer)
-      void apply(edit)
+      void apply(edit).then((result) => {
+        if (!result.ok && !result.conflict && alive.current) setError(result.message)
+      })
     }
   }, [apply])
 
@@ -408,6 +417,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
     moreTray,
     recompose,
     type,
+    cancelTyping,
     flushTyping,
     discard,
   }

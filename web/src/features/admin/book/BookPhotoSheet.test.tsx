@@ -70,6 +70,7 @@ const setup = (
     onRemove: vi.fn(),
     onCaption: vi.fn(),
     onCaptionType: vi.fn(),
+    onCaptionCancel: vi.fn(),
     onCaptionFlush: vi.fn(),
     onLayout: vi.fn(),
     onResetPage: vi.fn(),

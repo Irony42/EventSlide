@@ -33,6 +33,8 @@ export const optionsBody = (
   ...options,
   ...optionsOf(choices, limits),
   language: options.language,
+  // The zone the book was dated in stays: the host may be on another browser today.
+  timeZone: options.timeZone,
   // A draft prints every caption: each photograph says for itself.
   showCaptions: true,
 })

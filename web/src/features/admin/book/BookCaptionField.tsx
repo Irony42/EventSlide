@@ -30,6 +30,8 @@ export interface BookCaptionFieldProps {
   /** The host's own words, as typed: written when the typing pauses. */
   readonly onType: (text: string) => void
   /** The host left the field: whatever is waiting is written now. */
+  /** What was typed is not to be written (another choice, an empty or too long field). */
+  readonly onCancel: () => void
   readonly onFlush: () => void
 }
 
@@ -57,12 +59,14 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
 
   const used = lengthOf(text)
   const over = choice === 'own' && used > BOOK_CAPTION_MAX
-  const state: CaptionFit | null = choice !== 'own' ? null : over ? 'overflow' : (fit ?? 'ok')
+  const state: CaptionFit | null =
+    choice !== 'own' || text.trim() === '' ? null : over ? 'overflow' : (fit ?? 'ok')
   const names = guestCaption !== null && guestCaption !== ''
 
   const choose = (next: Choice): void => {
     if (next === choice || busy) return
     setChoice(next)
+    if (next !== 'own') props.onCancel()
     if (next === 'guest') props.onChoose(null)
     else if (next === 'none') props.onChoose({ mode: 'hidden' })
     else if (text.trim() !== '' && used <= BOOK_CAPTION_MAX) props.onChoose({ mode: 'own', text })
@@ -111,6 +115,7 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
               const next = event.target.value
               setText(next)
               if (next.trim() !== '' && lengthOf(next) <= BOOK_CAPTION_MAX) props.onType(next)
+              else props.onCancel()
             }}
             onBlur={() => {
               typing.current = false

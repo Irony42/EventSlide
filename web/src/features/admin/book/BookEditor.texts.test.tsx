@@ -242,6 +242,33 @@ describe('BookEditor, the caption chooser', () => {
     })
   })
 
+  it('writes nothing for a field the host emptied before the typing paused', async () => {
+    const draft = aBookDraft({
+      edits: { ...aBookDraft().edits, captions: { p1: { mode: 'own', text: 'Ab' } } },
+    })
+    const { api, user } = open({}, draft)
+    await selectFirstPhoto(user)
+    const field = await screen.findByRole('textbox', { name: e.captionYours })
+    await user.type(field, 'c')
+    await user.clear(field)
+    await new Promise((resolve) => setTimeout(resolve, BOOK_DRAFT_TEXT_MS + 300))
+    expect(api.editBookDraft).not.toHaveBeenCalled()
+  })
+
+  it('does not let a text still being typed override the choice made right after it', async () => {
+    const draft = aBookDraft({
+      edits: { ...aBookDraft().edits, captions: { p1: { mode: 'own', text: 'Ab' } } },
+    })
+    const { api, user } = open({}, draft)
+    await selectFirstPhoto(user)
+    const field = await screen.findByRole('textbox', { name: e.captionYours })
+    await user.type(field, 'c')
+    fireEvent.click(screen.getByRole('button', { name: e.captionNone }))
+    await new Promise((resolve) => setTimeout(resolve, BOOK_DRAFT_TEXT_MS + 300))
+    const sent = vi.mocked(api.editBookDraft).mock.calls.map((call) => call[2])
+    expect(sent).toEqual([{ op: 'setCaption', photoId: 'p1', caption: { mode: 'hidden' } }])
+  })
+
   it('writes what is waiting at once when the host leaves the field', async () => {
     const draft = aBookDraft({
       edits: { ...aBookDraft().edits, captions: { p1: { mode: 'own', text: 'Ab' } } },

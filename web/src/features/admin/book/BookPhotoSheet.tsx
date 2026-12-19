@@ -22,6 +22,7 @@ export interface BookPhotoSheetProps {
   /** The host picked one of the three captions (`null`: the guest's own again). */
   readonly onCaption: (caption: BookCaptionEdit | null) => void
   readonly onCaptionType: (text: string) => void
+  readonly onCaptionCancel: () => void
   readonly onCaptionFlush: () => void
   readonly onLayout: (template: string) => void
   readonly onResetPage: () => void
@@ -105,6 +106,7 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
         busy={busy}
         onChoose={props.onCaption}
         onType={props.onCaptionType}
+        onCancel={props.onCaptionCancel}
         onFlush={props.onCaptionFlush}
       />
 

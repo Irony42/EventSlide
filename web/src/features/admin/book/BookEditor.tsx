@@ -315,7 +315,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             <Button
               variant="primary"
               onClick={() => setValidating(true)}
-              disabled={d.saving || preview === null || tooLong.length > 0}
+              disabled={d.saving || preview === null || !d.settled || tooLong.length > 0}
             >
               {e.validate}
             </Button>
@@ -404,7 +404,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             </section>
           ) : tab === 'settings' ? (
             <BookDraftSettings
-              key={draft.revision}
+              key={JSON.stringify(draft.options)}
               draft={draft}
               limits={limits}
               busy={d.saving}
@@ -468,6 +468,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                   caption: { mode: 'own', text },
                 })
               }
+              onCaptionCancel={() => d.cancelTyping(`caption:${place.photo.id}`)}
               onCaptionFlush={d.flushTyping}
               onLayout={(template) =>
                 void run({ op: 'setTemplate', page: place.pageId, template }, e.layoutSet)
