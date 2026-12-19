@@ -807,3 +807,93 @@ export interface BookPreviewDto {
     readonly captions: Readonly<Record<string, 'ok' | 'smaller' | 'overflow'>>
   }
 }
+
+/** One point of the proof of a draft (spec 47, 4.7). Transcribed from `BookProofItem`: ids and numbers, never a guest's words. */
+export interface BookProofItemDto {
+  /** Stable: the kind and the ids, so a point that changes is a new point and loses its "leave as is". */
+  readonly key: string
+  readonly kind: string
+  readonly pageId?: string
+  readonly photoIds?: readonly string[]
+  readonly textKey?: string
+  readonly count?: number
+  /** The resolution, for a photograph that is short of it. */
+  readonly dpi?: number
+}
+
+/** The proof: red points block the validation, yellow ones may be left as they are. */
+export interface BookProofDto {
+  readonly block: readonly BookProofItemDto[]
+  readonly check: readonly BookProofItemDto[]
+  readonly acked: readonly BookProofItemDto[]
+  readonly ok: readonly BookProofItemDto[]
+  readonly info: readonly BookProofItemDto[]
+}
+
+/** A page of the draft's plan: its id (stable across edits) and the photographs it holds, in slot order. */
+export interface BookDraftPageDto {
+  readonly id: string
+  readonly template: string
+  readonly slots: readonly { readonly photoId: string }[]
+  readonly chapter?: number
+}
+
+/**
+ * The host's draft of the book (spec 47), `GET …/book/draft`. Transcribed from `BookDraftDto`: ids, numbers and the host's
+ * own words, never a guest's text. Only the parts the editor reads are typed.
+ */
+export interface BookDraftDto {
+  readonly revision: number
+  readonly options: {
+    readonly title: string
+    readonly style: AlbumBookStyle
+    readonly printVersion: boolean
+    readonly language: string
+  }
+  readonly plan: { readonly pages: readonly BookDraftPageDto[] }
+  readonly edits: {
+    readonly coverPhoto: string | null
+    readonly focal: Readonly<Record<string, { readonly x: number; readonly y: number }>>
+    readonly removedPhotos: readonly string[]
+  }
+  readonly acks: readonly string[]
+  readonly composedAt: string | null
+  readonly proof: BookProofDto
+  /** The published photographs the plan does not place, loved first, sixty at a time. */
+  readonly tray: {
+    readonly photos: readonly { readonly id: string; readonly thumbUrl: string }[]
+    readonly total: number
+  }
+}
+
+/** One operation on a draft, as the editor sends it (the server's `BookEdit` has more: the ones this build never sends are left out). */
+export type BookDraftEdit =
+  | { readonly op: 'removePhoto'; readonly photoId: string }
+  | { readonly op: 'restorePhoto'; readonly photoId: string }
+  | {
+      readonly op: 'replacePhoto'
+      readonly page: string
+      readonly slot: number
+      readonly photoId: string
+    }
+  | {
+      readonly op: 'swapSlots'
+      readonly a: { readonly page: string; readonly slot: number }
+      readonly b: { readonly page: string; readonly slot: number }
+    }
+  | { readonly op: 'setTemplate'; readonly page: string; readonly template: string }
+  | { readonly op: 'resetPage'; readonly page: string }
+  | { readonly op: 'setCover'; readonly photoId: string | null }
+  | {
+      readonly op: 'setFocal'
+      readonly photoId: string
+      readonly focal: { readonly x: number; readonly y: number } | null
+    }
+  | { readonly op: 'ackProof'; readonly key: string; readonly acked?: boolean }
+  /** What an undo carries back: the server made it, the editor sends it as it came. */
+  | { readonly op: 'restore'; readonly [field: string]: unknown }
+
+/** The answer of an operation: the draft at the next revision and the operation that undoes it (redo sends the operation again). */
+export interface BookDraftEditDto extends BookDraftDto {
+  readonly inverse: BookDraftEdit
+}

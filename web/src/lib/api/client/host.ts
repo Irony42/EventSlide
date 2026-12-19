@@ -28,6 +28,9 @@ import type {
   AcknowledgeableKey,
   AlbumBookDto,
   BookPreviewDto,
+  BookDraftDto,
+  BookDraftEdit,
+  BookDraftEditDto,
   AlbumBookSelection,
   AlbumBookStyle,
   AlbumExportDto,
@@ -204,6 +207,12 @@ export interface AlbumBookInput {
   readonly printVersion: boolean
   /** The browser's own zone: the dates of the book are written in it. */
   readonly timeZone: string
+}
+
+/** Validating a draft (spec 47): the revision the host read, and their word that they read the texts, the captions and the names. */
+export interface AlbumBookFromDraftInput {
+  readonly fromDraft: { readonly revision: number }
+  readonly acknowledged: true
 }
 
 /** What the preview of the book is planned from: the options of the request, without the printer version. */
@@ -422,11 +431,31 @@ export const hostApi = (transport: Transport) => ({
       signal,
     ),
 
-  requestAlbumBook: (slug: string, body: AlbumBookInput): Promise<AlbumBookDto> =>
-    transport.post(`/api/events/${encode(slug)}/book`, body),
+  requestAlbumBook: (
+    slug: string,
+    body: AlbumBookInput | AlbumBookFromDraftInput,
+  ): Promise<AlbumBookDto> => transport.post(`/api/events/${encode(slug)}/book`, body),
 
   deleteAlbumBook: (slug: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/book`),
+
+  /** The host's draft of the book (spec 47): read (the tray by sixty from `tray`), made from the settings, dropped. */
+  bookDraft: (slug: string, tray: number, signal?: AbortSignal): Promise<BookDraftDto> =>
+    transport.get(
+      `/api/events/${encode(slug)}/book/draft`,
+      tray === 0 ? undefined : { tray },
+      signal,
+    ),
+  createBookDraft: (slug: string, body: AlbumBookInput): Promise<BookDraftDto> =>
+    transport.post(`/api/events/${encode(slug)}/book/draft`, body),
+  /** The draft's pages as the preview draws them, with the fit of every text and where it comes from. */
+  bookDraftPreview: (slug: string, signal?: AbortSignal): Promise<BookPreviewDto> =>
+    transport.get(`/api/events/${encode(slug)}/book/draft/preview`, undefined, signal),
+  /** One operation, on the revision the host read: `409 book.draftConflict` when it moved. */
+  editBookDraft: (slug: string, revision: number, edit: BookDraftEdit): Promise<BookDraftEditDto> =>
+    transport.post(`/api/events/${encode(slug)}/book/draft/edits`, { revision, edit }),
+  deleteBookDraft: (slug: string): Promise<void> =>
+    transport.del(`/api/events/${encode(slug)}/book/draft`),
 
   /** The verified archive of the album (spec 22): its state (`404 export.notFound` when there is none), and asking for one. */
   albumExport: (slug: string, signal?: AbortSignal): Promise<AlbumExportDto> =>
