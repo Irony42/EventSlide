@@ -3,7 +3,6 @@ import type { EventId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { GuestRepository } from '../../ports/guestRepository'
 import type { MissionRepository } from '../../ports/missionRepository'
-import { measureBookFits } from './bookFits'
 import { messagesWanted, openBookDraft, type BookDraftDeps } from './bookDraftAccess'
 import type { BookPreview } from './bookPreviewModel'
 import { presentBookPages } from './presentBookPages'
@@ -39,8 +38,6 @@ export const makePreviewBookDraft =
       messagesWanted(stored.options, deps.policy.maxMessages),
     )
     const draft = repairDraft(stored, read.facts)
-    const captions = draft.options.showCaptions ? read.captions : new Map()
-    const fits = measureBookFits(draft, captions, deps.measurer)
     const { names, prompts } = await readPresentWords(deps, {
       eventId,
       plan: draft.plan,
