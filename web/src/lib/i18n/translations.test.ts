@@ -86,6 +86,7 @@ describe('the scope', () => {
         'announcement',
         'app',
         'auth',
+        'bookEditor',
         'bookPage',
         'carton',
         'challenge',

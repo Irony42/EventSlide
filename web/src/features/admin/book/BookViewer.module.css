@@ -77,6 +77,7 @@
 }
 
 .thumb {
+  position: relative;
   flex: none;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -105,10 +106,36 @@
   outline-offset: 2px;
 }
 
+.label {
+  grid-column: 1 / -1;
+  padding-block: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
 .chip {
   display: grid;
   place-items: center;
   grid-column: 1 / -1;
   font-size: var(--text-xs);
   color: var(--text-muted);
+}
+
+/* The proof's point on a miniature (the draft only). */
+.mark {
+  position: absolute;
+  inset-block-start: -0.2rem;
+  inset-inline-end: -0.2rem;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: var(--radius-full);
+}
+
+.block {
+  background: var(--danger);
+}
+
+.check {
+  background: var(--warning);
 }

@@ -16,6 +16,9 @@ export interface BookBuildProps {
   readonly ready: boolean
   readonly busy: boolean
   readonly onDelete: () => void
+  /** « Relire et modifier »: make the host's draft from the settings and open it. */
+  readonly onEdit: () => void
+  readonly editing: boolean
 }
 
 /**
@@ -24,7 +27,7 @@ export interface BookBuildProps {
  * server counts no pages while it works, so there is no bar and no percentage, only a sentence and
  * the promise that the page can be left.
  */
-export function BookBuild({ slug, book, ready, busy, onDelete }: BookBuildProps) {
+export function BookBuild({ slug, book, ready, busy, onDelete, onEdit, editing }: BookBuildProps) {
   const t = useTranslations()
   const { locale } = useLocale()
   const asked: StoredBook | null = book.status === 'none' ? null : book
@@ -90,6 +93,9 @@ export function BookBuild({ slug, book, ready, busy, onDelete }: BookBuildProps)
       <div className={styles['actions']}>
         <Button type="submit" variant="primary" loading={busy} disabled={working || !ready}>
           {label}
+        </Button>
+        <Button variant="secondary" loading={editing} disabled={working || !ready} onClick={onEdit}>
+          {t.bookEditor.open}
         </Button>
         {done ? (
           <Button variant="secondary" onClick={onDelete}>

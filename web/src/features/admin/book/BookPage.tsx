@@ -11,11 +11,13 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { useEvent } from '../hooks/useEventData'
 import {
   useAlbumBook,
+  useCreateBookDraft,
   useDeleteAlbumBook,
   useRequestAlbumBook,
   type AlbumBookRead,
 } from '../hooks/useAlbumBook'
 import { BookBuild } from './BookBuild'
+import { BookEditor } from './BookEditor'
 import { BookSettings } from './BookSettings'
 import { BookViewer, type BookViewerFocus } from './BookViewer'
 import {
@@ -80,6 +82,15 @@ function BookLoader({ slug }: { readonly slug: string }) {
       </div>
     )
   }
+  // A draft takes the page: the settings are the book's automatic plan, the draft is the host's own (and the
+  // settings' preview, a read of its own, is not asked for while the editor is open).
+  if (book.data.draft !== null) {
+    return (
+      <div className={styles['page']}>
+        <BookEditor slug={slug} book={book.data} reloadBook={book.reload} />
+      </div>
+    )
+  }
   return (
     <Workspace
       slug={slug}
@@ -103,6 +114,7 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
   const toast = useToast()
   const request = useRequestAlbumBook()
   const remove = useDeleteAlbumBook()
+  const makeDraft = useCreateBookDraft()
 
   const limits: BookLimits = {
     photos: book.albumCounts.photos,
@@ -138,6 +150,19 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
     void request.run('request', slug, { ...asked, printVersion }).then((result) => {
       if (!result.ok) {
         toast.show(result.message, { tone: 'danger' })
+        return
+      }
+      reload()
+    })
+  }
+
+  const openDraft = () => {
+    if (!ready) return
+    void makeDraft.run('draft', slug, { ...asked, printVersion }).then((result) => {
+      if (!result.ok) {
+        toast.show(result.message, { tone: 'danger' })
+        // A draft that exists already (made in another tab) is opened all the same.
+        reload()
         return
       }
       reload()
@@ -187,6 +212,8 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
               ready={ready}
               busy={request.busy}
               onDelete={() => setDeleting(true)}
+              onEdit={openDraft}
+              editing={makeDraft.busy}
             />
           </div>
         </form>

@@ -30,3 +30,11 @@ export const spreadLabel = (text: UiText, spread: Spread): string => {
   }
   return [faceLabel(text, left), faceLabel(text, right)].filter((part) => part !== '').join(' · ')
 }
+
+/** The short label under a miniature of the strip: the page numbers of the spread, or « Couv. ». Empty when it has none. */
+export const stripLabel = (text: UiText, spread: Spread): string => {
+  const { left, right } = spread
+  if (left?.kind === 'cover' || right?.kind === 'cover') return text.bookEditor.stripCover
+  const numbers = [left, right].flatMap((sheet) => (sheet?.kind === 'page' ? [sheet.number] : []))
+  return numbers.length === 0 ? '' : [...new Set(numbers)].join('-')
+}

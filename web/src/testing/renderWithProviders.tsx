@@ -15,6 +15,8 @@ import { ApiError } from '../lib/http'
 import { QUIET_VOICE_BOOK } from './guestbookVoiceFixtures'
 import type {
   AlbumBookDto,
+  BookDraftDto,
+  BookDraftEditDto,
   BookPreviewDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
@@ -931,6 +933,44 @@ export const aNoBook = (
   },
 ): AlbumBookDto => ({ status: 'none', albumCounts, offer, requestsLeftToday: 3, draft: null })
 
+/** The host's draft of the book (spec 47): the plan of `aBookPreview` with its pages named, nothing edited, a clean proof. */
+export const aBookDraft = (overrides: Partial<BookDraftDto> = {}): BookDraftDto => ({
+  revision: 1,
+  options: { title: 'Mariage', style: 'classique', printVersion: false, language: 'fr' },
+  plan: {
+    pages: [
+      { id: 'p1', template: 'title', slots: [] },
+      { id: 'p2', template: 'stats', slots: [] },
+      { id: 'p3', template: 'single', slots: [{ photoId: 'p1' }] },
+      { id: 'p4', template: 'twoStack', slots: [{ photoId: 'p2' }, { photoId: 'p3' }] },
+      { id: 'p5', template: 'thanks', slots: [] },
+      { id: 'p6', template: 'end', slots: [] },
+    ],
+  },
+  edits: { coverPhoto: null, focal: {}, removedPhotos: [] },
+  acks: [],
+  composedAt: '2026-12-19T10:00:00.000Z',
+  proof: { block: [], check: [], acked: [], ok: [], info: [] },
+  tray: {
+    photos: [
+      { id: 't1', thumbUrl: '/api/events/camille/photos/t1/thumb' },
+      { id: 't2', thumbUrl: '/api/events/camille/photos/t2/thumb' },
+    ],
+    total: 2,
+  },
+  ...overrides,
+})
+
+/** The preview of `aBookDraft`: the pages carry their ids, as the draft preview serves them. */
+export const aBookDraftPreview = (overrides: Partial<BookPreviewDto> = {}): BookPreviewDto => {
+  const base = aBookPreview()
+  return {
+    ...base,
+    pages: base.pages.map((page, index) => ({ ...page, id: `p${index + 1}` })),
+    ...overrides,
+  }
+}
+
 /** A book of the given status, with the choices the form opens on by default. */
 export const aBook = (
   status: 'queued' | 'running' | 'done' | 'failed' | 'stale',
@@ -1324,7 +1364,19 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   albumBook: vi.fn(async (): Promise<AlbumBookDto> => aNoBook()),
   albumBookPreview: vi.fn(async (): Promise<BookPreviewDto> => aBookPreview()),
   requestAlbumBook: vi.fn(async (): Promise<AlbumBookDto> => aNoBook()),
+  validateBookDraft: vi.fn(async (): Promise<AlbumBookDto> => aNoBook()),
   deleteAlbumBook: vi.fn(async () => undefined),
+  // No draft: the server's own answer.
+  bookDraft: vi.fn(async (): Promise<BookDraftDto> => {
+    throw new ApiError(404, 'book.notFound')
+  }),
+  createBookDraft: vi.fn(async (): Promise<BookDraftDto> => aBookDraft()),
+  bookDraftPreview: vi.fn(async (): Promise<BookPreviewDto> => aBookDraftPreview()),
+  editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => ({
+    ...aBookDraft({ revision: 2 }),
+    inverse: { op: 'restorePhoto', photoId: 'p1' },
+  })),
+  deleteBookDraft: vi.fn(async () => undefined),
   requestReel: vi.fn(async () => ({
     status: 'queued' as const,
     photoCount: 3,

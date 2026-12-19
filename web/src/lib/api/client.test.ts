@@ -563,10 +563,57 @@ const ENDPOINTS: readonly EndpointCase[] = [
       }),
   },
   {
+    name: 'validateBookDraft',
+    verb: 'post',
+    path: `/api/events/${SLUG}/book`,
+    invoke: (client) => client.validateBookDraft(SLUG, 4),
+  },
+  {
     name: 'deleteAlbumBook',
     verb: 'del',
     path: `/api/events/${SLUG}/book`,
     invoke: (client) => client.deleteAlbumBook(SLUG),
+  },
+  {
+    name: 'bookDraft',
+    verb: 'get',
+    path: `/api/events/${SLUG}/book/draft`,
+    invoke: (client) => client.bookDraft(SLUG, 0),
+  },
+  {
+    name: 'createBookDraft',
+    verb: 'post',
+    path: `/api/events/${SLUG}/book/draft`,
+    invoke: (client) =>
+      client.createBookDraft(SLUG, {
+        title: 'Mariage',
+        subtitle: '',
+        style: 'classique',
+        selection: { kind: 'all' },
+        showAuthors: true,
+        showCaptions: true,
+        includeGuestbook: false,
+        printVersion: true,
+        timeZone: 'Europe/Paris',
+      }),
+  },
+  {
+    name: 'bookDraftPreview',
+    verb: 'get',
+    path: `/api/events/${SLUG}/book/draft/preview`,
+    invoke: (client) => client.bookDraftPreview(SLUG),
+  },
+  {
+    name: 'editBookDraft',
+    verb: 'post',
+    path: `/api/events/${SLUG}/book/draft/edits`,
+    invoke: (client) => client.editBookDraft(SLUG, 3, { op: 'removePhoto', photoId: 'p1' }),
+  },
+  {
+    name: 'deleteBookDraft',
+    verb: 'del',
+    path: `/api/events/${SLUG}/book/draft`,
+    invoke: (client) => client.deleteBookDraft(SLUG),
   },
   {
     name: 'preparation',

@@ -3,7 +3,7 @@ import { useApi } from '../../../lib/useApi'
 import { ApiError } from '../../../lib/http'
 import { useLoader, type LoaderState } from '../../../lib/useLoader'
 import type { AlbumBookInput } from '../../../lib/api/client'
-import type { AlbumBookDto } from '../../../lib/api/dto'
+import type { AlbumBookDto, BookDraftDto } from '../../../lib/api/dto'
 import { useAction, type ActionState } from './useAction'
 import { usePollWhile } from './usePollWhile'
 import { useRevalidateWhenVisible } from './useRevalidateWhenVisible'
@@ -56,6 +56,22 @@ export const useRequestAlbumBook = (): ActionState<[string, AlbumBookInput], Alb
   const api = useApi()
   return useAction(
     useCallback((slug: string, body: AlbumBookInput) => api.requestAlbumBook(slug, body), [api]),
+  )
+}
+
+/** « Valider le livre »: the book is made from the revision of the draft the host read (spec 47). */
+export const useValidateBookDraft = (): ActionState<[string, number], AlbumBookDto> => {
+  const api = useApi()
+  return useAction(
+    useCallback((slug: string, revision: number) => api.validateBookDraft(slug, revision), [api]),
+  )
+}
+
+/** « Relire et modifier » on a book with no draft: the server makes one from the settings (spec 47). */
+export const useCreateBookDraft = (): ActionState<[string, AlbumBookInput], BookDraftDto> => {
+  const api = useApi()
+  return useAction(
+    useCallback((slug: string, body: AlbumBookInput) => api.createBookDraft(slug, body), [api]),
   )
 }
 

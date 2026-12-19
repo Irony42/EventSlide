@@ -111,6 +111,15 @@ const handRolledReads = (source: string): number =>
  */
 const BESPOKE: ReadonlyMap<string, { readonly count: number; readonly reason: string }> = new Map([
   [
+    'features/admin/book/useBookDraft.ts',
+    {
+      count: 1,
+      reason:
+        'The pages of the draft on screen: a read held back a moment, aborted when the revision moves again, ' +
+        'and tagged with the revision it was asked for. useLoader reads once, for the key it was given.',
+    },
+  ],
+  [
     'features/admin/albumMail/AlbumMail.tsx',
     {
       count: 1,
