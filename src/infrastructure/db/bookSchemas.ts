@@ -8,7 +8,10 @@ import {
   type BookOptionsV2,
 } from '../../domain/book/bookOptionsV2'
 import type { BookPlan } from '../../domain/book/bookPlan'
+import { BOOK_EDIT_LIMITS, BOOK_TEXT_KEYS, type BookEdits } from '../../domain/book/bookDraft'
+import type { BookEdit } from '../../domain/book/bookEditPlan'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
+import { characterCount } from '../../domain/shared/plainText'
 import { EVENT_LANGUAGES } from '../../domain/events/eventLanguage'
 import { asGuestbookEntryId, asGuestId, asPhotoId } from '../../domain/shared/ids'
 
@@ -50,6 +53,17 @@ export const bookOptionsSchema: z.ZodType<BookOptionsV2, unknown> = z
   })
   .strict()
 
+/** A page of a plan. `id` is only in a draft's pages (spec 47): an automatic book's plan has none. */
+const planPageSchema = z.strictObject({
+  id: z.string().min(1).max(32).optional(),
+  template: z.enum(TEMPLATE_IDS),
+  slots: z.array(z.strictObject({ photoId: id.transform(asPhotoId) })),
+  messageIds: z.array(id.transform(asGuestbookEntryId)).optional(),
+  chapter: count.optional(),
+  circled: z.array(id.transform(asPhotoId)).optional(),
+  empties: z.array(z.number().int().min(1)).optional(),
+})
+
 /**
  * The plan: ids and numbers, nothing a guest wrote. Anything else, or any other key, is refused
  * at both ends, so a plan can never smuggle text into the table or out of it.
@@ -70,16 +84,7 @@ export const bookPlanSchema: z.ZodType<BookPlan, unknown> = z
         firstPage: z.number().int().min(1),
       }),
     ),
-    pages: z.array(
-      z.strictObject({
-        template: z.enum(TEMPLATE_IDS),
-        slots: z.array(z.strictObject({ photoId: id.transform(asPhotoId) })),
-        messageIds: z.array(id.transform(asGuestbookEntryId)).optional(),
-        chapter: count.optional(),
-        circled: z.array(id.transform(asPhotoId)).optional(),
-        empties: z.array(z.number().int().min(1)).optional(),
-      }),
-    ),
+    pages: z.array(planPageSchema),
     selectedCount: count,
     counts: z.strictObject({
       photos: count,
@@ -97,3 +102,155 @@ export const bookPlanSchema: z.ZodType<BookPlan, unknown> = z
     guestbookPage: z.number().int().min(1).nullable(),
   })
   .strict()
+
+// ---------------------------------------------------------------------------------------------------------------
+// Spec 47: the host's draft. Strict at every level, with the limits of 4.2.
+
+/** A text of the host: not empty (an empty text is a deleted key), at most `max` characters (code points). */
+const hostText = (max: number) =>
+  z.string().refine((text) => text.trim() !== '' && characterCount(text) <= max)
+const optionalText = (max: number) => z.string().refine((text) => characterCount(text) <= max)
+const unit = z.number().min(0).max(1)
+
+const bookCaptionEditSchema = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('hidden') }),
+  z.strictObject({ mode: z.literal('own'), text: hostText(BOOK_EDIT_LIMITS.caption) }),
+])
+const focalSchema = z.strictObject({ x: unit, y: unit })
+
+const bookEditsShape = {
+  texts: z.strictObject({
+    title: hostText(BOOK_EDIT_LIMITS.title).optional(),
+    subtitle: hostText(BOOK_EDIT_LIMITS.subtitle).optional(),
+    back: hostText(BOOK_EDIT_LIMITS.back).optional(),
+    thanksTitle: hostText(BOOK_EDIT_LIMITS.thanksTitle).optional(),
+    endNote: hostText(BOOK_EDIT_LIMITS.endNote).optional(),
+  }),
+  dedication: z
+    .strictObject({
+      text: hostText(BOOK_EDIT_LIMITS.dedicationText),
+      signature: optionalText(BOOK_EDIT_LIMITS.dedicationSignature),
+    })
+    .nullable(),
+  chapters: z.record(
+    z.string().regex(/^\d{1,3}$/),
+    z.strictObject({
+      title: hostText(BOOK_EDIT_LIMITS.chapterTitle).optional(),
+      subtitle: hostText(BOOK_EDIT_LIMITS.chapterSubtitle).optional(),
+    }),
+  ),
+  captions: z.record(id, bookCaptionEditSchema),
+  removedPhotos: z.array(id.transform(asPhotoId)).max(5000),
+  coverPhoto: id.transform(asPhotoId).nullable(),
+  focal: z.record(id, focalSchema),
+  guestbook: z.strictObject({
+    excluded: z.array(id.transform(asGuestbookEntryId)).max(5000),
+    quote: id.transform(asGuestbookEntryId).nullable(),
+  }),
+  textPages: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1).max(32),
+        chapter: count.nullable(),
+        title: optionalText(BOOK_EDIT_LIMITS.textPageTitle),
+        text: optionalText(BOOK_EDIT_LIMITS.textPageText),
+      }),
+    )
+    .max(200),
+}
+
+/** The schema of one key of `BookEdits`, optional: an undo carries only the keys it changes. */
+const bookEditsPartial = (key: keyof BookEdits) => (bookEditsShape[key] as z.ZodType).optional()
+
+export const bookEditsSchema = z.strictObject(bookEditsShape) as unknown as z.ZodType<
+  BookEdits,
+  unknown
+>
+
+/** The points of the proof the host left as they are (4.7). */
+export const bookProofAcksSchema: z.ZodType<readonly string[], unknown> = z
+  .array(z.string().min(1).max(600))
+  .max(1000)
+
+const pageRef = z.string().min(1).max(32)
+const slotRef = z.strictObject({ page: pageRef, slot: z.number().int().min(0).max(35) })
+const photoId = id.transform(asPhotoId)
+const messageId = id.transform(asGuestbookEntryId)
+
+/** One operation on a draft (4.4): what `POST …/book/draft/edits` takes, and what an undo carries back. */
+export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion('op', [
+  z.strictObject({
+    op: z.literal('setText'),
+    key: z.enum(BOOK_TEXT_KEYS),
+    text: z.string().max(2000).nullable(),
+  }),
+  z.strictObject({
+    op: z.literal('setChapterText'),
+    chapter: count,
+    field: z.enum(['title', 'subtitle']),
+    text: z.string().max(2000).nullable(),
+  }),
+  z.strictObject({
+    op: z.literal('setDedication'),
+    value: z
+      .strictObject({ text: z.string().max(2000), signature: z.string().max(2000) })
+      .nullable(),
+  }),
+  z.strictObject({
+    op: z.literal('setCaption'),
+    photoId,
+    caption: z
+      .discriminatedUnion('mode', [
+        z.strictObject({ mode: z.literal('hidden') }),
+        z.strictObject({ mode: z.literal('own'), text: z.string().max(2000) }),
+      ])
+      .nullable(),
+  }),
+  z.strictObject({ op: z.literal('setFocal'), photoId, focal: focalSchema.nullable() }),
+  z.strictObject({ op: z.literal('setGuestbook'), messageId, included: z.boolean() }),
+  z.strictObject({ op: z.literal('setQuote'), messageId: messageId.nullable() }),
+  z.strictObject({ op: z.literal('swapSlots'), a: slotRef, b: slotRef }),
+  z.strictObject({
+    op: z.literal('replacePhoto'),
+    page: pageRef,
+    slot: z.number().int().min(0).max(35),
+    photoId,
+  }),
+  z.strictObject({ op: z.literal('removePhoto'), photoId }),
+  z.strictObject({ op: z.literal('restorePhoto'), photoId }),
+  z.strictObject({ op: z.literal('setTemplate'), page: pageRef, template: z.enum(TEMPLATE_IDS) }),
+  z.strictObject({ op: z.literal('setCover'), photoId: photoId.nullable() }),
+  z.strictObject({
+    op: z.literal('addPhotoPage'),
+    after: pageRef,
+    photoIds: z.array(photoId).min(1).max(60),
+  }),
+  z.strictObject({ op: z.literal('deletePage'), page: pageRef }),
+  z.strictObject({ op: z.literal('resetPage'), page: pageRef }),
+  z.strictObject({
+    op: z.literal('ackProof'),
+    key: z.string().min(1).max(600),
+    acked: z.boolean().optional(),
+  }),
+  z.strictObject({
+    op: z.literal('restore'),
+    after: pageRef.nullable(),
+    replace: z.array(pageRef).max(500),
+    pages: z.array(planPageSchema).max(500),
+    // The partial `edits` of an undo: the same keys, strict.
+    edits: z.strictObject({
+      texts: bookEditsPartial('texts'),
+      dedication: bookEditsPartial('dedication'),
+      chapters: bookEditsPartial('chapters'),
+      captions: bookEditsPartial('captions'),
+      coverPhoto: bookEditsPartial('coverPhoto'),
+      focal: bookEditsPartial('focal'),
+      guestbook: bookEditsPartial('guestbook'),
+      textPages: bookEditsPartial('textPages'),
+    }),
+    removed: z.strictObject({
+      added: z.array(photoId).max(5000),
+      dropped: z.array(photoId).max(5000),
+    }),
+  }),
+]) as unknown as z.ZodType<BookEdit, unknown>
