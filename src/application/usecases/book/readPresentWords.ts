@@ -28,7 +28,7 @@ export const readPresentWords = async (
     readonly plan: BookPlan
     readonly options: Pick<BookOptionsV2, 'showAuthors'>
     readonly rows: readonly BookPhoto[]
-    readonly messageAuthors: ReadonlyMap<GuestbookEntryId, GuestId | null>
+    readonly messageAuthors: ReadonlyMap<GuestbookEntryId, GuestId>
   },
 ): Promise<{
   readonly names: ReadonlyMap<GuestId, string>
@@ -58,8 +58,7 @@ export const readPresentWords = async (
         if (id !== null) wanted.add(id)
       }
       for (const id of page.messageIds ?? []) {
-        const author = input.messageAuthors.get(id)
-        if (author !== undefined && author !== null) wanted.add(author)
+        wanted.add(input.messageAuthors.get(id)!)
       }
     }
     for (const photographer of plan.photographers.slice(0, MAX_THANKED)) {

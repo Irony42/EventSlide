@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { asEventId } from '../../../domain/shared/ids'
+import { aGuest, aGuestbookEntry, anEvent, aPhoto, atPlus } from '../../testing/builders'
+import { CapturingLogger } from '../../testing/capturingLogger'
+import { FakeAlbumBookDraftRepository } from '../../testing/fakeAlbumBookDraftRepository'
+import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
+import { FakeClientRepository } from '../../testing/fakeClientRepository'
+import { FakeClock } from '../../testing/fakeClock'
+import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
+import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
+import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
+import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
+import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
+import { RecordingEventBus } from '../../testing/recordingEventBus'
+import { makeCreateBookDraft } from './createBookDraft'
+import { makePreviewBookDraft } from './previewBookDraft'
+import { makeReadBookFacts } from './readBookFacts'
+
+const EVENT = asEventId('event-1')
+
+const world = () => {
+  const clients = new FakeClientRepository()
+  const events = new FakeEventRepository({ clients })
+  events.seed(anEvent({ id: 'event-1' }))
+  const photos = new FakePhotoRepository()
+  const guests = new FakeGuestRepository()
+  const guestbook = new FakeGuestbookRepository()
+  guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+  for (const n of [1, 2, 3]) {
+    photos.seed(
+      aPhoto({
+        id: `p${n}`,
+        eventId: 'event-1',
+        status: 'published',
+        createdAt: atPlus(n * 1000),
+        author: { kind: 'guest', id: 'guest-1' },
+      }),
+    )
+  }
+  guestbook.seed(
+    aGuestbookEntry({
+      id: 'm1',
+      eventId: 'event-1',
+      guestId: 'guest-1',
+      text: 'Bravo',
+      createdAt: atPlus(5),
+      moderation: 'auto',
+    }),
+  )
+  const deps = {
+    events,
+    clients,
+    drafts: new FakeAlbumBookDraftRepository(),
+    readFacts: makeReadBookFacts({ photos, reactions: new FakeReactionRepository(), guestbook }),
+    measurer: new FakeBookTextMeasurer(),
+    bus: new RecordingEventBus(),
+    clock: new FakeClock(atPlus(60 * 60_000)),
+    logger: new CapturingLogger(),
+    policy: { enabled: true, maxPhotos: 300, maxMessages: 60, printEnabled: true },
+    guests,
+    missions: new FakeMissionRepository(photos),
+  }
+  return deps
+}
+
+describe('previewBookDraft', () => {
+  it('refuses an event with no draft', async () => {
+    const result = await makePreviewBookDraft(world())({ eventId: EVENT })
+
+    expect(!result.ok && result.error.code).toBe('book.notFound')
+  })
+
+  it('draws the guest book and the names of the people it credits', async () => {
+    const deps = world()
+    await makeCreateBookDraft(deps)({
+      eventId: EVENT,
+      title: 'Livre',
+      subtitle: '',
+      style: 'classique',
+      selection: { kind: 'all' },
+      showAuthors: true,
+      showCaptions: true,
+      includeGuestbook: true,
+      printVersion: false,
+      timeZone: 'Europe/Paris',
+    })
+
+    const result = await makePreviewBookDraft(deps)({ eventId: EVENT })
+
+    expect(result.ok).toBe(true)
+    const preview = result.ok ? result.value : null
+    expect(preview?.pages.find((p) => p.template === 'messages')).toMatchObject({
+      messages: [{ text: 'Bravo', author: 'Zoë' }],
+    })
+    expect(preview?.thanks.names).toEqual([{ name: 'Zoë', photoCount: 3 }])
+  })
+})

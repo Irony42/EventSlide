@@ -27,7 +27,7 @@ export interface PublishedBookFacts {
   /** The words of each message the plan can place, as written: shown to the host in the preview, never stored. */
   readonly messageTexts: ReadonlyMap<
     GuestbookEntryId,
-    { readonly text: string; readonly guestId: GuestId | null }
+    { readonly text: string; readonly guestId: GuestId }
   >
 }
 
