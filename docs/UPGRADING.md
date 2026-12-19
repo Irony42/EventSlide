@@ -1592,3 +1592,24 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
   It copies the configuration, the logo, the venue photograph, the missions, the practical information and the replies'
   form; nothing a guest sent is copied, and the invitation of the copy starts switched off.
 - **A card on the event page helps send the album** to the guests the day after, once the evening is closed.
+
+## Upgrading to 3.27
+
+The photo-book editor (spec 47) applies **one migration**, 057 (`album_book_drafts`): a new table that holds the host's
+draft of the book, and four columns added to `album_books` (`version`, `from_draft_revision`, `validated_plan_json`,
+`validated_edits_json`) without rebuilding it. Every existing book reads as an automatic book of version 0, and nothing
+else is rewritten. It adds no setting. Back up before upgrading, as for any release.
+
+### Going back after a book was validated from a draft
+
+As for any migration, the old build refuses a database that has 057 applied ("downgrading is not supported"), and the
+way back is the archive taken before the upgrade ([Going back](#going-back)). **That is the supported path.** What
+follows is for someone who has taken the guard off a 3.26 build anyway (unsupported): it reads `corrupt` a plan carrying
+the new pages (`dedication`, `textPage`) or page ids, so remove the books validated from a draft first:
+
+```sql
+DELETE FROM album_books WHERE from_draft_revision IS NOT NULL;
+```
+
+then delete their PDF files from `<MEDIA_ROOT>/.books/` (`<event id>.pdf`, and the two printer files if any). The host asks for an
+automatic book again afterwards.
