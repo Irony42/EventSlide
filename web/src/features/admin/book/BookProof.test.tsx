@@ -1,0 +1,170 @@
+import { describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fr } from '../../../lib/i18n/fr'
+import type { BookProofItemDto } from '../../../lib/api/dto'
+import {
+  aBookDraft,
+  aBookDraftPreview,
+  aPreviewPhoto,
+  renderWithProviders,
+} from '../../../testing/renderWithProviders'
+import { BookCropDialog } from './BookCropDialog'
+import { BookProof } from './BookProof'
+import { pointText } from './bookProofText'
+
+const e = fr.bookEditor
+const item = (kind: string, more: Partial<BookProofItemDto> = {}): BookProofItemDto => ({
+  key: `${kind}:x`,
+  kind,
+  ...more,
+})
+
+const preview = () => {
+  const base = aBookDraftPreview()
+  return {
+    ...base,
+    pages: base.pages.map((page) => ({
+      ...page,
+      photos: page.photos.map((photo) => aPreviewPhoto(photo.id, { author: 'Léa' })),
+    })),
+  }
+}
+
+describe('pointText, the sentence of every kind of point', () => {
+  const photo = preview().pages.find((page) => page.photos.length > 0)!.photos[0]!.id
+  const cases: readonly [BookProofItemDto, string][] = [
+    [item('dpiBlock', { photoIds: [photo], dpi: 79 }), e.dpiBlockTitle],
+    [item('dpiWarn', { photoIds: [photo], dpi: 170 }), e.dpiWarnTitle],
+    [item('textOverflow', { textKey: 'title' }), e.overflowTitle],
+    [item('textOverflow', { textKey: 'chapter:0:title' }), e.overflowTitle],
+    [item('textOverflow', { textKey: 'chapter:1:subtitle' }), e.overflowTitle],
+    [item('textOverflow', { textKey: 'subtitle' }), e.overflowTitle],
+    [item('textOverflow', { textKey: 'dedication' }), e.overflowTitle],
+    [item('textOverflow', { textKey: 'unknown' }), e.overflowTitle],
+    [item('textOverflow'), e.overflowTitle],
+    [item('textPageEmpty'), e.emptyPageTitle],
+    [item('captionNoBox', { photoIds: [photo] }), e.captionNoBoxTitle],
+    [item('captionTooLong', { photoIds: [photo] }), e.captionLongTitle],
+    [item('guestbookOut', { count: 2 }), e.guestbookOutTitle],
+    [item('printTooLong', { count: 3 }), e.printTooLongTitle],
+    [item('somethingNew'), e.otherTitle],
+  ]
+  it.each(cases)('says %j with its own title', (point, title) => {
+    expect(pointText(fr, point, preview()).title).toBe(title)
+    expect(pointText(fr, point, null).title).toBe(title)
+  })
+
+  it('names the author of the photograph in the body of a resolution point', () => {
+    expect(
+      pointText(fr, item('dpiWarn', { photoIds: [photo], dpi: 170 }), preview()).body,
+    ).toContain('Léa')
+  })
+})
+
+describe('BookProof, what each point offers', () => {
+  const setup = (proof: ReturnType<typeof aBookDraft>['proof'], locked = false) => {
+    const handlers = { onSee: vi.fn(), onFix: vi.fn(), onAck: vi.fn() }
+    renderWithProviders(
+      <BookProof
+        draft={aBookDraft({ proof })}
+        preview={preview()}
+        locked={locked}
+        busy={false}
+        {...handlers}
+      />,
+    )
+    return { ...handlers, user: userEvent.setup() }
+  }
+  const empty = { block: [], check: [], acked: [], ok: [], info: [] }
+
+  it('offers « Revoir » on a point the host left as it is', async () => {
+    const acked = item('captionNoBox', { key: 'captionNoBox:p2', photoIds: ['p2'] })
+    const { onAck, user } = setup({ ...empty, acked: [acked] })
+    await user.click(await screen.findByRole('button', { name: e.checkAgain }))
+    expect(onAck).toHaveBeenCalledWith('captionNoBox:p2', false)
+  })
+
+  it('offers the layout fix of a resolution point and sends it', async () => {
+    const { onFix, user } = setup({
+      ...empty,
+      check: [item('dpiWarn', { photoIds: ['p1'], dpi: 170, pageId: 'p3' })],
+    })
+    const buttons = await screen.findAllByRole('button')
+    const fix = buttons.find((button) =>
+      /mise en page|plus petit|layout/i.test(button.textContent ?? ''),
+    )
+    expect(fix).toBeDefined()
+    await user.click(fix!)
+    expect(onFix).toHaveBeenCalled()
+  })
+
+  it('shows the new photographs as information, not as a point to correct', async () => {
+    setup({ ...empty, info: [item('newPhotos', { count: 4 })] })
+    expect(await screen.findByRole('heading', { name: e.proofTitle })).toBeVisible()
+    expect(screen.queryByRole('button', { name: e.leaveAsIs })).toBeNull()
+  })
+
+  it('offers nothing to write when the book is validated', async () => {
+    setup(
+      { ...empty, check: [item('captionNoBox', { key: 'captionNoBox:p2', photoIds: ['p2'] })] },
+      true,
+    )
+    await screen.findByRole('heading', { name: e.proofTitle })
+    expect(screen.queryByRole('button', { name: e.leaveAsIs })).toBeNull()
+  })
+
+  it('says every kind of point it is given without breaking', async () => {
+    setup({
+      ...empty,
+      block: [
+        item('dpiBlock', { photoIds: ['p1'], dpi: 79 }),
+        item('textOverflow', { textKey: 'title' }),
+      ],
+      check: [
+        item('textPageEmpty', { pageId: 'p2' }),
+        item('captionTooLong', { photoIds: ['p2'] }),
+        item('guestbookOut', { count: 1 }),
+        item('printTooLong', { count: 2 }),
+        item('mystery'),
+      ],
+    })
+    const tiles = await screen.findByRole('list', { name: e.proofCounts })
+    expect(within(tiles).getAllByRole('listitem')).toHaveLength(3)
+  })
+})
+
+describe('BookCropDialog', () => {
+  const setup = (focal: { x: number; y: number } | null) => {
+    const onSave = vi.fn()
+    renderWithProviders(
+      <BookCropDialog
+        open
+        imageUrl="/x.jpg"
+        focal={focal}
+        busy={false}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    )
+    return { onSave, user: userEvent.setup() }
+  }
+
+  it('saves the point it was opened on, unchanged', async () => {
+    const { onSave, user } = setup({ x: 0.2, y: 0.8 })
+    await user.click(await screen.findByRole('button', { name: e.cropSave }))
+    expect(onSave).toHaveBeenCalledWith({ x: 0.2, y: 0.8 })
+  })
+
+  it('lets the book crop the photograph itself again', async () => {
+    const { onSave, user } = setup({ x: 0.2, y: 0.8 })
+    await user.click(await screen.findByRole('button', { name: e.cropAuto }))
+    expect(onSave).toHaveBeenCalledWith(null)
+  })
+
+  it('opens on the centre when nothing was chosen', async () => {
+    const { onSave, user } = setup(null)
+    await user.click(await screen.findByRole('button', { name: e.cropSave }))
+    expect(onSave).toHaveBeenCalledWith({ x: 0.5, y: 0.5 })
+  })
+})
