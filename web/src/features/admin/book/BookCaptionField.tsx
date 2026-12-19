@@ -130,11 +130,13 @@ export function BookCaptionField(props: BookCaptionFieldProps) {
               role="status"
               className={cx(styles['fit'], state !== null && styles[state])}
             >
-              {state === 'overflow'
-                ? e.captionFitOver
-                : state === 'smaller'
-                  ? e.captionFitSmaller
-                  : e.captionFitOk}
+              {state === null
+                ? ''
+                : state === 'overflow'
+                  ? e.captionFitOver
+                  : state === 'smaller'
+                    ? e.captionFitSmaller
+                    : e.captionFitOk}
             </span>
             <span className={cx(styles['count'], over && styles['overflow'])}>
               {e.captionCount(used, BOOK_CAPTION_MAX)}
