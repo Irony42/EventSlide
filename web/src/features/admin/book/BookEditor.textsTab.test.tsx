@@ -8,6 +8,7 @@ import type {
   BookDraftDto,
   BookDraftEditDto,
   BookPreviewDto,
+  GuestbookQueueItemDto,
 } from '../../../lib/api/dto'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import {
@@ -369,7 +370,7 @@ describe('BookEditor, what the book repaired by itself', () => {
 })
 
 describe('BookEditor, the guest book panel, edge cases', () => {
-  const queue = (items: unknown[]) =>
+  const queue = (items: GuestbookQueueItemDto[]) =>
     vi.fn(async () => ({
       items,
       pendingCount: 0,
@@ -378,11 +379,11 @@ describe('BookEditor, the guest book panel, edge cases', () => {
       voiceOpensAtMs: null,
       serverNowMs: 0,
     }))
-  const word = (id: string, over: Record<string, unknown> = {}) => ({
+  const word = (id: string, over: Partial<GuestbookQueueItemDto> = {}): GuestbookQueueItemDto => ({
     id,
     text: `Mot ${id}`,
     authorName: `Invité ${id}`,
-    status: 'published',
+    status: 'published' as const,
     createdAt: '2026-12-19T10:00:00.000Z',
     allowedDecisions: [],
     voice: null,
