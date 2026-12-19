@@ -5,6 +5,7 @@ import { ApiError } from '../../../lib/http'
 import { fr } from '../../../lib/i18n/fr'
 import type { Api } from '../../../lib/api/client'
 import type { AlbumBookDto, BookDraftDto, BookDraftEditDto } from '../../../lib/api/dto'
+import { flushPromises } from '../../../testing/flushPromises'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import {
   aBook,
@@ -360,6 +361,7 @@ describe('BookEditor, a refused operation', () => {
     await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
     await user.click(await screen.findByRole('button', { name: e.remove }))
     expect(await screen.findByText(e.changedElsewhere)).toBeVisible()
+    await flushPromises()
     expect(screen.queryByText(/Le brouillon a changé entre-temps/)).toBeNull()
   })
 })
