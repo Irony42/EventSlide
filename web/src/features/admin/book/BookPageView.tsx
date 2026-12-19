@@ -600,7 +600,11 @@ function Contents({
       return sum + (lines === 1 ? (step * size) / body : lines * size * 1.2 + size * 0.9)
     }, 0)
   let size = body
-  while (heightAt(size) > listHeightPt && size > Math.min(body, Math.max(8, preview.look.minBodySize))) size -= 0.5
+  while (
+    heightAt(size) > listHeightPt &&
+    size > Math.min(body, Math.max(8, preview.look.minBodySize))
+  )
+    size -= 0.5
   return (
     <>
       <p
