@@ -10,6 +10,9 @@ import type { InvalidateBook } from './invalidateAlbumBook'
  * Never throws, whatever either step does. A failed repair is logged without any text.
  * A caption edit removes nothing: it only retires the file.
  */
+/** Only the error class, never its message: a message could carry a guest's words. */
+const causeName = (cause: unknown): string => (cause instanceof Error ? cause.name : 'unknown')
+
 export const makeInvalidateAndRepairBook =
   (deps: {
     readonly invalidate: InvalidateBook
@@ -22,7 +25,7 @@ export const makeInvalidateAndRepairBook =
     } catch (cause) {
       deps.logger.warn('could not retire a photo book', {
         eventId,
-        cause: cause instanceof Error ? cause.name : 'unknown',
+        cause: causeName(cause),
       })
     }
     if (reason === 'captionChanged') return
@@ -31,7 +34,7 @@ export const makeInvalidateAndRepairBook =
     } catch (cause) {
       deps.logger.warn('could not repair the book draft; the fail-closed read hides what left', {
         eventId,
-        cause: cause instanceof Error ? cause.name : 'unknown',
+        cause: causeName(cause),
       })
     }
   }
