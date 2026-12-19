@@ -1,4 +1,6 @@
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import { captionPlace, type CaptionPlace } from '../../../../domain/book/bookCaptionLayout'
+import type { TemplateId } from '../../../../domain/book/bookTemplates'
 import { mixHex } from '../../../../domain/book/bookRiso'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import type { Prepared } from '../bookImages'
@@ -195,6 +197,20 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
   ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size, boxH: box.h, fitted: size, overflowed })
   return height
 }
+
+/**
+ * Where the caption of a photograph in `slot` goes (spec 47, 4.3): the domain's `captionPlace`, read by every style's
+ * drawing so that the preview and the proof place the caption where the PDF does. A mount that is not tied to a template
+ * (a cover's photograph) passes none (`grid4` stands for "any": only the polaroid band, the single, the favourites page and
+ * the bleeding page tell templates apart, and those callers pass theirs): only the polaroid band, the single and the bleeding page tell templates apart.
+ */
+export const placeOf = (
+  ctx: DrawContext,
+  slot: Rect,
+  hero: boolean,
+  hasCaption: boolean,
+  template: TemplateId = 'grid4',
+): CaptionPlace => captionPlace(ctx.input.style.id, { template, w: slot.w, h: slot.h, hero }, hasCaption)
 
 /** A size for story text: what the page asks, but never under the style's own minimum. */
 export const body = (ctx: DrawContext, size: number): number => Math.max(size, ctx.input.style.minBodySize)

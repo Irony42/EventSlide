@@ -8,6 +8,16 @@
 /** A page of the book, in points (210 mm). */
 export const TRIM_PT = (210 * 72) / 25.4
 
+/** Where a photograph's caption goes, in points of its slot: what the server's `captionLayout` says (spec 47, 4.3). */
+export interface SlotCaption {
+  readonly room: number
+  readonly box: Box | null
+  readonly credit: 'joined' | 'below' | 'pen' | null
+}
+
+/** A slot whose photograph has no caption to place (a cover's): no room taken, no box. */
+export const NO_SLOT_CAPTION: SlotCaption = { room: 0, box: null, credit: null }
+
 export interface Box {
   readonly x: number
   readonly y: number
@@ -120,7 +130,7 @@ export const stickerFrame = (
   slot: Box,
   aspect: number,
   hero: boolean,
-  captioned: boolean,
+  captionRoom: number,
 ): { frame: Box; photo: Box; padPct: number; bandPt: number } => {
   const toPt = (v: number): number => (v / 100) * TRIM_PT
   const w = toPt(slot.w)
@@ -128,7 +138,7 @@ export const stickerFrame = (
   const pad = Math.min(2.2 * MM_PT, 0.04 * Math.min(w, h))
   const size = hero ? 11 : 7.5
   const band = size * 1.25 + 6
-  const caption = hero && captioned ? 30 : 0
+  const caption = captionRoom
   const avail = {
     x: slot.x,
     y: slot.y,

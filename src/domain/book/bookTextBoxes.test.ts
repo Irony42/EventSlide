@@ -77,7 +77,8 @@ describe('the box of a caption', () => {
       0,
       captionLayout('classique', 'single', 0, true).caption!,
     )
-    expect(bar).toMatchObject({ size: 7, floor: 5, height: 10 })
+    expect(bar).toMatchObject({ size: 7, floor: 5 })
+    expect(bar.height).toBeCloseTo(10, 9)
     expect(under).toMatchObject({ size: 11, floor: 7 })
   })
 
@@ -92,11 +93,14 @@ describe('the box of a caption', () => {
   it('gives a caption only the room the drawing leaves it under the byline, the chip or the sticker', () => {
     const at = (style: BookStyle) =>
       captionSpec(style, 'single', 0, captionLayout(style, 'single', 0, true).caption!)
-    expect(at('gazette').height).toBe(30)
-    expect(at('planche').height).toBe(26)
-    expect(at('riso').height).toBe(26)
-    expect(captionSpec('collection', 'single', 0, { w: 100, h: 20 }).height).toBe(22)
-    expect(captionSpec('planche', 'grid4', 0, { w: 100, h: 20 }).height).toBe(16)
+    expect(at('gazette').height).toBeCloseTo(30, 9)
+    expect(at('planche').height).toBeCloseTo(26, 9)
+    expect(at('riso').height).toBeCloseTo(26, 9)
+    expect(at('collection').height).toBeCloseTo(22, 9)
+    expect(
+      captionSpec('planche', 'grid4', 0, captionLayout('planche', 'grid4', 0, true).caption!)
+        .height,
+    ).toBeCloseTo(16, 9)
   })
 
   it('keeps the faces of the other styles', () => {

@@ -1,7 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { containBox, cornerSizePt, cornersRotation, fitSize, ptPct } from './bookGeometry'
+import {
+  containBox,
+  cornerSizePt,
+  cornersRotation,
+  fitSize,
+  ptPct,
+  type SlotCaption,
+} from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -106,7 +113,7 @@ export function CornerPhoto({
   url,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box
+  readonly slot: Box & { readonly caption: SlotCaption }
   readonly url: string
 }) {
   const credit = [photo.authorLabel, photo.missionLabel]
@@ -116,7 +123,7 @@ export function CornerPhoto({
   const captionSize = large ? 15 : 10
   const creditSize = large ? 12 : 8
   const creditH = credit === '' ? 0 : creditSize + 5
-  const captionH = photo.caption === null ? 0 : captionSize * 2.5
+  const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
   const gap = captionH + creditH === 0 ? 0 : 6
   const avail = { ...slot, h: slot.h - ptPct(captionH + creditH + gap) }
   const frame = containBox(avail, photo.width / photo.height)

@@ -23,6 +23,7 @@ import {
   type BookColours,
   type BookStyleDef,
 } from '../../../domain/book/bookStyles'
+import { captionPlace, PAGE_PT, type CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import { BOOK_TEMPLATES, pageCountOf, type TemplateId } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
@@ -128,7 +129,12 @@ export interface BookPreviewPage {
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhoto[]
   /** Where each photograph sits in this style, in the order of `photos`. */
-  readonly slots: readonly (PreviewBox & { readonly contain: boolean; readonly hero: boolean })[]
+  readonly slots: readonly (PreviewBox & {
+    readonly contain: boolean
+    readonly hero: boolean
+    /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
+    readonly caption: CaptionPlace
+  })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
@@ -474,6 +480,7 @@ export const makePreviewAlbumBook =
         cells === null
           ? index
           : cells.findIndex((cell) => cell.kind === 'photo' && cell.index === index)
+      const photos = page.slots.map((slot) => previewPhoto(slot.photoId))
       const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
       const boxOf = (cell: number): PreviewBox => {
         const { x, y, w, h } = slotForStyle(style, page.template, cell)
@@ -483,7 +490,7 @@ export const makePreviewAlbumBook =
         template: page.template,
         span: BOOK_TEMPLATES[page.template].span,
         chapter: page.chapter ?? null,
-        photos: page.slots.map((slot) => previewPhoto(slot.photoId)),
+        photos,
         circled: page.circled ?? [],
         sheet:
           page.template === 'contactSheet' && chapter !== undefined
@@ -516,6 +523,16 @@ export const makePreviewAlbumBook =
             h,
             contain: isContained(style, page.template, slot),
             hero: slot.role === 'hero',
+            caption: captionPlace(
+              style.id,
+              {
+                template: page.template,
+                w: (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
+                h: (h / 100) * PAGE_PT,
+                hero: slot.role === 'hero',
+              },
+              photos[index]!.caption !== null,
+            ),
           }
         }),
         boxes: BOOK_TEMPLATES[page.template].texts.map(({ x, y, w, h }) => ({ x, y, w, h })),

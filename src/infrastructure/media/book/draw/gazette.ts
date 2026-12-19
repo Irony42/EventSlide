@@ -5,7 +5,7 @@ import type { PlanPage } from '../../../../domain/book/bookPlan'
 import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { drawColumns } from './columns'
-import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, placeOf, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor } from './images'
 import { sheetBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -96,7 +96,7 @@ export const drawWhiteFrame = async (
   const large = slot.w >= 0.5 * TRIM_PT
   const pad = (large ? G.frameWidth : 1.1) * MM
   const bylineH = large ? 14 : 10
-  const captionH = extras.caption !== null && large ? 30 : 0
+  const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
   const room = bylineH + 3 + (captionH > 0 ? captionH + 3 : 0)
   const avail: Rect = { x: slot.x + pad, y: slot.y + pad, w: slot.w - 2 * pad, h: Math.max(slot.h - room - 2 * pad, 6 * MM) }
   const image = await imageFor(ctx, id, avail, 'contain')

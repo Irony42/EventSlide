@@ -635,6 +635,17 @@ export interface BookPreviewPageDto {
     readonly h: number
     readonly contain: boolean
     readonly hero: boolean
+    /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
+    readonly caption: {
+      readonly room: number
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      } | null
+      readonly credit: 'joined' | 'below' | 'pen' | null
+    }
   }[]
   /** The boxes the page's texts are drawn in. */
   readonly boxes: readonly {

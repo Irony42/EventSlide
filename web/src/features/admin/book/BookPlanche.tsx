@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { containBox, fitSize, polaroidRotation, ptPct } from './bookGeometry'
+import { containBox, fitSize, polaroidRotation, ptPct, type SlotCaption } from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -122,14 +122,14 @@ export function FramePhoto({
   enlarged,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box
+  readonly slot: Box & { readonly caption: SlotCaption }
   readonly url: string
   readonly enlarged: boolean
 }) {
   const large = slot.w >= 50
   const chipH = large ? 15 : 11
   const size = large ? 10 : 7.5
-  const captionH = photo.caption === null ? 0 : large ? 26 : 16
+  const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
   const room = chipH + 4 + captionH + (captionH > 0 ? 2 : 0)
   const avail = { ...slot, h: Math.max(slot.h - ptPct(room), MM(6)) }
   const frame = containBox(avail, photo.width / photo.height)

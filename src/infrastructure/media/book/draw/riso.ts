@@ -22,6 +22,7 @@ import {
   faceFor,
   noteOrnament,
   origin,
+  placeOf,
   type DrawContext,
   type Rect,
 } from './context'
@@ -374,7 +375,8 @@ export const drawDuotonePhoto = async (
   }
   const size = hero ? 11 : 7.5
   const band = size * 1.25 + 5
-  const caption = hero && extras.caption !== null ? 30 : 0
+  const place = placeOf(ctx, rect, hero, extras.caption !== null)
+  const caption = place.room
   const area: Rect = { x: rect.x, y: rect.y, w: rect.w, h: Math.max(rect.h - band - caption, 6 * MM) }
   // A lone photograph has the page to itself: the outlined rank behind it, a disc past its corner. Two or more share it with each other's labels.
   const big = hero && template === 'single'
@@ -391,8 +393,8 @@ export const drawDuotonePhoto = async (
   // A label stays off the figure under the photograph.
   const room = figure === null ? wide : Math.max(20 * MM, Math.min(wide, figure.x - placed.x - 3 * MM))
   let y = placed.y + placed.h + 4
-  if (caption > 0 && extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: placed.x, y, w: room, h: caption - 4 }, {
+  if (place.box !== null && extras.caption !== null) {
+    drawText(ctx, extras.caption, { x: placed.x, y, w: room, h: place.box.h }, {
       role: 'title',
       size: 18,
       fit: true,
@@ -443,8 +445,10 @@ export const drawDuotoneWideHalf = async (
     height: whole.h,
   })
   doc.restore()
-  if (half === 'right' && extras.caption !== null) {
-    drawText(ctx, extras.caption, mmBox(ctx, 14, 198, 150, 8), { role: 'body', size: 10, minSize: 7, noBreak: true, color: input.colours.ink })
+  const place = placeOf(ctx, { x: 0, y: 0, w: 2 * TRIM_PT, h: TRIM_PT }, true, extras.caption !== null, 'wide')
+  if (half === 'right' && extras.caption !== null && place.box !== null) {
+    const at = place.box
+    drawText(ctx, extras.caption, { x: origin(ctx.mode) + at.x - TRIM_PT, y: origin(ctx.mode) + at.y, w: at.w, h: at.h }, { role: 'body', size: 10, minSize: 7, noBreak: true, color: input.colours.ink })
   }
 }
 

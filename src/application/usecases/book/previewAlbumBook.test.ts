@@ -454,6 +454,19 @@ describe('La Gazette', () => {
 })
 
 describe('where things sit on the page', () => {
+  it("says where each photograph's caption goes (captionLayout), and gives a photograph without one no box", async () => {
+    seed({ id: 'p1', caption: 'Le gâteau' })
+    const withCaption = (await preview({ style: 'noir' })).pages.find((p) => p.photos.length > 0)!
+    expect(withCaption.slots[0]!.caption).toMatchObject({ credit: 'pen' })
+    expect(withCaption.slots[0]!.caption.box!.h).toBeGreaterThan(0)
+    expect(withCaption.slots[0]!.caption.room).toBeGreaterThan(withCaption.slots[0]!.caption.box!.h)
+
+    const bare = (await preview({ style: 'noir', showCaptions: false })).pages.find(
+      (p) => p.photos.length > 0,
+    )!
+    expect(bare.slots[0]!.caption).toEqual({ room: 0, box: null, credit: 'pen' })
+  })
+
   it('gives each photograph the slot its style gives it, and says whether it is contained', async () => {
     seed({ id: 'p1' })
     const classique = await preview({ style: 'classique' })
