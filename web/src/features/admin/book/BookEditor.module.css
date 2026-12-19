@@ -328,7 +328,7 @@
     position: sticky;
     inset-block-end: var(--book-kb, 0px);
     z-index: var(--z-nav);
-    max-block-size: 52dvh;
+    max-block-size: min(52dvh, calc(var(--book-vv, 100dvh) * 0.62));
     overflow-y: auto;
     overscroll-behavior: contain;
     margin-inline: calc(-1 * var(--space-4));

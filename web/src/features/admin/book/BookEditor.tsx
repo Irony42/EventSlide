@@ -57,24 +57,30 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
   const [tab, setTab] = useState<Tab>('proof')
   const stageRef = useRef<HTMLElement>(null)
-  useKeyboardInset(tab === 'edit')
   // On a phone the photo panel is a sheet over the lower half and the keyboard covers the rest: the page being
   // written on is brought back to the top, so the caption shows live above the keyboard.
   const showPage = useCallback((): void => {
-    if (typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 40rem)').matches)
-      return
-    stageRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+    // The CSS is a container query on the editor's width (40 rem): the stage is that wide, give or take its padding.
+    const stage = stageRef.current
+    if (stage === null || stage.clientWidth > 40 * 16) return
+    stage.scrollIntoView?.({ block: 'start' })
   }, [])
   const keepPageInView = useCallback(
     (event: { target: EventTarget }): void => {
       const field = event.target
-      if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) showPage()
+      // Only a field of the open sheet: the tray's own fields keep the page where it is.
+      if (
+        (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) &&
+        field.closest('[data-sheet="open"]') !== null
+      )
+        showPage()
     },
     [showPage],
   )
   const [face, setFace] = useState(1)
   const [selected, setSelected] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>(null)
+  useKeyboardInset(tab === 'edit' && selected !== null)
   // Escape leaves the replacing or swapping a photograph is in the middle of.
   const inMode = mode !== null
   useEffect(() => {
@@ -106,10 +112,9 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   )
   const place = selected === null || preview === null ? null : placeOf(preview, selected)
   // A photo touched opens the sheet over the lower half: the page it is on goes back in view above it.
-  const placed = place?.photo.id ?? null
   useEffect(() => {
-    if (placed !== null) showPage()
-  }, [placed, showPage])
+    if (selected !== null) showPage()
+  }, [selected, showPage])
   const asked = book.status === 'none' ? null : book
   const madeFromThis =
     asked !== null &&
@@ -412,6 +417,11 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         <div
           className={styles['side']}
           onFocusCapture={keepPageInView}
+          onKeyDown={(event) => {
+            // Escape puts the photo sheet down (a mode of the sheet, or a dialog, has the first Escape).
+            if (event.key === 'Escape' && !event.defaultPrevented && mode === null && !cropping)
+              setSelected(null)
+          }}
           role="tabpanel"
           id="book-panel"
           aria-labelledby={`book-tab-${tab}`}

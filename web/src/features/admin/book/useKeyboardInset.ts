@@ -8,8 +8,10 @@ import { useEffect } from 'react'
  */
 export function keyboardInset(
   layoutHeight: number,
-  viewport: { readonly height: number; readonly offsetTop: number },
+  viewport: { readonly height: number; readonly offsetTop: number; readonly scale?: number },
 ): number {
+  // A pinch-zoomed page shrinks the visual viewport without any keyboard.
+  if ((viewport.scale ?? 1) > 1.01) return 0
   return Math.max(0, Math.round(layoutHeight - viewport.height - viewport.offsetTop))
 }
 
@@ -19,7 +21,12 @@ export function useKeyboardInset(active: boolean): void {
     if (!active || viewport === null || viewport === undefined) return undefined
     const root = document.documentElement
     const update = (): void => {
-      root.style.setProperty('--book-kb', `${keyboardInset(window.innerHeight, viewport)}px`)
+      const inset = `${keyboardInset(root.clientHeight, viewport)}px`
+      if (root.style.getPropertyValue('--book-kb') !== inset)
+        root.style.setProperty('--book-kb', inset)
+      const seen = `${Math.round(viewport.height)}px`
+      if (root.style.getPropertyValue('--book-vv') !== seen)
+        root.style.setProperty('--book-vv', seen)
     }
     update()
     viewport.addEventListener('resize', update)
@@ -28,6 +35,7 @@ export function useKeyboardInset(active: boolean): void {
       viewport.removeEventListener('resize', update)
       viewport.removeEventListener('scroll', update)
       root.style.removeProperty('--book-kb')
+      root.style.removeProperty('--book-vv')
     }
   }, [active])
 }
