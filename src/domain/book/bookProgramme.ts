@@ -57,7 +57,7 @@ const instantOf = (day: string, time: string, timeZone: string): number | null =
   // A day with a clock change is not 24 hours long: look at the wall clock and move by what is missing.
   const shown = localParts(at, timeZone)
   const gap = wanted - (shown.hour * 60 + shown.minute)
-  if (Math.abs(gap) < 180) at += gap * 60_000
+  at += gap * 60_000
   return at
 }
 
