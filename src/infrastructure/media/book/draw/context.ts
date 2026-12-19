@@ -102,8 +102,10 @@ export const toRect = (
 // ------------------------------------------------------------------- text --
 
 /** The face a text is drawn in: the style's own if it has every glyph, the family's fallback if not. */
-export const faceFor = (ctx: DrawContext, role: FaceRole, text: string): string => {
-  const { faces } = ctx
+export const faceFor = (ctx: DrawContext, role: FaceRole, text: string): string => faceOf(ctx.faces, role, text)
+
+/** The same choice from the faces alone: the measurer (spec 47, 4.8) and the drawing must pick one face. */
+export const faceOf = (faces: Faces, role: FaceRole, text: string): string => {
   if (faces.designed[role] && covers(faces.paths[role], text)) return faces.paths[role]
   if (!faces.designed[role]) return faces.paths[role]
   return role === 'title' ? faces.fallback.bold : faces.fallback.regular
