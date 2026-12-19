@@ -82,7 +82,7 @@ describe('drawColumns', () => {
     expect(lines.every((line) => line.y >= BOX.y - 0.5 && line.y <= BOX.y + BOX.h)).toBe(true)
     const drawn = lines.map((line) => line.text).join(' ').replace(/\s+/g, ' ')
     for (const paragraph of paragraphs) for (const word of paragraph.split(' ')) expect(drawn).toContain(word)
-    expect(page.trace.at(-1)!.ellipsized).toBe(false)
+    expect(page.trace.at(-1)!.overflowed).toBe(false)
   })
 
   it('is balanced: a short text hangs only as low as it needs, not to the foot of the box', async () => {
@@ -332,7 +332,7 @@ describe('La Gazette, page by page', () => {
 
     expect(opening.ornaments.map((o) => o.kind)).toEqual(expect.arrayContaining(['band', 'frame']))
     expect(opening.trace.some((t) => t.text === brief.join('\n'))).toBe(true)
-    expect(opening.trace.find((t) => t.text === brief.join('\n'))!.ellipsized).toBe(false)
+    expect(opening.trace.find((t) => t.text === brief.join('\n'))!.overflowed).toBe(false)
     expect(opening.trace.some((t) => t.text === 'Photo : Léa, 21:47')).toBe(true)
   })
 
@@ -355,7 +355,7 @@ describe('La Gazette, page by page', () => {
 
     expect(letters.trace.some((t) => t.text === BOOK_TEXTS.fr.gazette.letters)).toBe(true)
     expect(flow.text.split('\n').filter((line) => line === '— Léa')).toHaveLength(3)
-    expect(flow.ellipsized).toBe(false)
+    expect(flow.overflowed).toBe(false)
   })
 
   it('prints the classified ads and the table of contents on the back cover, each ad inside its box', async () => {

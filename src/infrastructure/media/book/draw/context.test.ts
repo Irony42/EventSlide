@@ -33,31 +33,49 @@ describe('drawText: the trace of what a text took', () => {
     drawText(contextOf({ trace }), 'Merci', box, options)
 
     expect(trace).toEqual([
-      expect.objectContaining({ text: 'Merci', boxH: 30, fitted: 12, size: 12, ellipsized: false }),
+      expect.objectContaining({ text: 'Merci', boxH: 30, fitted: 12, size: 12, overflowed: false }),
     ])
   })
 
-  it('says a text shrunk to its floor and still too tall was ellipsized, as the renderer draws it', () => {
+  it('says a text shrunk to its floor and still too tall was overflowed, as the renderer draws it', () => {
     const trace: TextTrace[] = []
 
     drawText(contextOf({ trace }), LONG, box, { ...options, fit: true, minSize: 8 })
 
-    expect(trace[0]).toMatchObject({ fitted: 8, ellipsized: true })
+    expect(trace[0]).toMatchObject({ fitted: 8, overflowed: true })
     expect(trace[0]!.h).toBeGreaterThan(30)
   })
 
-  it('shrinks a text that can, and does not call it ellipsized', () => {
+  it('shrinks a text that can, and does not call it overflowed', () => {
     const trace: TextTrace[] = []
 
     drawText(contextOf({ trace }), 'Le gâteau, enfin, et un peu plus', box, { ...options, size: 40, fit: true })
 
     expect(trace[0]!.fitted).toBeLessThan(40)
-    expect(trace[0]!.ellipsized).toBe(false)
+    expect(trace[0]!.overflowed).toBe(false)
+  })
+})
+
+describe('drawText never cuts a text (spec 47, 4.8)', () => {
+  it('hands pdfkit neither an ellipsis nor a height, which would clip the lines past it', () => {
+    const ctx = contextOf()
+    const given: Record<string, unknown>[] = []
+    const original = ctx.doc.text.bind(ctx.doc)
+    ;(ctx.doc as { text: unknown }).text = (text: string, x: number, y: number, o: Record<string, unknown>) => {
+      given.push(o)
+      return original(text, x, y, o)
+    }
+
+    drawText(ctx, LONG, box, { ...options, fit: true, minSize: 8 })
+
+    expect(given).toHaveLength(1)
+    expect(given[0]).not.toHaveProperty('ellipsis')
+    expect(given[0]).not.toHaveProperty('height')
   })
 })
 
 describe('drawText in strict mode', () => {
-  it('throws instead of ellipsizing a text that does not fit at its floor', () => {
+  it('throws instead of overflowing a text that does not fit at its floor', () => {
     expect(() => drawText(contextOf({ strict: true }), LONG, box, { ...options, fit: true, minSize: 8 })).toThrow(
       TextOverflowError,
     )
@@ -110,7 +128,7 @@ describe('drawText in strict mode', () => {
     })
 
     expect(trace[0]!.fitted).toBeLessThan(12)
-    expect(trace[0]!.ellipsized).toBe(false)
+    expect(trace[0]!.overflowed).toBe(false)
   })
 })
 

@@ -33,7 +33,7 @@ export interface DrawContext {
   readonly ornaments?: OrnamentTrace[]
   /**
    * Strict mode (the tests turn it on, a book never does): a text that does not fit its box at its
-   * final size throws instead of being ellipsized, so a clipped text is a failure, not a surprise.
+   * final size throws instead of overflowing, so an overflowing text is a failure, not a surprise.
    */
   readonly strict?: boolean
 }
@@ -65,8 +65,8 @@ export interface TextTrace {
   readonly boxH: number
   /** The size it was finally drawn at, after the fit (what `size` already says; this is the name the specs use). */
   readonly fitted: number
-  /** Did it overflow its box, so that the renderer drew an ellipsis (or, strict, would have thrown)? */
-  readonly ellipsized: boolean
+  /** Did it overflow its box at its floor size? It is drawn whole, past the box (never cut); strict mode throws instead. */
+  readonly overflowed: boolean
 }
 
 export const origin = (mode: Mode): number => (mode === 'print' ? BLEED_PT : 0)
@@ -171,8 +171,8 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
       height = measure()
     }
   }
-  const ellipsized = height > box.h + EPSILON || tooWide()
-  if (ellipsized && ctx.strict === true) {
+  const overflowed = height > box.h + EPSILON || tooWide()
+  if (overflowed && ctx.strict === true) {
     throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
   }
   const y = options.valign === 'middle' ? box.y + Math.max(0, (box.h - height) / 2) : box.y
@@ -184,14 +184,13 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
   doc.text(shown, box.x, y, {
     characterSpacing: spacing,
     width: box.w,
-    height: box.h,
+    // No `height` and no `ellipsis`: pdfkit clips the lines past `height` even without an ellipsis, and a text is never cut.
     align: options.align ?? 'left',
     lineGap,
     ...(noBreak ? { lineBreak: false } : {}),
-    ellipsis: ctx.strict !== true,
   })
   doc.restore()
-  ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size, boxH: box.h, fitted: size, ellipsized })
+  ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size, boxH: box.h, fitted: size, overflowed })
   return height
 }
 
