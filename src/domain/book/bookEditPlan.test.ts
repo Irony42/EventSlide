@@ -855,3 +855,41 @@ describe('recomputePlanSummary and repaginate', () => {
     expect(violations.filter((v) => v.startsWith('parity'))).toEqual([])
   })
 })
+
+describe('numbers that count a double page for two (mutation: summary kept an index)', () => {
+  it('gives the favourites and the guest book the number of their page after a double page', () => {
+    const c = findCase((x) => {
+      const pages = x.draft.plan.pages
+      const wide = pages.findIndex((p) => p.template === 'wide')
+      return (
+        wide !== -1 &&
+        x.draft.plan.favouritesPage !== null &&
+        pages.findIndex((p) => p.template === 'favourites') > wide
+      )
+    }, 'magazine')
+    const { plan } = c.draft
+    const stale = { ...plan, favouritesPage: 1, guestbookPage: 1 }
+    const fresh = recomputePlanSummary(stale, c.facts, true)
+    expect(fresh.favouritesPage).toBe(plan.favouritesPage)
+    expect(fresh.favouritesPage).toBeGreaterThan(
+      plan.pages.findIndex((p) => p.template === 'favourites') + 1,
+    )
+  })
+})
+
+describe('the inverse of a focal point put over another', () => {
+  it('gives the first one back, not none', () => {
+    const { draft, facts } = draftCase(71)
+    const photoId = draft.plan.pages.find((p) => p.template === 'single')!.slots[0]!.photoId
+    const first = must(draft, { op: 'setFocal', photoId, focal: { x: 0.2, y: 0.3 } }, facts).draft
+    const second = applyBookEdit(
+      first,
+      { op: 'setFocal', photoId, focal: { x: 0.8, y: 0.9 } },
+      facts,
+    )
+    if (!second.ok) throw new Error('refused')
+    expect(second.value.inverse).toEqual({ op: 'setFocal', photoId, focal: { x: 0.2, y: 0.3 } })
+    const back = must(second.value.draft, second.value.inverse, facts).draft
+    expect(back.edits.focal[photoId]).toEqual({ x: 0.2, y: 0.3 })
+  })
+})
