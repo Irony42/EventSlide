@@ -1,7 +1,15 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { FAVOURITE_MIN_HEARTS, fitSize, ptPct, stickerFrame, stickerTilt } from './bookGeometry'
+import {
+  FAVOURITE_MIN_HEARTS,
+  NO_SLOT_CAPTION,
+  fitSize,
+  ptPct,
+  stickerFrame,
+  stickerTilt,
+  type SlotCaption,
+} from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -29,7 +37,7 @@ export function StickerPhoto({
   loved,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box
+  readonly slot: Box & { readonly caption: SlotCaption }
   readonly url: string
   readonly hero: boolean
   readonly loved: boolean
@@ -38,7 +46,7 @@ export function StickerPhoto({
     slot,
     photo.width / photo.height,
     hero,
-    photo.caption !== null,
+    slot.caption.room,
   )
   const size = hero ? 11 : 7.5
   const label = [photo.author, photo.time].filter(Boolean).join('  ')
@@ -78,10 +86,18 @@ export function StickerPhoto({
           {pad3(photo.photoNumber)}
         </span>
       </div>
-      {hero && photo.caption !== null ? (
+      {photo.caption !== null && slot.caption.box !== null ? (
         <p
           className={cx(styles['text'], styles['body'], styles['center'])}
-          style={at({ x: slot.x, y: frame.y + frame.h + ptPct(8), w: slot.w, h: ptPct(22) }, 11)}
+          style={at(
+            {
+              x: slot.x,
+              y: frame.y + frame.h + ptPct(slot.caption.room - slot.caption.box.h),
+              w: slot.w,
+              h: ptPct(slot.caption.box.h),
+            },
+            11,
+          )}
         >
           {photo.caption}
         </p>
@@ -206,7 +222,7 @@ export function FlatCover({
       </p>
       <StickerPhoto
         photo={cover.photo}
-        slot={{ x: MM(78), y: MM(84), w: MM(112), h: MM(92) }}
+        slot={{ x: MM(78), y: MM(84), w: MM(112), h: MM(92), caption: NO_SLOT_CAPTION }}
         url={photoUrl}
         hero
         loved={false}

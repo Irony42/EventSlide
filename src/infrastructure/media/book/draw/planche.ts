@@ -3,7 +3,7 @@ import type { BookPlan, PlanPage } from '../../../../domain/book/bookPlan'
 import { PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES, CONTACT_STRIP } from '../../../../domain/book/bookTemplates'
 import type { PhotoId } from '../../../../domain/shared/ids'
-import { MM, TRIM_PT, drawText, noteOrnament, toRect, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, drawText, noteOrnament, placeOf, toRect, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor, putImage } from './images'
 import { textBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -208,7 +208,7 @@ export const drawFrameMount = async (
   const large = slot.w >= 0.5 * TRIM_PT
   const chipH = large ? 15 : 11
   const size = large ? 10 : 7.5
-  const captionH = extras.caption === null ? 0 : large ? 26 : 16
+  const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
   const room = chipH + 4 + captionH + (captionH > 0 ? 2 : 0)
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - room, 6 * MM) }
   const line = 0.3 * MM

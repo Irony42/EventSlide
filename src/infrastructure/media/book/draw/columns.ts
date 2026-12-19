@@ -175,10 +175,11 @@ export const drawColumns = (
 
   // The shortest column height the text fits in: a line at a time.
   let height = laid.lineAdvance
-  while (height < box.h && flowAt(height).columns > options.columns) {
+  // A text that outruns its box (`overflowed`) is drawn whole, taller than the box: pdfkit drops the lines it has no column
+  // for, and a text is never cut (spec 47, 4.8). The overflow is the trace's to report, and strict mode's to refuse.
+  while (flowAt(height).columns > options.columns) {
     height += laid.lineAdvance / 2
   }
-  height = Math.min(height, box.h)
   const { breaks } = flowAt(height)
   if (options.rule !== undefined) {
     for (let i = 1; i < options.columns; i += 1) {

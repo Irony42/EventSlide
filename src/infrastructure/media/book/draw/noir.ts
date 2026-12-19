@@ -10,6 +10,7 @@ import {
   toRect,
   type DrawContext,
   type Rect,
+  placeOf,
 } from './context'
 import { imageBox, imageFor, sharedImage } from './images'
 
@@ -81,7 +82,7 @@ export const drawCornerMount = async (
   // rather than one line shrunk or cut at the slot's width.
   const lines = large ? (parts.length === 0 ? [] : [parts.join('  ·  ')]) : parts
   const creditH = lines.length * (creditSize + 5)
-  const captionH = extras.caption === null ? 0 : captionSize * 2.5
+  const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
   const gap = captionH + creditH === 0 ? 0 : 6
   const room = captionH + creditH + gap
   const line = NOIR_TOKENS.mountLine * MM

@@ -44,7 +44,17 @@ const withGuestbook = (): BookPreviewDto =>
         'single',
         [aPreviewPhoto('p1')],
         [],
-        [{ x: 12, y: 10, w: 76, h: 66, contain: true, hero: true }],
+        [
+          {
+            x: 12,
+            y: 10,
+            w: 76,
+            h: 66,
+            contain: true,
+            hero: true,
+            caption: { room: 0, box: null, credit: null },
+          },
+        ],
       ),
       aPreviewPage(
         'messages',
