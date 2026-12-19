@@ -1,0 +1,147 @@
+.proof {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.tile strong {
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.red strong {
+  color: var(--danger);
+}
+
+.yellow strong {
+  color: var(--warning);
+}
+
+.green strong {
+  color: var(--success);
+}
+
+.clear {
+  margin: 0;
+  color: var(--success);
+  font-size: var(--text-sm);
+}
+
+.group {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  color: var(--accent-contrast);
+}
+
+.point.block .glyph {
+  background: var(--danger);
+}
+
+.point.check .glyph {
+  background: var(--warning);
+}
+
+.point.acked .glyph {
+  background: var(--success);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  font-weight: 650;
+  font-size: var(--text-sm);
+}
+
+.body {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.leave {
+  color: var(--accent-strong);
+}
+
+.info {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

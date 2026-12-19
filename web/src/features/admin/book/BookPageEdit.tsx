@@ -1,0 +1,110 @@
+import type { BookPreviewPageDto } from '../../../lib/api/dto'
+import { cx } from '../../../design-system/classNames'
+import { useTranslations } from '../../../lib/i18n/useTranslations'
+import styles from './BookPageEdit.module.css'
+
+export type ProofLevel = 'block' | 'check'
+
+/** A place on a page: the page's id in the draft, and the slot's index in it. */
+export interface SlotAt {
+  readonly page: string
+  readonly slot: number
+}
+
+/** What the editor puts over the pages: the places a photograph may be touched, and what the proof says of them. */
+export interface PageEdit {
+  /** The photograph whose sheet is open. */
+  readonly selected: string | null
+  /** A photograph is being moved: the next place touched is where it goes. */
+  readonly moving: boolean
+  /** The worst point of the proof on a photograph. */
+  readonly marks: ReadonlyMap<string, ProofLevel>
+  readonly onPick: (at: SlotAt, photoId: string) => void
+  /** A photograph was dropped on another place. */
+  readonly onDrop: (from: SlotAt, to: SlotAt) => void
+}
+
+type Vars = React.CSSProperties & Record<`--${string}`, string | number>
+
+const NO_EDIT_TEMPLATES: ReadonlySet<string> = new Set(['favourites', 'contactSheet'])
+
+/**
+ * The buttons laid over a page's photographs while the host edits: one per place, over the slot the
+ * server drew, in percent of the page. A button is the only way to select a photograph (keyboard
+ * included); it can also be dragged onto another place to swap the two. The photographs themselves
+ * stay what `BookPageView` draws: this adds no pixel to the book.
+ */
+export function BookPageEdit({
+  page,
+  half,
+  edit,
+}: {
+  readonly page: BookPreviewPageDto
+  readonly half: 'left' | 'right' | null
+  readonly edit: PageEdit
+}) {
+  const t = useTranslations()
+  const id = page.id
+  if (id === undefined || id === null || NO_EDIT_TEMPLATES.has(page.template)) return null
+  if (page.slots.length === 0) return null
+
+  return (
+    <>
+      {page.slots.map((slot, index) => {
+        const photo = page.photos[index]
+        if (photo === undefined) return null
+        const at: SlotAt = { page: id, slot: index }
+        // A photograph over two faces is one place: each half covers its face whole.
+        const box = page.span === 2 ? { x: 0, y: 0, w: 100, h: 100 } : slot
+        const level = edit.marks.get(photo.id)
+        const label = t.bookEditor.photoButton(photo.author ?? photo.byline, level ?? null)
+        return (
+          <button
+            key={`${half ?? 'page'}-${photo.id}-${index}`}
+            type="button"
+            className={cx(
+              styles['place'],
+              edit.selected === photo.id && styles['selected'],
+              edit.moving && styles['target'],
+            )}
+            style={{ '--x': box.x, '--y': box.y, '--w': box.w, '--h': box.h } as Vars}
+            aria-label={label}
+            aria-pressed={edit.selected === photo.id}
+            data-photo={photo.id}
+            draggable
+            onClick={() => edit.onPick(at, photo.id)}
+            onDragStart={(event) => {
+              event.dataTransfer.setData('text/plain', JSON.stringify(at))
+              event.dataTransfer.effectAllowed = 'move'
+            }}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault()
+              try {
+                const from = JSON.parse(event.dataTransfer.getData('text/plain')) as unknown
+                if (
+                  typeof from === 'object' &&
+                  from !== null &&
+                  'page' in from &&
+                  'slot' in from &&
+                  typeof from.page === 'string' &&
+                  typeof from.slot === 'number'
+                ) {
+                  edit.onDrop({ page: from.page, slot: from.slot }, at)
+                }
+              } catch {
+                // Something else was dropped here: not a photograph of the book.
+              }
+            }}
+          >
+            {level === undefined ? null : (
+              <i className={cx(styles['flag'], styles[level])} aria-hidden="true">
+                !
+              </i>
+            )}
+          </button>
+        )
+      })}
+    </>
+  )
+}

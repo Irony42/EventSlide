@@ -1,0 +1,509 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { LoadFailure, Pending } from '../../../design-system/components/Async'
+import { Button } from '../../../design-system/components/Button'
+import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
+import { Dialog } from '../../../design-system/components/Dialog'
+import { Notice } from '../../../design-system/components/Notice'
+import { useToast } from '../../../design-system/components/useToast'
+import { cx } from '../../../design-system/classNames'
+import type { AlbumBookDto, BookDraftEdit, BookProofItemDto } from '../../../lib/api/dto'
+import { formatDateTime } from '../../../lib/format'
+import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
+import { useRequestAlbumBook } from '../hooks/useAlbumBook'
+import { Downloads } from '../AlbumBookPanel'
+import { BookCropDialog } from './BookCropDialog'
+import type { PageEdit } from './BookPageEdit'
+import { BookPhotoSheet } from './BookPhotoSheet'
+import { BookProof, type ProofFix } from './BookProof'
+import { BookTray } from './BookTray'
+import { BookValidateDialog } from './BookValidateDialog'
+import { BookViewer } from './BookViewer'
+import { faceOfPageId, marksOf, placeOf } from './bookEditorModel'
+import { useBookDraft } from './useBookDraft'
+import pageStyles from './BookPage.module.css'
+import styles from './BookEditor.module.css'
+
+type Tab = 'proof' | 'edit'
+type Mode = 'replace' | 'move' | null
+
+export interface BookEditorProps {
+  readonly slug: string
+  readonly book: AlbumBookDto
+  /** Reads the book's own state again (after a validation, after the draft was dropped). */
+  readonly reloadBook: () => void
+}
+
+/**
+ * The host's draft of the book, to read, mend and validate (spec 47, §3 and §6): the proof beside the
+ * book, the photograph sheet and the tray of the photographs left out, undo and redo, the dialog that
+ * validates, then the state of the book made from it.
+ *
+ * View-state and one operation per gesture: the rules are the server's (what an operation does, what
+ * undoes it, which points the proof raises). A refusal is shown as its sentence and the book stays as it was.
+ */
+export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
+  const t = useTranslations()
+  const e = t.bookEditor
+  const { locale } = useLocale()
+  const toast = useToast()
+  const d = useBookDraft(slug)
+  const request = useRequestAlbumBook()
+
+  const [tab, setTab] = useState<Tab>('proof')
+  const [face, setFace] = useState(1)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [mode, setMode] = useState<Mode>(null)
+  const [cropping, setCropping] = useState(false)
+  const [validating, setValidating] = useState(false)
+  const [big, setBig] = useState(false)
+  const [reverting, setReverting] = useState(false)
+  const [reopened, setReopened] = useState<number | null>(null)
+
+  const { draft, preview } = d
+
+  // Said once for each time the draft was read again because it changed elsewhere.
+  useEffect(() => {
+    if (d.changedElsewhere > 0) toast.show(e.changedElsewhere, { tone: 'warning' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the count is the event, not the toast api nor the sentence
+  }, [d.changedElsewhere])
+
+  const marks = useMemo(
+    () => (draft === null ? null : marksOf(draft.proof, preview)),
+    [draft, preview],
+  )
+  const place = selected === null || preview === null ? null : placeOf(preview, selected)
+  const asked = book.status === 'none' ? null : book
+  const madeFromThis =
+    asked !== null &&
+    draft !== null &&
+    asked.fromDraftRevision === draft.revision &&
+    (asked.status === 'queued' || asked.status === 'running' || asked.status === 'done')
+  // The validated book is read as it is until the host asks to change it again.
+  const locked = madeFromThis && reopened !== draft.revision
+
+  const toastAction = useCallback(
+    (label: string, onAction: () => void) => ({ label, onAction }),
+    [],
+  )
+
+  const doRedo = useCallback(async () => {
+    const result = await d.redo()
+    if (!result.ok) toast.show(result.message, { tone: 'danger' })
+    else toast.show(e.redone)
+  }, [d, toast, e])
+
+  const doUndo = useCallback(async () => {
+    const result = await d.undo()
+    if (!result.ok) toast.show(result.message, { tone: 'danger' })
+    else toast.show(e.undone, { action: toastAction(e.redo, () => void doRedo()) })
+  }, [d, toast, e, toastAction, doRedo])
+
+  /** One operation, with the sentence that says it was done and the way back. */
+  const run = useCallback(
+    async (edit: BookDraftEdit, done: string): Promise<boolean> => {
+      const result = await d.apply(edit)
+      if (!result.ok) {
+        // A conflict has its own sentence, said when the draft is read again.
+        if (!result.conflict) toast.show(result.message, { tone: 'danger' })
+        return false
+      }
+      toast.show(done, { action: toastAction(e.undo, () => void doUndo()) })
+      return true
+    },
+    [d, toast, e, toastAction, doUndo],
+  )
+
+  const select = useCallback((photoId: string | null) => {
+    setSelected(photoId)
+    setMode(null)
+    if (photoId !== null) setTab('edit')
+  }, [])
+
+  const swap = useCallback(
+    async (from: { page: string; slot: number }, to: { page: string; slot: number }) => {
+      if (from.page === to.page && from.slot === to.slot) return
+      await run({ op: 'swapSlots', a: from, b: to }, e.swapped)
+    },
+    [run, e],
+  )
+
+  const edit: PageEdit | undefined = useMemo(() => {
+    if (locked || marks === null) return undefined
+    return {
+      selected,
+      moving: mode === 'move',
+      marks: marks.photos,
+      onPick: (at, photoId) => {
+        if (mode === 'move' && place !== null) {
+          setMode(null)
+          void swap({ page: place.pageId, slot: place.slot }, at)
+          return
+        }
+        select(photoId)
+      },
+      onDrop: (from, to) => void swap(from, to),
+    }
+  }, [locked, marks, selected, mode, place, select, swap])
+
+  const see = (item: BookProofItemDto): void => {
+    if (preview === null) return
+    const pageId =
+      item.pageId ??
+      (item.photoIds?.[0] === undefined ? undefined : placeOf(preview, item.photoIds[0])?.pageId)
+    const found = pageId === undefined ? null : faceOfPageId(preview, pageId)
+    if (found !== null) setFace(found.face)
+  }
+
+  const fix = (item: BookProofItemDto, how: ProofFix): void => {
+    if (preview === null) return
+    const photoId = item.photoIds?.[0]
+    const at = photoId === undefined ? null : placeOf(preview, photoId)
+    if (at === null || photoId === undefined) return
+    if (how === 'smaller')
+      void run({ op: 'setTemplate', page: at.pageId, template: 'single' }, e.resized)
+    else {
+      setFace(at.face)
+      select(photoId)
+    }
+  }
+
+  const validate = async (): Promise<void> => {
+    if (draft === null) return
+    const result = await request.run('validate', slug, {
+      fromDraft: { revision: draft.revision },
+      acknowledged: true,
+    })
+    if (!result.ok) {
+      toast.show(result.message, { tone: 'danger' })
+      d.reload()
+      return
+    }
+    setValidating(false)
+    setReopened(null)
+    reloadBook()
+  }
+
+  const revert = async (): Promise<void> => {
+    const result = await d.discard()
+    setReverting(false)
+    if (!result.ok) {
+      toast.show(result.message, { tone: 'danger' })
+      return
+    }
+    reloadBook()
+  }
+
+  if (d.phase === 'loading' || (d.phase === 'ready' && draft === null)) {
+    return (
+      <div className={styles['editor']}>
+        <Pending label={e.opening} />
+      </div>
+    )
+  }
+  if (d.phase === 'failed') {
+    return (
+      <div className={styles['editor']}>
+        <LoadFailure message={d.error ?? ''} onRetry={d.reload} />
+      </div>
+    )
+  }
+  if (d.phase === 'missing' || draft === null || marks === null) {
+    return (
+      <div className={styles['editor']}>
+        <Notice tone="warning" variant="boxed" role="status">
+          {e.gone}
+        </Notice>
+        <Button variant="secondary" onClick={reloadBook}>
+          {e.goneBack}
+        </Button>
+      </div>
+    )
+  }
+
+  const redCount = draft.proof.block.length
+  const summary =
+    preview === null
+      ? ''
+      : t.bookPage.summary(
+          preview.pageCount,
+          preview.photoCount,
+          t.admin.bookStyleNames[preview.style],
+        )
+  const working = madeFromThis && asked !== null && asked.status !== 'done'
+
+  return (
+    <div className={styles['editor']}>
+      <header className={styles['bar']}>
+        <h1 className={styles['title']}>{t.admin.book}</h1>
+        <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
+          {d.saving ? e.saving : e.saved}
+        </p>
+        <div className={styles['barActions']}>
+          {locked ? null : (
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => void doUndo()}
+                disabled={!d.canUndo || d.saving}
+                aria-label={e.undo}
+              >
+                <span aria-hidden="true">↶</span>
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => void doRedo()}
+                disabled={!d.canRedo || d.saving}
+                aria-label={e.redo}
+              >
+                <span aria-hidden="true">↷</span>
+              </Button>
+            </>
+          )}
+          <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
+            {e.browse}
+          </Button>
+          {locked ? (
+            <Button variant="primary" onClick={() => setReopened(draft.revision)}>
+              {e.editAgain}
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => setValidating(true)}
+              disabled={d.saving || preview === null}
+            >
+              {e.validate}
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <div className={styles['tabs']} role="tablist" aria-label={e.tabsLabel}>
+        {(['proof', 'edit'] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`book-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls="book-panel"
+            className={styles['tab']}
+            onClick={() => setTab(id)}
+          >
+            {id === 'proof' ? e.tabProof : e.tabEdit}
+            {id === 'proof' && redCount > 0 ? (
+              <span className={styles['count']}>
+                {redCount}
+                <span className={styles['sr']}>{e.tileRed}</span>
+              </span>
+            ) : null}
+          </button>
+        ))}
+        {locked ? null : (
+          <button type="button" className={styles['revert']} onClick={() => setReverting(true)}>
+            {e.revert}
+          </button>
+        )}
+      </div>
+
+      {d.error === null ? null : (
+        <Notice tone="warning" variant="inline" role="alert">
+          {d.error}{' '}
+          <button type="button" className={styles['link']} onClick={d.reload}>
+            {t.bookPage.retry}
+          </button>
+        </Notice>
+      )}
+
+      <div className={styles['body']}>
+        <div
+          className={styles['side']}
+          role="tabpanel"
+          id="book-panel"
+          aria-labelledby={`book-tab-${tab}`}
+        >
+          {locked && asked !== null ? (
+            <section className={styles['validated']} aria-labelledby="book-validated">
+              {working ? (
+                <>
+                  <h2 id="book-validated" className={styles['validatedTitle']}>
+                    {asked.status === 'queued' ? t.bookPage.queued : t.bookPage.running}
+                  </h2>
+                  <p className={styles['validatedBody']}>{t.bookPage.workingNote}</p>
+                </>
+              ) : (
+                <>
+                  <h2 id="book-validated" className={styles['validatedTitle']}>
+                    {e.validatedAt(
+                      (asked.doneAt === null ? null : formatDateTime(asked.doneAt, locale)) ?? '',
+                      asked.version,
+                    )}
+                  </h2>
+                  <p className={styles['validatedBody']}>{e.validatedBody}</p>
+                  <Downloads book={asked} slug={slug} />
+                </>
+              )}
+            </section>
+          ) : tab === 'proof' ? (
+            <BookProof
+              draft={draft}
+              preview={preview}
+              locked={locked}
+              busy={d.saving}
+              onSee={see}
+              onFix={fix}
+              onAck={(key, acked) =>
+                void run({ op: 'ackProof', key, acked }, acked ? e.acked : e.unacked)
+              }
+            />
+          ) : place !== null && preview !== null ? (
+            <BookPhotoSheet
+              place={place}
+              draft={draft}
+              preview={preview}
+              busy={d.saving}
+              mode={mode}
+              onReplace={() => setMode('replace')}
+              onMove={() => setMode('move')}
+              onCrop={() => setCropping(true)}
+              onResize={() =>
+                void run(
+                  {
+                    op: 'setTemplate',
+                    page: place.pageId,
+                    template: place.page.template === 'full' ? 'single' : 'full',
+                  },
+                  e.resized,
+                )
+              }
+              onCover={() =>
+                void run(
+                  {
+                    op: 'setCover',
+                    photoId: draft.edits.coverPhoto === place.photo.id ? null : place.photo.id,
+                  },
+                  e.coverSet,
+                )
+              }
+              onRemove={() =>
+                void run({ op: 'removePhoto', photoId: place.photo.id }, e.removed).then((ok) => {
+                  if (ok) select(null)
+                })
+              }
+              onLayout={(template) =>
+                void run({ op: 'setTemplate', page: place.pageId, template }, e.layoutSet)
+              }
+              onResetPage={() => void run({ op: 'resetPage', page: place.pageId }, e.pageReset)}
+              onCancelMode={() => setMode(null)}
+            />
+          ) : (
+            <section className={styles['intro']}>
+              <h2 className={styles['introTitle']}>{e.editTitle}</h2>
+              <p>{locked ? e.lockedHint : e.editHint}</p>
+            </section>
+          )}
+        </div>
+
+        <section
+          className={styles['stage']}
+          aria-label={t.bookPage.previewLabel}
+          aria-busy={!d.settled}
+        >
+          <div className={styles['summary']}>
+            <span className={cx(styles['badge'], locked && styles['badgeDone'])}>
+              {locked ? e.badgeValidated : e.badgeDraft}
+            </span>
+            <span className={styles['count2']}>{summary}</span>
+            <span className={styles['busy']} role="status">
+              {!d.settled && preview !== null ? t.bookPage.refreshing : ''}
+            </span>
+          </div>
+          <div className={styles['viewer']}>
+            {preview === null ? (
+              <p role="status">{t.bookPage.refreshing}</p>
+            ) : (
+              <BookViewer
+                preview={preview}
+                face={face}
+                onFace={setFace}
+                settled={d.settled}
+                strip
+                edit={edit}
+                pageMarks={marks.pages}
+              />
+            )}
+          </div>
+          {locked ? null : (
+            <BookTray
+              tray={draft.tray}
+              choosing={mode === 'replace'}
+              busy={d.saving}
+              onChoose={(photoId) => {
+                if (place === null) return
+                void run(
+                  { op: 'replacePhoto', page: place.pageId, slot: place.slot, photoId },
+                  e.replaced,
+                ).then((ok) => {
+                  if (!ok) return
+                  setMode(null)
+                  setSelected(photoId)
+                })
+              }}
+              onMore={d.moreTray}
+              onCancel={() => setMode(null)}
+            />
+          )}
+        </section>
+      </div>
+
+      {place === null || preview === null ? null : (
+        <BookCropDialog
+          key={`${place.photo.id}-${cropping}`}
+          open={cropping}
+          imageUrl={place.photo.displayUrl}
+          focal={draft.edits.focal[place.photo.id] ?? null}
+          busy={d.saving}
+          onClose={() => setCropping(false)}
+          onSave={(focal) =>
+            void run({ op: 'setFocal', photoId: place.photo.id, focal }, e.cropped).then(
+              (ok) => ok && setCropping(false),
+            )
+          }
+        />
+      )}
+
+      <BookValidateDialog
+        key={`${draft.revision}-${validating}`}
+        open={validating}
+        draft={draft}
+        preview={preview}
+        requestsLeft={book.requestsLeftToday}
+        busy={request.busy}
+        onConfirm={() => void validate()}
+        onClose={() => setValidating(false)}
+      />
+
+      <Dialog
+        open={big}
+        title={t.bookPage.previewLabel}
+        onClose={() => setBig(false)}
+        className={pageStyles['bigDialog']}
+      >
+        {preview === null ? null : (
+          <div className={pageStyles['bigViewer']}>
+            <BookViewer preview={preview} face={face} onFace={setFace} strip={false} />
+          </div>
+        )}
+      </Dialog>
+
+      <ConfirmDialog
+        open={reverting}
+        title={e.revertTitle}
+        description={e.revertHint}
+        confirmLabel={e.revert}
+        onConfirm={() => void revert()}
+        onCancel={() => setReverting(false)}
+      />
+    </div>
+  )
+}

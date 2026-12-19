@@ -33,6 +33,7 @@ import {
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
+import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
 
@@ -55,6 +56,8 @@ export interface BookPageViewProps {
   readonly sheet: Sheet
   /** `thumb` for the strip's miniatures, `display` for the open spread. */
   readonly quality: 'thumb' | 'display'
+  /** The host's draft: the places of the photographs, touchable. Absent in every read-only view. */
+  readonly edit?: PageEdit | undefined
 }
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>
@@ -86,7 +89,7 @@ const urlOf = (context: Context, photo: BookPreviewPhotoDto): string =>
 
 const aspectOf = (photo: BookPreviewPhotoDto): number => photo.width / photo.height
 
-export function BookPageView({ preview, sheet, quality }: BookPageViewProps) {
+export function BookPageView({ preview, sheet, quality, edit }: BookPageViewProps) {
   const context: Context = { preview, quality }
   const colours: Vars = {
     '--bk-paper': preview.colours.paper,
@@ -106,7 +109,12 @@ export function BookPageView({ preview, sheet, quality }: BookPageViewProps) {
       data-book-page=""
       data-kind={sheet.kind === 'page' ? sheet.page.template : sheet.kind}
     >
-      <div className={styles['in']}>{content(context, sheet)}</div>
+      <div className={styles['in']}>
+        {content(context, sheet)}
+        {edit !== undefined && sheet.kind === 'page' ? (
+          <BookPageEdit page={sheet.page} half={sheet.half} edit={edit} />
+        ) : null}
+      </div>
     </div>
   )
 }

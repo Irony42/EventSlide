@@ -1,0 +1,222 @@
+/* The editor fills the column of the page: the bar, the tabs, then the side panel beside the book. */
+.editor {
+  container-type: inline-size;
+  container-name: editor;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-block-end: var(--space-8);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.saved {
+  margin: 0;
+  margin-inline-end: auto;
+  color: var(--success);
+  font-size: var(--text-sm);
+}
+
+.saving {
+  color: var(--text-secondary);
+}
+
+.barActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-block-end: 3px solid transparent;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  color: var(--text-primary);
+  border-block-end-color: var(--accent);
+}
+
+.tab:focus-visible,
+.link:focus-visible,
+.revert:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.4rem;
+  block-size: 1.4rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-full);
+  background: var(--danger);
+  color: var(--accent-contrast);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.revert,
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.revert {
+  margin-inline-start: auto;
+  min-block-size: var(--touch-min);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.side {
+  min-inline-size: 0;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.badge {
+  padding: 0.15rem var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.badgeDone {
+  color: var(--success);
+}
+
+.count2 {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.busy {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.viewer {
+  block-size: clamp(22rem, 58vh, 42rem);
+  min-block-size: 0;
+}
+
+.validated {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--success);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.validatedTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.validatedBody {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.intro p {
+  margin: 0;
+}
+
+.introTitle {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+}
+
+/* Side by side from 56 rem of column: the panel on its own column, the book as large as the rest allows. */
+@container editor (min-width: 56rem) {
+  .body {
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .side {
+    max-block-size: calc(100vh - 12rem);
+    overflow-y: auto;
+    padding-inline-end: var(--space-2);
+  }
+}

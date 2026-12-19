@@ -4,9 +4,26 @@ import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookPageView } from './BookPageView'
+import type { PageEdit, ProofLevel } from './BookPageEdit'
 import { SINGLE_BELOW_PX, STRIP_WINDOW, spreadLabel } from './bookLabels'
 import { findSpread, sheetsOf, singlesOf, spreadOfFace, spreadsOf, type Sheet } from './bookSpreads'
 import styles from './BookViewer.module.css'
+
+/** The worst point of the proof on the faces of a spread. */
+const markOf = (
+  marks: ReadonlyMap<string, ProofLevel> | undefined,
+  spread: { readonly left: Sheet | null; readonly right: Sheet | null },
+): ProofLevel | undefined => {
+  if (marks === undefined) return undefined
+  let worst: ProofLevel | undefined
+  for (const sheet of [spread.left, spread.right]) {
+    const id = sheet?.kind === 'page' ? sheet.page.id : undefined
+    const level = id === undefined || id === null ? undefined : marks.get(id)
+    if (level === 'block') return 'block'
+    if (level === 'check') worst = 'check'
+  }
+  return worst
+}
 
 export interface BookViewerFocus {
   /** Changes when the host did something that deserves a look (a different value jumps again). */
@@ -30,6 +47,10 @@ export interface BookViewerProps {
   readonly strip?: boolean
   /** Forces one face at a time, whatever the width (the phone's pinned preview). */
   readonly single?: boolean
+  /** The host's draft: touchable places over the open pages. */
+  readonly edit?: PageEdit | undefined
+  /** The worst point of the proof on each page of the draft, by page id: a dot on the miniature. */
+  readonly pageMarks?: ReadonlyMap<string, ProofLevel> | undefined
 }
 
 /**
@@ -45,6 +66,8 @@ export function BookViewer({
   settled = true,
   strip = true,
   single,
+  edit,
+  pageMarks,
 }: BookViewerProps) {
   const t = useTranslations()
   const root = useRef<HTMLDivElement>(null)
@@ -113,13 +136,18 @@ export function BookViewer({
         <div className={cx(styles['spread'], alone && styles['alone'])} data-spread={index}>
           <div className={styles['face']}>
             {spread.left === null ? null : (
-              <BookPageView preview={preview} sheet={spread.left} quality="display" />
+              <BookPageView preview={preview} sheet={spread.left} quality="display" edit={edit} />
             )}
           </div>
           {alone ? null : (
             <div className={styles['face']}>
               {spread.right === null ? null : (
-                <BookPageView preview={preview} sheet={spread.right} quality="display" />
+                <BookPageView
+                  preview={preview}
+                  sheet={spread.right}
+                  quality="display"
+                  edit={edit}
+                />
               )}
             </div>
           )}
@@ -162,6 +190,7 @@ export function BookViewer({
         >
           {spreads.map((item, position) => {
             const near = Math.abs(position - index) <= STRIP_WINDOW
+            const mark = markOf(pageMarks, item)
             return (
               <button
                 key={item.at}
@@ -190,6 +219,9 @@ export function BookViewer({
                   </>
                 ) : (
                   <span className={styles['chip']}>{position + 1}</span>
+                )}
+                {mark === undefined ? null : (
+                  <i className={cx(styles['mark'], styles[mark])} aria-hidden="true" />
                 )}
               </button>
             )
