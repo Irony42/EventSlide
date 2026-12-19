@@ -1,4 +1,4 @@
-import { DomainError } from '../../../domain/shared/errors'
+import type { DomainError } from '../../../domain/shared/errors'
 import type { EventId } from '../../../domain/shared/ids'
 import { ok, type Result } from '../../../domain/shared/result'
 import { openBookDraft, type BookDraftDeps } from './bookDraftAccess'

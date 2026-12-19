@@ -243,6 +243,43 @@ describe('the photo book, through the real composition root', () => {
     expect(repairs).toHaveLength(2)
   })
 
+  it('takes a removed photograph out of the host draft through the real repairer', async () => {
+    const s = await scene()
+    const [first, second] = s.photoIds
+    if (first === undefined || second === undefined) throw new Error('fixture')
+    const created = await s.booted.usecases.createBookDraft({
+      eventId: s.eventId,
+      title: 'Mariage de Camille',
+      subtitle: '',
+      style: 'classique',
+      selection: { kind: 'all' },
+      showAuthors: true,
+      showCaptions: true,
+      includeGuestbook: false,
+      printVersion: false,
+    })
+    expect(created.ok, JSON.stringify(!created.ok && created.error)).toBe(true)
+    const row = () =>
+      s.booted.db
+        .prepare<[string], { readonly revision: number; readonly plan_json: string }>(
+          'SELECT revision, plan_json FROM album_book_drafts WHERE event_id = ?',
+        )
+        .get(s.eventId)
+    const placed = async (): Promise<string[]> =>
+      (
+        JSON.parse(row()?.plan_json ?? '{"pages":[]}') as {
+          pages: { slots: { photoId: string }[] }[]
+        }
+      ).pages.flatMap((page) => page.slots.map((slot) => slot.photoId))
+    expect(await placed()).toContain(first)
+
+    await s.booted.usecases.deletePhoto({ eventId: s.eventId, photoId: first, actor: s.actor })
+
+    expect(await placed()).not.toContain(first)
+    expect(await placed()).toContain(second)
+    expect(row()?.revision).toBe(2)
+  })
+
   it('is retired when the host hides a photograph', async () => {
     const s = await scene()
     const [first] = s.photoIds

@@ -99,4 +99,52 @@ describe('readBookFacts', () => {
 
     expect(read.facts.messages.size).toBe(0)
   })
+
+  it('also reads the album as composeBook takes it: ids and numbers, the evening counted, videos and voices apart', async () => {
+    const photos = new FakePhotoRepository()
+    photos.seed(
+      aPhoto({
+        id: 'p1',
+        eventId: 'event-1',
+        status: 'published',
+        createdAt: atPlus(1_000),
+        caption: 'SECRET',
+      }),
+      aPhoto({ id: 'p2', eventId: 'event-1', status: 'published', createdAt: atPlus(2_000) }),
+      aClip({ id: 'c1', eventId: 'event-1', status: 'published' }),
+    )
+    const reactions = new FakeReactionRepository()
+    reactions.seed(aReaction({ id: 'r1', photoId: 'p1', guestId: 'guest-a' }))
+    const guestbook = new FakeGuestbookRepository()
+    guestbook.seed(
+      aGuestbookEntry({
+        id: 'm1',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        text: 'Mot',
+        createdAt: atPlus(1),
+        moderation: 'auto',
+      }),
+    )
+
+    const { input } = await makeReadBookFacts({ photos, reactions, guestbook })(
+      EVENT,
+      atPlus(60_000),
+      60,
+    )
+
+    expect(input.photos.map((p) => p.id)).toEqual([asPhotoId('p1'), asPhotoId('p2')])
+    expect(input.photos[0]).toMatchObject({ reactions: 1, hasCaption: true, missionId: null })
+    expect(input.messages.map((m) => m.id)).toEqual([asGuestbookEntryId('m1')])
+    expect(input.counts).toEqual({
+      photos: 2,
+      photographers: 1,
+      hearts: 1,
+      messages: 1,
+      voices: 0,
+      videos: 1,
+    })
+    // Never a word of a guest.
+    expect(JSON.stringify(input)).not.toContain('SECRET')
+  })
 })
