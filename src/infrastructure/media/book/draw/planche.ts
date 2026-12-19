@@ -141,7 +141,7 @@ export const drawContactSheet = async (ctx: DrawContext, page: PlanPage): Promis
       minSize: 14,
       color: input.colours.ink,
     })
-    drawText(ctx, chapterTitleWith(chapter, input.language, input.host), textBox(ctx, 'contactSheet', 1), {
+    drawText(ctx, chapterTitleWith(chapter, input.language, input.host, input.programme), textBox(ctx, 'contactSheet', 1), {
       role: 'authors',
       size: 17,
       fit: true,

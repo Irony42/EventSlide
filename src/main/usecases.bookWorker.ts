@@ -28,6 +28,7 @@ export const bookWorkerUseCases = (adapters: Adapters, wiring: BookWorkerWiring)
     reactions: adapters.reactions,
     guestbook: adapters.guestbook,
     missions: adapters.missions,
+    invites: adapters.guestInvites,
     media: adapters.media,
     books: adapters.books,
     bookFiles: adapters.bookFiles,

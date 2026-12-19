@@ -16,8 +16,8 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     drawGlassine(
       ctx,
       chapterNumeral(chapter.index),
-      chapterTitleWith(chapter, input.language, input.host),
-      chapterSubtitleWith(chapter, input.timeZone, input.language, input.host),
+      chapterTitleWith(chapter, input.language, input.host, input.programme),
+      chapterSubtitleWith(chapter, input.timeZone, input.language, input.host, input.programme),
     )
     return
   }
@@ -51,7 +51,7 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     align: 'center',
   })
   y += 6
-  y += drawText(ctx, chapterTitleWith(chapter, input.language, input.host), { ...box, y, h: 70 }, {
+  y += drawText(ctx, chapterTitleWith(chapter, input.language, input.host, input.programme), { ...box, y, h: 70 }, {
     role: 'title',
     size: loud(ctx) ? 36 : 26,
     fit: true,
@@ -60,10 +60,13 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     align: 'center',
   })
   rule(ctx, box.x + box.w / 2, y + 8, box.w * 0.25)
-  drawText(ctx, chapterSubtitleWith(chapter, input.timeZone, input.language, input.host), { ...box, y: y + 18, h: 30 }, {
+  drawText(ctx, chapterSubtitleWith(chapter, input.timeZone, input.language, input.host, input.programme), { ...box, y: y + 18, h: 30 }, {
     role: loud(ctx) ? 'authors' : 'body',
     kicker: loud(ctx),
     size: body(ctx, 11),
+    // A programme moment's place can make the line long.
+    fit: true,
+    minSize: 7,
     color: ink,
     align: 'center',
   })

@@ -1,5 +1,6 @@
 import type { EventLanguage } from '../events/eventLanguage'
 import { BOOK_TEXTS } from './bookTexts'
+import type { ProgrammeLabels } from './bookProgramme'
 import { dayMomentOf, formatClock, localParts, partyDayOf, type DayMoment } from './bookTime'
 
 /** Two consecutive photographs this far apart (or more) end a chapter. */
@@ -81,6 +82,11 @@ export interface PlanChapter {
   readonly endMs: number
   readonly photoCount: number
   readonly title: ChapterTitle
+  /**
+   * Spec 47, PR 6: the moment of the invitation's programme this chapter starts at (its id only: the
+   * words are read when the pages are drawn). Absent when no moment is within 30 minutes of the start.
+   */
+  readonly programmeMomentId?: string | undefined
   /** Page number of the opening, filled by `composeBook`. */
   readonly firstPage: number
 }
@@ -115,14 +121,33 @@ export const chapterTitleText = (title: ChapterTitle, language: EventLanguage): 
   return title.continued ? texts.continued(base) : base
 }
 
+/** The words of a chapter's moment, or `undefined` when it names none or the moment is gone (fail closed). */
+export const programmeWordsOf = (
+  chapter: Pick<PlanChapter, 'programmeMomentId'>,
+  programme: ProgrammeLabels | undefined,
+) =>
+  chapter.programmeMomentId === undefined ? undefined : programme?.get(chapter.programmeMomentId)
+
+/**
+ * A chapter's name: the label of its programme moment when it has one that still exists, else the time-of-day
+ * title (`chapterTitleText`).
+ */
+export const chapterNameText = (
+  chapter: Pick<PlanChapter, 'title' | 'programmeMomentId'>,
+  language: EventLanguage,
+  programme?: ProgrammeLabels,
+): string =>
+  programmeWordsOf(chapter, programme)?.label ?? chapterTitleText(chapter.title, language)
+
 /**
  * "de 19 h 30 à 22 h 05 · 84 photos". A chapter that starts and ends on the same minute (a lone photograph) says its
  * time once, "à 19 h 30 · 1 photo", never "de 19 h 30 à 19 h 30".
  */
 export const chapterSubtitleText = (
-  chapter: Pick<PlanChapter, 'startMs' | 'endMs' | 'photoCount'>,
+  chapter: Pick<PlanChapter, 'startMs' | 'endMs' | 'photoCount' | 'programmeMomentId'>,
   timeZone: string,
   language: EventLanguage,
+  programme?: ProgrammeLabels,
 ): string => {
   const texts = BOOK_TEXTS[language]
   const from = localParts(chapter.startMs, timeZone)
@@ -130,5 +155,11 @@ export const chapterSubtitleText = (
   const start = formatClock(from.hour, from.minute, language)
   const end = formatClock(to.hour, to.minute, language)
   const hours = start === end ? texts.timeAt(start) : texts.timeRange(start, end)
-  return `${hours} · ${texts.photoCount(chapter.photoCount)}`
+  // The venue's name of a programme moment goes before the count: "de 19 h 30 à 22 h 05 · Salle des fêtes · 84 photos".
+  const place = programmeWordsOf(chapter, programme)?.place
+  return [
+    hours,
+    ...(place === null || place === undefined ? [] : [place]),
+    texts.photoCount(chapter.photoCount),
+  ].join(' · ')
 }
