@@ -6,6 +6,7 @@ import { makeCreateBookDraft } from '../application/usecases/book/createBookDraf
 import { makeDeleteBookDraft } from '../application/usecases/book/deleteBookDraft'
 import { makeEditBookDraft } from '../application/usecases/book/editBookDraft'
 import { makeGetBookDraft } from '../application/usecases/book/getBookDraft'
+import { makePreviewBookDraft } from '../application/usecases/book/previewBookDraft'
 import { makeRecomposeBookDraft } from '../application/usecases/book/recomposeBookDraft'
 import type { BookDraftDeps } from '../application/usecases/book/bookDraftAccess'
 import { makeGetAlbumBook } from '../application/usecases/book/getAlbumBook'
@@ -205,6 +206,11 @@ export const photosUseCases = (
   editBookDraft: makeEditBookDraft(draftDepsOf(adapters, policy)),
   recomposeBookDraft: makeRecomposeBookDraft(draftDepsOf(adapters, policy)),
   deleteBookDraft: makeDeleteBookDraft(draftDepsOf(adapters, policy)),
+  previewBookDraft: makePreviewBookDraft({
+    ...draftDepsOf(adapters, policy),
+    guests: adapters.guests,
+    missions: adapters.missions,
+  }),
   downloadAlbumBook: makeDownloadAlbumBook({
     events: adapters.events,
     books: adapters.books,

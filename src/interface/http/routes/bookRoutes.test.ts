@@ -15,7 +15,6 @@ import { FakeBookTextMeasurer } from '../../../application/testing/fakeBookTextM
 import { FakeReactionRepository } from '../../../application/testing/fakeReactionRepository'
 import { makeReadBookFacts } from '../../../application/usecases/book/readBookFacts'
 import { FakeAlbumBookRepository } from '../../../application/testing/fakeAlbumBookRepository'
-import { FakeBookTextMeasurer } from '../../../application/testing/fakeBookTextMeasurer'
 import { FakeBookFileStore } from '../../../application/testing/fakeBookFileStore'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
 import { makeDeleteAlbumBook } from '../../../application/usecases/book/deleteAlbumBook'
@@ -31,6 +30,10 @@ import { makeCreateBookDraft } from '../../../application/usecases/book/createBo
 import { makeDeleteBookDraft } from '../../../application/usecases/book/deleteBookDraft'
 import { makeEditBookDraft } from '../../../application/usecases/book/editBookDraft'
 import { makeGetBookDraft } from '../../../application/usecases/book/getBookDraft'
+import {
+  makePreviewBookDraft,
+  type PreviewBookDraftDeps,
+} from '../../../application/usecases/book/previewBookDraft'
 import { makeRecomposeBookDraft } from '../../../application/usecases/book/recomposeBookDraft'
 
 /**
@@ -77,6 +80,8 @@ const draftUseCases = (input: {
   readonly photos: FakePhotoRepository
   readonly bus: BookDraftDeps['bus']
   readonly clock: BookDraftDeps['clock']
+  readonly guests: PreviewBookDraftDeps['guests']
+  readonly missions: PreviewBookDraftDeps['missions']
   readonly state: { enabled: boolean }
 }) => {
   const draftDeps: BookDraftDeps = {
@@ -107,6 +112,11 @@ const draftUseCases = (input: {
     editBookDraft: makeEditBookDraft(draftDeps),
     recomposeBookDraft: makeRecomposeBookDraft(draftDeps),
     deleteBookDraft: makeDeleteBookDraft(draftDeps),
+    previewBookDraft: makePreviewBookDraft({
+      ...draftDeps,
+      guests: input.guests,
+      missions: input.missions,
+    }),
   }
 }
 
@@ -203,6 +213,8 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
           photos,
           bus: deps.bus,
           clock: deps.clock,
+          guests: base.guests,
+          missions: new FakeMissionRepository(photos),
           state,
         }),
       }
@@ -972,6 +984,7 @@ describe('who may call the draft routes', () => {
     ],
     ['put', `${DRAFT_URL}/options`, { revision: 1, options: SETTINGS }],
     ['delete', DRAFT_URL, undefined],
+    ['get', `${DRAFT_URL}/preview`, undefined],
   ] as const
 
   it.each(DRAFT_ROUTES)('%s %s answers 401 without a session', async (method, url, body) => {
@@ -1178,6 +1191,109 @@ describe('GET /api/events/:eventSlug/book/draft', () => {
     expect(previewLimited.status).toBe(429)
     expect(write.status).toBe(200)
     expect(request.status).toBe(200)
+  })
+})
+
+describe('GET /api/events/:eventSlug/book/draft/preview', () => {
+  const PREVIEW_URL = `${DRAFT_URL}/preview`
+
+  it('answers 404 book.notFound while there is no draft', async () => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('book.notFound')
+  })
+
+  it('draws the draft: page ids, no text origin yet, fits empty, never cached', async () => {
+    const { agent } = await withDraft()
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body.pages.length).toBeGreaterThan(0)
+    expect(response.body.pages.every((page: { id?: string }) => typeof page.id === 'string')).toBe(
+      true,
+    )
+    expect(response.body.textOrigins).toEqual({})
+    expect(response.body.fits).toEqual({ texts: {}, captions: {} })
+    expect(response.body.cover.title).toBe('Mariage de Camille')
+    expect(response.body.cover.photo.thumbUrl).toContain('/api/events/mariage/photos/')
+  })
+
+  it('applies the host texts and says where they come from and whether they fit', async () => {
+    const { agent, created } = await withDraft()
+    await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send({
+        revision: created.body.revision,
+        edit: { op: 'setText', key: 'title', text: 'Titre du livre' },
+      })
+      .expect(200)
+    await agent
+      .post(`${DRAFT_URL}/edits`)
+      .send({
+        revision: created.body.revision + 1,
+        edit: { op: 'setText', key: 'subtitle', text: 'M'.repeat(80) },
+      })
+      .expect(200)
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.body.cover.title).toBe('Titre du livre')
+    expect(response.body.textOrigins).toMatchObject({ title: 'host', subtitle: 'host' })
+    expect(response.body.fits.texts.title).toBe('ok')
+    expect(response.body.fits.texts.subtitle).toBe('overflow')
+  })
+
+  it('is read by a moderator too, and fails closed on a photograph that is no longer published', async () => {
+    const { agent } = await withDraft('moderator')
+    const stored = (await subject.drafts.find(asEventId(WEDDING)))!
+    await subject.drafts.save(
+      asEventId(WEDDING),
+      {
+        ...stored,
+        revision: 2,
+        plan: {
+          ...stored.plan,
+          pages: stored.plan.pages.map((page) =>
+            page.slots.length > 0
+              ? { ...page, slots: [...page.slots, { photoId: 'p-gone' as never }] }
+              : page,
+          ),
+        },
+      },
+      1,
+      subject.clock.now(),
+    )
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(200)
+    expect(JSON.stringify(response.body)).not.toContain('p-gone')
+  })
+
+  it('answers 503 book.unavailable when the function is switched off', async () => {
+    const { agent } = await withDraft()
+    subject.state.enabled = false
+
+    const response = await agent.get(PREVIEW_URL)
+
+    expect(response.status).toBe(503)
+    expect(response.headers['cache-control']).toBe('no-store')
+  })
+
+  it('leaves the automatic preview as it was: no page id, no fits, no origins', async () => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.get(`/api/events/mariage/book/preview?${PREVIEW_QUERY}`)
+
+    expect(response.status).toBe(200)
+    expect(response.body).not.toHaveProperty('fits')
+    expect(response.body).not.toHaveProperty('textOrigins')
+    expect(response.body.pages[0]).not.toHaveProperty('id')
   })
 })
 

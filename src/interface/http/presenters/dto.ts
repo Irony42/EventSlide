@@ -2513,6 +2513,8 @@ export interface BookPreviewPhotoDto {
 
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
 export interface BookPreviewPageDto {
+  /** The page's id in a draft (spec 47): only the draft preview names its pages. */
+  readonly id?: string | null
   readonly template: string
   readonly span: 1 | 2
   readonly chapter: number | null
@@ -2681,6 +2683,13 @@ export interface BookPreviewDto {
     readonly text: string
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   } | null
+  /** Where each text comes from, by `proofBook` key; a key absent is automatic. Draft preview only (spec 47). */
+  readonly textOrigins?: Readonly<Record<string, 'auto' | 'programme' | 'host'>>
+  /** What the measurer says of the host's texts and the captions, by key; a key absent fits. Draft preview only. */
+  readonly fits?: {
+    readonly texts: Readonly<Record<string, 'ok' | 'smaller' | 'overflow'>>
+    readonly captions: Readonly<Record<string, 'ok' | 'smaller' | 'overflow'>>
+  }
 }
 
 // ---------------------------------------------------------- guests' replies --

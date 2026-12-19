@@ -3,7 +3,7 @@ import type { BookInput, BookMessage, BookPhoto } from '../../../domain/book/boo
 import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits'
 import { Caption } from '../../../domain/photos/caption'
 import { totalReactions } from '../../../domain/reactions/reactionTally'
-import type { EventId, GuestbookEntryId, PhotoId } from '../../../domain/shared/ids'
+import type { EventId, GuestId, GuestbookEntryId, PhotoId } from '../../../domain/shared/ids'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
@@ -24,6 +24,11 @@ export interface PublishedBookFacts {
   readonly input: BookInput
   /** The caption text of each photograph that has one, drawable (never stored, only measured). */
   readonly captions: ReadonlyMap<PhotoId, string>
+  /** The words of each message the plan can place, as written: shown to the host in the preview, never stored. */
+  readonly messageTexts: ReadonlyMap<
+    GuestbookEntryId,
+    { readonly text: string; readonly guestId: GuestId | null }
+  >
 }
 
 export type ReadBookFacts = (
@@ -123,5 +128,8 @@ export const makeReadBookFacts =
         videos,
       },
     }
-    return { facts: { photos: photoFacts, messages }, captions, input }
+    const messageTexts = new Map(
+      kept.map((entry) => [entry.id, { text: entry.text.value, guestId: entry.guestId }] as const),
+    )
+    return { facts: { photos: photoFacts, messages }, captions, input, messageTexts }
   }

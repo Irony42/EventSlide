@@ -297,20 +297,25 @@ const toBookPreviewPhotoDto = (slug: string, photo: BookPreviewPhoto): BookPrevi
   displayUrl: mediaUrl(slug, photo.id, DISPLAY_VARIANT.photo),
 })
 
-/** The book preview as the moderator's page reads it: ids become the URLs the API already serves. */
-// `fits`, `textOrigins` and the page ids are the draft's (spec 47, PR 4 declares them in the DTO): not sent yet.
+/**
+ * `fits`, `textOrigins` and the page ids belong to a draft (spec 47): the automatic preview does not send them, the draft
+ * preview (`draft: true`) does.
+ */
 export const toBookPreviewDto = (
   slug: string,
-  { fits: _fits, textOrigins: _origins, ...preview }: BookPreview,
+  { fits, textOrigins, ...preview }: BookPreview,
+  { draft = false }: { readonly draft?: boolean } = {},
 ): BookPreviewDto => ({
   ...preview,
   gazette: preview.gazette satisfies BookPreviewGazetteDto | null,
   riso: preview.riso satisfies BookPreviewRisoDto | null,
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo) },
-  pages: preview.pages.map(({ id: _id, ...page }): BookPreviewPageDto => ({
+  pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
+    ...(draft ? { id } : {}),
     ...page,
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo)),
   })),
+  ...(draft ? { fits, textOrigins } : {}),
 })
 
 export const toAlbumExportDto = (archive: AlbumExport): AlbumExportDto => ({

@@ -160,7 +160,6 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
   /**
    * The host's draft of the book (spec 47). A moderator of the event, like the book (moderators may edit, decision 2): it
    * carries ids and the host's own words, never a guest's text. `book.unavailable` is a `503`, as for the preview.
-   * The draft's page view model (`presentBookPages`) comes with the preview route that waits for PR 2d.
    */
   const unavailable = <T>(
     res: Parameters<typeof sendErrorAt>[0],
@@ -206,6 +205,24 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
       if (unavailable(res, result)) return
       sendResult(res, result, (response, state) =>
         sendJson<BookDraftDto>(response, toBookDraftDto(slug, state)),
+      )
+    }),
+  )
+
+  /**
+   * The draft's pages as the preview draws them (spec 47, 6): the host's words applied, where each text comes from and which
+   * texts fit. A moderator: it carries guest words, like `GET /book/preview`. Reads and writes nothing. Never cached.
+   */
+  router.get(
+    '/events/:eventSlug/book/draft/preview',
+    requireCapability('moderate', deps),
+    noStore,
+    draftReadLimiter,
+    withModerator(async ({ eventId, slug }, _req, res) => {
+      const result = await usecases.previewBookDraft({ eventId })
+      if (unavailable(res, result)) return
+      sendResult(res, result, (response, preview) =>
+        sendJson<BookPreviewDto>(response, toBookPreviewDto(slug, preview, { draft: true })),
       )
     }),
   )

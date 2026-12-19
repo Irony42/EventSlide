@@ -14,7 +14,7 @@ import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits
 import type { Photo } from '../../../domain/photos/photo'
 import { totalReactions } from '../../../domain/reactions/reactionTally'
 import { DomainError } from '../../../domain/shared/errors'
-import type { EventId, GuestId, MissionId, PhotoId } from '../../../domain/shared/ids'
+import type { EventId, PhotoId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
 import type { ClientRepository } from '../../ports/clientRepository'
@@ -28,7 +28,8 @@ import type { ReactionRepository } from '../../ports/reactionRepository'
 import { clientContextOf } from '../clients/clientContextOf'
 import { requireReadable } from '../shared/eventRole'
 import type { BookPreview } from './bookPreviewModel'
-import { MAX_THANKED, presentBookPages, textOrNull } from './presentBookPages'
+import { presentBookPages } from './presentBookPages'
+import { readPresentWords } from './readPresentWords'
 
 export type {
   BookPreview,
@@ -222,42 +223,16 @@ export const makePreviewAlbumBook =
       options,
     )
 
-    // ---- the words, only for what the plan keeps
-    const metaOf = new Map(rows.map((row) => [row.id, row]))
-    const missionIds = new Set<MissionId>()
-    for (const page of plan.pages) {
-      for (const slot of page.slots) {
-        const id = metaOf.get(slot.photoId)!.missionId
-        if (id !== null) missionIds.add(id)
-      }
-    }
-    const promptOfMission = new Map<MissionId, string>()
-    if (missionIds.size > 0) {
-      for (const mission of await missions.findByIds(eventId, [...missionIds])) {
-        const prompt = textOrNull(mission.prompt.toString(), 80)
-        if (prompt !== null) promptOfMission.set(mission.id, prompt)
-      }
-    }
-    const entryById = new Map(messageEntries.map((entry) => [entry.id, entry]))
-    const wanted = new Set<GuestId>()
-    if (options.showAuthors) {
-      for (const page of plan.pages) {
-        for (const slot of page.slots) {
-          const id = metaOf.get(slot.photoId)!.guestId
-          if (id !== null) wanted.add(id)
-        }
-        for (const id of page.messageIds ?? []) {
-          wanted.add(entryById.get(id)!.guestId)
-        }
-      }
-      for (const photographer of plan.photographers.slice(0, MAX_THANKED)) {
-        wanted.add(photographer.guestId)
-      }
-    }
-    const names =
-      wanted.size === 0
-        ? new Map<GuestId, string>()
-        : await guests.findNamesByIds(eventId, [...wanted])
+    const { names, prompts } = await readPresentWords(
+      { guests, missions },
+      {
+        eventId,
+        plan,
+        options,
+        rows,
+        messageAuthors: new Map(messageEntries.map((entry) => [entry.id, entry.guestId])),
+      },
+    )
 
     return ok(
       presentBookPages(
@@ -282,7 +257,7 @@ export const makePreviewAlbumBook =
           startsAt: event.startsAt ?? null,
           accentHue: event.settings.theme.accentHue,
         },
-        { names, prompts: promptOfMission, edits: null },
+        { names, prompts, edits: null },
         measurer,
       ),
     )

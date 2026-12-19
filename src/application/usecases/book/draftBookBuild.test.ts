@@ -212,7 +212,7 @@ describe('requestAlbumBook from a draft (spec 47)', () => {
   it('refuses a red point of the proof, measured: book.proofBlocking', async () => {
     await draftOf((draft) => ({
       ...draft,
-      edits: { ...draft.edits, texts: { title: 'OVERFLOW' } },
+      edits: { ...draft.edits, texts: { subtitle: 'M'.repeat(80) } },
     }))
 
     const result = await request()
@@ -224,7 +224,7 @@ describe('requestAlbumBook from a draft (spec 47)', () => {
   it('lets a text that fits under its base size through: only an overflow blocks', async () => {
     await draftOf((draft) => ({
       ...draft,
-      edits: { ...draft.edits, texts: { title: 'SMALLER' } },
+      edits: { ...draft.edits, texts: { title: 'M'.repeat(80) } },
     }))
 
     expect((await request()).ok).toBe(true)
