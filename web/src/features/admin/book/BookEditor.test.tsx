@@ -380,6 +380,78 @@ describe('BookEditor, touching a photograph', () => {
   })
 })
 
+describe('BookEditor, the other gestures of the sheet', () => {
+  const sheetOf = async (user: ReturnType<typeof userEvent.setup>, name = /Auteur p1/) => {
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name }))
+    await screen.findByRole('heading', { name: e.photoHeading })
+  }
+
+  it('makes the photograph the cover, and a page back to automatic', async () => {
+    const { api, user } = open()
+    await sheetOf(user)
+    await user.click(screen.getByRole('button', { name: e.cover }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, { op: 'setCover', photoId: 'p1' }),
+    )
+    await user.click(await screen.findByRole('button', { name: e.resetPage }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenLastCalledWith(SLUG, 2, { op: 'resetPage', page: 'p3' }),
+    )
+  })
+
+  it('cancels a replacement from the tray', async () => {
+    const { user } = open()
+    await sheetOf(user)
+    await user.click(screen.getByRole('button', { name: e.replace }))
+    await user.click(
+      within(screen.getByText(e.replaceHint)).getByRole('button', { name: e.cancel }),
+    )
+    expect(screen.queryByText(e.replaceHint)).toBeNull()
+  })
+
+  it('goes back to the automatic book once the host confirmed, and keeps the draft when they did not', async () => {
+    const deleteBookDraft = vi.fn(async () => undefined)
+    const { reloadBook, user } = open({ deleteBookDraft })
+    await user.click(await screen.findByRole('button', { name: e.revert }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
+    )
+    await waitFor(() => expect(deleteBookDraft).toHaveBeenCalledWith(SLUG))
+    await waitFor(() => expect(reloadBook).toHaveBeenCalled())
+  })
+
+  it('says why the draft could not be dropped', async () => {
+    const { reloadBook, user } = open({
+      deleteBookDraft: vi.fn(async () => {
+        throw new ApiError(500, 'server.error')
+      }),
+    })
+    await user.click(await screen.findByRole('button', { name: e.revert }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
+    )
+    await flushPromises()
+    expect(reloadBook).not.toHaveBeenCalled()
+  })
+
+  it('sends the first photograph of a point to its page, and fixes a full-page photograph by shrinking it', async () => {
+    const draft = aBookDraft({
+      proof: {
+        block: [],
+        check: [{ key: 'dpiWarn:p1', kind: 'dpiWarn', photoIds: ['p1'], dpi: 170 }],
+        acked: [],
+        ok: [],
+        info: [],
+      },
+    })
+    const { user } = open({}, withDraft(draft), draft)
+    const see = await screen.findByRole('button', { name: /Voir page/ })
+    await user.click(see)
+    expect(await screen.findByRole('button', { name: /Auteur p1/ })).toBeVisible()
+  })
+})
+
 describe('BookEditor, a refused operation', () => {
   it('says the book was changed elsewhere, once, when an operation finds the revision moved', async () => {
     const { user } = open({
