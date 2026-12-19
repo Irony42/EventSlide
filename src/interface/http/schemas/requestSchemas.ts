@@ -1012,7 +1012,20 @@ const requestBookBodyV2 = z.strictObject({
  * Either body, strictly: a v1 body that carries a v2 field (or the other way round) matches neither
  * and is a `400 request.invalid`, so nobody believes a choice was taken that was dropped.
  */
-export const requestBookBody = z.union([requestBookBodyV2, requestBookBodyV1])
+/**
+ * Spec 47: validate the host's draft at the revision the page saw. `acknowledged` must be `true` (the validation dialog's
+ * yes), and nothing else rides along: the options and the pages are the draft's own.
+ */
+const requestBookBodyFromDraft = z.strictObject({
+  fromDraft: z.strictObject({ revision: z.number().int().min(1) }),
+  acknowledged: z.literal(true),
+})
+
+export const requestBookBody = z.union([
+  requestBookBodyV2,
+  requestBookBodyV1,
+  requestBookBodyFromDraft,
+])
 
 export const topPhotosQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(10),

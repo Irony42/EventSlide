@@ -4,6 +4,7 @@ import { makeDeleteAlbumBook } from '../application/usecases/book/deleteAlbumBoo
 import { makeDownloadAlbumBook } from '../application/usecases/book/downloadAlbumBook'
 import { makeGetAlbumBook } from '../application/usecases/book/getAlbumBook'
 import { makePreviewAlbumBook } from '../application/usecases/book/previewAlbumBook'
+import { makeReadBookFacts } from '../application/usecases/book/readBookFacts'
 import { makeRequestAlbumBook } from '../application/usecases/book/requestAlbumBook'
 import { makeRecoverReels } from '../application/usecases/highlights/recoverReels'
 import { makeRequestReel } from '../application/usecases/highlights/requestReel'
@@ -156,6 +157,13 @@ export const photosUseCases = (
     clients: adapters.clients,
     photos: adapters.photos,
     books: adapters.books,
+    drafts: adapters.bookDrafts,
+    readFacts: makeReadBookFacts({
+      photos: adapters.photos,
+      reactions: adapters.reactions,
+      guestbook: adapters.guestbook,
+    }),
+    measurer: adapters.bookText,
     bus: adapters.bus,
     clock: adapters.clock,
     policy: policy.book,
@@ -169,6 +177,8 @@ export const photosUseCases = (
     maxPhotos: policy.book.maxPhotos,
     maxMessages: policy.book.maxMessages,
     printEnabled: policy.book.printEnabled,
+    maxPerEventPerDay: policy.book.maxPerEventPerDay,
+    clock: adapters.clock,
   }),
   previewAlbumBook: makePreviewAlbumBook({
     events: adapters.events,

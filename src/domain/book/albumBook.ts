@@ -121,9 +121,17 @@ export interface BookResult {
 
 /** A fact that voided the book at or after the instant its render started. */
 const isVoidedSinceStart = (book: AlbumBook): boolean =>
-  book.invalidatedAt !== null &&
-  book.startedAt !== null &&
-  book.invalidatedAt.getTime() >= book.startedAt.getTime()
+  (book.invalidatedAt !== null &&
+    book.startedAt !== null &&
+    book.invalidatedAt.getTime() >= book.startedAt.getTime()) ||
+  lostItsCopy(book)
+
+/**
+ * A book validated from a draft whose validated copy is gone (a fact voided it between the request and the render):
+ * it cannot be rendered and is never recomposed, so it ends `stale` with the reason that voided it (spec 47).
+ */
+export const lostItsCopy = (book: AlbumBook): boolean =>
+  book.fromDraftRevision !== null && book.validatedPlan === null
 
 /**
  * A render ended. A fact that voided the book **after the render started** wins over the

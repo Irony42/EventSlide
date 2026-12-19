@@ -1,4 +1,4 @@
-import { type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
+import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
@@ -8,8 +8,15 @@ import {
   estimatePlanBytes,
 } from '../../../domain/book/bookEstimate'
 import { bookExpiresAt } from '../../../domain/book/bookExpiry'
-import type { BookMessage, BookPhoto } from '../../../domain/book/bookInput'
-import { bookNumbers, composeBook, type PlanPage } from '../../../domain/book/bookPlan'
+import type { BookInput, BookMessage, BookPhoto } from '../../../domain/book/bookInput'
+import { factsOf } from '../../../domain/book/bookDraft'
+import { recomputePlanSummary, repairDraft } from '../../../domain/book/bookEditPlan'
+import {
+  bookNumbers,
+  composeBook,
+  type BookPlan,
+  type PlanPage,
+} from '../../../domain/book/bookPlan'
 import { planForPrint } from '../../../domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
@@ -154,6 +161,13 @@ const bookUnavailable = (): DomainError => DomainError.unexpected('book.unavaila
 /** The screen book opens with its cover and the inside of it: two pages before the plan's first. */
 const SCREEN_EXTRA_PAGES = 2
 
+/** The next free page id number of a draft's plan (`p<n>`): the repair may mint pages, never reusing one. */
+const nextPageSeq = (plan: BookPlan): number =>
+  plan.pages.reduce((next, page) => {
+    const match = /^p(\d{1,9})$/.exec(page.id ?? '')
+    return match === null ? next : Math.max(next, Number(match[1]) + 1)
+  }, 1)
+
 /** What the render pass needs of a photograph beyond its place in the plan: kept per selected row. */
 interface PhotoMeta {
   readonly hash: ContentHash
@@ -267,6 +281,14 @@ export const makeBuildNextAlbumBook = ({
     const startedAt = clock.now()
     announce(eventId)
 
+    // A book validated from a draft whose copy a fact voided before this pass cannot be rendered, and is never
+    // recomposed in silence: finishing it is how the domain makes it `stale`, with the reason that voided it.
+    if (lostItsCopy(claimed)) {
+      await books.finish(eventId, { kind: 'finished', result: emptyResult }, clock.now())
+      announce(eventId)
+      return { kind: 'stale', eventId }
+    }
+
     const context = await readable(eventId)
     if (context === null) return giveUp(claimed, 'unavailable')
     if (!(await diskHasRoom())) return giveUp(claimed, 'unavailable')
@@ -334,23 +356,47 @@ export const makeBuildNextAlbumBook = ({
         ).length
       : 0
 
-    const plan = composeBook(
-      {
-        photos: rows,
-        messages,
-        counts: {
-          photos: rows.length,
-          photographers: new Set(rows.flatMap((row) => (row.guestId === null ? [] : [row.guestId])))
-            .size,
-          hearts,
-          // The count of the snapshot, uncapped: the plan says how many are left in the export.
-          messages: written.length,
-          voices,
-          videos,
-        },
+    const input: BookInput = {
+      photos: rows,
+      messages,
+      counts: {
+        photos: rows.length,
+        photographers: new Set(rows.flatMap((row) => (row.guestId === null ? [] : [row.guestId])))
+          .size,
+        hearts,
+        // The count of the snapshot, uncapped: the plan says how many are left in the export.
+        messages: written.length,
+        voices,
+        videos,
       },
-      options,
-    )
+    }
+    // A book validated from a draft is not composed: its validated plan is read against what this pass found
+    // (a photograph unpublished, missing its file or beyond the ceiling is out; fail closed), then summed again.
+    // Everything after is the same render as an automatic book's.
+    const plan =
+      claimed.validatedPlan !== null && claimed.validatedEdits !== null
+        ? {
+            // The numbers of the evening are this pass's, not the draft's: a removed photograph is not in them.
+            ...recomputePlanSummary(
+              repairDraft(
+                {
+                  options,
+                  plan: claimed.validatedPlan,
+                  edits: claimed.validatedEdits,
+                  acks: [],
+                  notices: [],
+                  revision: claimed.fromDraftRevision ?? 0,
+                  pageSeq: nextPageSeq(claimed.validatedPlan),
+                  composedAt: null,
+                },
+                factsOf(input),
+              ).plan,
+              factsOf(input),
+              options.includeGuestbook,
+            ),
+            counts: input.counts,
+          }
+        : composeBook(input, options)
 
     const size = checkBookSize(plan.selectedCount, policy.maxPhotos)
     if (!size.ok) return giveUp(claimed, failureCodeOf(size.error))
@@ -477,6 +523,14 @@ export const makeBuildNextAlbumBook = ({
     const coverTime = formatClock(coverParts.hour, coverParts.minute, options.language)
     const { event } = context
     const logo = event.settings.logo
+    // The host's own cover texts (a draft's `edits.texts`) are what the PDF prints; an empty title never reaches the
+    // renderer: the options' title stands in. An empty subtitle is the date, as for an automatic book.
+    const hostTexts = claimed.validatedEdits?.texts
+    const coverTitle =
+      hostTexts?.title !== undefined && hostTexts.title.trim() !== ''
+        ? hostTexts.title
+        : options.title
+    const coverSubtitle = hostTexts?.subtitle ?? options.subtitle
     const render = renderer.render({
       plan,
       numbers: bookNumbers(plan, rows),
@@ -487,15 +541,15 @@ export const makeBuildNextAlbumBook = ({
       timeZone: options.timeZone,
       texts,
       cover: {
-        title: pdfSafeText(options.title, 80),
+        title: pdfSafeText(coverTitle, 80),
         subtitle:
-          options.subtitle === ''
+          coverSubtitle === ''
             ? formatLongDate(
                 (event.startsAt ?? rows[0]!.createdAt).getTime(),
                 options.timeZone,
                 options.language,
               )
-            : pdfSafeText(options.subtitle, 80),
+            : pdfSafeText(coverSubtitle, 80),
         photoId: coverId,
         photoAuthor: coverAuthor,
         photoTime: coverTime,

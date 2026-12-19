@@ -247,8 +247,8 @@ const isoOrNull = (date: Date | null): string | null => (date === null ? null : 
 
 /** The photo book as the host's screen reads it (spec 04, spec 26); `none` when none was ever asked for. */
 export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
-  const { book, counts, offer, printFiles } = state
-  if (book === null) return { status: 'none', albumCounts: counts, offer }
+  const { book, counts, offer, printFiles, requestsLeftToday } = state
+  if (book === null) return { status: 'none', albumCounts: counts, offer, requestsLeftToday }
   return {
     status: book.status,
     options: book.options,
@@ -280,6 +280,7 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     staleReason: book.staleReason,
     albumCounts: counts,
     offer,
+    requestsLeftToday,
   }
 }
 

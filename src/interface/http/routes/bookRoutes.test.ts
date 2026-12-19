@@ -10,6 +10,10 @@ import type { HttpConfig } from '../types'
 import type { HttpUseCases } from '../useCases'
 import { AT, aGuest, anEvent, aPhoto } from '../../../application/testing/builders'
 import { FakeGuestbookRepository } from '../../../application/testing/fakeGuestbookRepository'
+import { FakeAlbumBookDraftRepository } from '../../../application/testing/fakeAlbumBookDraftRepository'
+import { FakeBookTextMeasurer } from '../../../application/testing/fakeBookTextMeasurer'
+import { FakeReactionRepository } from '../../../application/testing/fakeReactionRepository'
+import { makeReadBookFacts } from '../../../application/usecases/book/readBookFacts'
 import { FakeAlbumBookRepository } from '../../../application/testing/fakeAlbumBookRepository'
 import { FakeBookFileStore } from '../../../application/testing/fakeBookFileStore'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
@@ -18,7 +22,6 @@ import { makeDownloadAlbumBook } from '../../../application/usecases/book/downlo
 import { makeGetAlbumBook } from '../../../application/usecases/book/getAlbumBook'
 import { makePreviewAlbumBook } from '../../../application/usecases/book/previewAlbumBook'
 import { FakeMissionRepository } from '../../../application/testing/fakeMissionRepository'
-import { FakeReactionRepository } from '../../../application/testing/fakeReactionRepository'
 import { makeRequestAlbumBook } from '../../../application/usecases/book/requestAlbumBook'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
 
@@ -81,9 +84,17 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             clients: base.clients,
             photos,
             books,
+            drafts: new FakeAlbumBookDraftRepository(),
+            readFacts: makeReadBookFacts({
+              photos,
+              reactions: new FakeReactionRepository(),
+              guestbook: new FakeGuestbookRepository(),
+            }),
+            measurer: new FakeBookTextMeasurer(),
             bus: deps.bus,
             clock: deps.clock,
             policy: {
+              maxMessages: 60,
               get enabled() {
                 return state.enabled
               },
@@ -106,6 +117,8 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             maxPhotos: 300,
             maxMessages: 60,
             printEnabled: state.printEnabled,
+            maxPerEventPerDay: 3,
+            clock: deps.clock,
           })(input)
         },
         previewAlbumBook: makePreviewAlbumBook({
@@ -282,6 +295,7 @@ describe('POST /api/events/:eventSlug/book', () => {
       staleReason: null,
       albumCounts: { photos: 1, messages: 0 },
       offer: { maxPhotos: 300, maxMessages: 60, printVersion: true },
+      requestsLeftToday: 2,
     })
   })
 
@@ -399,6 +413,7 @@ describe('GET /api/events/:eventSlug/book', () => {
       status: 'none',
       albumCounts: { photos: 1, messages: 0 },
       offer: { maxPhotos: 300, maxMessages: 60, printVersion: true },
+      requestsLeftToday: 3,
     })
 
     await agent.post('/api/events/mariage/book').send(BODY).expect(202)
@@ -415,6 +430,7 @@ describe('GET /api/events/:eventSlug/book', () => {
       status: 'none',
       albumCounts: { photos: 1, messages: 0 },
       offer: { maxPhotos: 300, maxMessages: 60, printVersion: true },
+      requestsLeftToday: 3,
     })
   })
 })

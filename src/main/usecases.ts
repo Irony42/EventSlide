@@ -76,6 +76,8 @@ import type { GallerySigner } from '../application/ports/gallerySigner'
 import type { AccountHoldings } from '../application/ports/accountHoldings'
 import { type EventCreationPolicy } from '../application/usecases/events/createEvent'
 import type { AlbumBookRepository } from '../application/ports/albumBookRepository'
+import type { BookTextMeasurer } from '../application/ports/bookTextMeasurer'
+import type { AlbumBookDraftRepository } from '../application/ports/albumBookDraftRepository'
 import type { BookFileStore } from '../application/ports/bookFileStore'
 import type { AlbumExportRepository } from '../application/ports/albumExportRepository'
 import type { ExportFileStore } from '../application/ports/exportFileStore'
@@ -130,6 +132,10 @@ export interface Adapters {
   /** The event's photo book (spec 04): its row, and the PDF file it names. */
   readonly books: AlbumBookRepository
   readonly bookFiles: BookFileStore
+  /** The host's draft of the photo book (spec 47): at most one per event. */
+  readonly bookDrafts: AlbumBookDraftRepository
+  /** Measures a text as the PDF draws it (spec 47, 4.8). */
+  readonly bookText: BookTextMeasurer
   /** The event's verified archive (spec 22): its row, and the ZIP file it names. */
   readonly exports: AlbumExportRepository
   readonly exportFiles: ExportFileStore

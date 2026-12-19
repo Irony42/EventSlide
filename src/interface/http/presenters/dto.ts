@@ -2291,6 +2291,8 @@ export type AlbumBookDto =
         readonly maxMessages: number
         readonly printVersion: boolean
       }
+      /** Books the host may still ask for in the rolling day (spec 47). */
+      readonly requestsLeftToday: number
     }
   | {
       readonly status: 'queued' | 'running' | 'done' | 'failed' | 'stale'
@@ -2359,6 +2361,8 @@ export type AlbumBookDto =
         readonly maxMessages: number
         readonly printVersion: boolean
       }
+      /** Books the host may still ask for in the rolling day (spec 47). */
+      readonly requestsLeftToday: number
       readonly requestedAt: string
       readonly doneAt: string | null
       readonly photoCount: number | null

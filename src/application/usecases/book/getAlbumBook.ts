@@ -9,6 +9,9 @@ import type { BookFileStore } from '../../ports/bookFileStore'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { PhotoRepository } from '../../ports/photoRepository'
+import type { Clock } from '../../ports/clock'
+import { bookWindowStart } from '../../../domain/book/bookCaps'
+import { countedRequests } from './bookDailyCount'
 import { requireReadable } from '../shared/eventRole'
 
 /**
@@ -26,7 +29,7 @@ export interface AlbumCounts {
 
 export interface GetAlbumBookDeps {
   readonly events: EventRepository
-  readonly books: Pick<AlbumBookRepository, 'find'>
+  readonly books: Pick<AlbumBookRepository, 'find' | 'countRequestsSince' | 'firstRequestSince'>
   readonly photos: Pick<PhotoRepository, 'countPublishedPhotos'>
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenByStatuses'>
   readonly bookFiles: Pick<BookFileStore, 'stat'>
@@ -36,6 +39,9 @@ export interface GetAlbumBookDeps {
   readonly maxMessages: number
   /** `BOOK_PRINT_ENABLED`: whether the form offers the printer version. */
   readonly printEnabled: boolean
+  /** `BOOK_MAX_PER_EVENT_PER_DAY`: the ceiling `requestsLeftToday` is counted against. */
+  readonly maxPerEventPerDay: number
+  readonly clock: Clock
 }
 
 /** What the box lets a book be, so the form offers only that. */
@@ -51,6 +57,8 @@ export interface AlbumBookState {
   readonly offer: BookOffer
   /** The sizes of the two printer files of a finished book that has them, else `null`. */
   readonly printFiles: { readonly interior: number; readonly cover: number } | null
+  /** Books the host may still ask for in the rolling day (spec 47): a request a removal or a failure voided is not counted. */
+  readonly requestsLeftToday: number
 }
 
 export type GetAlbumBook = (input: {
@@ -67,6 +75,8 @@ export const makeGetAlbumBook =
     maxPhotos,
     maxMessages,
     printEnabled,
+    maxPerEventPerDay,
+    clock,
   }: GetAlbumBookDeps): GetAlbumBook =>
   async ({ eventId }) => {
     const event = await events.findById(eventId)
@@ -89,10 +99,12 @@ export const makeGetAlbumBook =
       if (interior !== null && cover !== null)
         printFiles = { interior: interior.size, cover: cover.size }
     }
+    const { counted } = await countedRequests(books, eventId, bookWindowStart(clock.now()), book)
     return ok({
       book,
       counts: { photos: published, messages: messages.length },
       offer: { maxPhotos, maxMessages, printVersion: printEnabled },
       printFiles,
+      requestsLeftToday: Math.max(0, maxPerEventPerDay - counted),
     })
   }

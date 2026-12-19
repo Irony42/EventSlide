@@ -2405,6 +2405,10 @@ export const pt: UiText = {
     'highlight.empty': 'Nenhuma favorita por enquanto.',
     'book.alreadyRunning': 'Um fotolivro já está sendo preparado.',
     'book.empty': 'Nenhuma foto publicada por enquanto: não há fotolivro para fazer.',
+    'book.draftExists': 'Já existe um rascunho: volte ao livro automático para fazer um novo.',
+    'book.draftConflict': 'O rascunho mudou entretanto: recarregue-o antes de continuar.',
+    'book.proofBlocking': 'Ainda há pontos vermelhos a corrigir antes de validar o livro.',
+    'book.editInvalid': 'Esta alteração não é possível neste livro.',
     'book.dailyLimitReached':
       'Você atingiu o limite de fotolivros de hoje. Tente novamente amanhã.',
     'book.unavailable': 'Os fotolivros estão indisponíveis no momento.',

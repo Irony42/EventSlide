@@ -121,6 +121,8 @@ export type AlbumBookDto =
         readonly maxMessages: number
         readonly printVersion: boolean
       }
+      /** Books the host may still ask for in the rolling day (spec 47). */
+      readonly requestsLeftToday: number
     }
   | {
       readonly status: 'queued' | 'running' | 'done' | 'failed' | 'stale'
@@ -178,6 +180,8 @@ export type AlbumBookDto =
         readonly maxMessages: number
         readonly printVersion: boolean
       }
+      /** Books the host may still ask for in the rolling day (spec 47). */
+      readonly requestsLeftToday: number
     }
 /** The three styles of the photo book (spec 26). */
 export type AlbumBookStyle =
