@@ -61,4 +61,10 @@ describe('readBookProgramme', () => {
     expect(programme.slots).toEqual([])
     expect(programme.labels.size).toBe(2)
   })
+
+  it('has nothing when the settings row vanished between the two reads', async () => {
+    const repository = await held()
+    repository.findRsvpSettings = async () => null
+    expect((await readBookProgramme(repository, EVENT)).slots).toEqual([])
+  })
 })
