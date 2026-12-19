@@ -1,0 +1,515 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ApiError } from '../../../lib/http'
+import { fr } from '../../../lib/i18n/fr'
+import type { Api } from '../../../lib/api/client'
+import type { AlbumBookDto, BookDraftDto, BookDraftEditDto } from '../../../lib/api/dto'
+import { FakeEventSource } from '../../../testing/fakeEventSource'
+import {
+  aBook,
+  aBookDraft,
+  aBookDraftPreview,
+  aNoBook,
+  aPreviewPhoto,
+  fakeApi,
+  renderWithProviders,
+} from '../../../testing/renderWithProviders'
+import { BookEditor } from './BookEditor'
+
+const SLUG = 'camille-et-sacha'
+const e = fr.bookEditor
+
+/** The draft's book, with the guests who sent the photographs named so the buttons over them have names. */
+const preview = () => {
+  const base = aBookDraftPreview()
+  return {
+    ...base,
+    pages: base.pages.map((page) => ({
+      ...page,
+      photos: page.photos.map((photo) =>
+        aPreviewPhoto(photo.id, { author: `Auteur ${photo.id}`, hearts: 3 }),
+      ),
+    })),
+  }
+}
+
+const withDraft = (draft: BookDraftDto = aBookDraft()): AlbumBookDto => ({
+  ...aNoBook(),
+  draft: { revision: draft.revision, updatedAt: '2026-12-19T10:00:00.000Z' },
+})
+
+interface Setup {
+  readonly api: Api
+  readonly reloadBook: ReturnType<typeof vi.fn>
+}
+
+const open = (
+  overrides: Partial<Api> = {},
+  book: AlbumBookDto = withDraft(),
+  draft: BookDraftDto = aBookDraft(),
+): Setup & { readonly user: ReturnType<typeof userEvent.setup> } => {
+  const reloadBook = vi.fn()
+  let revision = draft.revision
+  const api = fakeApi({
+    bookDraft: vi.fn(async () => ({ ...draft, revision })),
+    bookDraftPreview: vi.fn(async () => preview()),
+    editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => {
+      revision += 1
+      return {
+        ...draft,
+        revision,
+        inverse: { op: 'restorePhoto', photoId: 'p1' },
+      }
+    }),
+    ...overrides,
+  })
+  renderWithProviders(<BookEditor slug={SLUG} book={book} reloadBook={reloadBook} />, { api })
+  return { api, reloadBook, user: userEvent.setup() }
+}
+
+/** Turns the book from its first spread (the inside of the cover and page 1) to the one asked for. */
+const turn = async (user: ReturnType<typeof userEvent.setup>, times: number) => {
+  const next = await screen.findByRole('button', { name: fr.bookPage.next })
+  for (let i = 0; i < times; i++) await user.click(next)
+}
+
+/** Pages 2 and 3: the stats page and the page of the first photograph. */
+const goToPhotoPage = (user: ReturnType<typeof userEvent.setup>) => turn(user, 1)
+
+/** The “Valider le livre” button, once the pages are drawn (it waits for them). */
+const validateButton = async () => {
+  const button = await screen.findByRole('button', { name: e.validate })
+  await waitFor(() => expect(button).toBeEnabled())
+  return button
+}
+
+beforeEach(() => {
+  FakeEventSource.reset()
+  vi.stubGlobal('EventSource', FakeEventSource)
+})
+
+describe('BookEditor, reading the draft', () => {
+  it('shows the proof beside the book, with the count of each kind of point', async () => {
+    open(
+      {},
+      withDraft(),
+      aBookDraft({
+        proof: {
+          block: [{ key: 'dpiBlock:p1', kind: 'dpiBlock', photoIds: ['p1'], dpi: 79 }],
+          check: [{ key: 'captionNoBox:p2', kind: 'captionNoBox', photoIds: ['p2'] }],
+          acked: [],
+          ok: [{ key: 'ok:texts', kind: 'textsFit', count: 3 }],
+          info: [],
+        },
+      }),
+    )
+    expect(await screen.findByRole('heading', { name: e.proofTitle })).toBeVisible()
+    const tiles = screen.getByRole('list', { name: e.proofCounts })
+    expect(
+      within(tiles)
+        .getAllByRole('listitem')
+        .map((tile) => tile.textContent),
+    ).toEqual([`1${e.tileRed}`, `1${e.tileYellow}`, `1${e.tileGreen}`])
+    expect(screen.getByText(e.dpiBlockTitle)).toBeVisible()
+    expect(screen.getByText(e.captionNoBoxTitle)).toBeVisible()
+    expect(await screen.findByRole('group', { name: fr.bookPage.previewLabel })).toBeVisible()
+  })
+
+  it('says nothing is left to correct when the proof is clean', async () => {
+    open()
+    expect(await screen.findByText(e.proofClear)).toBeVisible()
+  })
+
+  it('says the draft is gone, with a way back, when the server no longer has it', async () => {
+    const { reloadBook, user } = open({
+      bookDraft: vi.fn(async (): Promise<BookDraftDto> => {
+        throw new ApiError(404, 'book.notFound')
+      }),
+    })
+    expect(await screen.findByText(e.gone)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: e.goneBack }))
+    expect(reloadBook).toHaveBeenCalled()
+  })
+
+  it('reads the draft again when it changed in another tab, and says so', async () => {
+    const draft = aBookDraft()
+    let revision = 1
+    const { api } = open({
+      bookDraft: vi.fn(async () => ({ ...draft, revision })),
+    })
+    await screen.findByRole('heading', { name: e.proofTitle })
+    revision = 4
+    act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
+    expect(await screen.findByText(e.changedElsewhere)).toBeVisible()
+    expect(vi.mocked(api.bookDraft).mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('does not say the draft changed elsewhere when the signal is the echo of its own write', async () => {
+    open()
+    await screen.findByRole('heading', { name: e.proofTitle })
+    act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
+    await waitFor(() => expect(screen.queryByText(e.changedElsewhere)).toBeNull())
+  })
+})
+
+describe('BookEditor, touching a photograph', () => {
+  it('opens the sheet of a photograph from the keyboard, and goes to the Modify tab', async () => {
+    const { user } = open()
+    await goToPhotoPage(user)
+    const place = await screen.findByRole('button', { name: /Auteur p1/ })
+    place.focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { name: e.photoHeading })).toBeVisible()
+    expect(screen.getByText(e.photoOf('Auteur p1'))).toBeVisible()
+    expect(screen.getByRole('tab', { name: e.tabEdit })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('removes the photograph on the revision it read, and the toast undoes it with the inverse the server made', async () => {
+    const { api, user } = open()
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.remove }))
+
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
+        op: 'removePhoto',
+        photoId: 'p1',
+      }),
+    )
+    expect(await screen.findByText(e.removed)).toBeVisible()
+    await user.click(
+      within(screen.getByText(e.removed).parentElement!).getByRole('button', { name: e.undo }),
+    )
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenLastCalledWith(SLUG, 2, {
+        op: 'restorePhoto',
+        photoId: 'p1',
+      }),
+    )
+  })
+
+  it('undoes and redoes from the bar, and disables both while there is nothing to do', async () => {
+    const { api, user } = open()
+    const undo = await screen.findByRole('button', { name: e.undo })
+    const redo = screen.getByRole('button', { name: e.redo })
+    expect(undo).toBeDisabled()
+    expect(redo).toBeDisabled()
+
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.remove }))
+    await screen.findByText(e.removed)
+    await waitFor(() => expect(undo).toBeEnabled())
+
+    await user.click(undo)
+    await waitFor(() => expect(redo).toBeEnabled())
+    await user.click(redo)
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenLastCalledWith(SLUG, 3, {
+        op: 'removePhoto',
+        photoId: 'p1',
+      }),
+    )
+  })
+
+  it('replaces a photograph with one of the tray, at the same place', async () => {
+    const { api, user } = open()
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.replace }))
+    expect(screen.getByText(e.replaceHint)).toBeVisible()
+
+    const choices = screen.getAllByRole('button', { name: e.trayPhotoChoose })
+    await user.click(choices[0]!)
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
+        op: 'replacePhoto',
+        page: 'p3',
+        slot: 0,
+        photoId: 't1',
+      }),
+    )
+  })
+
+  it('does not offer the tray photographs as buttons unless a photograph is being replaced', async () => {
+    open()
+    await screen.findByText(e.trayTitle)
+    expect(screen.queryAllByRole('button', { name: e.trayPhotoChoose })).toHaveLength(0)
+    expect(screen.getAllByAltText(e.trayPhotoAlt)).toHaveLength(2)
+  })
+
+  it('swaps two photographs: touch “Échanger avec…”, then the other one', async () => {
+    const { api, user } = open()
+    await turn(user, 2)
+    await user.click(await screen.findByRole('button', { name: /Auteur p2/ }))
+    await user.click(await screen.findByRole('button', { name: e.move }))
+    await user.click(await screen.findByRole('button', { name: /Auteur p3/ }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
+        op: 'swapSlots',
+        a: { page: 'p4', slot: 0 },
+        b: { page: 'p4', slot: 1 },
+      }),
+    )
+  })
+
+  it('swaps two photographs when one is dragged onto the other', async () => {
+    const { api, user } = open()
+    await turn(user, 2)
+    const from = await screen.findByRole('button', { name: /Auteur p2/ })
+    const to = screen.getByRole('button', { name: /Auteur p3/ })
+    const store: Record<string, string> = {}
+    const transfer = {
+      setData: (type: string, value: string) => (store[type] = value),
+      getData: (type: string) => store[type] ?? '',
+      effectAllowed: '',
+    }
+    fireEvent.dragStart(from, { dataTransfer: transfer })
+    fireEvent.drop(to, { dataTransfer: transfer })
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
+        op: 'swapSlots',
+        a: { page: 'p4', slot: 0 },
+        b: { page: 'p4', slot: 1 },
+      }),
+    )
+  })
+
+  it('gives a page another layout among those that fit its number of photographs', async () => {
+    const { api, user } = open()
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: fr.bookEditor.layouts.full }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
+        op: 'setTemplate',
+        page: 'p3',
+        template: 'full',
+      }),
+    )
+  })
+
+  it('saves the point to keep at the centre of a photograph, and lets the book crop it itself again', async () => {
+    const { api, user } = open()
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.crop }))
+    const dialog = await screen.findByRole('dialog')
+    const horizontal = within(dialog).getByLabelText(e.cropX)
+    await user.click(horizontal)
+    await user.click(within(dialog).getByRole('button', { name: e.cropSave }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(
+        SLUG,
+        1,
+        expect.objectContaining({ op: 'setFocal', photoId: 'p1' }),
+      ),
+    )
+  })
+
+  it('shows the refusal of the server as its sentence, and leaves the book as it was', async () => {
+    const { user } = open({
+      editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => {
+        throw new ApiError(400, 'book.editInvalid')
+      }),
+    })
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.remove }))
+    expect(await screen.findByText(/Cette modification n’est pas possible/)).toBeVisible()
+    expect(screen.queryByText(e.removed)).toBeNull()
+  })
+
+  it('reloads the draft and drops the undo history when the revision moved under its hands', async () => {
+    const draft = aBookDraft()
+    let calls = 0
+    const { api, user } = open({
+      bookDraft: vi.fn(async () => ({ ...draft, revision: calls < 2 ? 1 : 5 })),
+      editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => {
+        calls += 1
+        // The first operation is made; the undo of it finds the book moved.
+        if (calls > 1) throw new ApiError(409, 'book.draftConflict')
+        return { ...draft, revision: 2, inverse: { op: 'restorePhoto', photoId: 'p1' } }
+      }),
+    })
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.remove }))
+    await screen.findByText(e.removed)
+    const undo = screen.getAllByRole('button', { name: e.undo })[0]!
+    await waitFor(() => expect(undo).toBeEnabled())
+
+    await user.click(undo)
+    expect(await screen.findByText(e.changedElsewhere)).toBeVisible()
+    // The conflict has its own sentence: the generic refusal is not said on top of it.
+    expect(screen.queryByText(/Le brouillon a changé entre-temps/)).toBeNull()
+    await waitFor(() => expect(vi.mocked(api.bookDraft).mock.calls.length).toBeGreaterThan(1))
+    await waitFor(() => expect(undo).toBeDisabled())
+  })
+})
+
+describe('BookEditor, a refused operation', () => {
+  it('says the book was changed elsewhere, once, when an operation finds the revision moved', async () => {
+    const { user } = open({
+      editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => {
+        throw new ApiError(409, 'book.draftConflict')
+      }),
+    })
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.remove }))
+    expect(await screen.findByText(e.changedElsewhere)).toBeVisible()
+    expect(screen.queryByText(/Le brouillon a changé entre-temps/)).toBeNull()
+  })
+})
+
+describe('BookEditor, the proof', () => {
+  it('leaves a yellow point as it is, and says the host did', async () => {
+    const check = { key: 'captionNoBox:p2', kind: 'captionNoBox', photoIds: ['p2'] }
+    const { api, user } = open(
+      {},
+      withDraft(),
+      aBookDraft({ proof: { block: [], check: [check], acked: [], ok: [], info: [] } }),
+    )
+    await user.click(await screen.findByRole('button', { name: e.leaveAsIs }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
+        op: 'ackProof',
+        key: 'captionNoBox:p2',
+        acked: true,
+      }),
+    )
+  })
+
+  it('offers no “Laisser ainsi” on a red point: it has to be corrected', async () => {
+    open(
+      {},
+      withDraft(),
+      aBookDraft({
+        proof: {
+          block: [{ key: 'dpiBlock:p1', kind: 'dpiBlock', photoIds: ['p1'], dpi: 79 }],
+          check: [],
+          acked: [],
+          ok: [],
+          info: [],
+        },
+      }),
+    )
+    await screen.findByText(e.dpiBlockTitle)
+    expect(screen.queryByRole('button', { name: e.leaveAsIs })).toBeNull()
+  })
+
+  it('opens the book on the page of a point', async () => {
+    const { user } = open(
+      {},
+      withDraft(),
+      aBookDraft({
+        proof: {
+          block: [{ key: 'dpiBlock:p3', kind: 'dpiBlock', photoIds: ['p3'], dpi: 79 }],
+          check: [],
+          acked: [],
+          ok: [],
+          info: [],
+        },
+      }),
+    )
+    await user.click(await screen.findByRole('button', { name: e.seePage(4) }))
+    expect(await screen.findByRole('button', { name: /Auteur p3/ })).toBeVisible()
+  })
+})
+
+describe('BookEditor, validating', () => {
+  const clean = aBookDraft({ revision: 3 })
+
+  it('asks the server to make the book from the revision on screen, once the host said they read it', async () => {
+    const requestAlbumBook = vi.fn(async (): Promise<AlbumBookDto> => aBook('queued'))
+    const { reloadBook, user } = open({ requestAlbumBook }, withDraft(clean), clean)
+    await user.click(await validateButton())
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: e.validateConfirm })
+    expect(confirm).toBeDisabled()
+
+    await user.click(within(dialog).getByRole('checkbox', { name: e.readBox }))
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(requestAlbumBook).toHaveBeenCalledWith(SLUG, {
+        fromDraft: { revision: 3 },
+        acknowledged: true,
+      }),
+    )
+    await waitFor(() => expect(reloadBook).toHaveBeenCalled())
+  })
+
+  it('stays disabled while a red point is left, and names the first one', async () => {
+    const blocked = aBookDraft({
+      proof: {
+        block: [{ key: 'dpiBlock:p1', kind: 'dpiBlock', photoIds: ['p1'], dpi: 79 }],
+        check: [],
+        acked: [],
+        ok: [],
+        info: [],
+      },
+    })
+    const { user } = open({}, withDraft(blocked), blocked)
+    await user.click(await validateButton())
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('checkbox', { name: e.readBox }))
+    expect(within(dialog).getByRole('button', { name: e.validateConfirm })).toBeDisabled()
+    expect(within(dialog).getByText(/point à corriger d’abord/)).toBeVisible()
+  })
+
+  it('says the day is over when there is no book left to validate', async () => {
+    const none: AlbumBookDto = {
+      ...aNoBook(),
+      requestsLeftToday: 0,
+      draft: { revision: 3, updatedAt: '' },
+    }
+    const { user } = open({}, none, clean)
+    await user.click(await validateButton())
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(e.requestsLeft(0))).toBeVisible()
+    await user.click(within(dialog).getByRole('checkbox', { name: e.readBox }))
+    expect(within(dialog).getByRole('button', { name: e.validateConfirm })).toBeDisabled()
+  })
+
+  it('shows the validated book with its downloads, and reopens the draft on “Modifier à nouveau”', async () => {
+    const done = aBook('done', {
+      fromDraftRevision: 3,
+      version: 2,
+      doneAt: '2026-12-19T10:14:00.000Z',
+      draft: { revision: 3, updatedAt: '' },
+      files: { screen: { byteSize: 31_000_000 } },
+    })
+    const { user } = open({}, done, clean)
+    expect(await screen.findByText(/Livre validé le/)).toBeVisible()
+    expect(screen.getByText(/version 2/)).toBeVisible()
+    expect(screen.getByRole('link', { name: new RegExp(fr.admin.bookDownload) })).toBeVisible()
+    expect(screen.queryByRole('button', { name: e.validate })).toBeNull()
+    expect(screen.queryByRole('button', { name: e.undo })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: e.editAgain }))
+    expect(await screen.findByRole('button', { name: e.validate })).toBeVisible()
+  })
+
+  it('reads a book made from an older revision as a draft that changed since, not as validated', async () => {
+    const older = aBook('done', {
+      fromDraftRevision: 2,
+      draft: { revision: 3, updatedAt: '' },
+      files: { screen: { byteSize: 31_000_000 } },
+    })
+    open({}, older, clean)
+    expect(await validateButton()).toBeVisible()
+    expect(screen.queryByText(/Livre validé le/)).toBeNull()
+  })
+
+  it('says the book is being made, with no download, while the server renders the validated draft', async () => {
+    const running = aBook('running', {
+      fromDraftRevision: 3,
+      draft: { revision: 3, updatedAt: '' },
+    })
+    open({}, running, clean)
+    expect(await screen.findByText(fr.bookPage.running)).toBeVisible()
+    expect(screen.queryByRole('link', { name: new RegExp(fr.admin.bookDownload) })).toBeNull()
+  })
+})

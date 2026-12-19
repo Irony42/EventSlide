@@ -88,14 +88,16 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
   const doRedo = useCallback(async () => {
     const result = await d.redo()
-    if (!result.ok) toast.show(result.message, { tone: 'danger' })
-    else toast.show(e.redone)
+    if (!result.ok) {
+      if (!result.conflict) toast.show(result.message, { tone: 'danger' })
+    } else toast.show(e.redone)
   }, [d, toast, e])
 
   const doUndo = useCallback(async () => {
     const result = await d.undo()
-    if (!result.ok) toast.show(result.message, { tone: 'danger' })
-    else toast.show(e.undone, { action: toastAction(e.redo, () => void doRedo()) })
+    if (!result.ok) {
+      if (!result.conflict) toast.show(result.message, { tone: 'danger' })
+    } else toast.show(e.undone, { action: toastAction(e.redo, () => void doRedo()) })
   }, [d, toast, e, toastAction, doRedo])
 
   /** One operation, with the sentence that says it was done and the way back. */
