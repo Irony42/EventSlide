@@ -94,6 +94,7 @@ const MODERATE: readonly string[] = [
   'DELETE /api/events/:eventSlug/book',
   'POST /api/events/:eventSlug/book/draft',
   'GET /api/events/:eventSlug/book/draft',
+  'GET /api/events/:eventSlug/book/draft/preview',
   'POST /api/events/:eventSlug/book/draft/edits',
   'PUT /api/events/:eventSlug/book/draft/options',
   'DELETE /api/events/:eventSlug/book/draft',
