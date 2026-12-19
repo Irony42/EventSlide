@@ -112,6 +112,14 @@ describe('presentBookPages', () => {
     expect(captionOf(off)).toBeNull()
   })
 
+  it('measures nothing for a host caption that is empty once made safe', () => {
+    const { draft, rows } = album()
+    const id = draft.plan.pages.flatMap((page) => page.slots)[0]!.photoId
+    const edits = { ...emptyEdits(), captions: { [id]: { mode: 'own' as const, text: '   ' } } }
+    const { preview } = present(draft, rows, edits)
+    expect(preview.fits.captions[id]).toBeUndefined()
+  })
+
   it('flags a guest caption that does not fit, and never rewrites it', () => {
     const { draft, rows } = album()
     const id = draft.plan.pages.flatMap((page) => page.slots)[0]!.photoId
