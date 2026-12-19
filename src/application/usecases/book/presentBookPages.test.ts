@@ -36,11 +36,10 @@ const album = () => {
 describe('presentBookPages', () => {
   it("carries the page ids of a draft and says every text is the book's own", () => {
     const { draft, rows } = album()
-    const { preview } = present(draft, rows, null)
+    const { preview } = present(draft, rows, emptyEdits())
     expect(preview.pages.map((page) => page.id)).toEqual(draft.plan.pages.map((page) => page.id))
     expect(preview.pages.every((page) => page.id !== null)).toBe(true)
     expect(preview.textOrigins).toEqual({})
-    expect(preview.fits).toEqual({ texts: {}, captions: {} })
   })
 
   it('has no page id for a plan that was only composed', () => {
@@ -91,6 +90,8 @@ describe('presentBookPages', () => {
     expect(captions.get(shown)).toBe('Notre légende')
     expect(captions.get(hidden)).toBeNull()
     expect(captions.get(guest)).toBeNull()
+    expect(preview.fits.captions[hidden]).toBeUndefined()
+    expect(preview.fits.captions[shown]).toBe('ok')
     // a guest's caption is shown as written when captions are on, and not at all when they are off
     const written = { ...facts, captions: new Map([[guest, 'Santé !']]) }
     const on = presentBookPages(
@@ -123,7 +124,7 @@ describe('presentBookPages', () => {
         options: { ...draft.options, showCaptions: true },
         captions: new Map([[id, long]]),
       },
-      { names: new Map(), prompts: new Map(), edits: null },
+      { names: new Map(), prompts: new Map(), edits: emptyEdits() },
       m,
     )
     const shown = preview.pages.flatMap((page) => page.photos).find((photo) => photo.id === id)

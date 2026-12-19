@@ -178,7 +178,7 @@ describe('previewAlbumBook', () => {
   })
 
   describe('the plan is the one the PDF is made from', () => {
-    it('names no page and no text origin for the automatic book, and measures its captions', async () => {
+    it('names no page and no text origin for the automatic book, and measures nothing', async () => {
       seedMany(3)
       const book = await preview()
       expect(book.pages.every((page) => page.id === null)).toBe(true)

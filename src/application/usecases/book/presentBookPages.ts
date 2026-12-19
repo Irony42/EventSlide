@@ -228,6 +228,16 @@ export const presentBookPages = (
     }
   }
 
+  // The host's own captions are measured as they are shown (made safe and cut), not as typed.
+  const shownEditedCaptions = Object.fromEntries(
+    Object.entries(edits.captions).map(([id, edit]) => [
+      id,
+      edit.mode === 'own'
+        ? { mode: 'own' as const, text: shownCaptions.get(id as PhotoId) ?? '' }
+        : edit,
+    ]),
+  )
+
   return {
     style: options.style,
     colours: resolveBookColours(options.style, facts.accentHue),
@@ -339,7 +349,15 @@ export const presentBookPages = (
     },
     closingNotes,
     textOrigins: textOriginsOf(edits),
-    fits: measureBookFits({ options, plan, edits }, shownCaptions, measurer),
+    // Measured for a draft only: the live preview stays cheap and the browser has no use for its verdicts.
+    fits:
+      words.edits === null
+        ? { texts: {}, captions: {} }
+        : measureBookFits(
+            { options, plan, edits: { ...edits, captions: shownEditedCaptions } },
+            shownCaptions,
+            measurer,
+          ),
   }
 }
 

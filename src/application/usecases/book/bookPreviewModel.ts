@@ -173,7 +173,7 @@ export interface BookPreview {
   readonly closingNotes: readonly string[]
   /**
    * Where each text of the book comes from, by the key `proofBook` uses (`title`, `subtitle`, `back`, `thanksTitle`,
-   * `endNote`, `dedication`, `chapter:<i>:title`, `chapter:<i>:subtitle`). A key absent is `auto`.
+   * `endNote`, `dedication`, `chapter:<i>:title`, `chapter:<i>:subtitle`). A key absent is `auto`: only the host's and the programme's texts are listed.
    */
   readonly textOrigins: Readonly<Record<string, BookTextOrigin>>
   /** What the measurer says of the host's texts and of the captions, at the place and size they are drawn. */
