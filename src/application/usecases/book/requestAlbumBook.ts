@@ -192,7 +192,11 @@ export const makeRequestAlbumBook =
     let validated: BookFromDraft | undefined
     if (asked !== null && draft !== null) {
       // Fail closed: the draft is read against what is published now, then proofed with the real measure.
-      const read = await readFacts(input.eventId, now, policy.maxMessages)
+      const read = await readFacts(
+        input.eventId,
+        now,
+        draft.options.includeGuestbook ? policy.maxMessages : 0,
+      )
       const repaired = repairDraft(draft, read.facts)
       const fits = measureBookFits(
         repaired,

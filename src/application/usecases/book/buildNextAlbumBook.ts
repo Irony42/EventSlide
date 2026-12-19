@@ -284,9 +284,13 @@ export const makeBuildNextAlbumBook = ({
     // A book validated from a draft whose copy a fact voided before this pass cannot be rendered, and is never
     // recomposed in silence: finishing it is how the domain makes it `stale`, with the reason that voided it.
     if (lostItsCopy(claimed)) {
-      await books.finish(eventId, { kind: 'finished', result: emptyResult }, clock.now())
+      const settled = await books.finish(
+        eventId,
+        { kind: 'finished', result: emptyResult },
+        clock.now(),
+      )
       announce(eventId)
-      return { kind: 'stale', eventId }
+      return settled === 'superseded' ? { kind: 'superseded', eventId } : { kind: 'stale', eventId }
     }
 
     const context = await readable(eventId)

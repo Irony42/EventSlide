@@ -131,7 +131,7 @@ const isVoidedSinceStart = (book: AlbumBook): boolean =>
  * it cannot be rendered and is never recomposed, so it ends `stale` with the reason that voided it (spec 47).
  */
 export const lostItsCopy = (book: AlbumBook): boolean =>
-  book.fromDraftRevision !== null && book.validatedPlan === null
+  book.fromDraftRevision !== null && (book.validatedPlan === null || book.validatedEdits === null)
 
 /**
  * A render ended. A fact that voided the book **after the render started** wins over the

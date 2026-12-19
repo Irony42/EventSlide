@@ -357,8 +357,7 @@ describe('requestAlbumBook', () => {
       expect((await request()).ok).toBe(true)
       await books.claimNext(clock.now())
       const queued = await books.find(EVENT)
-      if (queued !== null)
-        await books.save({ ...queued, status: 'done', doneAt: clock.now() })
+      if (queued !== null) await books.save({ ...queued, status: 'done', doneAt: clock.now() })
       clock.advance(60_000)
     }
 

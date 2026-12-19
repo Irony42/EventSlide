@@ -364,6 +364,16 @@ describe('buildNextAlbumBook on a book validated from a draft (spec 47)', () => 
     expect(renderer.books).toHaveLength(0)
   })
 
+  it('treats a draft book with a plan but no edits as having lost its copy', async () => {
+    await draftOf()
+    await request()
+    const queued = (await books.find(EVENT)) as AlbumBook
+    await books.save({ ...queued, validatedEdits: null })
+
+    expect(await build()).toEqual({ kind: 'stale', eventId: EVENT })
+    expect(renderer.books).toHaveLength(0)
+  })
+
   it('prints the cover texts of the host, and the title of the options when the host left it empty', async () => {
     await draftOf((draft) => ({
       ...draft,
