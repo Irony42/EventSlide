@@ -19,6 +19,7 @@ const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits 
     voices: 0,
     startsAt: new Date(0),
     accentHue: 30,
+    programme: new Map(),
   }
   const preview = presentBookPages(
     draft.plan,
@@ -41,6 +42,43 @@ describe('presentBookPages', () => {
     expect(preview.pages.map((page) => page.id)).toEqual(draft.plan.pages.map((page) => page.id))
     expect(preview.pages.every((page) => page.id !== null)).toBe(true)
     expect(preview.textOrigins).toEqual({})
+  })
+
+  it("shows the programme label, marks it, and lets the host's title and subtitle win over it", () => {
+    const { draft, rows } = album()
+    const first = draft.plan.chapters[0]!
+    const plan = {
+      ...draft.plan,
+      chapters: draft.plan.chapters.map((c) =>
+        c.index === 0 ? { ...c, programmeMomentId: 'aaaaaaaa' } : c,
+      ),
+    }
+    const programme = new Map([['aaaaaaaa', { label: 'Le dîner', place: 'La grange' }]])
+    const shown = (edits: BookEdits) =>
+      presentBookPages(
+        plan,
+        { ...present(draft, rows, null).facts, programme },
+        { names: new Map(), prompts: new Map(), edits },
+        new FakeBookTextMeasurer(),
+      )
+    const withProgramme = shown(emptyEdits())
+    expect(withProgramme.chapters[0]!.title).toBe('Le dîner')
+    expect(withProgramme.chapters[0]!.subtitle).toContain('La grange')
+    expect(withProgramme.textOrigins).toEqual({ 'chapter:0:title': 'programme' })
+    expect(withProgramme.contents[0]!.label).toContain('Le dîner')
+
+    const subtitleOnly = shown({ ...emptyEdits(), chapters: { 0: { subtitle: 'Vers 20 h' } } })
+    expect(subtitleOnly.chapters[0]).toMatchObject({ title: 'Le dîner', subtitle: 'Vers 20 h' })
+    expect(subtitleOnly.textOrigins).toEqual({
+      'chapter:0:title': 'programme',
+      'chapter:0:subtitle': 'host',
+    })
+
+    const titleToo = shown({ ...emptyEdits(), chapters: { 0: { title: 'Le début' } } })
+    expect(titleToo.chapters[0]!.title).toBe('Le début')
+    expect(titleToo.chapters[0]!.subtitle).toContain('La grange')
+    expect(titleToo.textOrigins).toEqual({ 'chapter:0:title': 'host' })
+    expect(first.programmeMomentId).toBeUndefined()
   })
 
   it('has no page id for a plan that was only composed', () => {

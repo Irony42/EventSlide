@@ -25,6 +25,7 @@ import { createDraft, factsOf } from '../src/domain/book/bookDraft'
 import { applyBookEdit, type BookEdit } from '../src/domain/book/bookEditPlan'
 import { hostTextsOf } from '../src/domain/book/bookHostTexts'
 import { bookNumbers, composeBook, type PlanPage } from '../src/domain/book/bookPlan'
+import { programmeLabelsOf, programmeSlotsOf } from '../src/domain/book/bookProgramme'
 import { pageCountOf } from '../src/domain/book/bookTemplates'
 import { planForPrint } from '../src/domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../src/domain/book/bookStyles'
@@ -48,6 +49,8 @@ const IMAGES = flag('--images') ?? 'C:/src/eventslide-suivi/maquettes/livre-phot
 /** `--styles riso,noir` draws only those styles (all of them by default). */
 const ONLY = flag('--styles')?.split(',')
 const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes(style))
+/** `--programme` names the chapters from a demonstration invitation programme (spec 47, PR 6). */
+const PROGRAMME = process.argv.includes('--programme')
 /** `--draft` draws a draft in which the host used everything (spec 47): dedication, a page of text, her own texts, a focal point. */
 const DRAFT = process.argv.includes('--draft')
 const COUNT = Number(flag('--photos') ?? 74)
@@ -140,7 +143,24 @@ const main = async (): Promise<void> => {
       printVersion: true,
       timeZone: 'Europe/Paris',
     }
+    const moments = [
+      { id: 'aaaaaaaa', label: 'La cérémonie', time: '16:10', place: 'Chapelle des Grands Chênes' },
+      {
+        id: 'bbbbbbbb',
+        label: 'Le dîner dans la grange',
+        time: '19:50',
+        place: 'Domaine des Grands Chênes, salle de réception',
+      },
+      { id: 'cccccccc', label: 'La soirée dansante', day: 1, time: '00:05' },
+    ]
+    const programme = PROGRAMME
+      ? {
+          slots: programmeSlotsOf({ startsAt: new Date(start), timeZone: 'Europe/Paris' }, moments),
+          labels: programmeLabelsOf(moments),
+        }
+      : null
     const bookInput = {
+      ...(programme === null ? {} : { programme: programme.slots }),
       photos,
       messages,
       counts: {
@@ -252,6 +272,7 @@ const main = async (): Promise<void> => {
       language: 'fr',
       timeZone: options.timeZone,
       texts,
+      ...(programme === null ? {} : { programme: programme.labels }),
       cover: {
         title: coverTitle,
         subtitle: coverSubtitle,

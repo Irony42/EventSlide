@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { composeBook } from '../../../domain/book/bookPlan'
+import { DEFAULT_RSVP_FORM } from '../../../domain/guestRsvps/rsvpForm'
+import { DEFAULT_RSVP_SETTINGS } from '../../../domain/guestRsvps/rsvpSettings'
 import { asEventId } from '../../../domain/shared/ids'
 import {
   AT,
@@ -12,8 +14,10 @@ import {
   anEvent,
   aPhoto,
   atPlus,
+  aGuestInvite,
   type PhotoInput,
 } from '../../testing/builders'
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
@@ -54,6 +58,7 @@ interface World {
   reactions: FakeReactionRepository
   guestbook: FakeGuestbookRepository
   missions: FakeMissionRepository
+  invites: FakeGuestInviteRepository
   preview: PreviewAlbumBook
 }
 
@@ -70,6 +75,7 @@ const makeWorld = (maxPhotos = 300): World => {
     reactions: new FakeReactionRepository(),
     guestbook: new FakeGuestbookRepository(),
     missions: new FakeMissionRepository(photos),
+    invites: new FakeGuestInviteRepository(),
   }
   return {
     ...state,
@@ -126,6 +132,7 @@ describe('previewAlbumBook', () => {
         guests: world.guests,
         guestbook: world.guestbook,
         missions: world.missions,
+        invites: world.invites,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
         measurer: new FakeBookTextMeasurer(),
         policy: { enabled: false, maxPhotos: 300, maxMessages: 60 },
@@ -420,6 +427,7 @@ describe('previewAlbumBook', () => {
         guestbook: world.guestbook,
         missions: world.missions,
         clients: world.clients,
+        invites: world.invites,
         clock: new FakeClock(atPlus(24 * 3_600_000)),
         measurer: new FakeBookTextMeasurer(),
         policy: { enabled: true, maxPhotos: 300, maxMessages: 1 },
@@ -597,5 +605,36 @@ describe('where things sit on the page', () => {
     const light = await world.preview({ ...INPUT, eventId: OTHER, style: 'riso' })
     expect(light.ok && light.value.riso!.light).toBe(true)
     expect((await preview({ style: 'riso' })).riso!.light).toBe(false)
+  })
+})
+
+describe('previewAlbumBook: the invitation’s programme (spec 47, PR 6)', () => {
+  it('titles a chapter from the moment it starts at, says so, and puts the place in the subtitle', async () => {
+    for (let i = 0; i < 28; i += 1) {
+      seed({
+        id: `p-${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 14 ? i : 180 + i) * 60_000),
+      })
+    }
+    world.invites.seed(aGuestInvite({ startsAt: AT.toISOString(), timeZone: 'Europe/Paris' }))
+    await world.invites.saveRsvpSettings(asEventId('event-1'), {
+      ...DEFAULT_RSVP_SETTINGS,
+      form: {
+        ...DEFAULT_RSVP_FORM,
+        moments: [{ id: 'aaaaaaaa', label: 'Le dîner', day: 1, time: '01:45', place: 'La grange' }],
+      },
+    })
+    const book = await preview()
+    expect(book.textOrigins).toEqual({ 'chapter:1:title': 'programme' })
+    expect(book.chapters[1]!.title).toBe('Le dîner')
+    expect(book.chapters[1]!.subtitle).toContain(' · La grange · ')
+    expect(book.chapters[0]!.title).not.toBe('Le dîner')
+    expect(book.contents.map((entry) => entry.label).join('|')).toContain('II · Le dîner')
+  })
+
+  it('keeps every title automatic when the event has no programme', async () => {
+    seedMany(30)
+    const book = await preview()
+    expect(book.textOrigins).toEqual({})
   })
 })

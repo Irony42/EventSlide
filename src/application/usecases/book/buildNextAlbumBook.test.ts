@@ -4,12 +4,15 @@ import { GuestbookEntry } from '../../../domain/guestbook/guestbookEntry'
 import { asGuestbookEntryId } from '../../../domain/shared/ids'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { DomainError } from '../../../domain/shared/errors'
+import { DEFAULT_RSVP_FORM, type RsvpMoment } from '../../../domain/guestRsvps/rsvpForm'
+import { DEFAULT_RSVP_SETTINGS } from '../../../domain/guestRsvps/rsvpSettings'
 import { asEventId } from '../../../domain/shared/ids'
 import {
   AT,
   aClient,
   aClipJob,
   aGuest,
+  aGuestInvite,
   aGuestbookEntry,
   aMission,
   aReaction,
@@ -24,6 +27,7 @@ import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeAlbumBookRepository } from '../../testing/fakeAlbumBookRepository'
 import { FakeBookFileStore } from '../../testing/fakeBookFileStore'
 import { FakeBookRenderer } from '../../testing/fakeBookRenderer'
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClipJobRepository } from '../../testing/fakeClipJobRepository'
 import { FakeClock } from '../../testing/fakeClock'
@@ -79,6 +83,7 @@ interface World {
   reactions: FakeReactionRepository
   guestbook: FakeGuestbookRepository
   missions: FakeMissionRepository
+  invites: FakeGuestInviteRepository
   media: InMemoryMediaStore
   books: FakeAlbumBookRepository
   bookFiles: FakeBookFileStore
@@ -104,6 +109,7 @@ const makeWorld = (policy: BuildAlbumBookPolicy = POLICY): World => {
     reactions: new FakeReactionRepository(),
     guestbook: new FakeGuestbookRepository(),
     missions: new FakeMissionRepository(photos),
+    invites: new FakeGuestInviteRepository(),
     media: new InMemoryMediaStore(),
     books: new FakeAlbumBookRepository(),
     bookFiles: new FakeBookFileStore(),
@@ -127,6 +133,7 @@ const depsOf = (state: World, policy: BuildAlbumBookPolicy): BuildNextAlbumBookD
   reactions: state.reactions,
   guestbook: state.guestbook,
   missions: state.missions,
+  invites: state.invites,
   media: state.media,
   books: state.books,
   bookFiles: state.bookFiles,
@@ -1539,5 +1546,73 @@ describe('the end of the job is told to the hook (spec 32, A2)', () => {
     await world.build()
 
     expect(told).toEqual([])
+  })
+})
+
+describe('buildNextAlbumBook: the invitation’s programme (spec 47, PR 6)', () => {
+  const MOMENT = { id: 'aaaaaaaa', label: 'Le dîner', day: 1, time: '01:45', place: 'La grange' }
+
+  /** Two chapters: 14 photographs at 23:00 in Paris, 14 more three hours later (the moment is at 01:45). */
+  const seedTwoChapters = async (): Promise<void> => {
+    for (let i = 0; i < 28; i += 1) {
+      await seedPhoto({
+        id: `p-${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 14 ? i : 180 + i) * 60_000),
+      })
+    }
+  }
+  const inviteWith = async (moments: readonly RsvpMoment[]): Promise<void> => {
+    world.invites.seed(aGuestInvite({ startsAt: AT.toISOString(), timeZone: 'Europe/Paris' }))
+    await world.invites.saveRsvpSettings(EVENT, {
+      ...DEFAULT_RSVP_SETTINGS,
+      form: { ...DEFAULT_RSVP_FORM, moments },
+    })
+  }
+
+  it('names the chapter that starts near a moment, and hands the renderer the words', async () => {
+    await seedTwoChapters()
+    await inviteWith([MOMENT])
+    await askForBook({}, atPlus(10 * 3_600_000))
+    expect(await world.build()).toMatchObject({ kind: 'built' })
+    const input = world.renderer.books[0]!.input
+    expect(input.plan.chapters.map((chapter) => chapter.programmeMomentId)).toEqual([
+      undefined,
+      'aaaaaaaa',
+    ])
+    expect(input.programme?.get('aaaaaaaa')).toEqual({ label: 'Le dîner', place: 'La grange' })
+    // The words are not in the stored plan: only the id is.
+    expect(JSON.stringify((await world.books.find(EVENT))?.plan)).not.toContain('Le dîner')
+  })
+
+  it('makes the book it always made when the event has no invitation', async () => {
+    await seedTwoChapters()
+    await askForBook({}, atPlus(10 * 3_600_000))
+    await world.build()
+    const input = world.renderer.books[0]!.input
+    expect(input.plan.chapters.every((chapter) => chapter.programmeMomentId === undefined)).toBe(
+      true,
+    )
+    expect(input.programme?.size).toBe(0)
+  })
+
+  it('reads the words again when it draws: a moment deleted meanwhile names nothing', async () => {
+    await seedTwoChapters()
+    await inviteWith([MOMENT])
+    let reads = 0
+    const held = world.invites
+    world.invites.findRsvpSettings = async (eventId) => {
+      reads += 1
+      const settings = await FakeGuestInviteRepository.prototype.findRsvpSettings.call(
+        held,
+        eventId,
+      )
+      // The first read composes the plan; the host deletes the moment before the pages are drawn.
+      return reads === 1 || settings === null ? settings : { ...settings, form: DEFAULT_RSVP_FORM }
+    }
+    await askForBook({}, atPlus(10 * 3_600_000))
+    await world.build()
+    const input = world.renderer.books[0]!.input
+    expect(input.plan.chapters[1]!.programmeMomentId).toBe('aaaaaaaa')
+    expect(input.programme?.has('aaaaaaaa')).toBe(false)
   })
 })
