@@ -5,7 +5,7 @@ import {
   containBox,
   FAVOURITE_MIN_HEARTS,
   fitSize,
-  focalObjectPosition,
+  aimStyle,
   polaroidFrame,
   polaroidRotation,
   ptPct,
@@ -686,11 +686,13 @@ function Wide({
 }) {
   const photo = page.photos[0]
   if (photo === undefined) return null
+  const wideSlot = page.slots[0]
   return (
     <>
       <div className={styles['wide']}>
         <img
           className={cx(styles['wideImage'], half === 'right' && styles['wideRight'])}
+          style={wideSlot === undefined ? undefined : aimOf(photo, wideSlot, page.span)}
           src={urlOf(context, photo)}
           alt=""
           loading="lazy"
@@ -746,6 +748,8 @@ function Photos({
               hero={slot.hero}
               contain={slot.contain}
               quality={context.quality}
+              focal={slot.focal ?? null}
+              span={page.span}
             />
           )
         }
@@ -780,6 +784,8 @@ function Photos({
               slot={slot}
               caption={photo.caption}
               mission={photo.missionLabel}
+              focal={slot.contain ? null : (slot.focal ?? null)}
+              span={page.span}
             />
           )
         }
@@ -796,11 +802,7 @@ const aimOf = (
   photo: BookPreviewPhotoDto,
   slot: BookPreviewPageDto['slots'][number],
   span: number,
-): CSSProperties => {
-  if (slot.focal == null || slot.contain) return {}
-  const at = focalObjectPosition(photo, (slot.w * span) / slot.h, slot.focal)
-  return { objectPosition: `${at.x}% ${at.y}%` }
-}
+): CSSProperties => (slot.contain ? {} : aimStyle(photo, slot, span, slot.focal))
 
 function FlatPhoto({
   context,
@@ -891,12 +893,17 @@ function PolaroidPhoto({
   slot,
   caption,
   mission,
+  focal = null,
+  span = 1,
 }: {
   readonly context: Context
   readonly photo: BookPreviewPhotoDto
   readonly slot: { x: number; y: number; w: number; h: number }
   readonly caption: string | null
   readonly mission: string | null
+  /** The point the host aimed at, and the page widths of the box (spec 47, 4.10). */
+  readonly focal?: { readonly x: number; readonly y: number } | null
+  readonly span?: number
 }) {
   const { frame, photo: inner, bandPt, padPct } = polaroidFrame(slot, aspectOf(photo))
   const vars: Vars = {
@@ -914,6 +921,7 @@ function PolaroidPhoto({
             '--py': ((inner.y - frame.y) / frame.h) * 100,
             '--pw': (inner.w / frame.w) * 100,
             '--ph': (inner.h / frame.h) * 100,
+            ...aimStyle(photo, inner, span, focal),
           } as Vars
         }
         src={urlOf(context, photo)}
