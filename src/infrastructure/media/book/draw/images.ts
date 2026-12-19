@@ -20,10 +20,13 @@ export const imageFor = async (
   fit: 'cover' | 'contain',
 ): Promise<Prepared> => {
   const bytes = ctx.bytes.get(id) as Uint8Array
-  const key = keyOf(id, rect, fit)
+  // The crop the host aimed (spec 47, 4.10) is part of what was prepared: two crops of one photograph are two images.
+  const focal = fit === 'cover' ? (ctx.input.host?.focal[id] ?? null) : null
+  const key = keyOf(id, rect, fit) + (focal === null ? '' : `|${focal.x},${focal.y}`)
   const wMm = rect.w / MM
   const hMm = rect.h / MM
-  const make = fit === 'cover' ? prepareCover : prepareContain
+  const make = (source: Uint8Array, w: number, h: number, quality: number): Promise<Prepared> =>
+    fit === 'cover' ? prepareCover(source, w, h, quality, focal) : prepareContain(source, w, h, quality)
   if (!ctx.withPrint) {
     // Kept for the page: the two halves of a double page are one photograph, decoded once.
     const screenKey = 'screen|' + key

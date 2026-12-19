@@ -196,6 +196,7 @@ export const photosUseCases = (
     guestbook: adapters.guestbook,
     missions: adapters.missions,
     clock: adapters.clock,
+    measurer: adapters.bookText,
     policy: policy.book,
   }),
   // the host's draft of the book (spec 47)

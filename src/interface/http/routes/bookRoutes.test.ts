@@ -15,6 +15,7 @@ import { FakeBookTextMeasurer } from '../../../application/testing/fakeBookTextM
 import { FakeReactionRepository } from '../../../application/testing/fakeReactionRepository'
 import { makeReadBookFacts } from '../../../application/usecases/book/readBookFacts'
 import { FakeAlbumBookRepository } from '../../../application/testing/fakeAlbumBookRepository'
+import { FakeBookTextMeasurer } from '../../../application/testing/fakeBookTextMeasurer'
 import { FakeBookFileStore } from '../../../application/testing/fakeBookFileStore'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
 import { makeDeleteAlbumBook } from '../../../application/usecases/book/deleteAlbumBook'
@@ -180,6 +181,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
           guestbook: new FakeGuestbookRepository(),
           missions: new FakeMissionRepository(photos),
           clock: deps.clock,
+          measurer: new FakeBookTextMeasurer(),
           policy: { enabled: state.enabled, maxPhotos: 300, maxMessages: 60 },
         }),
         downloadAlbumBook: makeDownloadAlbumBook({

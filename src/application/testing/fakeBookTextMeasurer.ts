@@ -1,16 +1,20 @@
 import type { BookTextMeasurer, TextMeasure, TextMeasureRequest } from '../ports/bookTextMeasurer'
 
 /**
- * A measurer for tests: a text containing `OVERFLOW` does not fit, one containing `SMALLER` fits under its base size,
- * every other text fits whole.
+ * A measurer with no font: a glyph is half its size wide, a line is 1.2 times its size high. It is enough to tell a short text
+ * from one that does not fit; the real measure (pdfkit) has its own parity test against `drawText`.
  */
 export class FakeBookTextMeasurer implements BookTextMeasurer {
   readonly requests: TextMeasureRequest[] = []
 
   measure(request: TextMeasureRequest): TextMeasure {
     this.requests.push(request)
-    if (request.text.includes('OVERFLOW')) return { fit: 'overflow', size: request.floor }
-    if (request.text.includes('SMALLER')) return { fit: 'smaller', size: request.floor }
-    return { fit: 'ok', size: request.size }
+    const fitsAt = (size: number): boolean => {
+      const perLine = Math.max(1, Math.floor(request.width / (size * 0.5)))
+      return Math.ceil(request.text.length / perLine) * size * 1.2 <= request.height
+    }
+    if (fitsAt(request.size)) return { fit: 'ok', size: request.size }
+    if (fitsAt(request.floor)) return { fit: 'smaller', size: request.floor }
+    return { fit: 'overflow', size: request.floor }
   }
 }

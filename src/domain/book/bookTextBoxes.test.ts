@@ -3,6 +3,7 @@ import type { BookStyle } from './bookOptionsV2'
 import { captionLayout } from './bookCaptionLayout'
 import { captionSpec, hostTextSpec } from './bookTextBoxes'
 import { BOOK_STYLE_DEFS } from './bookStyles'
+import { BOOK_TEMPLATES } from './bookTemplates'
 
 const STYLES = Object.keys(BOOK_STYLE_DEFS) as BookStyle[]
 
@@ -33,16 +34,32 @@ describe('the boxes of the host texts (spec 47, 4.8)', () => {
     expect(hostTextSpec('gazette', 'chapter:1:subtitle')).toBeNull()
   })
 
-  it('leaves the texts that have no page yet unmeasured', () => {
-    for (const key of ['back', 'dedication', 'textPage:p1', 'chapter:x:title', 'nonsense']) {
+  it('leaves the texts the book draws in no box of their own unmeasured', () => {
+    for (const key of ['chapter:x:title', 'nonsense']) {
       expect(hostTextSpec('classique', key)).toBeNull()
     }
+  })
+
+  it('measures the back, the dedication and a page of text in the box they are drawn in', () => {
+    expect(hostTextSpec('classique', 'back')).toMatchObject({ role: 'body', size: 10, floor: 9 })
+    // The Gazette's back is a frame with a margin, the Riso's a line under the proof strip.
+    expect(hostTextSpec('gazette', 'back')!.height).toBeGreaterThan(
+      hostTextSpec('riso', 'back')!.height,
+    )
+    expect(hostTextSpec('noir', 'dedication')!.role).toBe('authors')
+    expect(hostTextSpec('gazette', 'dedication')!.role).toBe('caption')
+    expect(hostTextSpec('classique', 'dedication')).toMatchObject({ size: 15, lineGap: 4 })
+    expect(hostTextSpec('souvenir', 'textPage:p4')).toMatchObject({ role: 'body', size: 12 })
+    expect(hostTextSpec('classique', 'textPage:p4')!.height).toBeCloseTo(
+      (BOOK_TEMPLATES.textPage.texts[1]!.h / 100) * (210 * (72 / 25.4)),
+    )
   })
 
   it('takes the end note at the style own smallest body size', () => {
     expect(hostTextSpec('souvenir', 'endNote')!.floor).toBe(BOOK_STYLE_DEFS.souvenir.minBodySize)
     expect(hostTextSpec('classique', 'endNote')!.lineGap).toBe(3)
-    expect(hostTextSpec('riso', 'endNote')!.height).toBeGreaterThan(
+    // The Gazette's line sits between its rule and its notes: a shorter room than the plain pages'.
+    expect(hostTextSpec('gazette', 'endNote')!.height).toBeLessThan(
       hostTextSpec('classique', 'endNote')!.height,
     )
   })
@@ -77,7 +94,8 @@ describe('the box of a caption', () => {
       0,
       captionLayout('classique', 'single', 0, true).caption!,
     )
-    expect(bar).toMatchObject({ size: 7, floor: 5, height: 10 })
+    expect(bar).toMatchObject({ size: 7, floor: 5 })
+    expect(bar.height).toBeCloseTo(10, 9)
     expect(under).toMatchObject({ size: 11, floor: 7 })
   })
 
@@ -92,11 +110,14 @@ describe('the box of a caption', () => {
   it('gives a caption only the room the drawing leaves it under the byline, the chip or the sticker', () => {
     const at = (style: BookStyle) =>
       captionSpec(style, 'single', 0, captionLayout(style, 'single', 0, true).caption!)
-    expect(at('gazette').height).toBe(30)
-    expect(at('planche').height).toBe(26)
-    expect(at('riso').height).toBe(26)
-    expect(captionSpec('collection', 'single', 0, { w: 100, h: 20 }).height).toBe(22)
-    expect(captionSpec('planche', 'grid4', 0, { w: 100, h: 20 }).height).toBe(16)
+    expect(at('gazette').height).toBeCloseTo(30, 9)
+    expect(at('planche').height).toBeCloseTo(26, 9)
+    expect(at('riso').height).toBeCloseTo(26, 9)
+    expect(at('collection').height).toBeCloseTo(22, 9)
+    expect(
+      captionSpec('planche', 'grid4', 0, captionLayout('planche', 'grid4', 0, true).caption!)
+        .height,
+    ).toBeCloseTo(16, 9)
   })
 
   it('keeps the faces of the other styles', () => {

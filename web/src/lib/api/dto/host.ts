@@ -647,6 +647,19 @@ export interface BookPreviewPageDto {
     readonly h: number
     readonly contain: boolean
     readonly hero: boolean
+    /** The centre of the crop the host chose (0 to 1); `null`: the book's own crop. */
+    readonly focal?: { readonly x: number; readonly y: number } | null
+    /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
+    readonly caption: {
+      readonly room: number
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      } | null
+      readonly credit: 'joined' | 'below' | 'pen' | null
+    }
   }[]
   /** The boxes the page's texts are drawn in. */
   readonly boxes: readonly {
@@ -667,6 +680,8 @@ export interface BookPreviewPageDto {
     readonly number: number
   }[]
   readonly stickerRange: string | null
+  readonly dedication?: { readonly text: string; readonly signature: string } | null
+  readonly textPage?: { readonly title: string; readonly text: string } | null
 }
 
 /**
@@ -778,4 +793,8 @@ export interface BookPreviewDto {
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]
   }
   readonly closingNotes: readonly string[]
+  readonly endNote?: {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  } | null
 }

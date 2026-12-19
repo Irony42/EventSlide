@@ -8,6 +8,17 @@ import { Completion, Series, StickerPhoto } from './BookCollection'
 
 const SMALL = { x: 10, y: 10, w: 30, h: 30 }
 const LARGE = { x: 10, y: 10, w: 80, h: 60 }
+// The caption places the server sends (`captionPlace`, in points of the slot): Noir's pen, Planche's line under the chip, the hero sticker's.
+const place = (room: number, h: number, credit: 'pen' | 'below' | null) => ({
+  room,
+  box: { x: 0, y: 0, w: 0, h },
+  credit,
+})
+const SMALL_GEL = { ...SMALL, caption: place(31, 25, 'pen') }
+const LARGE_GEL = { ...LARGE, caption: place(43.5, 37.5, 'pen') }
+const SMALL_FRAME = { ...SMALL, caption: place(33, 16, 'below') }
+const LARGE_FRAME = { ...LARGE, caption: place(47, 26, 'below') }
+const LARGE_STICKER = { ...LARGE, caption: place(30, 22, null) }
 const style = (el: Element, name: string): number =>
   Number.parseFloat((el as HTMLElement).style.getPropertyValue(name))
 
@@ -16,7 +27,7 @@ describe('a photograph on a Planche-contact page (FramePhoto)', () => {
     render(
       <FramePhoto
         photo={aPreviewPhoto('a', { selectionNumber: 7, time: '21:47', author: 'Léa' })}
-        slot={SMALL}
+        slot={SMALL_FRAME}
         url="/u"
         enlarged={false}
       />,
@@ -29,7 +40,7 @@ describe('a photograph on a Planche-contact page (FramePhoto)', () => {
     render(
       <FramePhoto
         photo={aPreviewPhoto('a', { selectionNumber: 7 })}
-        slot={SMALL}
+        slot={SMALL_FRAME}
         url="/u"
         enlarged
       />,
@@ -41,21 +52,23 @@ describe('a photograph on a Planche-contact page (FramePhoto)', () => {
     const { rerender } = render(
       <FramePhoto
         photo={aPreviewPhoto('a', { caption: 'Le gâteau' })}
-        slot={LARGE}
+        slot={LARGE_FRAME}
         url="/u"
         enlarged={false}
       />,
     )
     expect(screen.getByText('Le gâteau')).toBeInTheDocument()
-    rerender(<FramePhoto photo={aPreviewPhoto('a')} slot={LARGE} url="/u" enlarged={false} />)
+    rerender(<FramePhoto photo={aPreviewPhoto('a')} slot={LARGE_FRAME} url="/u" enlarged={false} />)
     expect(screen.queryByText('Le gâteau')).toBeNull()
   })
 
   it('sets the caption of a large slot bigger than that of a small one', () => {
     const photo = aPreviewPhoto('a', { caption: 'Le gâteau' })
-    const { rerender } = render(<FramePhoto photo={photo} slot={LARGE} url="/u" enlarged={false} />)
+    const { rerender } = render(
+      <FramePhoto photo={photo} slot={LARGE_FRAME} url="/u" enlarged={false} />,
+    )
     const large = style(screen.getByText('Le gâteau'), '--fs')
-    rerender(<FramePhoto photo={photo} slot={SMALL} url="/u" enlarged={false} />)
+    rerender(<FramePhoto photo={photo} slot={SMALL_FRAME} url="/u" enlarged={false} />)
     expect(style(screen.getByText('Le gâteau'), '--fs')).toBeLessThan(large)
   })
 
@@ -63,7 +76,7 @@ describe('a photograph on a Planche-contact page (FramePhoto)', () => {
     render(
       <FramePhoto
         photo={aPreviewPhoto('a', { author: null, time: '22:05' })}
-        slot={SMALL}
+        slot={SMALL_FRAME}
         url="/u"
         enlarged={false}
       />,
@@ -75,7 +88,17 @@ describe('a photograph on a Planche-contact page (FramePhoto)', () => {
 describe('the contact sheet page without its heading', () => {
   it('draws the strips and the views but no plate when the page has no sheet', () => {
     const photos = [aPreviewPhoto('p1', { selectionNumber: 1 })]
-    const slots = [{ x: 9, y: 17, w: 12, h: 8, contain: true, hero: false }]
+    const slots = [
+      {
+        x: 9,
+        y: 17,
+        w: 12,
+        h: 8,
+        contain: true,
+        hero: false,
+        caption: { room: 0, box: null, credit: null },
+      },
+    ]
     const page = aPreviewPage(
       'contactSheet',
       photos,
@@ -101,7 +124,7 @@ describe('a photograph on corners (CornerPhoto)', () => {
           authorLabel: 'Léa',
           missionLabel: 'Danse',
         })}
-        slot={LARGE}
+        slot={LARGE_GEL}
         url="/u"
       />,
     )
@@ -111,14 +134,18 @@ describe('a photograph on corners (CornerPhoto)', () => {
 
   it('writes no credit line for a photograph that has neither author nor mission', () => {
     const { container } = render(
-      <CornerPhoto photo={aPreviewPhoto('a', { caption: 'Les mariés' })} slot={SMALL} url="/u" />,
+      <CornerPhoto
+        photo={aPreviewPhoto('a', { caption: 'Les mariés' })}
+        slot={SMALL_GEL}
+        url="/u"
+      />,
     )
     expect(container.querySelectorAll('p')).toHaveLength(1)
   })
 
   it('credits the author alone when there is no mission, with no caption line', () => {
     const { container } = render(
-      <CornerPhoto photo={aPreviewPhoto('a', { authorLabel: 'Léa' })} slot={SMALL} url="/u" />,
+      <CornerPhoto photo={aPreviewPhoto('a', { authorLabel: 'Léa' })} slot={SMALL_GEL} url="/u" />,
     )
     expect(screen.getByText('Léa')).toBeInTheDocument()
     expect(container.querySelectorAll('p')).toHaveLength(1)
@@ -126,9 +153,9 @@ describe('a photograph on corners (CornerPhoto)', () => {
 
   it('writes the caption of a large slot bigger than that of a small one', () => {
     const photo = aPreviewPhoto('a', { caption: 'Les mariés' })
-    const { rerender } = render(<CornerPhoto photo={photo} slot={LARGE} url="/u" />)
+    const { rerender } = render(<CornerPhoto photo={photo} slot={LARGE_GEL} url="/u" />)
     const large = style(screen.getByText('Les mariés'), '--fs')
-    rerender(<CornerPhoto photo={photo} slot={SMALL} url="/u" />)
+    rerender(<CornerPhoto photo={photo} slot={SMALL_GEL} url="/u" />)
     expect(style(screen.getByText('Les mariés'), '--fs')).toBeLessThan(large)
   })
 })
@@ -138,7 +165,7 @@ describe('a sticker (StickerPhoto)', () => {
     render(
       <StickerPhoto
         photo={aPreviewPhoto('a', { photoNumber: 12, caption })}
-        slot={LARGE}
+        slot={hero ? LARGE_STICKER : { ...LARGE, caption: { room: 0, box: null, credit: null } }}
         url="/u"
         hero={hero}
         loved={loved}

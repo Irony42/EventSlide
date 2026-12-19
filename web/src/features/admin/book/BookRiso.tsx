@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { containBox, fitSize, ptPct } from './bookGeometry'
+import { containBox, fitSize, ptPct, type SlotCaption } from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -286,7 +286,7 @@ export function RisoPhoto({
 }: {
   readonly preview: BookPreviewDto
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box
+  readonly slot: Box & { readonly caption: SlotCaption }
   readonly template: string
   readonly hero: boolean
   readonly contain: boolean
@@ -318,7 +318,8 @@ export function RisoPhoto({
     )
   }
   const size = hero ? 11 : 7.5
-  const caption = hero && photo.caption !== null ? 30 : 0
+  const caption = slot.caption.room
+  const captionBox = slot.caption.box
   const band = ptPct(size * 1.25 + 5 + caption)
   const area = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - band, (6 / 210) * 100) }
   const shown = contain ? containBox(area, photo.width / photo.height) : area
@@ -337,12 +338,12 @@ export function RisoPhoto({
       ) : null}
       <ToneImage url={url} box={shown} fit={false} />
       {discBox === null ? null : <Disc box={discBox} light={light} />}
-      {caption > 0 && photo.caption !== null ? (
+      {captionBox !== null && photo.caption !== null ? (
         <p
           className={cx(styles['text'], styles['title'], styles['left'])}
           style={at(
-            { x: shown.x, y: shown.y + shown.h + ptPct(4), w: shown.w, h: ptPct(caption - 4) },
-            fitSize(photo.caption, { w: shown.w, h: ptPct(caption - 4) }, 18, 9),
+            { x: shown.x, y: shown.y + shown.h + ptPct(4), w: shown.w, h: ptPct(captionBox.h) },
+            fitSize(photo.caption, { w: shown.w, h: ptPct(captionBox.h) }, 18, 9),
           )}
         >
           {photo.caption}

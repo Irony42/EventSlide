@@ -1,9 +1,9 @@
-import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import { FAVOURITE_MIN_HEARTS, stickerCellsOf, type PlanChapter, type PlanPage } from '../../../../domain/book/bookPlan'
 import { COLLECTION_TOKENS, polaroidRotation } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES } from '../../../../domain/book/bookTemplates'
 import type { PhotoId } from '../../../../domain/shared/ids'
-import { MM, TRIM_PT, origin, drawText, noteOrnament, toRect, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, origin, drawText, noteOrnament, placeOf, thanksHeading, toRect, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor } from './images'
 import { sheetBox, textBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -53,7 +53,8 @@ export const drawSticker = async (
   const band = size * 1.25 + 6
   const loved = (input.plan.hearts[id] ?? 0) >= FAVOURITE_MIN_HEARTS
   const pas = hero ? { w: 17 * MM, h: 8 * MM, size: 16 } : { w: 10.5 * MM, h: 5 * MM, size: 9 }
-  const caption = hero && extras.caption !== null ? 30 : 0
+  const place = placeOf(ctx, slot, hero, extras.caption !== null)
+  const caption = place.room
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w - 2 * pad, h: Math.max(slot.h - pad - band - caption, 6 * MM) }
   const image = await imageFor(ctx, id, avail, 'contain')
   const photo = imageBox(image, avail)
@@ -81,8 +82,8 @@ export const drawSticker = async (
   })
   pastille(ctx, { x: frame.x - 2 * MM, y: frame.y + 0.5 * MM, w: pas.w, h: pas.h }, stickerNumber(ctx, id), pas.size)
   doc.restore()
-  if (caption > 0 && extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: slot.x, y: frame.y + frame.h + 8, w: slot.w, h: caption - 8 }, {
+  if (place.box !== null && extras.caption !== null) {
+    drawText(ctx, extras.caption, { x: slot.x, y: frame.y + frame.h + (caption - place.box.h), w: slot.w, h: place.box.h }, {
       role: 'body',
       size: 11,
       fit: true,
@@ -162,7 +163,7 @@ export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
     noBreak: true,
     minSize: 12,
   })
-  drawText(ctx, chapterTitleText(chapter.title, input.language).toUpperCase(), at(14, 30, 182, 54), {
+  drawText(ctx, chapterTitleWith(chapter, input.language, input.host).toUpperCase(), at(14, 30, 182, 54), {
     role: 'title',
     size: 60,
     fit: true,
@@ -170,7 +171,7 @@ export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
     color: input.colours.accentInk,
     valign: 'middle',
   })
-  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), at(14, 112, 182, 12), {
+  drawText(ctx, chapterSubtitleWith(chapter, input.timeZone, input.language, input.host), at(14, 112, 182, 12), {
     role: 'authors',
     size: 12,
     fit: true,
@@ -218,8 +219,7 @@ export const drawCompletion = (ctx: DrawContext): void => {
     minSize: 12,
   })
   const named = texts.photographers
-  const count = input.plan.photographers.length
-  drawText(ctx, named.length > 0 ? input.texts.thanksTo(count) : input.texts.thanksAnonymous(count), sheetBox(ctx, 15, 36, 70, 6), {
+  drawText(ctx, thanksHeading(ctx), sheetBox(ctx, 15, 36, 70, 6), {
     role: 'title',
     size: 18,
     fit: true,

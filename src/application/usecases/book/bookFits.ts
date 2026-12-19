@@ -12,7 +12,7 @@ import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
  * which the proof reads as "fits". The draft is expected to be repaired against what is published (`proofBook` does it).
  */
 export const measureBookFits = (
-  draft: BookDraft,
+  draft: Pick<BookDraft, 'options' | 'plan' | 'edits'>,
   captionTexts: ReadonlyMap<PhotoId, string>,
   measurer: BookTextMeasurer,
 ): BookFits => {
@@ -39,6 +39,11 @@ export const measureBookFits = (
         text,
       ]),
     ),
+    ...(draft.edits.dedication === null
+      ? []
+      : [['dedication', draft.edits.dedication.text] as [string, string]]),
+    // The body of a page of text is what is measured: its title shrinks to its line and cannot overflow.
+    ...draft.edits.textPages.map((page): [string, string] => [`textPage:${page.id}`, page.text]),
   ]
   for (const [key, text] of named) {
     const spec = hostTextSpec(style, key)
