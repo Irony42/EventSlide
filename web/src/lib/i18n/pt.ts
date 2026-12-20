@@ -1885,7 +1885,7 @@ export const pt: UiText = {
     bookOpenerKinds: {
       auto: 'A do estilo',
       hour: 'Hora gigante',
-      contact: 'Folha de contactos',
+      contact: 'Faixa de miniaturas',
       bandeau: 'Cabeçalho de jornal',
       glassine: 'Papel vegetal',
       tab: 'Aba de cor',

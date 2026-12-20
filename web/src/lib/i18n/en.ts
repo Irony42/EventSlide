@@ -2396,7 +2396,7 @@ export const en: UiText = {
     bookOpenerKinds: {
       auto: 'The style’s own',
       hour: 'Giant hour',
-      contact: 'Contact sheet',
+      contact: 'Strip of thumbnails',
       bandeau: 'Newspaper banner',
       glassine: 'Tracing paper',
       tab: 'Colour tab',

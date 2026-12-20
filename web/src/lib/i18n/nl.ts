@@ -1898,7 +1898,7 @@ export const nl: UiText = {
     bookOpenerKinds: {
       auto: 'Die van de stijl',
       hour: 'Reusachtig uur',
-      contact: 'Contactvel',
+      contact: 'Strook met miniaturen',
       bandeau: 'Krantenbalk',
       glassine: 'Calqueerpapier',
       tab: 'Kleurtab',

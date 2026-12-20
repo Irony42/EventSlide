@@ -2462,7 +2462,7 @@ export const fr = {
     bookOpenerKinds: {
       auto: 'Celle du style',
       hour: 'Heure géante',
-      contact: 'Planche-contact',
+      contact: 'Planche du chapitre',
       bandeau: 'Bandeau de journal',
       glassine: 'Papier calque',
       tab: 'Onglet de couleur',

@@ -2502,7 +2502,7 @@ export const de: UiText = {
     bookOpenerKinds: {
       auto: 'Der des Stils',
       hour: 'Riesige Uhrzeit',
-      contact: 'Kontaktbogen',
+      contact: 'Bildleiste',
       bandeau: 'Zeitungsbalken',
       glassine: 'Pergamentpapier',
       tab: 'Farbreiter',
