@@ -124,6 +124,12 @@ describe('curveViewOf', () => {
     )
   })
 
+  it.each(EVENT_LANGUAGES)('words the screen reader label in %s for both units', (language) => {
+    const quarters = curveViewOf(plan([1, 2]), 'Europe/Paris', language)!
+    const hours = curveViewOf(plan(new Array(HOURLY_ABOVE + 4).fill(1)), 'Europe/Paris', language)!
+    expect(quarters.label).not.toBe(hours.label)
+  })
+
   it('says per hour to a screen reader once the bars are hours', () => {
     const hourly = curveViewOf(plan(new Array(HOURLY_ABOVE + 4).fill(1)), 'Europe/Paris', 'en')!
     expect(hourly.label).toContain('per hour')

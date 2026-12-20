@@ -135,6 +135,14 @@ describe('BookSettings, the curve of the evening (spec 49, PR 5)', () => {
     expect(onChange).toHaveBeenCalledWith({ timeline: true }, 'timeline')
   })
 
+  it('sends no look when the curve is ticked off, nor when the hour footer is', async () => {
+    const onChange = draw({ limits: { photos: 60 }, choices: { timeline: true, hourFooter: true } })
+    await userEvent.click(screen.getByLabelText(fr.admin.bookTimeline))
+    expect(onChange).toHaveBeenCalledWith({ timeline: false }, undefined)
+    await userEvent.click(screen.getByLabelText(fr.admin.bookHourFooter))
+    expect(onChange).toHaveBeenCalledWith({ hourFooter: false }, undefined)
+  })
+
   it('has its hour footer always offered, unchecked, and shown on a page with photographs when ticked', async () => {
     const onChange = draw({ limits: { photos: 5 } })
     const box = screen.getByLabelText(fr.admin.bookHourFooter)

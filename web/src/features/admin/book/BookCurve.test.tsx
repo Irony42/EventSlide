@@ -34,6 +34,8 @@ const CURVE: BookPreviewCurveDto = {
   shapes: [
     { k: 'rect', x: 10, y: 60, w: 5, h: 10, fill: 'bar', stroke: 'ink', sw: 0.6, rot: 1.2, r: 0.3 },
     { k: 'rect', x: 20, y: 50, w: 5, h: 20, fill: 'peak' },
+    { k: 'rect', x: 30, y: 50, w: 5, h: 20, fill: null, stroke: 'ink', sw: 0.5 },
+    { k: 'ellipse', cx: 60, cy: 40, rx: 8, ry: 2, stroke: 'accentStrong', sw: 1 },
     { k: 'line', x1: 10, y1: 70, x2: 90, y2: 70, stroke: 'ink', sw: 0.8 },
     {
       k: 'poly',
@@ -101,10 +103,10 @@ describe('BookPageView, the curve of the evening', () => {
       <BookPageView preview={preview} sheet={sheetOf('timeline', preview)} quality="display" />,
     )
     const svg = screen.getByRole('img', { name: CURVE.label })
-    expect(svg.querySelectorAll('rect')).toHaveLength(2)
+    expect(svg.querySelectorAll('rect')).toHaveLength(3)
     expect(svg.querySelectorAll('line')).toHaveLength(1)
     expect(svg.querySelectorAll('polyline')).toHaveLength(2)
-    expect(svg.querySelectorAll('ellipse')).toHaveLength(1)
+    expect(svg.querySelectorAll('ellipse')).toHaveLength(2)
     const bars = svg.querySelectorAll('rect')
     expect(bars[1]).toHaveAttribute('fill', PALETTE.peak)
     expect(bars[0]).toHaveAttribute('transform', 'rotate(1.2 12.5 65)')
