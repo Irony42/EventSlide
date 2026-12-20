@@ -1,0 +1,224 @@
+import { useState } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fr } from '../../../lib/i18n/fr'
+import type { Api } from '../../../lib/api/client'
+import type {
+  AlbumBookDto,
+  BookDraftDto,
+  BookDraftEditDto,
+  BookPreviewDto,
+} from '../../../lib/api/dto'
+import { FakeEventSource } from '../../../testing/fakeEventSource'
+import {
+  aBookDraft,
+  aBookDraftPreview,
+  aNoBook,
+  aPreviewPhoto,
+  fakeApi,
+  renderWithProviders,
+} from '../../../testing/renderWithProviders'
+import { BookEditor } from './BookEditor'
+import { BookViewer } from './BookViewer'
+import { faceOfText, photosOf, textKeysOfSheet } from './bookEditorModel'
+import { sheetsOf } from './bookSpreads'
+
+/** The desktop editor, UAT round (spec 47): what the host sees when a text is too long, and the small things around it. */
+const SLUG = 'camille-et-sacha'
+const e = fr.bookEditor
+
+const preview = (): BookPreviewDto => {
+  const base = aBookDraftPreview()
+  return {
+    ...base,
+    pages: base.pages.map((page) => ({
+      ...page,
+      photos: page.photos.map((photo) =>
+        aPreviewPhoto(photo.id, { author: `Auteur ${photo.id}`, hearts: 3 }),
+      ),
+    })),
+  }
+}
+
+const open = (draft: BookDraftDto, pv: BookPreviewDto = preview()) => {
+  let revision = draft.revision
+  const api: Api = fakeApi({
+    bookDraft: vi.fn(async () => ({ ...draft, revision })),
+    bookDraftPreview: vi.fn(async () => pv),
+    editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => {
+      revision += 1
+      return { ...draft, revision, inverse: { op: 'restorePhoto', photoId: 'p1' } }
+    }),
+  })
+  const book: AlbumBookDto = {
+    ...aNoBook(),
+    draft: { revision: draft.revision, updatedAt: '2026-12-19T10:00:00.000Z' },
+  }
+  renderWithProviders(<BookEditor slug={SLUG} book={book} reloadBook={vi.fn()} />, { api })
+  return { api, user: userEvent.setup() }
+}
+
+const tooLongTitle = (): BookDraftDto =>
+  aBookDraft({
+    proof: {
+      block: [{ key: 'textOverflow:title', kind: 'textOverflow', textKey: 'title' }],
+      check: [],
+      acked: [],
+      ok: [],
+      info: [],
+    },
+  })
+
+beforeEach(() => {
+  vi.useRealTimers()
+  FakeEventSource.reset()
+  vi.stubGlobal('EventSource', FakeEventSource)
+})
+
+describe('BookEditor, a text that does not fit', () => {
+  it('leads from the red point to the field of that text, in the Textes tab, with the cursor in it', async () => {
+    const { user } = open(tooLongTitle())
+    await screen.findByRole('group', { name: fr.bookPage.previewLabel })
+    await user.click(await screen.findByRole('button', { name: e.proofEditText }))
+    const field = await screen.findByRole('textbox', { name: e.txTitle })
+    expect(screen.getByRole('tab', { name: e.tabTexts })).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(field).toHaveFocus())
+    // The book has turned to the cover, framed in red beside the field.
+    await waitFor(() =>
+      expect(document.querySelector('[data-book-page][data-overflow="true"]')).not.toBeNull(),
+    )
+  })
+
+  it('opens the section of a chapter title that is closed, and puts the cursor in it', async () => {
+    const pv = preview()
+    const draft = aBookDraft({
+      proof: {
+        block: [{ key: 'textOverflow:c', kind: 'textOverflow', textKey: 'chapter:0:title' }],
+        check: [],
+        acked: [],
+        ok: [],
+        info: [],
+      },
+    })
+    const { user } = open(draft, {
+      ...pv,
+      chapters: [
+        {
+          index: 0,
+          numeral: 'I',
+          title: 'La cérémonie',
+          subtitle: '15 h',
+          firstPage: 3,
+          brief: [],
+          series: '',
+          stickers: '',
+        },
+      ],
+    })
+    await user.click(await screen.findByRole('button', { name: e.proofEditText }))
+    const field = await screen.findByRole('textbox', { name: e.txChapterTitle(1) })
+    await waitFor(() => expect(field).toHaveFocus())
+  })
+
+  it('keeps « Valider le livre » off and says why while a point is red', async () => {
+    open(tooLongTitle())
+    const button = await screen.findByRole('button', { name: e.validate })
+    // Once the pages are drawn the button would be on, were it not for the red point.
+    await waitFor(() => expect(screen.getByRole('button', { name: e.browse })).toBeEnabled())
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(button).toBeDisabled()
+    expect(button).toHaveAccessibleDescription(e.validateBlocked(1))
+  })
+})
+
+describe('BookViewer, the face of a text that does not fit', () => {
+  const Harness = ({ keys }: { readonly keys: ReadonlySet<string> }) => {
+    const [face, setFace] = useState(0)
+    return (
+      <BookViewer
+        preview={preview()}
+        face={face}
+        onFace={setFace}
+        single
+        strip={false}
+        overflowKeys={keys}
+      />
+    )
+  }
+
+  it('is framed in red: the cover, for a title that is too long', () => {
+    const { container } = renderWithProviders(<Harness keys={new Set(['title'])} />, {
+      route: '/',
+    })
+    expect(container.querySelector('[data-book-page][data-overflow="true"]')).not.toBeNull()
+  })
+
+  it('is not framed when the text that is too long lives on another face', () => {
+    const { container } = renderWithProviders(<Harness keys={new Set(['back'])} />, {
+      route: '/',
+    })
+    expect(container.querySelector('[data-overflow]')).toBeNull()
+  })
+
+  it('is not framed when every text fits', () => {
+    const { container } = renderWithProviders(<Harness keys={new Set()} />, { route: '/' })
+    expect(container.querySelector('[data-overflow]')).toBeNull()
+  })
+})
+
+describe('the faces that draw the texts', () => {
+  it('finds the cover for the title, the back for the back cover, and a page for a text page', () => {
+    const pv = preview()
+    const sheets = sheetsOf(pv)
+    expect(textKeysOfSheet(sheets[0]!)).toEqual(['title', 'subtitle'])
+    expect(faceOfText(pv, 'title')?.face).toBe(0)
+    expect(faceOfText(pv, 'back')?.face).toBe(sheets.length - 1)
+    expect(faceOfText(pv, 'nothing:here')).toBeNull()
+  })
+})
+
+describe('the photographs of the captions list', () => {
+  it('counts a photograph once, though a favourites page shows it a second time', () => {
+    const pv = preview()
+    const first = pv.pages.find((page) => page.photos.length > 0)!
+    const copy = { ...first, id: 'favourites-copy', template: 'favourites' }
+    const withCopy = { ...pv, pages: [...pv.pages, copy] }
+    const once = photosOf(withCopy).map((place) => place.photo.id)
+    expect(new Set(once).size).toBe(once.length)
+    expect(photosOf(withCopy).find((place) => place.photo.id === first.photos[0]!.id)?.pageId).toBe(
+      first.id,
+    )
+  })
+})
+
+describe('BookEditor, the toasts and the panel', () => {
+  it('says one thing at a time: the second sentence replaces the first instead of piling up over the tray', async () => {
+    const draft = aBookDraft({
+      proof: {
+        block: [],
+        check: [
+          { key: 'captionNoBox:p1', kind: 'captionNoBox', photoIds: ['p1'] },
+          { key: 'captionNoBox:p2', kind: 'captionNoBox', photoIds: ['p2'] },
+        ],
+        acked: [],
+        ok: [],
+        info: [],
+      },
+    })
+    const { user } = open(draft)
+    const leave = await screen.findAllByRole('button', { name: e.leaveAsIs })
+    await user.click(leave[0]!)
+    expect(await screen.findByText(e.acked)).toBeVisible()
+    await user.click(leave[1]!)
+    await waitFor(() => expect(screen.getAllByText(e.acked)).toHaveLength(1))
+  })
+
+  it('starts each tab at the top of the panel, not where the last tab was left (the heading is not cut)', async () => {
+    const { user } = open(tooLongTitle())
+    const panel = await screen.findByRole('tabpanel')
+    panel.scrollTop = 240
+    await user.click(screen.getByRole('tab', { name: e.tabEdit }))
+    expect(screen.getByRole('tabpanel').scrollTop).toBe(0)
+  })
+})

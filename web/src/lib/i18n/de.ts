@@ -5821,7 +5821,8 @@ export const de: UiText = {
     trayChoose: 'Tippen Sie auf das Foto, das seinen Platz einnimmt.',
     trayEmpty: 'Alle veröffentlichten Fotos sind im Buch.',
     trayMore: 'Weitere anzeigen',
-    trayPhotoChoose: 'Dieses Foto stattdessen verwenden',
+    trayPhotoChoose: (position: number, total: number) =>
+      `Foto ${position} von ${total} stattdessen verwenden`,
     trayPhotoAlt: 'Foto außerhalb des Buchs',
     tabSettings: 'Einstellungen',
     settingsHeading: 'Einstellungen des Buchs',
@@ -5922,6 +5923,14 @@ export const de: UiText = {
         other: `${t.number(count)} Bildunterschriften sind zu lang: Kürzen Sie sie, um das Buch abzuschließen.`,
       }),
     captionSee: 'Bildunterschrift ansehen',
+    validateBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Ein roter Punkt verhindert das Freigeben: Beheben Sie ihn zuerst.',
+        other: `${t.number(count)} rote Punkte verhindern das Freigeben: Beheben Sie sie zuerst.`,
+      }),
+    proofEditText: 'Diesen Text bearbeiten',
+    captionNoBoxBodyOwn: 'In diesem Layout ist kein Platz für Ihre Bildunterschrift.',
+    captionLongBodyOwn: 'Ihre Bildunterschrift wird kleiner gedruckt als die anderen.',
     removed: 'Foto aus dem Buch entfernt.',
     replaced: 'Foto ersetzt.',
     swapped: 'Fotos getauscht.',
@@ -5969,8 +5978,20 @@ export const de: UiText = {
           ? 'Das ist das letzte Buch, das Sie heute freigeben können.'
           : `Sie können heute noch ${t.number(left)} Bücher freigeben.`,
     readBox: 'Ich habe die Texte, die Bildunterschriften und die Vornamen gelesen.',
-    validatedAt: (when: string, version: number) =>
-      `Buch freigegeben am ${when} · Version ${t.number(version)}`,
+    validatedAt: (
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+      version: number,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `heute um ${time}`
+          : kind === 'yesterday'
+            ? `gestern um ${time}`
+            : `am ${day} um ${time}`
+      return `Buch freigegeben ${when}\u00a0· Version ${t.number(version)}`
+    },
     validatedBody: 'Gedruckt wird genau das, was Sie sehen. Das PDF ist fertig.',
   },
 

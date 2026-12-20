@@ -5519,7 +5519,8 @@ export const pt: UiText = {
     trayChoose: 'Toque na foto que ocupa o lugar.',
     trayEmpty: 'Todas as fotos publicadas estão no fotolivro.',
     trayMore: 'Ver as seguintes',
-    trayPhotoChoose: 'Colocar esta foto no lugar',
+    trayPhotoChoose: (position: number, total: number) =>
+      `Colocar a foto ${position} de ${total} no lugar`,
     trayPhotoAlt: 'Foto fora do fotolivro',
     tabSettings: 'Definições',
     settingsHeading: 'Definições do livro',
@@ -5617,6 +5618,14 @@ export const pt: UiText = {
         other: `${t.number(count)} legendas são demasiado longas: encurte-as para validar o livro.`,
       }),
     captionSee: 'Ver a legenda',
+    validateBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Um ponto vermelho impede a validação: corrija-o primeiro.',
+        other: `${t.number(count)} pontos vermelhos impedem a validação: corrija-os primeiro.`,
+      }),
+    proofEditText: 'Editar este texto',
+    captionNoBoxBodyOwn: 'Esta disposição não tem espaço para a sua legenda.',
+    captionLongBodyOwn: 'A sua legenda será impressa mais pequena do que as outras.',
     removed: 'Foto tirada do fotolivro.',
     replaced: 'Foto substituída.',
     swapped: 'Fotos trocadas.',
@@ -5664,8 +5673,20 @@ export const pt: UiText = {
           ? 'Este é o último fotolivro que você pode aprovar hoje.'
           : `Você ainda pode aprovar ${t.number(left)} fotolivros hoje.`,
     readBox: 'Li os textos, as legendas e os nomes.',
-    validatedAt: (when: string, version: number) =>
-      `Fotolivro aprovado em ${when} · versão ${t.number(version)}`,
+    validatedAt: (
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+      version: number,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `hoje, ${time}`
+          : kind === 'yesterday'
+            ? `ontem, ${time}`
+            : `em ${day}, ${time}`
+      return `Fotolivro aprovado ${when}\u00a0· versão ${t.number(version)}`
+    },
     validatedBody: 'O que você vê é exatamente o que é impresso. O PDF está pronto.',
   },
 

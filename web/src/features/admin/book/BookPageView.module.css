@@ -1127,3 +1127,12 @@ p.authors {
 .rsSwatchBoth {
   background: var(--bk-overlap);
 }
+
+/* A text of this face does not fit: a red frame inside the page, over what is drawn (the text itself is never clipped). */
+.overflowFrame {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 2cqw solid var(--danger);
+  pointer-events: none;
+}

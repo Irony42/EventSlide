@@ -6,6 +6,13 @@ export interface ToastOptions {
   /** `0` pins the toast until it is dismissed by hand. */
   readonly durationMs?: number
   readonly action?: ToastAction
+  /**
+   * A toast of the same slot replaces the one on screen instead of stacking under it: a screen where the
+   * host acts again and again (the book editor) says one thing at a time.
+   */
+  readonly slot?: string
+  /** The undo of a slotted toast may leave before the usual nine seconds, when the screen has its own undo button. */
+  readonly briefAction?: boolean
 }
 
 export interface ToastApi {

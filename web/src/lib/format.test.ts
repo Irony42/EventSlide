@@ -6,6 +6,7 @@ import {
   formatDayMonth,
   formatEventStart,
   formatTime,
+  formatWhen,
 } from './format'
 
 /** What `formatBytes` substitutes for every ordinary space, so a figure never wraps. */
@@ -166,5 +167,41 @@ describe('formatDayMonth', () => {
 
   it('says nothing for an instant it cannot read', () => {
     expect(formatDayMonth('not a date', 'fr')).toBeNull()
+  })
+})
+
+describe('formatWhen', () => {
+  const at = (day: number, hour: number, minute: number): Date =>
+    new Date(2026, 11, day, hour, minute)
+
+  it('names today and yesterday, and writes any other day out', () => {
+    const now = at(20, 15, 0)
+    expect(formatWhen(at(20, 10, 14).toISOString(), 'fr', now)?.kind).toBe('today')
+    expect(formatWhen(at(19, 23, 50).toISOString(), 'fr', now)?.kind).toBe('yesterday')
+    expect(formatWhen(at(18, 9, 2).toISOString(), 'fr', now)).toMatchObject({
+      kind: 'on',
+      day: '18 décembre 2026',
+    })
+  })
+
+  it('writes a French hour the French way, with a non-breaking space either side of the « h »', () => {
+    expect(formatWhen(at(20, 10, 14).toISOString(), 'fr', at(20, 12, 0))?.time).toBe(
+      '10\u00a0h\u00a014',
+    )
+    expect(formatWhen(at(20, 9, 2).toISOString(), 'fr', at(20, 12, 0))?.time).toBe(
+      '9\u00a0h\u00a002',
+    )
+  })
+
+  it('writes the hour of the other six languages with Intl, not a French « h »', () => {
+    for (const locale of ['en', 'de', 'es', 'it', 'nl', 'pt'] as const) {
+      const time = formatWhen(at(20, 10, 14).toISOString(), locale, at(20, 12, 0))?.time
+      expect(time).toMatch(/10[:.]14/)
+      expect(time).not.toContain(' h ')
+    }
+  })
+
+  it('is null for an instant it cannot read', () => {
+    expect(formatWhen('not a date', 'fr')).toBeNull()
   })
 })

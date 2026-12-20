@@ -49,14 +49,14 @@ export function BookTray({ tray, choosing, busy, onChoose, onMore, onCancel }: B
         <p className={styles['empty']}>{e.trayEmpty}</p>
       ) : (
         <ul className={cx(styles['photos'], choosing && styles['choosing'])}>
-          {tray.photos.map((photo) => (
+          {tray.photos.map((photo, index) => (
             <li key={photo.id}>
               {choosing ? (
                 <button
                   type="button"
                   className={styles['photo']}
                   disabled={busy}
-                  aria-label={e.trayPhotoChoose}
+                  aria-label={e.trayPhotoChoose(index + 1, tray.total)}
                   onClick={() => onChoose(photo.id)}
                 >
                   <img src={photo.thumbUrl} alt="" loading="lazy" />

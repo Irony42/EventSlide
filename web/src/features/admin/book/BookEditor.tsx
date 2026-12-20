@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
+import type { ToastOptions } from '../../../design-system/components/toastContext'
 import { useToast } from '../../../design-system/components/useToast'
 import { cx } from '../../../design-system/classNames'
 import type { AlbumBookDto, BookEdit, BookProofItemDto } from '../../../lib/api/dto'
-import { formatDateTime } from '../../../lib/format'
+import { formatWhen } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { Downloads } from '../AlbumBookPanel'
@@ -23,7 +24,7 @@ import { BookTexts } from './BookTexts'
 import { BookTray } from './BookTray'
 import { BookValidateDialog } from './BookValidateDialog'
 import { BookViewer } from './BookViewer'
-import { faceOfPageId, marksOf, placeOf } from './bookEditorModel'
+import { faceOfPageId, faceOfText, marksOf, placeOf } from './bookEditorModel'
 import { spreadLabel } from './bookLabels'
 import { sheetsOf, spreadOfFace, spreadsOf } from './bookSpreads'
 import { useBookDraft } from './useBookDraft'
@@ -53,12 +54,27 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const t = useTranslations()
   const e = t.bookEditor
   const { locale } = useLocale()
-  const toast = useToast()
+  const rawToast = useToast()
+  // One sentence at a time, short: the host acts again and again, and the toasts must neither pile up over the
+  // tray nor outstay their use (the header has its own undo). A failure stays a little longer.
+  const toast = useMemo(
+    () => ({
+      show: (message: string, options: ToastOptions = {}) =>
+        rawToast.show(message, {
+          slot: 'book-editor',
+          durationMs: options.tone === 'danger' || options.tone === 'warning' ? 6_000 : 3_000,
+          briefAction: true,
+          ...options,
+        }),
+    }),
+    [rawToast],
+  )
   const d = useBookDraft(slug)
   const request = useValidateBookDraft()
 
   const [tab, setTab] = useState<Tab>('proof')
   const stageRef = useRef<HTMLElement>(null)
+  const sideRef = useRef<HTMLDivElement>(null)
   // On a phone the photo panel is a sheet over the lower half and the keyboard covers the rest: the page being
   // written on is brought back to the top, so the caption shows live above the keyboard.
   const showPage = useCallback((): void => {
@@ -105,6 +121,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const [big, setBig] = useState(false)
   const [reverting, setReverting] = useState(false)
   const [reopened, setReopened] = useState<number | null>(null)
+  // « Modifier ce texte »: the text of the Textes tab to open and put the cursor in.
+  const [textFocus, setTextFocus] = useState<string | null>(null)
+  // The panel keeps its own scroll: another tab starts at its top, not where the last one was left.
+  // (A layout effect: it runs before the Textes tab scrolls to the text it was asked for.)
+  useLayoutEffect(() => {
+    if (sideRef.current !== null) sideRef.current.scrollTop = 0
+  }, [tab])
 
   const { draft, preview } = d
 
@@ -207,7 +230,20 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     const pageId =
       item.pageId ??
       (item.photoIds?.[0] === undefined ? undefined : placeOf(preview, item.photoIds[0])?.pageId)
-    const found = pageId === undefined ? null : faceOfPageId(preview, pageId)
+    const found =
+      pageId !== undefined
+        ? faceOfPageId(preview, pageId)
+        : item.textKey === undefined
+          ? null
+          : faceOfText(preview, item.textKey)
+    if (found !== null) setFace(found.face)
+  }
+
+  const editText = (textKey: string): void => {
+    setTextFocus(textKey)
+    setTab('texts')
+    // The book turns to the face that draws it, red frame and field side by side.
+    const found = preview === null ? null : faceOfText(preview, textKey)
     if (found !== null) setFace(found.face)
   }
 
@@ -275,6 +311,19 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   }
 
   const redCount = draft.proof.block.length
+  // The texts the proof says do not fit: their faces are framed in red in the preview.
+  const overflowKeys = new Set(
+    draft.proof.block.flatMap((item) =>
+      item.kind === 'textOverflow' && item.textKey !== undefined ? [item.textKey] : [],
+    ),
+  )
+  const validatedWhen = (asked === null || asked.doneAt === null
+    ? null
+    : formatWhen(asked.doneAt, locale)) ?? {
+    kind: 'on' as const,
+    day: '—',
+    time: '—',
+  }
   // A caption of the host's that does not fit its place blocks the validation, as a red point of the proof does.
   const tooLong = Object.entries(draft.edits.captions)
     .filter(
@@ -404,6 +453,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         data-sheet={tab === 'edit' && place !== null && !locked ? 'open' : 'closed'}
       >
         <div
+          ref={sideRef}
           className={styles['side']}
           onFocusCapture={keepPageInView}
           role="tabpanel"
@@ -423,7 +473,9 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 <>
                   <h2 id="book-validated" className={styles['validatedTitle']}>
                     {e.validatedAt(
-                      (asked.doneAt === null ? null : formatDateTime(asked.doneAt, locale)) ?? '',
+                      validatedWhen.kind,
+                      validatedWhen.day,
+                      validatedWhen.time,
                       asked.version,
                     )}
                   </h2>
@@ -452,6 +504,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               onType={d.type}
               onCancel={d.cancelTyping}
               onFlush={d.flushTyping}
+              focusKey={textFocus}
+              onFocused={() => setTextFocus(null)}
             />
           ) : tab === 'proof' ? (
             <BookProof
@@ -461,6 +515,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               busy={d.saving}
               onSee={see}
               onFix={fix}
+              onEditText={editText}
               onAck={(key, acked) =>
                 void run({ op: 'ackProof', key, acked }, acked ? e.acked : e.unacked)
               }
@@ -559,6 +614,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 strip
                 edit={edit}
                 pageMarks={marks.pages}
+                overflowKeys={overflowKeys}
               />
             )}
           </div>
@@ -594,13 +650,23 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             {e.editAgain}
           </Button>
         ) : (
-          <Button
-            variant="primary"
-            onClick={() => setValidating(true)}
-            disabled={d.saving || preview === null || !d.settled || tooLong.length > 0}
-          >
-            {e.validate}
-          </Button>
+          <>
+            {redCount > 0 ? (
+              <span id="book-validate-why" className={styles['validateWhy']}>
+                {e.validateBlocked(redCount)}
+              </span>
+            ) : null}
+            <Button
+              variant="primary"
+              onClick={() => setValidating(true)}
+              disabled={
+                d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
+              }
+              {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
+            >
+              {e.validate}
+            </Button>
+          </>
         )}
       </div>
 

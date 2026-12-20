@@ -1,4 +1,4 @@
-import type { BookPreviewDto, BookProofItemDto } from '../../../lib/api/dto'
+import type { BookEdits, BookPreviewDto, BookProofItemDto } from '../../../lib/api/dto'
 import type { UiText } from '../../../lib/i18n/translations'
 import { placeOf } from './bookEditorModel'
 
@@ -27,11 +27,15 @@ export const pointText = (
   t: UiText,
   item: BookProofItemDto,
   preview: BookPreviewDto | null,
+  /** The host's own caption choices: a point about the host's own caption names « votre légende », not a guest. */
+  captions?: BookEdits['captions'],
 ): { readonly title: string; readonly body: string } => {
   const place =
     preview === null || item.photoIds?.[0] === undefined ? null : placeOf(preview, item.photoIds[0])
   const author = place?.photo.author ?? place?.photo.byline ?? ''
   const e = t.bookEditor
+  const photoId = item.photoIds?.[0]
+  const ownCaption = photoId !== undefined && captions?.[photoId]?.mode === 'own'
   switch (item.kind) {
     case 'dpiBlock':
       return {
@@ -50,9 +54,15 @@ export const pointText = (
     case 'textPageEmpty':
       return { title: e.emptyPageTitle, body: e.emptyPageBody }
     case 'captionNoBox':
-      return { title: e.captionNoBoxTitle, body: e.captionNoBoxBody(author) }
+      return {
+        title: e.captionNoBoxTitle,
+        body: ownCaption ? e.captionNoBoxBodyOwn : e.captionNoBoxBody(author),
+      }
     case 'captionTooLong':
-      return { title: e.captionLongTitle, body: e.captionLongBody(author) }
+      return {
+        title: e.captionLongTitle,
+        body: ownCaption ? e.captionLongBodyOwn : e.captionLongBody(author),
+      }
     case 'guestbookOut':
       return { title: e.guestbookOutTitle, body: e.guestbookOutBody(item.count ?? 0) }
     case 'printTooLong':

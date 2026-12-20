@@ -55,6 +55,19 @@ describe('pointText, the sentence of every kind of point', () => {
     expect(pointText(fr, point, null).title).toBe(title)
   })
 
+  it('speaks of « votre légende », not of a guest, when the caption is the host’s own', () => {
+    const point = item('captionNoBox', { photoIds: [photo] })
+    expect(
+      pointText(fr, point, preview(), { [photo]: { mode: 'own', text: 'Ma phrase' } }).body,
+    ).toBe(e.captionNoBoxBodyOwn)
+    expect(pointText(fr, point, preview(), {}).body).toBe(e.captionNoBoxBody('Léa'))
+    expect(pointText(fr, point, preview()).body).toContain('Léa')
+    const long = item('captionTooLong', { photoIds: [photo] })
+    expect(pointText(fr, long, preview(), { [photo]: { mode: 'own', text: 'x' } }).body).toBe(
+      e.captionLongBodyOwn,
+    )
+  })
+
   it('names the author of the photograph in the body of a resolution point', () => {
     expect(
       pointText(fr, item('dpiWarn', { photoIds: [photo], dpi: 170 }), preview()).body,
@@ -64,7 +77,7 @@ describe('pointText, the sentence of every kind of point', () => {
 
 describe('BookProof, what each point offers', () => {
   const setup = (proof: ReturnType<typeof aBookDraft>['proof'], locked = false) => {
-    const handlers = { onSee: vi.fn(), onFix: vi.fn(), onAck: vi.fn() }
+    const handlers = { onSee: vi.fn(), onFix: vi.fn(), onAck: vi.fn(), onEditText: vi.fn() }
     renderWithProviders(
       <BookProof
         draft={aBookDraft({ proof })}
@@ -97,6 +110,27 @@ describe('BookProof, what each point offers', () => {
     expect(fix).toBeDefined()
     await user.click(fix!)
     expect(onFix).toHaveBeenCalled()
+  })
+
+  it('offers « Modifier ce texte » on a text that does not fit, and names the text it is about', async () => {
+    const { onEditText, user } = setup({
+      ...empty,
+      block: [item('textOverflow', { key: 'textOverflow:title', textKey: 'title' })],
+    })
+    await user.click(await screen.findByRole('button', { name: e.proofEditText }))
+    expect(onEditText).toHaveBeenCalledWith('title')
+  })
+
+  it('offers no « Modifier ce texte » on a point that is not about a text, nor on a validated book', async () => {
+    setup({ ...empty, block: [item('dpiBlock', { photoIds: ['p1'], dpi: 79 })] })
+    await screen.findByRole('heading', { name: e.proofTitle })
+    expect(screen.queryByRole('button', { name: e.proofEditText })).toBeNull()
+  })
+
+  it('offers no « Modifier ce texte » when the book is validated', async () => {
+    setup({ ...empty, block: [item('textOverflow', { textKey: 'title' })] }, true)
+    await screen.findByRole('heading', { name: e.proofTitle })
+    expect(screen.queryByRole('button', { name: e.proofEditText })).toBeNull()
   })
 
   it('shows the new photographs as information, not as a point to correct', async () => {
@@ -192,6 +226,7 @@ describe('BookProof, which photograph a card is about', () => {
         onSee={vi.fn()}
         onFix={vi.fn()}
         onAck={vi.fn()}
+        onEditText={vi.fn()}
       />,
     )
     const cards = await screen.findAllByRole('listitem')
