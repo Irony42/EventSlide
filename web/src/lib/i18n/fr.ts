@@ -6460,7 +6460,8 @@ export const fr = {
     trayChoose: 'Touchez la photo qui prend sa place.',
     trayEmpty: 'Toutes les photos publiées sont dans le livre.',
     trayMore: 'Voir les suivantes',
-    trayPhotoChoose: 'Mettre cette photo à la place',
+    trayPhotoChoose: (position: number, total: number) =>
+      `Mettre la photo ${position} sur ${total} à la place`,
     trayPhotoAlt: 'Photo hors du livre',
     tabSettings: 'Réglages',
     settingsHeading: 'Réglages du livre',
@@ -6566,6 +6567,14 @@ export const fr = {
         other: `${t.number(count)} légendes sont trop longues\u00a0: raccourcissez-les pour valider le livre.`,
       }),
     captionSee: 'Voir la légende',
+    validateBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Un point rouge empêche de valider\u00a0: corrigez-le d’abord.',
+        other: `${t.number(count)} points rouges empêchent de valider\u00a0: corrigez-les d’abord.`,
+      }),
+    proofEditText: 'Modifier ce texte',
+    captionNoBoxBodyOwn: 'Cette mise en page n’a pas de place pour votre légende.',
+    captionLongBodyOwn: 'Votre légende sera imprimée plus petit que les autres.',
     removed: 'Photo retirée du livre.',
     replaced: 'Photo remplacée.',
     swapped: 'Photos échangées.',
@@ -6613,8 +6622,20 @@ export const fr = {
           ? 'C’est le dernier livre que vous pouvez valider aujourd’hui.'
           : `Il vous reste ${t.number(left)} livres à valider aujourd’hui.`,
     readBox: 'J’ai relu les textes, les légendes et les prénoms.',
-    validatedAt: (when: string, version: number) =>
-      `Livre validé le ${when} · version ${t.number(version)}`,
+    validatedAt: (
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+      version: number,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `aujourd’hui à ${time}`
+          : kind === 'yesterday'
+            ? `hier à ${time}`
+            : `le ${day} à ${time}`
+      return `Livre validé ${when}\u00a0· version ${t.number(version)}`
+    },
     validatedBody: 'Ce que vous voyez est exactement ce qui est imprimé. Le PDF est prêt.',
   },
 

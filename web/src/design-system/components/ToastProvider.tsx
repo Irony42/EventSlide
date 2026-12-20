@@ -30,6 +30,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = useState<readonly ToastRecord[]>([])
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const lastId = useRef(0)
+  const slotOf = useRef(new Map<string, string>())
 
   const dismiss = useCallback((id: string) => {
     const timer = timers.current.get(id)
@@ -37,6 +38,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
       clearTimeout(timer)
       timers.current.delete(id)
     }
+    slotOf.current.delete(id)
     setToasts((current) => current.filter((toast) => toast.id !== id))
   }, [])
 
@@ -49,7 +51,18 @@ export function ToastProvider({ children }: ToastProviderProps) {
         options.durationMs ?? (action === undefined ? DEFAULT_DURATION_MS : UNDO_DURATION_MS)
       // An undo that disappears before it can be found is worse than no undo at all:
       // the host believes the action is reversible and it is not.
-      const duration = action === undefined ? requested : Math.max(requested, UNDO_DURATION_MS)
+      const duration =
+        action === undefined || options.briefAction === true
+          ? requested
+          : Math.max(requested, UNDO_DURATION_MS)
+
+      const slot = options.slot
+      if (slot !== undefined) {
+        for (const [stale, record] of slotOf.current) {
+          if (record === slot) dismiss(stale)
+        }
+        slotOf.current.set(id, slot)
+      }
 
       setToasts((current) => [
         ...current,

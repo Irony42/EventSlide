@@ -11,6 +11,8 @@ export type TextOrigin = 'auto' | 'programme' | 'host'
 
 export interface BookTextFieldProps {
   readonly label: string
+  /** The proof's name of this text (`title`, `chapter:0:title`...): « Modifier ce texte » finds the field by it. */
+  readonly textKey?: string
   /** What the host wrote over the automatic text, `null` while the book writes it itself. */
   readonly value: string | null
   /** The automatic text, shown grey in the empty field. */
@@ -75,7 +77,7 @@ export function BookTextField(props: BookTextFieldProps) {
   }
 
   return (
-    <div className={styles['field']}>
+    <div className={styles['field']} data-text-key={props.textKey}>
       <label className={styles['label']} htmlFor={id}>
         {label}
       </label>

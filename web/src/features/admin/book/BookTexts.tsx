@@ -5,7 +5,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookCaptionField } from './BookCaptionField'
 import { BookGuestbookPanel } from './BookGuestbookPanel'
 import { BookTextField, type TextOrigin } from './BookTextField'
-import { BOOK_TEXT_LIMITS, placementsOf } from './bookEditorModel'
+import { BOOK_TEXT_LIMITS, photosOf } from './bookEditorModel'
 import styles from './BookTexts.module.css'
 
 export interface BookTextsProps {
@@ -19,6 +19,10 @@ export interface BookTextsProps {
   readonly onType: (key: string, edit: BookEdit) => void
   readonly onCancel: (key: string) => void
   readonly onFlush: () => void
+  /** A text to open and put the cursor in (the proof's `textKey`), once. */
+  readonly focusKey?: string | null
+  /** The text asked for was reached: forget it. */
+  readonly onFocused?: () => void
 }
 
 function Section(props: {
@@ -76,6 +80,7 @@ function DedicationFields(props: BookTextsProps) {
     <>
       <BookTextField
         label={e.txDedicationText}
+        textKey="dedication"
         value={ded?.text ?? ''}
         auto=""
         plain
@@ -89,6 +94,7 @@ function DedicationFields(props: BookTextsProps) {
       />
       <BookTextField
         label={e.txDedicationSignature}
+        textKey="dedicationSignature"
         value={ded?.signature ?? ''}
         auto=""
         plain
@@ -143,6 +149,7 @@ function TextPageFields(
     <div className={styles['added']}>
       <BookTextField
         label={e.txPageTitle}
+        textKey={`textPageTitle:${page.id}`}
         value={page.title}
         auto=""
         plain
@@ -155,6 +162,7 @@ function TextPageFields(
       />
       <BookTextField
         label={e.txPageText}
+        textKey={`textPage:${page.id}`}
         value={page.text}
         auto=""
         plain
@@ -192,7 +200,7 @@ function CaptionsList(props: BookTextsProps & { readonly preview: BookPreviewDto
   const t = useTranslations()
   const e = t.bookEditor
   const [filter, setFilter] = useState<Filter>('all')
-  const places = placementsOf(preview)
+  const places = photosOf(preview)
   const kindOf = (id: string, guest: string | null | undefined): Exclude<Filter, 'all'> => {
     const edit = draft.edits.captions[id]
     if (edit?.mode === 'own') return 'own'
@@ -300,6 +308,7 @@ export function BookTexts(props: BookTextsProps) {
   ) => (
     <BookTextField
       key={key}
+      textKey={key}
       label={label}
       value={edits.texts[key] ?? null}
       auto={autos[key] ?? ''}
@@ -321,6 +330,7 @@ export function BookTexts(props: BookTextsProps) {
     return (
       <BookTextField
         key={key}
+        textKey={key}
         label={label}
         value={edits.chapters[index]?.[field] ?? null}
         auto={autos[key] ?? ''}
@@ -338,9 +348,25 @@ export function BookTexts(props: BookTextsProps) {
     )
   }
 
+  // « Modifier ce texte »: the section holding the text opens and the cursor goes in it.
+  const root = useRef<HTMLDivElement>(null)
+  const { focusKey, onFocused } = props
+  useEffect(() => {
+    // The sections of the chapters and of the captions wait for the preview: the cursor goes in once they are there.
+    if (focusKey === null || focusKey === undefined || preview === null) return
+    const field = [...(root.current?.querySelectorAll<HTMLElement>('[data-text-key]') ?? [])].find(
+      (node) => node.dataset['textKey'] === focusKey,
+    )
+    const details = field?.closest('details')
+    if (details != null) details.open = true
+    field?.scrollIntoView?.({ block: 'center' })
+    field?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true })
+    onFocused?.()
+  }, [focusKey, onFocused, preview])
+
   const coverCount = draft.options.printVersion ? 3 : 2
   return (
-    <div className={styles['texts']}>
+    <div className={styles['texts']} ref={root}>
       <h2 className={styles['title']}>{e.tabTexts}</h2>
       <p className={styles['hint']}>{e.txIntro}</p>
 
@@ -397,12 +423,12 @@ export function BookTexts(props: BookTextsProps) {
         <Section
           title={e.txCaptions}
           meta={e.txCaptionsOf(
-            placementsOf(preview).filter((place) => {
+            photosOf(preview).filter((place) => {
               const edit = edits.captions[place.photo.id]
               if (edit !== undefined) return edit.mode === 'own'
               return (place.photo.guestCaption ?? '').trim() !== ''
             }).length,
-            placementsOf(preview).length,
+            photosOf(preview).length,
           )}
         >
           <CaptionsList {...props} preview={preview} />

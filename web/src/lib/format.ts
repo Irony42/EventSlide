@@ -150,3 +150,41 @@ export const formatDayMonth = (iso: string, locale: Locale): string | null => {
     locale,
   )
 }
+
+/** The time of day on a clock: `10 h 14` in French (a French reader writes no colon), the locale's short time in the others. */
+export const formatClockTime = (date: Date, locale: Locale): string =>
+  locale === 'fr'
+    ? `${date.getHours()}${NO_BREAK_SPACE}h${NO_BREAK_SPACE}${String(date.getMinutes()).padStart(2, '0')}`
+    : date.toLocaleTimeString(locale, { timeStyle: 'short' })
+
+/** When something happened, for a sentence: today and yesterday by name, any other day written out. */
+export interface WhenParts {
+  readonly kind: 'today' | 'yesterday' | 'on'
+  /** The day written out (`20 décembre 2026`), what `on` says. */
+  readonly day: string
+  readonly time: string
+}
+
+const sameDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate()
+
+/**
+ * « aujourd’hui à 10 h 14 », « hier à 9 h 02 », « le 18 décembre 2026 à 17 h 40 »: the parts a sentence is built from,
+ * in the reader's own day (`now` is injected so a test owns the clock). `null` when the instant cannot be read.
+ */
+export const formatWhen = (
+  iso: string,
+  locale: Locale,
+  now: Date = new Date(),
+): WhenParts | null => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  return {
+    kind: sameDay(date, now) ? 'today' : sameDay(date, yesterday) ? 'yesterday' : 'on',
+    day: withFrenchFirst(date.toLocaleDateString(locale, { dateStyle: 'long' }), locale),
+    time: formatClockTime(date, locale),
+  }
+}

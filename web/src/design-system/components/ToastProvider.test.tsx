@@ -214,4 +214,85 @@ describe('ToastProvider', () => {
 
     failure.mockRestore()
   })
+
+  describe('a slot', () => {
+    const Twice = ({ slot }: { readonly slot?: string }) => {
+      const { show } = useToast()
+      return (
+        <>
+          <Button onClick={() => show('Première.', slot === undefined ? {} : { slot })}>Une</Button>
+          <Button onClick={() => show('Seconde.', slot === undefined ? {} : { slot })}>Deux</Button>
+        </>
+      )
+    }
+
+    it('shows one toast at a time: the next one replaces the one on screen', async () => {
+      render(
+        <ToastProvider>
+          <Twice slot="book" />
+        </ToastProvider>,
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Une' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Deux' }))
+
+      expect(screen.queryByText('Première.')).toBeNull()
+      expect(screen.getByText('Seconde.')).toBeVisible()
+    })
+
+    it('stacks the toasts that name no slot, as before', async () => {
+      render(
+        <ToastProvider>
+          <Twice />
+        </ToastProvider>,
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Une' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Deux' }))
+
+      expect(screen.getByText('Première.')).toBeVisible()
+      expect(screen.getByText('Seconde.')).toBeVisible()
+    })
+
+    it('lets a brief undo leave after its own duration, and keeps the nine seconds otherwise', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const Undo = ({ brief }: { readonly brief: boolean }) => {
+        const { show } = useToast()
+        return (
+          <Button
+            onClick={() =>
+              show('Fait.', {
+                durationMs: 2_000,
+                action: { label: 'Annuler', onAction: () => undefined },
+                ...(brief ? { briefAction: true } : {}),
+              })
+            }
+          >
+            Faire
+          </Button>
+        )
+      }
+      const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+      const { unmount } = render(
+        <ToastProvider>
+          <Undo brief />
+        </ToastProvider>,
+      )
+      await user.click(screen.getByRole('button', { name: 'Faire' }))
+      act(() => {
+        vi.advanceTimersByTime(2_100)
+      })
+      expect(screen.queryByText('Fait.')).toBeNull()
+      unmount()
+
+      render(
+        <ToastProvider>
+          <Undo brief={false} />
+        </ToastProvider>,
+      )
+      await user.click(screen.getByRole('button', { name: 'Faire' }))
+      act(() => {
+        vi.advanceTimersByTime(2_100)
+      })
+      expect(screen.getByText('Fait.')).toBeVisible()
+    })
+  })
 })

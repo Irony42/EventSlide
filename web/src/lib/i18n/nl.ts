@@ -5620,7 +5620,8 @@ export const nl: UiText = {
     trayChoose: 'Tik op de foto die zijn plaats inneemt.',
     trayEmpty: 'Alle goedgekeurde foto’s staan in het boek.',
     trayMore: 'Volgende tonen',
-    trayPhotoChoose: 'Deze foto op die plek zetten',
+    trayPhotoChoose: (position: number, total: number) =>
+      `Foto ${position} van ${total} op die plek zetten`,
     trayPhotoAlt: 'Foto buiten het boek',
     tabSettings: 'Instellingen',
     settingsHeading: 'Instellingen van het boek',
@@ -5723,6 +5724,14 @@ export const nl: UiText = {
         other: `${t.number(count)} bijschriften zijn te lang: kort ze in om het boek te bevestigen.`,
       }),
     captionSee: 'Bijschrift bekijken',
+    validateBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Een rood punt verhindert bevestigen: los het eerst op.',
+        other: `${t.number(count)} rode punten verhinderen bevestigen: los ze eerst op.`,
+      }),
+    proofEditText: 'Deze tekst aanpassen',
+    captionNoBoxBodyOwn: 'Deze opmaak heeft geen plaats voor je bijschrift.',
+    captionLongBodyOwn: 'Je bijschrift wordt kleiner gedrukt dan de andere.',
     removed: 'Foto uit het boek gehaald.',
     replaced: 'Foto vervangen.',
     swapped: 'Foto’s gewisseld.',
@@ -5770,8 +5779,20 @@ export const nl: UiText = {
           ? 'Dit is het laatste boek dat je vandaag kunt goedkeuren.'
           : `Je kunt vandaag nog ${t.number(left)} boeken goedkeuren.`,
     readBox: 'Ik heb de teksten, de onderschriften en de voornamen nagelezen.',
-    validatedAt: (when: string, version: number) =>
-      `Boek goedgekeurd op ${when} · versie ${t.number(version)}`,
+    validatedAt: (
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+      version: number,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `vandaag om ${time}`
+          : kind === 'yesterday'
+            ? `gisteren om ${time}`
+            : `op ${day} om ${time}`
+      return `Boek goedgekeurd ${when}\u00a0· versie ${t.number(version)}`
+    },
     validatedBody: 'Wat je ziet is precies wat gedrukt wordt. De pdf is klaar.',
   },
 

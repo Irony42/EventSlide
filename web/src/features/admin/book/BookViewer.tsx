@@ -7,6 +7,7 @@ import { BookPageView } from './BookPageView'
 import type { PageEdit, ProofLevel } from './BookPageEdit'
 import { SINGLE_BELOW_PX, STRIP_WINDOW, spreadLabel, stripLabel } from './bookLabels'
 import { findSpread, sheetsOf, singlesOf, spreadOfFace, spreadsOf, type Sheet } from './bookSpreads'
+import { textKeysOfSheet } from './bookEditorModel'
 import styles from './BookViewer.module.css'
 
 /** Least horizontal travel of a finger that turns the page. */
@@ -27,6 +28,9 @@ const markOf = (
   }
   return worst
 }
+
+const overflows = (sheet: Sheet, keys: ReadonlySet<string> | undefined): boolean =>
+  keys !== undefined && textKeysOfSheet(sheet).some((key) => keys.has(key))
 
 export interface BookViewerFocus {
   /** Changes when the host did something that deserves a look (a different value jumps again). */
@@ -54,6 +58,8 @@ export interface BookViewerProps {
   readonly edit?: PageEdit | undefined
   /** The worst point of the proof on each page of the draft, by page id: a dot on the miniature. */
   readonly pageMarks?: ReadonlyMap<string, ProofLevel> | undefined
+  /** The texts the measurer says do not fit (the proof's red `textKey`s): the face that draws one is framed in red. */
+  readonly overflowKeys?: ReadonlySet<string> | undefined
 }
 
 /**
@@ -71,6 +77,7 @@ export function BookViewer({
   single,
   edit,
   pageMarks,
+  overflowKeys,
 }: BookViewerProps) {
   const t = useTranslations()
   const root = useRef<HTMLDivElement>(null)
@@ -163,7 +170,13 @@ export function BookViewer({
         <div className={cx(styles['spread'], alone && styles['alone'])} data-spread={index}>
           <div className={styles['face']}>
             {spread.left === null ? null : (
-              <BookPageView preview={preview} sheet={spread.left} quality="display" edit={edit} />
+              <BookPageView
+                preview={preview}
+                sheet={spread.left}
+                quality="display"
+                edit={edit}
+                overflow={overflows(spread.left, overflowKeys)}
+              />
             )}
           </div>
           {alone ? null : (
@@ -174,6 +187,7 @@ export function BookViewer({
                   sheet={spread.right}
                   quality="display"
                   edit={edit}
+                  overflow={overflows(spread.right, overflowKeys)}
                 />
               )}
             </div>

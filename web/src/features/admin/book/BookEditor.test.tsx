@@ -87,6 +87,7 @@ const validateButton = async () => {
 }
 
 beforeEach(() => {
+  vi.useRealTimers()
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
 })
@@ -313,7 +314,10 @@ describe('BookEditor, touching a photograph', () => {
     await user.click(await screen.findByRole('button', { name: e.replace }))
     expect(screen.getByText(e.replaceHint)).toBeVisible()
 
-    const choices = screen.getAllByRole('button', { name: e.trayPhotoChoose })
+    const choices = screen.getAllByRole('button', {
+      name: /^Mettre la photo \d+ sur 2 à la place$/,
+    })
+    expect(new Set(choices.map((c) => c.getAttribute('aria-label'))).size).toBe(choices.length)
     await user.click(choices[0]!)
     await waitFor(() =>
       expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
@@ -328,7 +332,7 @@ describe('BookEditor, touching a photograph', () => {
   it('does not offer the tray photographs as buttons unless a photograph is being replaced', async () => {
     open()
     await screen.findByText(e.trayTitle)
-    expect(screen.queryAllByRole('button', { name: e.trayPhotoChoose })).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: /^Mettre la photo/ })).toHaveLength(0)
     expect(screen.getAllByAltText(e.trayPhotoAlt)).toHaveLength(2)
   })
 
@@ -705,7 +709,7 @@ describe('BookEditor, validating', () => {
     await waitFor(() => expect(reloadBook).toHaveBeenCalled())
   })
 
-  it('stays disabled while a red point is left, and names the first one', async () => {
+  it('keeps « Valider le livre » off while a red point is left, and says why, instead of opening a dialog that refuses', async () => {
     const blocked = aBookDraft({
       proof: {
         block: [{ key: 'dpiBlock:p1', kind: 'dpiBlock', photoIds: ['p1'], dpi: 79 }],
@@ -716,11 +720,19 @@ describe('BookEditor, validating', () => {
       },
     })
     const { user } = open({}, withDraft(blocked), blocked)
+    const button = await screen.findByRole('button', { name: e.validate })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAccessibleDescription(e.validateBlocked(1))
+    await user.click(button)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('turns « Valider le livre » on again when the red point is gone', async () => {
+    const { user } = open({}, withDraft(aBookDraft()), aBookDraft())
+    expect(await validateButton()).toBeEnabled()
     await user.click(await validateButton())
-    const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('checkbox', { name: e.readBox }))
-    expect(within(dialog).getByRole('button', { name: e.validateConfirm })).toBeDisabled()
-    expect(within(dialog).getByText(/point à corriger d’abord/)).toBeVisible()
+    expect(await screen.findByRole('dialog')).toBeVisible()
+    expect(screen.queryByText(e.validateBlocked(1))).toBeNull()
   })
 
   it('says the day is over when there is no book left to validate', async () => {
@@ -742,12 +754,14 @@ describe('BookEditor, validating', () => {
       requestedAt: '2026-12-19T11:00:00.000Z',
       fromDraftRevision: 3,
       version: 2,
-      doneAt: '2026-12-19T10:14:00.000Z',
+      doneAt: new Date(2026, 11, 19, 10, 14).toISOString(),
       draft: { revision: 3, updatedAt: '' },
       files: { screen: { byteSize: 31_000_000 } },
     })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 28, 15, 0))
     const { user } = open({}, done, clean)
-    expect(await screen.findByText(/Livre validé le/)).toBeVisible()
+    expect(await screen.findByText(/Livre validé le 19 décembre 2026 à 10 h 14/)).toBeVisible()
     expect(screen.getByText(/version 2/)).toBeVisible()
     expect(screen.getByRole('link', { name: new RegExp(fr.admin.bookDownload) })).toBeVisible()
     expect(screen.queryByRole('button', { name: e.validate })).toBeNull()
@@ -755,6 +769,28 @@ describe('BookEditor, validating', () => {
 
     await user.click(screen.getByRole('button', { name: e.editAgain }))
     expect(await screen.findByRole('button', { name: e.validate })).toBeVisible()
+    vi.useRealTimers()
+  })
+
+  it('says « aujourd’hui à 10 h 14 » when the book was validated today', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 19, 15, 0))
+    try {
+      const done = aBook('done', {
+        requestedAt: '2026-12-19T11:00:00.000Z',
+        fromDraftRevision: 3,
+        version: 1,
+        doneAt: new Date(2026, 11, 19, 10, 14).toISOString(),
+        draft: { revision: 3, updatedAt: '' },
+        files: { screen: { byteSize: 31_000_000 } },
+      })
+      open({}, done, clean)
+      expect(
+        await screen.findByText(/Livre validé aujourd’hui à 10 h 14 · version 1/),
+      ).toBeVisible()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('reads a book made from an older revision as a draft that changed since, not as validated', async () => {

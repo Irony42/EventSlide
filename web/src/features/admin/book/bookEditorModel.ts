@@ -7,7 +7,7 @@ import type {
   BookProofItemDto,
 } from '../../../lib/api/dto'
 import type { ProofLevel } from './BookPageEdit'
-import { sheetsOf } from './bookSpreads'
+import { sheetsOf, type Sheet } from './bookSpreads'
 
 /** Pure helpers of the editor: where things are in the draft's pages, and what the proof says of them. */
 
@@ -40,6 +40,64 @@ export const placeOf = (preview: BookPreviewDto, photoId: string): PhotoPlace | 
         number: sheet.number,
         face,
       }
+    }
+  }
+  return null
+}
+
+/**
+ * The keys of the proof's texts (`textOverflow.textKey`) that a face of the book draws: the cover holds the
+ * title and subtitle, a chapter opener its own two, a text page its title and body.
+ */
+export const textKeysOfSheet = (sheet: Sheet): readonly string[] => {
+  if (sheet.kind === 'cover') return ['title', 'subtitle']
+  if (sheet.kind === 'back') return ['back']
+  if (sheet.kind !== 'page') return []
+  const { page } = sheet
+  switch (page.template) {
+    case 'thanks':
+      return ['thanksTitle']
+    case 'end':
+      return ['endNote']
+    case 'dedication':
+      return ['dedication', 'dedicationSignature']
+    case 'textPage':
+      return page.id == null ? [] : [`textPage:${page.id}`, `textPageTitle:${page.id}`]
+    case 'chapter':
+    case 'wide': {
+      // The view draws a null chapter as the first one, and a double-page opener once, on its left face.
+      if (page.template === 'wide' && sheet.half === 'right') return []
+      const index = page.chapter ?? 0
+      return [`chapter:${index}:title`, `chapter:${index}:subtitle`]
+    }
+    default:
+      return []
+  }
+}
+
+/**
+ * Each photograph of the book once, at its first place: the favourites page and the contact sheet show photographs
+ * that are already on a page of their own, and a caption belongs to the photograph, not to a place.
+ */
+export const photosOf = (preview: BookPreviewDto): readonly PhotoPlace[] => {
+  const seen = new Set<string>()
+  return placementsOf(preview).filter((place) => {
+    if (seen.has(place.photo.id)) return false
+    seen.add(place.photo.id)
+    return true
+  })
+}
+
+/** The face that draws a text of the proof, or `null` (not drawn in this plan). */
+export const faceOfText = (
+  preview: BookPreviewDto,
+  textKey: string,
+): { readonly face: number; readonly number: number | null } | null => {
+  const sheets = sheetsOf(preview)
+  for (let face = 0; face < sheets.length; face++) {
+    const sheet = sheets[face]!
+    if (textKeysOfSheet(sheet).includes(textKey)) {
+      return { face, number: sheet.kind === 'page' ? sheet.number : null }
     }
   }
   return null

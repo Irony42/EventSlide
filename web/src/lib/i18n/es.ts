@@ -5742,7 +5742,8 @@ export const es: UiText = {
     trayChoose: 'Toque la foto que ocupa su lugar.',
     trayEmpty: 'Todas las fotos publicadas están en el libro.',
     trayMore: 'Ver las siguientes',
-    trayPhotoChoose: 'Poner esta foto en su lugar',
+    trayPhotoChoose: (position: number, total: number) =>
+      `Poner la foto ${position} de ${total} en su lugar`,
     trayPhotoAlt: 'Foto fuera del libro',
     tabSettings: 'Ajustes',
     settingsHeading: 'Ajustes del libro',
@@ -5844,6 +5845,14 @@ export const es: UiText = {
         other: `${t.number(count)} pies de foto son demasiado largos: acórtalos para validar el libro.`,
       }),
     captionSee: 'Ver el pie de foto',
+    validateBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Un punto rojo impide validar: corrígelo primero.',
+        other: `${t.number(count)} puntos rojos impiden validar: corrígelos primero.`,
+      }),
+    proofEditText: 'Editar este texto',
+    captionNoBoxBodyOwn: 'Este diseño no tiene sitio para tu pie de foto.',
+    captionLongBodyOwn: 'Tu pie de foto se imprimirá más pequeño que los demás.',
     removed: 'Foto quitada del libro.',
     replaced: 'Foto reemplazada.',
     swapped: 'Fotos intercambiadas.',
@@ -5891,8 +5900,20 @@ export const es: UiText = {
           ? 'Es el último libro que puede validar hoy.'
           : `Le quedan ${t.number(left)} libros por validar hoy.`,
     readBox: 'He leído los textos, los pies de foto y los nombres.',
-    validatedAt: (when: string, version: number) =>
-      `Libro validado el ${when} · versión ${t.number(version)}`,
+    validatedAt: (
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+      version: number,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `hoy, ${time}`
+          : kind === 'yesterday'
+            ? `ayer, ${time}`
+            : `el ${day}, ${time}`
+      return `Libro validado ${when}\u00a0· versión ${t.number(version)}`
+    },
     validatedBody: 'Lo que ve es exactamente lo que se imprime. El PDF está listo.',
   },
 

@@ -63,12 +63,8 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   const endNote = host.getByRole('textbox', { name: e.txEndNote })
   await endNote.fill('W'.repeat(300))
   await expect(host.getByText(e.txFitOver)).toBeVisible({ timeout: 15_000 })
-  await host.getByRole('button', { name: e.validate }).click()
-  const blocked = host.getByRole('dialog')
-  await blocked.getByRole('checkbox', { name: e.readBox }).check()
-  await expect(blocked.getByRole('button', { name: e.validateConfirm })).toBeDisabled()
-  await host.keyboard.press('Escape')
-  await expect(blocked).toBeHidden()
+  // A red point closes the validation at its door: the top-bar button is off.
+  await expect(host.getByRole('button', { name: e.validate })).toBeDisabled()
   // Shortened, it fits and the book can be validated again.
   await endNote.fill('Merci à tous')
   await expect(host.getByText(e.txFitOver)).toBeHidden({ timeout: 15_000 })

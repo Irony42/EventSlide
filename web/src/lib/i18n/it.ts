@@ -5709,7 +5709,8 @@ export const it: UiText = {
     trayChoose: 'Tocchi la foto che prende il suo posto.',
     trayEmpty: 'Tutte le foto pubblicate sono nel libro.',
     trayMore: 'Mostra le successive',
-    trayPhotoChoose: 'Metti questa foto al suo posto',
+    trayPhotoChoose: (position: number, total: number) =>
+      `Metti la foto ${position} di ${total} al suo posto`,
     trayPhotoAlt: 'Foto fuori dal libro',
     tabSettings: 'Impostazioni',
     settingsHeading: 'Impostazioni del libro',
@@ -5812,6 +5813,14 @@ export const it: UiText = {
         other: `${t.number(count)} didascalie sono troppo lunghe: accorciale per convalidare il libro.`,
       }),
     captionSee: 'Vedi la didascalia',
+    validateBlocked: (count: number) =>
+      t.count(count, {
+        one: 'Un punto rosso impedisce di convalidare: correggilo prima.',
+        other: `${t.number(count)} punti rossi impediscono di convalidare: correggili prima.`,
+      }),
+    proofEditText: 'Modifica questo testo',
+    captionNoBoxBodyOwn: 'Questa impaginazione non ha spazio per la tua didascalia.',
+    captionLongBodyOwn: 'La tua didascalia sarà stampata più piccola delle altre.',
     removed: 'Foto tolta dal libro.',
     replaced: 'Foto sostituita.',
     swapped: 'Foto scambiate.',
@@ -5859,8 +5868,20 @@ export const it: UiText = {
           ? 'È l’ultimo libro che può convalidare oggi.'
           : `Oggi può ancora convalidare ${t.number(left)} libri.`,
     readBox: 'Ho riletto i testi, le didascalie e i nomi.',
-    validatedAt: (when: string, version: number) =>
-      `Libro convalidato il ${when} · versione ${t.number(version)}`,
+    validatedAt: (
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+      version: number,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `oggi alle ore ${time}`
+          : kind === 'yesterday'
+            ? `ieri alle ore ${time}`
+            : `il ${day} alle ore ${time}`
+      return `Libro convalidato ${when}\u00a0· versione ${t.number(version)}`
+    },
     validatedBody: 'Ciò che vede è esattamente ciò che viene stampato. Il PDF è pronto.',
   },
 

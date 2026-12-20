@@ -3,7 +3,7 @@ import { cx } from '../../../design-system/classNames'
 import type { BookDraftDto, BookPreviewDto, BookProofItemDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { ProofLevel } from './BookPageEdit'
-import { faceOfPageId, placeOf } from './bookEditorModel'
+import { faceOfPageId, faceOfText, placeOf } from './bookEditorModel'
 import { pointText } from './bookProofText'
 import styles from './BookProof.module.css'
 
@@ -17,6 +17,8 @@ export interface BookProofProps {
   readonly onSee: (item: BookProofItemDto) => void
   /** The correction in one gesture, when the point has one. */
   readonly onFix: (item: BookProofItemDto, fix: ProofFix) => void
+  /** « Modifier ce texte »: the Textes tab, on the text this point is about. */
+  readonly onEditText: (textKey: string) => void
   readonly onAck: (key: string, acked: boolean) => void
 }
 
@@ -27,22 +29,34 @@ export type ProofFix = 'smaller' | 'layout'
  * points. Every point says where it is and, when it can, mends itself in one gesture; a yellow one
  * may be left as it is. It states no rule: the server's proof says which points there are.
  */
-export function BookProof({ draft, preview, locked, busy, onSee, onFix, onAck }: BookProofProps) {
+export function BookProof({
+  draft,
+  preview,
+  locked,
+  busy,
+  onSee,
+  onFix,
+  onEditText,
+  onAck,
+}: BookProofProps) {
   const t = useTranslations()
   const e = t.bookEditor
   const { proof } = draft
 
   const card = (item: BookProofItemDto, level: ProofLevel | 'acked') => {
-    const text = pointText(t, item, preview)
+    const text = pointText(t, item, preview, draft.edits.captions)
     const page =
       preview === null
         ? null
         : item.pageId !== undefined
           ? faceOfPageId(preview, item.pageId)
-          : item.photoIds?.[0] === undefined
-            ? null
-            : placeOf(preview, item.photoIds[0])
+          : item.textKey !== undefined
+            ? faceOfText(preview, item.textKey)
+            : item.photoIds?.[0] === undefined
+              ? null
+              : placeOf(preview, item.photoIds[0])
     const place = page === null ? null : page.number
+    const textKey = item.kind === 'textOverflow' ? item.textKey : undefined
     const fixes = fixesOf(item, preview)
     const shown =
       preview === null || item.photoIds?.[0] === undefined
@@ -66,6 +80,11 @@ export function BookProof({ draft, preview, locked, busy, onSee, onFix, onAck }:
             {place === null ? null : (
               <Button variant="secondary" size="sm" onClick={() => onSee(item)}>
                 {e.seePage(place)}
+              </Button>
+            )}
+            {locked || textKey === undefined ? null : (
+              <Button variant="secondary" size="sm" onClick={() => onEditText(textKey)}>
+                {e.proofEditText}
               </Button>
             )}
             {locked || level === 'acked'
