@@ -3,6 +3,7 @@ import {
   extractRect,
   focalObjectPosition,
   focalRegion,
+  framedPhoto,
   MAX_ZOOM,
   MIN_ZOOM,
   zoomOf,
@@ -109,5 +110,28 @@ describe('the crop the host aimed', () => {
   it('takes whole pixels of the zoomed region for the PDF', () => {
     const r = extractRect({ width: 3000, height: 2000 }, 1, { x: 0.5, y: 0.5, zoom: 2 })
     expect(r).toEqual({ left: 1000, top: 500, width: 1000, height: 1000 })
+  })
+})
+
+describe('a cropped print is the region the host framed (the mounted and contained drawings)', () => {
+  const image = { width: 3000, height: 2000 }
+
+  it('is the photograph itself without a crop', () => {
+    expect(framedPhoto(image, 0.7, null)).toBe(image)
+    expect(framedPhoto(image, 0.7, undefined)).toBe(image)
+  })
+
+  it('has the shape of the box, whatever the photograph, so the print fills it', () => {
+    for (const box of [0.7, 1, 1.5]) {
+      const framed = framedPhoto(image, box, { x: 0.3, y: 0.6 })
+      expect(framed.width / framed.height).toBeCloseTo(box, 9)
+    }
+  })
+
+  it('is the very region the crop dialog shows, shrunk by the zoom', () => {
+    const framed = framedPhoto(image, 0.7, { x: 0.5, y: 0.5, zoom: 2 })
+    const region = focalRegion(image, 0.7, { x: 0.5, y: 0.5, zoom: 2 })
+    expect(framed).toEqual({ width: region.width, height: region.height })
+    expect(framed.height).toBeCloseTo(1000, 9)
   })
 })

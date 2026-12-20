@@ -4,6 +4,9 @@ import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '..
 import {
   aimStyle,
   containBox,
+  framedAspect,
+  framedStyle,
+  type Aim,
   fitSize,
   polaroidRotation,
   ptPct,
@@ -129,7 +132,7 @@ export function FramePhoto({
   enlarged,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box & { readonly caption: SlotCaption }
+  readonly slot: Box & { readonly caption: SlotCaption; readonly focal?: Aim | null }
   readonly url: string
   readonly enlarged: boolean
 }) {
@@ -139,14 +142,20 @@ export function FramePhoto({
   const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
   const room = chipH + 4 + captionH + (captionH > 0 ? 2 : 0)
   const avail = { ...slot, h: Math.max(slot.h - ptPct(room), MM(6)) }
-  const frame = containBox(avail, photo.width / photo.height)
+  const frame = containBox(avail, framedAspect(photo, slot.w / slot.h, slot.focal))
   const top = frame.y + frame.h + ptPct(4)
   const label = `${photo.selectionNumber}${enlarged ? 'A' : ''}`
   const chipW = Math.max(chipH * 1.8, label.length * size * 0.7 + 8)
   const line = [photo.time, photo.author].filter(Boolean).join('  ')
   return (
     <>
-      <img className={styles['frameFull']} style={boxVars(frame)} src={url} alt="" loading="lazy" />
+      <img
+        className={styles['frameFull']}
+        style={{ ...boxVars(frame), ...framedStyle(photo, frame, slot.focal) }}
+        src={url}
+        alt=""
+        loading="lazy"
+      />
       <span
         className={cx(styles['text'], styles['authors'], styles['chip'], styles['center'])}
         style={at({ x: frame.x, y: top, w: ptPct(chipW), h: ptPct(chipH) }, size)}

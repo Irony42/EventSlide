@@ -45,9 +45,10 @@ export const containBox = (outer: Box, aspect: number): Box => {
 
 /** Where a slot's photograph is really drawn: the slot, or the part of it a contained photograph fills. */
 export const drawnBox = (
-  slot: Box & { readonly contain?: boolean },
+  slot: Box & { readonly contain?: boolean; readonly focal?: Aim | null },
   photo: { readonly width: number; readonly height: number },
-): Box => (slot.contain === true ? containBox(slot, photo.width / photo.height) : slot)
+): Box =>
+  slot.contain === true ? containBox(slot, framedAspect(photo, slot.w / slot.h, slot.focal)) : slot
 
 export interface PolaroidFrame {
   /** The white frame, in percent of the page. */
@@ -196,6 +197,7 @@ export const stickerFrame = (
 export const FAVOURITE_MIN_HEARTS = 3
 
 export interface AimStyle {
+  readonly objectFit?: 'cover'
   readonly objectPosition?: string
   readonly transformOrigin?: string
   readonly transform?: string
@@ -256,6 +258,31 @@ export const focalObjectPosition = (
     y: roomY < 1e-9 ? 50 : (region.top / roomY) * 100,
   }
 }
+
+/**
+ * The aspect (width over height) of the print a contained slot holds: the photograph's own, or, once the host cropped it, the
+ * region they framed for the slot's shape (mirrors `framedPhoto` in `src/domain/book/bookFocal.ts`, held equal by a contract
+ * test): a mounted print fills the box like the crop dialog's « Aperçu dans la page ».
+ */
+export const framedAspect = (
+  photo: { readonly width: number; readonly height: number },
+  slotAspect: number,
+  focal: Aim | null | undefined,
+): number => {
+  if (focal == null) return photo.width / photo.height
+  const region = focalRegion(photo, slotAspect, focal)
+  return region.width / region.height
+}
+
+/**
+ * What the `<img>` of a contained print spreads so it shows the host's crop: `shown` is the box `containBox` gave the framed
+ * print (of its shape, so the cover crop of the region is exact). Nothing without a crop: the whole photograph, contained.
+ */
+export const framedStyle = (
+  photo: { readonly width: number; readonly height: number },
+  shown: { readonly w: number; readonly h: number },
+  focal: Aim | null | undefined,
+): AimStyle => (focal == null ? {} : { ...aimStyle(photo, shown, 1, focal), objectFit: 'cover' })
 
 /**
  * The style of a photograph the host aimed, in a box of `box` (percent of the page) on a page `span` wide per unit of height:

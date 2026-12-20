@@ -75,4 +75,37 @@ describe('imageFor, the crop of a photograph in the PDF (spec 47, 4.10)', () => 
     const again = await imageFor(contextOf(photo, { x: 0.5, y: 0.5 }, prepared), id, rect, 'cover')
     expect(again).toBe(wide)
   })
+
+  it('holds a cropped photograph as the region the host framed: a contained print of the slot’s shape', async () => {
+    const photo = await split()
+    // The box is shorter than the slot (room for a caption): the framed print, square like the slot, is contained in it.
+    const box = { x: 0, y: 0, w: 40 * MM, h: 30 * MM }
+    const framed = await imageFor(
+      contextOf(photo, { x: 0, y: 0.5 }, new Map()),
+      id,
+      box,
+      'contain',
+      1,
+    )
+    // Region at the left edge: the red half, a square. Contained in 40 x 30, it is square.
+    expect(framed.width).toBe(framed.height)
+    const [r, , b] = (await sharp(framed.jpeg).raw().toBuffer()).subarray(0, 3)
+    expect(r!).toBeGreaterThan(200)
+    expect(b!).toBeLessThan(60)
+    // No crop: the whole landscape photograph, contained.
+    const whole = await imageFor(contextOf(photo, undefined, new Map()), id, box, 'contain', 1)
+    expect(whole.width / whole.height).toBeCloseTo(2, 1)
+  })
+
+  it('keeps the whole photograph when the slot’s shape is not given, and a cropped print apart from the whole one', async () => {
+    const photo = await split()
+    const box = { x: 0, y: 0, w: 40 * MM, h: 30 * MM }
+    const prepared: DrawContext['prepared'] = new Map()
+    const ctx = contextOf(photo, { x: 0, y: 0.5 }, prepared)
+    const noShape = await imageFor(ctx, id, box, 'contain')
+    expect(noShape.width / noShape.height).toBeCloseTo(2, 1)
+    const framed = await imageFor(ctx, id, box, 'contain', 1)
+    expect(framed.width / framed.height).toBeCloseTo(1, 1)
+    expect(await imageFor(ctx, id, box, 'contain', 1)).toBe(framed)
+  })
 })

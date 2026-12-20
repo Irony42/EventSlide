@@ -108,7 +108,7 @@ export const drawWhiteFrame = async (
   const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
   const room = bylineH + 3 + (captionH > 0 ? captionH + 3 : 0)
   const avail: Rect = { x: slot.x + pad, y: slot.y + pad, w: slot.w - 2 * pad, h: Math.max(slot.h - room - 2 * pad, 6 * MM) }
-  const image = await imageFor(ctx, id, avail, 'contain')
+  const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
   const photo = imageBox(image, avail)
   const frame: Rect = { x: photo.x - pad, y: photo.y - pad, w: photo.w + 2 * pad, h: photo.h + 2 * pad }
   doc.save().rect(frame.x, frame.y, frame.w, frame.h).fill(G.frame).restore()

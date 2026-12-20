@@ -138,7 +138,11 @@ export const prepareCover = async (
   )
 }
 
-/** A photograph contained whole in a box, never cropped, never enlarged past its own pixels. */
+/**
+ * A photograph contained whole in a box, never cropped, never enlarged past its own pixels. One the host cropped is the region
+ * they framed for the slot's `aspect` (the crop dialog's own: `extractRect`) and that region is what is contained: a mounted
+ * print is the framed picture, whole (spec 47, 4.10).
+ */
 export const prepareContain = async (
   bytes: Uint8Array,
   width: number,
@@ -146,13 +150,17 @@ export const prepareContain = async (
   quality: number,
   print = false,
   finish: Finish = NO_FINISH,
+  crop: { readonly focal: BookFocal; readonly aspect: number } | null = null,
 ): Promise<Prepared> => {
-  const image = print ? await uprightSize(bytes, print) : null
+  const upright = print || crop !== null ? await uprightSize(bytes, print) : null
+  const rect =
+    crop === null || upright === null ? null : extractRect(upright, crop.aspect, crop.focal)
+  const image = rect ?? (print ? upright : null)
   const to = image === null ? { width, height } : printTarget(image, { width, height }, 'contain')
+  const source = sharp(bytes, opening(print)).rotate()
   return toPrepared(
     await retouched(
-        sharp(bytes, opening(print))
-          .rotate()
+        (rect === null ? source : source.extract(rect))
           .resize(to.width, to.height, { fit: 'inside', withoutEnlargement: true }),
         finish,
 )

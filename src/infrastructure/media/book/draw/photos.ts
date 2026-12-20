@@ -75,7 +75,7 @@ export const drawPolaroid = async (
   const { doc, input } = ctx
   const { pad, band, avail } = polaroidRoom(slot)
   const place = placeOf(ctx, slot, false, extras.caption !== null)
-  const image = await imageFor(ctx, id, avail, 'contain')
+  const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
   const { frame, photo } = polaroidFrame(slot, image)
   const cx = frame.x + frame.w / 2
   const cy = frame.y + frame.h / 2
@@ -189,7 +189,7 @@ export const drawPhotoIn = async (
         h: rect.h + 2 * origin(ctx),
       }
     : rect
-  const image = await imageFor(ctx, id, target, contain ? 'contain' : 'cover')
+  const image = await imageFor(ctx, id, target, contain ? 'contain' : 'cover', rect.w / rect.h)
   putImage(ctx, image, target)
 
   const shown = contain ? imageBox(image, target) : target

@@ -340,10 +340,11 @@ export const putDuotone = async (
   rect: Rect,
   fit: 'cover' | 'contain',
   disc: Disc | null,
+  slotAspect: number | null = null,
 ): Promise<Rect> => {
   const { doc } = ctx
   const inks = inksOf(ctx)
-  const image = await imageFor(ctx, id, rect, fit)
+  const image = await imageFor(ctx, id, rect, fit, slotAspect)
   const shown = imageBox(image, rect)
   const baked = isPrint(ctx) && disc !== null && !inks.light
   const scale = image.width / shown.w
@@ -411,14 +412,14 @@ export const drawDuotonePhoto = async (
   // A lone photograph has the page to itself: the outlined rank behind it, a disc past its corner. Two or more share it with each other's labels.
   const big = hero && template === 'single'
   const rank = input.numbers.photoNumbers[id]
-  const placed = imageBox(await imageFor(ctx, id, area, contain ? 'contain' : 'cover'), area)
+  const placed = imageBox(await imageFor(ctx, id, area, contain ? 'contain' : 'cover', rect.w / rect.h), area)
   let figure: Rect | null = null
   if (big && rank !== undefined) {
     const at = numeralBelow(placed.y + placed.h, origin(ctx) + 180 * MM)
     if (at !== null) figure = drawOutline(ctx, String(rank), { ...mmBox(ctx, 60, 0, 140, 0), y: at.top, h: at.height }, at.size, 'right')
   }
   const disc = big ? discOf(placed) : null
-  await putDuotone(ctx, id, area, contain ? 'contain' : 'cover', disc)
+  await putDuotone(ctx, id, area, contain ? 'contain' : 'cover', disc, rect.w / rect.h)
   const wide = disc === null ? placed.w : placed.w - 0.6 * (2 * disc.r)
   // A label stays off the figure under the photograph.
   const room = figure === null ? wide : Math.max(20 * MM, Math.min(wide, figure.x - placed.x - 3 * MM))

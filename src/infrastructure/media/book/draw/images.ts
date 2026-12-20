@@ -30,10 +30,18 @@ export const imageFor = async (
   id: PhotoId,
   rect: Rect,
   fit: 'cover' | 'contain',
+  /** The aspect (width over height) of the whole slot, which the crop dialog frames; a contained print needs it to apply a crop. */
+  slotAspect: number | null = null,
 ): Promise<Prepared> => {
   // The crop the host aimed (spec 47, 4.10) is part of what was prepared: two crops of one photograph are two images.
-  const focal = fit === 'cover' ? (ctx.input.host?.focal[id] ?? null) : null
-  const key = keyOf(id, rect, fit) + (focal === null ? '' : `|${focal.x},${focal.y},${focal.zoom ?? 1}`)
+  // A contained print is cropped too (what the host framed is the print); without the slot's shape there is no frame to apply.
+  const aimed = ctx.input.host?.focal[id] ?? null
+  const focal = fit === 'cover' || slotAspect !== null ? aimed : null
+  const key =
+    keyOf(id, rect, fit) +
+    (focal === null
+      ? ''
+      : `|${focal.x},${focal.y},${focal.zoom ?? 1}` + (fit === 'cover' ? '' : `|${slotAspect}`))
   const wMm = rect.w / MM
   const hMm = rect.h / MM
   // One photograph's bytes at a time, read when needed (the printer's are the originals): see `DrawContext.source`.
@@ -42,7 +50,15 @@ export const imageFor = async (
     const bytes = await ctx.source(id, print ? printSourceFor({ w: wMm, h: hMm }) : 'display')
     return fit === 'cover'
       ? prepareCover(bytes, w, h, quality, focal, print, await finishOf(ctx, id, print))
-      : prepareContain(bytes, w, h, quality, print, await finishOf(ctx, id, print))
+      : prepareContain(
+          bytes,
+          w,
+          h,
+          quality,
+          print,
+          await finishOf(ctx, id, print),
+          focal === null || slotAspect === null ? null : { focal, aspect: slotAspect },
+        )
   }
   if (!ctx.withPrint) {
     // Kept for the page: the two halves of a double page are one photograph, decoded once.

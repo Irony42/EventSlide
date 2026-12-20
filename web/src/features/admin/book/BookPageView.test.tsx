@@ -1652,3 +1652,91 @@ describe('BookPageView, the guest book as objects (spec 49)', () => {
     expect(container.querySelector('[data-object]')).toBeNull()
   })
 })
+
+describe('BookPageView, a crop applies to mounted and contained prints too', () => {
+  const base = aBookPreview().look
+  const looks = {
+    corners: { ...NOIR_LOOK },
+    frame: {
+      ...base,
+      mount: 'frame' as const,
+      cover: 'roll' as const,
+      captionStyle: 'frameNo' as const,
+      chapterOpener: 'contact' as const,
+    },
+    whiteFrame: { ...base, mount: 'whiteFrame' as const },
+    sticker: {
+      ...base,
+      mount: 'sticker' as const,
+      cover: 'flatColour' as const,
+      captionStyle: 'stickerNo' as const,
+      chapterOpener: 'series' as const,
+      completionPage: true,
+    },
+    polaroid: { ...base, polaroid: true, mount: 'polaroid' as const },
+    duotone: { ...base, mount: 'duotone' as const, captionStyle: 'plain' as const },
+    flat: base,
+  }
+  const slotOf = (contain: boolean, focal: { x: number; y: number; zoom?: number } | null) => ({
+    x: 8,
+    y: 8,
+    w: 40,
+    h: 60,
+    contain,
+    hero: false,
+    ...(focal === null ? {} : { focal }),
+    caption: { room: 0, box: null, credit: null },
+  })
+  // A landscape photograph in a portrait box: the case Pierre reported (Santa framed at 1.7x on corners).
+  const photo = aPreviewPhoto('p1', { width: 3000, height: 2000 })
+  const drawn = (
+    look: keyof typeof looks,
+    focal: { x: number; y: number; zoom?: number } | null,
+  ) => {
+    const planned = aPreviewPage(
+      'twoStack',
+      [photo],
+      [],
+      [slotOf(look === 'flat' || look === 'duotone', focal)],
+    )
+    const preview = aBookPreview({ look: looks[look], pages: [planned] })
+    const { container } = draw(preview, page(preview, 'twoStack'))
+    return container.querySelector('img') as HTMLElement
+  }
+  const num = (el: Element | null, name: string): number =>
+    Number.parseFloat((el as HTMLElement).style.getPropertyValue(name))
+
+  it.each(Object.keys(looks) as (keyof typeof looks)[])(
+    'zooms and clips the print of %s as the dialog’s preview does',
+    (look) => {
+      const img = drawn(look, { x: 0.5, y: 0.5, zoom: 1.7 })
+      expect(img.style.transform).toBe('scale(1.7)')
+      // The polaroid’s photograph is covered by its own class; every other print is contained by its class, so says it inline.
+      if (look !== 'polaroid') expect(img.style.objectFit).toBe('cover')
+    },
+  )
+
+  it.each(Object.keys(looks) as (keyof typeof looks)[])(
+    'leaves the whole photograph of %s alone without a crop',
+    (look) => {
+      const img = drawn(look, null)
+      expect(img.style.transform).toBe('')
+      expect(img.style.objectFit).not.toBe('cover')
+    },
+  )
+
+  it('makes the mount of corners the shape of the slot, not of the photograph, once cropped', () => {
+    const cropped = drawn('corners', { x: 0.5, y: 0.5, zoom: 1.7 }).closest('[data-mount]')
+    const whole = drawn('corners', null).closest('[data-mount]')
+    expect(num(cropped, '--w') / num(cropped, '--h')).toBeCloseTo(40 / 60, 2)
+    expect(num(whole, '--w') / num(whole, '--h')).toBeCloseTo(3 / 2, 2)
+  })
+
+  it('lets a contained flat photograph take the framed region’s box', () => {
+    const cropped = drawn('flat', { x: 0.5, y: 0.5 })
+    expect(num(cropped, '--w') / num(cropped, '--h')).toBeCloseTo(40 / 60, 2)
+    expect(cropped.style.objectPosition).toBe('50% 50%')
+    const whole = drawn('flat', null)
+    expect(num(whole, '--w') / num(whole, '--h')).toBeCloseTo(40 / 60, 2)
+  })
+})

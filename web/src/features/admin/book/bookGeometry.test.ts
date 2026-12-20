@@ -10,6 +10,8 @@ import {
   drawnBox,
   fitColumnsSize,
   fitSize,
+  framedAspect,
+  framedStyle,
   polaroidFrame,
   polaroidRotation,
 } from './bookGeometry'
@@ -192,6 +194,12 @@ describe('drawnBox, where a photograph really is', () => {
       h: 60,
     })
   })
+  it('is the whole slot of a contained photograph the host cropped: the framed region fills it', () => {
+    const cropped = { ...slot, contain: true, focal: { x: 0.5, y: 0.5, zoom: 2 } }
+    const box = drawnBox(cropped, { width: 3000, height: 2000 })
+    expect(box.w).toBeCloseTo(80, 6)
+    expect(box.h).toBeCloseTo(60, 6)
+  })
 })
 
 describe('aimStyle', () => {
@@ -207,5 +215,25 @@ describe('aimStyle', () => {
     expect(aimStyle(image, { w: 100, h: 100 }, 2, { x: 0.5, y: 0 })).toEqual({
       objectPosition: '50% 0%',
     })
+  })
+})
+
+describe('framedAspect mirrors framedPhoto of the PDF (a cropped print is the region framed)', () => {
+  const image = { width: 3000, height: 2000 }
+  it('is the photograph’s own shape without a crop, the slot’s with one', () => {
+    expect(framedAspect(image, 0.7, null)).toBe(1.5)
+    expect(framedAspect(image, 0.7, undefined)).toBe(1.5)
+    for (const box of [0.7, 1, 1.5]) {
+      expect(framedAspect(image, box, { x: 0.3, y: 0.6, zoom: 2 })).toBeCloseTo(box, 9)
+    }
+  })
+
+  it('styles the print as the cover crop of the region, and not at all without one', () => {
+    const shown = { w: 40, h: 60 }
+    expect(framedStyle(image, shown, null)).toEqual({})
+    const style = framedStyle(image, shown, { x: 0.5, y: 0.5, zoom: 2 })
+    expect(style.objectFit).toBe('cover')
+    expect(style.transform).toBe('scale(2)')
+    expect(framedStyle(image, shown, { x: 0, y: 0.5 }).objectPosition).toBe('0% 50%')
   })
 })
