@@ -97,6 +97,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     colours: resolveBookColours(options.style, 345),
     language: options.language,
     timeZone: options.timeZone,
+    ...(options.hourFooter === true ? { hourFooter: true } : {}),
     texts,
     ...(setup.programme === undefined ? {} : { programme: setup.programme.labels }),
     cover: {

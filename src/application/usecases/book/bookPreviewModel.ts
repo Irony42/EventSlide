@@ -1,3 +1,5 @@
+import type { CurveView } from '../../../domain/book/bookCurve'
+import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import type { ContentsEntry } from '../../../domain/book/bookContents'
 import type { BookStyle } from '../../../domain/book/bookOptionsV2'
@@ -51,6 +53,8 @@ export interface BookPreviewPage {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhoto[]
+  /** Spec 49, PR 5: the hour in the foot of this page (the host asked for it, and the page is one that carries it), or `null`. */
+  readonly hourFoot: HourFoot | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly (PreviewBox & {
     readonly contain: boolean
@@ -106,6 +110,12 @@ export interface BookPreviewGazette {
   readonly made: string
   readonly circulation: string
   readonly signoff: string
+}
+
+/** What the preview draws the curve with: the shapes `curveLayout` made for the style, and the colour each ink is in it. */
+export interface CurveLook {
+  readonly shapes: readonly CurveShape[]
+  readonly palette: Readonly<Record<CurveInk, string>>
 }
 
 export interface BookPreview {
@@ -172,6 +182,10 @@ export interface BookPreview {
   readonly gazette: BookPreviewGazette | null
   /** Riso's words and inks; `null` for every other style. */
   readonly riso: BookPreviewRiso | null
+  /** Spec 49, PR 5: the evening's curve of the `timeline` page, or `null` when the plan has none. */
+  readonly curve: (CurveView & CurveLook) | null
+  /** Spec 49, PR 5: a page of photographs carries the hour of its first photograph in its foot. */
+  readonly hourFooter: boolean
   /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {

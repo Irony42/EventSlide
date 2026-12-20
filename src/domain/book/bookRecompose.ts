@@ -59,6 +59,7 @@ const planKey = (options: BookOptionsV2): string =>
     emptyCases: options.emptyCases,
     opener: options.opener,
     missions: options.missions,
+    timeline: options.timeline === true,
   })
 
 /**

@@ -2491,6 +2491,10 @@ export const de: UiText = {
     bookGuestbook: 'Worte aus dem Gästebuch',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 geschriebene Nachricht', other: `${t.number(count)} geschriebene Nachrichten` })}.${count > max ? ` Die ersten ${t.number(max)} kommen ins Buch.` : ''} Sprachnachrichten kommen nicht ins Buch.`,
+    bookTimeline: 'Die Kurve des Abends',
+    bookTimelineHint: 'Eine Seite mehr: die Fotos pro Viertelstunde, mit dem Höhepunkt des Abends.',
+    bookHourFooter: 'Die Uhrzeit am Seitenende',
+    bookHourFooterHint: 'Die Uhrzeit des ersten Fotos jeder Fotoseite, klein am Fuß der Seite.',
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',
@@ -5809,6 +5813,8 @@ export const de: UiText = {
       strip6: 'Sechs Fotos',
     },
     resetPage: 'Zurück zum automatischen Layout',
+    optionPage: (label: string) => `Option des Buchs: ${label}`,
+    optionWithdraw: 'Entfernen',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto von ${name}${level === 'block' ? ', zu korrigieren' : level === 'check' ? ', zu prüfen' : ''}`,
     trayTitle: 'Fotos außerhalb des Buchs',

@@ -305,7 +305,18 @@ export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
   },
   // Spec 49: reserved, no geometry yet (a page of these is not made before the PR that draws it).
   endpaper: { id: 'endpaper', span: 1, slots: [], texts: [] },
-  timeline: { id: 'timeline', span: 1, slots: [], texts: [] },
+  // Spec 49, PR 5: the evening's curve. The three texts are the title, the line under it and the caption; the chart itself
+  // (`CURVE_CHART` in `bookCurve.ts`) sits between the second and the third.
+  timeline: {
+    id: 'timeline',
+    span: 1,
+    slots: [],
+    texts: [
+      { x: 10, y: 10, w: 80, h: 7 },
+      { x: 10, y: 18, w: 80, h: 7 },
+      { x: 10, y: 85, w: 80, h: 8 },
+    ],
+  },
   postcards: { id: 'postcards', span: 1, slots: [], texts: [] },
   letters: { id: 'letters', span: 1, slots: [], texts: [] },
   missionOpen: { id: 'missionOpen', span: 1, slots: [], texts: [] },

@@ -7,6 +7,7 @@
  * uploader's raw EXIF. Note what is absent from every DTO below.
  */
 
+import type { CurveInk, CurveShape } from '../../../domain/book/bookCurveLayout'
 import type { BookEdits, BookNotice } from '../../../domain/book/bookDraft'
 import type { BookEdit } from '../../../domain/book/bookEditPlan'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
@@ -2522,6 +2523,7 @@ export interface BookPreviewPageDto {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhotoDto[]
+  readonly hourFoot: BookPreviewHourFootDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {
     readonly x: number
@@ -2569,6 +2571,33 @@ export interface BookPreviewPageDto {
   readonly dedication?: { readonly text: string; readonly signature: string } | null
   /** A page of the host's own words. */
   readonly textPage?: { readonly title: string; readonly text: string } | null
+}
+
+/** Spec 49, PR 5: the hour in the foot of a page, as the PDF sets it. */
+export interface BookPreviewHourFootDto {
+  readonly text: string
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  readonly size: number
+  readonly color: string
+  readonly align: 'left' | 'center' | 'right'
+  readonly kicker: boolean
+}
+
+/** Spec 49, PR 5: the evening's curve, drawn by the preview as the PDF draws it. */
+export interface BookPreviewCurveDto {
+  readonly unit: 15 | 60
+  readonly bars: readonly number[]
+  readonly max: number
+  readonly peak: number
+  readonly ticks: readonly { readonly bar: number; readonly label: string }[]
+  readonly title: string
+  readonly subtitle: string
+  readonly caption: string
+  readonly peakCount: string
+  readonly peakTime: string
+  readonly label: string
+  readonly shapes: readonly CurveShape[]
+  readonly palette: Readonly<Record<CurveInk, string>>
 }
 
 /** What Riso prints and the inks it is printed in (`BookPreviewRiso` of the use case). */
@@ -2685,6 +2714,8 @@ export interface BookPreviewDto {
   }
   readonly gazette: BookPreviewGazetteDto | null
   readonly riso: BookPreviewRisoDto | null
+  readonly curve: BookPreviewCurveDto | null
+  readonly hourFooter: boolean
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string

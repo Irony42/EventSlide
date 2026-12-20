@@ -1888,6 +1888,10 @@ export const nl: UiText = {
     bookGuestbook: 'Woorden uit het gastenboek',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 bericht geschreven', other: `${t.number(count)} berichten geschreven` })}.${count > max ? ` De eerste ${t.number(max)} komen in het boek.` : ''} Spraakberichten komen niet in het boek.`,
+    bookTimeline: 'De avondcurve',
+    bookTimelineHint: 'Eén pagina extra: de foto’s per kwartier, met de piek van de avond.',
+    bookHourFooter: 'De tijd onderaan de pagina’s',
+    bookHourFooterHint: 'De tijd van de eerste foto op elke fotopagina, klein onderaan de pagina.',
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
     bookFormNote:
@@ -5608,6 +5612,8 @@ export const nl: UiText = {
       strip6: 'Zes foto’s',
     },
     resetPage: 'Terug naar de automatische opmaak',
+    optionPage: (label: string) => `Boekoptie: ${label}`,
+    optionWithdraw: 'Verwijderen',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto van ${name}${level === 'block' ? ', te herstellen' : level === 'check' ? ', na te kijken' : ''}`,
     trayTitle: 'Foto’s buiten het boek',

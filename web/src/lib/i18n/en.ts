@@ -2385,6 +2385,10 @@ export const en: UiText = {
     bookGuestbook: 'Guest book words',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 written message', other: `${t.number(count)} written messages` })}.${count > max ? ` The first ${t.number(max)} will go in the book.` : ''} Voice messages do not go in the book.`,
+    bookTimeline: 'The curve of the evening',
+    bookTimelineHint: 'One more page: the photos received every quarter of an hour, with the peak of the night.',
+    bookHourFooter: 'The time at the foot of the pages',
+    bookHourFooterHint: 'The time of the first photo of each page of photos, small, at the foot of the page.',
     bookPrintVersion: 'Printer version',
     bookPrintVersionHint: 'Two extra files, with bleed, to send to an online printer.',
     bookFormNote:
@@ -5626,6 +5630,8 @@ export const en: UiText = {
       strip6: 'Six photos',
     },
     resetPage: 'Back to the automatic layout',
+    optionPage: (label: string) => `Book option: ${label}`,
+    optionWithdraw: 'Remove',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo by ${name}${level === 'block' ? ', to fix' : level === 'check' ? ', to check' : ''}`,
     trayTitle: 'Photos outside the book',

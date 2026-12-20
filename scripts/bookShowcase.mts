@@ -30,7 +30,7 @@ import { pageCountOf } from '../src/domain/book/bookTemplates'
 import { planForPrint } from '../src/domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../src/domain/book/bookStyles'
 import { BOOK_TEXTS } from '../src/domain/book/bookTexts'
-import { formatLongDate } from '../src/domain/book/bookTime'
+import { formatClock, formatLongDate, localParts } from '../src/domain/book/bookTime'
 import {
   asGuestbookEntryId,
   asGuestId,
@@ -54,7 +54,22 @@ const PROGRAMME = process.argv.includes('--programme')
 /** `--draft` draws a draft in which the host used everything (spec 47): dedication, a page of text, her own texts, a focal point. */
 const DRAFT = process.argv.includes('--draft')
 const COUNT = Number(flag('--photos') ?? 74)
-const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
+/** Spec 49, PR 5: `--timeline` adds the curve of the evening, `--hour-footer` the hour under a page of photographs, `--evening` spreads the photographs as a bell over an evening (19 h to 01 h, peak 22 h 15). */
+const TIMELINE = process.argv.includes('--timeline')
+const HOUR_FOOTER = process.argv.includes('--hour-footer')
+const EVENING = process.argv.includes('--evening')
+/** `--language de` writes the book in another language. */
+const LANGUAGE = (flag('--language') ?? 'fr') as BookOptionsV2['language']
+/** A small seeded generator, so that an evening is the same on every run. */
+const rng = ((seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) >>> 0
+  let t = seed
+  t = Math.imul(t ^ (t >>> 15), t | 1)
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+})(49)
+const bell = (): number => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng())
+const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',')
 
 /**
  * The host's captions of the draft variant, on the first photograph pages: her own words on three photographs (one at the
@@ -118,6 +133,8 @@ const SHAPES: [number, number][] = [
 
 /** The pages of each book as the PDF has them (the plan's plus the two covers), to read a negative `--pages` entry from the end. */
 const totals = new Map<string, number>()
+/** The PDF page of the timeline page of each book, when it has one (`--pages timeline`). */
+const timelineOf = new Map<string, number>()
 
 const main = async (): Promise<void> => {
   await mkdir(OUT, { recursive: true })
@@ -134,7 +151,9 @@ const main = async (): Promise<void> => {
     const moment = Math.floor((i * 3) / COUNT)
     photos.push({
       id,
-      createdAt: new Date(start + (moment * 4 * 60 + (i % Math.ceil(COUNT / 3)) * 3) * 60_000),
+      createdAt: EVENING
+        ? new Date(Date.UTC(2026, 5, 14, 17, 0) + Math.round(Math.min(400, Math.max(0, 195 + 70 * bell()))) * 60_000)
+        : new Date(start + (moment * 4 * 60 + (i % Math.ceil(COUNT / 3)) * 3) * 60_000),
       width,
       height,
       guestId: asGuestId(`guest-${i % GUESTS.length}`),
@@ -166,7 +185,7 @@ const main = async (): Promise<void> => {
     const options: BookOptionsV2 = {
       title: 'Camille & Sacha',
       subtitle: '',
-      language: 'fr',
+      language: LANGUAGE,
       style,
       selection: { kind: 'all' },
       showAuthors: true,
@@ -174,6 +193,8 @@ const main = async (): Promise<void> => {
       includeGuestbook: true,
       printVersion: true,
       timeZone: 'Europe/Paris',
+      ...(TIMELINE ? { timeline: true } : {}),
+      ...(HOUR_FOOTER ? { hourFooter: true } : {}),
     }
     const moments = [
       { id: 'aaaaaaaa', label: 'La cérémonie', time: '16:10', place: 'Chapelle des Grands Chênes' },
@@ -282,7 +303,7 @@ const main = async (): Promise<void> => {
       coverTitle = long.slice(0, 80)
     }
     const print = planForPrint(plan.pages, style, new Map(photos.map((p) => [p.id, p])))
-    const texts = BOOK_TEXTS.fr
+    const texts = BOOK_TEXTS[LANGUAGE]
     const nameOf = (guest: string | null): string | null =>
       guest === null ? null : (GUESTS[Number(guest.replace('guest-', ''))] ?? null)
     const photoIndex = new Map(photos.map((p, i) => [p.id, i]))
@@ -296,7 +317,11 @@ const main = async (): Promise<void> => {
         nameOf(photos[photoIndex.get(slot.photoId) as number]?.guestId ?? null),
       ),
       missions: page.slots.map(() => null),
-      times: page.slots.map(() => '21:47'),
+      times: page.slots.map((slot) => {
+        const at = photos.find((photo) => photo.id === slot.photoId)!.createdAt.getTime()
+        const parts = localParts(at, options.timeZone)
+        return formatClock(parts.hour, parts.minute, LANGUAGE)
+      }),
       messages: (page.messageIds ?? []).map((id) => ({
         text: messageText.get(id) as string,
         author: nameOf(messages.find((m) => m.id === id)?.guestId ?? null),
@@ -315,8 +340,9 @@ const main = async (): Promise<void> => {
       printPages: print.kind === 'ready' ? print.pages : null,
       style: BOOK_STYLE_DEFS[style],
       colours: resolveBookColours(style, 345),
-      language: 'fr',
+      language: LANGUAGE,
       timeZone: options.timeZone,
+      hourFooter: HOUR_FOOTER,
       texts,
       ...(programme === null ? {} : { programme: programme.labels }),
       cover: {
@@ -355,6 +381,8 @@ const main = async (): Promise<void> => {
         `interior ${megabytes('printInterior')} MB, cover ${megabytes('printCover')} MB`,
     )
     totals.set(style, pageCountOf(plan.pages) + 2)
+    const timelineAt = plan.pages.findIndex((page) => page.template === 'timeline')
+    if (timelineAt >= 0) timelineOf.set(style, 3 + pageCountOf(plan.pages.slice(0, timelineAt)))
     const names = {
       screen: `${style}.pdf`,
       printInterior: `${style}-imprimeur.pdf`,
@@ -375,7 +403,9 @@ const main = async (): Promise<void> => {
   }
   for (const style of STYLES) {
     for (const wanted of PAGES) {
-      const n = wanted < 0 ? (totals.get(style) as number) + 1 + wanted : wanted
+      const asked = wanted === 'timeline' ? timelineOf.get(style) : Number(wanted)
+      if (asked === undefined) continue
+      const n = asked < 0 ? (totals.get(style) as number) + 1 + asked : asked
       const url = `file:///${join(OUT, `${style}.pdf`).replaceAll('\\', '/')}#page=${n}&zoom=page-fit&toolbar=0&navpanes=0&view=Fit`
       // A page of its own each time: the viewer ignores a changed #page on the document it holds.
       const page = await browser.newPage({ viewport: { width: 1000, height: 1000 } })

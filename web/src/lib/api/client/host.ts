@@ -207,6 +207,9 @@ export interface AlbumBookInput {
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
   readonly printVersion: boolean
+  /** Spec 49, PR 5: the evening's curve, and the hour in the foot of a page of photographs. */
+  readonly timeline?: boolean
+  readonly hourFooter?: boolean
   /** The browser's own zone: the dates of the book are written in it. */
   readonly timeZone: string
 }
@@ -220,6 +223,8 @@ export interface AlbumBookPreviewInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly timeline?: boolean
+  readonly hourFooter?: boolean
   readonly timeZone: string
 }
 
@@ -422,6 +427,8 @@ export const hostApi = (transport: Transport) => ({
         showAuthors: String(input.showAuthors),
         showCaptions: String(input.showCaptions),
         includeGuestbook: String(input.includeGuestbook),
+        ...(input.timeline === undefined ? {} : { timeline: input.timeline ? '1' : '0' }),
+        ...(input.hourFooter === undefined ? {} : { hourFooter: input.hourFooter ? '1' : '0' }),
         timeZone: input.timeZone,
       },
       signal,

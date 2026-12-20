@@ -51,6 +51,24 @@ describe('recompose: the settings change (4.6)', () => {
     expect(recompose(worked.draft, { ...worked.draft.options }, input).report.planKept).toBe(true)
   })
 
+  it('composes the curve page when the host asks for it, keeps the plan when the option stays off, and drops the page when it is withdrawn', () => {
+    // absent, false and the hour in the foot are the same plan: nothing is composed again
+    expect(recompose(worked.draft, { ...worked.draft.options, timeline: false }, input).report.planKept).toBe(true)
+    expect(recompose(worked.draft, { ...worked.draft.options, hourFooter: true }, input).report.planKept).toBe(true)
+
+    const on = recompose(worked.draft, { ...worked.draft.options, timeline: true }, input)
+    expect(on.report.planKept).toBe(false)
+    expect(on.draft.plan.pages.filter((p) => p.template === 'timeline')).toHaveLength(1)
+    expect(on.draft.plan.histogram!.reduce((a, b) => a + b, 0)).toBe(input.photos.length)
+    expect(draftViolations(on.draft, facts)).toEqual([])
+    // the host's own work stays
+    expect(on.draft.edits.texts).toEqual({ title: 'Nos 30 ans' })
+
+    const off = recompose(on.draft, { ...on.draft.options, timeline: false }, input)
+    expect(off.draft.plan.pages.some((p) => p.template === 'timeline')).toBe(false)
+    expect(off.draft.plan.histogram).toBeUndefined()
+  })
+
   it('keeps the plan on a change of style when every page keeps a template the style allows', () => {
     const quiet = findCase((c) => c.draft.plan.chapters.length >= 2, 'classique')
     const next = { ...quiet.draft.options, style: 'souvenir' as BookStyle }

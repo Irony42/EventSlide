@@ -19,6 +19,8 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   showCaptions: true,
   guestbook: options.includeGuestbook,
   print: options.printVersion,
+  timeline: options.timeline === true,
+  hourFooter: options.hourFooter === true,
 })
 
 /**

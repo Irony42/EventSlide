@@ -221,3 +221,31 @@ describe('pages of text (4.9)', () => {
     expect(canonicalJson(again)).toBe(canonicalJson(done.plan.pages))
   })
 })
+
+describe('the page of the curve (spec 49, PR 5) belongs to the option', () => {
+  const asked = findCase((c) => c.draft.plan.chapters.length >= 2, 'classique', { timeline: true })
+  const { draft, facts } = asked
+
+  it('is in the draft, at the tail, after the chapters', () => {
+    const at = templates(draft).indexOf('timeline')
+    expect(at).toBeGreaterThan(0)
+    const last = draft.plan.pages.findLastIndex((p) => p.chapter !== undefined)
+    expect(at).toBeGreaterThan(last)
+    expect(draftViolations(draft, facts)).toEqual([])
+  })
+
+  it('is not deleted or reset by the host: the option withdraws it', () => {
+    const page = draft.plan.pages.find((p) => p.template === 'timeline')!
+    const id = idOf(page)
+    expect(refused(draft, { op: 'deletePage', page: id }, facts)).toBe('book.editInvalid')
+    expect(refused(draft, { op: 'resetPage', page: id }, facts)).toBe('book.editInvalid')
+  })
+
+  it('keeps its place, the histogram and a total that is even when the host takes a photograph out', () => {
+    const photo = draft.plan.pages.find((p) => p.slots.length >= 2 && p.chapter === undefined)!.slots[0]!.photoId
+    const after = must(draft, { op: 'removePhoto', photoId: photo }, facts).draft
+    expect(templates(after)).toContain('timeline')
+    expect(after.plan.histogram).toEqual(draft.plan.histogram)
+    expect(pageCountOf(after.plan.pages) % 2).toBe(0)
+  })
+})

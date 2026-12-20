@@ -24,7 +24,13 @@ export interface BookChoices {
   readonly showCaptions: boolean
   readonly guestbook: boolean
   readonly print: boolean
+  /** Spec 49, PR 5: the evening's curve (offered from `CURVE_OFFERED_FROM` photographs) and the hour in the foot of a page. */
+  readonly timeline: boolean
+  readonly hourFooter: boolean
 }
+
+/** Spec 49, section 5: the host is offered the curve of the evening from this many photographs (mirrors `CURVE_OFFERED_FROM`). */
+export const CURVE_OFFERED_FROM = 60
 
 export type StoredBook = Exclude<AlbumBookDto, { status: 'none' }>
 
@@ -64,6 +70,8 @@ export const initialChoices = (
     showCaptions: options?.showCaptions ?? true,
     guestbook: options?.includeGuestbook ?? true,
     print: options?.printVersion ?? false,
+    timeline: options?.timeline === true,
+    hourFooter: options?.hourFooter === true,
   }
 }
 
@@ -96,17 +104,21 @@ export const optionsOf = (
   showCaptions: choices.showCaptions,
   includeGuestbook: limits.messages > 0 && choices.guestbook,
   printVersion: limits.printOffered && choices.print,
+  timeline: choices.timeline && limits.photos >= CURVE_OFFERED_FROM,
+  hourFooter: choices.hourFooter,
   timeZone: browserTimeZone(),
 })
 
 /** What a change of setting asks the preview to show: the cover for a title, the guest book... */
-export type LookAt = 'cover' | 'messages' | 'captions' | 'authors'
+export type LookAt = 'cover' | 'messages' | 'captions' | 'authors' | 'timeline' | 'hourFooter'
 
 export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> = {
   cover: (sheet) => sheet.kind === 'cover',
   messages: (sheet) => sheet.kind === 'page' && sheet.page.template === 'messages',
   captions: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.caption !== null),
+  timeline: (sheet) => sheet.kind === 'page' && sheet.page.template === 'timeline',
+  hourFooter: (sheet) => sheet.kind === 'page' && sheet.page.hourFoot != null,
   authors: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.author !== null),
 }

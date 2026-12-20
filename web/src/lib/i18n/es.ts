@@ -2456,6 +2456,10 @@ export const es: UiText = {
     bookGuestbook: 'Palabras del libro de visitas',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensaje escrito', other: `${t.number(count)} mensajes escritos` })}.${count > max ? ` Los primeros ${t.number(max)} irán en el libro.` : ''} Los mensajes de voz no van en el libro.`,
+    bookTimeline: 'La curva de la velada',
+    bookTimelineHint: 'Una página más: las fotos recibidas cada cuarto de hora, con el pico de la noche.',
+    bookHourFooter: 'La hora al pie de las páginas',
+    bookHourFooterHint: 'La hora de la primera foto de cada página de fotos, en pequeño, al pie de la página.',
     bookPrintVersion: 'Versión para la imprenta',
     bookPrintVersionHint: 'Dos archivos más, con sangrado, para enviar a una imprenta en línea.',
     bookFormNote:
@@ -5730,6 +5734,8 @@ export const es: UiText = {
       strip6: 'Seis fotos',
     },
     resetPage: 'Volver a la maquetación automática',
+    optionPage: (label: string) => `Opción del libro: ${label}`,
+    optionWithdraw: 'Quitar',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto de ${name}${level === 'block' ? ', por corregir' : level === 'check' ? ', por revisar' : ''}`,
     trayTitle: 'Fotos fuera del libro',

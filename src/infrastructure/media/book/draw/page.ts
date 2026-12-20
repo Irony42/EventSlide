@@ -3,7 +3,9 @@ import type { DrawContext } from './context'
 import { drawChapter } from './chapters'
 import { drawMessages, drawQuote } from './guestbook'
 import { drawLetters } from './gazette'
+import { drawHourFoot } from './furniture'
 import { drawPaper } from './paper'
+import { drawTimeline } from './timeline'
 import { drawContactSheet } from './planche'
 import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
@@ -17,8 +19,18 @@ export const drawPage = async (
   page: PlanPage,
   options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right' },
 ): Promise<void> => {
-  const { texts, input } = ctx
   await drawPaper(ctx)
+  await drawBody(ctx, page, options)
+  // Spec 49, PR 5: the hour of the page's first photograph, when the host asked for it.
+  drawHourFoot(ctx, page)
+}
+
+const drawBody = async (
+  ctx: DrawContext,
+  page: PlanPage,
+  options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right' },
+): Promise<void> => {
+  const { texts, input } = ctx
   switch (page.template) {
     case 'title':
       return drawTitlePage(ctx)
@@ -40,6 +52,8 @@ export const drawPage = async (
       return drawFavourites(ctx, page)
     case 'blank':
       return
+    case 'timeline':
+      return drawTimeline(ctx)
     case 'dedication':
       return drawDedication(ctx)
     case 'textPage':

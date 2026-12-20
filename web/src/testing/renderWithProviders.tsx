@@ -787,6 +787,7 @@ export const aPreviewPage = (
   span: 1,
   chapter: null,
   photos,
+  hourFoot: null,
   slots,
   boxes,
   messages: [],
@@ -902,6 +903,8 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
   chapters: [],
   gazette: null,
   riso: null,
+  curve: null,
+  hourFooter: false,
   contents: [],
   stats: { photos: 3, photographers: 1, hearts: 0, messages: 0 },
   texts: {
