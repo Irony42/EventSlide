@@ -878,7 +878,9 @@ export type BookEdits = {
   >
   readonly captions: Readonly<Record<string, BookCaptionEdit>>
   readonly coverPhoto: string | null
-  readonly focal: Readonly<Record<string, { readonly x: number; readonly y: number; readonly zoom?: number }>>
+  readonly focal: Readonly<
+    Record<string, { readonly x: number; readonly y: number; readonly zoom?: number }>
+  >
   readonly removedPhotos: readonly string[]
   readonly guestbook: { readonly excluded: readonly string[]; readonly quote: string | null }
   readonly textPages: readonly {

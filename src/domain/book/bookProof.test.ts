@@ -105,9 +105,13 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
   })
 
   it('judges a zoomed crop on the part of the photograph it prints', () => {
-    const c = findCase((x) => x.draft.plan.pages.some((p) => p.template === 'full' && p.chapter === undefined), 'magazine', {
-      selection: { kind: 'best', target: 60 },
-    })
+    const c = findCase(
+      (x) => x.draft.plan.pages.some((p) => p.template === 'full' && p.chapter === undefined),
+      'magazine',
+      {
+        selection: { kind: 'best', target: 60 },
+      },
+    )
     const wide = c.draft.plan.pages.find((p) => p.template === 'full' && p.chapter === undefined)!
     const id = wide.slots[0]!.photoId
     const photos = new Map(c.facts.photos)

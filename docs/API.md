@@ -3431,10 +3431,9 @@ Changing the template of a page to one that would crop its photographs too far i
 
 `setFocal` carries `focal: {x, y, zoom?} | null` (`x`, `y` from 0 to 1: the centre of the frame the host dragged; `zoom` from 1 to 3, absent = 1, so older drafts and validated books crop as they always did; `null`: the book crops it itself). `400 book.editInvalid` with `reason: "focal"` when a value is out of range. The frame is the largest region of the box's shape that fits the photograph, divided by `zoom`, centred as near `(x, y)' as the photograph's edges allow: it never leaves the photograph. The page preview (`slots[].focal`, now with `zoom`) and the PDF show exactly that region (`src/domain/book/bookFocal.ts`).
 Rate limits, per account and per minute, with a counter of their own that shares nothing with the book request limiter: **120 writes**
-(`…/draft/edits`, `…/draft/options`, `POST` and `DELETE …/draft`) and **60 reads** (`GET …/draft` and `GET …/book/preview`, which counts
-with them): `429 rate.limited`. The signal `book.draftChanged` (`{ eventId, revision }` on the bus, the type alone on the host's stream, never on the
-wall's) follows every write and every repair, and `revision` 0 a deletion: another tab reloads the draft. `POST …/book` with no
-`fromDraft` while a draft exists is `409 book.draftExists`. The page view model of a draft (its pages as the preview presents them) is not served yet.
+(`…/draft/edits`, `…/draft/options`, `POST`and`DELETE …/draft`) and **60 reads** (`GET …/draft`and`GET …/book/preview`, which counts
+with them): `429 rate.limited`. The signal `book.draftChanged` (`{ eventId, revision }`on the bus, the type alone on the host's stream, never on the
+wall's) follows every write and every repair, and`revision`0 a deletion: another tab reloads the draft.`POST …/book`with no`fromDraft`while a draft exists is`409 book.draftExists`. The page view model of a draft (its pages as the preview presents them) is not served yet.
 
 The printer version is two more downloads, `GET /api/events/:slug/book-print.pdf` and `GET /api/events/:slug/book-cover.pdf`.
 
