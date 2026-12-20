@@ -2392,7 +2392,18 @@ export const en: UiText = {
       pattern: 'Marbled paper',
       mosaic: 'Mosaic of the evening',
     },
-    bookEndpapersHint: 'Two pages at the start and two at the end of the book, like the sheet glued inside the cover. The marbled paper is generated for your evening; the mosaic gathers the photos of the book.',
+    bookEndpapersHint:
+      'Two pages at the start and two at the end of the book, like the sheet glued inside the cover. The marbled paper is generated for your evening; the mosaic gathers the photos of the book.',
+    bookGuestbookObjectLegend: 'How the words are set',
+    bookGuestbookObjects: {
+      auto: 'Style default',
+      postcards: 'Postcards',
+      letters: 'Letter paper',
+      columns: 'Columns',
+      cards: 'Index cards',
+      pencil: 'Pencil',
+      back: 'Back of a print',
+    },
     bookPrintVersion: 'Printer version',
     bookPrintVersionHint: 'Two extra files, with bleed, to send to an online printer.',
     bookFormNote:

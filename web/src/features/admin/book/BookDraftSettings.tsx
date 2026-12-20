@@ -6,6 +6,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookSettings } from './BookSettings'
 import {
   endpapersChoiceOf,
+  guestbookChoiceOf,
   lengthOf,
   optionsOf,
   type BookChoices,
@@ -25,6 +26,7 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   showCaptions: true,
   guestbook: options.includeGuestbook,
   endpapers: endpapersChoiceOf(options.endpapers),
+  guestbookObject: guestbookChoiceOf(options.guestbook),
   print: options.printVersion,
 })
 

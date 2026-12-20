@@ -1,3 +1,4 @@
+import { guestbookLayoutOf, guestbookObjectOf } from './bookGuestbook'
 import { canonicalJson, repairDraft } from './bookEditPlan'
 import { factsOf, withPageIds, type BookDraft } from './bookDraft'
 import type { BookInput } from './bookInput'
@@ -60,6 +61,9 @@ const planKey = (options: BookOptionsV2): string =>
     opener: options.opener,
     endpapers: options.endpapers ?? 'none',
     missions: options.missions,
+    // `auto` is the absent option: the same pages.
+    guestbook:
+      guestbookLayoutOf(guestbookObjectOf(options.style, options.guestbook))?.object ?? 'looks',
   })
 
 /**

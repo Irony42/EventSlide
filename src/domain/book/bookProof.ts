@@ -4,7 +4,7 @@ import type { BookDraft, BookFacts } from './bookDraft'
 import { idOf } from './bookDraft'
 import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
-import { planForPrint, PRINT_TRIM_MM } from './bookPrint'
+import { planForPrint, printSourceFor, PRINT_TRIM_MM } from './bookPrint'
 import { isContained, slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
@@ -15,7 +15,7 @@ import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
 export const BOOK_DPI_BLOCK = 150
 /** Under this, the host is told. From 200 on, a photograph is sharp enough. */
 export const BOOK_DPI_WARN = 200
-/** The longest side of the `display` rendition the book is drawn from. */
+/** The longest side of the `display` rendition a screen book is drawn from. The printer's version is drawn from the original (spec 48, A1). */
 export const DISPLAY_LONG_SIDE = 2560
 
 export type TextFit = 'ok' | 'smaller' | 'overflow'
@@ -63,13 +63,18 @@ const MM_PER_INCH = 25.4
 export const resolutionLevel = (dpi: number): 'block' | 'warn' | 'sharp' =>
   dpi < BOOK_DPI_BLOCK ? 'block' : dpi < BOOK_DPI_WARN ? 'warn' : 'sharp'
 
-/** The resolution of a photograph at its place: its pixels, capped as `display` is, over the inches it covers. */
+/**
+ * The resolution of a photograph at its place: the pixels it is drawn from over the inches it covers. `display` is capped
+ * at `DISPLAY_LONG_SIDE`; `original` (the printer's version) is not, so its own pixels count.
+ */
 export const dpiAt = (
   photo: { readonly width: number; readonly height: number },
   boxMm: { readonly w: number; readonly h: number },
   contained: boolean,
+  source: 'display' | 'original',
 ): number => {
-  const scale = Math.min(1, DISPLAY_LONG_SIDE / Math.max(photo.width, photo.height))
+  const scale =
+    source === 'original' ? 1 : Math.min(1, DISPLAY_LONG_SIDE / Math.max(photo.width, photo.height))
   const [w, h] = [photo.width * scale, photo.height * scale]
   const mmPerPixel = contained
     ? Math.min(boxMm.w / w, boxMm.h / h)
@@ -118,10 +123,13 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     const fact = facts.photos.get(photoId)!
     const place = slotForStyle(style, page.template, slot)
     const span = BOOK_TEMPLATES[page.template].span
+    const boxMm = { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM }
+    // The printer's rendition at that place: the original for a big box, `display` for a small one (`printSourceFor`).
     const dpi = dpiAt(
       fact,
-      { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM },
+      boxMm,
       isContained(style, page.template, place),
+      options.printVersion ? printSourceFor(boxMm) : 'display',
     )
     // A photograph is on one page only (invariant `photo.twice`), so there is nothing to compare.
     seen.set(photoId, { dpi, pageId: idOf(page) })

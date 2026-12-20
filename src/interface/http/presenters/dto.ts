@@ -2553,6 +2553,27 @@ export interface BookPreviewPageDto {
   }[]
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
+  /** Spec 49: where each message sits when the guest book is an object (boxes in percent of the page); absent for the plain and Gazette looks. */
+  readonly guestbookPlaces?: readonly {
+    readonly frame: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly text: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly author: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+  }[]
   /** A contact sheet: the circled views (photograph ids) and its header words. */
   readonly circled: readonly string[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
@@ -2643,13 +2664,19 @@ export interface BookPreviewDto {
       'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
     readonly minBodySize: number
+    /** Spec 49: what the guest book is drawn as (`plain`, `gazette` or an object). */
+    readonly guestbook?: string
   }
   readonly language: string
   /** Spec 49: the endpapers the book asked for; `null` when none. */
   readonly endpapers?: {
     readonly kind: 'colour' | 'pattern' | 'mosaic'
     readonly variant: 0 | 1 | 2
-    readonly flat: { readonly ground: string; readonly texture: 'plain' | 'dots' | 'folds'; readonly mark: string }
+    readonly flat: {
+      readonly ground: string
+      readonly texture: 'plain' | 'dots' | 'folds'
+      readonly mark: string
+    }
     readonly ink: string
     readonly tileUrls: readonly string[]
   } | null

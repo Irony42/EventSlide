@@ -2,6 +2,7 @@ import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
+import { guestbookObjectOf } from '../../../domain/book/bookGuestbook'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import {
   BOOK_PRINT_DPI,
@@ -80,6 +81,7 @@ import { clientContextOf } from '../clients/clientContextOf'
 const PAGE_SIZE = 200
 const DISPLAY = 'display' as const
 const THUMB = 'thumb' as const
+const ORIGINAL = 'original' as const
 
 export interface BuildAlbumBookPolicy {
   readonly maxPhotos: number
@@ -176,8 +178,11 @@ const nextPageSeq = (plan: BookPlan): number =>
 
 /** What the render pass needs of a photograph beyond its place in the plan: kept per selected row. */
 interface PhotoMeta {
+  /** The `display` rendition: what `stat` proves and what a screen book draws. */
   readonly hash: ContentHash
   readonly thumbHash: ContentHash
+  /** The `original` rendition: what the printer version draws (spec 48, A1). */
+  readonly originalHash: ContentHash
   readonly guestId: GuestId | null
   readonly missionId: MissionId | null
 }
@@ -348,6 +353,7 @@ export const makeBuildNextAlbumBook = ({
         rowMeta.set(photo.id, {
           hash: photo.hashFor(DISPLAY),
           thumbHash: photo.hashFor(THUMB),
+          originalHash: photo.hashFor(ORIGINAL),
           guestId,
           missionId: photo.missionId,
         })
@@ -568,6 +574,7 @@ export const makeBuildNextAlbumBook = ({
       numbers: bookNumbers(plan, rows),
       printPages,
       style: BOOK_STYLE_DEFS[options.style],
+      guestbook: guestbookObjectOf(options.style, options.guestbook),
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       language: options.language,
       timeZone: options.timeZone,
@@ -599,9 +606,13 @@ export const makeBuildNextAlbumBook = ({
         if (bytes === null) throw bookUnavailable()
         return bytes
       },
-      photo: async (id) => {
+      photo: async (id, source) => {
         if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
-        const bytes = await media.read(eventId, (rowMeta.get(id) as PhotoMeta).hash, DISPLAY)
+        const meta = rowMeta.get(id) as PhotoMeta
+        const bytes =
+          source === ORIGINAL
+            ? await media.read(eventId, meta.originalHash, ORIGINAL)
+            : await media.read(eventId, meta.hash, DISPLAY)
         if (bytes === null) throw bookUnavailable()
         return bytes
       },

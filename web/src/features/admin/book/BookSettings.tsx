@@ -18,7 +18,13 @@ import noir from '../bookStyles/noir.svg'
 import planche from '../bookStyles/planche.svg'
 import riso from '../bookStyles/riso.svg'
 import souvenir from '../bookStyles/souvenir.svg'
-import { ENDPAPER_CHOICES, type BookChoices, type BookLimits, type LookAt } from './bookOptions'
+import {
+  ENDPAPER_CHOICES,
+  GUESTBOOK_CHOICES,
+  type BookChoices,
+  type BookLimits,
+  type LookAt,
+} from './bookOptions'
 import styles from './BookSettings.module.css'
 
 /** The pictograms of the styles: the preview beside them is the real thing. */
@@ -223,6 +229,22 @@ export function BookSettings({
         {choices.endpapers === 'none' ? null : (
           <p className={styles['hint']}>{t.admin.bookEndpapersHint}</p>
         )}
+        {limits.messages > 0 && choices.guestbook ? (
+          <ChoiceChips
+            legend={t.admin.bookGuestbookObjectLegend}
+            value={choices.guestbookObject}
+            options={GUESTBOOK_CHOICES.map((value) => ({
+              value,
+              label: t.admin.bookGuestbookObjects[value],
+            }))}
+            onChange={(value) =>
+              onChange(
+                { guestbookObject: GUESTBOOK_CHOICES.find((c) => c === value) ?? 'auto' },
+                'messages',
+              )
+            }
+          />
+        ) : null}
         {limits.printOffered ? (
           <CheckboxField
             label={t.admin.bookPrintVersion}

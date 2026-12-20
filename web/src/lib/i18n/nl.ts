@@ -1895,7 +1895,18 @@ export const nl: UiText = {
       pattern: 'Marmerpapier',
       mosaic: 'Mozaïek van de avond',
     },
-    bookEndpapersHint: 'Twee pagina’s aan het begin en twee aan het einde van het boek, zoals het vel dat binnenin de kaft is geplakt. Het marmerpapier wordt voor jullie avond gemaakt; het mozaïek verzamelt de foto’s van het boek.',
+    bookEndpapersHint:
+      'Twee pagina’s aan het begin en twee aan het einde van het boek, zoals het vel dat binnenin de kaft is geplakt. Het marmerpapier wordt voor jullie avond gemaakt; het mozaïek verzamelt de foto’s van het boek.',
+    bookGuestbookObjectLegend: 'Opmaak van de woorden',
+    bookGuestbookObjects: {
+      auto: 'Volgens de stijl',
+      postcards: 'Ansichtkaarten',
+      letters: 'Briefpapier',
+      columns: 'Kolommen',
+      cards: 'Indexkaarten',
+      pencil: 'Potlood',
+      back: 'Achterkant van een foto',
+    },
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
     bookFormNote:

@@ -10,6 +10,10 @@ import {
   resolutionLevel,
   type BookFits,
 } from './bookProof'
+import { planForPrint, printSourceFor } from './bookPrint'
+import { isContained, slotForStyle } from './bookSlots'
+import { BOOK_STYLE_DEFS } from './bookStyles'
+import { BOOK_TEMPLATES } from './bookTemplates'
 import { findCase } from './testing/draftFixtures'
 
 const calm: BookFits = { texts: {}, captions: {} }
@@ -45,10 +49,28 @@ describe('resolutionLevel: the limits, exactly', () => {
   })
 
   it('measures the pixels of the display rendition (2560 at most) over the inches a photograph covers', () => {
-    expect(dpiAt({ width: 1000, height: 1000 }, { w: 254, h: 254 }, true)).toBeCloseTo(100)
-    expect(dpiAt({ width: 5000, height: 5000 }, { w: 254, h: 254 }, true)).toBeCloseTo(256)
-    expect(dpiAt({ width: 1000, height: 500 }, { w: 254, h: 254 }, true)).toBeCloseTo(100)
-    expect(dpiAt({ width: 1000, height: 500 }, { w: 254, h: 254 }, false)).toBeCloseTo(50)
+    expect(dpiAt({ width: 1000, height: 1000 }, { w: 254, h: 254 }, true, 'display')).toBeCloseTo(
+      100,
+    )
+    expect(dpiAt({ width: 5000, height: 5000 }, { w: 254, h: 254 }, true, 'display')).toBeCloseTo(
+      256,
+    )
+    expect(dpiAt({ width: 1000, height: 500 }, { w: 254, h: 254 }, true, 'display')).toBeCloseTo(
+      100,
+    )
+    expect(dpiAt({ width: 1000, height: 500 }, { w: 254, h: 254 }, false, 'display')).toBeCloseTo(
+      50,
+    )
+  })
+
+  it('does not cap the original: its own pixels count, so a 12 Mpx photograph on a 420 mm double page is sharp (spec 48, A1)', () => {
+    const twelveMpx = { width: 4000, height: 3000 }
+    const spread = { w: 420, h: 210 }
+    expect(dpiAt(twelveMpx, spread, false, 'original')).toBeCloseTo(241.9, 0)
+    expect(dpiAt(twelveMpx, spread, false, 'display')).toBeCloseTo(155, 0)
+    expect(dpiAt({ width: 5000, height: 5000 }, { w: 254, h: 254 }, true, 'original')).toBeCloseTo(
+      500,
+    )
   })
 })
 
@@ -88,6 +110,34 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
     const tall = sized(id, 900)
     const proof = proofBook(tall.draft, tall.facts, calm)
     expect([...proof.block, ...proof.check].some((i) => i.photoIds?.[0] === id)).toBe(true)
+  })
+
+  it('counts the original’s pixels in a big box, not the display rendition’s 2 560 (spec 48, A1)', () => {
+    const style = BOOK_STYLE_DEFS[draft.options.style]
+    const printed = planForPrint(draft.plan.pages, draft.options.style, new Map([...facts.photos]))
+    if (printed.kind !== 'ready') throw new Error('no printer plan')
+    const big = printed.pages
+      .filter((p) => p.template !== 'favourites' && p.template !== 'contactSheet')
+      .flatMap((page) =>
+        page.slots.map((slot, i) => ({ page, slot, place: slotForStyle(style, page.template, i) })),
+      )
+      .find(
+        ({ page, place }) =>
+          printSourceFor({
+            w: place.w * 2.1 * BOOK_TEMPLATES[page.template].span,
+            h: place.h * 2.1,
+          }) === 'original' && !isContained(style, page.template, place),
+      )
+    expect(big).toBeDefined()
+    const id = big!.slot.photoId
+    // 12 000 x 1 500 fills a box of 210 mm by its height: 1 500 px over 8.3 in is 181 dpi (warn); the display rendition's 320 px would be 39 (block).
+    const photos = new Map(facts.photos)
+    photos.set(id, { ...facts.photos.get(id)!, width: 12000, height: 1500 })
+    const printing = { ...draft, options: { ...draft.options, printVersion: true } } as BookDraft
+
+    const proof = proofBook(printing, { ...facts, photos } as BookFacts, calm)
+
+    expect(proof.block.some((i) => i.photoIds?.[0] === id)).toBe(false)
   })
 
   it('judges a double page on the printer’s plan, where it is no longer double', () => {

@@ -1,3 +1,4 @@
+import { guestbookObjectOf } from '../../../../domain/book/bookGuestbook'
 import type { OrnamentTrace } from '../draw/context'
 import type { EndpaperAssets } from '../draw/endpapers'
 import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
@@ -96,6 +97,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     numbers: bookNumbers(plan, setup.photos),
     printPages: null,
     style: BOOK_STYLE_DEFS[options.style],
+    guestbook: guestbookObjectOf(options.style, options.guestbook),
     colours: resolveBookColours(options.style, 345),
     language: options.language,
     timeZone: options.timeZone,
@@ -147,13 +149,12 @@ export const drawOne = async (
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
-  const bytes = new Map<PhotoId, Uint8Array>()
   const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
-  for (const id of wanted) bytes.set(id, await input.photo(id))
+  const ids = new Set<PhotoId>(wanted)
   const trace: TextTrace[] = []
   const ornaments: OrnamentTrace[] = []
   const endpaper: EndpaperAssets = { thumbs: new Map(), tiles: new Map() }
-  for (const id of input.endpapers?.tiles ?? []) (endpaper.thumbs as Map<PhotoId, Uint8Array>).set(id, await input.photo(id))
+  for (const id of input.endpapers?.tiles ?? []) (endpaper.thumbs as Map<PhotoId, Uint8Array>).set(id, await input.photo(id, 'display'))
   await draw({
     endpaper,
     doc,
@@ -161,7 +162,8 @@ export const drawOne = async (
     withPrint: false,
     input,
     faces: facesOf(input.style),
-    bytes,
+    has: (id) => ids.has(id),
+    source: (id) => input.photo(id, 'display'),
     prepared: new Map(),
     texts: options.page !== undefined ? await input.pageTexts(options.page) : await input.pageTexts({ template: 'blank', slots: [] } as unknown as PlanPage),
     trace,

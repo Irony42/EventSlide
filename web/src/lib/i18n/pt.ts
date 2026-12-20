@@ -1882,7 +1882,18 @@ export const pt: UiText = {
       pattern: 'Papel marmoreado',
       mosaic: 'Mosaico da festa',
     },
-    bookEndpapersHint: 'Duas páginas no início e duas no fim do livro, como a folha colada dentro da capa. O papel marmoreado é gerado para a sua festa; o mosaico reúne as fotos do livro.',
+    bookEndpapersHint:
+      'Duas páginas no início e duas no fim do livro, como a folha colada dentro da capa. O papel marmoreado é gerado para a sua festa; o mosaico reúne as fotos do livro.',
+    bookGuestbookObjectLegend: 'Apresentação das palavras',
+    bookGuestbookObjects: {
+      auto: 'Conforme o estilo',
+      postcards: 'Cartões-postais',
+      letters: 'Papel de carta',
+      columns: 'Colunas',
+      cards: 'Fichas',
+      pencil: 'Lápis',
+      back: 'Verso de uma foto',
+    },
     bookPrintVersion: 'Versão para a gráfica',
     bookPrintVersionHint: 'Dois arquivos a mais, com sangria, para enviar a uma gráfica online.',
     bookFormNote:

@@ -2459,7 +2459,18 @@ export const fr = {
       pattern: 'Papier dominoté',
       mosaic: 'Mosaïque de la soirée',
     },
-    bookEndpapersHint: 'Deux pages au début et deux à la fin du livre, comme la feuille collée à l’intérieur de la couverture. Le papier dominoté est généré pour votre soirée ; la mosaïque réunit les photos du livre.',
+    bookEndpapersHint:
+      'Deux pages au début et deux à la fin du livre, comme la feuille collée à l’intérieur de la couverture. Le papier dominoté est généré pour votre soirée ; la mosaïque réunit les photos du livre.',
+    bookGuestbookObjectLegend: 'Mise en page des mots',
+    bookGuestbookObjects: {
+      auto: 'Selon le style',
+      postcards: 'Cartes postales',
+      letters: 'Papier à lettres',
+      columns: 'Colonnes',
+      cards: 'Fiches',
+      pencil: 'Crayon gras',
+      back: 'Dos de photo',
+    },
     bookPrintVersion: 'Version pour l’imprimeur',
     bookPrintVersionHint:
       'Deux fichiers en plus, avec fonds perdus, à envoyer à un imprimeur en ligne.',

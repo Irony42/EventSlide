@@ -74,6 +74,7 @@ const POLICY: BuildAlbumBookPolicy = {
 }
 
 const DISPLAY_BYTES = new TextEncoder().encode('jpeg-bytes')
+const ORIGINAL_BYTES = new TextEncoder().encode('original-jpeg-bytes')
 
 interface World {
   events: FakeEventRepository
@@ -146,12 +147,13 @@ const depsOf = (state: World, policy: BuildAlbumBookPolicy): BuildNextAlbumBookD
   policy,
 })
 
-/** A published photograph with its `display` file on the disk. */
+/** A published photograph with its `display` and `original` files on the disk (ingest writes both together). */
 const seedPhoto = async (input: PhotoInput & { id: string }): Promise<void> => {
   const photo = aPhoto({ eventId: 'event-1', status: 'published', ...input })
   world.photos.seed(photo)
   if (photo.kind === 'photo') {
     await world.media.put(photo.eventId, photo.hashFor('display'), 'display', DISPLAY_BYTES)
+    await world.media.put(photo.eventId, photo.hashFor('original'), 'original', ORIGINAL_BYTES)
   }
 }
 
@@ -256,6 +258,13 @@ describe('buildNextAlbumBook', () => {
       await world.build()
 
       expect(world.renderer.books[0]?.input.cover.subtitle).toBe('20 juin 2026')
+    })
+
+    it('gives the renderer the guest book object the host chose, else the style’s own look (spec 49)', async () => {
+      await seedPhoto({ id: 'p1' })
+      await askForBook({ style: 'classique', guestbook: 'postcards' })
+      await world.build()
+      expect(world.renderer.books[0]?.input.guestbook).toBe('postcards')
     })
 
     it('reads the colours of the theme of the event', async () => {
@@ -1045,6 +1054,48 @@ describe('buildNextAlbumBook', () => {
         const printed = world.renderer.books[0]?.input.printPages
         expect(printed).not.toBeNull()
         expect(printed?.length).toBeGreaterThanOrEqual(24)
+      })
+
+      it('draws from the original when a printer version is made, and from the display file for a screen book alone', async () => {
+        await photosOf(3)
+        const read: string[] = []
+        const realRead = world.media.read.bind(world.media)
+        world.media.read = async (eventId, hash, variant) => {
+          read.push(variant)
+          return realRead(eventId, hash, variant)
+        }
+        await askForBook({ printVersion: true })
+        await world.build()
+        const printed = world.renderer.books[0]
+        expect(printed?.sources.length).toBeGreaterThan(0)
+        expect(new Set(printed?.sources)).toEqual(new Set(['original']))
+        expect(new Set(read)).toEqual(new Set(['original']))
+        read.length = 0
+
+        await world.books.delete(EVENT)
+        await askForBook({ printVersion: false }, atPlus(1_000_000_000))
+        await world.build()
+
+        const screen = world.renderer.books[1]
+        expect(screen?.sources.length).toBeGreaterThan(0)
+        expect(new Set(screen?.sources)).toEqual(new Set(['display']))
+        expect(read).not.toContain('original')
+      })
+
+      it('fails the book as unavailable when only the original is gone', async () => {
+        await seedPhoto({ id: 'ok', createdAt: atPlus(1) })
+        await seedPhoto({ id: 'no-original', createdAt: atPlus(2) })
+        const gone = aPhoto({ id: 'no-original', eventId: 'event-1' })
+        await askForBook({ printVersion: true })
+        const realRead = world.media.read.bind(world.media)
+        world.media.read = async (eventId, hash, variant) =>
+          variant === 'original' && hash.value === gone.hashFor('original').value
+            ? null
+            : realRead(eventId, hash, variant)
+
+        const outcome = await world.build()
+
+        expect(outcome).toMatchObject({ kind: 'failed', code: 'unavailable' })
       })
 
       it('is not asked of the renderer when the host did not ask for it', async () => {

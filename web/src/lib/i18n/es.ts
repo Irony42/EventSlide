@@ -2463,7 +2463,18 @@ export const es: UiText = {
       pattern: 'Papel jaspeado',
       mosaic: 'Mosaico de la velada',
     },
-    bookEndpapersHint: 'Dos páginas al principio y dos al final del libro, como la hoja pegada dentro de la cubierta. El papel jaspeado se genera para su velada; el mosaico reúne las fotos del libro.',
+    bookEndpapersHint:
+      'Dos páginas al principio y dos al final del libro, como la hoja pegada dentro de la cubierta. El papel jaspeado se genera para su velada; el mosaico reúne las fotos del libro.',
+    bookGuestbookObjectLegend: 'Presentación de las palabras',
+    bookGuestbookObjects: {
+      auto: 'Según el estilo',
+      postcards: 'Postales',
+      letters: 'Papel de cartas',
+      columns: 'Columnas',
+      cards: 'Fichas',
+      pencil: 'Lápiz',
+      back: 'Reverso de una foto',
+    },
     bookPrintVersion: 'Versión para la imprenta',
     bookPrintVersionHint: 'Dos archivos más, con sangrado, para enviar a una imprenta en línea.',
     bookFormNote:

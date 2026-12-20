@@ -2498,7 +2498,18 @@ export const de: UiText = {
       pattern: 'Buntpapier',
       mosaic: 'Mosaik des Abends',
     },
-    bookEndpapersHint: 'Zwei Seiten am Anfang und zwei am Ende des Buches, wie das innen an den Einband geklebte Blatt. Das Buntpapier wird für Ihren Abend erzeugt; das Mosaik versammelt die Fotos des Buches.',
+    bookEndpapersHint:
+      'Zwei Seiten am Anfang und zwei am Ende des Buches, wie das innen an den Einband geklebte Blatt. Das Buntpapier wird für Ihren Abend erzeugt; das Mosaik versammelt die Fotos des Buches.',
+    bookGuestbookObjectLegend: 'Gestaltung der Worte',
+    bookGuestbookObjects: {
+      auto: 'Je nach Stil',
+      postcards: 'Postkarten',
+      letters: 'Briefpapier',
+      columns: 'Spalten',
+      cards: 'Karteikarten',
+      pencil: 'Bleistift',
+      back: 'Rückseite eines Abzugs',
+    },
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',

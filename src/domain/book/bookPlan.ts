@@ -10,6 +10,7 @@ import {
   type BookPhoto,
 } from './bookInput'
 import { endpaperLeaves } from './bookEndpapers'
+import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
@@ -704,7 +705,12 @@ export const composeBook = (
   }
 
   let guestbookPage: number | null = null
-  messagePages(messages.filter((message) => !cited.has(message.id))).forEach((ids, position) => {
+  const guestbookLayout = guestbookLayoutOf(guestbookObjectOf(options.style, options.guestbook))
+  const uncited = messages.filter((message) => !cited.has(message.id))
+  ;(guestbookLayout === null
+    ? messagePages(uncited)
+    : messagePagesFor(uncited, guestbookLayout)
+  ).forEach((ids, position) => {
     if (position === 0) guestbookPage = nextPage()
     pages.push({ template: 'messages', slots: [], messageIds: ids })
   })

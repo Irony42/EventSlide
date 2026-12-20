@@ -2441,7 +2441,18 @@ export const it: UiText = {
       pattern: 'Carta marmorizzata',
       mosaic: 'Mosaico della serata',
     },
-    bookEndpapersHint: 'Due pagine all’inizio e due alla fine del libro, come il foglio incollato all’interno della copertina. La carta marmorizzata è generata per la vostra serata; il mosaico riunisce le foto del libro.',
+    bookEndpapersHint:
+      'Due pagine all’inizio e due alla fine del libro, come il foglio incollato all’interno della copertina. La carta marmorizzata è generata per la vostra serata; il mosaico riunisce le foto del libro.',
+    bookGuestbookObjectLegend: 'Aspetto delle parole',
+    bookGuestbookObjects: {
+      auto: 'Secondo lo stile',
+      postcards: 'Cartoline',
+      letters: 'Carta da lettere',
+      columns: 'Colonne',
+      cards: 'Schede',
+      pencil: 'Matita',
+      back: 'Retro di una foto',
+    },
     bookPrintVersion: 'Versione per la tipografia',
     bookPrintVersionHint: 'Due file in più, con abbondanza, da inviare a una tipografia online.',
     bookFormNote:

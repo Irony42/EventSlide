@@ -250,7 +250,7 @@ export const drawMastheadCover = async (ctx: DrawContext, id: PhotoId | null): P
   }
   hairline(ctx, at(ctx, 15, 57, 180, 0.3))
   sectionBand(ctx, at(ctx, 15, 59, 44, 6), words.front, null)
-  const lead = id !== null && ctx.bytes.has(id)
+  const lead = id !== null && ctx.has(id)
   if (lead) {
     // The standfirst follows the headline closely and the photograph takes all the height they leave.
     const headlineH = drawText(ctx, input.cover.title, at(ctx, 15, 67, 180, 31), {
