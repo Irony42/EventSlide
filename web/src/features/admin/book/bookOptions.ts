@@ -180,13 +180,7 @@ export const optionsOf = (
 
 /** What a change of setting asks the preview to show: the cover for a title, the guest book... */
 export type LookAt =
-  | 'cover'
-  | 'opener'
-  | 'messages'
-  | 'captions'
-  | 'authors'
-  | 'missions'
-  | 'endpapers'
+  'cover' | 'opener' | 'messages' | 'captions' | 'authors' | 'missions' | 'endpapers'
 
 export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> = {
   cover: (sheet) => sheet.kind === 'cover',
