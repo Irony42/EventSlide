@@ -64,10 +64,12 @@ export const textKeysOfSheet = (sheet: Sheet): readonly string[] => {
     case 'textPage':
       return page.id == null ? [] : [`textPage:${page.id}`, `textPageTitle:${page.id}`]
     case 'chapter':
-    case 'wide':
-      return page.chapter === null
-        ? []
-        : [`chapter:${page.chapter}:title`, `chapter:${page.chapter}:subtitle`]
+    case 'wide': {
+      // The view draws a null chapter as the first one, and a double-page opener once, on its left face.
+      if (page.template === 'wide' && sheet.half === 'right') return []
+      const index = page.chapter ?? 0
+      return [`chapter:${index}:title`, `chapter:${index}:subtitle`]
+    }
     default:
       return []
   }

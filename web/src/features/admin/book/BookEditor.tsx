@@ -59,13 +59,16 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   // tray nor outstay their use (the header has its own undo). A failure stays a little longer.
   const toast = useMemo(
     () => ({
-      show: (message: string, options: ToastOptions = {}) =>
-        rawToast.show(message, {
-          slot: 'book-editor',
-          durationMs: options.tone === 'danger' || options.tone === 'warning' ? 6_000 : 3_000,
-          briefAction: true,
+      show: (message: string, options: ToastOptions = {}) => {
+        const failure = options.tone === 'danger' || options.tone === 'warning'
+        return rawToast.show(message, {
           ...options,
-        }),
+          // A failure is never wiped by the success that follows it: its own slot.
+          slot: failure ? 'book-editor-failure' : 'book-editor',
+          durationMs: options.durationMs ?? (failure ? 6_000 : 3_000),
+          briefAction: true,
+        })
+      },
     }),
     [rawToast],
   )
@@ -317,13 +320,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       item.kind === 'textOverflow' && item.textKey !== undefined ? [item.textKey] : [],
     ),
   )
-  const validatedWhen = (asked === null || asked.doneAt === null
-    ? null
-    : formatWhen(asked.doneAt, locale)) ?? {
-    kind: 'on' as const,
-    day: '—',
-    time: '—',
-  }
+  const validatedWhen =
+    asked === null || asked.doneAt === null ? null : formatWhen(asked.doneAt, locale)
   // A caption of the host's that does not fit its place blocks the validation, as a red point of the proof does.
   const tooLong = Object.entries(draft.edits.captions)
     .filter(
@@ -472,12 +470,14 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               ) : (
                 <>
                   <h2 id="book-validated" className={styles['validatedTitle']}>
-                    {e.validatedAt(
-                      validatedWhen.kind,
-                      validatedWhen.day,
-                      validatedWhen.time,
-                      asked.version,
-                    )}
+                    {validatedWhen === null
+                      ? e.badgeValidated
+                      : e.validatedAt(
+                          validatedWhen.kind,
+                          validatedWhen.day,
+                          validatedWhen.time,
+                          asked.version,
+                        )}
                   </h2>
                   <p className={styles['validatedBody']}>{e.validatedBody}</p>
                   <Downloads book={asked} slug={slug} />

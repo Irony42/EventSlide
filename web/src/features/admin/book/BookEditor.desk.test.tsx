@@ -222,3 +222,15 @@ describe('BookEditor, the toasts and the panel', () => {
     expect(screen.getByRole('tabpanel').scrollTop).toBe(0)
   })
 })
+
+describe('the faces of a chapter opener', () => {
+  it('draws a chapter that names no index as the first one, and a double-page opener on its left face only', () => {
+    const pv = preview()
+    const page = { ...pv.pages[0]!, id: 'c1', template: 'chapter', chapter: null }
+    const wide = { ...pv.pages[0]!, id: 'w1', template: 'wide', span: 2 as const, chapter: 1 }
+    const sheets = sheetsOf({ ...pv, pages: [page, wide] })
+    const keys = sheets.map((sheet) => textKeysOfSheet(sheet))
+    expect(keys.flat().filter((key) => key === 'chapter:0:title')).toHaveLength(1)
+    expect(keys.flat().filter((key) => key === 'chapter:1:title')).toHaveLength(1)
+  })
+})
