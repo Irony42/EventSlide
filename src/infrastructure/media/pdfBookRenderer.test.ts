@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookChunk } from '../../application/ports/bookFileStore'
 import type { BookRenderInput, PageTexts, PhotoSource } from '../../application/ports/bookRenderer'
+import { resolveEndpapers } from '../../domain/book/bookEndpapers'
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
@@ -41,6 +42,8 @@ interface Setup {
   readonly messageTexts?: Record<string, string>
   readonly logo?: Uint8Array | null
   readonly onPhoto?: (id: string, source: PhotoSource) => void
+  readonly onThumb?: (id: string) => void
+  readonly withThumbs?: boolean
   readonly failOn?: string
 }
 
@@ -89,6 +92,22 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
     texts,
     cover: { title: 'Mariage de Léa', subtitle: '14 juin 2026', photoId: pickCoverPhoto(plan) },
     logo: setup.logo ?? null,
+    endpapers: resolveEndpapers(
+      options.endpapers,
+      options.style,
+      resolveBookColours(options.style, 345),
+      setup.photos,
+      'event-test',
+      pickCoverPhoto(plan),
+    ),
+    ...(setup.withThumbs === false
+      ? {}
+      : {
+          thumb: async (id: string) => {
+            setup.onThumb?.(id)
+            return bytes.get(id) as Uint8Array
+          },
+        }),
     photo: async (id, source) => {
       setup.onPhoto?.(id, source)
       if (id === setup.failOn) throw new Error('unreadable')
@@ -788,19 +807,25 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
     expect(sizeOf(sheet.bleed).w).toBeCloseTo(2 * 210 + spine + 2 * bleed, 1)
   }, 60_000)
 
-  it('makes the standard preset the file that was made before presets, byte for byte', async () => {
+  it('reads an absent preset as standard: the same pages, byte for byte', async () => {
     const photos = album(14)
     const before = await render(await inputOf({ photos, options: { printVersion: true } }), false)
+    // Past a second, so that a date left in would show.
+    await new Promise((resolve) => setTimeout(resolve, 1100))
     const after = await render(
       await inputOf({ photos, options: { printVersion: true, printPreset: 'standard' } }),
       false,
     )
-    // What differs between two renders is the date and the document id, never the pages.
+    // What differs between two renders is the creation date (a string object of its own, and in the XMP packet), the document id and what follows from
+    // them (the cross-reference table): never the pages.
     const pages = (pdf: Buffer): string =>
       pdf
         .toString('latin1')
+        .replace(/\(D:\d{14}Z\)/g, '(date)')
+        .replace(/<xmp:CreateDate>[^<]*<\/xmp:CreateDate>/g, '')
         .replace(/\/CreationDate \([^)]*\)/g, '')
         .replace(/\/ID \[[^\]]*\]/g, '')
+        .replace(/\nxref\n[\s\S]*$/, '')
     expect(pages(after.interior!)).toBe(pages(before.interior!))
     expect(pages(after.cover!)).toBe(pages(before.cover!))
   }, 60_000)
@@ -823,6 +848,25 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
     expect(thick.spine).toBeGreaterThanOrEqual(SPINE_TITLE_MIN_MM)
     // The back cover and the front cover say it; the thick book's spine says it once more.
     expect(thick.found).toBe(thin.found + 1)
+  }, 60_000)
+
+  it('counts the endpapers in the spine: the spine follows the final page count of the printer interior', async () => {
+    const coverWidth = async (endpapers: 'none' | 'colour'): Promise<{ width: number; pages: number }> => {
+      const input = await inputOf({
+        photos: album(40),
+        options: { printVersion: true, printPreset: 'layflat', endpapers },
+      })
+      const { cover, interior } = await render(input, false)
+      expect(pageCount(interior as Buffer)).toBe(pageCountOf(input.printPages!))
+      return { width: sizeOf(pagesOf(cover as Buffer)[0]!.media).w, pages: pageCountOf(input.printPages!) }
+    }
+    const plain = await coverWidth('none')
+    const dressed = await coverWidth('colour')
+    // Two faces at each end: four pages more, beyond the padding to 24.
+    expect(plain.pages).toBeGreaterThan(24)
+    expect(dressed.pages).toBe(plain.pages + 4)
+    expect(dressed.width).toBeCloseTo(2 * 210 + spineMm(dressed.pages, PRINT_PRESETS.layflat) + 6, 1)
+    expect(dressed.width).toBeGreaterThan(plain.width)
   }, 60_000)
 
   it('keeps a double page whole in a layflat book, and splits it in the others', async () => {
@@ -854,4 +898,43 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
       expect(pagesOf(cover as Buffer), style).toHaveLength(1)
     }
   }, 60_000)
+})
+
+describe('createPdfBookRenderer: the endpapers (spec 49)', () => {
+  const imagesIn = (pdf: Buffer): number => (pdf.toString('latin1').match(/\/Subtype \/Image/g) ?? []).length
+
+  it('draws two faces at each end of the screen book and of the printer interior, of every kind', async () => {
+    for (const endpapers of ['colour', 'pattern', 'mosaic'] as const) {
+      const options = { endpapers, printVersion: true }
+      const input = await inputOf({ photos: album(12), options })
+      const files = await render(input, false)
+      const plain = await render(await inputOf({ photos: album(12), options: { printVersion: true } }), false)
+      expect(input.printPages!.filter((page) => page.template === 'endpaper'), endpapers).toHaveLength(4)
+      expect(pageCount(files.screen), endpapers).toBe(pageCount(plain.screen) + 4)
+      // The printer pads to 24 pages, the four faces count among them.
+      expect(pageCount(files.interior!), endpapers).toBe(input.printPages!.length)
+    }
+  })
+
+  it('reads the thumbnail of each tile once, whatever the number of faces and files, and never a display rendition', async () => {
+    const thumbs: string[] = []
+    const displays: string[] = []
+    const photos = album(12)
+    const input = await inputOf({
+      photos,
+      options: { endpapers: 'mosaic', printVersion: true },
+      onThumb: (id) => thumbs.push(id),
+      onPhoto: (id) => displays.push(id),
+    })
+    await render(input)
+    expect([...thumbs].sort()).toEqual(photos.map((p) => p.id).sort())
+    // 12 photographs on 4 faces of 441 cells: the tiles are cut once per file and embedded once per document.
+    const files = await render(input, false)
+    expect(imagesIn(files.screen)).toBeLessThan(12 * 2 + photos.length)
+  })
+
+  it('falls back on the display rendition when the input offers no thumbnail', async () => {
+    const files = await render(await inputOf({ photos: album(6), options: { endpapers: 'mosaic' }, withThumbs: false }))
+    expect(pageCount(files.screen)).toBeGreaterThan(4)
+  })
 })

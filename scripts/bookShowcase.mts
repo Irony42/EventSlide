@@ -25,6 +25,7 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../src/application/ports/bookRenderer'
 import type { BookChunk } from '../src/application/ports/bookFileStore'
+import { resolveEndpapers } from '../src/domain/book/bookEndpapers'
 import { pickCoverPhoto } from '../src/domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../src/domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2 } from '../src/domain/book/bookOptionsV2'
@@ -69,6 +70,9 @@ const DRAFT = process.argv.includes('--draft')
 const PRESET: BookPrintPreset = isPrintPreset(flag('--preset'))
   ? (flag('--preset') as BookPrintPreset)
   : 'standard'
+
+/** `--endpapers colour|pattern|mosaic` draws the endpapers (spec 49, PR 3). */
+const ENDPAPERS = flag('--endpapers') as 'colour' | 'pattern' | 'mosaic' | undefined
 const COUNT = Number(flag('--photos') ?? 74)
 /** `--originals <dir>`: draw from original phone photographs read from the disk on demand (spec 48, A1). */
 const ORIGINALS = flag('--originals')
@@ -269,6 +273,7 @@ const main = async (): Promise<void> => {
       printVersion: true,
       printPreset: PRESET,
       timeZone: 'Europe/Paris',
+      ...(ENDPAPERS === undefined ? {} : { endpapers: ENDPAPERS }),
     }
     const moments = [
       { id: 'aaaaaaaa', label: 'La cérémonie', time: '16:10', place: 'Chapelle des Grands Chênes' },
@@ -427,6 +432,15 @@ const main = async (): Promise<void> => {
       },
       ...(host === undefined ? {} : { host }),
       logo: null,
+      endpapers: resolveEndpapers(
+        ENDPAPERS,
+        style,
+        resolveBookColours(style, 345),
+        photos,
+        'showcase',
+        pickCoverPhoto(plan),
+      ),
+      thumb: async (id) => bytes.get(id) as Uint8Array,
       // The server's way: one file read when the renderer asks, nothing held here.
       photo: async (id, source = 'display') => {
         const file = fileOf.get(id)

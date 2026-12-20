@@ -21,6 +21,7 @@ const CHOICES: BookChoices = {
   guestbookObject: 'auto',
   print: true,
   printPreset: 'glued',
+  endpapers: 'none',
 }
 const LIMITS: BookLimits = {
   photos: 40,

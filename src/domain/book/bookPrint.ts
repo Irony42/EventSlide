@@ -77,7 +77,8 @@ export const planForPrint = (
     template: 'blank',
     slots: [],
   }))
-  const at = expanded.length - 2
+  // Before `thanks`, which an endpaper sheet may follow by `end` and two faces.
+  const at = expanded.findIndex((page) => page.template === 'thanks')
   return { kind: 'ready', pages: [...expanded.slice(0, at), ...blanks, ...expanded.slice(at)] }
 }
 
