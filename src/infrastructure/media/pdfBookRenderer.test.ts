@@ -212,6 +212,35 @@ describe('createPdfBookRenderer', () => {
     expect(pageCount(files.cover as Buffer)).toBe(2)
   })
 
+  it('puts an sRGB output intent on both printer files and none on the screen file', async () => {
+    const input = await inputOf({ photos: album(14), options: { printVersion: true } })
+
+    const { screen, interior, cover } = await render(input, false)
+
+    for (const file of [interior, cover]) {
+      const text = (file as Buffer).toString('latin1')
+      expect(text).toMatch(/\/OutputIntents \[\d+ 0 R\]/)
+      expect(text).toContain('/S /GTS_PDFA1')
+      expect(text).toContain('/Alternate /DeviceRGB')
+      expect(text).toContain('acsp')
+    }
+    expect(screen.toString('latin1')).not.toContain('/OutputIntents')
+  })
+
+  it('declares PDF 1.4 in the printer files (output intents need it) and keeps the intent when compressed', async () => {
+    const input = await inputOf({ photos: album(14), options: { printVersion: true } })
+
+    const { screen, interior, cover } = await render(input, true)
+
+    for (const file of [interior, cover]) {
+      const text = (file as Buffer).toString('latin1')
+      expect(text.startsWith('%PDF-1.4')).toBe(true)
+      expect(text).toMatch(/\/OutputIntents \[\d+ 0 R\]/)
+      expect(text).toContain('/Alternate /DeviceRGB')
+    }
+    expect(screen.toString('latin1')).not.toContain('/OutputIntents')
+  })
+
   it('keeps the boxes and the page layout when the content is compressed, as it is in production', async () => {
     const input = await inputOf({ photos: album(14), options: { printVersion: true } })
 

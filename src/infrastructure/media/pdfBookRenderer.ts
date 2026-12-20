@@ -18,7 +18,8 @@ import {
   type DrawContext,
   type Mode,
 } from './book/drawBook'
-import { setPageBoxes, setPageLayout } from './book/pdfkitBoxes'
+import { setPageBoxes, setPageLayout, setSrgbOutputIntent } from './book/pdfkitBoxes'
+import { buildSrgbProfile } from './book/srgbProfile'
 import type { Prepared } from './book/bookImages'
 
 /**
@@ -64,6 +65,8 @@ interface Sink {
   finished: boolean
 }
 
+const srgbProfile = buildSrgbProfile()
+
 const openSink = (
   kind: BookFileKind,
   mode: Mode,
@@ -76,11 +79,13 @@ const openSink = (
     margin: 0,
     autoFirstPage: false,
     compress,
+    ...(mode === 'print' ? { pdfVersion: '1.4' as const } : {}),
     info: { Title: title, Producer: 'EventSlide', Creator: 'EventSlide' },
   })
   const queue: Buffer[] = []
   doc.on('data', (chunk: Buffer) => queue.push(chunk))
   if (layout) setPageLayout(doc, 'TwoPageRight')
+  if (mode === 'print') setSrgbOutputIntent(doc, srgbProfile)
   return { kind, doc, queue, mode, finished: false }
 }
 
