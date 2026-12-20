@@ -101,6 +101,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   // The book opens on its first page (face 2): the face before it is the blank inside of the cover.
   const [face, setFace] = useState(2)
   const [selected, setSelected] = useState<string | null>(null)
+  // The page the photograph was touched on: a mission's pages hold copies of photographs that sit on a page of their own too.
+  const [selectedPage, setSelectedPage] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>(null)
   useKeyboardInset(tab === 'edit' && selected !== null)
   // Escape leaves the replacing or swapping a photograph is in the middle of.
@@ -144,7 +146,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     () => (draft === null ? null : marksOf(draft.proof, preview)),
     [draft, preview],
   )
-  const place = selected === null || preview === null ? null : placeOf(preview, selected)
+  const place =
+    selected === null || preview === null
+      ? null
+      : (placeOf(preview, selected, selectedPage) ?? placeOf(preview, selected))
   // A photo touched opens the sheet over the lower half: the page it is on goes back in view above it.
   useEffect(() => {
     if (selected !== null) showPage()
@@ -195,8 +200,9 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     [d, toast, e, toastAction, doUndo],
   )
 
-  const select = useCallback((photoId: string | null) => {
+  const select = useCallback((photoId: string | null, pageId: string | null = null) => {
     setSelected(photoId)
+    setSelectedPage(pageId)
     setMode(null)
     if (photoId !== null) setTab('edit')
   }, [])
@@ -222,7 +228,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           return
         }
         // Touching the photograph that is open puts its sheet down.
-        select(photoId === selected && tab === 'edit' ? null : photoId)
+        select(photoId === selected && tab === 'edit' ? null : photoId, at.page)
       },
       onDrop: (from, to) => void swap(from, to),
       onOpenOption: () => setTab('settings'),
@@ -260,7 +266,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       void run({ op: 'setTemplate', page: at.pageId, template: 'single' }, e.resized)
     else {
       setFace(at.face)
-      select(photoId)
+      select(photoId, at.pageId)
     }
   }
 

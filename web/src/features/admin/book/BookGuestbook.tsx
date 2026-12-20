@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto } from '../../../lib/api/dto'
-import { fitSize } from './bookGeometry'
+import { fitColumnsSize, fitSize } from './bookGeometry'
 import styles from './BookGuestbook.module.css'
 import pageStyles from './BookPageView.module.css'
 
@@ -117,12 +117,17 @@ export function GuestbookObject({
   if (object === 'columns') {
     const place = places[0]
     if (place === undefined) return heading
+    const paragraphs = page.messages.flatMap((message) => [
+      ...message.text.split('\n').filter((line) => line.trim() !== ''),
+      ...(message.author === null ? [] : [`— ${message.author}`]),
+    ])
+    const size = Math.max(fitColumnsSize(paragraphs, place.text, 11.5, floor), floor)
     return (
       <div className={styles['root']} data-object={object}>
         {heading}
         <div
           className={cx(pageStyles['text'], pageStyles['gzColumns'], pageStyles['gzTwo'])}
-          style={boxVars(place.text, Math.max(11.5, floor))}
+          style={boxVars(place.text, size)}
         >
           {page.messages.map((message, i) => (
             <div key={`${message.text}-${i}`} className={pageStyles['gzLetter']}>

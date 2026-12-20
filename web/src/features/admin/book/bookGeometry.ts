@@ -110,6 +110,30 @@ export const fitSize = (
   return current
 }
 
+/**
+ * The size two columns of paragraphs are set at in a box, like the PDF's `drawColumns` (gutter 4 mm, 1.5 pt of
+ * leading, 5 pt between paragraphs): the largest size down to the style's floor at which half the height of the
+ * text fits one column (an estimate, as `fitSize`).
+ */
+export const fitColumnsSize = (
+  paragraphs: readonly string[],
+  box: { readonly w: number; readonly h: number },
+  size: number,
+  minSize: number,
+): number => {
+  const columnPt = (box.w / 100) * TRIM_PT * 0.5 - (4 * 72) / 25.4 / 2
+  const heightPt = (box.h / 100) * TRIM_PT
+  const needed = (s: number): number => {
+    // 10 % off a line for the words that do not fill it, as the columns break between paragraphs.
+    const perLine = Math.max(1, Math.floor((columnPt * 0.9) / (s * 0.5)))
+    const lines = paragraphs.reduce((sum, p) => sum + Math.max(1, Math.ceil(p.length / perLine)), 0)
+    return (lines * (s * 1.2 + 1.5) + paragraphs.length * 5) * 0.525
+  }
+  let current = size
+  while (needed(current) > heightPt && current > minSize) current -= 0.5
+  return current
+}
+
 /** A length in points as a percent of the page. */
 export const ptPct = (points: number): number => (points / TRIM_PT) * 100
 

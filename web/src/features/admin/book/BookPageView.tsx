@@ -300,7 +300,7 @@ function BackCover({ context }: { readonly context: Context }) {
       </p>
       <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
       <p
-        className={cx(styles['text'], styles['body'], styles['center'])}
+        className={cx(styles['text'], styles['body'], styles['center'], cloth && styles['soft'])}
         style={at(
           { ...box, y: box.y + used + ptPct(18), h: 8 },
           Math.max(10, preview.look.minBodySize),
@@ -309,7 +309,13 @@ function BackCover({ context }: { readonly context: Context }) {
         {preview.cover.subtitle}
       </p>
       <p
-        className={cx(styles['text'], styles['authors'], styles['center'], styles['faint'])}
+        className={cx(
+          styles['text'],
+          styles['authors'],
+          styles['center'],
+          styles['faint'],
+          cloth && styles['soft'],
+        )}
         style={at({ x: 25, y: 86, w: 50, h: 4 }, Math.max(8, preview.look.minBodySize))}
       >
         {preview.texts.createdWith}

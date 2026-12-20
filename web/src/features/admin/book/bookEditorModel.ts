@@ -23,13 +23,18 @@ export interface PhotoPlace {
 }
 
 /** Where a photograph sits in the pages the preview draws, or `null` (not in the book, or not drawn yet). */
-export const placeOf = (preview: BookPreviewDto, photoId: string): PhotoPlace | null => {
+export const placeOf = (
+  preview: BookPreviewDto,
+  photoId: string,
+  onPage: string | null = null,
+): PhotoPlace | null => {
   const sheets = sheetsOf(preview)
   for (let face = 0; face < sheets.length; face++) {
     const sheet = sheets[face]!
     if (sheet.kind !== 'page' || (sheet.half === 'right' && sheet.page.span === 2)) continue
     const id = sheet.page.id
     if (id === undefined || id === null) continue
+    if (onPage !== null && id !== onPage) continue
     const slot = sheet.page.photos.findIndex((photo) => photo.id === photoId)
     if (slot >= 0 && sheet.page.slots[slot] !== undefined) {
       return {
