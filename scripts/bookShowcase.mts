@@ -34,6 +34,7 @@ import { formatLongDate } from '../src/domain/book/bookTime'
 import {
   asGuestbookEntryId,
   asGuestId,
+  asMissionId,
   asPhotoId,
   type GuestbookEntryId,
   type PhotoId,
@@ -53,6 +54,13 @@ const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes
 const PROGRAMME = process.argv.includes('--programme')
 /** `--draft` draws a draft in which the host used everything (spec 47): dedication, a page of text, her own texts, a focal point. */
 const DRAFT = process.argv.includes('--draft')
+/** `--missions` answers three missions (spec 49) and shows their pages instead of the default list. */
+const MISSIONS = process.argv.includes('--missions')
+const MISSION_PROMPTS: Record<string, string> = {
+  ma: 'Le selfie le plus drôle avec les mariés',
+  mb: 'Faites une photo de groupe devant le gâteau',
+  mc: 'Montrez-nous votre plus beau pas de danse de toute la soirée, sans filtre',
+}
 const COUNT = Number(flag('--photos') ?? 74)
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
@@ -140,7 +148,7 @@ const main = async (): Promise<void> => {
       guestId: asGuestId(`guest-${i % GUESTS.length}`),
       reactions: i % 7 === 0 ? 3 + (i % 5) : 0,
       highlighted: i === 12 || i === 33,
-      missionId: null,
+      missionId: MISSIONS ? (i % 9 === 1 ? asMissionId('ma') : i % 5 === 2 ? asMissionId('mb') : i % 23 === 4 ? asMissionId('mc') : null) : null,
       challengeId: null,
       hasCaption: i % 2 === 0,
     })
@@ -162,6 +170,7 @@ const main = async (): Promise<void> => {
     messages.map((message, i) => [message.id, MESSAGES[i] as string]),
   )
 
+  const missionPagesOf = new Map<string, number[]>()
   for (const style of STYLES) {
     const options: BookOptionsV2 = {
       title: 'Camille & Sacha',
@@ -174,6 +183,7 @@ const main = async (): Promise<void> => {
       includeGuestbook: true,
       printVersion: true,
       timeZone: 'Europe/Paris',
+      ...(MISSIONS ? { missions: true } : {}),
     }
     const moments = [
       { id: 'aaaaaaaa', label: 'La cérémonie', time: '16:10', place: 'Chapelle des Grands Chênes' },
@@ -192,6 +202,9 @@ const main = async (): Promise<void> => {
         }
       : null
     const bookInput = {
+      ...(MISSIONS
+        ? { missions: ['ma', 'mb', 'mc'].map((id, n) => ({ id: asMissionId(id), createdAt: new Date(n) })) }
+        : {}),
       ...(programme === null ? {} : { programme: programme.slots }),
       photos,
       messages,
@@ -295,7 +308,10 @@ const main = async (): Promise<void> => {
       authors: page.slots.map((slot) =>
         nameOf(photos[photoIndex.get(slot.photoId) as number]?.guestId ?? null),
       ),
-      missions: page.slots.map(() => null),
+      missions: page.slots.map((slot) => {
+        const id = photos[photoIndex.get(slot.photoId) as number]?.missionId
+        return MISSIONS && id !== null && id !== undefined ? (MISSION_PROMPTS[id] ?? null) : null
+      }),
       times: page.slots.map(() => '21:47'),
       messages: (page.messageIds ?? []).map((id) => ({
         text: messageText.get(id) as string,
@@ -355,6 +371,12 @@ const main = async (): Promise<void> => {
         `interior ${megabytes('printInterior')} MB, cover ${megabytes('printCover')} MB`,
     )
     totals.set(style, pageCountOf(plan.pages) + 2)
+    missionPagesOf.set(
+      style,
+      plan.pages.flatMap((p, k) =>
+        p.template === 'missionOpen' || p.template === 'missionSheet' ? [pageCountOf(plan.pages.slice(0, k)) + 3] : [],
+      ),
+    )
     const names = {
       screen: `${style}.pdf`,
       printInterior: `${style}-imprimeur.pdf`,
@@ -374,7 +396,8 @@ const main = async (): Promise<void> => {
     browser = await chromium.launch({ headless: true })
   }
   for (const style of STYLES) {
-    for (const wanted of PAGES) {
+    const missionPages = MISSIONS ? (missionPagesOf.get(style) as number[]) : PAGES
+    for (const wanted of missionPages) {
       const n = wanted < 0 ? (totals.get(style) as number) + 1 + wanted : wanted
       const url = `file:///${join(OUT, `${style}.pdf`).replaceAll('\\', '/')}#page=${n}&zoom=page-fit&toolbar=0&navpanes=0&view=Fit`
       // A page of its own each time: the viewer ignores a changed #page on the document it holds.

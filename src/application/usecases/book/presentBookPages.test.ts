@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { placeHostPages } from '../../../domain/book/bookEditPlan'
 import { draftCase } from '../../../domain/book/testing/draftFixtures'
-import { emptyEdits, type BookDraft, type BookEdits } from '../../../domain/book/bookDraft'
+import {
+  createDraft,
+  emptyEdits,
+  type BookDraft,
+  type BookEdits,
+} from '../../../domain/book/bookDraft'
+import { COUNTS, makePhoto, OPTIONS } from '../../../domain/book/testing/bookFixtures'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import { Caption } from '../../../domain/photos/caption'
-import type { GuestbookEntryId, PhotoId } from '../../../domain/shared/ids'
+import {
+  asMissionId,
+  type GuestbookEntryId,
+  type MissionId,
+  type PhotoId,
+} from '../../../domain/shared/ids'
 import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { presentBookPages, type BookPresentFacts } from './presentBookPages'
 
@@ -250,5 +261,61 @@ describe('presentBookPages', () => {
       expect(preview.cover).toMatchObject({ title: 'Notre soirée', subtitle: 'Juin' })
       expect(preview.contents[0]!.label).toContain('Le début')
     })
+  })
+})
+
+describe('the mission pages (spec 49)', () => {
+  const missionAlbum = () => {
+    const A = asMissionId('a')
+    const photos = [
+      ...Array.from({ length: 8 }, (_, i) => makePhoto({ minute: i })),
+      ...Array.from({ length: 14 }, (_, i) => makePhoto({ minute: 30 + i, missionId: A })),
+    ]
+    const input = {
+      photos,
+      messages: [],
+      counts: COUNTS,
+      missions: [{ id: A, createdAt: new Date(1) }],
+    }
+    const draft = createDraft(input, { ...OPTIONS, missions: true }, new Date(0))
+    return { draft, rows: photos, A }
+  }
+  const show = (prompts: Map<MissionId, string>, hidden: MissionId[] = []) => {
+    const { draft, rows, A } = missionAlbum()
+    const edits = { ...emptyEdits(), hiddenMissions: hidden }
+    const { facts } = present(draft, rows, null)
+    const preview = presentBookPages(
+      draft.plan,
+      facts,
+      { names: new Map(), prompts, edits },
+      new FakeBookTextMeasurer(),
+    )
+    return { preview, A }
+  }
+
+  it('gives the opening one photograph, the sheet one cell per answer, and no caption line on either', () => {
+    const { preview, A } = show(new Map([[asMissionId('a'), 'Un selfie']]))
+    const open = preview.pages.find((p) => p.template === 'missionOpen')!
+    const sheet = preview.pages.find((p) => p.template === 'missionSheet')!
+    expect(open.photos).toHaveLength(1)
+    expect(sheet.photos).toHaveLength(12)
+    expect(sheet.photos.every((p) => p.caption === null && p.mission === null)).toBe(true)
+    expect(open.mission).toMatchObject({ prompt: 'Un selfie', others: null })
+    expect(sheet.mission!.others).not.toBeNull()
+    expect(sheet.mission!.answers).toBe(open.mission!.answers)
+    expect(A).toBe('a')
+  })
+
+  it('says the mission has no prompt when it can no longer be read, and prints no mission note on other pages', () => {
+    const { preview } = show(new Map())
+    expect(preview.pages.find((p) => p.template === 'missionOpen')!.mission!.prompt).toBeNull()
+    expect(preview.pages.find((p) => p.template === 'title')!.mission).toBeNull()
+  })
+
+  it('lists the missions the host took out with their prompts, and skips one it cannot read', () => {
+    const a = asMissionId('a')
+    const gone = asMissionId('gone')
+    const { preview } = show(new Map([[a, 'Un selfie']]), [a, gone])
+    expect(preview.hiddenMissions).toEqual([{ id: 'a', prompt: 'Un selfie' }])
   })
 })

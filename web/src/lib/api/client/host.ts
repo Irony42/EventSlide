@@ -206,6 +206,7 @@ export interface AlbumBookInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly missions?: boolean
   readonly printVersion: boolean
   /** The browser's own zone: the dates of the book are written in it. */
   readonly timeZone: string
@@ -220,6 +221,7 @@ export interface AlbumBookPreviewInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly missions?: boolean
   readonly timeZone: string
 }
 
@@ -422,6 +424,7 @@ export const hostApi = (transport: Transport) => ({
         showAuthors: String(input.showAuthors),
         showCaptions: String(input.showCaptions),
         includeGuestbook: String(input.includeGuestbook),
+        ...(input.missions === true ? { missions: '1' } : {}),
         timeZone: input.timeZone,
       },
       signal,

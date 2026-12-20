@@ -687,6 +687,13 @@ export interface BookPreviewPageDto {
   readonly stickerRange: string | null
   readonly dedication?: { readonly text: string; readonly signature: string } | null
   readonly textPage?: { readonly title: string; readonly text: string } | null
+  /** Spec 49: the words of a mission page (`missionOpen`, `missionSheet`); `null` on any other. */
+  readonly mission?: {
+    readonly kicker: string
+    readonly prompt: string | null
+    readonly answers: string
+    readonly others: string | null
+  } | null
 }
 
 /**
@@ -813,6 +820,7 @@ export interface BookPreviewDto {
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   } | null
   /** Where each text comes from, by `proofBook` key; a key absent is automatic. Draft preview only (spec 47). */
+  readonly hiddenMissions?: readonly { readonly id: string; readonly prompt: string }[]
   readonly textOrigins?: Readonly<Record<string, 'auto' | 'programme' | 'host'>>
   /** What the measurer says of the host's texts and the captions, by key; a key absent fits. Draft preview only. */
   readonly fits?: {
@@ -951,6 +959,7 @@ export type BookEdit =
     }
   | { readonly op: 'setTemplate'; readonly page: string; readonly template: string }
   | { readonly op: 'resetPage'; readonly page: string }
+  | { readonly op: 'restoreMission'; readonly missionId: string }
   | { readonly op: 'setCover'; readonly photoId: string | null }
   | {
       readonly op: 'setFocal'

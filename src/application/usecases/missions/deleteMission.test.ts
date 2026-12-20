@@ -195,4 +195,39 @@ describe('deleteMission', () => {
 
     expect(!result.ok && result.error.code).toBe('event.notFound')
   })
+
+  describe('the photo book (spec 49)', () => {
+    it('is retired before and after the delete, so a draft is repaired on the mission it no longer has', async () => {
+      const seen: (string | null)[] = []
+      const calls: string[] = []
+      deleteMission = makeDeleteMission({
+        events,
+        missions,
+        memberships,
+        bus,
+        invalidateBook: async (_eventId, reason) => {
+          calls.push(reason)
+          seen.push((await missions.findById(WEDDING, asMissionId('m1')))?.id ?? null)
+        },
+      })
+      await ask()
+      expect(calls).toEqual(['missionChanged', 'missionChanged'])
+      expect(seen).toEqual(['m1', null])
+    })
+
+    it('is not asked when the mission is not the host\x27s to delete', async () => {
+      const calls: string[] = []
+      deleteMission = makeDeleteMission({
+        events,
+        missions,
+        memberships,
+        bus,
+        invalidateBook: async (_e, reason) => {
+          calls.push(reason)
+        },
+      })
+      await ask({ actorId: STRANGER })
+      expect(calls).toEqual([])
+    })
+  })
 })

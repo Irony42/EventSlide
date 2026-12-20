@@ -47,6 +47,7 @@ export const makePreviewBookDraft =
       plan: draft.plan,
       options: draft.options,
       rows: read.input.photos,
+      extraMissions: draft.edits.hiddenMissions,
       messageAuthors: new Map([...read.messageTexts].map(([id, m]) => [id, m.guestId])),
     })
     return ok(

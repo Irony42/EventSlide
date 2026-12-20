@@ -49,6 +49,7 @@ import type { GuestRepository } from '../../ports/guestRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { Logger } from '../../ports/logger'
 import type { MediaStore } from '../../ports/mediaStore'
+import { readBookMissions } from './readBookMissions'
 import type { MissionRepository } from '../../ports/missionRepository'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
 import type { ReactionRepository } from '../../ports/reactionRepository'
@@ -366,6 +367,7 @@ export const makeBuildNextAlbumBook = ({
       : 0
 
     const input: BookInput = {
+      missions: await readBookMissions(missions, eventId, rows),
       programme: (await readBookProgramme(invites, eventId)).slots,
       photos: rows,
       messages,
@@ -403,7 +405,12 @@ export const makeBuildNextAlbumBook = ({
       repaired !== null
         ? {
             // The numbers of the evening are this pass's, not the draft's: a removed photograph is not in them.
-            ...recomputePlanSummary(repaired.plan, factsOf(input), options.includeGuestbook),
+            ...recomputePlanSummary(
+              repaired.plan,
+              factsOf(input),
+              options.includeGuestbook,
+              repaired.edits.removedPhotos,
+            ),
             counts: input.counts,
           }
         : composeBook(input, options)

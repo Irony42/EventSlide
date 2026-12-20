@@ -2491,6 +2491,9 @@ export const de: UiText = {
     bookGuestbook: 'Worte aus dem Gästebuch',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 geschriebene Nachricht', other: `${t.number(count)} geschriebene Nachrichten` })}.${count > max ? ` Die ersten ${t.number(max)} kommen ins Buch.` : ''} Sprachnachrichten kommen nicht ins Buch.`,
+    bookMissions: 'Ein Kapitel pro Mission',
+    bookMissionsHint:
+      'Für jede Mission, die mindestens 3 Mal beantwortet wurde: eine Doppelseite, mit der beliebtesten Antwort als Auftakt und allen Antworten als Kontaktbogen. Ohne Wirkung, wenn es keine gibt.',
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',
@@ -5809,6 +5812,9 @@ export const de: UiText = {
       strip6: 'Sechs Fotos',
     },
     resetPage: 'Zurück zum automatischen Layout',
+    removeMission: 'Diese Mission aus dem Buch nehmen',
+    missionsOut: 'Herausgenommene Missionen',
+    restoreMission: 'Wieder einfügen',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto von ${name}${level === 'block' ? ', zu korrigieren' : level === 'check' ? ', zu prüfen' : ''}`,
     trayTitle: 'Fotos außerhalb des Buchs',
@@ -5941,6 +5947,8 @@ export const de: UiText = {
     coverSet: 'Titelbild geändert.',
     layoutSet: 'Layout geändert.',
     pageReset: 'Automatisches Layout wiederhergestellt.',
+    missionRemoved: 'Mission aus dem Buch genommen.',
+    missionRestored: 'Mission wieder ins Buch eingefügt.',
     cropped: 'Ausschnitt gespeichert.',
     acked: 'Punkt so belassen.',
     unacked: 'Punkt wieder zu prüfen.',

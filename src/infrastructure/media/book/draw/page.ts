@@ -3,6 +3,7 @@ import type { DrawContext } from './context'
 import { drawChapter } from './chapters'
 import { drawMessages, drawQuote } from './guestbook'
 import { drawLetters } from './gazette'
+import { drawMissionOpen, drawMissionSheet } from './missions'
 import { drawPaper } from './paper'
 import { drawContactSheet } from './planche'
 import { drawStickerPage } from './collection'
@@ -40,6 +41,10 @@ export const drawPage = async (
       return drawFavourites(ctx, page)
     case 'blank':
       return
+    case 'missionOpen':
+      return drawMissionOpen(ctx, page)
+    case 'missionSheet':
+      return drawMissionSheet(ctx, page)
     case 'dedication':
       return drawDedication(ctx)
     case 'textPage':
