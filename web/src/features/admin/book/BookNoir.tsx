@@ -91,7 +91,13 @@ export function NoirCover({
         style={boxVars({ x: 50 - MM(20), y: MM(lineY), w: MM(40), h: 0 })}
       />
       <p
-        className={cx(styles['text'], styles['authors'], styles['center'], styles['italic'])}
+        className={cx(
+          styles['text'],
+          styles['authors'],
+          styles['center'],
+          styles['italic'],
+          styles['soft'],
+        )}
         style={at({ x: MM(20), y: MM(lineY + 7), w: MM(170), h: MM(20) }, 12)}
       >
         {cover.subtitle}

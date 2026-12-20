@@ -135,6 +135,23 @@ describe('BookCropDialog', () => {
     expect(num(frame().style.top)).toBeGreaterThan(0)
   })
 
+  it('moves the zoom by a tenth with an arrow key, within 1 and 3 (the thumb itself drags by a hundredth)', () => {
+    setup({ x: 0.5, y: 0.5 })
+    measure()
+    const slider = screen.getByLabelText(e.cropZoom) as HTMLInputElement
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    expect(slider.value).toBe('1.1')
+    fireEvent.keyDown(slider, { key: 'ArrowUp' })
+    expect(slider.value).toBe('1.2')
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+    fireEvent.keyDown(slider, { key: 'ArrowDown' })
+    expect(slider.value).toBe('1')
+    fireEvent.keyDown(slider, { key: 'ArrowDown' })
+    expect(slider.value).toBe('1')
+    fireEvent.keyDown(slider, { key: 'Tab' })
+    expect(slider.value).toBe('1')
+  })
+
   it('zooms with the slider, the wheel and a pinch, between 1 and 3', async () => {
     const { onSave, user } = setup({ x: 0.5, y: 0.5 })
     measure()

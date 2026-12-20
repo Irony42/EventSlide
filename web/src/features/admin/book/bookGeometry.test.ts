@@ -8,10 +8,27 @@ import {
   cornerSizePt,
   cornersRotation,
   drawnBox,
+  fitColumnsSize,
   fitSize,
   polaroidFrame,
   polaroidRotation,
 } from './bookGeometry'
+
+describe('fitColumnsSize (the guest book columns shrink like the PDF)', () => {
+  const box = { w: 85, h: 70 }
+  it('keeps 11.5 pt for a few words and shrinks a long flow down to the floor', () => {
+    expect(fitColumnsSize(['Bravo', '— Léa'], box, 11.5, 9)).toBe(11.5)
+    const long = fitColumnsSize(
+      Array.from({ length: 12 }, () => 'x'.repeat(260)),
+      box,
+      11.5,
+      9,
+    )
+    expect(long).toBeLessThan(11.5)
+    expect(long).toBeGreaterThanOrEqual(9)
+    expect(fitColumnsSize(['x'.repeat(40000)], box, 11.5, 9)).toBe(9)
+  })
+})
 
 describe('polaroidRotation', () => {
   it('tilts a photograph the same way every time, within four degrees', () => {

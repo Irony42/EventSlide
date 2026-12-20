@@ -133,7 +133,7 @@ const drawClothCover = async (ctx: DrawContext, id: PhotoId | null): Promise<voi
     size: 13,
     minSize: 10,
     fit: true,
-    color: input.colours.ink,
+    color: NOIR_TOKENS.soft,
     align: 'center',
   })
 }
@@ -243,7 +243,7 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
     const size = TRIM_PT + 2 * origin(ctx)
     ctx.doc.rect(0, 0, size, size).fill(roll ? PLANCHE_TOKENS.film : input.colours.accent)
   }
-  const ink = roll ? PLANCHE_TOKENS.hole : flat ? input.colours.accentInk : input.colours.ink
+  const ink = roll ? PLANCHE_TOKENS.hole : flat ? input.colours.accentInk : cloth ? NOIR_TOKENS.soft : input.colours.ink
   const box = sheetBox(ctx, 15, 36, 70, 14)
   const used = drawText(ctx, input.cover.title, box, {
     role: 'title',

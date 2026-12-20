@@ -192,9 +192,12 @@ describe('the hour in the foot', () => {
     expect(hourFootOf(page('grid4'), BOOK_STYLE_DEFS.souvenir, colours, '21:47')!.size).toBe(11)
   })
 
-  it.each(['wide', 'chapter', 'favourites'])('is not on a %s page', (template) => {
-    expect(hourFootOf(page(template), BOOK_STYLE_DEFS.classique, colours, '21:47')).toBeNull()
-  })
+  it.each(['wide', 'chapter', 'favourites', 'missionOpen', 'missionSheet'])(
+    'is not on a %s page',
+    (template) => {
+      expect(hourFootOf(page(template), BOOK_STYLE_DEFS.classique, colours, '21:47')).toBeNull()
+    },
+  )
 
   it('is not on a page that runs its photograph to the edge', () => {
     expect(hourFootOf(page('full', 1), BOOK_STYLE_DEFS.magazine, colours, '21:47')).toBeNull()
