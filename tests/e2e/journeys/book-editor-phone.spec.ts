@@ -4,7 +4,7 @@ import { SUITE_LOCALE } from '../fixtures/suiteLocale'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
- * The photo book editor on a phone (spec 47, PR 5): the host opens the draft on a 390 px screen, touches a
+ * The photo book editor on a phone (spec 47, PR 5 and its UAT fixes): the host opens the draft on a 390 px screen, touches a
  * photograph, opens the sheet that comes up from the bottom, writes a caption of their own and validates.
  *
  * What a component test cannot say: the layout. One column and no sideways scroll, the tabs in one row that
@@ -65,6 +65,38 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     expect(dock?.height ?? 0).toBeGreaterThanOrEqual(44)
     expect((dock?.y ?? 0) + (dock?.height ?? 0)).toBeGreaterThan(780)
 
+    // The book opens on its first page (not on the blank inside of the cover), with one numbering.
+    await expect(phone.getByText(/^1 \/ \d+$/)).toBeVisible()
+
+    // The tabs come before the docked actions for the keyboard and a screen reader.
+    const tabBeforeDock = await phone.evaluate(
+      ({ tabName, dockName }) => {
+        const tab = [...document.querySelectorAll('[role=tab]')].find((n) =>
+          n.textContent?.includes(tabName),
+        )
+        const dockButton = [...document.querySelectorAll('button')].find(
+          (n) => n.textContent?.trim() === dockName,
+        )
+        return tab !== undefined && dockButton !== undefined
+          ? Boolean(tab.compareDocumentPosition(dockButton) & Node.DOCUMENT_POSITION_FOLLOWING)
+          : false
+      },
+      { tabName: e.tabSettings, dockName: e.validate },
+    )
+    expect(tabBeforeDock).toBe(true)
+
+    // Text enlarged to 200 %: no screen of the editor runs off the side (the phone is 390 px wide).
+    await phone.addStyleTag({ content: 'html { font-size: 200% !important; }' })
+    for (const tab of [e.tabSettings, e.tabProof, e.tabEdit, e.tabTexts]) {
+      await phone.getByRole('tab', { name: tab }).click()
+      await expect
+        .poll(() => phone.evaluate(() => document.documentElement.scrollWidth), {
+          message: `the ${tab} tab at 200 %`,
+        })
+        .toBeLessThanOrEqual(390)
+    }
+    await phone.addStyleTag({ content: 'html { font-size: 100% !important; }' })
+
     // Turn the pages with the arrows to the photograph, touch it: the sheet comes up and the dock leaves.
     await phone.getByRole('tab', { name: e.tabEdit }).click()
     const photo = phone.getByRole('button', { name: /Léa/ }).first()
@@ -76,6 +108,23 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     await expect(validate).toBeHidden()
     const heading = await sheet.boundingBox()
     expect(heading?.y ?? 0).toBeGreaterThan(844 * 0.4)
+
+    // The sheet has a close button of 44 px; it closes by it, by touching the photograph again and by Escape.
+    const close = phone.getByRole('button', { name: e.closeSheet })
+    expect((await close.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+    await close.tap()
+    await expect(sheet).toBeHidden()
+    await expect(validate).toBeVisible()
+    await photo.tap()
+    await expect(sheet).toBeVisible()
+    await photo.tap()
+    await expect(sheet).toBeHidden()
+    await photo.tap()
+    await expect(sheet).toBeVisible()
+    await phone.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await photo.tap()
+    await expect(sheet).toBeVisible()
 
     // « La mienne »: the caption is typed in the sheet.
     await phone.getByRole('button', { name: e.captionOwn }).tap()

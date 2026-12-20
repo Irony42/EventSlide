@@ -1,4 +1,6 @@
 import { Button } from '../../../design-system/components/Button'
+import { CloseIcon } from '../../../design-system/components/CloseIcon'
+import { IconButton } from '../../../design-system/components/IconButton'
 import { cx } from '../../../design-system/classNames'
 import type { BookCaptionEdit, BookDraftDto, BookPreviewDto } from '../../../lib/api/dto'
 import { BookCaptionField } from './BookCaptionField'
@@ -27,6 +29,8 @@ export interface BookPhotoSheetProps {
   readonly onLayout: (template: string) => void
   readonly onResetPage: () => void
   readonly onCancelMode: () => void
+  /** Puts the sheet down: the photograph is no longer selected. */
+  readonly onClose: () => void
 }
 
 /** What the proof says of the photograph's resolution: it decides the badge under its name. */
@@ -62,7 +66,15 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
 
   return (
     <section className={styles['sheet']} aria-labelledby="book-photo-title">
-      <h2 className={styles['heading']}>{e.photoHeading}</h2>
+      <div className={styles['top']}>
+        <h2 className={styles['heading']}>{e.photoHeading}</h2>
+        <IconButton
+          aria-label={e.closeSheet}
+          icon={<CloseIcon />}
+          variant="solid"
+          onClick={props.onClose}
+        />
+      </div>
       <div className={styles['who']}>
         <img className={styles['thumb']} src={photo.thumbUrl} alt="" />
         <div className={styles['name']}>

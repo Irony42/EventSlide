@@ -3,6 +3,7 @@ import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { Dialog } from '../../../design-system/components/Dialog'
+import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
 import { useToast } from '../../../design-system/components/useToast'
 import { cx } from '../../../design-system/classNames'
@@ -13,6 +14,7 @@ import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { Downloads } from '../AlbumBookPanel'
 import { BookCropDialog } from './BookCropDialog'
 import { BookDraftSettings } from './BookDraftSettings'
+import { RedoIcon, UndoIcon } from './BookHistoryIcons'
 import type { BookLimits } from './bookOptions'
 import type { PageEdit } from './BookPageEdit'
 import { BookPhotoSheet } from './BookPhotoSheet'
@@ -77,22 +79,28 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     },
     [showPage],
   )
-  const [face, setFace] = useState(1)
+  // The book opens on its first page (face 2): the face before it is the blank inside of the cover.
+  const [face, setFace] = useState(2)
   const [selected, setSelected] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>(null)
   useKeyboardInset(tab === 'edit' && selected !== null)
   // Escape leaves the replacing or swapping a photograph is in the middle of.
   const inMode = mode !== null
+  const sheetUp = tab === 'edit' && selected !== null
+  const [cropping, setCropping] = useState(false)
   useEffect(() => {
-    if (!inMode) return undefined
+    if (!inMode && !sheetUp) return undefined
     const onKey = (event: KeyboardEvent): void => {
-      // A dialog closed by Escape has already handled it.
-      if (event.key === 'Escape' && !event.defaultPrevented) setMode(null)
+      // A dialog closed by Escape has already handled it. The key is heard on the whole page: on a phone the
+      // focus stays on the book after a touch, not in the sheet.
+      if (event.key !== 'Escape' || event.defaultPrevented || cropping) return
+      if (document.querySelector('dialog[open]') !== null) return
+      if (inMode) setMode(null)
+      else setSelected(null)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [inMode])
-  const [cropping, setCropping] = useState(false)
+  }, [inMode, sheetUp, cropping])
   const [validating, setValidating] = useState(false)
   const [big, setBig] = useState(false)
   const [reverting, setReverting] = useState(false)
@@ -187,11 +195,12 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           void swap({ page: place.pageId, slot: place.slot }, at)
           return
         }
-        select(photoId)
+        // Touching the photograph that is open puts its sheet down.
+        select(photoId === selected && tab === 'edit' ? null : photoId)
       },
       onDrop: (from, to) => void swap(from, to),
     }
-  }, [locked, marks, selected, mode, place, select, swap])
+  }, [locked, marks, selected, mode, place, select, swap, tab])
 
   const see = (item: BookProofItemDto): void => {
     if (preview === null) return
@@ -314,41 +323,21 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           </p>
           {locked ? null : (
             <div className={styles['history']}>
-              <Button
-                variant="ghost"
+              <IconButton
+                variant="solid"
+                icon={<UndoIcon />}
                 onClick={() => void doUndo()}
                 disabled={!d.canUndo || d.saving}
                 aria-label={e.undo}
-              >
-                <span aria-hidden="true">↶</span>
-              </Button>
-              <Button
-                variant="ghost"
+              />
+              <IconButton
+                variant="solid"
+                icon={<RedoIcon />}
                 onClick={() => void doRedo()}
                 disabled={!d.canRedo || d.saving}
                 aria-label={e.redo}
-              >
-                <span aria-hidden="true">↷</span>
-              </Button>
+              />
             </div>
-          )}
-        </div>
-        <div className={styles['barActions']}>
-          <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
-            {e.browse}
-          </Button>
-          {locked ? (
-            <Button variant="primary" onClick={() => setReopened(draft.revision)}>
-              {e.editAgain}
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              onClick={() => setValidating(true)}
-              disabled={d.saving || preview === null || !d.settled || tooLong.length > 0}
-            >
-              {e.validate}
-            </Button>
           )}
         </div>
       </header>
@@ -417,11 +406,6 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         <div
           className={styles['side']}
           onFocusCapture={keepPageInView}
-          onKeyDown={(event) => {
-            // Escape puts the photo sheet down (a mode of the sheet, or a dialog, has the first Escape).
-            if (event.key === 'Escape' && !event.defaultPrevented && mode === null && !cropping)
-              setSelected(null)
-          }}
           role="tabpanel"
           id="book-panel"
           aria-labelledby={`book-tab-${tab}`}
@@ -532,6 +516,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               }
               onResetPage={() => void run({ op: 'resetPage', page: place.pageId }, e.pageReset)}
               onCancelMode={() => setMode(null)}
+              onClose={() => select(null)}
             />
           ) : (
             <section className={styles['intro']}>
@@ -600,6 +585,25 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         </section>
       </div>
 
+      <div className={styles['barActions']}>
+        <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
+          {e.browse}
+        </Button>
+        {locked ? (
+          <Button variant="primary" onClick={() => setReopened(draft.revision)}>
+            {e.editAgain}
+          </Button>
+        ) : (
+          <Button
+            variant="primary"
+            onClick={() => setValidating(true)}
+            disabled={d.saving || preview === null || !d.settled || tooLong.length > 0}
+          >
+            {e.validate}
+          </Button>
+        )}
+      </div>
+
       {place === null || preview === null ? null : (
         <BookCropDialog
           key={`${place.photo.id}-${cropping}`}
@@ -632,6 +636,12 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         title={t.bookPage.previewLabel}
         onClose={() => setBig(false)}
         className={pageStyles['bigDialog']}
+        footer={
+          // The cross at the top is small and pale on a phone: a labelled button at the foot closes it as well.
+          <Button variant="secondary" onClick={() => setBig(false)}>
+            {t.app.close}
+          </Button>
+        }
       >
         {preview === null ? null : (
           <div className={pageStyles['bigViewer']}>

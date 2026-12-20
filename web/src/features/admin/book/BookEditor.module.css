@@ -2,12 +2,30 @@
 .editor {
   container-type: inline-size;
   container-name: editor;
-  display: flex;
-  flex-direction: column;
+  /* The title and the actions share the first row; the actions come last in the page (the tabs and the
+     book are read, and reached by the keyboard, before them) and are put back up here by the grid. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
   gap: var(--space-3);
   inline-size: 100%;
   min-inline-size: 0;
   padding-block-end: var(--space-8);
+}
+
+.editor > * {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+.editor > .bar {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.editor > .barActions {
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .bar {
@@ -37,6 +55,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-self: start;
   gap: var(--space-2);
 }
 
@@ -236,7 +255,7 @@
 
 .history {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 /*
@@ -249,11 +268,33 @@
     display: contents;
   }
 
+  /* Title, undo and redo stay at the top of the screen while the page scrolls: a host who changed
+     something at the foot of the page can take it back without scrolling up. */
   .headline {
+    grid-column: 1 / -1;
+    grid-row: auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-2);
+    background: var(--surface-base);
+  }
+
+  /* Pinned only while the screen is tall in rem: text enlarged to 200 % or a phone on its side would leave
+     the page no room under a pinned header and a pinned dock, so there they scroll with it. */
+  @media (min-height: 40rem) {
+    .headline {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-nav);
+    }
+
+    .editor > .barActions {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: var(--z-nav);
+    }
   }
 
   .title {
@@ -262,7 +303,6 @@
 
   .history {
     order: 2;
-    font-size: var(--text-lg);
   }
 
   .saved {
@@ -271,13 +311,12 @@
     margin-inline-end: 0;
   }
 
-  .barActions {
-    order: 9;
-    position: sticky;
-    inset-block-end: 0;
-    z-index: var(--z-nav);
+  /* The two buttons side by side; when the text is enlarged they stack instead of running off the screen. */
+  .editor > .barActions {
+    grid-column: 1 / -1;
+    grid-row: auto;
     display: grid;
-    grid-template-columns: 1fr 1.3fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     gap: var(--space-2);
     padding: var(--space-3) 0;
     background: var(--surface-base);
@@ -317,6 +356,12 @@
   .body[data-tab='edit'] .side,
   .body[data-tab='proof'] .side {
     order: 2;
+  }
+
+  /* With the text enlarged a label wider than the screen wraps instead of pushing the page sideways. */
+  .side button {
+    white-space: normal;
+    max-inline-size: 100%;
   }
 
   .body[data-tab='settings'] .stage,

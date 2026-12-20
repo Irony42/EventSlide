@@ -75,6 +75,7 @@ const setup = (
     onLayout: vi.fn(),
     onResetPage: vi.fn(),
     onCancelMode: vi.fn(),
+    onClose: vi.fn(),
   }
   renderWithProviders(
     <BookPhotoSheet
@@ -90,6 +91,12 @@ const setup = (
 }
 
 describe('BookPhotoSheet', () => {
+  it('has a close button that puts the sheet down', async () => {
+    const { onClose, user } = setup({})
+    await user.click(screen.getByRole('button', { name: e.closeSheet }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('says the photograph is too small to print when the proof blocks it', () => {
     setup({
       proof: { ...clean, block: [{ key: 'k', kind: 'dpiBlock', photoIds: ['p1'], dpi: 79 }] },

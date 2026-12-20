@@ -91,11 +91,15 @@ export function BookViewer({
   const sheets = useMemo(() => sheetsOf(preview), [preview])
   const alone = single === true || narrow
   const spreads = useMemo(() => (alone ? singlesOf(sheets) : spreadsOf(sheets)), [alone, sheets])
-  // The screen file has the cover, its inside and the plan: the reader's last two faces (the inside of the back
-  // cover and the back cover) are not pages of it, so the count of single faces stops where the file does.
-  const filePages = Math.max(1, sheets.length - 2)
+  // One numbering: the page numbers of the book itself (the title page is 1), the ones its contents and the
+  // label say. The covers and their insides have no number, so they carry no count.
+  const planPages = useMemo(
+    () => preview.pages.reduce((sum, page) => sum + page.span, 0),
+    [preview],
+  )
   const index = spreadOfFace(spreads, Math.min(face, sheets.length - 1))
   const spread = spreads[index]!
+  const numbered = [spread.left, spread.right].find((sheet) => sheet?.kind === 'page')
 
   // A setting that changed something jumps to it, once per change.
   const jumped = useRef(focus?.nonce ?? 0)
@@ -188,11 +192,13 @@ export function BookViewer({
         </Button>
         <span className={styles['position']} role="status" aria-live="polite">
           <span>{spreadLabel(t, spread)}</span>
-          <span className={styles['count']}>
-            {alone
-              ? `${Math.min(index + 1, filePages)} / ${filePages}`
-              : t.bookPage.spreadPosition(index + 1, spreads.length)}
-          </span>
+          {alone && numbered?.kind !== 'page' ? null : (
+            <span className={styles['count']}>
+              {numbered?.kind === 'page' && alone
+                ? `${numbered.number} / ${planPages}`
+                : t.bookPage.spreadPosition(index + 1, spreads.length)}
+            </span>
+          )}
         </span>
         <Button
           variant="secondary"

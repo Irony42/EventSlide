@@ -5,6 +5,13 @@
   min-inline-size: 0;
 }
 
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .heading {
   margin: 0;
   font-size: var(--text-lg);

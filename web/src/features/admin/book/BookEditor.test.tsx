@@ -211,6 +211,42 @@ describe('BookEditor, touching a photograph', () => {
     expect(document.querySelector('[data-sheet]')).toHaveAttribute('data-sheet', 'closed')
   })
 
+  it('puts the sheet down on Escape when the focus stayed on the book, as it does after a touch', async () => {
+    const { user } = open()
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await screen.findByRole('heading', { name: e.photoHeading })
+    // A tap leaves the focus on the page, not in the sheet.
+    await user.click(document.body)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('heading', { name: e.photoHeading })).toBeNull()
+  })
+
+  it('puts the sheet down with its close button, and with a second touch on the same photograph', async () => {
+    const { user } = open()
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await screen.findByRole('heading', { name: e.photoHeading })
+    await user.click(screen.getByRole('button', { name: e.closeSheet }))
+    expect(screen.queryByRole('heading', { name: e.photoHeading })).toBeNull()
+
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await screen.findByRole('heading', { name: e.photoHeading })
+    await user.click(screen.getByRole('button', { name: /Auteur p1/ }))
+    expect(screen.queryByRole('heading', { name: e.photoHeading })).toBeNull()
+  })
+
+  it('keeps the sheet while a dialog is open and Escape only closes the dialog', async () => {
+    const { user } = open()
+    await goToPhotoPage(user)
+    await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
+    await user.click(await screen.findByRole('button', { name: e.crop }))
+    await screen.findByRole('dialog')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('heading', { name: e.photoHeading })).toBeVisible()
+  })
+
   it('does not put the sheet down on Escape while a place is being chosen', async () => {
     const { user } = open()
     await goToPhotoPage(user)

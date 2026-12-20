@@ -6413,6 +6413,7 @@ export const fr = {
       'Touchez une photo dans le livre. Glissez une photo d’une case à l’autre pour les échanger.',
     lockedHint: 'Ce livre est validé. Touchez «\u00a0Modifier à nouveau\u00a0» pour le changer.',
     photoHeading: 'Photo',
+    closeSheet: 'Fermer le panneau photo',
     photoOf: (name: string) => `Photo de ${name}`,
     photoPage: (page: number) => `page ${page}`,
     photoHearts: (hearts: number) =>

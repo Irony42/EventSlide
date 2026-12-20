@@ -5695,6 +5695,7 @@ export const es: UiText = {
     editHint: 'Toque una foto del libro. Arrastre una foto sobre otro sitio para intercambiarlas.',
     lockedHint: 'Este libro está validado. Toque «Editar de nuevo» para cambiarlo.',
     photoHeading: 'Foto',
+    closeSheet: 'Cerrar el panel de la foto',
     photoOf: (name: string) => `Foto de ${name}`,
     photoPage: (page: number) => `página ${page}`,
     photoHearts: (hearts: number) =>
