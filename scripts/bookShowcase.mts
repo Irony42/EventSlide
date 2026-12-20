@@ -235,7 +235,10 @@ const main = async (): Promise<void> => {
     photos.push({
       id,
       createdAt: EVENING
-        ? new Date(Date.UTC(2026, 5, 14, 17, 0) + Math.round(Math.min(400, Math.max(0, 195 + 70 * bell()))) * 60_000)
+        ? new Date(
+            Date.UTC(2026, 5, 14, 17, 0) +
+              Math.round(Math.min(400, Math.max(0, 195 + 70 * bell()))) * 60_000,
+          )
         : new Date(start + (moment * 4 * 60 + (i % Math.ceil(COUNT / 3)) * 3) * 60_000),
       width,
       height,
