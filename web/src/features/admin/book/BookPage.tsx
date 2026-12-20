@@ -131,7 +131,8 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
   const [big, setBig] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const { printVersion, ...asked } = optionsOf(choices, limits)
+  // The retouch and the printer version are drawn, not planned: they stay out of what the preview is asked.
+  const { printVersion, autoRetouch, ...asked } = optionsOf(choices, limits)
   const preview = useBookPreview(slug, asked)
 
   const change = useCallback((patch: Partial<BookChoices>, look?: LookAt) => {
@@ -147,7 +148,7 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
   const submit = (submitted: FormEvent) => {
     submitted.preventDefault()
     if (!ready) return
-    void request.run('request', slug, { ...asked, printVersion }).then((result) => {
+    void request.run('request', slug, { ...asked, printVersion, autoRetouch }).then((result) => {
       if (!result.ok) {
         toast.show(result.message, { tone: 'danger' })
         return
@@ -158,7 +159,7 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
 
   const openDraft = () => {
     if (!ready) return
-    void makeDraft.run('draft', slug, { ...asked, printVersion }).then((result) => {
+    void makeDraft.run('draft', slug, { ...asked, printVersion, autoRetouch }).then((result) => {
       if (!result.ok) {
         toast.show(result.message, { tone: 'danger' })
         // A draft that exists already (made in another tab) is opened all the same.

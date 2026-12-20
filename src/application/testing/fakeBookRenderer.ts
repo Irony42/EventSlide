@@ -34,6 +34,7 @@ export class FakeBookRenderer implements BookRenderer {
 
   async *render(input: BookRenderInput): AsyncIterable<BookChunk> {
     const { photo, pageTexts, ...rest } = input
+    const { thumb } = input
     const book: RenderedBook = {
       input: rest,
       photos: [],
@@ -47,6 +48,8 @@ export class FakeBookRenderer implements BookRenderer {
     const pull = async (id: PhotoId): Promise<void> => {
       if (this.failsAfter !== null && book.photos.length >= this.failsAfter) throw this.failure
       const source: PhotoSource = input.printPages !== null ? 'original' : 'display'
+      // As the real renderer does: the light of a photograph is read from its thumb, then its bytes.
+      await thumb(id)
       await photo(id, source)
       book.photos.push(id)
       book.sources.push(source)

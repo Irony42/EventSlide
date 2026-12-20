@@ -15,6 +15,8 @@ const CHOICES: BookChoices = {
   timeline: true,
   hourFooter: true,
   endpapers: 'none',
+  missions: false,
+  retouch: true,
 }
 const LIMITS: BookLimits = {
   photos: 60,

@@ -206,6 +206,7 @@ export interface AlbumBookInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly missions?: boolean
   /** Spec 49: the endpapers; absent: none. */
   readonly endpapers?: string | undefined
   /** Spec 49: how the guest book words are drawn; absent: the style's own look. */
@@ -214,6 +215,8 @@ export interface AlbumBookInput {
   /** Spec 49, PR 5: the evening's curve, and the hour in the foot of a page of photographs. */
   readonly timeline?: boolean
   readonly hourFooter?: boolean
+  /** Spec 48: `false` turns the automatic retouch off; absent leaves it on. */
+  readonly autoRetouch?: boolean | undefined
   /** The browser's own zone: the dates of the book are written in it. */
   readonly timeZone: string
 }
@@ -229,6 +232,7 @@ export interface AlbumBookPreviewInput {
   readonly includeGuestbook: boolean
   readonly timeline?: boolean
   readonly hourFooter?: boolean
+  readonly missions?: boolean
   readonly endpapers?: string | undefined
   readonly guestbook?: string | undefined
   readonly timeZone: string
@@ -435,6 +439,7 @@ export const hostApi = (transport: Transport) => ({
         includeGuestbook: String(input.includeGuestbook),
         ...(input.timeline === undefined ? {} : { timeline: input.timeline ? '1' : '0' }),
         ...(input.hourFooter === undefined ? {} : { hourFooter: input.hourFooter ? '1' : '0' }),
+        ...(input.missions === true ? { missions: '1' } : {}),
         ...(input.endpapers === undefined ? {} : { endpapers: input.endpapers }),
         ...(input.guestbook === undefined ? {} : { guestbook: input.guestbook }),
         timeZone: input.timeZone,

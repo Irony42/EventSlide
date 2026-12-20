@@ -55,23 +55,33 @@ export const bookOptionsSchema: z.ZodType<BookOptionsV2, unknown> = z
     timeline: z.boolean().optional(),
     hourFooter: z.boolean().optional(),
     emptyCases: z.boolean().optional(),
+    // Spec 48: absent (every row written before it) means on.
+    autoRetouch: z.boolean().optional(),
     // Spec 49.
     missions: z.boolean().optional(),
   })
   .strict()
 
 /** A page of a plan. `id` is only in a draft's pages (spec 47): an automatic book's plan has none. */
-const planPageSchema = z.strictObject({
-  id: z.string().min(1).max(32).optional(),
-  template: z.enum(TEMPLATE_IDS),
-  slots: z.array(z.strictObject({ photoId: id.transform(asPhotoId) })),
-  messageIds: z.array(id.transform(asGuestbookEntryId)).optional(),
-  chapter: count.optional(),
-  circled: z.array(id.transform(asPhotoId)).optional(),
-  empties: z.array(z.number().int().min(1)).optional(),
-  // Spec 49.
-  missionId: id.transform(asMissionId).optional(),
-})
+const planPageSchema = z
+  .strictObject({
+    id: z.string().min(1).max(32).optional(),
+    template: z.enum(TEMPLATE_IDS),
+    slots: z.array(z.strictObject({ photoId: id.transform(asPhotoId) })),
+    messageIds: z.array(id.transform(asGuestbookEntryId)).optional(),
+    chapter: count.optional(),
+    circled: z.array(id.transform(asPhotoId)).optional(),
+    empties: z.array(z.number().int().min(1)).optional(),
+    // Spec 49.
+    missionId: id.transform(asMissionId).optional(),
+  })
+  .superRefine((page, context) => {
+    // A mission page says which mission it is about; no other page does.
+    const mission = page.template === 'missionOpen' || page.template === 'missionSheet'
+    if (mission !== (page.missionId !== undefined)) {
+      context.addIssue({ code: 'custom', path: ['missionId'], message: 'missionId' })
+    }
+  })
 
 /**
  * The plan: ids and numbers, nothing a guest wrote. Anything else, or any other key, is refused
@@ -143,7 +153,12 @@ const bookCaptionEditSchema = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('hidden') }),
   z.strictObject({ mode: z.literal('own'), text: hostText(BOOK_EDIT_LIMITS.caption) }),
 ])
-const focalSchema = z.strictObject({ x: unit, y: unit })
+const focalSchema = z.strictObject({
+  x: unit,
+  y: unit,
+  /** 1 to 3; absent = 1 (no zoom). */
+  zoom: z.number().min(1).max(3).optional(),
+})
 
 const bookEditsShape = {
   texts: z.strictObject({
@@ -277,6 +292,7 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
   }),
   z.strictObject({ op: z.literal('deletePage'), page: pageRef }),
   z.strictObject({ op: z.literal('resetPage'), page: pageRef }),
+  z.strictObject({ op: z.literal('restoreMission'), missionId: id.transform(asMissionId) }),
   z.strictObject({
     op: z.literal('ackProof'),
     key: z.string().min(1).max(600),

@@ -34,6 +34,13 @@ import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
 import { captionPlace, PAGE_PT } from '../../../domain/book/bookCaptionLayout'
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
+import {
+  MISSION_OPEN,
+  MISSION_SHEET,
+  missionCells as cellsOfMissionSheet,
+  missionHeadSlot,
+} from '../../../domain/book/bookMissions'
+import { MISSION_TEXTS, missionCountsOf } from '../../../domain/book/bookMissionTexts'
 import { BOOK_TEMPLATES, pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
 import { formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
@@ -184,7 +191,40 @@ export const presentBookPages = (
       cells === null
         ? index
         : cells.findIndex((cell) => cell.kind === 'photo' && cell.index === index)
-    const photos = page.slots.map((slot) => previewPhoto(slot.photoId))
+    const isMission = page.template === 'missionOpen' || page.template === 'missionSheet'
+    // A mission page prints no caption and no « Mission : » line under a photograph: the page says it once.
+    const photos = page.slots.map((slot) => {
+      const photo = previewPhoto(slot.photoId)
+      return isMission
+        ? { ...photo, caption: null, guestCaption: null, mission: null, missionLabel: null }
+        : photo
+    })
+    const missionCells =
+      page.template === 'missionSheet' ? cellsOfMissionSheet(page.slots.length) : []
+    const missionPrompt =
+      isMission && page.missionId !== undefined
+        ? (promptOfMission.get(page.missionId) ?? null)
+        : null
+    const missionWords = MISSION_TEXTS[language]
+    const counts = missionCountsOf(plan, page.missionId, page.slots.length)
+    const mission =
+      isMission && page.missionId !== undefined
+        ? {
+            kicker: missionWords.kicker,
+            prompt: missionPrompt,
+            answers: missionWords.answers(counts.total),
+            others:
+              page.template === 'missionSheet' && counts.others > 0
+                ? missionWords.others(counts.others)
+                : null,
+          }
+        : null
+    const slotAt = (index: number) =>
+      page.template === 'missionOpen'
+        ? missionHeadSlot()
+        : page.template === 'missionSheet'
+          ? missionCells[index]!
+          : slotForStyle(style, page.template, cellOf(index))
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
     const boxOf = (cell: number): PreviewBox => {
       const { x, y, w, h } = slotForStyle(style, page.template, cell)
@@ -228,7 +268,7 @@ export const presentBookPages = (
               String(cells[cells.length - 1]!.number).padStart(3, '0'),
             ),
       slots: page.slots.map((_, index) => {
-        const slot = slotForStyle(style, page.template, cellOf(index))
+        const slot = slotAt(index)
         const { x, y, w, h } = slot
         return {
           x,
@@ -250,7 +290,13 @@ export const presentBookPages = (
           ),
         }
       }),
-      boxes: BOOK_TEMPLATES[page.template].texts.map(({ x, y, w, h }) => ({ x, y, w, h })),
+      boxes:
+        page.template === 'missionOpen'
+          ? [MISSION_OPEN.kicker, MISSION_OPEN.prompt, MISSION_OPEN.count]
+          : page.template === 'missionSheet'
+            ? [MISSION_SHEET.kicker, MISSION_SHEET.prompt, MISSION_SHEET.others]
+            : BOOK_TEMPLATES[page.template].texts.map(({ x, y, w, h }) => ({ x, y, w, h })),
+      mission,
       messages: (page.messageIds ?? []).map((id) => {
         const entry = entryById.get(id)!
         return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
@@ -435,6 +481,10 @@ export const presentBookPages = (
       host.endNote === null
         ? null
         : { text: host.endNote, box: percentOf(hostBoxMm(options.style, 'endNote')) },
+    hiddenMissions: edits.hiddenMissions.flatMap((id) => {
+      const prompt = promptOfMission.get(id)
+      return prompt === undefined ? [] : [{ id, prompt }]
+    }),
     textOrigins: textOriginsOf(edits, plan, facts.programme),
     // Measured for a draft only: the live preview stays cheap and the browser has no use for its verdicts.
     fits:

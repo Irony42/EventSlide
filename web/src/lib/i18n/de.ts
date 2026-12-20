@@ -2495,6 +2495,9 @@ export const de: UiText = {
     bookTimelineHint: 'Eine Seite mehr: die Fotos pro Viertelstunde, mit dem Höhepunkt des Abends.',
     bookHourFooter: 'Die Uhrzeit am Seitenende',
     bookHourFooterHint: 'Die Uhrzeit des ersten Fotos jeder Fotoseite, klein am Fuß der Seite.',
+    bookMissions: 'Ein Kapitel pro Mission',
+    bookMissionsHint:
+      'Für jede Mission, die mindestens 3 Mal beantwortet wurde: eine Doppelseite, mit der beliebtesten Antwort als Auftakt und allen Antworten als Kontaktbogen. Ohne Wirkung, wenn es keine gibt.',
     bookEndpapersLegend: 'Vorsatzpapier',
     bookEndpapers: {
       none: 'Ohne',
@@ -2517,6 +2520,9 @@ export const de: UiText = {
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',
+    bookRetouch: 'Automatische Retusche',
+    bookRetouchHint:
+      'Hellt dunkle Fotos in den PDFs leicht auf und schärft die Druckerei-Version dezent nach. Die Vorschau neben dem Formular ist nicht retuschiert.',
     bookFormNote:
       'Nur veröffentlichte Fotos sind enthalten. Die Seitenzahl wird angegeben, sobald das Buch fertig ist.',
     bookCreate: 'Fotobuch erstellen',
@@ -5835,6 +5841,9 @@ export const de: UiText = {
     resetPage: 'Zurück zum automatischen Layout',
     optionPage: (label: string) => `Option des Buchs: ${label}`,
     optionWithdraw: 'Entfernen',
+    removeMission: 'Diese Mission aus dem Buch nehmen',
+    missionsOut: 'Herausgenommene Missionen',
+    restoreMission: 'Wieder einfügen',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto von ${name}${level === 'block' ? ', zu korrigieren' : level === 'check' ? ', zu prüfen' : ''}`,
     trayTitle: 'Fotos außerhalb des Buchs',
@@ -5967,15 +5976,16 @@ export const de: UiText = {
     coverSet: 'Titelbild geändert.',
     layoutSet: 'Layout geändert.',
     pageReset: 'Automatisches Layout wiederhergestellt.',
+    missionRemoved: 'Mission aus dem Buch genommen.',
+    missionRestored: 'Mission wieder ins Buch eingefügt.',
     cropped: 'Ausschnitt gespeichert.',
     acked: 'Punkt so belassen.',
     unacked: 'Punkt wieder zu prüfen.',
     cropTitle: 'Foto zuschneiden',
-    cropHint:
-      'Tippen Sie auf den Punkt, der in der Mitte des Fotos bleiben soll, oder stellen Sie ihn mit den Reglern ein. Das Foto wird in Ihrem Album nie abgeschnitten.',
-    cropPicture: 'Punkt wählen, der in der Mitte bleibt',
-    cropX: 'Waagerecht',
-    cropY: 'Senkrecht',
+    cropHint: 'Ziehen Sie das Foto und zoomen Sie, um zu wählen, was auf der Seite erscheint.',
+    cropPicture: 'Seitenausschnitt auf dem Foto: ziehen Sie ihn oder nutzen Sie die Pfeiltasten',
+    cropZoom: 'Zoom',
+    cropPreview: 'Vorschau auf der Seite',
     cropAuto: 'Automatischer Ausschnitt',
     cropSave: 'Speichern',
     validateTitle: 'Buch freigeben?',

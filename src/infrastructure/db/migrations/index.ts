@@ -57,6 +57,7 @@ import { migration055 } from './055_signup_origin'
 import { migration056 } from './056_co_host_role'
 import { migration057 } from './057_album_book_drafts'
 import { migration058 } from './058_album_book_request_refund'
+import { migration059 } from './059_album_book_mission_changed'
 
 /**
  * The ordering contract, written out rather than globbed.
@@ -124,4 +125,5 @@ export const migrations: readonly Migration[] = [
   migration056,
   migration057,
   migration058,
+  migration059,
 ]

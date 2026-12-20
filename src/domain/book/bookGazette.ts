@@ -33,7 +33,8 @@ export const chapterTopHearts = (plan: BookPlan): readonly number[] => {
   const tops = plan.chapters.map(() => 0)
   let current = -1
   for (const page of plan.pages) {
-    if (page.template === 'favourites') break
+    // The pages after the chapters (the missions, the favourites) hold copies of photographs the chapters already counted.
+    if (page.template === 'favourites' || page.missionId !== undefined) break
     if (page.chapter !== undefined) current = page.chapter
     if (current < 0) continue
     for (const slot of page.slots)

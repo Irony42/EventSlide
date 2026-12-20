@@ -1892,6 +1892,9 @@ export const nl: UiText = {
     bookTimelineHint: 'Eén pagina extra: de foto’s per kwartier, met de piek van de avond.',
     bookHourFooter: 'De tijd onderaan de pagina’s',
     bookHourFooterHint: 'De tijd van de eerste foto op elke fotopagina, klein onderaan de pagina.',
+    bookMissions: 'Een hoofdstuk per opdracht',
+    bookMissionsHint:
+      'Voor elke opdracht die minstens 3 keer is beantwoord: een dubbele pagina, met het meest geliefde antwoord als opening en de antwoorden als contactvel. Zonder effect als die er niet zijn.',
     bookEndpapersLegend: 'Schutbladen',
     bookEndpapers: {
       none: 'Geen',
@@ -1913,6 +1916,9 @@ export const nl: UiText = {
     },
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
+    bookRetouch: 'Automatisch bijwerken',
+    bookRetouchHint:
+      'Maakt donkere foto’s in de pdf’s iets lichter en verscherpt de versie voor de drukker licht. De voorvertoning naast het formulier is niet bijgewerkt.',
     bookFormNote:
       'Alleen goedgekeurde foto’s worden opgenomen. Het aantal pagina’s wordt gegeven zodra het boek klaar is.',
     bookCreate: 'Boek maken',
@@ -5634,6 +5640,9 @@ export const nl: UiText = {
     resetPage: 'Terug naar de automatische opmaak',
     optionPage: (label: string) => `Boekoptie: ${label}`,
     optionWithdraw: 'Verwijderen',
+    removeMission: 'Deze opdracht uit het boek halen',
+    missionsOut: 'Uit het boek gehaalde opdrachten',
+    restoreMission: 'Terugzetten',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto van ${name}${level === 'block' ? ', te herstellen' : level === 'check' ? ', na te kijken' : ''}`,
     trayTitle: 'Foto’s buiten het boek',
@@ -5765,15 +5774,16 @@ export const nl: UiText = {
     coverSet: 'Omslag gewijzigd.',
     layoutSet: 'Opmaak gewijzigd.',
     pageReset: 'Automatische opmaak hersteld.',
+    missionRemoved: 'Opdracht uit het boek gehaald.',
+    missionRestored: 'Opdracht weer in het boek gezet.',
     cropped: 'Uitsnede opgeslagen.',
     acked: 'Punt zo gelaten.',
     unacked: 'Punt weer na te kijken.',
     cropTitle: 'Foto bijsnijden',
-    cropHint:
-      'Tik op het punt dat in het midden van de foto moet blijven, of stel het in met de schuifjes. De foto wordt in je album nooit afgesneden.',
-    cropPicture: 'Kies het punt dat in het midden blijft',
-    cropX: 'Horizontaal',
-    cropY: 'Verticaal',
+    cropHint: 'Sleep de foto en zoom in om te kiezen wat op de pagina komt.',
+    cropPicture: 'Paginakader op de foto: sleep het, of gebruik de pijltjestoetsen',
+    cropZoom: 'Zoom',
+    cropPreview: 'Voorbeeld op de pagina',
     cropAuto: 'Automatische uitsnede',
     cropSave: 'Opslaan',
     validateTitle: 'Boek goedkeuren?',

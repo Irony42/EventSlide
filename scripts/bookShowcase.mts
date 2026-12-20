@@ -16,7 +16,7 @@
  * (12 Mpx JPEGs, made in `<dir>` from the mock-up pictures when it holds none; photograph `i` is file `i` modulo their number),
  * the screen book from the `display` rendition (2560 px, q82, written once under `<dir>/_display`). Each is read from the disk
  * **when the renderer asks**, as the use case does, so the peak of the process printed per style is the one a real book has.
- * `--no-png` stops after the PDFs (a bench); `--print` takes the pages' PNGs from the printer interior instead of the screen book.
+ * `--no-png` stops after the PDFs (a bench), `--no-retouch` draws without the automatic retouch (spec 48, PR 2); `--print` takes the pages' PNGs from the printer interior instead of the screen book.
  */
 
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
@@ -42,6 +42,7 @@ import { formatClock, formatLongDate, localParts } from '../src/domain/book/book
 import {
   asGuestbookEntryId,
   asGuestId,
+  asMissionId,
   asPhotoId,
   type GuestbookEntryId,
   type PhotoId,
@@ -61,6 +62,13 @@ const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes
 const PROGRAMME = process.argv.includes('--programme')
 /** `--draft` draws a draft in which the host used everything (spec 47): dedication, a page of text, her own texts, a focal point. */
 const DRAFT = process.argv.includes('--draft')
+/** `--missions` answers three missions (spec 49) and shows their pages instead of the default list. */
+const MISSIONS = process.argv.includes('--missions')
+const MISSION_PROMPTS: Record<string, string> = {
+  ma: 'Le selfie le plus drôle avec les mariés',
+  mb: 'Faites une photo de groupe devant le gâteau',
+  mc: 'Montrez-nous votre plus beau pas de danse de toute la soirée, sans filtre',
+}
 /** `--endpapers colour|pattern|mosaic` draws the endpapers (spec 49, PR 3). */
 const ENDPAPERS = flag('--endpapers') as 'colour' | 'pattern' | 'mosaic' | undefined
 const COUNT = Number(flag('--photos') ?? 74)
@@ -82,6 +90,9 @@ const bell = (): number => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Ma
 /** `--originals <dir>`: draw from original phone photographs read from the disk on demand (spec 48, A1). */
 const ORIGINALS = flag('--originals')
 const NO_PNG = process.argv.includes('--no-png')
+/** `--no-retouch` draws without the automatic retouch of the photographs (spec 48, PR 2), to time and weigh it against the default. */
+const thumbs = new Map<string, Buffer>()
+const RETOUCH = !process.argv.includes('--no-retouch')
 const PRINT_PNG = process.argv.includes('--print')
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',')
 
@@ -248,7 +259,15 @@ const main = async (): Promise<void> => {
       guestId: asGuestId(`guest-${i % GUESTS.length}`),
       reactions: i % 7 === 0 ? 3 + (i % 5) : 0,
       highlighted: i === 12 || i === 33,
-      missionId: null,
+      missionId: MISSIONS
+        ? i % 9 === 1
+          ? asMissionId('ma')
+          : i % 5 === 2
+            ? asMissionId('mb')
+            : i % 23 === 4
+              ? asMissionId('mc')
+              : null
+        : null,
       challengeId: null,
       hasCaption: i % 2 === 0,
     })
@@ -272,6 +291,7 @@ const main = async (): Promise<void> => {
     messages.map((message, i) => [message.id, MESSAGES[i] as string]),
   )
 
+  const missionPagesOf = new Map<string, number[]>()
   for (const style of STYLES) {
     const options: BookOptionsV2 = {
       title: 'Camille & Sacha',
@@ -286,6 +306,7 @@ const main = async (): Promise<void> => {
       timeZone: 'Europe/Paris',
       ...(TIMELINE ? { timeline: true } : {}),
       ...(HOUR_FOOTER ? { hourFooter: true } : {}),
+      ...(MISSIONS ? { missions: true } : {}),
       ...(ENDPAPERS === undefined ? {} : { endpapers: ENDPAPERS }),
     }
     const moments = [
@@ -305,6 +326,14 @@ const main = async (): Promise<void> => {
         }
       : null
     const bookInput = {
+      ...(MISSIONS
+        ? {
+            missions: ['ma', 'mb', 'mc'].map((id, n) => ({
+              id: asMissionId(id),
+              createdAt: new Date(n),
+            })),
+          }
+        : {}),
       ...(programme === null ? {} : { programme: programme.slots }),
       photos,
       messages,
@@ -408,11 +437,14 @@ const main = async (): Promise<void> => {
       authors: page.slots.map((slot) =>
         nameOf(photos[photoIndex.get(slot.photoId) as number]?.guestId ?? null),
       ),
-      missions: page.slots.map(() => null),
       times: page.slots.map((slot) => {
         const at = photos.find((photo) => photo.id === slot.photoId)!.createdAt.getTime()
         const parts = localParts(at, options.timeZone)
         return formatClock(parts.hour, parts.minute, LANGUAGE)
+      }),
+      missions: page.slots.map((slot) => {
+        const id = photos[photoIndex.get(slot.photoId) as number]?.missionId
+        return MISSIONS && id !== null && id !== undefined ? (MISSION_PROMPTS[id] ?? null) : null
       }),
       messages: (page.messageIds ?? []).map((id) => ({
         text: messageText.get(id) as string,
@@ -430,6 +462,7 @@ const main = async (): Promise<void> => {
       plan,
       numbers: bookNumbers(plan, photos),
       printPages: print.kind === 'ready' ? print.pages : null,
+      retouch: RETOUCH,
       style: BOOK_STYLE_DEFS[style],
       colours: resolveBookColours(style, 345),
       language: LANGUAGE,
@@ -452,12 +485,26 @@ const main = async (): Promise<void> => {
         'showcase',
         pickCoverPhoto(plan),
       ),
-      thumb: async (id) => bytes.get(id) as Uint8Array,
       // The server's way: one file read when the renderer asks, nothing held here.
       photo: async (id, source = 'display') => {
         const file = fileOf.get(id)
         if (file === undefined) return bytes.get(id) as Uint8Array
         return readFile(source === 'original' ? file.original : file.display)
+      },
+      // The stored `thumb` rendition (320 px), made once per photograph here as the ingest makes it once.
+      thumb: async (id) => {
+        let thumb = thumbs.get(id)
+        if (thumb === undefined) {
+          const file = fileOf.get(id)
+          const whole =
+            file === undefined ? (bytes.get(id) as Uint8Array) : await readFile(file.display)
+          thumb = await sharp(whole)
+            .resize(320, 320, { fit: 'inside' })
+            .jpeg({ quality: 80 })
+            .toBuffer()
+          thumbs.set(id, thumb)
+        }
+        return thumb
       },
       pageTexts,
       closing: {
@@ -489,6 +536,14 @@ const main = async (): Promise<void> => {
     totals.set(style, pageCountOf(plan.pages) + 2)
     const timelineAt = plan.pages.findIndex((page) => page.template === 'timeline')
     if (timelineAt >= 0) timelineOf.set(style, 3 + pageCountOf(plan.pages.slice(0, timelineAt)))
+    missionPagesOf.set(
+      style,
+      plan.pages.flatMap((p, k) =>
+        p.template === 'missionOpen' || p.template === 'missionSheet'
+          ? [pageCountOf(plan.pages.slice(0, k)) + 3]
+          : [],
+      ),
+    )
     const names = {
       screen: `${style}.pdf`,
       printInterior: `${style}-imprimeur.pdf`,
@@ -509,7 +564,8 @@ const main = async (): Promise<void> => {
     browser = await chromium.launch({ headless: true })
   }
   for (const style of STYLES) {
-    for (const wanted of PAGES) {
+    const missionPages = MISSIONS ? (missionPagesOf.get(style) as number[]) : PAGES
+    for (const wanted of missionPages) {
       const asked = wanted === 'timeline' ? timelineOf.get(style) : Number(wanted)
       if (asked === undefined) continue
       const n = asked < 0 ? (totals.get(style) as number) + 1 + asked : asked

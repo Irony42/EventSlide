@@ -2440,6 +2440,9 @@ export const it: UiText = {
     bookHourFooter: 'L’ora a piè di pagina',
     bookHourFooterHint:
       'L’ora della prima foto di ogni pagina di foto, in piccolo, a piè di pagina.',
+    bookMissions: 'Un capitolo per missione',
+    bookMissionsHint:
+      'Per ogni missione risolta almeno 3 volte: una doppia pagina, con la risposta più amata in apertura e le risposte in un provino. Nessun effetto se non ce ne sono.',
     bookEndpapersLegend: 'Risguardi',
     bookEndpapers: {
       none: 'Senza',
@@ -2461,6 +2464,9 @@ export const it: UiText = {
     },
     bookPrintVersion: 'Versione per la tipografia',
     bookPrintVersionHint: 'Due file in più, con abbondanza, da inviare a una tipografia online.',
+    bookRetouch: 'Ritocco automatico',
+    bookRetouchHint:
+      'Schiarisce un po’ le foto scure nei PDF e rende leggermente più nitida la versione per la tipografia. L’anteprima accanto al modulo non è ritoccata.',
     bookFormNote:
       'Sono incluse solo le foto pubblicate. Il numero di pagine viene indicato quando il libro è pronto.',
     bookCreate: 'Crea il libro',
@@ -5725,6 +5731,9 @@ export const it: UiText = {
     resetPage: 'Torna all’impaginazione automatica',
     optionPage: (label: string) => `Opzione del libro: ${label}`,
     optionWithdraw: 'Rimuovi',
+    removeMission: 'Togli questa missione dal libro',
+    missionsOut: 'Missioni tolte',
+    restoreMission: 'Rimetti',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto di ${name}${level === 'block' ? ', da correggere' : level === 'check' ? ', da controllare' : ''}`,
     trayTitle: 'Foto fuori dal libro',
@@ -5856,15 +5865,17 @@ export const it: UiText = {
     coverSet: 'Copertina cambiata.',
     layoutSet: 'Impaginazione cambiata.',
     pageReset: 'Impaginazione automatica ripristinata.',
+    missionRemoved: 'Missione tolta dal libro.',
+    missionRestored: 'Missione rimessa nel libro.',
     cropped: 'Inquadratura salvata.',
     acked: 'Punto lasciato così.',
     unacked: 'Punto da controllare di nuovo.',
     cropTitle: 'Ritaglia la foto',
-    cropHint:
-      'Tocchi il punto da tenere al centro della foto, oppure lo regoli con i cursori. La foto non viene mai tagliata nel suo album.',
-    cropPicture: 'Scegli il punto da tenere al centro',
-    cropX: 'In orizzontale',
-    cropY: 'In verticale',
+    cropHint: 'Trascini la foto e usi lo zoom per scegliere cosa appare nella pagina.',
+    cropPicture:
+      'Riquadro della pagina sulla foto: lo trascini oppure usi le frecce della tastiera',
+    cropZoom: 'Zoom',
+    cropPreview: 'Anteprima nella pagina',
     cropAuto: 'Inquadratura automatica',
     cropSave: 'Salva',
     validateTitle: 'Convalidare il libro?',

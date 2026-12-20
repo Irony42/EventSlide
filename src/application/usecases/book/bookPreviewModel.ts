@@ -64,7 +64,7 @@ export interface BookPreviewPage {
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
     /** The centre of the crop the host chose (0 to 1), `null` for the book's own (`attention`). */
-    readonly focal: { readonly x: number; readonly y: number } | null
+    readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
   })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
@@ -85,6 +85,13 @@ export interface BookPreviewPage {
   readonly endpaper: { readonly leaf: number; readonly cells: readonly number[] } | null
   /** A `textPage`: the host's title and text. */
   readonly textPage: { readonly title: string; readonly text: string } | null
+  /** A `missionOpen` or `missionSheet` (spec 49): the label, the prompt (`null` when it has none to print), the counts. */
+  readonly mission: {
+    readonly kicker: string
+    readonly prompt: string | null
+    readonly answers: string
+    readonly others: string | null
+  } | null
 }
 
 /** What Riso prints, and the colours its two inks make: the shadow of a title and the overlap (`bookRiso`). */
@@ -209,6 +216,8 @@ export interface BookPreview {
    * Where each text of the book comes from, by the key `proofBook` uses (`title`, `subtitle`, `back`, `thanksTitle`,
    * `endNote`, `dedication`, `chapter:<i>:title`, `chapter:<i>:subtitle`). A key absent is `auto`: only the host's and the programme's texts are listed.
    */
+  /** Spec 49: the missions the host took out of the draft, with their prompts, for 'Put back'. */
+  readonly hiddenMissions: readonly { readonly id: string; readonly prompt: string }[]
   readonly textOrigins: Readonly<Record<string, BookTextOrigin>>
   /** What the measurer says of the host's texts and of the captions, at the place and size they are drawn. */
   readonly fits: BookFits

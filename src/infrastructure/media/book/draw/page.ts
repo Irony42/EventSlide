@@ -7,6 +7,7 @@ import { drawMessages, drawQuote } from './guestbook'
 import { drawGuestbookObject } from './guestbookObjects'
 import { drawLetters } from './gazette'
 import { drawHourFoot } from './furniture'
+import { drawMissionOpen, drawMissionSheet } from './missions'
 import { drawPaper } from './paper'
 import { drawTimeline } from './timeline'
 import { drawContactSheet } from './planche'
@@ -60,6 +61,10 @@ const drawBody = async (
       return
     case 'timeline':
       return drawTimeline(ctx)
+    case 'missionOpen':
+      return drawMissionOpen(ctx, page)
+    case 'missionSheet':
+      return drawMissionSheet(ctx, page)
     case 'endpaper':
       return drawEndpaper(ctx, options.leaf ?? 0)
     case 'dedication':

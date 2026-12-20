@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   aimStyle,
   focalObjectPosition,
+  focalRegion,
   TRIM_PT,
   containBox,
   cornerSizePt,
@@ -92,6 +93,69 @@ describe('focalObjectPosition mirrors the PDF crop (spec 47, 4.10)', () => {
     const at = focalObjectPosition({ width: w, height: h }, aspect, { x: fx, y: fy })
     expect(at.x).toBeCloseTo(ex, 6)
     expect(at.y).toBeCloseTo(ey, 6)
+  })
+})
+
+describe('the zoomed crop mirrors the PDF crop (spec 47, 4.10)', () => {
+  // The same cases as `src/domain/book/bookFocal.test.ts`.
+  const image = { width: 3000, height: 2000 }
+  it('shrinks the frame by the zoom, around the point, inside the photograph', () => {
+    expect(focalRegion(image, 1, { x: 0.5, y: 0.5, zoom: 2 })).toEqual({
+      left: 1000,
+      top: 500,
+      width: 1000,
+      height: 1000,
+    })
+    expect(focalRegion(image, 1, { x: 0, y: 1, zoom: 3 })).toEqual({
+      left: 0,
+      top: 2000 - 2000 / 3,
+      width: 2000 / 3,
+      height: 2000 / 3,
+    })
+    expect(focalRegion(image, 1, { x: 0.3, y: 0.6, zoom: 1 })).toEqual(
+      focalRegion(image, 1, { x: 0.3, y: 0.6 }),
+    )
+    expect(focalRegion(image, 1, { x: 0.5, y: 0.5, zoom: 9 }).width).toBeCloseTo(2000 / 3, 9)
+    expect(focalRegion(image, 1, { x: 0.5, y: 0.5, zoom: 0.1 }).width).toBe(2000)
+  })
+  it('gives object-position at zoom 1, and a scale about an origin with a clip once zoomed', () => {
+    expect(focalObjectPosition(image, 1, { x: 0.25, y: 0.9, zoom: 3 })).toEqual(
+      focalObjectPosition(image, 1, { x: 0.25, y: 0.9 }),
+    )
+    const box = { w: 50, h: 50 }
+    expect(aimStyle(image, box, 2, { x: 0.5, y: 0.5, zoom: 1 })).toEqual({
+      objectPosition: '50% 50%',
+    })
+    // Centred, zoom 2: the zoomed frame is the middle half of the box, so the origin is the middle and the clip the middle half.
+    const zoomed = aimStyle(image, { w: 100, h: 100 }, 1, { x: 0.5, y: 0.5, zoom: 2 })
+    expect(zoomed).toEqual({
+      objectPosition: '50% 50%',
+      transformOrigin: '50% 50%',
+      transform: 'scale(2)',
+      clipPath: 'inset(25% 25% 25% 25%)',
+    })
+    // Aimed at the top left corner: the frame sits on the box's corner, so the origin is the corner itself.
+    const corner = aimStyle(image, { w: 100, h: 100 }, 1, { x: 0, y: 0, zoom: 2 })
+    expect(corner.transformOrigin).toBe('0% 0%')
+    expect(corner.clipPath).toBe('inset(0% 50% 50% 0%)')
+    expect(JSON.stringify(zoomed)).not.toContain('view-box')
+    expect(JSON.stringify(zoomed)).not.toContain('ViewBox')
+  })
+  it('maps the frame onto the box: what the clip keeps, once scaled, is the whole box', () => {
+    const zoom = 2.5
+    const style = aimStyle(image, { w: 80, h: 50 }, 1.4, { x: 0.7, y: 0.3, zoom })
+    const [ox, oy] = style.transformOrigin!.match(/[\d.]+/g)!.map(Number) as [number, number]
+    const [top, right, bottom, left] = style.clipPath!.match(/[\d.]+/g)!.map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ]
+    // The kept rectangle, scaled about the origin, spans the box edge to edge.
+    expect(ox + (left - ox) * zoom).toBeCloseTo(0, 2)
+    expect(ox + (100 - right - ox) * zoom).toBeCloseTo(100, 2)
+    expect(oy + (top - oy) * zoom).toBeCloseTo(0, 2)
+    expect(oy + (100 - bottom - oy) * zoom).toBeCloseTo(100, 2)
   })
 })
 

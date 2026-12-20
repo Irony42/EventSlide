@@ -2458,6 +2458,9 @@ export const fr = {
     bookHourFooter: 'L’heure en bas des pages',
     bookHourFooterHint:
       'L’heure de la première photo de chaque page de photos, en petit, au pied de la page.',
+    bookMissions: 'Un chapitre par mission',
+    bookMissionsHint:
+      'Pour chaque mission relevée au moins 3 fois : une double page, avec la plus aimée en ouverture et les réponses en planche. Sans effet s’il n’y en a pas.',
     bookEndpapersLegend: 'Pages de garde',
     bookEndpapers: {
       none: 'Sans',
@@ -2480,6 +2483,9 @@ export const fr = {
     bookPrintVersion: 'Version pour l’imprimeur',
     bookPrintVersionHint:
       'Deux fichiers en plus, avec fonds perdus, à envoyer à un imprimeur en ligne.',
+    bookRetouch: 'Retouche automatique',
+    bookRetouchHint:
+      'Éclaircit un peu les photos sombres dans les PDF et accentue légèrement la version pour l’imprimeur. L’aperçu à côté du formulaire n’est pas retouché.',
     bookFormNote:
       'Seules les photos publiées sont incluses. Le nombre de pages est donné quand le livre est prêt.',
     bookCreate: 'Créer le livre',
@@ -6476,6 +6482,9 @@ export const fr = {
     resetPage: 'Revenir à la mise en page automatique',
     optionPage: (label: string) => `Option du livre\u00a0: ${label}`,
     optionWithdraw: 'Retirer',
+    removeMission: 'Retirer cette mission du livre',
+    missionsOut: 'Missions retirées',
+    restoreMission: 'Remettre',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo de ${name}${level === 'block' ? ', à corriger' : level === 'check' ? ', à vérifier' : ''}`,
     trayTitle: 'Photos hors du livre',
@@ -6610,15 +6619,17 @@ export const fr = {
     coverSet: 'Couverture changée.',
     layoutSet: 'Mise en page changée.',
     pageReset: 'Mise en page automatique rétablie.',
+    missionRemoved: 'Mission retirée du livre.',
+    missionRestored: 'Mission remise dans le livre.',
     cropped: 'Cadrage enregistré.',
     acked: 'Point laissé ainsi.',
     unacked: 'Point à vérifier de nouveau.',
     cropTitle: 'Recadrer la photo',
-    cropHint:
-      'Touchez le point à garder au centre de la photo, ou réglez-le avec les curseurs. La photo n’est jamais coupée dans votre album.',
-    cropPicture: 'Choisir le point à garder au centre',
-    cropX: 'Horizontalement',
-    cropY: 'Verticalement',
+    cropHint: 'Faites glisser la photo et zoomez pour choisir ce qui apparaît dans la page.',
+    cropPicture:
+      'Cadre de la page sur la photo\u00a0: faites-le glisser, ou utilisez les flèches du clavier',
+    cropZoom: 'Zoom',
+    cropPreview: 'Aperçu dans la page',
     cropAuto: 'Cadrage automatique',
     cropSave: 'Enregistrer',
     validateTitle: 'Valider le livre\u00a0?',

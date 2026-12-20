@@ -173,6 +173,16 @@ describe('applyBookEdit: texts and their inverse', () => {
       expect(refused(draft, focal(x, y), facts)).toBe(INVALID)
     }
     expect(must(draft, focal(0, 1), facts).draft.edits.focal[id]).toEqual({ x: 0, y: 1 })
+    const zoomed = (zoom: number): BookEdit => ({
+      op: 'setFocal',
+      photoId: id,
+      focal: { x: 0.5, y: 0.5, zoom },
+    })
+    expect(must(draft, zoomed(2), facts).draft.edits.focal[id]).toEqual({ x: 0.5, y: 0.5, zoom: 2 })
+    expect(must(draft, zoomed(1), facts).draft.edits.focal[id]).toEqual({ x: 0.5, y: 0.5, zoom: 1 })
+    expect(must(draft, zoomed(3), facts).draft.edits.focal[id]).toEqual({ x: 0.5, y: 0.5, zoom: 3 })
+    expect(refused(draft, zoomed(0.9), facts)).toBe(INVALID)
+    expect(refused(draft, zoomed(3.1), facts)).toBe(INVALID)
     const unknown: BookEdit = { op: 'setFocal', photoId: 'nope' as PhotoId, focal: null }
     expect(refused(draft, unknown, facts)).toBe(INVALID)
   })

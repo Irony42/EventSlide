@@ -393,14 +393,18 @@ describe('BookEditor, touching a photograph', () => {
     await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
     await user.click(await screen.findByRole('button', { name: e.crop }))
     const dialog = await screen.findByRole('dialog')
-    const horizontal = within(dialog).getByLabelText(e.cropX)
-    await user.click(horizontal)
+    expect(within(dialog).getByTestId('crop-frame')).toBeVisible()
+    fireEvent.change(within(dialog).getByLabelText(e.cropZoom), { target: { value: '2' } })
     await user.click(within(dialog).getByRole('button', { name: e.cropSave }))
     await waitFor(() =>
       expect(api.editBookDraft).toHaveBeenCalledWith(
         SLUG,
         1,
-        expect.objectContaining({ op: 'setFocal', photoId: 'p1' }),
+        expect.objectContaining({
+          op: 'setFocal',
+          photoId: 'p1',
+          focal: expect.objectContaining({ zoom: 2 }),
+        }),
       ),
     )
   })
@@ -825,5 +829,33 @@ describe('BookEditor, validating', () => {
     open({}, running, clean)
     expect(await screen.findByText(fr.bookPage.running)).toBeVisible()
     expect(screen.queryByRole('link', { name: new RegExp(fr.admin.bookDownload) })).toBeNull()
+  })
+})
+
+describe('BookEditor, the missions the host took out (spec 49)', () => {
+  const withHidden = () => ({
+    ...preview(),
+    hiddenMissions: [{ id: 'm1', prompt: 'Un selfie avec les mariés' }],
+  })
+
+  it('lists them with their prompt, and puts one back with one operation', async () => {
+    const { api, user } = open({ bookDraftPreview: vi.fn(async () => withHidden()) })
+    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    expect(await screen.findByText(e.missionsOut)).toBeVisible()
+    expect(screen.getByText(/Un selfie avec les mariés/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: e.restoreMission }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, expect.any(Number), {
+        op: 'restoreMission',
+        missionId: 'm1',
+      }),
+    )
+  })
+
+  it('says nothing of missions when none was taken out', async () => {
+    const { user } = open()
+    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    await screen.findByText(e.editTitle)
+    expect(screen.queryByText(e.missionsOut)).toBeNull()
   })
 })

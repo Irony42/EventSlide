@@ -391,6 +391,33 @@ describe('BookPage, making the book', () => {
     )
   })
 
+  it('leaves the automatic retouch on by default (nothing sent), and sends only its refusal, without asking the preview again (spec 48)', async () => {
+    const user = userEvent.setup()
+    const requestAlbumBook = vi.fn(async () => aBook('queued'))
+    const albumBookPreview = vi.fn(async () => aBookPreview())
+    render(fakeApi({ requestAlbumBook, albumBookPreview }))
+    await screen.findByText('8 pages · 3 photos · style Classique')
+    const retouch = screen.getByRole('checkbox', { name: new RegExp(fr.admin.bookRetouch) })
+    expect(retouch).toBeChecked()
+    await user.click(screen.getByRole('button', { name: fr.admin.bookCreate }))
+    await waitFor(() => expect(requestAlbumBook).toHaveBeenCalledTimes(1))
+    const kept = requestAlbumBook.mock.calls[0] as unknown as [string, Record<string, unknown>]
+    expect(kept[1]['autoRetouch']).toBeUndefined()
+
+    requestAlbumBook.mockClear()
+    const asked = albumBookPreview.mock.calls.length
+    await user.click(retouch)
+    await user.click(screen.getByRole('button', { name: fr.admin.bookCreate }))
+
+    await waitFor(() =>
+      expect(requestAlbumBook).toHaveBeenCalledWith(
+        SLUG,
+        expect.objectContaining({ autoRetouch: false }),
+      ),
+    )
+    expect(albumBookPreview.mock.calls.length).toBe(asked)
+  })
+
   it('does not ask for a book without a title', async () => {
     const user = userEvent.setup()
     const requestAlbumBook = vi.fn(async () => aBook('queued'))

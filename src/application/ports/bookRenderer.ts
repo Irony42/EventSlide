@@ -47,6 +47,8 @@ export interface BookRenderInput {
    * renderer then stops drawing it and pulls nothing more for it.
    */
   printStopped?(): boolean
+  /** The automatic retouch of the photographs (spec 48, 4.3): the lift of dark ones, and the printer version's sharpening. */
+  readonly retouch: boolean
   readonly style: BookStyleDef
   /** Spec 49: what the guest book is drawn as (the host's choice, else the style's own look). Absent: the style's own. */
   readonly guestbook?: GuestbookObject
@@ -78,13 +80,16 @@ export interface BookRenderInput {
   readonly logo: Uint8Array | null
   /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */
   readonly endpapers?: Endpapers | null
-  /** The `thumb` rendition of a photograph, for the mosaic's small tiles; absent, the `display` one is reduced. */
-  thumb?(id: PhotoId): Promise<Uint8Array>
   /**
    * A rendition of a photograph (a JPEG), on demand: `original` for the big boxes of a printer version (spec 48, A1; the renderer
    * chooses by `printSourceFor`), `display` for everything else and for a screen book alone. A photograph that cannot be read ends the render.
    */
   photo(id: PhotoId, source: PhotoSource): Promise<Uint8Array>
+  /**
+   * The photograph's small `thumb` rendition, on demand: what the retouch measures the light of (spec 48, 4.3) and the endpaper mosaic tiles (spec 49), so that the
+   * original is not decoded a second time for a number. A photograph that has none reads as its `display` file.
+   */
+  thumb(id: PhotoId): Promise<Uint8Array>
   /** The words of one page of the plan (of the printer version too: they are the same photographs). */
   pageTexts(page: PlanPage): Promise<PageTexts>
   /** Counts the book's closing page speaks of. */

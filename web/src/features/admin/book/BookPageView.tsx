@@ -523,6 +523,9 @@ function PlanPage({
       return null
     case 'timeline':
       return preview.curve === null ? null : <Curve curve={preview.curve} />
+    case 'missionOpen':
+    case 'missionSheet':
+      return <Mission context={context} page={page} />
     case 'endpaper':
       return <Endpaper preview={preview} page={page} />
     case 'dedication': {
@@ -592,6 +595,69 @@ function PlanPage({
     default:
       return <Photos context={context} page={page} />
   }
+}
+
+/**
+ * The two pages of a mission (spec 49): the label, the prompt (the guests' words, fitted, never cut), how many answered, and the
+ * photographs in the places the plan gives them, mounted by the style as everywhere else. The PDF's own flourishes (the
+ * Gazette's band, the Collection's pastille, the Riso doubled title) are the PDF's: the preview says it is a preview.
+ */
+function Mission({
+  context,
+  page,
+}: {
+  readonly context: Context
+  readonly page: BookPreviewPageDto
+}) {
+  const { preview } = context
+  const mission = page.mission
+  if (mission === null || mission === undefined) return <Photos context={context} page={page} />
+  const open = page.template === 'missionOpen'
+  const loud = preview.style === 'magazine'
+  const [kicker, prompt, count] = page.boxes as [PreviewBoxLike, PreviewBoxLike, PreviewBoxLike]
+  const align = loud ? styles['left'] : styles['center']
+  const size = open ? (loud ? 36 : 30) : loud ? 22 : 18
+  const note = open ? mission.answers : mission.others
+  return (
+    <>
+      <p
+        className={cx(
+          styles['text'],
+          styles['authors'],
+          styles['kicker'],
+          styles['accentText'],
+          align,
+        )}
+        style={at(kicker, 8.5)}
+      >
+        {mission.kicker}
+      </p>
+      {mission.prompt === null ? null : (
+        <p
+          className={cx(styles['text'], styles['title'], align, open && styles['middle'])}
+          style={at(prompt, fitSize(mission.prompt, prompt, size, open ? 12 : 9))}
+        >
+          {mission.prompt}
+        </p>
+      )}
+      {note === null ? null : (
+        <p
+          className={cx(styles['text'], styles['body'], styles['faint'], align)}
+          style={at(count, Math.max(open ? 13 : 9, preview.look.minBodySize))}
+        >
+          {note}
+        </p>
+      )}
+      <Photos context={context} page={page} />
+    </>
+  )
+}
+
+interface PreviewBoxLike {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
 }
 
 function TitlePage({

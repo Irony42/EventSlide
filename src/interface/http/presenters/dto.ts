@@ -2344,6 +2344,7 @@ export type AlbumBookDto =
         readonly timeline?: boolean | undefined
         readonly hourFooter?: boolean | undefined
         readonly emptyCases?: boolean | undefined
+        readonly autoRetouch?: boolean | undefined
         readonly missions?: boolean | undefined
       }
       /** The photographs the plan kept, once the render has begun. */
@@ -2533,7 +2534,7 @@ export interface BookPreviewPageDto {
     readonly contain: boolean
     readonly hero: boolean
     /** The centre of the crop the host chose (0 to 1); `null`: the book's own crop. */
-    readonly focal?: { readonly x: number; readonly y: number } | null
+    readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
     readonly caption: {
       readonly room: number
@@ -2592,6 +2593,13 @@ export interface BookPreviewPageDto {
   readonly dedication?: { readonly text: string; readonly signature: string } | null
   /** A page of the host's own words. */
   readonly textPage?: { readonly title: string; readonly text: string } | null
+  /** Spec 49: the words of a mission page (`missionOpen`, `missionSheet`); `null` on any other. */
+  readonly mission?: {
+    readonly kicker: string
+    readonly prompt: string | null
+    readonly answers: string
+    readonly others: string | null
+  } | null
   /** Spec 49, an `endpaper`: its face (0, 1 at the front, 2, 3 at the back) and, for a mosaic, its cells (indexes into `endpapers.tileUrls`). */
   readonly endpaper?: { readonly leaf: number; readonly cells: readonly number[] } | null
 }
@@ -2765,6 +2773,7 @@ export interface BookPreviewDto {
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   } | null
   /** Where each text comes from, by `proofBook` key; a key absent is automatic. Draft preview only (spec 47). */
+  readonly hiddenMissions?: readonly { readonly id: string; readonly prompt: string }[]
   readonly textOrigins?: Readonly<Record<string, 'auto' | 'programme' | 'host'>>
   /** What the measurer says of the host's texts and the captions, by key; a key absent fits. Draft preview only. */
   readonly fits?: {
