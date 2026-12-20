@@ -230,3 +230,11 @@ describe('an opener that is the style’s own keeps its box (spec 49, PR 2)', ()
     ).toEqual(hostTextSpec('noir', 'chapter:0:title'))
   })
 })
+
+describe('an opener borrowed from another style (spec 49, PR 2)', () => {
+  it('measures a chapter in the box of the style that draws that opener', () => {
+    expect(
+      hostTextSpec('classique', 'chapter:0:title', { cover: 'plain', chapterOpener: 'bandeau' }),
+    ).toEqual(hostTextSpec('gazette', 'chapter:0:title'))
+  })
+})
