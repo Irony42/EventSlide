@@ -10,7 +10,7 @@ import type { BookRenderInput, PageTexts } from '../../../../application/ports/b
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
-import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
+import { autoRetouchOf, type BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
 import {
   BOOK_STYLE_DEFS,
@@ -123,6 +123,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     plan,
     numbers: bookNumbers(plan, setup.photos),
     printPages: null,
+    retouch: autoRetouchOf(options),
     style: BOOK_STYLE_DEFS[options.style],
     guestbook: guestbookObjectOf(options.style, options.guestbook),
     colours: resolveBookColours(options.style, 345),
@@ -147,6 +148,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       pickCoverPhoto(plan),
     ),
     photo: async (id) => bytes.get(id) as Uint8Array,
+    thumb: async (id) => bytes.get(id) as Uint8Array,
     pageTexts,
     closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
   }

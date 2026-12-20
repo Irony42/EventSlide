@@ -29,6 +29,7 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   endpapers: endpapersChoiceOf(options.endpapers),
   guestbookObject: guestbookChoiceOf(options.guestbook),
   print: options.printVersion,
+  retouch: options.autoRetouch !== false,
 })
 
 /**

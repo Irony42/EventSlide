@@ -19,6 +19,7 @@ const CHOICES: BookChoices = {
   endpapers: 'none',
   guestbookObject: 'auto',
   print: false,
+  retouch: true,
 }
 const LIMITS: BookLimits = {
   photos: 40,
@@ -102,6 +103,20 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ guestbook: true }, 'messages')
     await userEvent.click(screen.getByLabelText(fr.admin.bookPrintVersion))
     expect(onChange).toHaveBeenCalledWith({ print: true })
+  })
+
+  it('offers the automatic retouch, checked, whether or not the box prints, and says the preview is not retouched', async () => {
+    const onChange = draw()
+    const retouch = screen.getByLabelText(fr.admin.bookRetouch)
+    expect(retouch).toBeChecked()
+    expect(screen.getByText(fr.admin.bookRetouchHint)).toBeInTheDocument()
+    await userEvent.click(retouch)
+    expect(onChange).toHaveBeenCalledWith({ retouch: false })
+  })
+
+  it('shows the retouch unchecked when the last book was made without it', () => {
+    draw({ choices: { retouch: false } })
+    expect(screen.getByLabelText(fr.admin.bookRetouch)).not.toBeChecked()
   })
 
   it('shows the authors and the captions in the preview only when they are switched on', async () => {

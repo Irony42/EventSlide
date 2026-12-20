@@ -1,11 +1,22 @@
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { pixelsFor, prepareContain, prepareCover, reduce, type Prepared } from '../bookImages'
 import { printSourceFor } from '../../../../domain/book/bookPrint'
+import { type Finish, liftFor, NO_FINISH } from '../../../../domain/book/bookRetouch'
 import { MM, type DrawContext, type Rect } from './context'
 
 /** Resolution and quality of each file (spec 26, 4.8). */
 const SCREEN = { dpi: 150, quality: 82 } as const
 const PRINT = { dpi: 300, quality: 92 } as const
+
+/**
+ * What is done to a photograph once cut (spec 48, 4.3). Nothing when the host turned the retouch off, and nothing in Riso,
+ * which retones every photograph itself. The sharpening is the printer's: a screen book alone is lifted, never sharpened (when a printer version is made too, the screen copy is a reduction of the sharpened printer image and inherits it, spec 48, 4.3).
+ */
+const finishOf = async (ctx: DrawContext, id: PhotoId, print: boolean): Promise<Finish> => {
+  const on = ctx.input.retouch && ctx.input.style.id !== 'riso'
+  if (!on) return NO_FINISH
+  return { gamma: ctx.luma === undefined ? 1 : liftFor(await ctx.luma(id)), sharpen: print }
+}
 
 export const keyOf = (id: PhotoId, rect: Rect, fit: 'cover' | 'contain'): string =>
   `${id}|${Math.round(rect.w)}x${Math.round(rect.h)}|${fit}`
@@ -30,8 +41,8 @@ export const imageFor = async (
     // The printer's box is drawn from the original when it is big, from `display` otherwise; a screen book alone, always `display`.
     const bytes = await ctx.source(id, print ? printSourceFor({ w: wMm, h: hMm }) : 'display')
     return fit === 'cover'
-      ? prepareCover(bytes, w, h, quality, focal, print)
-      : prepareContain(bytes, w, h, quality, print)
+      ? prepareCover(bytes, w, h, quality, focal, print, await finishOf(ctx, id, print))
+      : prepareContain(bytes, w, h, quality, print, await finishOf(ctx, id, print))
   }
   if (!ctx.withPrint) {
     // Kept for the page: the two halves of a double page are one photograph, decoded once.

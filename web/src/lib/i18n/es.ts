@@ -2480,6 +2480,9 @@ export const es: UiText = {
     },
     bookPrintVersion: 'Versión para la imprenta',
     bookPrintVersionHint: 'Dos archivos más, con sangrado, para enviar a una imprenta en línea.',
+    bookRetouch: 'Retoque automático',
+    bookRetouchHint:
+      'Aclara un poco las fotos oscuras en los PDF y da algo de nitidez a la versión para la imprenta. La vista previa junto al formulario no está retocada.',
     bookFormNote:
       'Solo se incluyen las fotos publicadas. El número de páginas se indica cuando el libro está listo.',
     bookCreate: 'Crear el libro',

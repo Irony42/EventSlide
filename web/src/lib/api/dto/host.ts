@@ -150,6 +150,7 @@ export type AlbumBookDto =
         readonly timeline?: boolean
         readonly hourFooter?: boolean
         readonly emptyCases?: boolean
+        readonly autoRetouch?: boolean
         readonly missions?: boolean
       }
       readonly requestedAt: string
@@ -916,6 +917,8 @@ export type BookOptionsV2 = {
   readonly timeline?: boolean | undefined
   readonly hourFooter?: boolean | undefined
   readonly emptyCases?: boolean | undefined
+  /** Spec 48: absent means on. */
+  readonly autoRetouch?: boolean | undefined
   readonly missions?: boolean | undefined
 }
 

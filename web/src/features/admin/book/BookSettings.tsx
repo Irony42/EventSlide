@@ -213,6 +213,12 @@ export function BookSettings({
           />
         ) : null}
         <CheckboxField
+          label={t.admin.bookRetouch}
+          hint={t.admin.bookRetouchHint}
+          checked={choices.retouch}
+          onChange={(retouch) => onChange({ retouch })}
+        />
+        <CheckboxField
           label={t.admin.bookMissions}
           hint={t.admin.bookMissionsHint}
           checked={choices.missions}

@@ -2477,6 +2477,9 @@ export const fr = {
     bookPrintVersion: 'Version pour l’imprimeur',
     bookPrintVersionHint:
       'Deux fichiers en plus, avec fonds perdus, à envoyer à un imprimeur en ligne.',
+    bookRetouch: 'Retouche automatique',
+    bookRetouchHint:
+      'Éclaircit un peu les photos sombres dans les PDF et accentue légèrement la version pour l’imprimeur. L’aperçu à côté du formulaire n’est pas retouché.',
     bookFormNote:
       'Seules les photos publiées sont incluses. Le nombre de pages est donné quand le livre est prêt.',
     bookCreate: 'Créer le livre',

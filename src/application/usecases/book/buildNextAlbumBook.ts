@@ -1,4 +1,5 @@
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
+import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
@@ -580,6 +581,7 @@ export const makeBuildNextAlbumBook = ({
       plan,
       numbers: bookNumbers(plan, rows),
       printPages,
+      retouch: autoRetouchOf(options),
       style: BOOK_STYLE_DEFS[options.style],
       guestbook: guestbookObjectOf(options.style, options.guestbook),
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),

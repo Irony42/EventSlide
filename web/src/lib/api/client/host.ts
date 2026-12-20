@@ -212,6 +212,8 @@ export interface AlbumBookInput {
   /** Spec 49: how the guest book words are drawn; absent: the style's own look. */
   readonly guestbook?: string | undefined
   readonly printVersion: boolean
+  /** Spec 48: `false` turns the automatic retouch off; absent leaves it on. */
+  readonly autoRetouch?: boolean | undefined
   /** The browser's own zone: the dates of the book are written in it. */
   readonly timeZone: string
 }

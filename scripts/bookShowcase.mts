@@ -16,7 +16,7 @@
  * (12 Mpx JPEGs, made in `<dir>` from the mock-up pictures when it holds none; photograph `i` is file `i` modulo their number),
  * the screen book from the `display` rendition (2560 px, q82, written once under `<dir>/_display`). Each is read from the disk
  * **when the renderer asks**, as the use case does, so the peak of the process printed per style is the one a real book has.
- * `--no-png` stops after the PDFs (a bench); `--print` takes the pages' PNGs from the printer interior instead of the screen book.
+ * `--no-png` stops after the PDFs (a bench), `--no-retouch` draws without the automatic retouch (spec 48, PR 2); `--print` takes the pages' PNGs from the printer interior instead of the screen book.
  */
 
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
@@ -75,6 +75,9 @@ const COUNT = Number(flag('--photos') ?? 74)
 /** `--originals <dir>`: draw from original phone photographs read from the disk on demand (spec 48, A1). */
 const ORIGINALS = flag('--originals')
 const NO_PNG = process.argv.includes('--no-png')
+/** `--no-retouch` draws without the automatic retouch of the photographs (spec 48, PR 2), to time and weigh it against the default. */
+const thumbs = new Map<string, Buffer>()
+const RETOUCH = !process.argv.includes('--no-retouch')
 const PRINT_PNG = process.argv.includes('--print')
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
@@ -431,6 +434,7 @@ const main = async (): Promise<void> => {
       plan,
       numbers: bookNumbers(plan, photos),
       printPages: print.kind === 'ready' ? print.pages : null,
+      retouch: RETOUCH,
       style: BOOK_STYLE_DEFS[style],
       colours: resolveBookColours(style, 345),
       language: 'fr',
@@ -452,12 +456,26 @@ const main = async (): Promise<void> => {
         'showcase',
         pickCoverPhoto(plan),
       ),
-      thumb: async (id) => bytes.get(id) as Uint8Array,
       // The server's way: one file read when the renderer asks, nothing held here.
       photo: async (id, source = 'display') => {
         const file = fileOf.get(id)
         if (file === undefined) return bytes.get(id) as Uint8Array
         return readFile(source === 'original' ? file.original : file.display)
+      },
+      // The stored `thumb` rendition (320 px), made once per photograph here as the ingest makes it once.
+      thumb: async (id) => {
+        let thumb = thumbs.get(id)
+        if (thumb === undefined) {
+          const file = fileOf.get(id)
+          const whole =
+            file === undefined ? (bytes.get(id) as Uint8Array) : await readFile(file.display)
+          thumb = await sharp(whole)
+            .resize(320, 320, { fit: 'inside' })
+            .jpeg({ quality: 80 })
+            .toBuffer()
+          thumbs.set(id, thumb)
+        }
+        return thumb
       },
       pageTexts,
       closing: {
