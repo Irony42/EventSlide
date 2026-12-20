@@ -390,6 +390,21 @@ describe('previewAlbumBook', () => {
       expect(withIt.contents.map((c) => c.label)).toContain('Le livre d’or')
     })
 
+    it('tells where each message sits when the guest book is an object, and nothing otherwise (spec 49)', async () => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+      seedMany(3)
+      world.guestbook.seed(written('m1', 5), written('m2', 6))
+      const plain = await preview({ includeGuestbook: true })
+      const cards = await preview({ includeGuestbook: true, guestbook: 'cards' })
+
+      expect(plain.look.guestbook).toBe('plain')
+      expect(plain.pages.find((p) => p.template === 'messages')!.guestbookPlaces).toBeUndefined()
+      expect(cards.look.guestbook).toBe('cards')
+      const page = cards.pages.find((p) => p.template === 'messages')!
+      expect(page.guestbookPlaces).toHaveLength(2)
+      expect(page.guestbookPlaces![0]!.text.w).toBeGreaterThan(0)
+    })
+
     it('marks only the first messages page as the first', async () => {
       seedMany(3)
       for (let i = 0; i < 5; i += 1) world.guestbook.seed(written(`m${i}`, 5 + i, 'x'.repeat(100)))
@@ -502,6 +517,7 @@ describe('where things sit on the page', () => {
       chapterOpener: 'centered',
       completionPage: false,
       minBodySize: 9,
+      guestbook: 'plain',
     })
 
     const souvenir = await preview({ style: 'souvenir' })
@@ -521,6 +537,7 @@ describe('where things sit on the page', () => {
       chapterOpener: 'glassine',
       completionPage: false,
       minBodySize: 10.5,
+      guestbook: 'plain',
     })
     expect(noir.colours.paper).toBe('#16151a')
     expect(noir.colours.accentOnGlass).toMatch(/^#[0-9a-f]{6}$/)
