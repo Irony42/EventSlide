@@ -1101,6 +1101,13 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
     expect(screen.getAllByText('Merci')).toHaveLength(2)
   })
 
+  it('closes a Riso book with the farewell and the closing notes', () => {
+    const end = aPreviewPage('end', [], [], [])
+    const preview = risoPreview({ pages: [end], closingNotes: ['Fait avec soin'] })
+    draw(preview, { kind: 'page', page: end, index: 0, half: null, number: 1 })
+    expect(screen.getByText('Fait avec soin')).toBeVisible()
+  })
+
   const sheetOf = (planned: BookPreviewDto['pages'][number]): Sheet => ({
     kind: 'page',
     page: planned,

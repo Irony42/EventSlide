@@ -546,6 +546,24 @@ const ENDPOINTS: readonly EndpointCase[] = [
       }),
   },
   {
+    name: 'albumBookPreview with a cover and an opener chosen',
+    verb: 'get',
+    path: `/api/events/${SLUG}/book/preview`,
+    invoke: (client) =>
+      client.albumBookPreview(SLUG, {
+        title: 'Mariage',
+        subtitle: '',
+        style: 'classique',
+        cover: 'cahier',
+        opener: 'hour',
+        selection: { kind: 'all' },
+        showAuthors: true,
+        showCaptions: true,
+        includeGuestbook: false,
+        timeZone: 'Europe/Paris',
+      }),
+  },
+  {
     name: 'requestAlbumBook',
     verb: 'post',
     path: `/api/events/${SLUG}/book`,

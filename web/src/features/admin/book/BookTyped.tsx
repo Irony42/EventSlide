@@ -45,10 +45,12 @@ export function TypeBigCover({
   photoUrl,
 }: {
   readonly preview: BookPreviewDto
-  readonly photoUrl: string | null
+  readonly photoUrl: string
 }) {
   const { cover, look } = preview
-  const title = photoUrl === null ? mm(14, 14, 182, 150) : mm(14, 14, 182, 124)
+  // The preview always has a cover photograph (the PDF falls back to the full-height title without one).
+  const title = mm(14, 14, 182, 124)
+  const subtitleBox = mm(14, 176, 120, 16)
   return (
     <>
       <p
@@ -58,22 +60,20 @@ export function TypeBigCover({
         {cover.title}
       </p>
       <Hairline x={14} y={168} w={28} accent />
-      {photoUrl === null ? null : (
-        <img
-          className={cx(styles['photo'], styles['outlined'])}
-          style={boxVars(mm(140, 146, 56, 37.3))}
-          src={photoUrl}
-          alt=""
-          loading="lazy"
-        />
-      )}
+      <img
+        className={cx(styles['photo'], styles['outlined'])}
+        style={boxVars(mm(140, 146, 56, 37.3))}
+        src={photoUrl}
+        alt=""
+        loading="lazy"
+      />
       <p
         className={cx(styles['text'], styles['body'])}
         style={at(
-          mm(14, 176, photoUrl === null ? 182 : 120, 16),
+          subtitleBox,
           fitSize(
             cover.subtitle,
-            mm(14, 176, photoUrl === null ? 182 : 120, 16),
+            subtitleBox,
             Math.max(12, look.minBodySize),
             Math.max(9, look.minBodySize),
           ),
@@ -159,11 +159,7 @@ export function HourOpener({
         style={at(mm(12, 14, 196, 96), 230)}
       >
         {chapter.hour}
-        {texts.hourSuffix === '' ? null : (
-          <span className={cx(styles['giantSuffix'], styles['accentText'])}>
-            {texts.hourSuffix}
-          </span>
-        )}
+        <span className={cx(styles['giantSuffix'], styles['accentText'])}>{texts.hourSuffix}</span>
       </p>
       <p
         className={cx(styles['text'], styles['title'])}

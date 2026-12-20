@@ -117,8 +117,9 @@ export function BookSettings({
             label: t.admin.bookCoverKinds[value],
           }))}
           onChange={(value) => {
-            const cover = BOOK_COVER_CHOICES.find((choice) => choice === value)
-            if (cover !== undefined) onChange({ cover }, 'cover')
+            BOOK_COVER_CHOICES.filter((choice) => choice === value).forEach((cover) =>
+              onChange({ cover }, 'cover'),
+            )
           }}
         />
         <ChoiceChips
@@ -129,8 +130,9 @@ export function BookSettings({
             label: t.admin.bookOpenerKinds[value],
           }))}
           onChange={(value) => {
-            const opener = BOOK_OPENER_CHOICES.find((choice) => choice === value)
-            if (opener !== undefined) onChange({ opener }, 'opener')
+            BOOK_OPENER_CHOICES.filter((choice) => choice === value).forEach((opener) =>
+              onChange({ opener }, 'opener'),
+            )
           }}
         />
       </fieldset>

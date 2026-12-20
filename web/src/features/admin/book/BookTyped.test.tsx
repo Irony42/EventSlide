@@ -74,6 +74,28 @@ describe('BookPageView, a cover the host chose', () => {
   })
 })
 
+describe('BookPageView, a cover or an opener of another style, on any style', () => {
+  it.each([
+    ['roll', /film/],
+    ['flatColour', /flatColour/],
+  ] as const)('draws the %s cover on a style that does not do it by default', (cover, mark) => {
+    const { container } = draw(withLook({ cover }), { kind: 'cover' })
+
+    expect(container.textContent?.toLowerCase()).toContain('mariage')
+    expect(container.querySelector('i')?.className).toMatch(mark)
+  })
+
+  it.each([
+    ['series', 'série 1'],
+    ['glassine', 'dîner'],
+  ] as const)('draws the %s opener over the chapter’s own title', (opener, words) => {
+    const preview = chapterPreview(opener)
+    const { container } = draw(preview, chapterSheet(preview))
+
+    expect(container.textContent?.toLowerCase()).toContain(words)
+  })
+})
+
 describe('BookPageView, a chapter opener the host chose', () => {
   it('prints the hour the chapter starts at, giant, with its suffix (hour)', () => {
     const preview = chapterPreview('hour')

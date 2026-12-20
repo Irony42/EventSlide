@@ -65,4 +65,20 @@ describe('the draft’s settings (spec 49, PR 2)', () => {
     expect(body.cover).toBeUndefined()
     expect(body.opener).toBeUndefined()
   })
+
+  it('sends the cover and the opener the host chose', async () => {
+    const { optionsBody } = await import('./BookDraftSettings')
+    const held = { ...optionsOf(choices, limits), language: 'fr', timeZone: 'UTC' } as never
+    const body = optionsBody(held, { ...choices, cover: 'cahier', opener: 'hour' }, limits)
+    expect(body.cover).toBe('cahier')
+    expect(body.opener).toBe('hour')
+  })
+
+  it('finds the chapter opener pages, and only them, when the host picks an opener', async () => {
+    const { SHEET_WANTED } = await import('./bookOptions')
+    const page = (template: string) => ({ kind: 'page', page: { template } }) as never
+    expect(SHEET_WANTED.opener(page('chapter'))).toBe(true)
+    expect(SHEET_WANTED.opener(page('messages'))).toBe(false)
+    expect(SHEET_WANTED.opener({ kind: 'cover' })).toBe(false)
+  })
 })
