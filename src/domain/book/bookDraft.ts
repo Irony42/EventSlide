@@ -34,6 +34,8 @@ export type BookCaptionEdit =
 export interface BookFocal {
   readonly x: number
   readonly y: number
+  /** 1 to 3; absent = 1 (no zoom). */
+  readonly zoom?: number
 }
 
 /** What the host changed. An absent value is "automatic"; "reset" deletes the key. */

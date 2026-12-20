@@ -14,6 +14,7 @@ import {
   type BookNotice,
   type BookTextKey,
 } from './bookDraft'
+import { MAX_ZOOM, MIN_ZOOM } from './bookFocal'
 import { endpaperLeaves } from './bookEndpapers'
 import { byArrival } from './bookInput'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
@@ -1009,7 +1010,16 @@ export const applyBookEdit = (
     case 'setFocal': {
       const focal = edit.focal
       if (!facts.photos.has(edit.photoId)) return invalid('photo')
-      if (focal !== null && !(focal.x >= 0 && focal.x <= 1 && focal.y >= 0 && focal.y <= 1)) {
+      if (
+        focal !== null &&
+        !(
+          focal.x >= 0 &&
+          focal.x <= 1 &&
+          focal.y >= 0 &&
+          focal.y <= 1 &&
+          (focal.zoom === undefined || (focal.zoom >= MIN_ZOOM && focal.zoom <= MAX_ZOOM))
+        )
+      ) {
         return invalid('focal')
       }
       return done(withEdits({ focal: setOrDelete(edits.focal, edit.photoId, focal) }), {

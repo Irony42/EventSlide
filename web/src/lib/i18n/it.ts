@@ -5863,11 +5863,11 @@ export const it: UiText = {
     acked: 'Punto lasciato così.',
     unacked: 'Punto da controllare di nuovo.',
     cropTitle: 'Ritaglia la foto',
-    cropHint:
-      'Tocchi il punto da tenere al centro della foto, oppure lo regoli con i cursori. La foto non viene mai tagliata nel suo album.',
-    cropPicture: 'Scegli il punto da tenere al centro',
-    cropX: 'In orizzontale',
-    cropY: 'In verticale',
+    cropHint: 'Trascini la foto e usi lo zoom per scegliere cosa appare nella pagina.',
+    cropPicture:
+      'Riquadro della pagina sulla foto: lo trascini oppure usi le frecce della tastiera',
+    cropZoom: 'Zoom',
+    cropPreview: 'Anteprima nella pagina',
     cropAuto: 'Inquadratura automatica',
     cropSave: 'Salva',
     validateTitle: 'Convalidare il libro?',

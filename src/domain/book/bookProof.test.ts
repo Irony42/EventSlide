@@ -154,6 +154,34 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
     expect(item?.pageId).toBe(idOf(wide))
   })
 
+  it('judges a zoomed crop on the part of the photograph it prints', () => {
+    const c = findCase(
+      (x) => x.draft.plan.pages.some((p) => p.template === 'full' && p.chapter === undefined),
+      'magazine',
+      {
+        selection: { kind: 'best', target: 60 },
+      },
+    )
+    const wide = c.draft.plan.pages.find((p) => p.template === 'full' && p.chapter === undefined)!
+    const id = wide.slots[0]!.photoId
+    const photos = new Map(c.facts.photos)
+    photos.set(id, { ...c.facts.photos.get(id)!, width: 2560, height: 2560 })
+    const printing = { ...c.draft, options: { ...c.draft.options, printVersion: true } }
+    const flagged = (draft: BookDraft) =>
+      [
+        ...proofBook(draft, { ...c.facts, photos }, calm).block,
+        ...proofBook(draft, { ...c.facts, photos }, calm).check,
+      ].some((i) => i.photoIds?.[0] === id)
+    expect(flagged(printing)).toBe(false)
+    const zoomed = (zoom: number) =>
+      ({
+        ...printing,
+        edits: { ...printing.edits, focal: { [id]: { x: 0.5, y: 0.5, zoom } } },
+      }) as BookDraft
+    expect(flagged(zoomed(1))).toBe(false)
+    expect(flagged(zoomed(3))).toBe(true)
+  })
+
   it('warns that the printer’s version will not be made past 200 pages', () => {
     const c = findCase((x) => x.draft.plan.pages.length > 200)
     const printing = { ...c.draft, options: { ...c.draft.options, printVersion: true } }

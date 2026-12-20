@@ -654,7 +654,7 @@ export interface BookPreviewPageDto {
     readonly contain: boolean
     readonly hero: boolean
     /** The centre of the crop the host chose (0 to 1); `null`: the book's own crop. */
-    readonly focal?: { readonly x: number; readonly y: number } | null
+    readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
     readonly caption: {
       readonly room: number
@@ -938,7 +938,9 @@ export type BookEdits = {
   >
   readonly captions: Readonly<Record<string, BookCaptionEdit>>
   readonly coverPhoto: string | null
-  readonly focal: Readonly<Record<string, { readonly x: number; readonly y: number }>>
+  readonly focal: Readonly<
+    Record<string, { readonly x: number; readonly y: number; readonly zoom?: number }>
+  >
   readonly removedPhotos: readonly string[]
   readonly guestbook: { readonly excluded: readonly string[]; readonly quote: string | null }
   readonly textPages: readonly {
@@ -1004,7 +1006,7 @@ export type BookEdit =
   | {
       readonly op: 'setFocal'
       readonly photoId: string
-      readonly focal: { readonly x: number; readonly y: number } | null
+      readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     }
   | {
       readonly op: 'setCaption'

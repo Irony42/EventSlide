@@ -1,4 +1,5 @@
 import type { GuestbookEntryId, PhotoId } from '../shared/ids'
+import { zoomOf } from './bookFocal'
 import { proofDigest, proofKey, repairDraft } from './bookEditPlan'
 import type { BookDraft, BookFacts } from './bookDraft'
 import { idOf } from './bookDraft'
@@ -127,13 +128,13 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     const place = slotForStyle(style, page.template, slot)
     const span = BOOK_TEMPLATES[page.template].span
     const boxMm = { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM }
+    const contained = isContained(style, page.template, place)
+    // A zoomed crop prints a part of the photograph: 1/zoom of its pixels across the same box.
+    const focal = edits.focal[photoId]
     // The printer's rendition at that place: the original for a big box, `display` for a small one (`printSourceFor`).
-    const dpi = dpiAt(
-      fact,
-      boxMm,
-      isContained(style, page.template, place),
-      options.printVersion ? printSourceFor(boxMm) : 'display',
-    )
+    const dpi =
+      dpiAt(fact, boxMm, contained, options.printVersion ? printSourceFor(boxMm) : 'display') /
+      (contained || focal === undefined ? 1 : zoomOf(focal))
     // A photograph is on one page only (invariant `photo.twice`), so there is nothing to compare.
     seen.set(photoId, { dpi, pageId: idOf(page) })
   }

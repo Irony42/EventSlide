@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import { liftFor, NO_FINISH } from '../../../domain/book/bookRetouch'
+import { extractRect } from '../../../domain/book/bookFocal'
 import {
   kraftTexture,
   meanLuminance,
@@ -132,6 +133,34 @@ describe('prepareCover with a focal point (spec 47, 4.10)', () => {
     expect(await redShare(right.jpeg)).toBeLessThan(0.1)
     expect(await redShare(middle.jpeg)).toBeCloseTo(0.5, 1)
     expect([left.width, left.height]).toEqual([200, 200])
+  })
+
+  it('a zoomed crop shows exactly the region the shared rule gives, and a crop without zoom is unchanged', async () => {
+    const photo = await split()
+    const image = { width: 600, height: 300 }
+    for (const focal of [
+      { x: 0.5, y: 0.5, zoom: 2 },
+      { x: 0, y: 0.5, zoom: 3 },
+      { x: 0.8, y: 0.2, zoom: 1.5 },
+    ]) {
+      const got = await prepareCover(photo, 200, 200, 90, focal)
+      const rect = extractRect(image, 1, focal)
+      const want = await sharp(photo)
+        .rotate()
+        .extract(rect)
+        .resize(200, 200, { fit: 'cover' })
+        .jpeg({ quality: 90 })
+        .toBuffer()
+      expect(got.jpeg.equals(want)).toBe(true)
+    }
+    // Zoom 2 on the red/blue seam: a 150 x 150 region centred on x = 300 is half red.
+    const seam = await prepareCover(photo, 200, 200, 90, { x: 0.5, y: 0.5, zoom: 2 })
+    expect(await redShare(seam.jpeg)).toBeCloseTo(0.5, 1)
+    // Zoom 3 at the left edge: all red.
+    expect(await redShare((await prepareCover(photo, 200, 200, 90, { x: 0, y: 0.5, zoom: 3 })).jpeg)).toBeGreaterThan(0.9)
+    const plain = await prepareCover(photo, 200, 200, 90, { x: 0.3, y: 0.5 })
+    const one = await prepareCover(photo, 200, 200, 90, { x: 0.3, y: 0.5, zoom: 1 })
+    expect(one.jpeg.equals(plain.jpeg)).toBe(true)
   })
 
   it('keeps the box size and the book\'s own crop when there is no point', async () => {
