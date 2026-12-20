@@ -55,6 +55,8 @@ export const bookOptionsSchema: z.ZodType<BookOptionsV2, unknown> = z
     timeline: z.boolean().optional(),
     hourFooter: z.boolean().optional(),
     emptyCases: z.boolean().optional(),
+    // Spec 48: absent (every row written before it) means on.
+    autoRetouch: z.boolean().optional(),
   })
   .strict()
 

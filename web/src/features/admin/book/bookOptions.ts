@@ -24,6 +24,8 @@ export interface BookChoices {
   readonly showCaptions: boolean
   readonly guestbook: boolean
   readonly print: boolean
+  /** The automatic retouch of the photographs (spec 48): on unless the last book was made without it. */
+  readonly retouch: boolean
 }
 
 export type StoredBook = Exclude<AlbumBookDto, { status: 'none' }>
@@ -64,6 +66,7 @@ export const initialChoices = (
     showCaptions: options?.showCaptions ?? true,
     guestbook: options?.includeGuestbook ?? true,
     print: options?.printVersion ?? false,
+    retouch: options?.autoRetouch !== false,
   }
 }
 
@@ -84,7 +87,10 @@ export interface BookLimits {
 export const optionsOf = (
   choices: BookChoices,
   limits: BookLimits,
-): AlbumBookPreviewInput & { readonly printVersion: boolean } => ({
+): AlbumBookPreviewInput & {
+  readonly printVersion: boolean
+  readonly autoRetouch: false | undefined
+} => ({
   title: choices.title,
   subtitle: choices.subtitle,
   style: choices.style,
@@ -96,6 +102,8 @@ export const optionsOf = (
   showCaptions: choices.showCaptions,
   includeGuestbook: limits.messages > 0 && choices.guestbook,
   printVersion: limits.printOffered && choices.print,
+  // Absent is on (spec 48): only a refusal is sent, so a book kept on the default stores nothing new.
+  autoRetouch: choices.retouch ? undefined : false,
   timeZone: browserTimeZone(),
 })
 

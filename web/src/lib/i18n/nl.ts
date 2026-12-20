@@ -1890,6 +1890,9 @@ export const nl: UiText = {
       `${t.count(count, { one: '1 bericht geschreven', other: `${t.number(count)} berichten geschreven` })}.${count > max ? ` De eerste ${t.number(max)} komen in het boek.` : ''} Spraakberichten komen niet in het boek.`,
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
+    bookRetouch: 'Automatisch bijwerken',
+    bookRetouchHint:
+      'Maakt donkere foto’s in de pdf’s iets lichter en verscherpt de versie voor de drukker licht. De voorvertoning naast het formulier is niet bijgewerkt.',
     bookFormNote:
       'Alleen goedgekeurde foto’s worden opgenomen. Het aantal pagina’s wordt gegeven zodra het boek klaar is.',
     bookCreate: 'Boek maken',

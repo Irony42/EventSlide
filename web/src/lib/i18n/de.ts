@@ -2494,6 +2494,9 @@ export const de: UiText = {
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',
+    bookRetouch: 'Automatische Retusche',
+    bookRetouchHint:
+      'Hellt dunkle Fotos in den PDFs leicht auf und schärft die Druckerei-Version dezent nach. Die Vorschau neben dem Formular ist nicht retuschiert.',
     bookFormNote:
       'Nur veröffentlichte Fotos sind enthalten. Die Seitenzahl wird angegeben, sobald das Buch fertig ist.',
     bookCreate: 'Fotobuch erstellen',

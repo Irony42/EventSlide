@@ -207,6 +207,8 @@ export interface AlbumBookInput {
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
   readonly printVersion: boolean
+  /** Spec 48: `false` turns the automatic retouch off; absent leaves it on. */
+  readonly autoRetouch?: boolean | undefined
   /** The browser's own zone: the dates of the book are written in it. */
   readonly timeZone: string
 }

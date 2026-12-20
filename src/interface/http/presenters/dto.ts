@@ -2343,6 +2343,7 @@ export type AlbumBookDto =
         readonly timeline?: boolean | undefined
         readonly hourFooter?: boolean | undefined
         readonly emptyCases?: boolean | undefined
+        readonly autoRetouch?: boolean | undefined
       }
       /** The photographs the plan kept, once the render has begun. */
       readonly selectedCount: number | null

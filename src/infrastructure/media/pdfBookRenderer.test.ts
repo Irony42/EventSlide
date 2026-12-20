@@ -5,7 +5,7 @@ import type { BookChunk } from '../../application/ports/bookFileStore'
 import type { BookRenderInput, PageTexts, PhotoSource } from '../../application/ports/bookRenderer'
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
-import { BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
+import { autoRetouchOf, BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../domain/book/bookPlan'
 import { planForPrint } from '../../domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../domain/book/bookStyles'
@@ -19,9 +19,34 @@ import { facesShipped } from './book/testing/renderFixtures'
 import { facesOf } from './book/bookFonts'
 import { createPdfBookRenderer } from './pdfBookRenderer'
 
-const jpeg = async (width: number, height: number, shade = 120): Promise<Uint8Array> =>
-  sharp({ create: { width, height, channels: 3, background: { r: shade, g: 80, b: 60 } } })
+const jpeg = async (
+  width: number,
+  height: number,
+  colour: { r: number; g: number; b: number } = { r: 120, g: 80, b: 60 },
+): Promise<Uint8Array> =>
+  sharp({ create: { width, height, channels: 3, background: colour } })
     .jpeg()
+    .toBuffer()
+
+/** A photograph of one colour crossed by a pale band: edges for a sharpening to bite on. */
+const edged = async (
+  width: number,
+  height: number,
+  colour: { r: number; g: number; b: number } = { r: 120, g: 80, b: 60 },
+): Promise<Uint8Array> =>
+  sharp({ create: { width, height, channels: 3, background: colour } })
+    .composite([
+      {
+        input: await sharp({
+          create: { width: Math.round(width / 3), height, channels: 3, background: '#e0e0e0' },
+        })
+          .png()
+          .toBuffer(),
+        left: Math.round(width / 3),
+        top: 0,
+      },
+    ])
+    .jpeg({ quality: 95 })
     .toBuffer()
 
 interface Files {
@@ -41,6 +66,10 @@ interface Setup {
   readonly logo?: Uint8Array | null
   readonly onPhoto?: (id: string, source: PhotoSource) => void
   readonly failOn?: string
+  /** The colour every photograph is (spec 48, 4.3: a dark one is lifted). */
+  readonly colour?: { r: number; g: number; b: number }
+  /** Photographs with hard edges (a screen book alone must not sharpen them, whatever the retouch says). */
+  readonly edges?: boolean
 }
 
 /** Builds the input of a book the way the use case does, with real JPEGs. */
@@ -55,7 +84,12 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
     ? planForPrint(plan.pages, options.style, new Map(setup.photos.map((p) => [p.id, p])))
     : null
   const bytes = new Map<string, Uint8Array>()
-  for (const photo of setup.photos) bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
+  for (const photo of setup.photos) bytes.set(
+      photo.id,
+      setup.edges === true
+        ? await edged(photo.width / 4, photo.height / 4, setup.colour)
+        : await jpeg(photo.width / 4, photo.height / 4, setup.colour),
+    )
   const texts = BOOK_TEXTS[options.language]
   const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
     captions: page.slots.map((s) => setup.captions?.[s.photoId] ?? null),
@@ -75,6 +109,7 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
     plan,
     numbers: bookNumbers(plan, setup.photos),
     printPages: print !== null && print.kind === 'ready' ? print.pages : null,
+    retouch: autoRetouchOf(options),
     style: BOOK_STYLE_DEFS[options.style],
     colours: resolveBookColours(options.style, 345),
     language: options.language,
@@ -527,6 +562,91 @@ describe('createPdfBookRenderer', () => {
     const widths = [...(interior as Buffer).toString('latin1').matchAll(/\/Subtype \/Image[^>]*?\/Width (\d+)/g)].map((m) => Number(m[1]))
     expect(widths.length).toBeGreaterThan(5)
     expect(Math.max(...widths)).toBeLessThanOrEqual(400)
+  })
+
+  describe('the retouch of the photographs (spec 48, 4.3)', () => {
+    const DARK = { r: 36, g: 26, b: 30 }
+    /** The JPEG of every photograph embedded in an uncompressed PDF, in file order (the PDF itself carries a date). */
+    const photosOf = (pdf: Buffer): Buffer[] => {
+      const found: Buffer[] = []
+      const text = pdf.toString('latin1')
+      for (const image of text.matchAll(/\/Filter \/DCTDecode[^>]*>>\s*stream\r?\n/g)) {
+        const start = image.index! + image[0].length
+        found.push(pdf.subarray(start, text.indexOf('endstream', start)))
+      }
+      return found
+    }
+    const sameJpegs = (a: Buffer, b: Buffer): boolean => {
+      const [x, y] = [photosOf(a), photosOf(b)]
+      return x.length > 0 && x.length === y.length && x.every((jpegBytes, i) => jpegBytes.equals(y[i]!))
+    }
+    /** The mean luminance of every photograph embedded in an uncompressed PDF. */
+    const luminances = async (pdf: Buffer): Promise<number[]> => {
+      const found: number[] = []
+      for (const jpegBytes of photosOf(pdf)) {
+        const { channels } = await sharp(jpegBytes).stats()
+        found.push(0.2126 * channels[0]!.mean + 0.7152 * channels[1]!.mean + 0.0722 * channels[2]!.mean)
+      }
+      return found
+    }
+    const mean = (values: number[]): number => values.reduce((a, b) => a + b, 0) / values.length
+
+    it('lifts the dark photographs of the screen file and of the printer file, and leaves them alone when it is off', async () => {
+      const options = { style: 'magazine', printVersion: true } as const
+      const on = await render(await inputOf({ photos: album(14), options, colour: DARK }), false)
+      const off = await render(
+        await inputOf({ photos: album(14), options: { ...options, autoRetouch: false }, colour: DARK }),
+        false,
+      )
+
+      for (const [lifted, plain] of [
+        [on.screen, off.screen],
+        [on.interior!, off.interior!],
+      ] as const) {
+        const [after, before] = [mean(await luminances(lifted)), mean(await luminances(plain))]
+        expect(before).toBeGreaterThan(20)
+        expect(before).toBeLessThan(40)
+        expect(after).toBeGreaterThan(1.1 * before)
+      }
+    })
+
+    it('leaves a normal photograph as it is in the screen file, retouch on or off', async () => {
+      const normal = await render(await inputOf({ photos: album(8), colour: { r: 150, g: 120, b: 100 } }), false)
+      const off = await render(
+        await inputOf({ photos: album(8), options: { autoRetouch: false }, colour: { r: 150, g: 120, b: 100 } }),
+        false,
+      )
+
+      expect(sameJpegs(normal.screen, off.screen)).toBe(true)
+    })
+
+    it('sharpens the printer file only: the screen file of a normal photograph is as it was, and the printer file is not', async () => {
+      const normal = { r: 150, g: 120, b: 100 }
+      const withPrint = { style: 'magazine', printVersion: true } as const
+      const on = await render(await inputOf({ photos: album(8), options: withPrint, colour: normal, edges: true }), false)
+      const off = await render(
+        await inputOf({ photos: album(8), options: { ...withPrint, autoRetouch: false }, colour: normal, edges: true }),
+        false,
+      )
+      const screenOnly = await render(await inputOf({ photos: album(8), colour: normal, edges: true }), false)
+      const screenOnlyOff = await render(
+        await inputOf({ photos: album(8), options: { autoRetouch: false }, colour: normal, edges: true }),
+        false,
+      )
+
+      expect(sameJpegs(screenOnly.screen, screenOnlyOff.screen)).toBe(true)
+      expect(sameJpegs(on.interior!, off.interior!)).toBe(false)
+    })
+
+    it('does not retouch Riso, which retones every photograph itself', async () => {
+      const on = await render(await inputOf({ photos: album(10), options: { style: 'riso' }, colour: DARK }), false)
+      const off = await render(
+        await inputOf({ photos: album(10), options: { style: 'riso', autoRetouch: false }, colour: DARK }),
+        false,
+      )
+
+      expect(sameJpegs(on.screen, off.screen)).toBe(true)
+    })
   })
 
   describe('pulling', () => {

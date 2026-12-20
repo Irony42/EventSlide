@@ -5,7 +5,7 @@ import type { BookRenderInput, PageTexts } from '../../../../application/ports/b
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
-import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
+import { autoRetouchOf, type BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
 import { BOOK_STYLE_DEFS, resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
@@ -93,6 +93,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     plan,
     numbers: bookNumbers(plan, setup.photos),
     printPages: null,
+    retouch: autoRetouchOf(options),
     style: BOOK_STYLE_DEFS[options.style],
     colours: resolveBookColours(options.style, 345),
     language: options.language,

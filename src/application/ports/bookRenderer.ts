@@ -45,6 +45,8 @@ export interface BookRenderInput {
    * renderer then stops drawing it and pulls nothing more for it.
    */
   printStopped?(): boolean
+  /** The automatic retouch of the photographs (spec 48, 4.3): the lift of dark ones, and the printer version's sharpening. */
+  readonly retouch: boolean
   readonly style: BookStyleDef
   readonly colours: BookColours
   readonly language: EventLanguage

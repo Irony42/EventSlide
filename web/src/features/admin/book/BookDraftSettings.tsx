@@ -19,6 +19,7 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   showCaptions: true,
   guestbook: options.includeGuestbook,
   print: options.printVersion,
+  retouch: options.autoRetouch !== false,
 })
 
 /**

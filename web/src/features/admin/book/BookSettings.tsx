@@ -206,6 +206,12 @@ export function BookSettings({
             onChange={(guestbook) => onChange({ guestbook }, guestbook ? 'messages' : undefined)}
           />
         ) : null}
+        <CheckboxField
+          label={t.admin.bookRetouch}
+          hint={t.admin.bookRetouchHint}
+          checked={choices.retouch}
+          onChange={(retouch) => onChange({ retouch })}
+        />
         {limits.printOffered ? (
           <CheckboxField
             label={t.admin.bookPrintVersion}

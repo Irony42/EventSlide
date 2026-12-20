@@ -2436,6 +2436,9 @@ export const it: UiText = {
       `${t.count(count, { one: '1 messaggio scritto', other: `${t.number(count)} messaggi scritti` })}.${count > max ? ` I primi ${t.number(max)} andranno nel libro.` : ''} I messaggi vocali non vanno nel libro.`,
     bookPrintVersion: 'Versione per la tipografia',
     bookPrintVersionHint: 'Due file in più, con abbondanza, da inviare a una tipografia online.',
+    bookRetouch: 'Ritocco automatico',
+    bookRetouchHint:
+      'Schiarisce un po’ le foto scure nei PDF e rende leggermente più nitida la versione per la tipografia. L’anteprima accanto al modulo non è ritoccata.',
     bookFormNote:
       'Sono incluse solo le foto pubblicate. Il numero di pagine viene indicato quando il libro è pronto.',
     bookCreate: 'Crea il libro',

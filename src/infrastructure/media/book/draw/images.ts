@@ -1,11 +1,21 @@
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { pixelsFor, prepareContain, prepareCover, reduce, type Prepared } from '../bookImages'
 import { printSourceFor } from '../../../../domain/book/bookPrint'
+import type { Finish } from '../../../../domain/book/bookRetouch'
 import { MM, type DrawContext, type Rect } from './context'
 
 /** Resolution and quality of each file (spec 26, 4.8). */
 const SCREEN = { dpi: 150, quality: 82 } as const
 const PRINT = { dpi: 300, quality: 92 } as const
+
+/**
+ * What is done to a photograph once cut (spec 48, 4.3). Nothing when the host turned the retouch off, and nothing in Riso,
+ * which retones every photograph itself. The sharpening is the printer's: a screen book alone is lifted, never sharpened.
+ */
+const finishOf = (ctx: DrawContext, print: boolean): Finish => {
+  const on = ctx.input.retouch && ctx.input.style.id !== 'riso'
+  return { lift: on, sharpen: on && print }
+}
 
 export const keyOf = (id: PhotoId, rect: Rect, fit: 'cover' | 'contain'): string =>
   `${id}|${Math.round(rect.w)}x${Math.round(rect.h)}|${fit}`
@@ -30,8 +40,8 @@ export const imageFor = async (
     // The printer's box is drawn from the original when it is big, from `display` otherwise; a screen book alone, always `display`.
     const bytes = await ctx.source(id, print ? printSourceFor({ w: wMm, h: hMm }) : 'display')
     return fit === 'cover'
-      ? prepareCover(bytes, w, h, quality, focal, print)
-      : prepareContain(bytes, w, h, quality, print)
+      ? prepareCover(bytes, w, h, quality, focal, print, finishOf(ctx, print))
+      : prepareContain(bytes, w, h, quality, print, finishOf(ctx, print))
   }
   if (!ctx.withPrint) {
     // Kept for the page: the two halves of a double page are one photograph, decoded once.

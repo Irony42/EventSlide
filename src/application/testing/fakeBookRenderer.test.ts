@@ -26,6 +26,7 @@ const inputOf = (
     plan,
     numbers: bookNumbers(plan, photos),
     printPages: over.printPages ?? null,
+    retouch: true,
     style: BOOK_STYLE_DEFS.classique,
     colours: resolveBookColours('classique', 305),
     language: 'fr',

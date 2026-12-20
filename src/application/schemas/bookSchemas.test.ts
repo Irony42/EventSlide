@@ -45,6 +45,7 @@ describe('bookOptionsSchema, the design choices of spec 46', () => {
     timeline: true,
     hourFooter: false,
     emptyCases: true,
+    autoRetouch: false,
   } as const
 
   it('reads a row written before them, and gives it none (an absent choice is the default)', () => {
@@ -67,6 +68,7 @@ describe('bookOptionsSchema, the design choices of spec 46', () => {
     ['an unknown guest book object', { guestbook: 'scroll' }],
     ['a flag that is not a boolean', { timeline: 1 }],
     ['a flag spelled as a word', { emptyCases: 'yes' }],
+    ['the retouch spelled as a word', { autoRetouch: 'no' }],
   ])('refuses %s', (_name, extra) => {
     expect(bookOptionsSchema.safeParse({ ...OPTIONS, ...extra }).success).toBe(false)
   })
