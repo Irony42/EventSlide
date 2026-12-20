@@ -11,6 +11,7 @@ import {
 import { bookExpiresAt } from '../../../domain/book/bookExpiry'
 import type { BookInput, BookMessage, BookPhoto } from '../../../domain/book/bookInput'
 import { factsOf } from '../../../domain/book/bookDraft'
+import { hostTextsOf } from '../../../domain/book/bookHostTexts'
 import { recomputePlanSummary, repairDraft } from '../../../domain/book/bookEditPlan'
 import {
   bookNumbers,
@@ -382,30 +383,32 @@ export const makeBuildNextAlbumBook = ({
     // A book validated from a draft is not composed: its validated plan is read against what this pass found
     // (a photograph unpublished, missing its file or beyond the ceiling is out; fail closed), then summed again.
     // Everything after is the same render as an automatic book's.
-    const plan =
+    const repaired =
       claimed.validatedPlan !== null && claimed.validatedEdits !== null
+        ? repairDraft(
+            {
+              options,
+              plan: claimed.validatedPlan,
+              edits: claimed.validatedEdits,
+              acks: [],
+              notices: [],
+              revision: claimed.fromDraftRevision ?? 0,
+              pageSeq: nextPageSeq(claimed.validatedPlan),
+              composedAt: null,
+            },
+            factsOf(input),
+          )
+        : null
+    const plan =
+      repaired !== null
         ? {
             // The numbers of the evening are this pass's, not the draft's: a removed photograph is not in them.
-            ...recomputePlanSummary(
-              repairDraft(
-                {
-                  options,
-                  plan: claimed.validatedPlan,
-                  edits: claimed.validatedEdits,
-                  acks: [],
-                  notices: [],
-                  revision: claimed.fromDraftRevision ?? 0,
-                  pageSeq: nextPageSeq(claimed.validatedPlan),
-                  composedAt: null,
-                },
-                factsOf(input),
-              ).plan,
-              factsOf(input),
-              options.includeGuestbook,
-            ),
+            ...recomputePlanSummary(repaired.plan, factsOf(input), options.includeGuestbook),
             counts: input.counts,
           }
         : composeBook(input, options)
+    // What the host wrote (spec 47): the repaired draft's edits, never the guests' words rewritten.
+    const hostEdits = repaired?.edits ?? null
 
     const size = checkBookSize(plan.selectedCount, policy.maxPhotos)
     if (!size.ok) return giveUp(claimed, failureCodeOf(size.error))
@@ -491,9 +494,14 @@ export const makeBuildNextAlbumBook = ({
       const nameOf = (guestId: GuestId | null | undefined): string | null =>
         textOrNull(names.get(guestId as GuestId) ?? null, DisplayName.maxLength)
       return {
-        captions: current.map((photo) =>
-          options.showCaptions ? textOrNull(photo?.caption ?? null, Caption.maxLength) : null,
-        ),
+        // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
+        captions: current.map((photo, index) => {
+          const edit = hostEdits?.captions[page.slots[index]!.photoId]
+          if (edit !== undefined) {
+            return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)
+          }
+          return options.showCaptions ? textOrNull(photo?.caption ?? null, Caption.maxLength) : null
+        }),
         authors: metas.map((meta) => nameOf(meta.guestId)),
         times: page.slots.map((slot) => {
           const parts = localParts(rowAt.get(slot.photoId)!.createdAt.getTime(), options.timeZone)
@@ -534,7 +542,7 @@ export const makeBuildNextAlbumBook = ({
     const logo = event.settings.logo
     // The host's own cover texts (a draft's `edits.texts`) are what the PDF prints; an empty title never reaches the
     // renderer: the options' title stands in. An empty subtitle is the date, as for an automatic book.
-    const hostTexts = claimed.validatedEdits?.texts
+    const hostTexts = hostEdits?.texts
     const coverTitle =
       hostTexts?.title !== undefined && hostTexts.title.trim() !== ''
         ? hostTexts.title
@@ -565,6 +573,7 @@ export const makeBuildNextAlbumBook = ({
         photoAuthor: coverAuthor,
         photoTime: coverTime,
       },
+      ...(hostEdits === null ? {} : { host: hostTextsOf(hostEdits) }),
       logo: logo === null ? null : await media.read(eventId, logo, EVENT_LOGO),
       photo: async (id) => {
         if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')

@@ -5700,6 +5700,9 @@ export const nl: UiText = {
     noticePageRefreshedTitle: 'Een pagina is opnieuw gemaakt',
     noticePageRefreshedBody:
       'Een foto van deze pagina zit niet meer in het album: het boek heeft de pagina opnieuw gemaakt om de leegte te vullen.',
+    noticePhotoRemovedTitle: 'Foto uit het album verwijderd',
+    noticePhotoRemovedBody:
+      'Een foto heeft het album verlaten en dus ook het boek. De al goedgekeurde pdf is niet meer actueel: keur opnieuw goed om hem opnieuw te maken.',
     noticeCoverResetTitle: 'Omslag vervangen',
     noticeCoverResetBody:
       'De omslagfoto zit niet meer in het album: het boek heeft een andere gekozen.',

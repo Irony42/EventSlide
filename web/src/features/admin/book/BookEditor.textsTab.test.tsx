@@ -350,17 +350,19 @@ describe('BookEditor, the guest book', () => {
 })
 
 describe('BookEditor, what the book repaired by itself', () => {
-  it('says in the proof that a page was redone and that the cover was replaced', async () => {
+  it('says in the proof that a page was redone, that the cover was replaced and that a photo left the album', async () => {
     const draft = aBookDraft({
       notices: [
         { key: 'refreshed:p3', kind: 'pageRefreshed', pageId: 'p3' },
         { key: 'cover:reset', kind: 'coverReset' },
+        { key: 'photo:removed', kind: 'photoRemoved' },
       ],
       proof: {
         block: [],
         check: [
           { key: 'refreshed:p3', kind: 'pageRefreshed', pageId: 'p3' },
           { key: 'cover:reset', kind: 'coverReset' },
+          { key: 'photo:removed', kind: 'photoRemoved' },
         ],
         acked: [],
         ok: [],
@@ -378,6 +380,7 @@ describe('BookEditor, what the book repaired by itself', () => {
     renderWithProviders(<BookEditor slug={SLUG} book={book} reloadBook={vi.fn()} />, { api })
     expect(await screen.findByText(e.noticePageRefreshedTitle)).toBeVisible()
     expect(screen.getByText(e.noticeCoverResetTitle)).toBeVisible()
+    expect(screen.getByText(e.noticePhotoRemovedTitle)).toBeVisible()
   })
 })
 

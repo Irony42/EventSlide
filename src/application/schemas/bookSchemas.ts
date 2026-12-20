@@ -187,7 +187,7 @@ export const bookNoticesSchema: z.ZodType<readonly BookNotice[], unknown> = z
   .array(
     z.strictObject({
       key: z.string().min(1).max(100),
-      kind: z.enum(['pageRefreshed', 'coverReset']),
+      kind: z.enum(['pageRefreshed', 'coverReset', 'photoRemoved']),
       pageId: z.string().min(1).max(32).optional(),
     }),
   )

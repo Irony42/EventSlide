@@ -219,3 +219,14 @@ export const invalidateBook = (book: AlbumBook, reason: BookStaleReason, now: Da
   }
   return book
 }
+
+/** A guest's removal voids a book: it is not the host's request that went wrong, so it is not charged (spec 47). */
+const REMOVALS: readonly BookStaleReason[] = ['photoRemoved', 'messageRemoved', 'captionChanged']
+
+/**
+ * Does this book give its request back to the daily ceiling? `failed`, or `stale` because something was removed.
+ * The refund is durable: the request row is marked when the book gets there, and stays marked when the book is redone.
+ */
+export const refundsRequest = (book: AlbumBook): boolean =>
+  book.status === 'failed' ||
+  (book.status === 'stale' && book.staleReason !== null && REMOVALS.includes(book.staleReason))

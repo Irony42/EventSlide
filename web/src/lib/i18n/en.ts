@@ -5721,6 +5721,9 @@ export const en: UiText = {
     noticePageRefreshedTitle: 'A page was redone',
     noticePageRefreshedBody:
       'A photo on this page left the album: the book redid the page to fill the gap.',
+    noticePhotoRemovedTitle: 'Photo removed from the album',
+    noticePhotoRemovedBody:
+      'A photo left the album, so it left the book. The PDF you already validated is out of date: validate again to rebuild it.',
     noticeCoverResetTitle: 'Cover replaced',
     noticeCoverResetBody: 'The cover photo is no longer in the album: the book chose another one.',
     captionHeading: 'Caption in the book',
