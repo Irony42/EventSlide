@@ -134,8 +134,7 @@ export const mosaicTiles = (
   cover: PhotoId | null,
 ): PhotoId[] => {
   const ordered = [...photos].sort(
-    (a, b) =>
-      a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : 1),
   )
   const mixed = shuffled(
     ordered.map((photo) => photo.id),

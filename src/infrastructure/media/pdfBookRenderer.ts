@@ -121,6 +121,9 @@ export const createPdfBookRenderer = ({
       }
     }
 
+    // Spec 49: a mosaic endpaper's small thumbnails, read once and cut once per file, whatever the number of faces.
+    const endpaperAssets: EndpaperAssets = { thumbs: new Map<PhotoId, Uint8Array>(), tiles: new Map() }
+
     const contextFor = (
       sink: Sink,
       bytes: ReadonlyMap<PhotoId, Uint8Array>,
@@ -138,8 +141,6 @@ export const createPdfBookRenderer = ({
       endpaper: endpaperAssets,
     })
 
-    // Spec 49: a mosaic endpaper's small thumbnails, read once and cut once per file, whatever the number of faces.
-    const endpaperAssets: EndpaperAssets = { thumbs: new Map<PhotoId, Uint8Array>(), tiles: new Map() }
     let finished = false
     try {
       // ---------------------------------------------------------------- covers --

@@ -181,3 +181,15 @@ describe('the printer version with endpapers', () => {
     expect(names.slice(4, 20).every((name) => name === 'blank')).toBe(true)
   })
 })
+
+describe('adding pages next to the endpapers', () => {
+  it('refuses to add photographs after a front endpaper, which would land them before the title', () => {
+    const draft = withEndpapers('colour')
+    const front = draft.plan.pages[0]!
+    const photo = [...base.facts.photos.keys()][0]!
+    const removed = applyBookEdit(draft, { op: 'removePhoto', photoId: photo }, base.facts)
+    if (!removed.ok) throw new Error('refused')
+    const edit: BookEdit = { op: 'addPhotoPage', after: idOf(front), photoIds: [photo] }
+    expect(applyBookEdit(removed.value.draft, edit, base.facts).ok).toBe(false)
+  })
+})
