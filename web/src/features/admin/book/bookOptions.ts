@@ -128,7 +128,10 @@ export const optionsOf = (
   guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
   // `standard` is the absent option: the file made before presets.
-  printPreset: choices.printPreset === 'standard' ? undefined : choices.printPreset,
+  printPreset:
+    limits.printOffered && choices.print && choices.printPreset !== 'standard'
+      ? choices.printPreset
+      : undefined,
   timeZone: browserTimeZone(),
 })
 

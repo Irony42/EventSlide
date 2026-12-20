@@ -2541,9 +2541,9 @@ export const de: UiText = {
     bookHelpStep1:
       'Wählen Sie eine Online-Druckerei, die ein PDF für ein quadratisches Buch von 21 × 21 cm mit festem Einband annimmt.',
     bookHelpStep2:
-      'Senden Sie den Innenteil und den Umschlag. Die Umschlagdatei hat zwei Seiten (die Rückseite, dann die Vorderseite) oder, mit den Voreinstellungen « Klebebindung » und « Layflat », einen Bogen mit Buchrücken.',
+      'Senden Sie den Innenteil und den Umschlag. Die Umschlagdatei hat zwei Seiten (die Rückseite, dann die Vorderseite) oder, mit den Voreinstellungen „Klebebindung“ und „Layflat“, einen Bogen mit Buchrücken.',
     bookHelpStep3:
-      'Bei den Voreinstellungen « EventSlide-Standard » und « Beschnitt fügt die Druckerei hinzu » setzen Sie den Buchrücken mit dem Werkzeug der Druckerei. In jedem Fall bestellen Sie zuerst ein Probeexemplar.',
+      'Bei den Voreinstellungen „EventSlide-Standard“ und „Beschnitt fügt die Druckerei hinzu“ setzen Sie den Buchrücken mit dem Werkzeug der Druckerei. In jedem Fall bestellen Sie zuerst ein Probeexemplar.',
     bookDelete: 'Fotobuch löschen',
     bookDeleteTitle: 'Fotobuch löschen?',
     bookDeleteHint:

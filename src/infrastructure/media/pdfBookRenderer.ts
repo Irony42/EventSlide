@@ -122,7 +122,7 @@ export const createPdfBookRenderer = ({
     const preset = printPresetOf(input)
     const bleedPt = preset.bleedMm * MM
     // The spine counts the pages the printer will really bind: the plan's own, endpapers and padding blanks included.
-    const spineAt = printPages === null ? 0 : spineMm(pageCountOf(printPages) + (pageCountOf(printPages) % 2), preset)
+    const spineAt = printPages === null ? 0 : spineMm(pageCountOf(printPages), preset)
     const spread = withPrint && preset.cover === 'spread'
     const title = input.cover.title
     const screen = openSink('screen', 'screen', title, compress, true)

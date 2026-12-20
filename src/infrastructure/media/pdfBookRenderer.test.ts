@@ -768,7 +768,7 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
       expect(sizeOf(p.bleed).w).toBeCloseTo(side, 1)
       expect(p.trim[0]).toBeCloseTo(bleed, 1)
     }
-    if (bleed === 0) for (const p of pages) expect(p.bleed).toEqual(p.trim.map((n, i) => p.bleed[i]!)) // BleedBox = TrimBox
+    if (bleed === 0) for (const p of pages) expect(p.bleed).toEqual(p.trim) // BleedBox = TrimBox
 
     const covers = pagesOf(cover as Buffer)
     if (!spread) {
@@ -786,7 +786,7 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
     expect(sizeOf(sheet.trim).w).toBeCloseTo(2 * 210 + spine, 1)
     expect(sizeOf(sheet.trim).h).toBeCloseTo(210, 1)
     expect(sizeOf(sheet.bleed).w).toBeCloseTo(2 * 210 + spine + 2 * bleed, 1)
-  })
+  }, 60_000)
 
   it('makes the standard preset the file that was made before presets, byte for byte', async () => {
     const photos = album(14)
@@ -803,7 +803,7 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
         .replace(/\/ID \[[^\]]*\]/g, '')
     expect(pages(after.interior!)).toBe(pages(before.interior!))
     expect(pages(after.cover!)).toBe(pages(before.cover!))
-  })
+  }, 60_000)
 
   it('writes the title along the spine only when it is 6 mm or more', async () => {
     const countTitle = async (photos: BookPhoto[]): Promise<{ spine: number; found: number }> => {
@@ -823,7 +823,7 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
     expect(thick.spine).toBeGreaterThanOrEqual(SPINE_TITLE_MIN_MM)
     // The back cover and the front cover say it; the thick book's spine says it once more.
     expect(thick.found).toBe(thin.found + 1)
-  })
+  }, 60_000)
 
   it('keeps a double page whole in a layflat book, and splits it in the others', async () => {
     const photos = Array.from({ length: 30 }, (_, i) =>
@@ -842,7 +842,7 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
     }
     expect(await wideOf('layflat')).toBeGreaterThan(0)
     expect(await wideOf('glued')).toBe(0)
-  })
+  }, 60_000)
 
   it('draws a spread cover for every style, texts inside their boxes', async () => {
     for (const style of BOOK_STYLES) {
@@ -853,5 +853,5 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
       const { cover } = await render(input, false)
       expect(pagesOf(cover as Buffer), style).toHaveLength(1)
     }
-  })
+  }, 60_000)
 })

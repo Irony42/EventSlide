@@ -42,6 +42,11 @@ describe('the printer preset in the form choices (spec 48, A5)', () => {
     expect(optionsOf({ ...CHOICES, printPreset: 'standard' }, LIMITS).printPreset).toBeUndefined()
   })
 
+  it('sends no preset for a book without a printer version', () => {
+    expect(optionsOf({ ...CHOICES, print: false }, LIMITS).printPreset).toBeUndefined()
+    expect(optionsOf(CHOICES, { ...LIMITS, printOffered: false }).printPreset).toBeUndefined()
+  })
+
   it('opens on the last book’s preset, standard for a first book', () => {
     const event = { name: 'Mariage', ambiance: 'custom' as const }
     expect(initialChoices(null, event, 10, 200).printPreset).toBe('standard')

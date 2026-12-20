@@ -10,7 +10,7 @@ import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
 import { drawSticker } from './collection'
 import { drawMastheadBack, drawMastheadCover } from './gazette'
-import { drawDuotoneBack, drawDuotoneCover } from './riso'
+import { drawDuotoneBack, drawDuotoneCover, inksOf } from './riso'
 
 /** The front cover (and the screen book's first page): the cover photograph and the title. */
 export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
@@ -288,6 +288,9 @@ const spineColours = (ctx: DrawContext): { readonly ground: string; readonly ink
       return { ground: PLANCHE_TOKENS.film, ink: input.colours.accentOnFilm }
     case 'flatColour':
       return { ground: input.colours.accent, ink: input.colours.accentInk }
+    case 'duotone':
+      // The back cover is the blue ink from edge to edge, the title in the paper's colour.
+      return { ground: inksOf(ctx).blue, ink: input.colours.paper }
     default:
       return { ground: input.colours.paper, ink: input.colours.ink }
   }
@@ -306,7 +309,8 @@ export const drawSpine = (
 ): void => {
   const { doc, input } = ctx
   const colours = spineColours(ctx)
-  const strip: Rect = { x: spine.left, y: 0, w: spine.width, h: spine.height }
+  // Half a point wider on each side: the faces are drawn over it, so no hairline of paper shows at a fold when a viewer antialiases.
+  const strip: Rect = { x: spine.left - 0.5, y: 0, w: spine.width + 1, h: spine.height }
   doc.save().rect(strip.x, strip.y, strip.w, strip.h).fill(colours.ground).restore()
   noteOrnament(ctx, 'spine', strip)
   if (!titleToo) return

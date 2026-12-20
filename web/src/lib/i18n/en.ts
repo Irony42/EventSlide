@@ -2434,9 +2434,9 @@ export const en: UiText = {
     bookHelpStep1:
       'Pick an online printer that accepts a PDF for a square 21 × 21 cm hardcover book.',
     bookHelpStep2:
-      'Send the interior and the cover. The cover file holds two pages (the back, then the front) or, with the « Glued binding » and « Layflat » presets, one sheet with the spine.',
+      'Send the interior and the cover. The cover file holds two pages (the back, then the front) or, with the “Glued binding” and “Layflat” presets, one sheet with the spine.',
     bookHelpStep3:
-      'With the « EventSlide standard » and « Bleed added by the printer » presets, compose the spine with the printer’s own tool. Either way, order a test copy first.',
+      'With the “EventSlide standard” and “Bleed added by the printer” presets, compose the spine with the printer’s own tool. Either way, order a test copy first.',
     bookDelete: 'Delete the book',
     bookDeleteTitle: 'Delete the book?',
     bookDeleteHint:
