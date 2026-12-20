@@ -5,6 +5,8 @@ const CHOICES: BookChoices = {
   title: 'Mariage',
   subtitle: '',
   style: 'classique',
+  cover: 'auto',
+  opener: 'auto',
   all: true,
   length: 'medium',
   showAuthors: false,

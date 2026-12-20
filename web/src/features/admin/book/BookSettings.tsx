@@ -20,6 +20,8 @@ import riso from '../bookStyles/riso.svg'
 import souvenir from '../bookStyles/souvenir.svg'
 import {
   CURVE_OFFERED_FROM,
+  BOOK_COVER_CHOICES,
+  BOOK_OPENER_CHOICES,
   ENDPAPER_CHOICES,
   GUESTBOOK_CHOICES,
   type BookChoices,
@@ -104,6 +106,37 @@ export function BookSettings({
           <p className={styles['hint']}>{t.admin.bookRisoInkNote}</p>
         ) : null}
         {fromWall ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
+      </fieldset>
+
+      <fieldset className={styles['group']}>
+        <legend className={styles['legend']}>{t.admin.bookLookLegend}</legend>
+        <p className={styles['hint']}>{t.admin.bookLookHint}</p>
+        <ChoiceChips
+          legend={t.admin.bookCoverKindLegend}
+          value={choices.cover}
+          options={BOOK_COVER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookCoverKinds[value],
+          }))}
+          onChange={(value) => {
+            BOOK_COVER_CHOICES.filter((choice) => choice === value).forEach((cover) =>
+              onChange({ cover }, 'cover'),
+            )
+          }}
+        />
+        <ChoiceChips
+          legend={t.admin.bookOpenerKindLegend}
+          value={choices.opener}
+          options={BOOK_OPENER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookOpenerKinds[value],
+          }))}
+          onChange={(value) => {
+            BOOK_OPENER_CHOICES.filter((choice) => choice === value).forEach((opener) =>
+              onChange({ opener }, 'opener'),
+            )
+          }}
+        />
       </fieldset>
 
       <fieldset className={styles['group']}>

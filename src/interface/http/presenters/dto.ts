@@ -2729,6 +2729,7 @@ export interface BookPreviewDto {
   readonly chapters: readonly {
     readonly index: number
     readonly numeral: string
+    readonly hour: string
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
@@ -2756,6 +2757,14 @@ export interface BookPreviewDto {
     readonly circledNote: string
     readonly emptyCase: string
     readonly collectionComplete: string
+    readonly cahier: {
+      readonly header: string
+      readonly name: string
+      readonly subject: string
+      readonly year: string
+      readonly yearValue: string
+    }
+    readonly hourSuffix: string
   }
   readonly gazette: BookPreviewGazetteDto | null
   readonly riso: BookPreviewRisoDto | null

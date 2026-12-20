@@ -323,6 +323,56 @@ describe('presentBookPages, the curve and the hour in the foot (spec 49, PR 5)',
   })
 })
 
+describe('presentBookPages, the cover and the opener the host chose (spec 49, PR 2)', () => {
+  const withOptions = (over: Record<string, unknown>) => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false, ...over })
+    return present(draft, input.photos, emptyEdits()).preview
+  }
+
+  it('describes the style as it always was when nothing is chosen', () => {
+    const preview = withOptions({})
+    expect(preview.look.cover).toBe('plain')
+    expect(preview.look.chapterOpener).toBe('centered')
+    expect(preview.gazette).toBeNull()
+    expect(preview.riso).toBeNull()
+  })
+
+  it('describes the cover and the opener that were chosen, on a style that does not draw them', () => {
+    const preview = withOptions({ cover: 'cahier', opener: 'hour' })
+    expect(preview.look.cover).toBe('cahier')
+    expect(preview.look.chapterOpener).toBe('hour')
+    expect(preview.style).toBe('classique')
+    expect(preview.texts.cahier.yearValue).toMatch(/^\d{4}$/)
+    expect(preview.chapters.every((c) => /^\d\d$/.test(c.hour))).toBe(true)
+  })
+
+  it('brings the words of La Gazette and the inks of Riso when their cover or opener is chosen elsewhere', () => {
+    const masthead = withOptions({ cover: 'masthead', opener: 'bandeau' })
+    expect(masthead.gazette).not.toBeNull()
+    expect(masthead.chapters.some((c) => c.brief.length > 0)).toBe(true)
+    expect(withOptions({ opener: 'flat' }).riso).not.toBeNull()
+    expect(withOptions({ opener: 'hour' }).gazette).toBeNull()
+  })
+})
+
+describe('presentBookPages, the year of the notebook cover (spec 49, PR 2)', () => {
+  it('falls back to the date of the party, then to the first photograph, when the book has no chapter', () => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false })
+    const plan = { ...draft.plan, chapters: [] }
+    const base = present(draft, input.photos, emptyEdits()).facts
+    const yearWith = (startsAt: Date | null) =>
+      presentBookPages(
+        plan,
+        { ...base, startsAt },
+        { names: new Map(), prompts: new Map(), edits: null },
+        new FakeBookTextMeasurer(),
+      ).texts.cahier.yearValue
+
+    expect(yearWith(new Date(Date.UTC(2031, 5, 1, 12)))).toBe('2031')
+    expect(yearWith(null)).toBe(String(input.photos[0]!.createdAt.getUTCFullYear()))
+  })
+})
+
 describe('the mission pages (spec 49)', () => {
   const missionAlbum = () => {
     const A = asMissionId('a')

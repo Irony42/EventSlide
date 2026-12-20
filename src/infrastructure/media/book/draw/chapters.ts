@@ -7,6 +7,7 @@ import { drawGlassine } from './noir'
 import { drawSeries } from './collection'
 import { drawBandeau } from './gazette'
 import { drawFlatOpener } from './riso'
+import { drawHourOpener, drawTabOpener } from './typed'
 
 export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: boolean): Promise<void> => {
   const { input } = ctx
@@ -19,6 +20,14 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
       chapterTitleWith(chapter, input.language, input.host, input.programme),
       chapterSubtitleWith(chapter, input.timeZone, input.language, input.host, input.programme),
     )
+    return
+  }
+  if (input.style.chapterOpener === 'hour' && !overPhoto) {
+    drawHourOpener(ctx, chapter)
+    return
+  }
+  if (input.style.chapterOpener === 'tab' && !overPhoto) {
+    drawTabOpener(ctx, chapter)
     return
   }
   if (input.style.chapterOpener === 'bandeau' && !overPhoto) {

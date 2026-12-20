@@ -5,9 +5,11 @@ import type { BookDraftDto, BookOptionsV2, RecomposeReport } from '../../../lib/
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookSettings } from './BookSettings'
 import {
+  coverChoiceOf,
   endpapersChoiceOf,
   guestbookChoiceOf,
   lengthOf,
+  openerChoiceOf,
   optionsOf,
   type BookChoices,
   type BookLimits,
@@ -20,6 +22,8 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   title: options.title,
   subtitle: options.subtitle,
   style: options.style,
+  cover: coverChoiceOf(options.cover),
+  opener: openerChoiceOf(options.opener),
   all: options.selection.kind === 'all' && limits.photos <= limits.maxPhotos,
   length: lengthOf(options.selection),
   showAuthors: options.showAuthors,
@@ -45,6 +49,9 @@ export const optionsBody = (
 ): BookOptionsV2 => ({
   ...options,
   ...optionsOf(choices, limits),
+  // The draft's own choice is replaced, `auto` included: an absent field would keep the old one.
+  cover: choices.cover === 'auto' ? undefined : choices.cover,
+  opener: choices.opener === 'auto' ? undefined : choices.opener,
   language: options.language,
   // Unticked, the stored choice goes (absent is off).
   ...(choices.missions ? {} : { missions: undefined }),

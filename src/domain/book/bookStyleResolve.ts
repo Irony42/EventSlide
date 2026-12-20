@@ -51,3 +51,10 @@ export const resolveStyleDef = (
   if (cover === def.cover && chapterOpener === def.chapterOpener) return def
   return { ...def, cover, chapterOpener }
 }
+
+/**
+ * What an opener asks of the plan: `contact` composes the chapter as contact sheets, `bandeau` puts the lead photograph on the
+ * chapter's own page, every other opener is a drawing of a text page (so the plan is the same under any of them).
+ */
+export const openerLayoutOf = (opener: BookChapterOpener): 'contact' | 'bandeau' | 'page' =>
+  opener === 'contact' || opener === 'bandeau' ? opener : 'page'

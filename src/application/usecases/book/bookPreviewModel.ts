@@ -165,6 +165,8 @@ export interface BookPreview {
   readonly chapters: readonly {
     readonly index: number
     readonly numeral: string
+    /** The hour the chapter starts at, two digits, in the book's time zone (the `hour` opener). */
+    readonly hour: string
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
@@ -194,6 +196,16 @@ export interface BookPreview {
     readonly circledNote: string
     readonly emptyCase: string
     readonly collectionComplete: string
+    /** The school-notebook cover's words (spec 49): the labels and the year of the evening. */
+    readonly cahier: {
+      readonly header: string
+      readonly name: string
+      readonly subject: string
+      readonly year: string
+      readonly yearValue: string
+    }
+    /** After the giant hour of the `hour` opener. */
+    readonly hourSuffix: string
   }
   /** The words and figures of La Gazette's pages; `null` for every other style. */
   readonly gazette: BookPreviewGazette | null

@@ -230,3 +230,25 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
     expect(proof.check.map((c) => c.kind)).toContain('captionTooLong')
   })
 })
+
+describe('measureBookFits, the cover and the opener the host chose (spec 49, PR 2)', () => {
+  it('measures the title in the box of the chosen cover and a chapter in the box of the chosen opener', () => {
+    const { measurer, asked } = recording()
+    const chosen: BookDraft = {
+      ...draft,
+      options: { ...draft.options, cover: 'typeBig', opener: 'tab' },
+      edits: {
+        ...draft.edits,
+        texts: { title: 'Notre soirée' },
+        chapters: { 0: { title: 'Le dîner' } },
+      },
+    }
+    measureBookFits(chosen, new Map(), measurer)
+
+    expect(asked.find((r) => r.text === 'Notre soirée')!.size).toBe(110)
+    expect(asked.find((r) => r.text === 'Le dîner')!.width).toBeCloseTo(160 * (72 / 25.4))
+    asked.length = 0
+    measureBookFits({ ...chosen, options: draft.options }, new Map(), measurer)
+    expect(asked.find((r) => r.text === 'Notre soirée')!.size).toBe(32)
+  })
+})

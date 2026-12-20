@@ -113,6 +113,7 @@ describe('BookEditor, a text that does not fit', () => {
         {
           index: 0,
           numeral: 'I',
+          hour: '21',
           title: 'La cérémonie',
           subtitle: '15 h',
           firstPage: 3,
