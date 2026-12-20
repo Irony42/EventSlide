@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookChunk } from '../../application/ports/bookFileStore'
-import type { BookRenderInput, PageTexts } from '../../application/ports/bookRenderer'
+import type { BookRenderInput, PageTexts, PhotoSource } from '../../application/ports/bookRenderer'
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
@@ -12,6 +12,7 @@ import { BOOK_STYLE_DEFS, resolveBookColours } from '../../domain/book/bookStyle
 import { pageCountOf } from '../../domain/book/bookTemplates'
 import { BOOK_TEXTS } from '../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../domain/book/testing/bookFixtures'
+import type { PhotoId } from '../../domain/shared/ids'
 import { TRIM_PT, drawPage, type TextTrace } from './book/drawBook'
 import { messageFits } from './book/testing/messageFits'
 import { facesShipped } from './book/testing/renderFixtures'
@@ -38,7 +39,7 @@ interface Setup {
   readonly missions?: Record<string, string>
   readonly messageTexts?: Record<string, string>
   readonly logo?: Uint8Array | null
-  readonly onPhoto?: (id: string) => void
+  readonly onPhoto?: (id: string, source: PhotoSource) => void
   readonly failOn?: string
 }
 
@@ -81,8 +82,8 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
     texts,
     cover: { title: 'Mariage de Léa', subtitle: '14 juin 2026', photoId: pickCoverPhoto(plan) },
     logo: setup.logo ?? null,
-    photo: async (id) => {
-      setup.onPhoto?.(id)
+    photo: async (id, source) => {
+      setup.onPhoto?.(id, source)
       if (id === setup.failOn) throw new Error('unreadable')
       return bytes.get(id) as Uint8Array
     },
@@ -480,7 +481,8 @@ describe('createPdfBookRenderer', () => {
       withPrint: false,
       input,
       faces: facesOf(input.style),
-      bytes: new Map([[id as never, await input.photo(id as never)]]),
+      has: (photoId: PhotoId) => photoId === (id as PhotoId),
+      source: (photoId: PhotoId) => input.photo(photoId, 'display'),
       prepared,
       texts: await input.pageTexts(page),
     })
@@ -546,6 +548,16 @@ describe('createPdfBookRenderer', () => {
     expect(packed.screen.length).toBeLessThan(readable.screen.length)
   })
 
+  it('never enlarges a photograph in the printer file: a 400 px original stays 400 px on a full page (spec 48, A1)', async () => {
+    const input = await inputOf({ photos: album(14), options: { style: 'magazine', printVersion: true } })
+
+    const { interior } = await render(input, false)
+
+    const widths = [...(interior as Buffer).toString('latin1').matchAll(/\/Subtype \/Image[^>]*?\/Width (\d+)/g)].map((m) => Number(m[1]))
+    expect(widths.length).toBeGreaterThan(5)
+    expect(Math.max(...widths)).toBeLessThanOrEqual(400)
+  })
+
   describe('pulling', () => {
     it('asks for the photographs of a page only when it draws it', async () => {
       const asked: string[] = []
@@ -561,6 +573,42 @@ describe('createPdfBookRenderer', () => {
       await iterator.return?.()
     })
 
+    it('asks for the original for the big boxes of a printer version and for the display file for the rest; a screen book alone only for display files (spec 48, A1)', async () => {
+      const asked: [string, PhotoSource][] = []
+      // A square book: the full pages and the double pages are big boxes, the grids and the thumbnails are small ones.
+      await render(
+        await inputOf({
+          photos: album(20),
+          options: { style: 'magazine', printVersion: true },
+          onPhoto: (id, source) => asked.push([id, source]),
+        }),
+      )
+      const screen: PhotoSource[] = []
+      await render(await inputOf({ photos: album(20), onPhoto: (_, source) => screen.push(source) }))
+
+      expect(new Set(asked.map(([, source]) => source))).toEqual(new Set(['original', 'display']))
+      expect(screen.length).toBeGreaterThan(0)
+      expect(new Set(screen)).toEqual(new Set(['display']))
+    })
+
+    it('reads each photograph once for the screen and the printer files together, one at a time, double page included', async () => {
+      const reads = new Map<string, number>()
+      const photos = Array.from({ length: 12 }, (_, i) =>
+        makePhoto({ minute: i, width: 1600, height: 900, guestId: guest(i), highlighted: i === 0 }),
+      )
+      const input = await inputOf({
+        photos: [...photos, ...album(10)],
+        options: { style: 'magazine', printVersion: true },
+        onPhoto: (id) => reads.set(id, (reads.get(id) ?? 0) + 1),
+      })
+
+      await render(input)
+
+      const cover = input.cover.photoId as string
+      expect(reads.size).toBeGreaterThan(10)
+      // The cover photograph is read for the covers and again for its own page; no other one is read twice.
+      for (const [id, count] of reads) expect(count).toBeLessThanOrEqual(id === cover ? 2 : 1)
+    })
     it('rejects when a photograph cannot be read, without writing the end of the book', async () => {
       const photos = album(8)
       const input = await inputOf({ photos, failOn: photos[4]?.id as string })
@@ -614,11 +662,8 @@ describe('the text of the story pages', () => {
           input,
           faces: facesOf(input.style),
           // A section opening of the Gazette carries its lead photograph: the image is real, the words are what is read.
-          bytes: new Map(
-            await Promise.all(
-              page.slots.map(async (slot) => [slot.photoId, await input.photo(slot.photoId)] as const),
-            ),
-          ),
+          has: (id) => page.slots.some((slot) => slot.photoId === id),
+          source: (id) => input.photo(id, 'display'),
           prepared: new Map(),
           texts: await input.pageTexts(page),
           trace,

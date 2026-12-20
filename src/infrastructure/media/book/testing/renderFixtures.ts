@@ -132,9 +132,8 @@ export const drawOne = async (
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
-  const bytes = new Map<PhotoId, Uint8Array>()
   const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
-  for (const id of wanted) bytes.set(id, await input.photo(id))
+  const ids = new Set<PhotoId>(wanted)
   const trace: TextTrace[] = []
   const ornaments: OrnamentTrace[] = []
   await draw({
@@ -143,7 +142,8 @@ export const drawOne = async (
     withPrint: false,
     input,
     faces: facesOf(input.style),
-    bytes,
+    has: (id) => ids.has(id),
+    source: (id) => input.photo(id, 'display'),
     prepared: new Map(),
     texts: options.page !== undefined ? await input.pageTexts(options.page) : await input.pageTexts({ template: 'blank', slots: [] } as unknown as PlanPage),
     trace,

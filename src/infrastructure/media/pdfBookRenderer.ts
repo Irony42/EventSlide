@@ -5,6 +5,7 @@ import type {
   BookRenderInput,
   BookRenderer,
   PageTexts,
+  PhotoSource,
 } from '../../application/ports/bookRenderer'
 import type { PlanPage } from '../../domain/book/bookPlan'
 import type { PhotoId } from '../../domain/shared/ids'
@@ -120,18 +121,33 @@ export const createPdfBookRenderer = ({
       }
     }
 
+    // One photograph's bytes at a time (spec 48, A1): an original weighs 4 to 15 MB, and the two halves of a double page, the
+    // screen then the printer draw of a page, read the same one in a row. What is kept is what was prepared, not the bytes.
+    let held: { readonly id: PhotoId; readonly from: PhotoSource; readonly bytes: Uint8Array } | null =
+      null
+    const source = async (id: PhotoId, from: PhotoSource): Promise<Uint8Array> => {
+      if (held !== null && held.id === id && held.from === from) return held.bytes
+      held = null
+      const bytes = await input.photo(id, from)
+      held = { id, from, bytes }
+      return bytes
+    }
+
+    let printOff = false
     const contextFor = (
       sink: Sink,
-      bytes: ReadonlyMap<PhotoId, Uint8Array>,
+      ids: ReadonlySet<PhotoId>,
       prepared: Map<string, Prepared>,
       texts: PageTexts,
     ): DrawContext => ({
       doc: sink.doc,
       mode: sink.mode,
-      withPrint,
+      // Once the printer version is dropped the screen pages stop preparing printer-size images for it.
+      withPrint: withPrint && !printOff,
       input,
       faces,
-      bytes,
+      has: (id) => ids.has(id),
+      source,
       prepared,
       texts,
     })
@@ -139,22 +155,20 @@ export const createPdfBookRenderer = ({
     let finished = false
     try {
       // ---------------------------------------------------------------- covers --
-      const coverBytes = new Map<PhotoId, Uint8Array>()
-      if (input.cover.photoId !== null) {
-        coverBytes.set(input.cover.photoId, await input.photo(input.cover.photoId))
-      }
+      const coverIds = new Set<PhotoId>()
+      if (input.cover.photoId !== null) coverIds.add(input.cover.photoId)
       const coverPrepared = new Map<string, Prepared>()
       addPage(screen)
-      await drawFrontCover(contextFor(screen, coverBytes, coverPrepared, EMPTY_TEXTS))
+      await drawFrontCover(contextFor(screen, coverIds, coverPrepared, EMPTY_TEXTS))
       addPage(screen) // the inside of the cover
-      await drawPage(contextFor(screen, new Map(), new Map(), EMPTY_TEXTS), blankPage, {
+      await drawPage(contextFor(screen, new Set(), new Map(), EMPTY_TEXTS), blankPage, {
         firstMessages: false,
       })
       if (cover !== null) {
         addPage(cover)
-        await drawBackCover(contextFor(cover, coverBytes, coverPrepared, EMPTY_TEXTS))
+        await drawBackCover(contextFor(cover, coverIds, coverPrepared, EMPTY_TEXTS))
         addPage(cover)
-        await drawFrontCover(contextFor(cover, coverBytes, coverPrepared, EMPTY_TEXTS))
+        await drawFrontCover(contextFor(cover, coverIds, coverPrepared, EMPTY_TEXTS))
       }
       yield* drain()
 
@@ -163,31 +177,27 @@ export const createPdfBookRenderer = ({
       const padding =
         printPages === null ? 0 : printPages.length - (input.plan.pages.length + wides)
       let printAt = 0
-      let printOff = false
       let firstMessages = true
       for (const page of input.plan.pages) {
         const texts =
           page.slots.length > 0 || page.messageIds !== undefined || page.template === 'thanks'
             ? await input.pageTexts(page)
             : EMPTY_TEXTS
-        const bytes = new Map<PhotoId, Uint8Array>()
-        for (const slot of page.slots) {
-          if (!bytes.has(slot.photoId)) bytes.set(slot.photoId, await input.photo(slot.photoId))
-        }
+        const ids = new Set<PhotoId>(page.slots.map((slot) => slot.photoId))
         const prepared = new Map<string, Prepared>()
         const isMessages = page.template === 'messages'
 
         if (page.template === 'wide') {
           for (const half of ['left', 'right'] as const) {
             addPage(screen)
-            await drawPage(contextFor(screen, bytes, prepared, texts), page, {
+            await drawPage(contextFor(screen, ids, prepared, texts), page, {
               firstMessages: false,
               half,
             })
           }
         } else {
           addPage(screen)
-          await drawPage(contextFor(screen, bytes, prepared, texts), page, { firstMessages })
+          await drawPage(contextFor(screen, ids, prepared, texts), page, { firstMessages })
         }
 
         if (interior !== null && printPages !== null && !printOff) {
@@ -196,7 +206,7 @@ export const createPdfBookRenderer = ({
           const count = page.template === 'wide' ? 2 : page.template === 'thanks' ? padding + 1 : 1
           for (const printed of printPages.slice(printAt, printAt + count)) {
             addPage(interior)
-            await drawPage(contextFor(interior, bytes, prepared, texts), printed, {
+            await drawPage(contextFor(interior, ids, prepared, texts), printed, {
               firstMessages,
             })
           }
