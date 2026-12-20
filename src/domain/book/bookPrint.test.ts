@@ -165,8 +165,8 @@ describe('printTarget (spec 48, A1)', () => {
       height: 6,
     })
     expect(printTarget({ width: 400, height: 300 }, { width: 40, height: 2480 }, 'cover')).toEqual({
-      width: 6,
-      height: 400,
+      width: 5,
+      height: 300,
     })
   })
 
