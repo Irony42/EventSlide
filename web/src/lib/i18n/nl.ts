@@ -1891,6 +1891,16 @@ export const nl: UiText = {
     bookMissions: 'Een hoofdstuk per opdracht',
     bookMissionsHint:
       'Voor elke opdracht die minstens 3 keer is beantwoord: een dubbele pagina, met het meest geliefde antwoord als opening en de antwoorden als contactvel. Zonder effect als die er niet zijn.',
+    bookGuestbookObjectLegend: 'Opmaak van de woorden',
+    bookGuestbookObjects: {
+      auto: 'Volgens de stijl',
+      postcards: 'Ansichtkaarten',
+      letters: 'Briefpapier',
+      columns: 'Kolommen',
+      cards: 'Indexkaarten',
+      pencil: 'Potlood',
+      back: 'Achterkant van een foto',
+    },
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
     bookFormNote:

@@ -16,6 +16,7 @@ const CHOICES: BookChoices = {
   showCaptions: false,
   guestbook: false,
   missions: false,
+  guestbookObject: 'auto',
   print: false,
 }
 const LIMITS: BookLimits = {
@@ -132,5 +133,21 @@ describe('BookSettings, the missions chapter (spec 49)', () => {
     const onChange = draw({ choices: { missions: true } })
     await userEvent.click(screen.getByRole('checkbox', { name: fr.admin.bookMissions }))
     expect(onChange).toHaveBeenCalledWith({ missions: false }, undefined)
+  })
+})
+
+describe('BookSettings, how the guest book words are set (spec 49)', () => {
+  it('offers the objects only when the guest book is in the book', () => {
+    draw({ limits: { messages: 5 }, choices: { guestbook: false } })
+    expect(screen.queryByRole('group', { name: fr.admin.bookGuestbookObjectLegend })).toBeNull()
+  })
+
+  it('sends the chosen object and asks the preview to show the guest book', async () => {
+    const onChange = draw({ limits: { messages: 5 }, choices: { guestbook: true } })
+    expect(
+      screen.getByRole('group', { name: fr.admin.bookGuestbookObjectLegend }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByText(fr.admin.bookGuestbookObjects.postcards))
+    expect(onChange).toHaveBeenCalledWith({ guestbookObject: 'postcards' }, 'messages')
   })
 })

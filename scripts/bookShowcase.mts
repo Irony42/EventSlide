@@ -6,13 +6,20 @@
  * Nothing it writes belongs in the repository.
  *
  *   npx tsx scripts/bookShowcase.mts --out <dir> [--images <dir of .webp or .jpg>] [--pages 1,2,3]
+ *   npx tsx scripts/bookShowcase.mts --out <dir> --originals <dir> [--photos 120] [--styles classique] [--no-png]
  *
  * The photographs are the crops of the images in `--images` (the mock-ups' pictures), cut to the
  * shapes guests send: mostly 3:4 phone portraits, some landscapes, a few squares. Pages become PNGs
  * through the browser's own PDF viewer (system Chrome, or Playwright's browser).
+ *
+ * `--originals <dir>` (spec 48, A1) draws the way the server does: the printer version from **original** phone photographs
+ * (12 Mpx JPEGs, made in `<dir>` from the mock-up pictures when it holds none; photograph `i` is file `i` modulo their number),
+ * the screen book from the `display` rendition (2560 px, q82, written once under `<dir>/_display`). Each is read from the disk
+ * **when the renderer asks**, as the use case does, so the peak of the process printed per style is the one a real book has.
+ * `--no-png` stops after the PDFs (a bench); `--print` takes the pages' PNGs from the printer interior instead of the screen book.
  */
 
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
@@ -62,6 +69,10 @@ const MISSION_PROMPTS: Record<string, string> = {
   mc: 'Montrez-nous votre plus beau pas de danse de toute la soirée, sans filtre',
 }
 const COUNT = Number(flag('--photos') ?? 74)
+/** `--originals <dir>`: draw from original phone photographs read from the disk on demand (spec 48, A1). */
+const ORIGINALS = flag('--originals')
+const NO_PNG = process.argv.includes('--no-png')
+const PRINT_PNG = process.argv.includes('--print')
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
 /**
@@ -127,6 +138,69 @@ const SHAPES: [number, number][] = [
 /** The pages of each book as the PDF has them (the plan's plus the two covers), to read a negative `--pages` entry from the end. */
 const totals = new Map<string, number>()
 
+/** Twelve-megapixel phone JPEGs (4000 x 3000, portrait and landscape), with sensor-like noise so they weigh what a phone's do. */
+const makeOriginals = async (dir: string, sources: Buffer[]): Promise<void> => {
+  const shapes: [number, number][] = [
+    [3000, 4000],
+    [4000, 3000],
+    [3000, 4000],
+    [3000, 4000],
+    [4000, 3000],
+    [3000, 4000],
+    [3000, 4000],
+    [3000, 3000],
+  ]
+  for (const [i, [width, height]] of shapes.entries()) {
+    const noise = Buffer.alloc(width * height * 3)
+    let state = 0x9e3779b1 + i
+    for (let at = 0; at < noise.length; at += 1) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      noise[at] = 80 + ((state >>> 24) % 96)
+    }
+    const picture = await sharp(sources[i % sources.length])
+      .resize(width, height, { fit: 'cover', position: 'attention' })
+      .toBuffer()
+    const out = await sharp(picture)
+      .composite([{ input: noise, raw: { width, height, channels: 3 }, blend: 'soft-light' }])
+      .jpeg({ quality: 92 })
+      .toBuffer()
+    await writeFile(join(dir, `phone-${i}.jpg`), out)
+  }
+}
+
+interface OriginalFile {
+  readonly original: string
+  readonly display: string
+  readonly width: number
+  readonly height: number
+}
+
+/** The files of `--originals`, their `display` renditions written beside them once. */
+const originalFiles = async (dir: string, sources: Buffer[]): Promise<OriginalFile[]> => {
+  await mkdir(join(dir, '_display'), { recursive: true })
+  let names = (await readdir(dir)).filter((name) => /\.jpe?g$/i.test(name)).sort()
+  if (names.length === 0) {
+    await makeOriginals(dir, sources)
+    names = (await readdir(dir)).filter((name) => /\.jpe?g$/i.test(name)).sort()
+  }
+  const files: OriginalFile[] = []
+  for (const name of names) {
+    const original = join(dir, name)
+    const display = join(dir, '_display', name)
+    const meta = await sharp(original).metadata()
+    try {
+      await stat(display)
+    } catch {
+      await sharp(original)
+        .resize(2560, 2560, { fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 82 })
+        .toFile(display)
+    }
+    files.push({ original, display, width: meta.width as number, height: meta.height as number })
+  }
+  return files
+}
+
 const main = async (): Promise<void> => {
   await mkdir(OUT, { recursive: true })
   const files = (await readdir(IMAGES)).filter((name) => /\.(webp|jpe?g|png)$/i.test(name)).sort()
@@ -136,8 +210,17 @@ const main = async (): Promise<void> => {
   const start = Date.UTC(2026, 5, 14, 14, 0)
   const photos: BookPhoto[] = []
   const bytes = new Map<PhotoId, Uint8Array>()
+  // The server's own limits (sharpImageProcessor.ts), so the peak printed is the one a real box has.
+  if (ORIGINALS !== undefined) {
+    sharp.cache({ files: 0, memory: 64 })
+    sharp.concurrency(2)
+  }
+  const originals = ORIGINALS === undefined ? null : await originalFiles(ORIGINALS, sources)
+  const fileOf = new Map<PhotoId, OriginalFile>()
   for (let i = 0; i < COUNT; i += 1) {
-    const [width, height] = SHAPES[i % SHAPES.length] as [number, number]
+    const file = originals === null ? null : (originals[i % originals.length] as OriginalFile)
+    const [width, height] =
+      file === null ? (SHAPES[i % SHAPES.length] as [number, number]) : [file.width, file.height]
     const id = asPhotoId(`demo-${String(i).padStart(3, '0')}`)
     const moment = Math.floor((i * 3) / COUNT)
     photos.push({
@@ -152,13 +235,15 @@ const main = async (): Promise<void> => {
       challengeId: null,
       hasCaption: i % 2 === 0,
     })
-    bytes.set(
-      id,
-      await sharp(sources[i % sources.length])
-        .resize(width, height, { fit: 'cover', position: i % 2 === 0 ? 'attention' : 'centre' })
-        .jpeg({ quality: 82 })
-        .toBuffer(),
-    )
+    if (file !== null) fileOf.set(id, file)
+    else
+      bytes.set(
+        id,
+        await sharp(sources[i % sources.length])
+          .resize(width, height, { fit: 'cover', position: i % 2 === 0 ? 'attention' : 'centre' })
+          .jpeg({ quality: 82 })
+          .toBuffer(),
+      )
   }
   const messages: BookMessage[] = MESSAGES.map((text, i) => ({
     id: asGuestbookEntryId(`m${i}`),
@@ -342,7 +427,12 @@ const main = async (): Promise<void> => {
       },
       ...(host === undefined ? {} : { host }),
       logo: null,
-      photo: async (id) => bytes.get(id) as Uint8Array,
+      // The server's way: one file read when the renderer asks, nothing held here.
+      photo: async (id, source = 'display') => {
+        const file = fileOf.get(id)
+        if (file === undefined) return bytes.get(id) as Uint8Array
+        return readFile(source === 'original' ? file.original : file.display)
+      },
       pageTexts,
       closing: {
         videosNote: texts.videosNotIncluded(3),
@@ -388,6 +478,7 @@ const main = async (): Promise<void> => {
     }
   }
 
+  if (NO_PNG) return
   // ---- pages to PNG, through the browser's PDF viewer ----
   let browser
   try {
@@ -399,12 +490,17 @@ const main = async (): Promise<void> => {
     const missionPages = MISSIONS ? (missionPagesOf.get(style) as number[]) : PAGES
     for (const wanted of missionPages) {
       const n = wanted < 0 ? (totals.get(style) as number) + 1 + wanted : wanted
-      const url = `file:///${join(OUT, `${style}.pdf`).replaceAll('\\', '/')}#page=${n}&zoom=page-fit&toolbar=0&navpanes=0&view=Fit`
+      const url = `file:///${join(OUT, PRINT_PNG ? `${style}-imprimeur.pdf` : `${style}.pdf`).replaceAll('\\', '/')}#page=${n}&zoom=page-fit&toolbar=0&navpanes=0&view=Fit`
       // A page of its own each time: the viewer ignores a changed #page on the document it holds.
       const page = await browser.newPage({ viewport: { width: 1000, height: 1000 } })
       await page.goto(url)
       await page.waitForTimeout(1200)
-      await page.screenshot({ path: join(OUT, `${style}-p${String(n).padStart(2, '0')}.png`) })
+      await page.screenshot({
+        path: join(
+          OUT,
+          `${style}${PRINT_PNG ? '-imprimeur' : ''}-p${String(n).padStart(2, '0')}.png`,
+        ),
+      })
       await page.close()
     }
   }

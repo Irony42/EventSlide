@@ -2455,6 +2455,16 @@ export const fr = {
     bookMissions: 'Un chapitre par mission',
     bookMissionsHint:
       'Pour chaque mission relevée au moins 3 fois : une double page, avec la plus aimée en ouverture et les réponses en planche. Sans effet s’il n’y en a pas.',
+    bookGuestbookObjectLegend: 'Mise en page des mots',
+    bookGuestbookObjects: {
+      auto: 'Selon le style',
+      postcards: 'Cartes postales',
+      letters: 'Papier à lettres',
+      columns: 'Colonnes',
+      cards: 'Fiches',
+      pencil: 'Crayon gras',
+      back: 'Dos de photo',
+    },
     bookPrintVersion: 'Version pour l’imprimeur',
     bookPrintVersionHint:
       'Deux fichiers en plus, avec fonds perdus, à envoyer à un imprimeur en ligne.',

@@ -2494,6 +2494,16 @@ export const de: UiText = {
     bookMissions: 'Ein Kapitel pro Mission',
     bookMissionsHint:
       'Für jede Mission, die mindestens 3 Mal beantwortet wurde: eine Doppelseite, mit der beliebtesten Antwort als Auftakt und allen Antworten als Kontaktbogen. Ohne Wirkung, wenn es keine gibt.',
+    bookGuestbookObjectLegend: 'Gestaltung der Worte',
+    bookGuestbookObjects: {
+      auto: 'Je nach Stil',
+      postcards: 'Postkarten',
+      letters: 'Briefpapier',
+      columns: 'Spalten',
+      cards: 'Karteikarten',
+      pencil: 'Bleistift',
+      back: 'Rückseite eines Abzugs',
+    },
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',

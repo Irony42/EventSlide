@@ -2388,6 +2388,16 @@ export const en: UiText = {
     bookMissions: 'A chapter for each mission',
     bookMissionsHint:
       'For each mission answered at least 3 times: a double page, the most loved answer on the opening and the answers as a contact sheet. No effect when there are none.',
+    bookGuestbookObjectLegend: 'How the words are set',
+    bookGuestbookObjects: {
+      auto: 'Style default',
+      postcards: 'Postcards',
+      letters: 'Letter paper',
+      columns: 'Columns',
+      cards: 'Index cards',
+      pencil: 'Pencil',
+      back: 'Back of a print',
+    },
     bookPrintVersion: 'Printer version',
     bookPrintVersionHint: 'Two extra files, with bleed, to send to an online printer.',
     bookFormNote:

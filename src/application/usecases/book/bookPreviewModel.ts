@@ -1,5 +1,6 @@
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import type { ContentsEntry } from '../../../domain/book/bookContents'
+import type { GuestbookObject, GuestbookPlace } from '../../../domain/book/bookGuestbook'
 import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import type { BookFits } from '../../../domain/book/bookProof'
 import type { BookColours, BookStyleDef } from '../../../domain/book/bookStyles'
@@ -65,6 +66,8 @@ export interface BookPreviewPage {
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   /** The first `messages` page carries the guest book's heading. */
   readonly firstMessages: boolean
+  /** Spec 49: where each message of the page sits when the guest book is an object (postcards, cards...); absent for the plain and Gazette looks. */
+  readonly guestbookPlaces?: readonly GuestbookPlace[]
   /** A `contactSheet`: the views circled in pencil (ids), and the words of its header. */
   readonly circled: readonly PhotoId[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
@@ -128,6 +131,8 @@ export interface BookPreview {
     readonly chapterOpener: BookStyleDef['chapterOpener']
     readonly completionPage: boolean
     readonly minBodySize: number
+    /** Spec 49: the object the guest book is drawn as. */
+    readonly guestbook?: GuestbookObject
   }
   readonly language: EventLanguage
   readonly cover: {

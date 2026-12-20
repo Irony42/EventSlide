@@ -2459,6 +2459,16 @@ export const es: UiText = {
     bookMissions: 'Un capítulo por misión',
     bookMissionsHint:
       'Para cada misión respondida al menos 3 veces: una doble página, con la respuesta más querida como apertura y las respuestas en hoja de contactos. Sin efecto si no hay ninguna.',
+    bookGuestbookObjectLegend: 'Presentación de las palabras',
+    bookGuestbookObjects: {
+      auto: 'Según el estilo',
+      postcards: 'Postales',
+      letters: 'Papel de cartas',
+      columns: 'Columnas',
+      cards: 'Fichas',
+      pencil: 'Lápiz',
+      back: 'Reverso de una foto',
+    },
     bookPrintVersion: 'Versión para la imprenta',
     bookPrintVersionHint: 'Dos archivos más, con sangrado, para enviar a una imprenta en línea.',
     bookFormNote:
