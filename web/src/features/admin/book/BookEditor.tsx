@@ -196,11 +196,11 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           return
         }
         // Touching the photograph that is open puts its sheet down.
-        select(photoId === selected ? null : photoId)
+        select(photoId === selected && tab === 'edit' ? null : photoId)
       },
       onDrop: (from, to) => void swap(from, to),
     }
-  }, [locked, marks, selected, mode, place, select, swap])
+  }, [locked, marks, selected, mode, place, select, swap, tab])
 
   const see = (item: BookProofItemDto): void => {
     if (preview === null) return

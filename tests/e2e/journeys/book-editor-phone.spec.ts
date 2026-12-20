@@ -89,11 +89,11 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     await phone.addStyleTag({ content: 'html { font-size: 200% !important; }' })
     for (const tab of [e.tabSettings, e.tabProof, e.tabEdit, e.tabTexts]) {
       await phone.getByRole('tab', { name: tab }).click()
-      await phone.waitForTimeout(150)
-      expect(
-        await phone.evaluate(() => document.documentElement.scrollWidth),
-        `the ${tab} tab at 200 %`,
-      ).toBeLessThanOrEqual(390)
+      await expect
+        .poll(() => phone.evaluate(() => document.documentElement.scrollWidth), {
+          message: `the ${tab} tab at 200 %`,
+        })
+        .toBeLessThanOrEqual(390)
     }
     await phone.addStyleTag({ content: 'html { font-size: 100% !important; }' })
 

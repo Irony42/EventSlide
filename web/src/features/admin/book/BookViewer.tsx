@@ -194,7 +194,7 @@ export function BookViewer({
           <span>{spreadLabel(t, spread)}</span>
           {alone && numbered?.kind !== 'page' ? null : (
             <span className={styles['count']}>
-              {alone && numbered?.kind === 'page'
+              {numbered?.kind === 'page' && alone
                 ? `${numbered.number} / ${planPages}`
                 : t.bookPage.spreadPosition(index + 1, spreads.length)}
             </span>
