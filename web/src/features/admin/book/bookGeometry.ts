@@ -171,6 +171,13 @@ export const stickerFrame = (
 /** Hearts a photograph needs to be a favourite (mirrors `FAVOURITE_MIN_HEARTS` in `src/domain/book/bookPlan.ts`). */
 export const FAVOURITE_MIN_HEARTS = 3
 
+export interface AimStyle {
+  readonly objectPosition?: string
+  readonly transformOrigin?: string
+  readonly transform?: string
+  readonly clipPath?: string
+}
+
 export interface Aim {
   readonly x: number
   readonly y: number
@@ -226,45 +233,40 @@ export const focalObjectPosition = (
   }
 }
 
-/** The region as CSS `object-view-box` insets (percent of the photograph): what a zoomed crop shows. */
-export const focalViewBox = (
-  image: { readonly width: number; readonly height: number },
-  boxAspect: number,
-  focal: Aim,
-): {
-  readonly top: number
-  readonly right: number
-  readonly bottom: number
-  readonly left: number
-} => {
-  const region = focalRegion(image, boxAspect, focal)
-  return {
-    top: (region.top / image.height) * 100,
-    right: ((image.width - region.left - region.width) / image.width) * 100,
-    bottom: ((image.height - region.top - region.height) / image.height) * 100,
-    left: (region.left / image.width) * 100,
-  }
-}
-
 /**
  * The style of a photograph the host aimed, in a box of `box` (percent of the page) on a page `span` wide per unit of height:
  * what every style component that crops with `object-fit: cover` spreads onto its `<img>` (spec 47, 4.10). `object-position`
- * at zoom 1; a zoomed crop is the region itself as the image's view box (the box then covers it exactly). Nothing without a
- * point: the book keeps its own crop.
+ * alone at zoom 1. Zoomed, the same cover crop is scaled about the point that puts the frame on the box's edges, and clipped (in
+ * the image's own space, so no parent needs `overflow: hidden`) to what the box showed: plain CSS every browser knows, no
+ * `object-view-box`. Nothing without a point: the book keeps its own crop.
  */
 export const aimStyle = (
   photo: { readonly width: number; readonly height: number },
   box: { readonly w: number; readonly h: number },
   span: number,
   focal: Aim | null | undefined,
-): { readonly objectPosition?: string; readonly objectViewBox?: string } => {
+): AimStyle => {
   if (focal == null) return {}
   const aspect = (box.w * span) / box.h
-  if ((focal.zoom ?? 1) <= 1) {
-    const at = focalObjectPosition(photo, aspect, focal)
-    return { objectPosition: `${at.x}% ${at.y}%` }
-  }
-  const v = focalViewBox(photo, aspect, focal)
+  const at = focalObjectPosition(photo, aspect, focal)
+  const objectPosition = `${at.x}% ${at.y}%`
+  const zoom = between(focal.zoom ?? 1, MIN_ZOOM, MAX_ZOOM)
+  if (zoom <= 1) return { objectPosition }
+  // The zoom-1 region (what the box shows at rest) and the zoomed one inside it, as shares of the box.
+  const rest = focalRegion(photo, aspect, { x: focal.x, y: focal.y })
+  const now = focalRegion(photo, aspect, focal)
+  const origin = (from: number, size: number, at0: number): number =>
+    ((((from - at0) / size) * zoom) / (zoom - 1)) * 100
+  const ox = origin(now.left, rest.width, rest.left)
+  const oy = origin(now.top, rest.height, rest.top)
   const r = (value: number): number => Math.round(value * 10000) / 10000
-  return { objectViewBox: `inset(${r(v.top)}% ${r(v.right)}% ${r(v.bottom)}% ${r(v.left)}%)` }
+  // The box's own rectangle in the image's space before it is scaled about the origin.
+  const lo = (o: number): number => o - o / zoom
+  const hi = (o: number): number => 100 - (o + (100 - o) / zoom)
+  return {
+    objectPosition,
+    transformOrigin: `${r(ox)}% ${r(oy)}%`,
+    transform: `scale(${r(zoom)})`,
+    clipPath: `inset(${r(lo(oy))}% ${r(hi(ox))}% ${r(hi(oy))}% ${r(lo(ox))}%)`,
+  }
 }

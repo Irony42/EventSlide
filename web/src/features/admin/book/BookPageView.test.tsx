@@ -1279,6 +1279,32 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
   })
 
+  it('draws a 2x crop as the cover crop scaled about the frame and clipped to the box, with no object-view-box', () => {
+    const slot = {
+      x: 8,
+      y: 8,
+      w: 84,
+      h: 84,
+      contain: false,
+      hero: true,
+      caption: { room: 0, box: null, credit: null },
+    }
+    const photo = aPreviewPhoto('p1', { width: 3000, height: 2000 })
+    const zoomed = aPreviewPage(
+      'twoStack',
+      [photo],
+      [],
+      [{ ...slot, focal: { x: 0.5, y: 0.5, zoom: 2 } }],
+    )
+    const preview = aBookPreview({ pages: [zoomed] })
+    const { container } = draw(preview, page(preview, 'twoStack'))
+    const img = container.querySelector('img') as HTMLElement
+    expect(img.style.transform).toBe('scale(2)')
+    expect(img.style.transformOrigin).toBe('50% 50%')
+    expect(img.style.clipPath).toBe('inset(25%)')
+    expect(img.getAttribute('style')).not.toContain('object-view-box')
+  })
+
   it('aims a photograph the host cropped with object-position, and leaves the others alone', () => {
     const slot = {
       x: 8,

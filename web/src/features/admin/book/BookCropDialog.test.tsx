@@ -181,7 +181,11 @@ describe('BookCropDialog', () => {
   it('shows what the page will show: the preview is the box of the page with the crop', () => {
     setup({ x: 0.5, y: 0.5, zoom: 2 })
     const img = screen.getByTestId('crop-preview').querySelector('img')!
-    expect(img.getAttribute('style')).toContain('object-view-box: inset(25% 33.3333%)')
+    expect(img.getAttribute('style')).not.toContain('object-view-box')
+    // The preview's box is 1:1 on a 3:2 photograph: the zoom-1 frame is 2/3 wide, the 2x one a third, centred.
+    expect(img.style.transform).toBe('scale(2)')
+    expect(img.style.transformOrigin).toBe('50% 50%')
+    expect(img.style.clipPath).toBe('inset(25%)')
     expect(screen.getByText(e.cropPreview)).toBeVisible()
   })
 

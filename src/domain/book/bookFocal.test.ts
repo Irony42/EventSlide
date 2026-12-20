@@ -3,7 +3,6 @@ import {
   extractRect,
   focalObjectPosition,
   focalRegion,
-  focalViewBox,
   MAX_ZOOM,
   MIN_ZOOM,
   zoomOf,
@@ -100,16 +99,11 @@ describe('the crop the host aimed', () => {
     })
   })
 
-  it('ignores the zoom for object-position and gives the region as view box insets', () => {
+  it('ignores the zoom for object-position', () => {
     const image = { width: 3000, height: 2000 }
     expect(focalObjectPosition(image, 1, { x: 0.25, y: 0.9, zoom: 3 })).toEqual(
       focalObjectPosition(image, 1, { x: 0.25, y: 0.9 }),
     )
-    const v = focalViewBox(image, 1, { x: 0.5, y: 0.5, zoom: 2 })
-    expect(v.left).toBeCloseTo(1000 / 30, 9)
-    expect(v.right).toBeCloseTo(1000 / 30, 9)
-    expect(v.top).toBeCloseTo(25, 9)
-    expect(v.bottom).toBeCloseTo(25, 9)
   })
 
   it('takes whole pixels of the zoomed region for the PDF', () => {

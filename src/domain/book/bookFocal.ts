@@ -4,7 +4,7 @@ import type { BookFocal } from './bookDraft'
  * Spec 47, 4.10: the crop of a photograph the host aimed. The region a box takes is the largest one of the box's shape that
  * fits in the image, shrunk by the zoom (1 to 3, absent = 1), centred as near the focal point as the image allows (never past
  * its edge): the frame never leaves the photograph. Without a point the book keeps its own crop (`attention`). The PDF extracts
- * this region; the browser shows the same one (`focalObjectPosition` at zoom 1, `focalViewBox` zoomed, mirrored in
+ * this region; the browser shows the same one (`focalObjectPosition` at zoom 1, a scale and clip of it zoomed, mirrored in
  * `web/src/features/admin/book/bookGeometry.ts` and held equal by a contract test).
  */
 
@@ -55,29 +55,6 @@ export const focalObjectPosition = (
   return {
     x: roomX < 1e-9 ? 50 : (region.left / roomX) * 100,
     y: roomY < 1e-9 ? 50 : (region.top / roomY) * 100,
-  }
-}
-
-/**
- * The region as CSS `object-view-box` insets, in percent of the image (top, right, bottom, left): what a browser shows when the
- * crop is zoomed (the box then shows the view box with a plain `cover`, the region having the box's own shape).
- */
-export const focalViewBox = (
-  image: PixelSize,
-  boxAspect: number,
-  focal: BookFocal,
-): {
-  readonly top: number
-  readonly right: number
-  readonly bottom: number
-  readonly left: number
-} => {
-  const region = focalRegion(image, boxAspect, focal)
-  return {
-    top: (region.top / image.height) * 100,
-    right: ((image.width - region.left - region.width) / image.width) * 100,
-    bottom: ((image.height - region.top - region.height) / image.height) * 100,
-    left: (region.left / image.width) * 100,
   }
 }
 
