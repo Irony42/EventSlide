@@ -1,3 +1,4 @@
+import type { GuestbookObject } from '../../domain/book/bookGuestbook'
 import type { BookHostTexts } from '../../domain/book/bookHostTexts'
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
 import type { BookColours, BookStyleDef } from '../../domain/book/bookStyles'
@@ -48,6 +49,8 @@ export interface BookRenderInput {
   /** The automatic retouch of the photographs (spec 48, 4.3): the lift of dark ones, and the printer version's sharpening. */
   readonly retouch: boolean
   readonly style: BookStyleDef
+  /** Spec 49: what the guest book is drawn as (the host's choice, else the style's own look). Absent: the style's own. */
+  readonly guestbook?: GuestbookObject
   readonly colours: BookColours
   readonly language: EventLanguage
   /** The host's zone: the hours of a chapter's subtitle are read in it. */

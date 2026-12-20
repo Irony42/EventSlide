@@ -2456,6 +2456,16 @@ export const es: UiText = {
     bookGuestbook: 'Palabras del libro de visitas',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensaje escrito', other: `${t.number(count)} mensajes escritos` })}.${count > max ? ` Los primeros ${t.number(max)} irán en el libro.` : ''} Los mensajes de voz no van en el libro.`,
+    bookGuestbookObjectLegend: 'Presentación de las palabras',
+    bookGuestbookObjects: {
+      auto: 'Según el estilo',
+      postcards: 'Postales',
+      letters: 'Papel de cartas',
+      columns: 'Columnas',
+      cards: 'Fichas',
+      pencil: 'Lápiz',
+      back: 'Reverso de una foto',
+    },
     bookPrintVersion: 'Versión para la imprenta',
     bookPrintVersionHint: 'Dos archivos más, con sangrado, para enviar a una imprenta en línea.',
     bookRetouch: 'Retoque automático',

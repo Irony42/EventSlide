@@ -1,3 +1,4 @@
+import { guestbookObjectOf } from '../../../../domain/book/bookGuestbook'
 import type { OrnamentTrace } from '../draw/context'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
@@ -95,6 +96,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     printPages: null,
     retouch: autoRetouchOf(options),
     style: BOOK_STYLE_DEFS[options.style],
+    guestbook: guestbookObjectOf(options.style, options.guestbook),
     colours: resolveBookColours(options.style, 345),
     language: options.language,
     timeZone: options.timeZone,

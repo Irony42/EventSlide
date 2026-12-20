@@ -2452,6 +2452,16 @@ export const fr = {
     bookGuestbook: 'Mots du livre d’or',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 message écrit', other: `${t.number(count)} messages écrits` })}.${count > max ? ` Les ${t.number(max)} premiers iront dans le livre.` : ''} Les messages vocaux ne vont pas dans le livre.`,
+    bookGuestbookObjectLegend: 'Mise en page des mots',
+    bookGuestbookObjects: {
+      auto: 'Selon le style',
+      postcards: 'Cartes postales',
+      letters: 'Papier à lettres',
+      columns: 'Colonnes',
+      cards: 'Fiches',
+      pencil: 'Crayon gras',
+      back: 'Dos de photo',
+    },
     bookPrintVersion: 'Version pour l’imprimeur',
     bookPrintVersionHint:
       'Deux fichiers en plus, avec fonds perdus, à envoyer à un imprimeur en ligne.',

@@ -1420,3 +1420,76 @@ describe('BookPageView, the host aimed crop in every style that crops (spec 47, 
     expect(positions(draw(untouched, page(untouched, 'twoSide')).container)).toEqual([''])
   })
 })
+
+describe('BookPageView, the guest book as objects (spec 49)', () => {
+  const place = (y: number) => ({
+    frame: { x: 5.7, y, w: 88.6, h: 40 },
+    text: { x: 8.5, y: y + 3.3, w: 54, h: 33 },
+    author: { x: 66.6, y: y + 17, w: 24, h: 6.6 },
+  })
+  const objectPreview = (object: string, messages: { text: string; author: string | null }[]) => {
+    const base = aBookPreview()
+    return aBookPreview({
+      look: { ...base.look, guestbook: object },
+      pages: [
+        aPreviewPage('messages', [], [], [], {
+          firstMessages: true,
+          messages,
+          guestbookPlaces: [place(12.4), place(55.2)].slice(0, Math.max(1, messages.length)),
+        }),
+      ],
+    })
+  }
+
+  it.each(['postcards', 'letters', 'cards', 'pencil', 'back'])(
+    'draws every message of a %s page on its own sheet, with its author, under the heading',
+    (object) => {
+      const preview = objectPreview(object, [
+        { text: 'Bravo les mariés', author: 'Zoé' },
+        { text: 'Merci pour tout', author: null },
+      ])
+      const { container } = draw(preview, page(preview, 'messages'))
+
+      expect(screen.getByText(preview.texts.guestbook)).toBeVisible()
+      expect(screen.getByText('Bravo les mariés')).toBeVisible()
+      expect(screen.getByText('Merci pour tout')).toBeVisible()
+      expect(screen.getByText(object === 'postcards' ? 'Zoé' : '— Zoé')).toBeVisible()
+      expect(container.querySelectorAll('[data-object] > div')).toHaveLength(2)
+    },
+  )
+
+  it('sets a dark page’s sheets in cream (Album noir)', () => {
+    const preview = {
+      ...objectPreview('cards', [{ text: 'Bravo', author: null }]),
+      style: 'noir' as const,
+    }
+    const { container } = draw(preview, page(preview, 'messages'))
+
+    expect(container.querySelector('[data-object]')).toHaveAttribute('data-dark', 'true')
+  })
+
+  it('flows the messages of a columns page in two columns of one box', () => {
+    const preview = objectPreview('columns', [
+      { text: 'Bravo\nles mariés', author: 'Zoé' },
+      { text: 'Merci', author: null },
+    ])
+    draw(preview, page(preview, 'messages'))
+
+    expect(screen.getByText('les mariés')).toBeVisible()
+    expect(screen.getByText('— Zoé')).toBeVisible()
+    expect(screen.getByText('Merci')).toBeVisible()
+  })
+
+  it('draws the plain page when the places are absent (the style’s own look)', () => {
+    const preview = aBookPreview({
+      pages: [
+        aPreviewPage('messages', [], [{ x: 10, y: 16, w: 38, h: 34 }], [], {
+          messages: [{ text: 'Suite', author: null }],
+        }),
+      ],
+    })
+    const { container } = draw(preview, page(preview, 'messages'))
+
+    expect(container.querySelector('[data-object]')).toBeNull()
+  })
+})

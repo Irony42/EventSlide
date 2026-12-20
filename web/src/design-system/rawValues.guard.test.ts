@@ -136,6 +136,14 @@ const ALLOWED: Readonly<
       'the reduced-motion rule collapses every animation and transition to 0.01ms on purpose: ' +
       'a hair above zero, so `animationend` still fires and nothing waits for a motion that is off',
   },
+  'features/admin/book/BookGuestbook.module.css': {
+    kind: 'colour',
+    lines: 10,
+    reason:
+      'the guest book objects of the photo book (spec 49) are paper: the sheet is the page’s own paper ' +
+      'lightened (cream on a dark page) and its shadow, tape and stamp are mixes of the book’s colours ' +
+      'with white, black or tan, as draw/guestbookObjects.ts mixes them in the PDF; none is an interface colour',
+  },
   'design-system/components/Garland.module.css': {
     kind: 'duration',
     lines: 14,
