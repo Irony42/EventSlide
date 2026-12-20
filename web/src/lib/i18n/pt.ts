@@ -1876,7 +1876,8 @@ export const pt: UiText = {
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensagem escrita', other: `${t.number(count)} mensagens escritas` })}.${count > max ? ` As ${t.number(max)} primeiras entrarão no livro.` : ''} As mensagens de voz não entram no livro.`,
     bookTimeline: 'A curva da noite',
-    bookTimelineHint: 'Uma página a mais: as fotos recebidas a cada quarto de hora, com o pico da noite.',
+    bookTimelineHint:
+      'Uma página a mais: as fotos recebidas a cada quarto de hora, com o pico da noite.',
     bookHourFooter: 'A hora no rodapé das páginas',
     bookHourFooterHint: 'A hora da primeira foto de cada página de fotos, em pequeno, no rodapé.',
     bookPrintVersion: 'Versão para a gráfica',

@@ -53,8 +53,12 @@ describe('recompose: the settings change (4.6)', () => {
 
   it('composes the curve page when the host asks for it, keeps the plan when the option stays off, and drops the page when it is withdrawn', () => {
     // absent, false and the hour in the foot are the same plan: nothing is composed again
-    expect(recompose(worked.draft, { ...worked.draft.options, timeline: false }, input).report.planKept).toBe(true)
-    expect(recompose(worked.draft, { ...worked.draft.options, hourFooter: true }, input).report.planKept).toBe(true)
+    expect(
+      recompose(worked.draft, { ...worked.draft.options, timeline: false }, input).report.planKept,
+    ).toBe(true)
+    expect(
+      recompose(worked.draft, { ...worked.draft.options, hourFooter: true }, input).report.planKept,
+    ).toBe(true)
 
     const on = recompose(worked.draft, { ...worked.draft.options, timeline: true }, input)
     expect(on.report.planKept).toBe(false)

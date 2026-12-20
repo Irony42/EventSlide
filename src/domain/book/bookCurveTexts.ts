@@ -22,10 +22,11 @@ export interface CurveTexts {
   /** The label of an hour on the axis: "22 h", "10 PM". */
   readonly tick: (hour: number) => string
   /** The text a screen reader says for the chart. */
-  readonly label: (time: string, peak: string) => string
+  readonly label: (unit: CurveUnit, time: string, peak: string) => string
 }
 
-const PM = (hour: number): string => `${hour % 12 === 0 ? 12 : hour % 12}${NBSP}${hour < 12 ? 'AM' : 'PM'}`
+const PM = (hour: number): string =>
+  `${hour % 12 === 0 ? 12 : hour % 12}${NBSP}${hour < 12 ? 'AM' : 'PM'}`
 
 export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
   fr: {
@@ -35,7 +36,8 @@ export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
     caption: (unit, time, peak, total) =>
       `Le pic\u00a0: ${time}, ${peak} en ${unit === 15 ? 'un quart d’heure' : 'une heure'}. Au total, ${total}.`,
     tick: (hour) => `${hour}${NBSP}h`,
-    label: (time, peak) => `Photos par quart d’heure, pic à ${time} avec ${peak}`,
+    label: (unit, time, peak) =>
+      `Photos ${unit === 15 ? 'par quart d’heure' : 'par heure'}, pic à ${time} avec ${peak}`,
   },
   en: {
     title: 'The curve of the evening',
@@ -44,7 +46,8 @@ export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
     caption: (unit, time, peak, total) =>
       `The peak: ${time}, ${peak} in ${unit === 15 ? 'a quarter of an hour' : 'one hour'}. ${total} in all.`,
     tick: PM,
-    label: (time, peak) => `Photos per quarter hour, peaking at ${time} with ${peak}`,
+    label: (unit, time, peak) =>
+      `Photos ${unit === 15 ? 'per quarter hour' : 'per hour'}, peaking at ${time} with ${peak}`,
   },
   de: {
     title: 'Die Kurve des Abends',
@@ -53,7 +56,8 @@ export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
     caption: (unit, time, peak, total) =>
       `Der Höhepunkt: ${time}, ${peak} in ${unit === 15 ? 'einer Viertelstunde' : 'einer Stunde'}. Insgesamt ${total}.`,
     tick: (hour) => `${hour}${NBSP}Uhr`,
-    label: (time, peak) => `Fotos pro Viertelstunde, Höhepunkt um ${time} mit ${peak}`,
+    label: (unit, time, peak) =>
+      `Fotos ${unit === 15 ? 'pro Viertelstunde' : 'pro Stunde'}, Höhepunkt um ${time} mit ${peak}`,
   },
   es: {
     title: 'La curva de la velada',
@@ -62,7 +66,8 @@ export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
     caption: (unit, time, peak, total) =>
       `El pico: ${time}, ${peak} en ${unit === 15 ? 'un cuarto de hora' : 'una hora'}. En total, ${total}.`,
     tick: (hour) => `${hour}${NBSP}h`,
-    label: (time, peak) => `Fotos por cuarto de hora, pico a las ${time} con ${peak}`,
+    label: (unit, time, peak) =>
+      `Fotos ${unit === 15 ? 'por cuarto de hora' : 'por hora'}, pico a las ${time} con ${peak}`,
   },
   it: {
     title: 'La curva della serata',
@@ -71,7 +76,8 @@ export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
     caption: (unit, time, peak, total) =>
       `Il picco: ${time}, ${peak} in ${unit === 15 ? 'un quarto d’ora' : 'un’ora'}. In tutto, ${total}.`,
     tick: (hour) => `${hour}:00`,
-    label: (time, peak) => `Foto per quarto d’ora, picco alle ${time} con ${peak}`,
+    label: (unit, time, peak) =>
+      `Foto ${unit === 15 ? 'per quarto d’ora' : 'per ora'}, picco alle ${time} con ${peak}`,
   },
   nl: {
     title: 'De avondcurve',
@@ -80,7 +86,8 @@ export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
     caption: (unit, time, peak, total) =>
       `De piek: ${time}, ${peak} in ${unit === 15 ? 'een kwartier' : 'een uur'}. In totaal ${total}.`,
     tick: (hour) => `${hour}${NBSP}u`,
-    label: (time, peak) => `Foto’s per kwartier, piek om ${time} met ${peak}`,
+    label: (unit, time, peak) =>
+      `Foto’s ${unit === 15 ? 'per kwartier' : 'per uur'}, piek om ${time} met ${peak}`,
   },
   pt: {
     title: 'A curva da noite',
@@ -89,7 +96,8 @@ export const CURVE_TEXTS: Readonly<Record<EventLanguage, CurveTexts>> = {
     caption: (unit, time, peak, total) =>
       `O pico: ${time}, ${peak} em ${unit === 15 ? 'um quarto de hora' : 'uma hora'}. No total, ${total}.`,
     tick: (hour) => `${hour}h`,
-    label: (time, peak) => `Fotos por quarto de hora, pico às ${time} com ${peak}`,
+    label: (unit, time, peak) =>
+      `Fotos ${unit === 15 ? 'por quarto de hora' : 'por hora'}, pico às ${time} com ${peak}`,
   },
 }
 

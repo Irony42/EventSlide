@@ -113,7 +113,13 @@ export const curvePalette = (
   }
   switch (style.id) {
     case 'noir':
-      return { ...base, bar: '#f2efe6', peak: NOIR_TOKENS.gilt, soft: NOIR_TOKENS.soft, hole: NOIR_TOKENS.cloth }
+      return {
+        ...base,
+        bar: '#f2efe6',
+        peak: NOIR_TOKENS.gilt,
+        soft: NOIR_TOKENS.soft,
+        hole: NOIR_TOKENS.cloth,
+      }
     case 'planche':
       return {
         ...base,
@@ -123,7 +129,12 @@ export const curvePalette = (
         hole: PLANCHE_TOKENS.hole,
       }
     case 'gazette':
-      return { ...base, bar: GAZETTE_TOKENS.grey, peak: colours.accentText, soft: GAZETTE_TOKENS.grey }
+      return {
+        ...base,
+        bar: GAZETTE_TOKENS.grey,
+        peak: colours.accentText,
+        soft: GAZETTE_TOKENS.grey,
+      }
     case 'collection':
       return {
         ...base,
@@ -178,7 +189,9 @@ export const curveLayout = (view: CurveView, style: BookStyleDef): readonly Curv
   const per = Math.ceil(view.max / 12)
   // A column of stickers ends on a whole sticker.
   const peakTop =
-    style.id === 'collection' ? BASE_Y - Math.ceil(view.max / per) * (MAX_BAR / 12) : BASE_Y - heightOf(view.max)
+    style.id === 'collection'
+      ? BASE_Y - Math.ceil(view.max / per) * (MAX_BAR / 12)
+      : BASE_Y - heightOf(view.max)
   const loud = style.loud
   const centred = style.id === 'souvenir' || style.id === 'collection' || style.id === 'noir'
   const align = centred ? 'center' : 'left'
@@ -219,19 +232,41 @@ export const curveLayout = (view: CurveView, style: BookStyleDef): readonly Curv
 
   // ---- the furniture of the style
   const rule = (y: number, sw: number, ink: CurveInk): void => {
-    shapes.push({ k: 'line', x1: CURVE_CHART.x, y1: y, x2: CURVE_CHART.x + CURVE_CHART.w, y2: y, stroke: ink, sw })
+    shapes.push({
+      k: 'line',
+      x1: CURVE_CHART.x,
+      y1: y,
+      x2: CURVE_CHART.x + CURVE_CHART.w,
+      y2: y,
+      stroke: ink,
+      sw,
+    })
   }
   if (style.id === 'gazette') {
     rule(8, GAZETTE_TOKENS.ruleHeavy * 2.835, 'ink')
     rule(9.2, GAZETTE_TOKENS.ruleLight * 2.835, 'ink')
     rule(26.6, GAZETTE_TOKENS.ruleLight * 2.835, 'ink')
   } else if (loud) {
-    shapes.push({ k: 'rect', x: CURVE_CHART.x, y: 7, w: CURVE_CHART.w, h: 0.9, fill: 'accentStrong' })
+    shapes.push({
+      k: 'rect',
+      x: CURVE_CHART.x,
+      y: 7,
+      w: CURVE_CHART.w,
+      h: 0.9,
+      fill: 'accentStrong',
+    })
   }
 
   // ---- the bars
   const plain = (i: number, count: number, ink: CurveInk): void => {
-    shapes.push({ k: 'rect', x: left(i), y: BASE_Y - heightOf(count), w: barW, h: heightOf(count), fill: ink })
+    shapes.push({
+      k: 'rect',
+      x: left(i),
+      y: BASE_Y - heightOf(count),
+      w: barW,
+      h: heightOf(count),
+      fill: ink,
+    })
   }
   view.bars.forEach((count, i) => {
     if (count === 0) return
@@ -295,9 +330,23 @@ export const curveLayout = (view: CurveView, style: BookStyleDef): readonly Curv
         // Two inks a hair out of register: the accent shifted, the blue on top, the overlap where they meet.
         const dx = RISO_TOKENS.offsetMm / 2.1
         const dy = -RISO_TOKENS.offsetMm / 2.1
-        shapes.push({ k: 'rect', x: x + dx, y: BASE_Y - h + dy, w: barW, h, fill: isPeak ? 'peak' : 'accent' })
+        shapes.push({
+          k: 'rect',
+          x: x + dx,
+          y: BASE_Y - h + dy,
+          w: barW,
+          h,
+          fill: isPeak ? 'peak' : 'accent',
+        })
         shapes.push({ k: 'rect', x, y: BASE_Y - h, w: barW, h, fill: 'bar' })
-        shapes.push({ k: 'rect', x: x + dx, y: BASE_Y - h, w: Math.max(0, barW - dx), h: Math.max(0, h + dy), fill: 'overlap' })
+        shapes.push({
+          k: 'rect',
+          x: x + dx,
+          y: BASE_Y - h,
+          w: Math.max(0, barW - dx),
+          h: Math.max(0, h + dy),
+          fill: 'overlap',
+        })
         break
       }
       case 'gazette':
@@ -325,7 +374,14 @@ export const curveLayout = (view: CurveView, style: BookStyleDef): readonly Curv
       top.push([CURVE_CHART.x + i * slot, y], [CURVE_CHART.x + (i + 1) * slot, y])
     })
     const endX = CURVE_CHART.x + n * slot
-    shapes.push({ k: 'poly', points: [[CURVE_CHART.x, BASE_Y], ...top, [endX, BASE_Y]], fill: 'bar', stroke: null, sw: 0, opacity: 0.6 })
+    shapes.push({
+      k: 'poly',
+      points: [[CURVE_CHART.x, BASE_Y], ...top, [endX, BASE_Y]],
+      fill: 'bar',
+      stroke: null,
+      sw: 0,
+      opacity: 0.6,
+    })
     shapes.push({ k: 'poly', points: top, fill: null, stroke: 'ink', sw: 1.1 })
     shapes.push({ k: 'rect', x: centre - 0.6, y: peakTop - 0.6, w: 1.2, h: 1.2, fill: 'peak' })
   }
@@ -345,8 +401,19 @@ export const curveLayout = (view: CurveView, style: BookStyleDef): readonly Curv
   const tickW = 12
   for (const tick of view.ticks) {
     const x = CURVE_CHART.x + tick.bar * slot
-    shapes.push({ k: 'line', x1: x, y1: BASE_Y + 0.3, x2: x, y2: BASE_Y + 1.5, stroke: axis, sw: 0.6 })
-    const boxX = Math.min(Math.max(x - tickW / 2, CURVE_CHART.x - 2), CURVE_CHART.x + CURVE_CHART.w - tickW + 2)
+    shapes.push({
+      k: 'line',
+      x1: x,
+      y1: BASE_Y + 0.3,
+      x2: x,
+      y2: BASE_Y + 1.5,
+      stroke: axis,
+      sw: 0.6,
+    })
+    const boxX = Math.min(
+      Math.max(x - tickW / 2, CURVE_CHART.x - 2),
+      CURVE_CHART.x + CURVE_CHART.w - tickW + 2,
+    )
     shapes.push({
       k: 'text',
       x: boxX,
@@ -364,13 +431,24 @@ export const curveLayout = (view: CurveView, style: BookStyleDef): readonly Curv
   }
 
   // ---- the peak
-  const boxX = Math.min(Math.max(centre - ANNOTATION_W / 2, CURVE_CHART.x), CURVE_CHART.x + CURVE_CHART.w - ANNOTATION_W)
+  const boxX = Math.min(
+    Math.max(centre - ANNOTATION_W / 2, CURVE_CHART.x),
+    CURVE_CHART.x + CURVE_CHART.w - ANNOTATION_W,
+  )
   const countSize = loud ? 22 : 14
   const countH = pct(countSize * 1.35)
   const timeSize = Math.max(10, floor)
   const timeH = pct(timeSize * 1.4)
   const textY = peakTop - 2 - timeH - countH
-  shapes.push({ k: 'line', x1: centre, y1: peakTop - 1.8, x2: centre, y2: peakTop - 0.3, stroke: style.id === 'planche' ? 'accentText' : 'ink', sw: 0.5 })
+  shapes.push({
+    k: 'line',
+    x1: centre,
+    y1: peakTop - 1.8,
+    x2: centre,
+    y2: peakTop - 0.3,
+    stroke: style.id === 'planche' ? 'accentText' : 'ink',
+    sw: 0.5,
+  })
   shapes.push({
     k: 'text',
     x: boxX,
@@ -443,13 +521,22 @@ export const hourFootOf = (
   if (page.slots.length === 0 || time === undefined || time === '') return null
   if (['wide', 'chapter', 'favourites'].includes(page.template)) return null
   if (page.template === 'full' && style.fullTemplate === 'page') return null
-  const soft = style.id === 'noir' ? NOIR_TOKENS.soft : style.id === 'planche' ? PLANCHE_TOKENS.soft : colours.ink
+  const soft =
+    style.id === 'noir'
+      ? NOIR_TOKENS.soft
+      : style.id === 'planche'
+        ? PLANCHE_TOKENS.soft
+        : colours.ink
   return {
     text: time,
     box: HOUR_FOOT_BOX,
     size: Math.max(9, style.minBodySize),
     color: soft,
-    align: style.columns ? 'right' : style.id === 'magazine' || style.id === 'planche' ? 'left' : 'center',
+    align: style.columns
+      ? 'right'
+      : style.id === 'magazine' || style.id === 'planche'
+        ? 'left'
+        : 'center',
     kicker: style.loud,
   }
 }

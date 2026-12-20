@@ -24,7 +24,12 @@ const boundsOf = (shape: CurveShape): { x0: number; y0: number; x1: number; y1: 
     case 'text':
       return { x0: shape.x, y0: shape.y, x1: shape.x + shape.w, y1: shape.y + shape.h }
     case 'line':
-      return { x0: Math.min(shape.x1, shape.x2), y0: Math.min(shape.y1, shape.y2), x1: Math.max(shape.x1, shape.x2), y1: Math.max(shape.y1, shape.y2) }
+      return {
+        x0: Math.min(shape.x1, shape.x2),
+        y0: Math.min(shape.y1, shape.y2),
+        x1: Math.max(shape.x1, shape.x2),
+        y1: Math.max(shape.y1, shape.y2),
+      }
     case 'poly':
       return {
         x0: Math.min(...shape.points.map((p) => p[0])),
@@ -33,7 +38,12 @@ const boundsOf = (shape: CurveShape): { x0: number; y0: number; x1: number; y1: 
         y1: Math.max(...shape.points.map((p) => p[1])),
       }
     case 'ellipse':
-      return { x0: shape.cx - shape.rx, y0: shape.cy - shape.ry, x1: shape.cx + shape.rx, y1: shape.cy + shape.ry }
+      return {
+        x0: shape.cx - shape.rx,
+        y0: shape.cy - shape.ry,
+        x1: shape.cx + shape.rx,
+        y1: shape.cy + shape.ry,
+      }
   }
 }
 
@@ -49,23 +59,20 @@ describe.each(BOOK_STYLES)('%s: the layout of the curve', (style) => {
     [[7]],
     [new Array(30).fill(2)],
     [new Array(96 * 3 + 5).fill(1).map((_, i) => (i % 9) + 1)],
-  ])(
-    'keeps every shape on the page and every text above the style’s floor (%#)',
-    (bars) => {
-      const shapes = curveLayout(viewOf(bars), def)
-      for (const shape of shapes) {
-        const b = boundsOf(shape)
-        expect(b.x0, JSON.stringify(shape).slice(0, 80)).toBeGreaterThanOrEqual(0)
-        expect(b.y0).toBeGreaterThanOrEqual(0)
-        expect(b.x1).toBeLessThanOrEqual(100.0001)
-        expect(b.y1).toBeLessThanOrEqual(100.0001)
-        if (shape.k === 'text') {
-          expect(shape.min).toBeGreaterThanOrEqual(def.minBodySize)
-          expect(shape.size).toBeGreaterThanOrEqual(shape.min)
-        }
+  ])('keeps every shape on the page and every text above the style’s floor (%#)', (bars) => {
+    const shapes = curveLayout(viewOf(bars), def)
+    for (const shape of shapes) {
+      const b = boundsOf(shape)
+      expect(b.x0, JSON.stringify(shape).slice(0, 80)).toBeGreaterThanOrEqual(0)
+      expect(b.y0).toBeGreaterThanOrEqual(0)
+      expect(b.x1).toBeLessThanOrEqual(100.0001)
+      expect(b.y1).toBeLessThanOrEqual(100.0001)
+      if (shape.k === 'text') {
+        expect(shape.min).toBeGreaterThanOrEqual(def.minBodySize)
+        expect(shape.size).toBeGreaterThanOrEqual(shape.min)
       }
-    },
-  )
+    }
+  })
 
   it('draws a bar for every non-empty quarter and none for an empty one', () => {
     const shapes = curveLayout(viewOf(BELL), def)
@@ -92,14 +99,28 @@ describe.each(BOOK_STYLES)('%s: the layout of the curve', (style) => {
     const shapes = curveLayout(viewOf([3, 0, 3]), BOOK_STYLE_DEFS.gazette)
     const line = shapes.find((s) => s.k === 'poly' && s.stroke === 'ink')
     const base = 31 + 50 * (1 - 0.12)
-    expect(line?.k === 'poly' && line.points.map((p) => p[1] === base)).toEqual([false, false, true, true, false, false])
+    expect(line?.k === 'poly' && line.points.map((p) => p[1] === base)).toEqual([
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+    ])
   })
 
   it('words the page with the view, in the style’s sizes', () => {
     const view = viewOf(BELL)
     const texts = curveLayout(view, def).filter((s) => s.k === 'text')
     const said = texts.map((s) => (s.k === 'text' ? s.text : ''))
-    for (const wanted of [view.title, view.subtitle, view.caption, view.peakCount, view.peakTime, ...view.ticks.map((t) => t.label)]) {
+    for (const wanted of [
+      view.title,
+      view.subtitle,
+      view.caption,
+      view.peakCount,
+      view.peakTime,
+      ...view.ticks.map((t) => t.label),
+    ]) {
       expect(said).toContain(wanted)
     }
   })
@@ -107,7 +128,11 @@ describe.each(BOOK_STYLES)('%s: the layout of the curve', (style) => {
   it('has one palette colour for every ink a shape names', () => {
     const palette = curvePalette(def, resolveBookColours(style, 345))
     for (const shape of curveLayout(viewOf(BELL), def)) {
-      for (const ink of [(shape as { fill?: string | null }).fill, (shape as { stroke?: string | null }).stroke, (shape as { color?: string }).color]) {
+      for (const ink of [
+        (shape as { fill?: string | null }).fill,
+        (shape as { stroke?: string | null }).stroke,
+        (shape as { color?: string }).color,
+      ]) {
         if (ink !== undefined && ink !== null) expect(palette).toHaveProperty(ink)
       }
     }
@@ -118,9 +143,14 @@ describe.each(BOOK_STYLES)('%s: the layout of the curve', (style) => {
 describe('the peak annotation', () => {
   it('stays inside the chart whichever end the peak is at, in every language', () => {
     for (const language of EVENT_LANGUAGES) {
-      for (const bars of [[9, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 9]]) {
+      for (const bars of [
+        [9, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 9],
+      ]) {
         const view = viewOf(bars, language)
-        const count = curveLayout(view, BOOK_STYLE_DEFS.classique).find((s) => s.k === 'text' && s.text === view.peakCount)!
+        const count = curveLayout(view, BOOK_STYLE_DEFS.classique).find(
+          (s) => s.k === 'text' && s.text === view.peakCount,
+        )!
         const b = boundsOf(count)
         expect(b.x0).toBeGreaterThanOrEqual(10)
         expect(b.x1).toBeLessThanOrEqual(90.0001)
@@ -140,13 +170,25 @@ describe('the peak annotation', () => {
 
 describe('the hour in the foot', () => {
   const colours = resolveBookColours('classique', 345)
-  const page = (template: string, count = 2) => ({ template, slots: Array.from({ length: count }, () => ({})) })
+  const page = (template: string, count = 2) => ({
+    template,
+    slots: Array.from({ length: count }, () => ({})),
+  })
 
   it('is the page’s hour in the style’s own place, colour and size', () => {
-    const left = hourFootOf(page('grid4'), BOOK_STYLE_DEFS.magazine, resolveBookColours('magazine', 345), '21:47')!
+    const left = hourFootOf(
+      page('grid4'),
+      BOOK_STYLE_DEFS.magazine,
+      resolveBookColours('magazine', 345),
+      '21:47',
+    )!
     expect(left).toMatchObject({ text: '21:47', align: 'left', kicker: true, box: HOUR_FOOT_BOX })
-    expect(hourFootOf(page('grid4'), BOOK_STYLE_DEFS.gazette, colours, '21:47')!.align).toBe('right')
-    expect(hourFootOf(page('grid4'), BOOK_STYLE_DEFS.classique, colours, '21:47')!.align).toBe('center')
+    expect(hourFootOf(page('grid4'), BOOK_STYLE_DEFS.gazette, colours, '21:47')!.align).toBe(
+      'right',
+    )
+    expect(hourFootOf(page('grid4'), BOOK_STYLE_DEFS.classique, colours, '21:47')!.align).toBe(
+      'center',
+    )
     expect(hourFootOf(page('grid4'), BOOK_STYLE_DEFS.souvenir, colours, '21:47')!.size).toBe(11)
   })
 

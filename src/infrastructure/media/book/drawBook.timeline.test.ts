@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EVENT_LANGUAGES } from '../../../domain/events/eventLanguage'
-import { curveViewOf, QUARTER_MS } from '../../../domain/book/bookCurve'
+import { curveViewOf, } from '../../../domain/book/bookCurve'
 import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
 import { HOUR_FOOT_BOX } from '../../../domain/book/bookCurveLayout'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'

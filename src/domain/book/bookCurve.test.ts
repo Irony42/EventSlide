@@ -24,6 +24,10 @@ const inputOf = (times: number[]): BookInput => ({
 })
 
 describe('histogramOf', () => {
+  it('makes none from a time that is not one', () => {
+    expect(histogramOf([T, Number.NaN])).toBeNull()
+  })
+
   it('counts the photographs per quarter of an hour, from the quarter of the first one', () => {
     const made = histogramOf([at(0, 1), at(0, 14), at(1), at(3, 5), at(3, 6), at(3, 7)])!
     expect(made.start).toBe(T)
@@ -43,7 +47,9 @@ describe('histogramOf', () => {
 
   it('makes none for no photograph, or for an album over more than twenty days', () => {
     expect(histogramOf([])).toBeNull()
-    expect(histogramOf([T, T + (MAX_QUARTERS - 1) * QUARTER_MS])!.histogram).toHaveLength(MAX_QUARTERS)
+    expect(histogramOf([T, T + (MAX_QUARTERS - 1) * QUARTER_MS])!.histogram).toHaveLength(
+      MAX_QUARTERS,
+    )
     expect(histogramOf([T, T + MAX_QUARTERS * QUARTER_MS])).toBeNull()
   })
 })
@@ -82,7 +88,10 @@ describe('the plan of a book with the curve', () => {
   })
 
   it('makes no page for an album spread over more than twenty days', () => {
-    const on = composeBook(inputOf([T, T + MAX_QUARTERS * QUARTER_MS]), { ...OPTIONS, timeline: true })
+    const on = composeBook(inputOf([T, T + MAX_QUARTERS * QUARTER_MS]), {
+      ...OPTIONS,
+      timeline: true,
+    })
     expect(on.pages.some((page) => page.template === 'timeline')).toBe(false)
     expect(on.histogram).toBeUndefined()
   })
@@ -107,10 +116,34 @@ describe('curveViewOf', () => {
     expect(view.max).toBe(9)
     // 17:00 UTC is 19 h in Paris; the third bar starts at 19 h 30
     expect(view.peakTime).toBe('19\u00a0h\u00a030')
-    expect(view.subtitle).toBe('Photos reçues par quart d’heure, de 19\u00a0h\u00a000 à 20\u00a0h\u00a015')
+    expect(view.subtitle).toBe(
+      'Photos reçues par quart d’heure, de 19\u00a0h\u00a000 à 20\u00a0h\u00a015',
+    )
     expect(view.caption).toBe(
       'Le pic\u00a0: 19\u00a0h\u00a030, 9\u00a0photos en un quart d’heure. Au total, 26\u00a0photos.',
     )
+  })
+
+  it('says per hour to a screen reader once the bars are hours', () => {
+    const hourly = curveViewOf(plan(new Array(HOURLY_ABOVE + 4).fill(1)), 'Europe/Paris', 'en')!
+    expect(hourly.label).toContain('per hour')
+    expect(curveViewOf(plan([1, 2]), 'Europe/Paris', 'en')!.label).toContain('per quarter hour')
+  })
+
+  it('still names where an evening starts when it never crosses a whole hour', () => {
+    const view = curveViewOf(plan([2, 3], T + 15 * 60_000), 'Europe/Paris', 'fr')!
+    expect(view.ticks).toEqual([{ bar: 0, label: '19\u00a0h' }])
+  })
+
+  it('names the hour that comes twice when the clocks go back only once', () => {
+    // 29 October 2028, 00:00 UTC is 2 h CEST; 01:00 UTC is 2 h CET again
+    const view = curveViewOf(
+      plan(new Array(16).fill(1), Date.UTC(2028, 9, 29, 0, 0)),
+      'Europe/Paris',
+      'fr',
+    )!
+    const labels = view.ticks.map((tick) => tick.label)
+    expect(new Set(labels).size).toBe(labels.length)
   })
 
   it('labels the whole hours, and thins them out so that they stay apart', () => {
@@ -147,15 +180,18 @@ describe('curveViewOf', () => {
     expect(view.ticks.map((tick) => tick.bar)).toEqual([2])
   })
 
-  it.each(EVENT_LANGUAGES)('%s: every word is there, and a single photograph reads in the singular', (language) => {
-    const view = curveViewOf(plan([1]), 'Europe/Paris', language)!
-    expect(view.title).toBe(CURVE_TEXTS[language].title)
-    for (const text of [view.title, view.subtitle, view.caption, view.label, view.peakCount]) {
-      expect(text.trim()).not.toBe('')
-      expect(text).not.toContain('undefined')
-    }
-    expect(view.peakCount).toMatch(/^1\u00a0/)
-  })
+  it.each(EVENT_LANGUAGES)(
+    '%s: every word is there, and a single photograph reads in the singular',
+    (language) => {
+      const view = curveViewOf(plan([1]), 'Europe/Paris', language)!
+      expect(view.title).toBe(CURVE_TEXTS[language].title)
+      for (const text of [view.title, view.subtitle, view.caption, view.label, view.peakCount]) {
+        expect(text.trim()).not.toBe('')
+        expect(text).not.toContain('undefined')
+      }
+      expect(view.peakCount).toMatch(/^1\u00a0/)
+    },
+  )
 
   it('is offered from sixty photographs', () => {
     expect(CURVE_OFFERED_FROM).toBe(60)

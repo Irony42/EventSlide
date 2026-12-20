@@ -27,7 +27,7 @@ const MAX_TICKS = 6
 export const histogramOf = (
   times: readonly number[],
 ): { readonly histogram: number[]; readonly start: number } | null => {
-  if (times.length === 0) return null
+  if (times.length === 0 || times.some((time) => !Number.isFinite(time))) return null
   let first = Infinity
   let last = -Infinity
   for (const time of times) {
@@ -102,10 +102,17 @@ export const curveViewOf = (
     const parts = localParts(barStart + bar * width, timeZone)
     if (parts.minute === 0) wholes.push({ bar, hour: parts.hour })
   })
+  // An evening that never crosses a whole hour still names where it starts.
+  if (wholes.length === 0) {
+    const first = localParts(barStart, timeZone)
+    wholes.push({ bar: 0, hour: first.hour })
+  }
   const every = Math.max(1, Math.ceil(wholes.length / MAX_TICKS))
   const ticks = wholes
     .filter((_, i) => i % every === 0)
     .map(({ bar, hour }) => ({ bar, label: texts.tick(hour) }))
+    // The hour that comes twice when the clocks go back is named once.
+    .filter((tick, i, all) => i === 0 || tick.label !== all[i - 1]!.label)
 
   const at = (ms: number): string => {
     const parts = localParts(ms, timeZone)
@@ -126,6 +133,6 @@ export const curveViewOf = (
     caption: texts.caption(unit, time, peakCount, photosOf(total, language)),
     peakCount,
     peakTime: tight(time),
-    label: texts.label(time, peakCount),
+    label: texts.label(unit, time, peakCount),
   }
 }

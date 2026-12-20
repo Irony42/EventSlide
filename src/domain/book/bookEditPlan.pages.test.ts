@@ -242,7 +242,8 @@ describe('the page of the curve (spec 49, PR 5) belongs to the option', () => {
   })
 
   it('keeps its place, the histogram and a total that is even when the host takes a photograph out', () => {
-    const photo = draft.plan.pages.find((p) => p.slots.length >= 2 && p.chapter === undefined)!.slots[0]!.photoId
+    const photo = draft.plan.pages.find((p) => p.slots.length >= 2 && p.chapter === undefined)!
+      .slots[0]!.photoId
     const after = must(draft, { op: 'removePhoto', photoId: photo }, facts).draft
     expect(templates(after)).toContain('timeline')
     expect(after.plan.histogram).toEqual(draft.plan.histogram)

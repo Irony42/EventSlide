@@ -708,7 +708,8 @@ export const composeBook = (
   })
 
   // Spec 49, PR 5: the evening's curve, when the host asked for it and the arrival times make one.
-  const curve = options.timeline === true ? histogramOf(input.photos.map((p) => p.createdAt.getTime())) : null
+  const curve =
+    options.timeline === true ? histogramOf(input.photos.map((p) => p.createdAt.getTime())) : null
   if (curve !== null) pages.push({ template: 'timeline', slots: [] })
 
   // An even total, with `thanks` and `end` still to come: the padding goes before them.

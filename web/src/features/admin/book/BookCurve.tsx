@@ -68,7 +68,7 @@ export function Curve({ curve }: { readonly curve: BookPreviewCurveDto }) {
               return (
                 <polyline
                   key={key}
-                  points={shape.points.map(([x, y]) => `${x},${y}`).join(' ')}
+                  points={shape.points.map(([x, y]) => `${x},${y}`).join(', ')}
                   fill={shape.fill === null ? 'none' : palette[shape.fill]}
                   fillOpacity={shape.opacity}
                   stroke={shape.stroke === null ? 'none' : palette[shape.stroke]}
@@ -87,7 +87,11 @@ export function Curve({ curve }: { readonly curve: BookPreviewCurveDto }) {
                   fill="none"
                   stroke={palette[shape.stroke]}
                   strokeWidth={shape.sw * PT_PCT}
-                  transform={shape.rot === undefined ? undefined : `rotate(${shape.rot} ${shape.cx} ${shape.cy})`}
+                  transform={
+                    shape.rot === undefined
+                      ? undefined
+                      : `rotate(${shape.rot} ${shape.cx} ${shape.cy})`
+                  }
                 />
               )
             case 'text':
@@ -99,7 +103,11 @@ export function Curve({ curve }: { readonly curve: BookPreviewCurveDto }) {
         shape.k === 'text' ? (
           <p
             key={shapeKey(shape, index)}
-            className={cx(styles['text'], styles[shape.role], shape.kicker === true && styles['kicker'])}
+            className={cx(
+              styles['text'],
+              styles[shape.role],
+              shape.kicker === true && styles['kicker'],
+            )}
             style={
               {
                 '--x': shape.x,

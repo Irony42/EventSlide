@@ -35,8 +35,28 @@ const CURVE: BookPreviewCurveDto = {
     { k: 'rect', x: 10, y: 60, w: 5, h: 10, fill: 'bar', stroke: 'ink', sw: 0.6, rot: 1.2, r: 0.3 },
     { k: 'rect', x: 20, y: 50, w: 5, h: 20, fill: 'peak' },
     { k: 'line', x1: 10, y1: 70, x2: 90, y2: 70, stroke: 'ink', sw: 0.8 },
-    { k: 'poly', points: [[10, 70], [20, 50], [30, 70]], fill: 'bar', stroke: null, sw: 0, opacity: 0.6 },
-    { k: 'poly', points: [[10, 70], [20, 50]], fill: null, stroke: 'ink', sw: 1.1 },
+    {
+      k: 'poly',
+      points: [
+        [10, 70],
+        [20, 50],
+        [30, 70],
+      ],
+      fill: 'bar',
+      stroke: null,
+      sw: 0,
+      opacity: 0.6,
+    },
+    {
+      k: 'poly',
+      points: [
+        [10, 70],
+        [20, 50],
+      ],
+      fill: null,
+      stroke: 'ink',
+      sw: 1.1,
+    },
     { k: 'ellipse', cx: 50, cy: 40, rx: 10, ry: 3, stroke: 'accentStrong', sw: 1.1, rot: -3 },
     {
       k: 'text',
@@ -91,7 +111,11 @@ describe('BookPageView, the curve of the evening', () => {
     expect(svg.querySelector('polyline')).toHaveAttribute('fill-opacity', '0.6')
     // the words are HTML, in their own colour, one line for a figure
     const peak = screen.getByText('4 photos')
-    expect(peak).toHaveStyle({ color: PALETTE.accentText, whiteSpace: 'nowrap', textAlign: 'center' })
+    expect(peak).toHaveStyle({
+      color: PALETTE.accentText,
+      whiteSpace: 'nowrap',
+      textAlign: 'center',
+    })
     expect(screen.getByText('La courbe de la soirée')).toHaveStyle({ color: PALETTE.ink })
     expect(container.querySelectorAll('p')).toHaveLength(2)
   })
@@ -132,7 +156,11 @@ describe('BookPageView, the hour in the foot of a page', () => {
       pages: [aPreviewPage('single', [aPreviewPhoto('p1')], [], SLOTS, { hourFoot: foot })],
     })
     render(<BookPageView preview={preview} sheet={sheetOf('single', preview)} quality="display" />)
-    expect(screen.getByText('21:47')).toHaveStyle({ color: '#555555', textAlign: 'right', whiteSpace: 'nowrap' })
+    expect(screen.getByText('21:47')).toHaveStyle({
+      color: '#555555',
+      textAlign: 'right',
+      whiteSpace: 'nowrap',
+    })
   })
 
   it('prints none when the page has none', () => {
