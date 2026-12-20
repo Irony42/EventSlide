@@ -9,6 +9,7 @@ import {
   type BookMessage,
   type BookPhoto,
 } from './bookInput'
+import { endpaperLeaves } from './bookEndpapers'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
 import type { BookOptionsV2 } from './bookOptionsV2'
@@ -474,7 +475,9 @@ export const composeBook = (
   const chapters: PlanChapter[] = []
   const hasOpenings = ranges.length >= 2
 
-  pages.push({ template: 'title', slots: [] })
+  // Spec 49: the endpapers are two pages at each end, so that every spread stays a spread.
+  const leaves = endpaperLeaves(options.endpapers)
+  pages.push(...leaves, { template: 'title', slots: [] })
   if (hasOpenings) pages.push({ template: 'contents', slots: [] })
   pages.push({ template: 'stats', slots: [] })
 
@@ -715,7 +718,7 @@ export const composeBook = (
 
   // An even total, with `thanks` and `end` still to come: the padding goes before them.
   if (pageCountOf(pages) % 2 === 1) pages.push({ template: 'blank', slots: [] })
-  pages.push({ template: 'thanks', slots: [] }, { template: 'end', slots: [] })
+  pages.push({ template: 'thanks', slots: [] }, { template: 'end', slots: [] }, ...leaves)
 
   const perGuest = new Map<GuestId, number>()
   for (const photo of selected) {

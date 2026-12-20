@@ -60,6 +60,7 @@ const planKey = (options: BookOptionsV2): string =>
     emptyCases: options.emptyCases,
     // The plan changes with the layout an opener asks for, not with its drawing (`hour` and `centered` compose alike).
     opener: openerLayoutOf(resolveStyleDef(options.style, options).chapterOpener),
+    endpapers: options.endpapers ?? 'none',
     missions: options.missions,
     // `auto` is the absent option: the same pages.
     guestbook:

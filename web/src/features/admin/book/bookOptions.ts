@@ -54,6 +54,8 @@ export interface BookChoices {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly guestbook: boolean
+  /** Spec 49: the pages glued inside the covers (`none`: no page). */
+  readonly endpapers: EndpapersChoice
   /** Spec 49: how the guest book words are drawn (`auto`: the style's own look). */
   readonly guestbookObject: GuestbookChoice
   readonly print: boolean
@@ -73,6 +75,13 @@ export type GuestbookChoice = (typeof GUESTBOOK_CHOICES)[number]
 /** The choice a stored option stands for: `auto` when absent or unknown. */
 export const guestbookChoiceOf = (stored: string | undefined): GuestbookChoice =>
   GUESTBOOK_CHOICES.find((choice) => choice === stored) ?? 'auto'
+
+export const ENDPAPER_CHOICES = ['none', 'colour', 'pattern', 'mosaic'] as const
+export type EndpapersChoice = (typeof ENDPAPER_CHOICES)[number]
+
+/** The choice a stored option stands for: `none` when absent or unknown. */
+export const endpapersChoiceOf = (stored: string | undefined): EndpapersChoice =>
+  ENDPAPER_CHOICES.find((choice) => choice === stored) ?? 'none'
 
 export type StoredBook = Exclude<AlbumBookDto, { status: 'none' }>
 
@@ -113,6 +122,7 @@ export const initialChoices = (
     showAuthors: options?.showAuthors ?? true,
     showCaptions: options?.showCaptions ?? true,
     guestbook: options?.includeGuestbook ?? true,
+    endpapers: endpapersChoiceOf(options?.endpapers),
     guestbookObject: guestbookChoiceOf(options?.guestbook),
     print: options?.printVersion ?? false,
   }
@@ -149,13 +159,14 @@ export const optionsOf = (
   showAuthors: choices.showAuthors,
   showCaptions: choices.showCaptions,
   includeGuestbook: limits.messages > 0 && choices.guestbook,
+  endpapers: choices.endpapers === 'none' ? undefined : choices.endpapers,
   guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
   timeZone: browserTimeZone(),
 })
 
 /** What a change of setting asks the preview to show: the cover for a title, the guest book... */
-export type LookAt = 'cover' | 'opener' | 'messages' | 'captions' | 'authors'
+export type LookAt = 'cover' | 'opener' | 'messages' | 'captions' | 'authors' | 'endpapers'
 
 export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> = {
   cover: (sheet) => sheet.kind === 'cover',
@@ -163,6 +174,7 @@ export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> =
   messages: (sheet) => sheet.kind === 'page' && sheet.page.template === 'messages',
   captions: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.caption !== null),
+  endpapers: (sheet) => sheet.kind === 'page' && sheet.page.template === 'endpaper',
   authors: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.author !== null),
 }

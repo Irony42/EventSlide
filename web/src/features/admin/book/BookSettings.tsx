@@ -21,6 +21,7 @@ import souvenir from '../bookStyles/souvenir.svg'
 import {
   BOOK_COVER_CHOICES,
   BOOK_OPENER_CHOICES,
+  ENDPAPER_CHOICES,
   GUESTBOOK_CHOICES,
   type BookChoices,
   type BookLimits,
@@ -244,6 +245,23 @@ export function BookSettings({
             onChange={(guestbook) => onChange({ guestbook }, guestbook ? 'messages' : undefined)}
           />
         ) : null}
+        <ChoiceChips
+          legend={t.admin.bookEndpapersLegend}
+          value={choices.endpapers}
+          options={ENDPAPER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookEndpapers[value],
+          }))}
+          onChange={(value) =>
+            onChange(
+              { endpapers: ENDPAPER_CHOICES.find((c) => c === value) ?? 'none' },
+              'endpapers',
+            )
+          }
+        />
+        {choices.endpapers === 'none' ? null : (
+          <p className={styles['hint']}>{t.admin.bookEndpapersHint}</p>
+        )}
         {limits.messages > 0 && choices.guestbook ? (
           <ChoiceChips
             legend={t.admin.bookGuestbookObjectLegend}

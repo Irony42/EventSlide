@@ -22,6 +22,7 @@ import {
 import { setPageBoxes, setPageLayout, setSrgbOutputIntent } from './book/pdfkitBoxes'
 import { buildSrgbProfile } from './book/srgbProfile'
 import type { Prepared } from './book/bookImages'
+import type { EndpaperAssets } from './book/draw/endpapers'
 
 /**
  * `BookRenderer` on `pdfkit` (spec 26, section 6): the book as up to three streamed PDFs, drawn
@@ -121,6 +122,9 @@ export const createPdfBookRenderer = ({
       }
     }
 
+    // Spec 49: a mosaic endpaper's small thumbnails, read once and cut once per file, whatever the number of faces.
+    const endpaperAssets: EndpaperAssets = { thumbs: new Map<PhotoId, Uint8Array>(), tiles: new Map() }
+
     // One photograph's bytes at a time (spec 48, A1): an original weighs 4 to 15 MB, and the two halves of a double page, the
     // screen then the printer draw of a page, read the same one in a row. What is kept is what was prepared, not the bytes.
     let held: { readonly id: PhotoId; readonly from: PhotoSource; readonly bytes: Uint8Array } | null =
@@ -150,6 +154,7 @@ export const createPdfBookRenderer = ({
       source,
       prepared,
       texts,
+      endpaper: endpaperAssets,
     })
 
     let finished = false
@@ -172,7 +177,17 @@ export const createPdfBookRenderer = ({
       }
       yield* drain()
 
+      if (input.endpapers?.kind === 'mosaic') {
+        const thumbs = endpaperAssets.thumbs as Map<PhotoId, Uint8Array>
+        for (const id of input.endpapers.tiles) {
+          thumbs.set(id, await (input.thumb === undefined ? input.photo(id, 'display') : input.thumb(id)))
+          await new Promise<void>((resolve) => setImmediate(resolve))
+        }
+      }
+
       // ----------------------------------------------------------------- pages --
+      let leaf = 0
+      let printLeaf = 0
       const wides = input.plan.pages.filter((page) => page.template === 'wide').length
       const padding =
         printPages === null ? 0 : printPages.length - (input.plan.pages.length + wides)
@@ -197,7 +212,10 @@ export const createPdfBookRenderer = ({
           }
         } else {
           addPage(screen)
-          await drawPage(contextFor(screen, ids, prepared, texts), page, { firstMessages })
+          await drawPage(contextFor(screen, ids, prepared, texts), page, {
+            firstMessages,
+            leaf: page.template === 'endpaper' ? leaf++ : 0,
+          })
         }
 
         if (interior !== null && printPages !== null && !printOff) {
@@ -208,6 +226,7 @@ export const createPdfBookRenderer = ({
             addPage(interior)
             await drawPage(contextFor(interior, ids, prepared, texts), printed, {
               firstMessages,
+              leaf: printed.template === 'endpaper' ? printLeaf++ : 0,
             })
           }
           printAt += count

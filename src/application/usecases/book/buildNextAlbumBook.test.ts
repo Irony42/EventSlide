@@ -1687,3 +1687,55 @@ describe('buildNextAlbumBook: the invitation’s programme (spec 47, PR 6)', () 
     expect(input.programme?.has('aaaaaaaa')).toBe(false)
   })
 })
+
+describe('buildNextAlbumBook: the endpapers (spec 49)', () => {
+  const THUMB_BYTES = new TextEncoder().encode('thumb-bytes')
+
+  it('hands the renderer none when the book has none', async () => {
+    await seedPhoto({ id: 'p1' })
+    await askForBook()
+    await world.build()
+    expect(world.renderer.books[0]?.input.endpapers).toBeNull()
+  })
+
+  it('makes the mosaic of the published photographs of the album, and nothing else', async () => {
+    await seedPhoto({ id: 'p1', createdAt: atPlus(1) })
+    await seedPhoto({ id: 'p2', createdAt: atPlus(2) })
+    world.photos.seed(
+      aPhoto({ id: 'draft', eventId: 'event-1', status: 'pending', createdAt: atPlus(3) }),
+    )
+    await askForBook({ endpapers: 'mosaic' })
+    await world.build()
+    const endpapers = world.renderer.books[0]?.input.endpapers
+    expect(endpapers?.kind).toBe('mosaic')
+    expect([...(endpapers?.tiles ?? [])].sort()).toEqual(['p1', 'p2'])
+    expect(
+      world.renderer.books[0]?.input.plan.pages.filter((p) => p.template === 'endpaper'),
+    ).toHaveLength(4)
+  })
+
+  it('reads the thumbnail of a tile, the display rendition when the thumbnail is missing, and fails when neither exists', async () => {
+    await seedPhoto({ id: 'p1' })
+    await seedPhoto({ id: 'p2' })
+    const p1 = aPhoto({ id: 'p1', eventId: 'event-1', status: 'published' })
+    await world.media.put(p1.eventId, p1.hashFor('thumb'), 'thumb', THUMB_BYTES)
+    await askForBook({ endpapers: 'mosaic' })
+    await world.build()
+    const thumb = world.renderer.books[0]?.input.thumb
+    expect(await thumb?.('p1' as never)).toEqual(THUMB_BYTES)
+    expect(await thumb?.('p2' as never)).toEqual(DISPLAY_BYTES)
+    const realRead = world.media.read.bind(world.media)
+    world.media.read = async () => null
+    await expect(thumb?.('p2' as never)).rejects.toThrow()
+    world.media.read = realRead
+  })
+
+  it('stops reading a tile when the build was aborted', async () => {
+    await seedPhoto({ id: 'p1' })
+    await askForBook({ endpapers: 'mosaic' })
+    const controller = new AbortController()
+    await world.build(controller.signal)
+    controller.abort()
+    await expect(world.renderer.books[0]?.input.thumb?.('p1' as never)).rejects.toThrow()
+  })
+})

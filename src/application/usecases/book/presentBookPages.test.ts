@@ -19,6 +19,7 @@ const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits 
     voices: 0,
     startsAt: new Date(0),
     accentHue: 30,
+    bookSeed: 'event-1',
     programme: new Map(),
   }
   const preview = presentBookPages(
@@ -300,5 +301,49 @@ describe('presentBookPages, the year of the notebook cover (spec 49, PR 2)', () 
 
     expect(yearWith(new Date(Date.UTC(2031, 5, 1, 12)))).toBe('2031')
     expect(yearWith(null)).toBe(String(input.photos[0]!.createdAt.getUTCFullYear()))
+  })
+})
+
+describe('presentBookPages: the endpapers (spec 49)', () => {
+  const withKind = (kind: 'colour' | 'pattern' | 'mosaic') => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false, endpapers: kind })
+    return { draft, rows: input.photos }
+  }
+
+  it('says none when the book asked for none, and gives no page an endpaper', () => {
+    const { draft, rows } = album()
+    const { preview } = present(draft, rows, emptyEdits())
+    expect(preview.endpapers).toBeNull()
+    expect(preview.pages.every((page) => page.endpaper === null)).toBe(true)
+  })
+
+  it('numbers the four faces 0 to 3 and gives a mosaic cells that point at its tiles', () => {
+    const { draft, rows } = withKind('mosaic')
+    const { preview } = present(draft, rows, emptyEdits())
+    const faces = preview.pages.flatMap((page) => (page.endpaper === null ? [] : [page.endpaper]))
+    expect(faces.map((face) => face.leaf)).toEqual([0, 1, 2, 3])
+    const tiles = preview.endpapers!.tiles
+    expect(tiles).toHaveLength(rows.length)
+    for (const face of faces) {
+      expect(face.cells).toHaveLength(441)
+      expect(face.cells.every((cell) => cell >= 0 && cell < tiles.length)).toBe(true)
+    }
+  })
+
+  it('has no cells for a colour or a pattern', () => {
+    for (const kind of ['colour', 'pattern'] as const) {
+      const { draft, rows } = withKind(kind)
+      const { preview } = present(draft, rows, emptyEdits())
+      expect(preview.endpapers!.tiles).toEqual([])
+      expect(preview.pages.find((page) => page.endpaper !== null)!.endpaper!.cells).toEqual([])
+    }
+  })
+
+  it('leaves out of the mosaic a photograph the host took out of the book', () => {
+    const { draft, rows } = withKind('mosaic')
+    const taken = rows[0]!.id
+    const { preview } = present(draft, rows, { ...emptyEdits(), removedPhotos: [taken] })
+    expect(preview.endpapers!.tiles).not.toContain(taken)
+    expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
   })
 })

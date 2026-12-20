@@ -35,6 +35,7 @@ import {
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
+import { Endpaper } from './BookEndpapers'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
@@ -506,6 +507,8 @@ function PlanPage({
       )
     case 'blank':
       return null
+    case 'endpaper':
+      return <Endpaper preview={preview} page={page} />
     case 'dedication': {
       const { dedication } = page
       if (dedication == null) return null

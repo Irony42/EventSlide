@@ -708,6 +708,8 @@ export interface BookPreviewPageDto {
   readonly stickerRange: string | null
   readonly dedication?: { readonly text: string; readonly signature: string } | null
   readonly textPage?: { readonly title: string; readonly text: string } | null
+  /** Spec 49, an `endpaper`: its face (0, 1 at the front, 2, 3 at the back) and, for a mosaic, its cells (indexes into `endpapers.tileUrls`). */
+  readonly endpaper?: { readonly leaf: number; readonly cells: readonly number[] } | null
 }
 
 /**
@@ -783,6 +785,18 @@ export interface BookPreviewDto {
     readonly guestbook?: string
   }
   readonly language: string
+  /** Spec 49: the endpapers the book asked for; `null` when none. */
+  readonly endpapers?: {
+    readonly kind: 'colour' | 'pattern' | 'mosaic'
+    readonly variant: 0 | 1 | 2
+    readonly flat: {
+      readonly ground: string
+      readonly texture: 'plain' | 'dots' | 'folds'
+      readonly mark: string
+    }
+    readonly ink: string
+    readonly tileUrls: readonly string[]
+  } | null
   readonly cover: {
     readonly title: string
     readonly subtitle: string

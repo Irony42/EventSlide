@@ -9,6 +9,7 @@ import {
   hostTextsOf,
   textPageOf,
 } from '../../../domain/book/bookHostTexts'
+import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import {
@@ -72,6 +73,8 @@ export interface BookPresentFacts {
   /** The start of the event, for the date under an empty subtitle. */
   readonly startsAt: Date | null
   readonly accentHue: number
+  /** The book's own seed (the event's id): the marbled paper and the mosaic's order are drawn from it. */
+  readonly bookSeed: string
   /** The invitation's programme (spec 47, PR 6): the labels a chapter's title and place come from. Empty when it has none. */
   readonly programme: ProgrammeLabels
 }
@@ -159,6 +162,18 @@ export const presentBookPages = (
     }
   }
 
+  // Spec 49: the endpapers, from the published photographs the book may show (the host's removals are out of it).
+  const removedByHost = new Set<PhotoId>(edits.removedPhotos)
+  const coverPhoto = pickCoverPhoto(plan)!
+  const endpapers: Endpapers | null = resolveEndpapers(
+    options.endpapers,
+    options.style,
+    resolveBookColours(options.style, facts.accentHue),
+    rows.filter((row) => !removedByHost.has(row.id)),
+    facts.bookSeed,
+    coverPhoto,
+  )
+  let leafSeen = 0
   let messagesSeen = false
   const pages: BookPreviewPage[] = plan.pages.map((page) => {
     const isMessages = page.template === 'messages'
@@ -238,6 +253,19 @@ export const presentBookPages = (
         : { guestbookPlaces: guestbookPlacesFor(guestbookLayout, page.messageIds!.length) }),
       dedication: dedicationOf(page, host),
       textPage: textPageOf(page, host),
+      endpaper:
+        page.template === 'endpaper' && endpapers !== null
+          ? (() => {
+              const leaf = leafSeen++
+              return {
+                leaf,
+                cells:
+                  endpapers.kind === 'mosaic'
+                    ? mosaicCells(endpapers.tiles.length, endpapers.seed, leaf)
+                    : [],
+              }
+            })()
+          : null,
     }
   })
 
@@ -287,6 +315,7 @@ export const presentBookPages = (
       guestbook: guestbookObject,
     },
     language,
+    endpapers,
     cover: {
       title: pdfSafeText(cover.title, 80),
       subtitle:
