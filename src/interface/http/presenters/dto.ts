@@ -7,6 +7,7 @@
  * uploader's raw EXIF. Note what is absent from every DTO below.
  */
 
+import type { CurveInk, CurveShape } from '../../../domain/book/bookCurveLayout'
 import type { BookEdits, BookNotice } from '../../../domain/book/bookDraft'
 import type { BookEdit } from '../../../domain/book/bookEditPlan'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
@@ -2524,6 +2525,7 @@ export interface BookPreviewPageDto {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhotoDto[]
+  readonly hourFoot: BookPreviewHourFootDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {
     readonly x: number
@@ -2601,6 +2603,33 @@ export interface BookPreviewPageDto {
   } | null
   /** Spec 49, an `endpaper`: its face (0, 1 at the front, 2, 3 at the back) and, for a mosaic, its cells (indexes into `endpapers.tileUrls`). */
   readonly endpaper?: { readonly leaf: number; readonly cells: readonly number[] } | null
+}
+
+/** Spec 49, PR 5: the hour in the foot of a page, as the PDF sets it. */
+export interface BookPreviewHourFootDto {
+  readonly text: string
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  readonly size: number
+  readonly color: string
+  readonly align: 'left' | 'center' | 'right'
+  readonly kicker: boolean
+}
+
+/** Spec 49, PR 5: the evening's curve, drawn by the preview as the PDF draws it. */
+export interface BookPreviewCurveDto {
+  readonly unit: 15 | 60
+  readonly bars: readonly number[]
+  readonly max: number
+  readonly peak: number
+  readonly ticks: readonly { readonly bar: number; readonly label: string }[]
+  readonly title: string
+  readonly subtitle: string
+  readonly caption: string
+  readonly peakCount: string
+  readonly peakTime: string
+  readonly label: string
+  readonly shapes: readonly CurveShape[]
+  readonly palette: Readonly<Record<CurveInk, string>>
 }
 
 /** What Riso prints and the inks it is printed in (`BookPreviewRiso` of the use case). */
@@ -2701,6 +2730,7 @@ export interface BookPreviewDto {
   readonly chapters: readonly {
     readonly index: number
     readonly numeral: string
+    readonly hour: string
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
@@ -2728,9 +2758,19 @@ export interface BookPreviewDto {
     readonly circledNote: string
     readonly emptyCase: string
     readonly collectionComplete: string
+    readonly cahier: {
+      readonly header: string
+      readonly name: string
+      readonly subject: string
+      readonly year: string
+      readonly yearValue: string
+    }
+    readonly hourSuffix: string
   }
   readonly gazette: BookPreviewGazetteDto | null
   readonly riso: BookPreviewRisoDto | null
+  readonly curve: BookPreviewCurveDto | null
+  readonly hourFooter: boolean
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string

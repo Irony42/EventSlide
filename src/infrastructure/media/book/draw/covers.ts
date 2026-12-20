@@ -11,6 +11,7 @@ import { drawPolaroid } from './photos'
 import { drawSticker } from './collection'
 import { drawMastheadBack, drawMastheadCover } from './gazette'
 import { drawDuotoneBack, drawDuotoneCover, inksOf } from './riso'
+import { drawCahierCover, drawTypeBigCover } from './typed'
 
 /** The front cover (and the screen book's first page): the cover photograph and the title. */
 export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
@@ -18,6 +19,14 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   await drawPaper(ctx)
   const id = input.cover.photoId
   const hasPhoto = id !== null && ctx.has(id)
+  if (input.style.cover === 'typeBig') {
+    await drawTypeBigCover(ctx, hasPhoto ? id : null)
+    return
+  }
+  if (input.style.cover === 'cahier') {
+    drawCahierCover(ctx)
+    return
+  }
   if (input.style.cover === 'cloth') {
     await drawClothCover(ctx, hasPhoto ? id : null)
     return
@@ -88,6 +97,9 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   drawText(ctx, input.cover.subtitle, { ...box, y: box.y + used + 18, h: 24 }, {
     role: 'body',
     size: body(ctx, 12),
+    // A wider face than the classic ones (a plain cover on any style) wraps an 80-character subtitle: it shrinks, never overflows.
+    fit: true,
+    minSize: body(ctx, 9),
     color: input.colours.ink,
     align: 'center',
   })

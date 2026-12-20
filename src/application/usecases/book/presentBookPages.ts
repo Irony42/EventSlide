@@ -18,12 +18,21 @@ import {
   guestbookPlacesFor,
 } from '../../../domain/book/bookGuestbook'
 import { risoInks } from '../../../domain/book/bookRiso'
+import { curveViewOf } from '../../../domain/book/bookCurve'
+import {
+  curveLayout,
+  curvePalette,
+  firstSlotOf,
+  hourFootOf,
+} from '../../../domain/book/bookCurveLayout'
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
 import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book/bookPlan'
+import { yearOf, chapterHourOf } from '../../../domain/book/bookTypedTexts'
+import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
 import { captionPlace, PAGE_PT } from '../../../domain/book/bookCaptionLayout'
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
@@ -118,7 +127,13 @@ export const presentBookPages = (
   const videos = facts.videos
   const voices = facts.voices
   const texts = BOOK_TEXTS[language]
-  const style = BOOK_STYLE_DEFS[options.style]
+  const style = resolveStyleDef(options.style, options)
+  const base = BOOK_STYLE_DEFS[options.style]
+  // The words of La Gazette and Riso's inks ride along when the host chose one of their covers or openers on another style.
+  const wantsGazette =
+    base.columns || style.cover === 'masthead' || style.chapterOpener === 'bandeau'
+  const wantsRiso =
+    base.mount === 'duotone' || style.cover === 'duotone' || style.chapterOpener === 'flat'
   const guestbookObject = guestbookObjectOf(options.style, options.guestbook)
   const guestbookLayout = guestbookLayoutOf(guestbookObject)
   // Nobody is asked for when names are off, so the table is empty and every answer is `null`.
@@ -229,6 +244,15 @@ export const presentBookPages = (
       span: BOOK_TEMPLATES[page.template].span,
       chapter: page.chapter ?? null,
       photos,
+      hourFoot:
+        options.hourFooter === true
+          ? hourFootOf(
+              page,
+              style,
+              resolveBookColours(options.style, facts.accentHue),
+              photos[firstSlotOf(page.slots, numbers.photoNumbers)]?.time,
+            )
+          : null,
       circled: page.circled ?? [],
       sheet:
         page.template === 'contactSheet' && chapter !== undefined
@@ -369,12 +393,13 @@ export const presentBookPages = (
     chapters: plan.chapters.map((chapter) => ({
       index: chapter.index,
       numeral: chapterNumeral(chapter.index),
+      hour: chapterHourOf(chapter.startMs, timeZone),
       title: chapterTitleWith(chapter, language, host, facts.programme),
       subtitle: chapterSubtitleWith(chapter, timeZone, language, host, facts.programme),
       firstPage: chapter.firstPage,
       series: texts.series(chapter.index + 1),
       stickers: texts.stickersIn(chapter.photoCount),
-      brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
+      brief: wantsGazette ? chapterBrief(plan, chapter.index, timeZone, language) : [],
     })),
     contents: contentsEntries(plan, language, host, facts.programme),
     stats: {
@@ -396,8 +421,19 @@ export const presentBookPages = (
       circledNote: texts.circledNote,
       emptyCase: texts.emptyCase,
       collectionComplete: texts.collectionComplete,
+      cahier: {
+        header: texts.typed.cahierHeader,
+        name: texts.typed.cahierName,
+        subject: texts.typed.cahierSubject,
+        year: texts.typed.cahierYear,
+        yearValue: yearOf(
+          plan.chapters[0]?.startMs ?? (facts.startsAt ?? rows[0]!.createdAt).getTime(),
+          timeZone,
+        ),
+      },
+      hourSuffix: texts.typed.hourSuffix,
     },
-    gazette: style.columns
+    gazette: wantsGazette
       ? {
           name: texts.gazette.name,
           issue: texts.gazette.issue,
@@ -418,23 +454,33 @@ export const presentBookPages = (
           signoff: texts.gazette.signoff,
         }
       : null,
-    riso:
-      style.mount === 'duotone'
-        ? (() => {
-            const inks = risoInks(
-              resolveBookColours(options.style, facts.accentHue).accent,
-              style.paper,
-            )
-            return {
-              thanks: texts.riso.thanks,
-              bye: texts.riso.bye,
-              proof: texts.riso.proof,
-              light: inks.light,
-              shadow: inks.shadow,
-              overlap: inks.overlap,
-            }
-          })()
-        : null,
+    riso: wantsRiso
+      ? (() => {
+          const inks = risoInks(
+            resolveBookColours(options.style, facts.accentHue).accent,
+            style.paper,
+          )
+          return {
+            thanks: texts.riso.thanks,
+            bye: texts.riso.bye,
+            proof: texts.riso.proof,
+            light: inks.light,
+            shadow: inks.shadow,
+            overlap: inks.overlap,
+          }
+        })()
+      : null,
+    curve: (() => {
+      const view = curveViewOf(plan, timeZone, language)
+      return view === null
+        ? null
+        : {
+            ...view,
+            shapes: curveLayout(view, style),
+            palette: curvePalette(style, resolveBookColours(options.style, facts.accentHue)),
+          }
+    })(),
+    hourFooter: options.hourFooter === true,
     completion: {
       kept: plan.selectedCount,
       total:

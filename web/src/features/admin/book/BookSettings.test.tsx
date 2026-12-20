@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
@@ -10,6 +10,8 @@ const CHOICES: BookChoices = {
   title: 'Mariage',
   subtitle: '',
   style: 'classique',
+  cover: 'auto',
+  opener: 'auto',
   all: true,
   length: 'medium',
   showAuthors: false,
@@ -20,6 +22,8 @@ const CHOICES: BookChoices = {
   guestbookObject: 'auto',
   print: false,
   printPreset: 'standard',
+  timeline: false,
+  hourFooter: false,
   retouch: true,
 }
 const LIMITS: BookLimits = {
@@ -66,6 +70,29 @@ describe('BookSettings, the note under the chosen style', () => {
   it('says the style was chosen from the wall when it was', () => {
     draw({ fromWall: true })
     expect(screen.getByText(fr.admin.bookStyleFromWall)).toBeInTheDocument()
+  })
+})
+
+describe('BookSettings, the cover and the chapter openers', () => {
+  it('offers every cover and every opener, the style’s own selected', () => {
+    draw()
+    const covers = screen.getByRole('group', { name: fr.admin.bookCoverKindLegend })
+    const openers = screen.getByRole('group', { name: fr.admin.bookOpenerKindLegend })
+    expect(within(covers).getAllByRole('radio')).toHaveLength(8)
+    expect(within(openers).getAllByRole('radio')).toHaveLength(7)
+    expect(within(covers).getByRole('radio', { name: fr.admin.bookCoverKinds.auto })).toBeChecked()
+  })
+
+  it('sends the cover chosen, and asks the preview to show the cover', async () => {
+    const onChange = draw()
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.bookCoverKinds.cahier }))
+    expect(onChange).toHaveBeenCalledWith({ cover: 'cahier' }, 'cover')
+  })
+
+  it('sends the opener chosen, and asks the preview to show a chapter page', async () => {
+    const onChange = draw()
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.bookOpenerKinds.hour }))
+    expect(onChange).toHaveBeenCalledWith({ opener: 'hour' }, 'opener')
   })
 })
 
@@ -154,6 +181,37 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ showAuthors: true }, 'authors')
     await userEvent.click(screen.getByLabelText(fr.admin.bookShowCaptions))
     expect(onChange).toHaveBeenCalledWith({ showCaptions: true }, 'captions')
+  })
+})
+
+describe('BookSettings, the curve of the evening (spec 49, PR 5)', () => {
+  it('is offered from sixty photographs, and not under', () => {
+    draw({ limits: { photos: 59 } })
+    expect(screen.queryByLabelText(fr.admin.bookTimeline)).toBeNull()
+  })
+
+  it('is unchecked by default, and sends its change with a look at the curve page', async () => {
+    const onChange = draw({ limits: { photos: 60 } })
+    const box = screen.getByLabelText(fr.admin.bookTimeline)
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(onChange).toHaveBeenCalledWith({ timeline: true }, 'timeline')
+  })
+
+  it('sends no look when the curve is ticked off, nor when the hour footer is', async () => {
+    const onChange = draw({ limits: { photos: 60 }, choices: { timeline: true, hourFooter: true } })
+    await userEvent.click(screen.getByLabelText(fr.admin.bookTimeline))
+    expect(onChange).toHaveBeenCalledWith({ timeline: false }, undefined)
+    await userEvent.click(screen.getByLabelText(fr.admin.bookHourFooter))
+    expect(onChange).toHaveBeenCalledWith({ hourFooter: false }, undefined)
+  })
+
+  it('has its hour footer always offered, unchecked, and shown on a page with photographs when ticked', async () => {
+    const onChange = draw({ limits: { photos: 5 } })
+    const box = screen.getByLabelText(fr.admin.bookHourFooter)
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(onChange).toHaveBeenCalledWith({ hourFooter: true }, 'hourFooter')
   })
 })
 

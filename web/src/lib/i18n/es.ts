@@ -2448,6 +2448,30 @@ export const es: UiText = {
       long: 'Larga',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} fotos`,
+    bookLookLegend: 'Portada y aperturas de capítulo',
+    bookLookHint:
+      'Cada estilo trae su portada y la apertura de sus capítulos; aquí puede sustituirlas por otras.',
+    bookCoverKindLegend: 'Modelo de portada',
+    bookCoverKinds: {
+      auto: 'La del estilo',
+      plain: 'Sobria',
+      photoFull: 'Foto a toda página',
+      cloth: 'Tela y etiqueta',
+      masthead: 'Portada de periódico',
+      typeBig: 'Título gigante',
+      cahier: 'Forro de cuaderno',
+      roll: 'Cabecera de rollo',
+    },
+    bookOpenerKindLegend: 'Apertura de los capítulos',
+    bookOpenerKinds: {
+      auto: 'La del estilo',
+      hour: 'Hora gigante',
+      contact: 'Tira de miniaturas',
+      bandeau: 'Cabecera de periódico',
+      glassine: 'Papel cebolla',
+      tab: 'Pestaña de color',
+      flat: 'Fondo de color',
+    },
     bookOptionsLegend: 'Contenido',
     bookShowAuthors: 'Nombres',
     bookShowAuthorsHint:
@@ -2456,6 +2480,12 @@ export const es: UiText = {
     bookGuestbook: 'Palabras del libro de visitas',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensaje escrito', other: `${t.number(count)} mensajes escritos` })}.${count > max ? ` Los primeros ${t.number(max)} irán en el libro.` : ''} Los mensajes de voz no van en el libro.`,
+    bookTimeline: 'La curva de la velada',
+    bookTimelineHint:
+      'Una página más: las fotos recibidas cada cuarto de hora, con el pico de la noche.',
+    bookHourFooter: 'La hora al pie de las páginas',
+    bookHourFooterHint:
+      'La hora de la primera foto de cada página de fotos, en pequeño, al pie de la página.',
     bookMissions: 'Un capítulo por misión',
     bookMissionsHint:
       'Para cada misión respondida al menos 3 veces: una doble página, con la respuesta más querida como apertura y las respuestas en hoja de contactos. Sin efecto si no hay ninguna.',
@@ -5771,6 +5801,8 @@ export const es: UiText = {
       endpaper: 'Guarda (opción del libro)',
     },
     resetPage: 'Volver a la maquetación automática',
+    optionPage: (label: string) => `Opción del libro: ${label}`,
+    optionWithdraw: 'Quitar',
     removeMission: 'Quitar esta misión del libro',
     missionsOut: 'Misiones quitadas',
     restoreMission: 'Volver a poner',

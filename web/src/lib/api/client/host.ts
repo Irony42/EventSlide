@@ -212,6 +212,12 @@ export interface AlbumBookInput {
   /** Spec 49: how the guest book words are drawn; absent: the style's own look. */
   readonly guestbook?: string | undefined
   readonly printVersion: boolean
+  /** Spec 49, PR 5: the evening's curve, and the hour in the foot of a page of photographs. */
+  readonly timeline?: boolean
+  readonly hourFooter?: boolean
+  /** Spec 46/49: absent is the style's own. */
+  readonly cover?: string
+  readonly opener?: string
   /** Spec 48: `false` turns the automatic retouch off; absent leaves it on. */
   readonly autoRetouch?: boolean | undefined
   /** The browser's own zone: the dates of the book are written in it. */
@@ -227,10 +233,14 @@ export interface AlbumBookPreviewInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly timeline?: boolean
+  readonly hourFooter?: boolean
   readonly missions?: boolean
   readonly endpapers?: string | undefined
   readonly guestbook?: string | undefined
   readonly timeZone: string
+  readonly cover?: string
+  readonly opener?: string
 }
 
 export interface ModeratorInvitationInput {
@@ -427,11 +437,15 @@ export const hostApi = (transport: Transport) => ({
         title: input.title,
         ...(input.subtitle === '' ? {} : { subtitle: input.subtitle }),
         style: input.style,
+        ...(input.cover === undefined ? {} : { cover: input.cover }),
+        ...(input.opener === undefined ? {} : { opener: input.opener }),
         selection: input.selection.kind,
         ...(input.selection.kind === 'best' ? { target: input.selection.target } : {}),
         showAuthors: String(input.showAuthors),
         showCaptions: String(input.showCaptions),
         includeGuestbook: String(input.includeGuestbook),
+        ...(input.timeline === undefined ? {} : { timeline: input.timeline ? '1' : '0' }),
+        ...(input.hourFooter === undefined ? {} : { hourFooter: input.hourFooter ? '1' : '0' }),
         ...(input.missions === true ? { missions: '1' } : {}),
         ...(input.endpapers === undefined ? {} : { endpapers: input.endpapers }),
         ...(input.guestbook === undefined ? {} : { guestbook: input.guestbook }),

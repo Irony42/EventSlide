@@ -216,7 +216,7 @@ describe('requestAlbumBook from a draft (spec 47)', () => {
   it('refuses a red point of the proof, measured: book.proofBlocking', async () => {
     await draftOf((draft) => ({
       ...draft,
-      edits: { ...draft.edits, texts: { subtitle: 'M'.repeat(80) } },
+      edits: { ...draft.edits, texts: { back: 'M'.repeat(600) } },
     }))
 
     const result = await request()

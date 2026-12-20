@@ -1136,3 +1136,58 @@ p.authors {
   border: 2cqw solid var(--danger);
   pointer-events: none;
 }
+
+/* Spec 49, PR 5: the evening's curve is one SVG laid over the page, in percent of it. */
+.curveSvg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/* ------------------------------------------- typed covers and openers (spec 49) -- */
+
+.hairline,
+.card {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+}
+
+.hairline {
+  block-size: 0;
+  border-block-start: calc(1.1 * var(--pt)) solid var(--bk-ink);
+}
+
+.hairlineAccent {
+  border-block-start: calc(0.9 * var(--pt)) solid var(--bk-accent);
+}
+
+.card {
+  block-size: calc(var(--h) * 1%);
+  background: var(--bk-paper);
+  outline: calc(1.4 * var(--pt)) solid var(--bk-ink);
+  outline-offset: calc(-1.4 * var(--pt));
+}
+
+.outlined {
+  outline: calc(1.1 * var(--pt)) solid var(--bk-ink);
+}
+
+/* The giant hour: one line, the suffix small on its baseline. */
+.giant {
+  white-space: nowrap;
+  overflow: visible;
+  line-height: 1.2;
+}
+
+.giantSuffix {
+  font-size: 0.32em;
+}
+
+/* The tab of a chapter on the outer edge, running into the bleed. */
+.tab {
+  background: var(--bk-accent);
+}

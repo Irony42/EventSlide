@@ -22,6 +22,9 @@ import planche from '../bookStyles/planche.svg'
 import riso from '../bookStyles/riso.svg'
 import souvenir from '../bookStyles/souvenir.svg'
 import {
+  CURVE_OFFERED_FROM,
+  BOOK_COVER_CHOICES,
+  BOOK_OPENER_CHOICES,
   ENDPAPER_CHOICES,
   GUESTBOOK_CHOICES,
   type BookChoices,
@@ -106,6 +109,37 @@ export function BookSettings({
           <p className={styles['hint']}>{t.admin.bookRisoInkNote}</p>
         ) : null}
         {fromWall ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
+      </fieldset>
+
+      <fieldset className={styles['group']}>
+        <legend className={styles['legend']}>{t.admin.bookLookLegend}</legend>
+        <p className={styles['hint']}>{t.admin.bookLookHint}</p>
+        <ChoiceChips
+          legend={t.admin.bookCoverKindLegend}
+          value={choices.cover}
+          options={BOOK_COVER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookCoverKinds[value],
+          }))}
+          onChange={(value) => {
+            BOOK_COVER_CHOICES.filter((choice) => choice === value).forEach((cover) =>
+              onChange({ cover }, 'cover'),
+            )
+          }}
+        />
+        <ChoiceChips
+          legend={t.admin.bookOpenerKindLegend}
+          value={choices.opener}
+          options={BOOK_OPENER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookOpenerKinds[value],
+          }))}
+          onChange={(value) => {
+            BOOK_OPENER_CHOICES.filter((choice) => choice === value).forEach((opener) =>
+              onChange({ opener }, 'opener'),
+            )
+          }}
+        />
       </fieldset>
 
       <fieldset className={styles['group']}>
@@ -215,6 +249,20 @@ export function BookSettings({
             onChange={(guestbook) => onChange({ guestbook }, guestbook ? 'messages' : undefined)}
           />
         ) : null}
+        {limits.photos >= CURVE_OFFERED_FROM ? (
+          <CheckboxField
+            label={t.admin.bookTimeline}
+            hint={t.admin.bookTimelineHint}
+            checked={choices.timeline}
+            onChange={(timeline) => onChange({ timeline }, timeline ? 'timeline' : undefined)}
+          />
+        ) : null}
+        <CheckboxField
+          label={t.admin.bookHourFooter}
+          hint={t.admin.bookHourFooterHint}
+          checked={choices.hourFooter}
+          onChange={(hourFooter) => onChange({ hourFooter }, hourFooter ? 'hourFooter' : undefined)}
+        />
         <CheckboxField
           label={t.admin.bookRetouch}
           hint={t.admin.bookRetouchHint}

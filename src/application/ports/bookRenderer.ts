@@ -59,6 +59,8 @@ export interface BookRenderInput {
   readonly language: EventLanguage
   /** The host's zone: the hours of a chapter's subtitle are read in it. */
   readonly timeZone: string
+  /** Spec 49, PR 5: a page of photographs carries the hour of its first photograph in its foot. */
+  readonly hourFooter?: boolean
   readonly texts: BookTexts
   /** Spec 47, PR 6: the words of the invitation's programme moments, read when the book is drawn; absent or short of an id, that chapter keeps its time-of-day title. */
   readonly programme?: ProgrammeLabels

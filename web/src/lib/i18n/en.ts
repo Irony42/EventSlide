@@ -2378,6 +2378,30 @@ export const en: UiText = {
       long: 'Long',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} photos`,
+    bookLookLegend: 'Cover and chapter openers',
+    bookLookHint:
+      'Each style has its own cover and chapter openers; here you can replace them with others.',
+    bookCoverKindLegend: 'Cover design',
+    bookCoverKinds: {
+      auto: 'The style’s own',
+      plain: 'Plain',
+      photoFull: 'Full-page photo',
+      cloth: 'Cloth and label',
+      masthead: 'Newspaper front page',
+      typeBig: 'Giant title',
+      cahier: 'Notebook cover',
+      roll: 'Film roll leader',
+    },
+    bookOpenerKindLegend: 'Chapter openers',
+    bookOpenerKinds: {
+      auto: 'The style’s own',
+      hour: 'Giant hour',
+      contact: 'Strip of thumbnails',
+      bandeau: 'Newspaper banner',
+      glassine: 'Tracing paper',
+      tab: 'Colour tab',
+      flat: 'Flat colour',
+    },
     bookOptionsLegend: 'Contents',
     bookShowAuthors: 'First names',
     bookShowAuthorsHint: 'Under the photos, under the guest book words and on the thank-you page.',
@@ -2385,6 +2409,12 @@ export const en: UiText = {
     bookGuestbook: 'Guest book words',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 written message', other: `${t.number(count)} written messages` })}.${count > max ? ` The first ${t.number(max)} will go in the book.` : ''} Voice messages do not go in the book.`,
+    bookTimeline: 'The curve of the evening',
+    bookTimelineHint:
+      'One more page: the photos received every quarter of an hour, with the peak of the night.',
+    bookHourFooter: 'The time at the foot of the pages',
+    bookHourFooterHint:
+      'The time of the first photo of each page of photos, small, at the foot of the page.',
     bookMissions: 'A chapter for each mission',
     bookMissionsHint:
       'For each mission answered at least 3 times: a double page, the most loved answer on the opening and the answers as a contact sheet. No effect when there are none.',
@@ -5667,6 +5697,8 @@ export const en: UiText = {
       endpaper: 'Endpaper (book option)',
     },
     resetPage: 'Back to the automatic layout',
+    optionPage: (label: string) => `Book option: ${label}`,
+    optionWithdraw: 'Remove',
     removeMission: 'Take this mission out of the book',
     missionsOut: 'Missions taken out',
     restoreMission: 'Put back',

@@ -1,3 +1,5 @@
+import type { CurveView } from '../../../domain/book/bookCurve'
+import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
 import type { Endpapers } from '../../../domain/book/bookEndpapers'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import type { ContentsEntry } from '../../../domain/book/bookContents'
@@ -53,6 +55,8 @@ export interface BookPreviewPage {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhoto[]
+  /** Spec 49, PR 5: the hour in the foot of this page (the host asked for it, and the page is one that carries it), or `null`. */
+  readonly hourFoot: HourFoot | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly (PreviewBox & {
     readonly contain: boolean
@@ -121,6 +125,12 @@ export interface BookPreviewGazette {
   readonly signoff: string
 }
 
+/** What the preview draws the curve with: the shapes `curveLayout` made for the style, and the colour each ink is in it. */
+export interface CurveLook {
+  readonly shapes: readonly CurveShape[]
+  readonly palette: Readonly<Record<CurveInk, string>>
+}
+
 export interface BookPreview {
   readonly style: BookStyle
   readonly colours: BookColours
@@ -155,6 +165,8 @@ export interface BookPreview {
   readonly chapters: readonly {
     readonly index: number
     readonly numeral: string
+    /** The hour the chapter starts at, two digits, in the book's time zone (the `hour` opener). */
+    readonly hour: string
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
@@ -184,11 +196,25 @@ export interface BookPreview {
     readonly circledNote: string
     readonly emptyCase: string
     readonly collectionComplete: string
+    /** The school-notebook cover's words (spec 49): the labels and the year of the evening. */
+    readonly cahier: {
+      readonly header: string
+      readonly name: string
+      readonly subject: string
+      readonly year: string
+      readonly yearValue: string
+    }
+    /** After the giant hour of the `hour` opener. */
+    readonly hourSuffix: string
   }
   /** The words and figures of La Gazette's pages; `null` for every other style. */
   readonly gazette: BookPreviewGazette | null
   /** Riso's words and inks; `null` for every other style. */
   readonly riso: BookPreviewRiso | null
+  /** Spec 49, PR 5: the evening's curve of the `timeline` page, or `null` when the plan has none. */
+  readonly curve: (CurveView & CurveLook) | null
+  /** Spec 49, PR 5: a page of photographs carries the hour of its first photograph in its foot. */
+  readonly hourFooter: boolean
   /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {

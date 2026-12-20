@@ -2426,6 +2426,30 @@ export const it: UiText = {
       long: 'Lunga',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} foto`,
+    bookLookLegend: 'Copertina e aperture dei capitoli',
+    bookLookHint:
+      'Ogni stile ha la sua copertina e le sue aperture dei capitoli; qui può sostituirle con altre.',
+    bookCoverKindLegend: 'Modello di copertina',
+    bookCoverKinds: {
+      auto: 'Quella dello stile',
+      plain: 'Sobria',
+      photoFull: 'Foto a tutta pagina',
+      cloth: 'Tela ed etichetta',
+      masthead: 'Prima pagina di giornale',
+      typeBig: 'Titolo gigante',
+      cahier: 'Copertina di quaderno',
+      roll: 'Testa di rullino',
+    },
+    bookOpenerKindLegend: 'Apertura dei capitoli',
+    bookOpenerKinds: {
+      auto: 'Quella dello stile',
+      hour: 'Ora gigante',
+      contact: 'Striscia di miniature',
+      bandeau: 'Testata di giornale',
+      glassine: 'Carta da lucido',
+      tab: 'Linguetta colorata',
+      flat: 'Fondo a tinta unita',
+    },
     bookOptionsLegend: 'Contenuto',
     bookShowAuthors: 'Nomi',
     bookShowAuthorsHint:
@@ -2434,6 +2458,12 @@ export const it: UiText = {
     bookGuestbook: 'Parole del libro degli ospiti',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 messaggio scritto', other: `${t.number(count)} messaggi scritti` })}.${count > max ? ` I primi ${t.number(max)} andranno nel libro.` : ''} I messaggi vocali non vanno nel libro.`,
+    bookTimeline: 'La curva della serata',
+    bookTimelineHint:
+      'Una pagina in più: le foto ricevute ogni quarto d’ora, con il picco della serata.',
+    bookHourFooter: 'L’ora a piè di pagina',
+    bookHourFooterHint:
+      'L’ora della prima foto di ogni pagina di foto, in piccolo, a piè di pagina.',
     bookMissions: 'Un capitolo per missione',
     bookMissionsHint:
       'Per ogni missione risolta almeno 3 volte: una doppia pagina, con la risposta più amata in apertura e le risposte in un provino. Nessun effetto se non ce ne sono.',
@@ -5738,6 +5768,8 @@ export const it: UiText = {
       endpaper: 'Risguardo (opzione del libro)',
     },
     resetPage: 'Torna all’impaginazione automatica',
+    optionPage: (label: string) => `Opzione del libro: ${label}`,
+    optionWithdraw: 'Rimuovi',
     removeMission: 'Togli questa missione dal libro',
     missionsOut: 'Missioni tolte',
     restoreMission: 'Rimetti',

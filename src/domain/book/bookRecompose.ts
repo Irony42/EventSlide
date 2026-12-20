@@ -4,7 +4,7 @@ import { factsOf, withPageIds, type BookDraft } from './bookDraft'
 import type { BookInput } from './bookInput'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { composeBook, type PlanPage } from './bookPlan'
-import { BOOK_STYLE_DEFS } from './bookStyles'
+import { openerLayoutOf, resolveStyleDef } from './bookStyleResolve'
 import { templateFits, templatesFor } from './bookEditPlan'
 
 /** What a change of settings costs the host, said before it is done (4.6). */
@@ -59,9 +59,11 @@ const planKey = (options: BookOptionsV2): string =>
     includeGuestbook: options.includeGuestbook,
     timeZone: options.timeZone,
     emptyCases: options.emptyCases,
-    opener: options.opener,
+    // The plan changes with the layout an opener asks for, not with its drawing (`hour` and `centered` compose alike).
+    opener: openerLayoutOf(resolveStyleDef(options.style, options).chapterOpener),
     endpapers: options.endpapers ?? 'none',
     missions: options.missions,
+    timeline: options.timeline === true,
     // `auto` is the absent option: the same pages.
     guestbook:
       guestbookLayoutOf(guestbookObjectOf(options.style, options.guestbook))?.object ?? 'looks',
@@ -73,9 +75,13 @@ const planKey = (options: BookOptionsV2): string =>
  */
 const staysValid = (draft: BookDraft, next: BookOptionsV2, input: BookInput): boolean => {
   const { options } = draft
-  const [was, will] = [BOOK_STYLE_DEFS[options.style], BOOK_STYLE_DEFS[next.style]]
+  const [was, will] = [resolveStyleDef(options.style, options), resolveStyleDef(next.style, next)]
   const sameOptions = planKey(options) === planKey(next)
-  if (!sameOptions || was.chapterOpener !== will.chapterOpener || was.wide !== will.wide) {
+  if (
+    !sameOptions ||
+    openerLayoutOf(was.chapterOpener) !== openerLayoutOf(will.chapterOpener) ||
+    was.wide !== will.wide
+  ) {
     return false
   }
   const facts = factsOf(input)

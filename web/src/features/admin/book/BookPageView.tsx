@@ -1,6 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
-import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
+import type {
+  BookPreviewDto,
+  BookPreviewHourFootDto,
+  BookPreviewPageDto,
+  BookPreviewPhotoDto,
+} from '../../../lib/api/dto'
 import {
   containBox,
   FAVOURITE_MIN_HEARTS,
@@ -12,6 +17,7 @@ import {
   TRIM_PT,
   usedPct,
 } from './bookGeometry'
+import { Curve } from './BookCurve'
 import { GuestbookObject } from './BookGuestbook'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
 import {
@@ -34,6 +40,7 @@ import {
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
+import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import type { Sheet } from './bookSpreads'
@@ -135,8 +142,32 @@ const content = (context: Context, sheet: Sheet): ReactNode => {
     case 'blank':
       return null
     case 'page':
-      return <PlanPage context={context} page={sheet.page} half={sheet.half} />
+      return (
+        <>
+          <PlanPage context={context} page={sheet.page} half={sheet.half} />
+          {sheet.page.hourFoot == null ? null : <HourFoot foot={sheet.page.hourFoot} />}
+        </>
+      )
   }
+}
+
+/** Spec 49, PR 5: the hour of the page's first photograph, in its foot (the PDF's, set by the server). */
+function HourFoot({ foot }: { readonly foot: BookPreviewHourFootDto }) {
+  return (
+    <p
+      className={cx(styles['text'], styles['body'], foot.kicker && styles['kicker'])}
+      style={
+        {
+          ...at(foot.box, foot.size),
+          color: foot.color,
+          textAlign: foot.align,
+          whiteSpace: 'nowrap',
+        } as Vars
+      }
+    >
+      {foot.text}
+    </p>
+  )
 }
 
 // ------------------------------------------------------------------ covers --
@@ -172,7 +203,10 @@ function Cover({ context }: { readonly context: Context }) {
     return <MastheadCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (look.cover === 'duotone')
     return <RisoCover preview={preview} photoUrl={urlOf(context, photo)} />
-  if (preview.style === 'magazine') {
+  if (look.cover === 'typeBig')
+    return <TypeBigCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'cahier') return <CahierCover preview={preview} />
+  if (look.cover === 'photoFull') {
     const box = { x: 8, y: 66 + ptPct(14), w: 84, h: 22 }
     const size = fitSize(cover.title, box, 60, 24)
     const used = usedPct(cover.title, box.w, size)
@@ -220,7 +254,15 @@ function Cover({ context }: { readonly context: Context }) {
       <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} />
       <p
         className={cx(styles['text'], styles['body'], styles['center'])}
-        style={at({ ...box, y: box.y + used + ptPct(18), h: 8 }, Math.max(12, look.minBodySize))}
+        style={at(
+          { ...box, y: box.y + used + ptPct(18), h: 8 },
+          fitSize(
+            cover.subtitle,
+            { w: box.w, h: ptPct(24) },
+            Math.max(12, look.minBodySize),
+            Math.max(9, look.minBodySize),
+          ),
+        )}
       >
         {cover.subtitle}
       </p>
@@ -293,7 +335,7 @@ function PlanPage({
   const { texts } = preview
   switch (page.template) {
     case 'title':
-      if (preview.riso !== null) return <RisoTitle preview={preview} />
+      if (preview.style === 'riso') return <RisoTitle preview={preview} />
       return <TitlePage context={context} page={page} />
     case 'contents':
       return <Contents context={context} page={page} />
@@ -383,7 +425,8 @@ function PlanPage({
     case 'messages':
       if (page.guestbookPlaces !== undefined)
         return <GuestbookObject preview={preview} page={page} />
-      if (preview.gazette !== null) return <Letters gazette={preview.gazette} page={page} />
+      if (preview.style === 'gazette' && preview.gazette !== null)
+        return <Letters gazette={preview.gazette} page={page} />
       return (
         <>
           {page.firstMessages ? (
@@ -417,9 +460,10 @@ function PlanPage({
     case 'sticker6':
       return <StickerPage preview={preview} page={page} quality={context.quality} />
     case 'thanks': {
-      if (preview.riso !== null) return <RisoThanks preview={preview} page={page} />
+      if (preview.style === 'riso') return <RisoThanks preview={preview} page={page} />
       if (preview.look.completionPage) return <Completion preview={preview} />
-      if (preview.gazette !== null) return <Ours gazette={preview.gazette} preview={preview} />
+      if (preview.style === 'gazette' && preview.gazette !== null)
+        return <Ours gazette={preview.gazette} preview={preview} />
       const list = page.boxes[1]!
       const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
       return (
@@ -440,10 +484,12 @@ function PlanPage({
       )
     }
     case 'end':
-      if (preview.riso !== null) return <RisoEnd preview={preview} />
+      if (preview.style === 'riso') return <RisoEnd preview={preview} />
       return (
         <>
-          {preview.gazette === null ? null : <Signoff gazette={preview.gazette} />}
+          {preview.style !== 'gazette' || preview.gazette === null ? null : (
+            <Signoff gazette={preview.gazette} />
+          )}
           {preview.endNote == null ? null : (
             <p
               className={cx(styles['text'], styles['body'], styles['center'], styles['middle'])}
@@ -491,6 +537,8 @@ function PlanPage({
       )
     case 'blank':
       return null
+    case 'timeline':
+      return preview.curve === null ? null : <Curve curve={preview.curve} />
     case 'missionOpen':
     case 'missionSheet':
       return <Mission context={context} page={page} />
@@ -734,6 +782,12 @@ function Chapter({
   if (chapter === undefined) return null
   if (preview.look.chapterOpener === 'flat' && !overPhoto) {
     return <FlatOpener preview={preview} chapter={chapter} />
+  }
+  if (preview.look.chapterOpener === 'hour' && !overPhoto) {
+    return <HourOpener preview={preview} chapter={chapter} />
+  }
+  if (preview.look.chapterOpener === 'tab' && !overPhoto) {
+    return <TabOpener preview={preview} chapter={chapter} />
   }
   if (preview.look.chapterOpener === 'bandeau' && !overPhoto) {
     return <Bandeau preview={preview} page={page} quality={context.quality} />

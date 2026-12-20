@@ -1043,6 +1043,21 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
     expect(withMissions.width).toBeGreaterThan(without.width)
   }, 60_000)
 
+  it('draws a glued cover for the typed covers too (typeBig, cahier): one sheet of 2 × trim + spine + 2 × bleed', async () => {
+    for (const cover of ['typeBig', 'cahier'] as const) {
+      const input = await inputOf({
+        photos: album(14),
+        options: { printVersion: true, printPreset: 'glued', style: 'classique', cover },
+      })
+      const { cover: file } = await render(input, false)
+      const sheets = pagesOf(file as Buffer)
+      expect(sheets, cover).toHaveLength(1)
+      const spine = spineMm(pageCountOf(input.printPages!), PRINT_PRESETS.glued)
+      expect(sizeOf(sheets[0]!.media).w, cover).toBeCloseTo(2 * 210 + spine + 6, 1)
+      expect(sizeOf(sheets[0]!.trim).w, cover).toBeCloseTo(2 * 210 + spine, 1)
+    }
+  }, 60_000)
+
   it('keeps a double page whole in a layflat book, and splits it in the others', async () => {
     const photos = Array.from({ length: 30 }, (_, i) =>
       makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),

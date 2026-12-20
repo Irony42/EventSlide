@@ -1,4 +1,5 @@
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
+import { histogramOf } from './bookCurve'
 import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
 import {
@@ -15,7 +16,8 @@ import { BOOK_MAX_MESSAGES } from './bookLimits'
 import { selectMissionPairs } from './bookMissions'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
-import { BOOK_STYLE_DEFS, COLLECTION_TOKENS, PLANCHE_TOKENS, type BookStyleDef } from './bookStyles'
+import { resolveStyleDef } from './bookStyleResolve'
+import { COLLECTION_TOKENS, PLANCHE_TOKENS, type BookStyleDef } from './bookStyles'
 import {
   BOOK_TEMPLATES,
   PHOTO_PAGE_TEMPLATES,
@@ -462,7 +464,7 @@ export const composeBook = (
     ranges.map((range) => times[range.start]!),
     input.programme ?? [],
   )
-  const style = BOOK_STYLE_DEFS[options.style]
+  const style = resolveStyleDef(options.style, options)
   // A style that bleeds may crop a photograph a little more for a full page.
   const fullCeiling = cropCeilingFor('full', style.fullBleed)
   const messages = options.includeGuestbook
@@ -745,6 +747,11 @@ export const composeBook = (
     pages.push({ template: 'messages', slots: [], messageIds: ids })
   })
 
+  // Spec 49, PR 5: the evening's curve, when the host asked for it and the arrival times make one.
+  const curve =
+    options.timeline === true ? histogramOf(input.photos.map((p) => p.createdAt.getTime())) : null
+  if (curve !== null) pages.push({ template: 'timeline', slots: [] })
+
   // An even total, with `thanks` and `end` still to come: the padding goes before them.
   if (pageCountOf(pages) % 2 === 1) pages.push({ template: 'blank', slots: [] })
   pages.push({ template: 'thanks', slots: [] }, { template: 'end', slots: [] }, ...leaves)
@@ -770,6 +777,7 @@ export const composeBook = (
     photographers,
     favouritesPage,
     guestbookPage,
+    ...(curve === null ? {} : { histogram: curve.histogram, histogramStart: curve.start }),
     ...(missionChapters.length > 0 ? { missionChapters } : {}),
   }
 }

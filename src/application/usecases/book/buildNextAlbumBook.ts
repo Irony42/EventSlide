@@ -23,7 +23,8 @@ import {
 } from '../../../domain/book/bookPlan'
 import { planForPrint } from '../../../domain/book/bookPrint'
 import { printPresetOf } from '../../../domain/book/bookPrintPresets'
-import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
+import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
+import { resolveBookColours } from '../../../domain/book/bookStyles'
 import { resolveEndpapers } from '../../../domain/book/bookEndpapers'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
@@ -589,11 +590,12 @@ export const makeBuildNextAlbumBook = ({
       printPages,
       ...(options.printPreset === undefined ? {} : { printPreset: options.printPreset }),
       retouch: autoRetouchOf(options),
-      style: BOOK_STYLE_DEFS[options.style],
+      style: resolveStyleDef(options.style, options),
       guestbook: guestbookObjectOf(options.style, options.guestbook),
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       language: options.language,
       timeZone: options.timeZone,
+      hourFooter: options.hourFooter === true,
       texts,
       // Read again here, as the words of a caption are: a moment renamed or deleted since the plan was made is followed.
       programme: (await readBookProgramme(invites, eventId)).labels,

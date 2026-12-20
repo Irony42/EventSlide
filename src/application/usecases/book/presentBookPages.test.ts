@@ -265,6 +265,114 @@ describe('presentBookPages', () => {
   })
 })
 
+describe('presentBookPages, the curve and the hour in the foot (spec 49, PR 5)', () => {
+  const asked = (
+    over: { timeline?: boolean; hourFooter?: boolean },
+    style: 'classique' | 'gazette' = 'classique',
+  ) => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false, ...over })
+    const { preview } = present(draft, input.photos, emptyEdits())
+    return { preview, draft, input }
+  }
+
+  it('shows none of the two when the host asked for none', () => {
+    const { preview } = asked({})
+    expect(preview.curve).toBeNull()
+    expect(preview.hourFooter).toBe(false)
+    expect(preview.pages.every((page) => page.hourFoot === null)).toBe(true)
+  })
+
+  it('carries the curve of the plan with the layout of the style and the colours it is drawn in', () => {
+    const { preview, draft, input } = asked({ timeline: true })
+    const histogram = draft.plan.histogram!
+    expect(histogram.reduce((a, b) => a + b, 0)).toBe(input.photos.length)
+    expect(preview.curve).not.toBeNull()
+    expect(preview.curve!.bars.reduce((a, b) => a + b, 0)).toBe(input.photos.length)
+    expect(preview.curve!.shapes.length).toBeGreaterThan(
+      histogram.filter((count) => count > 0).length,
+    )
+    expect(preview.curve!.palette.ink).toBe(preview.colours.ink)
+    expect(preview.pages.some((page) => page.template === 'timeline')).toBe(true)
+  })
+
+  it('draws the curve of each style its own way', () => {
+    const classique = asked({ timeline: true }).preview.curve!
+    const gazette = asked({ timeline: true }, 'gazette').preview.curve!
+    expect(classique.shapes.some((s) => s.k === 'poly')).toBe(false)
+    expect(gazette.shapes.some((s) => s.k === 'poly')).toBe(true)
+  })
+
+  it('gives the hour of the first photograph to arrive on a page of photographs, and only there', () => {
+    const { preview } = asked({ hourFooter: true })
+    expect(preview.hourFooter).toBe(true)
+    const withFoot = preview.pages.filter((page) => page.hourFoot !== null)
+    expect(withFoot.length).toBeGreaterThan(0)
+    for (const page of withFoot) {
+      const earliest = [...page.photos].sort((a, b) => a.photoNumber - b.photoNumber)[0]!
+      expect(page.hourFoot!.text).toBe(earliest.time)
+    }
+    for (const page of preview.pages) {
+      if (
+        ['chapter', 'favourites', 'timeline', 'messages', 'title', 'blank', 'thanks'].includes(
+          page.template,
+        )
+      ) {
+        expect(page.hourFoot, page.template).toBeNull()
+      }
+    }
+  })
+})
+
+describe('presentBookPages, the cover and the opener the host chose (spec 49, PR 2)', () => {
+  const withOptions = (over: Record<string, unknown>) => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false, ...over })
+    return present(draft, input.photos, emptyEdits()).preview
+  }
+
+  it('describes the style as it always was when nothing is chosen', () => {
+    const preview = withOptions({})
+    expect(preview.look.cover).toBe('plain')
+    expect(preview.look.chapterOpener).toBe('centered')
+    expect(preview.gazette).toBeNull()
+    expect(preview.riso).toBeNull()
+  })
+
+  it('describes the cover and the opener that were chosen, on a style that does not draw them', () => {
+    const preview = withOptions({ cover: 'cahier', opener: 'hour' })
+    expect(preview.look.cover).toBe('cahier')
+    expect(preview.look.chapterOpener).toBe('hour')
+    expect(preview.style).toBe('classique')
+    expect(preview.texts.cahier.yearValue).toMatch(/^\d{4}$/)
+    expect(preview.chapters.every((c) => /^\d\d$/.test(c.hour))).toBe(true)
+  })
+
+  it('brings the words of La Gazette and the inks of Riso when their cover or opener is chosen elsewhere', () => {
+    const masthead = withOptions({ cover: 'masthead', opener: 'bandeau' })
+    expect(masthead.gazette).not.toBeNull()
+    expect(masthead.chapters.some((c) => c.brief.length > 0)).toBe(true)
+    expect(withOptions({ opener: 'flat' }).riso).not.toBeNull()
+    expect(withOptions({ opener: 'hour' }).gazette).toBeNull()
+  })
+})
+
+describe('presentBookPages, the year of the notebook cover (spec 49, PR 2)', () => {
+  it('falls back to the date of the party, then to the first photograph, when the book has no chapter', () => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false })
+    const plan = { ...draft.plan, chapters: [] }
+    const base = present(draft, input.photos, emptyEdits()).facts
+    const yearWith = (startsAt: Date | null) =>
+      presentBookPages(
+        plan,
+        { ...base, startsAt },
+        { names: new Map(), prompts: new Map(), edits: null },
+        new FakeBookTextMeasurer(),
+      ).texts.cahier.yearValue
+
+    expect(yearWith(new Date(Date.UTC(2031, 5, 1, 12)))).toBe('2031')
+    expect(yearWith(null)).toBe(String(input.photos[0]!.createdAt.getUTCFullYear()))
+  })
+})
+
 describe('the mission pages (spec 49)', () => {
   const missionAlbum = () => {
     const A = asMissionId('a')
