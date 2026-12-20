@@ -8,6 +8,7 @@ import { covers, type FaceRole, type Faces } from '../bookFonts'
 
 export const MM = 72 / 25.4
 export const TRIM_PT = 210 * MM
+/** The standard bleed (3 mm): a preset may ask for none (spec 48, A5), so a page reads its own `DrawContext.bleedPt`. */
 export const BLEED_PT = 3 * MM
 
 /** Fixed sizes: the 500-character message and the 280-character quote fit their boxes at these. */
@@ -21,6 +22,8 @@ export type Mode = 'screen' | 'print'
 export interface DrawContext {
   readonly doc: PDFKit.PDFDocument
   readonly mode: Mode
+  /** The bleed of a printer page, in points (0 when the printer adds its own); absent: the standard 3 mm. Never read on screen. */
+  readonly bleedPt?: number | undefined
   /** Whether a printer version is made too: a prepared photograph is then kept at printer size. */
   readonly withPrint: boolean
   readonly input: BookRenderInput
@@ -76,7 +79,8 @@ export interface TextTrace {
   readonly overflowed: boolean
 }
 
-export const origin = (mode: Mode): number => (mode === 'print' ? BLEED_PT : 0)
+export const origin = (ctx: Pick<DrawContext, 'mode' | 'bleedPt'>): number =>
+  ctx.mode === 'print' ? (ctx.bleedPt ?? BLEED_PT) : 0
 
 /**
  * A colour at an opacity. Riso's printer version has **no transparency** (spec 46, 7.5), so there the colour is mixed into
@@ -96,12 +100,12 @@ export interface Rect {
 }
 
 export const toRect = (
-  mode: Mode,
+  ctx: Pick<DrawContext, 'mode' | 'bleedPt'>,
   box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
   span = 1,
 ): Rect => ({
-  x: origin(mode) + (box.x / 100) * TRIM_PT * span,
-  y: origin(mode) + (box.y / 100) * TRIM_PT,
+  x: origin(ctx) + (box.x / 100) * TRIM_PT * span,
+  y: origin(ctx) + (box.y / 100) * TRIM_PT,
   w: (box.w / 100) * TRIM_PT * span,
   h: (box.h / 100) * TRIM_PT,
 })

@@ -8,10 +8,12 @@ import type {
   PhotoSource,
 } from '../../application/ports/bookRenderer'
 import type { PlanPage } from '../../domain/book/bookPlan'
+import { printPresetOf, spineMm, SPINE_TITLE_MIN_MM } from '../../domain/book/bookPrintPresets'
+import { pageCountOf } from '../../domain/book/bookTemplates'
 import type { PhotoId } from '../../domain/shared/ids'
 import { facesOf } from './book/bookFonts'
 import {
-  BLEED_PT,
+  MM,
   TRIM_PT,
   drawBackCover,
   drawFrontCover,
@@ -20,6 +22,7 @@ import {
   type Mode,
 } from './book/drawBook'
 import { setPageBoxes, setPageLayout, setSrgbOutputIntent } from './book/pdfkitBoxes'
+import { drawSpine } from './book/draw/covers'
 import { buildSrgbProfile } from './book/srgbProfile'
 import type { Prepared } from './book/bookImages'
 
@@ -90,16 +93,24 @@ const openSink = (
   return { kind, doc, queue, mode, finished: false }
 }
 
-const addPage = (sink: Sink): void => {
-  const size = sink.mode === 'print' ? TRIM_PT + 2 * BLEED_PT : TRIM_PT
-  sink.doc.addPage({ size: [size, size], margin: 0 })
-  if (sink.mode === 'print') {
-    setPageBoxes(
-      sink.doc,
-      [BLEED_PT, BLEED_PT, BLEED_PT + TRIM_PT, BLEED_PT + TRIM_PT],
-      [0, 0, size, size],
-    )
+/**
+ * A page of the sink: the cut size on screen, the cut size plus the bleed on each edge for the printer. The printer cover of a
+ * preset that draws it as one sheet is `wide` points wide (two covers and the spine); the boxes say where the cut is. At 0 mm of
+ * bleed the `BleedBox` is the `TrimBox`.
+ */
+const addPage = (sink: Sink, bleedPt: number, wide: number = TRIM_PT): void => {
+  if (sink.mode !== 'print') {
+    sink.doc.addPage({ size: [TRIM_PT, TRIM_PT], margin: 0 })
+    return
   }
+  const width = wide + 2 * bleedPt
+  const height = TRIM_PT + 2 * bleedPt
+  sink.doc.addPage({ size: [width, height], margin: 0 })
+  setPageBoxes(
+    sink.doc,
+    [bleedPt, bleedPt, bleedPt + wide, bleedPt + TRIM_PT],
+    [0, 0, width, height],
+  )
 }
 
 export const createPdfBookRenderer = ({
@@ -108,6 +119,11 @@ export const createPdfBookRenderer = ({
   async *render(input: BookRenderInput): AsyncIterable<BookChunk> {
     const printPages = input.printPages
     const withPrint = printPages !== null
+    const preset = printPresetOf(input)
+    const bleedPt = preset.bleedMm * MM
+    // The spine counts the pages the printer will really bind: the plan's own, endpapers and padding blanks included.
+    const spineAt = printPages === null ? 0 : spineMm(pageCountOf(printPages) + (pageCountOf(printPages) % 2), preset)
+    const spread = withPrint && preset.cover === 'spread'
     const title = input.cover.title
     const screen = openSink('screen', 'screen', title, compress, true)
     const interior = withPrint ? openSink('printInterior', 'print', title, compress, false) : null
@@ -142,6 +158,7 @@ export const createPdfBookRenderer = ({
     ): DrawContext => ({
       doc: sink.doc,
       mode: sink.mode,
+      bleedPt,
       // Once the printer version is dropped the screen pages stop preparing printer-size images for it.
       withPrint: withPrint && !printOff,
       input,
@@ -158,22 +175,50 @@ export const createPdfBookRenderer = ({
       const coverIds = new Set<PhotoId>()
       if (input.cover.photoId !== null) coverIds.add(input.cover.photoId)
       const coverPrepared = new Map<string, Prepared>()
-      addPage(screen)
+      addPage(screen, 0)
       await drawFrontCover(contextFor(screen, coverIds, coverPrepared, EMPTY_TEXTS))
-      addPage(screen) // the inside of the cover
+      addPage(screen, 0) // the inside of the cover
       await drawPage(contextFor(screen, new Set(), new Map(), EMPTY_TEXTS), blankPage, {
         firstMessages: false,
       })
       if (cover !== null) {
-        addPage(cover)
-        await drawBackCover(contextFor(cover, coverIds, coverPrepared, EMPTY_TEXTS))
-        addPage(cover)
-        await drawFrontCover(contextFor(cover, coverIds, coverPrepared, EMPTY_TEXTS))
+        if (spread) {
+          // One sheet, back · spine · front. Each face is drawn as its own page, clipped at its cut edge on the spine side
+          // (its outer bleed stays) and moved to its place; the spine is a plain strip between them.
+          const spinePt = spineAt * MM
+          const sheet = 2 * TRIM_PT + spinePt + 2 * bleedPt
+          const height = TRIM_PT + 2 * bleedPt
+          addPage(cover, bleedPt, 2 * TRIM_PT + spinePt)
+          const frontAt = TRIM_PT + spinePt
+          const face = async (from: number, to: number, shift: number, draw: () => Promise<void>): Promise<void> => {
+            cover.doc.save()
+            cover.doc.rect(from, 0, to - from, height).clip()
+            cover.doc.translate(shift, 0)
+            await draw()
+            cover.doc.restore()
+          }
+          const ctxOf = (): DrawContext => contextFor(cover, coverIds, coverPrepared, EMPTY_TEXTS)
+          drawSpine(
+            ctxOf(),
+            { left: bleedPt + TRIM_PT, width: spinePt, height },
+            spineAt >= SPINE_TITLE_MIN_MM,
+          )
+          await face(0, bleedPt + TRIM_PT, 0, () => drawBackCover(ctxOf()))
+          await face(bleedPt + TRIM_PT + spinePt, sheet, frontAt, () => drawFrontCover(ctxOf()))
+        } else {
+          addPage(cover, bleedPt)
+          await drawBackCover(contextFor(cover, coverIds, coverPrepared, EMPTY_TEXTS))
+          addPage(cover, bleedPt)
+          await drawFrontCover(contextFor(cover, coverIds, coverPrepared, EMPTY_TEXTS))
+        }
       }
       yield* drain()
 
       // ----------------------------------------------------------------- pages --
-      const wides = input.plan.pages.filter((page) => page.template === 'wide').length
+      // A `wide` photograph is two printer pages (a chapter page and a photograph) unless the preset keeps it whole.
+      const wides =
+        input.plan.pages.filter((page) => page.template === 'wide').length -
+        (printPages?.filter((page) => page.template === 'wide').length ?? 0)
       const padding =
         printPages === null ? 0 : printPages.length - (input.plan.pages.length + wides)
       let printAt = 0
@@ -189,26 +234,32 @@ export const createPdfBookRenderer = ({
 
         if (page.template === 'wide') {
           for (const half of ['left', 'right'] as const) {
-            addPage(screen)
+            addPage(screen, 0)
             await drawPage(contextFor(screen, ids, prepared, texts), page, {
               firstMessages: false,
               half,
             })
           }
         } else {
-          addPage(screen)
+          addPage(screen, 0)
           await drawPage(contextFor(screen, ids, prepared, texts), page, { firstMessages })
         }
 
         if (interior !== null && printPages !== null && !printOff) {
           // The printer pages that stand for this plan page: a `wide` is a chapter page and a
           // photograph, `thanks` comes after the padding blanks.
-          const count = page.template === 'wide' ? 2 : page.template === 'thanks' ? padding + 1 : 1
+          const keptWide = printPages[printAt]?.template === 'wide'
+          const count =
+            page.template === 'wide' ? (keptWide ? 1 : 2) : page.template === 'thanks' ? padding + 1 : 1
           for (const printed of printPages.slice(printAt, printAt + count)) {
-            addPage(interior)
-            await drawPage(contextFor(interior, ids, prepared, texts), printed, {
-              firstMessages,
-            })
+            // A double page the preset keeps whole (layflat) is two pages of one photograph, as on screen.
+            for (const half of printed.template === 'wide' ? (['left', 'right'] as const) : [undefined]) {
+              addPage(interior, bleedPt)
+              await drawPage(contextFor(interior, ids, prepared, texts), printed, {
+                firstMessages: half === undefined ? firstMessages : false,
+                ...(half === undefined ? {} : { half }),
+              })
+            }
           }
           printAt += count
         }

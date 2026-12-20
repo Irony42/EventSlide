@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { SelectField } from '../../../design-system/components/SelectField'
 import { CheckboxField } from '../../../design-system/components/CheckboxField'
 import { ChoiceChips } from '../../../design-system/components/ChoiceChips'
 import { Field } from '../../../design-system/components/Field'
@@ -6,8 +7,10 @@ import { TextInput } from '../../../design-system/components/TextInput'
 import {
   BOOK_LENGTH_TARGET,
   BOOK_LENGTHS,
+  BOOK_PRINT_PRESETS,
   BOOK_STYLES,
   type BookLength,
+  type BookPrintPreset,
 } from '../../../lib/bookStyle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import classique from '../bookStyles/classique.svg'
@@ -228,6 +231,23 @@ export function BookSettings({
             hint={t.admin.bookPrintVersionHint}
             checked={choices.print}
             onChange={(print) => onChange({ print })}
+          />
+        ) : null}
+        {limits.printOffered && choices.print ? (
+          <SelectField
+            label={t.admin.bookPrintPresetLegend}
+            value={choices.printPreset}
+            options={BOOK_PRINT_PRESETS.map((value) => ({
+              value,
+              label: t.admin.bookPrintPresets[value],
+            }))}
+            hint={t.admin.bookPrintPresetHints[choices.printPreset]}
+            onChange={(value) =>
+              onChange({
+                printPreset:
+                  BOOK_PRINT_PRESETS.find((p): p is BookPrintPreset => p === value) ?? 'standard',
+              })
+            }
           />
         ) : null}
       </fieldset>

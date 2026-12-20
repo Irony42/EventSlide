@@ -15,6 +15,7 @@ import {
   type BookNotice,
 } from '../../domain/book/bookDraft'
 import type { BookEdit } from '../../domain/book/bookEditPlan'
+import { BOOK_PRINT_PRESETS } from '../../domain/book/bookPrintPresets'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
 import { characterCount } from '../../domain/shared/plainText'
 import { EVENT_LANGUAGES } from '../../domain/events/eventLanguage'
@@ -57,6 +58,8 @@ export const bookOptionsSchema: z.ZodType<BookOptionsV2, unknown> = z
     emptyCases: z.boolean().optional(),
     // Spec 49.
     missions: z.boolean().optional(),
+    // Spec 48: absent (every row written before it) means `standard`.
+    printPreset: z.enum(BOOK_PRINT_PRESETS).optional(),
   })
   .strict()
 

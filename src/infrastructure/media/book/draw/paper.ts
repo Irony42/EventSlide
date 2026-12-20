@@ -3,8 +3,8 @@ import { TRIM_PT, origin, type DrawContext } from './context'
 import { sharedImage } from './images'
 
 export const drawPaper = async (ctx: DrawContext): Promise<void> => {
-  const { doc, input, mode } = ctx
-  const size = TRIM_PT + 2 * origin(mode)
+  const { doc, input } = ctx
+  const size = TRIM_PT + 2 * origin(ctx)
   doc.rect(0, 0, size, size).fill(input.colours.paper)
   if (input.style.paperKind === 'uncoated') {
     // Opaque fibres in the paper's own colour: the same in the printer version, which has no transparency.

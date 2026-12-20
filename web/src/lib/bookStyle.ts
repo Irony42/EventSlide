@@ -52,3 +52,21 @@ export const BOOK_LENGTH_TARGET: Readonly<Record<BookLength, 60 | 120 | 200>> = 
 
 /** The most pages a printer accepts (`PRINT_MAX_PAGES` on the server). */
 export const BOOK_PRINT_MAX_PAGES = 200
+
+/**
+ * The printer presets (`PRINT_PRESETS` on the server, spec 48): the ids in the order the list shows them, and what each does
+ * that the form says out loud. The thickness of the paper stays on the server, which computes the spine.
+ */
+export const BOOK_PRINT_PRESETS = ['standard', 'glued', 'layflat', 'noBleed'] as const
+export type BookPrintPreset = (typeof BOOK_PRINT_PRESETS)[number]
+export const BOOK_PRINT_PRESET_FACTS: Readonly<
+  Record<
+    BookPrintPreset,
+    { readonly bleedMm: 0 | 3; readonly spread: boolean; readonly layflat: boolean }
+  >
+> = {
+  standard: { bleedMm: 3, spread: false, layflat: false },
+  glued: { bleedMm: 3, spread: true, layflat: false },
+  layflat: { bleedMm: 3, spread: true, layflat: true },
+  noBleed: { bleedMm: 0, spread: false, layflat: false },
+}

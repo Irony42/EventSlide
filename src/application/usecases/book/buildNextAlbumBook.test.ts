@@ -1056,6 +1056,44 @@ describe('buildNextAlbumBook', () => {
         expect(printed?.length).toBeGreaterThanOrEqual(24)
       })
 
+      it('hands the renderer the preset the host chose, and none when the host chose none (standard)', async () => {
+        await photosOf(3)
+        await askForBook({ printVersion: true, printPreset: 'layflat' })
+        await world.build()
+        expect(world.renderer.books[0]?.input.printPreset).toBe('layflat')
+      })
+
+      it('plans the printer pages with the chosen preset: a layflat book keeps its double pages, a glued one splits them', async () => {
+        for (let index = 0; index < 30; index += 1) {
+          await seedPhoto({
+            id: `p-${String(index).padStart(3, '0')}`,
+            createdAt: atPlus((index < 15 ? index : 200 + index) * 60_000),
+            author: { kind: 'guest', id: `guest-${index % 9}` },
+            width: 1920,
+            height: 1080,
+          })
+        }
+        const wides = async (printPreset: 'layflat' | 'glued'): Promise<number> => {
+          await askForBook(
+            { printVersion: true, style: 'magazine', printPreset },
+            atPlus(1_000_000_000 * (printPreset === 'glued' ? 1 : 2)),
+          )
+          await world.build()
+          const books = world.renderer.books
+          return books[books.length - 1]!.input.printPages!.filter((p) => p.template === 'wide')
+            .length
+        }
+        expect(await wides('glued')).toBe(0)
+        expect(await wides('layflat')).toBeGreaterThan(0)
+      })
+
+      it('says nothing of a preset for a book that never chose one', async () => {
+        await photosOf(3)
+        await askForBook({ printVersion: true })
+        await world.build()
+        expect(world.renderer.books[0]?.input).not.toHaveProperty('printPreset')
+      })
+
       it('draws from the original when a printer version is made, and from the display file for a screen book alone', async () => {
         await photosOf(3)
         const read: string[] = []

@@ -5,6 +5,7 @@ import { idOf } from './bookDraft'
 import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
 import { planForPrint, printSourceFor, PRINT_TRIM_MM } from './bookPrint'
+import { printPresetOf } from './bookPrintPresets'
 import { isContained, slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
@@ -108,7 +109,7 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
   let pages = plan.pages
   if (options.printVersion) {
     const sizes = new Map([...facts.photos].map(([id, fact]) => [id as string, fact]))
-    const printed = planForPrint(plan.pages, options.style, sizes)
+    const printed = planForPrint(plan.pages, options.style, sizes, printPresetOf(options))
     if (printed.kind === 'ready') pages = printed.pages
     else {
       check.push({

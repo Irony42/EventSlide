@@ -13,7 +13,7 @@ export const rule = (ctx: DrawContext, centreX: number, y: number, width: number
 }
 
 export const textBox = (ctx: DrawContext, template: TemplateId, index: number): Rect =>
-  toRect(ctx.mode, BOOK_TEMPLATES[template].texts[index]!)
+  toRect(ctx, BOOK_TEMPLATES[template].texts[index]!)
 
 export const sheetBox = (ctx: DrawContext, x: number, y: number, w: number, h: number): Rect =>
-  toRect(ctx.mode, { x, y, w, h })
+  toRect(ctx, { x, y, w, h })

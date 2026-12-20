@@ -151,6 +151,7 @@ export type AlbumBookDto =
         readonly hourFooter?: boolean
         readonly emptyCases?: boolean
         readonly missions?: boolean
+        readonly printPreset?: 'standard' | 'glued' | 'layflat' | 'noBleed'
       }
       readonly requestedAt: string
       readonly doneAt: string | null
@@ -895,6 +896,7 @@ export type BookOptionsV2 = {
   readonly hourFooter?: boolean | undefined
   readonly emptyCases?: boolean | undefined
   readonly missions?: boolean | undefined
+  readonly printPreset?: string | undefined
 }
 
 /** The draft's plan: its pages. */

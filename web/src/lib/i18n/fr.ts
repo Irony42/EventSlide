@@ -2465,6 +2465,21 @@ export const fr = {
     bookPrintVersion: 'Version pour l’imprimeur',
     bookPrintVersionHint:
       'Deux fichiers en plus, avec fonds perdus, à envoyer à un imprimeur en ligne.',
+    bookPrintPresetLegend: 'Préréglage d’imprimeur',
+    bookPrintPresets: {
+      standard: 'Standard EventSlide',
+      glued: 'Reliure collée',
+      layflat: 'Layflat (à plat)',
+      noBleed: 'Fond perdu ajouté par l’imprimeur',
+    },
+    bookPrintPresetHints: {
+      standard: 'Le fichier habituel : 3 mm de fond perdu, couverture en deux pages, sans dos.',
+      glued:
+        'Couverture en une planche avec un dos calculé d’après le nombre de pages, 3 mm de fond perdu.',
+      layflat:
+        'Livre qui s’ouvre à plat : couverture en une planche avec dos, doubles pages gardées d’un seul tenant.',
+      noBleed: 'Pas de fond perdu : l’imprimeur l’ajoute. Couverture en deux pages.',
+    },
     bookFormNote:
       'Seules les photos publiées sont incluses. Le nombre de pages est donné quand le livre est prêt.',
     bookCreate: 'Créer le livre',
@@ -2488,9 +2503,9 @@ export const fr = {
     bookHelpStep1:
       'Choisissez un imprimeur en ligne qui accepte un PDF pour un livre carré de 21 × 21 cm, à couverture rigide.',
     bookHelpStep2:
-      'Envoyez l’intérieur et la couverture. Le fichier de couverture contient deux pages : la quatrième, puis la première.',
+      'Envoyez l’intérieur et la couverture. Le fichier de couverture contient deux pages (la quatrième, puis la première) ou, avec les préréglages « Reliure collée » et « Layflat (à plat) », une seule planche avec le dos.',
     bookHelpStep3:
-      'Composez le dos avec l’outil de l’imprimeur, et commandez d’abord un exemplaire d’essai.',
+      'Avec les préréglages « Standard EventSlide » et « Fond perdu ajouté par l’imprimeur », composez le dos avec l’outil de l’imprimeur. Dans tous les cas, commandez d’abord un exemplaire d’essai.',
     bookDelete: 'Supprimer le livre',
     bookDeleteTitle: 'Supprimer le livre ?',
     bookDeleteHint:

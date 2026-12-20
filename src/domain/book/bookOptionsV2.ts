@@ -1,6 +1,7 @@
 import type { EventLanguage } from '../events/eventLanguage'
 import type { ThemeAmbiance } from '../events/eventTheme'
 import type { BookLayout } from './bookLayout'
+import type { BookPrintPreset } from './bookPrintPresets'
 import { DEFAULT_BOOK_TIME_ZONE } from './bookTime'
 
 /**
@@ -79,6 +80,8 @@ export interface BookDesignOptions {
   readonly emptyCases?: boolean | undefined
   /** Spec 49: one double page for each mission that was answered (absent = off). */
   readonly missions?: boolean | undefined
+  /** Spec 48, A5: the printer preset (bleed, cover and spine, binding margin, layflat). Absent = `standard`, the file made before presets. */
+  readonly printPreset?: BookPrintPreset | undefined
 }
 
 /** The design choices that were actually made: an undefined one is left out, so that a stored object stays as small as the host's choices. */
@@ -92,6 +95,7 @@ export const designOptionsOf = (source: BookDesignOptions): BookDesignOptions =>
   if (source.hourFooter !== undefined) kept.hourFooter = source.hourFooter
   if (source.emptyCases !== undefined) kept.emptyCases = source.emptyCases
   if (source.missions !== undefined) kept.missions = source.missions
+  if (source.printPreset !== undefined) kept.printPreset = source.printPreset
   return kept
 }
 

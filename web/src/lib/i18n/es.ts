@@ -2468,6 +2468,21 @@ export const es: UiText = {
     },
     bookPrintVersion: 'Versión para la imprenta',
     bookPrintVersionHint: 'Dos archivos más, con sangrado, para enviar a una imprenta en línea.',
+    bookPrintPresetLegend: 'Ajuste de imprenta',
+    bookPrintPresets: {
+      standard: 'Estándar EventSlide',
+      glued: 'Encuadernación encolada',
+      layflat: 'Layflat (abre plano)',
+      noBleed: 'Sangrado añadido por la imprenta',
+    },
+    bookPrintPresetHints: {
+      standard: 'El archivo de siempre: 3 mm de sangrado, cubierta en dos páginas, sin lomo.',
+      glued:
+        'Cubierta en una sola hoja con un lomo calculado según el número de páginas, 3 mm de sangrado.',
+      layflat:
+        'Un libro que se abre plano: cubierta en una hoja con lomo, dobles páginas sin cortar.',
+      noBleed: 'Sin sangrado: lo añade la imprenta. Cubierta en dos páginas.',
+    },
     bookFormNote:
       'Solo se incluyen las fotos publicadas. El número de páginas se indica cuando el libro está listo.',
     bookCreate: 'Crear el libro',
@@ -2491,9 +2506,9 @@ export const es: UiText = {
     bookHelpStep1:
       'Elija una imprenta en línea que acepte un PDF para un libro cuadrado de 21 × 21 cm con tapa dura.',
     bookHelpStep2:
-      'Envíe el interior y la cubierta. El archivo de la cubierta tiene dos páginas: primero la contracubierta y después la portada.',
+      'Envíe el interior y la cubierta. El archivo de cubierta tiene dos páginas (la contracubierta y la portada) o, con los ajustes « Encuadernación encolada » y « Layflat », una sola hoja con el lomo.',
     bookHelpStep3:
-      'Componga el lomo con la herramienta de la imprenta y pida primero un ejemplar de prueba.',
+      'Con los ajustes « Estándar EventSlide » y « Sangrado añadido por la imprenta », componga el lomo con la herramienta de la imprenta. En cualquier caso, pida primero un ejemplar de prueba.',
     bookDelete: 'Eliminar el libro',
     bookDeleteTitle: '¿Eliminar el libro?',
     bookDeleteHint: 'El archivo se borra del servidor. Podrá hacer otro, hasta tres al día.',

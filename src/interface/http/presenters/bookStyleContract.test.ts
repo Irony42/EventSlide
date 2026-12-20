@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { THEME_AMBIANCES } from '../../../domain/events/eventTheme'
 import { BOOK_SELECTION_TARGETS, defaultBookStyle } from '../../../domain/book/bookOptionsV2'
 import { PRINT_MAX_PAGES } from '../../../domain/book/bookPrint'
+import { BOOK_PRINT_PRESETS, PRINT_PRESETS } from '../../../domain/book/bookPrintPresets'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 
 /**
@@ -26,6 +27,10 @@ interface WebBookStyle {
   readonly BOOK_LENGTHS: readonly string[]
   readonly BOOK_LENGTH_TARGET: Readonly<Record<string, number>>
   readonly BOOK_PRINT_MAX_PAGES: number
+  readonly BOOK_PRINT_PRESETS: readonly string[]
+  readonly BOOK_PRINT_PRESET_FACTS: Readonly<
+    Record<string, { bleedMm: number; spread: boolean; layflat: boolean }>
+  >
 }
 
 const load = (): WebBookStyle => {
@@ -61,5 +66,16 @@ describe('the web copy of the photo book’s choices', () => {
 
   it('says the printers’ page ceiling the server applies', () => {
     expect(web.BOOK_PRINT_MAX_PAGES).toBe(PRINT_MAX_PAGES)
+  })
+
+  it('lists the printer presets in the order the server does, with the facts the form says out loud', () => {
+    expect([...web.BOOK_PRINT_PRESETS]).toEqual([...BOOK_PRINT_PRESETS])
+    for (const id of BOOK_PRINT_PRESETS) {
+      expect(web.BOOK_PRINT_PRESET_FACTS[id], id).toEqual({
+        bleedMm: PRINT_PRESETS[id].bleedMm,
+        spread: PRINT_PRESETS[id].cover === 'spread',
+        layflat: PRINT_PRESETS[id].layflat,
+      })
+    }
   })
 })

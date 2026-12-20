@@ -5,6 +5,8 @@ import {
   BOOK_LENGTHS,
   defaultBookStyle,
   type BookLength,
+  type BookPrintPreset,
+  BOOK_PRINT_PRESETS,
 } from '../../../lib/bookStyle'
 import type { ThemeAmbiance } from '../../../lib/api/dto'
 import type { Sheet } from './bookSpreads'
@@ -26,6 +28,8 @@ export interface BookChoices {
   /** Spec 49: how the guest book words are drawn (`auto`: the style's own look). */
   readonly guestbookObject: GuestbookChoice
   readonly print: boolean
+  /** Spec 48: the printer preset, meaningful only when `print` is on. */
+  readonly printPreset: BookPrintPreset
 }
 
 export const GUESTBOOK_CHOICES = [
@@ -42,6 +46,10 @@ export type GuestbookChoice = (typeof GUESTBOOK_CHOICES)[number]
 /** The choice a stored option stands for: `auto` when absent or unknown. */
 export const guestbookChoiceOf = (stored: string | undefined): GuestbookChoice =>
   GUESTBOOK_CHOICES.find((choice) => choice === stored) ?? 'auto'
+
+/** The preset a stored option stands for: `standard` when absent or unknown. */
+export const printPresetOf = (stored: string | undefined): BookPrintPreset =>
+  BOOK_PRINT_PRESETS.find((preset) => preset === stored) ?? 'standard'
 
 export type StoredBook = Exclude<AlbumBookDto, { status: 'none' }>
 
@@ -82,6 +90,7 @@ export const initialChoices = (
     guestbook: options?.includeGuestbook ?? true,
     guestbookObject: guestbookChoiceOf(options?.guestbook),
     print: options?.printVersion ?? false,
+    printPreset: printPresetOf(options?.printPreset),
   }
 }
 
@@ -102,7 +111,10 @@ export interface BookLimits {
 export const optionsOf = (
   choices: BookChoices,
   limits: BookLimits,
-): AlbumBookPreviewInput & { readonly printVersion: boolean } => ({
+): AlbumBookPreviewInput & {
+  readonly printVersion: boolean
+  readonly printPreset?: BookPrintPreset | undefined
+} => ({
   title: choices.title,
   subtitle: choices.subtitle,
   style: choices.style,
@@ -115,6 +127,8 @@ export const optionsOf = (
   includeGuestbook: limits.messages > 0 && choices.guestbook,
   guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
+  // `standard` is the absent option: the file made before presets.
+  printPreset: choices.printPreset === 'standard' ? undefined : choices.printPreset,
   timeZone: browserTimeZone(),
 })
 

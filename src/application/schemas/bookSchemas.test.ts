@@ -46,6 +46,7 @@ describe('bookOptionsSchema, the design choices of spec 46', () => {
     hourFooter: false,
     emptyCases: true,
     missions: true,
+    printPreset: 'layflat',
   } as const
 
   it('reads a row written before them, and gives it none (an absent choice is the default)', () => {
@@ -69,6 +70,7 @@ describe('bookOptionsSchema, the design choices of spec 46', () => {
     ['a flag that is not a boolean', { timeline: 1 }],
     ['a flag spelled as a word', { emptyCases: 'yes' }],
     ['a missions flag that is not a boolean', { missions: 'on' }],
+    ['a printer preset that is not one', { printPreset: 'rigid' }],
     ['the gallery QR, which spec 49 leaves out', { galleryQr: true }],
   ])('refuses %s', (_name, extra) => {
     expect(bookOptionsSchema.safeParse({ ...OPTIONS, ...extra }).success).toBe(false)

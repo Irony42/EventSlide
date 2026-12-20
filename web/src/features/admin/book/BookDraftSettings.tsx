@@ -6,6 +6,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookSettings } from './BookSettings'
 import {
   guestbookChoiceOf,
+  printPresetOf,
   lengthOf,
   optionsOf,
   type BookChoices,
@@ -26,6 +27,7 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   guestbook: options.includeGuestbook,
   guestbookObject: guestbookChoiceOf(options.guestbook),
   print: options.printVersion,
+  printPreset: printPresetOf(options.printPreset),
 })
 
 /**

@@ -17,6 +17,7 @@ const CHOICES: BookChoices = {
   guestbook: false,
   guestbookObject: 'auto',
   print: false,
+  printPreset: 'standard',
 }
 const LIMITS: BookLimits = {
   photos: 40,
@@ -100,6 +101,26 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ guestbook: true }, 'messages')
     await userEvent.click(screen.getByLabelText(fr.admin.bookPrintVersion))
     expect(onChange).toHaveBeenCalledWith({ print: true })
+  })
+
+  it('offers the printer preset list only when the print version is on, and sends the chosen one', async () => {
+    draw({ limits: { printOffered: true }, choices: { print: false } })
+    expect(screen.queryByLabelText(fr.admin.bookPrintPresetLegend)).toBeNull()
+  })
+
+  it('lists the four presets with what each does, and sends the change', async () => {
+    const onChange = draw({
+      limits: { printOffered: true },
+      choices: { print: true, printPreset: 'glued' },
+    })
+    const list = screen.getByLabelText(fr.admin.bookPrintPresetLegend)
+    expect(list).toHaveValue('glued')
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(
+      Object.values(fr.admin.bookPrintPresets),
+    )
+    expect(screen.getByText(fr.admin.bookPrintPresetHints.glued)).toBeInTheDocument()
+    await userEvent.selectOptions(list, 'layflat')
+    expect(onChange).toHaveBeenCalledWith({ printPreset: 'layflat' })
   })
 
   it('shows the authors and the captions in the preview only when they are switched on', async () => {

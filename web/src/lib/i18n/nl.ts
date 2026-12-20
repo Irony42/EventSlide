@@ -1900,6 +1900,20 @@ export const nl: UiText = {
     },
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
+    bookPrintPresetLegend: 'Voorinstelling van de drukker',
+    bookPrintPresets: {
+      standard: 'EventSlide-standaard',
+      glued: 'Gelijmde band',
+      layflat: 'Layflat (ligt plat open)',
+      noBleed: 'Afloop toegevoegd door de drukker',
+    },
+    bookPrintPresetHints: {
+      standard: 'Het gebruikelijke bestand: 3 mm afloop, omslag in twee pagina’s, geen rug.',
+      glued: 'Omslag in één vel met een rug die volgt uit het aantal pagina’s, 3 mm afloop.',
+      layflat:
+        'Een boek dat plat openligt: omslag in één vel met rug, dubbele pagina’s blijven heel.',
+      noBleed: 'Geen afloop: de drukker voegt die toe. Omslag in twee pagina’s.',
+    },
     bookFormNote:
       'Alleen goedgekeurde foto’s worden opgenomen. Het aantal pagina’s wordt gegeven zodra het boek klaar is.',
     bookCreate: 'Boek maken',
@@ -1923,9 +1937,9 @@ export const nl: UiText = {
     bookHelpStep1:
       'Kies een online drukker die een pdf accepteert voor een vierkant boek van 21 × 21 cm met harde kaft.',
     bookHelpStep2:
-      'Stuur het binnenwerk en het omslag. Het omslagbestand bevat twee pagina’s: eerst de vierde, dan de eerste.',
+      'Stuur het binnenwerk en de omslag. Het omslagbestand heeft twee pagina’s (de achterkant, dan de voorkant) of, met de voorinstellingen « Gelijmde band » en « Layflat », één vel met de rug.',
     bookHelpStep3:
-      'Stel de rug samen met de tool van de drukker en bestel eerst een proefexemplaar.',
+      'Bij de voorinstellingen « EventSlide-standaard » en « Afloop toegevoegd door de drukker » stelt u de rug samen met het hulpmiddel van de drukker. Bestel in elk geval eerst een proefexemplaar.',
     bookDelete: 'Boek verwijderen',
     bookDeleteTitle: 'Het boek verwijderen?',
     bookDeleteHint:

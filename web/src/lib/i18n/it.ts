@@ -2446,6 +2446,21 @@ export const it: UiText = {
     },
     bookPrintVersion: 'Versione per la tipografia',
     bookPrintVersionHint: 'Due file in più, con abbondanza, da inviare a una tipografia online.',
+    bookPrintPresetLegend: 'Preimpostazione di stampa',
+    bookPrintPresets: {
+      standard: 'Standard EventSlide',
+      glued: 'Rilegatura incollata',
+      layflat: 'Layflat (apertura piatta)',
+      noBleed: 'Abbondanza aggiunta dalla tipografia',
+    },
+    bookPrintPresetHints: {
+      standard: 'Il file di sempre: 3 mm di abbondanza, copertina in due pagine, senza dorso.',
+      glued:
+        'Copertina in un unico foglio con un dorso calcolato sul numero di pagine, 3 mm di abbondanza.',
+      layflat:
+        'Un libro che si apre piatto: copertina in un foglio con dorso, doppie pagine in un solo pezzo.',
+      noBleed: 'Senza abbondanza: la aggiunge la tipografia. Copertina in due pagine.',
+    },
     bookFormNote:
       'Sono incluse solo le foto pubblicate. Il numero di pagine viene indicato quando il libro è pronto.',
     bookCreate: 'Crea il libro',
@@ -2469,9 +2484,9 @@ export const it: UiText = {
     bookHelpStep1:
       'Scegli una tipografia online che accetti un PDF per un libro quadrato di 21 × 21 cm con copertina rigida.',
     bookHelpStep2:
-      'Invia l’interno e la copertina. Il file della copertina contiene due pagine: prima il retro, poi il fronte.',
+      'Inviate l’interno e la copertina. Il file della copertina ha due pagine (il retro, poi il fronte) oppure, con le preimpostazioni « Rilegatura incollata » e « Layflat », un solo foglio con il dorso.',
     bookHelpStep3:
-      'Componi il dorso con lo strumento della tipografia e ordina prima una copia di prova.',
+      'Con le preimpostazioni « Standard EventSlide » e « Abbondanza aggiunta dalla tipografia », componete il dorso con lo strumento della tipografia. In ogni caso, ordinate prima una copia di prova.',
     bookDelete: 'Elimina il libro',
     bookDeleteTitle: 'Eliminare il libro?',
     bookDeleteHint:

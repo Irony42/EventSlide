@@ -118,7 +118,7 @@ const drawEmptyCase = (ctx: DrawContext, at: Rect, number: number): void => {
 }
 
 export const drawStickerPage = async (ctx: DrawContext, page: PlanPage): Promise<void> => {
-  const { input, texts, mode } = ctx
+  const { input, texts } = ctx
   const cells = stickerCellsOf(page, input.numbers.photoNumbers)
   const numbers = cells.map((cell) => cell.number)
   if (numbers.length > 0) {
@@ -130,7 +130,7 @@ export const drawStickerPage = async (ctx: DrawContext, page: PlanPage): Promise
     )
   }
   for (const [at, cell] of cells.entries()) {
-    const slot = toRect(mode, BOOK_TEMPLATES.sticker6.slots[at]!)
+    const slot = toRect(ctx, BOOK_TEMPLATES.sticker6.slots[at]!)
     if (cell.kind === 'empty') {
       drawEmptyCase(ctx, slot, cell.number)
       continue
@@ -151,8 +151,8 @@ export const drawStickerPage = async (ctx: DrawContext, page: PlanPage): Promise
 /** The opening of a series: a band of the event's colour, the series and its name, its hours and how many stickers. */
 export const drawSeries = (ctx: DrawContext, chapter: PlanChapter): void => {
   const { doc, input } = ctx
-  const sheet = TRIM_PT + 2 * origin(ctx.mode)
-  const band: Rect = { x: 0, y: 0, w: sheet, h: origin(ctx.mode) + 0.476 * TRIM_PT }
+  const sheet = TRIM_PT + 2 * origin(ctx)
+  const band: Rect = { x: 0, y: 0, w: sheet, h: origin(ctx) + 0.476 * TRIM_PT }
   doc.save().rect(band.x, band.y, band.w, band.h).fill(input.colours.accent).restore()
   noteOrnament(ctx, 'band', band)
   const at = (x: number, y: number, w: number, h: number): Rect => sheetBox(ctx, (x / 210) * 100, (y / 210) * 100, (w / 210) * 100, (h / 210) * 100)

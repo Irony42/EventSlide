@@ -98,6 +98,11 @@ describe('designOptionsOf (spec 46)', () => {
     expect(designOptionsOf(all)).toEqual(all)
   })
 
+  it('keeps the printer preset only once the host chose it', () => {
+    expect(designOptionsOf({ printPreset: 'layflat' })).toEqual({ printPreset: 'layflat' })
+    expect(Object.keys(designOptionsOf({ printPreset: undefined }))).toEqual([])
+  })
+
   it('keeps the missions flag only once the host chose it', () => {
     expect(designOptionsOf({ missions: false })).toEqual({ missions: false })
     expect(designOptionsOf({ missions: true })).toEqual({ missions: true })
