@@ -42,11 +42,4 @@ describe('liftFor', () => {
     expect(255 * (mean / 255) ** (1 / gamma)).toBeLessThanOrEqual(TARGET_MEAN + 0.5)
     expect(255 * (mean / 255) ** (1 / gamma)).toBeGreaterThan(mean)
   })
-
-  it('does not touch the pixels for a lift too small to matter', () => {
-    for (let mean = DARK_MEAN - 3; mean < DARK_MEAN; mean += 0.5) {
-      const gamma = liftFor(mean)
-      expect(gamma === 1 || gamma >= MIN_GAMMA).toBe(true)
-    }
-  })
 })

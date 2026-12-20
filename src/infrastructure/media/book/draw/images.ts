@@ -10,7 +10,7 @@ const PRINT = { dpi: 300, quality: 92 } as const
 
 /**
  * What is done to a photograph once cut (spec 48, 4.3). Nothing when the host turned the retouch off, and nothing in Riso,
- * which retones every photograph itself. The sharpening is the printer's: a screen book alone is lifted, never sharpened.
+ * which retones every photograph itself. The sharpening is the printer's: a screen book alone is lifted, never sharpened (when a printer version is made too, the screen copy is a reduction of the sharpened printer image and inherits it, spec 48, 4.3).
  */
 const finishOf = (ctx: DrawContext, print: boolean): Finish => {
   const on = ctx.input.retouch && ctx.input.style.id !== 'riso'
