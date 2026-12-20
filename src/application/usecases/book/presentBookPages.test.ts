@@ -254,7 +254,10 @@ describe('presentBookPages', () => {
 })
 
 describe('presentBookPages, the curve and the hour in the foot (spec 49, PR 5)', () => {
-  const asked = (over: { timeline?: boolean; hourFooter?: boolean }, style: 'classique' | 'gazette' = 'classique') => {
+  const asked = (
+    over: { timeline?: boolean; hourFooter?: boolean },
+    style: 'classique' | 'gazette' = 'classique',
+  ) => {
     const { draft, input } = draftCase(3, style, { includeGuestbook: false, ...over })
     const { preview } = present(draft, input.photos, emptyEdits())
     return { preview, draft, input }
@@ -273,7 +276,9 @@ describe('presentBookPages, the curve and the hour in the foot (spec 49, PR 5)',
     expect(histogram.reduce((a, b) => a + b, 0)).toBe(input.photos.length)
     expect(preview.curve).not.toBeNull()
     expect(preview.curve!.bars.reduce((a, b) => a + b, 0)).toBe(input.photos.length)
-    expect(preview.curve!.shapes.length).toBeGreaterThan(histogram.filter((count) => count > 0).length)
+    expect(preview.curve!.shapes.length).toBeGreaterThan(
+      histogram.filter((count) => count > 0).length,
+    )
     expect(preview.curve!.palette.ink).toBe(preview.colours.ink)
     expect(preview.pages.some((page) => page.template === 'timeline')).toBe(true)
   })
@@ -295,7 +300,11 @@ describe('presentBookPages, the curve and the hour in the foot (spec 49, PR 5)',
       expect(page.hourFoot!.text).toBe(earliest.time)
     }
     for (const page of preview.pages) {
-      if (['chapter', 'favourites', 'timeline', 'messages', 'title', 'blank', 'thanks'].includes(page.template)) {
+      if (
+        ['chapter', 'favourites', 'timeline', 'messages', 'title', 'blank', 'thanks'].includes(
+          page.template,
+        )
+      ) {
         expect(page.hourFoot, page.template).toBeNull()
       }
     }

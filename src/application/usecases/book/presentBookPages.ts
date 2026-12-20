@@ -13,7 +13,12 @@ import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import { risoInks } from '../../../domain/book/bookRiso'
 import { curveViewOf } from '../../../domain/book/bookCurve'
-import { curveLayout, curvePalette, firstSlotOf, hourFootOf } from '../../../domain/book/bookCurveLayout'
+import {
+  curveLayout,
+  curvePalette,
+  firstSlotOf,
+  hourFootOf,
+} from '../../../domain/book/bookCurveLayout'
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
