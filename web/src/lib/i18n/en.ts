@@ -2385,6 +2385,15 @@ export const en: UiText = {
     bookGuestbook: 'Guest book words',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 written message', other: `${t.number(count)} written messages` })}.${count > max ? ` The first ${t.number(max)} will go in the book.` : ''} Voice messages do not go in the book.`,
+    bookEndpapersLegend: 'Endpapers',
+    bookEndpapers: {
+      none: 'None',
+      colour: 'Flat colour',
+      pattern: 'Marbled paper',
+      mosaic: 'Mosaic of the evening',
+    },
+    bookEndpapersHint:
+      'Two pages at the start and two at the end of the book, like the sheet glued inside the cover. The marbled paper is generated for your evening; the mosaic gathers the photos of the book.',
     bookGuestbookObjectLegend: 'How the words are set',
     bookGuestbookObjects: {
       auto: 'Style default',
@@ -5637,6 +5646,7 @@ export const en: UiText = {
       grid4: 'Four photos',
       grid4Portrait: 'Four portraits',
       strip6: 'Six photos',
+      endpaper: 'Endpaper (book option)',
     },
     resetPage: 'Back to the automatic layout',
     photoButton: (name: string, level: 'block' | 'check' | null) =>

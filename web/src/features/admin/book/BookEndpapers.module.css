@@ -1,0 +1,48 @@
+/* Spec 49, PR 3: the endpapers. Every length is a part of the page's width (1 mm = 100 / 210 cqw), as in the PDF. */
+.flat,
+.pattern,
+.mosaic {
+  position: absolute;
+  inset: 0;
+}
+
+.flat {
+  background: var(--ep-ground);
+}
+
+/* The creases of the tracing paper: two across, one down. */
+.folds {
+  background:
+    linear-gradient(var(--ep-mark), var(--ep-mark)) 0 33.333% / 100% 0.143cqw no-repeat,
+    linear-gradient(var(--ep-mark), var(--ep-mark)) 0 66.667% / 100% 0.143cqw no-repeat,
+    linear-gradient(var(--ep-mark), var(--ep-mark)) 50% 0 / 0.143cqw 100% no-repeat,
+    var(--ep-ground);
+}
+
+/* A newsprint screen: dots on a 1.6 mm grid. */
+.dots {
+  background:
+    radial-gradient(circle, var(--ep-mark) 24%, transparent 26%) 0 0 / 0.762cqw 0.762cqw,
+    var(--ep-ground);
+}
+
+.motifs {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.mosaic {
+  display: grid;
+  grid-template-columns: repeat(21, 1fr);
+  grid-template-rows: repeat(21, 1fr);
+  gap: 0.143cqw;
+  background: var(--bk-paper);
+}
+
+.tile {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}

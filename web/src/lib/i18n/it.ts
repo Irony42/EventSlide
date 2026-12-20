@@ -2434,6 +2434,15 @@ export const it: UiText = {
     bookGuestbook: 'Parole del libro degli ospiti',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 messaggio scritto', other: `${t.number(count)} messaggi scritti` })}.${count > max ? ` I primi ${t.number(max)} andranno nel libro.` : ''} I messaggi vocali non vanno nel libro.`,
+    bookEndpapersLegend: 'Risguardi',
+    bookEndpapers: {
+      none: 'Senza',
+      colour: 'Tinta unita',
+      pattern: 'Carta marmorizzata',
+      mosaic: 'Mosaico della serata',
+    },
+    bookEndpapersHint:
+      'Due pagine all’inizio e due alla fine del libro, come il foglio incollato all’interno della copertina. La carta marmorizzata è generata per la vostra serata; il mosaico riunisce le foto del libro.',
     bookGuestbookObjectLegend: 'Aspetto delle parole',
     bookGuestbookObjects: {
       auto: 'Secondo lo stile',
@@ -5708,6 +5717,7 @@ export const it: UiText = {
       grid4: 'Quattro foto',
       grid4Portrait: 'Quattro ritratti',
       strip6: 'Sei foto',
+      endpaper: 'Risguardo (opzione del libro)',
     },
     resetPage: 'Torna all’impaginazione automatica',
     photoButton: (name: string, level: 'block' | 'check' | null) =>

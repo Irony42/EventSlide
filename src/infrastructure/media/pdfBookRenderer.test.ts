@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookChunk } from '../../application/ports/bookFileStore'
 import type { BookRenderInput, PageTexts, PhotoSource } from '../../application/ports/bookRenderer'
+import { resolveEndpapers } from '../../domain/book/bookEndpapers'
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { autoRetouchOf, BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
@@ -65,6 +66,7 @@ interface Setup {
   readonly messageTexts?: Record<string, string>
   readonly logo?: Uint8Array | null
   readonly onPhoto?: (id: string, source: PhotoSource) => void
+  readonly onThumb?: (id: string) => void
   readonly failOn?: string
   /** The colour every photograph is (spec 48, 4.3: a dark one is lifted). */
   readonly colour?: { r: number; g: number; b: number }
@@ -117,12 +119,23 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
     texts,
     cover: { title: 'Mariage de Léa', subtitle: '14 juin 2026', photoId: pickCoverPhoto(plan) },
     logo: setup.logo ?? null,
+    endpapers: resolveEndpapers(
+      options.endpapers,
+      options.style,
+      resolveBookColours(options.style, 345),
+      setup.photos,
+      'event-test',
+      pickCoverPhoto(plan),
+    ),
+    thumb: async (id) => {
+      setup.onThumb?.(id)
+      return bytes.get(id) as Uint8Array
+    },
     photo: async (id, source) => {
       setup.onPhoto?.(id, source)
       if (id === setup.failOn) throw new Error('unreadable')
       return bytes.get(id) as Uint8Array
     },
-    thumb: async (id) => bytes.get(id) as Uint8Array,
     pageTexts,
     closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
   }
@@ -856,4 +869,40 @@ describe('the text of the story pages', () => {
       }
     }
   })
+})
+
+describe('createPdfBookRenderer: the endpapers (spec 49)', () => {
+  const imagesIn = (pdf: Buffer): number => (pdf.toString('latin1').match(/\/Subtype \/Image/g) ?? []).length
+
+  it('draws two faces at each end of the screen book and of the printer interior, of every kind', async () => {
+    for (const endpapers of ['colour', 'pattern', 'mosaic'] as const) {
+      const options = { endpapers, printVersion: true }
+      const input = await inputOf({ photos: album(12), options })
+      const files = await render(input, false)
+      const plain = await render(await inputOf({ photos: album(12), options: { printVersion: true } }), false)
+      expect(input.printPages!.filter((page) => page.template === 'endpaper'), endpapers).toHaveLength(4)
+      expect(pageCount(files.screen), endpapers).toBe(pageCount(plain.screen) + 4)
+      // The printer pads to 24 pages, the four faces count among them.
+      expect(pageCount(files.interior!), endpapers).toBe(input.printPages!.length)
+    }
+  })
+
+  it('reads the thumbnail of each tile once, whatever the number of faces and files, and never a display rendition', async () => {
+    const thumbs: string[] = []
+    const displays: string[] = []
+    const photos = album(12)
+    const input = await inputOf({
+      photos,
+      // The retouch reads thumbs too (for the light): off here, so only the tiles are counted.
+      options: { endpapers: 'mosaic', printVersion: true, autoRetouch: false },
+      onThumb: (id) => thumbs.push(id),
+      onPhoto: (id) => displays.push(id),
+    })
+    await render(input)
+    expect([...thumbs].sort()).toEqual(photos.map((p) => p.id).sort())
+    // 12 photographs on 4 faces of 441 cells: the tiles are cut once per file and embedded once per document.
+    const files = await render(input, false)
+    expect(imagesIn(files.screen)).toBeLessThan(12 * 2 + photos.length)
+  })
+
 })

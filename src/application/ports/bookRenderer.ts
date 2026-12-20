@@ -1,3 +1,4 @@
+import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { GuestbookObject } from '../../domain/book/bookGuestbook'
 import type { BookHostTexts } from '../../domain/book/bookHostTexts'
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
@@ -75,13 +76,15 @@ export interface BookRenderInput {
   readonly host?: BookHostTexts
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
+  /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */
+  readonly endpapers?: Endpapers | null
   /**
    * A rendition of a photograph (a JPEG), on demand: `original` for the big boxes of a printer version (spec 48, A1; the renderer
    * chooses by `printSourceFor`), `display` for everything else and for a screen book alone. A photograph that cannot be read ends the render.
    */
   photo(id: PhotoId, source: PhotoSource): Promise<Uint8Array>
   /**
-   * The photograph's small `thumb` rendition, on demand: what the retouch measures the light of (spec 48, 4.3), so that the
+   * The photograph's small `thumb` rendition, on demand: what the retouch measures the light of (spec 48, 4.3) and the endpaper mosaic tiles (spec 49), so that the
    * original is not decoded a second time for a number. A photograph that has none reads as its `display` file.
    */
   thumb(id: PhotoId): Promise<Uint8Array>
