@@ -14,6 +14,7 @@ const CHOICES: BookChoices = {
   print: false,
   timeline: true,
   hourFooter: true,
+  endpapers: 'none',
 }
 const LIMITS: BookLimits = {
   photos: 60,

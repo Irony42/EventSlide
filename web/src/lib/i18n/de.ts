@@ -2495,6 +2495,15 @@ export const de: UiText = {
     bookTimelineHint: 'Eine Seite mehr: die Fotos pro Viertelstunde, mit dem Höhepunkt des Abends.',
     bookHourFooter: 'Die Uhrzeit am Seitenende',
     bookHourFooterHint: 'Die Uhrzeit des ersten Fotos jeder Fotoseite, klein am Fuß der Seite.',
+    bookEndpapersLegend: 'Vorsatzpapier',
+    bookEndpapers: {
+      none: 'Ohne',
+      colour: 'Einfarbig',
+      pattern: 'Buntpapier',
+      mosaic: 'Mosaik des Abends',
+    },
+    bookEndpapersHint:
+      'Zwei Seiten am Anfang und zwei am Ende des Buches, wie das innen an den Einband geklebte Blatt. Das Buntpapier wird für Ihren Abend erzeugt; das Mosaik versammelt die Fotos des Buches.',
     bookGuestbookObjectLegend: 'Gestaltung der Worte',
     bookGuestbookObjects: {
       auto: 'Je nach Stil',
@@ -5821,6 +5830,7 @@ export const de: UiText = {
       grid4: 'Vier Fotos',
       grid4Portrait: 'Vier Hochformate',
       strip6: 'Sechs Fotos',
+      endpaper: 'Vorsatzseite (Option des Buches)',
     },
     resetPage: 'Zurück zum automatischen Layout',
     optionPage: (label: string) => `Option des Buchs: ${label}`,

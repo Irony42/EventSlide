@@ -2391,6 +2391,15 @@ export const en: UiText = {
     bookHourFooter: 'The time at the foot of the pages',
     bookHourFooterHint:
       'The time of the first photo of each page of photos, small, at the foot of the page.',
+    bookEndpapersLegend: 'Endpapers',
+    bookEndpapers: {
+      none: 'None',
+      colour: 'Flat colour',
+      pattern: 'Marbled paper',
+      mosaic: 'Mosaic of the evening',
+    },
+    bookEndpapersHint:
+      'Two pages at the start and two at the end of the book, like the sheet glued inside the cover. The marbled paper is generated for your evening; the mosaic gathers the photos of the book.',
     bookGuestbookObjectLegend: 'How the words are set',
     bookGuestbookObjects: {
       auto: 'Style default',
@@ -5640,6 +5649,7 @@ export const en: UiText = {
       grid4: 'Four photos',
       grid4Portrait: 'Four portraits',
       strip6: 'Six photos',
+      endpaper: 'Endpaper (book option)',
     },
     resetPage: 'Back to the automatic layout',
     optionPage: (label: string) => `Book option: ${label}`,

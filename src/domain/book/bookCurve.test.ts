@@ -77,6 +77,21 @@ describe('the plan of a book with the curve', () => {
     expect(on.pages.reduce((n) => n + 1, 0) % 2).toBe(0)
   })
 
+  it('sits after the guest book and before the end, inside the endpapers, with endpapers on', () => {
+    const on = composeBook(inputOf(times), { ...OPTIONS, timeline: true, endpapers: 'colour' })
+    const templates = on.pages.map((page) => page.template)
+    const at1 = templates.indexOf('timeline')
+    expect(templates.filter((t) => t === 'timeline')).toHaveLength(1)
+    expect(templates.slice(0, 2)).toEqual(['endpaper', 'endpaper'])
+    expect(templates.slice(-2)).toEqual(['endpaper', 'endpaper'])
+    expect(at1).toBeGreaterThan(templates.indexOf('stats'))
+    expect(at1).toBeLessThan(templates.length - 2)
+    expect(
+      templates.slice(at1 + 1).every((t) => ['blank', 'thanks', 'end', 'endpaper'].includes(t)),
+    ).toBe(true)
+    expect(on.pages.length % 2).toBe(0)
+  })
+
   it('counts every published photograph, even one the selection leaves out (the sum is counts.photos)', () => {
     const many = Array.from({ length: 80 }, (_, i) => at(i % 12, i))
     const on = composeBook(inputOf(many), {

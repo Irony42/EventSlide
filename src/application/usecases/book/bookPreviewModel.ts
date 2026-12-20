@@ -1,5 +1,6 @@
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
+import type { Endpapers } from '../../../domain/book/bookEndpapers'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import type { ContentsEntry } from '../../../domain/book/bookContents'
 import type { GuestbookObject, GuestbookPlace } from '../../../domain/book/bookGuestbook'
@@ -80,6 +81,8 @@ export interface BookPreviewPage {
   readonly stickerRange: string | null
   /** A `dedication` page: the host's words and signature. */
   readonly dedication: { readonly text: string; readonly signature: string } | null
+  /** An `endpaper`: which of the four faces it is (0 and 1 at the front, 2 and 3 at the back) and, for a mosaic, its cells as indexes into `BookPreview.endpapers.tiles`. */
+  readonly endpaper: { readonly leaf: number; readonly cells: readonly number[] } | null
   /** A `textPage`: the host's title and text. */
   readonly textPage: { readonly title: string; readonly text: string } | null
 }
@@ -138,6 +141,8 @@ export interface BookPreview {
     readonly guestbook?: GuestbookObject
   }
   readonly language: EventLanguage
+  /** Spec 49: the endpapers the book asked for, `null` when none. */
+  readonly endpapers: Endpapers | null
   readonly cover: {
     readonly title: string
     readonly subtitle: string

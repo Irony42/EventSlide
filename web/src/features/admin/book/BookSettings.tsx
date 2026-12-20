@@ -20,6 +20,7 @@ import riso from '../bookStyles/riso.svg'
 import souvenir from '../bookStyles/souvenir.svg'
 import {
   CURVE_OFFERED_FROM,
+  ENDPAPER_CHOICES,
   GUESTBOOK_CHOICES,
   type BookChoices,
   type BookLimits,
@@ -226,6 +227,23 @@ export function BookSettings({
           checked={choices.hourFooter}
           onChange={(hourFooter) => onChange({ hourFooter }, hourFooter ? 'hourFooter' : undefined)}
         />
+        <ChoiceChips
+          legend={t.admin.bookEndpapersLegend}
+          value={choices.endpapers}
+          options={ENDPAPER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookEndpapers[value],
+          }))}
+          onChange={(value) =>
+            onChange(
+              { endpapers: ENDPAPER_CHOICES.find((c) => c === value) ?? 'none' },
+              'endpapers',
+            )
+          }
+        />
+        {choices.endpapers === 'none' ? null : (
+          <p className={styles['hint']}>{t.admin.bookEndpapersHint}</p>
+        )}
         {limits.messages > 0 && choices.guestbook ? (
           <ChoiceChips
             legend={t.admin.bookGuestbookObjectLegend}

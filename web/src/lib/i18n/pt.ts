@@ -1880,6 +1880,15 @@ export const pt: UiText = {
       'Uma página a mais: as fotos recebidas a cada quarto de hora, com o pico da noite.',
     bookHourFooter: 'A hora no rodapé das páginas',
     bookHourFooterHint: 'A hora da primeira foto de cada página de fotos, em pequeno, no rodapé.',
+    bookEndpapersLegend: 'Guardas',
+    bookEndpapers: {
+      none: 'Sem guardas',
+      colour: 'Cor lisa',
+      pattern: 'Papel marmoreado',
+      mosaic: 'Mosaico da festa',
+    },
+    bookEndpapersHint:
+      'Duas páginas no início e duas no fim do livro, como a folha colada dentro da capa. O papel marmoreado é gerado para a sua festa; o mosaico reúne as fotos do livro.',
     bookGuestbookObjectLegend: 'Apresentação das palavras',
     bookGuestbookObjects: {
       auto: 'Conforme o estilo',
@@ -5520,6 +5529,7 @@ export const pt: UiText = {
       grid4: 'Quatro fotos',
       grid4Portrait: 'Quatro retratos',
       strip6: 'Seis fotos',
+      endpaper: 'Guarda (opção do livro)',
     },
     resetPage: 'Voltar ao layout automático',
     optionPage: (label: string) => `Opção do livro: ${label}`,

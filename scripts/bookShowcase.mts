@@ -25,6 +25,7 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../src/application/ports/bookRenderer'
 import type { BookChunk } from '../src/application/ports/bookFileStore'
+import { resolveEndpapers } from '../src/domain/book/bookEndpapers'
 import { pickCoverPhoto } from '../src/domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../src/domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2 } from '../src/domain/book/bookOptionsV2'
@@ -60,6 +61,8 @@ const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes
 const PROGRAMME = process.argv.includes('--programme')
 /** `--draft` draws a draft in which the host used everything (spec 47): dedication, a page of text, her own texts, a focal point. */
 const DRAFT = process.argv.includes('--draft')
+/** `--endpapers colour|pattern|mosaic` draws the endpapers (spec 49, PR 3). */
+const ENDPAPERS = flag('--endpapers') as 'colour' | 'pattern' | 'mosaic' | undefined
 const COUNT = Number(flag('--photos') ?? 74)
 /** Spec 49, PR 5: `--timeline` adds the curve of the evening, `--hour-footer` the hour under a page of photographs, `--evening` spreads the photographs as a bell over an evening (19 h to 01 h, peak 22 h 15). */
 const TIMELINE = process.argv.includes('--timeline')
@@ -283,6 +286,7 @@ const main = async (): Promise<void> => {
       timeZone: 'Europe/Paris',
       ...(TIMELINE ? { timeline: true } : {}),
       ...(HOUR_FOOTER ? { hourFooter: true } : {}),
+      ...(ENDPAPERS === undefined ? {} : { endpapers: ENDPAPERS }),
     }
     const moments = [
       { id: 'aaaaaaaa', label: 'La cérémonie', time: '16:10', place: 'Chapelle des Grands Chênes' },
@@ -440,6 +444,15 @@ const main = async (): Promise<void> => {
       },
       ...(host === undefined ? {} : { host }),
       logo: null,
+      endpapers: resolveEndpapers(
+        ENDPAPERS,
+        style,
+        resolveBookColours(style, 345),
+        photos,
+        'showcase',
+        pickCoverPhoto(plan),
+      ),
+      thumb: async (id) => bytes.get(id) as Uint8Array,
       // The server's way: one file read when the renderer asks, nothing held here.
       photo: async (id, source = 'display') => {
         const file = fileOf.get(id)

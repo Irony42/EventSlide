@@ -2462,6 +2462,15 @@ export const es: UiText = {
     bookHourFooter: 'La hora al pie de las páginas',
     bookHourFooterHint:
       'La hora de la primera foto de cada página de fotos, en pequeño, al pie de la página.',
+    bookEndpapersLegend: 'Guardas',
+    bookEndpapers: {
+      none: 'Sin guardas',
+      colour: 'Color liso',
+      pattern: 'Papel jaspeado',
+      mosaic: 'Mosaico de la velada',
+    },
+    bookEndpapersHint:
+      'Dos páginas al principio y dos al final del libro, como la hoja pegada dentro de la cubierta. El papel jaspeado se genera para su velada; el mosaico reúne las fotos del libro.',
     bookGuestbookObjectLegend: 'Presentación de las palabras',
     bookGuestbookObjects: {
       auto: 'Según el estilo',
@@ -5744,6 +5753,7 @@ export const es: UiText = {
       grid4: 'Cuatro fotos',
       grid4Portrait: 'Cuatro retratos',
       strip6: 'Seis fotos',
+      endpaper: 'Guarda (opción del libro)',
     },
     resetPage: 'Volver a la maquetación automática',
     optionPage: (label: string) => `Opción del libro: ${label}`,
