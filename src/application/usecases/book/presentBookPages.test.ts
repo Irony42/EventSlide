@@ -284,3 +284,21 @@ describe('presentBookPages, the cover and the opener the host chose (spec 49, PR
     expect(withOptions({ opener: 'hour' }).gazette).toBeNull()
   })
 })
+
+describe('presentBookPages, the year of the notebook cover (spec 49, PR 2)', () => {
+  it('falls back to the date of the party, then to the first photograph, when the book has no chapter', () => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false })
+    const plan = { ...draft.plan, chapters: [] }
+    const base = present(draft, input.photos, emptyEdits()).facts
+    const yearWith = (startsAt: Date | null) =>
+      presentBookPages(
+        plan,
+        { ...base, startsAt },
+        { names: new Map(), prompts: new Map(), edits: null },
+        new FakeBookTextMeasurer(),
+      ).texts.cahier.yearValue
+
+    expect(yearWith(new Date(Date.UTC(2031, 5, 1, 12)))).toBe('2031')
+    expect(yearWith(null)).toBe(String(input.photos[0]!.createdAt.getUTCFullYear()))
+  })
+})

@@ -222,3 +222,11 @@ describe('a borrowed or typed box keeps the style’s own body minimum (spec 49,
     ).toBe(14)
   })
 })
+
+describe('an opener that is the style’s own keeps its box (spec 49, PR 2)', () => {
+  it('measures a chapter of noir with the glassine opener as it measured it before any choice', () => {
+    expect(
+      hostTextSpec('noir', 'chapter:0:title', { cover: 'cloth', chapterOpener: 'glassine' }),
+    ).toEqual(hostTextSpec('noir', 'chapter:0:title'))
+  })
+})
