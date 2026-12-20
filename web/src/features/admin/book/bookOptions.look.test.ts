@@ -19,6 +19,7 @@ const choices: BookChoices = {
   showCaptions: true,
   guestbook: false,
   guestbookObject: 'auto',
+  endpapers: 'none',
   print: false,
 }
 const limits: BookLimits = {
