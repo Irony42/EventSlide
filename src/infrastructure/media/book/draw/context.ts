@@ -4,6 +4,7 @@ import type { TemplateId } from '../../../../domain/book/bookTemplates'
 import { mixHex } from '../../../../domain/book/bookRiso'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import type { Prepared } from '../bookImages'
+import type { EndpaperAssets } from './endpapers'
 import { covers, type FaceRole, type Faces } from '../bookFonts'
 
 export const MM = 72 / 25.4
@@ -34,6 +35,8 @@ export interface DrawContext {
   /** What was prepared from them, by box. */
   readonly prepared: Map<string, Prepared>
   readonly texts: PageTexts
+  /** Spec 49: the thumbnails and the cut tiles of a mosaic endpaper, shared by every page of the document. */
+  readonly endpaper?: EndpaperAssets
   /** Test seam: every text drawn is recorded here, with the box it really took. */
   readonly trace?: TextTrace[]
   /** Test seam: every shape a text must not cross (a frame, a badge, a bar) is recorded here. */

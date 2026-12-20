@@ -2491,6 +2491,15 @@ export const de: UiText = {
     bookGuestbook: 'Worte aus dem Gästebuch',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 geschriebene Nachricht', other: `${t.number(count)} geschriebene Nachrichten` })}.${count > max ? ` Die ersten ${t.number(max)} kommen ins Buch.` : ''} Sprachnachrichten kommen nicht ins Buch.`,
+    bookEndpapersLegend: 'Vorsatzpapier',
+    bookEndpapers: {
+      none: 'Ohne',
+      colour: 'Einfarbig',
+      pattern: 'Buntpapier',
+      mosaic: 'Mosaik des Abends',
+    },
+    bookEndpapersHint:
+      'Zwei Seiten am Anfang und zwei am Ende des Buches, wie das innen an den Einband geklebte Blatt. Das Buntpapier wird für Ihren Abend erzeugt; das Mosaik versammelt die Fotos des Buches.',
     bookGuestbookObjectLegend: 'Gestaltung der Worte',
     bookGuestbookObjects: {
       auto: 'Je nach Stil',
@@ -5817,6 +5826,7 @@ export const de: UiText = {
       grid4: 'Vier Fotos',
       grid4Portrait: 'Vier Hochformate',
       strip6: 'Sechs Fotos',
+      endpaper: 'Vorsatzseite (Option des Buches)',
     },
     resetPage: 'Zurück zum automatischen Layout',
     photoButton: (name: string, level: 'block' | 'check' | null) =>

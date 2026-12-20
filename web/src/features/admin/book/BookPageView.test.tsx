@@ -1421,6 +1421,70 @@ describe('BookPageView, the host aimed crop in every style that crops (spec 47, 
   })
 })
 
+describe('BookPageView, the endpapers (spec 49)', () => {
+  const FLAT = { ground: '#dcd9d0', texture: 'folds', mark: '#c0bdb5' } as const
+  const withKind = (
+    kind: 'colour' | 'pattern' | 'mosaic',
+    over: Partial<NonNullable<BookPreviewDto['endpapers']>> = {},
+    cells: readonly number[] = [],
+  ): BookPreviewDto =>
+    aBookPreview({
+      endpapers: {
+        kind,
+        variant: 0,
+        flat: FLAT,
+        ink: '#2b2622',
+        tileUrls: ['/t/a', '/t/b'],
+        ...over,
+      },
+      pages: [aPreviewPage('endpaper', [], [], [], { endpaper: { leaf: 0, cells } })],
+    })
+
+  it.each(['folds', 'dots', 'plain'] as const)(
+    'draws a flat colour with its %s texture',
+    (texture) => {
+      const preview = withKind('colour', { flat: { ...FLAT, texture } })
+      const { container } = draw(preview, page(preview, 'endpaper'))
+      const flat = container.querySelector<HTMLElement>('[data-endpaper="colour"]')!
+      expect(flat).toHaveAttribute('data-texture', texture)
+      expect(flat.style.getPropertyValue('--ep-ground')).toBe(FLAT.ground)
+      expect(flat.className).toContain(texture === 'plain' ? 'flat' : texture)
+    },
+  )
+
+  it.each([0, 1, 2] as const)(
+    'draws the marbled paper, motif %s, as a repeated cell of 21 mm',
+    (variant) => {
+      const preview = withKind('pattern', { variant })
+      const { container } = draw(preview, page(preview, 'endpaper'))
+      const root = container.querySelector('[data-endpaper="pattern"]')!
+      expect(root).toHaveAttribute('data-variant', String(variant))
+      expect(root.querySelector('pattern')).toHaveAttribute('width', '21')
+      expect(root.querySelectorAll('pattern > *').length).toBeGreaterThan(1)
+    },
+  )
+
+  it('draws a mosaic as the cells say, each a small image of the book', () => {
+    const cells = Array.from({ length: 441 }, (_, i) => i % 2)
+    const preview = withKind('mosaic', {}, cells)
+    const { container } = draw(preview, page(preview, 'endpaper'))
+    const tiles = container.querySelectorAll('[data-endpaper="mosaic"] img')
+    expect(tiles).toHaveLength(441)
+    expect(tiles[0]).toHaveAttribute('src', '/t/a')
+    expect(tiles[1]).toHaveAttribute('src', '/t/b')
+    expect([...tiles].every((tile) => tile.getAttribute('alt') === '')).toBe(true)
+  })
+
+  it('draws nothing for a page the preview gave no endpaper to', () => {
+    const preview = aBookPreview({
+      endpapers: null,
+      pages: [aPreviewPage('endpaper', [], [], [], { endpaper: null })],
+    })
+    const { container } = draw(preview, page(preview, 'endpaper'))
+    expect(container.querySelector('[data-endpaper]')).toBeNull()
+  })
+})
+
 describe('BookPageView, the guest book as objects (spec 49)', () => {
   const place = (y: number) => ({
     frame: { x: 5.7, y, w: 88.6, h: 40 },

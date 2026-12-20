@@ -263,6 +263,7 @@ export const makePreviewAlbumBook =
           voices,
           startsAt: event.startsAt ?? null,
           accentHue: event.settings.theme.accentHue,
+          bookSeed: eventId,
           programme: programme.labels,
         },
         { names, prompts, edits: null },
