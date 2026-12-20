@@ -231,7 +231,15 @@ const main = async (): Promise<void> => {
       guestId: asGuestId(`guest-${i % GUESTS.length}`),
       reactions: i % 7 === 0 ? 3 + (i % 5) : 0,
       highlighted: i === 12 || i === 33,
-      missionId: MISSIONS ? (i % 9 === 1 ? asMissionId('ma') : i % 5 === 2 ? asMissionId('mb') : i % 23 === 4 ? asMissionId('mc') : null) : null,
+      missionId: MISSIONS
+        ? i % 9 === 1
+          ? asMissionId('ma')
+          : i % 5 === 2
+            ? asMissionId('mb')
+            : i % 23 === 4
+              ? asMissionId('mc')
+              : null
+        : null,
       challengeId: null,
       hasCaption: i % 2 === 0,
     })
@@ -288,7 +296,12 @@ const main = async (): Promise<void> => {
       : null
     const bookInput = {
       ...(MISSIONS
-        ? { missions: ['ma', 'mb', 'mc'].map((id, n) => ({ id: asMissionId(id), createdAt: new Date(n) })) }
+        ? {
+            missions: ['ma', 'mb', 'mc'].map((id, n) => ({
+              id: asMissionId(id),
+              createdAt: new Date(n),
+            })),
+          }
         : {}),
       ...(programme === null ? {} : { programme: programme.slots }),
       photos,
@@ -464,7 +477,9 @@ const main = async (): Promise<void> => {
     missionPagesOf.set(
       style,
       plan.pages.flatMap((p, k) =>
-        p.template === 'missionOpen' || p.template === 'missionSheet' ? [pageCountOf(plan.pages.slice(0, k)) + 3] : [],
+        p.template === 'missionOpen' || p.template === 'missionSheet'
+          ? [pageCountOf(plan.pages.slice(0, k)) + 3]
+          : [],
       ),
     )
     const names = {

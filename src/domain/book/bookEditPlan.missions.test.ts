@@ -350,9 +350,41 @@ describe('the mission pages of a damaged or odd draft', () => {
         [B, { ...facts.missions.get(B)!, answers: facts.missions.get(B)!.answers.slice(0, 2) }],
       ]),
     }
-    const cleared = must(out.draft, { op: 'restoreMission', missionId: B }, thin)
-    expect(cleared.draft.edits.hiddenMissions).toEqual([])
-    expect(pairs(cleared.draft)).toEqual(['missionOpen:a', 'missionSheet:a'])
+    expect(refused(out.draft, { op: 'restoreMission', missionId: B }, thin)).toBe(
+      'book.editInvalid',
+    )
+  })
+})
+
+describe('the opener and the cover', () => {
+  it('takes for the opener only an answer the sheet shows', () => {
+    const photos = Array.from({ length: 14 }, (_, i) =>
+      makePhoto({ minute: 10 + i, missionId: A, reactions: i < 2 ? 0 : 1 }),
+    )
+    const input: BookInput = {
+      photos: [...Array.from({ length: 6 }, (_, i) => makePhoto({ minute: i })), ...photos],
+      messages: [],
+      counts: COUNTS,
+      missions: [{ id: A, createdAt: new Date(1) }],
+    }
+    const draft = createDraft(input, { ...OPTIONS, missions: true }, new Date(0))
+    const facts = factsOf(input)
+    const onSheet = new Set(sheetOf(draft, A).slots.map((s) => s.photoId))
+    const left = photos.map((p) => p.id).find((id) => !onSheet.has(id))!
+    expect(
+      refused(
+        draft,
+        { op: 'replacePhoto', page: idOf(openOf(draft, A)), slot: 0, photoId: left },
+        facts,
+      ),
+    ).toBe('book.editInvalid')
+    const shown = sheetOf(draft, A).slots[5]!.photoId
+    const done = must(
+      draft,
+      { op: 'replacePhoto', page: idOf(openOf(draft, A)), slot: 0, photoId: shown },
+      facts,
+    )
+    expect(openOf(done.draft, A).slots[0]!.photoId).toBe(shown)
   })
 })
 
@@ -376,8 +408,8 @@ describe('a seventh mission', () => {
     expect(made.plan.missionChapters).toHaveLength(6)
     const seventh = ids[6]!
     const draft = { ...made, edits: { ...made.edits, hiddenMissions: [seventh] } }
-    const done = must(draft, { op: 'restoreMission', missionId: seventh }, facts)
-    expect(done.draft.plan.missionChapters).toHaveLength(6)
-    expect(done.draft.plan.pages.some((p) => p.missionId === seventh)).toBe(false)
+    expect(refused(draft, { op: 'restoreMission', missionId: seventh }, facts)).toBe(
+      'book.editInvalid',
+    )
   })
 })

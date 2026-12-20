@@ -1107,7 +1107,17 @@ const shape = (
         // A mission page takes another answer of the same mission, not already on it, nor taken out of the book.
         const answers = new Set(facts.missions.get(target.missionId!)?.answers)
         if (photoAt(edit) === undefined) return invalid('slot')
+        const onSheet =
+          target.template === 'missionOpen'
+            ? pages.some(
+                (p) =>
+                  p.template === 'missionSheet' &&
+                  p.missionId === target.missionId &&
+                  photoIdsOf(p).includes(edit.photoId),
+              )
+            : true
         if (
+          !onSheet ||
           !answers.has(edit.photoId) ||
           !facts.photos.has(edit.photoId) ||
           edits.removedPhotos.includes(edit.photoId) ||
@@ -1263,8 +1273,8 @@ const shape = (
           page.template === 'missionOpen' ? [[page.missionId!, page] as const] : [],
         ),
       )
-      // Too few answers, or already six missions: the mission is no longer hidden, and it has no pair.
-      if (pair === null || standing.size >= MISSION_MAX_CHAPTERS) return finish()
+      // Too few answers, or already six missions: nothing to put back, and the mission stays hidden (the op is refused).
+      if (pair === null || standing.size >= MISSION_MAX_CHAPTERS) return invalid('mission')
       // In the order the missions were made: before the first pair of a later mission, else before the favourites or the tail.
       const later = next.findIndex(
         (page) =>
