@@ -1,10 +1,11 @@
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { pixelsFor, prepareContain, prepareCover, reduce, type Prepared } from '../bookImages'
+import { printSourceFor } from '../../../../domain/book/bookPrint'
 import { MM, type DrawContext, type Rect } from './context'
 
 /** Resolution and quality of each file (spec 26, 4.8). */
 const SCREEN = { dpi: 150, quality: 82 } as const
-const PRINT = { dpi: 300, quality: 90 } as const
+const PRINT = { dpi: 300, quality: 92 } as const
 
 export const keyOf = (id: PhotoId, rect: Rect, fit: 'cover' | 'contain'): string =>
   `${id}|${Math.round(rect.w)}x${Math.round(rect.h)}|${fit}`
@@ -19,35 +20,46 @@ export const imageFor = async (
   rect: Rect,
   fit: 'cover' | 'contain',
 ): Promise<Prepared> => {
-  const bytes = ctx.bytes.get(id) as Uint8Array
   // The crop the host aimed (spec 47, 4.10) is part of what was prepared: two crops of one photograph are two images.
   const focal = fit === 'cover' ? (ctx.input.host?.focal[id] ?? null) : null
   const key = keyOf(id, rect, fit) + (focal === null ? '' : `|${focal.x},${focal.y}`)
   const wMm = rect.w / MM
   const hMm = rect.h / MM
-  const make = (source: Uint8Array, w: number, h: number, quality: number): Promise<Prepared> =>
-    fit === 'cover' ? prepareCover(source, w, h, quality, focal) : prepareContain(source, w, h, quality)
+  // One photograph's bytes at a time, read when needed (the printer's are the originals): see `DrawContext.source`.
+  const make = async (w: number, h: number, quality: number, print: boolean): Promise<Prepared> => {
+    // The printer's box is drawn from the original when it is big, from `display` otherwise; a screen book alone, always `display`.
+    const bytes = await ctx.source(id, print ? printSourceFor({ w: wMm, h: hMm }) : 'display')
+    return fit === 'cover'
+      ? prepareCover(bytes, w, h, quality, focal, print)
+      : prepareContain(bytes, w, h, quality, print)
+  }
   if (!ctx.withPrint) {
     // Kept for the page: the two halves of a double page are one photograph, decoded once.
     const screenKey = 'screen|' + key
     let screen = ctx.prepared.get(screenKey)
     if (screen === undefined) {
-      screen = await make(bytes, pixelsFor(wMm, SCREEN.dpi), pixelsFor(hMm, SCREEN.dpi), SCREEN.quality)
+      screen = await make(pixelsFor(wMm, SCREEN.dpi), pixelsFor(hMm, SCREEN.dpi), SCREEN.quality, false)
       ctx.prepared.set(screenKey, screen)
     }
     return screen
   }
   let big = ctx.prepared.get(key)
   if (big === undefined) {
-    big = await make(bytes, pixelsFor(wMm, PRINT.dpi), pixelsFor(hMm, PRINT.dpi), PRINT.quality)
+    big = await make(pixelsFor(wMm, PRINT.dpi), pixelsFor(hMm, PRINT.dpi), PRINT.quality, true)
     ctx.prepared.set(key, big)
   }
   if (ctx.mode === 'print') return big
-  const ratio = SCREEN.dpi / PRINT.dpi
+  // The screen copy: the printer image at the screen's resolution, or as it is when the photograph has fewer pixels than that.
+  const factor = Math.min(
+    1,
+    pixelsFor(wMm, SCREEN.dpi) / big.width,
+    pixelsFor(hMm, SCREEN.dpi) / big.height,
+  )
+  if (factor === 1) return big
   return reduce(
     big,
-    Math.max(1, Math.round(big.width * ratio)),
-    Math.max(1, Math.round(big.height * ratio)),
+    Math.max(1, Math.round(big.width * factor)),
+    Math.max(1, Math.round(big.height * factor)),
     SCREEN.quality,
   )
 }

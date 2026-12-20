@@ -18,7 +18,7 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   const { doc, input, mode } = ctx
   await drawPaper(ctx)
   const id = input.cover.photoId
-  const hasPhoto = id !== null && ctx.bytes.has(id)
+  const hasPhoto = id !== null && ctx.has(id)
   if (input.style.cover === 'typeBig') {
     await drawTypeBigCover(ctx, hasPhoto ? id : null)
     return

@@ -148,3 +148,76 @@ describe('prepareCover with a focal point (spec 47, 4.10)', () => {
     expect([prepared.width, prepared.height]).toEqual([100, 100])
   })
 })
+
+describe('the printer encoding (spec 48, A1)', () => {
+  /** The sampling factors of each colour component of a JPEG, read from its start-of-frame marker. */
+  const sampling = (jpeg: Uint8Array): string[] => {
+    const bytes = Buffer.from(jpeg)
+    let at = 2
+    while (at < bytes.length) {
+      const marker = bytes[at + 1]!
+      const length = bytes.readUInt16BE(at + 2)
+      if (marker >= 0xc0 && marker <= 0xc2) {
+        const count = bytes[at + 9]!
+        return Array.from({ length: count }, (_, i) => bytes[at + 11 + i * 3]!.toString(16))
+      }
+      at += 2 + length
+    }
+    throw new Error('no start of frame')
+  }
+
+  /** A photograph with a little texture, so a JPEG of it has chroma worth keeping. */
+  const textured = async (width: number, height: number): Promise<Uint8Array> => {
+    const raw = Buffer.alloc(width * height * 3)
+    for (let i = 0; i < raw.length; i += 1) raw[i] = (i * 7919 + (i >> 5) * 31) & 0xff
+    return sharp(raw, { raw: { width, height, channels: 3 } }).jpeg({ quality: 95 }).toBuffer()
+  }
+
+  it('writes full colour (4:4:4) for the printer, the usual 4:2:0 for the screen', async () => {
+    const photo = await textured(800, 600)
+
+    const print = await prepareCover(photo, 400, 300, 92, undefined, true)
+    const screen = await prepareCover(photo, 400, 300, 82)
+
+    expect(sampling(print.jpeg)).toEqual(['11', '11', '11'])
+    expect(sampling(screen.jpeg)).toEqual(['22', '11', '11'])
+  })
+
+  it('gives a photograph that covers its box exactly the box (the printer, a large original)', async () => {
+    const prepared = await prepareCover(await textured(1600, 1200), 800, 600, 92, undefined, true)
+
+    expect([prepared.width, prepared.height]).toEqual([800, 600])
+  })
+
+  it('never enlarges a photograph for the printer, and the image keeps the box shape', async () => {
+    // 400 x 300 on a square box of 2480 px: the largest square region is 300 x 300, so the image is 300 x 300.
+    const prepared = await prepareCover(await source(400, 300), 2480, 2480, 92, undefined, true)
+    const wide = await prepareCover(await source(400, 300), 2480, 1240, 92, undefined, true)
+
+    expect([prepared.width, prepared.height]).toEqual([300, 300])
+    expect([wide.width, wide.height]).toEqual([400, 200])
+    expect(Math.abs(wide.width / wide.height - 2)).toBeLessThan(0.01)
+  })
+
+  it('still fills the box exactly for the screen, which enlarges as before', async () => {
+    const prepared = await prepareCover(await source(400, 300), 2480, 2480, 82)
+
+    expect([prepared.width, prepared.height]).toEqual([2480, 2480])
+  })
+
+  it('counts the region the host aimed at, not the whole photograph, when it keeps the shape of the box', async () => {
+    // 1200 x 600, a point at the left: the region of a square box is 600 x 600, so a 1000 px box gets 600 px, not 1000.
+    const prepared = await prepareCover(await source(1200, 600), 1000, 1000, 92, { x: 0, y: 0.5 }, true)
+
+    expect([prepared.width, prepared.height]).toEqual([600, 600])
+  })
+
+  it('never enlarges a contained photograph for the printer and keeps its own shape', async () => {
+    const small = await prepareContain(await source(100, 50), 400, 400, 92, true)
+    const large = await prepareContain(await source(1600, 800), 400, 400, 92, true)
+
+    expect([small.width, small.height]).toEqual([100, 50])
+    expect([large.width, large.height]).toEqual([400, 200])
+    expect(sampling(large.jpeg)).toEqual(['11', '11', '11'])
+  })
+})

@@ -1,12 +1,14 @@
 import type { PhotoId } from '../../domain/shared/ids'
 import type { BookChunk } from '../ports/bookFileStore'
-import type { BookRenderInput, BookRenderer, PageTexts } from '../ports/bookRenderer'
+import type { BookRenderInput, BookRenderer, PageTexts, PhotoSource } from '../ports/bookRenderer'
 
 /** What the renderer was handed, for a test of what went into the book. */
 export interface RenderedBook {
   readonly input: Omit<BookRenderInput, 'photo' | 'pageTexts'>
   /** The photographs it pulled, in order. */
   readonly photos: PhotoId[]
+  /** The rendition asked for each pull: `original` when a printer version is made, `display` otherwise. */
+  readonly sources: PhotoSource[]
   /** The words it pulled, one entry per page of the plan that has some. */
   readonly texts: PageTexts[]
   /** Printer-version chunks it wrote for photographs, and those it skipped because the store dropped the version. */
@@ -35,6 +37,7 @@ export class FakeBookRenderer implements BookRenderer {
     const book: RenderedBook = {
       input: rest,
       photos: [],
+      sources: [],
       texts: [],
       printMarkers: 0,
       printMarkersSkipped: 0,
@@ -43,8 +46,10 @@ export class FakeBookRenderer implements BookRenderer {
     const encode = (text: string): Uint8Array => new TextEncoder().encode(text)
     const pull = async (id: PhotoId): Promise<void> => {
       if (this.failsAfter !== null && book.photos.length >= this.failsAfter) throw this.failure
-      await photo(id)
+      const source: PhotoSource = input.printPages !== null ? 'original' : 'display'
+      await photo(id, source)
       book.photos.push(id)
+      book.sources.push(source)
     }
 
     yield { kind: 'screen', bytes: encode('%PDF-1.7\n') }
