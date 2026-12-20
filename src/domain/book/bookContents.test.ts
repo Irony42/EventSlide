@@ -43,7 +43,7 @@ describe('contentsEntries', () => {
     const lines = contentsEntries(plan({ favouritesPage: 9, guestbookPage: 10 }), 'fr')
     expect(lines.slice(1)).toEqual([
       { label: 'Les coups de cœur', page: 9 },
-      { label: "Le livre d'or", page: 10 },
+      { label: 'Le livre d’or', page: 10 },
     ])
   })
 })
