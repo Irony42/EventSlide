@@ -23,6 +23,9 @@ export interface PageTexts {
   readonly photographers: readonly { readonly name: string; readonly photoCount: number }[]
 }
 
+/** Which rendition the renderer draws from: the printer version wants the original's pixels where a box is big. */
+export type PhotoSource = 'display' | 'original'
+
 /**
  * Everything the renderer needs to draw a book and nothing else: **it decides nothing**. The plan
  * says what goes where; the style and the colours say how it looks; the texts and the bytes are
@@ -67,8 +70,11 @@ export interface BookRenderInput {
   readonly host?: BookHostTexts
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
-  /** The `display` rendition (a JPEG), on demand. A photograph that cannot be read ends the render. */
-  photo(id: PhotoId): Promise<Uint8Array>
+  /**
+   * A rendition of a photograph (a JPEG), on demand: `original` for the big boxes of a printer version (spec 48, A1; the renderer
+   * chooses by `printSourceFor`), `display` for everything else and for a screen book alone. A photograph that cannot be read ends the render.
+   */
+  photo(id: PhotoId, source: PhotoSource): Promise<Uint8Array>
   /** The words of one page of the plan (of the printer version too: they are the same photographs). */
   pageTexts(page: PlanPage): Promise<PageTexts>
   /** Counts the book's closing page speaks of. */

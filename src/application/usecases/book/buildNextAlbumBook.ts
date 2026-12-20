@@ -78,6 +78,7 @@ import { clientContextOf } from '../clients/clientContextOf'
 /** Rows per read of the album. Each is one statement run to completion (see `albumEntries`). */
 const PAGE_SIZE = 200
 const DISPLAY = 'display' as const
+const ORIGINAL = 'original' as const
 
 export interface BuildAlbumBookPolicy {
   readonly maxPhotos: number
@@ -174,7 +175,10 @@ const nextPageSeq = (plan: BookPlan): number =>
 
 /** What the render pass needs of a photograph beyond its place in the plan: kept per selected row. */
 interface PhotoMeta {
+  /** The `display` rendition: what `stat` proves and what a screen book draws. */
   readonly hash: ContentHash
+  /** The `original` rendition: what the printer version draws (spec 48, A1). */
+  readonly originalHash: ContentHash
   readonly guestId: GuestId | null
   readonly missionId: MissionId | null
 }
@@ -344,6 +348,7 @@ export const makeBuildNextAlbumBook = ({
         })
         rowMeta.set(photo.id, {
           hash: photo.hashFor(DISPLAY),
+          originalHash: photo.hashFor(ORIGINAL),
           guestId,
           missionId: photo.missionId,
         })
@@ -575,9 +580,13 @@ export const makeBuildNextAlbumBook = ({
       },
       ...(hostEdits === null ? {} : { host: hostTextsOf(hostEdits) }),
       logo: logo === null ? null : await media.read(eventId, logo, EVENT_LOGO),
-      photo: async (id) => {
+      photo: async (id, source) => {
         if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
-        const bytes = await media.read(eventId, (rowMeta.get(id) as PhotoMeta).hash, DISPLAY)
+        const meta = rowMeta.get(id) as PhotoMeta
+        const bytes =
+          source === ORIGINAL
+            ? await media.read(eventId, meta.originalHash, ORIGINAL)
+            : await media.read(eventId, meta.hash, DISPLAY)
         if (bytes === null) throw bookUnavailable()
         return bytes
       },

@@ -1,6 +1,7 @@
-import sharp from 'sharp'
+import sharp, { type JpegOptions, type SharpOptions } from 'sharp'
 import type { BookFocal } from '../../../domain/book/bookDraft'
 import { extractRect } from '../../../domain/book/bookFocal'
+import { printTarget } from '../../../domain/book/bookPrint'
 import { NIGHT_MEAN, RISO_TOKENS, toneLevel } from '../../../domain/book/bookRiso'
 
 /**
@@ -28,9 +29,34 @@ const toPrepared = ({
 }): Prepared => ({ jpeg: data, width: info.width, height: info.height })
 
 /**
+ * How a prepared photograph is encoded. The printer's: one compression from the original, JPEG q92 with **no chroma
+ * subsampling** (4:4:4, written explicitly: the default of `sharp` depends on the quality), `libjpeg-turbo` (faster than
+ * `mozjpeg` for a small saving at q92), and never larger than the source (spec 48, A1). Not the printer's: as before.
+ */
+const jpegOf = (quality: number, print: boolean): JpegOptions =>
+  print
+    ? { quality, chromaSubsampling: '4:4:4', mozjpeg: false, optimiseCoding: true }
+    : { quality }
+
+const opening = (print: boolean): SharpOptions | undefined =>
+  print ? { failOn: 'error' } : undefined
+
+/** The pixels of a photograph once turned upright. */
+const uprightSize = async (
+  bytes: Uint8Array,
+  print: boolean,
+): Promise<{ width: number; height: number } | null> => {
+  const meta = await sharp(bytes, opening(print)).metadata()
+  const turned = (meta.orientation ?? 1) >= 5
+  const width = turned ? meta.height : meta.width
+  const height = turned ? meta.width : meta.height
+  return width === undefined || height === undefined ? null : { width, height }
+}
+
+/**
  * A photograph filling a box (`cover`, the interesting part kept: `attention`), at the box's own
- * pixel size. `sharp` rotates by the EXIF orientation first (the ingest baked it in already; the
- * `rotate()` is a no-op there and a seat belt otherwise).
+ * pixel size, or with `print` at the box's size **unless the photograph has fewer pixels** (then at its own). `sharp` rotates
+ * by the EXIF orientation first (the ingest baked it in already; the `rotate()` is a no-op there and a seat belt otherwise).
  */
 export const prepareCover = async (
   bytes: Uint8Array,
@@ -38,30 +64,29 @@ export const prepareCover = async (
   height: number,
   quality: number,
   focal?: BookFocal | null,
+  print = false,
 ): Promise<Prepared> => {
+  const image = await uprightSize(bytes, print)
   if (focal === undefined || focal === null) {
+    const to =
+      print && image !== null ? printTarget(image, { width, height }, 'cover') : { width, height }
     return toPrepared(
-      await sharp(bytes)
+      await sharp(bytes, opening(print))
         .rotate()
-        .resize(width, height, { fit: 'cover', position: 'attention' })
-        .jpeg({ quality })
+        .resize(to.width, to.height, { fit: 'cover', position: 'attention' })
+        .jpeg(jpegOf(quality, print))
         .toBuffer({ resolveWithObject: true }),
     )
   }
   // The host aimed the crop (spec 47, 4.10): the region of the box's shape nearest its point, then the box's size.
-  const meta = await sharp(bytes).metadata()
-  const turned = (meta.orientation ?? 1) >= 5
-  const image = {
-    width: (turned ? meta.height : meta.width) ?? width,
-    height: (turned ? meta.width : meta.height) ?? height,
-  }
-  const rect = extractRect(image, width / height, focal)
+  const rect = extractRect(image ?? { width, height }, width / height, focal)
+  const to = print ? printTarget(rect, { width, height }, 'cover') : { width, height }
   return toPrepared(
-    await sharp(bytes)
+    await sharp(bytes, opening(print))
       .rotate()
       .extract(rect)
-      .resize(width, height, { fit: 'cover' })
-      .jpeg({ quality })
+      .resize(to.width, to.height, { fit: 'cover' })
+      .jpeg(jpegOf(quality, print))
       .toBuffer({ resolveWithObject: true }),
   )
 }
@@ -72,14 +97,18 @@ export const prepareContain = async (
   width: number,
   height: number,
   quality: number,
-): Promise<Prepared> =>
-  toPrepared(
-    await sharp(bytes)
+  print = false,
+): Promise<Prepared> => {
+  const image = print ? await uprightSize(bytes, print) : null
+  const to = image === null ? { width, height } : printTarget(image, { width, height }, 'contain')
+  return toPrepared(
+    await sharp(bytes, opening(print))
       .rotate()
-      .resize(width, height, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality })
+      .resize(to.width, to.height, { fit: 'inside', withoutEnlargement: true })
+      .jpeg(jpegOf(quality, print))
       .toBuffer({ resolveWithObject: true }),
   )
+}
 
 /** A prepared photograph reduced to a smaller box of the same shape (the screen copy of a printer one). */
 export const reduce = async (

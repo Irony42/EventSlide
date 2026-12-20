@@ -105,3 +105,54 @@ export const unsafePhotoSlots = (template: TemplateId): number[] =>
     BOOK_TEMPLATES[template].slots,
     (slot) => !(slot.w === 100 && slot.h === 100) && closeToEdge(slot, PRINT_BINDING_MM),
   )
+
+/** A size in pixels. */
+export interface PixelBox {
+  readonly width: number
+  readonly height: number
+}
+
+/**
+ * The size a photograph is prepared at for the printer, **never larger than its own pixels** (spec 48, A1): the box at 300 dpi
+ * when the source covers it, otherwise the same shape at the source's scale. A photograph of 800 px on a full page weighs
+ * ~150 KB instead of ~3 MB and loses nothing, as the PDF viewer or the press stretches it either way.
+ *
+ * `cover`: the box's own shape (the page places the image by `min(rect / image)`, so the shape must stay the box's, which
+ * `withoutEnlargement` of `sharp` does not promise); `source` is the pixels the crop starts from, the whole photograph or the
+ * region the host aimed. `contain`: the photograph's own shape, reduced to fit the box.
+ */
+export const printTarget = (
+  source: PixelBox,
+  box: PixelBox,
+  fit: 'cover' | 'contain',
+): PixelBox => {
+  if (fit === 'contain') {
+    const k = Math.min(1, box.width / source.width, box.height / source.height)
+    return {
+      width: Math.max(1, Math.round(source.width * k)),
+      height: Math.max(1, Math.round(source.height * k)),
+    }
+  }
+  // The largest region of the box's shape the source holds, and how many of its pixels each box pixel gets.
+  const regionWidth = Math.min(source.width, (source.height * box.width) / box.height)
+  const k = Math.min(1, regionWidth / box.width)
+  return {
+    width: Math.max(1, Math.round(box.width * k)),
+    height: Math.max(1, Math.round(box.height * k)),
+  }
+}
+
+/** A box whose longest side is over this many pixels at 300 dpi (a full page is 2 480, a double page 4 960) is drawn from the original. */
+export const PRINT_ORIGINAL_ABOVE_PX = 2000
+
+/**
+ * The rendition a photograph is drawn from at its place in the printer version (spec 48, 8: the fallback the bench asked for).
+ * The original decodes 12 Mpx for a photograph the page shows at 1 000 px, which made the printer file twice as slow to draw:
+ * a box of 2 000 px or less takes the `display` rendition (2 560 px, which covers it), a larger one (full page, double page)
+ * the original, whose pixels the proof counts (`dpiAt`).
+ */
+export const printSourceFor = (boxMm: {
+  readonly w: number
+  readonly h: number
+}): 'display' | 'original' =>
+  Math.max(boxMm.w, boxMm.h) * (300 / 25.4) > PRINT_ORIGINAL_ABOVE_PX ? 'original' : 'display'
