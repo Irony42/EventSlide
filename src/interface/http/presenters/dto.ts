@@ -2343,6 +2343,7 @@ export type AlbumBookDto =
         readonly timeline?: boolean | undefined
         readonly hourFooter?: boolean | undefined
         readonly emptyCases?: boolean | undefined
+        readonly missions?: boolean | undefined
       }
       /** The photographs the plan kept, once the render has begun. */
       readonly selectedCount: number | null
@@ -2625,9 +2626,19 @@ export interface BookPreviewDto {
     readonly fullBleed: boolean
     readonly polaroid: boolean
     readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker' | 'duotone'
-    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour' | 'duotone'
+    readonly cover:
+      | 'plain'
+      | 'photoFull'
+      | 'cloth'
+      | 'roll'
+      | 'masthead'
+      | 'flatColour'
+      | 'duotone'
+      | 'typeBig'
+      | 'cahier'
     readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
-    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat'
+    readonly chapterOpener:
+      'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
     readonly minBodySize: number
   }

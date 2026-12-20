@@ -77,6 +77,8 @@ export interface BookDesignOptions {
   readonly hourFooter?: boolean | undefined
   /** Cases left empty for the photographs the selection did not keep (Collection). Plain six-cell pages: no hero sticker, no burst. */
   readonly emptyCases?: boolean | undefined
+  /** Spec 49: one double page for each mission that was answered (absent = off). */
+  readonly missions?: boolean | undefined
 }
 
 /** The design choices that were actually made: an undefined one is left out, so that a stored object stays as small as the host's choices. */
@@ -89,6 +91,7 @@ export const designOptionsOf = (source: BookDesignOptions): BookDesignOptions =>
   if (source.timeline !== undefined) kept.timeline = source.timeline
   if (source.hourFooter !== undefined) kept.hourFooter = source.hourFooter
   if (source.emptyCases !== undefined) kept.emptyCases = source.emptyCases
+  if (source.missions !== undefined) kept.missions = source.missions
   return kept
 }
 

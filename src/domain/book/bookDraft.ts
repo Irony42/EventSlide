@@ -1,4 +1,4 @@
-import type { GuestbookEntryId, GuestId, PhotoId } from '../shared/ids'
+import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import type { BookInput, BookPhoto } from './bookInput'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { composeBook, type BookPlan, type PlanPage } from './bookPlan'
@@ -52,6 +52,8 @@ export interface BookEdits {
     readonly excluded: readonly GuestbookEntryId[]
     readonly quote: GuestbookEntryId | null
   }
+  /** Spec 49: the missions the host took out of the book, so that a new composition does not put them back. */
+  readonly hiddenMissions: readonly MissionId[]
   readonly textPages: readonly {
     readonly id: string
     readonly chapter: number | null
@@ -70,6 +72,7 @@ export const emptyEdits = (): BookEdits => ({
   focal: {},
   guestbook: { excluded: [], quote: null },
   textPages: [],
+  hiddenMissions: [],
 })
 
 /** A point of the proof the book itself raises (4.5, 4.7): it outlives the repair that created it. */

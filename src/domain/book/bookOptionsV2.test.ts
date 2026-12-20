@@ -98,6 +98,12 @@ describe('designOptionsOf (spec 46)', () => {
     expect(designOptionsOf(all)).toEqual(all)
   })
 
+  it('keeps the missions flag only once the host chose it', () => {
+    expect(designOptionsOf({ missions: false })).toEqual({ missions: false })
+    expect(designOptionsOf({ missions: true })).toEqual({ missions: true })
+    expect(Object.keys(designOptionsOf({ missions: undefined }))).toEqual([])
+  })
+
   it('lists the values of section 8.3 of the spec', () => {
     expect(BOOK_COVERS).toEqual([
       'auto',

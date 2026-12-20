@@ -121,3 +121,80 @@ describe('bookEditSchema and the acks', () => {
     ).toBe(false)
   })
 })
+
+describe('the plumbing of spec 49', () => {
+  it('reads a draft stored before `hiddenMissions` with none hidden, and keeps what was hidden', () => {
+    const { hiddenMissions: _hidden, ...old } = emptyEdits()
+    const read = bookEditsSchema.parse(JSON.parse(JSON.stringify(old)))
+    expect(read.hiddenMissions).toEqual([])
+    expect(read).toEqual(emptyEdits())
+    const hidden = { ...emptyEdits(), hiddenMissions: ['m1', 'm2'] }
+    expect(bookEditsSchema.parse(hidden).hiddenMissions).toEqual(['m1', 'm2'])
+  })
+
+  it.each([
+    ['a mission list that is not a list', { hiddenMissions: 'm1' }],
+    ['an empty mission id', { hiddenMissions: [''] }],
+    [
+      'a mission list past its limit',
+      { hiddenMissions: Array.from({ length: 201 }, (_, i) => `m${i}`) },
+    ],
+  ])('refuses %s', (_name, extra) => {
+    expect(bookEditsSchema.safeParse({ ...emptyEdits(), ...extra }).success).toBe(false)
+  })
+
+  it('reads the pages and the plan fields that the later pull requests write, and nothing else', () => {
+    const { draft } = findCase(() => true)
+    const plan = draft.plan
+    const stored = JSON.parse(JSON.stringify(plan)) as Record<string, unknown>
+    const pages = stored['pages'] as Record<string, unknown>[]
+    const mission = {
+      ...stored,
+      pages: [
+        ...pages,
+        { template: 'missionOpen', slots: [], missionId: 'm1' },
+        { template: 'missionSheet', slots: [], missionId: 'm1' },
+        { template: 'endpaper', slots: [] },
+        { template: 'timeline', slots: [] },
+        { template: 'postcards', slots: [] },
+        { template: 'letters', slots: [] },
+      ],
+      histogram: [0, 3, 12],
+      histogramStart: 1_780_000_000_000,
+      missionChapters: [{ missionId: 'm1', firstPage: 8, answers: 5 }],
+    }
+    expect(bookPlanSchema.safeParse(mission).success).toBe(true)
+    expect(bookPlanSchema.safeParse({ ...mission, histogram: [-1] }).success).toBe(false)
+    expect(
+      bookPlanSchema.safeParse({
+        ...mission,
+        missionChapters: [{ missionId: 'm1', firstPage: 8, answers: 5, prompt: 'words' }],
+      }).success,
+    ).toBe(false)
+    expect(
+      bookPlanSchema.safeParse({ ...stored, pages: [{ template: 'galleryQr', slots: [] }] })
+        .success,
+    ).toBe(false)
+  })
+})
+
+describe('the undo of a hidden mission (spec 49)', () => {
+  it('takes a restore that carries hiddenMissions, and bounds the plan fields', () => {
+    const restore = {
+      op: 'restore',
+      after: null,
+      replace: [],
+      pages: [],
+      edits: { hiddenMissions: ['m1'] },
+      removed: { added: [], dropped: [] },
+    }
+    expect(bookEditSchema.safeParse(restore).success).toBe(true)
+    const { draft } = findCase(() => true)
+    const plan = JSON.parse(JSON.stringify(draft.plan)) as Record<string, unknown>
+    expect(bookPlanSchema.safeParse({ ...plan, histogram: Array(2001).fill(0) }).success).toBe(
+      false,
+    )
+    expect(bookPlanSchema.safeParse({ ...plan, histogramStart: -1 }).success).toBe(false)
+    expect(bookPlanSchema.safeParse({ ...plan, histogramStart: 1.5 }).success).toBe(false)
+  })
+})
