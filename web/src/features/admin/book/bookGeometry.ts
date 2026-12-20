@@ -171,41 +171,100 @@ export const stickerFrame = (
 /** Hearts a photograph needs to be a favourite (mirrors `FAVOURITE_MIN_HEARTS` in `src/domain/book/bookPlan.ts`). */
 export const FAVOURITE_MIN_HEARTS = 3
 
+export interface Aim {
+  readonly x: number
+  readonly y: number
+  /** 1 to 3; absent = 1. */
+  readonly zoom?: number
+}
+
+export const MIN_ZOOM = 1
+export const MAX_ZOOM = 3
+
+const between = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max)
+
 /**
- * Where a photograph the host aimed sits in its box, as CSS `object-position` percentages (spec 47, 4.10). The same rule as the
- * PDF's crop (`src/domain/book/bookFocal.ts`, `focalObjectPosition`; a contract test holds the two equal): the region of the box's
- * shape, as large as the photograph allows, centred as near the point as the photograph's edges let it.
+ * The region of the photograph a box of `boxAspect` shows (spec 47, 4.10): the largest one of the box's shape, shrunk by the
+ * zoom, centred as near the point as the photograph's edges let it (the frame never leaves the photograph). The same rule as the
+ * PDF's crop (`src/domain/book/bookFocal.ts`, `focalRegion`; a contract test holds the two equal). In pixels.
  */
+export const focalRegion = (
+  image: { readonly width: number; readonly height: number },
+  boxAspect: number,
+  focal: Aim,
+): {
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+} => {
+  const wide = image.width / image.height > boxAspect
+  const zoom = between(focal.zoom ?? 1, MIN_ZOOM, MAX_ZOOM)
+  const width = (wide ? image.height * boxAspect : image.width) / zoom
+  const height = (wide ? image.height : image.width / boxAspect) / zoom
+  return {
+    left: between(focal.x * image.width - width / 2, 0, image.width - width),
+    top: between(focal.y * image.height - height / 2, 0, image.height - height),
+    width,
+    height,
+  }
+}
+
+/** The region as CSS `object-position` percentages (what `object-fit: cover` needs, at zoom 1). */
 export const focalObjectPosition = (
   image: { readonly width: number; readonly height: number },
   boxAspect: number,
-  focal: { readonly x: number; readonly y: number },
+  focal: Aim,
 ): { readonly x: number; readonly y: number } => {
-  const wide = image.width / image.height > boxAspect
-  const width = wide ? image.height * boxAspect : image.width
-  const height = wide ? image.height : image.width / boxAspect
-  const roomX = image.width - width
-  const roomY = image.height - height
-  const left = Math.min(Math.max(focal.x * image.width - width / 2, 0), roomX)
-  const top = Math.min(Math.max(focal.y * image.height - height / 2, 0), roomY)
+  const region = focalRegion(image, boxAspect, { x: focal.x, y: focal.y })
+  const roomX = image.width - region.width
+  const roomY = image.height - region.height
   return {
-    x: roomX < 1e-9 ? 50 : (left / roomX) * 100,
-    y: roomY < 1e-9 ? 50 : (top / roomY) * 100,
+    x: roomX < 1e-9 ? 50 : (region.left / roomX) * 100,
+    y: roomY < 1e-9 ? 50 : (region.top / roomY) * 100,
+  }
+}
+
+/** The region as CSS `object-view-box` insets (percent of the photograph): what a zoomed crop shows. */
+export const focalViewBox = (
+  image: { readonly width: number; readonly height: number },
+  boxAspect: number,
+  focal: Aim,
+): {
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly left: number
+} => {
+  const region = focalRegion(image, boxAspect, focal)
+  return {
+    top: (region.top / image.height) * 100,
+    right: ((image.width - region.left - region.width) / image.width) * 100,
+    bottom: ((image.height - region.top - region.height) / image.height) * 100,
+    left: (region.left / image.width) * 100,
   }
 }
 
 /**
- * The `object-position` style of a photograph the host aimed, in a box of `box` (percent of the page) on a page `span` wide per
- * unit of height: what every style component that crops with `object-fit: cover` spreads onto its `<img>` (spec 47, 4.10).
- * Nothing without a point or when the photograph is shown whole: the book keeps its own crop.
+ * The style of a photograph the host aimed, in a box of `box` (percent of the page) on a page `span` wide per unit of height:
+ * what every style component that crops with `object-fit: cover` spreads onto its `<img>` (spec 47, 4.10). `object-position`
+ * at zoom 1; a zoomed crop is the region itself as the image's view box (the box then covers it exactly). Nothing without a
+ * point: the book keeps its own crop.
  */
 export const aimStyle = (
   photo: { readonly width: number; readonly height: number },
   box: { readonly w: number; readonly h: number },
   span: number,
-  focal: { readonly x: number; readonly y: number } | null | undefined,
-): { readonly objectPosition?: string } => {
+  focal: Aim | null | undefined,
+): { readonly objectPosition?: string; readonly objectViewBox?: string } => {
   if (focal == null) return {}
-  const at = focalObjectPosition(photo, (box.w * span) / box.h, focal)
-  return { objectPosition: `${at.x}% ${at.y}%` }
+  const aspect = (box.w * span) / box.h
+  if ((focal.zoom ?? 1) <= 1) {
+    const at = focalObjectPosition(photo, aspect, focal)
+    return { objectPosition: `${at.x}% ${at.y}%` }
+  }
+  const v = focalViewBox(photo, aspect, focal)
+  const r = (value: number): number => Math.round(value * 10000) / 10000
+  return { objectViewBox: `inset(${r(v.top)}% ${r(v.right)}% ${r(v.bottom)}% ${r(v.left)}%)` }
 }

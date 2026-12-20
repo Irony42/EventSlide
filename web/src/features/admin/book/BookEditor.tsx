@@ -675,6 +675,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           key={`${place.photo.id}-${cropping}`}
           open={cropping}
           imageUrl={place.photo.displayUrl}
+          photo={place.photo}
+          aspect={
+            (place.page.slots[place.slot]!.w * place.page.span) / place.page.slots[place.slot]!.h
+          }
           focal={draft.edits.focal[place.photo.id] ?? null}
           busy={d.saving}
           onClose={() => setCropping(false)}

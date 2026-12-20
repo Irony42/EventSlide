@@ -126,7 +126,12 @@ const bookCaptionEditSchema = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('hidden') }),
   z.strictObject({ mode: z.literal('own'), text: hostText(BOOK_EDIT_LIMITS.caption) }),
 ])
-const focalSchema = z.strictObject({ x: unit, y: unit })
+const focalSchema = z.strictObject({
+  x: unit,
+  y: unit,
+  /** 1 to 3; absent = 1 (no zoom). */
+  zoom: z.number().min(1).max(3).optional(),
+})
 
 const bookEditsShape = {
   texts: z.strictObject({

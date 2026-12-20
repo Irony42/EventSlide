@@ -393,14 +393,18 @@ describe('BookEditor, touching a photograph', () => {
     await user.click(await screen.findByRole('button', { name: /Auteur p1/ }))
     await user.click(await screen.findByRole('button', { name: e.crop }))
     const dialog = await screen.findByRole('dialog')
-    const horizontal = within(dialog).getByLabelText(e.cropX)
-    await user.click(horizontal)
+    expect(within(dialog).getByTestId('crop-frame')).toBeVisible()
+    fireEvent.change(within(dialog).getByLabelText(e.cropZoom), { target: { value: '2' } })
     await user.click(within(dialog).getByRole('button', { name: e.cropSave }))
     await waitFor(() =>
       expect(api.editBookDraft).toHaveBeenCalledWith(
         SLUG,
         1,
-        expect.objectContaining({ op: 'setFocal', photoId: 'p1' }),
+        expect.objectContaining({
+          op: 'setFocal',
+          photoId: 'p1',
+          focal: expect.objectContaining({ zoom: 2 }),
+        }),
       ),
     )
   })

@@ -6586,11 +6586,11 @@ export const fr = {
     acked: 'Point laissé ainsi.',
     unacked: 'Point à vérifier de nouveau.',
     cropTitle: 'Recadrer la photo',
-    cropHint:
-      'Touchez le point à garder au centre de la photo, ou réglez-le avec les curseurs. La photo n’est jamais coupée dans votre album.',
-    cropPicture: 'Choisir le point à garder au centre',
-    cropX: 'Horizontalement',
-    cropY: 'Verticalement',
+    cropHint: 'Faites glisser la photo et zoomez pour choisir ce qui apparaît dans la page.',
+    cropPicture:
+      'Cadre de la page sur la photo\u00a0: faites-le glisser, ou utilisez les flèches du clavier',
+    cropZoom: 'Zoom',
+    cropPreview: 'Aperçu dans la page',
     cropAuto: 'Cadrage automatique',
     cropSave: 'Enregistrer',
     validateTitle: 'Valider le livre\u00a0?',

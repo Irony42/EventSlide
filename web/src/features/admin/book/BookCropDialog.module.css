@@ -1,45 +1,114 @@
-.picture {
-  position: relative;
-  display: block;
-  inline-size: 100%;
-  padding: 0;
-  border: 0;
-  background: var(--surface-raised);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  cursor: crosshair;
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.picture:focus-visible {
+/* The photograph at its own proportions, as large as the dialog and the screen's height allow. */
+.stage {
+  position: relative;
+  align-self: center;
+  inline-size: min(100%, calc(50vh * var(--ratio, 1.5)));
+  overflow: hidden;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  cursor: grab;
+  /* One finger drags the frame, two pinch it: the page must not scroll or zoom meanwhile. */
+  touch-action: none;
+  user-select: none;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.stage:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.picture img {
+.stage img {
   display: block;
   inline-size: 100%;
-  max-block-size: 55vh;
-  object-fit: contain;
-}
-
-.target {
-  position: absolute;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  border: 3px solid var(--accent);
-  border-radius: var(--radius-full);
-  background: color-mix(in oklch, var(--accent) 35%, transparent);
-  transform: translate(-50%, -50%);
+  block-size: 100%;
+  object-fit: fill;
   pointer-events: none;
 }
 
-.slider {
+/* The frame of the box on the page: bright inside, the rest of the photograph dimmed around it, thirds drawn thin. */
+.frame {
+  position: absolute;
+  box-sizing: border-box;
+  --crop-line: color-mix(in oklch, var(--text-primary) 55%, transparent);
+  border: 2px solid var(--text-primary);
+  box-shadow:
+    0 0 0 100vmax var(--surface-dim),
+    0 0 0 1px var(--surface-scrim);
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(33.333% - 0.5px),
+      var(--crop-line) 0 calc(33.333% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      to right,
+      transparent calc(66.666% - 0.5px),
+      var(--crop-line) 0 calc(66.666% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(33.333% - 0.5px),
+      var(--crop-line) 0 calc(33.333% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(66.666% - 0.5px),
+      var(--crop-line) 0 calc(66.666% + 0.5px),
+      transparent 0
+    );
+  pointer-events: none;
+}
+
+.zoom {
   display: grid;
-  grid-template-columns: 9rem 1fr;
+  grid-template-columns: auto 1fr 3.5rem;
   align-items: center;
   gap: var(--space-3);
-  margin-block-start: var(--space-3);
   font-size: var(--text-sm);
+}
+
+.zoom output {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.box {
+  inline-size: 6rem;
+  max-inline-size: 40%;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.box img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 
 .footer {

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   aimStyle,
   focalObjectPosition,
+  focalRegion,
+  focalViewBox,
   TRIM_PT,
   containBox,
   cornerSizePt,
@@ -92,6 +94,47 @@ describe('focalObjectPosition mirrors the PDF crop (spec 47, 4.10)', () => {
     const at = focalObjectPosition({ width: w, height: h }, aspect, { x: fx, y: fy })
     expect(at.x).toBeCloseTo(ex, 6)
     expect(at.y).toBeCloseTo(ey, 6)
+  })
+})
+
+describe('the zoomed crop mirrors the PDF crop (spec 47, 4.10)', () => {
+  // The same cases as `src/domain/book/bookFocal.test.ts`.
+  const image = { width: 3000, height: 2000 }
+  it('shrinks the frame by the zoom, around the point, inside the photograph', () => {
+    expect(focalRegion(image, 1, { x: 0.5, y: 0.5, zoom: 2 })).toEqual({
+      left: 1000,
+      top: 500,
+      width: 1000,
+      height: 1000,
+    })
+    expect(focalRegion(image, 1, { x: 0, y: 1, zoom: 3 })).toEqual({
+      left: 0,
+      top: 2000 - 2000 / 3,
+      width: 2000 / 3,
+      height: 2000 / 3,
+    })
+    expect(focalRegion(image, 1, { x: 0.3, y: 0.6, zoom: 1 })).toEqual(
+      focalRegion(image, 1, { x: 0.3, y: 0.6 }),
+    )
+    expect(focalRegion(image, 1, { x: 0.5, y: 0.5, zoom: 9 }).width).toBeCloseTo(2000 / 3, 9)
+    expect(focalRegion(image, 1, { x: 0.5, y: 0.5, zoom: 0.1 }).width).toBe(2000)
+  })
+  it('gives object-position at zoom 1 and the view box once zoomed', () => {
+    const v = focalViewBox(image, 1, { x: 0.5, y: 0.5, zoom: 2 })
+    expect(v.left).toBeCloseTo(1000 / 30, 9)
+    expect(v.right).toBeCloseTo(1000 / 30, 9)
+    expect(v.top).toBeCloseTo(25, 9)
+    expect(v.bottom).toBeCloseTo(25, 9)
+    expect(focalObjectPosition(image, 1, { x: 0.25, y: 0.9, zoom: 3 })).toEqual(
+      focalObjectPosition(image, 1, { x: 0.25, y: 0.9 }),
+    )
+    const box = { w: 50, h: 50 }
+    expect(aimStyle(image, box, 2, { x: 0.5, y: 0.5, zoom: 1 })).toEqual({
+      objectPosition: '50% 50%',
+    })
+    const zoomed = aimStyle(image, { w: 100, h: 100 }, 1, { x: 0.5, y: 0.5, zoom: 2 })
+    expect(zoomed.objectPosition).toBeUndefined()
+    expect(zoomed.objectViewBox).toBe('inset(25% 33.3333% 25% 33.3333%)')
   })
 })
 

@@ -14,6 +14,7 @@ import {
   type BookNotice,
   type BookTextKey,
 } from './bookDraft'
+import { MAX_ZOOM, MIN_ZOOM } from './bookFocal'
 import { byArrival } from './bookInput'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
 import {
@@ -846,7 +847,16 @@ export const applyBookEdit = (
     case 'setFocal': {
       const focal = edit.focal
       if (!facts.photos.has(edit.photoId)) return invalid('photo')
-      if (focal !== null && !(focal.x >= 0 && focal.x <= 1 && focal.y >= 0 && focal.y <= 1)) {
+      if (
+        focal !== null &&
+        !(
+          focal.x >= 0 &&
+          focal.x <= 1 &&
+          focal.y >= 0 &&
+          focal.y <= 1 &&
+          (focal.zoom === undefined || (focal.zoom >= MIN_ZOOM && focal.zoom <= MAX_ZOOM))
+        )
+      ) {
         return invalid('focal')
       }
       return done(withEdits({ focal: setOrDelete(edits.focal, edit.photoId, focal) }), {
