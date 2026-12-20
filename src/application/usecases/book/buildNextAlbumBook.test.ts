@@ -74,6 +74,7 @@ const POLICY: BuildAlbumBookPolicy = {
 }
 
 const DISPLAY_BYTES = new TextEncoder().encode('jpeg-bytes')
+const THUMB_BYTES = new TextEncoder().encode('thumb-bytes')
 const ORIGINAL_BYTES = new TextEncoder().encode('original-jpeg-bytes')
 
 interface World {
@@ -154,6 +155,7 @@ const seedPhoto = async (input: PhotoInput & { id: string }): Promise<void> => {
   if (photo.kind === 'photo') {
     await world.media.put(photo.eventId, photo.hashFor('display'), 'display', DISPLAY_BYTES)
     await world.media.put(photo.eventId, photo.hashFor('original'), 'original', ORIGINAL_BYTES)
+    await world.media.put(photo.eventId, photo.hashFor('thumb'), 'thumb', THUMB_BYTES)
   }
 }
 
@@ -842,7 +844,7 @@ describe('buildNextAlbumBook', () => {
     expect((await world.bookFiles.stat(EVENT))?.size).not.toBe(5)
   })
 
-  it('reads only the display rendition of a photograph', async () => {
+  it('reads only the display rendition of a photograph, and its thumb to measure the light', async () => {
     await seedPhoto({ id: 'p1' })
     await askForBook()
     const read: string[] = []
@@ -855,7 +857,7 @@ describe('buildNextAlbumBook', () => {
     await world.build()
 
     expect(read.length).toBeGreaterThan(0)
-    expect(new Set(read)).toEqual(new Set(['display']))
+    expect(new Set(read)).toEqual(new Set(['display', 'thumb']))
   })
 
   describe('the plan (spec 26)', () => {
@@ -1089,7 +1091,7 @@ describe('buildNextAlbumBook', () => {
         const printed = world.renderer.books[0]
         expect(printed?.sources.length).toBeGreaterThan(0)
         expect(new Set(printed?.sources)).toEqual(new Set(['original']))
-        expect(new Set(read)).toEqual(new Set(['original']))
+        expect(new Set(read)).toEqual(new Set(['original', 'thumb']))
         read.length = 0
 
         await world.books.delete(EVENT)
@@ -1100,6 +1102,53 @@ describe('buildNextAlbumBook', () => {
         expect(screen?.sources.length).toBeGreaterThan(0)
         expect(new Set(screen?.sources)).toEqual(new Set(['display']))
         expect(read).not.toContain('original')
+      })
+
+      it('hands the renderer the thumb of a photograph to measure its light, never its original', async () => {
+        await photosOf(2)
+        const read: string[] = []
+        const realRead = world.media.read.bind(world.media)
+        world.media.read = async (eventId, hash, variant) => {
+          read.push(variant)
+          return realRead(eventId, hash, variant)
+        }
+        await askForBook({ printVersion: false })
+
+        await world.build()
+
+        expect(read).toContain('thumb')
+        expect(world.renderer.books[0]?.photos.length).toBeGreaterThan(0)
+      })
+
+      it('measures a photograph that has no thumb on its display file', async () => {
+        await seedPhoto({ id: 'old', createdAt: atPlus(1) })
+        const old = aPhoto({ id: 'old', eventId: 'event-1' })
+        await askForBook({ printVersion: false })
+        const read: string[] = []
+        const realRead = world.media.read.bind(world.media)
+        world.media.read = async (eventId, hash, variant) => {
+          read.push(variant)
+          return variant === 'thumb' && hash.value === old.hashFor('thumb').value
+            ? null
+            : realRead(eventId, hash, variant)
+        }
+
+        const outcome = await world.build()
+
+        expect(outcome).toMatchObject({ kind: 'built' })
+        expect(read).toContain('thumb')
+      })
+
+      it('fails the book as unavailable when a photograph has neither a thumb nor a display file to measure', async () => {
+        await seedPhoto({ id: 'ok', createdAt: atPlus(1) })
+        await askForBook({ printVersion: false })
+        const realRead = world.media.read.bind(world.media)
+        world.media.read = async (eventId, hash, variant) =>
+          variant === 'thumb' || variant === 'display' ? null : realRead(eventId, hash, variant)
+
+        const outcome = await world.build()
+
+        expect(outcome).toMatchObject({ kind: 'failed', code: 'unavailable' })
       })
 
       it('fails the book as unavailable when only the original is gone', async () => {
@@ -1719,15 +1768,19 @@ describe('buildNextAlbumBook: the endpapers (spec 49)', () => {
     await seedPhoto({ id: 'p2' })
     const p1 = aPhoto({ id: 'p1', eventId: 'event-1', status: 'published' })
     await world.media.put(p1.eventId, p1.hashFor('thumb'), 'thumb', THUMB_BYTES)
+    // p2 lost its thumbnail (seedPhoto stores one): its tile falls back on the display file.
+    const p2Thumb = aPhoto({ id: 'p2', eventId: 'event-1', status: 'published' }).hashFor('thumb')
+    const seededRead = world.media.read.bind(world.media)
+    world.media.read = async (eventId, hash, kind) =>
+      kind === 'thumb' && hash.value === p2Thumb.value ? null : seededRead(eventId, hash, kind)
     await askForBook({ endpapers: 'mosaic' })
     await world.build()
     const thumb = world.renderer.books[0]?.input.thumb
     expect(await thumb?.('p1' as never)).toEqual(THUMB_BYTES)
     expect(await thumb?.('p2' as never)).toEqual(DISPLAY_BYTES)
-    const realRead = world.media.read.bind(world.media)
     world.media.read = async () => null
     await expect(thumb?.('p2' as never)).rejects.toThrow()
-    world.media.read = realRead
+    world.media.read = seededRead
   })
 
   it('stops reading a tile when the build was aborted', async () => {

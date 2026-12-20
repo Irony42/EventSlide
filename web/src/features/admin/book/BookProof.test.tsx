@@ -9,7 +9,6 @@ import {
   aPreviewPhoto,
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
-import { BookCropDialog } from './BookCropDialog'
 import { BookProof } from './BookProof'
 import { pointText } from './bookProofText'
 
@@ -165,41 +164,6 @@ describe('BookProof, what each point offers', () => {
     })
     const tiles = await screen.findByRole('list', { name: e.proofCounts })
     expect(within(tiles).getAllByRole('listitem')).toHaveLength(3)
-  })
-})
-
-describe('BookCropDialog', () => {
-  const setup = (focal: { x: number; y: number } | null) => {
-    const onSave = vi.fn()
-    renderWithProviders(
-      <BookCropDialog
-        open
-        imageUrl="/x.jpg"
-        focal={focal}
-        busy={false}
-        onSave={onSave}
-        onClose={vi.fn()}
-      />,
-    )
-    return { onSave, user: userEvent.setup() }
-  }
-
-  it('saves the point it was opened on, unchanged', async () => {
-    const { onSave, user } = setup({ x: 0.2, y: 0.8 })
-    await user.click(await screen.findByRole('button', { name: e.cropSave }))
-    expect(onSave).toHaveBeenCalledWith({ x: 0.2, y: 0.8 })
-  })
-
-  it('lets the book crop the photograph itself again', async () => {
-    const { onSave, user } = setup({ x: 0.2, y: 0.8 })
-    await user.click(await screen.findByRole('button', { name: e.cropAuto }))
-    expect(onSave).toHaveBeenCalledWith(null)
-  })
-
-  it('opens on the centre when nothing was chosen', async () => {
-    const { onSave, user } = setup(null)
-    await user.click(await screen.findByRole('button', { name: e.cropSave }))
-    expect(onSave).toHaveBeenCalledWith({ x: 0.5, y: 0.5 })
   })
 })
 

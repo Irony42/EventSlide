@@ -34,6 +34,8 @@ export type BookCaptionEdit =
 export interface BookFocal {
   readonly x: number
   readonly y: number
+  /** 1 to 3; absent = 1 (no zoom). */
+  readonly zoom?: number
 }
 
 /** What the host changed. An absent value is "automatic"; "reset" deletes the key. */
@@ -115,12 +117,33 @@ export interface MessageFact {
 }
 
 /** What is published **now**: the draft is read against it before anything is shown or drawn (fail closed). */
+/** A mission the published photographs answer: when it was made and which photographs answer it. */
+export interface MissionFact {
+  readonly createdAt: Date
+  readonly answers: readonly PhotoId[]
+}
+
 export interface BookFacts {
   readonly photos: ReadonlyMap<PhotoId, PhotoFact>
+  readonly missions: ReadonlyMap<MissionId, MissionFact>
   readonly messages: ReadonlyMap<GuestbookEntryId, MessageFact>
 }
 
+export const missionFactsOf = (input: BookInput): Map<MissionId, MissionFact> =>
+  new Map(
+    (input.missions ?? []).map((mission) => [
+      mission.id,
+      {
+        createdAt: mission.createdAt,
+        answers: input.photos
+          .filter((photo) => photo.missionId === mission.id)
+          .map((photo) => photo.id),
+      },
+    ]),
+  )
+
 export const factsOf = (input: BookInput): BookFacts => ({
+  missions: missionFactsOf(input),
   photos: new Map(
     input.photos.map((photo) => [
       photo.id,

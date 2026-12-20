@@ -32,6 +32,7 @@ const overridesOf = (draft: BookDraft) => ({
   excludePhotos: draft.edits.removedPhotos,
   excludeMessages: draft.edits.guestbook.excluded,
   quote: draft.edits.guestbook.quote,
+  hiddenMissions: draft.edits.hiddenMissions,
 })
 
 /** The pages of the draft that a fresh composition of its own settings would not have made: the host's work. */
@@ -90,7 +91,9 @@ const staysValid = (draft: BookDraft, next: BookOptionsV2, input: BookInput): bo
     if (
       page.template === 'contactSheet' ||
       page.template === 'sticker6' ||
-      page.template === 'favourites'
+      page.template === 'favourites' ||
+      page.template === 'missionOpen' ||
+      page.template === 'missionSheet'
     ) {
       return true
     }

@@ -198,3 +198,31 @@ describe('the undo of a hidden mission (spec 49)', () => {
     expect(bookPlanSchema.safeParse({ ...plan, histogramStart: 1.5 }).success).toBe(false)
   })
 })
+
+describe('the mission pages (spec 49)', () => {
+  const plan = (pages: unknown[]) => {
+    const { draft } = findCase(() => true)
+    return { ...(JSON.parse(JSON.stringify(draft.plan)) as Record<string, unknown>), pages }
+  }
+  it.each(['missionOpen', 'missionSheet'])(
+    'refuses a %s page that names no mission',
+    (template) => {
+      expect(bookPlanSchema.safeParse(plan([{ template, slots: [] }])).success).toBe(false)
+      expect(
+        bookPlanSchema.safeParse(plan([{ template, slots: [], missionId: 'm1' }])).success,
+      ).toBe(true)
+    },
+  )
+  it('refuses a mission id on a page that is not a mission page', () => {
+    expect(
+      bookPlanSchema.safeParse(plan([{ template: 'title', slots: [], missionId: 'm1' }])).success,
+    ).toBe(false)
+  })
+  it('takes the operation that puts a mission back, and nothing loose beside it', () => {
+    expect(bookEditSchema.safeParse({ op: 'restoreMission', missionId: 'm1' }).success).toBe(true)
+    expect(bookEditSchema.safeParse({ op: 'restoreMission', missionId: '' }).success).toBe(false)
+    expect(
+      bookEditSchema.safeParse({ op: 'restoreMission', missionId: 'm1', extra: 1 }).success,
+    ).toBe(false)
+  })
+})

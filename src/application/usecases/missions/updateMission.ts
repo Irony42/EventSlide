@@ -8,6 +8,7 @@ import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { MissionRepository } from '../../ports/missionRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import type { InvalidateBook } from '../book/invalidateAlbumBook'
 import { requireEditable, requireEventRole, requireWritable } from '../shared/eventRole'
 
 /**
@@ -35,12 +36,14 @@ export interface UpdateMissionDeps {
   readonly missions: MissionRepository
   readonly memberships: MembershipRepository
   readonly bus: EventBus
+  /** Spec 49: a book may print this mission's prompt. */
+  readonly invalidateBook?: InvalidateBook | undefined
 }
 
 export type UpdateMission = (input: UpdateMissionInput) => Promise<Result<Mission, DomainError>>
 
 export const makeUpdateMission =
-  ({ events, missions, memberships, bus }: UpdateMissionDeps): UpdateMission =>
+  ({ events, missions, memberships, bus, invalidateBook }: UpdateMissionDeps): UpdateMission =>
   async ({ eventId, missionId, actorId, prompt, scope }) => {
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
@@ -71,6 +74,8 @@ export const makeUpdateMission =
 
     const edited = mission.edit(parsed.value, scope)
     await missions.save(edited)
+    // A book prints the prompt: a new wording retires it (the scope alone prints nothing).
+    if (!parsed.value.equals(mission.prompt)) await invalidateBook?.(eventId, 'missionChanged')
     bus.publish({ type: 'mission.changed', eventId })
 
     return ok(edited)

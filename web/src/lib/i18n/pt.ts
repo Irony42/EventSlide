@@ -1899,6 +1899,9 @@ export const pt: UiText = {
     bookGuestbook: 'Recados do livro de recados',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensagem escrita', other: `${t.number(count)} mensagens escritas` })}.${count > max ? ` As ${t.number(max)} primeiras entrarão no livro.` : ''} As mensagens de voz não entram no livro.`,
+    bookMissions: 'Um capítulo por missão',
+    bookMissionsHint:
+      'Para cada missão respondida pelo menos 3 vezes: uma página dupla, com a resposta mais amada na abertura e as respostas em folha de contatos. Sem efeito se não houver nenhuma.',
     bookEndpapersLegend: 'Guardas',
     bookEndpapers: {
       none: 'Sem guardas',
@@ -1920,6 +1923,9 @@ export const pt: UiText = {
     },
     bookPrintVersion: 'Versão para a gráfica',
     bookPrintVersionHint: 'Dois arquivos a mais, com sangria, para enviar a uma gráfica online.',
+    bookRetouch: 'Retoque automático',
+    bookRetouchHint:
+      'Clareia um pouco as fotos escuras nos PDF e dá um leve realce à versão para a gráfica. A pré-visualização ao lado do formulário não é retocada.',
     bookFormNote:
       'Só as fotos publicadas são incluídas. O número de páginas é informado quando o livro fica pronto.',
     bookCreate: 'Criar o livro',
@@ -5551,6 +5557,9 @@ export const pt: UiText = {
       endpaper: 'Guarda (opção do livro)',
     },
     resetPage: 'Voltar ao layout automático',
+    removeMission: 'Tirar esta missão do livro',
+    missionsOut: 'Missões tiradas',
+    restoreMission: 'Recolocar',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto de ${name}${level === 'block' ? ', a corrigir' : level === 'check' ? ', a verificar' : ''}`,
     trayTitle: 'Fotos fora do fotolivro',
@@ -5680,15 +5689,16 @@ export const pt: UiText = {
     coverSet: 'Capa alterada.',
     layoutSet: 'Layout alterado.',
     pageReset: 'Layout automático restaurado.',
+    missionRemoved: 'Missão tirada do livro.',
+    missionRestored: 'Missão recolocada no livro.',
     cropped: 'Enquadramento salvo.',
     acked: 'Ponto deixado assim.',
     unacked: 'Ponto a verificar de novo.',
     cropTitle: 'Recortar a foto',
-    cropHint:
-      'Toque no ponto que deve ficar no centro da foto, ou ajuste-o com os controles deslizantes. A foto nunca é cortada no seu álbum.',
-    cropPicture: 'Escolher o ponto que fica no centro',
-    cropX: 'Na horizontal',
-    cropY: 'Na vertical',
+    cropHint: 'Arraste a foto e use o zoom para escolher o que aparece na página.',
+    cropPicture: 'Moldura da página sobre a foto: arraste-a ou use as setas do teclado',
+    cropZoom: 'Zoom',
+    cropPreview: 'Prévia na página',
     cropAuto: 'Enquadramento automático',
     cropSave: 'Salvar',
     validateTitle: 'Aprovar o fotolivro?',

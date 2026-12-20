@@ -172,12 +172,14 @@ export const wallUseCases = (
     missions: adapters.missions,
     memberships: adapters.memberships,
     bus: adapters.bus,
+    invalidateBook,
   }),
   deleteMission: makeDeleteMission({
     events: adapters.events,
     missions: adapters.missions,
     memberships: adapters.memberships,
     bus: adapters.bus,
+    invalidateBook,
   }),
 
   // challenges

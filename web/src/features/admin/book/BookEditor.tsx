@@ -570,6 +570,11 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 void run({ op: 'setTemplate', page: place.pageId, template }, e.layoutSet)
               }
               onResetPage={() => void run({ op: 'resetPage', page: place.pageId }, e.pageReset)}
+              onRemoveMission={() =>
+                void run({ op: 'deletePage', page: place.pageId }, e.missionRemoved).then((ok) => {
+                  if (ok) select(null)
+                })
+              }
               onCancelMode={() => setMode(null)}
               onClose={() => select(null)}
             />
@@ -577,6 +582,30 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             <section className={styles['intro']}>
               <h2 className={styles['introTitle']}>{e.editTitle}</h2>
               <p>{locked ? e.lockedHint : e.editHint}</p>
+              {locked || (preview?.hiddenMissions ?? []).length === 0 ? null : (
+                <>
+                  <h3 className={styles['introTitle']}>{e.missionsOut}</h3>
+                  <ul>
+                    {(preview?.hiddenMissions ?? []).map((hidden) => (
+                      <li key={hidden.id}>
+                        {hidden.prompt}{' '}
+                        <Button
+                          variant="secondary"
+                          disabled={d.saving}
+                          onClick={() =>
+                            void run(
+                              { op: 'restoreMission', missionId: hidden.id },
+                              e.missionRestored,
+                            )
+                          }
+                        >
+                          {e.restoreMission}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </section>
           )}
         </div>
@@ -675,6 +704,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           key={`${place.photo.id}-${cropping}`}
           open={cropping}
           imageUrl={place.photo.displayUrl}
+          photo={place.photo}
+          aspect={
+            (place.page.slots[place.slot]!.w * place.page.span) / place.page.slots[place.slot]!.h
+          }
           focal={draft.edits.focal[place.photo.id] ?? null}
           busy={d.saving}
           onClose={() => setCropping(false)}

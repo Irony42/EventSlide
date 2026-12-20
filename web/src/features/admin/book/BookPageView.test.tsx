@@ -1290,6 +1290,32 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
   })
 
+  it('draws a 2x crop as the cover crop scaled about the frame and clipped to the box, with no object-view-box', () => {
+    const slot = {
+      x: 8,
+      y: 8,
+      w: 84,
+      h: 84,
+      contain: false,
+      hero: true,
+      caption: { room: 0, box: null, credit: null },
+    }
+    const photo = aPreviewPhoto('p1', { width: 3000, height: 2000 })
+    const zoomed = aPreviewPage(
+      'twoStack',
+      [photo],
+      [],
+      [{ ...slot, focal: { x: 0.5, y: 0.5, zoom: 2 } }],
+    )
+    const preview = aBookPreview({ pages: [zoomed] })
+    const { container } = draw(preview, page(preview, 'twoStack'))
+    const img = container.querySelector('img') as HTMLElement
+    expect(img.style.transform).toBe('scale(2)')
+    expect(img.style.transformOrigin).toBe('50% 50%')
+    expect(img.style.clipPath).toBe('inset(25%)')
+    expect(img.getAttribute('style')).not.toContain('object-view-box')
+  })
+
   it('aims a photograph the host cropped with object-position, and leaves the others alone', () => {
     const slot = {
       x: 8,
@@ -1429,6 +1455,64 @@ describe('BookPageView, the host aimed crop in every style that crops (spec 47, 
     )
     const untouched = aBookPreview({ style: 'souvenir', look, pages: [plain] })
     expect(positions(draw(untouched, page(untouched, 'twoSide')).container)).toEqual([''])
+  })
+})
+
+describe('BookPageView, the mission pages (spec 49)', () => {
+  const boxes = [
+    { x: 10, y: 8, w: 80, h: 4 },
+    { x: 10, y: 14, w: 80, h: 12 },
+    { x: 10, y: 88, w: 80, h: 4 },
+  ]
+  const mission = (prompt: string | null, others: string | null) => ({
+    kicker: 'Mission',
+    prompt,
+    answers: '7 réponses',
+    others,
+  })
+  const withPage = (template: string, extra: Partial<Parameters<typeof aPreviewPage>[4]>) => {
+    const base = aBookPreview()
+    const preview = {
+      ...base,
+      pages: [aPreviewPage(template, [], boxes, [], extra), ...base.pages],
+    }
+    return { preview, sheet: page(preview, template) }
+  }
+
+  it('writes the label, the guests’ prompt and the count on the opening', () => {
+    const { preview, sheet } = withPage('missionOpen', {
+      mission: mission('Un selfie avec les mariés', null),
+    })
+    draw(preview, sheet)
+    expect(screen.getByText('Mission')).toBeVisible()
+    expect(screen.getByText('Un selfie avec les mariés')).toBeVisible()
+    expect(screen.getByText('7 réponses')).toBeVisible()
+  })
+
+  it('writes what the sheet leaves out instead of the count, and prints nothing for a prompt that cannot be read', () => {
+    const { preview, sheet } = withPage('missionSheet', { mission: mission(null, 'et 2 autres') })
+    draw(preview, sheet)
+    expect(screen.getByText('et 2 autres')).toBeVisible()
+    expect(screen.queryByText('7 réponses')).toBeNull()
+  })
+
+  it('writes no note on a sheet that shows every answer', () => {
+    const { preview, sheet } = withPage('missionSheet', { mission: mission('Un selfie', null) })
+    draw(preview, sheet)
+    expect(screen.queryByText('7 réponses')).toBeNull()
+  })
+
+  it('sets the Magazine’s mission left and the others’ centred', () => {
+    const left = withPage('missionOpen', { mission: mission('Un selfie', null) })
+    const magazine = { ...left.preview, style: 'magazine' as const }
+    draw(magazine, page(magazine, 'missionOpen'))
+    expect(screen.getByText('Un selfie').className).toMatch(/left/)
+  })
+
+  it('draws only the photographs when the plan carries no words for the mission', () => {
+    const { preview, sheet } = withPage('missionOpen', {})
+    draw(preview, sheet)
+    expect(screen.queryByText('Mission')).toBeNull()
   })
 })
 

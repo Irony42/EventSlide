@@ -12,6 +12,7 @@ import {
 import { endpaperLeaves } from './bookEndpapers'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
+import { selectMissionPairs } from './bookMissions'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
 import { resolveStyleDef } from './bookStyleResolve'
@@ -420,6 +421,8 @@ export interface ComposeOverrides {
   readonly excludeMessages?: readonly GuestbookEntryId[] | undefined
   /** The message the host chose to quote: kept in the guest book even past the ceiling, and quoted first. */
   readonly quote?: GuestbookEntryId | null | undefined
+  /** Spec 49: the missions the host took out of the book: they have no pair. */
+  readonly hiddenMissions?: readonly MissionId[] | undefined
 }
 
 /** The first 60 written messages without the unticked ones, plus the imposed quote if it is a message of the album. */
@@ -695,6 +698,33 @@ export const composeBook = (
   const hearts: Record<string, number> = {}
   for (const photo of selected) if (photo.reactions > 0) hearts[photo.id] = photo.reactions
 
+  // Spec 49: a double page for each mission that was answered, after the last chapter and before the favourites.
+  const missionChapters: { missionId: MissionId; firstPage: number; answers: number }[] = []
+  if (options.missions === true) {
+    const pairs = selectMissionPairs(
+      kept,
+      input.missions ?? [],
+      new Set(overrides?.hiddenMissions ?? []),
+    )
+    for (const pair of pairs) {
+      // A pair opens on a left page, an even one.
+      if (nextPage() % 2 === 1) pages.push({ template: 'blank', slots: [] })
+      missionChapters.push({
+        missionId: pair.missionId,
+        firstPage: nextPage(),
+        answers: pair.total,
+      })
+      pages.push(
+        { template: 'missionOpen', slots: [{ photoId: pair.head }], missionId: pair.missionId },
+        {
+          template: 'missionSheet',
+          slots: pair.answers.map((photoId) => ({ photoId })),
+          missionId: pair.missionId,
+        },
+      )
+    }
+  }
+
   const loved = selected.filter((photo) => photo.reactions >= FAVOURITE_MIN_HEARTS)
   let favouritesPage: number | null = null
   if (loved.length >= FAVOURITES_MIN) {
@@ -741,6 +771,7 @@ export const composeBook = (
     photographers,
     favouritesPage,
     guestbookPage,
+    ...(missionChapters.length > 0 ? { missionChapters } : {}),
   }
 }
 
