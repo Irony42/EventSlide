@@ -15,6 +15,7 @@ import {
   type BookTextKey,
 } from './bookDraft'
 import { MAX_ZOOM, MIN_ZOOM } from './bookFocal'
+import { endpaperLeaves } from './bookEndpapers'
 import { byArrival } from './bookInput'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
@@ -252,7 +253,7 @@ export const placeHostPages = (
   const out = pages.filter((page) => !isHostPage(page))
   if (edits.dedication !== null) {
     // The title is the first page of every book (an invariant): the dedication is the one after it.
-    out.splice(1, 0, {
+    out.splice(out.findIndex((page) => page.template === 'title') + 1, 0, {
       id: 'dedication',
       template: 'dedication',
       slots: [],
@@ -617,8 +618,21 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
     if (!facts.messages.has(id) || excluded.has(id)) out.push('message.unavailable')
   }
   if (pageCountOf(pages) % 2 === 1) out.push('parity.total')
-  if (pages[0]?.template !== 'title') out.push('title.first')
-  if (pages.at(-1)?.template !== 'end' || pages.at(-2)?.template !== 'thanks') out.push('end.last')
+  // Spec 49: the endpapers, if the book has them, are the two pages at each end; the title and the end come inside them.
+  const leaves = endpaperLeaves(draft.options.endpapers).length
+  const inside = pages.slice(leaves, pages.length - leaves)
+  if (pages.filter((page) => page.template === 'endpaper').length !== 2 * leaves)
+    out.push('endpaper')
+  else if (
+    pages
+      .slice(0, leaves)
+      .concat(pages.slice(pages.length - leaves))
+      .some((page) => page.template !== 'endpaper')
+  )
+    out.push('endpaper.place')
+  if (inside[0]?.template !== 'title') out.push('title.first')
+  if (inside.at(-1)?.template !== 'end' || inside.at(-2)?.template !== 'thanks')
+    out.push('end.last')
   const count = (template: TemplateId): number =>
     pages.filter((page) => page.template === template).length
   for (const template of ['title', 'stats', 'thanks', 'end'] as const) {
@@ -626,7 +640,7 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
   }
   if (count('contents') !== (chapters.length >= 2 ? 1 : 0)) out.push('contents')
   if (count('dedication') !== (draft.edits.dedication === null ? 0 : 1)) out.push('dedication')
-  if (draft.edits.dedication !== null && pages[1]?.template !== 'dedication')
+  if (draft.edits.dedication !== null && inside[1]?.template !== 'dedication')
     out.push('dedication.place')
   const entryIds = draft.edits.textPages.map((entry) => entry.id)
   const pageIds = pages.filter((page) => page.template === 'textPage').map(idOf)
@@ -1018,7 +1032,8 @@ const shape = (
       const index = at(edit.after)
       const unique = new Set(edit.photoIds)
       const before = pages.findIndex((page) => page.template === 'thanks')
-      if (index === -1 || index >= before) return invalid('page')
+      if (index === -1 || index >= before || pages[index]!.template === 'endpaper')
+        return invalid('page')
       if (edit.photoIds.length === 0 || unique.size !== edit.photoIds.length)
         return invalid('photo')
       if (edit.photoIds.some((id) => !facts.photos.has(id) || used.has(id))) return invalid('photo')

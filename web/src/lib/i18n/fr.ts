@@ -2452,6 +2452,15 @@ export const fr = {
     bookGuestbook: 'Mots du livre d’or',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 message écrit', other: `${t.number(count)} messages écrits` })}.${count > max ? ` Les ${t.number(max)} premiers iront dans le livre.` : ''} Les messages vocaux ne vont pas dans le livre.`,
+    bookEndpapersLegend: 'Pages de garde',
+    bookEndpapers: {
+      none: 'Sans',
+      colour: 'Aplat',
+      pattern: 'Papier dominoté',
+      mosaic: 'Mosaïque de la soirée',
+    },
+    bookEndpapersHint:
+      'Deux pages au début et deux à la fin du livre, comme la feuille collée à l’intérieur de la couverture. Le papier dominoté est généré pour votre soirée ; la mosaïque réunit les photos du livre.',
     bookGuestbookObjectLegend: 'Mise en page des mots',
     bookGuestbookObjects: {
       auto: 'Selon le style',
@@ -6456,6 +6465,7 @@ export const fr = {
       grid4: 'Quatre photos',
       grid4Portrait: 'Quatre portraits',
       strip6: 'Six photos',
+      endpaper: 'Page de garde (option du livre)',
     },
     resetPage: 'Revenir à la mise en page automatique',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
