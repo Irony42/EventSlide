@@ -965,10 +965,17 @@ describe('the design choices of the photo book (spec 46)', () => {
       timeline: '1',
       hourFooter: '0',
       cover: 'cloth',
+      missions: '1',
     })
 
-    expect(read).toMatchObject({ timeline: true, hourFooter: false, cover: 'cloth' })
+    expect(read).toMatchObject({
+      timeline: true,
+      hourFooter: false,
+      cover: 'cloth',
+      missions: true,
+    })
     expect(read).not.toHaveProperty('emptyCases')
+    expect(allSchemas.previewBookQuery.parse(QUERY)).not.toHaveProperty('missions')
     expect(read).not.toHaveProperty('opener')
   })
 

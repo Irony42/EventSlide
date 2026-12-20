@@ -144,6 +144,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
         timeline: query.timeline,
         hourFooter: query.hourFooter,
         emptyCases: query.emptyCases,
+        missions: query.missions,
         timeZone: query.timeZone,
       })
       res.setHeader('Cache-Control', 'no-store')

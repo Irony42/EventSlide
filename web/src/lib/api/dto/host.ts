@@ -150,6 +150,7 @@ export type AlbumBookDto =
         readonly timeline?: boolean
         readonly hourFooter?: boolean
         readonly emptyCases?: boolean
+        readonly missions?: boolean
       }
       readonly requestedAt: string
       readonly doneAt: string | null
@@ -742,9 +743,19 @@ export interface BookPreviewDto {
     readonly fullBleed: boolean
     readonly polaroid: boolean
     readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker' | 'duotone'
-    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour' | 'duotone'
+    readonly cover:
+      | 'plain'
+      | 'photoFull'
+      | 'cloth'
+      | 'roll'
+      | 'masthead'
+      | 'flatColour'
+      | 'duotone'
+      | 'typeBig'
+      | 'cahier'
     readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
-    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat'
+    readonly chapterOpener:
+      'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
     readonly minBodySize: number
   }
@@ -860,6 +871,7 @@ export type BookOptionsV2 = {
   readonly timeline?: boolean | undefined
   readonly hourFooter?: boolean | undefined
   readonly emptyCases?: boolean | undefined
+  readonly missions?: boolean | undefined
 }
 
 /** The draft's plan: its pages. */
@@ -887,6 +899,7 @@ export type BookEdits = {
     readonly title: string
     readonly text: string
   }[]
+  readonly hiddenMissions?: readonly string[]
 }
 
 /** A point the book itself raises (a page redrawn, a cover reset) and keeps until the host has read it. */
