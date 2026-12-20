@@ -74,9 +74,9 @@ export const emptyEdits = (): BookEdits => ({
 
 /** A point of the proof the book itself raises (4.5, 4.7): it outlives the repair that created it. */
 export interface BookNotice {
-  /** `refreshed:<page id>` or `cover:reset`: never an id of guest content. */
+  /** `refreshed:<page id>`, `cover:reset` or `photo:removed`: never an id of guest content. */
   readonly key: string
-  readonly kind: 'pageRefreshed' | 'coverReset'
+  readonly kind: 'pageRefreshed' | 'coverReset' | 'photoRemoved'
   readonly pageId?: string | undefined
 }
 

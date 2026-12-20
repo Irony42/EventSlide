@@ -3,6 +3,7 @@ import {
   finishOf,
   invalidateBook,
   recordPlan,
+  refundsRequest,
   settleBook,
   startBook,
   type AlbumBook,
@@ -204,6 +205,17 @@ export class SqliteAlbumBookRepository implements AlbumBookRepository {
 
   private write(book: AlbumBook): void {
     this.db.prepare(UPDATE).run(toParams(book))
+    this.refund(book)
+  }
+
+  /** A book that failed or that a removal voided gives its request back, for good (the row of its own `requested_at`). */
+  private refund(book: AlbumBook): void {
+    if (!refundsRequest(book)) return
+    this.db
+      .prepare<[string, string]>(
+        `UPDATE album_book_requests SET refunded = 1 WHERE event_id = ? AND requested_at = ?`,
+      )
+      .run(book.eventId, toIsoText(book.requestedAt))
   }
 
   async find(eventId: EventId): Promise<AlbumBook | null> {
@@ -228,6 +240,7 @@ export class SqliteAlbumBookRepository implements AlbumBookRepository {
     if (result.changes === 0) {
       throw new Error('AlbumBookRepository.save: no book was requested for this event')
     }
+    this.refund(book)
   }
 
   async finish(eventId: EventId, verdict: BookVerdict, now: Date): Promise<BookFinish> {
@@ -313,7 +326,7 @@ export class SqliteAlbumBookRepository implements AlbumBookRepository {
   async countRequestsSince(eventId: EventId, since: Date): Promise<number> {
     const row = this.db
       .prepare<[string, string], { readonly n: number }>(
-        `SELECT COUNT(*) AS n FROM album_book_requests WHERE event_id = ? AND requested_at >= ?`,
+        `SELECT COUNT(*) AS n FROM album_book_requests WHERE event_id = ? AND requested_at >= ? AND refunded = 0`,
       )
       .get(eventId, toIsoText(since))
     return row?.n ?? 0
@@ -323,7 +336,7 @@ export class SqliteAlbumBookRepository implements AlbumBookRepository {
     const row = this.db
       .prepare<[string, string], { readonly first: string | null }>(
         `SELECT MIN(requested_at) AS first FROM album_book_requests
-          WHERE event_id = ? AND requested_at >= ?`,
+          WHERE event_id = ? AND requested_at >= ? AND refunded = 0`,
       )
       .get(eventId, toIsoText(since))
     return row?.first === undefined || row.first === null ? null : fromIsoText(row.first)

@@ -214,6 +214,33 @@ export const albumBookRepositoryContract = (
       expect(await repo.countRequestsSince(WEDDING, at(-5))).toBe(1)
     })
 
+    it('gives a request back for good when its book failed or a removal voided it, even after the book was redone', async () => {
+      await makeDone()
+      await repo.invalidate(WEDDING, 'photoRemoved', at(11))
+      // Redone: the new request replaces the book row, the first one must stay given back.
+      await request(WEDDING, 20)
+
+      expect(await repo.countRequestsSince(WEDDING, at(-5))).toBe(1)
+      expect(await repo.firstRequestSince(WEDDING, at(-5))).toEqual(at(20))
+
+      // A failure gives its request back too.
+      const running = await repo.claimNext(at(21))
+      await repo.finish(WEDDING, { kind: 'failed', code: 'unexpected' }, at(22))
+      expect(running).not.toBeNull()
+      expect(await repo.countRequestsSince(WEDDING, at(-5))).toBe(0)
+      expect(await repo.firstRequestSince(WEDDING, at(-5))).toBeNull()
+      // Only the book's own request: another event's stays counted.
+      await request(GALA, 30)
+      expect(await repo.countRequestsSince(GALA, at(-5))).toBe(1)
+    })
+
+    it('keeps counting a request whose book went stale for a reason that is not a removal', async () => {
+      await makeDone()
+      await repo.invalidate(WEDDING, 'fileMissing', at(11))
+
+      expect(await repo.countRequestsSince(WEDDING, at(-5))).toBe(1)
+    })
+
     it('deletes idempotently', async () => {
       await expect(repo.delete(WEDDING)).resolves.toBeUndefined()
     })

@@ -5597,6 +5597,9 @@ export const pt: UiText = {
     noticePageRefreshedTitle: 'Uma página foi refeita',
     noticePageRefreshedBody:
       'Uma foto desta página já não está no álbum: o livro refez a página para preencher o vazio.',
+    noticePhotoRemovedTitle: 'Foto retirada do álbum',
+    noticePhotoRemovedBody:
+      'Uma foto saiu do álbum e, por isso, do livro. O PDF já validado está desatualizado: valide de novo para o refazer.',
     noticeCoverResetTitle: 'Capa substituída',
     noticeCoverResetBody: 'A foto da capa já não está no álbum: o livro escolheu outra.',
     captionHeading: 'Legenda no livro',

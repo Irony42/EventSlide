@@ -9,6 +9,8 @@ import {
   recomputePlanSummary,
   repaginate,
   repairDraft,
+  templateFits,
+  templatesFor,
   type BookEdit,
 } from './bookEditPlan'
 import { BOOK_STYLES } from './bookOptionsV2'
@@ -365,7 +367,7 @@ describe('applyBookEdit: the arrangement of the pages', () => {
     )
   })
 
-  it('a focal point lifts the crop ceiling of a template', () => {
+  it("a template that crops too far is accepted with a centre focal point, and the host's own focal point is kept", () => {
     const ratio = (p: PlanPage): number => {
       const fact = facts.photos.get(p.slots[0]!.photoId)!
       return fact.width / fact.height
@@ -374,13 +376,15 @@ describe('applyBookEdit: the arrangement of the pages', () => {
     expect(lone).toBeDefined()
     const edit: BookEdit = { op: 'setTemplate', page: idOf(lone!), template: 'full' }
     const before = applyBookEdit(draft, edit, facts)
-    expect(before.ok).toBe(false)
+    if (!before.ok) throw new Error('refused')
+    expect(before.value.draft.edits.focal[lone!.slots[0]!.photoId]).toEqual({ x: 0.5, y: 0.5 })
     const focus: BookEdit = {
       op: 'setFocal',
       photoId: lone!.slots[0]!.photoId,
-      focal: { x: 0.5, y: 0.5 },
+      focal: { x: 0.1, y: 0.8 },
     }
-    expect(applyBookEdit(must(draft, focus, facts).draft, edit, facts).ok).toBe(true)
+    const framed = must(must(draft, focus, facts).draft, edit, facts)
+    expect(framed.draft.edits.focal[lone!.slots[0]!.photoId]).toEqual({ x: 0.1, y: 0.8 })
   })
 })
 
@@ -664,10 +668,18 @@ describe('repairDraft: a content that went (4.5)', () => {
     const repaired = repairDraft(edited, gone)
     noRest(repaired, id)
     expect(repaired.edits.coverPhoto).toBeNull()
-    expect(repaired.notices.map((n) => n.key)).toEqual([`refreshed:${idOf(page)}`, 'cover:reset'])
+    expect(repaired.notices.map((n) => n.key)).toEqual([
+      `refreshed:${idOf(page)}`,
+      'cover:reset',
+      'photo:removed',
+    ])
     expect(repaired.plan.pages.find((p) => idOf(p) === idOf(page))!.slots).toHaveLength(1)
     expect(draftViolations(repaired, gone)).toEqual([])
     expect(repairDraft(repaired, gone).notices).toEqual(repaired.notices)
+    expect(repaired.notices.find((n) => n.kind === 'photoRemoved')).toEqual({
+      key: 'photo:removed',
+      kind: 'photoRemoved',
+    })
   })
 
   it('fails closed: a photograph absent from the facts leaves even when nobody said so, and an id given leaves too', () => {
@@ -903,5 +915,47 @@ describe('repairDraft: programme titles (spec 47, PR 6)', () => {
     const later = repairDraft(draft, withoutPhotos(facts, [first.id]))
     expect(later.plan.chapters[1]!.startMs).toBeGreaterThan(second.startMs)
     expect(later.plan.chapters[1]!.programmeMomentId).toBeUndefined()
+  })
+})
+
+describe('applyBookEdit: a template that would crop too far (spec 47 UAT)', () => {
+  /** A photo page and a template of its count that `templateFits` refuses without a focal point. */
+  const tooTight = () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const { draft, facts } = draftCase(seed)
+      for (const page of draft.plan.pages) {
+        const ids = page.slots.map((slot) => slot.photoId)
+        if (ids.length < 2 || !isPhotoPageOf(page)) continue
+        for (const template of templatesFor(draft, ids.length)) {
+          const framed = must(
+            draft,
+            { op: 'setFocal', photoId: ids[0]!, focal: { x: 0.2, y: 0.9 } },
+            facts,
+          ).draft
+          if (template !== page.template && !templateFits(framed, template, ids, facts)) {
+            return { draft, facts, page, template, ids }
+          }
+        }
+      }
+    }
+    throw new Error('no too-tight template in the fixtures')
+  }
+  const isPhotoPageOf = (page: PlanPage): boolean =>
+    page.chapter === undefined && page.template !== 'favourites' && page.template !== 'contactSheet'
+
+  it('accepts it with a centre focal point for the photographs the host has not framed, and undoes both', () => {
+    const { draft, facts, page, template, ids } = tooTight()
+    const framed = ids[0]!
+    const start = must(
+      draft,
+      { op: 'setFocal', photoId: framed, focal: { x: 0.2, y: 0.9 } },
+      facts,
+    ).draft
+    const done = must(start, { op: 'setTemplate', page: idOf(page), template }, facts)
+    expect(done.draft.plan.pages.find((p) => idOf(p) === idOf(page))!.template).toBe(template)
+    expect(done.draft.edits.focal[framed]).toEqual({ x: 0.2, y: 0.9 })
+    for (const id of ids.slice(1)) expect(done.draft.edits.focal[id]).toEqual({ x: 0.5, y: 0.5 })
+    expect(templateFits(done.draft, template, ids, facts)).toBe(true)
+    expect(shapeOf(must(done.draft, done.inverse, facts).draft)).toBe(shapeOf(start))
   })
 })

@@ -105,7 +105,7 @@ export const makeGetAlbumBook =
       if (interior !== null && cover !== null)
         printFiles = { interior: interior.size, cover: cover.size }
     }
-    const { counted } = await countedRequests(books, eventId, bookWindowStart(clock.now()), book)
+    const { counted } = await countedRequests(books, eventId, bookWindowStart(clock.now()))
     return ok({
       book,
       counts: { photos: published, messages: messages.length },

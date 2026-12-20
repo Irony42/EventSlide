@@ -3,6 +3,7 @@ import {
   finishOf,
   invalidateBook,
   recordPlan,
+  refundsRequest,
   settleBook,
   startBook,
   type AlbumBook,
@@ -19,7 +20,23 @@ import type { EventId } from '../../domain/shared/ids'
  */
 export class FakeAlbumBookRepository implements AlbumBookRepository {
   private readonly books = new Map<EventId, AlbumBook>()
-  private readonly requests: { readonly eventId: EventId; readonly at: Date }[] = []
+  private readonly requests: { readonly eventId: EventId; readonly at: Date; refunded: boolean }[] =
+    []
+
+  /** The durable refund of the SQL adapter: a failed or removal-voided book gives its own request back. */
+  private refund(book: AlbumBook): void {
+    if (!refundsRequest(book)) return
+    for (const request of this.requests) {
+      if (request.eventId === book.eventId && request.at.getTime() === book.requestedAt.getTime()) {
+        request.refunded = true
+      }
+    }
+  }
+
+  private set(book: AlbumBook): void {
+    this.books.set(book.eventId, book)
+    this.refund(book)
+  }
 
   async find(eventId: EventId): Promise<AlbumBook | null> {
     return this.books.get(eventId) ?? null
@@ -28,14 +45,14 @@ export class FakeAlbumBookRepository implements AlbumBookRepository {
   async saveRequest(book: AlbumBook): Promise<void> {
     // A new request keeps the count of books this event finished (the SQL upsert leaves `version` alone).
     this.books.set(book.eventId, { ...book, version: this.books.get(book.eventId)?.version ?? 0 })
-    this.requests.push({ eventId: book.eventId, at: book.requestedAt })
+    this.requests.push({ eventId: book.eventId, at: book.requestedAt, refunded: false })
   }
 
   async save(book: AlbumBook): Promise<void> {
     if (!this.books.has(book.eventId)) {
       throw new Error('AlbumBookRepository.save: no book was requested for this event')
     }
-    this.books.set(book.eventId, book)
+    this.set(book)
   }
 
   async finish(eventId: EventId, verdict: BookVerdict, now: Date): Promise<BookFinish> {
@@ -43,7 +60,7 @@ export class FakeAlbumBookRepository implements AlbumBookRepository {
     if (book === undefined) return 'superseded'
     const settled = settleBook(book, verdict, now)
     if (!settled.ok) return 'superseded'
-    this.books.set(eventId, settled.value)
+    this.set(settled.value)
     return finishOf(settled.value)
   }
 
@@ -81,7 +98,7 @@ export class FakeAlbumBookRepository implements AlbumBookRepository {
     const book = this.books.get(eventId)
     if (book === undefined) return null
     const next = invalidateBook(book, reason, now)
-    this.books.set(eventId, next)
+    this.set(next)
     return next
   }
 
@@ -97,13 +114,19 @@ export class FakeAlbumBookRepository implements AlbumBookRepository {
 
   async countRequestsSince(eventId: EventId, since: Date): Promise<number> {
     return this.requests.filter(
-      (request) => request.eventId === eventId && request.at.getTime() >= since.getTime(),
+      (request) =>
+        request.eventId === eventId && request.at.getTime() >= since.getTime() && !request.refunded,
     ).length
   }
 
   async firstRequestSince(eventId: EventId, since: Date): Promise<Date | null> {
     const times = this.requests
-      .filter((request) => request.eventId === eventId && request.at.getTime() >= since.getTime())
+      .filter(
+        (request) =>
+          request.eventId === eventId &&
+          request.at.getTime() >= since.getTime() &&
+          !request.refunded,
+      )
       .map((request) => request.at.getTime())
     return times.length === 0 ? null : new Date(Math.min(...times))
   }
