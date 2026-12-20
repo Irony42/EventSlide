@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { optionsOf, type BookChoices, type BookLimits } from './bookOptions'
+import { guestbookChoiceOf, optionsOf, type BookChoices, type BookLimits } from './bookOptions'
 
 const CHOICES: BookChoices = {
   title: 'Mariage',
@@ -34,5 +34,25 @@ describe('optionsOf, the curve of the evening (spec 49, PR 5)', () => {
 
   it('sends no curve when it is not ticked', () => {
     expect(optionsOf({ ...CHOICES, timeline: false }, LIMITS)).toMatchObject({ timeline: false })
+  })
+})
+
+describe('the guest book object in the options', () => {
+  it('sends the object chosen, and nothing for the style’s own', () => {
+    const base = { ...CHOICES, guestbook: true }
+    expect(
+      optionsOf({ ...base, guestbookObject: 'cards' }, { ...LIMITS, messages: 3 }),
+    ).toMatchObject({
+      includeGuestbook: true,
+      guestbook: 'cards',
+    })
+    expect(optionsOf(base, { ...LIMITS, messages: 3 }).guestbook).toBeUndefined()
+    expect(optionsOf(base, LIMITS).includeGuestbook).toBe(false)
+  })
+
+  it('reads a stored choice, and auto for an absent or unknown one', () => {
+    expect(guestbookChoiceOf('pencil')).toBe('pencil')
+    expect(guestbookChoiceOf(undefined)).toBe('auto')
+    expect(guestbookChoiceOf('nonsense')).toBe('auto')
   })
 })
