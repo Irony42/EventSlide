@@ -520,7 +520,7 @@ describe('createPdfBookRenderer', () => {
   })
 
   it('never enlarges a photograph in the printer file: a 400 px original stays 400 px on a full page (spec 48, A1)', async () => {
-    const input = await inputOf({ photos: album(14), options: { printVersion: true } })
+    const input = await inputOf({ photos: album(14), options: { style: 'magazine', printVersion: true } })
 
     const { interior } = await render(input, false)
 

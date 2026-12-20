@@ -1051,17 +1051,19 @@ describe('buildNextAlbumBook', () => {
 
       it('draws from the original when a printer version is made, and from the display file for a screen book alone', async () => {
         await photosOf(3)
-        await askForBook({ printVersion: true })
-        await world.build()
         const read: string[] = []
         const realRead = world.media.read.bind(world.media)
         world.media.read = async (eventId, hash, variant) => {
           read.push(variant)
           return realRead(eventId, hash, variant)
         }
+        await askForBook({ printVersion: true })
+        await world.build()
         const printed = world.renderer.books[0]
         expect(printed?.sources.length).toBeGreaterThan(0)
         expect(new Set(printed?.sources)).toEqual(new Set(['original']))
+        expect(new Set(read)).toEqual(new Set(['original']))
+        read.length = 0
 
         await world.books.delete(EVENT)
         await askForBook({ printVersion: false }, atPlus(1_000_000_000))
@@ -1080,7 +1082,9 @@ describe('buildNextAlbumBook', () => {
         await askForBook({ printVersion: true })
         const realRead = world.media.read.bind(world.media)
         world.media.read = async (eventId, hash, variant) =>
-          hash.value === gone.hashFor('original').value ? null : realRead(eventId, hash, variant)
+          variant === 'original' && hash.value === gone.hashFor('original').value
+            ? null
+            : realRead(eventId, hash, variant)
 
         const outcome = await world.build()
 
