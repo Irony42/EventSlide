@@ -14,6 +14,9 @@ licences. Notably:
   - ffmpeg (GPL; Debian's build enables libx264), for short video clips. It is
     installed with apt in the runtime stage of the Dockerfile and run as a
     separate process, never linked into EventSlide.
+  - The sRGB output intent of the printer PDFs embeds an ICC profile that EventSlide writes itself
+    (src/infrastructure/media/book/srgbProfile.ts) from the public sRGB constants: no third-party profile
+    ships, so there is no profile licence to carry.
   - pdfkit (MIT), which writes the photo book's PDF, and fontkit (MIT), which reads its fonts. The
     book embeds subsets of Cormorant Garamond, Fraunces, Caveat, Inter, Noto Sans, Noto Serif,
     Libre Caslon Display, Libre Caslon Text, La Belle Aurore, Archivo Narrow, Barlow, Barlow
