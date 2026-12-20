@@ -60,7 +60,7 @@ export interface BookPreviewPage {
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
     /** The centre of the crop the host chose (0 to 1), `null` for the book's own (`attention`). */
-    readonly focal: { readonly x: number; readonly y: number } | null
+    readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
   })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]

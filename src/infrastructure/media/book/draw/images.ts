@@ -22,7 +22,7 @@ export const imageFor = async (
 ): Promise<Prepared> => {
   // The crop the host aimed (spec 47, 4.10) is part of what was prepared: two crops of one photograph are two images.
   const focal = fit === 'cover' ? (ctx.input.host?.focal[id] ?? null) : null
-  const key = keyOf(id, rect, fit) + (focal === null ? '' : `|${focal.x},${focal.y}`)
+  const key = keyOf(id, rect, fit) + (focal === null ? '' : `|${focal.x},${focal.y},${focal.zoom ?? 1}`)
   const wMm = rect.w / MM
   const hMm = rect.h / MM
   // One photograph's bytes at a time, read when needed (the printer's are the originals): see `DrawContext.source`.

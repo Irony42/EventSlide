@@ -2531,7 +2531,7 @@ export interface BookPreviewPageDto {
     readonly contain: boolean
     readonly hero: boolean
     /** The centre of the crop the host chose (0 to 1); `null`: the book's own crop. */
-    readonly focal?: { readonly x: number; readonly y: number } | null
+    readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
     readonly caption: {
       readonly room: number
