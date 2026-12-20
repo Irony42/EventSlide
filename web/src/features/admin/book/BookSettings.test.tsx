@@ -21,6 +21,8 @@ const CHOICES: BookChoices = {
   endpapers: 'none',
   guestbookObject: 'auto',
   print: false,
+  timeline: false,
+  hourFooter: false,
   retouch: true,
 }
 const LIMITS: BookLimits = {
@@ -158,6 +160,37 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ showAuthors: true }, 'authors')
     await userEvent.click(screen.getByLabelText(fr.admin.bookShowCaptions))
     expect(onChange).toHaveBeenCalledWith({ showCaptions: true }, 'captions')
+  })
+})
+
+describe('BookSettings, the curve of the evening (spec 49, PR 5)', () => {
+  it('is offered from sixty photographs, and not under', () => {
+    draw({ limits: { photos: 59 } })
+    expect(screen.queryByLabelText(fr.admin.bookTimeline)).toBeNull()
+  })
+
+  it('is unchecked by default, and sends its change with a look at the curve page', async () => {
+    const onChange = draw({ limits: { photos: 60 } })
+    const box = screen.getByLabelText(fr.admin.bookTimeline)
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(onChange).toHaveBeenCalledWith({ timeline: true }, 'timeline')
+  })
+
+  it('sends no look when the curve is ticked off, nor when the hour footer is', async () => {
+    const onChange = draw({ limits: { photos: 60 }, choices: { timeline: true, hourFooter: true } })
+    await userEvent.click(screen.getByLabelText(fr.admin.bookTimeline))
+    expect(onChange).toHaveBeenCalledWith({ timeline: false }, undefined)
+    await userEvent.click(screen.getByLabelText(fr.admin.bookHourFooter))
+    expect(onChange).toHaveBeenCalledWith({ hourFooter: false }, undefined)
+  })
+
+  it('has its hour footer always offered, unchecked, and shown on a page with photographs when ticked', async () => {
+    const onChange = draw({ limits: { photos: 5 } })
+    const box = screen.getByLabelText(fr.admin.bookHourFooter)
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(onChange).toHaveBeenCalledWith({ hourFooter: true }, 'hourFooter')
   })
 })
 

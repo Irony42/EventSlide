@@ -23,6 +23,8 @@ export interface PageEdit {
   readonly onPick: (at: SlotAt, photoId: string) => void
   /** A photograph was dropped on another place. */
   readonly onDrop: (from: SlotAt, to: SlotAt) => void
+  /** A page the book's options made (the curve of the evening): the settings, where the option is withdrawn. */
+  readonly onOpenOption?: () => void
 }
 
 type Vars = React.CSSProperties & Record<`--${string}`, string | number>
@@ -46,6 +48,17 @@ export function BookPageEdit({
 }) {
   const t = useTranslations()
   const id = page.id
+  if (page.template === 'timeline' && edit.onOpenOption !== undefined) {
+    // The page is not the host's to move or take out: it comes from an option, which is withdrawn in the settings.
+    return (
+      <div className={styles['option']}>
+        <span>{t.bookEditor.optionPage(t.admin.bookTimeline)}</span>
+        <button type="button" className={styles['optionButton']} onClick={edit.onOpenOption}>
+          {t.bookEditor.optionWithdraw}
+        </button>
+      </div>
+    )
+  }
   if (id === undefined || id === null || NO_EDIT_TEMPLATES.has(page.template)) return null
   if (page.slots.length === 0) return null
 

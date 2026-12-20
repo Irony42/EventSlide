@@ -1,6 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
-import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
+import type {
+  BookPreviewDto,
+  BookPreviewHourFootDto,
+  BookPreviewPageDto,
+  BookPreviewPhotoDto,
+} from '../../../lib/api/dto'
 import {
   containBox,
   FAVOURITE_MIN_HEARTS,
@@ -12,6 +17,7 @@ import {
   TRIM_PT,
   usedPct,
 } from './bookGeometry'
+import { Curve } from './BookCurve'
 import { GuestbookObject } from './BookGuestbook'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
 import {
@@ -136,8 +142,32 @@ const content = (context: Context, sheet: Sheet): ReactNode => {
     case 'blank':
       return null
     case 'page':
-      return <PlanPage context={context} page={sheet.page} half={sheet.half} />
+      return (
+        <>
+          <PlanPage context={context} page={sheet.page} half={sheet.half} />
+          {sheet.page.hourFoot == null ? null : <HourFoot foot={sheet.page.hourFoot} />}
+        </>
+      )
   }
+}
+
+/** Spec 49, PR 5: the hour of the page's first photograph, in its foot (the PDF's, set by the server). */
+function HourFoot({ foot }: { readonly foot: BookPreviewHourFootDto }) {
+  return (
+    <p
+      className={cx(styles['text'], styles['body'], foot.kicker && styles['kicker'])}
+      style={
+        {
+          ...at(foot.box, foot.size),
+          color: foot.color,
+          textAlign: foot.align,
+          whiteSpace: 'nowrap',
+        } as Vars
+      }
+    >
+      {foot.text}
+    </p>
+  )
 }
 
 // ------------------------------------------------------------------ covers --
@@ -507,6 +537,8 @@ function PlanPage({
       )
     case 'blank':
       return null
+    case 'timeline':
+      return preview.curve === null ? null : <Curve curve={preview.curve} />
     case 'missionOpen':
     case 'missionSheet':
       return <Mission context={context} page={page} />

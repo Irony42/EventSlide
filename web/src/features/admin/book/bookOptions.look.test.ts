@@ -22,6 +22,8 @@ const choices: BookChoices = {
   endpapers: 'none',
   missions: false,
   retouch: true,
+  timeline: false,
+  hourFooter: false,
   print: false,
 }
 const limits: BookLimits = {

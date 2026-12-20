@@ -61,10 +61,15 @@ export interface BookChoices {
   /** Spec 49: how the guest book words are drawn (`auto`: the style's own look). */
   readonly guestbookObject: GuestbookChoice
   readonly print: boolean
+  /** Spec 49, PR 5: the evening's curve (offered from `CURVE_OFFERED_FROM` photographs) and the hour in the foot of a page. */
+  readonly timeline: boolean
+  readonly hourFooter: boolean
   /** The automatic retouch of the photographs (spec 48): on unless the last book was made without it. */
   readonly retouch: boolean
 }
 
+/** Spec 49, section 5: the host is offered the curve of the evening from this many photographs (mirrors `CURVE_OFFERED_FROM`). */
+export const CURVE_OFFERED_FROM = 60
 export const GUESTBOOK_CHOICES = [
   'auto',
   'postcards',
@@ -131,6 +136,8 @@ export const initialChoices = (
     endpapers: endpapersChoiceOf(options?.endpapers),
     guestbookObject: guestbookChoiceOf(options?.guestbook),
     print: options?.printVersion ?? false,
+    timeline: options?.timeline === true,
+    hourFooter: options?.hourFooter === true,
     retouch: options?.autoRetouch !== false,
   }
 }
@@ -173,6 +180,8 @@ export const optionsOf = (
   endpapers: choices.endpapers === 'none' ? undefined : choices.endpapers,
   guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
+  timeline: choices.timeline && limits.photos >= CURVE_OFFERED_FROM,
+  hourFooter: choices.hourFooter,
   // Absent is on (spec 48): only a refusal is sent, so a book kept on the default stores nothing new.
   autoRetouch: choices.retouch ? undefined : false,
   timeZone: browserTimeZone(),
@@ -180,7 +189,15 @@ export const optionsOf = (
 
 /** What a change of setting asks the preview to show: the cover for a title, the guest book... */
 export type LookAt =
-  'cover' | 'opener' | 'messages' | 'captions' | 'authors' | 'missions' | 'endpapers'
+  | 'cover'
+  | 'opener'
+  | 'messages'
+  | 'captions'
+  | 'authors'
+  | 'timeline'
+  | 'hourFooter'
+  | 'missions'
+  | 'endpapers'
 
 export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> = {
   cover: (sheet) => sheet.kind === 'cover',
@@ -189,6 +206,8 @@ export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> =
   missions: (sheet) => sheet.kind === 'page' && sheet.page.template === 'missionOpen',
   captions: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.caption !== null),
+  timeline: (sheet) => sheet.kind === 'page' && sheet.page.template === 'timeline',
+  hourFooter: (sheet) => sheet.kind === 'page' && sheet.page.hourFoot != null,
   endpapers: (sheet) => sheet.kind === 'page' && sheet.page.template === 'endpaper',
   authors: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.author !== null),

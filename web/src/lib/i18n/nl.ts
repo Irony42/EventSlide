@@ -1912,6 +1912,10 @@ export const nl: UiText = {
     bookGuestbook: 'Woorden uit het gastenboek',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 bericht geschreven', other: `${t.number(count)} berichten geschreven` })}.${count > max ? ` De eerste ${t.number(max)} komen in het boek.` : ''} Spraakberichten komen niet in het boek.`,
+    bookTimeline: 'De avondcurve',
+    bookTimelineHint: 'Eén pagina extra: de foto’s per kwartier, met de piek van de avond.',
+    bookHourFooter: 'De tijd onderaan de pagina’s',
+    bookHourFooterHint: 'De tijd van de eerste foto op elke fotopagina, klein onderaan de pagina.',
     bookMissions: 'Een hoofdstuk per opdracht',
     bookMissionsHint:
       'Voor elke opdracht die minstens 3 keer is beantwoord: een dubbele pagina, met het meest geliefde antwoord als opening en de antwoorden als contactvel. Zonder effect als die er niet zijn.',
@@ -5658,6 +5662,8 @@ export const nl: UiText = {
       endpaper: 'Schutblad (optie van het boek)',
     },
     resetPage: 'Terug naar de automatische opmaak',
+    optionPage: (label: string) => `Boekoptie: ${label}`,
+    optionWithdraw: 'Verwijderen',
     removeMission: 'Deze opdracht uit het boek halen',
     missionsOut: 'Uit het boek gehaalde opdrachten',
     restoreMission: 'Terugzetten',

@@ -2476,6 +2476,12 @@ export const fr = {
     bookGuestbook: 'Mots du livre d’or',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 message écrit', other: `${t.number(count)} messages écrits` })}.${count > max ? ` Les ${t.number(max)} premiers iront dans le livre.` : ''} Les messages vocaux ne vont pas dans le livre.`,
+    bookTimeline: 'La courbe de la soirée',
+    bookTimelineHint:
+      'Une page de plus\u00a0: les photos reçues par quart d’heure, avec le pic de la soirée.',
+    bookHourFooter: 'L’heure en bas des pages',
+    bookHourFooterHint:
+      'L’heure de la première photo de chaque page de photos, en petit, au pied de la page.',
     bookMissions: 'Un chapitre par mission',
     bookMissionsHint:
       'Pour chaque mission relevée au moins 3 fois : une double page, avec la plus aimée en ouverture et les réponses en planche. Sans effet s’il n’y en a pas.',
@@ -6498,6 +6504,8 @@ export const fr = {
       endpaper: 'Page de garde (option du livre)',
     },
     resetPage: 'Revenir à la mise en page automatique',
+    optionPage: (label: string) => `Option du livre\u00a0: ${label}`,
+    optionWithdraw: 'Retirer',
     removeMission: 'Retirer cette mission du livre',
     missionsOut: 'Missions retirées',
     restoreMission: 'Remettre',

@@ -63,6 +63,7 @@ const planKey = (options: BookOptionsV2): string =>
     opener: openerLayoutOf(resolveStyleDef(options.style, options).chapterOpener),
     endpapers: options.endpapers ?? 'none',
     missions: options.missions,
+    timeline: options.timeline === true,
     // `auto` is the absent option: the same pages.
     guestbook:
       guestbookLayoutOf(guestbookObjectOf(options.style, options.guestbook))?.object ?? 'looks',

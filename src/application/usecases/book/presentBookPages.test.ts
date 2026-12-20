@@ -265,6 +265,64 @@ describe('presentBookPages', () => {
   })
 })
 
+describe('presentBookPages, the curve and the hour in the foot (spec 49, PR 5)', () => {
+  const asked = (
+    over: { timeline?: boolean; hourFooter?: boolean },
+    style: 'classique' | 'gazette' = 'classique',
+  ) => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false, ...over })
+    const { preview } = present(draft, input.photos, emptyEdits())
+    return { preview, draft, input }
+  }
+
+  it('shows none of the two when the host asked for none', () => {
+    const { preview } = asked({})
+    expect(preview.curve).toBeNull()
+    expect(preview.hourFooter).toBe(false)
+    expect(preview.pages.every((page) => page.hourFoot === null)).toBe(true)
+  })
+
+  it('carries the curve of the plan with the layout of the style and the colours it is drawn in', () => {
+    const { preview, draft, input } = asked({ timeline: true })
+    const histogram = draft.plan.histogram!
+    expect(histogram.reduce((a, b) => a + b, 0)).toBe(input.photos.length)
+    expect(preview.curve).not.toBeNull()
+    expect(preview.curve!.bars.reduce((a, b) => a + b, 0)).toBe(input.photos.length)
+    expect(preview.curve!.shapes.length).toBeGreaterThan(
+      histogram.filter((count) => count > 0).length,
+    )
+    expect(preview.curve!.palette.ink).toBe(preview.colours.ink)
+    expect(preview.pages.some((page) => page.template === 'timeline')).toBe(true)
+  })
+
+  it('draws the curve of each style its own way', () => {
+    const classique = asked({ timeline: true }).preview.curve!
+    const gazette = asked({ timeline: true }, 'gazette').preview.curve!
+    expect(classique.shapes.some((s) => s.k === 'poly')).toBe(false)
+    expect(gazette.shapes.some((s) => s.k === 'poly')).toBe(true)
+  })
+
+  it('gives the hour of the first photograph to arrive on a page of photographs, and only there', () => {
+    const { preview } = asked({ hourFooter: true })
+    expect(preview.hourFooter).toBe(true)
+    const withFoot = preview.pages.filter((page) => page.hourFoot !== null)
+    expect(withFoot.length).toBeGreaterThan(0)
+    for (const page of withFoot) {
+      const earliest = [...page.photos].sort((a, b) => a.photoNumber - b.photoNumber)[0]!
+      expect(page.hourFoot!.text).toBe(earliest.time)
+    }
+    for (const page of preview.pages) {
+      if (
+        ['chapter', 'favourites', 'timeline', 'messages', 'title', 'blank', 'thanks'].includes(
+          page.template,
+        )
+      ) {
+        expect(page.hourFoot, page.template).toBeNull()
+      }
+    }
+  })
+})
+
 describe('presentBookPages, the cover and the opener the host chose (spec 49, PR 2)', () => {
   const withOptions = (over: Record<string, unknown>) => {
     const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false, ...over })

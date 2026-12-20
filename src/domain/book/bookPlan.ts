@@ -1,4 +1,5 @@
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
+import { histogramOf } from './bookCurve'
 import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
 import {
@@ -746,6 +747,11 @@ export const composeBook = (
     pages.push({ template: 'messages', slots: [], messageIds: ids })
   })
 
+  // Spec 49, PR 5: the evening's curve, when the host asked for it and the arrival times make one.
+  const curve =
+    options.timeline === true ? histogramOf(input.photos.map((p) => p.createdAt.getTime())) : null
+  if (curve !== null) pages.push({ template: 'timeline', slots: [] })
+
   // An even total, with `thanks` and `end` still to come: the padding goes before them.
   if (pageCountOf(pages) % 2 === 1) pages.push({ template: 'blank', slots: [] })
   pages.push({ template: 'thanks', slots: [] }, { template: 'end', slots: [] }, ...leaves)
@@ -771,6 +777,7 @@ export const composeBook = (
     photographers,
     favouritesPage,
     guestbookPage,
+    ...(curve === null ? {} : { histogram: curve.histogram, histogramStart: curve.start }),
     ...(missionChapters.length > 0 ? { missionChapters } : {}),
   }
 }

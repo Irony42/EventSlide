@@ -33,6 +33,8 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   endpapers: endpapersChoiceOf(options.endpapers),
   guestbookObject: guestbookChoiceOf(options.guestbook),
   print: options.printVersion,
+  timeline: options.timeline === true,
+  hourFooter: options.hourFooter === true,
   retouch: options.autoRetouch !== false,
 })
 

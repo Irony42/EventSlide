@@ -588,6 +588,7 @@ export const makeBuildNextAlbumBook = ({
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       language: options.language,
       timeZone: options.timeZone,
+      hourFooter: options.hourFooter === true,
       texts,
       // Read again here, as the words of a caption are: a moment renamed or deleted since the plan was made is followed.
       programme: (await readBookProgramme(invites, eventId)).labels,

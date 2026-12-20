@@ -2480,6 +2480,12 @@ export const es: UiText = {
     bookGuestbook: 'Palabras del libro de visitas',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensaje escrito', other: `${t.number(count)} mensajes escritos` })}.${count > max ? ` Los primeros ${t.number(max)} irán en el libro.` : ''} Los mensajes de voz no van en el libro.`,
+    bookTimeline: 'La curva de la velada',
+    bookTimelineHint:
+      'Una página más: las fotos recibidas cada cuarto de hora, con el pico de la noche.',
+    bookHourFooter: 'La hora al pie de las páginas',
+    bookHourFooterHint:
+      'La hora de la primera foto de cada página de fotos, en pequeño, al pie de la página.',
     bookMissions: 'Un capítulo por misión',
     bookMissionsHint:
       'Para cada misión respondida al menos 3 veces: una doble página, con la respuesta más querida como apertura y las respuestas en hoja de contactos. Sin efecto si no hay ninguna.',
@@ -5780,6 +5786,8 @@ export const es: UiText = {
       endpaper: 'Guarda (opción del libro)',
     },
     resetPage: 'Volver a la maquetación automática',
+    optionPage: (label: string) => `Opción del libro: ${label}`,
+    optionWithdraw: 'Quitar',
     removeMission: 'Quitar esta misión del libro',
     missionsOut: 'Misiones quitadas',
     restoreMission: 'Volver a poner',

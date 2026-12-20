@@ -645,6 +645,7 @@ export interface BookPreviewPageDto {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhotoDto[]
+  readonly hourFoot: BookPreviewHourFootDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {
     readonly x: number
@@ -718,6 +719,101 @@ export interface BookPreviewPageDto {
   } | null
   /** Spec 49, an `endpaper`: its face (0, 1 at the front, 2, 3 at the back) and, for a mosaic, its cells (indexes into `endpapers.tileUrls`). */
   readonly endpaper?: { readonly leaf: number; readonly cells: readonly number[] } | null
+}
+
+/** Spec 49, PR 5: one shape of the evening's curve, in percent of the cut page (the server lays them out; the preview only draws). */
+export type CurveInk =
+  | 'ink'
+  | 'paper'
+  | 'accent'
+  | 'accentText'
+  | 'accentStrong'
+  | 'soft'
+  | 'bar'
+  | 'peak'
+  | 'hole'
+  | 'overlap'
+export type CurveShape =
+  | {
+      readonly k: 'rect'
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+      readonly fill: CurveInk | null
+      readonly stroke?: CurveInk
+      readonly sw?: number
+      readonly rot?: number
+      readonly r?: number
+    }
+  | {
+      readonly k: 'line'
+      readonly x1: number
+      readonly y1: number
+      readonly x2: number
+      readonly y2: number
+      readonly stroke: CurveInk
+      readonly sw: number
+    }
+  | {
+      readonly k: 'poly'
+      readonly points: readonly (readonly [number, number])[]
+      readonly fill: CurveInk | null
+      readonly stroke: CurveInk | null
+      readonly sw: number
+      readonly opacity?: number
+    }
+  | {
+      readonly k: 'ellipse'
+      readonly cx: number
+      readonly cy: number
+      readonly rx: number
+      readonly ry: number
+      readonly stroke: CurveInk
+      readonly sw: number
+      readonly rot?: number
+    }
+  | {
+      readonly k: 'text'
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+      readonly text: string
+      readonly role: 'title' | 'body' | 'authors'
+      readonly size: number
+      readonly min: number
+      readonly color: CurveInk
+      readonly align: 'left' | 'center' | 'right'
+      readonly kicker?: boolean
+      readonly noBreak?: boolean
+    }
+
+/** Spec 49, PR 5: the hour in the foot of a page, as the PDF sets it. */
+export interface BookPreviewHourFootDto {
+  readonly text: string
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  readonly size: number
+  readonly color: string
+  readonly align: 'left' | 'center' | 'right'
+  readonly kicker: boolean
+}
+
+/** Spec 49, PR 5: the evening's curve, drawn by the preview as the PDF draws it. */
+export interface BookPreviewCurveDto {
+  readonly unit: 15 | 60
+  readonly bars: readonly number[]
+  readonly max: number
+  readonly peak: number
+  readonly ticks: readonly { readonly bar: number; readonly label: string }[]
+  readonly title: string
+  readonly subtitle: string
+  readonly caption: string
+  readonly peakCount: string
+  readonly peakTime: string
+  readonly label: string
+  readonly shapes: readonly CurveShape[]
+  readonly palette: Readonly<Record<CurveInk, string>>
 }
 
 /**
@@ -856,6 +952,8 @@ export interface BookPreviewDto {
   }
   readonly gazette: BookPreviewGazetteDto | null
   readonly riso: BookPreviewRisoDto | null
+  readonly curve: BookPreviewCurveDto | null
+  readonly hourFooter: boolean
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string

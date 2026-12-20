@@ -225,6 +225,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         select(photoId === selected && tab === 'edit' ? null : photoId)
       },
       onDrop: (from, to) => void swap(from, to),
+      onOpenOption: () => setTab('settings'),
     }
   }, [locked, marks, selected, mode, place, select, swap, tab])
 

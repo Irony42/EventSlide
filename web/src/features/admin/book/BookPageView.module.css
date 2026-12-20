@@ -1137,6 +1137,15 @@ p.authors {
   pointer-events: none;
 }
 
+/* Spec 49, PR 5: the evening's curve is one SVG laid over the page, in percent of it. */
+.curveSvg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
 /* ------------------------------------------- typed covers and openers (spec 49) -- */
 
 .hairline,

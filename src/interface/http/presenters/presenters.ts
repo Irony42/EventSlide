@@ -38,6 +38,8 @@ import type {
   BookPreviewDto,
   BookPreviewGazetteDto,
   BookPreviewRisoDto,
+  BookPreviewCurveDto,
+  BookPreviewHourFootDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
   AlbumExportDto,
@@ -314,6 +316,7 @@ export const toBookPreviewDto = (
   ...preview,
   gazette: preview.gazette satisfies BookPreviewGazetteDto | null,
   riso: preview.riso satisfies BookPreviewRisoDto | null,
+  curve: preview.curve satisfies BookPreviewCurveDto | null,
   endpapers:
     preview.endpapers === null
       ? null
@@ -328,6 +331,7 @@ export const toBookPreviewDto = (
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,
+    hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   })),
   ...(draft ? { fits, textOrigins } : {}),

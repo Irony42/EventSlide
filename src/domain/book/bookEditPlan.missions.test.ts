@@ -439,3 +439,39 @@ describe('endpapers and missions in one book', () => {
     expect(pageCountOf(back.draft.plan.pages) % 2).toBe(0)
   })
 })
+
+describe('missions, the curve of the evening and the endpapers together (spec 49)', () => {
+  const input = album()
+  const draft = createDraft(
+    input,
+    { ...OPTIONS, style: 'magazine', missions: true, timeline: true, endpapers: 'colour' },
+    new Date(0),
+  )
+  const facts = factsOf(input)
+  const names = draft.plan.pages.map((p) => p.template)
+
+  it('keeps every rule, an even total, and the endpapers outermost', () => {
+    expect(draftViolations(draft, facts)).toEqual([])
+    expect(pageCountOf(draft.plan.pages) % 2).toBe(0)
+    expect(names.slice(0, 2)).toEqual(['endpaper', 'endpaper'])
+    expect(names.slice(-2)).toEqual(['endpaper', 'endpaper'])
+  })
+
+  it('has the missions after the chapters and the curve after the guest book, before the end', () => {
+    const open = names.indexOf('missionOpen')
+    const curve = names.indexOf('timeline')
+    expect(open).toBeGreaterThan(-1)
+    expect(curve).toBeGreaterThan(-1)
+    expect(curve).toBeGreaterThan(open)
+    expect(curve).toBeLessThan(names.indexOf('end'))
+  })
+
+  it('still holds when the host takes a photograph out', () => {
+    const photo = draft.plan.pages.find(
+      (p) => p.slots.length >= 2 && p.chapter === undefined && p.missionId === undefined,
+    )!.slots[0]!.photoId
+    const out = must(draft, { op: 'removePhoto', photoId: photo }, facts)
+    expect(pageCountOf(out.draft.plan.pages) % 2).toBe(0)
+    expect(out.draft.plan.pages.some((p) => p.template === 'timeline')).toBe(true)
+  })
+})

@@ -18,6 +18,13 @@ import {
   guestbookPlacesFor,
 } from '../../../domain/book/bookGuestbook'
 import { risoInks } from '../../../domain/book/bookRiso'
+import { curveViewOf } from '../../../domain/book/bookCurve'
+import {
+  curveLayout,
+  curvePalette,
+  firstSlotOf,
+  hourFootOf,
+} from '../../../domain/book/bookCurveLayout'
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
@@ -237,6 +244,15 @@ export const presentBookPages = (
       span: BOOK_TEMPLATES[page.template].span,
       chapter: page.chapter ?? null,
       photos,
+      hourFoot:
+        options.hourFooter === true
+          ? hourFootOf(
+              page,
+              style,
+              resolveBookColours(options.style, facts.accentHue),
+              photos[firstSlotOf(page.slots, numbers.photoNumbers)]?.time,
+            )
+          : null,
       circled: page.circled ?? [],
       sheet:
         page.template === 'contactSheet' && chapter !== undefined
@@ -454,6 +470,17 @@ export const presentBookPages = (
           }
         })()
       : null,
+    curve: (() => {
+      const view = curveViewOf(plan, timeZone, language)
+      return view === null
+        ? null
+        : {
+            ...view,
+            shapes: curveLayout(view, style),
+            palette: curvePalette(style, resolveBookColours(options.style, facts.accentHue)),
+          }
+    })(),
+    hourFooter: options.hourFooter === true,
     completion: {
       kept: plan.selectedCount,
       total:

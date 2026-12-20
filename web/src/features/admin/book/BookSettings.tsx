@@ -19,6 +19,7 @@ import planche from '../bookStyles/planche.svg'
 import riso from '../bookStyles/riso.svg'
 import souvenir from '../bookStyles/souvenir.svg'
 import {
+  CURVE_OFFERED_FROM,
   BOOK_COVER_CHOICES,
   BOOK_OPENER_CHOICES,
   ENDPAPER_CHOICES,
@@ -245,6 +246,20 @@ export function BookSettings({
             onChange={(guestbook) => onChange({ guestbook }, guestbook ? 'messages' : undefined)}
           />
         ) : null}
+        {limits.photos >= CURVE_OFFERED_FROM ? (
+          <CheckboxField
+            label={t.admin.bookTimeline}
+            hint={t.admin.bookTimelineHint}
+            checked={choices.timeline}
+            onChange={(timeline) => onChange({ timeline }, timeline ? 'timeline' : undefined)}
+          />
+        ) : null}
+        <CheckboxField
+          label={t.admin.bookHourFooter}
+          hint={t.admin.bookHourFooterHint}
+          checked={choices.hourFooter}
+          onChange={(hourFooter) => onChange({ hourFooter }, hourFooter ? 'hourFooter' : undefined)}
+        />
         <CheckboxField
           label={t.admin.bookRetouch}
           hint={t.admin.bookRetouchHint}
