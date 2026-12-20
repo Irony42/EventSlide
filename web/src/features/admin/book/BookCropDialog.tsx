@@ -238,6 +238,17 @@ export function BookCropDialog({
             max={MAX_ZOOM}
             step={0.01}
             value={aim.zoom}
+            onKeyDown={(event) => {
+              // The thumb drags finely (0.01); an arrow key moves a tenth, so the keyboard gets somewhere.
+              const sign = ['ArrowRight', 'ArrowUp'].includes(event.key)
+                ? 1
+                : ['ArrowLeft', 'ArrowDown'].includes(event.key)
+                  ? -1
+                  : 0
+              if (sign === 0) return
+              event.preventDefault()
+              setAim((current) => settle({ ...current, zoom: current.zoom + sign * 0.1 }))
+            }}
             onChange={(event) =>
               setAim((current) => settle({ ...current, zoom: Number(event.target.value) }))
             }

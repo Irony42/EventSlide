@@ -509,7 +509,7 @@ export interface HourFoot {
 
 /**
  * Spec 49, PR 5: the foot of a page of photographs, with the hour of its first photograph (`time`, already read in the book's
- * zone: "21:47"). A page that runs a photograph to the edge, a two-page spread, an opening and the favourites have none.
+ * zone: "21:47"). A page that runs a photograph to the edge, a two-page spread, an opening, a mission's pages and the favourites have none.
  * Each style sets it its own way: centred, flush left like a catalogue, flush right like a newspaper.
  */
 export const hourFootOf = (
@@ -519,7 +519,8 @@ export const hourFootOf = (
   time: string | undefined,
 ): HourFoot | null => {
   if (page.slots.length === 0 || time === undefined || time === '') return null
-  if (['wide', 'chapter', 'favourites'].includes(page.template)) return null
+  if (['wide', 'chapter', 'favourites', 'missionOpen', 'missionSheet'].includes(page.template))
+    return null
   if (page.template === 'full' && style.fullTemplate === 'page') return null
   const soft =
     style.id === 'noir'

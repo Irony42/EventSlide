@@ -210,9 +210,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const swap = useCallback(
     async (from: { page: string; slot: number }, to: { page: string; slot: number }) => {
       if (from.page === to.page && from.slot === to.slot) return
-      await run({ op: 'swapSlots', a: from, b: to }, e.swapped)
+      const ok = await run({ op: 'swapSlots', a: from, b: to }, e.swapped)
+      // The open photograph went where the other one was: its sheet follows it to that page.
+      if (!ok || place === null) return
+      if (place.pageId === from.page && place.slot === from.slot) setSelectedPage(to.page)
+      else if (place.pageId === to.page && place.slot === to.slot) setSelectedPage(from.page)
     },
-    [run, e],
+    [run, e, place],
   )
 
   const edit: PageEdit | undefined = useMemo(() => {

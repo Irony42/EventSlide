@@ -859,3 +859,37 @@ describe('BookEditor, the missions the host took out (spec 49)', () => {
     expect(screen.queryByText(e.missionsOut)).toBeNull()
   })
 })
+
+describe('BookEditor, a photograph touched on a mission page (spec 49)', () => {
+  /** Page 2 becomes a mission opener holding a copy of the photograph that also sits on page 1. */
+  const withMissionCopy = () => {
+    const base = preview()
+    const body = base.pages.find((page) => page.photos.length > 0 && page.slots.length > 0)!
+    const first = body.photos[0]!
+    const next = base.pages[base.pages.indexOf(body) + 1]!
+    return {
+      ...base,
+      pages: base.pages.map((page) =>
+        page === next
+          ? {
+              ...page,
+              template: 'missionSheet',
+              photos: [first],
+              slots: [body.slots[0]!],
+            }
+          : page,
+      ),
+    }
+  }
+
+  it('opens the panel of the mission page it was touched on, with « take the mission out », not the body page’s', async () => {
+    const { user } = open({ bookDraftPreview: vi.fn(async () => withMissionCopy()) })
+    await turn(user, 2)
+    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    await screen.findAllByRole('button', { name: /Auteur p1/ })
+    // The same photograph twice on the spread: the body page's, then the mission page's.
+    await user.click(screen.getAllByRole('button', { name: /Auteur p1/ }).at(-1)!)
+    expect(await screen.findByRole('button', { name: e.removeMission })).toBeVisible()
+    expect(screen.queryByRole('button', { name: e.enlarge })).toBeNull()
+  })
+})
