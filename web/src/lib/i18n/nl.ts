@@ -1888,6 +1888,14 @@ export const nl: UiText = {
     bookGuestbook: 'Woorden uit het gastenboek',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 bericht geschreven', other: `${t.number(count)} berichten geschreven` })}.${count > max ? ` De eerste ${t.number(max)} komen in het boek.` : ''} Spraakberichten komen niet in het boek.`,
+    bookEndpapersLegend: 'Schutbladen',
+    bookEndpapers: {
+      none: 'Geen',
+      colour: 'Effen kleur',
+      pattern: 'Marmerpapier',
+      mosaic: 'Mozaïek van de avond',
+    },
+    bookEndpapersHint: 'Twee pagina’s aan het begin en twee aan het einde van het boek, zoals het vel dat binnenin de kaft is geplakt. Het marmerpapier wordt voor jullie avond gemaakt; het mozaïek verzamelt de foto’s van het boek.',
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
     bookFormNote:
@@ -5606,6 +5614,7 @@ export const nl: UiText = {
       grid4: 'Vier foto’s',
       grid4Portrait: 'Vier staande foto’s',
       strip6: 'Zes foto’s',
+      endpaper: 'Schutblad (optie van het boek)',
     },
     resetPage: 'Terug naar de automatische opmaak',
     photoButton: (name: string, level: 'block' | 'check' | null) =>

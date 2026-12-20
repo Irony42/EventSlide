@@ -1,3 +1,4 @@
+import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { BookHostTexts } from '../../domain/book/bookHostTexts'
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
 import type { BookColours, BookStyleDef } from '../../domain/book/bookStyles'
@@ -67,6 +68,10 @@ export interface BookRenderInput {
   readonly host?: BookHostTexts
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
+  /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */
+  readonly endpapers?: Endpapers | null
+  /** The `thumb` rendition of a photograph, for the mosaic's small tiles; absent, the `display` one is reduced. */
+  thumb?(id: PhotoId): Promise<Uint8Array>
   /** The `display` rendition (a JPEG), on demand. A photograph that cannot be read ends the render. */
   photo(id: PhotoId): Promise<Uint8Array>
   /** The words of one page of the plan (of the printer version too: they are the same photographs). */

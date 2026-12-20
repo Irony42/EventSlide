@@ -314,6 +314,16 @@ export const toBookPreviewDto = (
   ...preview,
   gazette: preview.gazette satisfies BookPreviewGazetteDto | null,
   riso: preview.riso satisfies BookPreviewRisoDto | null,
+  endpapers:
+    preview.endpapers === null
+      ? null
+      : {
+          kind: preview.endpapers.kind,
+          variant: preview.endpapers.variant,
+          flat: preview.endpapers.flat,
+          ink: preview.endpapers.ink,
+          tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
+        },
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),

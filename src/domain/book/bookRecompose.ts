@@ -58,6 +58,7 @@ const planKey = (options: BookOptionsV2): string =>
     timeZone: options.timeZone,
     emptyCases: options.emptyCases,
     opener: options.opener,
+    endpapers: options.endpapers ?? 'none',
     missions: options.missions,
   })
 

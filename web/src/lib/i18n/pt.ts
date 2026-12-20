@@ -1875,6 +1875,14 @@ export const pt: UiText = {
     bookGuestbook: 'Recados do livro de recados',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensagem escrita', other: `${t.number(count)} mensagens escritas` })}.${count > max ? ` As ${t.number(max)} primeiras entrarão no livro.` : ''} As mensagens de voz não entram no livro.`,
+    bookEndpapersLegend: 'Guardas',
+    bookEndpapers: {
+      none: 'Sem guardas',
+      colour: 'Cor lisa',
+      pattern: 'Papel marmoreado',
+      mosaic: 'Mosaico da festa',
+    },
+    bookEndpapersHint: 'Duas páginas no início e duas no fim do livro, como a folha colada dentro da capa. O papel marmoreado é gerado para a sua festa; o mosaico reúne as fotos do livro.',
     bookPrintVersion: 'Versão para a gráfica',
     bookPrintVersionHint: 'Dois arquivos a mais, com sangria, para enviar a uma gráfica online.',
     bookFormNote:
@@ -5505,6 +5513,7 @@ export const pt: UiText = {
       grid4: 'Quatro fotos',
       grid4Portrait: 'Quatro retratos',
       strip6: 'Seis fotos',
+      endpaper: 'Guarda (opção do livro)',
     },
     resetPage: 'Voltar ao layout automático',
     photoButton: (name: string, level: 'block' | 'check' | null) =>

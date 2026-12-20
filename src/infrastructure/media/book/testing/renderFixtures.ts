@@ -1,4 +1,6 @@
 import type { OrnamentTrace } from '../draw/context'
+import type { EndpaperAssets } from '../draw/endpapers'
+import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
@@ -107,6 +109,14 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       photoTime: '21:47',
     },
     logo: null,
+    endpapers: resolveEndpapers(
+      options.endpapers,
+      options.style,
+      resolveBookColours(options.style, 345),
+      setup.photos,
+      'event-test',
+      pickCoverPhoto(plan),
+    ),
     photo: async (id) => bytes.get(id) as Uint8Array,
     pageTexts,
     closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
@@ -126,7 +136,12 @@ export const drawOne = async (
   input: BookRenderInput,
   name: string,
   draw: (ctx: DrawContext) => Promise<void>,
-  options: { readonly strict?: boolean; readonly page?: PlanPage; readonly ornaments?: OrnamentTrace[][] } = {},
+  options: {
+    readonly strict?: boolean
+    readonly page?: PlanPage
+    readonly ornaments?: OrnamentTrace[][]
+    readonly leaf?: number
+  } = {},
 ): Promise<DrawnPage> => {
   const doc = new PDFDocument({ size: [TRIM_PT, TRIM_PT], margin: 0, autoFirstPage: true, compress: false })
   const chunks: Buffer[] = []
@@ -137,7 +152,10 @@ export const drawOne = async (
   for (const id of wanted) bytes.set(id, await input.photo(id))
   const trace: TextTrace[] = []
   const ornaments: OrnamentTrace[] = []
+  const endpaper: EndpaperAssets = { thumbs: new Map(), tiles: new Map() }
+  for (const id of input.endpapers?.tiles ?? []) (endpaper.thumbs as Map<PhotoId, Uint8Array>).set(id, await input.photo(id))
   await draw({
+    endpaper,
     doc,
     mode: 'screen',
     withPrint: false,
@@ -165,6 +183,7 @@ export const drawAll = async (
     await drawOne(input, 'back', (ctx) => drawBackCover(ctx), options),
   ]
   let first = true
+  let leaf = 0
   for (const [i, page] of input.plan.pages.entries()) {
     const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
     for (const half of halves) {
@@ -172,12 +191,13 @@ export const drawAll = async (
         await drawOne(
           input,
           `${i}:${page.template}${half ?? ''}`,
-          (ctx) => drawPage(ctx, page, { firstMessages: first, ...(half !== undefined ? { half } : {}) }),
+          (ctx) => drawPage(ctx, page, { firstMessages: first, leaf, ...(half !== undefined ? { half } : {}) }),
           { ...options, page },
         ),
       )
     }
     if (page.template === 'messages') first = false
+    if (page.template === 'endpaper') leaf += 1
   }
   return out
 }

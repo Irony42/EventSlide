@@ -1,5 +1,6 @@
 import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { DrawContext } from './context'
+import { drawEndpaper } from './endpapers'
 import { drawChapter } from './chapters'
 import { drawMessages, drawQuote } from './guestbook'
 import { drawLetters } from './gazette'
@@ -15,7 +16,7 @@ import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawTha
 export const drawPage = async (
   ctx: DrawContext,
   page: PlanPage,
-  options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right' },
+  options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right'; readonly leaf?: number },
 ): Promise<void> => {
   const { texts, input } = ctx
   await drawPaper(ctx)
@@ -40,6 +41,8 @@ export const drawPage = async (
       return drawFavourites(ctx, page)
     case 'blank':
       return
+    case 'endpaper':
+      return drawEndpaper(ctx, options.leaf ?? 0)
     case 'dedication':
       return drawDedication(ctx)
     case 'textPage':
