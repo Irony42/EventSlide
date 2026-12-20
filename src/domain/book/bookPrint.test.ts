@@ -159,6 +159,17 @@ describe('printTarget (spec 48, A1)', () => {
     })
   })
 
+  it('keeps the shape of a thin box to the pixel: 2480 x 40 from a 400 x 300 photograph is 400 x 6, not a rounded-apart 6.45', () => {
+    expect(printTarget({ width: 400, height: 300 }, { width: 2480, height: 40 }, 'cover')).toEqual({
+      width: 400,
+      height: 6,
+    })
+    expect(printTarget({ width: 400, height: 300 }, { width: 40, height: 2480 }, 'cover')).toEqual({
+      width: 6,
+      height: 400,
+    })
+  })
+
   it('reduces a contained photograph to fit its box, never enlarges it, and keeps its own shape', () => {
     expect(
       printTarget({ width: 1600, height: 800 }, { width: 400, height: 400 }, 'contain'),

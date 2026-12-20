@@ -128,6 +128,7 @@ export const createPdfBookRenderer = ({
       return bytes
     }
 
+    let printOff = false
     const contextFor = (
       sink: Sink,
       ids: ReadonlySet<PhotoId>,
@@ -136,7 +137,8 @@ export const createPdfBookRenderer = ({
     ): DrawContext => ({
       doc: sink.doc,
       mode: sink.mode,
-      withPrint,
+      // Once the printer version is dropped the screen pages stop preparing printer-size images for it.
+      withPrint: withPrint && !printOff,
       input,
       faces,
       has: (id) => ids.has(id),
@@ -170,7 +172,6 @@ export const createPdfBookRenderer = ({
       const padding =
         printPages === null ? 0 : printPages.length - (input.plan.pages.length + wides)
       let printAt = 0
-      let printOff = false
       let firstMessages = true
       for (const page of input.plan.pages) {
         const texts =

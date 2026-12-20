@@ -136,10 +136,13 @@ export const printTarget = (
   // The largest region of the box's shape the source holds, and how many of its pixels each box pixel gets.
   const regionWidth = Math.min(source.width, (source.height * box.width) / box.height)
   const k = Math.min(1, regionWidth / box.width)
-  return {
-    width: Math.max(1, Math.round(box.width * k)),
-    height: Math.max(1, Math.round(box.height * k)),
+  // The larger side is rounded, the other follows from it, so a thin box keeps its shape to the pixel.
+  if (box.width >= box.height) {
+    const width = Math.max(1, Math.round(box.width * k))
+    return { width, height: Math.max(1, Math.round((width * box.height) / box.width)) }
   }
+  const height = Math.max(1, Math.round(box.height * k))
+  return { width: Math.max(1, Math.round((height * box.width) / box.height)), height }
 }
 
 /** A box whose longest side is over this many pixels at 300 dpi (a full page is 2 480, a double page 4 960) is drawn from the original. */

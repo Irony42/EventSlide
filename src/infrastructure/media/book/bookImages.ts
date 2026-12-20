@@ -66,7 +66,7 @@ export const prepareCover = async (
   focal?: BookFocal | null,
   print = false,
 ): Promise<Prepared> => {
-  const image = await uprightSize(bytes, print)
+  const image = print || (focal !== undefined && focal !== null) ? await uprightSize(bytes, print) : null
   if (focal === undefined || focal === null) {
     const to =
       print && image !== null ? printTarget(image, { width, height }, 'cover') : { width, height }
