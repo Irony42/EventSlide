@@ -912,8 +912,7 @@ describe('GET /api/events/:eventSlug/book/preview', () => {
   it('takes the design choices as a query: names for the enumerations, 0 or 1 for the flags', async () => {
     const agent = await signedIn(subject, 'moderator')
     const design =
-      '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1&autoRetouch=0'
-      '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1&missions=1'
+      '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1&missions=1&autoRetouch=0'
 
     const response = await agent.get(url(PREVIEW_QUERY + design))
 
