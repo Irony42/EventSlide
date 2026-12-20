@@ -168,6 +168,7 @@ export const photosUseCases = (
     readFacts: makeReadBookFacts({
       photos: adapters.photos,
       reactions: adapters.reactions,
+      missions: adapters.missions,
       guestbook: adapters.guestbook,
     }),
     measurer: adapters.bookText,
@@ -307,6 +308,7 @@ const draftDepsOf = (adapters: Adapters, policy: UseCasePolicy): BookDraftDeps =
   readFacts: makeReadBookFacts({
     photos: adapters.photos,
     reactions: adapters.reactions,
+    missions: adapters.missions,
     guestbook: adapters.guestbook,
   }),
   measurer: adapters.bookText,

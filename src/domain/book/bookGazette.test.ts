@@ -1,3 +1,4 @@
+import { asPhotoId } from '../shared/ids'
 import { describe, expect, it } from 'vitest'
 import { EVENT_LANGUAGES } from '../events/eventLanguage'
 import type { BookInput, BookPhoto } from './bookInput'
@@ -88,6 +89,22 @@ describe('chapterTopHearts', () => {
     expect(plan.pages.some((page) => page.template === 'favourites')).toBe(true)
     expect(chapterTopHearts(plan)[0]).toBe(1)
     expect(chapterTopHearts(plan)[1]).toBe(9)
+  })
+})
+
+describe('chapterTopHearts, the missions', () => {
+  it('does not count a mission page: its photographs are copies the chapters already counted', () => {
+    const plan = gazette(twoSections())
+    const loved = asPhotoId('loved')
+    const withMission = {
+      ...plan,
+      hearts: { ...plan.hearts, [loved]: 99 },
+      pages: [
+        ...plan.pages,
+        { template: 'missionOpen' as const, slots: [{ photoId: loved }], missionId: 'm' as never },
+      ],
+    }
+    expect(chapterTopHearts(withMission)).toEqual(chapterTopHearts(plan))
   })
 })
 

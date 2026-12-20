@@ -45,6 +45,7 @@ describe('bookOptionsSchema, the design choices of spec 46', () => {
     timeline: true,
     hourFooter: false,
     emptyCases: true,
+    autoRetouch: false,
     missions: true,
     printPreset: 'layflat',
   } as const
@@ -69,6 +70,7 @@ describe('bookOptionsSchema, the design choices of spec 46', () => {
     ['an unknown guest book object', { guestbook: 'scroll' }],
     ['a flag that is not a boolean', { timeline: 1 }],
     ['a flag spelled as a word', { emptyCases: 'yes' }],
+    ['the retouch spelled as a word', { autoRetouch: 'no' }],
     ['a missions flag that is not a boolean', { missions: 'on' }],
     ['a printer preset that is not one', { printPreset: 'rigid' }],
     ['the gallery QR, which spec 49 leaves out', { galleryQr: true }],

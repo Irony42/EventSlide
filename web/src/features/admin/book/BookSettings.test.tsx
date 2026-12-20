@@ -15,10 +15,12 @@ const CHOICES: BookChoices = {
   showAuthors: false,
   showCaptions: false,
   guestbook: false,
+  missions: false,
   endpapers: 'none',
   guestbookObject: 'auto',
   print: false,
   printPreset: 'standard',
+  retouch: true,
 }
 const LIMITS: BookLimits = {
   photos: 40,
@@ -124,6 +126,20 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ printPreset: 'layflat' })
   })
 
+  it('offers the automatic retouch, checked, whether or not the box prints, and says the preview is not retouched', async () => {
+    const onChange = draw()
+    const retouch = screen.getByLabelText(fr.admin.bookRetouch)
+    expect(retouch).toBeChecked()
+    expect(screen.getByText(fr.admin.bookRetouchHint)).toBeInTheDocument()
+    await userEvent.click(retouch)
+    expect(onChange).toHaveBeenCalledWith({ retouch: false })
+  })
+
+  it('shows the retouch unchecked when the last book was made without it', () => {
+    draw({ choices: { retouch: false } })
+    expect(screen.getByLabelText(fr.admin.bookRetouch)).not.toBeChecked()
+  })
+
   it('shows the authors and the captions in the preview only when they are switched on', async () => {
     const onChange = draw({ choices: { showAuthors: true, showCaptions: true } })
     await userEvent.click(screen.getByLabelText(fr.admin.bookShowAuthors))
@@ -138,6 +154,22 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ showAuthors: true }, 'authors')
     await userEvent.click(screen.getByLabelText(fr.admin.bookShowCaptions))
     expect(onChange).toHaveBeenCalledWith({ showCaptions: true }, 'captions')
+  })
+})
+
+describe('BookSettings, the missions chapter (spec 49)', () => {
+  it('offers the chapter, shows it as chosen, and sends the host’s choice with the missions to look at', async () => {
+    const onChange = draw({ choices: { missions: false } })
+    const box = screen.getByRole('checkbox', { name: fr.admin.bookMissions })
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(onChange).toHaveBeenCalledWith({ missions: true }, 'missions')
+  })
+
+  it('unticked, asks the preview to look at nothing in particular', async () => {
+    const onChange = draw({ choices: { missions: true } })
+    await userEvent.click(screen.getByRole('checkbox', { name: fr.admin.bookMissions }))
+    expect(onChange).toHaveBeenCalledWith({ missions: false }, undefined)
   })
 })
 

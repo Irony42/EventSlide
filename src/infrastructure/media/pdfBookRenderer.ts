@@ -24,7 +24,7 @@ import {
 import { setPageBoxes, setPageLayout, setSrgbOutputIntent } from './book/pdfkitBoxes'
 import { drawSpine } from './book/draw/covers'
 import { buildSrgbProfile } from './book/srgbProfile'
-import type { Prepared } from './book/bookImages'
+import { meanLuminance, type Prepared } from './book/bookImages'
 import type { EndpaperAssets } from './book/draw/endpapers'
 
 /**
@@ -153,6 +153,17 @@ export const createPdfBookRenderer = ({
       return bytes
     }
 
+    // The light of each photograph, a number kept for the book: measured on its thumb, never on the original.
+    const lumas = new Map<PhotoId, number>()
+    const luma = async (id: PhotoId): Promise<number> => {
+      let mean = lumas.get(id)
+      if (mean === undefined) {
+        mean = await meanLuminance(await input.thumb(id))
+        lumas.set(id, mean)
+      }
+      return mean
+    }
+
     let printOff = false
     const contextFor = (
       sink: Sink,
@@ -169,6 +180,7 @@ export const createPdfBookRenderer = ({
       faces,
       has: (id) => ids.has(id),
       source,
+      luma,
       prepared,
       texts,
       endpaper: endpaperAssets,
@@ -222,7 +234,7 @@ export const createPdfBookRenderer = ({
       if (input.endpapers?.kind === 'mosaic') {
         const thumbs = endpaperAssets.thumbs as Map<PhotoId, Uint8Array>
         for (const id of input.endpapers.tiles) {
-          thumbs.set(id, await (input.thumb === undefined ? input.photo(id, 'display') : input.thumb(id)))
+          thumbs.set(id, await input.thumb(id))
           await new Promise<void>((resolve) => setImmediate(resolve))
         }
       }

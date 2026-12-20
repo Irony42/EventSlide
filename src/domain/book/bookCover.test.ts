@@ -22,6 +22,15 @@ const photoPage = (...ids: string[]): PlanPage => ({
 })
 
 describe('pickCoverPhoto', () => {
+  it('does not take a photograph only a mission page holds', () => {
+    const mission: PlanPage = {
+      template: 'missionOpen',
+      slots: [{ photoId: asPhotoId('m') }],
+      missionId: 'x' as never,
+    }
+    expect(pickCoverPhoto(planOf([photoPage('a'), mission], { a: 1, m: 9 }))).toBe('a')
+  })
+
   it('takes the most loved photograph', () => {
     expect(pickCoverPhoto(planOf([photoPage('a', 'b'), photoPage('c')], { b: 3, c: 5 }))).toBe('c')
   })

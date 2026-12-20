@@ -99,6 +99,7 @@ export interface RequestAlbumBookV2 extends RequestFields {
   readonly timeline?: BookDesignOptions['timeline']
   readonly hourFooter?: BookDesignOptions['hourFooter']
   readonly emptyCases?: BookDesignOptions['emptyCases']
+  readonly autoRetouch?: BookDesignOptions['autoRetouch']
   readonly missions?: BookDesignOptions['missions']
   readonly printPreset?: BookDesignOptions['printPreset']
   /** The host's browser zone; anything unreadable or absent becomes Paris. */

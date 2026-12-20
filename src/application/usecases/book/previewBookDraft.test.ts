@@ -98,3 +98,11 @@ describe('previewBookDraft', () => {
     expect(preview?.thanks.names).toEqual([{ name: 'Zoë', photoCount: 3 }])
   })
 })
+
+describe('previewBookDraft, the event', () => {
+  it('refuses an event that does not exist, as it refuses one with no draft to read', async () => {
+    const result = await makePreviewBookDraft(world())({ eventId: asEventId('nobody') })
+
+    expect(result.ok).toBe(false)
+  })
+})

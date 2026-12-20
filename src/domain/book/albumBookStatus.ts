@@ -61,6 +61,7 @@ export const BOOK_STALE_REASONS = [
   'captionChanged',
   'messageRemoved',
   'fileMissing',
+  'missionChanged',
 ] as const
 export type BookStaleReason = (typeof BOOK_STALE_REASONS)[number]
 

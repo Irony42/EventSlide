@@ -29,6 +29,8 @@ export const readPresentWords = async (
     readonly options: Pick<BookOptionsV2, 'showAuthors'>
     readonly rows: readonly BookPhoto[]
     readonly messageAuthors: ReadonlyMap<GuestbookEntryId, GuestId>
+    /** Spec 49: missions the host took out, whose prompt the editor shows beside 'Put back'. */
+    readonly extraMissions?: readonly MissionId[] | undefined
   },
 ): Promise<{
   readonly names: ReadonlyMap<GuestId, string>
@@ -43,6 +45,7 @@ export const readPresentWords = async (
       if (id !== null) missionIds.add(id)
     }
   }
+  for (const id of input.extraMissions ?? []) missionIds.add(id)
   const prompts = new Map<MissionId, string>()
   if (missionIds.size > 0) {
     for (const mission of await missions.findByIds(eventId, [...missionIds])) {

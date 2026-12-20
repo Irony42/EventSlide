@@ -10,7 +10,7 @@ export const pickCoverPhoto = (plan: BookPlan): PhotoId | null => {
   let best: PhotoId | null = null
   let bestHearts = -1
   for (const page of plan.pages) {
-    if (page.template === 'favourites') continue
+    if (page.template === 'favourites' || page.missionId !== undefined) continue
     for (const slot of page.slots) {
       const hearts = plan.hearts[slot.photoId] ?? 0
       if (hearts > bestHearts) {

@@ -139,10 +139,18 @@ export const drawPhoto = async (
   template: TemplateId,
   index: number,
   extras: PhotoExtras,
+): Promise<void> => drawPhotoIn(ctx, id, template, slotFor(ctx, template, index), extras)
+
+/** The same, in a slot the caller chose (a cell of a mission sheet): the style mounts the photograph as it always does. */
+export const drawPhotoIn = async (
+  ctx: DrawContext,
+  id: PhotoId,
+  template: TemplateId,
+  slot: TemplateSlot,
+  extras: PhotoExtras,
 ): Promise<void> => {
   const { doc, input } = ctx
   const style = input.style
-  const slot = slotFor(ctx, template, index)
   const rect = toRect(ctx, slot, BOOK_TEMPLATES[template].span)
   const contain = isContained(style, template, slot)
 

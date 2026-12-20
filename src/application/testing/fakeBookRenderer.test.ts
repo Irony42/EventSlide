@@ -26,6 +26,7 @@ const inputOf = (
     plan,
     numbers: bookNumbers(plan, photos),
     printPages: over.printPages ?? null,
+    retouch: true,
     style: BOOK_STYLE_DEFS.classique,
     colours: resolveBookColours('classique', 305),
     language: 'fr',
@@ -37,6 +38,7 @@ const inputOf = (
       over.onPhoto?.(id)
       return new Uint8Array([1])
     },
+    thumb: async () => new Uint8Array([1]),
     pageTexts: async () => EMPTY,
     closing: { videosNote: null, voicesNote: null, extraMessagesNote: null },
   }

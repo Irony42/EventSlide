@@ -35,6 +35,8 @@ export interface DrawContext {
    */
   readonly has: (id: PhotoId) => boolean
   readonly source: (id: PhotoId, source: PhotoSource) => Promise<Uint8Array>
+  /** The mean luminance of a photograph (0 to 255), measured once on its thumbnail; absent, nothing is lifted (spec 48, 4.3). */
+  readonly luma?: (id: PhotoId) => Promise<number>
   /** What was prepared from them, by box. */
   readonly prepared: Map<string, Prepared>
   readonly texts: PageTexts

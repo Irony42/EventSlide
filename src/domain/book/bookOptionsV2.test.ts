@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { THEME_AMBIANCES } from '../events/eventTheme'
 import {
+  autoRetouchOf,
   BOOK_COVERS,
   BOOK_ENDPAPERS,
   BOOK_GUESTBOOKS,
@@ -84,7 +85,7 @@ describe('designOptionsOf (spec 46)', () => {
     expect(Object.keys(designOptionsOf({ cover: undefined }))).toEqual([])
   })
 
-  it('carries all seven', () => {
+  it('carries all eight', () => {
     const all = {
       cover: 'roll',
       opener: 'tab',
@@ -93,6 +94,7 @@ describe('designOptionsOf (spec 46)', () => {
       timeline: true,
       hourFooter: true,
       emptyCases: true,
+      autoRetouch: false,
     } as const
 
     expect(designOptionsOf(all)).toEqual(all)
@@ -101,6 +103,14 @@ describe('designOptionsOf (spec 46)', () => {
   it('keeps the printer preset only once the host chose it', () => {
     expect(designOptionsOf({ printPreset: 'layflat' })).toEqual({ printPreset: 'layflat' })
     expect(Object.keys(designOptionsOf({ printPreset: undefined }))).toEqual([])
+  })
+
+  it('reads an absent retouch as on, and only an explicit false as off (spec 48, question 1)', () => {
+    expect(autoRetouchOf({})).toBe(true)
+    expect(autoRetouchOf({ autoRetouch: undefined })).toBe(true)
+    expect(autoRetouchOf({ autoRetouch: true })).toBe(true)
+    expect(autoRetouchOf({ autoRetouch: false })).toBe(false)
+    expect(designOptionsOf({ autoRetouch: undefined })).toEqual({})
   })
 
   it('keeps the missions flag only once the host chose it', () => {

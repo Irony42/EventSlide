@@ -144,6 +144,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
         timeline: query.timeline,
         hourFooter: query.hourFooter,
         emptyCases: query.emptyCases,
+        autoRetouch: query.autoRetouch,
         missions: query.missions,
         timeZone: query.timeZone,
       })

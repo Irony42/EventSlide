@@ -25,7 +25,7 @@ export const stickerNumber = (ctx: DrawContext, id: PhotoId): string => {
 /** The tilt of a sticker, in degrees: the polaroid hash scaled to at most 1.2. */
 export const stickerTilt = (id: string): number => (polaroidRotation(id) / 4) * COLLECTION_TOKENS.tilt
 
-const pastille = (ctx: DrawContext, at: Rect, text: string, size: number): void => {
+export const pastille = (ctx: DrawContext, at: Rect, text: string, size: number): void => {
   const { doc } = ctx
   doc.save().roundedRect(at.x, at.y, at.w, at.h, at.h / 2).fill(COLLECTION_TOKENS.yellow).restore()
   noteOrnament(ctx, 'pastille', at)

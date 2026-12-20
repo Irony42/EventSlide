@@ -2456,6 +2456,9 @@ export const es: UiText = {
     bookGuestbook: 'Palabras del libro de visitas',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensaje escrito', other: `${t.number(count)} mensajes escritos` })}.${count > max ? ` Los primeros ${t.number(max)} irán en el libro.` : ''} Los mensajes de voz no van en el libro.`,
+    bookMissions: 'Un capítulo por misión',
+    bookMissionsHint:
+      'Para cada misión respondida al menos 3 veces: una doble página, con la respuesta más querida como apertura y las respuestas en hoja de contactos. Sin efecto si no hay ninguna.',
     bookEndpapersLegend: 'Guardas',
     bookEndpapers: {
       none: 'Sin guardas',
@@ -2492,6 +2495,9 @@ export const es: UiText = {
         'Un libro que se abre plano: cubierta en una hoja con lomo, dobles páginas sin cortar.',
       noBleed: 'Sin sangrado: lo añade la imprenta. Cubierta en dos páginas.',
     },
+    bookRetouch: 'Retoque automático',
+    bookRetouchHint:
+      'Aclara un poco las fotos oscuras en los PDF y da algo de nitidez a la versión para la imprenta. La vista previa junto al formulario no está retocada.',
     bookFormNote:
       'Solo se incluyen las fotos publicadas. El número de páginas se indica cuando el libro está listo.',
     bookCreate: 'Crear el libro',
@@ -5765,6 +5771,9 @@ export const es: UiText = {
       endpaper: 'Guarda (opción del libro)',
     },
     resetPage: 'Volver a la maquetación automática',
+    removeMission: 'Quitar esta misión del libro',
+    missionsOut: 'Misiones quitadas',
+    restoreMission: 'Volver a poner',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto de ${name}${level === 'block' ? ', por corregir' : level === 'check' ? ', por revisar' : ''}`,
     trayTitle: 'Fotos fuera del libro',
@@ -5895,15 +5904,16 @@ export const es: UiText = {
     coverSet: 'Portada cambiada.',
     layoutSet: 'Maquetación cambiada.',
     pageReset: 'Maquetación automática restablecida.',
+    missionRemoved: 'Misión quitada del libro.',
+    missionRestored: 'Misión puesta de nuevo en el libro.',
     cropped: 'Encuadre guardado.',
     acked: 'Punto dejado así.',
     unacked: 'Punto por revisar de nuevo.',
     cropTitle: 'Recortar la foto',
-    cropHint:
-      'Toque el punto que debe quedar en el centro de la foto, o ajústelo con los controles deslizantes. La foto nunca se corta en su álbum.',
-    cropPicture: 'Elegir el punto que queda en el centro',
-    cropX: 'Horizontalmente',
-    cropY: 'Verticalmente',
+    cropHint: 'Arrastre la foto y haga zoom para elegir lo que aparece en la página.',
+    cropPicture: 'Marco de la página sobre la foto: arrástrelo o use las flechas del teclado',
+    cropZoom: 'Zoom',
+    cropPreview: 'Vista previa en la página',
     cropAuto: 'Encuadre automático',
     cropSave: 'Guardar',
     validateTitle: '¿Validar el libro?',

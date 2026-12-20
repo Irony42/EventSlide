@@ -2385,6 +2385,9 @@ export const en: UiText = {
     bookGuestbook: 'Guest book words',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 written message', other: `${t.number(count)} written messages` })}.${count > max ? ` The first ${t.number(max)} will go in the book.` : ''} Voice messages do not go in the book.`,
+    bookMissions: 'A chapter for each mission',
+    bookMissionsHint:
+      'For each mission answered at least 3 times: a double page, the most loved answer on the opening and the answers as a contact sheet. No effect when there are none.',
     bookEndpapersLegend: 'Endpapers',
     bookEndpapers: {
       none: 'None',
@@ -2420,6 +2423,9 @@ export const en: UiText = {
         'A book that opens flat: cover as one sheet with a spine, double pages kept in one piece.',
       noBleed: 'No bleed: the printer adds it. Two-page cover.',
     },
+    bookRetouch: 'Automatic retouch',
+    bookRetouchHint:
+      'Lifts dark photos a little in the PDFs and lightly sharpens the printer version. The preview beside the form is not retouched.',
     bookFormNote:
       'Only published photos are included. The page count is given when the book is ready.',
     bookCreate: 'Create the book',
@@ -5661,6 +5667,9 @@ export const en: UiText = {
       endpaper: 'Endpaper (book option)',
     },
     resetPage: 'Back to the automatic layout',
+    removeMission: 'Take this mission out of the book',
+    missionsOut: 'Missions taken out',
+    restoreMission: 'Put back',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo by ${name}${level === 'block' ? ', to fix' : level === 'check' ? ', to check' : ''}`,
     trayTitle: 'Photos outside the book',
@@ -5793,15 +5802,16 @@ export const en: UiText = {
     coverSet: 'Cover changed.',
     layoutSet: 'Layout changed.',
     pageReset: 'Automatic layout restored.',
+    missionRemoved: 'Mission taken out of the book.',
+    missionRestored: 'Mission put back in the book.',
     cropped: 'Crop saved.',
     acked: 'Point left as it is.',
     unacked: 'Point to check again.',
     cropTitle: 'Crop the photo',
-    cropHint:
-      'Touch the point to keep at the centre of the photo, or set it with the sliders. The photo is never cut in your album.',
-    cropPicture: 'Choose the point to keep at the centre',
-    cropX: 'Horizontally',
-    cropY: 'Vertically',
+    cropHint: 'Drag the photo and zoom to choose what appears on the page.',
+    cropPicture: 'Page frame on the photo: drag it, or use the arrow keys',
+    cropZoom: 'Zoom',
+    cropPreview: 'Preview on the page',
     cropAuto: 'Automatic crop',
     cropSave: 'Save',
     validateTitle: 'Approve the book?',

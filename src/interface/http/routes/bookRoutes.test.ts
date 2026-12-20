@@ -701,6 +701,7 @@ describe('the request body, 3.14 and 3.15', () => {
       'timeline',
       'hourFooter',
       'emptyCases',
+      'autoRetouch',
       'missions',
       'printPreset',
     ]) {
@@ -717,6 +718,7 @@ describe('the request body, 3.14 and 3.15', () => {
       timeline: true,
       hourFooter: false,
       emptyCases: true,
+      autoRetouch: false,
       missions: true,
       printPreset: 'glued',
     })
@@ -730,6 +732,7 @@ describe('the request body, 3.14 and 3.15', () => {
       timeline: true,
       hourFooter: false,
       emptyCases: true,
+      autoRetouch: false,
       missions: true,
       printPreset: 'glued',
     })
@@ -742,6 +745,7 @@ describe('the request body, 3.14 and 3.15', () => {
     ['endpapers that are not one', { endpapers: 'marble' }],
     ['an unknown guest book object', { guestbook: 'scroll' }],
     ['a flag sent as a word', { timeline: 'yes' }],
+    ['the retouch sent as a word', { autoRetouch: 'off' }],
   ])('refuses %s in the v2 body', async (_name, extra) => {
     const agent = await signedIn(subject, 'owner')
 
@@ -912,7 +916,7 @@ describe('GET /api/events/:eventSlug/book/preview', () => {
   it('takes the design choices as a query: names for the enumerations, 0 or 1 for the flags', async () => {
     const agent = await signedIn(subject, 'moderator')
     const design =
-      '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1&missions=1'
+      '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1&missions=1&autoRetouch=0'
 
     const response = await agent.get(url(PREVIEW_QUERY + design))
 
@@ -924,6 +928,7 @@ describe('GET /api/events/:eventSlug/book/preview', () => {
     ['an unknown cover', PREVIEW_QUERY + '&cover=gold'],
     ['a design flag spelled true', PREVIEW_QUERY + '&timeline=true'],
     ['a design flag of 2', PREVIEW_QUERY + '&hourFooter=2'],
+    ['the retouch spelled false', PREVIEW_QUERY + '&autoRetouch=false'],
     ['the missions flag spelled true', PREVIEW_QUERY + '&missions=true'],
     ['the gallery QR, which is not an option', PREVIEW_QUERY + '&galleryQr=1'],
     ['an unknown guest book object', PREVIEW_QUERY + '&guestbook=scroll'],

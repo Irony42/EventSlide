@@ -1006,6 +1006,7 @@ const requestBookBodyV2 = z.strictObject({
   timeline: z.boolean().optional(),
   hourFooter: z.boolean().optional(),
   emptyCases: z.boolean().optional(),
+  autoRetouch: z.boolean().optional(),
   missions: z.boolean().optional(),
   // Spec 48: the printer preset; absent is `standard`.
   printPreset: z.enum(BOOK_PRINT_PRESETS).optional(),
@@ -1238,6 +1239,7 @@ export const previewBookQuery = z.strictObject({
   timeline: queryBit.optional(),
   hourFooter: queryBit.optional(),
   emptyCases: queryBit.optional(),
+  autoRetouch: queryBit.optional(),
   missions: queryBit.optional(),
   timeZone: z.string().min(1).max(64).optional(),
 })

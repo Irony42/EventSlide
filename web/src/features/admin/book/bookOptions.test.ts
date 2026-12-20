@@ -22,6 +22,8 @@ const CHOICES: BookChoices = {
   print: true,
   printPreset: 'glued',
   endpapers: 'none',
+  missions: false,
+  retouch: true,
 }
 const LIMITS: BookLimits = {
   photos: 40,
