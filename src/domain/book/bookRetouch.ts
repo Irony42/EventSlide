@@ -11,9 +11,9 @@
  */
 
 /** Mean luminance (0 to 255) at and above which a photograph is left as it is. */
-export const DARK_MEAN = 80
+export const DARK_MEAN = 45
 /** Under `DARK_MEAN` by this much the lift is complete: between the two it eases in, so two near-identical photographs are not treated differently. */
-export const DARK_EASE = 20
+export const DARK_EASE = 15
 /** The mean luminance a lifted photograph is aimed at. */
 export const TARGET_MEAN = 95
 /** The strongest lift, however dark the photograph. */
@@ -25,10 +25,31 @@ export const MIN_GAMMA = 1.02
 export const MEASURE_SIDE = 64
 
 /**
- * The output sharpening of the printer version: a light unsharp mask (`sigma` in pixels at the printer's resolution),
- * little in the flat areas, more on the edges. Tuned on the bench of PR 2 against dark party photographs.
+ * The output sharpening of the printer version: a light 3 x 3 unsharp kernel (the four neighbours at `-amount`, the centre at
+ * `1 + 4 * amount`, so a flat area keeps its level) on the RGB pixels, once at the final size. It gives the edge energy of the
+ * spec's `sharpen({ sigma: 0.6, m1: 0.3, m2: 1.2 })` on the bench photographs (+3 to +14 %) for a third of its time: `sharpen`
+ * goes through the Lab colour space, which doubled the cost of every printer photograph.
+ */
+export const OUTPUT_SHARPEN_AMOUNT = 0.06
+
+/**
+ * The spec's own sharpening (through Lab), kept for a photograph that is lifted: in `sharp`, a `convolve` after a `gamma(1, g)`
+ * breaks the levels (a 40 comes out 13), so a lifted photograph is sharpened the slower way. Same strength.
  */
 export const OUTPUT_SHARPEN = { sigma: 0.6, m1: 0.3, m2: 1.2 } as const
+
+/** The convolution kernel of `OUTPUT_SHARPEN_AMOUNT`, row by row. */
+export const OUTPUT_SHARPEN_KERNEL: readonly number[] = [
+  0,
+  -OUTPUT_SHARPEN_AMOUNT,
+  0,
+  -OUTPUT_SHARPEN_AMOUNT,
+  1 + 4 * OUTPUT_SHARPEN_AMOUNT,
+  -OUTPUT_SHARPEN_AMOUNT,
+  0,
+  -OUTPUT_SHARPEN_AMOUNT,
+  0,
+]
 
 /**
  * The gamma that lifts a photograph of this mean luminance (0 to 255, sRGB-encoded): 1 for no lift. The gamma that would
@@ -45,10 +66,10 @@ export const liftFor = (mean: number): number => {
 
 /** What `bookImages.ts` does to a photograph once it is cut and resized. */
 export interface Finish {
-  /** Measure the photograph and lift it if it is dark. */
-  readonly lift: boolean
+  /** The gamma that lifts it (`liftFor` of its measured luminance); 1 leaves it alone. */
+  readonly gamma: number
   /** The output sharpening (the printer version only). */
   readonly sharpen: boolean
 }
 
-export const NO_FINISH: Finish = { lift: false, sharpen: false }
+export const NO_FINISH: Finish = { gamma: 1, sharpen: false }

@@ -4,11 +4,11 @@ import { extractRect } from '../../../domain/book/bookFocal'
 import { printTarget } from '../../../domain/book/bookPrint'
 import {
   type Finish,
-  liftFor,
   MEASURE_SIDE,
   MIN_GAMMA,
   NO_FINISH,
   OUTPUT_SHARPEN,
+  OUTPUT_SHARPEN_KERNEL,
 } from '../../../domain/book/bookRetouch'
 import { NIGHT_MEAN, RISO_TOKENS, toneLevel } from '../../../domain/book/bookRiso'
 
@@ -86,10 +86,14 @@ export const meanLuminance = async (bytes: Uint8Array): Promise<number> => {
  * white where they are: `gamma(1, g)` is `x ** (1 / g)` after the resize, checked by `bookImages.test.ts`; `gamma(g, 1)` darkens), then the output sharpening.
  * `sharp` runs the steps in its own order whatever the order of the calls.
  */
-const retouched = async (pipeline: Sharp, bytes: Uint8Array, finish: Finish): Promise<Sharp> => {
-  const lift = finish.lift ? liftFor(await meanLuminance(bytes)) : 1
-  const lifted = lift >= MIN_GAMMA ? pipeline.gamma(1, lift) : pipeline
-  return finish.sharpen ? lifted.sharpen(OUTPUT_SHARPEN) : lifted
+const retouched = (pipeline: Sharp, finish: Finish): Sharp => {
+  const isLifted = finish.gamma >= MIN_GAMMA
+  const lifted = isLifted ? pipeline.gamma(1, finish.gamma) : pipeline
+  if (!finish.sharpen) return lifted
+  // A convolution after the lift breaks the levels in `sharp`: a lifted photograph (rare) takes the slower `sharpen`.
+  return !isLifted
+    ? lifted.convolve({ width: 3, height: 3, kernel: [...OUTPUT_SHARPEN_KERNEL] })
+    : lifted.sharpen(OUTPUT_SHARPEN)
 }
 
 /**
@@ -111,15 +115,12 @@ export const prepareCover = async (
     const to =
       print && image !== null ? printTarget(image, { width, height }, 'cover') : { width, height }
     return toPrepared(
-      await (
-        await retouched(
+      await retouched(
           sharp(bytes, opening(print))
             .rotate()
             .resize(to.width, to.height, { fit: 'cover', position: 'attention' }),
-          bytes,
           finish,
-        )
-      )
+)
         .jpeg(jpegOf(quality, print))
         .toBuffer({ resolveWithObject: true }),
     )
@@ -128,13 +129,10 @@ export const prepareCover = async (
   const rect = extractRect(image ?? { width, height }, width / height, focal)
   const to = print ? printTarget(rect, { width, height }, 'cover') : { width, height }
   return toPrepared(
-    await (
-      await retouched(
+    await retouched(
         sharp(bytes, opening(print)).rotate().extract(rect).resize(to.width, to.height, { fit: 'cover' }),
-        bytes,
         finish,
-      )
-    )
+)
       .jpeg(jpegOf(quality, print))
       .toBuffer({ resolveWithObject: true }),
   )
@@ -152,15 +150,12 @@ export const prepareContain = async (
   const image = print ? await uprightSize(bytes, print) : null
   const to = image === null ? { width, height } : printTarget(image, { width, height }, 'contain')
   return toPrepared(
-    await (
-      await retouched(
+    await retouched(
         sharp(bytes, opening(print))
           .rotate()
           .resize(to.width, to.height, { fit: 'inside', withoutEnlargement: true }),
-        bytes,
         finish,
-      )
-    )
+)
       .jpeg(jpegOf(quality, print))
       .toBuffer({ resolveWithObject: true }),
   )

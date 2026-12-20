@@ -122,6 +122,7 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
       if (id === setup.failOn) throw new Error('unreadable')
       return bytes.get(id) as Uint8Array
     },
+    thumb: async (id) => bytes.get(id) as Uint8Array,
     pageTexts,
     closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
   }
@@ -608,6 +609,29 @@ describe('createPdfBookRenderer', () => {
         expect(before).toBeLessThan(40)
         expect(after).toBeGreaterThan(1.1 * before)
       }
+    })
+
+    it('measures the light on the thumb, once per photograph, and never reads an original for it', async () => {
+      const thumbs: string[] = []
+      const sources: string[] = []
+      const input = await inputOf({ photos: album(8), colour: DARK, options: { style: 'magazine', printVersion: true } })
+      const counted: BookRenderInput = {
+        ...input,
+        thumb: async (id) => {
+          thumbs.push(id)
+          return input.thumb(id)
+        },
+        photo: async (id, source) => {
+          sources.push(source)
+          return input.photo(id, source)
+        },
+      }
+
+      await render(counted, false)
+
+      expect(thumbs.length).toBeGreaterThan(0)
+      expect(new Set(thumbs).size).toBe(thumbs.length)
+      expect(sources.length).toBeGreaterThan(0)
     })
 
     it('leaves a normal photograph as it is in the screen file, retouch on or off', async () => {

@@ -65,6 +65,7 @@ const COUNT = Number(flag('--photos') ?? 74)
 const ORIGINALS = flag('--originals')
 const NO_PNG = process.argv.includes('--no-png')
 /** `--no-retouch` draws without the automatic retouch of the photographs (spec 48, PR 2), to time and weigh it against the default. */
+const thumbs = new Map<string, Buffer>()
 const RETOUCH = !process.argv.includes('--no-retouch')
 const PRINT_PNG = process.argv.includes('--print')
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
@@ -419,6 +420,21 @@ const main = async (): Promise<void> => {
         const file = fileOf.get(id)
         if (file === undefined) return bytes.get(id) as Uint8Array
         return readFile(source === 'original' ? file.original : file.display)
+      },
+      // The stored `thumb` rendition (320 px), made once per photograph here as the ingest makes it once.
+      thumb: async (id) => {
+        let thumb = thumbs.get(id)
+        if (thumb === undefined) {
+          const file = fileOf.get(id)
+          const whole =
+            file === undefined ? (bytes.get(id) as Uint8Array) : await readFile(file.display)
+          thumb = await sharp(whole)
+            .resize(320, 320, { fit: 'inside' })
+            .jpeg({ quality: 80 })
+            .toBuffer()
+          thumbs.set(id, thumb)
+        }
+        return thumb
       },
       pageTexts,
       closing: {

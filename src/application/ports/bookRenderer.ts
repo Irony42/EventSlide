@@ -77,6 +77,11 @@ export interface BookRenderInput {
    * chooses by `printSourceFor`), `display` for everything else and for a screen book alone. A photograph that cannot be read ends the render.
    */
   photo(id: PhotoId, source: PhotoSource): Promise<Uint8Array>
+  /**
+   * The photograph's small `thumb` rendition, on demand: what the retouch measures the light of (spec 48, 4.3), so that the
+   * original is not decoded a second time for a number. A photograph that has none reads as its `display` file.
+   */
+  thumb(id: PhotoId): Promise<Uint8Array>
   /** The words of one page of the plan (of the printer version too: they are the same photographs). */
   pageTexts(page: PlanPage): Promise<PageTexts>
   /** Counts the book's closing page speaks of. */

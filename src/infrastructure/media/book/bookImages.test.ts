@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { NO_FINISH } from '../../../domain/book/bookRetouch'
+import { liftFor, NO_FINISH } from '../../../domain/book/bookRetouch'
 import {
   kraftTexture,
   meanLuminance,
@@ -244,8 +244,8 @@ describe('the retouch of a photograph (spec 48, 4.3)', () => {
     }
     return sharp(raw, { raw: { width, height, channels: 3 } }).jpeg({ quality: 98, chromaSubsampling: '4:4:4' }).toBuffer()
   }
-  const LIFT = { lift: true, sharpen: false }
-  const SHARPEN = { lift: false, sharpen: true }
+  const LIFT = { gamma: 1.4, sharpen: false }
+  const SHARPEN = { gamma: 1, sharpen: true }
   const pixels = async (jpeg: Uint8Array): Promise<{ data: Buffer; width: number }> => {
     const { data, info } = await sharp(jpeg).raw().toBuffer({ resolveWithObject: true })
     return { data, width: info.width }
@@ -290,16 +290,28 @@ describe('the retouch of a photograph (spec 48, 4.3)', () => {
     expect(tinted[0]).toBeLessThan(tinted[1]! * 2.2)
   })
 
+  it('keeps the levels of a photograph that is both lifted and sharpened (a convolution after a gamma breaks them in sharp)', async () => {
+    const both = await prepareCover(await photo(40, 40, 40), 400, 300, 92, null, true, { gamma: 1.4, sharpen: true })
+
+    const [r] = at(await pixels(both.jpeg), 200, 200)
+
+    expect(r).toBeGreaterThan(64)
+    expect(r).toBeLessThan(72)
+  })
+
   it('leaves a normal photograph byte for byte as it was, the threshold being readable', async () => {
     const normal = await photo(150, 120, 100)
+    // What the renderer asks for a photograph of that light: no lift at all.
+    const asked = { gamma: liftFor(await meanLuminance(normal)), sharpen: false }
+    expect(asked.gamma).toBe(1)
 
     for (const print of [false, true]) {
       const plain = await prepareCover(normal, 400, 300, 90, null, print, NO_FINISH)
-      const retouched = await prepareCover(normal, 400, 300, 90, null, print, LIFT)
+      const retouched = await prepareCover(normal, 400, 300, 90, null, print, asked)
       expect(retouched.jpeg.equals(plain.jpeg)).toBe(true)
     }
     const contained = await prepareContain(normal, 400, 300, 90, true, NO_FINISH)
-    expect((await prepareContain(normal, 400, 300, 90, true, LIFT)).jpeg.equals(contained.jpeg)).toBe(true)
+    expect((await prepareContain(normal, 400, 300, 90, true, asked)).jpeg.equals(contained.jpeg)).toBe(true)
   })
 
   it('lifts a contained photograph and one with a focal point too', async () => {

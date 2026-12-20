@@ -38,6 +38,7 @@ const inputOf = (
       over.onPhoto?.(id)
       return new Uint8Array([1])
     },
+    thumb: async () => new Uint8Array([1]),
     pageTexts: async () => EMPTY,
     closing: { videosNote: null, voicesNote: null, extraMessagesNote: null },
   }

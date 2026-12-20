@@ -109,6 +109,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     },
     logo: null,
     photo: async (id) => bytes.get(id) as Uint8Array,
+    thumb: async (id) => bytes.get(id) as Uint8Array,
     pageTexts,
     closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
   }

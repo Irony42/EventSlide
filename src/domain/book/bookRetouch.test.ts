@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { DARK_EASE, DARK_MEAN, liftFor, MAX_GAMMA, MIN_GAMMA, TARGET_MEAN } from './bookRetouch'
 
 describe('liftFor', () => {
-  it('leaves a normal or bright photograph alone', () => {
+  it('leaves a normal, a bright and a low-key photograph alone (the champagne photograph of the bench, mean 56)', () => {
+    expect(liftFor(56)).toBe(1)
+    expect(liftFor(50)).toBe(1)
     expect(liftFor(200)).toBe(1)
     expect(liftFor(128)).toBe(1)
     expect(liftFor(DARK_MEAN)).toBe(1)
   })
 
   it('lifts a very dark photograph by the cap, and no more', () => {
-    expect(liftFor(40)).toBe(MAX_GAMMA)
+    expect(liftFor(25)).toBe(MAX_GAMMA)
     expect(liftFor(5)).toBe(MAX_GAMMA)
   })
 
@@ -32,11 +34,12 @@ describe('liftFor', () => {
 
   it('eases in under the threshold: two near-identical photographs are not treated differently', () => {
     expect(liftFor(DARK_MEAN - 0.5)).toBeLessThan(MIN_GAMMA + 0.05)
-    expect(liftFor(DARK_MEAN - DARK_EASE)).toBeGreaterThan(1.1)
+    expect(liftFor(DARK_MEAN - DARK_EASE)).toBe(MAX_GAMMA)
+    expect(liftFor(DARK_MEAN - DARK_EASE / 2)).toBeGreaterThan(1.1)
   })
 
   it('takes a moderately dark photograph to its target, not past it', () => {
-    const mean = 62
+    const mean = 38
     const gamma = liftFor(mean)
 
     expect(255 * (mean / 255) ** (1 / gamma)).toBeLessThanOrEqual(TARGET_MEAN + 0.5)

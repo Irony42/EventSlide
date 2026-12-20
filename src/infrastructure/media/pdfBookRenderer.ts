@@ -20,7 +20,7 @@ import {
   type Mode,
 } from './book/drawBook'
 import { setPageBoxes, setPageLayout } from './book/pdfkitBoxes'
-import type { Prepared } from './book/bookImages'
+import { meanLuminance, type Prepared } from './book/bookImages'
 
 /**
  * `BookRenderer` on `pdfkit` (spec 26, section 6): the book as up to three streamed PDFs, drawn
@@ -128,6 +128,17 @@ export const createPdfBookRenderer = ({
       return bytes
     }
 
+    // The light of each photograph, a number kept for the book: measured on its thumb, never on the original.
+    const lumas = new Map<PhotoId, number>()
+    const luma = async (id: PhotoId): Promise<number> => {
+      let mean = lumas.get(id)
+      if (mean === undefined) {
+        mean = await meanLuminance(await input.thumb(id))
+        lumas.set(id, mean)
+      }
+      return mean
+    }
+
     let printOff = false
     const contextFor = (
       sink: Sink,
@@ -143,6 +154,7 @@ export const createPdfBookRenderer = ({
       faces,
       has: (id) => ids.has(id),
       source,
+      luma,
       prepared,
       texts,
     })

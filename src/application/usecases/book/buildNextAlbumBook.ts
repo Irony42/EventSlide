@@ -80,6 +80,7 @@ import { clientContextOf } from '../clients/clientContextOf'
 const PAGE_SIZE = 200
 const DISPLAY = 'display' as const
 const ORIGINAL = 'original' as const
+const THUMB = 'thumb' as const
 
 export interface BuildAlbumBookPolicy {
   readonly maxPhotos: number
@@ -180,6 +181,8 @@ interface PhotoMeta {
   readonly hash: ContentHash
   /** The `original` rendition: what the printer version draws (spec 48, A1). */
   readonly originalHash: ContentHash
+  /** The `thumb` rendition: what the retouch measures (spec 48, 4.3). */
+  readonly thumbHash: ContentHash
   readonly guestId: GuestId | null
   readonly missionId: MissionId | null
 }
@@ -350,6 +353,7 @@ export const makeBuildNextAlbumBook = ({
         rowMeta.set(photo.id, {
           hash: photo.hashFor(DISPLAY),
           originalHash: photo.hashFor(ORIGINAL),
+          thumbHash: photo.hashFor(THUMB),
           guestId,
           missionId: photo.missionId,
         })
@@ -589,6 +593,15 @@ export const makeBuildNextAlbumBook = ({
           source === ORIGINAL
             ? await media.read(eventId, meta.originalHash, ORIGINAL)
             : await media.read(eventId, meta.hash, DISPLAY)
+        if (bytes === null) throw bookUnavailable()
+        return bytes
+      },
+      thumb: async (id) => {
+        if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
+        const meta = rowMeta.get(id) as PhotoMeta
+        const bytes =
+          (await media.read(eventId, meta.thumbHash, THUMB)) ??
+          (await media.read(eventId, meta.hash, DISPLAY))
         if (bytes === null) throw bookUnavailable()
         return bytes
       },
