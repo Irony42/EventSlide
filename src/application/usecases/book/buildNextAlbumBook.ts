@@ -599,7 +599,6 @@ export const makeBuildNextAlbumBook = ({
         return bytes
       },
       thumb: async (id) => {
-        if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
         const meta = rowMeta.get(id) as PhotoMeta
         const bytes =
           (await media.read(eventId, meta.thumbHash, THUMB)) ??

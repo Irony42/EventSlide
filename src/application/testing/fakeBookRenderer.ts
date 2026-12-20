@@ -4,7 +4,7 @@ import type { BookRenderInput, BookRenderer, PageTexts, PhotoSource } from '../p
 
 /** What the renderer was handed, for a test of what went into the book. */
 export interface RenderedBook {
-  readonly input: Omit<BookRenderInput, 'photo' | 'pageTexts'>
+  readonly input: Omit<BookRenderInput, 'photo' | 'thumb' | 'pageTexts'>
   /** The photographs it pulled, in order. */
   readonly photos: PhotoId[]
   /** The rendition asked for each pull: `original` when a printer version is made, `display` otherwise. */
@@ -33,7 +33,7 @@ export class FakeBookRenderer implements BookRenderer {
   printPaddingBytes = 0
 
   async *render(input: BookRenderInput): AsyncIterable<BookChunk> {
-    const { photo, pageTexts, ...rest } = input
+    const { photo, thumb, pageTexts, ...rest } = input
     const book: RenderedBook = {
       input: rest,
       photos: [],
@@ -47,6 +47,8 @@ export class FakeBookRenderer implements BookRenderer {
     const pull = async (id: PhotoId): Promise<void> => {
       if (this.failsAfter !== null && book.photos.length >= this.failsAfter) throw this.failure
       const source: PhotoSource = input.printPages !== null ? 'original' : 'display'
+      // As the real renderer does: the light of a photograph is read from its thumb, then its bytes.
+      await thumb(id)
       await photo(id, source)
       book.photos.push(id)
       book.sources.push(source)
