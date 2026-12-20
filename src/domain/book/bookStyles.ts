@@ -63,10 +63,28 @@ export type BookMount =
 export type BookPaperKind =
   'plain' | 'kraft' | 'darkMatte' | 'barytaMatte' | 'newsprint' | 'coatedMatte' | 'uncoated'
 export type BookCaptionStyle = 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
-export type BookChapterOpener = 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat'
+export type BookChapterOpener =
+  | 'centered'
+  | 'glassine'
+  | 'contact'
+  | 'bandeau'
+  | 'series'
+  | 'flat'
+  // Spec 49: choices the host may make, drawn from PR 2 on (until then they draw as `centered`).
+  | 'hour'
+  | 'tab'
 export type BookFullTemplate = 'page' | 'single' | 'inset'
 export type BookCover =
-  'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour' | 'duotone'
+  | 'plain'
+  | 'photoFull'
+  | 'cloth'
+  | 'roll'
+  | 'masthead'
+  | 'flatColour'
+  | 'duotone'
+  // Spec 49: choices the host may make, drawn from PR 2 on (until then they draw as `plain`).
+  | 'typeBig'
+  | 'cahier'
 
 export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
   classique: {

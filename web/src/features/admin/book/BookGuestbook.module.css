@@ -1,0 +1,95 @@
+/* The guest book as objects (spec 49, PR 4). The stock is the page's paper lightened, or cream on a dark page (Album noir). */
+.root {
+  --stock: color-mix(in srgb, var(--bk-paper) 45%, white);
+  --stock-ink: var(--bk-ink);
+  --stock-accent: var(--bk-accent-text);
+  --stock-edge: color-mix(in srgb, var(--stock) 65%, var(--stock-ink));
+  position: absolute;
+  inset: 0;
+}
+
+.root[data-dark='true'] {
+  --stock: oldlace;
+  --stock-ink: color-mix(in srgb, black 88%, white);
+  --stock-accent: var(--stock-ink);
+}
+
+.sheet,
+.piece {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: calc(var(--w) * 1%);
+  height: calc(var(--h) * 1%);
+  box-sizing: border-box;
+}
+
+.sheet {
+  background: var(--stock);
+  border: calc(0.5 * var(--pt)) solid var(--stock-edge);
+  box-shadow: calc(1.2 * 2.835 * var(--pt)) calc(1.2 * 2.835 * var(--pt)) 0
+    color-mix(in srgb, var(--bk-paper) 86%, black);
+}
+
+.root[data-object='back'] .sheet {
+  background: color-mix(in srgb, var(--stock) 82%, tan);
+}
+
+.message,
+.author {
+  color: var(--stock-ink);
+}
+
+.author {
+  color: var(--stock-accent);
+}
+
+.divider {
+  border-left: calc(0.5 * var(--pt)) solid var(--stock-edge);
+}
+
+.address,
+.crease,
+.under {
+  border-top: calc(0.5 * var(--pt)) solid var(--stock-edge);
+}
+
+.crease {
+  border-top-color: color-mix(in srgb, var(--stock) 90%, var(--stock-ink));
+}
+
+.letterhead,
+.header {
+  border-top: calc(1 * var(--pt)) solid var(--bk-accent);
+}
+
+.margin {
+  border-left: calc(0.8 * var(--pt)) solid var(--bk-accent);
+}
+
+.stamp {
+  background: color-mix(in srgb, var(--stock) 65%, var(--bk-accent));
+  border: calc(0.5 * var(--pt)) solid color-mix(in srgb, var(--bk-accent) 70%, black);
+  box-shadow: inset 0 0 0 calc(1.5 * 2.835 * var(--pt))
+    color-mix(in srgb, var(--stock) 40%, var(--bk-accent));
+}
+
+.postmark {
+  border: calc(0.6 * var(--pt)) solid var(--stock-edge);
+  border-radius: 50%;
+}
+
+.tape {
+  background: color-mix(in srgb, var(--stock) 55%, var(--bk-accent));
+}
+
+.pencil {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--bk-accent) 60%, white) 0 13%,
+    silver 13% 24%,
+    var(--bk-accent) 24% 82%,
+    tan 82% 96%,
+    dimgray 96% 100%
+  );
+}

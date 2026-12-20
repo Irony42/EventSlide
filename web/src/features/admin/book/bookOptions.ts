@@ -23,8 +23,25 @@ export interface BookChoices {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly guestbook: boolean
+  /** Spec 49: how the guest book words are drawn (`auto`: the style's own look). */
+  readonly guestbookObject: GuestbookChoice
   readonly print: boolean
 }
+
+export const GUESTBOOK_CHOICES = [
+  'auto',
+  'postcards',
+  'letters',
+  'columns',
+  'cards',
+  'pencil',
+  'back',
+] as const
+export type GuestbookChoice = (typeof GUESTBOOK_CHOICES)[number]
+
+/** The choice a stored option stands for: `auto` when absent or unknown. */
+export const guestbookChoiceOf = (stored: string | undefined): GuestbookChoice =>
+  GUESTBOOK_CHOICES.find((choice) => choice === stored) ?? 'auto'
 
 export type StoredBook = Exclude<AlbumBookDto, { status: 'none' }>
 
@@ -63,6 +80,7 @@ export const initialChoices = (
     showAuthors: options?.showAuthors ?? true,
     showCaptions: options?.showCaptions ?? true,
     guestbook: options?.includeGuestbook ?? true,
+    guestbookObject: guestbookChoiceOf(options?.guestbook),
     print: options?.printVersion ?? false,
   }
 }
@@ -95,6 +113,7 @@ export const optionsOf = (
   showAuthors: choices.showAuthors,
   showCaptions: choices.showCaptions,
   includeGuestbook: limits.messages > 0 && choices.guestbook,
+  guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
   timeZone: browserTimeZone(),
 })

@@ -443,6 +443,19 @@ describe('applyBookEdit: the guest book', () => {
     expect(refused(draft, { ...on, messageId: 'nope' as GuestbookEntryId }, facts)).toBe(INVALID)
   })
 
+  it('lays the guest book out by the draft’s object when a message is ticked again (spec 49)', () => {
+    const postcards = { ...draft, options: { ...draft.options, guestbook: 'postcards' as const } }
+    const id = onPages(postcards)[3]!
+    const off = must(postcards, { op: 'setGuestbook', messageId: id, included: false }, facts)
+    const back = must(off.draft, { op: 'setGuestbook', messageId: id, included: true }, facts)
+    const sizes = back.draft.plan.pages
+      .filter((p) => p.template === 'messages')
+      .map((p) => p.messageIds!.length)
+    expect(sizes.length).toBeGreaterThan(1)
+    // Two postcards a page, or a long message alone: never the four of the plain page.
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(2)
+  })
+
   it('refuses to tick a message when the book already holds 60', () => {
     const base = draftCase(32)
     const ids = [...base.facts.messages.keys()]

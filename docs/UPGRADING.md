@@ -1571,6 +1571,16 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
 - **Ten new card designs** (five print cards, five invitations, with a duotone photograph and a choice of stamp) need
   nothing: they appear in the print workshop's list.
 
+### The story options of the photo book (spec 49)
+
+- **Nothing to set.** The options of a book gain `missions` (off when absent), the draft's edits gain `hiddenMissions`, the plan may
+  carry `histogram`, `histogramStart`, `missionChapters` and a `missionId` on a page, and the page templates gain `endpaper`,
+  `timeline`, `postcards`, `letters`, `missionOpen` and `missionSheet`. A book stored before reads as it did; a draft stored before
+  reads with no mission hidden.
+- **Going back:** the stored options and plan are read by strict schemas, so a book that uses these options or pages is
+  **unreadable by an older server** (it reads `corrupt`), and so is any draft this build rewrote, because its edits carry `hiddenMissions` and the older strict schema refuses the key. Do not go back to a build before this one while a book uses them; the
+  supported way back is the archive taken before the upgrade ([Going back](#going-back)).
+
 ### A line inviting guests to create their own wall, and where signups come from
 
 - Migration 055 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small

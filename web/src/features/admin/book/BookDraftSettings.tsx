@@ -4,7 +4,13 @@ import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import type { BookDraftDto, BookOptionsV2, RecomposeReport } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookSettings } from './BookSettings'
-import { lengthOf, optionsOf, type BookChoices, type BookLimits } from './bookOptions'
+import {
+  guestbookChoiceOf,
+  lengthOf,
+  optionsOf,
+  type BookChoices,
+  type BookLimits,
+} from './bookOptions'
 import type { RecomposeResult } from './useBookDraft'
 import styles from './BookDraftSettings.module.css'
 
@@ -18,6 +24,7 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   showAuthors: options.showAuthors,
   showCaptions: true,
   guestbook: options.includeGuestbook,
+  guestbookObject: guestbookChoiceOf(options.guestbook),
   print: options.printVersion,
 })
 

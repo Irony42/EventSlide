@@ -2343,6 +2343,7 @@ export type AlbumBookDto =
         readonly timeline?: boolean | undefined
         readonly hourFooter?: boolean | undefined
         readonly emptyCases?: boolean | undefined
+        readonly missions?: boolean | undefined
       }
       /** The photographs the plan kept, once the render has begun. */
       readonly selectedCount: number | null
@@ -2552,6 +2553,27 @@ export interface BookPreviewPageDto {
   }[]
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
+  /** Spec 49: where each message sits when the guest book is an object (boxes in percent of the page); absent for the plain and Gazette looks. */
+  readonly guestbookPlaces?: readonly {
+    readonly frame: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly text: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly author: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+  }[]
   /** A contact sheet: the circled views (photograph ids) and its header words. */
   readonly circled: readonly string[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
@@ -2625,11 +2647,23 @@ export interface BookPreviewDto {
     readonly fullBleed: boolean
     readonly polaroid: boolean
     readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker' | 'duotone'
-    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour' | 'duotone'
+    readonly cover:
+      | 'plain'
+      | 'photoFull'
+      | 'cloth'
+      | 'roll'
+      | 'masthead'
+      | 'flatColour'
+      | 'duotone'
+      | 'typeBig'
+      | 'cahier'
     readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
-    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat'
+    readonly chapterOpener:
+      'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
     readonly minBodySize: number
+    /** Spec 49: what the guest book is drawn as (`plain`, `gazette` or an object). */
+    readonly guestbook?: string
   }
   readonly language: string
   readonly cover: {

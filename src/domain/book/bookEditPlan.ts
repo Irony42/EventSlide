@@ -16,7 +16,9 @@ import {
 } from './bookDraft'
 import { MAX_ZOOM, MIN_ZOOM } from './bookFocal'
 import { byArrival } from './bookInput'
+import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
+import type { BookOptionsV2 } from './bookOptionsV2'
 import {
   messagePages,
   pagesForPhotos,
@@ -363,16 +365,20 @@ const reflowMessages = (
   ids: readonly GuestbookEntryId[],
   facts: BookFacts,
   seq: Seq,
+  options: BookOptionsV2,
 ): PlanPage[] => {
   const rest = pages.filter((page) => page.template !== 'messages')
   const at = pages.findIndex((page) => page.template === 'messages')
   const sorted = ids.map((id) => ({ id, ...facts.messages.get(id)! })).sort(byArrival)
-  const built = messagePages(sorted).map((messageIds): PlanPage => ({
-    id: mint(seq),
-    template: 'messages',
-    slots: [],
-    messageIds,
-  }))
+  const layout = guestbookLayoutOf(guestbookObjectOf(options.style, options.guestbook))
+  const built = (layout === null ? messagePages(sorted) : messagePagesFor(sorted, layout)).map(
+    (messageIds): PlanPage => ({
+      id: mint(seq),
+      template: 'messages',
+      slots: [],
+      messageIds,
+    }),
+  )
   const insertAt = at === -1 ? rest.findIndex((page) => page.template === 'thanks') : at
   return [...rest.slice(0, insertAt), ...built, ...rest.slice(insertAt)]
 }
@@ -1087,7 +1093,7 @@ const shape = (
       if (book.includes(edit.messageId) || quoted === edit.messageId) return invalid('message')
       if (book.length + (quoted === undefined ? 0 : 1) >= BOOK_MAX_MESSAGES)
         return invalid('message')
-      next = reflowMessages(next, [...book, edit.messageId], facts, seq)
+      next = reflowMessages(next, [...book, edit.messageId], facts, seq, draft.options)
       edits = {
         ...edits,
         guestbook: { ...edits.guestbook, excluded: excluded.filter((id) => id !== edit.messageId) },
@@ -1114,7 +1120,13 @@ const shape = (
           next = next.map((page, position) =>
             position === index ? { ...page, messageIds: [chosen] } : page,
           )
-          next = reflowMessages(next, previous === chosen ? book : [...book, previous], facts, seq)
+          next = reflowMessages(
+            next,
+            previous === chosen ? book : [...book, previous],
+            facts,
+            seq,
+            draft.options,
+          )
         }
       }
       edits = { ...edits, guestbook: { ...edits.guestbook, quote: chosen } }

@@ -1,4 +1,4 @@
-import type { GuestbookEntryId, GuestId, PhotoId } from '../shared/ids'
+import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
 import {
@@ -9,6 +9,7 @@ import {
   type BookMessage,
   type BookPhoto,
 } from './bookInput'
+import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
@@ -45,6 +46,8 @@ export interface PlanPage {
    * (spec 46, 7.4). The page's cells are its photographs and these numbers, in number order.
    */
   readonly empties?: readonly number[] | undefined
+  /** Spec 49, on a `missionOpen` and a `missionSheet`: the mission the pair is about (its words are read at drawing). */
+  readonly missionId?: MissionId | undefined
 }
 
 export interface PlanPhotographer {
@@ -75,6 +78,18 @@ export interface BookPlan {
   /** Page numbers of the two sections the contents page lists, or `null`. */
   readonly favouritesPage: number | null
   readonly guestbookPage: number | null
+  /** Spec 49: photographs per quarter of an hour of the published photographs, frozen at the first pass. */
+  readonly histogram?: readonly number[] | undefined
+  /** Spec 49: the start of `histogram`, in ms. */
+  readonly histogramStart?: number | undefined
+  /** Spec 49: the mission pairs, recomputed with the plan's summary. */
+  readonly missionChapters?:
+    | readonly {
+        readonly missionId: MissionId
+        readonly firstPage: number
+        readonly answers: number
+      }[]
+    | undefined
 }
 
 export const MESSAGE_PAGE_BUDGET = 900
@@ -687,7 +702,12 @@ export const composeBook = (
   }
 
   let guestbookPage: number | null = null
-  messagePages(messages.filter((message) => !cited.has(message.id))).forEach((ids, position) => {
+  const guestbookLayout = guestbookLayoutOf(guestbookObjectOf(options.style, options.guestbook))
+  const uncited = messages.filter((message) => !cited.has(message.id))
+  ;(guestbookLayout === null
+    ? messagePages(uncited)
+    : messagePagesFor(uncited, guestbookLayout)
+  ).forEach((ids, position) => {
     if (position === 0) guestbookPage = nextPage()
     pages.push({ template: 'messages', slots: [], messageIds: ids })
   })

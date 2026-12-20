@@ -45,6 +45,33 @@ describe('recompose: the settings change (4.6)', () => {
     expect(after.options).toEqual(next)
   })
 
+  it('composes again when the missions option changes, and keeps the plan when it stays absent', () => {
+    const on = { ...worked.draft.options, missions: true }
+    expect(recompose(worked.draft, on, input).report.planKept).toBe(false)
+    expect(recompose(worked.draft, { ...worked.draft.options }, input).report.planKept).toBe(true)
+  })
+
+  it('composes again when the guest book object changes (the pages hold other messages), and keeps the plan when it stays', () => {
+    const cards = { ...worked.draft.options, guestbook: 'cards' as const }
+    expect(recompose(worked.draft, cards, input).report.planKept).toBe(false)
+    expect(
+      recompose(worked.draft, { ...worked.draft.options, guestbook: 'auto' as const }, input).report
+        .planKept,
+    ).toBe(true)
+  })
+
+  it('composes again when a style change turns the columns object into La Gazette’s own letters, which group otherwise', () => {
+    const columns = {
+      ...worked.draft.options,
+      guestbook: 'columns' as const,
+      style: 'classique' as BookStyle,
+    }
+    const gazette = { ...columns, style: 'gazette' as BookStyle }
+    expect(recompose({ ...worked.draft, options: columns }, gazette, input).report.planKept).toBe(
+      false,
+    )
+  })
+
   it('keeps the plan on a change of style when every page keeps a template the style allows', () => {
     const quiet = findCase((c) => c.draft.plan.chapters.length >= 2, 'classique')
     const next = { ...quiet.draft.options, style: 'souvenir' as BookStyle }

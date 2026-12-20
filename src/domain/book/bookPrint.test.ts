@@ -7,6 +7,9 @@ import {
   PRINT_PAGE_MM,
   closeToEdge,
   planForPrint,
+  PRINT_ORIGINAL_ABOVE_PX,
+  printSourceFor,
+  printTarget,
   unsafePhotoSlots,
   unsafeTextBoxes,
 } from './bookPrint'
@@ -104,5 +107,97 @@ describe('safe zone', () => {
     expect(closeToEdge({ x: 20, y: 20, w: 77, h: 10 }, 10)).toBe(true)
     expect(closeToEdge({ x: 20, y: 20, w: 50, h: 77 }, 10)).toBe(true)
     expect(closeToEdge({ x: 5, y: 5, w: 90, h: 90 }, 10)).toBe(false)
+  })
+})
+
+describe('printTarget (spec 48, A1)', () => {
+  it('is the box when the photograph covers it at 300 dpi', () => {
+    expect(
+      printTarget({ width: 4000, height: 3000 }, { width: 2480, height: 2480 }, 'cover'),
+    ).toEqual({
+      width: 2480,
+      height: 2480,
+    })
+    expect(
+      printTarget({ width: 6000, height: 4000 }, { width: 4960, height: 2480 }, 'cover'),
+    ).toEqual({
+      width: 4960,
+      height: 2480,
+    })
+  })
+
+  it('shrinks to the source when the photograph has fewer pixels, keeping the shape of the box', () => {
+    // 800 x 600 on a full square page: the biggest square the photograph holds is 600 x 600.
+    expect(
+      printTarget({ width: 800, height: 600 }, { width: 2480, height: 2480 }, 'cover'),
+    ).toEqual({
+      width: 600,
+      height: 600,
+    })
+    // A portrait photograph in a wide box: the width is the limit.
+    expect(
+      printTarget({ width: 600, height: 900 }, { width: 2480, height: 1240 }, 'cover'),
+    ).toEqual({
+      width: 600,
+      height: 300,
+    })
+  })
+
+  it('never grows a panorama: a 3000 x 600 photograph in a square box is 600 px, the height being the limit', () => {
+    expect(
+      printTarget({ width: 3000, height: 600 }, { width: 1000, height: 1000 }, 'cover'),
+    ).toEqual({
+      width: 600,
+      height: 600,
+    })
+  })
+
+  it('never returns a side under one pixel', () => {
+    expect(printTarget({ width: 1, height: 1 }, { width: 2480, height: 10 }, 'cover')).toEqual({
+      width: 1,
+      height: 1,
+    })
+  })
+
+  it('keeps the shape of a thin box to the pixel: 2480 x 40 from a 400 x 300 photograph is 400 x 6, not a rounded-apart 6.45', () => {
+    expect(printTarget({ width: 400, height: 300 }, { width: 2480, height: 40 }, 'cover')).toEqual({
+      width: 400,
+      height: 6,
+    })
+    expect(printTarget({ width: 400, height: 300 }, { width: 40, height: 2480 }, 'cover')).toEqual({
+      width: 5,
+      height: 300,
+    })
+  })
+
+  it('reduces a contained photograph to fit its box, never enlarges it, and keeps its own shape', () => {
+    expect(
+      printTarget({ width: 1600, height: 800 }, { width: 400, height: 400 }, 'contain'),
+    ).toEqual({
+      width: 400,
+      height: 200,
+    })
+    expect(printTarget({ width: 100, height: 50 }, { width: 400, height: 400 }, 'contain')).toEqual(
+      {
+        width: 100,
+        height: 50,
+      },
+    )
+  })
+})
+
+describe('printSourceFor (spec 48, 8: the fallback the bench asked for)', () => {
+  it('takes the original for a box over 2 000 px at 300 dpi (a full page, a double page) and display for a smaller one', () => {
+    expect(PRINT_ORIGINAL_ABOVE_PX).toBe(2000)
+    expect(printSourceFor({ w: 210, h: 210 })).toBe('original')
+    expect(printSourceFor({ w: 420, h: 210 })).toBe('original')
+    expect(printSourceFor({ w: 120, h: 80 })).toBe('display')
+    expect(printSourceFor({ w: 90, h: 175 })).toBe('original')
+  })
+
+  it('draws the line at 169.3 mm, on the longest side', () => {
+    expect(printSourceFor({ w: 169, h: 100 })).toBe('display')
+    expect(printSourceFor({ w: 170, h: 100 })).toBe('original')
+    expect(printSourceFor({ w: 100, h: 170 })).toBe('original')
   })
 })

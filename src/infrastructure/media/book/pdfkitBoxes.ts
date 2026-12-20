@@ -26,3 +26,36 @@ export type PageLayout = 'SinglePage' | 'TwoPageRight' | 'TwoPageLeft'
 export const setPageLayout = (doc: PDFKit.PDFDocument, layout: PageLayout): void => {
   ;(doc as unknown as Internals)._root.data['PageLayout'] = layout
 }
+
+interface RefLike {
+  write(chunk: Buffer): void
+  end(): void
+}
+
+/** The name of the colour condition the intent declares: the profile is sRGB, whatever the printer's press. */
+const INTENT_CONDITION = 'sRGB IEC61966-2.1'
+
+/**
+ * Tells the printer that the RGB of this document is sRGB, as an `OutputIntent` in the root of the
+ * document with the profile embedded. The subtype is `GTS_PDFA1`, the convention for an RGB intent
+ * that does not claim PDF/X. It touches only the document it is given. In `pdfkit` a plain JS string
+ * is a PDF name and a `String` object is a PDF text: the identifiers are texts, the subtype a name.
+ */
+export const setSrgbOutputIntent = (doc: PDFKit.PDFDocument, profile: Buffer): void => {
+  const pdf = doc as unknown as Internals & {
+    ref(data: Record<string, unknown>): RefLike
+  }
+  const icc = pdf.ref({ N: 3, Alternate: 'DeviceRGB' })
+  icc.write(profile)
+  icc.end()
+  const intent = pdf.ref({
+    Type: 'OutputIntent',
+    S: 'GTS_PDFA1',
+    OutputConditionIdentifier: new String(INTENT_CONDITION),
+    Info: new String(INTENT_CONDITION),
+    RegistryName: new String('http://www.color.org'),
+    DestOutputProfile: icc,
+  })
+  intent.end()
+  pdf._root.data['OutputIntents'] = [intent]
+}

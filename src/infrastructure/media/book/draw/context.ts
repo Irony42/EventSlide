@@ -1,4 +1,4 @@
-import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import type { BookRenderInput, PageTexts, PhotoSource } from '../../../../application/ports/bookRenderer'
 import { captionPlace, type CaptionPlace } from '../../../../domain/book/bookCaptionLayout'
 import type { TemplateId } from '../../../../domain/book/bookTemplates'
 import { mixHex } from '../../../../domain/book/bookRiso'
@@ -25,8 +25,13 @@ export interface DrawContext {
   readonly withPrint: boolean
   readonly input: BookRenderInput
   readonly faces: Faces
-  /** Photograph bytes of the page being drawn, and what was prepared from them. */
-  readonly bytes: ReadonlyMap<PhotoId, Uint8Array>
+  /**
+   * The photographs of the page being drawn: whether one is there, and its bytes **on demand** (spec 48, A1). The
+   * renderer keeps one entry only, so a page of twenty originals never holds twenty; only what was prepared is kept.
+   */
+  readonly has: (id: PhotoId) => boolean
+  readonly source: (id: PhotoId, source: PhotoSource) => Promise<Uint8Array>
+  /** What was prepared from them, by box. */
   readonly prepared: Map<string, Prepared>
   readonly texts: PageTexts
   /** Test seam: every text drawn is recorded here, with the box it really took. */
