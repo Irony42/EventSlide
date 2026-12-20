@@ -1595,14 +1595,16 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
 
 ## Upgrading to 3.27
 
-The photo-book editor (spec 47) applies **two migrations**. 058 (`album_book_request_refund`) adds a `refunded` column to the
-`album_book_requests` ledger of the daily ceiling and backfills it: a request whose book failed, or was voided by a
-removal, is given back for good and no longer counts even after the book is redone. Nothing else changes.
+The photo-book editor (spec 47) applies **two migrations**.
 
 Migration 057 (`album_book_drafts`) is a new table that holds the host's
 draft of the book, and four columns added to `album_books` (`version`, `from_draft_revision`, `validated_plan_json`,
 `validated_edits_json`) without rebuilding it. Every existing book reads as an automatic book of version 0, and nothing
 else is rewritten. It adds no setting. Back up before upgrading, as for any release.
+
+058 (`album_book_request_refund`) adds a `refunded` column to the
+`album_book_requests` ledger of the daily ceiling and backfills it: a request whose book failed, or was voided by a
+removal, is given back for good and no longer counts even after the book is redone. Nothing else changes.
 
 ### Going back after a book was validated from a draft
 

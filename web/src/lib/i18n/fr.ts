@@ -6541,9 +6541,9 @@ export const fr = {
     noticePageRefreshedTitle: 'Une page a été refaite',
     noticePageRefreshedBody:
       'Une photo de cette page a quitté l’album\u00a0: le livre a refait la page pour combler le vide.',
-    noticePhotoRemovedTitle: "Photo retirée de l'album",
+    noticePhotoRemovedTitle: 'Photo retirée de l’album',
     noticePhotoRemovedBody:
-      "Une photo a quitté l'album : elle est sortie du livre. Le PDF déjà validé n'est plus à jour ; validez de nouveau pour le refaire.",
+      'Une photo a quitté l’album : elle est sortie du livre. Le PDF déjà validé n’est plus à jour ; validez de nouveau pour le refaire.',
     noticeCoverResetTitle: 'Couverture remise',
     noticeCoverResetBody:
       'La photo de couverture n’est plus dans l’album\u00a0: le livre en a choisi une autre.',
