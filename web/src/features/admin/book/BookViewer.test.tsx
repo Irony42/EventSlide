@@ -7,23 +7,33 @@ import { aBookPreview, renderWithProviders } from '../../../testing/renderWithPr
 import { BookViewer } from './BookViewer'
 
 const plan = aBookPreview()
-// The file: the cover, its inside, the plan; the reader adds the back cover and its inside.
-const FILE_PAGES = plan.pages.reduce((sum, page) => sum + page.span, 0) + 2
+// The pages of the book itself: the title page is 1; the covers and their insides carry no number.
+const PAGES = plan.pages.reduce((sum, page) => sum + page.span, 0)
 
-function Harness() {
-  const [face, setFace] = useState(0)
+function Harness({ start = 0 }: { readonly start?: number }) {
+  const [face, setFace] = useState(start)
   return <BookViewer preview={plan} face={face} onFace={setFace} single strip={false} />
 }
 
 describe('BookViewer, one face at a time', () => {
-  it('counts the pages of the file the header announces, not the two faces only the reader has', async () => {
+  it('has one numbering: the page numbers of the book, and no count on the covers', async () => {
     renderWithProviders(<Harness />, { route: '/' })
-    expect(screen.getByText(`1 / ${FILE_PAGES}`)).toBeVisible()
+    const position = (): HTMLElement => screen.getByRole('status')
+    // The cover and its inside are not pages: no « 2 / 18 » next to a label that says something else.
+    expect(position().textContent).not.toMatch(/\d+ \/ \d+/)
+    const next = screen.getByRole('button', { name: fr.bookPage.next })
+    await userEvent.click(next)
+    expect(position().textContent).not.toMatch(/\d+ \/ \d+/)
+    await userEvent.click(next)
+    expect(position()).toHaveTextContent(fr.bookPage.pageNumber(1))
+    expect(position()).toHaveTextContent(`1 / ${PAGES}`)
 
-    for (let i = 0; i < FILE_PAGES + 1; i += 1) {
-      await userEvent.click(screen.getByRole('button', { name: fr.bookPage.next }))
-    }
-    expect(screen.getByText(`${FILE_PAGES} / ${FILE_PAGES}`)).toBeVisible()
+    for (let i = 0; i < PAGES - 1; i += 1) await userEvent.click(next)
+    expect(position()).toHaveTextContent(`${PAGES} / ${PAGES}`)
+    await userEvent.click(next)
+    await userEvent.click(next)
+    expect(position()).toHaveTextContent(fr.bookPage.backCover)
+    expect(position().textContent).not.toMatch(/\d+ \/ \d+/)
   })
 })
 
@@ -35,23 +45,23 @@ describe('BookViewer, swipe on a phone', () => {
   const stage = (): HTMLElement => screen.getByRole('group', { name: fr.bookPage.previewLabel })
 
   it('turns to the next page on a swipe to the left and back on a swipe to the right', () => {
-    renderWithProviders(<Harness />, { route: '/' })
+    renderWithProviders(<Harness start={2} />, { route: '/' })
     swipe(stage(), [300, 200], [120, 210])
-    expect(screen.getByText(`2 / ${FILE_PAGES}`)).toBeVisible()
+    expect(screen.getByText(`2 / ${PAGES}`)).toBeVisible()
     swipe(stage(), [100, 200], [260, 190])
-    expect(screen.getByText(`1 / ${FILE_PAGES}`)).toBeVisible()
+    expect(screen.getByText(`1 / ${PAGES}`)).toBeVisible()
   })
 
   it('leaves a short move and a mostly vertical one alone: that is the page scrolling', () => {
-    renderWithProviders(<Harness />, { route: '/' })
+    renderWithProviders(<Harness start={2} />, { route: '/' })
     swipe(stage(), [300, 200], [270, 200])
     swipe(stage(), [300, 200], [220, 420])
-    expect(screen.getByText(`1 / ${FILE_PAGES}`)).toBeVisible()
+    expect(screen.getByText(`1 / ${PAGES}`)).toBeVisible()
   })
 
   it('does not go before the first page', () => {
     renderWithProviders(<Harness />, { route: '/' })
     swipe(stage(), [100, 200], [300, 200])
-    expect(screen.getByText(`1 / ${FILE_PAGES}`)).toBeVisible()
+    expect(screen.getByText(fr.bookPage.cover)).toBeVisible()
   })
 })

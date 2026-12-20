@@ -5591,6 +5591,7 @@ export const en: UiText = {
     editHint: 'Touch a photo in the book. Drag a photo onto another spot to swap them.',
     lockedHint: 'This book is approved. Touch “Edit again” to change it.',
     photoHeading: 'Photo',
+    closeSheet: 'Close the photo panel',
     photoOf: (name: string) => `Photo by ${name}`,
     photoPage: (page: number) => `page ${page}`,
     photoHearts: (hearts: number) =>

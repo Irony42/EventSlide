@@ -113,6 +113,9 @@
 }
 
 .phoneEventName {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
   font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--text-primary);

@@ -85,9 +85,12 @@ export function BookTextField(props: BookTextFieldProps) {
         <span id={`${id}-state`} role="status" className={cx(styles['fit'], styles[state])}>
           {state === 'overflow' ? e.txFitOver : state === 'smaller' ? e.txFitSmaller : e.txFitOk}
         </span>
-        <span className={cx(styles['count'], over && styles['overflow'])}>
-          {e.captionCount(used, max)}
-        </span>
+        {/* An automatic text is not written by the host: « 0 / 80 » under it would read as an empty field. */}
+        {text === '' && props.plain !== true ? null : (
+          <span className={cx(styles['count'], over && styles['overflow'])}>
+            {e.captionCount(used, max)}
+          </span>
+        )}
       </div>
       {props.plain === true ? null : (
         <div className={styles['tags']}>

@@ -14,13 +14,17 @@
    at the end. Each brings its own inset, so the row adds none. */
 .hostHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
+/* Wraps: with the text enlarged to 200 % the picker and the menu no longer fit side by side. */
 .hostTools {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: flex-start;
   gap: var(--space-2);
   margin-inline-start: auto;

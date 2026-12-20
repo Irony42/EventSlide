@@ -111,6 +111,18 @@ describe('BookEditor, the texts and captions tab', () => {
     expect(sent(api)).toEqual({ op: 'setText', key: 'title', text: 'Léa & Karim' })
   })
 
+  it('does not count the characters of an automatic text: « 0 / 80 » would read as an empty field', async () => {
+    await open()
+    await screen.findByRole('textbox', { name: e.txSubtitle })
+    expect(screen.queryByText(e.captionCount(0, 80))).toBeNull()
+  })
+
+  it('counts the characters of the host\u2019s own text', async () => {
+    await open(withEdits({ texts: { subtitle: 'Notre soirée' } }))
+    await screen.findByRole('textbox', { name: e.txSubtitle })
+    expect(screen.getByText(e.captionCount('Notre soirée'.length, 80))).toBeVisible()
+  })
+
   it('goes back to the automatic text when the host empties the field', async () => {
     const { api, user } = await open(withEdits({ texts: { title: 'Léa' } }))
     const field = await screen.findByRole('textbox', { name: e.txTitle })

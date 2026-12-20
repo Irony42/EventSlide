@@ -5573,6 +5573,7 @@ export const nl: UiText = {
     editHint: 'Tik op een foto in het boek. Sleep een foto naar een andere plek om ze te wisselen.',
     lockedHint: 'Dit boek is goedgekeurd. Tik op “Opnieuw aanpassen” om het te wijzigen.',
     photoHeading: 'Foto',
+    closeSheet: 'Fotopaneel sluiten',
     photoOf: (name: string) => `Foto van ${name}`,
     photoPage: (page: number) => `pagina ${page}`,
     photoHearts: (hearts: number) =>

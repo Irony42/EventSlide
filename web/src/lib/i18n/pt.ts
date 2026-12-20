@@ -5472,6 +5472,7 @@ export const pt: UiText = {
     editHint: 'Toque em uma foto no fotolivro. Arraste uma foto para outro lugar para trocá-las.',
     lockedHint: 'Este fotolivro está aprovado. Toque em “Editar de novo” para alterá-lo.',
     photoHeading: 'Foto',
+    closeSheet: 'Fechar o painel da foto',
     photoOf: (name: string) => `Foto de ${name}`,
     photoPage: (page: number) => `página ${page}`,
     photoHearts: (hearts: number) =>
