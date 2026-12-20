@@ -15,7 +15,8 @@ import { BOOK_MAX_MESSAGES } from './bookLimits'
 import { selectMissionPairs } from './bookMissions'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
-import { BOOK_STYLE_DEFS, COLLECTION_TOKENS, PLANCHE_TOKENS, type BookStyleDef } from './bookStyles'
+import { resolveStyleDef } from './bookStyleResolve'
+import { COLLECTION_TOKENS, PLANCHE_TOKENS, type BookStyleDef } from './bookStyles'
 import {
   BOOK_TEMPLATES,
   PHOTO_PAGE_TEMPLATES,
@@ -462,7 +463,7 @@ export const composeBook = (
     ranges.map((range) => times[range.start]!),
     input.programme ?? [],
   )
-  const style = BOOK_STYLE_DEFS[options.style]
+  const style = resolveStyleDef(options.style, options)
   // A style that bleeds may crop a photograph a little more for a full page.
   const fullCeiling = cropCeilingFor('full', style.fullBleed)
   const messages = options.includeGuestbook

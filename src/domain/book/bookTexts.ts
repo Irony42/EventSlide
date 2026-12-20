@@ -1,6 +1,7 @@
 import { EVENT_LANGUAGES, type EventLanguage } from '../events/eventLanguage'
 import { GAZETTE_TEXTS, type GazetteTexts } from './bookGazetteTexts'
 import { RISO_TEXTS, type RisoTexts } from './bookRisoTexts'
+import { TYPED_TEXTS, type TypedTexts } from './bookTypedTexts'
 import type { DayMoment } from './bookTime'
 
 /**
@@ -53,10 +54,12 @@ export interface BookTexts {
   readonly gazette: GazetteTexts
   /** Riso: the thanks heading, the goodbye and the line under the control strip. */
   readonly riso: RisoTexts
+  /** The covers and openers the host may choose (spec 49): the cahier's labels and the suffix of the giant hour. */
+  readonly typed: TypedTexts
 }
 
 /** The table below, before the words of La Gazette (kept in their own file) are joined to it. */
-type BaseTexts = Omit<BookTexts, 'gazette' | 'riso'>
+type BaseTexts = Omit<BookTexts, 'gazette' | 'riso' | 'typed'>
 
 const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
   fr: {
@@ -408,7 +411,12 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
 export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = Object.fromEntries(
   EVENT_LANGUAGES.map((language) => [
     language,
-    { ...BASE_TEXTS[language], gazette: GAZETTE_TEXTS[language], riso: RISO_TEXTS[language] },
+    {
+      ...BASE_TEXTS[language],
+      gazette: GAZETTE_TEXTS[language],
+      riso: RISO_TEXTS[language],
+      typed: TYPED_TEXTS[language],
+    },
   ]),
 ) as Record<EventLanguage, BookTexts>
 

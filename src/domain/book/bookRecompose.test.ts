@@ -167,3 +167,25 @@ describe('recompose: the settings change (4.6)', () => {
     expect(report.planKept).toBe(false)
   })
 })
+
+describe('recompose: the cover and the opener (spec 49, PR 2)', () => {
+  const quiet = findCase((c) => c.draft.plan.chapters.length >= 2, 'classique')
+
+  it('keeps the plan for a cover, and for an opener that is only drawn differently', () => {
+    for (const patch of [
+      { cover: 'cahier' as const },
+      { opener: 'hour' as const },
+      { opener: 'tab' as const },
+    ]) {
+      const result = recompose(quiet.draft, { ...quiet.draft.options, ...patch }, quiet.input)
+      expect(result.report.planKept, JSON.stringify(patch)).toBe(true)
+    }
+  })
+
+  it('composes again when the opener asks for another layout', () => {
+    for (const opener of ['contact', 'bandeau'] as const) {
+      const result = recompose(quiet.draft, { ...quiet.draft.options, opener }, quiet.input)
+      expect(result.report.planKept, opener).toBe(false)
+    }
+  })
+})

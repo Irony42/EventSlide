@@ -194,8 +194,8 @@ const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   cells.forEach((c, i) => {
     const x = box.x + (i % columns) * (cell + gap)
     const y = box.y + Math.floor(i / columns) * rowH
-    drawText(ctx, c.title, { x, y, w: cell, h: 12 }, { role: 'authors', size, color: input.colours.ink, noBreak: true, minSize: size })
-    drawText(ctx, c.subtitle, { x, y: y + 12, w: cell, h: 12 }, { role: 'body', size, color: input.colours.ink, noBreak: true, minSize: size })
+    drawText(ctx, c.title, { x, y, w: cell, h: 13 }, { role: 'authors', size, color: input.colours.ink, noBreak: true, minSize: size })
+    drawText(ctx, c.subtitle, { x, y: y + 12, w: cell, h: 13 }, { role: 'body', size, color: input.colours.ink, noBreak: true, minSize: size })
   })
 }
 

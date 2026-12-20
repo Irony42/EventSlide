@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
@@ -10,6 +10,8 @@ const CHOICES: BookChoices = {
   title: 'Mariage',
   subtitle: '',
   style: 'classique',
+  cover: 'auto',
+  opener: 'auto',
   all: true,
   length: 'medium',
   showAuthors: false,
@@ -65,6 +67,29 @@ describe('BookSettings, the note under the chosen style', () => {
   it('says the style was chosen from the wall when it was', () => {
     draw({ fromWall: true })
     expect(screen.getByText(fr.admin.bookStyleFromWall)).toBeInTheDocument()
+  })
+})
+
+describe('BookSettings, the cover and the chapter openers', () => {
+  it('offers every cover and every opener, the style’s own selected', () => {
+    draw()
+    const covers = screen.getByRole('group', { name: fr.admin.bookCoverKindLegend })
+    const openers = screen.getByRole('group', { name: fr.admin.bookOpenerKindLegend })
+    expect(within(covers).getAllByRole('radio')).toHaveLength(8)
+    expect(within(openers).getAllByRole('radio')).toHaveLength(7)
+    expect(within(covers).getByRole('radio', { name: fr.admin.bookCoverKinds.auto })).toBeChecked()
+  })
+
+  it('sends the cover chosen, and asks the preview to show the cover', async () => {
+    const onChange = draw()
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.bookCoverKinds.cahier }))
+    expect(onChange).toHaveBeenCalledWith({ cover: 'cahier' }, 'cover')
+  })
+
+  it('sends the opener chosen, and asks the preview to show a chapter page', async () => {
+    const onChange = draw()
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.bookOpenerKinds.hour }))
+    expect(onChange).toHaveBeenCalledWith({ opener: 'hour' }, 'opener')
   })
 })
 

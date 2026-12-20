@@ -12,11 +12,8 @@ import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
 import { autoRetouchOf, type BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
-import {
-  BOOK_STYLE_DEFS,
-  resolveBookColours,
-  type BookStyleDef,
-} from '../../../../domain/book/bookStyles'
+import { resolveStyleDef } from '../../../../domain/book/bookStyleResolve'
+import { resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
 import {
   COUNTS,
@@ -124,7 +121,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     numbers: bookNumbers(plan, setup.photos),
     printPages: null,
     retouch: autoRetouchOf(options),
-    style: BOOK_STYLE_DEFS[options.style],
+    style: resolveStyleDef(options.style, options),
     guestbook: guestbookObjectOf(options.style, options.guestbook),
     colours: resolveBookColours(options.style, 345),
     language: options.language,

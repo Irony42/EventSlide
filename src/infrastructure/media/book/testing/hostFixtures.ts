@@ -2,7 +2,7 @@ import type { BookRenderInput } from '../../../../application/ports/bookRenderer
 import { createDraft, factsOf, type BookDraft, type BookEdits } from '../../../../domain/book/bookDraft'
 import { applyBookEdit, type BookEdit } from '../../../../domain/book/bookEditPlan'
 import { hostTextsOf } from '../../../../domain/book/bookHostTexts'
-import { BOOK_STYLE_DEFS } from '../../../../domain/book/bookStyles'
+import { resolveStyleDef } from '../../../../domain/book/bookStyleResolve'
 import { COUNTS, OPTIONS } from '../../../../domain/book/testing/bookFixtures'
 import { renderInputOf, type FixtureSetup } from './renderFixtures'
 
@@ -97,7 +97,7 @@ export const hostInputOf = async (
     input: {
       ...base,
       plan: draft.plan,
-      style: BOOK_STYLE_DEFS[options.style],
+      style: resolveStyleDef(options.style, options),
       host: hostTextsOf(draft.edits),
       cover: { ...base.cover, title: prose(lengths.title), subtitle: prose(lengths.subtitle) },
     },

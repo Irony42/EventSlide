@@ -22,7 +22,8 @@ import {
   type PlanPage,
 } from '../../../domain/book/bookPlan'
 import { planForPrint } from '../../../domain/book/bookPrint'
-import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
+import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
+import { resolveBookColours } from '../../../domain/book/bookStyles'
 import { resolveEndpapers } from '../../../domain/book/bookEndpapers'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
@@ -582,7 +583,7 @@ export const makeBuildNextAlbumBook = ({
       numbers: bookNumbers(plan, rows),
       printPages,
       retouch: autoRetouchOf(options),
-      style: BOOK_STYLE_DEFS[options.style],
+      style: resolveStyleDef(options.style, options),
       guestbook: guestbookObjectOf(options.style, options.guestbook),
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       language: options.language,
