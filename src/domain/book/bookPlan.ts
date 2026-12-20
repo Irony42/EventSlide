@@ -1,4 +1,4 @@
-import type { GuestbookEntryId, GuestId, PhotoId } from '../shared/ids'
+import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
 import {
@@ -45,6 +45,8 @@ export interface PlanPage {
    * (spec 46, 7.4). The page's cells are its photographs and these numbers, in number order.
    */
   readonly empties?: readonly number[] | undefined
+  /** Spec 49, on a `missionOpen` and a `missionSheet`: the mission the pair is about (its words are read at drawing). */
+  readonly missionId?: MissionId | undefined
 }
 
 export interface PlanPhotographer {
@@ -75,6 +77,18 @@ export interface BookPlan {
   /** Page numbers of the two sections the contents page lists, or `null`. */
   readonly favouritesPage: number | null
   readonly guestbookPage: number | null
+  /** Spec 49: photographs per quarter of an hour of the published photographs, frozen at the first pass. */
+  readonly histogram?: readonly number[] | undefined
+  /** Spec 49: the start of `histogram`, in ms. */
+  readonly histogramStart?: number | undefined
+  /** Spec 49: the mission pairs, recomputed with the plan's summary. */
+  readonly missionChapters?:
+    | readonly {
+        readonly missionId: MissionId
+        readonly firstPage: number
+        readonly answers: number
+      }[]
+    | undefined
 }
 
 export const MESSAGE_PAGE_BUDGET = 900

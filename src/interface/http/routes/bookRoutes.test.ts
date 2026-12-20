@@ -702,6 +702,7 @@ describe('the request body, 3.14 and 3.15', () => {
       'hourFooter',
       'emptyCases',
       'autoRetouch',
+      'missions',
     ]) {
       expect(plain.body.options, key).not.toHaveProperty(key)
     }
@@ -717,6 +718,7 @@ describe('the request body, 3.14 and 3.15', () => {
       hourFooter: false,
       emptyCases: true,
       autoRetouch: false,
+      missions: true,
     })
 
     expect(chosen.status).toBe(202)
@@ -729,6 +731,7 @@ describe('the request body, 3.14 and 3.15', () => {
       hourFooter: false,
       emptyCases: true,
       autoRetouch: false,
+      missions: true,
     })
   })
 
@@ -910,6 +913,7 @@ describe('GET /api/events/:eventSlug/book/preview', () => {
     const agent = await signedIn(subject, 'moderator')
     const design =
       '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1&autoRetouch=0'
+      '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1&missions=1'
 
     const response = await agent.get(url(PREVIEW_QUERY + design))
 
@@ -922,6 +926,8 @@ describe('GET /api/events/:eventSlug/book/preview', () => {
     ['a design flag spelled true', PREVIEW_QUERY + '&timeline=true'],
     ['a design flag of 2', PREVIEW_QUERY + '&hourFooter=2'],
     ['the retouch spelled false', PREVIEW_QUERY + '&autoRetouch=false'],
+    ['the missions flag spelled true', PREVIEW_QUERY + '&missions=true'],
+    ['the gallery QR, which is not an option', PREVIEW_QUERY + '&galleryQr=1'],
     ['an unknown guest book object', PREVIEW_QUERY + '&guestbook=scroll'],
     ['an unknown key', PREVIEW_QUERY + '&layout=four'],
     ['a flag that is not a boolean', PREVIEW_QUERY.replace('showCaptions=true', 'showCaptions=1')],

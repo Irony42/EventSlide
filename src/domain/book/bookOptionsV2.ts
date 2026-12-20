@@ -79,6 +79,8 @@ export interface BookDesignOptions {
   readonly emptyCases?: boolean | undefined
   /** Lifts dark photographs a little and sharpens the printer version (spec 48, 4.3). **Absent means on**: see `autoRetouchOf`. */
   readonly autoRetouch?: boolean | undefined
+  /** Spec 49: one double page for each mission that was answered (absent = off). */
+  readonly missions?: boolean | undefined
 }
 
 /** Is the automatic retouch on? An absent choice is yes (spec 48, question 1): a book requested before it reads as asked for it. */
@@ -96,6 +98,7 @@ export const designOptionsOf = (source: BookDesignOptions): BookDesignOptions =>
   if (source.hourFooter !== undefined) kept.hourFooter = source.hourFooter
   if (source.emptyCases !== undefined) kept.emptyCases = source.emptyCases
   if (source.autoRetouch !== undefined) kept.autoRetouch = source.autoRetouch
+  if (source.missions !== undefined) kept.missions = source.missions
   return kept
 }
 

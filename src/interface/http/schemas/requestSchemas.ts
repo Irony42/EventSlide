@@ -1006,6 +1006,7 @@ const requestBookBodyV2 = z.strictObject({
   hourFooter: z.boolean().optional(),
   emptyCases: z.boolean().optional(),
   autoRetouch: z.boolean().optional(),
+  missions: z.boolean().optional(),
   /** The browser's zone; the domain keeps it only if `Intl` reads it, else Paris. Never logged. */
   timeZone: z.string().min(1).max(64).optional(),
 })
@@ -1236,6 +1237,7 @@ export const previewBookQuery = z.strictObject({
   hourFooter: queryBit.optional(),
   emptyCases: queryBit.optional(),
   autoRetouch: queryBit.optional(),
+  missions: queryBit.optional(),
   timeZone: z.string().min(1).max(64).optional(),
 })
 

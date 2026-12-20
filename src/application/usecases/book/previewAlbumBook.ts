@@ -77,6 +77,7 @@ export interface PreviewAlbumBookInput {
   readonly hourFooter?: BookDesignOptions['hourFooter']
   readonly emptyCases?: BookDesignOptions['emptyCases']
   readonly autoRetouch?: BookDesignOptions['autoRetouch']
+  readonly missions?: BookDesignOptions['missions']
   readonly timeZone?: string | undefined
 }
 

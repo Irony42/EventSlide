@@ -29,6 +29,14 @@ export const TEMPLATE_IDS = [
   // Spec 47, 4.9: the pages the host adds. Only a draft has them; `composeBook` never makes one.
   'dedication',
   'textPage',
+  // Spec 49: ids reserved by the plumbing PR so that the schemas read them; each is given its geometry and its drawing by
+  // the PR named in the spec (3 endpaper, 4 postcards and letters, 5 timeline, 6 the two mission pages).
+  'endpaper',
+  'timeline',
+  'postcards',
+  'letters',
+  'missionOpen',
+  'missionSheet',
 ] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
@@ -295,6 +303,13 @@ export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
       { x: 15, y: 28, w: 70, h: 60 },
     ],
   },
+  // Spec 49: reserved, no geometry yet (a page of these is not made before the PR that draws it).
+  endpaper: { id: 'endpaper', span: 1, slots: [], texts: [] },
+  timeline: { id: 'timeline', span: 1, slots: [], texts: [] },
+  postcards: { id: 'postcards', span: 1, slots: [], texts: [] },
+  letters: { id: 'letters', span: 1, slots: [], texts: [] },
+  missionOpen: { id: 'missionOpen', span: 1, slots: [], texts: [] },
+  missionSheet: { id: 'missionSheet', span: 1, slots: [], texts: [] },
 }
 
 /** Pages that carry the chapters' photographs, by how many photographs they hold. */

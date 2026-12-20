@@ -45,6 +45,12 @@ describe('recompose: the settings change (4.6)', () => {
     expect(after.options).toEqual(next)
   })
 
+  it('composes again when the missions option changes, and keeps the plan when it stays absent', () => {
+    const on = { ...worked.draft.options, missions: true }
+    expect(recompose(worked.draft, on, input).report.planKept).toBe(false)
+    expect(recompose(worked.draft, { ...worked.draft.options }, input).report.planKept).toBe(true)
+  })
+
   it('keeps the plan on a change of style when every page keeps a template the style allows', () => {
     const quiet = findCase((c) => c.draft.plan.chapters.length >= 2, 'classique')
     const next = { ...quiet.draft.options, style: 'souvenir' as BookStyle }

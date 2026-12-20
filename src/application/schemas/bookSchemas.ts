@@ -18,7 +18,7 @@ import type { BookEdit } from '../../domain/book/bookEditPlan'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
 import { characterCount } from '../../domain/shared/plainText'
 import { EVENT_LANGUAGES } from '../../domain/events/eventLanguage'
-import { asGuestbookEntryId, asGuestId, asPhotoId } from '../../domain/shared/ids'
+import { asGuestbookEntryId, asGuestId, asMissionId, asPhotoId } from '../../domain/shared/ids'
 
 /**
  * What `album_books` keeps as JSON, and the only way back in: a row is not trusted, so both
@@ -57,6 +57,8 @@ export const bookOptionsSchema: z.ZodType<BookOptionsV2, unknown> = z
     emptyCases: z.boolean().optional(),
     // Spec 48: absent (every row written before it) means on.
     autoRetouch: z.boolean().optional(),
+    // Spec 49.
+    missions: z.boolean().optional(),
   })
   .strict()
 
@@ -69,6 +71,8 @@ const planPageSchema = z.strictObject({
   chapter: count.optional(),
   circled: z.array(id.transform(asPhotoId)).optional(),
   empties: z.array(z.number().int().min(1)).optional(),
+  // Spec 49.
+  missionId: id.transform(asMissionId).optional(),
 })
 
 /**
@@ -112,6 +116,19 @@ export const bookPlanSchema: z.ZodType<BookPlan, unknown> = z
     photographers: z.array(z.strictObject({ guestId: id.transform(asGuestId), photoCount: count })),
     favouritesPage: z.number().int().min(1).nullable(),
     guestbookPage: z.number().int().min(1).nullable(),
+    // Spec 49: counts and ids only.
+    histogram: z.array(count).max(2000).optional(),
+    histogramStart: z.number().int().min(0).optional(),
+    missionChapters: z
+      .array(
+        z.strictObject({
+          missionId: id.transform(asMissionId),
+          firstPage: z.number().int().min(1),
+          answers: count,
+        }),
+      )
+      .max(50)
+      .optional(),
   })
   .strict()
 
@@ -159,6 +176,8 @@ const bookEditsShape = {
     excluded: z.array(id.transform(asGuestbookEntryId)).max(5000),
     quote: id.transform(asGuestbookEntryId).nullable(),
   }),
+  // Spec 49: absent in a draft stored before it (see `bookEditsSchema`).
+  hiddenMissions: z.array(id.transform(asMissionId)).max(200),
   textPages: z
     .array(
       z.strictObject({
@@ -174,10 +193,10 @@ const bookEditsShape = {
 /** The schema of one key of `BookEdits`, optional: an undo carries only the keys it changes. */
 const bookEditsPartial = (key: keyof BookEdits) => (bookEditsShape[key] as z.ZodType).optional()
 
-export const bookEditsSchema = z.strictObject(bookEditsShape) as unknown as z.ZodType<
-  BookEdits,
-  unknown
->
+export const bookEditsSchema = z.strictObject({
+  ...bookEditsShape,
+  hiddenMissions: bookEditsShape.hiddenMissions.default([]),
+}) as unknown as z.ZodType<BookEdits, unknown>
 
 /** The points of the proof the host left as they are (4.7). */
 export const bookProofAcksSchema: z.ZodType<readonly string[], unknown> = z
@@ -280,6 +299,7 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
       focal: bookEditsPartial('focal'),
       guestbook: bookEditsPartial('guestbook'),
       textPages: bookEditsPartial('textPages'),
+      hiddenMissions: bookEditsPartial('hiddenMissions'),
     }),
     removed: z.strictObject({
       added: z.array(photoId).max(5000),
