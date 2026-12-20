@@ -130,12 +130,17 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     const span = BOOK_TEMPLATES[page.template].span
     const boxMm = { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM }
     const contained = isContained(style, page.template, place)
-    // A zoomed crop prints a part of the photograph: 1/zoom of its pixels across the same box.
+    // A zoomed crop prints a part of the photograph: 1/zoom of its pixels across the same box. A cropped photograph is the
+    // region the host framed for the box's shape, contained or not: that region fills the box like a cover, so it counts as one.
     const focal = edits.focal[photoId]
     // The printer's rendition at that place: the original for a big box, `display` for a small one (`printSourceFor`).
     const dpi =
-      dpiAt(fact, boxMm, contained, options.printVersion ? printSourceFor(boxMm) : 'display') /
-      (contained || focal === undefined ? 1 : zoomOf(focal))
+      dpiAt(
+        fact,
+        boxMm,
+        contained && focal === undefined,
+        options.printVersion ? printSourceFor(boxMm) : 'display',
+      ) / (focal === undefined ? 1 : zoomOf(focal))
     // A photograph is on one page only (invariant `photo.twice`), so there is nothing to compare.
     seen.set(photoId, { dpi, pageId: idOf(page) })
   }

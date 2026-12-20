@@ -104,6 +104,28 @@ describe('a compound name', () => {
     expect(credit.h).toBeLessThanOrEqual(credit.size * 1.6)
     expect(credit.size).toBeLessThan(8)
   })
+
+  it('prints the crop the host framed: a landscape photograph in a portrait box is the portrait region, filling the mount', async () => {
+    const input = await renderInputOf({ photos: album(4), options: { style: 'noir' }, author: 'Léa' })
+    const page = input.plan.pages.find((p) => p.slots.length > 0)!
+    const id = page.slots[0]!.photoId
+    const slot = { x: 40, y: 40, w: 120, h: 180 }
+    const mountOf = async (focal: Record<string, { x: number; y: number; zoom?: number }>) => {
+      const drawn = await drawOne(
+        { ...input, host: { focal } } as typeof input,
+        'crop',
+        (ctx) => drawCornerMount(ctx, id, slot, { caption: null, author: null, mission: null }),
+        { page },
+      )
+      return drawn.ornaments.find((o) => o.kind === 'mount')!
+    }
+    const whole = await mountOf({})
+    const cropped = await mountOf({ [id]: { x: 0.5, y: 0.5, zoom: 1.7 } })
+
+    // The photograph (1 600 x 1 200 when the album is landscape, else not) is first of its page: the test needs a landscape one.
+    expect(whole.w / whole.h).toBeGreaterThan(1)
+    expect(cropped.w / cropped.h).toBeCloseTo(slot.w / slot.h, 1)
+  })
 })
 
 describe('the smallest slots', () => {

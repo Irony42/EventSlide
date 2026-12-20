@@ -3,6 +3,9 @@ import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
 import {
   containBox,
+  framedAspect,
+  framedStyle,
+  type Aim,
   cornerSizePt,
   cornersRotation,
   fitSize,
@@ -40,7 +43,17 @@ const Corners = ({ size }: { readonly size: number }) => (
 )
 
 /** A mount: the photograph in its box, a hairline, four corners, tilted by the photograph's hash. */
-function Mount({ id, url, box }: { readonly id: string; readonly url: string; readonly box: Box }) {
+function Mount({
+  id,
+  url,
+  box,
+  aim = {},
+}: {
+  readonly id: string
+  readonly url: string
+  readonly box: Box
+  readonly aim?: CSSProperties
+}) {
   const rotation = cornersRotation(id)
   return (
     <div
@@ -48,7 +61,7 @@ function Mount({ id, url, box }: { readonly id: string; readonly url: string; re
       style={{ ...boxVars(box), '--rot': `${rotation}deg` } as Vars}
       data-mount=""
     >
-      <img className={styles['mountPhoto']} src={url} alt="" loading="lazy" />
+      <img className={styles['mountPhoto']} style={aim} src={url} alt="" loading="lazy" />
       <Corners size={cornerSizePt(box)} />
     </div>
   )
@@ -119,7 +132,7 @@ export function CornerPhoto({
   url,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box & { readonly caption: SlotCaption }
+  readonly slot: Box & { readonly caption: SlotCaption; readonly focal?: Aim | null }
   readonly url: string
 }) {
   const credit = [photo.authorLabel, photo.missionLabel]
@@ -132,7 +145,7 @@ export function CornerPhoto({
   const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
   const gap = captionH + creditH === 0 ? 0 : 6
   const avail = { ...slot, h: slot.h - ptPct(captionH + creditH + gap) }
-  const frame = containBox(avail, photo.width / photo.height)
+  const frame = containBox(avail, framedAspect(photo, slot.w / slot.h, slot.focal))
   const below = frame.y + frame.h + ptPct(2.83 + gap)
   const lines: ReactNode[] = []
   if (photo.caption !== null) {
@@ -162,7 +175,7 @@ export function CornerPhoto({
   }
   return (
     <>
-      <Mount id={photo.id} url={url} box={frame} />
+      <Mount id={photo.id} url={url} box={frame} aim={framedStyle(photo, frame, slot.focal)} />
       {lines}
     </>
   )

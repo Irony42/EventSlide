@@ -89,7 +89,7 @@ export const drawCornerMount = async (
   // A slot too small for its caption and credit still holds a photograph (at least 4 mm of it): never a negative box.
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - room, 2 * line + 4 * MM) }
   const inner: Rect = { x: avail.x + line, y: avail.y + line, w: avail.w - 2 * line, h: avail.h - 2 * line }
-  const image = await imageFor(ctx, id, inner, 'contain')
+  const image = await imageFor(ctx, id, inner, 'contain', slot.w / slot.h)
   const photo = imageBox(image, inner)
   const frame: Rect = { x: photo.x - line, y: photo.y - line, w: photo.w + 2 * line, h: photo.h + 2 * line }
   const cx = frame.x + frame.w / 2

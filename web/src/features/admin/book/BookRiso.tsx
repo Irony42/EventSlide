@@ -1,7 +1,15 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
-import { aimStyle, containBox, fitSize, ptPct, type SlotCaption } from './bookGeometry'
+import {
+  aimStyle,
+  containBox,
+  fitSize,
+  framedAspect,
+  framedStyle,
+  ptPct,
+  type SlotCaption,
+} from './bookGeometry'
 import styles from './BookPageView.module.css'
 
 /**
@@ -334,7 +342,7 @@ export function RisoPhoto({
   const captionBox = slot.caption.box
   const band = ptPct(size * 1.25 + 5 + caption)
   const area = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - band, (6 / 210) * 100) }
-  const shown = contain ? containBox(area, photo.width / photo.height) : area
+  const shown = contain ? containBox(area, framedAspect(photo, slot.w / slot.h, focal)) : area
   const big = hero && template === 'single'
   const discBox = big ? discOf(shown) : null
   return (
@@ -352,7 +360,7 @@ export function RisoPhoto({
         url={url}
         box={shown}
         fit={false}
-        aim={contain ? {} : aimStyle(photo, shown, span, focal)}
+        aim={contain ? framedStyle(photo, shown, focal) : aimStyle(photo, shown, span, focal)}
       />
       {discBox === null ? null : <Disc box={discBox} light={light} />}
       {captionBox !== null && photo.caption !== null ? (

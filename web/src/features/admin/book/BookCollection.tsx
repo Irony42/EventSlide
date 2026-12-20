@@ -4,6 +4,9 @@ import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '..
 import {
   FAVOURITE_MIN_HEARTS,
   NO_SLOT_CAPTION,
+  framedAspect,
+  framedStyle,
+  type Aim,
   fitSize,
   ptPct,
   stickerFrame,
@@ -37,14 +40,14 @@ export function StickerPhoto({
   loved,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box & { readonly caption: SlotCaption }
+  readonly slot: Box & { readonly caption: SlotCaption; readonly focal?: Aim | null }
   readonly url: string
   readonly hero: boolean
   readonly loved: boolean
 }) {
   const { frame, photo: inner } = stickerFrame(
     slot,
-    photo.width / photo.height,
+    framedAspect(photo, slot.w / slot.h, slot.focal),
     hero,
     slot.caption.room,
   )
@@ -65,6 +68,7 @@ export function StickerPhoto({
               '--py': ((inner.y - frame.y) / frame.h) * 100,
               '--pw': (inner.w / frame.w) * 100,
               '--ph': (inner.h / frame.h) * 100,
+              ...framedStyle(photo, inner, slot.focal),
             } as Vars
           }
           src={url}

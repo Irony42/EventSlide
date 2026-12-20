@@ -9,6 +9,9 @@ import type {
 import {
   NO_SLOT_CAPTION,
   containBox,
+  framedAspect,
+  framedStyle,
+  type Aim,
   fitSize,
   ptPct,
   TRIM_PT,
@@ -113,7 +116,7 @@ export function WhiteFramePhoto({
   url,
 }: {
   readonly photo: BookPreviewPhotoDto
-  readonly slot: Box & { readonly caption: SlotCaption }
+  readonly slot: Box & { readonly caption: SlotCaption; readonly focal?: Aim | null }
   readonly url: string
 }) {
   const large = slot.w >= 50
@@ -127,7 +130,7 @@ export function WhiteFramePhoto({
     w: slot.w - 2 * pad,
     h: Math.max(slot.h - ptPct(room) - 2 * pad, (6 / 210) * 100),
   }
-  const shown = containBox(avail, photo.width / photo.height)
+  const shown = containBox(avail, framedAspect(photo, slot.w / slot.h, slot.focal))
   const frame = { x: shown.x - pad, y: shown.y - pad, w: shown.w + 2 * pad, h: shown.h + 2 * pad }
   const below = frame.y + frame.h + ptPct(3)
   const size = large ? 9 : 7
@@ -138,7 +141,7 @@ export function WhiteFramePhoto({
         style={{ ...boxVars(frame), '--pad': pad } as Vars}
         data-ornament="frame"
       >
-        <img src={url} alt="" loading="lazy" />
+        <img src={url} style={framedStyle(photo, shown, slot.focal)} alt="" loading="lazy" />
       </div>
       <p
         className={cx(styles['text'], styles['authors'], styles['center'], styles['nowrap'])}

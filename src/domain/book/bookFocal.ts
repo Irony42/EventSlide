@@ -43,6 +43,21 @@ export const focalRegion = (image: PixelSize, boxAspect: number, focal: BookFoca
   }
 }
 
+/**
+ * What a photograph is once the host cropped it: the region they framed for a box of `boxAspect`, as a photograph of its own.
+ * A mounted or contained print (corners, frames, sticker, a whole page) is this region held whole, so it fills the box the way
+ * the crop dialog's « Aperçu dans la page » shows it; without a crop it is the photograph itself.
+ */
+export const framedPhoto = (
+  image: PixelSize,
+  boxAspect: number,
+  focal: BookFocal | null | undefined,
+): PixelSize => {
+  if (focal === null || focal === undefined) return image
+  const { width, height } = focalRegion(image, boxAspect, focal)
+  return { width, height }
+}
+
 /** The same region as CSS `object-position` percentages (what a browser needs for `object-fit: cover`). */
 export const focalObjectPosition = (
   image: PixelSize,

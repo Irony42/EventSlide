@@ -56,7 +56,7 @@ export const drawSticker = async (
   const place = placeOf(ctx, slot, hero, extras.caption !== null)
   const caption = place.room
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w - 2 * pad, h: Math.max(slot.h - pad - band - caption, 6 * MM) }
-  const image = await imageFor(ctx, id, avail, 'contain')
+  const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
   const photo = imageBox(image, avail)
   const w = photo.w + 2 * pad
   const h = photo.h + pad + band

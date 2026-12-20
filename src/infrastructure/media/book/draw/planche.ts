@@ -213,7 +213,7 @@ export const drawFrameMount = async (
   const room = chipH + 4 + captionH + (captionH > 0 ? 2 : 0)
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - room, 6 * MM) }
   const line = 0.3 * MM
-  const image = await imageFor(ctx, id, avail, 'contain')
+  const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
   const photo = imageBox(image, avail)
   doc.image(image.jpeg, photo.x, photo.y, { width: photo.w, height: photo.h })
   doc.save().rect(photo.x, photo.y, photo.w, photo.h).lineWidth(line).strokeColor(input.colours.ink).stroke().restore()

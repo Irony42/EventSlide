@@ -182,6 +182,37 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
     expect(flagged(zoomed(3))).toBe(true)
   })
 
+  it('judges a cropped photograph held whole on the region it prints, as it does a covered one', () => {
+    // A lone photograph of Classique is contained: uncropped it counts as the whole photograph in the box; cropped, the framed
+    // region fills the box like a cover and 1/zoom of the pixels cover it.
+    const { facts: big, draft: printing } = sized(loneId, 2400)
+    // A panorama: whole in the box it has pixels to spare, but the region framed for a box of its shape has only its height.
+    const photos = new Map(facts.photos)
+    photos.set(loneId, { ...facts.photos.get(loneId)!, width: 6000, height: 1000 })
+    const pano = { ...facts, photos } as BookFacts
+    const flagged = (d: BookDraft) =>
+      [...proofBook(d, big, calm).block, ...proofBook(d, big, calm).check].some(
+        (i) => i.photoIds?.[0] === loneId,
+      )
+    const cropped = (zoom: number | undefined) =>
+      ({
+        ...printing,
+        edits: {
+          ...printing.edits,
+          focal: { [loneId]: { x: 0.5, y: 0.5, ...(zoom === undefined ? {} : { zoom }) } },
+        },
+      }) as BookDraft
+    expect(flagged(printing)).toBe(false)
+    expect(flagged(cropped(undefined))).toBe(false)
+    expect(flagged(cropped(3))).toBe(true)
+    const panoFlagged = (d: BookDraft) =>
+      [...proofBook(d, pano, calm).block, ...proofBook(d, pano, calm).check].some(
+        (i) => i.photoIds?.[0] === loneId,
+      )
+    expect(panoFlagged(printing)).toBe(false)
+    expect(panoFlagged(cropped(undefined))).toBe(true)
+  })
+
   it('warns that the printer’s version will not be made past 200 pages', () => {
     const c = findCase((x) => x.draft.plan.pages.length > 200)
     const printing = { ...c.draft, options: { ...c.draft.options, printVersion: true } }

@@ -8,6 +8,8 @@ import type {
 } from '../../../lib/api/dto'
 import {
   containBox,
+  framedAspect,
+  framedStyle,
   FAVOURITE_MIN_HEARTS,
   fitSize,
   aimStyle,
@@ -97,8 +99,6 @@ interface Context {
 
 const urlOf = (context: Context, photo: BookPreviewPhotoDto): string =>
   context.quality === 'thumb' ? photo.thumbUrl : photo.displayUrl
-
-const aspectOf = (photo: BookPreviewPhotoDto): number => photo.width / photo.height
 
 export function BookPageView({ preview, sheet, quality, edit, overflow }: BookPageViewProps) {
   const context: Context = { preview, quality }
@@ -941,7 +941,7 @@ function Photos({
               slot={slot}
               caption={photo.caption}
               mission={photo.missionLabel}
-              focal={slot.contain ? null : (slot.focal ?? null)}
+              focal={slot.focal ?? null}
               span={page.span}
             />
           )
@@ -976,7 +976,9 @@ function FlatPhoto({
   const slot = page.slots[index]!
   const full = page.template === 'full'
   const bleeds = preview.look.fullBleed && full
-  const shown = slot.contain ? containBox(slot, aspectOf(photo)) : slot
+  const framed = slot.focal
+  const shown = slot.contain ? containBox(slot, framedAspect(photo, slot.w / slot.h, framed)) : slot
+  const cropped = framed != null
   const lone = page.template === 'single' || (full && preview.style === 'classique')
   const loud = preview.style === 'magazine'
   const accentBody = Math.max(8, preview.look.minBodySize)
@@ -1027,8 +1029,12 @@ function FlatPhoto({
       <img
         className={cx(styles['photo'], slot.contain && styles['contain'], bleeds && styles['edge'])}
         style={{
-          ...boxVars(bleeds ? { x: 0, y: 0, w: 100, h: 100 } : slot),
-          ...aimOf(photo, bleeds ? { ...slot, x: 0, y: 0, w: 100, h: 100 } : slot, page.span),
+          ...boxVars(
+            bleeds ? { x: 0, y: 0, w: 100, h: 100 } : slot.contain && cropped ? shown : slot,
+          ),
+          ...(slot.contain
+            ? framedStyle(photo, shown, framed)
+            : aimOf(photo, bleeds ? { ...slot, x: 0, y: 0, w: 100, h: 100 } : slot, page.span)),
         }}
         src={urlOf(context, photo)}
         alt=""
@@ -1062,7 +1068,12 @@ function PolaroidPhoto({
   readonly focal?: { readonly x: number; readonly y: number } | null
   readonly span?: number
 }) {
-  const { frame, photo: inner, bandPt, padPct } = polaroidFrame(slot, aspectOf(photo))
+  const {
+    frame,
+    photo: inner,
+    bandPt,
+    padPct,
+  } = polaroidFrame(slot, framedAspect(photo, slot.w / slot.h, focal))
   const vars: Vars = {
     ...boxVars(frame),
     '--rot': `${polaroidRotation(photo.id)}deg`,
