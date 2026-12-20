@@ -1880,6 +1880,16 @@ export const pt: UiText = {
       'Uma página a mais: as fotos recebidas a cada quarto de hora, com o pico da noite.',
     bookHourFooter: 'A hora no rodapé das páginas',
     bookHourFooterHint: 'A hora da primeira foto de cada página de fotos, em pequeno, no rodapé.',
+    bookGuestbookObjectLegend: 'Apresentação das palavras',
+    bookGuestbookObjects: {
+      auto: 'Conforme o estilo',
+      postcards: 'Cartões-postais',
+      letters: 'Papel de carta',
+      columns: 'Colunas',
+      cards: 'Fichas',
+      pencil: 'Lápis',
+      back: 'Verso de uma foto',
+    },
     bookPrintVersion: 'Versão para a gráfica',
     bookPrintVersionHint: 'Dois arquivos a mais, com sangria, para enviar a uma gráfica online.',
     bookFormNote:

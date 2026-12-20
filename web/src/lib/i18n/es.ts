@@ -2462,6 +2462,16 @@ export const es: UiText = {
     bookHourFooter: 'La hora al pie de las páginas',
     bookHourFooterHint:
       'La hora de la primera foto de cada página de fotos, en pequeño, al pie de la página.',
+    bookGuestbookObjectLegend: 'Presentación de las palabras',
+    bookGuestbookObjects: {
+      auto: 'Según el estilo',
+      postcards: 'Postales',
+      letters: 'Papel de cartas',
+      columns: 'Columnas',
+      cards: 'Fichas',
+      pencil: 'Lápiz',
+      back: 'Reverso de una foto',
+    },
     bookPrintVersion: 'Versión para la imprenta',
     bookPrintVersionHint: 'Dos archivos más, con sangrado, para enviar a una imprenta en línea.',
     bookFormNote:

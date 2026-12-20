@@ -23,6 +23,8 @@ export interface BookChoices {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly guestbook: boolean
+  /** Spec 49: how the guest book words are drawn (`auto`: the style's own look). */
+  readonly guestbookObject: GuestbookChoice
   readonly print: boolean
   /** Spec 49, PR 5: the evening's curve (offered from `CURVE_OFFERED_FROM` photographs) and the hour in the foot of a page. */
   readonly timeline: boolean
@@ -31,6 +33,20 @@ export interface BookChoices {
 
 /** Spec 49, section 5: the host is offered the curve of the evening from this many photographs (mirrors `CURVE_OFFERED_FROM`). */
 export const CURVE_OFFERED_FROM = 60
+export const GUESTBOOK_CHOICES = [
+  'auto',
+  'postcards',
+  'letters',
+  'columns',
+  'cards',
+  'pencil',
+  'back',
+] as const
+export type GuestbookChoice = (typeof GUESTBOOK_CHOICES)[number]
+
+/** The choice a stored option stands for: `auto` when absent or unknown. */
+export const guestbookChoiceOf = (stored: string | undefined): GuestbookChoice =>
+  GUESTBOOK_CHOICES.find((choice) => choice === stored) ?? 'auto'
 
 export type StoredBook = Exclude<AlbumBookDto, { status: 'none' }>
 
@@ -69,6 +85,7 @@ export const initialChoices = (
     showAuthors: options?.showAuthors ?? true,
     showCaptions: options?.showCaptions ?? true,
     guestbook: options?.includeGuestbook ?? true,
+    guestbookObject: guestbookChoiceOf(options?.guestbook),
     print: options?.printVersion ?? false,
     timeline: options?.timeline === true,
     hourFooter: options?.hourFooter === true,
@@ -103,6 +120,7 @@ export const optionsOf = (
   showAuthors: choices.showAuthors,
   showCaptions: choices.showCaptions,
   includeGuestbook: limits.messages > 0 && choices.guestbook,
+  guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
   timeline: choices.timeline && limits.photos >= CURVE_OFFERED_FROM,
   hourFooter: choices.hourFooter,

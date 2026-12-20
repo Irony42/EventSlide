@@ -2458,6 +2458,16 @@ export const fr = {
     bookHourFooter: 'L’heure en bas des pages',
     bookHourFooterHint:
       'L’heure de la première photo de chaque page de photos, en petit, au pied de la page.',
+    bookGuestbookObjectLegend: 'Mise en page des mots',
+    bookGuestbookObjects: {
+      auto: 'Selon le style',
+      postcards: 'Cartes postales',
+      letters: 'Papier à lettres',
+      columns: 'Colonnes',
+      cards: 'Fiches',
+      pencil: 'Crayon gras',
+      back: 'Dos de photo',
+    },
     bookPrintVersion: 'Version pour l’imprimeur',
     bookPrintVersionHint:
       'Deux fichiers en plus, avec fonds perdus, à envoyer à un imprimeur en ligne.',

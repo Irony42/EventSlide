@@ -676,6 +676,27 @@ export interface BookPreviewPageDto {
   }[]
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
+  /** Spec 49: where each message sits when the guest book is an object (boxes in percent of the page); absent for the plain and Gazette looks. */
+  readonly guestbookPlaces?: readonly {
+    readonly frame: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly text: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly author: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+  }[]
   readonly circled: readonly string[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
   readonly empties: readonly {
@@ -854,6 +875,8 @@ export interface BookPreviewDto {
       'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
     readonly minBodySize: number
+    /** Spec 49: what the guest book is drawn as (`plain`, `gazette` or an object). */
+    readonly guestbook?: string
   }
   readonly language: string
   readonly cover: {

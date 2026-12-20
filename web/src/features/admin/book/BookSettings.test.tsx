@@ -15,6 +15,7 @@ const CHOICES: BookChoices = {
   showAuthors: false,
   showCaptions: false,
   guestbook: false,
+  guestbookObject: 'auto',
   print: false,
   timeline: false,
   hourFooter: false,
@@ -140,5 +141,21 @@ describe('BookSettings, the curve of the evening (spec 49, PR 5)', () => {
     expect(box).not.toBeChecked()
     await userEvent.click(box)
     expect(onChange).toHaveBeenCalledWith({ hourFooter: true }, 'hourFooter')
+  })
+})
+
+describe('BookSettings, how the guest book words are set (spec 49)', () => {
+  it('offers the objects only when the guest book is in the book', () => {
+    draw({ limits: { messages: 5 }, choices: { guestbook: false } })
+    expect(screen.queryByRole('group', { name: fr.admin.bookGuestbookObjectLegend })).toBeNull()
+  })
+
+  it('sends the chosen object and asks the preview to show the guest book', async () => {
+    const onChange = draw({ limits: { messages: 5 }, choices: { guestbook: true } })
+    expect(
+      screen.getByRole('group', { name: fr.admin.bookGuestbookObjectLegend }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByText(fr.admin.bookGuestbookObjects.postcards))
+    expect(onChange).toHaveBeenCalledWith({ guestbookObject: 'postcards' }, 'messages')
   })
 })

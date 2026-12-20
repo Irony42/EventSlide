@@ -2495,6 +2495,16 @@ export const de: UiText = {
     bookTimelineHint: 'Eine Seite mehr: die Fotos pro Viertelstunde, mit dem Höhepunkt des Abends.',
     bookHourFooter: 'Die Uhrzeit am Seitenende',
     bookHourFooterHint: 'Die Uhrzeit des ersten Fotos jeder Fotoseite, klein am Fuß der Seite.',
+    bookGuestbookObjectLegend: 'Gestaltung der Worte',
+    bookGuestbookObjects: {
+      auto: 'Je nach Stil',
+      postcards: 'Postkarten',
+      letters: 'Briefpapier',
+      columns: 'Spalten',
+      cards: 'Karteikarten',
+      pencil: 'Bleistift',
+      back: 'Rückseite eines Abzugs',
+    },
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',

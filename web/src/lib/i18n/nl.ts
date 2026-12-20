@@ -1892,6 +1892,16 @@ export const nl: UiText = {
     bookTimelineHint: 'Eén pagina extra: de foto’s per kwartier, met de piek van de avond.',
     bookHourFooter: 'De tijd onderaan de pagina’s',
     bookHourFooterHint: 'De tijd van de eerste foto op elke fotopagina, klein onderaan de pagina.',
+    bookGuestbookObjectLegend: 'Opmaak van de woorden',
+    bookGuestbookObjects: {
+      auto: 'Volgens de stijl',
+      postcards: 'Ansichtkaarten',
+      letters: 'Briefpapier',
+      columns: 'Kolommen',
+      cards: 'Indexkaarten',
+      pencil: 'Potlood',
+      back: 'Achterkant van een foto',
+    },
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
     bookFormNote:

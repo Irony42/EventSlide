@@ -18,6 +18,7 @@ import {
   usedPct,
 } from './bookGeometry'
 import { Curve } from './BookCurve'
+import { GuestbookObject } from './BookGuestbook'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
 import {
   Bandeau,
@@ -409,6 +410,8 @@ function PlanPage({
       )
     }
     case 'messages':
+      if (page.guestbookPlaces !== undefined)
+        return <GuestbookObject preview={preview} page={page} />
       if (preview.gazette !== null) return <Letters gazette={preview.gazette} page={page} />
       return (
         <>
