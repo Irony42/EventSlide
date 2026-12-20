@@ -184,7 +184,7 @@ export const formatWhen = (
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
   return {
     kind: sameDay(date, now) ? 'today' : sameDay(date, yesterday) ? 'yesterday' : 'on',
-    day: formatDay(iso, locale) ?? '',
+    day: withFrenchFirst(date.toLocaleDateString(locale, { dateStyle: 'long' }), locale),
     time: formatClockTime(date, locale),
   }
 }

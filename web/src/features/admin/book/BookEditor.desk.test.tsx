@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../../lib/http'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
@@ -41,7 +42,11 @@ const preview = (): BookPreviewDto => {
   }
 }
 
-const open = (draft: BookDraftDto, pv: BookPreviewDto = preview()) => {
+const open = (
+  draft: BookDraftDto,
+  pv: BookPreviewDto = preview(),
+  overrides: Partial<Api> = {},
+) => {
   let revision = draft.revision
   const api: Api = fakeApi({
     bookDraft: vi.fn(async () => ({ ...draft, revision })),
@@ -50,6 +55,7 @@ const open = (draft: BookDraftDto, pv: BookPreviewDto = preview()) => {
       revision += 1
       return { ...draft, revision, inverse: { op: 'restorePhoto', photoId: 'p1' } }
     }),
+    ...overrides,
   })
   const book: AlbumBookDto = {
     ...aNoBook(),
@@ -256,5 +262,47 @@ describe('textKeysOfSheet, which texts each kind of face draws', () => {
     [page('single'), []],
   ])('face %#', (sheet, keys) => {
     expect(textKeysOfSheet(sheet as never)).toEqual(keys)
+  })
+})
+
+describe('BookEditor, a failure is not wiped by the success that follows', () => {
+  it('keeps the failure toast on screen when a later operation succeeds', async () => {
+    const draft = aBookDraft({
+      proof: {
+        block: [],
+        check: [
+          { key: 'captionNoBox:p1', kind: 'captionNoBox', photoIds: ['p1'] },
+          { key: 'captionNoBox:p2', kind: 'captionNoBox', photoIds: ['p2'] },
+        ],
+        acked: [],
+        ok: [],
+        info: [],
+      },
+    })
+    let calls = 0
+    const { user } = open(draft, preview(), {
+      editBookDraft: vi.fn(async (): Promise<BookDraftEditDto> => {
+        calls += 1
+        if (calls === 1) throw new ApiError(400, 'book.editInvalid')
+        return {
+          ...draft,
+          revision: draft.revision + 1,
+          inverse: { op: 'restorePhoto', photoId: 'p1' },
+        }
+      }),
+    })
+    const leave = await screen.findAllByRole('button', { name: e.leaveAsIs })
+    await user.click(leave[0]!)
+    expect(await screen.findByRole('alert')).toBeVisible()
+    await user.click(leave[1]!)
+    expect(await screen.findByText(e.acked)).toBeVisible()
+    expect(screen.getByRole('alert')).toBeVisible()
+  })
+
+  it('finds the page number of a text drawn on a numbered page', () => {
+    const pv = preview()
+    const textPage = { ...pv.pages[0]!, id: 'tp1', template: 'textPage' }
+    const found = faceOfText({ ...pv, pages: [...pv.pages, textPage] }, 'textPage:tp1')
+    expect(found?.number).toBe(pv.pages.reduce((n, p) => n + p.span, 0) + 1)
   })
 })
