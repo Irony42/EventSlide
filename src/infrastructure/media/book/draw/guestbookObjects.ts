@@ -32,7 +32,7 @@ const stockOf = (ctx: DrawContext): { stock: string; ink: string; edge: string; 
   }
 }
 
-const rectOf = (ctx: DrawContext, box: GuestbookPlace['frame']): Rect => toRect(ctx.mode, box)
+const rectOf = (ctx: DrawContext, box: GuestbookPlace['frame']): Rect => toRect(ctx, box)
 
 const fillRect = (ctx: DrawContext, r: Rect, colour: string, stroke?: string): void => {
   const { doc } = ctx

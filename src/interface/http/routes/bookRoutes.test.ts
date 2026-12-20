@@ -703,6 +703,7 @@ describe('the request body, 3.14 and 3.15', () => {
       'emptyCases',
       'autoRetouch',
       'missions',
+      'printPreset',
     ]) {
       expect(plain.body.options, key).not.toHaveProperty(key)
     }
@@ -719,6 +720,7 @@ describe('the request body, 3.14 and 3.15', () => {
       emptyCases: true,
       autoRetouch: false,
       missions: true,
+      printPreset: 'glued',
     })
 
     expect(chosen.status).toBe(202)
@@ -732,10 +734,12 @@ describe('the request body, 3.14 and 3.15', () => {
       emptyCases: true,
       autoRetouch: false,
       missions: true,
+      printPreset: 'glued',
     })
   })
 
   it.each([
+    ['a printer preset that is not one', { printPreset: 'rigid' }],
     ['an unknown cover', { cover: 'gold' }],
     ['an unknown opener', { opener: 'slide' }],
     ['endpapers that are not one', { endpapers: 'marble' }],

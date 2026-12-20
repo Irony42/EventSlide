@@ -10,12 +10,12 @@ import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
 import { drawSticker } from './collection'
 import { drawMastheadBack, drawMastheadCover } from './gazette'
-import { drawDuotoneBack, drawDuotoneCover } from './riso'
+import { drawDuotoneBack, drawDuotoneCover, inksOf } from './riso'
 import { drawCahierCover, drawTypeBigCover } from './typed'
 
 /** The front cover (and the screen book's first page): the cover photograph and the title. */
 export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
-  const { doc, input, mode } = ctx
+  const { doc, input } = ctx
   await drawPaper(ctx)
   const id = input.cover.photoId
   const hasPhoto = id !== null && ctx.has(id)
@@ -53,7 +53,7 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   if (input.style.cover === 'photoFull' && hasPhoto) {
     // The photograph to the edges, the title large at the bottom left, a soft shade under it
     // (a gradient, not a band).
-    const edge = origin(mode)
+    const edge = origin(ctx)
     const sheet = TRIM_PT + 2 * edge
     const full: Rect = { x: 0, y: 0, w: sheet, h: sheet }
     putImage(ctx, await imageFor(ctx, id, full, 'cover'), full)
@@ -143,8 +143,8 @@ const drawClothCover = async (ctx: DrawContext, id: PhotoId | null): Promise<voi
  * photograph in the first, the title in pencil, the date under it.
  */
 const drawRollCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void> => {
-  const { doc, input, mode } = ctx
-  const size = TRIM_PT + 2 * origin(mode)
+  const { doc, input } = ctx
+  const size = TRIM_PT + 2 * origin(ctx)
   doc.rect(0, 0, size, size).fill(PLANCHE_TOKENS.film)
   const mm = (value: number): number => (value / 210) * 100
   for (let row = 0; row < 3; row += 1) {
@@ -184,12 +184,12 @@ const drawRollCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void
  * the cover photograph as sticker n. 1 (without one, the count of photographs on a yellow pastille instead).
  */
 const drawFlatCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void> => {
-  const { doc, input, mode } = ctx
-  const size = TRIM_PT + 2 * origin(mode)
+  const { doc, input } = ctx
+  const size = TRIM_PT + 2 * origin(ctx)
   doc.rect(0, 0, size, size).fill(input.colours.accent)
-  doc.save().rect(0, 0, origin(mode) + 7 * MM, size).fill(COLLECTION_TOKENS.silver).restore()
-  doc.save().rect(0, origin(mode) + 186 * MM, size, size).fill(COLLECTION_TOKENS.navy).restore()
-  noteOrnament(ctx, 'band', { x: 0, y: origin(mode) + 186 * MM, w: size, h: size })
+  doc.save().rect(0, 0, origin(ctx) + 7 * MM, size).fill(COLLECTION_TOKENS.silver).restore()
+  doc.save().rect(0, origin(ctx) + 186 * MM, size, size).fill(COLLECTION_TOKENS.navy).restore()
+  noteOrnament(ctx, 'band', { x: 0, y: origin(ctx) + 186 * MM, w: size, h: size })
   const mm = (value: number): number => (value / 210) * 100
   drawText(ctx, input.cover.title.toUpperCase(), sheetBox(ctx, mm(16), mm(16), mm(id === null ? 160 : 120), mm(60)), {
     role: 'title',
@@ -240,7 +240,7 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   const flat = input.style.cover === 'flatColour'
   if (cloth) await drawCloth(ctx)
   if (roll || flat) {
-    const size = TRIM_PT + 2 * origin(ctx.mode)
+    const size = TRIM_PT + 2 * origin(ctx)
     ctx.doc.rect(0, 0, size, size).fill(roll ? PLANCHE_TOKENS.film : input.colours.accent)
   }
   const ink = roll ? PLANCHE_TOKENS.hole : flat ? input.colours.accentInk : input.colours.ink
@@ -286,4 +286,62 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
     align: 'center',
     opacity: 0.6,
   })
+}
+
+// ------------------------------------------------------------------- spine --
+
+/** The colours of a spine: the ground the back cover stands on, and the ink of the title written on it. */
+const spineColours = (ctx: DrawContext): { readonly ground: string; readonly ink: string } => {
+  const { input } = ctx
+  switch (input.style.cover) {
+    case 'cloth':
+      return { ground: NOIR_TOKENS.cloth, ink: NOIR_TOKENS.gilt }
+    case 'roll':
+      return { ground: PLANCHE_TOKENS.film, ink: input.colours.accentOnFilm }
+    case 'flatColour':
+      return { ground: input.colours.accent, ink: input.colours.accentInk }
+    case 'duotone':
+      // The back cover is the blue ink from edge to edge, the title in the paper's colour.
+      return { ground: inksOf(ctx).blue, ink: input.colours.paper }
+    default:
+      return { ground: input.colours.paper, ink: input.colours.ink }
+  }
+}
+
+/**
+ * The spine of a cover drawn as one sheet (spec 48, A5): painted in the back cover's ground over the whole height (bleed
+ * included), and carrying the title **from top to bottom** (European use) when it is wide enough to read (`titleToo`).
+ * `left` is where the spine starts on the sheet, `width` its thickness, both in points. The covers' own grounds are drawn
+ * clipped to their faces, so the spine is a plain strip: a texture (cloth) is not carried over it.
+ */
+export const drawSpine = (
+  ctx: DrawContext,
+  spine: { readonly left: number; readonly width: number; readonly height: number },
+  titleToo: boolean,
+): void => {
+  const { doc, input } = ctx
+  const colours = spineColours(ctx)
+  // Half a point wider on each side: the faces are drawn over it, so no hairline of paper shows at a fold when a viewer antialiases.
+  const strip: Rect = { x: spine.left - 0.5, y: 0, w: spine.width + 1, h: spine.height }
+  doc.save().rect(strip.x, strip.y, strip.w, strip.h).fill(colours.ground).restore()
+  noteOrnament(ctx, 'spine', strip)
+  if (!titleToo) return
+  const cx = spine.left + spine.width / 2
+  const cy = spine.height / 2
+  // The text runs along the spine, 10 mm short of each cut edge and 1 mm from the edges of the strip.
+  const length = TRIM_PT - 20 * MM
+  const thickness = spine.width - 2 * MM
+  doc.save()
+  // A clockwise quarter turn: the line reads downwards, the tops of the letters facing the front cover.
+  doc.rotate(90, { origin: [cx, cy] })
+  drawText(ctx, input.cover.title, { x: cx - length / 2, y: cy - thickness / 2, w: length, h: thickness }, {
+    role: 'title',
+    size: Math.min(16, thickness * 0.62),
+    minSize: 5,
+    noBreak: true,
+    color: colours.ink,
+    align: 'center',
+    valign: 'middle',
+  })
+  doc.restore()
 }

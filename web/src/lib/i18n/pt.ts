@@ -1928,6 +1928,20 @@ export const pt: UiText = {
     },
     bookPrintVersion: 'Versão para a gráfica',
     bookPrintVersionHint: 'Dois arquivos a mais, com sangria, para enviar a uma gráfica online.',
+    bookPrintPresetLegend: 'Predefinição de gráfica',
+    bookPrintPresets: {
+      standard: 'Padrão EventSlide',
+      glued: 'Lombada colada',
+      layflat: 'Layflat (abre plano)',
+      noBleed: 'Sangria adicionada pela gráfica',
+    },
+    bookPrintPresetHints: {
+      standard: 'O arquivo de sempre: 3 mm de sangria, capa em duas páginas, sem lombada.',
+      glued:
+        'Capa em uma única folha com lombada calculada pelo número de páginas, 3 mm de sangria.',
+      layflat: 'Um livro que abre plano: capa em uma folha com lombada, páginas duplas inteiras.',
+      noBleed: 'Sem sangria: a gráfica a adiciona. Capa em duas páginas.',
+    },
     bookRetouch: 'Retoque automático',
     bookRetouchHint:
       'Clareia um pouco as fotos escuras nos PDF e dá um leve realce à versão para a gráfica. A pré-visualização ao lado do formulário não é retocada.',
@@ -1954,9 +1968,9 @@ export const pt: UiText = {
     bookHelpStep1:
       'Escolha uma gráfica online que aceite um PDF para um livro quadrado de 21 × 21 cm, com capa dura.',
     bookHelpStep2:
-      'Envie o miolo e a capa. O arquivo da capa contém duas páginas: a quarta e depois a primeira.',
+      'Envie o miolo e a capa. O arquivo da capa tem duas páginas (a contracapa, depois a capa) ou, com as predefinições « Lombada colada » e « Layflat », uma única folha com a lombada.',
     bookHelpStep3:
-      'Monte a lombada com a ferramenta da gráfica e peça primeiro um exemplar de teste.',
+      'Com as predefinições « Padrão EventSlide » e « Sangria adicionada pela gráfica », monte a lombada com a ferramenta da gráfica. Em qualquer caso, peça primeiro um exemplar de prova.',
     bookDelete: 'Excluir o livro',
     bookDeleteTitle: 'Excluir o livro?',
     bookDeleteHint:

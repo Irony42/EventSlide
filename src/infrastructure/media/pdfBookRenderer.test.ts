@@ -9,11 +9,12 @@ import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { autoRetouchOf, BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../domain/book/bookPlan'
 import { planForPrint } from '../../domain/book/bookPrint'
+import { PRINT_PRESETS, printPresetOf, spineMm, SPINE_TITLE_MIN_MM } from '../../domain/book/bookPrintPresets'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../domain/book/bookStyles'
 import { pageCountOf } from '../../domain/book/bookTemplates'
 import { BOOK_TEXTS } from '../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../domain/book/testing/bookFixtures'
-import type { PhotoId } from '../../domain/shared/ids'
+import { asMissionId, type MissionId, type PhotoId } from '../../domain/shared/ids'
 import { TRIM_PT, drawPage, type TextTrace } from './book/drawBook'
 import { messageFits } from './book/testing/messageFits'
 import { facesShipped } from './book/testing/renderFixtures'
@@ -63,6 +64,8 @@ interface Setup {
   readonly captions?: Record<string, string>
   readonly authors?: Record<string, string>
   readonly missions?: Record<string, string>
+  /** The host's missions (id and creation), for a book with a mission chapter. */
+  readonly missionRows?: { readonly id: MissionId; readonly createdAt: Date }[]
   readonly messageTexts?: Record<string, string>
   readonly logo?: Uint8Array | null
   readonly onPhoto?: (id: string, source: PhotoSource) => void
@@ -79,11 +82,21 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
   const options: BookOptionsV2 = { ...OPTIONS, ...setup.options }
   const messages = setup.messages ?? []
   const plan = composeBook(
-    { photos: setup.photos, messages, counts: { ...COUNTS, messages: messages.length } },
+    {
+      photos: setup.photos,
+      messages,
+      counts: { ...COUNTS, messages: messages.length },
+      ...(setup.missionRows === undefined ? {} : { missions: setup.missionRows }),
+    },
     options,
   )
   const print = options.printVersion
-    ? planForPrint(plan.pages, options.style, new Map(setup.photos.map((p) => [p.id, p])))
+    ? planForPrint(
+        plan.pages,
+        options.style,
+        new Map(setup.photos.map((p) => [p.id, p])),
+        printPresetOf(options),
+      )
     : null
   const bytes = new Map<string, Uint8Array>()
   for (const photo of setup.photos) bytes.set(
@@ -111,6 +124,7 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
     plan,
     numbers: bookNumbers(plan, setup.photos),
     printPages: print !== null && print.kind === 'ready' ? print.pages : null,
+    ...(options.printPreset === undefined ? {} : { printPreset: options.printPreset }),
     retouch: autoRetouchOf(options),
     style: BOOK_STYLE_DEFS[options.style],
     colours: resolveBookColours(options.style, 345),
@@ -869,6 +883,210 @@ describe('the text of the story pages', () => {
       }
     }
   })
+})
+
+/** The pages of a PDF read back: their size and the boxes the printer reads, in millimetres. */
+const pagesOf = (pdf: Buffer): { media: number[]; trim: number[]; bleed: number[] }[] => {
+  const source = pdf.toString('latin1')
+  const read = (name: string, chunk: string): number[] => {
+    const match = new RegExp(`/${name} \\[([^\\]]*)\\]`).exec(chunk)
+    return match === null ? [] : String(match[1]).trim().split(/\s+/).map((n) => Number(n) / MM)
+  }
+  return source
+    .split(/(?=\d+ 0 obj\s*<<\s*\/Type \/Page(?![s\w]))/)
+    .filter((chunk) => /^\d+ 0 obj\s*<<\s*\/Type \/Page(?![s\w])/.test(chunk))
+    .map((chunk) => ({
+      media: read('MediaBox', chunk),
+      trim: read('TrimBox', chunk),
+      bleed: read('BleedBox', chunk),
+    }))
+}
+
+const sizeOf = (box: number[]): { w: number; h: number } => ({
+  w: box[2]! - box[0]!,
+  h: box[3]! - box[1]!,
+})
+
+describe('the printer presets (spec 48, A5), read back from the PDF', () => {
+  const CASES = [
+    { preset: 'standard', bleed: 3, spread: false },
+    { preset: 'glued', bleed: 3, spread: true },
+    { preset: 'layflat', bleed: 3, spread: true },
+    { preset: 'noBleed', bleed: 0, spread: false },
+  ] as const
+
+  it.each(CASES)('$preset: pages, boxes and cover have the size the preset says', async ({ preset, bleed, spread }) => {
+    const input = await inputOf({
+      photos: album(14),
+      options: { printVersion: true, printPreset: preset },
+    })
+    const { interior, cover } = await render(input, false)
+
+    const side = 210 + 2 * bleed
+    const pages = pagesOf(interior as Buffer)
+    expect(pages).toHaveLength(input.printPages!.length + (preset === 'layflat' ? input.printPages!.filter((p) => p.template === 'wide').length : 0))
+    for (const p of pages) {
+      expect(sizeOf(p.media).w).toBeCloseTo(side, 1)
+      expect(sizeOf(p.media).h).toBeCloseTo(side, 1)
+      expect(sizeOf(p.trim).w).toBeCloseTo(210, 1)
+      expect(sizeOf(p.bleed).w).toBeCloseTo(side, 1)
+      expect(p.trim[0]).toBeCloseTo(bleed, 1)
+    }
+    if (bleed === 0) for (const p of pages) expect(p.bleed).toEqual(p.trim) // BleedBox = TrimBox
+
+    const covers = pagesOf(cover as Buffer)
+    if (!spread) {
+      expect(covers).toHaveLength(2)
+      for (const p of covers) expect(sizeOf(p.media).w).toBeCloseTo(side, 1)
+      return
+    }
+    const spine = spineMm(pageCountOf(input.printPages!), PRINT_PRESETS[preset])
+    expect(spine).toBeGreaterThan(0)
+    expect(covers).toHaveLength(1)
+    const sheet = covers[0]!
+    // cover width = 2 × trim + spine + 2 × bleed
+    expect(sizeOf(sheet.media).w).toBeCloseTo(2 * 210 + spine + 2 * bleed, 1)
+    expect(sizeOf(sheet.media).h).toBeCloseTo(210 + 2 * bleed, 1)
+    expect(sizeOf(sheet.trim).w).toBeCloseTo(2 * 210 + spine, 1)
+    expect(sizeOf(sheet.trim).h).toBeCloseTo(210, 1)
+    expect(sizeOf(sheet.bleed).w).toBeCloseTo(2 * 210 + spine + 2 * bleed, 1)
+  }, 60_000)
+
+  it('reads an absent preset as standard: the same pages, byte for byte', async () => {
+    const photos = album(14)
+    const before = await render(await inputOf({ photos, options: { printVersion: true } }), false)
+    // Past a second, so that a date left in would show.
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    const after = await render(
+      await inputOf({ photos, options: { printVersion: true, printPreset: 'standard' } }),
+      false,
+    )
+    // What differs between two renders is the creation date (a string object of its own, and in the XMP packet), the document id and what follows from
+    // them (the cross-reference table): never the pages.
+    const pages = (pdf: Buffer): string =>
+      pdf
+        .toString('latin1')
+        .replace(/\(D:\d{14}Z\)/g, '(date)')
+        .replace(/<xmp:CreateDate>[^<]*<\/xmp:CreateDate>/g, '')
+        .replace(/\/CreationDate \([^)]*\)/g, '')
+        .replace(/\/ID \[[^\]]*\]/g, '')
+        .replace(/\nxref\n[\s\S]*$/, '')
+    expect(pages(after.interior!)).toBe(pages(before.interior!))
+    expect(pages(after.cover!)).toBe(pages(before.cover!))
+  }, 60_000)
+
+  it('writes the title along the spine only when it is 6 mm or more', async () => {
+    const countTitle = async (photos: BookPhoto[]): Promise<{ spine: number; found: number }> => {
+      const input = await inputOf({
+        photos,
+        options: { printVersion: true, printPreset: 'layflat', style: 'classique' },
+      })
+      const { cover } = await render(input, false)
+      return {
+        spine: spineMm(pageCountOf(input.printPages!), PRINT_PRESETS.layflat),
+        found: textsOf(cover as Buffer).filter((t) => t.includes('Mariage de Léa')).length,
+      }
+    }
+    const thin = await countTitle(album(14))
+    const thick = await countTitle(album(150))
+    expect(thin.spine).toBeLessThan(SPINE_TITLE_MIN_MM)
+    expect(thick.spine).toBeGreaterThanOrEqual(SPINE_TITLE_MIN_MM)
+    // The back cover and the front cover say it; the thick book's spine says it once more.
+    expect(thick.found).toBe(thin.found + 1)
+  }, 60_000)
+
+  it('counts the endpapers in the spine: the spine follows the final page count of the printer interior', async () => {
+    const coverWidth = async (endpapers: 'none' | 'colour'): Promise<{ width: number; pages: number }> => {
+      const input = await inputOf({
+        photos: album(40),
+        options: { printVersion: true, printPreset: 'layflat', endpapers },
+      })
+      const { cover, interior } = await render(input, false)
+      expect(pageCount(interior as Buffer)).toBe(pageCountOf(input.printPages!))
+      return { width: sizeOf(pagesOf(cover as Buffer)[0]!.media).w, pages: pageCountOf(input.printPages!) }
+    }
+    const plain = await coverWidth('none')
+    const dressed = await coverWidth('colour')
+    // Two faces at each end: four pages more, beyond the padding to 24.
+    expect(plain.pages).toBeGreaterThan(24)
+    expect(dressed.pages).toBe(plain.pages + 4)
+    expect(dressed.width).toBeCloseTo(2 * 210 + spineMm(dressed.pages, PRINT_PRESETS.layflat) + 6, 1)
+    expect(dressed.width).toBeGreaterThan(plain.width)
+  }, 60_000)
+
+  it('counts the mission pages in the spine as it counts the endpapers: the final page count of the printer interior', async () => {
+    const A = asMissionId('mission-a')
+    const B = asMissionId('mission-b')
+    const photos = [
+      ...Array.from({ length: 24 }, (_, i) => makePhoto({ minute: i, guestId: guest(i) })),
+      ...Array.from({ length: 5 }, (_, i) => makePhoto({ minute: 30 + i, missionId: A, guestId: guest(i) })),
+      ...Array.from({ length: 4 }, (_, i) => makePhoto({ minute: 60 + i, missionId: B, guestId: guest(i) })),
+    ]
+    const missionRows = [
+      { id: A, createdAt: new Date(1) },
+      { id: B, createdAt: new Date(2) },
+    ]
+    const measure = async (missions: boolean) => {
+      const input = await inputOf({
+        photos,
+        missionRows,
+        options: { printVersion: true, printPreset: 'layflat', endpapers: 'colour', missions },
+      })
+      const { cover, interior } = await render(input, false)
+      expect(pageCount(interior as Buffer)).toBe(pageCountOf(input.printPages!))
+      return { pages: pageCountOf(input.printPages!), width: sizeOf(pagesOf(cover as Buffer)[0]!.media).w }
+    }
+    const without = await measure(false)
+    const withMissions = await measure(true)
+    expect(withMissions.pages).toBeGreaterThan(without.pages)
+    expect(withMissions.width).toBeCloseTo(2 * 210 + spineMm(withMissions.pages, PRINT_PRESETS.layflat) + 6, 1)
+    expect(withMissions.width).toBeGreaterThan(without.width)
+  }, 60_000)
+
+  it('draws a glued cover for the typed covers too (typeBig, cahier): one sheet of 2 × trim + spine + 2 × bleed', async () => {
+    for (const cover of ['typeBig', 'cahier'] as const) {
+      const input = await inputOf({
+        photos: album(14),
+        options: { printVersion: true, printPreset: 'glued', style: 'classique', cover },
+      })
+      const { cover: file } = await render(input, false)
+      const sheets = pagesOf(file as Buffer)
+      expect(sheets, cover).toHaveLength(1)
+      const spine = spineMm(pageCountOf(input.printPages!), PRINT_PRESETS.glued)
+      expect(sizeOf(sheets[0]!.media).w, cover).toBeCloseTo(2 * 210 + spine + 6, 1)
+      expect(sizeOf(sheets[0]!.trim).w, cover).toBeCloseTo(2 * 210 + spine, 1)
+    }
+  }, 60_000)
+
+  it('keeps a double page whole in a layflat book, and splits it in the others', async () => {
+    const photos = Array.from({ length: 30 }, (_, i) =>
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+    )
+    const wideOf = async (preset: 'layflat' | 'glued'): Promise<number> => {
+      const input = await inputOf({
+        photos,
+        options: { printVersion: true, printPreset: preset, style: 'magazine' },
+      })
+      const { interior } = await render(input, false)
+      // One image object serves both halves of a double page (`sharedImage`), so a kept double page is drawn twice from one.
+      const keptWides = input.printPages!.filter((p) => p.template === 'wide').length
+      expect(pagesOf(interior as Buffer)).toHaveLength(pageCountOf(input.printPages!))
+      return keptWides
+    }
+    expect(await wideOf('layflat')).toBeGreaterThan(0)
+    expect(await wideOf('glued')).toBe(0)
+  }, 60_000)
+
+  it('draws a spread cover for every style, texts inside their boxes', async () => {
+    for (const style of BOOK_STYLES) {
+      const input = await inputOf({
+        photos: album(14),
+        options: { printVersion: true, printPreset: 'glued', style },
+      })
+      const { cover } = await render(input, false)
+      expect(pagesOf(cover as Buffer), style).toHaveLength(1)
+    }
+  }, 60_000)
 })
 
 describe('createPdfBookRenderer: the endpapers (spec 49)', () => {

@@ -2544,6 +2544,20 @@ export const de: UiText = {
     bookPrintVersion: 'Version für die Druckerei',
     bookPrintVersionHint:
       'Zwei zusätzliche Dateien mit Beschnitt, zum Senden an eine Online-Druckerei.',
+    bookPrintPresetLegend: 'Druckerei-Voreinstellung',
+    bookPrintPresets: {
+      standard: 'EventSlide-Standard',
+      glued: 'Klebebindung',
+      layflat: 'Layflat (flach aufschlagbar)',
+      noBleed: 'Beschnitt fügt die Druckerei hinzu',
+    },
+    bookPrintPresetHints: {
+      standard: 'Die übliche Datei: 3 mm Beschnitt, Umschlag auf zwei Seiten, kein Buchrücken.',
+      glued: 'Umschlag als ein Bogen mit Buchrücken nach Seitenzahl, 3 mm Beschnitt.',
+      layflat:
+        'Ein Buch, das flach aufliegt: Umschlag als ein Bogen mit Buchrücken, Doppelseiten bleiben zusammen.',
+      noBleed: 'Kein Beschnitt: die Druckerei fügt ihn hinzu. Umschlag auf zwei Seiten.',
+    },
     bookRetouch: 'Automatische Retusche',
     bookRetouchHint:
       'Hellt dunkle Fotos in den PDFs leicht auf und schärft die Druckerei-Version dezent nach. Die Vorschau neben dem Formular ist nicht retuschiert.',
@@ -2570,9 +2584,9 @@ export const de: UiText = {
     bookHelpStep1:
       'Wählen Sie eine Online-Druckerei, die ein PDF für ein quadratisches Buch von 21 × 21 cm mit festem Einband annimmt.',
     bookHelpStep2:
-      'Senden Sie Innenteil und Umschlag. Die Umschlagdatei enthält zwei Seiten: erst die Rückseite, dann die Vorderseite.',
+      'Senden Sie den Innenteil und den Umschlag. Die Umschlagdatei hat zwei Seiten (die Rückseite, dann die Vorderseite) oder, mit den Voreinstellungen „Klebebindung“ und „Layflat“, einen Bogen mit Buchrücken.',
     bookHelpStep3:
-      'Gestalten Sie den Buchrücken mit dem Werkzeug der Druckerei und bestellen Sie zuerst ein Probeexemplar.',
+      'Bei den Voreinstellungen „EventSlide-Standard“ und „Beschnitt fügt die Druckerei hinzu“ setzen Sie den Buchrücken mit dem Werkzeug der Druckerei. In jedem Fall bestellen Sie zuerst ein Probeexemplar.',
     bookDelete: 'Fotobuch löschen',
     bookDeleteTitle: 'Fotobuch löschen?',
     bookDeleteHint:

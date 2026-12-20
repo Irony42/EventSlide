@@ -149,9 +149,9 @@ export const drawPhotoIn = async (
   slot: TemplateSlot,
   extras: PhotoExtras,
 ): Promise<void> => {
-  const { doc, input, mode } = ctx
+  const { doc, input } = ctx
   const style = input.style
-  const rect = toRect(mode, slot, BOOK_TEMPLATES[template].span)
+  const rect = toRect(ctx, slot, BOOK_TEMPLATES[template].span)
   const contain = isContained(style, template, slot)
 
   if (style.mount === 'corners' && template !== 'wide') {
@@ -183,10 +183,10 @@ export const drawPhotoIn = async (
   const bleeds = style.fullBleed && (template === 'full' || template === 'wide')
   const target: Rect = bleeds
     ? {
-        x: rect.x - origin(mode),
-        y: rect.y - origin(mode),
-        w: rect.w + 2 * origin(mode),
-        h: rect.h + 2 * origin(mode),
+        x: rect.x - origin(ctx),
+        y: rect.y - origin(ctx),
+        w: rect.w + 2 * origin(ctx),
+        h: rect.h + 2 * origin(ctx),
       }
     : rect
   const image = await imageFor(ctx, id, target, contain ? 'contain' : 'cover')
@@ -304,15 +304,17 @@ export const drawWideHalf = async (
   extras: PhotoExtras,
 ): Promise<void> => {
   if (ctx.input.style.mount === 'duotone') return drawDuotoneWideHalf(ctx, id, half, extras)
-  const { doc, mode } = ctx
+  const { doc } = ctx
+  // Both pages, bleed included on the outer edges (the printer's layflat spread): the left page shows from 0, the right one from
+  // `TRIM_PT` on, the gutter being the middle of the photograph. On screen there is no bleed and this is the two cut pages.
   const whole: Rect = {
-    x: origin(mode),
-    y: origin(mode),
-    w: 2 * TRIM_PT,
-    h: TRIM_PT,
+    x: 0,
+    y: 0,
+    w: 2 * TRIM_PT + 2 * origin(ctx),
+    h: TRIM_PT + 2 * origin(ctx),
   }
   const image = await imageFor(ctx, id, whole, 'cover')
-  const size = TRIM_PT + 2 * origin(mode)
+  const size = TRIM_PT + 2 * origin(ctx)
   doc.save()
   doc.rect(0, 0, size, size).clip()
   // One photograph on two pages: opened once in the document, drawn twice.
@@ -324,7 +326,7 @@ export const drawWideHalf = async (
   const place = placeOf(ctx, { x: 0, y: 0, w: 2 * TRIM_PT, h: TRIM_PT }, true, extras.caption !== null, 'wide')
   if (half === 'right' && extras.caption !== null && place.box !== null) {
     const at = place.box
-    drawText(ctx, extras.caption, { x: origin(mode) + at.x - TRIM_PT, y: origin(mode) + at.y, w: at.w, h: at.h }, {
+    drawText(ctx, extras.caption, { x: origin(ctx) + at.x - TRIM_PT, y: origin(ctx) + at.y, w: at.w, h: at.h }, {
       role: 'body',
       size: 10,
       color: '#ffffff',

@@ -36,6 +36,11 @@ import { bookNumbers, composeBook, type PlanPage } from '../src/domain/book/book
 import { programmeLabelsOf, programmeSlotsOf } from '../src/domain/book/bookProgramme'
 import { pageCountOf } from '../src/domain/book/bookTemplates'
 import { planForPrint } from '../src/domain/book/bookPrint'
+import {
+  isPrintPreset,
+  PRINT_PRESETS,
+  type BookPrintPreset,
+} from '../src/domain/book/bookPrintPresets'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../src/domain/book/bookStyles'
 import { BOOK_TEXTS } from '../src/domain/book/bookTexts'
 import { formatClock, formatLongDate, localParts } from '../src/domain/book/bookTime'
@@ -62,6 +67,11 @@ const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes
 const PROGRAMME = process.argv.includes('--programme')
 /** `--draft` draws a draft in which the host used everything (spec 47): dedication, a page of text, her own texts, a focal point. */
 const DRAFT = process.argv.includes('--draft')
+/** `--preset glued|layflat|noBleed|standard` (spec 48, A5): the printer preset the version is drawn with. */
+const PRESET: BookPrintPreset = isPrintPreset(flag('--preset'))
+  ? (flag('--preset') as BookPrintPreset)
+  : 'standard'
+
 /** `--missions` answers three missions (spec 49) and shows their pages instead of the default list. */
 const MISSIONS = process.argv.includes('--missions')
 const MISSION_PROMPTS: Record<string, string> = {
@@ -303,6 +313,7 @@ const main = async (): Promise<void> => {
       showCaptions: true,
       includeGuestbook: true,
       printVersion: true,
+      printPreset: PRESET,
       timeZone: 'Europe/Paris',
       ...(TIMELINE ? { timeline: true } : {}),
       ...(HOUR_FOOTER ? { hourFooter: true } : {}),
@@ -423,7 +434,12 @@ const main = async (): Promise<void> => {
       host = hostTextsOf(draft.edits)
       coverTitle = long.slice(0, 80)
     }
-    const print = planForPrint(plan.pages, style, new Map(photos.map((p) => [p.id, p])))
+    const print = planForPrint(
+      plan.pages,
+      style,
+      new Map(photos.map((p) => [p.id, p])),
+      PRINT_PRESETS[PRESET],
+    )
     const texts = BOOK_TEXTS[LANGUAGE]
     const nameOf = (guest: string | null): string | null =>
       guest === null ? null : (GUESTS[Number(guest.replace('guest-', ''))] ?? null)
@@ -462,6 +478,7 @@ const main = async (): Promise<void> => {
       plan,
       numbers: bookNumbers(plan, photos),
       printPages: print.kind === 'ready' ? print.pages : null,
+      printPreset: PRESET,
       retouch: RETOUCH,
       style: BOOK_STYLE_DEFS[style],
       colours: resolveBookColours(style, 345),

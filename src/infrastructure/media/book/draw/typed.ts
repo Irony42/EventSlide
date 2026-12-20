@@ -13,7 +13,7 @@ import { mmBox } from './riso'
  * box is the one `bookTextBoxes.ts` measures (`COVER_OF_KIND`, `OPENER_OF_KIND`): change both together. Millimetres of the cut page.
  */
 
-const sheetOf = (ctx: DrawContext): number => TRIM_PT + 2 * origin(ctx.mode)
+const sheetOf = (ctx: DrawContext): number => TRIM_PT + 2 * origin(ctx)
 
 /** The whole sheet, bleed included, in a flat colour. */
 const flood = (ctx: DrawContext, colour: string): void => {
@@ -160,7 +160,7 @@ export const drawTabOpener = (ctx: DrawContext, chapter: PlanChapter): void => {
   const colours = input.colours
   // A chapter opens on a left-hand page: its outer edge is the left one, and the tab runs on into the bleed.
   const tab = mmBox(ctx, 0, 70, 14, 56)
-  const reach = tab.x - (mode === 'print' ? origin(mode) : 0)
+  const reach = tab.x - (mode === 'print' ? origin(ctx) : 0)
   doc.save().rect(reach, tab.y, tab.w + (tab.x - reach), tab.h).fill(colours.accent).restore()
   drawText(ctx, chapterNumeral(chapter.index), tab, {
     role: 'title',

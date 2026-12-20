@@ -40,12 +40,12 @@ import type { PhotoExtras } from './photos'
  * overlap being the shadow clipped to the title. A colour at an opacity is mixed into the paper (`inkAt`).
  */
 
-const sheetOf = (ctx: DrawContext): number => TRIM_PT + 2 * origin(ctx.mode)
+const sheetOf = (ctx: DrawContext): number => TRIM_PT + 2 * origin(ctx)
 
 /** A box in millimetres of the cut page, as points on the sheet. */
 export const mmBox = (ctx: DrawContext, x: number, y: number, w: number, h: number): Rect => ({
-  x: origin(ctx.mode) + x * MM,
-  y: origin(ctx.mode) + y * MM,
+  x: origin(ctx) + x * MM,
+  y: origin(ctx) + y * MM,
   w: w * MM,
   h: h * MM,
 })
@@ -397,8 +397,8 @@ export const drawDuotonePhoto = async (
   if (template === 'full') {
     const sheet = sheetOf(ctx)
     const strip = 14 * MM
-    await putDuotone(ctx, id, { x: 0, y: 0, w: sheet, h: sheet - origin(ctx.mode) - strip }, 'cover', null)
-    const at: Rect = { x: origin(ctx.mode) + 14 * MM, y: sheet - origin(ctx.mode) - strip + 3.5 * MM, w: 150 * MM, h: 8 * MM }
+    await putDuotone(ctx, id, { x: 0, y: 0, w: sheet, h: sheet - origin(ctx) - strip }, 'cover', null)
+    const at: Rect = { x: origin(ctx) + 14 * MM, y: sheet - origin(ctx) - strip + 3.5 * MM, w: 150 * MM, h: 8 * MM }
     drawText(ctx, label, at, { role: 'authors', size: 11, minSize: 7, noBreak: true, color: ink })
     drawFootMark(ctx)
     return
@@ -414,7 +414,7 @@ export const drawDuotonePhoto = async (
   const placed = imageBox(await imageFor(ctx, id, area, contain ? 'contain' : 'cover'), area)
   let figure: Rect | null = null
   if (big && rank !== undefined) {
-    const at = numeralBelow(placed.y + placed.h, origin(ctx.mode) + 180 * MM)
+    const at = numeralBelow(placed.y + placed.h, origin(ctx) + 180 * MM)
     if (at !== null) figure = drawOutline(ctx, String(rank), { ...mmBox(ctx, 60, 0, 140, 0), y: at.top, h: at.height }, at.size, 'right')
   }
   const disc = big ? discOf(placed) : null
@@ -453,7 +453,7 @@ export const drawDuotoneWideHalf = async (
   const { doc, input } = ctx
   const sheet = sheetOf(ctx)
   const strip = 14 * MM
-  const whole: Rect = { x: origin(ctx.mode), y: 0, w: 2 * TRIM_PT, h: sheet - origin(ctx.mode) - strip }
+  const whole: Rect = { x: 0, y: 0, w: 2 * TRIM_PT + 2 * origin(ctx), h: sheet - origin(ctx) - strip }
   const inks = inksOf(ctx)
   const image: Prepared = await imageFor(ctx, id, whole, 'cover')
   const key = ['duo', ctx.mode, 'wide', keyOf(id, whole, 'cover')].join('|')
@@ -478,7 +478,7 @@ export const drawDuotoneWideHalf = async (
   const place = placeOf(ctx, { x: 0, y: 0, w: 2 * TRIM_PT, h: TRIM_PT }, true, extras.caption !== null, 'wide')
   if (half === 'right' && extras.caption !== null && place.box !== null) {
     const at = place.box
-    drawText(ctx, extras.caption, { x: origin(ctx.mode) + at.x - TRIM_PT, y: origin(ctx.mode) + at.y, w: at.w, h: at.h }, { role: 'body', size: 10, minSize: 7, noBreak: true, color: input.colours.ink })
+    drawText(ctx, extras.caption, { x: origin(ctx) + at.x - TRIM_PT, y: origin(ctx) + at.y, w: at.w, h: at.h }, { role: 'body', size: 10, minSize: 7, noBreak: true, color: input.colours.ink })
   }
 }
 
@@ -492,7 +492,7 @@ export const drawDuotoneCover = async (ctx: DrawContext, id: PhotoId | null): Pr
   const { input } = ctx
   const sheet = sheetOf(ctx)
   if (id !== null) {
-    const photo: Rect = { x: 0, y: 0, w: sheet, h: origin(ctx.mode) + 118 * MM }
+    const photo: Rect = { x: 0, y: 0, w: sheet, h: origin(ctx) + 118 * MM }
     const at = mmBox(ctx, 146, -14, 76, 76)
     await putDuotone(ctx, id, photo, 'cover', { cx: at.x + at.w / 2, cy: at.y + at.h / 2, r: at.w / 2 })
   } else {

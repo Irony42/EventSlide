@@ -131,7 +131,7 @@ const filmBand = (ctx: DrawContext, rect: Rect): void => {
 }
 
 export const drawContactSheet = async (ctx: DrawContext, page: PlanPage): Promise<void> => {
-  const { doc, input, mode } = ctx
+  const { doc, input } = ctx
   const chapter = input.plan.chapters[page.chapter ?? 0]
   if (chapter !== undefined) {
     drawText(ctx, input.texts.plate(chapter.index + 1), textBox(ctx, 'contactSheet', 0), {
@@ -162,15 +162,15 @@ export const drawContactSheet = async (ctx: DrawContext, page: PlanPage): Promis
   const rows = Math.ceil(page.slots.length / 6)
   const circled = new Set(page.circled ?? [])
   for (let row = 0; row < rows; row += 1) {
-    filmBand(ctx, toRect(mode, { x: CONTACT_STRIP.x, y: CONTACT_STRIP.y(row), w: CONTACT_STRIP.w, h: CONTACT_STRIP.h }))
+    filmBand(ctx, toRect(ctx, { x: CONTACT_STRIP.x, y: CONTACT_STRIP.y(row), w: CONTACT_STRIP.w, h: CONTACT_STRIP.h }))
   }
   // The frames the last strip leaves unused are dark film.
   for (let i = page.slots.length; i < rows * 6; i += 1) {
-    const frame = toRect(mode, BOOK_TEMPLATES.contactSheet.slots[i]!)
+    const frame = toRect(ctx, BOOK_TEMPLATES.contactSheet.slots[i]!)
     doc.save().rect(frame.x, frame.y, frame.w, frame.h).fill('#2b2b2b').restore()
   }
   for (const [i, slot] of page.slots.entries()) {
-    const frame = toRect(mode, BOOK_TEMPLATES.contactSheet.slots[i]!)
+    const frame = toRect(ctx, BOOK_TEMPLATES.contactSheet.slots[i]!)
     putImage(ctx, await imageFor(ctx, slot.photoId, frame, 'cover'), frame)
     drawText(ctx, viewLabel(ctx, slot.photoId, false), { x: frame.x, y: frame.y + frame.h + 0.2 * MM, w: frame.w, h: 3.2 * MM }, {
       role: 'authors',
@@ -180,7 +180,7 @@ export const drawContactSheet = async (ctx: DrawContext, page: PlanPage): Promis
     })
   }
   for (const [i, slot] of page.slots.entries()) {
-    if (circled.has(slot.photoId)) drawPencil(ctx, slot.photoId, toRect(mode, BOOK_TEMPLATES.contactSheet.slots[i]!))
+    if (circled.has(slot.photoId)) drawPencil(ctx, slot.photoId, toRect(ctx, BOOK_TEMPLATES.contactSheet.slots[i]!))
   }
   if (circled.size > 0) {
     drawText(ctx, input.texts.circledNote, textBox(ctx, 'contactSheet', 3), {

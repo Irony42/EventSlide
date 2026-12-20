@@ -15,10 +15,10 @@ export const rule = (ctx: DrawContext, centreX: number, y: number, width: number
 }
 
 export const textBox = (ctx: DrawContext, template: TemplateId, index: number): Rect =>
-  toRect(ctx.mode, BOOK_TEMPLATES[template].texts[index]!)
+  toRect(ctx, BOOK_TEMPLATES[template].texts[index]!)
 
 export const sheetBox = (ctx: DrawContext, x: number, y: number, w: number, h: number): Rect =>
-  toRect(ctx.mode, { x, y, w, h })
+  toRect(ctx, { x, y, w, h })
 
 /** Spec 49, PR 5: the hour of the page's first photograph, small, at the foot, when the host asked for it. Vector text: no cost at the printer. */
 export const drawHourFoot = (ctx: DrawContext, page: PlanPage): void => {
@@ -26,7 +26,7 @@ export const drawHourFoot = (ctx: DrawContext, page: PlanPage): void => {
   const first = firstSlotOf(page.slots, ctx.input.numbers.photoNumbers)
   const foot = hourFootOf(page, ctx.input.style, ctx.input.colours, ctx.texts.times[first])
   if (foot === null) return
-  drawText(ctx, foot.text, toRect(ctx.mode, foot.box), {
+  drawText(ctx, foot.text, toRect(ctx, foot.box), {
     role: 'body',
     size: foot.size,
     fit: true,

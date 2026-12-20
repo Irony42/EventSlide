@@ -100,6 +100,11 @@ describe('designOptionsOf (spec 46)', () => {
     expect(designOptionsOf(all)).toEqual(all)
   })
 
+  it('keeps the printer preset only once the host chose it', () => {
+    expect(designOptionsOf({ printPreset: 'layflat' })).toEqual({ printPreset: 'layflat' })
+    expect(Object.keys(designOptionsOf({ printPreset: undefined }))).toEqual([])
+  })
+
   it('reads an absent retouch as on, and only an explicit false as off (spec 48, question 1)', () => {
     expect(autoRetouchOf({})).toBe(true)
     expect(autoRetouchOf({ autoRetouch: undefined })).toBe(true)

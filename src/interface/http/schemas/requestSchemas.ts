@@ -9,6 +9,7 @@ import {
   BOOK_OPENERS,
   BOOK_STYLES,
 } from '../../../domain/book/bookOptionsV2'
+import { BOOK_PRINT_PRESETS } from '../../../domain/book/bookPrintPresets'
 import { WALL_QR_PLACEMENTS } from '../../../domain/events/wallJoinCard'
 import { WALL_SOUND_TONES } from '../../../domain/events/wallSound'
 import { WALL_LAYOUTS } from '../../../domain/slideshow/wallLayout'
@@ -1007,6 +1008,8 @@ const requestBookBodyV2 = z.strictObject({
   emptyCases: z.boolean().optional(),
   autoRetouch: z.boolean().optional(),
   missions: z.boolean().optional(),
+  // Spec 48: the printer preset; absent is `standard`.
+  printPreset: z.enum(BOOK_PRINT_PRESETS).optional(),
   /** The browser's zone; the domain keeps it only if `Intl` reads it, else Paris. Never logged. */
   timeZone: z.string().min(1).max(64).optional(),
 })

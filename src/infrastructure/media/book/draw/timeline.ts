@@ -7,18 +7,18 @@ import { drawText, toRect, TRIM_PT, type DrawContext } from './context'
  * web preview reads too, in percent of the cut page: this file only turns them into pdfkit calls, in the style's colours.
  */
 export const drawTimeline = (ctx: DrawContext): void => {
-  const { input, doc, mode } = ctx
+  const { input, doc } = ctx
   const view = curveViewOf(input.plan, input.timeZone, input.language)
   if (view === null) return
   const palette = curvePalette(input.style, input.colours)
   const at = (x: number, y: number): { x: number; y: number } => {
-    const { x: px, y: py } = toRect(mode, { x, y, w: 0, h: 0 })
+    const { x: px, y: py } = toRect(ctx, { x, y, w: 0, h: 0 })
     return { x: px, y: py }
   }
   const draw = (shape: CurveShape): void => {
     switch (shape.k) {
       case 'text':
-        drawText(ctx, shape.text, toRect(mode, shape), {
+        drawText(ctx, shape.text, toRect(ctx, shape), {
           role: shape.role,
           size: shape.size,
           fit: true,
@@ -30,7 +30,7 @@ export const drawTimeline = (ctx: DrawContext): void => {
         })
         return
       case 'rect': {
-        const box = toRect(mode, shape)
+        const box = toRect(ctx, shape)
         doc.save()
         if (shape.rot !== undefined && shape.rot !== 0) {
           doc.rotate(shape.rot, { origin: [box.x + box.w / 2, box.y + box.h / 2] })

@@ -2344,6 +2344,7 @@ export type AlbumBookDto =
         readonly timeline?: boolean | undefined
         readonly hourFooter?: boolean | undefined
         readonly emptyCases?: boolean | undefined
+        readonly printPreset?: 'standard' | 'glued' | 'layflat' | 'noBleed' | undefined
         readonly autoRetouch?: boolean | undefined
         readonly missions?: boolean | undefined
       }

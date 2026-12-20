@@ -22,6 +22,7 @@ import {
   type PlanPage,
 } from '../../../domain/book/bookPlan'
 import { planForPrint } from '../../../domain/book/bookPrint'
+import { printPresetOf } from '../../../domain/book/bookPrintPresets'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { resolveBookColours } from '../../../domain/book/bookStyles'
 import { resolveEndpapers } from '../../../domain/book/bookEndpapers'
@@ -443,7 +444,12 @@ export const makeBuildNextAlbumBook = ({
     let printPages: readonly PlanPage[] | null = null
     let printSkipped: BookPrintSkipped | null = null
     if (options.printVersion) {
-      const printer = planForPrint(plan.pages, options.style, new Map(rows.map((r) => [r.id, r])))
+      const printer = planForPrint(
+        plan.pages,
+        options.style,
+        new Map(rows.map((r) => [r.id, r])),
+        printPresetOf(options),
+      )
       if (printer.kind === 'tooManyPages') {
         printSkipped = 'tooManyPages'
       } else if (estimatePlanBytes(printer.pages, BOOK_PRINT_DPI) > policy.maxPrintBytes) {
@@ -582,6 +588,7 @@ export const makeBuildNextAlbumBook = ({
       plan,
       numbers: bookNumbers(plan, rows),
       printPages,
+      ...(options.printPreset === undefined ? {} : { printPreset: options.printPreset }),
       retouch: autoRetouchOf(options),
       style: resolveStyleDef(options.style, options),
       guestbook: guestbookObjectOf(options.style, options.guestbook),

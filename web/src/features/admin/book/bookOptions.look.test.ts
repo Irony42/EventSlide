@@ -25,6 +25,7 @@ const choices: BookChoices = {
   timeline: false,
   hourFooter: false,
   print: false,
+  printPreset: 'standard',
 }
 const limits: BookLimits = {
   photos: 10,

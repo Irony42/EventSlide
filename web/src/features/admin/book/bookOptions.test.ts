@@ -14,6 +14,7 @@ const CHOICES: BookChoices = {
   guestbook: false,
   guestbookObject: 'auto',
   print: false,
+  printPreset: 'standard',
   timeline: true,
   hourFooter: true,
   endpapers: 'none',

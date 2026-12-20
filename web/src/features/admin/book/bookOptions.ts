@@ -5,6 +5,8 @@ import {
   BOOK_LENGTHS,
   defaultBookStyle,
   type BookLength,
+  type BookPrintPreset,
+  BOOK_PRINT_PRESETS,
 } from '../../../lib/bookStyle'
 import type { ThemeAmbiance } from '../../../lib/api/dto'
 import type { Sheet } from './bookSpreads'
@@ -61,6 +63,8 @@ export interface BookChoices {
   /** Spec 49: how the guest book words are drawn (`auto`: the style's own look). */
   readonly guestbookObject: GuestbookChoice
   readonly print: boolean
+  /** Spec 48: the printer preset, meaningful only when `print` is on. */
+  readonly printPreset: BookPrintPreset
   /** Spec 49, PR 5: the evening's curve (offered from `CURVE_OFFERED_FROM` photographs) and the hour in the foot of a page. */
   readonly timeline: boolean
   readonly hourFooter: boolean
@@ -84,6 +88,10 @@ export type GuestbookChoice = (typeof GUESTBOOK_CHOICES)[number]
 /** The choice a stored option stands for: `auto` when absent or unknown. */
 export const guestbookChoiceOf = (stored: string | undefined): GuestbookChoice =>
   GUESTBOOK_CHOICES.find((choice) => choice === stored) ?? 'auto'
+
+/** The preset a stored option stands for: `standard` when absent or unknown. */
+export const printPresetOf = (stored: string | undefined): BookPrintPreset =>
+  BOOK_PRINT_PRESETS.find((preset) => preset === stored) ?? 'standard'
 
 export const ENDPAPER_CHOICES = ['none', 'colour', 'pattern', 'mosaic'] as const
 export type EndpapersChoice = (typeof ENDPAPER_CHOICES)[number]
@@ -136,6 +144,7 @@ export const initialChoices = (
     endpapers: endpapersChoiceOf(options?.endpapers),
     guestbookObject: guestbookChoiceOf(options?.guestbook),
     print: options?.printVersion ?? false,
+    printPreset: printPresetOf(options?.printPreset),
     timeline: options?.timeline === true,
     hourFooter: options?.hourFooter === true,
     retouch: options?.autoRetouch !== false,
@@ -161,6 +170,7 @@ export const optionsOf = (
   limits: BookLimits,
 ): AlbumBookPreviewInput & {
   readonly printVersion: boolean
+  readonly printPreset?: BookPrintPreset | undefined
   readonly autoRetouch: false | undefined
 } => ({
   title: choices.title,
@@ -180,6 +190,11 @@ export const optionsOf = (
   endpapers: choices.endpapers === 'none' ? undefined : choices.endpapers,
   guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
+  // `standard` is the absent option: the file made before presets.
+  printPreset:
+    limits.printOffered && choices.print && choices.printPreset !== 'standard'
+      ? choices.printPreset
+      : undefined,
   timeline: choices.timeline && limits.photos >= CURVE_OFFERED_FROM,
   hourFooter: choices.hourFooter,
   // Absent is on (spec 48): only a refusal is sent, so a book kept on the default stores nothing new.

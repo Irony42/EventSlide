@@ -21,6 +21,7 @@ const CHOICES: BookChoices = {
   endpapers: 'none',
   guestbookObject: 'auto',
   print: false,
+  printPreset: 'standard',
   timeline: false,
   hourFooter: false,
   retouch: true,
@@ -130,6 +131,26 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ guestbook: true }, 'messages')
     await userEvent.click(screen.getByLabelText(fr.admin.bookPrintVersion))
     expect(onChange).toHaveBeenCalledWith({ print: true })
+  })
+
+  it('offers the printer preset list only when the print version is on, and sends the chosen one', async () => {
+    draw({ limits: { printOffered: true }, choices: { print: false } })
+    expect(screen.queryByLabelText(fr.admin.bookPrintPresetLegend)).toBeNull()
+  })
+
+  it('lists the four presets with what each does, and sends the change', async () => {
+    const onChange = draw({
+      limits: { printOffered: true },
+      choices: { print: true, printPreset: 'glued' },
+    })
+    const list = screen.getByLabelText(fr.admin.bookPrintPresetLegend)
+    expect(list).toHaveValue('glued')
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(
+      Object.values(fr.admin.bookPrintPresets),
+    )
+    expect(screen.getByText(fr.admin.bookPrintPresetHints.glued)).toBeInTheDocument()
+    await userEvent.selectOptions(list, 'layflat')
+    expect(onChange).toHaveBeenCalledWith({ printPreset: 'layflat' })
   })
 
   it('offers the automatic retouch, checked, whether or not the box prints, and says the preview is not retouched', async () => {

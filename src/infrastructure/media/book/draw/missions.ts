@@ -39,7 +39,7 @@ const wordsOf = (ctx: DrawContext, page: PlanPage): Words => {
   }
 }
 
-const box = (ctx: DrawContext, at: { x: number; y: number; w: number; h: number }): Rect => toRect(ctx.mode, at)
+const box = (ctx: DrawContext, at: { x: number; y: number; w: number; h: number }): Rect => toRect(ctx, at)
 
 /** The style's way to write the label and the prompt in their boxes; answers the height under which the page goes on. */
 const heading = (

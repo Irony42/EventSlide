@@ -1,3 +1,4 @@
+import type { BookPrintPreset } from '../../domain/book/bookPrintPresets'
 import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { GuestbookObject } from '../../domain/book/bookGuestbook'
 import type { BookHostTexts } from '../../domain/book/bookHostTexts'
@@ -42,6 +43,8 @@ export interface BookRenderInput {
   }
   /** The printer version's pages (`planForPrint`), or `null` for a screen book alone. */
   readonly printPages: readonly PlanPage[] | null
+  /** Spec 48, A5: the printer preset (bleed, cover as pages or one sheet with a spine, layflat). Absent: `standard`. */
+  readonly printPreset?: BookPrintPreset
   /**
    * Whether the printer version was dropped while it was written (it outgrew its ceiling): the
    * renderer then stops drawing it and pulls nothing more for it.

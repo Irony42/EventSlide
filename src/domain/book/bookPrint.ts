@@ -1,5 +1,6 @@
 import type { BookStyle } from './bookOptionsV2'
 import type { PlanPage } from './bookPlan'
+import { PRINT_PRESETS, type PrintPresetDef } from './bookPrintPresets'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import {
   BOOK_TEMPLATES,
@@ -54,9 +55,12 @@ export const planForPrint = (
   pages: readonly PlanPage[],
   style: BookStyle,
   sizes: ReadonlyMap<string, PhotoSize>,
+  preset: PrintPresetDef = PRINT_PRESETS.standard,
 ): PrintPlan => {
+  // A layflat book lies open, so a double page stays one photograph across two pages (when the style draws one at all).
+  const keepWide = preset.layflat && BOOK_STYLE_DEFS[style].wide
   const expanded = pages.flatMap((page): PlanPage[] =>
-    page.template === 'wide'
+    page.template === 'wide' && !keepWide
       ? [
           { ...page, template: 'chapter', slots: [] },
           {
@@ -100,11 +104,14 @@ const indexesWhere = <T>(items: readonly T[], test: (item: T) => boolean): numbe
 export const unsafeTextBoxes = (template: TemplateId): number[] =>
   indexesWhere(BOOK_TEMPLATES[template].texts, (box) => closeToEdge(box, PRINT_SAFE_MM))
 
-/** Photograph slots (other than full-page ones) closer than 15 mm to an edge. */
-export const unsafePhotoSlots = (template: TemplateId): number[] =>
+/** Photograph slots (other than full-page ones) closer than the preset's binding margin (15 mm by default) to an edge. */
+export const unsafePhotoSlots = (
+  template: TemplateId,
+  bindingMm: number = PRINT_BINDING_MM,
+): number[] =>
   indexesWhere(
     BOOK_TEMPLATES[template].slots,
-    (slot) => !(slot.w === 100 && slot.h === 100) && closeToEdge(slot, PRINT_BINDING_MM),
+    (slot) => !(slot.w === 100 && slot.h === 100) && closeToEdge(slot, bindingMm),
   )
 
 /** A size in pixels. */

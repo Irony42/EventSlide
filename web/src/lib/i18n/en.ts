@@ -2439,6 +2439,20 @@ export const en: UiText = {
     },
     bookPrintVersion: 'Printer version',
     bookPrintVersionHint: 'Two extra files, with bleed, to send to an online printer.',
+    bookPrintPresetLegend: 'Printer preset',
+    bookPrintPresets: {
+      standard: 'EventSlide standard',
+      glued: 'Glued binding',
+      layflat: 'Layflat',
+      noBleed: 'Bleed added by the printer',
+    },
+    bookPrintPresetHints: {
+      standard: 'The usual file: 3 mm of bleed, a two-page cover, no spine.',
+      glued: 'Cover as one sheet with a spine worked out from the page count, 3 mm of bleed.',
+      layflat:
+        'A book that opens flat: cover as one sheet with a spine, double pages kept in one piece.',
+      noBleed: 'No bleed: the printer adds it. Two-page cover.',
+    },
     bookRetouch: 'Automatic retouch',
     bookRetouchHint:
       'Lifts dark photos a little in the PDFs and lightly sharpens the printer version. The preview beside the form is not retouched.',
@@ -2465,8 +2479,9 @@ export const en: UiText = {
     bookHelpStep1:
       'Pick an online printer that accepts a PDF for a square 21 × 21 cm hardcover book.',
     bookHelpStep2:
-      'Send the interior and the cover. The cover file holds two pages: the back, then the front.',
-    bookHelpStep3: 'Compose the spine with the printer’s own tool, and order a test copy first.',
+      'Send the interior and the cover. The cover file holds two pages (the back, then the front) or, with the “Glued binding” and “Layflat” presets, one sheet with the spine.',
+    bookHelpStep3:
+      'With the “EventSlide standard” and “Bleed added by the printer” presets, compose the spine with the printer’s own tool. Either way, order a test copy first.',
     bookDelete: 'Delete the book',
     bookDeleteTitle: 'Delete the book?',
     bookDeleteHint:

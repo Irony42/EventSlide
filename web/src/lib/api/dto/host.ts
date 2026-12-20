@@ -152,6 +152,7 @@ export type AlbumBookDto =
         readonly emptyCases?: boolean
         readonly autoRetouch?: boolean
         readonly missions?: boolean
+        readonly printPreset?: 'standard' | 'glued' | 'layflat' | 'noBleed'
       }
       readonly requestedAt: string
       readonly doneAt: string | null
@@ -1027,6 +1028,7 @@ export type BookOptionsV2 = {
   /** Spec 48: absent means on. */
   readonly autoRetouch?: boolean | undefined
   readonly missions?: boolean | undefined
+  readonly printPreset?: string | undefined
 }
 
 /** The draft's plan: its pages. */

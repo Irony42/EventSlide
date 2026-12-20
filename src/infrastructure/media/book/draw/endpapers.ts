@@ -25,7 +25,7 @@ const drawFlat = (ctx: DrawContext, endpapers: Endpapers, size: number): void =>
   const { doc } = ctx
   const { ground, texture, mark } = endpapers.flat
   doc.rect(0, 0, size, size).fill(ground)
-  const pad = origin(ctx.mode)
+  const pad = origin(ctx)
   if (texture === 'folds') {
     // The creases of the tracing paper: two across, one down.
     doc.save()
@@ -69,7 +69,7 @@ const drawMotif = (ctx: DrawContext, endpapers: Endpapers): void => {
 const drawPattern = (ctx: DrawContext, endpapers: Endpapers, size: number): void => {
   const { doc } = ctx
   doc.rect(0, 0, size, size).fill(ctx.input.colours.paper)
-  const pad = origin(ctx.mode)
+  const pad = origin(ctx)
   doc.save()
   doc.rect(0, 0, size, size).clip()
   // The pattern starts at the cut's corner; the bleed shows the cells that run past it.
@@ -127,7 +127,7 @@ const drawMosaic = async (ctx: DrawContext, endpapers: Endpapers, size: number, 
 export const drawEndpaper = async (ctx: DrawContext, leaf: number): Promise<void> => {
   const endpapers = ctx.input.endpapers
   if (endpapers === undefined || endpapers === null) return
-  const size = TRIM_PT + 2 * origin(ctx.mode)
+  const size = TRIM_PT + 2 * origin(ctx)
   if (endpapers.kind === 'colour') drawFlat(ctx, endpapers, size)
   else if (endpapers.kind === 'pattern') drawPattern(ctx, endpapers, size)
   else await drawMosaic(ctx, endpapers, size, leaf)

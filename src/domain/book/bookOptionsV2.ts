@@ -1,6 +1,7 @@
 import type { EventLanguage } from '../events/eventLanguage'
 import type { ThemeAmbiance } from '../events/eventTheme'
 import type { BookLayout } from './bookLayout'
+import type { BookPrintPreset } from './bookPrintPresets'
 import { DEFAULT_BOOK_TIME_ZONE } from './bookTime'
 
 /**
@@ -81,6 +82,8 @@ export interface BookDesignOptions {
   readonly autoRetouch?: boolean | undefined
   /** Spec 49: one double page for each mission that was answered (absent = off). */
   readonly missions?: boolean | undefined
+  /** Spec 48, A5: the printer preset (bleed, cover and spine, binding margin, layflat). Absent = `standard`, the file made before presets. */
+  readonly printPreset?: BookPrintPreset | undefined
 }
 
 /** Is the automatic retouch on? An absent choice is yes (spec 48, question 1): a book requested before it reads as asked for it. */
@@ -99,6 +102,7 @@ export const designOptionsOf = (source: BookDesignOptions): BookDesignOptions =>
   if (source.emptyCases !== undefined) kept.emptyCases = source.emptyCases
   if (source.autoRetouch !== undefined) kept.autoRetouch = source.autoRetouch
   if (source.missions !== undefined) kept.missions = source.missions
+  if (source.printPreset !== undefined) kept.printPreset = source.printPreset
   return kept
 }
 
