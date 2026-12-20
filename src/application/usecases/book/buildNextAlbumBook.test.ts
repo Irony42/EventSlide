@@ -239,6 +239,26 @@ describe('buildNextAlbumBook', () => {
       expect(input?.plan.selectedCount).toBe(1)
     })
 
+    it('hands the renderer the cover and the opener the host chose, over the style’s own (spec 49, PR 2)', async () => {
+      await seedPhoto({ id: 'p1' })
+      await askForBook(
+        {
+          style: 'classique',
+          cover: 'cahier',
+          opener: 'hour',
+          selection: { kind: 'best', target: 60 },
+        },
+        atPlus(10_000),
+      )
+
+      await world.build()
+
+      const input = world.renderer.books[0]?.input
+      expect(input?.style.id).toBe('classique')
+      expect(input?.style.cover).toBe('cahier')
+      expect(input?.style.chapterOpener).toBe('hour')
+    })
+
     it('writes the date of the first photograph as the subtitle when the host left it empty', async () => {
       await seedPhoto({ id: 'p1', createdAt: new Date('2026-06-14T10:00:00Z') })
       await askForBook({ subtitle: '', timeZone: 'UTC' }, atPlus(10_000))

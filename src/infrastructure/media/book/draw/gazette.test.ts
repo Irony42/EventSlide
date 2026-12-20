@@ -455,7 +455,7 @@ describe('La Gazette, page by page', () => {
     )
     const input = await renderInputOf({ photos: photos.flat(), options: { style: 'gazette', includeGuestbook: false } })
     const front = await drawOne(input, 'front', async (ctx) => drawMastheadCover(ctx, input.cover.photoId), { strict: true })
-    const cells = front.trace.filter((t) => t.boxH === 12 && t.y > 400)
+    const cells = front.trace.filter((t) => t.boxH >= 12 && t.boxH <= 13 && t.y > 400)
 
     expect(input.plan.chapters).toHaveLength(8)
     expect(cells.length).toBeGreaterThanOrEqual(16)

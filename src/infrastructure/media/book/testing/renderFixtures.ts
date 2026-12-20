@@ -7,7 +7,8 @@ import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
 import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
-import { BOOK_STYLE_DEFS, resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
+import { resolveStyleDef } from '../../../../domain/book/bookStyleResolve'
+import { resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../../../domain/book/testing/bookFixtures'
 import type { PhotoId } from '../../../../domain/shared/ids'
@@ -93,7 +94,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     plan,
     numbers: bookNumbers(plan, setup.photos),
     printPages: null,
-    style: BOOK_STYLE_DEFS[options.style],
+    style: resolveStyleDef(options.style, options),
     colours: resolveBookColours(options.style, 345),
     language: options.language,
     timeZone: options.timeZone,

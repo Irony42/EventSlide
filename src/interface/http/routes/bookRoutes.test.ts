@@ -1278,7 +1278,7 @@ describe('GET /api/events/:eventSlug/book/draft/preview', () => {
     expect(response.body.cover.title).toBe('Titre du livre')
     expect(response.body.textOrigins).toMatchObject({ title: 'host', subtitle: 'host' })
     expect(response.body.fits.texts.title).toBe('ok')
-    expect(response.body.fits.texts.subtitle).toBe('overflow')
+    expect(response.body.fits.texts.subtitle).toBe('smaller')
   })
 
   it('is read by a moderator too, and fails closed on a photograph that is no longer published', async () => {

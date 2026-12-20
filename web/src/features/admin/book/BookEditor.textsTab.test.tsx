@@ -52,6 +52,7 @@ const preview = (over: Partial<BookPreviewDto> = {}): BookPreviewDto => {
       {
         index: 0,
         numeral: 'I',
+        hour: '21',
         title: 'La cérémonie',
         subtitle: '15 h',
         firstPage: 3,

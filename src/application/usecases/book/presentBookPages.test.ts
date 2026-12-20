@@ -252,3 +252,35 @@ describe('presentBookPages', () => {
     })
   })
 })
+
+describe('presentBookPages, the cover and the opener the host chose (spec 49, PR 2)', () => {
+  const withOptions = (over: Record<string, unknown>) => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false, ...over })
+    return present(draft, input.photos, emptyEdits()).preview
+  }
+
+  it('describes the style as it always was when nothing is chosen', () => {
+    const preview = withOptions({})
+    expect(preview.look.cover).toBe('plain')
+    expect(preview.look.chapterOpener).toBe('centered')
+    expect(preview.gazette).toBeNull()
+    expect(preview.riso).toBeNull()
+  })
+
+  it('describes the cover and the opener that were chosen, on a style that does not draw them', () => {
+    const preview = withOptions({ cover: 'cahier', opener: 'hour' })
+    expect(preview.look.cover).toBe('cahier')
+    expect(preview.look.chapterOpener).toBe('hour')
+    expect(preview.style).toBe('classique')
+    expect(preview.texts.cahier.yearValue).toMatch(/^\d{4}$/)
+    expect(preview.chapters.every((c) => /^\d\d$/.test(c.hour))).toBe(true)
+  })
+
+  it('brings the words of La Gazette and the inks of Riso when their cover or opener is chosen elsewhere', () => {
+    const masthead = withOptions({ cover: 'masthead', opener: 'bandeau' })
+    expect(masthead.gazette).not.toBeNull()
+    expect(masthead.chapters.some((c) => c.brief.length > 0)).toBe(true)
+    expect(withOptions({ opener: 'flat' }).riso).not.toBeNull()
+    expect(withOptions({ opener: 'hour' }).gazette).toBeNull()
+  })
+})

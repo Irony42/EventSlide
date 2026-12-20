@@ -33,6 +33,7 @@ import {
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
+import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
@@ -170,7 +171,10 @@ function Cover({ context }: { readonly context: Context }) {
     return <MastheadCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (look.cover === 'duotone')
     return <RisoCover preview={preview} photoUrl={urlOf(context, photo)} />
-  if (preview.style === 'magazine') {
+  if (look.cover === 'typeBig')
+    return <TypeBigCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'cahier') return <CahierCover preview={preview} />
+  if (look.cover === 'photoFull') {
     const box = { x: 8, y: 66 + ptPct(14), w: 84, h: 22 }
     const size = fitSize(cover.title, box, 60, 24)
     const used = usedPct(cover.title, box.w, size)
@@ -218,7 +222,15 @@ function Cover({ context }: { readonly context: Context }) {
       <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} />
       <p
         className={cx(styles['text'], styles['body'], styles['center'])}
-        style={at({ ...box, y: box.y + used + ptPct(18), h: 8 }, Math.max(12, look.minBodySize))}
+        style={at(
+          { ...box, y: box.y + used + ptPct(18), h: 8 },
+          fitSize(
+            cover.subtitle,
+            { w: box.w, h: ptPct(24) },
+            Math.max(12, look.minBodySize),
+            Math.max(9, look.minBodySize),
+          ),
+        )}
       >
         {cover.subtitle}
       </p>
@@ -291,7 +303,7 @@ function PlanPage({
   const { texts } = preview
   switch (page.template) {
     case 'title':
-      if (preview.riso !== null) return <RisoTitle preview={preview} />
+      if (preview.style === 'riso') return <RisoTitle preview={preview} />
       return <TitlePage context={context} page={page} />
     case 'contents':
       return <Contents context={context} page={page} />
@@ -379,7 +391,8 @@ function PlanPage({
       )
     }
     case 'messages':
-      if (preview.gazette !== null) return <Letters gazette={preview.gazette} page={page} />
+      if (preview.style === 'gazette' && preview.gazette !== null)
+        return <Letters gazette={preview.gazette} page={page} />
       return (
         <>
           {page.firstMessages ? (
@@ -413,9 +426,10 @@ function PlanPage({
     case 'sticker6':
       return <StickerPage preview={preview} page={page} quality={context.quality} />
     case 'thanks': {
-      if (preview.riso !== null) return <RisoThanks preview={preview} page={page} />
+      if (preview.style === 'riso') return <RisoThanks preview={preview} page={page} />
       if (preview.look.completionPage) return <Completion preview={preview} />
-      if (preview.gazette !== null) return <Ours gazette={preview.gazette} preview={preview} />
+      if (preview.style === 'gazette' && preview.gazette !== null)
+        return <Ours gazette={preview.gazette} preview={preview} />
       const list = page.boxes[1]!
       const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
       return (
@@ -436,10 +450,12 @@ function PlanPage({
       )
     }
     case 'end':
-      if (preview.riso !== null) return <RisoEnd preview={preview} />
+      if (preview.style === 'riso') return <RisoEnd preview={preview} />
       return (
         <>
-          {preview.gazette === null ? null : <Signoff gazette={preview.gazette} />}
+          {preview.style !== 'gazette' || preview.gazette === null ? null : (
+            <Signoff gazette={preview.gazette} />
+          )}
           {preview.endNote == null ? null : (
             <p
               className={cx(styles['text'], styles['body'], styles['center'], styles['middle'])}
@@ -662,6 +678,12 @@ function Chapter({
   if (chapter === undefined) return null
   if (preview.look.chapterOpener === 'flat' && !overPhoto) {
     return <FlatOpener preview={preview} chapter={chapter} />
+  }
+  if (preview.look.chapterOpener === 'hour' && !overPhoto) {
+    return <HourOpener preview={preview} chapter={chapter} />
+  }
+  if (preview.look.chapterOpener === 'tab' && !overPhoto) {
+    return <TabOpener preview={preview} chapter={chapter} />
   }
   if (preview.look.chapterOpener === 'bandeau' && !overPhoto) {
     return <Bandeau preview={preview} page={page} quality={context.quality} />

@@ -232,6 +232,7 @@ describe('BookPageView, the pages', () => {
         {
           index: 1,
           numeral: 'II',
+          hour: '21',
           title: 'La nuit',
           subtitle: 'de 23 h à 2 h · 40 photos',
           firstPage: 20,
@@ -456,6 +457,7 @@ describe('BookPageView, Album noir', () => {
         {
           index: 0,
           numeral: 'I',
+          hour: '21',
           title: 'La soirée',
           subtitle: 'de 19 h à 22 h · 4 photos',
           firstPage: 3,
@@ -623,6 +625,7 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
   const chapter = {
     index: 0,
     numeral: 'I',
+    hour: '21',
     title: 'La soirée',
     subtitle: 'de 19 h à 22 h · 4 photos',
     firstPage: 3,
@@ -959,6 +962,7 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
   const chapter = {
     index: 1,
     numeral: 'II',
+    hour: '21',
     title: 'La soirée',
     subtitle: 'de 19 h à 22 h · 4 photos',
     firstPage: 3,

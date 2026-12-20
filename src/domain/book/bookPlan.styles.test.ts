@@ -307,3 +307,47 @@ describe('the budget of empty cases', () => {
     expect(empties.length).toBeLessThanOrEqual(plan.selectedCount)
   })
 })
+
+describe('the opener of the host composes the chapters (spec 49, PR 2)', () => {
+  const photos = Array.from({ length: 16 }, (_, i) => makePhoto({ minute: i * 2 })).concat(
+    Array.from({ length: 10 }, (_, i) => makePhoto({ minute: 600 + i * 2 })),
+  )
+  const compose = (style: BookOptionsV2['style'], opener?: BookOptionsV2['opener']) =>
+    composeBook(inputOf(photos), {
+      ...OPTIONS,
+      style,
+      includeGuestbook: false,
+      ...(opener === undefined ? {} : { opener }),
+    })
+
+  it('lays chapters out as contact sheets when `contact` is chosen on a style that does not', () => {
+    expect(compose('classique').pages.some((p) => p.template === 'contactSheet')).toBe(false)
+    expect(compose('classique', 'contact').pages.some((p) => p.template === 'contactSheet')).toBe(
+      true,
+    )
+  })
+
+  it('puts the lead photograph on the chapter page when `bandeau` is chosen on another style', () => {
+    const chapter = (p: PlanPage) => p.template === 'chapter'
+    expect(
+      compose('classique')
+        .pages.filter(chapter)
+        .every((p) => p.slots.length === 0),
+    ).toBe(true)
+    expect(
+      compose('classique', 'bandeau')
+        .pages.filter(chapter)
+        .every((p) => p.slots.length === 1),
+    ).toBe(true)
+  })
+
+  it('composes `hour` and `tab` as the plain text page (no photograph on it), as `auto` does', () => {
+    for (const opener of ['hour', 'tab'] as const) {
+      expect(compose('classique', opener).pages).toEqual(compose('classique').pages)
+    }
+  })
+
+  it('takes the layout of `auto` back from a style whose own opener is contact sheets', () => {
+    expect(compose('planche', 'hour').pages.some((p) => p.template === 'contactSheet')).toBe(false)
+  })
+})

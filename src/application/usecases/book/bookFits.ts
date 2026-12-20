@@ -2,6 +2,7 @@ import type { PhotoId } from '../../../domain/shared/ids'
 import type { BookDraft } from '../../../domain/book/bookDraft'
 import type { BookFits, TextFit } from '../../../domain/book/bookProof'
 import { captionLayout } from '../../../domain/book/bookCaptionLayout'
+import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { captionSpec, hostTextSpec, type TextSpec } from '../../../domain/book/bookTextBoxes'
 import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
 
@@ -17,6 +18,7 @@ export const measureBookFits = (
   measurer: BookTextMeasurer,
 ): BookFits => {
   const style = draft.options.style
+  const look = resolveStyleDef(style, draft.options)
   const measure = (spec: TextSpec, text: string): TextFit =>
     measurer.measure({
       style,
@@ -52,7 +54,7 @@ export const measureBookFits = (
     ]),
   ]
   for (const [key, text] of named) {
-    const spec = hostTextSpec(style, key)
+    const spec = hostTextSpec(style, key, look)
     if (spec !== null) texts[key] = measure(spec, text)
   }
 

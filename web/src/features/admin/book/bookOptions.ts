@@ -9,6 +9,35 @@ import {
 import type { ThemeAmbiance } from '../../../lib/api/dto'
 import type { Sheet } from './bookSpreads'
 
+/** The covers and chapter openers the host may choose (spec 46, 8.3; the server's `BookDesignOptions`). `auto` is the style's own. */
+export const BOOK_COVER_CHOICES = [
+  'auto',
+  'plain',
+  'photoFull',
+  'cloth',
+  'masthead',
+  'typeBig',
+  'cahier',
+  'roll',
+] as const
+export const BOOK_OPENER_CHOICES = [
+  'auto',
+  'hour',
+  'contact',
+  'bandeau',
+  'glassine',
+  'tab',
+  'flat',
+] as const
+export type BookCoverChoice = (typeof BOOK_COVER_CHOICES)[number]
+export type BookOpenerChoice = (typeof BOOK_OPENER_CHOICES)[number]
+
+/** What a stored choice stands for: `auto` when there is none or it is one this app does not know. */
+export const coverChoiceOf = (stored: string | undefined): BookCoverChoice =>
+  BOOK_COVER_CHOICES.find((choice) => choice === stored) ?? 'auto'
+export const openerChoiceOf = (stored: string | undefined): BookOpenerChoice =>
+  BOOK_OPENER_CHOICES.find((choice) => choice === stored) ?? 'auto'
+
 /**
  * What the host has chosen on the book page: the settings as the form holds them, which is not
  * quite what the API takes (a length and an "all" switch stand for one `selection`).
@@ -17,6 +46,8 @@ export interface BookChoices {
   readonly title: string
   readonly subtitle: string
   readonly style: AlbumBookStyle
+  readonly cover: BookCoverChoice
+  readonly opener: BookOpenerChoice
   /** Every photograph, when the album fits the book. */
   readonly all: boolean
   readonly length: BookLength
@@ -58,6 +89,8 @@ export const initialChoices = (
     title: options?.title ?? event.name,
     subtitle: options?.subtitle ?? '',
     style: options?.style ?? defaultBookStyle(event.ambiance),
+    cover: coverChoiceOf(options?.cover),
+    opener: openerChoiceOf(options?.opener),
     all: albumPhotos <= maxPhotos && (options === undefined || options.selection.kind === 'all'),
     length: lengthOf(options?.selection),
     showAuthors: options?.showAuthors ?? true,
@@ -88,6 +121,9 @@ export const optionsOf = (
   title: choices.title,
   subtitle: choices.subtitle,
   style: choices.style,
+  // `auto` is no option at all: a book without a choice stays the style as it always was.
+  ...(choices.cover === 'auto' ? {} : { cover: choices.cover }),
+  ...(choices.opener === 'auto' ? {} : { opener: choices.opener }),
   selection:
     choices.all && limits.photos <= limits.maxPhotos
       ? { kind: 'all' }
@@ -100,10 +136,11 @@ export const optionsOf = (
 })
 
 /** What a change of setting asks the preview to show: the cover for a title, the guest book... */
-export type LookAt = 'cover' | 'messages' | 'captions' | 'authors'
+export type LookAt = 'cover' | 'opener' | 'messages' | 'captions' | 'authors'
 
 export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> = {
   cover: (sheet) => sheet.kind === 'cover',
+  opener: (sheet) => sheet.kind === 'page' && sheet.page.template === 'chapter',
   messages: (sheet) => sheet.kind === 'page' && sheet.page.template === 'messages',
   captions: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.caption !== null),

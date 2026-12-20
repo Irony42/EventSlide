@@ -178,3 +178,47 @@ describe('the signature of a dedication and the title of a page of text (spec 47
     )
   })
 })
+
+describe('the boxes of the covers and openers the host chose (spec 49, PR 2)', () => {
+  it('keeps the style’s own box when the choice is what the style draws', () => {
+    expect(hostTextSpec('noir', 'title', { cover: 'cloth', chapterOpener: 'glassine' })).toEqual(
+      hostTextSpec('noir', 'title'),
+    )
+  })
+
+  it('measures a cover in the box of the cover that was chosen, not of the style', () => {
+    const plain = hostTextSpec('noir', 'title')!
+    const big = hostTextSpec('noir', 'title', { cover: 'typeBig', chapterOpener: 'glassine' })!
+    expect(big.size).toBe(110)
+    expect(big.height).toBeGreaterThan(plain.height)
+    expect(
+      hostTextSpec('classique', 'title', { cover: 'cloth', chapterOpener: 'centered' }),
+    ).toEqual(hostTextSpec('noir', 'title'))
+    expect(
+      hostTextSpec('noir', 'title', { cover: 'cahier', chapterOpener: 'glassine' })!.width,
+    ).toBeCloseTo(95 * (72 / 25.4))
+  })
+
+  it.each(['hour', 'tab'] as const)('measures a chapter in the box of the %s opener', (opener) => {
+    const spec = hostTextSpec('planche', 'chapter:0:title', {
+      cover: 'roll',
+      chapterOpener: opener,
+    })!
+    expect(spec.role).toBe('title')
+    expect(spec.size).toBe(40)
+    expect(
+      hostTextSpec('planche', 'chapter:0:subtitle', { cover: 'roll', chapterOpener: opener }),
+    ).not.toBeNull()
+  })
+})
+
+describe('a borrowed or typed box keeps the style’s own body minimum (spec 49, PR 2)', () => {
+  it('lifts the floor of body text to the style’s minBodySize, and leaves titles alone', () => {
+    const min = BOOK_STYLE_DEFS.noir.minBodySize
+    const sub = hostTextSpec('noir', 'subtitle', { cover: 'typeBig', chapterOpener: 'glassine' })!
+    expect(sub.floor).toBe(Math.max(9, min))
+    expect(
+      hostTextSpec('noir', 'title', { cover: 'typeBig', chapterOpener: 'glassine' })!.floor,
+    ).toBe(14)
+  })
+})

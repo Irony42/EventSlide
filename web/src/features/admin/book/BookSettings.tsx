@@ -18,7 +18,13 @@ import noir from '../bookStyles/noir.svg'
 import planche from '../bookStyles/planche.svg'
 import riso from '../bookStyles/riso.svg'
 import souvenir from '../bookStyles/souvenir.svg'
-import type { BookChoices, BookLimits, LookAt } from './bookOptions'
+import {
+  BOOK_COVER_CHOICES,
+  BOOK_OPENER_CHOICES,
+  type BookChoices,
+  type BookLimits,
+  type LookAt,
+} from './bookOptions'
 import styles from './BookSettings.module.css'
 
 /** The pictograms of the styles: the preview beside them is the real thing. */
@@ -97,6 +103,35 @@ export function BookSettings({
           <p className={styles['hint']}>{t.admin.bookRisoInkNote}</p>
         ) : null}
         {fromWall ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
+      </fieldset>
+
+      <fieldset className={styles['group']}>
+        <legend className={styles['legend']}>{t.admin.bookLookLegend}</legend>
+        <p className={styles['hint']}>{t.admin.bookLookHint}</p>
+        <ChoiceChips
+          legend={t.admin.bookCoverKindLegend}
+          value={choices.cover}
+          options={BOOK_COVER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookCoverKinds[value],
+          }))}
+          onChange={(value) => {
+            const cover = BOOK_COVER_CHOICES.find((choice) => choice === value)
+            if (cover !== undefined) onChange({ cover }, 'cover')
+          }}
+        />
+        <ChoiceChips
+          legend={t.admin.bookOpenerKindLegend}
+          value={choices.opener}
+          options={BOOK_OPENER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookOpenerKinds[value],
+          }))}
+          onChange={(value) => {
+            const opener = BOOK_OPENER_CHOICES.find((choice) => choice === value)
+            if (opener !== undefined) onChange({ opener }, 'opener')
+          }}
+        />
       </fieldset>
 
       <fieldset className={styles['group']}>

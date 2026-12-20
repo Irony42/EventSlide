@@ -1,7 +1,7 @@
 import { CAPTION_BAR } from './bookCaptionLayout'
 import type { BookStyle } from './bookOptionsV2'
 import { slotForStyle } from './bookSlots'
-import { BOOK_STYLE_DEFS } from './bookStyles'
+import { BOOK_STYLE_DEFS, type BookChapterOpener, type BookCover } from './bookStyles'
 import { BOOK_TEMPLATES, type TemplateId } from './bookTemplates'
 
 /**
@@ -45,11 +45,11 @@ const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>
   // layout (84 % x 22 %), the one a book with a cover photograph draws; the plain one is its fallback.
   classique: {
     title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
-    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 12 },
+    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 9 },
   },
   souvenir: {
     title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
-    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 12 },
+    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 11 },
   },
   magazine: {
     title: { role: 'title', ...pct(84, 22), size: 60, floor: 24 },
@@ -135,6 +135,83 @@ const CHAPTER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null
     title: { role: 'title', ...mm(182, 44), size: 56, floor: 12, doubled: { big: 56, small: 38 } },
     subtitle: { role: 'body', ...mm(182, 10), size: 11, floor: 8 },
   },
+}
+
+/**
+ * The covers and openers a style does not draw by default (spec 49, PR 2): the style whose box a chosen `cover` or `opener`
+ * reuses, or its own table. A chosen value the style draws natively keeps the style's own entry (`COVER[style]`).
+ */
+const COVER_OF_KIND: Readonly<
+  Record<BookCover, BookStyle | Readonly<Record<Field, TextSpec | null>>>
+> = {
+  plain: 'classique',
+  photoFull: 'magazine',
+  cloth: 'noir',
+  roll: 'planche',
+  masthead: 'gazette',
+  flatColour: 'collection',
+  duotone: 'riso',
+  // The giant title leaves the corner of the small photograph free; the subtitle sits left of it.
+  typeBig: {
+    title: { role: 'title', ...mm(182, 124), size: 110, floor: 14 },
+    subtitle: { role: 'body', ...mm(120, 16), size: 12, floor: 9 },
+  },
+  // The title is the "Nom" line of the card; the subtitle (the date) is under the card.
+  cahier: {
+    title: { role: 'title', ...mm(95, 18), size: 17, floor: 11 },
+    subtitle: { role: 'body', ...mm(138, 12), size: 10, floor: 8 },
+  },
+}
+
+const OPENER_OF_KIND: Readonly<
+  Record<BookChapterOpener, BookStyle | Readonly<Record<Field, TextSpec | null>>>
+> = {
+  centered: 'classique',
+  glassine: 'noir',
+  contact: 'planche',
+  bandeau: 'gazette',
+  series: 'collection',
+  flat: 'riso',
+  hour: {
+    title: { role: 'title', ...mm(182, 22), size: 40, floor: 14 },
+    subtitle: { role: 'body', ...mm(182, 16), size: 11, floor: 9 },
+  },
+  tab: {
+    title: { role: 'title', ...mm(160, 34), size: 40, floor: 14 },
+    subtitle: { role: 'body', ...mm(160, 12), size: 11, floor: 9 },
+  },
+}
+
+/** What a book is drawn with beyond its style's own cover and opener: `resolveStyleDef`'s answer, as far as texts go. */
+export interface TextLook {
+  readonly cover: BookCover
+  readonly chapterOpener: BookChapterOpener
+}
+
+/** A box borrowed from another style or typed: the drawing never sets body text under the style's own minimum, nor does the proof. */
+const withStyleFloor = (
+  table: Readonly<Record<Field, TextSpec | null>>,
+  style: BookStyle,
+): Readonly<Record<Field, TextSpec | null>> => {
+  const min = BOOK_STYLE_DEFS[style].minBodySize
+  const lift = (spec: TextSpec | null): TextSpec | null =>
+    spec === null || spec.role === 'title'
+      ? spec
+      : { ...spec, size: Math.max(spec.size, min), floor: Math.max(spec.floor, min) }
+  return { title: lift(table.title), subtitle: lift(table.subtitle) }
+}
+
+const coverTable = (style: BookStyle, look: TextLook | undefined) => {
+  if (look === undefined || look.cover === BOOK_STYLE_DEFS[style].cover) return COVER[style]
+  const kind = COVER_OF_KIND[look.cover]
+  return withStyleFloor(typeof kind === 'string' ? COVER[kind] : kind, style)
+}
+
+const chapterTable = (style: BookStyle, look: TextLook | undefined) => {
+  if (look === undefined || look.chapterOpener === BOOK_STYLE_DEFS[style].chapterOpener)
+    return CHAPTER[style]
+  const kind = OPENER_OF_KIND[look.chapterOpener]
+  return withStyleFloor(typeof kind === 'string' ? CHAPTER[kind] : kind, style)
 }
 
 const textTemplateBox = (template: TemplateId, index: number) => {
@@ -270,8 +347,8 @@ const CHAPTER_KEY = /^chapter:(\d+):(title|subtitle)$/
  * The spec of a text of the book, by the key `BookFits` and the proof use, or `null` when the book draws it in no box of
  * its own. `null` is read as "fits".
  */
-export const hostTextSpec = (style: BookStyle, key: string): TextSpec | null => {
-  if (key === 'title' || key === 'subtitle') return COVER[style][key]
+export const hostTextSpec = (style: BookStyle, key: string, look?: TextLook): TextSpec | null => {
+  if (key === 'title' || key === 'subtitle') return coverTable(style, look)[key]
   if (key === 'thanksTitle') return thanksTitle(style)
   if (key === 'endNote') return endNote(style)
   if (key === 'back') return backText(style)
@@ -280,7 +357,7 @@ export const hostTextSpec = (style: BookStyle, key: string): TextSpec | null => 
   if (key.startsWith('textPage:')) return textPage(style)
   if (key.startsWith('textPageTitle:')) return textPageTitle(style)
   const chapter = CHAPTER_KEY.exec(key)
-  if (chapter !== null) return CHAPTER[style][chapter[2] as Field]
+  if (chapter !== null) return chapterTable(style, look)[chapter[2] as Field]
   return null
 }
 
