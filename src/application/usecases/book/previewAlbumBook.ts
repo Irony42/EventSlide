@@ -23,6 +23,7 @@ import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestRepository } from '../../ports/guestRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
+import { readBookMissions } from './readBookMissions'
 import type { MissionRepository } from '../../ports/missionRepository'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
 import type { ReactionRepository } from '../../ports/reactionRepository'
@@ -212,9 +213,11 @@ export const makePreviewAlbumBook =
       : 0
 
     const programme = await readBookProgramme(invites, eventId)
+    const bookMissions = await readBookMissions(missions, eventId, rows)
     const plan = composeBook(
       {
         programme: programme.slots,
+        missions: bookMissions,
         photos: rows,
         messages,
         counts: {

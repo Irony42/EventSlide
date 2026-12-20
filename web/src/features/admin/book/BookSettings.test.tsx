@@ -15,6 +15,7 @@ const CHOICES: BookChoices = {
   showAuthors: false,
   showCaptions: false,
   guestbook: false,
+  missions: false,
   endpapers: 'none',
   guestbookObject: 'auto',
   print: false,
@@ -117,6 +118,22 @@ describe('BookSettings, the content', () => {
     expect(onChange).toHaveBeenCalledWith({ showAuthors: true }, 'authors')
     await userEvent.click(screen.getByLabelText(fr.admin.bookShowCaptions))
     expect(onChange).toHaveBeenCalledWith({ showCaptions: true }, 'captions')
+  })
+})
+
+describe('BookSettings, the missions chapter (spec 49)', () => {
+  it('offers the chapter, shows it as chosen, and sends the host’s choice with the missions to look at', async () => {
+    const onChange = draw({ choices: { missions: false } })
+    const box = screen.getByRole('checkbox', { name: fr.admin.bookMissions })
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(onChange).toHaveBeenCalledWith({ missions: true }, 'missions')
+  })
+
+  it('unticked, asks the preview to look at nothing in particular', async () => {
+    const onChange = draw({ choices: { missions: true } })
+    await userEvent.click(screen.getByRole('checkbox', { name: fr.admin.bookMissions }))
+    expect(onChange).toHaveBeenCalledWith({ missions: false }, undefined)
   })
 })
 

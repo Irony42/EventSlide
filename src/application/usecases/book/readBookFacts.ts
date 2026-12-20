@@ -4,7 +4,10 @@ import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits
 import { Caption } from '../../../domain/photos/caption'
 import { totalReactions } from '../../../domain/reactions/reactionTally'
 import type { EventId, GuestId, GuestbookEntryId, PhotoId } from '../../../domain/shared/ids'
+import { missionFactsOf } from '../../../domain/book/bookDraft'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
+import type { MissionRepository } from '../../ports/missionRepository'
+import { readBookMissions } from './readBookMissions'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
 import type { ReactionRepository } from '../../ports/reactionRepository'
@@ -15,6 +18,8 @@ export interface ReadBookFactsDeps {
   readonly photos: Pick<PhotoRepository, 'list'>
   readonly reactions: Pick<ReactionRepository, 'countsForEvent'>
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenForBook' | 'listByStatuses'>
+  /** Spec 49: the missions the photographs answer. Absent (a test): none has a chapter. */
+  readonly missions?: Pick<MissionRepository, 'findByIds'> | undefined
 }
 
 /** What is published now, as a draft is read against it (spec 47, section 5): ids and numbers, plus the guests' captions to measure. */
@@ -39,7 +44,7 @@ export type ReadBookFacts = (
 
 /** Published photographs (clips left out) and written guest-book messages up to `until`, with their hearts. */
 export const makeReadBookFacts =
-  ({ photos, reactions, guestbook }: ReadBookFactsDeps): ReadBookFacts =>
+  ({ photos, reactions, guestbook, missions }: ReadBookFactsDeps): ReadBookFacts =>
   async (eventId, until, maxMessages) => {
     const hearts = await reactions.countsForEvent(eventId)
     const photoFacts = new Map<PhotoId, PhotoFact>()
@@ -115,7 +120,9 @@ export const makeReadBookFacts =
       createdAt: entry.createdAt,
       length: entry.text.value.length,
     }))
+    const bookMissions = await readBookMissions(missions, eventId, rows)
     const input: BookInput = {
+      missions: bookMissions,
       photos: rows,
       messages: bookMessages,
       counts: {
@@ -131,5 +138,10 @@ export const makeReadBookFacts =
     const messageTexts = new Map(
       kept.map((entry) => [entry.id, { text: entry.text.value, guestId: entry.guestId }] as const),
     )
-    return { facts: { photos: photoFacts, messages }, captions, input, messageTexts }
+    return {
+      facts: { photos: photoFacts, messages, missions: missionFactsOf(input) },
+      captions,
+      input,
+      messageTexts,
+    }
   }

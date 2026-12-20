@@ -1,5 +1,7 @@
 import { guestbookObjectOf } from '../../../../domain/book/bookGuestbook'
 import type { OrnamentTrace } from '../draw/context'
+import type { BookMission } from '../../../../domain/book/bookMissions'
+import type { MissionId } from '../../../../domain/shared/ids'
 import type { EndpaperAssets } from '../draw/endpapers'
 import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
 import PDFDocument from 'pdfkit'
@@ -10,9 +12,19 @@ import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
 import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
 import { bookNumbers, composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
-import { BOOK_STYLE_DEFS, resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
+import {
+  BOOK_STYLE_DEFS,
+  resolveBookColours,
+  type BookStyleDef,
+} from '../../../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
-import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../../../domain/book/testing/bookFixtures'
+import {
+  COUNTS,
+  OPTIONS,
+  guest,
+  makeMessage,
+  makePhoto,
+} from '../../../../domain/book/testing/bookFixtures'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { facesOf } from '../bookFonts'
 import {
@@ -31,7 +43,11 @@ export const jpeg = async (width: number, height: number, shade = 120): Promise<
     .toBuffer()
 
 /** Landscape, portrait and square photographs a minute apart, each by its own guest. */
-export const album = (count: number, reactions: (i: number) => number = () => 0): BookPhoto[] =>
+export const album = (
+  count: number,
+  reactions: (i: number) => number = () => 0,
+  missionOf: (i: number) => MissionId | null = () => null,
+): BookPhoto[] =>
   Array.from({ length: count }, (_, i) => {
     const shape = [
       [1600, 1200],
@@ -44,6 +60,7 @@ export const album = (count: number, reactions: (i: number) => number = () => 0)
       height: shape[1],
       guestId: guest(i % 5),
       reactions: reactions(i),
+      missionId: missionOf(i),
     })
   })
 
@@ -53,13 +70,18 @@ export interface FixtureSetup {
   readonly options?: Partial<BookOptionsV2>
   readonly captions?: (i: number) => string | null
   readonly missions?: (i: number) => string | null
+  /** Spec 49: the missions the photographs answer (`album`'s third argument). */
+  readonly missionList?: readonly BookMission[]
   readonly messageTexts?: Record<string, string>
   readonly author?: string
   readonly photographerName?: (i: number) => string
   readonly title?: string
   readonly subtitle?: string
   /** Spec 47, PR 6: moments placed in time (composition) and their words (drawing). */
-  readonly programme?: { readonly slots: readonly ProgrammeSlot[]; readonly labels: ProgrammeLabels }
+  readonly programme?: {
+    readonly slots: readonly ProgrammeSlot[]
+    readonly labels: ProgrammeLabels
+  }
 }
 
 /** The input of a book the way the use case builds it, with real JPEGs. */
@@ -72,11 +94,13 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       messages,
       counts: { ...COUNTS, messages: messages.length },
       ...(setup.programme === undefined ? {} : { programme: setup.programme.slots }),
+      ...(setup.missionList === undefined ? {} : { missions: setup.missionList }),
     },
     options,
   )
   const bytes = new Map<string, Uint8Array>()
-  for (const photo of setup.photos) bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
+  for (const photo of setup.photos)
+    bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
   const texts = BOOK_TEXTS[options.language]
   const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
@@ -89,7 +113,10 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     })),
     photographers:
       page.template === 'thanks'
-        ? plan.photographers.map((p, i) => ({ name: setup.photographerName?.(i) ?? `Invité ${i + 1}`, photoCount: p.photoCount }))
+        ? plan.photographers.map((p, i) => ({
+            name: setup.photographerName?.(i) ?? `Invité ${i + 1}`,
+            photoCount: p.photoCount,
+          }))
         : [],
   })
   return {
@@ -145,7 +172,12 @@ export const drawOne = async (
     readonly leaf?: number
   } = {},
 ): Promise<DrawnPage> => {
-  const doc = new PDFDocument({ size: [TRIM_PT, TRIM_PT], margin: 0, autoFirstPage: true, compress: false })
+  const doc = new PDFDocument({
+    size: [TRIM_PT, TRIM_PT],
+    margin: 0,
+    autoFirstPage: true,
+    compress: false,
+  })
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
@@ -165,7 +197,10 @@ export const drawOne = async (
     has: (id) => ids.has(id),
     source: (id) => input.photo(id, 'display'),
     prepared: new Map(),
-    texts: options.page !== undefined ? await input.pageTexts(options.page) : await input.pageTexts({ template: 'blank', slots: [] } as unknown as PlanPage),
+    texts:
+      options.page !== undefined
+        ? await input.pageTexts(options.page)
+        : await input.pageTexts({ template: 'blank', slots: [] } as unknown as PlanPage),
     trace,
     ornaments,
     ...(options.strict === true ? { strict: true } : {}),
@@ -178,23 +213,34 @@ export const drawOne = async (
 /** Every page of the plan, and the covers, drawn one by one. */
 export const drawAll = async (
   input: BookRenderInput,
-  options: { readonly strict?: boolean; readonly ornaments?: OrnamentTrace[][] } = {},
+  options: {
+    readonly strict?: boolean
+    readonly ornaments?: OrnamentTrace[][]
+    /** Only the pages that pass (and no cover): a bench of one kind of page. */
+    readonly only?: (page: PlanPage) => boolean
+  } = {},
 ): Promise<DrawnPage[]> => {
-  const out: DrawnPage[] = [
-    await drawOne(input, 'front', (ctx) => drawFrontCover(ctx), options),
-    await drawOne(input, 'back', (ctx) => drawBackCover(ctx), options),
-  ]
+  const { only, ...drawing } = options
+  const out: DrawnPage[] =
+    only === undefined
+      ? [
+          await drawOne(input, 'front', (ctx) => drawFrontCover(ctx), drawing),
+          await drawOne(input, 'back', (ctx) => drawBackCover(ctx), drawing),
+        ]
+      : []
   let first = true
   let leaf = 0
   for (const [i, page] of input.plan.pages.entries()) {
+    if (only !== undefined && !only(page)) continue
     const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
     for (const half of halves) {
       out.push(
         await drawOne(
           input,
           `${i}:${page.template}${half ?? ''}`,
-          (ctx) => drawPage(ctx, page, { firstMessages: first, leaf, ...(half !== undefined ? { half } : {}) }),
-          { ...options, page },
+          (ctx) =>
+            drawPage(ctx, page, { firstMessages: first, leaf, ...(half !== undefined ? { half } : {}) }),
+          { ...drawing, page },
         ),
       )
     }
@@ -211,4 +257,5 @@ export { makeMessage }
  * needs means nothing in the Noto stand-in, which is wider, so it is skipped for a style whose faces are
  * not shipped yet (`bookFonts.test.ts` fails for that style, which is the signal that matters).
  */
-export const facesShipped = (style: BookStyleDef): boolean => Object.values(facesOf(style).designed).every(Boolean)
+export const facesShipped = (style: BookStyleDef): boolean =>
+  Object.values(facesOf(style).designed).every(Boolean)

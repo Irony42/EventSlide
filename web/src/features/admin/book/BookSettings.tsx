@@ -212,6 +212,12 @@ export function BookSettings({
             onChange={(guestbook) => onChange({ guestbook }, guestbook ? 'messages' : undefined)}
           />
         ) : null}
+        <CheckboxField
+          label={t.admin.bookMissions}
+          hint={t.admin.bookMissionsHint}
+          checked={choices.missions}
+          onChange={(missions) => onChange({ missions }, missions ? 'missions' : undefined)}
+        />
         <ChoiceChips
           legend={t.admin.bookEndpapersLegend}
           value={choices.endpapers}

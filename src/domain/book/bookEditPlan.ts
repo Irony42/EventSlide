@@ -1,5 +1,5 @@
 import { DomainError } from '../shared/errors'
-import type { GuestbookEntryId, GuestId, PhotoId } from '../shared/ids'
+import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import { characterCount } from '../shared/plainText'
 import { err, ok, type Result } from '../shared/result'
 import {
@@ -19,6 +19,12 @@ import { byArrival } from './bookInput'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES } from './bookLimits'
 import type { BookOptionsV2 } from './bookOptionsV2'
+import {
+  MISSION_MAX_CHAPTERS,
+  MISSION_MAX_SHEET,
+  MISSION_MIN_ANSWERS,
+  pairOf,
+} from './bookMissions'
 import {
   messagePages,
   pagesForPhotos,
@@ -92,6 +98,8 @@ export type BookEdit =
   | { readonly op: 'addTextPage'; readonly chapter: number | null }
   | { readonly op: 'deletePage'; readonly page: string }
   | { readonly op: 'resetPage'; readonly page: string }
+  /** Spec 49: puts a mission the host took out back into the book. */
+  | { readonly op: 'restoreMission'; readonly missionId: MissionId }
   | { readonly op: 'ackProof'; readonly key: string; readonly acked?: boolean }
   | {
       readonly op: 'restore'
@@ -149,7 +157,18 @@ const PHOTO_TEMPLATE_SET: ReadonlySet<TemplateId> = new Set([
   'threePortraits',
   'grid4Portrait',
 ])
-const TAIL_TEMPLATES: ReadonlySet<TemplateId> = new Set(['favourites', 'messages', 'thanks', 'end'])
+const TAIL_TEMPLATES: ReadonlySet<TemplateId> = new Set([
+  'missionOpen',
+  'missionSheet',
+  'favourites',
+  'messages',
+  'thanks',
+  'end',
+])
+
+/** The two pages of a mission (spec 49): their photographs are copies of the chapters', and they belong to no chapter. */
+const isMissionPage = (page: PlanPage): boolean =>
+  page.template === 'missionOpen' || page.template === 'missionSheet'
 const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set(['wide', 'single', 'full'])
 
 /** A page of photographs the host may rearrange freely: not an opening. */
@@ -222,7 +241,10 @@ export const repaginate = (pages: readonly PlanPage[], seq: Seq, openings: boole
   const spare = pages.filter((page) => page.template === 'blank').map(idOf)
   for (const page of pages) {
     if (page.template === 'blank') continue
-    const opens = openings && page.chapter !== undefined && page.chapter !== previousChapter
+    // A mission pair opens on a left page like a chapter, whatever the number of chapters.
+    const opens =
+      page.template === 'missionOpen' ||
+      (openings && page.chapter !== undefined && page.chapter !== previousChapter)
     if ((opens && !odd()) || (page.template === 'thanks' && odd())) {
       add({ id: spare.shift() ?? mint(seq), template: 'blank', slots: [] })
     }
@@ -290,6 +312,7 @@ export const recomputePlanSummary = (
   plan: BookPlan,
   facts: BookFacts,
   includeGuestbook: boolean,
+  removedPhotos: readonly PhotoId[] = [],
 ): BookPlan => {
   const owner = chapterMap(plan.pages)
   // A book with a single chapter has no opening: every page of photographs is that chapter's.
@@ -297,7 +320,9 @@ export const recomputePlanSummary = (
   const chapters = plan.chapters.map((chapter) => {
     const ids = new Set<PhotoId>()
     plan.pages.forEach((page, index) => {
-      const mine = open ? owner[index] === chapter.index : page.template !== 'favourites'
+      const mine = open
+        ? owner[index] === chapter.index
+        : page.template !== 'favourites' && !isMissionPage(page)
       if (mine) for (const id of photoIdsOf(page)) ids.add(id)
     })
     const times = [...ids].map((id) => facts.photos.get(id)!.createdAt.getTime())
@@ -319,7 +344,9 @@ export const recomputePlanSummary = (
   })
   const selected = new Set<PhotoId>()
   for (const page of plan.pages) {
-    if (page.template !== 'favourites') for (const id of photoIdsOf(page)) selected.add(id)
+    if (page.template !== 'favourites' && !isMissionPage(page)) {
+      for (const id of photoIdsOf(page)) selected.add(id)
+    }
   }
   const hearts: Record<string, number> = {}
   const perGuest = new Map<GuestId, number>()
@@ -336,12 +363,31 @@ export const recomputePlanSummary = (
   const photographers = [...perGuest]
     .map(([guestId, photoCount]) => ({ guestId, photoCount }))
     .sort((a, b) => b.photoCount - a.photoCount || (a.guestId < b.guestId ? -1 : 1))
+  const gone = new Set<PhotoId>(removedPhotos)
+  const missionChapters = plan.pages.flatMap((page, index) =>
+    page.template === 'missionOpen' && page.missionId !== undefined
+      ? [
+          {
+            missionId: page.missionId,
+            firstPage: numberAt(plan.pages, index),
+            answers: Math.max(
+              page.slots.length,
+              (facts.missions.get(page.missionId)?.answers ?? []).filter(
+                (id) => facts.photos.has(id) && !gone.has(id),
+              ).length,
+            ),
+          },
+        ]
+      : [],
+  )
+  const { missionChapters: _before, ...withoutMissions } = plan
   const favourites = plan.pages.findIndex((page) => page.template === 'favourites')
   const guestbook = plan.pages.findIndex((page) => page.template === 'messages')
   const included = new Set<GuestbookEntryId>(plan.pages.flatMap((page) => page.messageIds ?? []))
     .size
   return {
-    ...plan,
+    ...withoutMissions,
+    ...(missionChapters.length > 0 ? { missionChapters } : {}),
     chapters,
     selectedCount: selected.size,
     hearts,
@@ -381,6 +427,68 @@ const reflowMessages = (
   )
   const insertAt = at === -1 ? rest.findIndex((page) => page.template === 'thanks') : at
   return [...rest.slice(0, insertAt), ...built, ...rest.slice(insertAt)]
+}
+
+/**
+ * Spec 49: a mission pair stays while its mission is published with enough answers and the host has not taken it out. The
+ * sheet keeps the photographs that still answer the mission; an opening whose photograph left takes the sheet's best one;
+ * a page without its partner goes (never an error: a pair either is whole or is not there).
+ */
+const repairMissionPairs = (
+  pages: readonly PlanPage[],
+  hidden: readonly MissionId[],
+  facts: BookFacts,
+  dropped: (id: PhotoId) => boolean,
+): PlanPage[] => {
+  const hiddenSet = new Set(hidden)
+  const answersOf = (id: MissionId): ReadonlySet<PhotoId> =>
+    new Set(
+      (facts.missions.get(id)?.answers ?? []).filter((a) => facts.photos.has(a) && !dropped(a)),
+    )
+  const sheets = new Map<MissionId, PlanPage>()
+  for (const page of pages) {
+    if (page.template === 'missionSheet' && page.missionId !== undefined) {
+      const answers = answersOf(page.missionId)
+      const slots = [...new Map(page.slots.map((slot) => [slot.photoId, slot])).values()].filter(
+        (slot) => answers.has(slot.photoId),
+      )
+      if (
+        !hiddenSet.has(page.missionId) &&
+        slots.length >= MISSION_MIN_ANSWERS &&
+        !sheets.has(page.missionId)
+      ) {
+        sheets.set(page.missionId, { ...page, slots: slots.slice(0, MISSION_MAX_SHEET) })
+      }
+    }
+  }
+  const opened = new Set<MissionId>()
+  return pages.flatMap((page) => {
+    if (page.template === 'missionSheet') {
+      return page.missionId !== undefined &&
+        opened.has(page.missionId) &&
+        sheets.get(page.missionId)?.id === page.id
+        ? [sheets.get(page.missionId)!]
+        : []
+    }
+    if (page.template !== 'missionOpen') return [page]
+    const id = page.missionId
+    const sheet = id === undefined ? undefined : sheets.get(id)
+    if (id === undefined || sheet === undefined || opened.has(id)) return []
+    opened.add(id)
+    const head = page.slots[0]?.photoId
+    if (head !== undefined && sheet.slots.some((slot) => slot.photoId === head)) return [page]
+    const best = [...sheet.slots]
+      .map((slot) => ({ id: slot.photoId, fact: facts.photos.get(slot.photoId)! }))
+      .sort(
+        (a, b) =>
+          b.fact.hearts - a.fact.hearts ||
+          byArrival(
+            { createdAt: a.fact.createdAt, id: a.id },
+            { createdAt: b.fact.createdAt, id: b.id },
+          ),
+      )[0]!
+    return [{ ...page, slots: [{ photoId: best.id }] }]
+  })
 }
 
 /**
@@ -431,7 +539,7 @@ export const repairDraft = (
     }
     const slots = page.slots.filter((slot) => !dropped(slot.photoId))
     const forced = page.slots.some((slot) => gonePhotos.has(slot.photoId))
-    if (page.template === 'favourites') {
+    if (page.template === 'favourites' || isMissionPage(page)) {
       pages.push({ ...page, slots })
     } else if (page.template === 'contactSheet') {
       const circled = (page.circled ?? []).filter((id) => !dropped(id))
@@ -480,6 +588,7 @@ export const repairDraft = (
     })
   }
   pages = pages.filter((page) => page.template !== 'favourites' || page.slots.length >= 3)
+  pages = repairMissionPairs(pages, draft.edits.hiddenMissions, facts, dropped)
 
   // A chapter with no opening left is gone; the ones after it move up, and so do the host's titles for them.
   const open = draft.plan.pages.some((page) => page.chapter !== undefined)
@@ -549,6 +658,7 @@ export const repairDraft = (
     captions: without(draft.edits.captions),
     focal: without(draft.edits.focal),
     removedPhotos: draft.edits.removedPhotos.filter((id) => !gonePhotos.has(id)),
+    hiddenMissions: draft.edits.hiddenMissions.filter((id) => facts.missions.has(id)),
     coverPhoto: coverGone || coverRemoved ? null : cover,
     guestbook: {
       excluded: draft.edits.guestbook.excluded.filter((id) => !goneMessages.has(id)),
@@ -567,6 +677,7 @@ export const repairDraft = (
     { ...draft.plan, chapters, pages: repaginate(pages, seq, chapters.length >= 2) },
     facts,
     draft.options.includeGuestbook,
+    edits.removedPhotos,
   )
   const live = new Set(plan.pages.map(idOf))
   const lost = [...gonePhotos].some((id) => !hostRemoved.has(id))
@@ -604,7 +715,11 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
     for (const id of [...photoIdsOf(page), ...(page.circled ?? [])]) {
       if (!facts.photos.has(id) || removed.has(id)) out.push('photo.unavailable')
     }
-    if (page.template !== 'favourites' && page.template !== 'contactSheet') {
+    if (
+      page.template !== 'favourites' &&
+      page.template !== 'contactSheet' &&
+      !isMissionPage(page)
+    ) {
       for (const id of photoIdsOf(page)) seen.set(id, (seen.get(id) ?? 0) + 1)
     }
   }
@@ -616,6 +731,34 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
   for (const id of pages.flatMap((page) => page.messageIds ?? [])) {
     if (!facts.messages.has(id) || excluded.has(id)) out.push('message.unavailable')
   }
+  const missionIds = new Set<MissionId>()
+  pages.forEach((page, index) => {
+    if (!isMissionPage(page)) return
+    const answers = new Set(
+      page.missionId === undefined ? [] : facts.missions.get(page.missionId)?.answers,
+    )
+    if (page.missionId === undefined || answers.size === 0) out.push('mission.unknown')
+    if (page.slots.some((slot) => !answers.has(slot.photoId))) out.push('mission.answer')
+    if (new Set(photoIdsOf(page)).size !== page.slots.length) out.push('mission.twice')
+    if (page.template === 'missionOpen') {
+      if (page.slots.length !== 1) out.push('mission.head')
+      if (
+        pages[index + 1]?.template !== 'missionSheet' ||
+        pages[index + 1]?.missionId !== page.missionId
+      ) {
+        out.push('mission.pair')
+      }
+      if (page.missionId !== undefined && missionIds.has(page.missionId)) out.push('mission.once')
+      if (page.missionId !== undefined) missionIds.add(page.missionId)
+      if (numberAt(pages, index) % 2 === 1) out.push('parity.mission')
+    } else if (
+      page.slots.length < MISSION_MIN_ANSWERS ||
+      page.slots.length > MISSION_MAX_SHEET ||
+      pages[index - 1]?.template !== 'missionOpen'
+    ) {
+      out.push('mission.sheet')
+    }
+  })
   if (pageCountOf(pages) % 2 === 1) out.push('parity.total')
   // Spec 49: the endpapers, if the book has them, are the two pages at each end; the title and the end come inside them.
   const leaves = endpaperLeaves(draft.options.endpapers).length
@@ -942,8 +1085,12 @@ const shape = (
   let next: PlanPage[] = [...pages]
   let edits: BookEdits = draft.edits
   const used = new Set<PhotoId>(
-    pages.flatMap((page) => (page.template === 'favourites' ? [] : photoIdsOf(page))),
+    pages.flatMap((page) =>
+      page.template === 'favourites' || isMissionPage(page) ? [] : photoIdsOf(page),
+    ),
   )
+  // A photograph on a mission sheet only is in the book too: the host may take it out.
+  const inBook = new Set<PhotoId>(pages.flatMap((page) => photoIdsOf(page)))
   const at = (id: string): number => pages.findIndex((page) => idOf(page) === id)
   const photoAt = (ref: SlotRef): PhotoId | undefined =>
     pages[at(ref.page)]?.slots[ref.slot]?.photoId
@@ -969,6 +1116,38 @@ const shape = (
     }
     case 'replacePhoto': {
       const index = at(edit.page)
+      const target = pages[index]
+      if (target !== undefined && isMissionPage(target)) {
+        // A mission page takes another answer of the same mission, not already on it, nor taken out of the book.
+        const answers = new Set(facts.missions.get(target.missionId!)?.answers)
+        if (photoAt(edit) === undefined) return invalid('slot')
+        const onSheet =
+          target.template === 'missionOpen'
+            ? pages.some(
+                (p) =>
+                  p.template === 'missionSheet' &&
+                  p.missionId === target.missionId &&
+                  photoIdsOf(p).includes(edit.photoId),
+              )
+            : true
+        if (
+          !onSheet ||
+          !answers.has(edit.photoId) ||
+          !facts.photos.has(edit.photoId) ||
+          edits.removedPhotos.includes(edit.photoId) ||
+          photoIdsOf(target).includes(edit.photoId)
+        ) {
+          return invalid('photo')
+        }
+        next = replaceSlots(
+          next,
+          index,
+          target.slots.map((slot, position) =>
+            position === edit.slot ? { photoId: edit.photoId } : slot,
+          ),
+        )
+        return finish()
+      }
       if (photoAt(edit) === undefined || !isArrangeable(pages[index]!)) return invalid('slot')
       if (!facts.photos.has(edit.photoId) || used.has(edit.photoId)) return invalid('photo')
       next = replaceSlots(
@@ -982,7 +1161,7 @@ const shape = (
       return finish()
     }
     case 'removePhoto': {
-      if (!used.has(edit.photoId) || edits.removedPhotos.includes(edit.photoId)) {
+      if (!inBook.has(edit.photoId) || edits.removedPhotos.includes(edit.photoId)) {
         return invalid('photo')
       }
       edits = { ...edits, removedPhotos: [...edits.removedPhotos, edit.photoId] }
@@ -1054,6 +1233,16 @@ const shape = (
     case 'deletePage': {
       const index = at(edit.page)
       const target = pages[index]
+      // A mission's two pages go together, and the mission is remembered as taken out.
+      if (target !== undefined && isMissionPage(target)) {
+        const mission = target.missionId!
+        next = next.filter((page) => page.missionId !== mission || !isMissionPage(page))
+        edits = {
+          ...edits,
+          hiddenMissions: [...edits.hiddenMissions, mission],
+        }
+        return finish()
+      }
       // The host's own pages go with their entry: the pages are made from the entries.
       if (target?.template === 'dedication') {
         edits = { ...edits, dedication: null }
@@ -1076,6 +1265,60 @@ const shape = (
         style,
       ).map(reid(edit.page, seq))
       next.splice(index, 1, ...made)
+      return finish()
+    }
+    case 'restoreMission': {
+      const fact = facts.missions.get(edit.missionId)
+      if (fact === undefined || !edits.hiddenMissions.includes(edit.missionId))
+        return invalid('mission')
+      edits = {
+        ...edits,
+        hiddenMissions: edits.hiddenMissions.filter((id) => id !== edit.missionId),
+      }
+      const answers = fact.answers
+        .filter((id) => facts.photos.has(id) && !edits.removedPhotos.includes(id))
+        .map((id) => ({
+          id,
+          reactions: facts.photos.get(id)!.hearts,
+          createdAt: facts.photos.get(id)!.createdAt,
+        }))
+      const pair = pairOf(edit.missionId, answers)
+      const standing = new Map(
+        next.flatMap((page) =>
+          page.template === 'missionOpen' ? [[page.missionId!, page] as const] : [],
+        ),
+      )
+      // Too few answers, or already six missions: nothing to put back, and the mission stays hidden (the op is refused).
+      if (pair === null || standing.size >= MISSION_MAX_CHAPTERS) return invalid('mission')
+      // In the order the missions were made: before the first pair of a later mission, else before the favourites or the tail.
+      const later = next.findIndex(
+        (page) =>
+          page.template === 'missionOpen' &&
+          byArrival(
+            { createdAt: fact.createdAt, id: edit.missionId },
+            { createdAt: facts.missions.get(page.missionId!)!.createdAt, id: page.missionId! },
+          ) < 0,
+      )
+      const tail = next.findIndex(
+        (page) => TAIL_TEMPLATES.has(page.template) && !isMissionPage(page),
+      )
+      const at0 = later === -1 ? tail : later
+      next.splice(
+        at0,
+        0,
+        {
+          id: mint(seq),
+          template: 'missionOpen',
+          slots: [{ photoId: pair.head }],
+          missionId: pair.missionId,
+        },
+        {
+          id: mint(seq),
+          template: 'missionSheet',
+          slots: pair.answers.map((photoId) => ({ photoId })),
+          missionId: pair.missionId,
+        },
+      )
       return finish()
     }
     case 'setGuestbook': {

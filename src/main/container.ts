@@ -674,6 +674,7 @@ export const createContainer = async (
         readFacts: makeReadBookFacts({
           photos: photoRepository,
           reactions: reactionRepository,
+          missions: new SqliteMissionRepository(db),
           guestbook: guestbookRepository,
         }),
         bus,

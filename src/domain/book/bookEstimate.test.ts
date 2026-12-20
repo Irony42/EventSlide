@@ -36,6 +36,18 @@ describe('estimatePlanPixels', () => {
     expect(five).toBeGreaterThan(three)
   })
 
+  it('counts a mission opening as one photograph and a sheet as its cells, at their own size', () => {
+    const cover = estimatePlanPixels([], BOOK_SCREEN_DPI)
+    const open = estimatePlanPixels([{ template: 'missionOpen', slots: slot(1) }], BOOK_SCREEN_DPI)
+    const sheet = estimatePlanPixels(
+      [{ template: 'missionSheet', slots: slot(12) }],
+      BOOK_SCREEN_DPI,
+    )
+    expect(open).toBeGreaterThan(cover)
+    expect(sheet).toBeGreaterThan(open)
+    expect(sheet).toBeLessThan(cover * 2)
+  })
+
   it('counts a double-page photograph for twice a page', () => {
     const cover = estimatePlanPixels([], BOOK_SCREEN_DPI)
     expect(estimatePlanPixels([{ template: 'wide', slots: slot(1) }], BOOK_SCREEN_DPI)).toBeCloseTo(

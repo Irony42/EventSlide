@@ -1875,6 +1875,9 @@ export const pt: UiText = {
     bookGuestbook: 'Recados do livro de recados',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 mensagem escrita', other: `${t.number(count)} mensagens escritas` })}.${count > max ? ` As ${t.number(max)} primeiras entrarão no livro.` : ''} As mensagens de voz não entram no livro.`,
+    bookMissions: 'Um capítulo por missão',
+    bookMissionsHint:
+      'Para cada missão respondida pelo menos 3 vezes: uma página dupla, com a resposta mais amada na abertura e as respostas em folha de contatos. Sem efeito se não houver nenhuma.',
     bookEndpapersLegend: 'Guardas',
     bookEndpapers: {
       none: 'Sem guardas',
@@ -5527,6 +5530,9 @@ export const pt: UiText = {
       endpaper: 'Guarda (opção do livro)',
     },
     resetPage: 'Voltar ao layout automático',
+    removeMission: 'Tirar esta missão do livro',
+    missionsOut: 'Missões tiradas',
+    restoreMission: 'Recolocar',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto de ${name}${level === 'block' ? ', a corrigir' : level === 'check' ? ', a verificar' : ''}`,
     trayTitle: 'Fotos fora do fotolivro',
@@ -5656,6 +5662,8 @@ export const pt: UiText = {
     coverSet: 'Capa alterada.',
     layoutSet: 'Layout alterado.',
     pageReset: 'Layout automático restaurado.',
+    missionRemoved: 'Missão tirada do livro.',
+    missionRestored: 'Missão recolocada no livro.',
     cropped: 'Enquadramento salvo.',
     acked: 'Ponto deixado assim.',
     unacked: 'Ponto a verificar de novo.',

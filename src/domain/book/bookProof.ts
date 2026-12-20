@@ -85,7 +85,10 @@ export const dpiAt = (
 /** The photographs on pages that carry one place each (not the contact sheet's frames nor the favourites' copies). */
 const placements = (pages: readonly PlanPage[]) =>
   pages.flatMap((page) =>
-    page.template === 'favourites' || page.template === 'contactSheet'
+    page.template === 'favourites' ||
+    page.template === 'contactSheet' ||
+    page.template === 'missionOpen' ||
+    page.template === 'missionSheet'
       ? []
       : page.slots.map((slot, index) => ({ page, slot: index, photoId: slot.photoId })),
   )

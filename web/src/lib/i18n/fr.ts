@@ -2452,6 +2452,9 @@ export const fr = {
     bookGuestbook: 'Mots du livre d’or',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 message écrit', other: `${t.number(count)} messages écrits` })}.${count > max ? ` Les ${t.number(max)} premiers iront dans le livre.` : ''} Les messages vocaux ne vont pas dans le livre.`,
+    bookMissions: 'Un chapitre par mission',
+    bookMissionsHint:
+      'Pour chaque mission relevée au moins 3 fois : une double page, avec la plus aimée en ouverture et les réponses en planche. Sans effet s’il n’y en a pas.',
     bookEndpapersLegend: 'Pages de garde',
     bookEndpapers: {
       none: 'Sans',
@@ -6468,6 +6471,9 @@ export const fr = {
       endpaper: 'Page de garde (option du livre)',
     },
     resetPage: 'Revenir à la mise en page automatique',
+    removeMission: 'Retirer cette mission du livre',
+    missionsOut: 'Missions retirées',
+    restoreMission: 'Remettre',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo de ${name}${level === 'block' ? ', à corriger' : level === 'check' ? ', à vérifier' : ''}`,
     trayTitle: 'Photos hors du livre',
@@ -6602,6 +6608,8 @@ export const fr = {
     coverSet: 'Couverture changée.',
     layoutSet: 'Mise en page changée.',
     pageReset: 'Mise en page automatique rétablie.',
+    missionRemoved: 'Mission retirée du livre.',
+    missionRestored: 'Mission remise dans le livre.',
     cropped: 'Cadrage enregistré.',
     acked: 'Point laissé ainsi.',
     unacked: 'Point à vérifier de nouveau.',

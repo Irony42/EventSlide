@@ -5,6 +5,7 @@ import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { MissionRepository } from '../../ports/missionRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import type { InvalidateBook } from '../book/invalidateAlbumBook'
 import { requireEditable, requireEventRole, requireWritable } from '../shared/eventRole'
 
 /**
@@ -36,12 +37,14 @@ export interface DeleteMissionDeps {
   readonly missions: MissionRepository
   readonly memberships: MembershipRepository
   readonly bus: EventBus
+  /** Spec 49: a book may hold this mission's pages (retires it, and repairs the draft). */
+  readonly invalidateBook?: InvalidateBook | undefined
 }
 
 export type DeleteMission = (input: DeleteMissionInput) => Promise<Result<void, DomainError>>
 
 export const makeDeleteMission =
-  ({ events, missions, memberships, bus }: DeleteMissionDeps): DeleteMission =>
+  ({ events, missions, memberships, bus, invalidateBook }: DeleteMissionDeps): DeleteMission =>
   async ({ eventId, missionId, actorId }) => {
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
@@ -59,7 +62,11 @@ export const makeDeleteMission =
     if (mission === null) return err(DomainError.notFound('mission.notFound'))
 
     // A challenge has its own frozen text (spec 18): it goes on when its mission is deleted.
+    // The book first, as for a removed photograph: a failure leaves a book needlessly stale, never one that prints a gone mission.
+    await invalidateBook?.(eventId, 'missionChanged')
     await missions.delete(eventId, missionId)
+    // The draft is read against the published facts: repaired once the mission is gone.
+    await invalidateBook?.(eventId, 'missionChanged')
     bus.publish({ type: 'mission.changed', eventId })
 
     return ok(undefined)

@@ -2385,6 +2385,9 @@ export const en: UiText = {
     bookGuestbook: 'Guest book words',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 written message', other: `${t.number(count)} written messages` })}.${count > max ? ` The first ${t.number(max)} will go in the book.` : ''} Voice messages do not go in the book.`,
+    bookMissions: 'A chapter for each mission',
+    bookMissionsHint:
+      'For each mission answered at least 3 times: a double page, the most loved answer on the opening and the answers as a contact sheet. No effect when there are none.',
     bookEndpapersLegend: 'Endpapers',
     bookEndpapers: {
       none: 'None',
@@ -5646,6 +5649,9 @@ export const en: UiText = {
       endpaper: 'Endpaper (book option)',
     },
     resetPage: 'Back to the automatic layout',
+    removeMission: 'Take this mission out of the book',
+    missionsOut: 'Missions taken out',
+    restoreMission: 'Put back',
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo by ${name}${level === 'block' ? ', to fix' : level === 'check' ? ', to check' : ''}`,
     trayTitle: 'Photos outside the book',
@@ -5778,6 +5784,8 @@ export const en: UiText = {
     coverSet: 'Cover changed.',
     layoutSet: 'Layout changed.',
     pageReset: 'Automatic layout restored.',
+    missionRemoved: 'Mission taken out of the book.',
+    missionRestored: 'Mission put back in the book.',
     cropped: 'Crop saved.',
     acked: 'Point left as it is.',
     unacked: 'Point to check again.',

@@ -173,4 +173,30 @@ describe('updateMission', () => {
 
     expect(!result.ok && result.error.code).toBe('event.notFound')
   })
+
+  describe('the photo book (spec 49)', () => {
+    const calls: [string, string][] = []
+    beforeEach(() => {
+      calls.length = 0
+      updateMission = makeUpdateMission({
+        events,
+        missions,
+        memberships,
+        bus,
+        invalidateBook: async (eventId, reason) => {
+          calls.push([eventId, reason])
+        },
+      })
+    })
+
+    it('retires the book when the wording of a prompt changes: a book prints it', async () => {
+      await ask()
+      expect(calls).toEqual([[WEDDING, 'missionChanged']])
+    })
+
+    it('leaves the book alone when only the scope changes: the scope prints nothing', async () => {
+      await ask({ prompt: 'un selfi avec les mariés', scope: 'event' })
+      expect(calls).toEqual([])
+    })
+  })
 })

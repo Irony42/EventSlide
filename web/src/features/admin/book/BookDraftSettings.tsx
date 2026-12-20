@@ -25,6 +25,7 @@ export const choicesOfDraft = (options: BookOptionsV2, limits: BookLimits): Book
   showAuthors: options.showAuthors,
   showCaptions: true,
   guestbook: options.includeGuestbook,
+  missions: options.missions === true,
   endpapers: endpapersChoiceOf(options.endpapers),
   guestbookObject: guestbookChoiceOf(options.guestbook),
   print: options.printVersion,
@@ -42,6 +43,8 @@ export const optionsBody = (
   ...options,
   ...optionsOf(choices, limits),
   language: options.language,
+  // Unticked, the stored choice goes (absent is off).
+  ...(choices.missions ? {} : { missions: undefined }),
   // The zone the book was dated in stays: the host may be on another browser today.
   timeZone: options.timeZone,
   // A draft prints every caption: each photograph says for itself.
