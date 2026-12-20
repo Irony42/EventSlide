@@ -246,6 +246,17 @@
     overflow-y: auto;
     padding-inline-end: var(--space-2);
   }
+
+  /* The open book takes the height the window leaves under the bar and the tabs, with a compact tray
+     (one row of photos) beneath it; never taller than the book can use of the width left by the panel
+     (the book is two square pages side by side, plus the 9.5 rem of arrows and filmstrip under it). */
+  .viewer {
+    block-size: clamp(
+      clamp(22rem, 58vh, 42rem),
+      min(100dvh - 19rem, (100cqw - 20rem) / 2 + 9.5rem),
+      64rem
+    );
+  }
 }
 
 .spread {
