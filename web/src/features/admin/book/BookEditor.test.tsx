@@ -196,6 +196,32 @@ describe('BookEditor, touching a photograph', () => {
     expect(screen.getByRole('tab', { name: e.tabEdit })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('puts the sheet down on Escape, and the data-sheet mark follows it', async () => {
+    const { user } = open()
+    await goToPhotoPage(user)
+    const place = await screen.findByRole('button', { name: /Auteur p1/ })
+    place.focus()
+    await user.keyboard('{Enter}')
+    const heading = await screen.findByRole('heading', { name: e.photoHeading })
+    const body = heading.closest('[data-sheet]')
+    expect(body).toHaveAttribute('data-sheet', 'open')
+    screen.getByRole('button', { name: e.remove }).focus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('heading', { name: e.photoHeading })).toBeNull()
+    expect(document.querySelector('[data-sheet]')).toHaveAttribute('data-sheet', 'closed')
+  })
+
+  it('does not put the sheet down on Escape while a place is being chosen', async () => {
+    const { user } = open()
+    await goToPhotoPage(user)
+    const place = await screen.findByRole('button', { name: /Auteur p1/ })
+    place.focus()
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('button', { name: e.replace }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('heading', { name: e.photoHeading })).toBeVisible()
+  })
+
   it('removes the photograph on the revision it read, and the toast undoes it with the inverse the server made', async () => {
     const { api, user } = open()
     await goToPhotoPage(user)
