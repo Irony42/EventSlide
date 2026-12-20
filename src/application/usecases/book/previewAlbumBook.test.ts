@@ -289,7 +289,7 @@ describe('previewAlbumBook', () => {
       const book = await preview({ subtitle: 'Un été', language: undefined, timeZone: undefined })
       expect(book.cover.subtitle).toBe('Un été')
       expect(book.language).toBe('en')
-      expect(book.texts.guestbook).not.toBe("Le livre d'or")
+      expect(book.texts.guestbook).not.toBe('Le livre d’or')
     })
 
     it('uses the words of the language it was asked for', async () => {
@@ -387,7 +387,7 @@ describe('previewAlbumBook', () => {
       })
       expect(withIt.pageCount).toBeGreaterThanOrEqual(without.pageCount)
       expect(withIt.stats.messages).toBe(1)
-      expect(withIt.contents.map((c) => c.label)).toContain("Le livre d'or")
+      expect(withIt.contents.map((c) => c.label)).toContain('Le livre d’or')
     })
 
     it('marks only the first messages page as the first', async () => {

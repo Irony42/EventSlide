@@ -67,7 +67,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} vidéos de cette soirée ne figurent pas dans ce livre`,
     moments: {
       morning: { title: 'Le matin', inline: 'le matin' },
-      afternoon: { title: "L'après-midi", inline: "l'après-midi" },
+      afternoon: { title: 'L’après-midi', inline: 'l’après-midi' },
       evening: { title: 'La soirée', inline: 'la soirée' },
       night: { title: 'La nuit', inline: 'la nuit' },
     },
@@ -82,15 +82,15 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     statPhotos: 'photos partagées',
     statPhotographers: 'photographes',
     statHearts: 'cœurs envoyés',
-    statMessages: "mots dans le livre d'or",
+    statMessages: 'mots dans le livre d’or',
     favourites: 'Les coups de cœur',
-    guestbook: "Le livre d'or",
+    guestbook: 'Le livre d’or',
     thanksTo: (n) => `Merci à nos ${n} photographes`,
     thanksAnonymous: (n) => `Merci aux ${n} photographes de la soirée`,
     extraMessages: (n) =>
       n === 1
-        ? "1 autre mot du livre d'or est dans l'export de l'album"
-        : `${n} autres mots du livre d'or sont dans l'export de l'album`,
+        ? '1 autre mot du livre d’or est dans l’export de l’album'
+        : `${n} autres mots du livre d’or sont dans l’export de l’album`,
     voicesNotIncluded: (n) =>
       n === 1
         ? 'Un message vocal ne peut pas figurer dans un livre'
@@ -282,8 +282,8 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     thanksAnonymous: (n) => `Grazie ai ${n} fotografi della serata`,
     extraMessages: (n) =>
       n === 1
-        ? "Un altro messaggio del libro degli ospiti è nell'esportazione dell'album"
-        : `${n} altri messaggi del libro degli ospiti sono nell'esportazione dell'album`,
+        ? 'Un altro messaggio del libro degli ospiti è nell’esportazione dell’album'
+        : `${n} altri messaggi del libro degli ospiti sono nell’esportazione dell’album`,
     voicesNotIncluded: (n) =>
       n === 1
         ? 'Un messaggio vocale non può far parte di un libro'

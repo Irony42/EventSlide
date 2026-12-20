@@ -80,7 +80,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "bbdbfb0d7e225c5c",
+    "digest": "b272108f1f2f7ef4",
     "images": 0,
     "page": "1:contents",
     "texts": [
@@ -141,7 +141,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
         10,
       ],
       [
-        "Le livre d'or",
+        "Le livre d’or",
         130.96,
         256.58,
         305.35,
@@ -159,7 +159,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "80aaef979608d9ad",
+    "digest": "4f79151657d8b0ae",
     "images": 0,
     "page": "2:stats",
     "texts": [
@@ -228,7 +228,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
         38,
       ],
       [
-        "mots dans le livre d'or",
+        "mots dans le livre d’or",
         315.5,
         373.47,
         190.49,
@@ -1214,12 +1214,12 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "dbdcce6b68b6f337",
+    "digest": "ae30d450e34fc39c",
     "images": 0,
     "page": "35:messages",
     "texts": [
       [
-        "Le livre d'or",
+        "Le livre d’or",
         89.29,
         35.72,
         416.69,
@@ -1421,7 +1421,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "d6af148b1db42632",
+    "digest": "750b84b1335e220c",
     "images": 0,
     "page": "1:contents",
     "texts": [
@@ -1482,7 +1482,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
         10,
       ],
       [
-        "Le livre d'or",
+        "Le livre d’or",
         130.96,
         256.58,
         305.35,
@@ -1500,7 +1500,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "ef9116aa586af26a",
+    "digest": "bde7828a1df2b265",
     "images": 0,
     "page": "2:stats",
     "texts": [
@@ -1569,7 +1569,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
         54,
       ],
       [
-        "mots dans le livre d'or",
+        "mots dans le livre d’or",
         315.5,
         394.03,
         190.49,
@@ -2371,12 +2371,12 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "d68350e2cd797e98",
+    "digest": "5696f3a8ef70b45c",
     "images": 0,
     "page": "35:messages",
     "texts": [
       [
-        "Le livre d'or",
+        "Le livre d’or",
         89.29,
         35.72,
         416.69,
@@ -2578,7 +2578,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "26a9286b21dc1727",
+    "digest": "bf292af04e0d66af",
     "images": 1,
     "page": "1:contents",
     "texts": [
@@ -2639,7 +2639,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
         11,
       ],
       [
-        "Le livre d'or",
+        "Le livre d’or",
         130.96,
         256.58,
         305.35,
@@ -2657,7 +2657,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "06bcbc61b822ea08",
+    "digest": "345ee948dbc5d23d",
     "images": 1,
     "page": "2:stats",
     "texts": [
@@ -2726,7 +2726,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
         38,
       ],
       [
-        "mots dans le livre d'or",
+        "mots dans le livre d’or",
         315.5,
         375.33,
         190.49,
@@ -3488,12 +3488,12 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "58c2dd200d77bff4",
+    "digest": "76ba7f1bbf9eba4f",
     "images": 1,
     "page": "35:messages",
     "texts": [
       [
-        "Le livre d'or",
+        "Le livre d’or",
         89.29,
         35.72,
         416.69,
