@@ -165,6 +165,18 @@ describe('BookPageView, the hour in the foot of a page', () => {
     })
   })
 
+  it('wears the kicker face when the style prints its small words that way', () => {
+    const preview = aBookPreview({
+      pages: [
+        aPreviewPage('single', [aPreviewPhoto('p1')], [], SLOTS, {
+          hourFoot: { ...foot, kicker: true },
+        }),
+      ],
+    })
+    render(<BookPageView preview={preview} sheet={sheetOf('single', preview)} quality="display" />)
+    expect(screen.getByText('21:47').className).toMatch(/kicker/)
+  })
+
   it('prints none when the page has none', () => {
     const preview = aBookPreview({
       pages: [aPreviewPage('single', [aPreviewPhoto('p1')], [], SLOTS)],

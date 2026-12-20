@@ -41,6 +41,18 @@ describe('BookPageEdit, the buttons over a page', () => {
 })
 
 describe('BookPageEdit, a page the book’s options made', () => {
+  it('shows no pill, and no place to touch, when nothing can open the settings', () => {
+    const page = aPreviewPage('timeline', [], [], [], { id: 'pg1' })
+    renderWithProviders(
+      <BookPageEdit
+        page={page}
+        half={null}
+        edit={{ selected: null, moving: false, marks: new Map(), onPick: vi.fn(), onDrop: vi.fn() }}
+      />,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
   it('has no place to touch, and says which option made it, with the way to the settings', async () => {
     const onOpenOption = vi.fn()
     const page = aPreviewPage('timeline', [], [], [], { id: 'pg1' })
