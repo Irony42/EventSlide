@@ -206,6 +206,8 @@ export interface AlbumBookInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  /** Spec 49: how the guest book words are drawn; absent: the style's own look. */
+  readonly guestbook?: string | undefined
   readonly printVersion: boolean
   /** Spec 46/49: absent is the style's own. */
   readonly cover?: string
@@ -223,6 +225,7 @@ export interface AlbumBookPreviewInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly guestbook?: string | undefined
   readonly timeZone: string
   readonly cover?: string
   readonly opener?: string
@@ -429,6 +432,7 @@ export const hostApi = (transport: Transport) => ({
         showAuthors: String(input.showAuthors),
         showCaptions: String(input.showCaptions),
         includeGuestbook: String(input.includeGuestbook),
+        ...(input.guestbook === undefined ? {} : { guestbook: input.guestbook }),
         timeZone: input.timeZone,
       },
       signal,

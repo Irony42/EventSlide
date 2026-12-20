@@ -280,6 +280,13 @@ describe('buildNextAlbumBook', () => {
       expect(world.renderer.books[0]?.input.cover.subtitle).toBe('20 juin 2026')
     })
 
+    it('gives the renderer the guest book object the host chose, else the style’s own look (spec 49)', async () => {
+      await seedPhoto({ id: 'p1' })
+      await askForBook({ style: 'classique', guestbook: 'postcards' })
+      await world.build()
+      expect(world.renderer.books[0]?.input.guestbook).toBe('postcards')
+    })
+
     it('reads the colours of the theme of the event', async () => {
       await seedPhoto({ id: 'p1' })
       await askForBook({ style: 'magazine' })

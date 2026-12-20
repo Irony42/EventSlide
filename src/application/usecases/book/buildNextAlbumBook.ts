@@ -2,6 +2,7 @@ import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
+import { guestbookObjectOf } from '../../../domain/book/bookGuestbook'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import {
   BOOK_PRINT_DPI,
@@ -559,6 +560,7 @@ export const makeBuildNextAlbumBook = ({
       numbers: bookNumbers(plan, rows),
       printPages,
       style: resolveStyleDef(options.style, options),
+      guestbook: guestbookObjectOf(options.style, options.guestbook),
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       language: options.language,
       timeZone: options.timeZone,

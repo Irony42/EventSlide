@@ -1912,6 +1912,16 @@ export const nl: UiText = {
     bookGuestbook: 'Woorden uit het gastenboek',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 bericht geschreven', other: `${t.number(count)} berichten geschreven` })}.${count > max ? ` De eerste ${t.number(max)} komen in het boek.` : ''} Spraakberichten komen niet in het boek.`,
+    bookGuestbookObjectLegend: 'Opmaak van de woorden',
+    bookGuestbookObjects: {
+      auto: 'Volgens de stijl',
+      postcards: 'Ansichtkaarten',
+      letters: 'Briefpapier',
+      columns: 'Kolommen',
+      cards: 'Indexkaarten',
+      pencil: 'Potlood',
+      back: 'Achterkant van een foto',
+    },
     bookPrintVersion: 'Versie voor de drukker',
     bookPrintVersionHint: 'Twee extra bestanden, met afloop, om naar een online drukker te sturen.',
     bookFormNote:

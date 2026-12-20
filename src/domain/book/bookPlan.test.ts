@@ -391,6 +391,28 @@ describe('composeBook: guest book', () => {
     expect([...cited, ...listed].sort()).toEqual(messages.map((m) => m.id).sort())
   })
 
+  it('lists the messages two a page for postcards, and a message too long for a small place alone on its page (spec 49)', () => {
+    const messages = [50, 60, 70, 500, 80].map((length, n) => longMessage(n + 1, length))
+    const plan = compose(run(3, 0), { includeGuestbook: true, guestbook: 'cards' }, messages)
+    const pages = plan.pages.filter((p) => p.template === 'messages')
+    // Cards hold four short messages; the 500-character one is alone, the last two start a page.
+    expect(pages.map((p) => p.messageIds!.length)).toEqual([3, 1, 1])
+    expect(pages.flatMap((p) => p.messageIds!)).toEqual(messages.map((m) => m.id))
+  })
+
+  it('lists them as the style always did when the guest book object is auto or absent', () => {
+    const messages = [400, 450, 500].map((length, n) => longMessage(n + 1, length))
+    const photos = run(3, 0)
+    const ask = (guestbook: 'auto' | undefined) =>
+      compose(photos, { includeGuestbook: true, guestbook }, messages)
+    expect(ask('auto').pages).toEqual(ask(undefined).pages)
+    expect(
+      ask(undefined)
+        .pages.filter((p) => p.template === 'messages')
+        .map((p) => p.messageIds!.length),
+    ).toEqual([2, 1])
+  })
+
   it('lists the messages in order, filled by budget of 900 characters a page', () => {
     const messages = [400, 450, 500].map((length, n) => longMessage(n + 1, length))
     const plan = compose(run(3, 0), { includeGuestbook: true }, messages)

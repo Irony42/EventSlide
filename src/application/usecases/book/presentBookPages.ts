@@ -11,6 +11,11 @@ import {
 } from '../../../domain/book/bookHostTexts'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
+import {
+  guestbookLayoutOf,
+  guestbookObjectOf,
+  guestbookPlacesFor,
+} from '../../../domain/book/bookGuestbook'
 import { risoInks } from '../../../domain/book/bookRiso'
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
@@ -112,6 +117,8 @@ export const presentBookPages = (
     base.columns || style.cover === 'masthead' || style.chapterOpener === 'bandeau'
   const wantsRiso =
     base.mount === 'duotone' || style.cover === 'duotone' || style.chapterOpener === 'flat'
+  const guestbookObject = guestbookObjectOf(options.style, options.guestbook)
+  const guestbookLayout = guestbookLayoutOf(guestbookObject)
   // Nobody is asked for when names are off, so the table is empty and every answer is `null`.
   const nameOf = (guestId: GuestId | null): string | null =>
     guestId === null ? null : textOrNull(names.get(guestId) ?? null, DisplayName.maxLength)
@@ -226,6 +233,9 @@ export const presentBookPages = (
         return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
       }),
       firstMessages: first,
+      ...(guestbookLayout === null || !isMessages
+        ? {}
+        : { guestbookPlaces: guestbookPlacesFor(guestbookLayout, page.messageIds!.length) }),
       dedication: dedicationOf(page, host),
       textPage: textPageOf(page, host),
     }
@@ -274,6 +284,7 @@ export const presentBookPages = (
       chapterOpener: style.chapterOpener,
       completionPage: style.completionPage,
       minBodySize: style.minBodySize,
+      guestbook: guestbookObject,
     },
     language,
     cover: {

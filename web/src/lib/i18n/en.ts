@@ -2409,6 +2409,16 @@ export const en: UiText = {
     bookGuestbook: 'Guest book words',
     bookGuestbookHint: (count: number, max: number) =>
       `${t.count(count, { one: '1 written message', other: `${t.number(count)} written messages` })}.${count > max ? ` The first ${t.number(max)} will go in the book.` : ''} Voice messages do not go in the book.`,
+    bookGuestbookObjectLegend: 'How the words are set',
+    bookGuestbookObjects: {
+      auto: 'Style default',
+      postcards: 'Postcards',
+      letters: 'Letter paper',
+      columns: 'Columns',
+      cards: 'Index cards',
+      pencil: 'Pencil',
+      back: 'Back of a print',
+    },
     bookPrintVersion: 'Printer version',
     bookPrintVersionHint: 'Two extra files, with bleed, to send to an online printer.',
     bookFormNote:

@@ -1,3 +1,4 @@
+import { guestbookLayoutOf, guestbookObjectOf } from './bookGuestbook'
 import { canonicalJson, repairDraft } from './bookEditPlan'
 import { factsOf, withPageIds, type BookDraft } from './bookDraft'
 import type { BookInput } from './bookInput'
@@ -60,6 +61,9 @@ const planKey = (options: BookOptionsV2): string =>
     // The plan changes with the layout an opener asks for, not with its drawing (`hour` and `centered` compose alike).
     opener: openerLayoutOf(resolveStyleDef(options.style, options).chapterOpener),
     missions: options.missions,
+    // `auto` is the absent option: the same pages.
+    guestbook:
+      guestbookLayoutOf(guestbookObjectOf(options.style, options.guestbook))?.object ?? 'looks',
   })
 
 /**
