@@ -218,6 +218,12 @@ export function BookSettings({
           checked={choices.retouch}
           onChange={(retouch) => onChange({ retouch })}
         />
+        <CheckboxField
+          label={t.admin.bookMissions}
+          hint={t.admin.bookMissionsHint}
+          checked={choices.missions}
+          onChange={(missions) => onChange({ missions }, missions ? 'missions' : undefined)}
+        />
         <ChoiceChips
           legend={t.admin.bookEndpapersLegend}
           value={choices.endpapers}

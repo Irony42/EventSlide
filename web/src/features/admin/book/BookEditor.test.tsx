@@ -827,3 +827,31 @@ describe('BookEditor, validating', () => {
     expect(screen.queryByRole('link', { name: new RegExp(fr.admin.bookDownload) })).toBeNull()
   })
 })
+
+describe('BookEditor, the missions the host took out (spec 49)', () => {
+  const withHidden = () => ({
+    ...preview(),
+    hiddenMissions: [{ id: 'm1', prompt: 'Un selfie avec les mariés' }],
+  })
+
+  it('lists them with their prompt, and puts one back with one operation', async () => {
+    const { api, user } = open({ bookDraftPreview: vi.fn(async () => withHidden()) })
+    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    expect(await screen.findByText(e.missionsOut)).toBeVisible()
+    expect(screen.getByText(/Un selfie avec les mariés/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: e.restoreMission }))
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, expect.any(Number), {
+        op: 'restoreMission',
+        missionId: 'm1',
+      }),
+    )
+  })
+
+  it('says nothing of missions when none was taken out', async () => {
+    const { user } = open()
+    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    await screen.findByText(e.editTitle)
+    expect(screen.queryByText(e.missionsOut)).toBeNull()
+  })
+})

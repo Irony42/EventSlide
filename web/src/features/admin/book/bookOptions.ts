@@ -23,6 +23,8 @@ export interface BookChoices {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly guestbook: boolean
+  /** Spec 49: a double page for each mission the guests answered (offered, and ticked for a first book). */
+  readonly missions: boolean
   /** Spec 49: the pages glued inside the covers (`none`: no page). */
   readonly endpapers: EndpapersChoice
   /** Spec 49: how the guest book words are drawn (`auto`: the style's own look). */
@@ -91,6 +93,8 @@ export const initialChoices = (
     showAuthors: options?.showAuthors ?? true,
     showCaptions: options?.showCaptions ?? true,
     guestbook: options?.includeGuestbook ?? true,
+    // A first book offers the chapter ticked (it makes no page when no mission was answered three times); a stored book keeps its own.
+    missions: last === null ? true : (options?.missions ?? false),
     endpapers: endpapersChoiceOf(options?.endpapers),
     guestbookObject: guestbookChoiceOf(options?.guestbook),
     print: options?.printVersion ?? false,
@@ -129,6 +133,7 @@ export const optionsOf = (
   showAuthors: choices.showAuthors,
   showCaptions: choices.showCaptions,
   includeGuestbook: limits.messages > 0 && choices.guestbook,
+  ...(choices.missions ? { missions: true } : {}),
   endpapers: choices.endpapers === 'none' ? undefined : choices.endpapers,
   guestbook: choices.guestbookObject === 'auto' ? undefined : choices.guestbookObject,
   printVersion: limits.printOffered && choices.print,
@@ -138,11 +143,12 @@ export const optionsOf = (
 })
 
 /** What a change of setting asks the preview to show: the cover for a title, the guest book... */
-export type LookAt = 'cover' | 'messages' | 'captions' | 'authors' | 'endpapers'
+export type LookAt = 'cover' | 'messages' | 'captions' | 'authors' | 'missions' | 'endpapers'
 
 export const SHEET_WANTED: Readonly<Record<LookAt, (sheet: Sheet) => boolean>> = {
   cover: (sheet) => sheet.kind === 'cover',
   messages: (sheet) => sheet.kind === 'page' && sheet.page.template === 'messages',
+  missions: (sheet) => sheet.kind === 'page' && sheet.page.template === 'missionOpen',
   captions: (sheet) =>
     sheet.kind === 'page' && sheet.page.photos.some((photo) => photo.caption !== null),
   endpapers: (sheet) => sheet.kind === 'page' && sheet.page.template === 'endpaper',

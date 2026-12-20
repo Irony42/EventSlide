@@ -74,6 +74,7 @@ const setup = (
     onCaptionFlush: vi.fn(),
     onLayout: vi.fn(),
     onResetPage: vi.fn(),
+    onRemoveMission: vi.fn(),
     onCancelMode: vi.fn(),
     onClose: vi.fn(),
   }
@@ -138,6 +139,23 @@ describe('BookPhotoSheet', () => {
     const { onResize, user } = setup({ template: 'full' })
     await user.click(screen.getByRole('button', { name: e.shrink }))
     expect(onResize).toHaveBeenCalled()
+  })
+
+  it.each(['missionOpen', 'missionSheet'])(
+    'on a %s page takes the whole mission out, and offers no move, no enlarging, no layout',
+    async (template) => {
+      const { onRemoveMission, user } = setup({ template })
+      await user.click(screen.getByRole('button', { name: e.removeMission }))
+      expect(onRemoveMission).toHaveBeenCalled()
+      expect(screen.queryByRole('button', { name: e.move })).toBeNull()
+      expect(screen.queryByRole('button', { name: e.enlarge })).toBeNull()
+      expect(screen.queryByRole('button', { name: e.resetPage })).toBeNull()
+    },
+  )
+
+  it('offers no way to take a mission out on an ordinary page', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: e.removeMission })).toBeNull()
   })
 
   it('offers to take the photograph off the cover when it is the cover', async () => {

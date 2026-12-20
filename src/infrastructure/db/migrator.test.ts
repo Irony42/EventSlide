@@ -6247,3 +6247,65 @@ describe('migration 058: a request a book made void is given back for good', () 
     closeDatabase(db)
   })
 })
+
+describe('migration 059: a mission changed under a book', () => {
+  const AT = '2026-12-20T12:00:00.000Z'
+
+  const seededAt58 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 59),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('owner', 'o@example.test', 'x', ?)`,
+    ).run(AT)
+    for (const id of ['e', 'f']) {
+      db.prepare(
+        `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+         VALUES (?, 'owner', ?, ?, ?, 'draft', '{}', 1, ?)`,
+      ).run(id, id, id, id.toUpperCase().repeat(6), AT)
+    }
+    db.prepare(
+      `INSERT INTO album_books (event_id, status, options_json, requested_at, snapshot_at, invalidated_at,
+                                stale_reason, version, from_draft_revision, validated_plan_json, validated_edits_json)
+       VALUES ('e', 'stale', '{"title":"Mariage"}', ?, ?, ?, 'photoRemoved', 2, 7, '{"p":1}', '{"e":1}')`,
+    ).run(AT, AT, AT)
+    return db
+  }
+
+  it('059 keeps every row and every column of the books it rebuilds', () => {
+    const db = seededAt58()
+    const before = db.prepare(`SELECT * FROM album_books`).all()
+    migrate(db, migrations)
+    expect(db.prepare(`SELECT * FROM album_books`).all()).toEqual(before)
+    closeDatabase(db)
+  })
+
+  it('059 accepts missionChanged as a stale reason, and still refuses any other word', () => {
+    const db = seededAt58()
+    const stale = (reason: string) =>
+      db.prepare(`UPDATE album_books SET stale_reason = ? WHERE event_id = 'e'`).run(reason)
+    expect(() => stale('missionChanged')).toThrow()
+    migrate(db, migrations)
+    expect(() => stale('missionChanged')).not.toThrow()
+    expect(() => stale('somethingElse')).toThrow()
+    closeDatabase(db)
+  })
+
+  it('059 recreates the two indexes under their names and keeps the book removed with its event', () => {
+    const db = seededAt58()
+    migrate(db, migrations)
+    const names = db
+      .prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'album_books'`)
+      .all()
+      .map((row) => (row as { name: string }).name)
+    expect(names).toEqual(
+      expect.arrayContaining(['idx_album_books_status', 'idx_album_books_expires']),
+    )
+    db.pragma('foreign_keys = ON')
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM album_books`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+})

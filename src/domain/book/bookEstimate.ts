@@ -1,4 +1,5 @@
 import { PRINT_TRIM_MM } from './bookPrint'
+import { missionCells, missionHeadSlot } from './bookMissions'
 import { BOOK_TEMPLATES, type TemplateId } from './bookTemplates'
 
 /** Resolution of the screen book and of the printer version, at the size of the slot (spec 26, 4.8). */
@@ -28,7 +29,13 @@ export const estimatePlanPixels = (
 ): number => {
   let total = pixels(100, 100, 1, dpi)
   for (const page of pages) {
-    const { slots, span } = BOOK_TEMPLATES[page.template]
+    const { span } = BOOK_TEMPLATES[page.template]
+    const slots =
+      page.template === 'missionSheet'
+        ? missionCells(page.slots.length)
+        : page.template === 'missionOpen'
+          ? [missionHeadSlot()]
+          : BOOK_TEMPLATES[page.template].slots
     for (const slot of slots.slice(0, page.slots.length)) {
       total += pixels(slot.w, slot.h, span, dpi)
     }

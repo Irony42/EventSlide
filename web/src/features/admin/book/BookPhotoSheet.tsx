@@ -28,6 +28,8 @@ export interface BookPhotoSheetProps {
   readonly onCaptionFlush: () => void
   readonly onLayout: (template: string) => void
   readonly onResetPage: () => void
+  /** Spec 49: on a mission's page, takes the whole mission (its two pages) out of the book. */
+  readonly onRemoveMission: () => void
   readonly onCancelMode: () => void
   /** Puts the sheet down: the photograph is no longer selected. */
   readonly onClose: () => void
@@ -58,6 +60,7 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
   const t = useTranslations()
   const e = t.bookEditor
   const { photo, page } = place
+  const mission = page.template === 'missionOpen' || page.template === 'missionSheet'
   const resolution = resolutionOf(draft, photo.id)
   const layouts = layoutsFor(page.photos.length, preview.look.mount)
   const isCover = draft.edits.coverPhoto === photo.id
@@ -127,13 +130,15 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
         <Button variant="secondary" disabled={busy} onClick={props.onReplace}>
           {e.replace}
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={props.onMove}>
-          {e.move}
-        </Button>
+        {mission ? null : (
+          <Button variant="secondary" disabled={busy} onClick={props.onMove}>
+            {e.move}
+          </Button>
+        )}
         <Button variant="secondary" disabled={busy} onClick={props.onCrop}>
           {e.crop}
         </Button>
-        {alone ? (
+        {alone && !mission ? (
           <Button variant="secondary" disabled={busy} onClick={props.onResize}>
             {big ? e.shrink : e.enlarge}
           </Button>
@@ -144,6 +149,11 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
         <Button variant="danger" disabled={busy} onClick={props.onRemove}>
           {e.remove}
         </Button>
+        {mission ? (
+          <Button variant="danger" disabled={busy} onClick={props.onRemoveMission}>
+            {e.removeMission}
+          </Button>
+        ) : null}
       </div>
 
       {layouts.length < 2 ? null : (
@@ -177,9 +187,16 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
           </div>
         </>
       )}
-      <button type="button" className={styles['link']} disabled={busy} onClick={props.onResetPage}>
-        {e.resetPage}
-      </button>
+      {mission ? null : (
+        <button
+          type="button"
+          className={styles['link']}
+          disabled={busy}
+          onClick={props.onResetPage}
+        >
+          {e.resetPage}
+        </button>
+      )}
     </section>
   )
 }

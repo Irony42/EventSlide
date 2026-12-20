@@ -58,7 +58,14 @@ export const measureBookFits = (
 
   const captions: Record<string, TextFit> = {}
   for (const page of draft.plan.pages) {
-    if (page.template === 'favourites' || page.template === 'contactSheet') continue
+    if (
+      page.template === 'favourites' ||
+      page.template === 'contactSheet' ||
+      page.template === 'missionOpen' ||
+      page.template === 'missionSheet'
+    ) {
+      continue
+    }
     page.slots.forEach((slot, index) => {
       const own = draft.edits.captions[slot.photoId]
       const text =
