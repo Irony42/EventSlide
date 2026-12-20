@@ -234,3 +234,27 @@ describe('the faces of a chapter opener', () => {
     expect(keys.flat().filter((key) => key === 'chapter:1:title')).toHaveLength(1)
   })
 })
+
+describe('textKeysOfSheet, which texts each kind of face draws', () => {
+  const base = preview().pages[0]!
+  const page = (template: string, over: Record<string, unknown> = {}) => ({
+    kind: 'page' as const,
+    page: { ...base, id: 'x1', template, chapter: 2, ...over },
+    index: 0,
+    half: null,
+    number: 1,
+  })
+  it.each([
+    [{ kind: 'back' as const }, ['back']],
+    [{ kind: 'inside' as const }, []],
+    [page('thanks'), ['thanksTitle']],
+    [page('end'), ['endNote']],
+    [page('dedication'), ['dedication', 'dedicationSignature']],
+    [page('textPage'), ['textPage:x1', 'textPageTitle:x1']],
+    [page('textPage', { id: null }), []],
+    [page('chapter'), ['chapter:2:title', 'chapter:2:subtitle']],
+    [page('single'), []],
+  ])('face %#', (sheet, keys) => {
+    expect(textKeysOfSheet(sheet as never)).toEqual(keys)
+  })
+})
