@@ -70,7 +70,7 @@ test('a host writes the caption of a photograph on a phone and validates the boo
 
     // The tabs come before the docked actions for the keyboard and a screen reader.
     const tabBeforeDock = await phone.evaluate(
-      ([tabName, dockName]) => {
+      ({ tabName, dockName }) => {
         const tab = [...document.querySelectorAll('[role=tab]')].find((n) =>
           n.textContent?.includes(tabName),
         )
@@ -81,7 +81,7 @@ test('a host writes the caption of a photograph on a phone and validates the boo
           ? Boolean(tab.compareDocumentPosition(dockButton) & Node.DOCUMENT_POSITION_FOLLOWING)
           : false
       },
-      [e.tabSettings, e.validate],
+      { tabName: e.tabSettings, dockName: e.validate },
     )
     expect(tabBeforeDock).toBe(true)
 
