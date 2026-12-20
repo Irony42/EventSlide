@@ -413,3 +413,29 @@ describe('a seventh mission', () => {
     )
   })
 })
+
+describe('endpapers and missions in one book', () => {
+  it('keeps both rules: two leaves at each end, each mission opener on an even page, the total even, no violation', () => {
+    const input = album()
+    const draft = createDraft(
+      input,
+      { ...OPTIONS, style: 'magazine', missions: true, endpapers: 'colour' },
+      new Date(0),
+    )
+    const facts = factsOf(input)
+    const list = draft.plan.pages.map((p) => p.template)
+    expect(list.slice(0, 2)).toEqual(['endpaper', 'endpaper'])
+    expect(list.slice(-2)).toEqual(['endpaper', 'endpaper'])
+    expect(list.filter((t) => t === 'endpaper')).toHaveLength(4)
+    expect(pairs(draft)).toHaveLength(4)
+    for (const chapter of draft.plan.missionChapters ?? []) expect(chapter.firstPage % 2).toBe(0)
+    expect(pageCountOf(draft.plan.pages) % 2).toBe(0)
+    expect(draftViolations(draft, facts)).toEqual([])
+    // Taking a mission out and putting it back keeps all of it.
+    const out = must(draft, { op: 'deletePage', page: idOf(openOf(draft, A)) }, facts)
+    expect(out.draft.plan.pages.filter((p) => p.template === 'endpaper')).toHaveLength(4)
+    const back = must(out.draft, { op: 'restoreMission', missionId: A }, facts)
+    expect(pairs(back.draft)).toEqual(pairs(draft))
+    expect(pageCountOf(back.draft.plan.pages) % 2).toBe(0)
+  })
+})

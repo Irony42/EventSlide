@@ -2455,6 +2455,15 @@ export const fr = {
     bookMissions: 'Un chapitre par mission',
     bookMissionsHint:
       'Pour chaque mission relevée au moins 3 fois : une double page, avec la plus aimée en ouverture et les réponses en planche. Sans effet s’il n’y en a pas.',
+    bookEndpapersLegend: 'Pages de garde',
+    bookEndpapers: {
+      none: 'Sans',
+      colour: 'Aplat',
+      pattern: 'Papier dominoté',
+      mosaic: 'Mosaïque de la soirée',
+    },
+    bookEndpapersHint:
+      'Deux pages au début et deux à la fin du livre, comme la feuille collée à l’intérieur de la couverture. Le papier dominoté est généré pour votre soirée ; la mosaïque réunit les photos du livre.',
     bookGuestbookObjectLegend: 'Mise en page des mots',
     bookGuestbookObjects: {
       auto: 'Selon le style',
@@ -6459,6 +6468,7 @@ export const fr = {
       grid4: 'Quatre photos',
       grid4Portrait: 'Quatre portraits',
       strip6: 'Six photos',
+      endpaper: 'Page de garde (option du livre)',
     },
     resetPage: 'Revenir à la mise en page automatique',
     removeMission: 'Retirer cette mission du livre',

@@ -16,6 +16,7 @@ const CHOICES: BookChoices = {
   showCaptions: false,
   guestbook: false,
   missions: false,
+  endpapers: 'none',
   guestbookObject: 'auto',
   print: false,
 }
@@ -133,6 +134,28 @@ describe('BookSettings, the missions chapter (spec 49)', () => {
     const onChange = draw({ choices: { missions: true } })
     await userEvent.click(screen.getByRole('checkbox', { name: fr.admin.bookMissions }))
     expect(onChange).toHaveBeenCalledWith({ missions: false }, undefined)
+  })
+})
+
+describe('BookSettings, the endpapers (spec 49)', () => {
+  it('offers none, a colour, the marbled paper and the mosaic, none being the default', () => {
+    draw()
+    for (const label of Object.values(fr.admin.bookEndpapers)) {
+      expect(screen.getByRole('radio', { name: label })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('radio', { name: fr.admin.bookEndpapers.none })).toBeChecked()
+    expect(screen.queryByText(fr.admin.bookEndpapersHint)).toBeNull()
+  })
+
+  it('sends the choice, asking the preview to show an endpaper', async () => {
+    const onChange = draw()
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.bookEndpapers.mosaic }))
+    expect(onChange).toHaveBeenCalledWith({ endpapers: 'mosaic' }, 'endpapers')
+  })
+
+  it('explains what a chosen kind adds', () => {
+    draw({ choices: { endpapers: 'pattern' } })
+    expect(screen.getByText(fr.admin.bookEndpapersHint)).toBeInTheDocument()
   })
 })
 

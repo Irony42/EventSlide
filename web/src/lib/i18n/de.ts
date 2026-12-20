@@ -2494,6 +2494,15 @@ export const de: UiText = {
     bookMissions: 'Ein Kapitel pro Mission',
     bookMissionsHint:
       'Für jede Mission, die mindestens 3 Mal beantwortet wurde: eine Doppelseite, mit der beliebtesten Antwort als Auftakt und allen Antworten als Kontaktbogen. Ohne Wirkung, wenn es keine gibt.',
+    bookEndpapersLegend: 'Vorsatzpapier',
+    bookEndpapers: {
+      none: 'Ohne',
+      colour: 'Einfarbig',
+      pattern: 'Buntpapier',
+      mosaic: 'Mosaik des Abends',
+    },
+    bookEndpapersHint:
+      'Zwei Seiten am Anfang und zwei am Ende des Buches, wie das innen an den Einband geklebte Blatt. Das Buntpapier wird für Ihren Abend erzeugt; das Mosaik versammelt die Fotos des Buches.',
     bookGuestbookObjectLegend: 'Gestaltung der Worte',
     bookGuestbookObjects: {
       auto: 'Je nach Stil',
@@ -5820,6 +5829,7 @@ export const de: UiText = {
       grid4: 'Vier Fotos',
       grid4Portrait: 'Vier Hochformate',
       strip6: 'Sechs Fotos',
+      endpaper: 'Vorsatzseite (Option des Buches)',
     },
     resetPage: 'Zurück zum automatischen Layout',
     removeMission: 'Diese Mission aus dem Buch nehmen',

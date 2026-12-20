@@ -22,6 +22,7 @@ import {
 } from '../../../domain/book/bookPlan'
 import { planForPrint } from '../../../domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
+import { resolveEndpapers } from '../../../domain/book/bookEndpapers'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
 import { formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
@@ -80,6 +81,7 @@ import { clientContextOf } from '../clients/clientContextOf'
 /** Rows per read of the album. Each is one statement run to completion (see `albumEntries`). */
 const PAGE_SIZE = 200
 const DISPLAY = 'display' as const
+const THUMB = 'thumb' as const
 const ORIGINAL = 'original' as const
 
 export interface BuildAlbumBookPolicy {
@@ -179,6 +181,7 @@ const nextPageSeq = (plan: BookPlan): number =>
 interface PhotoMeta {
   /** The `display` rendition: what `stat` proves and what a screen book draws. */
   readonly hash: ContentHash
+  readonly thumbHash: ContentHash
   /** The `original` rendition: what the printer version draws (spec 48, A1). */
   readonly originalHash: ContentHash
   readonly guestId: GuestId | null
@@ -350,6 +353,7 @@ export const makeBuildNextAlbumBook = ({
         })
         rowMeta.set(photo.id, {
           hash: photo.hashFor(DISPLAY),
+          thumbHash: photo.hashFor(THUMB),
           originalHash: photo.hashFor(ORIGINAL),
           guestId,
           missionId: photo.missionId,
@@ -561,7 +565,18 @@ export const makeBuildNextAlbumBook = ({
         ? hostTexts.title
         : options.title
     const coverSubtitle = hostTexts?.subtitle ?? options.subtitle
+    // Spec 49: the endpapers, from the published photographs the book may show (a photograph the host took out is not one).
+    const takenOut = new Set<PhotoId>(hostEdits?.removedPhotos ?? [])
+    const endpapers = resolveEndpapers(
+      options.endpapers,
+      options.style,
+      resolveBookColours(options.style, event.settings.theme.accentHue),
+      rows.filter((row) => !takenOut.has(row.id)),
+      eventId,
+      coverId,
+    )
     const render = renderer.render({
+      endpapers,
       plan,
       numbers: bookNumbers(plan, rows),
       printPages,
@@ -589,6 +604,15 @@ export const makeBuildNextAlbumBook = ({
       },
       ...(hostEdits === null ? {} : { host: hostTextsOf(hostEdits) }),
       logo: logo === null ? null : await media.read(eventId, logo, EVENT_LOGO),
+      thumb: async (id) => {
+        if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
+        const meta = rowMeta.get(id) as PhotoMeta
+        const bytes =
+          (await media.read(eventId, meta.thumbHash, THUMB)) ??
+          (await media.read(eventId, meta.hash, DISPLAY))
+        if (bytes === null) throw bookUnavailable()
+        return bytes
+      },
       photo: async (id, source) => {
         if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
         const meta = rowMeta.get(id) as PhotoMeta

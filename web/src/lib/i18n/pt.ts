@@ -1878,6 +1878,15 @@ export const pt: UiText = {
     bookMissions: 'Um capítulo por missão',
     bookMissionsHint:
       'Para cada missão respondida pelo menos 3 vezes: uma página dupla, com a resposta mais amada na abertura e as respostas em folha de contatos. Sem efeito se não houver nenhuma.',
+    bookEndpapersLegend: 'Guardas',
+    bookEndpapers: {
+      none: 'Sem guardas',
+      colour: 'Cor lisa',
+      pattern: 'Papel marmoreado',
+      mosaic: 'Mosaico da festa',
+    },
+    bookEndpapersHint:
+      'Duas páginas no início e duas no fim do livro, como a folha colada dentro da capa. O papel marmoreado é gerado para a sua festa; o mosaico reúne as fotos do livro.',
     bookGuestbookObjectLegend: 'Apresentação das palavras',
     bookGuestbookObjects: {
       auto: 'Conforme o estilo',
@@ -5518,6 +5527,7 @@ export const pt: UiText = {
       grid4: 'Quatro fotos',
       grid4Portrait: 'Quatro retratos',
       strip6: 'Seis fotos',
+      endpaper: 'Guarda (opção do livro)',
     },
     resetPage: 'Voltar ao layout automático',
     removeMission: 'Tirar esta missão do livro',

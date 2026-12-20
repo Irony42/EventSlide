@@ -2388,6 +2388,15 @@ export const en: UiText = {
     bookMissions: 'A chapter for each mission',
     bookMissionsHint:
       'For each mission answered at least 3 times: a double page, the most loved answer on the opening and the answers as a contact sheet. No effect when there are none.',
+    bookEndpapersLegend: 'Endpapers',
+    bookEndpapers: {
+      none: 'None',
+      colour: 'Flat colour',
+      pattern: 'Marbled paper',
+      mosaic: 'Mosaic of the evening',
+    },
+    bookEndpapersHint:
+      'Two pages at the start and two at the end of the book, like the sheet glued inside the cover. The marbled paper is generated for your evening; the mosaic gathers the photos of the book.',
     bookGuestbookObjectLegend: 'How the words are set',
     bookGuestbookObjects: {
       auto: 'Style default',
@@ -5637,6 +5646,7 @@ export const en: UiText = {
       grid4: 'Four photos',
       grid4Portrait: 'Four portraits',
       strip6: 'Six photos',
+      endpaper: 'Endpaper (book option)',
     },
     resetPage: 'Back to the automatic layout',
     removeMission: 'Take this mission out of the book',

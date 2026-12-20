@@ -2597,6 +2597,8 @@ export interface BookPreviewPageDto {
     readonly answers: string
     readonly others: string | null
   } | null
+  /** Spec 49, an `endpaper`: its face (0, 1 at the front, 2, 3 at the back) and, for a mosaic, its cells (indexes into `endpapers.tileUrls`). */
+  readonly endpaper?: { readonly leaf: number; readonly cells: readonly number[] } | null
 }
 
 /** What Riso prints and the inks it is printed in (`BookPreviewRiso` of the use case). */
@@ -2673,6 +2675,18 @@ export interface BookPreviewDto {
     readonly guestbook?: string
   }
   readonly language: string
+  /** Spec 49: the endpapers the book asked for; `null` when none. */
+  readonly endpapers?: {
+    readonly kind: 'colour' | 'pattern' | 'mosaic'
+    readonly variant: 0 | 1 | 2
+    readonly flat: {
+      readonly ground: string
+      readonly texture: 'plain' | 'dots' | 'folds'
+      readonly mark: string
+    }
+    readonly ink: string
+    readonly tileUrls: readonly string[]
+  } | null
   readonly cover: {
     readonly title: string
     readonly subtitle: string

@@ -2459,6 +2459,15 @@ export const es: UiText = {
     bookMissions: 'Un capítulo por misión',
     bookMissionsHint:
       'Para cada misión respondida al menos 3 veces: una doble página, con la respuesta más querida como apertura y las respuestas en hoja de contactos. Sin efecto si no hay ninguna.',
+    bookEndpapersLegend: 'Guardas',
+    bookEndpapers: {
+      none: 'Sin guardas',
+      colour: 'Color liso',
+      pattern: 'Papel jaspeado',
+      mosaic: 'Mosaico de la velada',
+    },
+    bookEndpapersHint:
+      'Dos páginas al principio y dos al final del libro, como la hoja pegada dentro de la cubierta. El papel jaspeado se genera para su velada; el mosaico reúne las fotos del libro.',
     bookGuestbookObjectLegend: 'Presentación de las palabras',
     bookGuestbookObjects: {
       auto: 'Según el estilo',
@@ -5741,6 +5750,7 @@ export const es: UiText = {
       grid4: 'Cuatro fotos',
       grid4Portrait: 'Cuatro retratos',
       strip6: 'Seis fotos',
+      endpaper: 'Guarda (opción del libro)',
     },
     resetPage: 'Volver a la maquetación automática',
     removeMission: 'Quitar esta misión del libro',

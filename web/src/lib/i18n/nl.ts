@@ -1891,6 +1891,15 @@ export const nl: UiText = {
     bookMissions: 'Een hoofdstuk per opdracht',
     bookMissionsHint:
       'Voor elke opdracht die minstens 3 keer is beantwoord: een dubbele pagina, met het meest geliefde antwoord als opening en de antwoorden als contactvel. Zonder effect als die er niet zijn.',
+    bookEndpapersLegend: 'Schutbladen',
+    bookEndpapers: {
+      none: 'Geen',
+      colour: 'Effen kleur',
+      pattern: 'Marmerpapier',
+      mosaic: 'Mozaïek van de avond',
+    },
+    bookEndpapersHint:
+      'Twee pagina’s aan het begin en twee aan het einde van het boek, zoals het vel dat binnenin de kaft is geplakt. Het marmerpapier wordt voor jullie avond gemaakt; het mozaïek verzamelt de foto’s van het boek.',
     bookGuestbookObjectLegend: 'Opmaak van de woorden',
     bookGuestbookObjects: {
       auto: 'Volgens de stijl',
@@ -5619,6 +5628,7 @@ export const nl: UiText = {
       grid4: 'Vier foto’s',
       grid4Portrait: 'Vier staande foto’s',
       strip6: 'Zes foto’s',
+      endpaper: 'Schutblad (optie van het boek)',
     },
     resetPage: 'Terug naar de automatische opmaak',
     removeMission: 'Deze opdracht uit het boek halen',
