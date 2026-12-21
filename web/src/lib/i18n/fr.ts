@@ -2337,6 +2337,35 @@ export const fr = {
     missionUnanswered: 'Pas encore relevée',
     missionsFull: (max: number) =>
       `${t.number(max)} missions au maximum\u00a0: c’est ce qui garde la liste lisible à dix mètres.`,
+    missionIdeas: {
+      title: 'Des idées\u00a0?',
+      occasionLegend: 'Occasion',
+      occasions: {
+        any: 'Toutes occasions',
+        wedding: 'Mariage',
+        birthday: 'Anniversaire',
+        family: 'Fête de famille',
+        season: 'Fêtes de fin d’année',
+        friends: 'Soirée entre amis',
+        company: 'Entreprise',
+      },
+      language: (language: string) => `Langue des idées\u00a0: ${language}, celle de la soirée.`,
+      add: 'Ajouter',
+      addIdea: (idea: string) => `Ajouter «\u00a0${idea}\u00a0»`,
+      added: 'Ajoutée',
+      evening: 'Toute la soirée',
+      addSix: 'Ajouter ces 6',
+      ideasAdded: (count: number) =>
+        t.count(count, {
+          one: `${t.number(count)} idée ajoutée`,
+          other: `${t.number(count)} idées ajoutées`,
+        }),
+      ideasAddedOf: (added: number, total: number) =>
+        t.count(added, {
+          one: `${t.number(added)} idée ajoutée sur ${t.number(total)}`,
+          other: `${t.number(added)} idées ajoutées sur ${t.number(total)}`,
+        }),
+    },
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
     shareLink: 'Partager l’album',
     shareLinkHint:

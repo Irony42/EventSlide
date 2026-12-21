@@ -218,9 +218,26 @@
     justify-content: space-between;
   }
 
+  .compact .position {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
   .compact .trailing {
     flex: none;
     justify-content: flex-start;
+  }
+
+  /* With the text enlarged a label wider than the screen wraps instead of pushing the page sideways. */
+  .compact .trailing > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .compact .trailing button {
+    white-space: normal;
+    block-size: auto;
+    min-block-size: 2rem;
   }
 
   .compact .strip {

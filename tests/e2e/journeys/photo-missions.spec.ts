@@ -207,3 +207,39 @@ test('each photograph is filed under the mission selected when it was picked', a
     await expect(row).toContainText('1 invité')
   }
 })
+
+test('two ideas taken from the occasion list become missions, and reach the guest checklist', async ({
+  app,
+  surfaces,
+}) => {
+  // Spec 50: the ideas are the form's own POST under another button. What only a real server
+  // answers is that the idea's text and its scope survive the trip, and that what the host reads
+  // in the list is what a guest's phone then shows.
+  const { guest, host } = surfaces
+  const event = await app.seedEvent({ slug: 'mariage-idees', name: 'Camille & Sacha' })
+
+  await signInAsHost(host, app)
+  await host.goto(app.url(`/admin/events/${event.slug}/missions`))
+
+  await host.getByRole('radio', { name: 'Mariage' }).check()
+  await host.getByRole('button', { name: /Ajouter.*Un selfie avec les mariés/ }).click()
+  await expect(
+    host.getByRole('listitem').filter({ hasText: 'Un selfie avec les mariés' }),
+  ).toBeVisible()
+  await host.getByRole('button', { name: /Ajouter.*La première danse/ }).click()
+  const dance = host.getByRole('listitem').filter({ hasText: 'La première danse' })
+  await expect(dance).toBeVisible()
+  // The group idea kept its scope.
+  await expect(dance).toContainText('Une fois pour la soirée')
+  // An idea already taken stops offering itself.
+  await expect(host.getByRole('button', { name: /Ajouter.*La première danse/ })).toHaveCount(0)
+
+  await guest.goto(app.url(`/join/${event.joinCode}`))
+  await enterJoinName(guest, 'Léa')
+  await guest.getByRole('button', { name: /Rejoindre/i }).click()
+  await guest.waitForURL(/\/e\/[^/]+\/upload/)
+  await passPrivacyNotice(guest)
+  await guest.locator('details > summary', { hasText: 'Missions' }).click()
+  await expect(guest.getByRole('button', { name: 'Un selfie avec les mariés' })).toBeVisible()
+  await expect(guest.getByRole('button', { name: 'La première danse' })).toBeVisible()
+})

@@ -597,3 +597,17 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* On a phone the page is at least as tall as the screen, so the two actions docked at its foot stay at the foot
+   of the screen however short the tab is. */
+@container book (max-width: 40rem) {
+  .editor {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+  }
+
+  .body {
+    flex: 1;
+  }
+}
