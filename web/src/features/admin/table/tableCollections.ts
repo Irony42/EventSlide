@@ -26,6 +26,8 @@ export interface DefisFaceProps extends FaceCommon {
 }
 
 export interface CarteFaceProps extends FaceCommon {
+  /** `Table 4`, or the text as written; `null` when there is none. */
+  readonly tableLabel: string | null
   readonly prompt: string
   /** 1-based. */
   readonly number: number
@@ -38,6 +40,8 @@ export interface MenuFaceProps extends FaceCommon {
 }
 
 export interface PlaceFaceProps extends FaceCommon {
+  /** The mark of the person's table: its number (1 to 99), else an initial (`tableMarkOf`). */
+  readonly mark: string
   readonly person: TablePerson
   /** `Table 4`, or the text as written; `null` when there is none. */
   readonly tableLabel: string | null

@@ -1,7 +1,8 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { tableMarkOf } from '../../../lib/print/initialOf'
 import { LocaleOverride } from '../../../lib/i18n/LocaleProvider'
 import type { Locale } from '../../../lib/i18n/locale'
-import type { DefisFormat } from '../../../lib/print/tableDesigns'
+import type { DefisFace } from '../../../lib/print/tableDesigns'
 import { useFitText } from '../print/useFitText'
 import type { TableCollectionDesign } from './tableCollections'
 import { columnsOf, faceMeasureOf, sheetSizeOf, type PagePlan } from './tableLayout'
@@ -22,7 +23,7 @@ export interface TableSheetsProps {
   readonly design: TableCollectionDesign
   readonly content: TableContent
   readonly pages: readonly PagePlan[]
-  readonly defisFormat: DefisFormat
+  readonly defisFormat: DefisFace
   readonly locale: Locale
   /** The drawn code: one element, rendered once for each face that has one. */
   readonly qr: () => ReactNode
@@ -79,6 +80,7 @@ export function TableSheets({
             measure={measure}
             qr={qr()}
             prompt={content.missions[index] ?? ''}
+            tableLabel={content.tableLabel}
             number={index + 1}
             total={content.missions.length}
           />
@@ -100,6 +102,7 @@ export function TableSheets({
           qr: qr(),
           person,
           tableLabel: tableLabelOf(person.table),
+          mark: tableMarkOf(person.table, content.title),
         }
         return (
           <div className={styles['tent']}>
@@ -157,7 +160,7 @@ export function TableSheets({
   )
 }
 
-const sheetOf = (page: PagePlan, defisFormat: DefisFormat) => {
+const sheetOf = (page: PagePlan, defisFormat: DefisFace) => {
   const cell = faceMeasureOf(page.object, defisFormat)
   return { width: cell.widthMm, height: cell.heightMm }
 }

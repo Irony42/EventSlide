@@ -28,6 +28,17 @@ export const DEFAULT_DEFIS_FORMAT: DefisFormat = 'a6'
 export const isDefisFormat = (value: unknown): value is DefisFormat =>
   DEFIS_FORMATS.some((format) => format === value)
 
+/**
+ * What the challenges are drawn on: the host's A6 or A5, or the object a collection imposes (the
+ * Hôtel's door hanger, the Jeux's goose board). Every sheet function takes this, so a collection
+ * with its own object is planned, measured and checked like any other.
+ */
+export type DefisFace = DefisFormat | 'door' | 'board'
+
+/** The face the challenges take in a collection: its own object, else the host's choice. */
+export const defisFaceOf = (collection: TableCollection, format: DefisFormat): DefisFace =>
+  collection === 'hotel' ? 'door' : collection === 'jeux' ? 'board' : format
+
 /** Past this many challenges the A6 gets crowded: the screen suggests the A5 (never imposes it). */
 export const DEFIS_A5_SUGGESTED_ABOVE = 8
 
@@ -53,6 +64,10 @@ export interface TableFaceSpec {
 const SPECS = {
   defisA6: { widthMm: 105, heightMm: 148, perSheet: 4, landscape: false, qrShare: 0.29 },
   defisA5: { widthMm: 148, heightMm: 210, perSheet: 2, landscape: true, qrShare: 0.29 },
+  // The Hôtel's door hanger: 95 x 200, three on an A4 landscape (spec 52 §4).
+  defisDoor: { widthMm: 95, heightMm: 200, perSheet: 3, landscape: true, qrShare: 0.28 },
+  // The Jeux's goose board: 287 x 200, one on an A4 landscape, 5 mm of edge.
+  defisBoard: { widthMm: 287, heightMm: 200, perSheet: 1, landscape: true, qrShare: 0.185 },
   cartes: { widthMm: 63, heightMm: 88, perSheet: 9, landscape: false, qrShare: 0.36 },
   menu: { widthMm: 95, heightMm: 200, perSheet: 3, landscape: true, qrShare: 0.27 },
   places: { widthMm: 90, heightMm: 90, perSheet: 6, landscape: false, qrShare: 0.33 },
@@ -60,9 +75,13 @@ const SPECS = {
 
 export const tableFaceOf = (
   object: TableObject,
-  defisFormat: DefisFormat = DEFAULT_DEFIS_FORMAT,
+  defisFormat: DefisFace = DEFAULT_DEFIS_FORMAT,
 ): TableFaceSpec => {
-  if (object === 'defis') return defisFormat === 'a5' ? SPECS.defisA5 : SPECS.defisA6
+  if (object === 'defis') {
+    if (defisFormat === 'door') return SPECS.defisDoor
+    if (defisFormat === 'board') return SPECS.defisBoard
+    return defisFormat === 'a5' ? SPECS.defisA5 : SPECS.defisA6
+  }
   return SPECS[object]
 }
 
@@ -72,7 +91,7 @@ export const TABLE_FLOOR_MM = 2.3
 /** The text floor of an object in `cqw` of its face: the same millimetres on every face. */
 export const tableFloorCqw = (
   object: TableObject,
-  defisFormat: DefisFormat = DEFAULT_DEFIS_FORMAT,
+  defisFormat: DefisFace = DEFAULT_DEFIS_FORMAT,
 ): number => (TABLE_FLOOR_MM / tableFaceOf(object, defisFormat).widthMm) * 100
 
 /** Smallest printed module a phone reads reliably; the same number as `printKit.MIN_MODULE_MM`. */
@@ -81,7 +100,7 @@ export const TABLE_MIN_MODULE_MM = 0.6
 /** The QR's side on an object, in millimetres. */
 export const tableQrMm = (
   object: TableObject,
-  defisFormat: DefisFormat = DEFAULT_DEFIS_FORMAT,
+  defisFormat: DefisFace = DEFAULT_DEFIS_FORMAT,
 ): number => {
   const face = tableFaceOf(object, defisFormat)
   return face.widthMm * face.qrShare
@@ -94,13 +113,13 @@ export const tableQrMm = (
 export const isTableQrTooSmall = (
   object: TableObject,
   totalModules: number,
-  defisFormat: DefisFormat = DEFAULT_DEFIS_FORMAT,
+  defisFormat: DefisFace = DEFAULT_DEFIS_FORMAT,
 ): boolean => tableQrMm(object, defisFormat) / totalModules < TABLE_MIN_MODULE_MM
 
 /** The objects whose QR is too small for this link: what the long-link notice names. */
 export const tableObjectsWithSmallQr = (
   totalModules: number,
-  defisFormat: DefisFormat = DEFAULT_DEFIS_FORMAT,
+  defisFormat: DefisFace = DEFAULT_DEFIS_FORMAT,
 ): readonly TableObject[] =>
   TABLE_OBJECTS.filter((object) => isTableQrTooSmall(object, totalModules, defisFormat))
 
@@ -128,7 +147,7 @@ export const placeBatchesOf = (
 }
 
 /** The collections, in the order the rail shows them. Each later one is one line here. */
-export const TABLE_COLLECTIONS = ['essentiel'] as const
+export const TABLE_COLLECTIONS = ['essentiel', 'hotel', 'jeux'] as const
 export type TableCollection = (typeof TABLE_COLLECTIONS)[number]
 export const DEFAULT_TABLE_COLLECTION: TableCollection = 'essentiel'
 export const isTableCollection = (value: unknown): value is TableCollection =>
@@ -137,6 +156,8 @@ export const isTableCollection = (value: unknown): value is TableCollection =>
 /** The colour a collection draws in when the host picks none (`#rrggbb`), and the order of its look. */
 export const TABLE_COLLECTION_COLOURS: Readonly<Record<TableCollection, string>> = {
   essentiel: '#5b3fc4',
+  hotel: '#7a1f33',
+  jeux: '#c4161c',
 }
 
 /** The most a text of a table object may hold. */
