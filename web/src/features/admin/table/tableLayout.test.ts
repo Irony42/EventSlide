@@ -36,6 +36,23 @@ describe('planObject', () => {
   })
 })
 
+describe("planObject for a collection's own challenges", () => {
+  it('puts three door hangers on a landscape page, and one board', () => {
+    const input = { missions: 8, people: 0 }
+    expect(planObject('defis', { ...input, defisFormat: 'door' })).toEqual([
+      { object: 'defis', landscape: true, from: 0, count: 3, repeated: true },
+    ])
+    expect(planObject('defis', { ...input, defisFormat: 'board' })).toEqual([
+      { object: 'defis', landscape: true, from: 0, count: 1, repeated: true },
+    ])
+  })
+
+  it('lays one column of boards and three of door hangers on the sheet', () => {
+    expect(columnsOf('defis', 'board', true)).toBe(1)
+    expect(columnsOf('defis', 'door', true)).toBe(3)
+  })
+})
+
 describe('planPages', () => {
   it('puts the portrait pages of the full service first and the landscape ones after', () => {
     const pages = planPages('service', input, ALL)

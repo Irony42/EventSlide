@@ -3,7 +3,7 @@ import {
   SERVICE_ORDER_OBJECTS,
   tableFaceOf,
   tableFloorCqw,
-  type DefisFormat,
+  type DefisFace,
   type TableObject,
   type TableScreenObject,
 } from '../../../lib/print/tableDesigns'
@@ -34,13 +34,13 @@ export interface PagePlan {
 export interface PlanInput {
   readonly missions: number
   readonly people: number
-  readonly defisFormat: DefisFormat
+  readonly defisFormat: DefisFace
 }
 
 const pagesOfList = (
   object: TableObject,
   total: number,
-  defisFormat: DefisFormat,
+  defisFormat: DefisFace,
 ): readonly PagePlan[] => {
   const face = tableFaceOf(object, defisFormat)
   const pages: PagePlan[] = []
@@ -93,7 +93,7 @@ export const sheetSizeOf = (
 /** Columns of faces on a sheet of this size. */
 export const columnsOf = (
   object: TableObject,
-  defisFormat: DefisFormat,
+  defisFormat: DefisFace,
   landscape: boolean,
 ): number =>
   Math.max(1, Math.floor(sheetSizeOf(landscape).width / tableFaceOf(object, defisFormat).widthMm))
@@ -108,7 +108,7 @@ export const mixesOrientations = (pages: readonly PagePlan[]): boolean =>
 /** What a face of an object is drawn on, from its sheet cell: a tent card's faces are half its height. */
 export const faceMeasureOf = (
   object: TableObject,
-  defisFormat: DefisFormat,
+  defisFormat: DefisFace,
 ): {
   readonly widthMm: number
   readonly heightMm: number

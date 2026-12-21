@@ -13,10 +13,11 @@ import {
   tableFloorCqw,
   tableObjectsWithSmallQr,
   tableQrMm,
-  type DefisFormat,
+  defisFaceOf,
+  type DefisFace,
 } from './tableDesigns'
 
-const FORMATS: readonly DefisFormat[] = ['a6', 'a5']
+const FORMATS: readonly DefisFace[] = ['a6', 'a5', 'door', 'board']
 
 describe('the QR of a table object', () => {
   it.each(TABLE_OBJECTS.flatMap((object) => FORMATS.map((format) => [object, format] as const)))(
@@ -39,6 +40,35 @@ describe('the QR of a table object', () => {
 
   it('draws the cards of a challenge with the largest share, as their face is the smallest', () => {
     expect(tableFaceOf('cartes').qrShare).toBeGreaterThan(tableFaceOf('menu').qrShare)
+  })
+})
+
+describe('the challenges of a collection', () => {
+  it("are drawn on the host's format, except where a collection has an object of its own", () => {
+    expect(defisFaceOf('essentiel', 'a5')).toBe('a5')
+    expect(defisFaceOf('hotel', 'a5')).toBe('door')
+    expect(defisFaceOf('jeux', 'a6')).toBe('board')
+  })
+
+  it('are a door hanger of 95 x 200 mm, three to a landscape A4, and a board of 287 x 200 mm, one', () => {
+    expect(tableFaceOf('defis', 'door')).toMatchObject({
+      widthMm: 95,
+      heightMm: 200,
+      perSheet: 3,
+      qrShare: 0.28,
+      landscape: true,
+    })
+    expect(tableFaceOf('defis', 'board')).toMatchObject({
+      widthMm: 287,
+      heightMm: 200,
+      perSheet: 1,
+      qrShare: 0.185,
+      landscape: true,
+    })
+  })
+
+  it("keep the board's text floor at 0.8 cqw (spec 52 §6.2)", () => {
+    expect(tableFloorCqw('defis', 'board')).toBeCloseTo(0.8, 1)
   })
 })
 

@@ -20,6 +20,7 @@ export function TableFace({
   className,
   kind,
   measure,
+  style,
   children,
 }: {
   /** The collection's own class, on the face's inner box: padding, gap and direction. */
@@ -27,6 +28,8 @@ export function TableFace({
   /** `defis`, `carte`, `menu`, `front` or `back`: a hook for the tests and the stylesheet. */
   readonly kind: string
   readonly measure: FaceMeasure
+  /** Custom properties the collection sets for this face alone (a card's own colour). */
+  readonly style?: CSSProperties
   readonly children: ReactNode
 }) {
   return (
@@ -37,7 +40,9 @@ export function TableFace({
         data-table-face={kind}
         style={{ '--face-ratio': `${measure.widthMm} / ${measure.heightMm}` } as CSSProperties}
       >
-        <div className={cx(styles['in'], className)}>{children}</div>
+        <div className={cx(styles['in'], className)} style={style}>
+          {children}
+        </div>
       </div>
     </FloorContext.Provider>
   )
