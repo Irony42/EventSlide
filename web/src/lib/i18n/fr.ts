@@ -2482,7 +2482,7 @@ export const fr = {
         family: 'Fête de famille',
         season: 'Fêtes de fin d’année',
         friends: 'Soirée entre amis',
-        company: 'Entreprise',
+        company: 'Évènement d’entreprise',
       },
       language: (language: string) => `Langue des idées\u00a0: ${language}, celle de la soirée.`,
       add: 'Ajouter',

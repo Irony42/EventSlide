@@ -3,7 +3,7 @@ import { evening, guest, type IdeaTable } from '../ideaTypes'
 export const esIdeas: IdeaTable = {
   any: [
     guest('Un selfi con alguien recién conocido'),
-    guest('El detalle de decoración que más le gusta'),
+    guest('El detalle de la decoración que más te gusta'),
     guest('Dos personas riéndose a carcajadas'),
     guest('El plato antes del primer bocado'),
     guest('Alguien bailando como si nadie mirara'),
@@ -22,14 +22,14 @@ export const esIdeas: IdeaTable = {
     guest('Alguien secándose una lágrima'),
   ],
   birthday: [
-    guest('Una foto con el cumpleañero'),
+    guest('Una foto con quien cumple años'),
     evening('El momento de las velas'),
     guest('El regalo más gracioso'),
     evening('Todos alrededor de la mesa'),
     guest('Un brindis por quien cumple años'),
     guest('El trozo de tarta más generoso'),
     guest('Un globo y una mueca'),
-    guest('El amigo más antiguo de la sala'),
+    guest('El amigo de toda la vida'),
   ],
   family: [
     evening('Tres generaciones en una foto'),
@@ -64,7 +64,7 @@ export const esIdeas: IdeaTable = {
   company: [
     evening('Todo el equipo reunido'),
     guest('El compañero de oficina, por fin en foto'),
-    guest('El mejor pitch de la noche'),
+    guest('El mejor discurso de la noche'),
     guest('Una acreditación puesta del revés'),
     guest('Un selfi con alguien de otro departamento'),
     guest('Un brindis por el año que termina'),

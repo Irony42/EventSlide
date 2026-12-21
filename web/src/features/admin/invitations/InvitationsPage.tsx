@@ -400,7 +400,6 @@ function Workspace({
           disabled={archived}
           repliesOn={rsvp.settings === null ? null : rsvp.settings.enabled}
         />
-        {archived ? null : <MenuLine slug={slug} />}
         <section className={styles['look']} aria-labelledby={`${ids}-look`}>
           <h2 id={`${ids}-look`} className={styles['panelTitle']}>
             {text.lookTitle}
@@ -416,6 +415,8 @@ function Workspace({
             />
           )}
         </section>
+        {/* After the look, so the colour popover above keeps its place in the scrolling column. */}
+        {archived ? null : <MenuLine slug={slug} />}
       </div>
       <div className={styles['entries']}>
         <PanelEntry

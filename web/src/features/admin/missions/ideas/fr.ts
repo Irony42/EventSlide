@@ -29,7 +29,7 @@ export const frIdeas: IdeaTable = {
     guest('Un toast à la personne fêtée'),
     guest('La part de gâteau la plus généreuse'),
     guest('Un ballon, un visage, une grimace'),
-    guest('Le plus ancien ami de la soirée'),
+    guest('L’ami de plus longue date'),
   ],
   family: [
     evening('Trois générations sur la photo'),
@@ -63,8 +63,8 @@ export const frIdeas: IdeaTable = {
   ],
   company: [
     evening('L’équipe au complet'),
-    guest('Votre voisin de bureau, pour une fois en photo'),
-    guest('Le meilleur pitch de la soirée'),
+    guest('Votre voisin de bureau, enfin en photo'),
+    guest('Le meilleur discours de la soirée'),
     guest('Un badge porté à l’envers'),
     guest('Un selfie avec quelqu’un d’un autre service'),
     guest('Un toast à l’année qui se termine'),
