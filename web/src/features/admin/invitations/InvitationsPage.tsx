@@ -19,6 +19,7 @@ import { useEveryLocale } from '../../../lib/i18n/useEveryLocale'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { canManageEvent } from '../../../lib/eventLifecycle'
 import { previewPage } from '../../../lib/rsvp/rsvpSettings'
+import { MenuLine } from './MenuLine'
 import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
 import { useLeaveWarning } from '../hooks/useLeaveWarning'
@@ -414,6 +415,8 @@ function Workspace({
             />
           )}
         </section>
+        {/* After the look, so the colour popover above keeps its place in the scrolling column. */}
+        {archived ? null : <MenuLine slug={slug} />}
       </div>
       <div className={styles['entries']}>
         <PanelEntry

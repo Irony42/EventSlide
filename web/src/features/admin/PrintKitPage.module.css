@@ -479,4 +479,10 @@
   :global(body):has(.preview) {
     background: var(--print-paper);
   }
+
+  /* The photographed ground is a layer of its own, painted over the body: off too, or it prints
+     wherever the sheet leaves a gap ("Background graphics" on). */
+  :global(html):has(.preview)::before {
+    display: none;
+  }
 }

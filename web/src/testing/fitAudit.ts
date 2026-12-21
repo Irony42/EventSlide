@@ -31,7 +31,10 @@ const readableTextNodes = (root: Element): Text[] => {
   return found
 }
 
-export const auditFit = (card: Element): readonly FitProblem[] => {
+export const auditFit = (
+  card: Element,
+  floorCqw: number = TEXT_FLOOR_CQW,
+): readonly FitProblem[] => {
   const problems: FitProblem[] = []
   for (const text of card.querySelectorAll('[data-text]')) {
     for (const attribute of REQUIRED) {
@@ -43,7 +46,7 @@ export const auditFit = (card: Element): readonly FitProblem[] => {
       }
     }
     const floor = Number(text.getAttribute('data-fit-floor'))
-    if (text.hasAttribute('data-fit-floor') && !(floor >= TEXT_FLOOR_CQW)) {
+    if (text.hasAttribute('data-fit-floor') && !(floor >= floorCqw)) {
       problems.push({ kind: 'floor-too-low', detail: `${floor} on ${describe(text)}` })
     }
     if (text.parentElement?.closest('[data-text]') != null) {

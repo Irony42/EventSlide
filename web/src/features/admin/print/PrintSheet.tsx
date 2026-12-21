@@ -255,6 +255,8 @@ export const SheetQr = memo(function SheetQr({
         size={QR_SIZE}
         {...(logoUrl === null ? {} : { imageSettings: logoSettings(logoUrl) })}
         marginSize={QUIET_ZONE_MODULES}
+        // The wrapper is the one named image: a second, unnamed one inside it fails the accessibility audit.
+        aria-hidden="true"
       />
     </div>
   )

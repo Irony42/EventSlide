@@ -66,10 +66,6 @@ const callers = (
  * it.
  */
 const UNCALLED: Readonly<Record<string, string>> = {
-  getEventMenu:
-    "the event's menu (spec 52, PR 1): the server side and the guest page are in; the editor in the table workshop (PR 3) is the caller, and removes this entry",
-  saveEventMenu:
-    "the event's menu (spec 52, PR 1): the server side and the guest page are in; the editor in the table workshop (PR 3) is the caller, and removes this entry",
   topPhotos:
     'the highlights tallies (`GET /api/events/:slug/top-photos`, roadmap 2.5, a future highlights ' +
     "reel): whether the screen is built or the method deleted is Pierre's decision, recorded in " +
