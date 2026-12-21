@@ -107,7 +107,11 @@
   border-block-end-color: var(--accent);
 }
 
-.tab:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -363,6 +367,39 @@
 
   .body[data-panel='column'] .stage {
     grid-column: 2;
+  }
+}
+
+/* A narrower page (a tablet, a half-width window): the actions leave the first row to the title and the tabs. */
+@container book (min-width: 40.0625rem) and (max-width: 64rem) {
+  .editor {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+
+  .top {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    padding-inline-end: var(--space-4);
+  }
+
+  .barActions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-end;
+    padding-block: var(--space-2);
+  }
+
+  .notices {
+    grid-row: 3;
+  }
+
+  .body {
+    grid-row: 4;
+  }
+
+  .tabs {
+    flex-basis: 100%;
+    order: 6;
   }
 }
 

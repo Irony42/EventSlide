@@ -47,7 +47,7 @@ export function BookStatusLine({
           variant="secondary"
           size="sm"
           aria-expanded={tray.open}
-          aria-controls="book-tray"
+          aria-controls={tray.open ? 'book-tray' : undefined}
           onClick={tray.onToggle}
         >
           {e.trayTitle}

@@ -40,8 +40,14 @@ export function BookTray({ tray, open, choosing, busy, onChoose, onMore, onClose
   const e = t.bookEditor
   const closeButton = useRef<HTMLButtonElement>(null)
   // Out, the drawer takes the focus (the close button): a keyboard host who asked for it is in it.
+  // and gives it back to what had it (the button that asked) when it shuts.
   useEffect(() => {
-    if (open) closeButton.current?.focus()
+    if (!open) return undefined
+    const before = document.activeElement
+    closeButton.current?.focus()
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus()
+    }
   }, [open])
   if (!open) return null
   return (

@@ -83,7 +83,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const showPage = useCallback((): void => {
     // The CSS is a container query on the editor's width (40 rem): the stage is that wide, give or take its padding.
     const stage = stageRef.current
-    if (stage === null || stage.clientWidth > 40 * 16) return
+    // The editor's width, not the stage's: beside the inspector the stage is narrower than a phone's screen on a laptop.
+    const editor = stage?.closest('[data-book-editor]')
+    if (stage === null || editor === null || editor === undefined || editor.clientWidth > 40 * 16)
+      return
     stage.scrollIntoView?.({ block: 'start' })
   }, [])
   const keepPageInView = useCallback(
@@ -291,6 +294,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       return
     }
     setValidating(false)
+    // A validated book has no drawer: it is shut, not left out behind it (Escape would close what nobody sees).
+    closeTray()
     setReopened(null)
     reloadBook()
   }

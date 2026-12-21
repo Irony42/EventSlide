@@ -193,14 +193,6 @@
   scrollbar-width: thin;
 }
 
-.compact .thumb {
-  inline-size: 5.25rem;
-}
-
-.compact .thumb:not(.pair) {
-  inline-size: 2.625rem;
-}
-
 /* On a phone the tabs that have no use of the book leave only the bar (the draft's state and its way back). */
 @container editor (max-width: 40rem) {
   .viewer[data-fold='phone'] .stage,
