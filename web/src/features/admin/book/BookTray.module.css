@@ -113,3 +113,31 @@ button.photo:focus-visible {
     z-index: calc(var(--z-nav) + 1);
   }
 }
+
+/* The full-screen editor: a row of photographs over the foot of the stage, in the film's place. */
+.foot {
+  inset-block: auto 0;
+  inset-inline: 0;
+  inline-size: auto;
+  max-block-size: 45%;
+  z-index: 7;
+  border-inline-start: 0;
+  border-block-start: 1px solid var(--border-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .foot {
+    animation: none;
+  }
+}
+
+.foot .photos {
+  display: flex;
+  overflow-x: auto;
+  padding-block-end: var(--space-1);
+}
+
+.foot .photos li {
+  flex: none;
+  inline-size: 6rem;
+}

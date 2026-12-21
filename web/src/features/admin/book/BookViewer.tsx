@@ -77,6 +77,16 @@ export interface BookViewerProps {
   readonly trailing?: ReactNode
   /** On a phone the book and its strip step aside and only the bar stays (the tabs that have no use of the book). */
   readonly foldOnPhone?: boolean
+  /**
+   * The full-screen editor's way: the book takes the whole stage, the arrows sit on its sides, there is no bar under it,
+   * and the strip is a film laid over its foot, out only while `stripOpen`.
+   */
+  readonly immersive?: boolean
+  readonly stripOpen?: boolean
+  /** Drawn over the book, in the stage's own box (the full-screen toolbar). */
+  readonly overlay?: ReactNode
+  /** Told the label of the spread the book shows, each time it changes (« Pages 2 et 3 »). */
+  readonly onSpreadLabel?: (label: string) => void
 }
 
 /**
@@ -98,6 +108,10 @@ export function BookViewer({
   compact = false,
   trailing,
   foldOnPhone = false,
+  immersive = false,
+  stripOpen = false,
+  overlay,
+  onSpreadLabel,
 }: BookViewerProps) {
   const t = useTranslations()
   const root = useRef<HTMLDivElement>(null)
@@ -126,6 +140,10 @@ export function BookViewer({
   )
   const index = spreadOfFace(spreads, Math.min(face, sheets.length - 1))
   const spread = spreads[index]!
+  const label = spreadLabel(t, spread)
+  useEffect(() => {
+    onSpreadLabel?.(label)
+  }, [label, onSpreadLabel])
   const numbered = [spread.left, spread.right].find((sheet) => sheet?.kind === 'page')
 
   // A setting that changed something jumps to it, once per change.
@@ -171,7 +189,11 @@ export function BookViewer({
 
   return (
     <div
-      className={cx(styles['viewer'], compact && styles['compact'])}
+      className={cx(
+        styles['viewer'],
+        compact && styles['compact'],
+        immersive && styles['immersive'],
+      )}
       ref={root}
       data-fold={foldOnPhone ? 'phone' : undefined}
     >
@@ -217,45 +239,71 @@ export function BookViewer({
             </div>
           )}
         </div>
-      </div>
-
-      <div className={styles['controls']}>
-        <div className={styles['nav']}>
-          <Button
-            variant="secondary"
-            onClick={() => go(index - 1)}
-            disabled={index === 0}
-            aria-label={t.bookPage.prev}
-          >
-            ‹
-          </Button>
-          <span className={styles['position']} role="status" aria-live="polite">
-            <span>{spreadLabel(t, spread)}</span>
-            {alone && numbered?.kind !== 'page' ? null : (
-              <span className={styles['count']}>
-                {numbered?.kind === 'page' && alone
-                  ? `${numbered.number} / ${planPages}`
-                  : t.bookPage.spreadPosition(index + 1, spreads.length)}
-              </span>
-            )}
-          </span>
-          <Button
-            variant="secondary"
-            onClick={() => go(index + 1)}
-            disabled={index === spreads.length - 1}
-            aria-label={t.bookPage.next}
-          >
-            ›
-          </Button>
-        </div>
-        {compact && trailing !== undefined ? (
-          <div className={styles['trailing']}>{trailing}</div>
+        {immersive ? (
+          <>
+            <Button
+              variant="secondary"
+              className={cx(styles['side'], styles['sidePrev'])}
+              onClick={() => go(index - 1)}
+              disabled={index === 0}
+              aria-label={t.bookPage.prev}
+            >
+              ‹
+            </Button>
+            <Button
+              variant="secondary"
+              className={cx(styles['side'], styles['sideNext'])}
+              onClick={() => go(index + 1)}
+              disabled={index === spreads.length - 1}
+              aria-label={t.bookPage.next}
+            >
+              ›
+            </Button>
+            {overlay}
+          </>
         ) : null}
       </div>
 
+      {immersive ? null : (
+        <div className={styles['controls']}>
+          <div className={styles['nav']}>
+            <Button
+              variant="secondary"
+              onClick={() => go(index - 1)}
+              disabled={index === 0}
+              aria-label={t.bookPage.prev}
+            >
+              ‹
+            </Button>
+            <span className={styles['position']} role="status" aria-live="polite">
+              <span>{label}</span>
+              {alone && numbered?.kind !== 'page' ? null : (
+                <span className={styles['count']}>
+                  {numbered?.kind === 'page' && alone
+                    ? `${numbered.number} / ${planPages}`
+                    : t.bookPage.spreadPosition(index + 1, spreads.length)}
+                </span>
+              )}
+            </span>
+            <Button
+              variant="secondary"
+              onClick={() => go(index + 1)}
+              disabled={index === spreads.length - 1}
+              aria-label={t.bookPage.next}
+            >
+              ›
+            </Button>
+          </div>
+          {compact && trailing !== undefined ? (
+            <div className={styles['trailing']}>{trailing}</div>
+          ) : null}
+        </div>
+      )}
+
       {strip ? (
         <div
-          className={styles['strip']}
+          className={cx(styles['strip'], immersive && styles['film'])}
+          data-open={immersive ? String(stripOpen) : undefined}
           data-part="strip"
           role="group"
           aria-label={t.bookPage.stripLabel}

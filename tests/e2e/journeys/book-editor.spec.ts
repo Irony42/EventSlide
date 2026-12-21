@@ -54,6 +54,21 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   await host.getByRole('button', { name: e.undo }).last().click()
   await expect(host.getByText(e.undone)).toBeVisible()
 
+  // The full screen: the same spread, the photograph's tools float by it, one edit, then back.
+  await host.getByRole('button', { name: e.fsEnter }).click()
+  const full = host.locator('[data-book-fullscreen]')
+  await expect(full).toBeVisible()
+  await full.getByRole('button', { name: /Léa/ }).first().click()
+  const tools = host.getByRole('group', { name: e.fsTools })
+  await expect(tools).toBeVisible()
+  await tools.getByRole('button', { name: e.fsCover }).click()
+  await expect(host.getByText(e.coverSet)).toBeVisible()
+  await host.keyboard.press('Escape')
+  await expect(tools).toBeHidden()
+  await full.getByRole('button', { name: e.fsExit }).click()
+  await expect(full).toBeHidden()
+  await expect(host.getByRole('heading', { name: e.photoHeading, exact: true })).toBeHidden()
+
   // A text of the host's own that is too long for its place: the book says so at once and cannot be
   // validated with it (a lone photograph has no box small enough to overflow a caption: the caption's
   // own block is in the proof's domain test and the component test).

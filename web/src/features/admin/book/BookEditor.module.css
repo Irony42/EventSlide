@@ -61,6 +61,8 @@
 
 .history {
   display: flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
   gap: var(--space-2);
 }
 
@@ -569,6 +571,35 @@
   }
 }
 
+/* The full-screen editor is up: the page's own editor stays mounted under it, out of sight. */
+.editor > [hidden] {
+  display: none;
+}
+
+.fsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.fsButton:hover:not(:disabled) {
+  background: var(--surface-dim);
+}
+
+.fsButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* On a phone the page is at least as tall as the screen, so the two actions docked at its foot stay at the foot
    of the screen however short the tab is. */
 @container book (max-width: 40rem) {
@@ -580,5 +611,18 @@
 
   .body {
     flex: 1;
+  }
+}
+
+/* A phone keeps the glyph only: the name is its label, and nothing runs off the side at 200 % text. */
+@container book (max-width: 40rem) {
+  .fsLabel {
+    display: none;
+  }
+
+  .fsButton {
+    min-inline-size: var(--touch-min);
+    justify-content: center;
+    padding: 0;
   }
 }
