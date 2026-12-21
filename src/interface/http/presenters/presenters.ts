@@ -78,6 +78,9 @@ import type {
   GuestInviteDto,
   GuestInvitePageDto,
   PracticalInfoDto,
+  MenuCourseDto,
+  EventMenuDto,
+  EventMenuResponseDto,
   GuestInviteCancellationDto,
   GuestInviteResponseDto,
   ChallengeDto,
@@ -164,6 +167,7 @@ import type { WallRemoteReading } from '../../../application/usecases/wallRemote
 import type { HostAnnouncement } from '../../../application/usecases/announcements/announcementAccess'
 import { toGuestRsvpPageDto } from './rsvpPresenters'
 import type { GuestInviteView } from '../../../application/usecases/guestInvites/viewGuestInvite'
+import type { EventMenu, MenuCourse } from '../../../domain/events/eventMenu'
 import type { PracticalInfoItem } from '../../../domain/guestInvites/practicalInfo'
 import type { HostGuestInvite } from '../../../application/usecases/guestInvites/getGuestInvite'
 import type { GuestInviteCancellationPreview } from '../../../application/usecases/guestInvites/cancelGuestInvite'
@@ -1443,6 +1447,21 @@ export const toGuestInviteDto = (
   }
 }
 
+const toMenuCourseDto = ({ label, dishes }: MenuCourse): MenuCourseDto => ({
+  label,
+  dishes: [...dishes],
+})
+
+/** `GET|PUT /events/:slug/menu` (spec 52). */
+const toEventMenuDto = (menu: EventMenu): EventMenuDto => ({
+  courses: menu.courses.map(toMenuCourseDto),
+  showOnInvite: menu.showOnInvite,
+})
+
+export const toEventMenuResponseDto = (menu: EventMenu): EventMenuResponseDto => ({
+  menu: toEventMenuDto(menu),
+})
+
 const toPracticalInfoDto = ({ kind, title, text, url }: PracticalInfoItem): PracticalInfoDto => ({
   kind,
   title,
@@ -1472,6 +1491,7 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
   ...(view.practicalInfo === undefined
     ? {}
     : { practicalInfo: view.practicalInfo.map(toPracticalInfoDto) }),
+  ...(view.menu === undefined ? {} : { menu: view.menu.map(toMenuCourseDto) }),
   language: view.language,
   accentHue: view.accentHue,
   signupInvite: view.signupInvite,

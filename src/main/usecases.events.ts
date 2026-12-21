@@ -39,6 +39,7 @@ import { makeGetEventLimits } from '../application/usecases/events/getEventLimit
 import { makeSweepPurgeNotices } from '../application/usecases/events/sweepPurgeNotices'
 import { makeGetEventView } from '../application/usecases/events/getEventView'
 import { makeGuestMailGateReader } from '../application/usecases/guestMail/guestMailGateReader'
+import { makeGetEventMenu, makeSaveEventMenu } from '../application/usecases/events/eventMenu'
 import { makeViewGuestInvite } from '../application/usecases/guestInvites/viewGuestInvite'
 import { makeGetGuestInviteLogoMedia } from '../application/usecases/guestInvites/getGuestInviteLogoMedia'
 import { makeGetGuestInvite } from '../application/usecases/guestInvites/getGuestInvite'
@@ -179,6 +180,7 @@ export const eventsUseCases = (
     media: adapters.media,
     missions: adapters.missions,
     guestInvites: adapters.guestInvites,
+    menus: adapters.eventMenus,
     ids: adapters.ids,
     clock: adapters.clock,
     logger: adapters.logger,
@@ -293,6 +295,7 @@ export const eventsUseCases = (
   // The guest invitation, the owner's side (spec 29): audited acts, no content in the log.
   // The guests' side (spec 29): public, one refusal, the event read by id after the invitation.
   viewGuestInvite: makeViewGuestInvite({
+    menus: adapters.eventMenus,
     events: adapters.events,
     invites: adapters.guestInvites,
     rsvps: adapters.guestRsvps,
@@ -363,6 +366,19 @@ export const eventsUseCases = (
     events: adapters.events,
     memberships: adapters.memberships,
     invites: adapters.guestInvites,
+  }),
+  // The event's menu (spec 52): the host's own words, one audit line per real change, none of the words in it.
+  getEventMenu: makeGetEventMenu({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    menus: adapters.eventMenus,
+  }),
+  saveEventMenu: makeSaveEventMenu({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    menus: adapters.eventMenus,
+    audit: adapters.audit,
+    clock: adapters.clock,
   }),
   saveGuestInvite: makeSaveGuestInvite({
     events: adapters.events,

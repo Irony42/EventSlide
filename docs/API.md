@@ -2123,13 +2123,13 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
 
 - `state` is the **server's** and the page never recomputes it: `upcoming` (the event is still a draft),
   `joinable` (the event is live), `over` (the event is closed), `cancelled` (the host cancelled the party, spec 45: it wins over
-  `upcoming` and `joinable` but not over `over`; `rsvp.state` is `off`, `address`, `message`, `practicalInfo` and `joinUrl` are absent, a guest can still read and erase their own reply). It follows the event's **status**, never the hour of the
+  `upcoming` and `joinable` but not over `over`; `rsvp.state` is `off`, `address`, `message`, `practicalInfo`, `menu` and `joinUrl` are absent, a guest can still read and erase their own reply). It follows the event's **status**, never the hour of the
   party: a party whose hour has passed but that its host has not opened stays `upcoming`.
 - `title` is the invitation's, or the event's name when the host wrote none. `when` is read in `timeZone`, the place's.
   `venueName` is `null` when there is none.
 - **`joinUrl` (a path, `/join/<code of the moment>`) is present only while `joinable`**: the join code is not exposed at
   any other time, and a re-read after a rotation answers the new one.
-- **`address`, `message` and `practicalInfo` are absent (the keys are not there) once the state is `over`**: a closed
+- **`address`, `message`, `practicalInfo` and `menu` are absent (the keys are not there) once the state is `over`**: a closed
   event may be kept for years, and its address and the host's words have no business staying readable behind a link.
 - **The address kept for those who come** (spec 33): while the host's `addressAfterReply` is on **and a guest may still
   answer** (`rsvp.state` is `open` or `full`), `address` is absent and `addressHidden: true` is present (the key is absent
@@ -2142,6 +2142,7 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
   `stay`, `travel`, `kids`, `gifts` or `other`; `title` is the host's own for `other` and `null` for the others (the
   page names them in the invitation's language); `text` is plain text; `url` is an `https://` link or `null`, the only
   host-written link the page carries (ADR 0020).
+- **`menu`** (spec 52) is the host's menu as a list of courses `{ label, dishes }`: `label` is the host's own words (`""` when the course has none) and `dishes` 1 to 6 lines of plain text, the host's own words too (never translated; the page only names its heading in the invitation's language). **The key is absent** when the host has no menu, when the host switched it off for the invitation (`showOnInvite: false`, never sent), and once the state is `over` or `cancelled`.
 - **`rsvp.form.moments`** carries each moment's programme when the host gave it (spec 33): `day` (1 to 6, days after the
   invitation's first; absent on the first), `time` (`HH:MM` in `timeZone`) and `place` (a venue's name, shown even when
   the address is kept back), each key absent when unset.
@@ -4468,7 +4469,7 @@ create does, with `role: "owner"`.
 **What is carried**: the look (theme, custom ambiance included), moderation and retention, the wall's layout and rules, the
 missions, the guestbook and voice messages, the disposable camera (without its reveal instant), the welcome message, the
 logo and the venue photo (the bytes are copied under the new event), the invitation's practical information and its RSVP
-questions (switched off, with a new token).
+questions (switched off, with a new token), and the menu (spec 52, switch included).
 
 **What is not**: photographs, guests, replies, share links and tokens, moderators, the Telegram connection (`allowTelegram`
 starts off), and every instant (`reveal.at`, `guestbookVoice.opensAtMs`, `wall.mixedAnchorMs`, the dates).
@@ -5764,6 +5765,31 @@ Before anything is written, `GET` answers `configured: false`, `enabled: false`,
 **Cancelling the party (spec 45, PR 7).** `POST /api/events/:slug/guest-invite/cancel` and `…/restore` (owner or co-host, `manageEvent`, CSRF, empty strict body, `204`, `no-store`). Cancel sets the cancelled state **and closes the replies** (a closing the host had already made is kept) and queues the e-mail "the party is cancelled" to every yes, maybe and waitlist reply that gave an address; restore clears the state, **leaves the replies closed** and queues "the party is on after all" to the guests who got the cancellation (and settles the cancellation of those who did not). Cancelling what is cancelled, or restoring what is not, is `204` with no write, no audit line and no mail; `404 guestInvite.notFound` before anything was saved. `GET /api/events/:slug/guest-invite/cancellation` (owner or co-host, `no-store`) answers `200 { "cancelled": boolean, "cancellable": boolean, "willMail": number, "reason": string | null }`: the number of guests the next act writes to by e-mail (the cancellation's recipients, or, once cancelled, those who got it); a number, never an address, and `0` when the box would write to nobody, in which case `reason` says why (`noAddress`, `mailsOff`, `inviteOff`, `noRelay`, `noStart`, `begun` for a restoration once the party has started, `noneTold`, `unknown`). `cancellable` is `false` for a closed event, and cancelling one is `409 guestInvite.eventClosed` (restoring is allowed).
 
 Writes are refused on an archived event (`409 guestInvite.eventArchived`) and for a suspended client (`403 client.suspended`, which also refuses the `GET`); a closed event, and an event whose purge is held, may still be edited. One audit line per act, `event.guestInviteSaved`, `event.guestInviteEnabled`, `event.guestInviteDisabled`, `event.guestInviteRotated`, `event.guestInviteCancelled`, `event.guestInviteRestored`: the event, the account, **never a word of content**; a second tap that changes nothing writes none. **Errors** — `401`, `403 auth.forbidden`, `403 client.suspended`, `404 event.notFound`, `409 guestInvite.eventArchived`, `400 request.invalid` (a key the body does not know).
+
+### The event's menu (spec 52): `GET`, `PUT /api/events/:slug/menu`
+
+**`owner` and co-host** (`manageEvent`: a moderator of the event is `403 auth.forbidden`, a stranger `404 event.notFound`). What is served at the party, written once and used twice: printed on the tables (the host's console reads it) and shown on the guest invitation page under `menu` (above). **One per event**, in a table of its own (ADR 0031): saving it does not create the invitation. Both routes answer `200`, `no-store`:
+
+```json
+{
+  "menu": {
+    "courses": [
+      { "label": "Entrée", "dishes": ["Velouté de potiron"] },
+      { "label": "Plat", "dishes": ["Bœuf bourguignon", "Risotto aux cèpes"] }
+    ],
+    "showOnInvite": true
+  }
+}
+```
+
+`GET` creates nothing: before a menu is written it answers `{ "menu": { "courses": [], "showOnInvite": true } }`. `PUT` takes the **whole menu** as a strict body `{ courses, showOnInvite? }` (CSRF-gated; an unknown key, a missing `courses` or a non-boolean `showOnInvite` is `400 request.invalid`; the body takes at most 20 courses before the domain judges them) and answers the menu as stored. `showOnInvite` is `true` when absent.
+
+- A **course** is `{ label, dishes }`: `label` is one line of at most 30 characters (may be empty), `dishes` a list of lines of at most 80 characters. At most **7 courses**, **6 dishes in a course** and **16 dishes in all**. Every line is plain text, cleaned to one line (control and invisible characters removed, runs of spaces folded); lengths count code points.
+- **A blank dish is dropped, and a course left with no dish is removed**: an editor's empty rows are no error. A menu with no course removes the menu (the row is deleted; the next `GET` answers the empty menu).
+- Refusals, all `400`: `eventMenu.invalid` (a wrong shape or type, an unknown key, more than 7 courses), `eventMenu.courseLabelInvalid` (a label over 30 characters), `eventMenu.dishInvalid` (a dish over 80 characters), `eventMenu.tooManyDishes` (over 6 in a course or 16 in all).
+- Writes are refused on an archived event (`409 event.immutable`) and for a suspended client (`403 client.suspended`, which also refuses the `GET`); a closed event may still be edited. `POST …/duplicate` copies the menu, switch included.
+- **One audit line per real change**, `event.menuSaved`: the event and the account, **never a word of the menu**. A save that changes nothing writes and audits nothing.
+- **Errors** — `401`, `403 auth.forbidden`, `403 client.suspended`, `404 event.notFound`, `409 event.immutable`, `400 request.invalid` and the four codes above.
 
 ### The guests' replies, host side (spec 30): `GET`, `PUT /api/events/:slug/rsvp-form`, `POST …/rsvp-form/close`, `…/reopen`, `GET`, `POST /api/events/:slug/rsvps`, `PUT`, `DELETE …/rsvps/:rsvpId`, `POST …/rsvps/seen`, `GET …/rsvps/export`
 

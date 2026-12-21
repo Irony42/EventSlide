@@ -5197,6 +5197,7 @@ export const fr = {
         kids: 'Enfants',
         gifts: 'Liste, cagnotte',
       },
+      menu: 'Au menu',
       openLink: 'Ouvrir le lien',
       addressAfterReply: (maybe: boolean) =>
         maybe

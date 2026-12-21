@@ -98,6 +98,63 @@ describe('the programme (spec 33)', () => {
   })
 })
 
+describe('the menu (spec 52)', () => {
+  const MENU = [
+    { label: 'Entrée', dishes: ['Velouté de potiron'] },
+    { label: '', dishes: ['Bœuf bourguignon', 'Risotto aux cèpes'] },
+  ]
+
+  it('shows each course under its label, the dishes as a list, in the host’s words', () => {
+    render(aGuestInvitePage({ menu: MENU }))
+
+    const section = screen.getByRole('region', { name: t.menu })
+    expect(within(section).getByRole('heading', { name: 'Entrée' })).toBeVisible()
+    expect(within(section).getByText('Velouté de potiron')).toBeVisible()
+    expect(within(section).getAllByRole('list')).toHaveLength(2)
+    expect(
+      within(section)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Velouté de potiron', 'Bœuf bourguignon', 'Risotto aux cèpes'])
+  })
+
+  it('draws no heading for a course with no label', () => {
+    render(aGuestInvitePage({ menu: [{ label: '', dishes: ['Quiche'] }] }))
+
+    const section = screen.getByRole('region', { name: t.menu })
+    expect(within(section).queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
+  it('comes after the practical blocks', () => {
+    render(
+      aGuestInvitePage({
+        menu: MENU,
+        practicalInfo: [{ kind: 'dress', title: null, text: 'Chic', url: null }],
+      }),
+    )
+
+    const practical = screen.getByRole('region', { name: t.practical })
+    const menu = screen.getByRole('region', { name: t.menu })
+    expect(practical.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it.each([
+    ['absent', {}],
+    ['empty', { menu: [] }],
+  ])(
+    'draws no section when the menu is %s (hidden, over, cancelled or none: the server leaves it out)',
+    (_name, extra) => {
+      render(aGuestInvitePage(extra))
+
+      expect(screen.queryByRole('region', { name: t.menu })).toBeNull()
+    },
+  )
+
+  it('is named in the invitation’s language', () => {
+    expect(t.menu).toBe('Au menu')
+  })
+})
+
 describe('the practical blocks (spec 33)', () => {
   it('shows each block under its title, and a link with its site in clear, opened apart', () => {
     render(

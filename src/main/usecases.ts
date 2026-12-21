@@ -64,6 +64,7 @@ import type { GuestMailThrottle } from '../application/ports/guestMailThrottle'
 import type { MailBudget } from '../application/ports/mailBudget'
 import type { MailPreferenceRepository } from '../application/ports/mailPreferenceRepository'
 import type { TourLedger } from '../application/ports/tourLedger'
+import type { EventMenuRepository } from '../application/ports/eventMenuRepository'
 import type { PreparationRepository } from '../application/ports/preparationRepository'
 import type { WallScreens } from '../application/ports/wallScreens'
 import type { WallRemoteRepository } from '../application/ports/wallRemoteRepository'
@@ -167,6 +168,8 @@ export interface Adapters {
   readonly wallScreens: WallScreens
   /** The guest invitation of an event (spec 29). */
   readonly guestInvites: GuestInviteRepository
+  /** The menu of an event (spec 52, ADR 0031). */
+  readonly eventMenus: EventMenuRepository
   /** The replies of the guests to the invitation (spec 30). */
   readonly guestRsvps: GuestRsvpRepository
   /** The households of the guest list (spec 30, lot 3). */

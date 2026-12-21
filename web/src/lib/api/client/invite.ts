@@ -1,5 +1,7 @@
 import type { Transport } from '../../http'
 import type {
+  EventMenuDto,
+  EventMenuResponseDto,
   GuestAbsentNoteResponseDto,
   GuestInviteAddressDto,
   GuestInviteCancellationDto,
@@ -429,6 +431,17 @@ export const guestInviteApi = (transport: Transport) => ({
 
   saveGuestInvite: (slug: string, input: GuestInviteInput): Promise<GuestInviteResponse> =>
     transport.put(`/api/events/${encode(slug)}/guest-invite`, input),
+
+  /**
+   * The event's menu (spec 52), the host's: the empty menu, shown on the invitation, until one is saved. Never reads the
+   * guests' replies; the owner and a co-organiser may, a moderator is `403 auth.forbidden`.
+   */
+  getEventMenu: (slug: string, signal?: AbortSignal): Promise<EventMenuResponseDto> =>
+    transport.get(`/api/events/${encode(slug)}/menu`, undefined, signal),
+
+  /** The whole menu; one with no course removes it. Judged field by field: `400 eventMenu.*`. */
+  saveEventMenu: (slug: string, menu: EventMenuDto): Promise<EventMenuResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/menu`, menu),
 
   /** "Activer l'invitation": needs a start (`400 guestInvite.needsDate`). */
   enableGuestInvite: (slug: string): Promise<GuestInviteResponse> =>

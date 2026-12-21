@@ -4505,6 +4505,7 @@ export const es: UiText = {
         kids: 'Niños',
         gifts: 'Lista de regalos, bote',
       },
+      menu: 'En el menú',
       openLink: 'Abrir el enlace',
       addressAfterReply: (maybe: boolean) =>
         maybe

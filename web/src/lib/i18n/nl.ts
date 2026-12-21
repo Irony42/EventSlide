@@ -4382,6 +4382,7 @@ export const nl: UiText = {
         kids: 'Kinderen',
         gifts: 'Lijst, pot',
       },
+      menu: 'Op het menu',
       openLink: 'Link openen',
       addressAfterReply: (maybe: boolean) =>
         maybe

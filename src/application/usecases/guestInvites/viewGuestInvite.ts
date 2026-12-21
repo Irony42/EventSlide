@@ -1,4 +1,5 @@
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
+import type { MenuCourse } from '../../../domain/events/eventMenu'
 import type { EventThemeProps } from '../../../domain/events/eventTheme'
 import { addressHeldBack } from '../../../domain/guestInvites/addressReveal'
 import type { PracticalInfoItem } from '../../../domain/guestInvites/practicalInfo'
@@ -12,6 +13,7 @@ import { acceptsGuestbookEntries } from '../../../domain/guestbook/guestbookWind
 import { PROOF_MAX_NAMES, proofFrom, type RsvpProof } from '../../../domain/guestRsvps/rsvpStats'
 import type { RsvpState } from '../../../domain/guestRsvps/rsvpWindow'
 import type { Clock } from '../../ports/clock'
+import type { EventMenuRepository } from '../../ports/eventMenuRepository'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import type { GuestRsvpRepository } from '../../ports/guestRsvpRepository'
@@ -98,6 +100,11 @@ export interface GuestInviteView {
   readonly addressHidden?: true
   /** The host's practical blocks (spec 33). Absent once the event is over. */
   readonly practicalInfo?: readonly PracticalInfoItem[]
+  /**
+   * The host's menu (spec 52), as courses of dishes. Absent once the event is over or the party cancelled, when the host
+   * switched it off for the invitation, and when there is none. Never the switch itself: a guest is told what is shown.
+   */
+  readonly menu?: readonly MenuCourse[]
   readonly language: EventLanguage
   /**
    * The event's accent, in degrees on the hue circle (the same as `theme.accentHue`).
@@ -123,6 +130,7 @@ export interface GuestInviteView {
 export interface ViewGuestInviteDeps {
   readonly events: EventRepository
   readonly invites: GuestInviteRepository
+  readonly menus: Pick<EventMenuRepository, 'find'>
   readonly rsvps: Pick<GuestRsvpRepository, 'yesPeople' | 'showNames'>
   readonly clock: Clock
   /** The facts of the mail gate (spec 45): `mailOffered` applies `guestMailGateOpen` to them. */
@@ -136,7 +144,7 @@ export type ViewGuestInvite = (input: {
 const notAvailable = (): DomainError => DomainError.notFound('guestInvite.notAvailable')
 
 export const makeViewGuestInvite =
-  ({ events, invites, rsvps, clock, gateReader }: ViewGuestInviteDeps): ViewGuestInvite =>
+  ({ events, invites, menus, rsvps, clock, gateReader }: ViewGuestInviteDeps): ViewGuestInvite =>
   async ({ token: raw }) => {
     const token = GuestInviteToken.create(raw)
     if (!token.ok) return err(notAvailable())
@@ -210,11 +218,15 @@ export const makeViewGuestInvite =
       addressAfterReply: content.addressAfterReply,
       rsvpState: state,
     })
+    // Read only for a page that may show it (not over, not cancelled); the host's switch then decides.
+    const storedMenu = await menus.find(event.id)
+    const menu = storedMenu !== null && storedMenu.showOnInvite ? storedMenu.courses : []
     const details = {
       ...base,
       ...(held ? { addressHidden: true as const } : { address: content.address }),
       message: content.message,
       practicalInfo: content.practicalInfo,
+      ...(menu.length === 0 ? {} : { menu }),
     }
     return ok(
       served.state === 'joinable' ? { ...details, joinCode: event.joinCode.value } : details,

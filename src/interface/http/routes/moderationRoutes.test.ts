@@ -235,6 +235,8 @@ const usecasesFor = (
     getGuestInviteLogoMedia: notWired,
     getGuestInvite: notWired,
     saveGuestInvite: notWired,
+    getEventMenu: notWired,
+    saveEventMenu: notWired,
     enableGuestInvite: notWired,
     disableGuestInvite: notWired,
     cancelGuestInvite: notWired,

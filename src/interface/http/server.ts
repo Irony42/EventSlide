@@ -45,6 +45,7 @@ import { guestbookVoiceRoutes } from './routes/guestbookVoiceRoutes'
 import { announcementRoutes } from './routes/announcementRoutes'
 import { wallRemoteRoutes } from './routes/wallRemoteRoutes'
 import { preparationRoutes } from './routes/preparationRoutes'
+import { eventMenuRoutes } from './routes/eventMenuRoutes'
 import { guestInviteRoutes } from './routes/guestInviteRoutes'
 import { guestRsvpPublicRoutes } from './routes/guestRsvpPublicRoutes'
 import { guestMailStopRoutes } from './routes/guestMailStopRoutes'
@@ -532,6 +533,8 @@ export const buildServer = ({
   app.use('/api', preparationRoutes(routeDeps))
   // The guest invitation (spec 29), host side: the owner writes it, switches it and changes its link.
   app.use('/api', guestInviteRoutes(routeDeps))
+  // The event's menu (spec 52): the owner and co-organisers write it; the guest page and the table printouts read it.
+  app.use('/api', eventMenuRoutes(routeDeps))
   // The guests' replies to it (spec 30), host side: the owner reads, corrects and exports them.
   app.use('/api', rsvpHostRoutes({ ...routeDeps, hostExportLimiter: sharedHostExportLimiter }))
   app.use('/api', pushRoutes(routeDeps))

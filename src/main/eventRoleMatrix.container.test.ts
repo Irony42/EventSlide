@@ -146,6 +146,8 @@ const MANAGE: readonly string[] = [
   'POST /api/events/:eventSlug/missions',
   'PATCH /api/events/:eventSlug/missions/:missionId',
   'DELETE /api/events/:eventSlug/missions/:missionId',
+  'GET /api/events/:eventSlug/menu',
+  'PUT /api/events/:eventSlug/menu',
   'GET /api/events/:eventSlug/guest-invite',
   'PUT /api/events/:eventSlug/guest-invite',
   'POST /api/events/:eventSlug/guest-invite/enable',
