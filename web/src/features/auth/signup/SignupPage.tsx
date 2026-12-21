@@ -10,6 +10,7 @@ import { AuthForm } from '../components/AuthForm'
 import { AuthActions, AuthPage } from '../components/AuthPage'
 import { useLangParam } from './hooks/useLangParam'
 import { useOriginParam } from './hooks/useOriginParam'
+import { useSitePageParam } from './hooks/useSitePageParam'
 import { useRequestSignup } from './hooks/useSignup'
 import styles from './SignupPage.module.css'
 
@@ -58,6 +59,7 @@ export function SignupPage() {
   const { locale, text: t } = useLocale()
   useLangParam()
   const origin = useOriginParam()
+  const sitePage = useSitePageParam()
   const { submit, submitting, error } = useRequestSignup()
   const navigate = useNavigate()
   const { features, links } = useAbout()
@@ -110,6 +112,7 @@ export function SignupPage() {
       locale,
       website,
       ...(origin === null ? {} : { from: origin }),
+      ...(sitePage === null ? {} : { page: sitePage }),
     }).then((status) => {
       if (status !== null) navigate('/signup/sent', { state: { status } })
     })

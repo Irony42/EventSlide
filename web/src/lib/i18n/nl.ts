@@ -3243,6 +3243,14 @@ export const nl: UiText = {
     originDirect: 'Rechtstreeks',
     originsError: 'De tellers konden niet worden gelezen.',
     originsRetry: 'Opnieuw proberen',
+    /** The operator's list: the pages of the showcase site the requests start from. */
+    pagesTitle: 'Pagina’s van de site waar de aanvragen vandaan komen',
+    pagesHint:
+      'De twintig drukste pagina’s van de site, gerangschikt op aanvragen van de laatste 30 dagen. Anonieme tellers, zonder adres of evenement.',
+    pageColumn: 'Pagina van de site',
+    pagesEmpty: 'Er is nog geen aanvraag van een pagina van de site gekomen.',
+    pagesError: 'De pagina’s konden niet worden gelezen.',
+    pagesRetry: 'Opnieuw proberen',
     tableLabel: 'Aanmeldverzoeken',
     emailColumn: 'Adres',
     spaceColumn: 'Ruimte',

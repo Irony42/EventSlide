@@ -7,6 +7,7 @@ import type {
   SignupStatus,
 } from '../../domain/signups/signupRequest'
 import type { SignupOriginCount } from '../../domain/signups/signupOrigin'
+import type { SiteSignupPageCount } from '../../domain/signups/siteSignupPage'
 
 /**
  * The signup requests of a box (spec 31, ADR 0018) and, in the same transactions, the
@@ -171,6 +172,15 @@ export interface SignupRepository {
    * and no event: `sweep` and `eraseForClient` leave them alone.
    */
   originCounts(now: Date): Promise<readonly SignupOriginCount[]>
+
+  /**
+   * The pages of the showcase site that brought at least one request, busiest first: requests made and accounts opened
+   * over the last 30 UTC days and since the start, sorted by the last 30 days' requests (then since the start, then the
+   * page's key), at most `limit` lines. Read from `signup_site_page_counts`, written by `admit` and `finalize` next to the
+   * origin counters, only for a request that carries a page. Same rules: no address, no id, no event; `sweep` and
+   * `eraseForClient` leave them alone.
+   */
+  sitePageCounts(now: Date, limit: number): Promise<readonly SiteSignupPageCount[]>
 
   /**
    * Erases the requests that opened this client (`eraseClient`): they hold the address, the space's name and the note,

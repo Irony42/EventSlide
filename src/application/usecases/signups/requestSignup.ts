@@ -32,6 +32,8 @@ export interface RequestSignupInput {
    * if it is one of the closed origins and stores none otherwise, so a stale or tampered link still signs up.
    */
   readonly origin?: unknown
+  /** The site page the link sat on (`/signup?page=guides-mur-photo-mariage`). Untrusted: kept only when well-formed. */
+  readonly sitePage?: unknown
 }
 
 export interface RequestSignupDeps {
@@ -156,6 +158,7 @@ export const makeRequestSignup = ({
         eventDate: input.eventDate,
         locale: input.locale,
         origin: input.origin,
+        sitePage: input.sitePage,
       },
       now,
     )

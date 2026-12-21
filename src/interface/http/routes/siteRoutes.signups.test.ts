@@ -219,6 +219,71 @@ describe('GET /api/site/signups/origins', () => {
   })
 })
 
+describe('GET /api/site/signups/pages', () => {
+  it('is for the operator only: 401 to nobody, 403 to a host', async () => {
+    const { site } = await aBox()
+    const host = await site.signIn(ADDRESS.owner)
+
+    expect(
+      (await (await anonymousCaller(site.app)).agent.get('/api/site/signups/pages')).status,
+    ).toBe(401)
+    const refused = await host.agent.get('/api/site/signups/pages')
+    expect(refused.status).toBe(403)
+    expect(refused.body).not.toHaveProperty('pages')
+  })
+
+  it('answers an empty list before any signup came from a page, uncached', async () => {
+    const { get } = await operator()
+
+    const response = await get('/api/site/signups/pages')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body).toEqual({ pages: [] })
+  })
+
+  it('lists the pages with their numbers only, busiest first', async () => {
+    const { site, get } = await operator()
+    await seedSignup(site, { sitePage: 'guides-mur-photo-mariage' })
+    await seedSignup(site, { id: SECOND, email: 'autre@example.test', sitePage: 'accueil' })
+    await seedSignup(site, {
+      id: 'sgn-third',
+      email: 'encore@example.test',
+      sitePage: 'accueil',
+    })
+
+    const response = await get('/api/site/signups/pages')
+
+    expect(response.body).toEqual({
+      pages: [
+        {
+          page: 'accueil',
+          last30: { requested: 2, opened: 0 },
+          allTime: { requested: 2, opened: 0 },
+        },
+        {
+          page: 'guides-mur-photo-mariage',
+          last30: { requested: 1, opened: 0 },
+          allTime: { requested: 1, opened: 0 },
+        },
+      ],
+    })
+    expect(response.text).not.toContain(SIGNUPPER)
+    expect(response.text).not.toContain(A_SIGNUP)
+    expect(response.text).not.toContain(SIGNUP_SPACE)
+  })
+
+  it('is limited like the other operator reads: past the account budget the answer is 429', async () => {
+    const { get } = await operator()
+
+    for (let n = 0; n < SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE; n += 1) {
+      expect((await get('/api/site/signups/pages')).status).toBe(200)
+    }
+
+    expect((await get('/api/site/signups/pages')).status).toBe(429)
+  })
+})
+
 describe('POST /api/site/signups/:id/approve', () => {
   it('opens the client, answers 201 like the client provisioning, and sends the owner’s invitation by mail', async () => {
     const { site, post } = await operator()

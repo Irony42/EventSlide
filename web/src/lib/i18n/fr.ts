@@ -4020,6 +4020,14 @@ export const fr = {
     originDirect: 'Accès direct',
     originsError: 'Les compteurs n’ont pas pu être lus.',
     originsRetry: 'Réessayer',
+    /** The operator's list: the pages of the showcase site the requests start from. */
+    pagesTitle: 'Pages du site d’où viennent les demandes',
+    pagesHint:
+      'Les vingt pages les plus actives du site, classées par demandes sur les 30 derniers jours. Compteurs anonymes, sans adresse ni évènement.',
+    pageColumn: 'Page du site',
+    pagesEmpty: 'Aucune demande ne vient encore d’une page du site.',
+    pagesError: 'Les pages n’ont pas pu être lues.',
+    pagesRetry: 'Réessayer',
     tableLabel: 'Demandes d’inscription',
     emailColumn: 'Adresse',
     spaceColumn: 'Espace',

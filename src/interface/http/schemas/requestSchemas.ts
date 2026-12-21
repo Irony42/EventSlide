@@ -24,6 +24,7 @@ import { SERVED_VARIANTS } from '../../../domain/photos/mediaVariant'
 import { PHOTO_STATUSES } from '../../../domain/photos/photoStatus'
 import { REACTION_KINDS } from '../../../domain/reactions/reactionKind'
 import { SIGNUP_ORIGINS } from '../../../domain/signups/signupOrigin'
+import { isSiteSignupPage } from '../../../domain/signups/siteSignupPage'
 import { EmailAddress } from '../../../domain/users/emailAddress'
 import { GUEST_LOCALES } from '../../../domain/stats/statsMetric'
 import { GUIDED_TOURS } from '../../../domain/users/guidedTour'
@@ -1117,6 +1118,12 @@ export const signupRequestBody = z.strictObject({
    * link must still sign up, and the answer must not depend on it.
    */
   from: z.enum(SIGNUP_ORIGINS).optional().catch(undefined),
+  /**
+   * Which page of the showcase site the link sat on (`/signup?page=guides-mur-photo-mariage`): a short slug of the
+   * site's own pages, never an identifier. Not a closed list (the site grows), so it is checked for shape; anything
+   * else, or a value of the wrong type, is dropped silently like `from`: the signup still goes through.
+   */
+  page: z.string().refine(isSiteSignupPage).optional().catch(undefined),
 })
 
 /**

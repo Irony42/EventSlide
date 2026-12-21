@@ -72,6 +72,61 @@ describe('SignupPage', () => {
     expect(await screen.findByText(plain(fr.signup.sent))).toBeVisible()
   })
 
+  describe('the site page of the link (page)', () => {
+    it('sends page when the address carries a well-formed one, next to the language', async () => {
+      const api = fakeApi()
+      renderSignup(api, '/signup?lang=fr&page=guides-mur-photo-mariage')
+      await fill()
+      await submit()
+
+      await waitFor(() =>
+        expect(api.requestSignup).toHaveBeenCalledWith(
+          expect.objectContaining({ page: 'guides-mur-photo-mariage' }),
+        ),
+      )
+      expect(api.requestSignup).toHaveBeenCalledWith(
+        expect.not.objectContaining({ from: expect.anything() }),
+      )
+    })
+
+    it('sends nothing for a malformed page, and still signs up', async () => {
+      for (const route of [
+        '/signup?page=Guides',
+        '/signup?page=guides%2Fmur',
+        `/signup?page=${'a'.repeat(81)}`,
+        '/signup?page=accueil%26from%3Dfeed',
+        '/signup?page=',
+        '/signup',
+      ]) {
+        const api = fakeApi()
+        const view = renderSignup(api, route)
+        await fill()
+        await submit()
+
+        await waitFor(() => expect(api.requestSignup).toHaveBeenCalled())
+        expect(api.requestSignup).toHaveBeenCalledWith(
+          expect.not.objectContaining({ page: expect.anything() }),
+        )
+        view.unmount()
+      }
+    })
+
+    it('does not write the page to localStorage, sessionStorage or a cookie', async () => {
+      const api = fakeApi()
+      renderSignup(api, '/signup?page=guides-mur-photo-mariage')
+      await fill()
+      await submit()
+      await waitFor(() => expect(api.requestSignup).toHaveBeenCalled())
+
+      const stores = [
+        JSON.stringify({ ...localStorage }),
+        JSON.stringify({ ...sessionStorage }),
+        document.cookie,
+      ]
+      for (const store of stores) expect(store).not.toContain('guides-mur')
+    })
+  })
+
   describe('the origin of the link (the "Create your wall" line)', () => {
     it('sends from when the address carries a valid one', async () => {
       for (const from of ['gallery', 'invitation', 'feed']) {

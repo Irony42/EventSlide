@@ -105,6 +105,60 @@ describe('POST /api/signup', () => {
     expect(scene.signups.all).toHaveLength(2)
   })
 
+  describe('the site page of the link (page)', () => {
+    it('accepts a well-formed page and stores it, next to a from', async () => {
+      const { app, scene } = build()
+      const { post } = await visitor(app)
+
+      const response = await post('/api/signup', {
+        ...FORM,
+        from: 'feed',
+        page: 'guides-mur-photo-mariage',
+      })
+
+      expect(response.status).toBe(202)
+      expect(scene.signups.all[0]).toMatchObject({
+        origin: 'feed',
+        sitePage: 'guides-mur-photo-mariage',
+      })
+    })
+
+    it('drops a page that is not a key, whatever its type, and still answers 202 sent', async () => {
+      const hostile = [
+        'Accueil',
+        'guides/mur',
+        'accueil&from=feed',
+        'a'.repeat(81),
+        '8d1f3c52_6a0e',
+        '',
+        7,
+        null,
+        ['accueil'],
+        { page: 'accueil' },
+      ]
+      for (const page of hostile) {
+        const { app, scene } = build()
+        const { post } = await visitor(app)
+
+        const response = await post('/api/signup', { ...FORM, page })
+
+        expect([response.status, response.body], String(page)).toEqual([202, { status: 'sent' }])
+        expect(scene.signups.all[0]?.sitePage, String(page)).toBeNull()
+      }
+    })
+
+    it('does not change the answer for a known address (no oracle)', async () => {
+      const { app } = build()
+      const { post } = await visitor(app)
+
+      const without = await post('/api/signup', FORM)
+      const withPage = await post('/api/signup', { ...FORM, page: 'accueil' })
+
+      expect([withPage.status, withPage.body]).toEqual([without.status, without.body])
+      expect(withPage.headers['cache-control']).toBe(without.headers['cache-control'])
+    })
+  })
+
   describe('the origin of the link (from)', () => {
     it('accepts from=gallery and stores it', async () => {
       const { app, scene } = build()

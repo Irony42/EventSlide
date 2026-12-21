@@ -37,7 +37,11 @@ import {
 } from '../presenters/siteOverviewPresenter'
 import type { SiteFeedbackListDto, SiteFeedbackStatusPatch } from '../presenters/dto'
 import { toSiteFeedbackDto } from '../presenters/feedbackPresenter'
-import { toSiteSignupOriginsDto, toSiteSignupPageDto } from '../presenters/signupOperatorPresenter'
+import {
+  toSiteSignupOriginsDto,
+  toSiteSignupPageDto,
+  toSiteSignupPagesDto,
+} from '../presenters/signupOperatorPresenter'
 import {
   toSiteAnnouncementListDto,
   toSiteAnnouncementSentDto,
@@ -168,6 +172,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'issuePasswordResetForAccount'
     | 'listSignupsForOperator'
     | 'getSignupOrigins'
+    | 'getSiteSignupPages'
     | 'sendHostAnnouncement'
     | 'listHostAnnouncements'
     | 'listSiteFeedback'
@@ -425,6 +430,23 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, counts) =>
         sendJson(response, toSiteSignupOriginsDto(counts)),
+      )
+    }),
+  )
+
+  /**
+   * Which pages of the showcase site the signups start from: the busiest twenty, with the requests and the accounts
+   * opened over the last 30 days and since the start. Numbers only, from anonymous counters that outlive the requests.
+   */
+  router.get(
+    '/signups/pages',
+    siteLookupAccountLimiter(SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE),
+    asyncHandler(async (_req, res) => {
+      const result = await usecases.getSiteSignupPages()
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, counts) =>
+        sendJson(response, toSiteSignupPagesDto(counts)),
       )
     }),
   )

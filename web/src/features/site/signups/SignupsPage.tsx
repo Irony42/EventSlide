@@ -17,6 +17,7 @@ import { ApproveSignupDialog } from './ApproveSignupDialog'
 import { usePendingSignups } from './pendingSignupsContext'
 import { RefuseSignupDialog } from './RefuseSignupDialog'
 import { SignupOriginsCard } from './SignupOriginsCard'
+import { SignupSitePagesCard } from './SignupSitePagesCard'
 import styles from './SignupsPage.module.css'
 
 interface Opened {
@@ -90,6 +91,7 @@ export function SignupsPage() {
       </p>
 
       <SignupOriginsCard />
+      <SignupSitePagesCard />
 
       <div className={styles['tabs']} role="group" aria-label={t.siteSignups.tabsLabel}>
         <Button

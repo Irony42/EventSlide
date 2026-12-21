@@ -4,6 +4,7 @@ import type {
   SiteSignupApproveInput,
   SiteSignupOriginsDto,
   SiteSignupPageDto,
+  SiteSignupSitePagesDto,
   SiteSignupStatus,
 } from '../dto'
 import { encode } from './shared'
@@ -28,6 +29,10 @@ export const siteSignupsApi = (transport: Transport) => ({
   /** Where the requests come from: counters only, last 30 days and since the start. */
   siteSignupOrigins: (signal?: AbortSignal): Promise<SiteSignupOriginsDto> =>
     transport.get('/api/site/signups/origins', undefined, signal),
+
+  /** Which pages of the showcase site the requests come from: counters only, the busiest twenty. */
+  siteSignupPages: (signal?: AbortSignal): Promise<SiteSignupSitePagesDto> =>
+    transport.get('/api/site/signups/pages', undefined, signal),
 
   /** Opens the client and sends the owner's invitation: answers like `POST /api/site/clients`. */
   siteApproveSignup: (

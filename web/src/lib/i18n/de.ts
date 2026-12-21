@@ -3382,6 +3382,14 @@ export const de: UiText = {
     originDirect: 'Direkter Zugang',
     originsError: 'Die Zähler konnten nicht gelesen werden.',
     originsRetry: 'Erneut versuchen',
+    /** The operator's list: the pages of the showcase site the requests start from. */
+    pagesTitle: 'Seiten der Website, von denen die Anfragen kommen',
+    pagesHint:
+      'Die zwanzig aktivsten Seiten der Website, sortiert nach den Anfragen der letzten 30 Tage. Anonyme Zähler, ohne Adresse und ohne Veranstaltung.',
+    pageColumn: 'Seite der Website',
+    pagesEmpty: 'Noch keine Anfrage kam von einer Seite der Website.',
+    pagesError: 'Die Seiten konnten nicht gelesen werden.',
+    pagesRetry: 'Erneut versuchen',
     tableLabel: 'Anmeldeanfragen',
     emailColumn: 'Adresse',
     spaceColumn: 'Bereich',
