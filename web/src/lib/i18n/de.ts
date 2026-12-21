@@ -2282,7 +2282,7 @@ export const de: UiText = {
     siteSnippet: {
       button: 'Für Website oder Einladung',
       title: 'Den Link auf Ihre Hochzeitswebsite oder Online-Einladung setzen',
-      help: 'Fügen Sie ihn in eine Seite Ihrer Website ein (Zola, Wix, Hochzeitsportale…). Gäste, die ihn vor der Feier öffnen, sehen, dass sie noch nicht begonnen hat. Nach der Feier führt dieser Link ins Leere: ersetzen Sie ihn durch den Link zum Album.',
+      help: 'Fügen Sie ihn in eine Seite Ihrer Website ein (Zola, Wix, Hochzeitsportale…). Gäste, die ihn vor der Feier öffnen, sehen, dass sie noch nicht begonnen hat. Nach der Feier führt dieser Link ins Leere: Ersetzen Sie ihn durch den Link zum Album.',
       tabsLabel: 'Format zum Kopieren',
       textTab: 'Text',
       htmlTab: 'HTML',
@@ -2293,7 +2293,7 @@ export const de: UiText = {
       qrFailed:
         'Das QR-Bild konnte nicht erstellt werden. Versuchen Sie es erneut oder mit einem anderen Browser.',
       rotateReminder:
-        'Wenn Sie den Code der Feier ändern, funktioniert dieser Link nicht mehr: ersetzen Sie ihn auf Ihrer Website.',
+        'Wenn Sie den Code der Feier ändern, funktioniert dieser Link nicht mehr: Ersetzen Sie ihn auf Ihrer Website.',
       albumFold: 'Für Ihre Website oder Einladung',
       albumHint:
         'Fügen Sie den Text oder das HTML in eine Seite Ihrer Website ein. Kopieren Sie es jetzt: Sobald Sie die Seite verlassen, wird der Link nicht mehr angezeigt.',

@@ -107,6 +107,12 @@ describe('buildAlbumHtml', () => {
     expect(html.match(/<a /g)).toHaveLength(2)
   })
 
+  it('adds the link when the host edited the address out of the message', () => {
+    expect(buildAlbumHtml('Bonjour', GALLERY)).toBe(
+      `<p>Bonjour</p>\n<p><a href="${GALLERY}">${GALLERY}</a></p>`,
+    )
+  })
+
   it('writes no password: the message has none and the function takes none', () => {
     expect(buildAlbumHtml.length).toBe(2)
     expect(buildAlbumHtml(message, GALLERY)).not.toMatch(/mot de passe|password/i)

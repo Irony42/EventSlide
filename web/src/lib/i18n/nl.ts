@@ -1688,7 +1688,7 @@ export const nl: UiText = {
     siteSnippet: {
       button: 'Voor een website of uitnodiging',
       title: 'De link op je trouwwebsite of online uitnodiging zetten',
-      help: 'Plak hem in een pagina van je website (Zola, Wix, Trouwen.nl…). Gasten die hem vóór het feest openen, zien dat het nog niet is begonnen. Na het feest leidt deze link nergens meer heen: vervang hem door de link naar het album.',
+      help: 'Plak hem in een pagina van je website (Zola, Wix…). Gasten die hem vóór het feest openen, zien dat het nog niet is begonnen. Na het feest leidt deze link nergens meer heen: vervang hem door de link naar het album.',
       tabsLabel: 'Formaat om te kopiëren',
       textTab: 'Tekst',
       htmlTab: 'HTML',
@@ -1702,7 +1702,7 @@ export const nl: UiText = {
         'Als je de code van het feest wijzigt, werkt deze link niet meer: vervang hem op je website.',
       albumFold: 'Voor je website of uitnodiging',
       albumHint:
-        'Plak de tekst of de HTML in een pagina van je website. Kopieer hem nu: zodra je deze pagina verlaat, wordt de link niet meer getoond.',
+        'Plak de tekst of de HTML in een pagina van je website. Kopieer het nu: zodra je deze pagina verlaat, wordt de link niet meer getoond.',
       albumPasswordHint:
         'Deze link heeft een wachtwoord, dat hier nergens staat: een wachtwoord op een openbare website is geen wachtwoord meer. Geef het je gasten op een andere manier.',
     },
@@ -6161,7 +6161,7 @@ export const nl: UiText = {
     copyHtml: 'HTML kopiëren',
     htmlCopied: 'HTML gekopieerd.',
     siteHint:
-      'Voor een trouwwebsite of online uitnodiging: plak de HTML in een pagina van je website. Kopieer hem nu: de link wordt niet meer getoond.',
+      'Voor een trouwwebsite of online uitnodiging: plak de HTML in een pagina van je website. Kopieer het nu: de link wordt niet meer getoond.',
     copyMessage: 'Bericht kopiëren',
     copied: 'Bericht gekopieerd.',
     copyFailed:

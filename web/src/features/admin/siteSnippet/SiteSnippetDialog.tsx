@@ -13,6 +13,9 @@ import styles from './SiteSnippet.module.css'
 /** The PNG's side in pixels: sharp on a wedding site and in print, still a small file. */
 export const QR_PNG_SIZE = 1024
 
+/** The preview's side on screen, in CSS pixels. */
+const QR_PREVIEW_SIZE = 120
+
 export interface SiteSnippetDialogProps {
   readonly open: boolean
   readonly onClose: () => void
@@ -44,6 +47,7 @@ export function SiteSnippetDialog({
   const t = useTranslations()
   const toast = useToast()
   const canvas = useRef<HTMLCanvasElement>(null)
+  const pixelRatio = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1
   const snippet = buildEventSnippet(language, joinUrl, joinCode)
   const copy = {
     copyLabel: t.admin.siteSnippet.copy,
@@ -69,7 +73,8 @@ export function SiteSnippetDialog({
       document.body.append(link)
       link.click()
       link.remove()
-      URL.revokeObjectURL(href)
+      // Not at once: some browsers cancel a download whose address is revoked in the same tick.
+      window.setTimeout(() => URL.revokeObjectURL(href), 1000)
     }, 'image/png')
   }
 
@@ -111,7 +116,10 @@ export function SiteSnippetDialog({
           aria-label={t.admin.qrAlt(eventName)}
           role="img"
           value={joinUrl}
-          size={QR_PNG_SIZE}
+          // qrcode.react multiplies the size by devicePixelRatio: dividing it back keeps the file at 1024 px
+          // on a retina screen too. The preview's size is the style's.
+          size={QR_PNG_SIZE / pixelRatio}
+          style={{ inlineSize: QR_PREVIEW_SIZE, blockSize: QR_PREVIEW_SIZE }}
           // Explicit colours, not the screen's `currentColor` on transparent: the file is read
           // by other people's software, on white or dark pages alike.
           fgColor="#000000"

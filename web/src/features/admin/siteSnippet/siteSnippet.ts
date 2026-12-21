@@ -49,7 +49,7 @@ export function buildEventSnippet(
 export function buildAlbumHtml(message: string, url: string): string {
   const escapedUrl = escapeHtml(url)
   const link = `<a href="${escapedUrl}">${escapedUrl}</a>`
-  return message
+  const paragraphs = message
     .split('\n')
     .filter((line) => line.trim() !== '')
     .map((line) => {
@@ -59,5 +59,7 @@ export function buildAlbumHtml(message: string, url: string): string {
         at < 0 ? escaped : escaped.slice(0, at) + link + escaped.slice(at + escapedUrl.length)
       return `<p>${body}</p>`
     })
-    .join('\n')
+  // A host who edited the address out of the message still gets a link: a snippet with none is useless.
+  const linked = paragraphs.some((paragraph) => paragraph.includes(link))
+  return (linked ? paragraphs : [...paragraphs, `<p>${link}</p>`]).join('\n')
 }

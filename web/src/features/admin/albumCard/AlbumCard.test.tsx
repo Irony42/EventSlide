@@ -456,7 +456,7 @@ describe('AlbumCard', () => {
       await userEvent.click(screen.getByRole('tab', { name: fr.albumCard.tabHtml }))
 
       expect(screen.getByLabelText<HTMLTextAreaElement>(fr.albumCard.htmlLabel).value).toBe(
-        '<p>Bonjour à tous</p>',
+        buildAlbumHtml('Bonjour à tous', URL_SHOWN),
       )
     })
   })
