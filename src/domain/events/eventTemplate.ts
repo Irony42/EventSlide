@@ -63,8 +63,10 @@ import { CURATED_ACCENT_HUES } from './eventTheme'
  *   layout an event setting is a defensible change and it is a different one: it needs a
  *   settings field, a boundary schema, a presenter, and an answer to "two projectors,
  *   whose layout wins" that trap 7 in CLAUDE.md is about.
- * - **The mission list**, also named by 3.5. Roadmap 2.1 has not shipped; there is
- *   nothing to preset.
+ * - **The mission list**, also named by 3.5. Missions exist now (roadmap 2.1) and a template still
+ *   does not preset them: the Missions panel offers ready-made ideas per occasion (spec 50), and
+ *   an evening that opened with missions on the wall the host never chose is exactly the surprise
+ *   this module refuses. Nothing here is stored about the occasion either.
  */
 
 export const EVENT_TEMPLATE_KEYS = [

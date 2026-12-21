@@ -2381,6 +2381,35 @@ export const de: UiText = {
     missionUnanswered: 'Noch nicht erfüllt',
     missionsFull: (max: number) =>
       `Höchstens ${t.number(max)} Missionen: So bleibt die Liste auf zehn Meter lesbar.`,
+    missionIdeas: {
+      title: 'Ideen gefällig?',
+      occasionLegend: 'Anlass',
+      occasions: {
+        any: 'Jeder Anlass',
+        wedding: 'Hochzeit',
+        birthday: 'Geburtstag',
+        family: 'Familienfest',
+        season: 'Feiertage zum Jahresende',
+        friends: 'Abend unter Freunden',
+        company: 'Firmenveranstaltung',
+      },
+      language: (language: string) => `Sprache der Ideen: ${language}, die Sprache des Abends.`,
+      add: 'Hinzufügen',
+      addIdea: (idea: string) => `„${idea}“ hinzufügen`,
+      added: 'Hinzugefügt',
+      evening: 'Ganzer Abend',
+      addSix: 'Diese 6 hinzufügen',
+      ideasAdded: (count: number) =>
+        t.count(count, {
+          one: `${t.number(count)} Idee hinzugefügt`,
+          other: `${t.number(count)} Ideen hinzugefügt`,
+        }),
+      ideasAddedOf: (added: number, total: number) =>
+        t.count(added, {
+          one: `${t.number(added)} Idee hinzugefügt (von ${t.number(total)})`,
+          other: `${t.number(added)} Ideen hinzugefügt (von ${t.number(total)})`,
+        }),
+    },
     shareLink: 'Album teilen',
     shareLinkHint:
       'Ein Link zum Verschicken nach der Feier: die veröffentlichten Fotos, in voller Auflösung zum Herunterladen.',
