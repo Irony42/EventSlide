@@ -50,6 +50,18 @@ export interface SiteSignupOriginsDto {
   readonly origins: readonly SiteSignupOriginDto[]
 }
 
+/** One page of the showcase site and what it brought: its key (`accueil`, `guides-mur-photo-mariage`) and numbers. */
+export interface SiteSignupSitePageDto {
+  readonly page: string
+  readonly last30: SiteSignupOriginFiguresDto
+  readonly allTime: SiteSignupOriginFiguresDto
+}
+
+/** `GET /api/site/signups/pages`: at most twenty pages, busiest over the last 30 days first. */
+export interface SiteSignupSitePagesDto {
+  readonly pages: readonly SiteSignupSitePageDto[]
+}
+
 export interface SiteSignupPageDto {
   readonly items: readonly SiteSignupDto[]
   /** Requests waiting for an operator, whatever `status` was asked: the badge reads it. */

@@ -1616,6 +1616,8 @@ else is rewritten. It adds no setting. Back up before upgrading, as for any rele
 `album_book_requests` ledger of the daily ceiling and backfills it: a request whose book failed, or was voided by a
 removal, is given back for good and no longer counts even after the book is redone. Nothing else changes.
 
+061 (`signup_site_page`) adds a nullable `site_page` column to `signup_requests` and a small `signup_site_page_counts` table (a day, a page, two integers: no address, no id), so the operator's Signups page can list which pages of the showcase site the requests start from. Every existing request reads no page, the counters start at zero, and nothing else is rewritten.
+
 060 (`event_menus`) is a new table, one row per event that has a menu, erased with its event. Nothing existing is rewritten and it adds no
 setting; an event has no menu until its host writes one.
 

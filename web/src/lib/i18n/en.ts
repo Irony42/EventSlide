@@ -3145,6 +3145,14 @@ export const en: UiText = {
     originDirect: 'Direct',
     originsError: 'The counters could not be read.',
     originsRetry: 'Try again',
+    /** The operator's list: the pages of the showcase site the requests start from. */
+    pagesTitle: 'Site pages the requests come from',
+    pagesHint:
+      'The twenty busiest pages of the site, ranked by requests over the last 30 days. Anonymous counters, with no address or event.',
+    pageColumn: 'Site page',
+    pagesEmpty: 'No request has come from a page of the site yet.',
+    pagesError: 'The pages could not be read.',
+    pagesRetry: 'Try again',
     tableLabel: 'Signup requests',
     emailColumn: 'Address',
     spaceColumn: 'Space',

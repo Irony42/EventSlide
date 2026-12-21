@@ -19,6 +19,8 @@ export interface SeededSignup {
   readonly at?: Date
   /** Where the visitor came from (the "Create your wall" line); none by default. */
   readonly origin?: 'gallery' | 'invitation' | 'feed'
+  /** The page of the showcase site the link sat on; none by default. */
+  readonly sitePage?: string
   /** Leave it `unconfirmed`: an unproven address, which an operator must never reach. */
   readonly unconfirmed?: boolean
 }
@@ -42,6 +44,7 @@ export const seedSignup = async (site: SiteHarness, input: SeededSignup = {}): P
       ...(input.eventDate === undefined ? {} : { eventDate: input.eventDate }),
       locale: input.locale ?? 'fr',
       ...(input.origin === undefined ? {} : { origin: input.origin }),
+      ...(input.sitePage === undefined ? {} : { sitePage: input.sitePage }),
     },
     sent,
   )

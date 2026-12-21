@@ -336,6 +336,7 @@ const CALLS: readonly Call[] = [
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups?limit=1' },
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups' },
   { name: 'get /api/site/signups/origins', method: 'get', path: '/api/site/signups/origins' },
+  { name: 'get /api/site/signups/pages', method: 'get', path: '/api/site/signups/pages' },
   {
     name: 'post /api/site/signups/:signupId/approve',
     method: 'post',
@@ -562,6 +563,8 @@ const CLOSED_SET = new Set<string>([
 const KEYS = new Set([
   // The origin counters: numbers per bucket, nothing that identifies a request.
   'origins',
+  'pages',
+  'page',
   'origin',
   'last30',
   'allTime',

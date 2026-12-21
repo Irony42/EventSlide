@@ -90,6 +90,7 @@ const ROUTES: readonly SiteRoute[] = [
   },
   { method: 'get', path: '/api/site/signups', success: 200, write: false },
   { method: 'get', path: '/api/site/signups/origins', success: 200, write: false },
+  { method: 'get', path: '/api/site/signups/pages', success: 200, write: false },
   {
     method: 'post',
     path: `/api/site/signups/${A_SIGNUP}/approve`,

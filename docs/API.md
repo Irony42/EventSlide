@@ -742,6 +742,26 @@ only**: no address, no name, no id. `requested` counts a request once, when it i
 when the request moves to `approved`. `last30` is the 30 UTC days ending today. The counters live in their own table (`signup_origin_counts`, migration 055),
 keyed by day and origin, because the requests are erased after 60 days at most and a client's erasure removes its request: erasing either leaves the counts.
 
+#### `GET /api/site/signups/pages` (which page of the site)
+
+Which pages of the showcase site the signup requests start from, for the operator's "site pages" list. Same limiter as the other site reads, `Cache-Control: no-store`. **200**:
+
+```json
+{
+  "pages": [
+    {
+      "page": "guides-mur-photo-mariage",
+      "last30": { "requested": 3, "opened": 2 },
+      "allTime": { "requested": 7, "opened": 5 }
+    }
+  ]
+}
+```
+
+Only the pages that brought at least one request, **at most twenty**, sorted by `last30.requested` (then `allTime.requested`, then the key); empty until a request carried a
+page. **Numbers only**, no address, no name, no id; the page key is the site's own address. `requested` and `opened` count as for the origins. The counters live in their own
+table (`signup_site_page_counts`, migration 061), keyed by day and page, and are kept when the requests are erased.
+
 #### `PATCH /api/site/clients/:clientId`
 
 `{ "name": string }`. **204**. **404** `client.notFound`; **400** `request.invalid` (a key the contract does not
@@ -3912,6 +3932,11 @@ The page that opens the link, `/signup/confirm/<token>`, has the same headers.
 `from` is optional too: the kind of page the signup link sat on, one of `gallery`, `invitation`, `feed` (the "Create your wall" line). It is a **closed
 enum**: any other value (an event, a token, a longer string, a non-string) is dropped, never refused, so the answer stays the same for every body. It is
 kept on the request and counted per origin (`GET /api/site/signups/origins`); it names no event and no guest.
+`page` is optional too: which page of the showcase site (eventslide.fr) the link sat on, the page's address without its language prefix, slashes turned into dashes and
+lowercased (`/guides/mur-photo-mariage/` is `guides-mur-photo-mariage`, the home page is `accueil`). It must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` and be 80 characters at most; any
+other value (a longer string, other characters, a non-string) is dropped, never refused, so the answer stays the same for every body. Unlike `from` it is **not a closed list** (the
+site's pages come and go): it only ever comes from a public marketing page, never from an event, a slug, a token or a guest, and its growth is bounded by the confirmation rate limit.
+It is kept on the request and counted per page (`GET /api/site/signups/pages`); the two parameters are independent.
 `clientName` is the name of the space (80 characters at most, the same rules as a client's name). `locale`
 (`fr`, `en`, `de`, `es`, `it`; default `fr`) is the language of the mail. `website` is the honeypot: **required**, and
 `""` from a person (nobody sees the field). Unknown keys are refused. The body is read up to **4 KB** (`413` beyond).

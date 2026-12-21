@@ -3177,6 +3177,18 @@ export interface SiteSignupOriginsDto {
   readonly origins: readonly SiteSignupOriginDto[]
 }
 
+/** One page of the showcase site: its key (`guides-mur-photo-mariage`, `accueil`) and two periods of counters. */
+export interface SiteSignupSitePageDto {
+  readonly page: string
+  readonly last30: SiteSignupOriginFiguresDto
+  readonly allTime: SiteSignupOriginFiguresDto
+}
+
+export interface SiteSignupSitePagesDto {
+  /** The busiest pages (at most twenty), busiest over the last 30 days first. */
+  readonly pages: readonly SiteSignupSitePageDto[]
+}
+
 export interface SiteSignupPageDto {
   readonly items: readonly SiteSignupDto[]
   /** Requests waiting for a decision, whatever the page: the badge. */

@@ -326,6 +326,7 @@ describe('the real schema', () => {
       'share_links',
       'signup_origin_counts',
       'signup_requests',
+      'signup_site_page_counts',
       'site_metrics_daily',
       'sqlite_sequence',
       'user_recovery_codes',
@@ -5911,6 +5912,79 @@ describe('migration 055: where a signup came from (the "Create your wall" line)'
       db.prepare('PRAGMA table_info(signup_origin_counts)').all() as { name: string }[]
     ).map((c) => c.name)
     expect(columns).toEqual(['day', 'origin', 'requested', 'opened'])
+    closeDatabase(db)
+  })
+})
+
+describe('migration 061: which page of the showcase site a signup came from', () => {
+  const AT = '2026-12-21T10:00:00.000Z'
+
+  const insertRequest = (db: Db, id: string, sitePage: string | null): void => {
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at, site_page)
+       VALUES (?, ?, 'Un espace', 'fr', 'unconfirmed', ?, ?)`,
+    ).run(id, `${id}@example.test`, AT, sitePage)
+  }
+
+  const count = (db: Db, page: string, requested = 1, opened = 0, day = '2026-12-21'): void => {
+    db.prepare(
+      `INSERT INTO signup_site_page_counts (day, page, requested, opened) VALUES (?, ?, ?, ?)`,
+    ).run(day, page, requested, opened)
+  }
+
+  it('accepts a null page and a short one, and refuses one over 80 characters', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+
+    for (const page of [null, 'accueil', 'a'.repeat(80)]) {
+      expect(() => insertRequest(db, `ok-${page?.length ?? 'null'}`, page)).not.toThrow()
+    }
+    expect(() => insertRequest(db, 'bad', 'a'.repeat(81))).toThrow(/CHECK constraint failed/)
+    closeDatabase(db)
+  })
+
+  it('reads page null on the requests that existed', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 61),
+    )
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at)
+       VALUES ('old', 'old@example.test', 'Un espace', 'fr', 'unconfirmed', ?)`,
+    ).run(AT)
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT id, site_page FROM signup_requests').all()).toEqual([
+      { id: 'old', site_page: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('refuses a counter for an empty or long page, a malformed day and a negative count', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+
+    expect(() => count(db, 'accueil')).not.toThrow()
+    expect(() => count(db, '', 1, 0, '2026-12-22')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'a'.repeat(81), 1, 0, '2026-12-22')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'accueil', 1, 0, '21/12/2026')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'accueil', -1, 0, '2026-12-23')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'accueil', 0, -1, '2026-12-23')).toThrow(/CHECK constraint failed/)
+    closeDatabase(db)
+  })
+
+  it('holds one row per day and page, and nothing that identifies anyone', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    count(db, 'accueil')
+
+    expect(() => count(db, 'accueil')).toThrow(/UNIQUE|PRIMARY KEY/)
+    const columns = (
+      db.prepare('PRAGMA table_info(signup_site_page_counts)').all() as { name: string }[]
+    ).map((c) => c.name)
+    expect(columns).toEqual(['day', 'page', 'requested', 'opened'])
     closeDatabase(db)
   })
 })

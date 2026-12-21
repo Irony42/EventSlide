@@ -3196,6 +3196,14 @@ export const it: UiText = {
     originDirect: 'Accesso diretto',
     originsError: 'Impossibile leggere i contatori.',
     originsRetry: 'Riprova',
+    /** The operator's list: the pages of the showcase site the requests start from. */
+    pagesTitle: 'Pagine del sito da cui arrivano le richieste',
+    pagesHint:
+      'Le venti pagine più attive del sito, ordinate per richieste degli ultimi 30 giorni. Contatori anonimi, senza indirizzo né evento.',
+    pageColumn: 'Pagina del sito',
+    pagesEmpty: 'Nessuna richiesta è ancora arrivata da una pagina del sito.',
+    pagesError: 'Impossibile leggere le pagine.',
+    pagesRetry: 'Riprova',
     tableLabel: 'Richieste di iscrizione',
     emailColumn: 'Indirizzo',
     spaceColumn: 'Spazio',

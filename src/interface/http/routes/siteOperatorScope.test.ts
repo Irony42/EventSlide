@@ -353,6 +353,9 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/signups/origins':
     'the anonymous counters of where signups come from (`getSignupOrigins`): per origin, requests made and accounts ' +
     'opened, as numbers only; the counters hold no address, id or event, and no event is read',
+  'get /api/site/signups/pages':
+    'the anonymous counters of which page of the showcase site signups start from (`getSiteSignupPages`): per page key, ' +
+    'requests made and accounts opened, as numbers only; the counters hold no address, id or event, and no event is read',
   'post /api/site/signups/:signupId/approve':
     'opens the client a signup asked for and invites its owner (`approveSignup`, spec 31): the signup_requests ' +
     'and clients tables, one account token and three audit lines, and reads no event',

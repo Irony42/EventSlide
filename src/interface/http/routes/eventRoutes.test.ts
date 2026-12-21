@@ -288,6 +288,7 @@ const buildWorld = ({
         provisionClientOwner: absent('provisionClientOwner'),
         listSignupsForOperator: absent('listSignupsForOperator'),
         getSignupOrigins: absent('getSignupOrigins'),
+        getSiteSignupPages: absent('getSiteSignupPages'),
         approveSignup: absent('approveSignup'),
         refuseSignup: absent('refuseSignup'),
         sendHostAnnouncement: absent('sendHostAnnouncement'),

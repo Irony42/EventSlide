@@ -41,6 +41,7 @@ import {
   type SignupOriginBucket,
   type SignupOriginCount,
 } from '../../domain/signups/signupOrigin'
+import { isSiteSignupPage, type SiteSignupPageCount } from '../../domain/signups/siteSignupPage'
 import { EmailAddress } from '../../domain/users/emailAddress'
 import type { Db } from './connection'
 import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
@@ -66,7 +67,7 @@ const pendingCutoff = (now: Date): string =>
   toIsoText(new Date(now.getTime() - SIGNUP_PENDING_EXPIRES_AFTER_DAYS * DAY_MS))
 
 const COLUMNS = `id, email, client_name, note, event_date, locale, status, created_at, confirmed_at,
-                 claimed_at, decided_at, decided_by, client_id, invitation_token_id, origin`
+                 claimed_at, decided_at, decided_by, client_id, invitation_token_id, origin, site_page`
 
 const QUALIFIED_COLUMNS = COLUMNS.split(',')
   .map((column) => `s.${column.trim()}`)
@@ -88,6 +89,7 @@ interface SignupRow {
   readonly client_id: string | null
   readonly invitation_token_id: string | null
   readonly origin: string | null
+  readonly site_page: string | null
 }
 
 const corrupt = (column: string, value: string): Error =>
@@ -101,6 +103,9 @@ const toRequest = (row: SignupRow): SignupRequest => {
   if (!isClientLocale(row.locale)) throw corrupt('locale', row.locale)
   if (!isSignupStatus(row.status)) throw corrupt('status', row.status)
   if (row.origin !== null && !isSignupOrigin(row.origin)) throw corrupt('origin', row.origin)
+  if (row.site_page !== null && !isSiteSignupPage(row.site_page)) {
+    throw corrupt('site_page', row.site_page)
+  }
   return {
     id: row.id,
     email: email.value,
@@ -109,6 +114,7 @@ const toRequest = (row: SignupRow): SignupRequest => {
     eventDate: row.event_date,
     locale: row.locale,
     origin: row.origin,
+    sitePage: row.site_page,
     status: row.status,
     createdAt: fromIsoText(row.created_at),
     confirmedAt: fromNullableIsoText(row.confirmed_at),
@@ -199,7 +205,7 @@ export class SqliteSignupRepository implements SignupRepository {
             .prepare(
               `INSERT INTO signup_requests (${COLUMNS})
                     VALUES (@id, @email, @client_name, @note, @event_date, @locale, @status,
-                            @created_at, NULL, NULL, NULL, NULL, NULL, NULL, @origin)`,
+                            @created_at, NULL, NULL, NULL, NULL, NULL, NULL, @origin, @site_page)`,
             )
             .run({
               id: request.id,
@@ -211,9 +217,11 @@ export class SqliteSignupRepository implements SignupRepository {
               status: 'unconfirmed',
               created_at: toIsoText(request.createdAt),
               origin: request.origin,
+              site_page: request.sitePage,
             })
           // Counted once, for the request that was made: a resend is the same person asking again.
           this.countFor(now, bucketOf(request.origin), 'requested')
+          this.countPage(now, request.sitePage, 'requested')
         } else {
           // `resend`: the request takes what was typed last, and counts from now (a resend is a new
           // submission of the form: its 30 days, and the 60-day bound, run from it).
@@ -263,6 +271,17 @@ export class SqliteSignupRepository implements SignupRepository {
          ON CONFLICT (day, origin) DO UPDATE SET ${field} = ${field} + 1`,
       )
       .run(signupCountDay(at), origin)
+  }
+
+  /** The same anonymous counter for the page of the showcase site, when the request carried one. */
+  private countPage(at: Date, page: string | null, field: 'requested' | 'opened'): void {
+    if (page === null) return
+    this.db
+      .prepare<[string, string]>(
+        `INSERT INTO signup_site_page_counts (day, page, ${field}) VALUES (?, ?, 1)
+         ON CONFLICT (day, page) DO UPDATE SET ${field} = ${field} + 1`,
+      )
+      .run(signupCountDay(at), page)
   }
 
   async findById(id: string): Promise<SignupRequest | null> {
@@ -367,11 +386,12 @@ export class SqliteSignupRepository implements SignupRepository {
   async finalize(id: string, finalization: SignupFinalization): Promise<boolean> {
     return this.db
       .transaction((): boolean => {
-        const origin = this.db
-          .prepare<[string], { origin: string | null }>(
-            `SELECT origin FROM signup_requests WHERE id = ?`,
+        const held = this.db
+          .prepare<[string], { origin: string | null; site_page: string | null }>(
+            `SELECT origin, site_page FROM signup_requests WHERE id = ?`,
           )
-          .get(id)?.origin
+          .get(id)
+        const origin = held?.origin
         const moved =
           this.db
             .prepare(
@@ -393,6 +413,11 @@ export class SqliteSignupRepository implements SignupRepository {
           this.countFor(
             finalization.now,
             bucketOf(isSignupOrigin(origin) ? origin : null),
+            'opened',
+          )
+          this.countPage(
+            finalization.now,
+            isSiteSignupPage(held?.site_page) ? held.site_page : null,
             'opened',
           )
         }
@@ -530,6 +555,38 @@ export class SqliteSignupRepository implements SignupRepository {
         allTime: { requested: row?.requested ?? 0, opened: row?.opened ?? 0 },
       }
     })
+  }
+
+  async sitePageCounts(now: Date, limit: number): Promise<readonly SiteSignupPageCount[]> {
+    const cutoff = signupRecentCutoffDay(now)
+    const rows = this.db
+      .prepare<
+        [string, string, number],
+        {
+          page: string
+          recent_requested: number
+          recent_opened: number
+          requested: number
+          opened: number
+        }
+      >(
+        `SELECT page,
+                COALESCE(SUM(CASE WHEN day > ? THEN requested END), 0) AS recent_requested,
+                COALESCE(SUM(CASE WHEN day > ? THEN opened END), 0) AS recent_opened,
+                SUM(requested) AS requested,
+                SUM(opened) AS opened
+           FROM signup_site_page_counts
+          GROUP BY page
+         HAVING SUM(requested) > 0
+          ORDER BY recent_requested DESC, requested DESC, page ASC
+          LIMIT ?`,
+      )
+      .all(cutoff, cutoff, limit)
+    return rows.map((row) => ({
+      page: row.page,
+      last30: { requested: row.recent_requested, opened: row.recent_opened },
+      allTime: { requested: row.requested, opened: row.opened },
+    }))
   }
 
   async eraseForClient(clientId: ClientId): Promise<number> {

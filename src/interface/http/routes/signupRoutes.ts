@@ -91,6 +91,7 @@ export const signupRoutes = ({ deps, usecases }: SignupRouteDeps): Router => {
         locale: body.locale,
         website: body.website,
         ...(body.from === undefined ? {} : { origin: body.from }),
+        ...(body.page === undefined ? {} : { sitePage: body.page }),
       })
       if (!result.ok) {
         sendError(res, result.error)

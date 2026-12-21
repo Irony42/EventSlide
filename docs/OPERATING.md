@@ -366,7 +366,7 @@ only: no name, no address).
 **Switching modes.** Change `SIGNUP` and restart. `open` to `review` and back needs nothing else: requests already waiting stay
 in the page. `off` hides the form and the console page, keeps the requests until they expire, and the sweep still erases them.
 A request that nobody decides is erased after 30 days, an unconfirmed one after 48 hours, an opened or refused one 30 days
-after the decision, and none is kept beyond 60 days. The only thing that outlives a request is a pair of anonymous counters per origin of the link (requested, opened) and per day, with no address, name or request id; the console's origins card reads them over the last 30 days.
+after the decision, and none is kept beyond 60 days. The only things that outlive a request are two sets of anonymous counters, per origin of the link and per page of the showcase site it came from (requested, opened, per day), with no address, name or request id; the console's origins card and site pages list read them over the last 30 days and since the start (the list shows the busiest twenty pages).
 
 ### When an account opens and the invitation does not arrive
 

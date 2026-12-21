@@ -17,6 +17,8 @@ export interface SignupInput {
   readonly website: string
   /** Which kind of page the visitor came from (`?from=`): one of three constants, sent only when valid. */
   readonly from?: SignupOrigin
+  /** Which page of the showcase site the visitor came from (`?page=`): a well-formed key, sent only when valid. */
+  readonly page?: string
 }
 
 /**

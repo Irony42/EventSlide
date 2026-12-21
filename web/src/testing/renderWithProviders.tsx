@@ -1343,6 +1343,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
       allTime: { requested: 0, opened: 0 },
     })),
   })),
+  siteSignupPages: vi.fn(async () => ({ pages: [] })),
   siteAnnouncements: vi.fn(async () => ({ recipients: 3, items: [] })),
   siteSendAnnouncement: vi.fn(async () => ({ id: 'a-1', recipients: 3 })),
   siteApproveSignup: vi.fn(async () => ({
