@@ -1890,6 +1890,9 @@ export const it: UiText = {
     qrScanPrompt: 'Scansioni per inviare le sue foto.',
     qrAlt: (eventName: string) => `Codice QR per entrare in ${eventName}`,
     printKitTitle: 'Segnaposto e locandina',
+    printNavLabel: 'Stampa',
+    printNavTable: 'Tavolo',
+    tableKitSoon: 'I biglietti da tavolo e il servizio completo arriveranno presto qui.',
     printKitCrumb: 'Segnaposto e locandina',
     printKitIntro:
       'Stampi qualcosa da mettere sui tavoli: il codice QR, il codice di riserva e tre righe di istruzioni.',
