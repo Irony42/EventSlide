@@ -181,7 +181,7 @@
   display: flex;
   align-items: center;
   gap: 2.4cqw;
-  padding: 1.6cqw 2.4cqw;
+  padding: 1.1cqw 2.4cqw;
   border-radius: 1cqw;
   background: var(--pd-paper);
 }
@@ -193,7 +193,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.8cqw;
+  gap: 0.5cqw;
 }
 
 .boardTitle {
@@ -213,9 +213,11 @@
   max-block-size: 4.7cqw;
 }
 
+/* Room for the five lines of the rules at their size, and a line to spare for a wider font. */
 .rules {
   font-size: 1.45cqw;
   line-height: 1.3;
+  min-block-size: 9.2cqw;
 }
 
 /* The challenge card, « seven families »: 63 x 88 mm. */
