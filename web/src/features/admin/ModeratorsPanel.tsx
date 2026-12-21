@@ -214,22 +214,26 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
           <ul className={styles['list']}>
             {rows.map((moderator) => {
               const lastOwner = moderator.role === 'owner' && owners <= 1
+              const canPromote = owner && moderator.role !== 'owner'
+              const canRevoke = owner || moderator.role === 'moderator'
               return (
                 <li key={moderator.userId} className={styles['row']}>
                   <div className={styles['identity']}>
                     <span className={styles['email']}>{moderator.email}</span>
-                    {moderator.displayName === null ? null : (
-                      <span className={styles['meta']}>{moderator.displayName}</span>
-                    )}
+                    <span className={styles['details']}>
+                      <Badge tone={moderator.role === 'owner' ? 'accent' : 'neutral'}>
+                        {roleLabel(moderator, t)}
+                      </Badge>
+                      {moderator.displayName === null ? null : (
+                        <span className={styles['meta']}>{moderator.displayName}</span>
+                      )}
+                    </span>
                   </div>
-                  <Badge tone={moderator.role === 'owner' ? 'accent' : 'neutral'}>
-                    {roleLabel(moderator, t)}
-                  </Badge>
                   {lastOwner ? (
                     <span className={styles['locked']}>{t.admin.lastOwnerHint}</span>
-                  ) : (
-                    <>
-                      {owner && moderator.role !== 'owner' ? (
+                  ) : canPromote || canRevoke ? (
+                    <div className={styles['controls']}>
+                      {canPromote ? (
                         <Button
                           size="sm"
                           loading={changeRole.isPending(moderator.userId)}
@@ -239,7 +243,7 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
                           {moderator.role === 'cohost' ? t.admin.makeModerator : t.admin.makeCohost}
                         </Button>
                       ) : null}
-                      {owner || moderator.role === 'moderator' ? (
+                      {canRevoke ? (
                         <Button
                           variant="danger"
                           size="sm"
@@ -250,8 +254,8 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
                           {t.admin.revokeModerator}
                         </Button>
                       ) : null}
-                    </>
-                  )}
+                    </div>
+                  ) : null}
                 </li>
               )
             })}
@@ -280,7 +284,7 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
                     </span>
                   </div>
                   {owner || invitation.role === 'moderator' ? (
-                    <>
+                    <div className={styles['controls']}>
                       <Button
                         size="sm"
                         loading={invite.busy}
@@ -300,7 +304,7 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
                       >
                         {t.admin.invitationCancel}
                       </Button>
-                    </>
+                    </div>
                   ) : null}
                 </li>
               )
