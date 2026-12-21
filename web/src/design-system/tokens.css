@@ -3100,3 +3100,23 @@
   --shot-veil: color-mix(in oklch, var(--pd-color) 35%, oklch(0% 0 0) 65%);
   --shot-shadow: color-mix(in oklch, var(--pd-color) 40%, oklch(0% 0 0) 60%);
 }
+
+/* spec52 PR 6: the papers of the Marché table collection (a slate, a tea towel, kraft, ruled paper, a post-it). The mock-up's
+   colours, in oklch; the collection's own colour is the host's `--pd-color` (stripes, stitching, margin). */
+[data-print-card='table'] {
+  --pd-marche-linen: oklch(98.5% 0.004 95);
+  --pd-marche-linen-line: oklch(0% 0 0 / 0.022);
+  --pd-marche-slate: oklch(31% 0.006 200);
+  --pd-marche-slate-glow: oklch(100% 0 0 / 0.05);
+  --pd-marche-chalk: oklch(95.5% 0.01 95);
+  --pd-marche-wood: oklch(66% 0.07 70);
+  --pd-marche-kraft: oklch(79% 0.065 75);
+  --pd-marche-kraft-grain: oklch(48% 0.07 65 / 0.06);
+  --pd-marche-kraft-sheen: oklch(100% 0 0 / 0.07);
+  --pd-marche-kraft-ink: oklch(25% 0.03 70);
+  --pd-marche-pencil: oklch(36% 0.01 260);
+  --pd-marche-rule: oklch(86% 0.04 250);
+  --pd-marche-margin: color-mix(in oklch, var(--pd-color) 38%, var(--pd-paper));
+  --pd-marche-postit: oklch(90% 0.12 95);
+  --pd-marche-postit-ink: oklch(27% 0.04 85);
+}

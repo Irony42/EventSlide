@@ -30,6 +30,7 @@ import { TableToolbar } from './TableToolbar'
 import { TableRail } from './TableRail'
 import { TableSheets, type TableContent } from './TableSheet'
 import { ESSENTIEL } from './TableEssentiel'
+import { MARCHE } from './TableMarche'
 import {
   ColourPanel,
   CollectionPanel,
@@ -81,7 +82,7 @@ import printStyles from '../PrintKitPage.module.css'
 import styles from './TableWorkshop.module.css'
 
 /** The collections drawn so far; a later one is its component and one line here. */
-const DESIGNS: TableCollectionRegistry = { essentiel: ESSENTIEL }
+const DESIGNS: TableCollectionRegistry = { essentiel: ESSENTIEL, marche: MARCHE }
 
 /** A phone: the canvas is pinned on top, the rail is a bar at the bottom, the settings sit between. */
 const PHONE = '(max-width: 47.99rem)'
