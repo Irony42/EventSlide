@@ -568,3 +568,32 @@
     padding-inline: var(--space-2);
   }
 }
+
+/* The full-screen editor is up: the page's own editor stays mounted under it, out of sight. */
+.editor > [hidden] {
+  display: none;
+}
+
+.fsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.fsButton:hover:not(:disabled) {
+  background: var(--surface-dim);
+}
+
+.fsButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

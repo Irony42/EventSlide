@@ -28,6 +28,8 @@ export interface BookTrayProps {
   readonly onMore: () => void
   /** The cross, and Escape: pushes the drawer back (and gives up the choice, if one was going on). */
   readonly onClose: () => void
+  /** `foot`: a row of photographs along the foot of the stage (the full-screen editor), not a drawer on its right. */
+  readonly placement?: 'side' | 'foot'
 }
 
 /**
@@ -35,7 +37,16 @@ export interface BookTrayProps {
  * phone): the published photographs the plan does not place, most loved first, sixty at a time (the server's
  * order). They are only touchable when the host is replacing one. It takes no room while it is shut.
  */
-export function BookTray({ tray, open, choosing, busy, onChoose, onMore, onClose }: BookTrayProps) {
+export function BookTray({
+  tray,
+  open,
+  choosing,
+  busy,
+  onChoose,
+  onMore,
+  onClose,
+  placement = 'side',
+}: BookTrayProps) {
   const t = useTranslations()
   const e = t.bookEditor
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -51,7 +62,11 @@ export function BookTray({ tray, open, choosing, busy, onChoose, onMore, onClose
   }, [open])
   if (!open) return null
   return (
-    <aside id="book-tray" className={styles['tray']} aria-labelledby="book-tray-title">
+    <aside
+      id="book-tray"
+      className={cx(styles['tray'], placement === 'foot' && styles['foot'])}
+      aria-labelledby="book-tray-title"
+    >
       <div className={styles['head']}>
         <h2 id="book-tray-title" className={styles['title']}>
           {e.trayTitle}

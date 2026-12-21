@@ -5,7 +5,8 @@ import { cx } from '../../../design-system/classNames'
 import type { BookCaptionEdit, BookDraftDto, BookPreviewDto } from '../../../lib/api/dto'
 import { BookCaptionField } from './BookCaptionField'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { LAYOUT_SLOTS, layoutsFor, type PhotoPlace } from './bookEditorModel'
+import { BookLayoutTiles } from './BookLayoutTiles'
+import { layoutsFor, type PhotoPlace } from './bookEditorModel'
 import styles from './BookPhotoSheet.module.css'
 
 export interface BookPhotoSheetProps {
@@ -159,32 +160,13 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
       {layouts.length < 2 ? null : (
         <>
           <h3 className={styles['group']}>{e.layoutHeading(place.number)}</h3>
-          <div
-            className={styles['layouts']}
-            role="group"
-            aria-label={e.layoutHeading(place.number)}
-          >
-            {layouts.map((template) => (
-              <button
-                key={template}
-                type="button"
-                className={styles['layout']}
-                aria-pressed={page.template === template}
-                disabled={busy}
-                onClick={() => props.onLayout(template)}
-              >
-                <span className={styles['plan']} aria-hidden="true">
-                  {(LAYOUT_SLOTS[template] ?? []).map(([x, y, w, h], index) => (
-                    <i
-                      key={index}
-                      style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }}
-                    />
-                  ))}
-                </span>
-                <span>{(e.layouts as Record<string, string>)[template] ?? template}</span>
-              </button>
-            ))}
-          </div>
+          <BookLayoutTiles
+            layouts={layouts}
+            current={page.template}
+            label={e.layoutHeading(place.number)}
+            busy={busy}
+            onPick={props.onLayout}
+          />
         </>
       )}
       {mission ? null : (

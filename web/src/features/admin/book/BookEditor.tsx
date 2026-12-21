@@ -15,11 +15,13 @@ import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { Downloads } from '../AlbumBookPanel'
 import { BookCropDialog } from './BookCropDialog'
 import { BookDraftSettings } from './BookDraftSettings'
+import { BookFullscreen } from './BookFullscreen'
+import { EnterIcon } from './BookFsIcons'
 import { BookInspector } from './BookInspector'
 import { RedoIcon, UndoIcon } from './BookHistoryIcons'
 import type { BookLimits } from './bookOptions'
 import type { PageEdit } from './BookPageEdit'
-import { BookPhotoSheet } from './BookPhotoSheet'
+import { BookPhotoSheet, type BookPhotoSheetProps } from './BookPhotoSheet'
 import { BookProof, type ProofFix } from './BookProof'
 import { BookStatusLine } from './BookStatusLine'
 import { BookTexts } from './BookTexts'
@@ -118,8 +120,15 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const inMode = mode !== null || trayOpen
   const sheetUp = tab === 'edit' && selected !== null
   const [cropping, setCropping] = useState(false)
+  // The immersive editor (direction B of the 20/12 mock-ups): the face, the selection and the drawer stay this editor's own.
+  const [fullscreen, setFullscreen] = useState(false)
+  const fsButton = useRef<HTMLButtonElement>(null)
+  const leaveFullscreen = useCallback((): void => {
+    setFullscreen(false)
+    fsButton.current?.focus()
+  }, [])
   useEffect(() => {
-    if (!inMode && !sheetUp) return undefined
+    if (!inMode && !sheetUp && !fullscreen) return undefined
     const onKey = (event: KeyboardEvent): void => {
       // A dialog closed by Escape has already handled it. The key is heard on the whole page: on a phone the
       // focus stays on the book after a touch, not in the sheet.
@@ -127,11 +136,12 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       if (document.querySelector('dialog[open]') !== null) return
       if (trayOpen) closeTray()
       else if (inMode) setMode(null)
-      else setSelected(null)
+      else if (sheetUp) setSelected(null)
+      else leaveFullscreen()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [inMode, sheetUp, cropping, trayOpen, closeTray])
+  }, [inMode, sheetUp, cropping, trayOpen, closeTray, fullscreen, leaveFullscreen])
   const [validating, setValidating] = useState(false)
   const [big, setBig] = useState(false)
   const [reverting, setReverting] = useState(false)
@@ -180,6 +190,27 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     (label: string, onAction: () => void) => ({ label, onAction }),
     [],
   )
+
+  // « F » enters the immersive editor, and leaves it: not while a field takes the letter, nor under a dialog.
+  const canFullscreen = !locked && preview !== null
+  useEffect(() => {
+    if (!canFullscreen) return undefined
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key.toLowerCase() !== 'f' || event.defaultPrevented) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      )
+        return
+      if (document.querySelector('dialog[open]') !== null) return
+      event.preventDefault()
+      setFullscreen((now) => !now)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [canFullscreen])
 
   const doRedo = useCallback(async () => {
     const result = await d.redo()
@@ -372,6 +403,86 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   // Beside the book the panel is out only when there is something in it: the photograph's sheet, or the missions
   // taken out. The other tabs always have their panel.
   const inspectorOpen = tab !== 'edit' || locked || place !== null || hiddenMissions.length > 0
+  // What the photograph's sheet and the full-screen toolbar both act with: one set of handlers, one set of operations.
+  const sheetProps: BookPhotoSheetProps | null =
+    place !== null && preview !== null
+      ? {
+          place: place,
+          draft: draft,
+          preview: preview,
+          busy: d.saving,
+          mode,
+          onReplace: () => {
+            setMode('replace')
+            setTrayOpen(true)
+          },
+          onMove: () => setMode('move'),
+          onCrop: () => setCropping(true),
+          onResize: () =>
+            void run(
+              {
+                op: 'setTemplate',
+                page: place.pageId,
+                template: place.page.template === 'full' ? 'single' : 'full',
+              },
+              e.resized,
+            ),
+          onCover: () =>
+            void run(
+              {
+                op: 'setCover',
+                photoId: draft.edits.coverPhoto === place.photo.id ? null : place.photo.id,
+              },
+              e.coverSet,
+            ),
+          onRemove: () =>
+            void run({ op: 'removePhoto', photoId: place.photo.id }, e.removed).then((ok) => {
+              if (ok) select(null)
+            }),
+          onCaption: (caption) =>
+            void run({ op: 'setCaption', photoId: place.photo.id, caption }, e.captionChanged),
+          onCaptionType: (text) =>
+            d.type(`caption:${place.photo.id}`, {
+              op: 'setCaption',
+              photoId: place.photo.id,
+              caption: { mode: 'own', text },
+            }),
+          onCaptionCancel: () => d.cancelTyping(`caption:${place.photo.id}`),
+          onCaptionFlush: d.flushTyping,
+          onLayout: (template) =>
+            void run({ op: 'setTemplate', page: place.pageId, template }, e.layoutSet),
+          onResetPage: () => void run({ op: 'resetPage', page: place.pageId }, e.pageReset),
+          onRemoveMission: () =>
+            void run({ op: 'deletePage', page: place.pageId }, e.missionRemoved).then((ok) => {
+              if (ok) select(null)
+            }),
+          onCancelMode: () => setMode(null),
+          onClose: () => select(null),
+        }
+      : null
+  const trayFor = (placement: 'side' | 'foot'): React.JSX.Element => (
+    <BookTray
+      tray={draft.tray}
+      open={trayOpen}
+      choosing={mode === 'replace'}
+      busy={d.saving}
+      placement={placement}
+      onChoose={(photoId) => {
+        if (place === null) return
+        void run(
+          { op: 'replacePhoto', page: place.pageId, slot: place.slot, photoId },
+          e.replaced,
+        ).then((ok) => {
+          if (!ok) return
+          setMode(null)
+          setTrayOpen(false)
+          setSelected(photoId)
+        })
+      }}
+      onMore={d.moreTray}
+      onClose={closeTray}
+    />
+  )
   const statusLine = (
     <BookStatusLine
       badge={locked ? e.badgeValidated : e.badgeDraft}
@@ -395,7 +506,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
   return (
     <div className={styles['editor']} data-book-editor>
-      <header className={styles['top']}>
+      <header className={styles['top']} hidden={fullscreen}>
         <div className={styles['headline']}>
           <h1 className={styles['title']}>{t.admin.book}</h1>
           <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
@@ -403,6 +514,16 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           </p>
           {locked ? null : (
             <div className={styles['history']}>
+              <button
+                ref={fsButton}
+                type="button"
+                className={styles['fsButton']}
+                onClick={() => setFullscreen(true)}
+                disabled={preview === null}
+              >
+                <EnterIcon />
+                <span>{e.fsEnter}</span>
+              </button>
               <IconButton
                 variant="solid"
                 icon={<UndoIcon />}
@@ -450,7 +571,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         </div>
       </header>
 
-      <div className={styles['notices']}>
+      <div className={styles['notices']} hidden={fullscreen}>
         {d.error === null ? null : (
           <Notice tone="warning" variant="inline" role="alert">
             {d.error}{' '}
@@ -476,6 +597,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
       <div
         className={styles['body']}
+        hidden={fullscreen}
         data-tab={tab}
         data-panel={tab === 'edit' && !locked ? 'inspector' : 'column'}
         data-sheet={tab === 'edit' && place !== null && !locked ? 'open' : 'closed'}
@@ -549,67 +671,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 void run({ op: 'ackProof', key, acked }, acked ? e.acked : e.unacked)
               }
             />
-          ) : place !== null && preview !== null ? (
-            <BookPhotoSheet
-              place={place}
-              draft={draft}
-              preview={preview}
-              busy={d.saving}
-              mode={mode}
-              onReplace={() => {
-                setMode('replace')
-                setTrayOpen(true)
-              }}
-              onMove={() => setMode('move')}
-              onCrop={() => setCropping(true)}
-              onResize={() =>
-                void run(
-                  {
-                    op: 'setTemplate',
-                    page: place.pageId,
-                    template: place.page.template === 'full' ? 'single' : 'full',
-                  },
-                  e.resized,
-                )
-              }
-              onCover={() =>
-                void run(
-                  {
-                    op: 'setCover',
-                    photoId: draft.edits.coverPhoto === place.photo.id ? null : place.photo.id,
-                  },
-                  e.coverSet,
-                )
-              }
-              onRemove={() =>
-                void run({ op: 'removePhoto', photoId: place.photo.id }, e.removed).then((ok) => {
-                  if (ok) select(null)
-                })
-              }
-              onCaption={(caption) =>
-                void run({ op: 'setCaption', photoId: place.photo.id, caption }, e.captionChanged)
-              }
-              onCaptionType={(text) =>
-                d.type(`caption:${place.photo.id}`, {
-                  op: 'setCaption',
-                  photoId: place.photo.id,
-                  caption: { mode: 'own', text },
-                })
-              }
-              onCaptionCancel={() => d.cancelTyping(`caption:${place.photo.id}`)}
-              onCaptionFlush={d.flushTyping}
-              onLayout={(template) =>
-                void run({ op: 'setTemplate', page: place.pageId, template }, e.layoutSet)
-              }
-              onResetPage={() => void run({ op: 'resetPage', page: place.pageId }, e.pageReset)}
-              onRemoveMission={() =>
-                void run({ op: 'deletePage', page: place.pageId }, e.missionRemoved).then((ok) => {
-                  if (ok) select(null)
-                })
-              }
-              onCancelMode={() => setMode(null)}
-              onClose={() => select(null)}
-            />
+          ) : sheetProps !== null ? (
+            <BookPhotoSheet {...sheetProps} />
           ) : hiddenMissions.length > 0 ? (
             <section className={styles['intro']}>
               <h2 className={styles['introTitle']}>{e.missionsOut}</h2>
@@ -663,31 +726,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           </div>
         </section>
 
-        {locked ? null : (
-          <BookTray
-            tray={draft.tray}
-            open={trayOpen}
-            choosing={mode === 'replace'}
-            busy={d.saving}
-            onChoose={(photoId) => {
-              if (place === null) return
-              void run(
-                { op: 'replacePhoto', page: place.pageId, slot: place.slot, photoId },
-                e.replaced,
-              ).then((ok) => {
-                if (!ok) return
-                setMode(null)
-                setTrayOpen(false)
-                setSelected(photoId)
-              })
-            }}
-            onMore={d.moreTray}
-            onClose={closeTray}
-          />
-        )}
+        {locked || fullscreen ? null : trayFor('side')}
       </div>
 
-      <div className={styles['barActions']}>
+      <div className={styles['barActions']} hidden={fullscreen}>
         <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
           {e.browse}
         </Button>
@@ -715,6 +757,40 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           </>
         )}
       </div>
+
+      {fullscreen && preview !== null && !locked ? (
+        <BookFullscreen
+          preview={preview}
+          face={face}
+          onFace={setFace}
+          settled={d.settled}
+          edit={edit}
+          pageMarks={marks.pages}
+          overflowKeys={overflowKeys}
+          info={[
+            locked ? e.badgeValidated : e.badgeDraft,
+            summary,
+            !d.settled ? t.bookPage.refreshing : '',
+          ]
+            .filter((part) => part !== '')
+            .join(' · ')}
+          canUndo={d.canUndo}
+          canRedo={d.canRedo}
+          saving={d.saving}
+          onUndo={() => void doUndo()}
+          onRedo={() => void doRedo()}
+          validateDisabled={d.saving || !d.settled || tooLong.length > 0 || redCount > 0}
+          validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
+          onValidate={() => setValidating(true)}
+          sheet={sheetProps}
+          hiddenMissions={hiddenMissions}
+          onRestoreMission={(missionId) =>
+            void run({ op: 'restoreMission', missionId }, e.missionRestored)
+          }
+          tray={trayFor('foot')}
+          onExit={leaveFullscreen}
+        />
+      ) : null}
 
       {place === null || preview === null ? null : (
         <BookCropDialog

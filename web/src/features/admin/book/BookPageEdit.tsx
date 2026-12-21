@@ -85,6 +85,7 @@ export function BookPageEdit({
             aria-label={label}
             aria-pressed={edit.selected === photo.id}
             data-photo={photo.id}
+            data-page={id}
             draggable
             onClick={() => edit.onPick(at, photo.id)}
             onDragStart={(event) => {
