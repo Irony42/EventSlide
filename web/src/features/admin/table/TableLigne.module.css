@@ -1,0 +1,505 @@
+/*
+ * Ligne (spec 52 §4): the lengths are the mock-up's (`maquettes/table-defis-menu-2026-12-21`,
+ * `.lig-*`), in `cqw`. Barlow for reading, Barlow Condensed for the signs. The host's colour is the
+ * line and the badges; the enamel blue and green are tokens (`--lig-*`, `tokens.css`).
+ *
+ * Stations, line and ring are fixed `cqw` (stations 5.2, line left 7.6 and 2.8 wide, ring pulled
+ * 0.6 back): the list's own size changes when its text is fitted, so nothing that must line up with
+ * the line may be in `em`.
+ */
+
+.defisIn,
+.carte,
+.menu,
+.front,
+.back {
+  font-family: 'Barlow', var(--font-sans);
+  color: var(--lig-encre);
+  background: var(--pd-paper);
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pd-color);
+  color: var(--pd-on-color);
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  line-height: 1;
+  flex: none;
+}
+
+/* The plan of the line: challenges. */
+.defisIn {
+  padding: 0 0 6cqw;
+}
+
+.top {
+  flex-shrink: 0;
+  background: var(--lig-email);
+  color: var(--pd-paper);
+  padding: 5cqw 6cqw;
+  display: flex;
+  align-items: center;
+  gap: 3.5cqw;
+  box-shadow: inset 0 -1.2cqw 0 var(--lig-cadre);
+}
+
+.topRound {
+  inline-size: 13cqw;
+  block-size: 13cqw;
+  font-size: 8cqw;
+}
+
+.topText {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.topTitle {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 7.4cqw;
+  line-height: 1.2;
+}
+
+.topEvent {
+  font-size: 3.8cqw;
+  line-height: 1.2;
+  max-block-size: 9.5cqw;
+  opacity: 0.92;
+}
+
+.stops {
+  position: relative;
+  font-size: 4.5cqw;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5cqw;
+  padding: 4.5cqw 6cqw 0;
+}
+
+.stops::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 7.6cqw;
+  inline-size: 2.8cqw;
+  inset-block-start: 6cqw;
+  inset-block-end: 0;
+  background: var(--pd-color);
+}
+
+.stops li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6cqw 1fr;
+  gap: 3cqw;
+  min-block-size: 5.2cqw;
+  align-items: center;
+}
+
+.station {
+  inline-size: 5.2cqw;
+  block-size: 5.2cqw;
+  margin-inline-start: 0.4cqw;
+  border-radius: 50%;
+  background: var(--pd-paper);
+  border: 0.9cqw solid var(--lig-encre);
+  box-sizing: border-box;
+}
+
+.link {
+  flex: none;
+  block-size: 4cqw;
+  margin-inline-start: 7.6cqw;
+  inline-size: 2.8cqw;
+  background: var(--pd-color);
+  margin-block-end: -0.4cqw;
+}
+
+.term {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 3.5cqw;
+  padding: 0 6cqw;
+  position: relative;
+}
+
+.ring {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 7.2cqw;
+  block-size: 7.2cqw;
+  border-radius: 50%;
+  border: 1.6cqw solid var(--lig-encre);
+  background: var(--pd-paper);
+  margin-inline-start: -0.6cqw;
+}
+
+.termText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+}
+
+.terminus {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 5.6cqw;
+  line-height: 1.2;
+  color: var(--lig-email);
+}
+
+.termHow {
+  font-size: 3.6cqw;
+  line-height: 1.25;
+  max-block-size: 18cqw;
+}
+
+/* The station sign: one challenge. */
+.carte {
+  margin: 2.4cqw;
+  border-radius: 3cqw;
+  background: var(--lig-email);
+  color: var(--pd-paper);
+  box-shadow:
+    inset 0 0 0 1.6cqw var(--lig-cadre),
+    inset 0 0 0 2.4cqw var(--pd-paper),
+    0 0 0 2.4cqw var(--lig-email);
+  padding: 8cqw 7cqw 6cqw;
+  gap: 4cqw;
+}
+
+.row {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+
+.cardRound {
+  inline-size: 13cqw;
+  block-size: 13cqw;
+  font-size: 7.6cqw;
+}
+
+.rowText {
+  flex: 1;
+  min-inline-size: 0;
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 600;
+  font-size: 5cqw;
+  line-height: 1.2;
+}
+
+.prompt {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 10cqw;
+  line-height: 1.15;
+  display: flex;
+  align-items: center;
+}
+
+.cardFoot {
+  flex-shrink: 0;
+  background: var(--pd-paper);
+  color: var(--lig-encre);
+  border-radius: 1.8cqw;
+  padding: 3cqw;
+  display: flex;
+  gap: 3cqw;
+  align-items: center;
+}
+
+.cardFootText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+}
+
+.transfer {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 5.2cqw;
+  line-height: 1.2;
+  color: var(--lig-email);
+}
+
+.cardCta {
+  font-size: 4.3cqw;
+  line-height: 1.2;
+  max-block-size: 22cqw;
+}
+
+/* The direction signs: the menu. */
+.menu {
+  padding: 8cqw 7cqw 7cqw;
+  gap: 4cqw;
+}
+
+.head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 3.5cqw;
+}
+
+.headRound {
+  inline-size: 17cqw;
+  block-size: 17cqw;
+  font-size: 10cqw;
+}
+
+.headText {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.headLine {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 8cqw;
+  line-height: 1.2;
+}
+
+.headSub {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 500;
+  font-size: 5cqw;
+  line-height: 1.2;
+  color: var(--lig-doux);
+}
+
+.menuEvent {
+  font-size: 4.6cqw;
+  line-height: 1.2;
+  max-block-size: 12cqw;
+  color: var(--lig-doux);
+}
+
+.courses {
+  font-size: 4.7cqw;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.8em;
+}
+
+.sign {
+  background: var(--lig-email);
+  color: var(--pd-paper);
+  border-radius: 0.35em;
+  padding: 0.28em 0.55em 0.3em;
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 1.12em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+  box-shadow:
+    inset 0 0 0 0.1em var(--pd-paper),
+    0 0 0 0.07em var(--lig-email);
+  margin-block-end: 0.35em;
+}
+
+.arrow {
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  flex: none;
+}
+
+.dishes {
+  padding-inline-start: 0.55em;
+}
+
+.or {
+  display: block;
+  font-size: 0.78em;
+  color: var(--lig-gris);
+}
+
+.blanks {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+
+.blanks > span {
+  display: block;
+  border-block-end: 0.3cqw dotted var(--lig-gris);
+  block-size: 6cqw;
+}
+
+.menuTerm {
+  flex-shrink: 0;
+  display: flex;
+  gap: 4cqw;
+  align-items: center;
+  border-block-start: 0.6cqw solid var(--lig-encre);
+  padding-block-start: 4cqw;
+}
+
+.menuTermText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+}
+
+.transferPhotos {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 5.8cqw;
+  line-height: 1.2;
+  color: var(--lig-email);
+}
+
+.menuCta {
+  font-size: 4.2cqw;
+  line-height: 1.25;
+  max-block-size: 18cqw;
+}
+
+/* The street plate: the name card, room side. */
+.front {
+  margin: 1.6cqw;
+  border-radius: 3.4cqw;
+  background: radial-gradient(
+    120% 90% at 30% 15%,
+    var(--lig-email-clair),
+    var(--lig-email) 60%,
+    var(--lig-email-sombre)
+  );
+  box-shadow:
+    inset 0 0 0 1.8cqw var(--lig-cadre),
+    inset 0 0 0 2.6cqw var(--pd-paper),
+    0 0 0 1.6cqw var(--pd-paper);
+  color: var(--pd-paper);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6.5cqw 6cqw 2.5cqw;
+}
+
+/* The table: a small plate hung on the top edge. */
+.cartouche {
+  position: absolute;
+  inset-block-start: 1.2cqw;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  background: var(--lig-email);
+  border: 0.5cqw solid var(--pd-paper);
+  border-radius: 1.8cqw;
+  padding: 0.5cqw 3cqw 0.4cqw;
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 600;
+  font-size: 3.6cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-inline-size: 70cqw;
+  letter-spacing: 0.03em;
+}
+
+.place {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 600;
+  font-size: 4.4cqw;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* The name has a box of its own: a long one never reaches « PLACE ». */
+.plateName {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 10.5cqw;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  block-size: 27cqw;
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.plateNameIn {
+  display: block;
+  max-inline-size: 100%;
+}
+
+/* The back: the interchange. */
+.back {
+  flex-direction: row;
+  padding: 5cqw 5cqw 5cqw 6cqw;
+  gap: 4cqw;
+  align-items: center;
+}
+
+.backText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqw;
+}
+
+.corr {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+
+.corrRound {
+  inline-size: 7cqw;
+  block-size: 7cqw;
+  font-size: 4.4cqw;
+}
+
+.corrText {
+  flex: 1;
+  min-inline-size: 0;
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 700;
+  font-size: 5cqw;
+  line-height: 1.2;
+  color: var(--lig-email);
+}
+
+.hello {
+  font-weight: 600;
+  font-size: 5cqw;
+  line-height: 1.15;
+  max-block-size: 17cqw;
+}
+
+.say {
+  font-size: 3.5cqw;
+  line-height: 1.3;
+  max-block-size: 14cqw;
+}
+
+.meal {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 600;
+  font-size: 3.9cqw;
+  line-height: 1.2;
+  color: var(--lig-email);
+  max-block-size: 10cqw;
+}
