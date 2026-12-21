@@ -5,7 +5,7 @@
   inset-block: 0;
   inset-inline-end: 0;
   z-index: var(--z-nav);
-  inline-size: min(100%, 18.75rem);
+  inline-size: min(100%, 22rem);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

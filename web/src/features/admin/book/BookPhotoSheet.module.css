@@ -163,3 +163,10 @@
   text-align: center;
   line-height: 1.2;
 }
+
+/* Beside the book, in the inspector: one action to a row, so every label reads on one line. */
+@container editor (min-width: 40.0625rem) {
+  .buttons {
+    grid-template-columns: 1fr;
+  }
+}
