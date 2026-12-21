@@ -13,6 +13,7 @@
 .back {
   font-family: var(--pd-font-caslon);
   color: var(--pd-hot-night);
+  text-align: start;
 }
 
 .crest {
@@ -32,11 +33,11 @@
 }
 
 .captionTitle {
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-style: italic;
   font-weight: 500;
   font-size: 5.4cqw;
-  line-height: 1.2;
+  line-height: 1.5;
   color: var(--pd-tone);
 }
 
@@ -76,12 +77,12 @@
 }
 
 .defisTitle {
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-style: italic;
   font-weight: 500;
   font-size: 11cqw;
-  line-height: 1.1;
-  max-block-size: 12.2cqw;
+  line-height: 1.5;
+  max-block-size: 16.7cqw;
 }
 
 .defisEvent {
@@ -155,13 +156,13 @@
 }
 
 .slipTitle {
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-style: italic;
   font-weight: 500;
   font-size: 9.4cqw;
-  line-height: 1.1;
+  line-height: 1.5;
   color: var(--pd-tone);
-  max-block-size: 21cqw;
+  max-block-size: 28.6cqw;
 }
 
 .field {
@@ -264,21 +265,21 @@
 }
 
 .menuEvent {
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-weight: 700;
   font-size: 6.4cqw;
-  line-height: 1.1;
-  max-block-size: 14.2cqw;
+  line-height: 1.5;
+  max-block-size: 19.6cqw;
 }
 
 .menuSub {
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-style: italic;
   font-weight: 500;
   font-size: 4.6cqw;
-  line-height: 1.2;
+  line-height: 1.5;
   color: var(--pd-tone);
-  max-block-size: 6cqw;
+  max-block-size: 7.1cqw;
 }
 
 .rule {
@@ -299,7 +300,7 @@
 
 .courses h4 {
   margin: 0 0 0.2em;
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-style: italic;
   font-weight: 500;
   font-size: 1.12em;
@@ -382,9 +383,8 @@
 .fob::before {
   content: '';
   position: absolute;
-  inset: 1.4cqw 1.4cqw 1.4cqw 3cqw;
+  inset: 1.4cqw 1.4cqw 1.4cqw 11cqw;
   border: 0.3cqw solid var(--pd-hot-gold);
-  clip-path: polygon(0 50%, 9% 2%, 100% 2%, 100% 98%, 9% 98%);
   border-radius: 0 2cqw 2cqw 0;
   pointer-events: none;
 }
@@ -402,7 +402,7 @@
 }
 
 .fobTable {
-  font-family: var(--pd-font-barlow);
+  font-family: var(--pd-font-condensed);
   font-weight: 500;
   letter-spacing: 0.16em;
   font-size: 3.4cqw;
@@ -411,11 +411,11 @@
 }
 
 .fobName {
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-style: italic;
   font-weight: 500;
   font-size: 9.6cqw;
-  line-height: 1.15;
+  line-height: 1.5;
   inline-size: 100%;
   block-size: 24cqw;
   display: flex;
@@ -448,7 +448,7 @@
 }
 
 .dnd {
-  font-family: var(--pd-font-barlow);
+  font-family: var(--pd-font-condensed);
   font-weight: 500;
   letter-spacing: 0.14em;
   font-size: 3.2cqw;
@@ -457,12 +457,12 @@
 }
 
 .hi {
-  font-family: var(--pd-font-bodoni);
+  font-family: var(--pd-font-moda);
   font-style: italic;
   font-weight: 500;
   font-size: 6.4cqw;
-  line-height: 1.15;
-  max-block-size: 17cqw;
+  line-height: 1.5;
+  max-block-size: 19.6cqw;
 }
 
 .say {

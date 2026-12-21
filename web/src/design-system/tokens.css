@@ -3114,4 +3114,8 @@
   --pd-jeu-green: #1f7a45;
   --pd-jeu-bronze: #8a6400;
   --pd-font-caslon: 'Libre Caslon Text', ui-serif, Georgia, serif;
+  --pd-font-moda: 'Bodoni Moda', 'Didot', serif;
+  --pd-font-condensed: 'Barlow Condensed', var(--font-sans);
+  --pd-font-franklin-text: 'Libre Franklin', 'Helvetica Neue', Arial, sans-serif;
+  --pd-font-fraunces-text: 'Fraunces', ui-serif, Georgia, serif;
 }

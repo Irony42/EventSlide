@@ -55,12 +55,14 @@ describe('the challenges of a collection', () => {
       widthMm: 95,
       heightMm: 200,
       perSheet: 3,
+      qrShare: 0.28,
       landscape: true,
     })
     expect(tableFaceOf('defis', 'board')).toMatchObject({
       widthMm: 287,
       heightMm: 200,
       perSheet: 1,
+      qrShare: 0.185,
       landscape: true,
     })
   })
