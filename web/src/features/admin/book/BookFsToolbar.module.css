@@ -87,6 +87,11 @@
     max-inline-size: none;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
+
+  .row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 .popover {

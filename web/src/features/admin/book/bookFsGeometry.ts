@@ -30,15 +30,16 @@ export const centred = (centre: number, width: number, stage: number): number =>
   clamp(centre - width / 2, FS_GAP, stage - width - FS_GAP)
 
 /**
- * Where the toolbar goes for the photograph `photo`: inside its box near the bottom edge when the box is tall enough
- * to hold it and still show the selection outline, else just below it, else just above it, else pinned to the foot
+ * Where the toolbar goes for the photograph `photo`: inside its box near the bottom edge when the box is big enough
+ * (wide and tall) to hold it and still show the selection outline, else just below it, else just above it, else pinned to the foot
  * of the stage. Never off the stage, never over the outline of the selection (the outline is the box's edge).
  */
 export function placeToolbar(photo: Box, tool: Size, stage: Size): Point {
   const left = centred(photo.left + photo.width / 2, tool.width, stage.width)
   const bottom = photo.top + photo.height
-  if (photo.height >= tool.height + 2 * FS_GAP + 6)
-    return { left, top: bottom - tool.height - FS_GAP }
+  const roomy =
+    photo.height >= tool.height + 2 * FS_GAP + 6 && photo.width >= tool.width + 2 * FS_GAP
+  if (roomy) return { left, top: bottom - tool.height - FS_GAP }
   const room = stage.height - FS_GAP - tool.height
   if (bottom + FS_GAP <= room) return { left, top: bottom + FS_GAP }
   const above = photo.top - FS_GAP - tool.height

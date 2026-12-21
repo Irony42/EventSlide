@@ -96,7 +96,9 @@ export function BookFullscreen(props: BookFullscreenProps) {
 
   useEffect(() => rootRef.current?.focus(), [])
 
-  const onMove = useCallback((event: React.MouseEvent<HTMLElement>): void => {
+  const onMove = useCallback((event: React.PointerEvent<HTMLElement>): void => {
+    // A finger has no hover: a tap near the foot must not pull the strip up under the toolbar.
+    if (event.pointerType !== 'mouse') return
     const rect = event.currentTarget.getBoundingClientRect()
     const inFilm = (event.target as Element).closest('[data-part="strip"]') !== null
     setNear(inFilm || event.clientY >= rect.bottom - FILM_ZONE_PX)
@@ -114,7 +116,12 @@ export function BookFullscreen(props: BookFullscreenProps) {
       data-book-fullscreen
     >
       <header className={styles['bar']}>
-        <Button variant="secondary" className={styles['quit']} onClick={onExit}>
+        <Button
+          variant="secondary"
+          className={styles['quit']}
+          onClick={onExit}
+          aria-label={e.fsExit}
+        >
           <span className={styles['glyph']}>
             <ExitIcon />
           </span>
@@ -196,6 +203,7 @@ export function BookFullscreen(props: BookFullscreenProps) {
             type="button"
             className={cx(styles['plain'], styles['pagesButton'])}
             aria-pressed={pages}
+            aria-label={e.fsPages}
             onClick={() => setPages((now) => !now)}
           >
             <span className={styles['glyph']}>
@@ -216,8 +224,8 @@ export function BookFullscreen(props: BookFullscreenProps) {
 
       <div
         className={styles['book']}
-        onMouseMove={onMove}
-        onMouseLeave={() => setNear(false)}
+        onPointerMove={onMove}
+        onPointerLeave={() => setNear(false)}
         onFocusCapture={(event) =>
           setFocused((event.target as Element).closest('[data-part="strip"]') !== null)
         }

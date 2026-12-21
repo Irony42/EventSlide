@@ -10,9 +10,14 @@ describe('placeToolbar', () => {
     expect(at).toEqual({ left: 350, top: 500 - 56 - FS_GAP })
   })
 
+  it('goes below a box too narrow to hold it', () => {
+    const at = placeToolbar({ left: 300, top: 100, width: 300, height: 300 }, tool, stage)
+    expect(at.top).toBe(400 + FS_GAP)
+  })
+
   it('goes below a box too short to hold it', () => {
-    const at = placeToolbar({ left: 300, top: 100, width: 200, height: 100 }, tool, stage)
-    expect(at.top).toBe(200 + FS_GAP)
+    const at = placeToolbar({ left: 300, top: 100, width: 200, height: 60 }, tool, stage)
+    expect(at.top).toBe(160 + FS_GAP)
   })
 
   it('goes above a short box at the foot of the stage', () => {
@@ -21,7 +26,7 @@ describe('placeToolbar', () => {
   })
 
   it('is pinned to the foot when there is no room above nor below', () => {
-    const at = placeToolbar({ left: 0, top: 0, width: 200, height: 590 }, tool, {
+    const at = placeToolbar({ left: 0, top: 0, width: 200, height: 60 }, tool, {
       width: 1000,
       height: 100,
     })

@@ -123,10 +123,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   // The immersive editor (direction B of the 20/12 mock-ups): the face, the selection and the drawer stay this editor's own.
   const [fullscreen, setFullscreen] = useState(false)
   const fsButton = useRef<HTMLButtonElement>(null)
-  const leaveFullscreen = useCallback((): void => {
-    setFullscreen(false)
-    fsButton.current?.focus()
-  }, [])
+  const leaveFullscreen = useCallback((): void => setFullscreen(false), [])
+  // The button that asked takes the focus back once the page's own editor is in sight again.
+  const wasFullscreen = useRef(false)
+  useEffect(() => {
+    if (wasFullscreen.current && !fullscreen) fsButton.current?.focus()
+    wasFullscreen.current = fullscreen
+  }, [fullscreen])
   useEffect(() => {
     if (!inMode && !sheetUp && !fullscreen) return undefined
     const onKey = (event: KeyboardEvent): void => {
