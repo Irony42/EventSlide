@@ -19,17 +19,36 @@
   border-block-end: none;
 }
 
+/* The address claims a readable width before anything sits beside it: on a phone the buttons
+   wrap under it instead of breaking it in the middle of a word. */
 .identity {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
 }
 
 .email {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   line-height: var(--leading-snug);
+}
+
+/* The role, then the name the person chose, on one line under the address. */
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Pushed to the end of the row, and to the end of their own line once wrapped. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 .meta {
@@ -39,6 +58,7 @@
 
 /* Why the revoke button is absent, in words, where the button would have been. */
 .locked {
+  margin-inline-start: auto;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
