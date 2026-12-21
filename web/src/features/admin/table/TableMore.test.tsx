@@ -7,6 +7,7 @@ import { DEFAULT_PEOPLE_SETTINGS } from './tablePeople'
 import { isTablePanel, tablePanelAfterKey } from './tablePanels'
 import { fr } from '../../../lib/i18n/fr'
 import {
+  aGuestInviteHost,
   aMission,
   anEventDto,
   fakeApi,
@@ -137,5 +138,46 @@ describe('the Table screen’s rail and toolbar', () => {
       'href',
       '/admin/events/fete/invitations',
     )
+  })
+
+  it('says the invitation shows the menu when it is on, with no link to switch it on', async () => {
+    renderWithProviders(<PrintKitPage />, {
+      api: fakeApi({
+        getEvent: vi.fn(async () => anEventDto({ slug: 'fete', name: 'Fête', status: 'live' })),
+        guestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost({ enabled: true }) })),
+      }),
+      route: '/admin/events/fete/print/table?object=menu',
+      path: '/admin/events/:slug/print/*',
+    })
+    await flushPromises()
+    expect(await screen.findByText(fr.admin.tableMenuInviteOn)).toBeVisible()
+    expect(screen.queryByRole('link', { name: fr.admin.tableMenuInviteLink })).toBeNull()
+  })
+
+  it('lists the challenges with a way to edit them for a host, and without one for a moderator', async () => {
+    const make = (role: 'owner' | 'moderator') =>
+      fakeApi({
+        getEvent: vi.fn(async () =>
+          anEventDto({ slug: 'fete', name: 'Fête', status: 'live', role }),
+        ),
+        listMissions: vi.fn(async () => ({ items: [aMission({ prompt: 'Un selfie' })] })),
+      })
+    const open = async (role: 'owner' | 'moderator') => {
+      const view = renderWithProviders(<PrintKitPage />, {
+        api: make(role),
+        route: '/admin/events/fete/print/table',
+        path: '/admin/events/:slug/print/*',
+      })
+      await flushPromises()
+      await userEvent.setup().click(screen.getByRole('tab', { name: fr.admin.tablePanelContent }))
+      return view
+    }
+    const host = await open('owner')
+    expect(screen.getAllByText('Un selfie').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: fr.admin.tableMissionsEdit })).toBeVisible()
+    host.unmount()
+    await open('moderator')
+    expect(screen.getAllByText('Un selfie').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: fr.admin.tableMissionsEdit })).toBeNull()
   })
 })
