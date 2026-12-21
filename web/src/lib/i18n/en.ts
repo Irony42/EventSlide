@@ -2298,7 +2298,7 @@ export const en: UiText = {
     siteSnippet: {
       button: 'For a website or invitation',
       title: 'Put the link on your wedding website or online invitation',
-      help: 'Paste it into a page of your site (Zola, Wix, Mariages.net…). Guests who open it before the party see that it has not started yet. After the party, this link leads nowhere: replace it with the album link.',
+      help: 'Paste it into a page of your site (Zola, The Knot, Wix…). Guests who open it before the party see that it has not started yet. After the party, this link leads nowhere: replace it with the album link.',
       tabsLabel: 'Format to copy',
       textTab: 'Text',
       htmlTab: 'HTML',
@@ -2308,7 +2308,7 @@ export const en: UiText = {
       downloadQr: 'Download the QR (PNG)',
       qrFailed: 'The QR image could not be created. Try again, or try another browser.',
       rotateReminder:
-        'If you change the party code, this link will stop working: replace it on your site.',
+        'If you change the event code, this link will stop working: replace it on your site.',
       albumFold: 'For your website or invitation',
       albumHint:
         'Paste the text or the HTML into a page of your site. Copy it now: once you leave this page, the link is not shown again.',
@@ -2424,7 +2424,7 @@ export const en: UiText = {
         wedding: 'Wedding',
         birthday: 'Birthday',
         family: 'Family celebration',
-        season: 'Year-end festivities',
+        season: 'Holiday season',
         friends: 'Night with friends',
         company: 'Company event',
       },

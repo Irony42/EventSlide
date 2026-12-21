@@ -3,7 +3,7 @@ import { evening, guest, type IdeaTable } from '../ideaTypes'
 export const itIdeas: IdeaTable = {
   any: [
     guest('Un selfie con qualcuno appena conosciuto'),
-    guest('Il dettaglio della decorazione più bello'),
+    guest('Il dettaglio più bello della decorazione'),
     guest('Due persone che ridono a crepapelle'),
     guest('Il piatto prima del primo boccone'),
     guest('Qualcuno che balla come se nessuno guardasse'),
@@ -15,7 +15,7 @@ export const itIdeas: IdeaTable = {
     guest('Un selfie con gli sposi'),
     evening('Il primo ballo'),
     guest('Un brindisi verso l’obiettivo'),
-    evening('La torta nuziale prima della prima fetta'),
+    evening('La torta nuziale prima del taglio'),
     guest('Le scarpe sulla pista da ballo'),
     guest('La risata più bella del tavolo'),
     guest('Le fedi in primo piano'),
@@ -49,11 +49,11 @@ export const itIdeas: IdeaTable = {
     guest('La tavola di festa vista dall’alto'),
     guest('Un bacio sotto il vischio'),
     evening('Tutti i calici alzati'),
-    guest('Un regalo mentre viene scartato'),
+    guest('Un regalo appena scartato'),
   ],
   friends: [
     evening('Tutta la banda nell’inquadratura'),
-    guest('La risata più rumorosa della serata'),
+    guest('La risata più fragorosa della serata'),
     guest('Due che ballano'),
     guest('La camicia più audace'),
     guest('L’aperitivo in primo piano'),
@@ -64,7 +64,7 @@ export const itIdeas: IdeaTable = {
   company: [
     evening('Tutta la squadra riunita'),
     guest('Il collega di scrivania, finalmente in foto'),
-    guest('Il miglior pitch della serata'),
+    guest('Il miglior discorso della serata'),
     guest('Un badge portato al contrario'),
     guest('Un selfie con qualcuno di un altro reparto'),
     guest('Un brindisi per l’anno che finisce'),

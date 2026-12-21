@@ -922,7 +922,7 @@ export const pt: UiText = {
     joinCode: 'Código da festa',
     rotateJoinCode: 'Trocar o código',
     rotateJoinCodeHint:
-      'Os QR codes já impressos e o link já enviado ou colocado em um site deixarão de funcionar: será preciso reimprimi-los e reenviá-lo. Os convidados já conectados continuam conectados.',
+      'Os QR codes já impressos e o link já enviado ou colocado em um site deixarão de funcionar: será preciso reimprimi-los e substituir o link enviado ou publicado. Os convidados já conectados continuam conectados.',
     openWall: 'Abrir o telão',
     remoteTile: 'Controle remoto',
     openModeration: 'Moderar',
@@ -1791,7 +1791,7 @@ export const pt: UiText = {
     siteSnippet: {
       button: 'Para um site ou convite',
       title: 'Colocar o link no site do casamento ou no convite online',
-      help: 'Cole-o em uma página do seu site (Zola, Wix, Casamentos.com.br…). Os convidados que o abrirem antes da festa verão que ela ainda não começou. Depois da festa, este link não leva mais a lugar nenhum: troque-o pelo link do álbum.',
+      help: 'Cole em uma página do seu site (Wix, Casamentos.com.br, Zankyou…). Os convidados que o abrirem antes da festa verão que ela ainda não começou. Depois da festa, este link não leva mais a lugar nenhum: troque-o pelo link do álbum.',
       tabsLabel: 'Formato para copiar',
       textTab: 'Texto',
       htmlTab: 'HTML',
@@ -1914,7 +1914,7 @@ export const pt: UiText = {
         family: 'Festa de família',
         season: 'Festas de fim de ano',
         friends: 'Noite entre amigos',
-        company: 'Empresa',
+        company: 'Evento de empresa',
       },
       language: (language: string) => `Idioma das ideias: ${language}, o da festa.`,
       add: 'Adicionar',

@@ -25,7 +25,7 @@ export const SITE_SNIPPET_TEXTS: Readonly<Record<Locale, SiteSnippetTexts>> = {
   },
   en: {
     lead: 'On the day, share your photos with us:',
-    noApp: 'No app needed. The party code:',
+    noApp: 'No app needed. The event code:',
   },
   de: {
     lead: 'Teilen Sie am Tag der Feier Ihre Fotos mit uns:',
