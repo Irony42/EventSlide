@@ -52,6 +52,8 @@ export interface ListedPerson {
   /** `null` for an added name. */
   readonly replyId: string | null
   readonly position: number
+  /** For a companion nobody named (`name` is empty): the guest’s first name. */
+  readonly ofGuest: string | null
 }
 
 /** A card to print. */
@@ -64,6 +66,8 @@ export interface TablePerson {
   readonly meal: string | null
   /** `''` when none. */
   readonly table: string
+  /** As on {@link ListedPerson}: set when the name is empty. */
+  readonly ofGuest: string | null
 }
 
 const clean = (text: string): string => text.replace(/\s+/g, ' ').trim()
@@ -79,12 +83,12 @@ export const headcountOf = (reply: RsvpDto): number => Math.max(1, reply.adults 
 /**
  * The people the replies list, in the order of the printed list (by name, accents and case ignored).
  * `mealOptions` is the form's **current** list: a meal that is no longer offered is not printed.
- * `companionOf` words « Accompagnant de Claire » (interface copy, so it is the caller's).
+ * A companion nobody named has an empty `name` and `ofGuest`: the face words « Accompagnant de Claire »
+ * itself, in the print language (interface copy).
  */
 export const listPeople = (
   rsvps: readonly RsvpDto[],
   mealOptions: readonly string[],
-  companionOf: (guestFirstName: string) => string,
 ): readonly ListedPerson[] => {
   const mealAt = (reply: RsvpDto, position: number): string | null => {
     const chosen = reply.details.meals[position]
@@ -102,17 +106,19 @@ export const listPeople = (
       meal: mealAt(reply, 0),
       replyId: reply.id,
       position: 0,
+      ofGuest: null,
     })
     for (let position = 1; position < count; position++) {
       const given = clean(reply.details.companions[position - 1] ?? '')
-      const name = given === '' ? companionOf(first) : clip(given, TABLE_TEXT_LIMITS.companion)
+      const name = clip(given, TABLE_TEXT_LIMITS.companion)
       people.push({
         key: replyKey(reply.id, position),
         name,
-        first: given === '' ? name : firstWordOf(name),
+        first: given === '' ? '' : firstWordOf(name),
         meal: mealAt(reply, position),
         replyId: reply.id,
         position,
+        ofGuest: given === '' ? first : null,
       })
     }
   }
@@ -147,6 +153,7 @@ export const peopleToPrint = (
       first: person.first,
       meal: settings.mealOnBack ? person.meal : null,
       table: tableOf(person.key),
+      ofGuest: person.ofGuest,
     })
   }
   settings.added.forEach((added, index) => {
@@ -158,6 +165,7 @@ export const peopleToPrint = (
       first: firstWordOf(added),
       meal: null,
       table: tableOf(key),
+      ofGuest: null,
     })
   })
   return printed

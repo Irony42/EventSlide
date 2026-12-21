@@ -1,0 +1,221 @@
+/*
+ * The Table screen's own pieces: the panel's forms, the menu editor, the list of people, the
+ * collection thumbnails and the preview of the full service. The frame (rail, panel, canvas,
+ * toolbar and the print rules) is the printing page's own `PrintKitPage.module.css`.
+ */
+.help {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.legend {
+  padding: 0;
+  font-weight: 650;
+  font-size: var(--text-sm);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  border: none;
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.link {
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+
+.status {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* An entry of a list of choices: a radio and its words. */
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  font-size: var(--text-sm);
+}
+
+.choice input {
+  margin-block-start: 0.2em;
+}
+
+.choiceName {
+  font-weight: 650;
+}
+
+.choiceHint {
+  display: block;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.thumb {
+  inline-size: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-base);
+  padding: var(--space-2);
+}
+
+.collection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-base);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.collection[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.menuEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.course {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.dishRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.dishField {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.personName {
+  overflow-wrap: anywhere;
+}
+
+.tableInput {
+  min-inline-size: 0;
+}
+
+.missions {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.summary dt {
+  color: var(--text-secondary);
+}
+
+.summary dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+/* The full service on screen: one sheet of each object, side by side. */
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-block-size: 100cqh;
+  overflow-y: auto;
+}
+
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  inline-size: min(100%, 15rem);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.figure > div {
+  box-shadow: var(--shadow-lg);
+}
+
+/* The preview of one object: its own proportions, fitted in both dimensions. */
+.frame {
+  position: relative;
+  inline-size: min(100cqw, calc(100cqh * var(--fw) / var(--fh)));
+  aspect-ratio: calc(var(--fw) / var(--fh));
+  box-shadow: var(--shadow-lg);
+}
+
+.exampleTag {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 2;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+@media print {
+  .frame {
+    box-shadow: none;
+  }
+}

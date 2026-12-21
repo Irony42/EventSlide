@@ -43,11 +43,5 @@ export const objectsFor = (canManage: boolean): readonly TableScreenObject[] =>
 export const objectAllowed = (object: TableScreenObject, canManage: boolean): TableScreenObject =>
   objectsFor(canManage).includes(object) ? object : 'defis'
 
-/**
- * The faces of the full service, in the order they come off the printer: portrait pages first, then
- * the landscape ones (the menu), so the paper is not turned back and forth.
- */
-export const SERVICE_ORDER = ['defis', 'cartes', 'places', 'menu'] as const
-
 /** A sheet turned landscape asks for the named page. */
 export const LANDSCAPE_PAGE = 'print-landscape'

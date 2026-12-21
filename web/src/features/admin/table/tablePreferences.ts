@@ -16,7 +16,7 @@ import {
   isNameForm,
   type PeopleSettings,
 } from './tablePeople'
-import { isTablePanel, type TablePanel } from './tableWorkshop'
+import { isTablePanel, type TablePanel } from './tablePanels'
 
 /**
  * What the host last chose on the Table screen, per event, on this device (spec 52 §7).
@@ -34,7 +34,7 @@ export interface TablePreferences {
   readonly collection?: TableCollection
   readonly panel?: TablePanel
   readonly view?: PrintView
-  /** `#rrggbb`; absent draws the collection's own colour. */
+  /** `#rrggbb`, or `event` for the event's own colour; absent draws the collection's own colour. */
   readonly colour?: string
   readonly defisFormat?: DefisFormat
   readonly language?: Locale
@@ -44,6 +44,9 @@ export interface TablePreferences {
   readonly batchFrom?: number
   readonly people?: Partial<PeopleSettings>
 }
+
+/** The colour the host picked is the event's own (its accent), not a fixed one. */
+export const EVENT_COLOUR = 'event'
 
 /** How long a record is kept, in days. */
 export const TABLE_PREFERENCES_DAYS = 90
@@ -117,7 +120,11 @@ export const readTablePreferences = (slug: string, now: number = Date.now()): Ta
       ...(isTableCollection(collection) ? { collection } : {}),
       ...(isTablePanel(panel) ? { panel } : {}),
       ...(isView(view) ? { view } : {}),
-      ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),
+      ...(isHexColour(colour)
+        ? { colour: colour.toLowerCase() }
+        : colour === EVENT_COLOUR
+          ? { colour }
+          : {}),
       ...(isDefisFormat(defisFormat) ? { defisFormat } : {}),
       ...(isLocale(language) ? { language } : {}),
       ...(typeof table === 'string' && [...table].length <= TABLE_TEXT_LIMITS.table

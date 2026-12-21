@@ -1,0 +1,102 @@
+/*
+ * The A4 sheets of the table objects (spec 52 §6.3). Every length is in millimetres multiplied by
+ * `--u`: a screen millimetre in the preview (the stage's width over the sheet's), a real one on
+ * paper. The faces draw themselves in their own `cqw`; this file only lays them out and cuts them.
+ * The `@page` rules are in `print/printPage.css`, linked while the printing page is mounted.
+ */
+.stage {
+  container-type: inline-size;
+  inline-size: 100%;
+  color-scheme: light;
+}
+
+.sheet {
+  --u: calc(100cqw / var(--sheet-w));
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), calc(var(--cell-w) * var(--u)));
+  grid-auto-rows: calc(var(--cell-h) * var(--u));
+  justify-content: center;
+  align-content: center;
+  inline-size: calc(var(--sheet-w) * var(--u));
+  block-size: calc(var(--sheet-h) * var(--u));
+  overflow: hidden;
+  color: var(--text-print);
+}
+
+/* A landscape sheet asks for the named page. */
+.sheet[data-landscape] {
+  page: print-landscape;
+}
+
+@media screen {
+  .sheet {
+    background: var(--print-paper);
+  }
+
+  .sheet + .sheet {
+    margin-block-start: var(--space-3);
+  }
+}
+
+@media print {
+  .stage {
+    container-type: normal;
+  }
+
+  .sheet {
+    --u: 1mm;
+    break-after: page;
+  }
+
+  .sheet:last-child {
+    break-after: auto;
+  }
+}
+
+.cell {
+  position: relative;
+  inline-size: calc(var(--cell-w) * var(--u));
+  block-size: calc(var(--cell-h) * var(--u));
+}
+
+/* The cut line: dashed, drawn over the white edge every face keeps. */
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: calc(var(--print-cut-line) * var(--u)) dashed var(--text-print-secondary);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sheet[data-single] .cell::after {
+  display: none;
+}
+
+/* A tent card, unfolded: the room side on top, turned head to foot, the guest side below. */
+.tent {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.tent > div {
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+.tentTop {
+  transform: rotate(180deg);
+}
+
+/* The fold: a dotted line across the middle, never on a face. */
+.fold {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-block-start: calc(var(--print-cut-line) * var(--u)) dotted var(--text-print-secondary);
+  z-index: 1;
+  pointer-events: none;
+}

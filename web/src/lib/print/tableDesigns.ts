@@ -107,6 +107,12 @@ export const tableObjectsWithSmallQr = (
 /** Modules of a version 3 code (the link of a `/join/<6>` page) with its quiet zone, in level M. */
 export const REFERENCE_LINK_MODULES = 37
 
+/**
+ * The objects in the order the full service prints them (the portrait pages first, then the menu): the
+ * order the paper comes off the printer.
+ */
+export const SERVICE_ORDER_OBJECTS: readonly TableObject[] = ['defis', 'cartes', 'places', 'menu']
+
 /** The most name cards printed at once: 50 sheets. Beyond, the panel offers batches. */
 export const PLACES_PER_PRINT_MAX = 300
 

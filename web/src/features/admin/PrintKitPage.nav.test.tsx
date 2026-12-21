@@ -46,14 +46,14 @@ describe('the top navigation of the printing page', () => {
     expect(within(nav()).queryByRole('tab')).toBeNull()
   })
 
-  it('shows the placeholder, with the table marked, on the table address', async () => {
+  it('shows the Table screen, with the table marked, on the table address', async () => {
     renderAt('/admin/events/camille-et-sacha/print/table')
     await flushPromises()
     const links = within(nav()).getAllByRole('link')
     expect(links[0]).not.toHaveAttribute('aria-current')
     expect(links[1]).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByText(fr.admin.tableKitSoon)).toBeVisible()
-    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByRole('tablist', { name: fr.admin.tablePanelLabel })).toBeVisible()
+    expect(screen.getAllByRole('tablist')).toHaveLength(1)
   })
 
   it('goes from one screen to the other through the links', async () => {
@@ -63,9 +63,9 @@ describe('the top navigation of the printing page', () => {
     await user.click(
       within(nav()).getByRole('link', { name: new RegExp(`^${fr.admin.printNavTable}`) }),
     )
-    expect(screen.getByText(fr.admin.tableKitSoon)).toBeVisible()
+    expect(await screen.findByRole('tablist', { name: fr.admin.tablePanelLabel })).toBeVisible()
     await user.click(within(nav()).getByRole('link', { name: fr.admin.printKitTitle }))
     expect(screen.getAllByRole('tablist')).toHaveLength(1)
-    expect(screen.queryByText(fr.admin.tableKitSoon)).toBeNull()
+    expect(screen.queryByRole('tablist', { name: fr.admin.tablePanelLabel })).toBeNull()
   })
 })

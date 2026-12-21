@@ -1,0 +1,63 @@
+/*
+ * What every face of the table objects has in common (spec 52 §6.2): a box on the sheet that is a
+ * size container, so each design draws in `cqw` of its own width, and the strict text fitting
+ * (`data-fit-strict`) measures against it. The designs themselves are in `Table<Collection>.module.css`.
+ *
+ * The lengths are the geometry of a printed drawing, as the cards' and the photo book's are; every
+ * colour is a token (`[data-print-card]` in `tokens.css`).
+ */
+.face {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  aspect-ratio: var(--face-ratio);
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--pd-paper);
+  color: var(--pd-ink);
+  font-family: var(--pd-font-bricolage);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.face :where(h2, h3, p, ol, ul) {
+  margin: 0;
+}
+
+/* A list is reset without crushing the margins a design gives it: `:where()` has no weight. */
+.face :where(ol, ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A fitted block never shrinks under the flex: its box is the one the design gave it. */
+.fixed {
+  flex-shrink: 0;
+  min-block-size: 0;
+}
+
+.grow {
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+.qr {
+  inline-size: calc(var(--qr-share) * 100cqw);
+  flex: none;
+  line-height: 0;
+  background: var(--pd-paper);
+  color: var(--pd-qr-ink);
+}
+
+.qr svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}

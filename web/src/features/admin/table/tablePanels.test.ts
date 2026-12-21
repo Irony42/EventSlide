@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TABLE_PANELS, objectAllowed, objectsFor, tablePanelAfterKey } from './tableWorkshop'
+import { TABLE_PANELS, objectAllowed, objectsFor, tablePanelAfterKey } from './tablePanels'
 
 describe('the rail', () => {
   it('has five entries and moves with the arrows, Home and End, wrapping round', () => {

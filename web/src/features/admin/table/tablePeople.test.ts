@@ -37,9 +37,7 @@ const withDetails = (companions: string[], meals: string[]): RsvpDto['details'] 
 })
 
 const OPTIONS = ['Poisson', 'Végé']
-const companionOf = (first: string) => `Accompagnant de ${first}`
-const list = (rsvps: RsvpDto[], options: readonly string[] = OPTIONS) =>
-  listPeople(rsvps, options, companionOf)
+const list = (rsvps: RsvpDto[], options: readonly string[] = OPTIONS) => listPeople(rsvps, options)
 
 describe('listPeople', () => {
   it('lists only the yes replies, by name, accents and case ignored', () => {
@@ -63,7 +61,7 @@ describe('listPeople', () => {
     ])
   })
 
-  it('names a companion by the first name given at its position, else « Accompagnant de Claire »', () => {
+  it('names a companion by the first name given at its position, else leaves it to the face to say « Accompagnant de Claire »', () => {
     const people = list([
       reply({
         id: 'a',
@@ -72,18 +70,15 @@ describe('listPeople', () => {
         details: withDetails(['Paul', ''], []),
       }),
     ])
-    expect(people.map((person) => person.name)).toEqual([
-      'Claire Dupont',
-      'Paul',
-      'Accompagnant de Claire',
-    ])
+    expect(people.map((person) => person.name)).toEqual(['Claire Dupont', 'Paul', ''])
+    expect(people.map((person) => person.ofGuest)).toEqual([null, null, 'Claire'])
   })
 
   it('keeps a companion given after an empty one at its own position', () => {
     const people = list([
       reply({ id: 'a', name: 'Claire', adults: 3, details: withDetails(['', 'Jo'], []) }),
     ])
-    expect(people.map((person) => person.name)).toEqual(['Claire', 'Accompagnant de Claire', 'Jo'])
+    expect(people.map((person) => person.name)).toEqual(['Claire', '', 'Jo'])
   })
 
   it('reads the meal at the person’s position, the guest being first', () => {
@@ -212,7 +207,9 @@ describe('pruneSettings', () => {
 
 describe('digestOf', () => {
   it('changes with a name, a meal or a table and is short', () => {
-    const base = [{ key: 'a', name: 'Claire', first: 'Claire', meal: null, table: '' }]
+    const base = [
+      { key: 'a', name: 'Claire', first: 'Claire', meal: null, table: '', ofGuest: null },
+    ]
     const digest = digestOf(base)
     expect(digest.length).toBeLessThan(20)
     expect(digestOf([{ ...base[0]!, name: 'Clara' }])).not.toBe(digest)
