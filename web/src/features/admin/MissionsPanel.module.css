@@ -27,17 +27,34 @@
   border-block-end: none;
 }
 
+/* The prompt claims a readable width before anything sits beside it: on a phone the buttons
+   wrap under it instead of squeezing it to a column of syllables. */
 .identity {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
 }
 
 .prompt {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   line-height: var(--leading-snug);
+}
+
+/* Who it is for, then what the room has done with it, on one line under the prompt. */
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Pushed to the end of the row, and to the end of their own line once wrapped. */
+.controls {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 /* What the room has done with it. Counted on every read, never stored. */

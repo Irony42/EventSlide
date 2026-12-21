@@ -161,8 +161,10 @@ export function MissionIdeasBlock({
           const present = isIdeaPresent(idea, prompts)
           return (
             <div key={idea.text} className={styles['row']}>
-              <span className={styles['text']}>{idea.text}</span>
-              {idea.scope === 'event' ? <Badge tone="accent">{copy.evening}</Badge> : null}
+              <span className={styles['idea']}>
+                <span className={styles['text']}>{idea.text}</span>
+                {idea.scope === 'event' ? <Badge tone="accent">{copy.evening}</Badge> : null}
+              </span>
               {present ? (
                 <span className={styles['added']}>{copy.added}</span>
               ) : (
