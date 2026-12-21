@@ -123,7 +123,12 @@ button.photo:focus-visible {
   z-index: 7;
   border-inline-start: 0;
   border-block-start: 1px solid var(--border-strong);
-  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .foot {
+    animation: none;
+  }
 }
 
 .foot .photos {

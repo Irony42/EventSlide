@@ -7,11 +7,11 @@
   gap: var(--space-1);
   max-inline-size: calc(100% - 1.25rem);
   padding: var(--space-1);
-  border: 1px solid rgb(255 255 255 / 0.16);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  background: rgb(14 14 20 / 0.96);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.55);
-  color: #fff;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
 }
 
 .row {
@@ -26,7 +26,7 @@
   margin: 0;
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
-  color: rgb(255 255 255 / 0.85);
+  color: var(--text-secondary);
 }
 
 .tool {
@@ -51,11 +51,11 @@
 }
 
 .tool:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.12);
+  background: color-mix(in oklch, var(--text-primary) 14%, transparent);
 }
 
 .tool:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--text-primary);
   outline-offset: -2px;
 }
 
@@ -70,14 +70,14 @@
 }
 
 .danger {
-  color: oklch(78% 0.15 25);
+  color: var(--danger);
 }
 
 .sep {
   flex: none;
   inline-size: 1px;
   margin-block: var(--space-2);
-  background: rgb(255 255 255 / 0.18);
+  background: color-mix(in oklch, var(--text-primary) 20%, transparent);
 }
 
 /* A phone: a bar docked at the foot, full width, that scrolls sideways; the labels stay. */
@@ -104,7 +104,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.55);
+  box-shadow: var(--shadow-lg);
   color: var(--text-primary);
 }
 

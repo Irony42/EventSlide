@@ -268,7 +268,7 @@
 
 .immersive .spread {
   inline-size: min(calc(100cqw - 6rem), calc(2 * (100cqh - 0.75rem)));
-  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.5);
+  box-shadow: var(--shadow-lg);
 }
 
 .immersive .alone {
@@ -280,18 +280,18 @@
   inset-block-start: 50%;
   translate: 0 -50%;
   inline-size: 2.75rem;
-  min-inline-size: 2.75rem;
+  min-inline-size: var(--touch-min);
   min-block-size: 4.5rem;
   padding: 0;
   border-color: transparent;
-  background: rgb(255 255 255 / 0.08);
-  color: #fff;
+  background: color-mix(in oklch, var(--text-primary) 9%, transparent);
+  color: var(--text-primary);
   font-size: var(--text-xl);
   z-index: 3;
 }
 
 .side:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.2);
+  background: color-mix(in oklch, var(--text-primary) 22%, transparent);
 }
 
 .side:disabled {
@@ -324,8 +324,8 @@
   z-index: 4;
   justify-content: safe center;
   padding: var(--space-3) var(--space-4);
-  background: rgb(12 12 16 / 0.94);
-  border-block-start: 1px solid rgb(255 255 255 / 0.12);
+  background: var(--surface-base);
+  border-block-start: 1px solid var(--border-subtle);
 }
 
 .film[data-open='false'] {
