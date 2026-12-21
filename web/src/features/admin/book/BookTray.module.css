@@ -14,7 +14,6 @@
   border-inline-start: 1px solid var(--border-strong);
   background: var(--surface-raised);
   box-shadow: var(--shadow-lg);
-  animation: tray-in var(--duration-base) var(--ease-out);
 }
 
 @keyframes tray-in {
@@ -23,9 +22,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: no-preference) {
   .tray {
-    animation: none;
+    animation: tray-in var(--duration-base) var(--ease-out);
   }
 }
 

@@ -443,58 +443,31 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             </button>
           ))}
         </div>
-
-        <div className={styles['barActions']}>
-          <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
-            {e.browse}
-          </Button>
-          {locked ? (
-            <Button variant="primary" onClick={() => setReopened(draft.revision)}>
-              {e.editAgain}
-            </Button>
-          ) : (
-            <>
-              {redCount > 0 ? (
-                <span id="book-validate-why" className={styles['validateWhy']}>
-                  {e.validateBlocked(redCount)}
-                </span>
-              ) : null}
-              <Button
-                variant="primary"
-                onClick={() => setValidating(true)}
-                disabled={
-                  d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
-                }
-                {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
-              >
-                {e.validate}
-              </Button>
-            </>
-          )}
-        </div>
       </header>
 
-      {d.error === null ? null : (
-        <Notice tone="warning" variant="inline" role="alert">
-          {d.error}{' '}
-          <button type="button" className={styles['link']} onClick={d.reload}>
-            {t.bookPage.retry}
-          </button>
-        </Notice>
-      )}
+      <div className={styles['notices']}>
+        {d.error === null ? null : (
+          <Notice tone="warning" variant="inline" role="alert">
+            {d.error}{' '}
+            <button type="button" className={styles['link']} onClick={d.reload}>
+              {t.bookPage.retry}
+            </button>
+          </Notice>
+        )}
 
-      {tooLong.length === 0 || locked ? null : (
-        <Notice tone="danger" variant="inline" role="alert">
-          {e.captionBlocked(tooLong.length)}{' '}
-          <button
-            type="button"
-            className={styles['link']}
-            onClick={() => select(tooLong[0] ?? null)}
-          >
-            {e.captionSee}
-          </button>
-        </Notice>
-      )}
+        {tooLong.length === 0 || locked ? null : (
+          <Notice tone="danger" variant="inline" role="alert">
+            {e.captionBlocked(tooLong.length)}{' '}
+            <button
+              type="button"
+              className={styles['link']}
+              onClick={() => select(tooLong[0] ?? null)}
+            >
+              {e.captionSee}
+            </button>
+          </Notice>
+        )}
+      </div>
 
       <div
         className={styles['body']}
@@ -706,6 +679,35 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             onMore={d.moreTray}
             onClose={closeTray}
           />
+        )}
+      </div>
+
+      <div className={styles['barActions']}>
+        <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
+          {e.browse}
+        </Button>
+        {locked ? (
+          <Button variant="primary" onClick={() => setReopened(draft.revision)}>
+            {e.editAgain}
+          </Button>
+        ) : (
+          <>
+            {redCount > 0 ? (
+              <span id="book-validate-why" className={styles['validateWhy']}>
+                {e.validateBlocked(redCount)}
+              </span>
+            ) : null}
+            <Button
+              variant="primary"
+              onClick={() => setValidating(true)}
+              disabled={
+                d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
+              }
+              {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
+            >
+              {e.validate}
+            </Button>
+          </>
         )}
       </div>
 

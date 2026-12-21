@@ -55,7 +55,7 @@
   min-inline-size: 0;
 }
 
-.controls button {
+.nav button {
   min-inline-size: var(--touch-min);
   min-block-size: var(--touch-min);
   font-size: var(--text-lg);
@@ -209,11 +209,52 @@
     display: none;
   }
 
+  /* The book is as tall as it is wide, then the arrows, the draft's state and the strip under it. */
+  .compact .stage {
+    flex: none;
+    block-size: 100cqw;
+  }
+
   .compact .controls {
+    flex-direction: column;
+    align-items: stretch;
     padding-inline: 0;
   }
 
+  .compact .nav {
+    flex: 1;
+    justify-content: space-between;
+  }
+
   .compact .trailing {
+    flex: none;
     justify-content: flex-start;
   }
+
+  .compact .strip {
+    padding-inline: 0;
+  }
+}
+
+/* A thin bar: slimmer arrows and a tighter margin around the book give the height back to the book. */
+.compact .nav button {
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+}
+
+.compact .thumb {
+  inline-size: 4.75rem;
+  min-block-size: 0;
+}
+
+.compact .thumb:not(.pair) {
+  inline-size: 2.375rem;
+}
+
+.compact .spread {
+  inline-size: min(calc(100cqw - 2 * var(--space-2)), calc(2 * (100cqh - 2 * var(--space-2))));
+}
+
+.compact .alone {
+  inline-size: min(calc(100cqw - 2 * var(--space-2)), calc(100cqh - 2 * var(--space-2)));
 }

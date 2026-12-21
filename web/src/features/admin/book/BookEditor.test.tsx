@@ -76,11 +76,12 @@ const turn = async (user: ReturnType<typeof userEvent.setup>, times: number) => 
   for (let i = 0; i < times; i++) await user.click(next)
 }
 
-/** Pages 2 and 3: the stats page and the page of the first photograph. */
 /** The drawer of the photographs left out, opened from the button under the book. */
 const openTray = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: new RegExp(`^${e.trayTitle}`) }))
 }
+
+/** Pages 2 and 3: the stats page and the page of the first photograph. */
 const goToPhotoPage = (user: ReturnType<typeof userEvent.setup>) => turn(user, 1)
 
 /** The “Valider le livre” button, once the pages are drawn (it waits for them). */
@@ -777,6 +778,9 @@ describe('BookEditor, validating', () => {
     expect(screen.getByRole('link', { name: new RegExp(fr.admin.bookDownload) })).toBeVisible()
     expect(screen.queryByRole('button', { name: e.validate })).toBeNull()
     expect(screen.queryByRole('button', { name: e.undo })).toBeNull()
+    // The drawer of the photographs left out and the way back to the automatic book are the draft's, not the validated book's.
+    expect(screen.queryByRole('button', { name: new RegExp(`^${e.trayTitle}`) })).toBeNull()
+    expect(screen.queryByRole('button', { name: e.revert })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: e.editAgain }))
     expect(await screen.findByRole('button', { name: e.validate })).toBeVisible()

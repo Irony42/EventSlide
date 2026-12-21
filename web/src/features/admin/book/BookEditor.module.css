@@ -146,6 +146,14 @@
   cursor: pointer;
 }
 
+.notices {
+  display: contents;
+}
+
+.notices:empty {
+  display: none;
+}
+
 .body {
   display: flex;
   flex-direction: column;
@@ -222,8 +230,8 @@
    under the site's header. `--book-chrome` is what sits above the page (the header, 3.25 rem), taken off the screen. */
 @container book (min-width: 40.0625rem) {
   .editor {
-    display: flex;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: 0;
     block-size: calc(100dvh - var(--book-chrome, 3.25rem));
     min-block-size: 30rem;
@@ -231,10 +239,11 @@
   }
 
   .top {
-    flex: none;
+    grid-column: 1;
+    grid-row: 1;
     flex-wrap: nowrap;
     min-block-size: 3.25rem;
-    padding-inline: var(--space-4);
+    padding-inline: var(--space-4) 0;
     border-block-end: 1px solid var(--border-subtle);
   }
 
@@ -260,6 +269,8 @@
     align-self: stretch;
     align-items: flex-end;
     min-inline-size: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
     border-block-end: 0;
   }
 
@@ -271,9 +282,13 @@
     order: 4;
   }
 
+  /* Last in the page for the keyboard (the tabs and the book are reached before them), put back up here by the grid. */
   .barActions {
-    order: 5;
+    grid-column: 2;
+    grid-row: 1;
     flex-wrap: nowrap;
+    padding-inline: var(--space-4);
+    border-block-end: 1px solid var(--border-subtle);
   }
 
   .barActions button {
@@ -285,13 +300,18 @@
     line-height: 1.2;
   }
 
-  .editor > [role='alert'] {
-    flex: none;
+  .notices {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
     margin: var(--space-2) var(--space-4) 0;
   }
 
   .body {
-    flex: 1;
+    grid-column: 1 / -1;
+    grid-row: 3;
     min-block-size: 0;
     position: relative;
     display: grid;
@@ -353,8 +373,8 @@
   }
 }
 
-/* Under a wide laptop the save state is a point; its sentence stays for the screen reader. */
-@container editor (max-width: 70rem) {
+/* Under a wide laptop (80 rem) the save state is a point; its sentence stays for the screen reader. */
+@container editor (max-width: 80rem) {
   .saved {
     font-size: 0;
   }
@@ -425,7 +445,6 @@
 
   /* The two buttons side by side; when the text is enlarged they stack instead of running off the screen. */
   .barActions {
-    order: 1;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     gap: var(--space-2);
@@ -462,12 +481,6 @@
   }
 
   .viewer {
-    block-size: calc(100cqw + 9rem);
-  }
-
-  /* The tabs that have no use of the book leave only its bar (the draft's state and its way back). */
-  .body[data-tab='settings'] .viewer,
-  .body[data-tab='texts'] .viewer {
     block-size: auto;
   }
 

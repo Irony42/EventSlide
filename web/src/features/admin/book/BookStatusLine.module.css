@@ -47,6 +47,7 @@
   background: none;
   color: var(--accent-strong);
   font: inherit;
+  font-size: var(--text-sm);
   font-weight: 650;
   cursor: pointer;
 }

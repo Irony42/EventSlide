@@ -5836,10 +5836,8 @@ export const de: UiText = {
       chapterSubtitle: (chapter: number) => `Der Untertitel von Kapitel ${chapter}`,
       other: 'Ein Text',
     },
-    editTitle: 'Buch bearbeiten',
     editHint:
       'Tippen Sie auf ein Foto im Buch. Ziehen Sie ein Foto auf einen anderen Platz, um beide zu tauschen.',
-    lockedHint: 'Dieses Buch ist freigegeben. Tippen Sie auf „Erneut bearbeiten“, um es zu ändern.',
     photoHeading: 'Foto',
     closeSheet: 'Fotobereich schließen',
     photoOf: (name: string) => `Foto von ${name}`,
