@@ -1,0 +1,278 @@
+/*
+ * Essentiel (spec 52 §4): plain, readable from afar, little ink. One sheet of paper's worth of
+ * drawing in `cqw`, the lengths of the mock-up (`maquettes/table-defis-menu-2026-12-21`, `.ess-*`).
+ * The ink is `--pd-ink`; the colour of the collection (`--pd-color`) draws the lines and the number
+ * circles, and its dark shade (`--pd-tone`) carries the words laid in colour, so a pale choice never
+ * makes them pale.
+ */
+/* The challenges sheet. */
+.defisIn {
+  padding: 8cqw 8cqw 7cqw;
+  gap: 3cqw;
+}
+
+.title {
+  font-size: 7.4cqw;
+  font-weight: 700;
+  line-height: 1.08;
+  max-block-size: 18cqw;
+  letter-spacing: -0.01em;
+}
+
+.heading {
+  font-size: 4.3cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pd-tone);
+  border-block-start: 0.35cqw solid var(--pd-ink);
+  padding-block-start: 2.4cqw;
+}
+
+.list {
+  font-size: 4.6cqw;
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 1.7em 1fr;
+  gap: 0.5em;
+  align-items: start;
+}
+
+.number {
+  inline-size: 1.7em;
+  block-size: 1.7em;
+  border-radius: 50%;
+  border: 0.12em solid var(--pd-color);
+  display: grid;
+  place-items: center;
+  font-size: 0.78em;
+  font-weight: 700;
+  color: var(--pd-tone);
+  margin-block-start: -0.1em;
+}
+
+.foot {
+  display: flex;
+  gap: 4cqw;
+  align-items: flex-end;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  flex: 1;
+  min-inline-size: 0;
+  padding-block-end: 1cqw;
+}
+
+.captionTable {
+  font-size: 4.2cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pd-tone);
+}
+
+.captionText {
+  font-size: 3.5cqw;
+  line-height: 1.3;
+  max-block-size: 14cqw;
+}
+
+/* The card of one challenge. */
+.carte {
+  padding: 9cqw;
+  gap: 4cqw;
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2cqw;
+}
+
+.cardNumber {
+  font-size: 5.4cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pd-tone);
+}
+
+.cardOf {
+  font-size: 4cqw;
+  font-weight: 500;
+  color: var(--pd-ink-soft);
+}
+
+.prompt {
+  font-size: 9.6cqw;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+}
+
+.cardFoot {
+  display: flex;
+  gap: 4cqw;
+  align-items: flex-end;
+  border-block-start: 0.5cqw solid var(--pd-ink);
+  padding-block-start: 4cqw;
+}
+
+.cardFootText {
+  font-size: 4.6cqw;
+  line-height: 1.25;
+  flex: 1;
+  min-inline-size: 0;
+  max-block-size: 22cqw;
+}
+
+/* The menu: 95 x 200 mm. */
+.menu {
+  padding: 11cqw 10cqw 9cqw;
+  gap: 4cqw;
+}
+
+.menuBig {
+  font-size: 17cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.menuEvent {
+  font-size: 5.2cqw;
+  font-weight: 500;
+  line-height: 1.15;
+  max-block-size: 13cqw;
+}
+
+.courses {
+  font-size: 5cqw;
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 1.05em;
+  border-block-start: 0.4cqw solid var(--pd-ink);
+  padding-block-start: 1em;
+}
+
+.courses h4 {
+  margin: 0 0 0.2em;
+  font-size: 0.82em;
+  color: var(--pd-tone);
+  font-weight: 700;
+}
+
+.or {
+  display: block;
+  font-size: 0.78em;
+  color: var(--pd-ink-soft);
+  font-style: italic;
+  margin: 0.1em 0;
+}
+
+/* No menu written yet: ruled lines to fill in by hand. */
+.blanks {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  border-block-start: 0.4cqw solid var(--pd-ink);
+  padding-block: 4cqw;
+}
+
+.blanks > span {
+  display: block;
+  border-block-end: 0.3cqw dotted var(--pd-ink-soft);
+  block-size: 6cqw;
+}
+
+.menuFoot {
+  display: flex;
+  gap: 4cqw;
+  align-items: center;
+}
+
+.menuFootText {
+  font-size: 4.4cqw;
+  line-height: 1.3;
+  flex: 1;
+  min-inline-size: 0;
+  max-block-size: 24cqw;
+}
+
+/* The name card: the room side. */
+.front {
+  padding: 5cqw 7cqw;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 1.5cqw;
+}
+
+.name {
+  font-size: 11cqw;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tableMark {
+  font-size: 4.3cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pd-tone);
+  max-inline-size: 100%;
+}
+
+/* The name card: the guest side. */
+.back {
+  flex-direction: row;
+  align-items: center;
+  padding: 5cqw 6cqw;
+  gap: 5cqw;
+}
+
+.backText {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqw;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.hello {
+  font-size: 6.6cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  max-block-size: 17cqw;
+}
+
+.say {
+  font-size: 3.9cqw;
+  line-height: 1.3;
+  max-block-size: 15cqw;
+}
+
+.meal {
+  font-size: 3.6cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--pd-tone);
+  max-block-size: 9cqw;
+}

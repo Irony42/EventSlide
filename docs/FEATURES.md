@@ -8,6 +8,12 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   affiche" lays out A6 cards (four to a sheet), an A5 or an A4 poster with the QR code, the
   backup code and three lines of instructions, in the language of the evening, and prints it
   through the browser's own dialog. Nothing is generated on the server.
+- **A menu and photo challenges for the tables.** The "Table" tab of the same page prints the photo challenges
+  (a sheet per table, or one card per challenge), the evening's menu (three to an A4 sheet) and a name card per
+  guest, folded as a tent with the QR code and, if the host wishes, the guest's meal. The host writes the menu
+  there (courses and dishes, or takes the dishes from the reply form) and may show it on the invitation; the name
+  cards come from the replies (or from pasted names). "The full service" prints everything at once. Nothing is
+  generated on the server, and a moderator prints the challenges and their cards only.
 - **Guests answer "Serez-vous là ?" on the invitation.** The host chooses what is asked (a "peut-être",
   how many people and children, an allergy or a diet), sets a deadline and watches the answers arrive on the
   **Réponses** page: the figures, who comes, a table that folds into cards on a phone, a word from each guest. The

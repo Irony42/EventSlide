@@ -8,6 +8,7 @@ import { linkIn, startSignupBox } from '../fixtures/signupBox'
 import { startTestApp } from '../fixtures/startTestApp'
 import { startSmtpSink } from '../../../src/infrastructure/mail/testing/smtpSink'
 import { SUITE_LOCALE } from '../fixtures/suiteLocale'
+import { seedTableEvent } from '../fixtures/tableEvent'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
@@ -306,6 +307,30 @@ test.describe('the host surface', () => {
     const { violations } = await scan(surfaces.host)
 
     expect(seriousOnly(violations)).toEqual([])
+  })
+
+  test('the Table screen has no serious violation, on each of its five entries', async ({
+    app,
+    surfaces,
+  }) => {
+    const { host } = surfaces
+    await signInAsHost(host, app)
+    const event = await seedTableEvent(host, app, 'table-a11y')
+    await host.goto(app.url(`/admin/events/${event.slug}/print/table`))
+    await expect(host.getByRole('tablist', { name: fr.admin.tablePanelLabel })).toBeVisible()
+
+    for (const name of [
+      fr.admin.tablePanelObject,
+      fr.admin.tablePanelCollection,
+      fr.admin.tablePanelContent,
+      fr.admin.tablePanelColour,
+      fr.admin.tablePanelPrint,
+    ]) {
+      await host.getByRole('tab', { name }).click()
+      await expect(host.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+      const { violations } = await scan(host)
+      expect(seriousOnly(violations), name).toEqual([])
+    }
   })
 
   test('a decision button says which photo it acts on', async ({ app, surfaces }) => {
