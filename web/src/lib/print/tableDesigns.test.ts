@@ -88,3 +88,13 @@ describe('the collections', () => {
     expect(onColourOf('nonsense')).toBe('#ffffff')
   })
 })
+
+describe('the smallest module a code may have', () => {
+  it('is too small strictly below the line, and fine on it', () => {
+    // A code whose module is exactly the minimum is readable: only less than it is refused.
+    const modules = tableQrMm('places') / TABLE_MIN_MODULE_MM
+    expect(isTableQrTooSmall('places', modules + 0.01)).toBe(true)
+    expect(isTableQrTooSmall('places', modules - 0.01)).toBe(false)
+    expect(isTableQrTooSmall('places', tableQrMm('places') / 0.6)).toBe(false)
+  })
+})

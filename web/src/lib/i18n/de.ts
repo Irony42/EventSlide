@@ -1950,7 +1950,6 @@ export const de: UiText = {
     /* Spec 52: the Table screen of the printing page. Content (a challenge, a dish, a name) is never translated. */
     tableKitIntro:
       'Die Fotoaufgaben, die Speisekarte und die Tischkarten für die Tische, mit dem QR-Code des Abends.',
-    tableKitCrumb: 'Tisch',
     tablePanelLabel: 'Tisch-Werkstatt',
     tablePanelObject: 'Objekt',
     tablePanelCollection: 'Kollektion',
@@ -1999,7 +1998,6 @@ export const de: UiText = {
       `Gericht ${dish} von Gang ${course} entfernen`,
     tableMenuFromForm: 'Gerichte aus dem Formular übernehmen',
     tableMenuFromFormLabel: 'Hauptgericht',
-    tableMenuFromFormNone: 'Das Antwortformular bietet keine Gerichte an.',
     tableMenuLimits: '7 Gänge, 6 Gerichte pro Gang und höchstens 16 Gerichte.',
     tableMenuSave: 'Speisekarte speichern',
     tableMenuSaving: 'Wird gespeichert …',

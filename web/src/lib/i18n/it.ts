@@ -1900,7 +1900,6 @@ export const it: UiText = {
     /* Spec 52: the Table screen of the printing page. Content (a challenge, a dish, a name) is never translated. */
     tableKitIntro:
       'Le sfide fotografiche, il menù e i segnaposto da mettere sui tavoli, con il QR code della serata.',
-    tableKitCrumb: 'Tavolo',
     tablePanelLabel: 'Laboratorio del tavolo',
     tablePanelObject: 'Oggetto',
     tablePanelCollection: 'Collezione',
@@ -1948,7 +1947,6 @@ export const it: UiText = {
       `Rimuovi il piatto ${dish} della portata ${course}`,
     tableMenuFromForm: 'Riprendi i piatti del modulo',
     tableMenuFromFormLabel: 'Piatto',
-    tableMenuFromFormNone: 'Il modulo di risposta non propone piatti.',
     tableMenuLimits: '7 portate, 6 piatti per portata e 16 piatti al massimo.',
     tableMenuSave: 'Salva il menù',
     tableMenuSaving: 'Salvataggio…',

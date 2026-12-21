@@ -1862,7 +1862,6 @@ export const fr = {
     /* Spec 52: the Table screen of the printing page. Content (a challenge, a dish, a name) is never translated. */
     tableKitIntro:
       'Les défis photo, le menu et les marque-places à poser sur les tables, avec le QR code de la soirée.',
-    tableKitCrumb: 'Table',
     tablePanelLabel: 'Atelier de table',
     tablePanelObject: 'Objet',
     tablePanelCollection: 'Collection',
@@ -1910,7 +1909,6 @@ export const fr = {
       `Retirer le plat ${dish} du moment ${course}`,
     tableMenuFromForm: 'Reprendre les plats du formulaire',
     tableMenuFromFormLabel: 'Plat',
-    tableMenuFromFormNone: 'Le formulaire de réponse ne propose pas de plats.',
     tableMenuLimits: '7 moments, 6 plats par moment et 16 plats au plus.',
     tableMenuSave: 'Enregistrer le menu',
     tableMenuSaving: 'Enregistrement…',

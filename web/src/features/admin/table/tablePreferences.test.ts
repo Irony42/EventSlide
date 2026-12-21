@@ -35,6 +35,12 @@ describe('tablePreferences', () => {
     })
   })
 
+  it('keeps a record 89 days and forgets it at 91, whatever the constant says', () => {
+    writeTablePreferences('fete', { people: { added: ['Léo'] } }, NOW)
+    expect(readTablePreferences('fete', NOW + 89 * DAY).people).toBeDefined()
+    expect(readTablePreferences('fete', NOW + 91 * DAY)).toEqual({})
+  })
+
   it('forgets a record older than 90 days, and removes it', () => {
     writeTablePreferences('fete', { people: { added: ['Léo'] } }, NOW)
     expect(

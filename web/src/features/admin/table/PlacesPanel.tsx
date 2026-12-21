@@ -51,18 +51,18 @@ export function PlacesPanel({
   hasMeals,
   onClear,
 }: PlacesPanelProps) {
-  const t = useTranslations().admin
+  const t = useTranslations()
   const [shown, setShown] = useState(PEOPLE_PAGE)
   const [pasted, setPasted] = useState('')
-  if (!canManage) return <p className={styles['help']}>{t.tablePlacesHostOnly}</p>
+  if (!canManage) return <p className={styles['help']}>{t.admin.tablePlacesHostOnly}</p>
   if (error !== null) {
     return (
       <Notice tone="danger" role="alert" variant="boxed">
-        {t.tablePlacesFailed} {error}
+        {t.admin.tablePlacesFailed} {error}
       </Notice>
     )
   }
-  if (pending) return <p className={styles['help']}>{t.tablePlacesLead}</p>
+  if (pending) return <p className={styles['help']}>{t.admin.tablePlacesLead}</p>
 
   const left = new Set(settings.excluded)
   const toggle = (key: string, on: boolean) =>
@@ -80,27 +80,27 @@ export function PlacesPanel({
   const rows: readonly { key: string; name: string; meal: string | null }[] = [
     ...listed.map((person) => ({
       key: person.key,
-      name: person.name !== '' ? person.name : t.tablePlacesCompanionOf(person.ofGuest ?? ''),
+      name: person.name !== '' ? person.name : t.admin.tablePlacesCompanionOf(person.ofGuest ?? ''),
       meal: person.meal,
     })),
     ...settings.added.map((name, index) => ({ key: addedKey(index), name, meal: null })),
   ]
   const nameForms: readonly (readonly [NameForm, string])[] = [
-    ['first', t.tablePlacesNameFirst],
-    ['full', t.tablePlacesNameFull],
+    ['first', t.admin.tablePlacesNameFirst],
+    ['full', t.admin.tablePlacesNameFull],
   ]
 
   return (
     <>
-      <p className={styles['help']}>{t.tablePlacesLead}</p>
+      <p className={styles['help']}>{t.admin.tablePlacesLead}</p>
       {nothing ? (
         <Notice tone="neutral" role="status" variant="boxed">
-          {listed.length === 0 && erased ? `${t.tablePlacesNoneErased} ` : ''}
-          {t.tablePlacesNone} {t.tablePlacesNoneAdded}
+          {listed.length === 0 && erased ? `${t.admin.tablePlacesNoneErased} ` : ''}
+          {t.admin.tablePlacesNone} {t.admin.tablePlacesNoneAdded}
         </Notice>
       ) : null}
       <fieldset className={styles['group']}>
-        <legend className={styles['legend']}>{t.tablePlacesNameForm}</legend>
+        <legend className={styles['legend']}>{t.admin.tablePlacesNameForm}</legend>
         {nameForms.map(([form, label]) => (
           <label key={form} className={styles['choice']}>
             <input
@@ -115,12 +115,12 @@ export function PlacesPanel({
       </fieldset>
       {hasMeals ? (
         <CheckboxField
-          label={t.tablePlacesMealOnBack}
+          label={t.admin.tablePlacesMealOnBack}
           checked={settings.mealOnBack}
           onChange={(checked) => onSettings({ ...settings, mealOnBack: checked })}
         />
       ) : null}
-      <Field label={t.tablePlacesAdd} hint={t.tablePlacesAddHint}>
+      <Field label={t.admin.tablePlacesAdd} hint={t.admin.tablePlacesAddHint}>
         {(control) => (
           <Textarea
             {...control}
@@ -140,12 +140,12 @@ export function PlacesPanel({
             setPasted('')
           }}
         >
-          {t.tablePlacesAddButton}
+          {t.admin.tablePlacesAddButton}
         </Button>
       </div>
       {rows.length === 0 ? null : (
         <>
-          <p className={styles['legend']}>{t.tablePlacesCount(rows.length - left.size)}</p>
+          <p className={styles['legend']}>{t.admin.tablePlacesCount(rows.length - left.size)}</p>
           <ul className={styles['people']}>
             {rows.slice(0, shown).map((row) => (
               <li key={row.key} className={styles['person']}>
@@ -153,15 +153,15 @@ export function PlacesPanel({
                   <input
                     type="checkbox"
                     checked={!left.has(row.key)}
-                    aria-label={t.tablePlacesSkip(row.name)}
+                    aria-label={t.admin.tablePlacesSkip(row.name)}
                     onChange={(event) => toggle(row.key, event.target.checked)}
                   />
                   <span className={styles['personName']}>{row.name}</span>
                 </label>
                 <TextInput
                   className={styles['tableInput']}
-                  aria-label={t.tablePlacesTableOf(row.name)}
-                  placeholder={t.tableTableLabel}
+                  aria-label={t.admin.tablePlacesTableOf(row.name)}
+                  placeholder={t.admin.tableTableLabel}
                   maxLength={TABLE_TEXT_LIMITS.table}
                   value={settings.tables[row.key] ?? ''}
                   onChange={(event) => setTable(row.key, event.target.value)}
@@ -171,15 +171,15 @@ export function PlacesPanel({
           </ul>
           {rows.length > shown ? (
             <Button size="sm" variant="ghost" onClick={() => setShown(shown + PEOPLE_PAGE)}>
-              {t.tablePlacesMore(Math.min(PEOPLE_PAGE, rows.length - shown))}
+              {t.admin.tablePlacesMore(Math.min(PEOPLE_PAGE, rows.length - shown))}
             </Button>
           ) : null}
         </>
       )}
-      <p className={styles['help']}>{t.tablePlacesClearHint}</p>
+      <p className={styles['help']}>{t.admin.tablePlacesClearHint}</p>
       <div className={styles['row']}>
         <Button size="sm" variant="ghost" onClick={onClear}>
-          {t.tablePlacesClear}
+          {t.admin.tablePlacesClear}
         </Button>
       </div>
     </>

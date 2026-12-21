@@ -1922,7 +1922,6 @@ export const es: UiText = {
     /* Spec 52: the Table screen of the printing page. Content (a challenge, a dish, a name) is never translated. */
     tableKitIntro:
       'Los retos fotográficos, el menú y los marcasitios para poner en las mesas, con el código QR de la fiesta.',
-    tableKitCrumb: 'Mesa',
     tablePanelLabel: 'Taller de mesa',
     tablePanelObject: 'Objeto',
     tablePanelCollection: 'Colección',
@@ -1970,7 +1969,6 @@ export const es: UiText = {
       `Quitar el plato ${dish} del momento ${course}`,
     tableMenuFromForm: 'Usar los platos del formulario',
     tableMenuFromFormLabel: 'Principal',
-    tableMenuFromFormNone: 'El formulario de respuesta no ofrece platos.',
     tableMenuLimits: '7 momentos, 6 platos por momento y 16 platos como máximo.',
     tableMenuSave: 'Guardar el menú',
     tableMenuSaving: 'Guardando…',
@@ -4252,7 +4250,7 @@ export const es: UiText = {
     tableKit: {
       defisHeading: 'Los retos fotográficos de la fiesta',
       defisHow: 'Una foto por reto: escanee, elija el reto, envíe.',
-      cardNumber: (number: number) => `Reto n.º ${number}`,
+      cardNumber: (number: number) => `Reto ${number}`,
       cardOf: (total: number) => `de ${total}`,
       cardCta: 'Su foto de este reto va aquí.',
       menuTitle: 'Menú',

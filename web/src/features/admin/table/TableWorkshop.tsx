@@ -148,18 +148,21 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     [preferences, slug],
   )
 
-  const settings: PeopleSettings = peopleSettingsOf(preferences)
-  const setSettings = (next: PeopleSettings) => update({ people: next })
-
   // The menu: the draft starts as the saved one, once it has been read.
   const savedMenu = data.menu.data
-  useEffect(() => {
-    if (savedMenu !== null && draft === null) setDraft(menuDraftOf(savedMenu))
-  }, [savedMenu, draft])
-  const menuDraft = draft ?? EMPTY_MENU_DRAFT
+  // Until the host edits, the draft is the saved menu itself.
+  const menuDraft = draft ?? (savedMenu === null ? EMPTY_MENU_DRAFT : menuDraftOf(savedMenu))
   const menuDirty = savedMenu !== null && isMenuDirty(savedMenu, menuDraft)
 
   const replies = data.replies.data
+  // What no longer means anything is forgotten as the replies arrive (a position that is gone); the
+  // record is cleaned the next time the host changes a setting.
+  const stored = useMemo(() => peopleSettingsOf(preferences), [preferences])
+  const settings: PeopleSettings = useMemo(
+    () => (replies === null ? stored : pruneSettings(stored, replies.rsvps)),
+    [stored, replies],
+  )
+  const setSettings = (next: PeopleSettings) => update({ people: next })
   const mealOptions = useMemo(
     () =>
       replies !== null && replies.rsvpForm.form.meals.enabled
@@ -171,16 +174,6 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     () => (replies === null ? [] : listPeople(replies.rsvps, mealOptions)),
     [replies, mealOptions],
   )
-
-  // What no longer means anything is forgotten once the replies are known (a position that is gone).
-  const rsvps = replies?.rsvps
-  useEffect(() => {
-    if (rsvps === undefined) return
-    const pruned = pruneSettings(settings, rsvps)
-    if (pruned !== settings) update({ people: pruned })
-    // `settings` is derived from `preferences`: the effect runs when the replies arrive or change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rsvps])
 
   // The print waits for the reload it asked for, and never happens when it failed.
   useEffect(() => {

@@ -1854,7 +1854,6 @@ export const en: UiText = {
     /* Spec 52: the Table screen of the printing page. Content (a challenge, a dish, a name) is never translated. */
     tableKitIntro:
       'The photo challenges, the menu and the place cards to set on the tables, with the evening’s QR code.',
-    tableKitCrumb: 'Table',
     tablePanelLabel: 'Table workshop',
     tablePanelObject: 'Item',
     tablePanelCollection: 'Collection',
@@ -1902,7 +1901,6 @@ export const en: UiText = {
       `Remove dish ${dish} of course ${course}`,
     tableMenuFromForm: 'Use the dishes of the form',
     tableMenuFromFormLabel: 'Main',
-    tableMenuFromFormNone: 'The reply form offers no dishes.',
     tableMenuLimits: '7 courses, 6 dishes a course and 16 dishes at most.',
     tableMenuSave: 'Save the menu',
     tableMenuSaving: 'Saving…',

@@ -1359,7 +1359,6 @@ export const nl: UiText = {
     /* Spec 52: the Table screen of the printing page. Content (a challenge, a dish, a name) is never translated. */
     tableKitIntro:
       'De fotoopdrachten, het menu en de naamkaartjes voor op de tafels, met de QR-code van de avond.',
-    tableKitCrumb: 'Tafel',
     tablePanelLabel: 'Tafelatelier',
     tablePanelObject: 'Onderdeel',
     tablePanelCollection: 'Collectie',
@@ -1407,7 +1406,6 @@ export const nl: UiText = {
       `Gerecht ${dish} van gang ${course} verwijderen`,
     tableMenuFromForm: 'Gerechten van het formulier overnemen',
     tableMenuFromFormLabel: 'Hoofdgerecht',
-    tableMenuFromFormNone: 'Het antwoordformulier biedt geen gerechten aan.',
     tableMenuLimits: '7 gangen, 6 gerechten per gang en maximaal 16 gerechten.',
     tableMenuSave: 'Menu opslaan',
     tableMenuSaving: 'Opslaan…',

@@ -14,15 +14,17 @@ import styles from './InvitationsPage.module.css'
  * not a screen of its own.
  */
 export function MenuLine({ slug }: { readonly slug: string }) {
-  const text = useTranslations().admin
+  const text = useTranslations()
   const api = useApi()
   const load = useCallback((signal?: AbortSignal) => api.getEventMenu(slug, signal), [api, slug])
   const { data } = useLoader(load)
   if (data === null) return null
   return (
     <p className={styles['note']} data-testid="menu-line">
-      {text.tableMenuLine(data.menu.courses.length)}{' '}
-      <Link to={`/admin/events/${slug}/print/table?object=menu`}>{text.tableMenuLineEdit}</Link>
+      {text.admin.tableMenuLine(data.menu.courses.length)}{' '}
+      <Link to={`/admin/events/${slug}/print/table?object=menu`}>
+        {text.admin.tableMenuLineEdit}
+      </Link>
     </p>
   )
 }

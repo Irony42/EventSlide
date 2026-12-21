@@ -32,10 +32,10 @@ export function ObjectPanel({
   readonly value: TableScreenObject
   readonly onChange: (object: TableScreenObject) => void
 }) {
-  const t = useTranslations().admin
+  const t = useTranslations()
   return (
     <fieldset className={styles['group']}>
-      <legend className={styles['legend']}>{t.tablePanelObject}</legend>
+      <legend className={styles['legend']}>{t.admin.tablePanelObject}</legend>
       {objects.map((object) => (
         <label key={object} className={styles['choice']}>
           <input
@@ -45,8 +45,8 @@ export function ObjectPanel({
             onChange={() => onChange(object)}
           />
           <span>
-            <span className={styles['choiceName']}>{t.tableObjectNames[object]}</span>
-            <span className={styles['choiceHint']}>{t.tableObjectHints[object]}</span>
+            <span className={styles['choiceName']}>{t.admin.tableObjectNames[object]}</span>
+            <span className={styles['choiceHint']}>{t.admin.tableObjectHints[object]}</span>
           </span>
         </label>
       ))}
@@ -64,23 +64,23 @@ export function CollectionPanel({
   readonly onChange: (collection: TableCollection) => void
   readonly thumbnail: (collection: TableCollection) => ReactNode
 }) {
-  const t = useTranslations().admin
+  const t = useTranslations()
   return (
     <>
-      <p className={styles['help']}>{t.tableCollectionLead}</p>
+      <p className={styles['help']}>{t.admin.tableCollectionLead}</p>
       {TABLE_COLLECTIONS.map((collection) => (
         <button
           key={collection}
           type="button"
           className={styles['collection']}
           aria-pressed={value === collection}
-          aria-label={t.tableCollectionPreview(t.tableCollectionNames[collection])}
+          aria-label={t.admin.tableCollectionPreview(t.admin.tableCollectionNames[collection])}
           onClick={() => onChange(collection)}
         >
           <span className={styles['thumb']}>{thumbnail(collection)}</span>
           <span>
-            <span className={styles['choiceName']}>{t.tableCollectionNames[collection]}</span>
-            <span className={styles['choiceHint']}>{t.tableCollectionHints[collection]}</span>
+            <span className={styles['choiceName']}>{t.admin.tableCollectionNames[collection]}</span>
+            <span className={styles['choiceHint']}>{t.admin.tableCollectionHints[collection]}</span>
           </span>
         </button>
       ))}
@@ -103,17 +103,17 @@ export function MissionsContent({
   readonly table: string
   readonly onTable: (table: string) => void
 }) {
-  const t = useTranslations().admin
+  const t = useTranslations()
   return (
     <>
-      <p className={styles['help']}>{t.tableMissionsLead}</p>
+      <p className={styles['help']}>{t.admin.tableMissionsLead}</p>
       {missions.length === 0 ? (
         <Notice tone="neutral" role="status" variant="boxed">
-          {t.tableMissionsNone} {t.tableMissionsExampleNote}
+          {t.admin.tableMissionsNone} {t.admin.tableMissionsExampleNote}
         </Notice>
       ) : (
         <>
-          <p className={styles['legend']}>{t.tableMissionsCount(missions.length)}</p>
+          <p className={styles['legend']}>{t.admin.tableMissionsCount(missions.length)}</p>
           <ol className={styles['missions']}>
             {missions.map((mission, index) => (
               <li key={index}>{mission}</li>
@@ -123,7 +123,7 @@ export function MissionsContent({
       )}
       {canManage ? (
         <Link className={styles['link']} to={`/admin/events/${slug}/missions`}>
-          {t.tableMissionsEdit}
+          {t.admin.tableMissionsEdit}
         </Link>
       ) : null}
       <TableTextField table={table} onTable={onTable} />
@@ -138,9 +138,9 @@ export function TableTextField({
   readonly table: string
   readonly onTable: (table: string) => void
 }) {
-  const t = useTranslations().admin
+  const t = useTranslations()
   return (
-    <Field label={t.tableTableLabel} hint={t.tableTableHint}>
+    <Field label={t.admin.tableTableLabel} hint={t.admin.tableTableHint}>
       {(control) => (
         <TextInput
           {...control}
@@ -258,18 +258,18 @@ export function PrintPanel({
   readonly language: Locale
   readonly notices: ReactNode
 }) {
-  const t = useTranslations().admin
+  const t = useTranslations()
   const batches = placeBatchesOf(peopleCount)
   const formatLabels: Readonly<Record<DefisFormat, string>> = {
-    a6: t.tableDefisA6,
-    a5: t.tableDefisA5,
+    a6: t.admin.tableDefisA6,
+    a5: t.admin.tableDefisA5,
   }
   return (
     <>
-      <p className={styles['help']}>{t.tablePrintLead}</p>
+      <p className={styles['help']}>{t.admin.tablePrintLead}</p>
       {object === 'service' || object === 'defis' ? (
         <fieldset className={styles['group']}>
-          <legend className={styles['legend']}>{t.tableDefisFormat}</legend>
+          <legend className={styles['legend']}>{t.admin.tableDefisFormat}</legend>
           {DEFIS_FORMATS.map((format) => (
             <label key={format} className={styles['choice']}>
               <input
@@ -282,14 +282,14 @@ export function PrintPanel({
             </label>
           ))}
           {defisFormat === 'a6' && missionCount > DEFIS_A5_SUGGESTED_ABOVE ? (
-            <p className={styles['help']}>{t.tableDefisSuggestA5}</p>
+            <p className={styles['help']}>{t.admin.tableDefisSuggestA5}</p>
           ) : null}
         </fieldset>
       ) : null}
       {(object === 'service' || object === 'places') && batches.length > 1 ? (
         <fieldset className={styles['group']}>
-          <legend className={styles['legend']}>{t.tablePlacesBatch}</legend>
-          <p className={styles['help']}>{t.tablePlacesBatchHint}</p>
+          <legend className={styles['legend']}>{t.admin.tablePlacesBatch}</legend>
+          <p className={styles['help']}>{t.admin.tablePlacesBatchHint}</p>
           {batches.map((batch) => (
             <label key={batch.from} className={styles['choice']}>
               <input
@@ -298,20 +298,20 @@ export function PrintPanel({
                 checked={batchFrom === batch.from}
                 onChange={() => onBatch(batch.from)}
               />
-              {t.tablePlacesBatchRange(batch.from, batch.to)}
+              {t.admin.tablePlacesBatchRange(batch.from, batch.to)}
             </label>
           ))}
         </fieldset>
       ) : null}
       <dl className={styles['summary']}>
-        <dt>{t.tableSummaryObject}</dt>
+        <dt>{t.admin.tableSummaryObject}</dt>
         <dd>{summary.objectName}</dd>
-        <dt>{t.tableSummaryCollection}</dt>
+        <dt>{t.admin.tableSummaryCollection}</dt>
         <dd>{summary.collectionName}</dd>
-        <dt>{t.tableSummaryLanguage}</dt>
+        <dt>{t.admin.tableSummaryLanguage}</dt>
         <dd>{LOCALE_NAMES[language]}</dd>
-        <dt>{t.tableSummarySheets}</dt>
-        <dd>{t.tableSheetsCount(summary.sheets)}</dd>
+        <dt>{t.admin.tableSummarySheets}</dt>
+        <dd>{t.admin.tableSheetsCount(summary.sheets)}</dd>
       </dl>
       {notices}
     </>
