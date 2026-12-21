@@ -4222,7 +4222,7 @@ export const en: UiText = {
         cardCta: 'Scan: the photo goes to the wall.',
         menuLine: (n: number) => `Line ${n}`,
         menuLineNameless: 'Dinner line',
-        toDessert: 'next stop: dessert',
+        toDessert: 'Next stop: dessert',
         transferPhotos: 'Photo interchange',
         menuCta: 'Scan: your photos join the wall.',
         plate: 'Place',

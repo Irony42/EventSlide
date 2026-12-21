@@ -1,3 +1,4 @@
+import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { FaceQr, TableFace, Txt } from './TableFace'
 import type {
@@ -22,15 +23,15 @@ import styles from './TableLigne.module.css'
 
 /** A badge: the number of the line (the table), or the station. A text, so it is fitted too. */
 function Round({ className, children }: { className: string; children: string }) {
-  return <Txt className={`${styles['round']} ${className}`}>{children}</Txt>
+  return <Txt className={cx(styles['round'], className)}>{children}</Txt>
 }
 
 function Defis({ measure, qr, mark, title, missions }: DefisFaceProps) {
   const kit = useTranslations().printKit.tableKit.ligne
   return (
-    <TableFace className={styles['defisIn'] ?? ''} kind="defis" measure={measure}>
+    <TableFace className={cx(styles['defisIn'])} kind="defis" measure={measure}>
       <div className={styles['top']}>
-        <Round className={styles['topRound'] ?? ''}>{mark}</Round>
+        <Round className={cx(styles['topRound'])}>{mark}</Round>
         <div className={styles['topText']}>
           <Txt className={styles['topTitle']}>{kit.defisTitle}</Txt>
           <Txt className={styles['topEvent']}>{title}</Txt>
@@ -60,9 +61,9 @@ function Defis({ measure, qr, mark, title, missions }: DefisFaceProps) {
 function Carte({ measure, qr, prompt, number, total }: CarteFaceProps) {
   const kit = useTranslations().printKit.tableKit.ligne
   return (
-    <TableFace className={styles['carte'] ?? ''} kind="carte" measure={measure}>
+    <TableFace className={cx(styles['carte'])} kind="carte" measure={measure}>
       <div className={styles['row']}>
-        <Round className={styles['cardRound'] ?? ''}>{String(number)}</Round>
+        <Round className={cx(styles['cardRound'])}>{String(number)}</Round>
         <Txt className={styles['rowText']}>{kit.station(number, total)}</Txt>
       </div>
       <Txt grow className={styles['prompt']}>
@@ -97,9 +98,9 @@ function Menu({ measure, qr, mark, title, courses }: MenuFaceProps) {
   const kit = text.ligne
   const numbered = /^\d+$/.test(mark)
   return (
-    <TableFace className={styles['menu'] ?? ''} kind="menu" measure={measure}>
+    <TableFace className={cx(styles['menu'])} kind="menu" measure={measure}>
       <div className={styles['head']}>
-        <Round className={styles['headRound'] ?? ''}>{mark}</Round>
+        <Round className={cx(styles['headRound'])}>{mark}</Round>
         <div className={styles['headText']}>
           <Txt className={styles['headLine']}>
             {numbered ? kit.menuLine(Number(mark)) : kit.menuLineNameless}
@@ -152,7 +153,7 @@ function PlaceFront({ measure, person, tableLabel }: PlaceFaceProps) {
   const text = useTranslations().printKit.tableKit
   const name = person.name !== '' ? person.name : text.companionOf(person.ofGuest ?? '')
   return (
-    <TableFace className={styles['front'] ?? ''} kind="front" measure={measure}>
+    <TableFace className={cx(styles['front'])} kind="front" measure={measure}>
       {tableLabel === null ? null : <Txt className={styles['cartouche']}>{tableLabel}</Txt>}
       <Txt className={styles['place']}>{text.ligne.plate}</Txt>
       <Txt className={styles['plateName']}>
@@ -166,10 +167,10 @@ function PlaceBack({ measure, qr, mark, person }: PlaceFaceProps) {
   const text = useTranslations().printKit.tableKit
   const kit = text.ligne
   return (
-    <TableFace className={styles['back'] ?? ''} kind="back" measure={measure}>
+    <TableFace className={cx(styles['back'])} kind="back" measure={measure}>
       <div className={styles['backText']}>
         <div className={styles['corr']}>
-          <Round className={styles['corrRound'] ?? ''}>{mark}</Round>
+          <Round className={cx(styles['corrRound'])}>{mark}</Round>
           <Txt className={styles['corrText']}>{kit.transfer}</Txt>
         </div>
         <Txt className={styles['hello']}>

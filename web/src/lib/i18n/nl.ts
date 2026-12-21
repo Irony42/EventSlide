@@ -4207,7 +4207,7 @@ export const nl: UiText = {
         cardCta: 'Scan: de foto gaat naar het scherm.',
         menuLine: (n: number) => `Lijn ${n}`,
         menuLineNameless: 'Lijn van het diner',
-        toDessert: 'richting dessert',
+        toDessert: 'Richting dessert',
         transferPhotos: 'Overstap foto’s',
         menuCta: 'Scan: je foto’s komen op het scherm.',
         plate: 'Plein',

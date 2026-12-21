@@ -4279,7 +4279,7 @@ export const it: UiText = {
         cardCta: 'Inquadra: la foto va sullo schermo.',
         menuLine: (n: number) => `Linea ${n}`,
         menuLineNameless: 'Linea del pranzo',
-        toDessert: 'direzione dolce',
+        toDessert: 'Direzione dolce',
         transferPhotos: 'Coincidenza foto',
         menuCta: 'Inquadra: le tue foto arrivano sullo schermo.',
         plate: 'Piazza',

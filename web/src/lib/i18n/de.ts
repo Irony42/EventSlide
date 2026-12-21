@@ -4342,7 +4342,7 @@ export const de: UiText = {
         billCta: 'Bezahlt wird hier, mit einem Foto.',
         slate: 'Tagesangebot: Ihre Fotos, an die Wand!',
         slateHow: 'Scannen Sie mit der Kamera Ihres Handys.',
-        lid: 'Vor dem Anreißen Deckel schließen',
+        lid: 'Deckel vor dem Anreißen schließen',
         strike: 'Ein Foto? Streichholz anreißen: scannen, es geht an die Wand.',
         tonight: (m: string) => `Heute Abend: ${m}`,
       },

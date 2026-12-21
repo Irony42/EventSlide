@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { FaceQr, TableFace, Txt } from './TableFace'
 import type {
@@ -52,7 +53,7 @@ function Defis({ measure, qr, mark, title, tableLabel, missions }: DefisFaceProp
   const text = useTranslations().printKit.tableKit
   const kit = text.bistrot
   return (
-    <TableFace className={styles['defisIn'] ?? ''} kind="defis" measure={measure}>
+    <TableFace className={cx(styles['defisIn'])} kind="defis" measure={measure}>
       <div className={styles['band']}>
         <Stamp words={kit.stampWords} table={tableLabel} mark={mark} />
         <Txt className={styles['bandTitle']}>{kit.loyaltyTitle}</Txt>
@@ -82,7 +83,7 @@ function Defis({ measure, qr, mark, title, tableLabel, missions }: DefisFaceProp
 function Carte({ measure, qr, prompt, title, tableLabel }: CarteFaceProps) {
   const kit = useTranslations().printKit.tableKit.bistrot
   return (
-    <TableFace className={styles['carte'] ?? ''} kind="carte" measure={measure}>
+    <TableFace className={cx(styles['carte'])} kind="carte" measure={measure}>
       <Txt className={styles['bill']}>{kit.bill}</Txt>
       <div className={styles['meta']}>
         <Txt className={styles['metaTitle']}>{title}</Txt>
@@ -109,7 +110,7 @@ function Menu({ measure, qr, title, courses }: MenuFaceProps) {
   const text = useTranslations().printKit.tableKit
   const kit = text.bistrot
   return (
-    <TableFace className={styles['menu'] ?? ''} kind="menu" measure={measure}>
+    <TableFace className={cx(styles['menu'])} kind="menu" measure={measure}>
       <Txt className={styles['menuBig']}>{text.menuTitle}</Txt>
       <Txt className={styles['menuEvent']}>{title}</Txt>
       <svg className={styles['ornament']} viewBox="0 0 120 10" aria-hidden="true">
@@ -163,7 +164,7 @@ function PlaceFront({ measure, person, tableLabel }: PlaceFaceProps) {
   const text = useTranslations().printKit.tableKit
   const name = person.name !== '' ? person.name : text.companionOf(person.ofGuest ?? '')
   return (
-    <TableFace className={styles['front'] ?? ''} kind="front" measure={measure}>
+    <TableFace className={cx(styles['front'])} kind="front" measure={measure}>
       <div className={styles['cover']}>
         <Txt grow className={styles['name']}>
           <span className={styles['nameIn']}>{keepHyphens(name)}</span>
@@ -179,7 +180,7 @@ function PlaceFront({ measure, person, tableLabel }: PlaceFaceProps) {
 function PlaceBack({ measure, qr, person }: PlaceFaceProps) {
   const text = useTranslations().printKit.tableKit
   return (
-    <TableFace className={styles['back'] ?? ''} kind="back" measure={measure}>
+    <TableFace className={cx(styles['back'])} kind="back" measure={measure}>
       <div className={styles['matches']} aria-hidden="true">
         {Array.from({ length: 6 }, (_, at) => (
           <span key={at} className={styles['match']} />

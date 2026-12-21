@@ -4311,7 +4311,7 @@ export const es: UiText = {
         cardCta: 'Escanee: la foto va a la pantalla.',
         menuLine: (n: number) => `Línea ${n}`,
         menuLineNameless: 'Línea de la comida',
-        toDessert: 'dirección postre',
+        toDessert: 'Dirección postre',
         transferPhotos: 'Transbordo de fotos',
         menuCta: 'Escanee: sus fotos llegan a la pantalla.',
         plate: 'Plaza',
