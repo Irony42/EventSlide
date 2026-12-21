@@ -47,6 +47,21 @@
   .sheet {
     --u: 1mm;
     break-after: page;
+    /* The page is white wherever the faces do not reach (cards 63 mm wide leave a margin): with
+       "Background graphics" on, the app's own ground would print there. */
+    background: var(--print-paper);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* The app's ground (body and html::before) is off while a Table sheet prints. Scoped by :has(),
+     so no other page changes. */
+  :global(html):has(.sheet)::before {
+    display: none;
+  }
+
+  :global(body):has(.sheet) {
+    background: none;
   }
 
   .sheet:last-child {
