@@ -64,7 +64,9 @@ export function SignupSitePagesCard() {
             <tbody>
               {pages.data.pages.map((row) => (
                 <tr key={row.page} data-page={row.page}>
-                  <th scope="row">{row.page}</th>
+                  <th scope="row" style={{ overflowWrap: 'anywhere' }}>
+                    {row.page}
+                  </th>
                   <td>{row.last30.requested}</td>
                   <td>{row.last30.opened}</td>
                   <td>{row.allTime.requested}</td>

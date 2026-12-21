@@ -415,11 +415,7 @@ export class SqliteSignupRepository implements SignupRepository {
             bucketOf(isSignupOrigin(origin) ? origin : null),
             'opened',
           )
-          this.countPage(
-            finalization.now,
-            isSiteSignupPage(held?.site_page) ? held.site_page : null,
-            'opened',
-          )
+          this.countPage(finalization.now, held?.site_page ?? null, 'opened')
         }
         return moved
       })

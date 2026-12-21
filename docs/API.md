@@ -3935,7 +3935,7 @@ kept on the request and counted per origin (`GET /api/site/signups/origins`); it
 `page` is optional too: which page of the showcase site (eventslide.fr) the link sat on, the page's address without its language prefix, slashes turned into dashes and
 lowercased (`/guides/mur-photo-mariage/` is `guides-mur-photo-mariage`, the home page is `accueil`). It must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` and be 80 characters at most; any
 other value (a longer string, other characters, a non-string) is dropped, never refused, so the answer stays the same for every body. Unlike `from` it is **not a closed list** (the
-site's pages come and go): it only ever comes from a public marketing page, never from an event, a slug, a token or a guest, and its growth is bounded by the confirmation rate limit.
+site's pages come and go): the site only ever sends the address of one of its own public pages, never an event, a slug, a token or a guest; the server checks the shape, not the provenance, and its growth is bounded by the confirmation rate limit.
 It is kept on the request and counted per page (`GET /api/site/signups/pages`); the two parameters are independent.
 `clientName` is the name of the space (80 characters at most, the same rules as a client's name). `locale`
 (`fr`, `en`, `de`, `es`, `it`; default `fr`) is the language of the mail. `website` is the honeypot: **required**, and
