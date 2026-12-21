@@ -8,7 +8,7 @@
  * « œ Œ Ÿ ». Digits, spaces and punctuation are covered whatever they are next to.
  */
 
-const OTHER_SCRIPT = /[^\P{L}\u0000-\u00ff\u0152\u0153\u0178]/u
+const OTHER_SCRIPT = /[^\P{L}A-Za-z\u00aa\u00b5\u00ba\u00c0-\u00ff\u0152\u0153\u0178]/u
 
 /** The text can be drawn in a Latin-only face, letter by letter. */
-export const isScriptCovered = (text: string): boolean => !OTHER_SCRIPT.test(text)
+export const isScriptCovered = (text: string): boolean => !OTHER_SCRIPT.test(text.normalize('NFC'))

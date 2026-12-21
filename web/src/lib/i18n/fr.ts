@@ -4981,7 +4981,7 @@ export const fr = {
         listTitle: 'À rapporter ce soir',
         listPostTitle: 'Sans oublier\u00a0:',
         listPostText: 'poster chaque photo ici.',
-        recipeNumber: (number: number) => `Recette n° ${number}`,
+        recipeNumber: (number: number) => `Recette n°\u00a0${number}`,
         recipeIngredients: 'Ingrédients\u00a0:',
         recipeIngredientsText: 'un téléphone, deux amis au moins, une pincée d’audace.',
         recipeCta: 'Envoyer la recette réussie\u00a0: scannez.',

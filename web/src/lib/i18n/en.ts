@@ -4210,7 +4210,7 @@ export const en: UiText = {
         recipeCta: 'Send the finished recipe: scan.',
         placeCategory: 'Extra grade',
         placePrice: 'Price: priceless',
-        placeHello: (first: string) => `Good evening ${first},`,
+        placeHello: (first: string) => `Good evening, ${first},`,
         placeHelloNameless: 'Good evening,',
         placeSay: 'Scan the label: your photos go on the evening’s wall.',
         placeMeal: (meal: string) => `Your dish: ${meal}`,

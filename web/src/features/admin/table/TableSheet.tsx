@@ -78,6 +78,8 @@ export function TableSheets({
           <design.Carte
             measure={measure}
             qr={qr()}
+            title={content.title}
+            tableLabel={content.tableLabel}
             prompt={content.missions[index] ?? ''}
             number={index + 1}
             total={content.missions.length}

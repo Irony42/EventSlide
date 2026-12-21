@@ -125,6 +125,70 @@ describe('the Marché hand lettering', () => {
     expect(plain).toEqual([])
   })
 
+  it('sets every host text the Latin faces cannot draw whole in Source Serif 4', () => {
+    const odd = {
+      ...content,
+      title: 'Łódź',
+      tableLabel: 'Стол 4',
+      missions: ['Анна и Łukasz'],
+      courses: [{ label: 'Закуска', dishes: ['Борщ'] }],
+    }
+    const render1 = (object: 'defis' | 'menu' | 'places') => {
+      const pages = planObject(object, { missions: 1, people: 1, defisFormat: 'a6' })
+      return render(
+        <LocaleProvider>
+          <TableSheets
+            design={MARCHE}
+            content={{
+              ...odd,
+              people: [{ ...(content.people[0] as TableContent['people'][number]), table: '4' }],
+            }}
+            pages={pages}
+            defisFormat="a6"
+            locale="fr"
+            qr={() => <svg />}
+            accentHue={270}
+            colour="#bf3a2b"
+            fitKey="t"
+            tableLabelOf={() => 'Стол 4'}
+          />
+        </LocaleProvider>,
+      ).container
+    }
+    const plainTexts = (container: HTMLElement) =>
+      [...container.querySelectorAll<HTMLElement>('*')]
+        .filter((element) => /plain/.test(element.className))
+        .map((element) => element.textContent ?? '')
+    const defis = plainTexts(render1('defis'))
+    expect(defis.some((t) => t.includes('Стол 4'))).toBe(true)
+    expect(defis.some((t) => t.includes('Анна'))).toBe(true)
+    expect(plainTexts(render1('menu')).some((t) => t.includes('Закуска'))).toBe(true)
+    expect(plainTexts(render1('places')).some((t) => t.includes('Стол 4'))).toBe(true)
+  })
+
+  it('draws ruled blanks for a menu with no course yet', () => {
+    const pages = planObject('menu', { missions: 1, people: 1, defisFormat: 'a6' })
+    const { container } = render(
+      <LocaleProvider>
+        <TableSheets
+          design={MARCHE}
+          content={{ ...content, courses: [] }}
+          pages={pages}
+          defisFormat="a6"
+          locale="fr"
+          qr={() => <svg />}
+          accentHue={270}
+          colour="#bf3a2b"
+          fitKey="t"
+          tableLabelOf={() => null}
+        />
+      </LocaleProvider>,
+    )
+    expect(
+      container.querySelectorAll('[data-table-face="menu"] [aria-hidden="true"] > span').length,
+    ).toBeGreaterThanOrEqual(4)
+  })
+
   it('stitches the print language’s word on the menu', () => {
     const pages = planObject('menu', { missions: 2, people: 2, defisFormat: 'a6' })
     const { getAllByRole } = render(

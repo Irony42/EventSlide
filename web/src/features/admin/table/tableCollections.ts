@@ -26,6 +26,9 @@ export interface DefisFaceProps extends FaceCommon {
 }
 
 export interface CarteFaceProps extends FaceCommon {
+  /** The evening's name and the table, for a card that names them (the bill, the recipe). */
+  readonly title: string
+  readonly tableLabel: string | null
   readonly prompt: string
   /** 1-based. */
   readonly number: number

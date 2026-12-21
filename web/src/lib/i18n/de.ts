@@ -4343,7 +4343,7 @@ export const de: UiText = {
         recipeCta: 'Das gelungene Rezept senden: scannen.',
         placeCategory: 'Klasse Extra',
         placePrice: 'Preis: unbezahlbar',
-        placeHello: (first: string) => `Guten Abend ${first},`,
+        placeHello: (first: string) => `Guten Abend, ${first},`,
         placeHelloNameless: 'Guten Abend,',
         placeSay: 'Scannen Sie das Etikett: Ihre Fotos kommen an die Wand des Abends.',
         placeMeal: (meal: string) => `Ihr Gericht: ${meal}`,

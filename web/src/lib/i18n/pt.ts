@@ -4120,7 +4120,7 @@ export const pt: UiText = {
         recipeCta: 'Envie a receita que deu certo: escaneie.',
         placeCategory: 'Categoria extra',
         placePrice: 'Preço: inestimável',
-        placeHello: (first: string) => `Boa noite ${first},`,
+        placeHello: (first: string) => `Boa noite, ${first},`,
         placeHelloNameless: 'Boa noite,',
         placeSay: 'Escaneie a etiqueta: suas fotos vão para o telão da festa.',
         placeMeal: (meal: string) => `Seu prato: ${meal}`,

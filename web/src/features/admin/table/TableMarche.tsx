@@ -79,7 +79,7 @@ function Defis({ measure, qr, title, tableLabel, missions }: DefisFaceProps) {
       <div className={styles['glue']} aria-hidden="true" />
       <div className={styles['paper']}>
         <Txt className={cx(styles['listTitle'])}>{text.listTitle}</Txt>
-        <Txt className={cx(styles['listEvent'], scriptClass(title))}>
+        <Txt className={cx(styles['listEvent'], scriptClass(eventLine(title, tableLabel)))}>
           {eventLine(title, tableLabel)}
         </Txt>
         <Txt as="ol" grow className={styles['items']}>
@@ -102,17 +102,18 @@ function Defis({ measure, qr, title, tableLabel, missions }: DefisFaceProps) {
   )
 }
 
-function Carte({ measure, qr, prompt, number, total }: CarteFaceProps) {
-  const kit = useTranslations().printKit.tableKit
-  const text = kit.marche
+function Carte({ measure, qr, title, tableLabel, prompt, number }: CarteFaceProps) {
+  const text = useTranslations().printKit.tableKit.marche
   return (
     <TableFace className={cx(styles['carte'])} kind="carte" measure={measure}>
       <div className={styles['head']}>
         <Txt className={styles['recipeNumber']}>{text.recipeNumber(number)}</Txt>
-        <Txt className={styles['recipeEvent']}>{kit.cardOf(total)}</Txt>
+        <Txt className={cx(styles['recipeEvent'], scriptClass(eventLine(title, tableLabel)))}>
+          {eventLine(title, tableLabel)}
+        </Txt>
       </div>
       <div className={styles['lines']}>
-        <Txt grow className={cx(styles['prompt'], scriptClass(prompt))}>
+        <Txt grow className={cx(styles['prompt'])}>
           {prompt}
         </Txt>
         <Txt className={styles['ingredients']}>
@@ -182,7 +183,9 @@ function PlaceFront({ measure, person, tableLabel }: PlaceFaceProps) {
     <TableFace className={cx(styles['front'])} kind="front" measure={measure}>
       <div className={styles['slate']}>
         <div className={styles['top']}>
-          {tableLabel === null ? null : <Txt className={styles['tableMark']}>{tableLabel}</Txt>}
+          {tableLabel === null ? null : (
+            <Txt className={cx(styles['tableMark'], scriptClass(tableLabel))}>{tableLabel}</Txt>
+          )}
           <Txt className={styles['category']}>{text.placeCategory}</Txt>
         </div>
         <Txt grow className={cx(styles['name'], scriptClass(name))}>

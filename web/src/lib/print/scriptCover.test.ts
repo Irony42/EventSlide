@@ -17,5 +17,10 @@ describe('the Latin-only hand lettering', () => {
     (text) => expect(isScriptCovered(text)).toBe(false),
   )
 
+  it('reads a decomposed letter as the letter it makes', () => {
+    expect(isScriptCovered('Cle\u0301ment')).toBe(true)
+    expect(isScriptCovered('S\u0327ebnem')).toBe(false)
+  })
+
   it('covers an empty text', () => expect(isScriptCovered('')).toBe(true))
 })
