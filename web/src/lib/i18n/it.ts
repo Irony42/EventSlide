@@ -1974,7 +1974,7 @@ export const it: UiText = {
     tablePlacesNameFirst: 'Solo il nome',
     tablePlacesNameFull: 'Nome e cognome',
     tablePlacesMealOnBack: 'Stampa il piatto scelto sul retro',
-    tablePlacesSkip: (name: string) => `Non stampare ${name}`,
+    tablePlacesSkip: (name: string) => `Stampa il segnaposto per ${name}`,
     tablePlacesTableOf: (name: string) => `Tavolo di ${name}`,
     tablePlacesCompanionOf: (first: string) => `Accompagnatore di ${first}`,
     tablePlacesAdd: 'Aggiungi nomi',

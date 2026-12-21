@@ -1421,7 +1421,7 @@ export const pt: UiText = {
     tablePlacesNameFirst: 'Só o primeiro nome',
     tablePlacesNameFull: 'Nome e sobrenome',
     tablePlacesMealOnBack: 'Imprimir o prato escolhido no verso',
-    tablePlacesSkip: (name: string) => `Não imprimir ${name}`,
+    tablePlacesSkip: (name: string) => `Imprimir marcador de lugar para ${name}`,
     tablePlacesTableOf: (name: string) => `Mesa de ${name}`,
     tablePlacesCompanionOf: (first: string) => `Acompanhante de ${first}`,
     tablePlacesAdd: 'Adicionar nomes',

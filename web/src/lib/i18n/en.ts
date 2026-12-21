@@ -1928,7 +1928,7 @@ export const en: UiText = {
     tablePlacesNameFirst: 'First name only',
     tablePlacesNameFull: 'First and last name',
     tablePlacesMealOnBack: 'Print the chosen dish on the back',
-    tablePlacesSkip: (name: string) => `Do not print ${name}`,
+    tablePlacesSkip: (name: string) => `Print a name card for ${name}`,
     tablePlacesTableOf: (name: string) => `Table of ${name}`,
     tablePlacesCompanionOf: (first: string) => `${first}’s companion`,
     tablePlacesAdd: 'Add names',

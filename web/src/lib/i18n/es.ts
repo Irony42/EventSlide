@@ -1996,7 +1996,7 @@ export const es: UiText = {
     tablePlacesNameFirst: 'Solo el nombre',
     tablePlacesNameFull: 'Nombre y apellido',
     tablePlacesMealOnBack: 'Imprimir el plato elegido por detrás',
-    tablePlacesSkip: (name: string) => `No imprimir a ${name}`,
+    tablePlacesSkip: (name: string) => `Imprimir tarjeta de mesa para ${name}`,
     tablePlacesTableOf: (name: string) => `Mesa de ${name}`,
     tablePlacesCompanionOf: (first: string) => `Acompañante de ${first}`,
     tablePlacesAdd: 'Añadir nombres',

@@ -1937,7 +1937,7 @@ export const fr = {
     tablePlacesNameFirst: 'Prénom seul',
     tablePlacesNameFull: 'Prénom et nom',
     tablePlacesMealOnBack: 'Imprimer le plat choisi au dos',
-    tablePlacesSkip: (name: string) => `Ne pas imprimer ${name}`,
+    tablePlacesSkip: (name: string) => `Imprimer un marque-place pour ${name}`,
     tablePlacesTableOf: (name: string) => `Table de ${name}`,
     tablePlacesCompanionOf: (first: string) => `Accompagnant de ${first}`,
     tablePlacesAdd: 'Ajouter des noms',

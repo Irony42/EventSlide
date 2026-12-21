@@ -13,6 +13,7 @@ import {
   type ListedPerson,
   type NameForm,
   type PeopleSettings,
+  ADDED_NAMES_MAX,
 } from './tablePeople'
 import styles from './TableWorkshop.module.css'
 
@@ -136,7 +137,10 @@ export function PlacesPanel({
           variant="secondary"
           disabled={parseAddedNames(pasted).length === 0}
           onClick={() => {
-            onSettings({ ...settings, added: [...settings.added, ...parseAddedNames(pasted)] })
+            onSettings({
+              ...settings,
+              added: [...settings.added, ...parseAddedNames(pasted)].slice(0, ADDED_NAMES_MAX),
+            })
             setPasted('')
           }}
         >

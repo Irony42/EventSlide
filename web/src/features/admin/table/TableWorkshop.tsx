@@ -21,7 +21,7 @@ import {
   type TableObject,
   type TableScreenObject,
 } from '../../../lib/print/tableDesigns'
-import { tableMarkOf } from '../../../lib/print/initialOf'
+import { translationsFor } from '../../../lib/i18n/localeTables'
 import { useApi } from '../../../lib/useApi'
 import { useEvent } from '../hooks/useEventData'
 import { useRevalidateWhenVisible } from '../hooks/useRevalidateWhenVisible'
@@ -179,7 +179,9 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   useEffect(() => {
     if (!printWanted.current || loading || data.loading) return
     printWanted.current = false
-    if (error !== null) return
+    // Stale data on paper is worse than none: a reload that failed prints nothing.
+    if (error !== null || data.missions.error !== null) return
+    if (data.replies.error !== null || data.menu.error !== null) return
     if (event !== null && event.status === 'draft' && canManageEvent(event.role)) {
       api.acknowledgePreparation(slug, 'print').catch(() => undefined)
     }
@@ -187,7 +189,17 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
       if (typeof window.print === 'function') window.print()
     }
     window.setTimeout(run, 50)
-  }, [loading, data.loading, error, event, api, slug])
+  }, [
+    loading,
+    data.loading,
+    error,
+    data.missions.error,
+    data.replies.error,
+    data.menu.error,
+    event,
+    api,
+    slug,
+  ])
 
   const missionPrompts = useMemo(
     () =>
@@ -225,13 +237,10 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     (table: string): string | null => {
       const text = table.trim()
       if (text === '') return null
-      return /^\d{1,2}$/.test(text) ? t.printKit.table(text) : text
+      return /^\d{1,2}$/.test(text) ? translationsFor(language).printKit.table(text) : text
     },
-    [t],
+    [language],
   )
-  // `tableMarkOf` is the monogram of the designs that draw one (the later collections): the
-  // Essentiel does not, but the rule is read where the table text is.
-  void tableMarkOf
 
   const everyone = useMemo(
     () => peopleToPrint(listed, settings, tableText),
@@ -257,9 +266,12 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     people,
   })
   const screenContent = useMemo(
-    () => content(exampleOnly ? [t.printKit.tableKit.exampleMission] : missionPrompts),
+    () =>
+      content(
+        exampleOnly ? [translationsFor(language).printKit.tableKit.exampleMission] : missionPrompts,
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [eventName, tableText, missionPrompts, courses, people, exampleOnly, t],
+    [eventName, tableText, missionPrompts, courses, people, exampleOnly, language],
   )
   const printContent = useMemo(
     () => content(missionPrompts),
@@ -269,9 +281,24 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
 
   const counts = { missions: missionPrompts.length, people: people.length, defisFormat }
   const fullPlan = useMemo(
-    () => planPages(object, counts, allowed),
+    () =>
+      planPages(object, counts, allowed).filter(
+        // A sheet of challenges with no challenge is a heading and a code: nothing to set on a table.
+        (page) => page.object !== 'defis' || missionPrompts.length > 0,
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [object, missionPrompts.length, people.length, defisFormat, canManage],
+  )
+  const loadError = error ?? data.missions.error ?? data.replies.error ?? data.menu.error
+  // On screen only a few cards are laid out; the ones most likely to be cut are the longest names.
+  const measuredContent = useMemo(
+    () => ({
+      ...screenContent,
+      people: [...people]
+        .sort((a, b) => b.name.length + b.first.length - (a.name.length + a.first.length))
+        .slice(0, 6),
+    }),
+    [screenContent, people],
   )
   const named = supportsNamedPages()
   const split = !named && mixesOrientations(fullPlan)
@@ -305,7 +332,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const joinUrl = event?.joinUrl ?? ''
   useEffect(() => {
     setTotalModules(totalModulesOf(preview.current?.querySelector('svg') ?? null))
-  }, [joinUrl, object, collection])
+  }, [joinUrl, object, collection, people.length > 0])
   const smallQr = useMemo(() => {
     if (totalModules === null) return []
     const small = tableObjectsWithSmallQr(totalModules, defisFormat)
@@ -582,9 +609,9 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
                 </Button>
               </Notice>
             ) : null}
-            {error !== null || data.missions.error !== null ? (
+            {loadError !== null ? (
               <Notice tone="danger" role="alert" variant="boxed" className={printStyles['slim']}>
-                {error ?? data.missions.error}{' '}
+                {loadError}{' '}
                 <Button size="sm" onClick={revalidate} disabled={loading}>
                   {t.app.retry}
                 </Button>
@@ -654,9 +681,9 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
             >
               <TableSheets
                 {...sheetsProps}
-                content={printing ? printContent : screenContent}
+                content={printing ? printContent : measuredContent}
                 pages={measuredPlan}
-                fitKey={`paper|${fitKey(printing ? printContent : screenContent)}|${printing}`}
+                fitKey={`paper|${fitKey(printing ? printContent : measuredContent)}|${printing}`}
               />
             </div>
           </div>

@@ -170,4 +170,14 @@ describe('the Table screen', () => {
     await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelContent }))
     expect(await screen.findByText('Claire Dupont')).toBeVisible()
   })
+
+  it('has nothing to print for the challenges sheet when the host has no challenge', async () => {
+    renderTable(api({ listMissions: vi.fn(async () => ({ items: [] })) }))
+    await flushPromises()
+    const user = await open(fr.admin.tablePanelObject)
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.defis) }),
+    )
+    expect(screen.getByRole('button', { name: fr.admin.printKitPrint })).toBeDisabled()
+  })
 })

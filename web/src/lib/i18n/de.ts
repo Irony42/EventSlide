@@ -2027,7 +2027,7 @@ export const de: UiText = {
     tablePlacesNameFirst: 'Nur Vorname',
     tablePlacesNameFull: 'Vor- und Nachname',
     tablePlacesMealOnBack: 'Gewähltes Gericht auf die Rückseite drucken',
-    tablePlacesSkip: (name: string) => `${name} nicht drucken`,
+    tablePlacesSkip: (name: string) => `Tischkarte für ${name} drucken`,
     tablePlacesTableOf: (name: string) => `Tisch von ${name}`,
     tablePlacesCompanionOf: (first: string) => `Begleitung von ${first}`,
     tablePlacesAdd: 'Namen hinzufügen',

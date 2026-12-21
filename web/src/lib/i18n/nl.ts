@@ -1433,7 +1433,7 @@ export const nl: UiText = {
     tablePlacesNameFirst: 'Alleen voornaam',
     tablePlacesNameFull: 'Voor- en achternaam',
     tablePlacesMealOnBack: 'Gekozen gerecht op de achterkant afdrukken',
-    tablePlacesSkip: (name: string) => `${name} niet afdrukken`,
+    tablePlacesSkip: (name: string) => `Naamkaartje voor ${name} afdrukken`,
     tablePlacesTableOf: (name: string) => `Tafel van ${name}`,
     tablePlacesCompanionOf: (first: string) => `Begeleider van ${first}`,
     tablePlacesAdd: 'Namen toevoegen',
