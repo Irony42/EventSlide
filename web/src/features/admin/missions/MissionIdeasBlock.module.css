@@ -36,22 +36,33 @@
   border-block-end: none;
 }
 
-.text {
-  flex: 1;
+/* The idea and its "whole evening" badge stack, so the badge never squeezes the text on a phone; below
+   8rem left for it (a long German or Dutch button at 320px), the button wraps under it instead. */
+.idea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  flex: 1 1 8rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+
+.text {
+  overflow-wrap: break-word;
   line-height: var(--leading-snug);
 }
 
 /* The button sits at the end of the row and is a full touch target on a phone. */
 .add {
   min-block-size: var(--touch-min);
+  margin-inline-start: auto;
 }
 
 /* "Added" takes the button's place and its height, so the rows do not shift when one is taken. */
 .added {
   display: inline-flex;
   align-items: center;
+  margin-inline-start: auto;
   min-block-size: var(--touch-min);
   font-size: var(--text-sm);
   color: var(--text-muted);

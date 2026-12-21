@@ -177,34 +177,41 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
               <li key={mission.id} className={styles['row']}>
                 <div className={styles['identity']}>
                   <span className={styles['prompt']}>{mission.prompt}</span>
-                  <span className={styles['meta']}>
-                    {mission.achieved
-                      ? t.admin.missionAnswered(mission.publishedPhotos, mission.completedByGuests)
-                      : t.admin.missionUnanswered}
+                  <span className={styles['details']}>
+                    <Badge tone={mission.scope === 'event' ? 'accent' : 'neutral'}>
+                      {mission.scope === 'event'
+                        ? t.admin.missionScopeEvent
+                        : t.admin.missionScopeGuest}
+                    </Badge>
+                    <span className={styles['meta']}>
+                      {mission.achieved
+                        ? t.admin.missionAnswered(
+                            mission.publishedPhotos,
+                            mission.completedByGuests,
+                          )
+                        : t.admin.missionUnanswered}
+                    </span>
                   </span>
                 </div>
-                <Badge tone={mission.scope === 'event' ? 'accent' : 'neutral'}>
-                  {mission.scope === 'event'
-                    ? t.admin.missionScopeEvent
-                    : t.admin.missionScopeGuest}
-                </Badge>
-                <Button
-                  size="sm"
-                  aria-label={t.admin.missionEdit(mission.prompt)}
-                  onClick={() => startEditing(mission)}
-                >
-                  {t.admin.missionEditShort}
-                </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  loading={remove.isPending(mission.id)}
-                  disabled={remove.busy}
-                  aria-label={t.admin.missionDelete(mission.prompt)}
-                  onClick={() => setSelected(mission)}
-                >
-                  {t.admin.missionDeleteShort}
-                </Button>
+                <div className={styles['controls']}>
+                  <Button
+                    size="sm"
+                    aria-label={t.admin.missionEdit(mission.prompt)}
+                    onClick={() => startEditing(mission)}
+                  >
+                    {t.admin.missionEditShort}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    loading={remove.isPending(mission.id)}
+                    disabled={remove.busy}
+                    aria-label={t.admin.missionDelete(mission.prompt)}
+                    onClick={() => setSelected(mission)}
+                  >
+                    {t.admin.missionDeleteShort}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
