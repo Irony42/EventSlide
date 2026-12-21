@@ -10,7 +10,7 @@ import { NewTabLink } from '../design-system/components/NewTabLink'
 import { Ornament } from '../design-system/components/Ornament'
 import { themeSurfaceProps } from '../design-system/eventTheme'
 import { useRootGroundHue } from '../design-system/useRootGroundHue'
-import type { GuestInvitePageDto, PracticalInfoDto } from '../lib/api/dto'
+import type { GuestInvitePageDto, MenuCourseDto, PracticalInfoDto } from '../lib/api/dto'
 import { initialsOf } from '../lib/initials'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
 import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
@@ -126,6 +126,37 @@ function PracticalInfo({ blocks }: { readonly blocks: readonly PracticalInfoDto[
               <span className={styles['practicalHost']}>{hostOf(block.url)}</span>
             </p>
           )}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+/**
+ * "Au menu" (spec 52): the host's courses, each with its label when it has one and its dishes. The host's own
+ * words, never translated; only the heading is the invitation's language. The server leaves the key out once the
+ * party is over or cancelled, when the host hid it, and when there is no menu: the page then draws no section.
+ */
+function Menu({ courses }: { readonly courses: readonly MenuCourseDto[] }) {
+  const t = useTranslations().guestInvite.page
+  return (
+    <section className={styles['menu']} aria-labelledby="invite-menu">
+      <h2 id="invite-menu" className={styles['label']}>
+        <Icon name="heart" size="sm" />
+        {t.menu}
+      </h2>
+      {courses.map((course, index) => (
+        <div key={`${course.label}-${index}`} className={styles['menuCourse']}>
+          {course.label === '' ? null : (
+            <h3 className={styles['practicalTitle']}>{course.label}</h3>
+          )}
+          <ul className={styles['menuDishes']}>
+            {course.dishes.map((dish, at) => (
+              <li key={`${dish}-${at}`} className={styles['sub']}>
+                {dish}
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
     </section>
@@ -348,6 +379,7 @@ export function GuestInvitation({
         {page.practicalInfo === undefined || page.practicalInfo.length === 0 ? null : (
           <PracticalInfo blocks={page.practicalInfo} />
         )}
+        {page.menu === undefined || page.menu.length === 0 ? null : <Menu courses={page.menu} />}
       </div>
 
       {/* Serez-vous là ? Asked while the host asks it, and kept reachable (the reply, its deletion) after. */}

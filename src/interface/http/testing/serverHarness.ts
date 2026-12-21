@@ -197,6 +197,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   getGuestInviteLogoMedia: notWired('getGuestInviteLogoMedia'),
   getGuestInvite: notWired('getGuestInvite'),
   saveGuestInvite: notWired('saveGuestInvite'),
+  getEventMenu: notWired('getEventMenu'),
+  saveEventMenu: notWired('saveEventMenu'),
   enableGuestInvite: notWired('enableGuestInvite'),
   disableGuestInvite: notWired('disableGuestInvite'),
   cancelGuestInvite: notWired('cancelGuestInvite'),

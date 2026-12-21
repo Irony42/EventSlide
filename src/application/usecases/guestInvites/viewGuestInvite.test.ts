@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { FakeEventMenuRepository } from '../../testing/fakeEventMenuRepository'
 import { Event } from '../../../domain/events/event'
 import { ContentHash } from '../../../domain/photos/contentHash'
 import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
@@ -91,6 +92,7 @@ describe('viewGuestInvite (spec 29)', () => {
     const offered = async (facts: typeof open | null): Promise<boolean | undefined> => {
       publish(WEDDING)
       const run = makeViewGuestInvite({
+        menus: new FakeEventMenuRepository(),
         events: scene.events,
         invites: scene.invites,
         rsvps: new FakeGuestRsvpRepository(),
@@ -167,6 +169,78 @@ describe('viewGuestInvite (spec 29)', () => {
     expect(seen.ok && 'message' in seen.value).toBe(false)
     expect(seen.ok && 'joinCode' in seen.value).toBe(false)
     expect(JSON.stringify(seen)).not.toContain('rue de la Gare')
+  })
+
+  describe('the menu (spec 52)', () => {
+    const MENU = {
+      courses: [
+        { label: 'Entrée', dishes: ['Velouté de potiron'] },
+        { label: 'Plat', dishes: ['Bœuf bourguignon', 'Risotto aux cèpes'] },
+      ],
+      showOnInvite: true,
+    }
+
+    it('serves the courses, and not the switch, while the party is ahead', async () => {
+      publish(WEDDING)
+      await scene.menus.save(WEDDING, MENU, scene.clock.now())
+
+      const seen = await view()
+
+      expect(seen.ok && seen.value.menu).toEqual(MENU.courses)
+      expect(JSON.stringify(seen)).not.toContain('showOnInvite')
+    })
+
+    it('serves it with the join code while the evening is on, and while it is upcoming', async () => {
+      publish(WEDDING)
+      publish(DRAFT)
+      await scene.menus.save(WEDDING, MENU, scene.clock.now())
+      await scene.menus.save(DRAFT, MENU, scene.clock.now())
+
+      const joinable = await view()
+      expect(joinable.ok && joinable.value.joinCode).toBe('H7K2QM')
+      expect(joinable.ok && joinable.value.menu).toEqual(MENU.courses)
+    })
+
+    it('says nothing of it when the host has none', async () => {
+      publish(WEDDING)
+
+      const seen = await view()
+
+      expect(seen.ok && 'menu' in seen.value).toBe(false)
+    })
+
+    it('says nothing of it when the host switched it off for the invitation', async () => {
+      publish(WEDDING)
+      await scene.menus.save(WEDDING, { ...MENU, showOnInvite: false }, scene.clock.now())
+
+      const seen = await view()
+
+      expect(seen.ok && 'menu' in seen.value).toBe(false)
+      expect(JSON.stringify(seen)).not.toContain('Bœuf')
+    })
+
+    it('drops it once the party is over', async () => {
+      publish(CLOSED)
+      await scene.menus.save(CLOSED, MENU, scene.clock.now())
+
+      const seen = await view()
+
+      expect(seen.ok && seen.value.state).toBe('over')
+      expect(seen.ok && 'menu' in seen.value).toBe(false)
+      expect(JSON.stringify(seen)).not.toContain('Bœuf')
+    })
+
+    it('drops it when the party is cancelled', async () => {
+      publish(WEDDING)
+      await scene.menus.save(WEDDING, MENU, scene.clock.now())
+      await scene.invites.cancel(WEDDING, scene.clock.now())
+
+      const seen = await view()
+
+      expect(seen.ok && seen.value.state).toBe('cancelled')
+      expect(seen.ok && 'menu' in seen.value).toBe(false)
+      expect(JSON.stringify(seen)).not.toContain('Bœuf')
+    })
   })
 
   it('falls back to the event’s name when the host wrote no title', async () => {

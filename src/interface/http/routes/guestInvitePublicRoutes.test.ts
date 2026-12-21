@@ -1,4 +1,5 @@
 import request from '../testing/request'
+import { FakeEventMenuRepository } from '../../../application/testing/fakeEventMenuRepository'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { makeGetGuestInviteLogoMedia } from '../../../application/usecases/guestInvites/getGuestInviteLogoMedia'
 import { makeViewGuestInvite } from '../../../application/usecases/guestInvites/viewGuestInvite'
@@ -61,11 +62,13 @@ interface World {
   readonly media: InMemoryMediaStore
   readonly events: FakeEventRepository
   readonly invites: FakeGuestInviteRepository
+  readonly menus: FakeEventMenuRepository
 }
 
 const buildWorld = async (perMinute = 200): Promise<World> => {
   const events = new FakeEventRepository()
   const invites = new FakeGuestInviteRepository()
+  const menus = new FakeEventMenuRepository(events)
   const media = new InMemoryMediaStore()
 
   const seed = (
@@ -118,6 +121,7 @@ const buildWorld = async (perMinute = 200): Promise<World> => {
     },
     usecases: {
       viewGuestInvite: makeViewGuestInvite({
+        menus,
         events,
         invites,
         rsvps: new FakeGuestRsvpRepository(),
@@ -132,7 +136,7 @@ const buildWorld = async (perMinute = 200): Promise<World> => {
     },
   })
   void AT
-  return { app: harness.app, media, events, invites }
+  return { app: harness.app, media, events, invites, menus }
 }
 
 const expectGuardHeaders = (response: request.Response): void => {
@@ -283,6 +287,37 @@ describe('GET /api/i/:token', () => {
     expect('joinUrl' in response.body).toBe(false)
     expect(JSON.stringify(response.body)).not.toContain('B4N9PT')
     expect(response.body.logoUrl).toBe(`/api/i/${DRAFT_TOKEN}/logo`)
+  })
+
+  it('carries the host’s menu as courses of dishes, and not its switch', async () => {
+    await world.menus.save(
+      LIVE,
+      {
+        courses: [{ label: 'Plat', dishes: ['Bœuf bourguignon', 'Risotto aux cèpes'] }],
+        showOnInvite: true,
+      },
+      AT,
+    )
+
+    const response = await request(world.app).get(`/api/i/${LIVE_TOKEN}`)
+
+    expect(response.body.menu).toEqual([
+      { label: 'Plat', dishes: ['Bœuf bourguignon', 'Risotto aux cèpes'] },
+    ])
+    expect(JSON.stringify(response.body)).not.toContain('showOnInvite')
+  })
+
+  it('leaves the menu out, the key included, when the host hid it or the party is over', async () => {
+    const dishes = [{ label: '', dishes: ['Bœuf bourguignon'] }]
+    await world.menus.save(LIVE, { courses: dishes, showOnInvite: false }, AT)
+    await world.menus.save(CLOSED, { courses: dishes, showOnInvite: true }, AT)
+
+    for (const token of [LIVE_TOKEN, CLOSED_TOKEN]) {
+      const response = await request(world.app).get(`/api/i/${token}`)
+      expect(response.status).toBe(200)
+      expect('menu' in response.body).toBe(false)
+      expect(JSON.stringify(response.body)).not.toContain('Bœuf')
+    }
   })
 
   it('leaves the address and the word out of a party that is over, the keys included', async () => {

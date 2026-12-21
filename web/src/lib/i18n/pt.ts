@@ -4276,6 +4276,7 @@ export const pt: UiText = {
         kids: 'Crianças',
         gifts: 'Lista de presentes, vaquinha',
       },
+      menu: 'No cardápio',
       openLink: 'Abrir o link',
       addressAfterReply: (maybe: boolean) =>
         maybe

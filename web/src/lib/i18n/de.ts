@@ -4525,6 +4525,7 @@ export const de: UiText = {
         kids: 'Kinder',
         gifts: 'Wunschliste, Geldgeschenk',
       },
+      menu: 'Auf der Speisekarte',
       openLink: 'Link öffnen',
       addressAfterReply: (maybe: boolean) =>
         maybe

@@ -226,6 +226,54 @@ describe('duplicating an event through the real container', () => {
     expect(invite.url).not.toBe(source.url)
   })
 
+  it('copies the menu, shown or not as it was, and a failure after it leaves no menu row behind', async () => {
+    const s = await scene()
+    const menu = {
+      courses: [{ label: 'Plat', dishes: ['Bœuf bourguignon', 'Risotto aux cèpes'] }],
+      showOnInvite: false,
+    }
+    expect((await s.owner.put(`/api/events/${SLUG}/menu`, menu)).status).toBe(200)
+
+    const response = await s.owner.post(`/api/events/${SLUG}/duplicate`, {
+      name: 'Noël 2027',
+      slug: 'noel-2027',
+    })
+
+    expect(response.status, JSON.stringify(response.body)).toBe(201)
+    expect((await s.owner.get('/api/events/noel-2027/menu')).body).toEqual({ menu })
+    expect(countOf(s, 'event_menus', String(response.body.id))).toBe(1)
+    expect(countOf(s, 'event_menus', s.sourceId)).toBe(1)
+
+    // The invitation is written after the menu: when that fails, the cascade takes the menu with the event.
+    expect(
+      (
+        await s.owner.put(`/api/events/${SLUG}/guest-invite`, {
+          practicalInfo: [{ kind: 'dress', title: null, text: 'Tenue de fête', url: null }],
+        })
+      ).status,
+    ).toBe(200)
+    s.booted.db.exec(
+      `CREATE TRIGGER refuse_invite_copy BEFORE INSERT ON guest_invites
+       WHEN (SELECT slug FROM events WHERE id = NEW.event_id) = 'noel-2028'
+       BEGIN SELECT RAISE(ABORT, 'disk full'); END`,
+    )
+    const failed = await s.owner.post(`/api/events/${SLUG}/duplicate`, {
+      name: 'Noël 2028',
+      slug: 'noel-2028',
+    })
+    expect([failed.status, failed.body.error?.code]).toEqual([500, 'event.duplicateFailed'])
+    const orphans = s.booted.db
+      .prepare<[], { readonly n: number }>(
+        'SELECT COUNT(*) AS n FROM event_menus WHERE event_id NOT IN (SELECT id FROM events)',
+      )
+      .get()
+    expect(orphans?.n).toBe(0)
+    expect(
+      s.booted.db.prepare<[], { readonly n: number }>('SELECT COUNT(*) AS n FROM event_menus').get()
+        ?.n,
+    ).toBe(2)
+  })
+
   it('answers another account 404 and creates nothing, as for an event that does not exist', async () => {
     const s = await scene()
     await customise(s)

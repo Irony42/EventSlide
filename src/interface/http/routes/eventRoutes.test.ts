@@ -1,4 +1,5 @@
 import { FakePurgeNoticeLedger } from '../../../application/testing/fakePurgeNoticeLedger'
+import { FakeEventMenuRepository } from '../../../application/testing/fakeEventMenuRepository'
 import { FakePushSubscriptionRepository } from '../../../application/testing/fakePushSubscriptionRepository'
 import type { Express } from 'express'
 import request from '../testing/request'
@@ -348,6 +349,7 @@ const buildWorld = ({
           media,
           missions: new FakeMissionRepository(photos),
           guestInvites: new FakeGuestInviteRepository(),
+          menus: new FakeEventMenuRepository(events),
           ids,
           clock: deps.clock,
           logger: deps.logger,
@@ -470,6 +472,8 @@ const buildWorld = ({
         getGuestInviteLogoMedia: absent('getGuestInviteLogoMedia'),
         getGuestInvite: absent('getGuestInvite'),
         saveGuestInvite: absent('saveGuestInvite'),
+        getEventMenu: absent('getEventMenu'),
+        saveEventMenu: absent('saveEventMenu'),
         enableGuestInvite: absent('enableGuestInvite'),
         disableGuestInvite: absent('disableGuestInvite'),
         cancelGuestInvite: absent('cancelGuestInvite'),

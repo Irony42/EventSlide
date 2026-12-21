@@ -53,6 +53,7 @@ import { SqliteGuestMailThrottle } from '../infrastructure/db/sqliteGuestMailThr
 import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
 import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
 import { SqliteTourLedger } from '../infrastructure/db/sqliteTourLedger'
+import { SqliteEventMenuRepository } from '../infrastructure/db/sqliteEventMenuRepository'
 import { SqlitePreparationRepository } from '../infrastructure/db/sqlitePreparationRepository'
 import { createAesGcmMfaVault } from '../infrastructure/crypto/aesGcmMfaVault'
 import { nodeTotpEngine } from '../infrastructure/crypto/nodeTotpEngine'
@@ -701,6 +702,7 @@ export const createContainer = async (
     wallRemote: new SqliteWallRemoteRepository(db),
     wallScreens: streamHub,
     guestInvites: new SqliteGuestInviteRepository(db),
+    eventMenus: new SqliteEventMenuRepository(db),
     guestRsvps: new SqliteGuestRsvpRepository(db),
     guestHouseholds: new SqliteGuestHouseholdRepository(db),
     pushSubscriptions: new SqlitePushSubscriptionRepository(db),

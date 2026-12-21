@@ -201,6 +201,11 @@ export const AUDIT_ACTIONS = {
   /** The owner changed the link (`rotateGuestInviteToken`): the old one and its printed QR are dead. */
   'event.guestInviteRotated': { subject: 'event', details: {} },
   /**
+   * The owner saved the event's menu (`saveEventMenu`, spec 52). Says that it was written, **never what**: the courses and
+   * dishes are the host's own text. Written once per real change. Subject: the event (see `event.guestInviteSaved`).
+   */
+  'event.menuSaved': { subject: 'event', details: {} },
+  /**
    * The owner saved the replies settings (`saveRsvpForm`, spec 30): the switch, the deadline, the form. Says that it
    * happened, never what: the host's questions are their own text. Subject: the event (see `event.guestInviteSaved`).
    */
