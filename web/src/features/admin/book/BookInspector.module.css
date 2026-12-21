@@ -1,0 +1,30 @@
+.inspector {
+  min-inline-size: 0;
+}
+
+/* Beside the book: the panel is a column of its own, and scrolls on its own when the sheet is taller than the screen. */
+@container editor (min-width: 40.0625rem) {
+  .inspector {
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: var(--space-3) var(--space-4) var(--space-5);
+    background: var(--surface-base);
+  }
+
+  .open {
+    animation: inspector-in var(--duration-base) var(--ease-out);
+  }
+
+  @keyframes inspector-in {
+    from {
+      opacity: 0;
+      transform: translateX(1.5rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .open {
+      animation: none;
+    }
+  }
+}

@@ -5705,6 +5705,7 @@ export const en: UiText = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo by ${name}${level === 'block' ? ', to fix' : level === 'check' ? ', to check' : ''}`,
     trayTitle: 'Photos outside the book',
+    trayClose: 'Close the photos outside the book',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} photo · sorted by hearts`,

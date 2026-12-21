@@ -5885,6 +5885,7 @@ export const de: UiText = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto von ${name}${level === 'block' ? ', zu korrigieren' : level === 'check' ? ', zu prüfen' : ''}`,
     trayTitle: 'Fotos außerhalb des Buchs',
+    trayClose: 'Fotos außerhalb des Buchs schließen',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} Foto · nach Herzen sortiert`,

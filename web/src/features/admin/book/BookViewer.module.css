@@ -43,8 +43,16 @@
 .controls {
   display: flex;
   align-items: center;
+  gap: var(--space-3);
+}
+
+.nav {
+  flex: 1;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-inline-size: 0;
 }
 
 .controls button {
@@ -139,4 +147,73 @@
 
 .check {
   background: var(--warning);
+}
+
+/*
+ * The editor's way (the book first): the arrows and the state of the draft share one thin bar under the book,
+ * the strip is one short row of miniatures with no label, and the book takes what is left of the height.
+ */
+.compact {
+  gap: 0;
+}
+
+.compact .stage {
+  border-radius: 0;
+}
+
+.compact .controls {
+  flex-wrap: wrap;
+  padding: var(--space-1) var(--space-4) 0;
+  border-block-start: 1px solid var(--border-subtle);
+  background: var(--surface-base);
+}
+
+.compact .nav {
+  flex: none;
+  justify-content: flex-start;
+}
+
+.compact .position {
+  min-inline-size: 9rem;
+}
+
+.compact .trailing {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-4);
+}
+
+.compact .strip {
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  background: var(--surface-base);
+  scrollbar-width: thin;
+}
+
+.compact .thumb {
+  inline-size: 5.25rem;
+}
+
+.compact .thumb:not(.pair) {
+  inline-size: 2.625rem;
+}
+
+/* On a phone the tabs that have no use of the book leave only the bar (the draft's state and its way back). */
+@container editor (max-width: 40rem) {
+  .viewer[data-fold='phone'] .stage,
+  .viewer[data-fold='phone'] .strip,
+  .viewer[data-fold='phone'] .nav {
+    display: none;
+  }
+
+  .compact .controls {
+    padding-inline: 0;
+  }
+
+  .compact .trailing {
+    justify-content: flex-start;
+  }
 }

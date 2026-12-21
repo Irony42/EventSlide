@@ -77,6 +77,10 @@ const turn = async (user: ReturnType<typeof userEvent.setup>, times: number) => 
 }
 
 /** Pages 2 and 3: the stats page and the page of the first photograph. */
+/** The drawer of the photographs left out, opened from the button under the book. */
+const openTray = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole('button', { name: new RegExp(`^${e.trayTitle}`) }))
+}
 const goToPhotoPage = (user: ReturnType<typeof userEvent.setup>) => turn(user, 1)
 
 /** The “Valider le livre” button, once the pages are drawn (it waits for them). */
@@ -330,8 +334,8 @@ describe('BookEditor, touching a photograph', () => {
   })
 
   it('does not offer the tray photographs as buttons unless a photograph is being replaced', async () => {
-    open()
-    await screen.findByText(e.trayTitle)
+    const { user } = open()
+    await openTray(user)
     expect(screen.queryAllByRole('button', { name: /^Mettre la photo/ })).toHaveLength(0)
     expect(screen.getAllByAltText(e.trayPhotoAlt)).toHaveLength(2)
   })
@@ -503,11 +507,12 @@ describe('BookEditor, the other gestures of the sheet', () => {
   it('names the open spread above the book, and labels the miniatures with their pages', async () => {
     const { user } = open()
     await goToPhotoPage(user)
-    // Once above the book, once in the viewer's own position line.
+    // The viewer's own position line says the spread; the strip is one row of miniatures, named for a reader of the screen.
     await screen.findAllByText(fr.bookPage.pageNumbers(2, 3))
-    expect(screen.getAllByText(fr.bookPage.pageNumbers(2, 3))).toHaveLength(2)
-    expect(screen.getByText(e.stripCover, { exact: true })).toBeVisible()
-    expect(screen.getByText('2-3')).toBeVisible()
+    expect(screen.getAllByText(fr.bookPage.pageNumbers(2, 3))).toHaveLength(1)
+    expect(
+      screen.getByRole('button', { name: fr.bookPage.stripItem(fr.bookPage.pageNumbers(2, 3)) }),
+    ).toBeVisible()
   })
 
   it('goes back to the automatic book once the host confirmed, and keeps the draft when they did not', async () => {
@@ -567,6 +572,7 @@ describe('BookEditor, the tray and the failures of a read', () => {
       offset === 0 ? long(3) : more,
     )
     const { user } = open({ bookDraft })
+    await openTray(user)
     await user.click(await screen.findByRole('button', { name: e.trayMore }))
     await waitFor(() => expect(bookDraft).toHaveBeenCalledWith(SLUG, 2))
     await waitFor(() => expect(screen.getAllByAltText(e.trayPhotoAlt)).toHaveLength(3))
@@ -582,6 +588,7 @@ describe('BookEditor, the tray and the failures of a read', () => {
         return long(3)
       }),
     })
+    await openTray(user)
     await user.click(await screen.findByRole('button', { name: e.trayMore }))
     await flushPromises()
     expect(screen.getAllByAltText(e.trayPhotoAlt)).toHaveLength(2)
@@ -855,7 +862,7 @@ describe('BookEditor, the missions the host took out (spec 49)', () => {
   it('says nothing of missions when none was taken out', async () => {
     const { user } = open()
     await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
-    await screen.findByText(e.editTitle)
+    await screen.findByText(e.editHint)
     expect(screen.queryByText(e.missionsOut)).toBeNull()
   })
 })

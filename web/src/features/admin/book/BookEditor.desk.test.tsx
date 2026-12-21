@@ -225,7 +225,7 @@ describe('BookEditor, the toasts and the panel', () => {
     const { user } = open(tooLongTitle())
     const panel = await screen.findByRole('tabpanel')
     panel.scrollTop = 240
-    await user.click(screen.getByRole('tab', { name: e.tabEdit }))
+    await user.click(screen.getByRole('tab', { name: e.tabSettings }))
     expect(screen.getByRole('tabpanel').scrollTop).toBe(0)
   })
 })

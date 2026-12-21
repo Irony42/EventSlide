@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type TouchEvent,
+} from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto } from '../../../lib/api/dto'
@@ -60,6 +68,15 @@ export interface BookViewerProps {
   readonly pageMarks?: ReadonlyMap<string, ProofLevel> | undefined
   /** The texts the measurer says do not fit (the proof's red `textKey`s): the face that draws one is framed in red. */
   readonly overflowKeys?: ReadonlySet<string> | undefined
+  /**
+   * The editor's way: a thin bar under the book (the arrows, then `trailing` on the same line) and a one-row
+   * strip without labels, so the book keeps the height.
+   */
+  readonly compact?: boolean
+  /** What shares the thin bar with the arrows (compact only): the state of the draft, its hint, its tools. */
+  readonly trailing?: ReactNode
+  /** On a phone the book and its strip step aside and only the bar stays (the tabs that have no use of the book). */
+  readonly foldOnPhone?: boolean
 }
 
 /**
@@ -78,6 +95,9 @@ export function BookViewer({
   edit,
   pageMarks,
   overflowKeys,
+  compact = false,
+  trailing,
+  foldOnPhone = false,
 }: BookViewerProps) {
   const t = useTranslations()
   const root = useRef<HTMLDivElement>(null)
@@ -150,7 +170,11 @@ export function BookViewer({
   }
 
   return (
-    <div className={styles['viewer']} ref={root}>
+    <div
+      className={cx(styles['viewer'], compact && styles['compact'])}
+      ref={root}
+      data-fold={foldOnPhone ? 'phone' : undefined}
+    >
       <div
         className={styles['stage']}
         tabIndex={0}
@@ -196,32 +220,37 @@ export function BookViewer({
       </div>
 
       <div className={styles['controls']}>
-        <Button
-          variant="secondary"
-          onClick={() => go(index - 1)}
-          disabled={index === 0}
-          aria-label={t.bookPage.prev}
-        >
-          ‹
-        </Button>
-        <span className={styles['position']} role="status" aria-live="polite">
-          <span>{spreadLabel(t, spread)}</span>
-          {alone && numbered?.kind !== 'page' ? null : (
-            <span className={styles['count']}>
-              {numbered?.kind === 'page' && alone
-                ? `${numbered.number} / ${planPages}`
-                : t.bookPage.spreadPosition(index + 1, spreads.length)}
-            </span>
-          )}
-        </span>
-        <Button
-          variant="secondary"
-          onClick={() => go(index + 1)}
-          disabled={index === spreads.length - 1}
-          aria-label={t.bookPage.next}
-        >
-          ›
-        </Button>
+        <div className={styles['nav']}>
+          <Button
+            variant="secondary"
+            onClick={() => go(index - 1)}
+            disabled={index === 0}
+            aria-label={t.bookPage.prev}
+          >
+            ‹
+          </Button>
+          <span className={styles['position']} role="status" aria-live="polite">
+            <span>{spreadLabel(t, spread)}</span>
+            {alone && numbered?.kind !== 'page' ? null : (
+              <span className={styles['count']}>
+                {numbered?.kind === 'page' && alone
+                  ? `${numbered.number} / ${planPages}`
+                  : t.bookPage.spreadPosition(index + 1, spreads.length)}
+              </span>
+            )}
+          </span>
+          <Button
+            variant="secondary"
+            onClick={() => go(index + 1)}
+            disabled={index === spreads.length - 1}
+            aria-label={t.bookPage.next}
+          >
+            ›
+          </Button>
+        </div>
+        {compact && trailing !== undefined ? (
+          <div className={styles['trailing']}>{trailing}</div>
+        ) : null}
       </div>
 
       {strip ? (
@@ -263,7 +292,7 @@ export function BookViewer({
                 ) : (
                   <span className={styles['chip']}>{position + 1}</span>
                 )}
-                {pageMarks === undefined || stripLabel(t, item) === '' ? null : (
+                {compact || pageMarks === undefined || stripLabel(t, item) === '' ? null : (
                   <span className={styles['label']} aria-hidden="true">
                     {stripLabel(t, item)}
                   </span>

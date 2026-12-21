@@ -6527,6 +6527,7 @@ export const fr = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo de ${name}${level === 'block' ? ', à corriger' : level === 'check' ? ', à vérifier' : ''}`,
     trayTitle: 'Photos hors du livre',
+    trayClose: 'Fermer les photos hors du livre',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} photo · triée par cœurs`,
