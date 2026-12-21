@@ -19,6 +19,7 @@ import {
   TABLE_OBJECTS,
   PLACES_PER_PRINT_MAX,
   tableObjectsWithSmallQr,
+  type TableCollection,
   type TableObject,
   type TableScreenObject,
 } from '../../../lib/print/tableDesigns'
@@ -405,16 +406,34 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     tableLabelOf,
   }
 
-  const thumbnail = (): ReactNode => {
-    const first = screenPlan[0]
+  // Each collection's thumbnail is drawn in that collection, on its own challenge object and,
+  // unless the host chose a colour, in its own ink: the host sees it before choosing it.
+  const thumbnail = (each: TableCollection): ReactNode => {
+    const eachFormat = defisFaceOf(each, chosenFormat)
+    const first = planPages(
+      object,
+      {
+        missions: Math.max(1, missionPrompts.length),
+        people: Math.min(people.length, 6),
+        defisFormat: eachFormat,
+      },
+      allowed,
+    )[0]
     if (first === undefined) return null
+    const eachColour = chosen === null ? TABLE_COLLECTION_COLOURS[each] : colour
+    const eachHue =
+      chosen === null ? (hueOfHex(TABLE_COLLECTION_COLOURS[each]) ?? eventHue) : accentHue
     return (
       <TableSheets
         {...sheetsProps}
+        design={DESIGNS[each]}
+        defisFormat={eachFormat}
+        colour={eachColour}
+        accentHue={eachHue}
         content={settledContent}
         pages={[first]}
         single
-        fitKey={`thumb|${fitKey(settledContent)}`}
+        fitKey={`thumb|${each}|${fitKey(settledContent)}`}
       />
     )
   }

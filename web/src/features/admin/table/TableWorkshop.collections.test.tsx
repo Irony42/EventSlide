@@ -96,3 +96,26 @@ describe('the Essentiel collection', () => {
     expect(screen.getByRole('radio', { name: fr.admin.tableDefisA6 })).toBeVisible()
   })
 })
+
+describe('the thumbnails of the Collection panel', () => {
+  it('draw each collection in its own design, not the chosen one, so the host sees it before choosing', async () => {
+    const { user } = await start()
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelObject }))
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.defis) }),
+    )
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelCollection }))
+    const thumb = (name: string) =>
+      screen.getByRole('button', { name: fr.admin.tableCollectionPreview(name) })
+    const names = fr.admin.tableCollectionNames
+    const kit = fr.printKit.tableKit
+
+    expect(within(thumb(names.essentiel)).getByText(kit.defisHeading)).toBeInTheDocument()
+    expect(within(thumb(names.ligne)).getByText(kit.ligne.defisTitle)).toBeInTheDocument()
+    expect(within(thumb(names.hotel)).getByText(kit.hotel.defisTitle)).toBeInTheDocument()
+    expect(within(thumb(names.jeux)).getByText(kit.jeux.boardTitle)).toBeInTheDocument()
+    for (const other of [names.ligne, names.hotel, names.jeux]) {
+      expect(within(thumb(other)).queryByText(kit.defisHeading)).toBeNull()
+    }
+  })
+})
