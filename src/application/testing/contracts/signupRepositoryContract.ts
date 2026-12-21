@@ -50,9 +50,10 @@ const request = (
   now: Date = T0,
   clientName = 'Mariage de Léa et Hugo',
   origin: SignupOrigin | null = null,
+  sitePage: string | null = null,
 ): SignupRequest => {
   const made = createSignupRequest(
-    { id, email: address(email), clientName, locale: 'fr', note: 'un mariage', origin },
+    { id, email: address(email), clientName, locale: 'fr', note: 'un mariage', origin, sitePage },
     now,
   )
   if (!made.ok) throw new Error('invalid fixture')
@@ -1210,6 +1211,155 @@ export const signupRepositoryContract = (
         expect(await repo.eraseForClient(asClientId('client-1'))).toBe(1)
 
         expect(await figures()).toMatchObject({ feed: [1, 1, 1, 1] })
+      })
+    })
+
+    describe('the site page counters (which page of the showcase site the link sat on)', () => {
+      const pages = async (now: Date = T0, limit = 20) =>
+        (await repo.sitePageCounts(now, limit)).map((c) => [
+          c.page,
+          c.last30.requested,
+          c.last30.opened,
+          c.allTime.requested,
+          c.allTime.opened,
+        ])
+
+      /** Admits a request that came from `page`, confirms it into the claim, and returns its id and stamp. */
+      const claimedFrom = async (page: string | null, email: string, now: Date = T0) => {
+        const n = nextId()
+        const made = request(`req-${n}`, email, now, 'Mariage de Léa et Hugo', null, page)
+        const token = confirmationToken(`tok-${n}`, email, now)
+        await repo.admit({ request: made, token, now, maxPerDay: BIG })
+        await repo.confirm({
+          tokenDigest: token.tokenDigest,
+          now: at(now.getTime() - T0.getTime() + 1000),
+          outcome: 'approving',
+        })
+        const stored = await repo.findById(made.id)
+        if (stored?.claimedAt == null) throw new Error('invalid fixture')
+        return { id: made.id, claimedAt: stored.claimedAt }
+      }
+
+      const open = (id: string, claimedAt: Date, now: Date = at(HOUR)) =>
+        repo.finalize(id, {
+          decidedBy: null,
+          clientId: asClientId('client-1'),
+          invitationTokenId: null,
+          now,
+          claimedAt,
+        })
+
+      it('answers nothing while no request carried a page', async () => {
+        await claimedFrom(null, 'a@example.test')
+
+        expect(await pages()).toEqual([])
+      })
+
+      it('stores the page of a created request and reads it back', async () => {
+        const mine = await claimedFrom('guides-mur-photo-mariage', 'a@example.test')
+
+        expect((await repo.findById(mine.id))?.sitePage).toBe('guides-mur-photo-mariage')
+      })
+
+      it('counts a created request once for its page, and none for a request without one', async () => {
+        await claimedFrom('accueil', 'a@example.test')
+        await claimedFrom('accueil', 'b@example.test')
+        await claimedFrom('guides-mur-photo-mariage', 'c@example.test')
+        await claimedFrom(null, 'd@example.test')
+
+        expect(await pages()).toEqual([
+          ['accueil', 2, 0, 2, 0],
+          ['guides-mur-photo-mariage', 1, 0, 1, 0],
+        ])
+      })
+
+      it('does not count a resend, a silent admission or a busy one, and keeps the first page', async () => {
+        const first = request('req-a', 'camille@example.test', T0, 'Mariage', null, 'accueil')
+        await repo.admit({
+          request: first,
+          token: confirmationToken('tok-a'),
+          now: T0,
+          maxPerDay: BIG,
+        })
+        const again = request(
+          'req-b',
+          'camille@example.test',
+          at(2 * HOUR),
+          'Mariage',
+          null,
+          'tarifs',
+        )
+        const resent = await repo.admit({
+          request: again,
+          token: confirmationToken('tok-b', 'camille@example.test', at(2 * HOUR)),
+          now: at(2 * HOUR),
+          maxPerDay: BIG,
+        })
+        const busy = request('req-y', 'autre@example.test', at(2 * HOUR), 'Mariage', null, 'faq')
+        const refused = await repo.admit({
+          request: busy,
+          token: confirmationToken('tok-y', 'autre@example.test'),
+          now: at(2 * HOUR),
+          maxPerDay: 1,
+        })
+
+        expect([resent.outcome, refused.outcome]).toEqual(['resent', 'busy'])
+        expect((await repo.findById('req-a'))?.sitePage).toBe('accueil')
+        expect(await pages(at(2 * HOUR))).toEqual([['accueil', 1, 0, 1, 0]])
+      })
+
+      it("counts an opened account once, for the request's page, and a lost claim counts nothing", async () => {
+        const mine = await claimedFrom('accueil', 'a@example.test')
+
+        expect(await open(mine.id, at(2 * HOUR))).toBe(false)
+        expect(await pages()).toEqual([['accueil', 1, 0, 1, 0]])
+        expect(await open(mine.id, mine.claimedAt)).toBe(true)
+        expect(await open(mine.id, mine.claimedAt)).toBe(false)
+        expect(await pages()).toEqual([['accueil', 1, 1, 1, 1]])
+      })
+
+      it('counts an account opened for a request without a page nowhere', async () => {
+        const mine = await claimedFrom(null, 'a@example.test')
+        await open(mine.id, mine.claimedAt)
+
+        expect(await pages()).toEqual([])
+      })
+
+      it('sorts by the last 30 days, then since the start, then the key, and stops at the limit', async () => {
+        await claimedFrom('ancienne', 'a@example.test', at(-40 * DAY))
+        await claimedFrom('ancienne', 'b@example.test', at(-40 * DAY))
+        await claimedFrom('ancienne', 'c@example.test', at(-40 * DAY))
+        await claimedFrom('zebre', 'd@example.test')
+        await claimedFrom('alpha', 'e@example.test')
+        await claimedFrom('milieu', 'f@example.test')
+        await claimedFrom('milieu', 'g@example.test')
+
+        expect((await pages()).map(([page]) => page)).toEqual([
+          'milieu',
+          'alpha',
+          'zebre',
+          'ancienne',
+        ])
+        expect((await pages(T0, 2)).map(([page]) => page)).toEqual(['milieu', 'alpha'])
+      })
+
+      it('reads the last 30 days as the 30 UTC days ending today, and all time as everything', async () => {
+        await claimedFrom('accueil', 'a@example.test', at(-30 * DAY))
+        await claimedFrom('accueil', 'b@example.test', at(-29 * DAY))
+
+        expect(await pages(T0)).toEqual([['accueil', 1, 0, 2, 0]])
+        expect(await pages(at(DAY))).toEqual([['accueil', 0, 0, 2, 0]])
+      })
+
+      it('keeps the counts after the sweep erased the request and after a client is erased', async () => {
+        const mine = await claimedFrom('accueil', 'a@example.test')
+        await open(mine.id, mine.claimedAt, at(HOUR))
+        expect(await repo.eraseForClient(asClientId('client-1'))).toBe(1)
+        expect(await repo.findById(mine.id)).toBeNull()
+
+        expect(await pages(at(HOUR))).toEqual([['accueil', 1, 1, 1, 1]])
+        expect((await repo.sweep(at(HOUR + 30 * DAY))).erased).toBe(0)
+        expect(await pages(at(HOUR + 30 * DAY))).toEqual([['accueil', 0, 0, 1, 1]])
       })
     })
   })

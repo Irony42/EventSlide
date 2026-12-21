@@ -633,6 +633,68 @@ describe('the signups page: what it may ask', () => {
   })
 })
 
+describe('the signups page: the site pages card', () => {
+  const pagesOf = (rows: [string, number, number, number, number][]) => ({
+    pages: rows.map(([page, r30, o30, r, o]) => ({
+      page,
+      last30: { requested: r30, opened: o30 },
+      allTime: { requested: r, opened: o },
+    })),
+  })
+
+  it('lists the pages with both periods, in the order the server sent', async () => {
+    open(
+      withSignups(
+        'open',
+        {},
+        {
+          siteSignupPages: vi.fn(async () =>
+            pagesOf([
+              ['guides-mur-photo-mariage', 5, 2, 9, 4],
+              ['accueil', 1, 0, 3, 1],
+            ]),
+          ),
+        },
+      ),
+    )
+
+    const first = await screen.findByRole('row', { name: /guides-mur-photo-mariage/ })
+    expect(
+      within(first)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['5', '2', '9', '4'])
+    expect(
+      within(screen.getByRole('row', { name: /accueil/ }))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['1', '0', '3', '1'])
+    expect(screen.getByRole('heading', { name: fr.siteSignups.pagesTitle })).toBeInTheDocument()
+  })
+
+  it('says so when no request came from a page of the site', async () => {
+    open(withSignups('open', {}))
+
+    expect(await screen.findByText(fr.siteSignups.pagesEmpty)).toBeInTheDocument()
+  })
+
+  it('says it could not read, with a retry, and keeps the requests list', async () => {
+    const siteSignupPages = vi
+      .fn<Api['siteSignupPages']>()
+      .mockRejectedValueOnce(new ApiError(500, 'server.unexpected'))
+      .mockResolvedValue(pagesOf([['accueil', 1, 0, 1, 0]]))
+    open(withSignups('review', { pending: [aSignup()] }, { siteSignupPages }))
+
+    expect(await screen.findByText(fr.siteSignups.pagesError)).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /lea@example\.org/ })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.siteSignups.pagesRetry }))
+
+    expect(await screen.findByRole('row', { name: /accueil/ })).toBeInTheDocument()
+    expect(screen.queryByText(fr.siteSignups.pagesError)).toBeNull()
+  })
+})
+
 describe('the signups page: the origins card', () => {
   const origins = (
     over: Record<string, { last30: [number, number]; allTime: [number, number] }> = {},

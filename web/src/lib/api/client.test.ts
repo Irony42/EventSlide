@@ -1652,6 +1652,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.siteSignupOrigins(),
   },
   {
+    name: 'siteSignupPages',
+    verb: 'get',
+    path: '/api/site/signups/pages',
+    invoke: (client) => client.siteSignupPages(),
+  },
+  {
     name: 'siteAnnouncements',
     verb: 'get',
     path: '/api/site/announcements',

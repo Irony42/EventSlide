@@ -148,6 +148,10 @@ by UTC day and origin, **not** in a count over `signup_requests`: requests are e
 with every sweep and every erasure, and "since the start" would be false. A request is counted once when first admitted (not on a resend, which keeps the first
 origin) and an account once, in the transaction that moves the request to `approved`. Nothing personal is stored in the counters, so erasure leaves them.
 
+## Amendment, 21/12/2026: which page of the site
+
+The showcase site's signup links carry a second parameter, `page` (`/signup?lang=fr&page=guides-mur-photo-mariage`), the page's address without its language prefix, slashes turned into dashes. It is kept on the request (`signup_requests.site_page`, migration 061) and counted per UTC day and page in `signup_site_page_counts`, with the same rules as the origin counters (counted when first admitted, and when the account opens, in the same transaction; kept when the requests are erased). Unlike `from` it is **not a closed list**: the site's pages come and go, and a list in the app would drop every new guide until the next release. That is acceptable because the key only comes from a public marketing page, never from an event, a slug, a token or a guest, it is held to a shape (`^[a-z0-9]+(?:-[a-z0-9]+)*$`, 80 characters) and anything else is dropped, and the rows grow no faster than the confirmation rate limit (40 a day). The operator reads the busiest twenty pages next to the origins. The two parameters are independent: a link from the site carries no `from`.
+
 ## Related
 
 ROADMAP §10 (bullet rewritten), ADR 0007 (hosted instance), ADR 0009 (approval goes through `provisionClientOwner`

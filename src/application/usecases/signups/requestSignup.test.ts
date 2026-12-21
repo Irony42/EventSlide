@@ -71,6 +71,47 @@ describe('requestSignup, the origin of the link', () => {
   })
 })
 
+describe('requestSignup, the site page of the link', () => {
+  it('passes the page of a well-formed link to the admission and counts it', async () => {
+    const scene = buildSignupScene()
+
+    await scene.submit(aForm({ sitePage: 'guides-mur-photo-mariage' }))
+
+    expect(scene.signups.all[0]?.sitePage).toBe('guides-mur-photo-mariage')
+    expect(await scene.signups.sitePageCounts(scene.clock.now(), 20)).toMatchObject([
+      { page: 'guides-mur-photo-mariage', allTime: { requested: 1, opened: 0 } },
+    ])
+  })
+
+  it('drops a page that is not a key, and still signs the person up', async () => {
+    for (const sitePage of ['Guides/Mur', 'accueil&from=feed', 'x'.repeat(81), '', 12]) {
+      const scene = buildSignupScene()
+
+      const result = await scene.submit(aForm({ sitePage }))
+
+      expect(result, String(sitePage)).toMatchObject({ ok: true, value: { status: 'sent' } })
+      expect(scene.signups.all[0]?.sitePage, String(sitePage)).toBeNull()
+      expect(await scene.signups.sitePageCounts(scene.clock.now(), 20)).toEqual([])
+    }
+  })
+
+  it('keeps the page and the origin independent', async () => {
+    const scene = buildSignupScene()
+
+    await scene.submit(aForm({ origin: 'feed', sitePage: 'accueil' }))
+
+    expect(scene.signups.all[0]).toMatchObject({ origin: 'feed', sitePage: 'accueil' })
+  })
+
+  it('stores nothing for a filled honeypot, page included', async () => {
+    const scene = buildSignupScene()
+
+    await scene.submit(aForm({ sitePage: 'accueil', website: 'http://spam.example' }))
+
+    expect(await scene.signups.sitePageCounts(scene.clock.now(), 20)).toEqual([])
+  })
+})
+
 describe('requestSignup', () => {
   it('mentions choosing a password on the page only in mode open (spec 37)', async () => {
     const open = buildSignupScene({ mode: 'open' })

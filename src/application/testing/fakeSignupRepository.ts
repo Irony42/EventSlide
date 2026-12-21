@@ -19,6 +19,7 @@ import {
   type SignupOriginBucket,
   type SignupOriginCount,
 } from '../../domain/signups/signupOrigin'
+import type { SiteSignupPage, SiteSignupPageCount } from '../../domain/signups/siteSignupPage'
 import type {
   SignupAdmitInput,
   SignupAdmitResult,
@@ -59,6 +60,12 @@ export class FakeSignupRepository implements SignupRepository {
     { day: string; origin: SignupOriginBucket; requested: number; opened: number }
   >()
 
+  /** `signup_site_page_counts`: one row per UTC day and site page, kept whatever happens to the requests. */
+  private readonly pageCounts = new Map<
+    string,
+    { day: string; page: SiteSignupPage; requested: number; opened: number }
+  >()
+
   constructor(private readonly tokens: FakeAccountTokenRepository) {}
 
   withAccounts(...ids: readonly UserId[]): this {
@@ -82,6 +89,15 @@ export class FakeSignupRepository implements SignupRepository {
     const row = this.counts.get(key) ?? { day, origin, requested: 0, opened: 0 }
     row[field] += 1
     this.counts.set(key, row)
+  }
+
+  private bumpPage(at: Date, page: SiteSignupPage | null, field: 'requested' | 'opened'): void {
+    if (page === null) return
+    const day = signupCountDay(at)
+    const key = `${day}|${page}`
+    const row = this.pageCounts.get(key) ?? { day, page, requested: 0, opened: 0 }
+    row[field] += 1
+    this.pageCounts.set(key, row)
   }
 
   private confirmationTokens(email: string): AccountToken[] {
@@ -141,6 +157,7 @@ export class FakeSignupRepository implements SignupRepository {
     if (decision === 'create') {
       this.rows.set(request.id, request)
       this.bump(now, bucketOf(request.origin), 'requested')
+      this.bumpPage(now, request.sitePage, 'requested')
     } else {
       for (const row of mine) {
         if (row.status !== 'unconfirmed') continue
@@ -236,6 +253,7 @@ export class FakeSignupRepository implements SignupRepository {
       throw new Error('FOREIGN KEY constraint failed: signup_requests.invitation_token_id')
     }
     this.bump(finalization.now, bucketOf(row.origin), 'opened')
+    this.bumpPage(finalization.now, row.sitePage, 'opened')
     this.rows.set(id, {
       ...row,
       status: 'approved',
@@ -337,6 +355,35 @@ export class FakeSignupRepository implements SignupRepository {
         allTime: { requested: sum(mine, 'requested'), opened: sum(mine, 'opened') },
       }
     })
+  }
+
+  async sitePageCounts(now: Date, limit: number): Promise<readonly SiteSignupPageCount[]> {
+    const cutoff = signupRecentCutoffDay(now)
+    const pages = new Map<SiteSignupPage, SiteSignupPageCount>()
+    for (const row of this.pageCounts.values()) {
+      const held = pages.get(row.page)
+      const recent = row.day > cutoff
+      pages.set(row.page, {
+        page: row.page,
+        last30: {
+          requested: (held?.last30.requested ?? 0) + (recent ? row.requested : 0),
+          opened: (held?.last30.opened ?? 0) + (recent ? row.opened : 0),
+        },
+        allTime: {
+          requested: (held?.allTime.requested ?? 0) + row.requested,
+          opened: (held?.allTime.opened ?? 0) + row.opened,
+        },
+      })
+    }
+    return [...pages.values()]
+      .filter((count) => count.allTime.requested > 0)
+      .sort(
+        (a, b) =>
+          b.last30.requested - a.last30.requested ||
+          b.allTime.requested - a.allTime.requested ||
+          (a.page < b.page ? -1 : a.page > b.page ? 1 : 0),
+      )
+      .slice(0, limit)
   }
 
   async eraseForClient(clientId: ClientId): Promise<number> {

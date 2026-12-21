@@ -7,10 +7,13 @@ import type {
   SiteSignupOriginDto,
   SiteSignupOriginFiguresDto,
   SiteSignupOriginsDto,
+  SiteSignupSitePageDto,
+  SiteSignupSitePagesDto,
   SiteSignupPageDto,
   SiteSignupStatus,
 } from './dto'
 import type { SignupOriginCount } from '../../../domain/signups/signupOrigin'
+import type { SiteSignupPageCount } from '../../../domain/signups/siteSignupPage'
 import type { SignupStatus } from '../../../domain/signups/signupRequest'
 import { encodeSignupCursor } from '../signupCursor'
 
@@ -72,3 +75,14 @@ const toOriginDto = (count: SignupOriginCount): SiteSignupOriginDto => ({
 export const toSiteSignupOriginsDto = (
   counts: readonly SignupOriginCount[],
 ): SiteSignupOriginsDto => ({ origins: counts.map(toOriginDto) })
+
+const toSitePageDto = (count: SiteSignupPageCount): SiteSignupSitePageDto => ({
+  page: count.page,
+  last30: toFiguresDto(count.last30),
+  allTime: toFiguresDto(count.allTime),
+})
+
+/** Up to twenty lines: a page key (a slug of the site's own pages) and numbers, no address, no id, no event. */
+export const toSiteSignupPagesDto = (
+  counts: readonly SiteSignupPageCount[],
+): SiteSignupSitePagesDto => ({ pages: counts.map(toSitePageDto) })

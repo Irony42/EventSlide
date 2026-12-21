@@ -6,6 +6,7 @@ import { isCalendarDay } from '../shared/localDay'
 import { addDays } from '../shared/time'
 import { SIGNUP_PENDING_EXPIRES_AFTER_DAYS } from './signupRetention'
 import { isSignupOrigin, type SignupOrigin } from './signupOrigin'
+import { parseSiteSignupPage, type SiteSignupPage } from './siteSignupPage'
 import { ClientName } from '../clients/clientName'
 import { isClientLocale, type ClientLocale } from '../clients/clientLocale'
 import type { EmailAddress } from '../users/emailAddress'
@@ -66,6 +67,11 @@ export interface SignupRequest {
    * without one. First touch: a resend keeps the origin the request was made with. Never an identifier.
    */
   readonly origin: SignupOrigin | null
+  /**
+   * Which page of the showcase site the link sat on (`siteSignupPage.ts`), `null` for a request made without one.
+   * First touch, like `origin`. Never an identifier.
+   */
+  readonly sitePage: SiteSignupPage | null
   readonly status: SignupStatus
   readonly createdAt: Date
   readonly confirmedAt: Date | null
@@ -88,6 +94,8 @@ export interface SignupFormInput {
   readonly locale: unknown
   /** Whatever the link carried; kept only when it is one of the three origins, dropped otherwise. */
   readonly origin?: unknown
+  /** Whatever `?page=` carried; kept only when it is a well-formed page key, dropped otherwise. */
+  readonly sitePage?: unknown
 }
 
 const utcDay = (at: Date): string => at.toISOString().slice(0, 10)
@@ -143,6 +151,7 @@ export const createSignupRequest = (
     eventDate: eventDate.value,
     locale: input.locale,
     origin: isSignupOrigin(input.origin) ? input.origin : null,
+    sitePage: parseSiteSignupPage(input.sitePage),
     status: 'unconfirmed',
     createdAt: now,
     confirmedAt: null,
