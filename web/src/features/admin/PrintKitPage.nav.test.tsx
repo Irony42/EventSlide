@@ -60,7 +60,9 @@ describe('the top navigation of the printing page', () => {
     const user = userEvent.setup()
     renderAt('/admin/events/camille-et-sacha/print')
     await flushPromises()
-    await user.click(within(nav()).getByRole('link', { name: fr.admin.printNavTable }))
+    await user.click(
+      within(nav()).getByRole('link', { name: new RegExp(`^${fr.admin.printNavTable}`) }),
+    )
     expect(screen.getByText(fr.admin.tableKitSoon)).toBeVisible()
     await user.click(within(nav()).getByRole('link', { name: fr.admin.printKitTitle }))
     expect(screen.getAllByRole('tablist')).toHaveLength(1)

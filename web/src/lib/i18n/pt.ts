@@ -1342,6 +1342,7 @@ export const pt: UiText = {
     printKitTitle: 'Cartões e cartaz',
     printNavLabel: 'Impressão',
     printNavTable: 'Mesa',
+    printNavNew: 'Novo',
     tableKitSoon: 'Os cartões de mesa e o serviço completo chegam em breve aqui.',
     printKitCrumb: 'Cartões e cartaz',
     printKitIntro:

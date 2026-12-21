@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { Icon } from '../../../design-system/components/Icon'
 import { cx } from '../../../design-system/classNames'
 import styles from './PrintNav.module.css'
 
@@ -13,14 +14,18 @@ import styles from './PrintNav.module.css'
 export function PrintNav({ slug }: { readonly slug: string }) {
   const t = useTranslations()
   const link = cx(styles['link'])
+  const badge = cx(styles['badge'])
   const base = `/admin/events/${slug}/print`
   return (
     <nav className={styles['nav']} aria-label={t.admin.printNavLabel}>
       <NavLink to={base} end className={link}>
+        <Icon name="printer" />
         {t.admin.printKitTitle}
       </NavLink>
       <NavLink to={`${base}/table`} end className={link}>
+        <Icon name="utensils" />
         {t.admin.printNavTable}
+        <span className={badge}>{t.admin.printNavNew}</span>
       </NavLink>
     </nav>
   )

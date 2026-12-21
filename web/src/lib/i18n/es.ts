@@ -1914,6 +1914,7 @@ export const es: UiText = {
     printKitTitle: 'Tarjetas y cartel',
     printNavLabel: 'Impresión',
     printNavTable: 'Mesa',
+    printNavNew: 'Nuevo',
     tableKitSoon: 'Las tarjetas de mesa y el servicio completo llegarán pronto aquí.',
     printKitCrumb: 'Tarjetas y cartel',
     printKitIntro:

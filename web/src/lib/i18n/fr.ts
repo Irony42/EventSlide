@@ -1858,6 +1858,7 @@ export const fr = {
     printKitTitle: 'Cartes et affiche',
     printNavLabel: 'Impression',
     printNavTable: 'Table',
+    printNavNew: 'Nouveau',
     tableKitSoon: 'Les cartes de table et le service complet arrivent bientôt ici.',
     printKitCrumb: 'Cartes et affiche',
     printKitIntro:

@@ -1355,6 +1355,7 @@ export const nl: UiText = {
     printKitTitle: 'Kaarten en poster',
     printNavLabel: 'Afdrukken',
     printNavTable: 'Tafel',
+    printNavNew: 'Nieuw',
     tableKitSoon: 'De tafelkaartjes en de complete tafelset komen hier binnenkort.',
     printKitCrumb: 'Kaartjes en poster',
     printKitIntro:

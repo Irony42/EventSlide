@@ -1,26 +1,28 @@
 /*
- * The top navigation of the printing page: two links. Laptop: a pair of quiet pill links under
- * the breadcrumb. Phone: one two-segment selector across the page, above the title. NavLink sets
- * aria-current="page" on the open one, and the style follows it.
+ * The top navigation of the printing page: two links, drawn as the folder tabs of the workspace
+ * below them (laptop and tablet) or as a two-segment selector above the title (phone). NavLink
+ * sets aria-current="page" on the open one, and the style follows it.
  */
 .nav {
-  display: inline-flex;
-  /* In the head row, at its end: on a laptop it adds no height to the page, so the workspace keeps
-     the size it had before the navigation (the cards' fitting depends on it). */
-  align-self: center;
-  margin-inline-start: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
+  /* In the head row of the page: on a phone it takes the whole row, above the title. */
+  order: -1;
+  flex: 1 0 100%;
 }
 
 .link {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 1.5rem;
-  padding: 0 var(--space-4);
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-size: var(--text-sm);
@@ -40,20 +42,82 @@
   color: var(--accent-contrast);
 }
 
-/* Phone: a two-segment selector across the page, above the title; the touch size comes back. */
-@media (max-width: 47.99rem) {
+.badge {
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.link[aria-current='page'] .badge {
+  background: var(--accent-contrast);
+  color: var(--accent);
+}
+
+/* A phone has no room for an icon beside the label: the words and the badge are enough. */
+.link svg {
+  display: none;
+}
+
+/*
+ * Laptop and tablet: folder tabs sat on the top edge of the workspace, at its left. The open tab
+ * has the workspace's own ground and its border on three sides, so it merges into the panel; a
+ * 3px accent bar crowns it. The tabs take the place of the title row and reach down over the
+ * workspace's top border (the gap under the head, plus that 1px), so they add no height: the
+ * canvas keeps the size the cards' fitting was tuned on.
+ */
+@media (min-width: 48rem) {
+  .link svg {
+    display: block;
+  }
+
   .nav {
     order: -1;
-    flex: 1 0 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-self: stretch;
-    margin-inline-start: 0;
-    padding: var(--space-1);
+    flex: none;
+    display: flex;
+    align-self: flex-end;
+    gap: var(--space-1);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    position: relative;
+    z-index: 1;
+    margin-block-end: calc(-1 * var(--space-3) - 1px);
   }
 
   .link {
     min-block-size: var(--touch-min);
+    padding: 0 var(--space-5);
+    gap: var(--space-2);
+    border: 1px solid var(--border-subtle);
+    border-block-end-color: var(--border-subtle);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--surface-base);
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    font-weight: 650;
+  }
+
+  .link:hover {
+    background: var(--surface-raised);
+    color: var(--text-primary);
+  }
+
+  .link[aria-current='page'] {
+    background: var(--surface-raised);
+    border-block-end-color: var(--surface-raised);
+    box-shadow: inset 0 3px 0 var(--accent);
+    color: var(--text-primary);
+  }
+
+  .badge,
+  .link[aria-current='page'] .badge {
+    background: var(--accent);
+    color: var(--accent-contrast);
   }
 }
 

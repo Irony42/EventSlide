@@ -36,7 +36,9 @@ function TableSoon({ slug, nav }: { readonly slug: string; readonly nav: ReactNo
         <h1 className={styles['title']}>{t.admin.printNavTable}</h1>
         {nav}
       </div>
-      <p className={styles['help']}>{t.admin.tableKitSoon}</p>
+      <div className={styles['soon']}>
+        <p className={styles['help']}>{t.admin.tableKitSoon}</p>
+      </div>
     </div>
   )
 }

@@ -1846,6 +1846,7 @@ export const en: UiText = {
     printKitTitle: 'Cards and poster',
     printNavLabel: 'Printing',
     printNavTable: 'Table',
+    printNavNew: 'New',
     tableKitSoon: 'Table cards and the full table set are coming here soon.',
     printKitCrumb: 'Cards and poster',
     printKitIntro:

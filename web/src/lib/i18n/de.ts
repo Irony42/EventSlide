@@ -1942,6 +1942,7 @@ export const de: UiText = {
     printKitTitle: 'Karten und Plakat',
     printNavLabel: 'Drucken',
     printNavTable: 'Tisch',
+    printNavNew: 'Neu',
     tableKitSoon: 'Tischkarten und das komplette Tischset kommen bald hierher.',
     printKitCrumb: 'Karten und Plakat',
     printKitIntro:

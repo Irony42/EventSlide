@@ -28,6 +28,7 @@ export type IconName =
   | 'mail'
   | 'text'
   | 'printer'
+  | 'utensils'
   | 'question'
   | 'heart'
   | 'clock'
@@ -90,6 +91,8 @@ const PATHS: Readonly<Record<IconName, string>> = {
   // A printer: the paper in, the body, the sheet out.
   printer: 'M7 9V4h10v5M7 17H4.5v-7h15v7H17M7 14h10v6H7z',
   // A question mark: the hook, the stem, the dot. "Peut-être" on the invitation.
+  // A fork and a knife: the table.
+  utensils: 'M6 3v5.5a2.5 2.5 0 0 0 5 0V3M8.5 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.5V14H17',
   question: 'M9 9.2a3 3 0 1 1 4.6 2.5c-1 .6-1.6 1.3-1.6 2.3v.6M12 18.4v.1',
   // A heart, as one stroke: the guest who is coming.
   heart:

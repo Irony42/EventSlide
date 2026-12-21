@@ -1892,6 +1892,7 @@ export const it: UiText = {
     printKitTitle: 'Segnaposto e locandina',
     printNavLabel: 'Stampa',
     printNavTable: 'Tavolo',
+    printNavNew: 'Novità',
     tableKitSoon: 'I biglietti da tavolo e il servizio completo arriveranno presto qui.',
     printKitCrumb: 'Segnaposto e locandina',
     printKitIntro:
