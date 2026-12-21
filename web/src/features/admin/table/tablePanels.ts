@@ -22,14 +22,14 @@ export const tablePanelAfterKey = (current: TablePanel, key: string): TablePanel
   switch (key) {
     case 'ArrowDown':
     case 'ArrowRight':
-      return TABLE_PANELS[index === last ? 0 : index + 1] ?? null
+      return TABLE_PANELS[index === last ? 0 : index + 1] as TablePanel
     case 'ArrowUp':
     case 'ArrowLeft':
-      return TABLE_PANELS[index === 0 ? last : index - 1] ?? null
+      return TABLE_PANELS[index === 0 ? last : index - 1] as TablePanel
     case 'Home':
-      return TABLE_PANELS[0]
+      return TABLE_PANELS[0] as TablePanel
     case 'End':
-      return TABLE_PANELS[last] ?? null
+      return TABLE_PANELS[last] as TablePanel
     default:
       return null
   }

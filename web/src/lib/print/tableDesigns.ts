@@ -157,7 +157,7 @@ export const onColourOf = (hex: string): '#141414' | '#ffffff' => {
   const found = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
   if (found === null) return '#ffffff'
   const [r, g, b] = [found[1], found[2], found[3]].map((part) => {
-    const c = parseInt(part ?? '0', 16) / 255
+    const c = parseInt(part as string, 16) / 255
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   }) as [number, number, number]
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b

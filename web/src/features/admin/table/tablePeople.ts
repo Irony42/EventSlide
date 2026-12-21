@@ -72,7 +72,7 @@ export interface TablePerson {
 
 const clean = (text: string): string => text.replace(/\s+/g, ' ').trim()
 const clip = (text: string, max: number): string => [...text].slice(0, max).join('')
-const firstWordOf = (name: string): string => clean(name).split(' ')[0] ?? ''
+const firstWordOf = (name: string): string => clean(name).split(' ')[0] as string
 
 export const replyKey = (replyId: string, position: number): string => `${replyId}#${position}`
 export const addedKey = (index: number): string => `+${index}`
@@ -202,7 +202,7 @@ export const digestOf = (people: readonly TablePerson[]): string => {
   let hash = 0x811c9dc5
   for (const person of people) {
     for (const char of `${person.name}|${person.first}|${person.meal ?? ''}|${person.table}\n`) {
-      hash ^= char.codePointAt(0) ?? 0
+      hash ^= char.codePointAt(0) as number
       hash = Math.imul(hash, 0x01000193) >>> 0
     }
   }
