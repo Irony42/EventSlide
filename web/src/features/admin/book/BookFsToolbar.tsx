@@ -73,7 +73,14 @@ function FsTool({ icon, label, busy, onClick, pressed, expanded, danger, buttonR
  * It is drawn in the stage's box, next to the selected place: inside it near its foot, else under it, else over it,
  * and as a bar docked at the foot on a phone. The two popovers (the caption, the layouts) open by their button.
  */
-export function BookFsToolbar({ sheet }: { readonly sheet: BookPhotoSheetProps }) {
+export function BookFsToolbar({
+  sheet,
+  face,
+}: {
+  readonly sheet: BookPhotoSheetProps
+  /** The face the book is on: the place of the photograph moves with it (or leaves the stage). */
+  readonly face: number
+}) {
   const t = useTranslations()
   const e = t.bookEditor
   const { place, draft, preview, busy, mode } = sheet
@@ -122,6 +129,7 @@ export function BookFsToolbar({ sheet }: { readonly sheet: BookPhotoSheetProps }
       const barBox = boxIn(bar, stage)
       let barAt: Point | null = null
       if (docked) barAt = { left: 0, top: stage.height - barBox.height }
+      // The photograph's place is on another spread: the tools wait for it, out of sight.
       else if (slot !== undefined)
         barAt = placeToolbar(boxIn(slot, stage), barBox, {
           width: stage.width,
@@ -153,7 +161,7 @@ export function BookFsToolbar({ sheet }: { readonly sheet: BookPhotoSheetProps }
     const observer = new ResizeObserver(measure)
     observer.observe(stageNode)
     return () => observer.disconnect()
-  }, [photo.id, place.pageId, place.slot, preview, open, mode])
+  }, [photo.id, place.pageId, place.slot, preview, open, mode, face])
 
   const toggle = (which: Exclude<Popover, null>) => () =>
     setOpen((now) => (now === which ? null : which))
@@ -166,7 +174,7 @@ export function BookFsToolbar({ sheet }: { readonly sheet: BookPhotoSheetProps }
         ref={barRef}
         className={styles['bar']}
         style={barStyle}
-        role="toolbar"
+        role="group"
         aria-label={e.fsTools}
         data-fs-toolbar
       >

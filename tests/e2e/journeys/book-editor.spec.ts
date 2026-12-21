@@ -59,7 +59,7 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   const full = host.locator('[data-book-fullscreen]')
   await expect(full).toBeVisible()
   await full.getByRole('button', { name: /Léa/ }).first().click()
-  const tools = host.getByRole('toolbar', { name: e.fsTools })
+  const tools = host.getByRole('group', { name: e.fsTools })
   await expect(tools).toBeVisible()
   await tools.getByRole('button', { name: e.fsCover }).click()
   await expect(host.getByText(e.coverSet)).toBeVisible()

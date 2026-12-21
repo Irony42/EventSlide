@@ -70,7 +70,7 @@ const enter = async (user: ReturnType<typeof userEvent.setup>) => {
 const touch = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await inFs().findByRole('button', { name: fr.bookPage.next }))
   await user.click(await inFs().findByRole('button', { name: /Auteur p1/ }))
-  return within(await screen.findByRole('toolbar', { name: e.fsTools }))
+  return within(await screen.findByRole('group', { name: e.fsTools }))
 }
 
 beforeEach(() => {
@@ -132,14 +132,14 @@ describe('BookEditor, entering and leaving the full screen', () => {
     expect(screen.getByRole('dialog', { name: e.fsLayout })).toBeVisible()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: e.fsLayout })).toBeNull()
-    expect(screen.getByRole('toolbar', { name: e.fsTools })).toBeVisible()
+    expect(screen.getByRole('group', { name: e.fsTools })).toBeVisible()
     await user.click(bar.getByRole('button', { name: e.fsReplace }))
     expect(await inFs().findByRole('heading', { name: e.trayTitle })).toBeVisible()
     await user.keyboard('{Escape}')
     expect(inFs().queryByRole('heading', { name: e.trayTitle })).toBeNull()
-    expect(screen.getByRole('toolbar', { name: e.fsTools })).toBeVisible()
+    expect(screen.getByRole('group', { name: e.fsTools })).toBeVisible()
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('toolbar', { name: e.fsTools })).toBeNull()
+    expect(screen.queryByRole('group', { name: e.fsTools })).toBeNull()
     expect(root()).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(document.querySelector('[data-book-fullscreen]')).toBeNull()
@@ -216,6 +216,40 @@ describe('BookEditor, entering and leaving the full screen', () => {
     expect(root()).toBeInTheDocument()
   })
 
+  it('does not toggle again while the key is held, and puts the browser’s full screen down if it answers late', async () => {
+    let answer: () => void = () => undefined
+    const exit = vi.fn(async () => undefined)
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit })
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            answer = () => {
+              Object.defineProperty(document, 'fullscreenElement', {
+                configurable: true,
+                get: () => document.documentElement,
+              })
+              resolve()
+            }
+          }),
+      ),
+    })
+    const { user } = open()
+    const entry = await screen.findByRole('button', { name: e.fsEnter })
+    await waitFor(() => expect(entry).toBeEnabled())
+    fireEvent.keyDown(document.body, { key: 'f' })
+    expect(root()).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: 'f', repeat: true })
+    expect(root()).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('[data-book-fullscreen]')).toBeNull()
+    await act(async () => answer())
+    await waitFor(() => expect(exit).toHaveBeenCalled())
+    Reflect.deleteProperty(document, 'fullscreenElement')
+    Reflect.deleteProperty(document, 'exitFullscreen')
+  })
+
   it('offers no full screen on a validated book', async () => {
     const draft = aBookDraft()
     open({}, draft, {
@@ -235,7 +269,7 @@ describe('BookEditor, the tools of the touched photograph', () => {
   it('floats by the photograph with every tool named, and goes when it is let go', async () => {
     const { user } = open()
     await enter(user)
-    expect(screen.queryByRole('toolbar', { name: e.fsTools })).toBeNull()
+    expect(screen.queryByRole('group', { name: e.fsTools })).toBeNull()
     const bar = await touch(user)
     for (const name of [
       e.fsCaption,
@@ -249,7 +283,7 @@ describe('BookEditor, the tools of the touched photograph', () => {
     ])
       expect(bar.getByRole('button', { name })).toBeVisible()
     await user.click(bar.getByRole('button', { name: e.fsClose }))
-    expect(screen.queryByRole('toolbar', { name: e.fsTools })).toBeNull()
+    expect(screen.queryByRole('group', { name: e.fsTools })).toBeNull()
   })
 
   it('sends the sheet’s own operations: cover, remove, enlarge, layout, reset', async () => {
@@ -278,7 +312,7 @@ describe('BookEditor, the tools of the touched photograph', () => {
       }),
     )
     await user.click(
-      within(await screen.findByRole('toolbar', { name: e.fsTools })).getByRole('button', {
+      within(await screen.findByRole('group', { name: e.fsTools })).getByRole('button', {
         name: e.fsRemove,
       }),
     )
@@ -307,7 +341,7 @@ describe('BookEditor, the tools of the touched photograph', () => {
     await user.click(await inFs().findByRole('button', { name: fr.bookPage.next }))
     const buttons = await inFs().findAllByRole('button', { name: /^Auteur|Photo de/ })
     await user.click(buttons[0]!)
-    const bar = within(await screen.findByRole('toolbar', { name: e.fsTools }))
+    const bar = within(await screen.findByRole('group', { name: e.fsTools }))
     const size = bar.queryByRole('button', { name: e.fsEnlarge })
     if (size === null) return
     await user.click(size)
@@ -347,7 +381,7 @@ describe('BookEditor, the tools of the touched photograph', () => {
     await user.click(await inFs().findByRole('button', { name: fr.bookPage.next }))
     await user.click(await inFs().findByRole('button', { name: /Auteur p2/ }))
     await user.click(
-      within(await screen.findByRole('toolbar', { name: e.fsTools })).getByRole('button', {
+      within(await screen.findByRole('group', { name: e.fsTools })).getByRole('button', {
         name: e.fsSwap,
       }),
     )
@@ -459,9 +493,9 @@ describe('BookEditor, reading in the full screen', () => {
     await touch(user)
     await user.click(inFs().getByRole('button', { name: e.fsBrowse }))
     expect(inFs().queryByRole('button', { name: /Auteur p1/ })).toBeNull()
-    expect(screen.queryByRole('toolbar', { name: e.fsTools })).toBeNull()
+    expect(screen.queryByRole('group', { name: e.fsTools })).toBeNull()
     await user.click(inFs().getByRole('button', { name: e.fsEdit }))
-    expect(await screen.findByRole('toolbar', { name: e.fsTools })).toBeVisible()
+    expect(await screen.findByRole('group', { name: e.fsTools })).toBeVisible()
   })
 })
 
@@ -475,7 +509,7 @@ describe('BookEditor, the bar of the full screen', () => {
     await user.click(await bar.findByRole('button', { name: fr.bookPage.next }))
     await user.click(await bar.findByRole('button', { name: /Auteur p1/ }))
     await user.click(
-      within(screen.getByRole('toolbar', { name: e.fsTools })).getByRole('button', {
+      within(screen.getByRole('group', { name: e.fsTools })).getByRole('button', {
         name: e.fsCover,
       }),
     )
@@ -512,7 +546,12 @@ describe('BookEditor, the bar of the full screen', () => {
       proof: {
         ...draft.proof,
         block: [
-          { kind: 'dpiBlock', photoIds: ['p1'], dpi: 80 } as BookDraftDto['proof']['block'][number],
+          {
+            key: 'k1',
+            kind: 'dpiBlock',
+            photoIds: ['p1'],
+            dpi: 80,
+          } as unknown as BookDraftDto['proof']['block'][number],
         ],
       },
     }
@@ -550,7 +589,7 @@ describe('BookEditor, a mission page in the full screen', () => {
     await user.click(await inFs().findByRole('button', { name: fr.bookPage.next }))
     await user.click(await inFs().findByRole('button', { name: fr.bookPage.next }))
     await user.click((await inFs().findAllByRole('button', { name: /Auteur p1/ })).at(-1)!)
-    const bar = within(await screen.findByRole('toolbar', { name: e.fsTools }))
+    const bar = within(await screen.findByRole('group', { name: e.fsTools }))
     expect(bar.queryByRole('button', { name: e.fsSwap })).toBeNull()
     await user.click(bar.getByRole('button', { name: e.fsRemoveMission }))
     await waitFor(() =>

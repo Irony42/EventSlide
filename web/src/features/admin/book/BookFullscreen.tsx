@@ -66,11 +66,18 @@ export function BookFullscreen(props: BookFullscreenProps) {
   useEffect(() => {
     const doc = document
     let entered = false
+    let cancelled = false
     const root = doc.documentElement
     void Promise.resolve(root.requestFullscreen?.())
       .then(() => {
         entered = doc.fullscreenElement === root
         if (!entered) return
+        // The mode was left before the browser answered: the browser's full screen goes with it.
+        if (cancelled) {
+          entered = false
+          void doc.exitFullscreen().catch(() => undefined)
+          return
+        }
         // Where the page may hold Escape (Chrome), it is the page that decides what it closes first.
         void (
           navigator as Navigator & { keyboard?: { lock?: (k: string[]) => Promise<void> } }
@@ -87,6 +94,7 @@ export function BookFullscreen(props: BookFullscreenProps) {
     }
     doc.addEventListener('fullscreenchange', onChange)
     return () => {
+      cancelled = true
       doc.removeEventListener('fullscreenchange', onChange)
       if (entered && doc.fullscreenElement !== null)
         void doc.exitFullscreen().catch(() => undefined)
@@ -245,7 +253,11 @@ export function BookFullscreen(props: BookFullscreenProps) {
           overflowKeys={props.overflowKeys}
           overlay={
             reading || sheet === null ? null : (
-              <BookFsToolbar key={`${sheet.place.photo.id}-${sheet.place.pageId}`} sheet={sheet} />
+              <BookFsToolbar
+                key={`${sheet.place.photo.id}-${sheet.place.pageId}`}
+                sheet={sheet}
+                face={props.face}
+              />
             )
           }
         />

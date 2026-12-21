@@ -311,6 +311,10 @@
   .side {
     display: none;
   }
+
+  .immersive .spread {
+    inline-size: min(calc(100cqw - 0.75rem), calc(2 * (100cqh - 0.75rem)));
+  }
 }
 
 .film {

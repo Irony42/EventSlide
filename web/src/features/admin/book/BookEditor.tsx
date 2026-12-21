@@ -116,35 +116,6 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     setMode((now) => (now === 'replace' ? null : now))
   }, [])
   useKeyboardInset(tab === 'edit' && selected !== null)
-  // Escape leaves what the host is in the middle of: the drawer, then the swapping of a photograph, then the photograph.
-  const inMode = mode !== null || trayOpen
-  const sheetUp = tab === 'edit' && selected !== null
-  const [cropping, setCropping] = useState(false)
-  // The immersive editor (direction B of the 20/12 mock-ups): the face, the selection and the drawer stay this editor's own.
-  const [fullscreen, setFullscreen] = useState(false)
-  const fsButton = useRef<HTMLButtonElement>(null)
-  const leaveFullscreen = useCallback((): void => setFullscreen(false), [])
-  // The button that asked takes the focus back once the page's own editor is in sight again.
-  const wasFullscreen = useRef(false)
-  useEffect(() => {
-    if (wasFullscreen.current && !fullscreen) fsButton.current?.focus()
-    wasFullscreen.current = fullscreen
-  }, [fullscreen])
-  useEffect(() => {
-    if (!inMode && !sheetUp && !fullscreen) return undefined
-    const onKey = (event: KeyboardEvent): void => {
-      // A dialog closed by Escape has already handled it. The key is heard on the whole page: on a phone the
-      // focus stays on the book after a touch, not in the sheet.
-      if (event.key !== 'Escape' || event.defaultPrevented || cropping) return
-      if (document.querySelector('dialog[open]') !== null) return
-      if (trayOpen) closeTray()
-      else if (inMode) setMode(null)
-      else if (sheetUp) setSelected(null)
-      else leaveFullscreen()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [inMode, sheetUp, cropping, trayOpen, closeTray, fullscreen, leaveFullscreen])
   const [validating, setValidating] = useState(false)
   const [big, setBig] = useState(false)
   const [reverting, setReverting] = useState(false)
@@ -189,6 +160,38 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   // The validated book is read as it is until the host asks to change it again.
   const locked = madeFromThis && reopened !== draft.revision
 
+  // Escape leaves what the host is in the middle of: the drawer, then the swapping of a photograph, then the photograph.
+  const inMode = mode !== null || trayOpen
+  const sheetUp = tab === 'edit' && selected !== null
+  const [cropping, setCropping] = useState(false)
+  // The immersive editor (direction B of the 20/12 mock-ups): the face, the selection and the drawer stay this editor's own.
+  const [fullscreen, setFullscreen] = useState(false)
+  const fsButton = useRef<HTMLButtonElement>(null)
+  const leaveFullscreen = useCallback((): void => setFullscreen(false), [])
+  // Up only while it can be drawn: a validated book or a plan being read again puts it away, whatever asked for it.
+  const fsActive = fullscreen && !locked && d.preview !== null
+  // The button that asked takes the focus back once the page's own editor is in sight again.
+  const wasFullscreen = useRef(false)
+  useEffect(() => {
+    if (wasFullscreen.current && !fsActive) fsButton.current?.focus()
+    wasFullscreen.current = fsActive
+  }, [fsActive])
+  useEffect(() => {
+    if (!inMode && !sheetUp && !fsActive) return undefined
+    const onKey = (event: KeyboardEvent): void => {
+      // A dialog closed by Escape has already handled it. The key is heard on the whole page: on a phone the
+      // focus stays on the book after a touch, not in the sheet.
+      if (event.key !== 'Escape' || event.defaultPrevented || cropping) return
+      if (document.querySelector('dialog[open]') !== null) return
+      if (trayOpen) closeTray()
+      else if (inMode) setMode(null)
+      else if (sheetUp) setSelected(null)
+      else leaveFullscreen()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [inMode, sheetUp, cropping, trayOpen, closeTray, fsActive, leaveFullscreen])
+
   const toastAction = useCallback(
     (label: string, onAction: () => void) => ({ label, onAction }),
     [],
@@ -199,7 +202,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   useEffect(() => {
     if (!canFullscreen) return undefined
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key.toLowerCase() !== 'f' || event.defaultPrevented) return
+      if (event.key.toLowerCase() !== 'f' || event.defaultPrevented || event.repeat) return
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const target = event.target
       if (
@@ -209,6 +212,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         return
       if (document.querySelector('dialog[open]') !== null) return
       event.preventDefault()
+      setTab('edit')
       setFullscreen((now) => !now)
     }
     document.addEventListener('keydown', onKey)
@@ -509,7 +513,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
   return (
     <div className={styles['editor']} data-book-editor>
-      <header className={styles['top']} hidden={fullscreen}>
+      <header className={styles['top']} hidden={fsActive}>
         <div className={styles['headline']}>
           <h1 className={styles['title']}>{t.admin.book}</h1>
           <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
@@ -521,7 +525,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 ref={fsButton}
                 type="button"
                 className={styles['fsButton']}
-                onClick={() => setFullscreen(true)}
+                onClick={() => {
+                  setTab('edit')
+                  setFullscreen(true)
+                }}
                 disabled={preview === null}
               >
                 <EnterIcon />
@@ -574,7 +581,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         </div>
       </header>
 
-      <div className={styles['notices']} hidden={fullscreen}>
+      <div className={styles['notices']} hidden={fsActive}>
         {d.error === null ? null : (
           <Notice tone="warning" variant="inline" role="alert">
             {d.error}{' '}
@@ -600,7 +607,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
       <div
         className={styles['body']}
-        hidden={fullscreen}
+        hidden={fsActive}
         data-tab={tab}
         data-panel={tab === 'edit' && !locked ? 'inspector' : 'column'}
         data-sheet={tab === 'edit' && place !== null && !locked ? 'open' : 'closed'}
@@ -729,10 +736,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           </div>
         </section>
 
-        {locked || fullscreen ? null : trayFor('side')}
+        {locked || fsActive ? null : trayFor('side')}
       </div>
 
-      <div className={styles['barActions']} hidden={fullscreen}>
+      <div className={styles['barActions']} hidden={fsActive}>
         <Button variant="secondary" onClick={() => setBig(true)} disabled={preview === null}>
           {e.browse}
         </Button>
@@ -761,7 +768,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         )}
       </div>
 
-      {fullscreen && preview !== null && !locked ? (
+      {fsActive && preview !== null ? (
         <BookFullscreen
           preview={preview}
           face={face}
