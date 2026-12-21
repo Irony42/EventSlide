@@ -17,8 +17,9 @@ import { flushPromises } from '../../../testing/flushPromises'
  * choice gives way to a note, the board comes with its print reminder, and the sheet holds the
  * object (three hangers, or one board).
  */
-const start = async () => {
+const start = async (overrides: Parameters<typeof fakeApi>[0] = {}) => {
   const fake = fakeApi({
+    ...overrides,
     getEvent: vi.fn(async () =>
       anEventDto({ slug: 'camille-et-sacha', name: 'Camille & Sacha', status: 'live' }),
     ),
@@ -139,5 +140,24 @@ describe('the place cards when nobody has said yes yet', () => {
       'aria-selected',
       'true',
     )
+  })
+})
+
+describe('the place cards when the replies could not be read', () => {
+  it('show no example and do not claim nobody has said yes', async () => {
+    const { user } = await start({
+      rsvps: vi.fn(async () => {
+        throw new Error('offline')
+      }),
+    })
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelObject }))
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.places) }),
+    )
+    expect(screen.queryByText(new RegExp(fr.admin.tablePlacesExampleNote.slice(0, 25)))).toBeNull()
+    const preview = screen.getByRole('region', { name: fr.admin.tableObjectPreview })
+    expect(
+      within(preview).queryByText(new RegExp(fr.printKit.tableKit.examplePerson.first)),
+    ).toBeNull()
   })
 })

@@ -276,7 +276,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
 
   // Nobody has said yes yet: the screen shows an example place card, never printed, so the
   // preview is not an empty canvas (the paper keeps the real list, and printing stays off).
-  const exampleSeat = people.length === 0 && !data.loading
+  const exampleSeat = people.length === 0 && replies !== null && data.replies.error === null
   const screenPeople = useMemo((): readonly TablePerson[] => {
     if (!exampleSeat) return people
     const { first, last } = translationsFor(language).printKit.tableKit.examplePerson
@@ -377,7 +377,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
 
   const clipped = useClippedNotice(
     printCopy,
-    `${fitKey(printContent)}|${measuredPlan.length}|${defisFormat}`,
+    `${fitKey(printContent)}|${measuredPlan.length}|${defisFormat}|${exampleSeat ? (screenPeople[0]?.name ?? '') : ''}`,
   )
 
   if (event === null && loading) return <Pending label={t.admin.eventLoading} />
