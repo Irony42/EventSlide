@@ -2352,6 +2352,35 @@ export const es: UiText = {
     missionUnanswered: 'Todavía sin cumplir',
     missionsFull: (max: number) =>
       `${t.number(max)} misiones como máximo: es lo que mantiene la lista legible a diez metros.`,
+    missionIdeas: {
+      title: '¿Faltan ideas?',
+      occasionLegend: 'Ocasión',
+      occasions: {
+        any: 'Cualquier ocasión',
+        wedding: 'Boda',
+        birthday: 'Cumpleaños',
+        family: 'Fiesta familiar',
+        season: 'Fiestas de fin de año',
+        friends: 'Noche con amigos',
+        company: 'Empresa',
+      },
+      language: (language: string) => `Idioma de las ideas: ${language}, el de la fiesta.`,
+      add: 'Añadir',
+      addIdea: (idea: string) => `Añadir «${idea}»`,
+      added: 'Añadida',
+      evening: 'Toda la fiesta',
+      addSix: 'Añadir estas 6',
+      ideasAdded: (count: number) =>
+        t.count(count, {
+          one: `${t.number(count)} idea añadida`,
+          other: `${t.number(count)} ideas añadidas`,
+        }),
+      ideasAddedOf: (added: number, total: number) =>
+        t.count(added, {
+          one: `${t.number(added)} idea añadida de ${t.number(total)}`,
+          other: `${t.number(added)} ideas añadidas de ${t.number(total)}`,
+        }),
+    },
     shareLink: 'Compartir el álbum',
     shareLinkHint:
       'Un enlace para enviar después de la fiesta: las fotos publicadas, para descargar en resolución completa.',
@@ -4480,6 +4509,7 @@ export const es: UiText = {
         kids: 'Niños',
         gifts: 'Lista de regalos, bote',
       },
+      menu: 'En el menú',
       openLink: 'Abrir el enlace',
       addressAfterReply: (maybe: boolean) =>
         maybe
@@ -5765,9 +5795,7 @@ export const es: UiText = {
       chapterSubtitle: (chapter: number) => `El subtítulo del capítulo ${chapter}`,
       other: 'Un texto',
     },
-    editTitle: 'Editar el libro',
     editHint: 'Toque una foto del libro. Arrastre una foto sobre otro sitio para intercambiarlas.',
-    lockedHint: 'Este libro está validado. Toque «Editar de nuevo» para cambiarlo.',
     photoHeading: 'Foto',
     closeSheet: 'Cerrar el panel de la foto',
     photoOf: (name: string) => `Foto de ${name}`,
@@ -5813,6 +5841,7 @@ export const es: UiText = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto de ${name}${level === 'block' ? ', por corregir' : level === 'check' ? ', por revisar' : ''}`,
     trayTitle: 'Fotos fuera del libro',
+    trayClose: 'Cerrar las fotos fuera del libro',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} foto · ordenada por corazones`,

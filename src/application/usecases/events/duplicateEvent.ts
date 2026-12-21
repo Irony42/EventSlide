@@ -8,6 +8,7 @@ import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { Clock } from '../../ports/clock'
+import type { EventMenuRepository } from '../../ports/eventMenuRepository'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import type { IdGenerator } from '../../ports/idGenerator'
@@ -45,7 +46,7 @@ import type { CreateEvent } from './createEvent'
  *
  * What is copied: the settings (see `eventDuplicate.ts`), the logo and venue photograph (bytes
  * first, under the **new** event's scope, then the row that names them), the missions (prompt,
- * scope, order; never a completion), and the invitation's practical information and RSVP form
+ * scope, order; never a completion), the menu (spec 52), and the invitation's practical information and RSVP form
  * with a fresh token, switched off. What is never copied, and never read here: photographs, clips,
  * guests, reactions, the guestbook and its voices, RSVP replies and households, invitation tokens
  * and sends, share links, channel bindings, announcements, challenges, moderators, the schedule,
@@ -72,6 +73,7 @@ export interface DuplicateEventDeps {
   readonly media: MediaStore
   readonly missions: MissionRepository
   readonly guestInvites: GuestInviteRepository
+  readonly menus: Pick<EventMenuRepository, 'find' | 'save'>
   readonly ids: IdGenerator
   readonly clock: Clock
   readonly logger: Logger
@@ -96,6 +98,7 @@ export const makeDuplicateEvent =
     media,
     missions,
     guestInvites,
+    menus,
     ids,
     clock,
     logger,
@@ -160,6 +163,11 @@ export const makeDuplicateEvent =
       for (const { mission } of await missions.listWithProgress(source.id)) {
         await missions.save(mission.copyTo(copy.id, ids.missionId()))
       }
+
+      // The menu (spec 52) goes with the evening, shown or not as it was; it has its own row, so it is
+      // carried whether or not an invitation exists. Erased with the copy if a later step fails.
+      const menu = await menus.find(source.id)
+      if (menu !== null) await menus.save(copy.id, menu, clock.now())
 
       const invite = await guestInvites.findByEvent(source.id)
       if (invite !== null) {

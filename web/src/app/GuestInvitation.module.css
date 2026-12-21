@@ -255,6 +255,39 @@
   justify-content: center;
 }
 
+/* The menu (spec 52): the same card and the same rule as the practical blocks, courses one under another. */
+.menu {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid color-mix(in oklch, var(--accent) 35%, transparent);
+}
+
+.menu > .label {
+  justify-content: center;
+}
+
+.menuCourse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.menuDishes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .practicalBlock {
   display: flex;
   flex-direction: column;

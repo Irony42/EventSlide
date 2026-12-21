@@ -293,6 +293,7 @@ describe('the real schema', () => {
       'event_exports',
       'event_mail_notices',
       'event_memberships',
+      'event_menus',
       'event_missions',
       'event_preparation',
       'event_purge_notices',
@@ -6306,6 +6307,45 @@ describe('migration 059: a mission changed under a book', () => {
     db.pragma('foreign_keys = ON')
     db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
     expect(db.prepare(`SELECT COUNT(*) AS n FROM album_books`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+})
+
+describe('migration 060: the event menus (spec 52)', () => {
+  const AT = '2026-12-21T10:00:00.000Z'
+
+  it('adds the table, leaves an existing event untouched, and erases a menu with its event', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 60),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'Gala', 'gala', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+
+    migrate(db, migrations)
+
+    const columns = db.prepare(`PRAGMA table_info(event_menus)`).all() as { name: string }[]
+    expect(columns.map((column) => column.name)).toEqual([
+      'event_id',
+      'menu',
+      'show_on_invite',
+      'updated_at',
+    ])
+    expect(db.prepare(`SELECT name FROM events`).all()).toEqual([{ name: 'Gala' }])
+    db.prepare(
+      `INSERT INTO event_menus (event_id, menu, updated_at) VALUES ('e', '{"courses":[]}', ?)`,
+    ).run(AT)
+    expect(db.prepare(`SELECT show_on_invite FROM event_menus`).get()).toEqual({
+      show_on_invite: 1,
+    })
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM event_menus`).get()).toEqual({ n: 0 })
     closeDatabase(db)
   })
 })

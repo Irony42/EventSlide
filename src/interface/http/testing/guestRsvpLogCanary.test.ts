@@ -1,4 +1,5 @@
 import request from './request'
+import { FakeEventMenuRepository } from '../../../application/testing/fakeEventMenuRepository'
 import { describe, expect, it } from 'vitest'
 import { AT, aGuestInvite, anEvent } from '../../../application/testing/builders'
 import { FakeClock } from '../../../application/testing/fakeClock'
@@ -103,6 +104,7 @@ const journey = async (): Promise<{ editToken: string }> => {
     config: { accessLog: { enabled: true, level: 'trace', pretty: false, ...INSTANCE } },
     usecases: {
       viewGuestInvite: makeViewGuestInvite({
+        menus: new FakeEventMenuRepository(),
         events,
         invites,
         rsvps,
@@ -267,6 +269,7 @@ const mailJourney = async (): Promise<{ stopToken: string; editToken: string }> 
     config: { accessLog: { enabled: true, level: 'trace', pretty: false, ...INSTANCE } },
     usecases: {
       viewGuestInvite: makeViewGuestInvite({
+        menus: new FakeEventMenuRepository(),
         events,
         invites,
         rsvps,

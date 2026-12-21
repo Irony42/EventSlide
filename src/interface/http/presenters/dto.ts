@@ -1399,6 +1399,22 @@ export interface GuestInviteAddressDto {
   readonly address: string | null
 }
 
+/** One course of the event's menu (spec 52): a label ('' when none) and its dishes. */
+export interface MenuCourseDto {
+  readonly label: string
+  readonly dishes: readonly string[]
+}
+
+/** `GET|PUT /api/events/:slug/menu` (spec 52): the host's menu, `showOnInvite` included. */
+export interface EventMenuDto {
+  readonly courses: readonly MenuCourseDto[]
+  readonly showOnInvite: boolean
+}
+
+export interface EventMenuResponseDto {
+  readonly menu: EventMenuDto
+}
+
 export interface GuestInviteDto {
   readonly configured: boolean
   readonly enabled: boolean
@@ -1445,6 +1461,8 @@ export interface GuestInvitePageDto {
   readonly message?: string | null
   /** The host's practical blocks (spec 33); absent once `over`. */
   readonly practicalInfo?: readonly PracticalInfoDto[]
+  /** The host's menu (spec 52); absent once `over` or `cancelled`, when the host hid it, and when there is none. */
+  readonly menu?: readonly MenuCourseDto[]
   readonly language: string
   /** The event's accent hue, 0 to 359 (the same as `theme.accentHue`). */
   readonly accentHue: number

@@ -1393,6 +1393,22 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.saveGuestInvite(SLUG, { title: 'Léa fête ses 40 ans' }),
   },
   {
+    name: 'getEventMenu',
+    verb: 'get',
+    path: `/api/events/${SLUG}/menu`,
+    invoke: (client) => client.getEventMenu(SLUG),
+  },
+  {
+    name: 'saveEventMenu',
+    verb: 'put',
+    path: `/api/events/${SLUG}/menu`,
+    invoke: (client) =>
+      client.saveEventMenu(SLUG, {
+        courses: [{ label: 'Plat', dishes: ['Bœuf bourguignon'] }],
+        showOnInvite: true,
+      }),
+  },
+  {
     name: 'enableGuestInvite',
     verb: 'post',
     path: `/api/events/${SLUG}/guest-invite/enable`,

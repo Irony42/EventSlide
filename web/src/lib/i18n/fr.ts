@@ -2341,6 +2341,35 @@ export const fr = {
     missionUnanswered: 'Pas encore relevée',
     missionsFull: (max: number) =>
       `${t.number(max)} missions au maximum\u00a0: c’est ce qui garde la liste lisible à dix mètres.`,
+    missionIdeas: {
+      title: 'Des idées\u00a0?',
+      occasionLegend: 'Occasion',
+      occasions: {
+        any: 'Toutes occasions',
+        wedding: 'Mariage',
+        birthday: 'Anniversaire',
+        family: 'Fête de famille',
+        season: 'Fêtes de fin d’année',
+        friends: 'Soirée entre amis',
+        company: 'Entreprise',
+      },
+      language: (language: string) => `Langue des idées\u00a0: ${language}, celle de la soirée.`,
+      add: 'Ajouter',
+      addIdea: (idea: string) => `Ajouter «\u00a0${idea}\u00a0»`,
+      added: 'Ajoutée',
+      evening: 'Toute la soirée',
+      addSix: 'Ajouter ces 6',
+      ideasAdded: (count: number) =>
+        t.count(count, {
+          one: `${t.number(count)} idée ajoutée`,
+          other: `${t.number(count)} idées ajoutées`,
+        }),
+      ideasAddedOf: (added: number, total: number) =>
+        t.count(added, {
+          one: `${t.number(added)} idée ajoutée sur ${t.number(total)}`,
+          other: `${t.number(added)} idées ajoutées sur ${t.number(total)}`,
+        }),
+    },
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
     shareLink: 'Partager l’album',
     shareLinkHint:
@@ -5172,6 +5201,7 @@ export const fr = {
         kids: 'Enfants',
         gifts: 'Liste, cagnotte',
       },
+      menu: 'Au menu',
       openLink: 'Ouvrir le lien',
       addressAfterReply: (maybe: boolean) =>
         maybe
@@ -6482,10 +6512,8 @@ export const fr = {
       chapterSubtitle: (chapter: number) => `Le sous-titre du chapitre ${chapter}`,
       other: 'Un texte',
     },
-    editTitle: 'Modifier le livre',
     editHint:
       'Touchez une photo dans le livre. Glissez une photo d’une case à l’autre pour les échanger.',
-    lockedHint: 'Ce livre est validé. Touchez «\u00a0Modifier à nouveau\u00a0» pour le changer.',
     photoHeading: 'Photo',
     closeSheet: 'Fermer le panneau photo',
     photoOf: (name: string) => `Photo de ${name}`,
@@ -6531,6 +6559,7 @@ export const fr = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Photo de ${name}${level === 'block' ? ', à corriger' : level === 'check' ? ', à vérifier' : ''}`,
     trayTitle: 'Photos hors du livre',
+    trayClose: 'Fermer les photos hors du livre',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} photo · triée par cœurs`,

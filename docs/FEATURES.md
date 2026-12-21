@@ -23,7 +23,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   the new-event form with that evening chosen (or pick it under "Start from one of your events"). The copy is a new draft with
   its own address and join code and carries the look, the moderation and retention, the missions, the guestbook and voice
   settings, the disposable camera (not its reveal time), the welcome message, the logo, the venue photo, and the invitation's
-  practical information and reply questions. It carries no photograph, guest, reply, share link, moderator or Telegram
+  practical information and reply questions, and the menu (spec 52). It carries no photograph, guest, reply, share link, moderator or Telegram
   connection, and the dates are chosen again.
 - **The box writes to the host, and to a guest only when the guest asked.** On a box with a mail relay, the owners and co-organisers of an event are told by e-mail what
   they would otherwise have to come and look at: the security changes of their account, the warning before the replies are
@@ -194,7 +194,9 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
 And the parts that only show up on the night:
 
 - **Photo missions give guests something to do.** You write a short list of prompts (twelve at most) — "a
-  selfie with the couple", "the worst dance move", "someone crying" — and guests see them
+  selfie with the couple", "the worst dance move", "someone crying" — or start from eight ready-made ideas for the
+  occasion (wedding, birthday, family celebration, year-end festivities, friends, company), written in the event's
+  language and added with one click or six at a time, and guests see them
   as a checklist. It changes the question in their head from "should I bother uploading
   this" to "which one is left". Each mission is answered "By each guest" or "Once for the event" (the first
   approved photo ticks it for everybody). On the wall, the invitation card of six layouts carries the mission of

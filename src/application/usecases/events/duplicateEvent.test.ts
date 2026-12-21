@@ -23,6 +23,7 @@ import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { FakeEventMenuRepository } from '../../testing/fakeEventMenuRepository'
 import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
@@ -122,6 +123,7 @@ const worldOf = async (options: WorldOptions = {}) => {
   const photos = new FakePhotoRepository()
   const missions = options.missionsOf?.(photos) ?? new FakeMissionRepository(photos)
   const invites = options.invites ?? new FakeGuestInviteRepository()
+  const menus = new FakeEventMenuRepository(events)
   const media = options.media ?? new InMemoryMediaStore()
   const ids = options.ids ?? new SequentialIdGenerator()
   const clock = new FakeClock()
@@ -146,6 +148,7 @@ const worldOf = async (options: WorldOptions = {}) => {
     media,
     missions,
     guestInvites: invites,
+    menus,
     ids,
     clock,
     logger,
@@ -203,6 +206,7 @@ const worldOf = async (options: WorldOptions = {}) => {
     photos,
     missions,
     invites,
+    menus,
     media,
     ids,
     logger,
@@ -529,6 +533,32 @@ describe('duplicateEvent', () => {
       expect(copied.every(({ mission }) => mission.id !== 'm-a' && mission.id !== 'm-b')).toBe(true)
       expect(JSON.stringify(copied.map(({ progress }) => progress))).not.toContain('p1')
       expect((await world.missions.listWithProgress(SOURCE)).length).toBe(2)
+    })
+  })
+
+  describe('the menu (spec 52)', () => {
+    const MENU = {
+      courses: [{ label: 'Plat', dishes: ['Bœuf bourguignon', 'Risotto aux cèpes'] }],
+      showOnInvite: false,
+    }
+
+    it('copies the menu, switch included, even when the source has no invitation', async () => {
+      const world = await worldOf()
+      await world.menus.save(SOURCE, MENU, AT)
+
+      const copy = unwrap(await world.asOwner())
+
+      expect(await world.menus.find(copy.id)).toEqual(MENU)
+      expect(await world.menus.find(SOURCE)).toEqual(MENU)
+      expect(await world.invites.findByEvent(copy.id)).toBeNull()
+    })
+
+    it('copies nothing, and writes no row, when the source has no menu', async () => {
+      const world = await worldOf()
+
+      const copy = unwrap(await world.asOwner())
+
+      expect(await world.menus.find(copy.id)).toBeNull()
     })
   })
 

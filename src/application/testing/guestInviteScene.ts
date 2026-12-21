@@ -5,11 +5,13 @@ import { makeGetGuestInvite } from '../usecases/guestInvites/getGuestInvite'
 import { makeRotateGuestInviteToken } from '../usecases/guestInvites/rotateGuestInviteToken'
 import { makeSaveGuestInvite } from '../usecases/guestInvites/saveGuestInvite'
 import { makeGuestMailGateReader } from '../usecases/guestMail/guestMailGateReader'
+import { makeGetEventMenu, makeSaveEventMenu } from '../usecases/events/eventMenu'
 import { makeViewGuestInvite } from '../usecases/guestInvites/viewGuestInvite'
 import { AT, aClient, anEvent } from './builders'
 import { FakeAuditLog } from './fakeAuditLog'
 import { FakeClientRepository } from './fakeClientRepository'
 import { FakeClock } from './fakeClock'
+import { FakeEventMenuRepository } from './fakeEventMenuRepository'
 import { FakeEventRepository } from './fakeEventRepository'
 import { FakeGuestInviteRepository } from './fakeGuestInviteRepository'
 import { FakeGuestRsvpRepository } from './fakeGuestRsvpRepository'
@@ -40,12 +42,15 @@ export interface GuestInviteScene {
   readonly invites: FakeGuestInviteRepository
   readonly memberships: FakeMembershipRepository
   readonly audit: FakeAuditLog
+  readonly menus: FakeEventMenuRepository
   readonly clock: FakeClock
   readonly get: ReturnType<typeof makeGetGuestInvite>
   readonly save: ReturnType<typeof makeSaveGuestInvite>
   readonly enable: ReturnType<typeof makeEnableGuestInvite>
   readonly disable: ReturnType<typeof makeDisableGuestInvite>
   readonly rotate: ReturnType<typeof makeRotateGuestInviteToken>
+  readonly getMenu: ReturnType<typeof makeGetEventMenu>
+  readonly saveMenu: ReturnType<typeof makeSaveEventMenu>
   readonly view: ReturnType<typeof makeViewGuestInvite>
 }
 
@@ -53,6 +58,14 @@ export const guestInviteScene = async (): Promise<GuestInviteScene> => {
   const clients = new FakeClientRepository().seed(aClient({ id: 'client-frozen', suspendedAt: AT }))
   const events = new FakeEventRepository({ clients })
   const invites = new FakeGuestInviteRepository()
+  const menus = new FakeEventMenuRepository().withEvents(
+    WEDDING,
+    DRAFT,
+    CLOSED,
+    ARCHIVED,
+    FROZEN,
+    GALA,
+  )
   const memberships = new FakeMembershipRepository()
   const audit = new FakeAuditLog().withAccounts(OWNER, MODERATOR, STRANGER)
   const clock = new FakeClock(AT)
@@ -89,13 +102,17 @@ export const guestInviteScene = async (): Promise<GuestInviteScene> => {
     invites,
     memberships,
     audit,
+    menus,
     clock,
     get: makeGetGuestInvite({ events, memberships, invites }),
     save: makeSaveGuestInvite({ events, memberships, invites, audit, ids, clock }),
     enable: makeEnableGuestInvite({ events, memberships, invites, audit, clock }),
     disable: makeDisableGuestInvite({ events, memberships, invites, audit, clock }),
     rotate: makeRotateGuestInviteToken({ events, memberships, invites, audit, ids, clock }),
+    getMenu: makeGetEventMenu({ events, memberships, menus }),
+    saveMenu: makeSaveEventMenu({ events, memberships, menus, audit, clock }),
     view: makeViewGuestInvite({
+      menus,
       events,
       invites,
       rsvps: new FakeGuestRsvpRepository(),

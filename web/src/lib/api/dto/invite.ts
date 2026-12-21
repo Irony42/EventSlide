@@ -54,6 +54,8 @@ export interface GuestInvitePageDto {
   readonly message?: string | null
   /** The host's practical blocks (spec 33); absent once `over`. */
   readonly practicalInfo?: readonly PracticalInfoDto[]
+  /** The host's menu (spec 52); absent once `over` or `cancelled`, when the host hid it, and when there is none. */
+  readonly menu?: readonly MenuCourseDto[]
   readonly language: string
   /** The event's accent hue, 0 to 359 (the same as `theme.accentHue`). */
   readonly accentHue: number
@@ -66,6 +68,23 @@ export interface GuestInvitePageDto {
   readonly theme: GuestInviteThemeDto
   readonly logoUrl?: string
   readonly joinUrl?: string
+}
+
+/** One course of the event's menu (spec 52): a label ('' when none) and its dishes, as the host wrote them. */
+export interface MenuCourseDto {
+  readonly label: string
+  readonly dishes: readonly string[]
+}
+
+/** The event's menu (spec 52): its courses, and whether the guest invitation shows it. */
+export interface EventMenuDto {
+  readonly courses: readonly MenuCourseDto[]
+  readonly showOnInvite: boolean
+}
+
+/** What both host routes of the menu answer. */
+export interface EventMenuResponseDto {
+  readonly menu: EventMenuDto
 }
 
 /**

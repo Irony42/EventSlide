@@ -1,4 +1,5 @@
 import { asUserId } from '../../domain/shared/ids'
+import { FakeEventMenuRepository } from './fakeEventMenuRepository'
 import { makeCloseRsvps, makeReopenRsvps } from '../usecases/guestRsvps/closeRsvps'
 import { makeCountUnseenRsvps } from '../usecases/guestRsvps/countUnseenRsvps'
 import { makeExportRsvps } from '../usecases/guestRsvps/exportRsvps'
@@ -353,6 +354,7 @@ export const rsvpScene = async (
       clock,
     }),
     view: makeViewGuestInvite({
+      menus: new FakeEventMenuRepository(),
       events,
       invites,
       rsvps,

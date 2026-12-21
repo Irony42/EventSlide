@@ -173,6 +173,7 @@ import type { StageGuestbookVoice } from '../../application/usecases/guestbook/s
 import type { ViewGuestInvite } from '../../application/usecases/guestInvites/viewGuestInvite'
 import type { GetGuestInviteLogoMedia } from '../../application/usecases/guestInvites/getGuestInviteLogoMedia'
 import type { GetGuestInvite } from '../../application/usecases/guestInvites/getGuestInvite'
+import type { GetEventMenu, SaveEventMenu } from '../../application/usecases/events/eventMenu'
 import type { SaveGuestInvite } from '../../application/usecases/guestInvites/saveGuestInvite'
 import type { EnableGuestInvite } from '../../application/usecases/guestInvites/enableGuestInvite'
 import type {
@@ -480,6 +481,8 @@ export interface HttpUseCases {
   readonly getGuestInviteLogoMedia: GetGuestInviteLogoMedia
   readonly getGuestInvite: GetGuestInvite
   readonly saveGuestInvite: SaveGuestInvite
+  readonly getEventMenu: GetEventMenu
+  readonly saveEventMenu: SaveEventMenu
   readonly enableGuestInvite: EnableGuestInvite
   readonly disableGuestInvite: DisableGuestInvite
   readonly cancelGuestInvite: CancelGuestInvite

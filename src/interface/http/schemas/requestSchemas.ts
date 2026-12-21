@@ -823,6 +823,15 @@ export const guestInviteBody = z.strictObject({
 })
 
 /**
+ * `PUT /events/:eventSlug/menu` (spec 52): the whole menu. Each course, label and dish is judged by the domain, one
+ * code each; only the size of the list is bounded here (the domain keeps seven, but a row the editor left empty is dropped).
+ */
+export const eventMenuBody = z.strictObject({
+  courses: z.array(z.unknown()).max(20),
+  showOnInvite: z.boolean().optional(),
+})
+
+/**
  * `POST /api/i/mail-stop/:stopToken` (spec 45): only the **shape** of the token is bounded; whether it opens
  * anything is never told. The body is ignored (RFC 8058 posts List-Unsubscribe=One-Click as a form).
  */

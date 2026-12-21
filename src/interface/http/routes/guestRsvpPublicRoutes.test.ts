@@ -1,4 +1,5 @@
 import request from '../testing/request'
+import { FakeEventMenuRepository } from '../../../application/testing/fakeEventMenuRepository'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AT, aGuestInvite, anEvent } from '../../../application/testing/builders'
 import { FakeClock } from '../../../application/testing/fakeClock'
@@ -179,6 +180,7 @@ const buildWorld = async (
     },
     usecases: {
       viewGuestInvite: makeViewGuestInvite({
+        menus: new FakeEventMenuRepository(),
         events,
         invites,
         rsvps,
