@@ -15,6 +15,7 @@ import { planObject } from './tableLayout'
 const content: TableContent = {
   title: 'Léa fête ses 40 ans',
   tableLabel: 'Table 4',
+  tableMark: '4',
   missions: ['La photo de groupe la plus ridicule', 'Un selfie avec la personne la plus âgée'],
   courses: [{ label: 'Entrée', dishes: ['Velouté', 'Terrine'] }],
   people: [
