@@ -1876,7 +1876,10 @@ export const en: UiText = {
     },
     tableCollectionLead: 'One look draws all four items.',
     tableCollectionNames: { essentiel: 'Essential', marche: 'Market' },
-    tableCollectionHints: { essentiel: 'Plain, readable from afar, little ink.', marche: 'Greengrocer’s slate, shopping list, embroidered tea towel.' },
+    tableCollectionHints: {
+      essentiel: 'Plain, readable from afar, little ink.',
+      marche: 'Greengrocer’s slate, shopping list, embroidered tea towel.',
+    },
     tableCollectionColour: 'The design’s colour',
     tableCollectionPreview: (collection: string) => `Choose the ${collection} collection`,
     tableTableLabel: 'Table (optional)',

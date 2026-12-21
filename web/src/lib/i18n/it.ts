@@ -1922,7 +1922,10 @@ export const it: UiText = {
     },
     tableCollectionLead: 'Uno stesso stile disegna i quattro oggetti.',
     tableCollectionNames: { essentiel: 'Essenziale', marche: 'Mercato' },
-    tableCollectionHints: { essentiel: 'Sobrio, leggibile da lontano, poco inchiostro.', marche: 'Lavagna del fruttivendolo, lista della spesa, strofinaccio ricamato.' },
+    tableCollectionHints: {
+      essentiel: 'Sobrio, leggibile da lontano, poco inchiostro.',
+      marche: 'Lavagna del fruttivendolo, lista della spesa, strofinaccio ricamato.',
+    },
     tableCollectionColour: 'Colore del disegno',
     tableCollectionPreview: (collection: string) => `Scegli la collezione ${collection}`,
     tableTableLabel: 'Tavolo (facoltativo)',

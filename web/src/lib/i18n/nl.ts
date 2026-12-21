@@ -1381,7 +1381,10 @@ export const nl: UiText = {
     },
     tableCollectionLead: 'Eén stijl tekent alle vier de onderdelen.',
     tableCollectionNames: { essentiel: 'Klassiek', marche: 'Markt' },
-    tableCollectionHints: { essentiel: 'Sober, van ver leesbaar, weinig inkt.', marche: 'Krijtbord van de groenteboer, boodschappenlijst, geborduurde theedoek.' },
+    tableCollectionHints: {
+      essentiel: 'Sober, van ver leesbaar, weinig inkt.',
+      marche: 'Krijtbord van de groenteboer, boodschappenlijst, geborduurde theedoek.',
+    },
     tableCollectionColour: 'Kleur van het ontwerp',
     tableCollectionPreview: (collection: string) => `Kies de collectie ${collection}`,
     tableTableLabel: 'Tafel (optioneel)',

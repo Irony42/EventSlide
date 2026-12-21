@@ -1944,7 +1944,10 @@ export const es: UiText = {
     },
     tableCollectionLead: 'Un mismo estilo dibuja los cuatro objetos.',
     tableCollectionNames: { essentiel: 'Esencial', marche: 'Mercado' },
-    tableCollectionHints: { essentiel: 'Sobrio, legible de lejos, poca tinta.', marche: 'Pizarra de frutería, lista de la compra, paño bordado.' },
+    tableCollectionHints: {
+      essentiel: 'Sobrio, legible de lejos, poca tinta.',
+      marche: 'Pizarra de frutería, lista de la compra, paño bordado.',
+    },
     tableCollectionColour: 'Color del diseño',
     tableCollectionPreview: (collection: string) => `Elegir la colección ${collection}`,
     tableTableLabel: 'Mesa (opcional)',

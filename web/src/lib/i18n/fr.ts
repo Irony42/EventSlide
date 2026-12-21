@@ -1884,7 +1884,10 @@ export const fr = {
     },
     tableCollectionLead: 'Un même univers dessine les quatre objets.',
     tableCollectionNames: { essentiel: 'Essentiel', marche: 'Marché' },
-    tableCollectionHints: { essentiel: 'Sobre, lisible de loin, peu d’encre.', marche: 'Ardoise de primeur, liste de courses, torchon brodé.' },
+    tableCollectionHints: {
+      essentiel: 'Sobre, lisible de loin, peu d’encre.',
+      marche: 'Ardoise de primeur, liste de courses, torchon brodé.',
+    },
     tableCollectionColour: 'Couleur du dessin',
     tableCollectionPreview: (collection: string) => `Choisir la collection ${collection}`,
     tableTableLabel: 'Table (facultatif)',

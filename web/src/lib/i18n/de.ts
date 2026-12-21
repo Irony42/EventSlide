@@ -1972,7 +1972,10 @@ export const de: UiText = {
     },
     tableCollectionLead: 'Ein Stil zeichnet alle vier Objekte.',
     tableCollectionNames: { essentiel: 'Klassisch', marche: 'Markt' },
-    tableCollectionHints: { essentiel: 'Schlicht, von weitem lesbar, wenig Farbe.', marche: 'Marktschiefer, Einkaufszettel, besticktes Geschirrtuch.' },
+    tableCollectionHints: {
+      essentiel: 'Schlicht, von weitem lesbar, wenig Farbe.',
+      marche: 'Marktschiefer, Einkaufszettel, besticktes Geschirrtuch.',
+    },
     tableCollectionColour: 'Farbe des Designs',
     tableCollectionPreview: (collection: string) => `Kollektion ${collection} wählen`,
     tableTableLabel: 'Tisch (optional)',

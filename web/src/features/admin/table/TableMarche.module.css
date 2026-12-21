@@ -6,7 +6,8 @@
  * colour, so a pale choice never makes them pale.
  *
  * Hand-lettered faces are Latin only: a text they cannot draw gets `.plain` (Source Serif 4),
- * whole, never half in one face and half in another.
+ * whole, never half in one face and half in another. Playwrite is tall: its texts take a line box
+ * of 2em (the strict fit tolerates no overflow) and a negative margin gives the room back.
  */
 
 /* The tea towel: 95 x 200 mm. */
@@ -65,11 +66,12 @@
 
 .courses h4 {
   margin: 0 0 0.2em;
-  font-family: var(--pd-font-playwrite);
+  font-family: var(--pd-marche-script);
   font-weight: 400;
   font-size: 0.96em;
   color: var(--pd-tone);
-  line-height: 1.5;
+  line-height: 2;
+  margin-block: -0.25em;
 }
 
 .or {
@@ -114,12 +116,13 @@
 }
 
 .patchTitle {
-  font-family: var(--pd-font-playwrite);
+  font-family: var(--pd-marche-script);
   font-weight: 400;
   font-size: 4.2cqw;
   color: var(--pd-tone);
-  line-height: 1.6;
-  max-block-size: 9cqw;
+  line-height: 2;
+  margin-block: -0.2em;
+  max-block-size: 10cqw;
 }
 
 .patchBody {
@@ -146,8 +149,8 @@
   inset-inline: 0;
   inset-block-end: -1.2cqw;
   block-size: 1.4cqw;
-  background: radial-gradient(circle at 1.2cqw 0, var(--pd-paper) 0.55cqw, transparent 0.65cqw) 0 0 /
-    2.4cqw 1.4cqw repeat-x;
+  background: radial-gradient(circle at 1.2cqw 0, var(--pd-paper) 0.55cqw, transparent 0.65cqw) 0
+    0 / 2.4cqw 1.4cqw repeat-x;
 }
 
 .paper {
@@ -167,16 +170,17 @@
 }
 
 .listTitle {
-  font-family: var(--pd-font-playwrite);
+  font-family: var(--pd-marche-script);
   font-weight: 400;
   font-size: 6.4cqw;
   color: var(--pd-tone);
-  line-height: 1.5;
-  max-block-size: 11cqw;
+  line-height: 2;
+  margin-block: -0.25em;
+  max-block-size: 14cqw;
 }
 
 .listEvent {
-  font-family: 'Shantell Sans', var(--pd-font-bricolage);
+  font-family: var(--pd-marche-hand);
   font-weight: 600;
   font-size: 3.4cqw;
   color: var(--pd-ink-soft);
@@ -187,7 +191,7 @@
 
 /* Rules every line, in `em`: they follow the size the fit gives the list, line for line. */
 .items {
-  font-family: 'Shantell Sans', var(--pd-font-bricolage);
+  font-family: var(--pd-marche-hand);
   font-weight: 600;
   font-size: 4.3cqw;
   color: var(--pd-marche-pencil);
@@ -236,7 +240,7 @@
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  font-family: 'Shantell Sans', var(--pd-font-bricolage);
+  font-family: var(--pd-marche-hand);
   font-weight: 600;
   color: var(--pd-marche-postit-ink);
 }
@@ -268,12 +272,13 @@
 }
 
 .recipeNumber {
-  font-family: var(--pd-font-playwrite);
+  font-family: var(--pd-marche-script);
   font-weight: 400;
   font-size: 6.2cqw;
   color: var(--pd-tone);
-  line-height: 1.5;
-  max-block-size: 11cqw;
+  line-height: 2;
+  margin-block: -0.25em;
+  max-block-size: 14cqw;
 }
 
 .recipeEvent {
@@ -314,7 +319,7 @@
 
 .ingredients b {
   font-style: normal;
-  font-family: 'Shantell Sans', var(--pd-font-bricolage);
+  font-family: var(--pd-marche-hand);
   font-weight: 600;
 }
 
@@ -351,7 +356,7 @@
   background: var(--pd-marche-slate);
   box-shadow: inset 0 0 6cqw var(--pd-marche-slate-glow);
   color: var(--pd-marche-chalk);
-  font-family: 'Shantell Sans', var(--pd-font-bricolage);
+  font-family: var(--pd-marche-hand);
 }
 
 .top {
@@ -410,8 +415,16 @@
   color: var(--pd-marche-kraft-ink);
   background-color: var(--pd-marche-kraft);
   background-image:
-    repeating-linear-gradient(97deg, var(--pd-marche-kraft-grain) 0 0.2cqw, transparent 0.2cqw 1.1cqw),
-    repeating-linear-gradient(-8deg, var(--pd-marche-kraft-sheen) 0 0.15cqw, transparent 0.15cqw 1.7cqw);
+    repeating-linear-gradient(
+      97deg,
+      var(--pd-marche-kraft-grain) 0 0.2cqw,
+      transparent 0.2cqw 1.1cqw
+    ),
+    repeating-linear-gradient(
+      -8deg,
+      var(--pd-marche-kraft-sheen) 0 0.15cqw,
+      transparent 0.15cqw 1.7cqw
+    );
 }
 
 .label {
@@ -432,10 +445,11 @@
 }
 
 .hello {
-  font-family: var(--pd-font-playwrite);
+  font-family: var(--pd-marche-script);
   font-weight: 400;
   font-size: 5.4cqw;
-  line-height: 1.5;
+  line-height: 2;
+  margin-block: -0.25em;
   max-block-size: 17cqw;
 }
 
@@ -446,7 +460,7 @@
 }
 
 .meal {
-  font-family: 'Shantell Sans', var(--pd-font-bricolage);
+  font-family: var(--pd-marche-hand);
   font-weight: 600;
   font-size: 3.6cqw;
   line-height: 1.25;

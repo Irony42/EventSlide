@@ -1368,7 +1368,10 @@ export const pt: UiText = {
     },
     tableCollectionLead: 'Um mesmo estilo desenha os quatro objetos.',
     tableCollectionNames: { essentiel: 'Essencial', marche: 'Mercado' },
-    tableCollectionHints: { essentiel: 'Sóbrio, legível de longe, pouca tinta.', marche: 'Ardósia da quitanda, lista de compras, pano de prato bordado.' },
+    tableCollectionHints: {
+      essentiel: 'Sóbrio, legível de longe, pouca tinta.',
+      marche: 'Ardósia da quitanda, lista de compras, pano de prato bordado.',
+    },
     tableCollectionColour: 'Cor do desenho',
     tableCollectionPreview: (collection: string) => `Escolher a coleção ${collection}`,
     tableTableLabel: 'Mesa (opcional)',

@@ -3104,6 +3104,8 @@
 /* spec52 PR 6: the papers of the Marché table collection (a slate, a tea towel, kraft, ruled paper, a post-it). The mock-up's
    colours, in oklch; the collection's own colour is the host's `--pd-color` (stripes, stitching, margin). */
 [data-print-card='table'] {
+  --pd-marche-script: 'Playwrite FR Moderne', 'Caveat', 'Segoe Print', cursive;
+  --pd-marche-hand: 'Shantell Sans', var(--pd-font-bricolage);
   --pd-marche-linen: oklch(98.5% 0.004 95);
   --pd-marche-linen-line: oklch(0% 0 0 / 0.022);
   --pd-marche-slate: oklch(31% 0.006 200);
