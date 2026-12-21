@@ -29,7 +29,7 @@ export const ptIdeas: IdeaTable = {
     guest('Um brinde ao aniversariante'),
     guest('A fatia de bolo mais generosa'),
     guest('Um balão e uma careta'),
-    guest('O amigo de mais tempo do aniversariante'),
+    guest('O amigo de longa data'),
   ],
   family: [
     evening('Três gerações na mesma foto'),
