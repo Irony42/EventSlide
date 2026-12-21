@@ -166,7 +166,9 @@ function Menu({ measure, qr, title, courses }: MenuFaceProps) {
           <FaceQr share={measure.qrShare}>{qr}</FaceQr>
           <div className={styles['patchText']}>
             <Txt className={styles['patchTitle']}>{text.marche.menuPatchTitle}</Txt>
-            <Txt className={styles['patchBody']}>{text.marche.menuPatchText}</Txt>
+            <Txt grow className={styles['patchBody']}>
+              {text.marche.menuPatchText}
+            </Txt>
           </div>
         </div>
       </div>

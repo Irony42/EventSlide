@@ -49,6 +49,7 @@
 }
 
 .menuEvent {
+  min-block-size: 1.3em;
   font-size: 4.8cqw;
   font-style: italic;
   line-height: 1.2;
@@ -108,6 +109,8 @@
 }
 
 .patchText {
+  align-self: stretch;
+  justify-content: center;
   flex: 1;
   min-inline-size: 0;
   display: flex;
@@ -115,6 +118,7 @@
 }
 
 .patchTitle {
+  min-block-size: 2.1em;
   font-family: var(--pd-marche-script);
   font-weight: 400;
   font-size: 4.2cqw;
