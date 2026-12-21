@@ -1605,7 +1605,13 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
 
 ## Upgrading to 3.27
 
-The photo-book editor (spec 47) applies **two migrations**; the event's menu (spec 52) adds another (060).
+3.27.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **five migrations**, 057 to 061, at start-up, and adds no setting. Take the steps of
+[Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z` as `v3.27.0`; the image
+is `ghcr.io/irony42/eventslide:3.27.0`.
+
+The photo-book editor (spec 47) applies three of them (057, 058, 059); the event's menu (spec 52) adds 060, and the
+operator's signup page 061.
 
 Migration 057 (`album_book_drafts`) is a new table that holds the host's
 draft of the book, and four columns added to `album_books` (`version`, `from_draft_revision`, `validated_plan_json`,
@@ -1616,14 +1622,22 @@ else is rewritten. It adds no setting. Back up before upgrading, as for any rele
 `album_book_requests` ledger of the daily ceiling and backfills it: a request whose book failed, or was voided by a
 removal, is given back for good and no longer counts even after the book is redone. Nothing else changes.
 
-061 (`signup_site_page`) adds a nullable `site_page` column to `signup_requests` and a small `signup_site_page_counts` table (a day, a page, two integers: no address, no id), so the operator's Signups page can list which pages of the showcase site the requests start from. Every existing request reads no page, the counters start at zero, and nothing else is rewritten.
+059 (`album_book_mission_changed`) lets a book be marked out of date when the host rewords or deletes a mission it
+shows (a new `missionChanged` reason). SQLite cannot change that list in place, so `album_books` is rebuilt: every row
+is copied as it is and its two indexes are recreated. Nothing is lost, and the copy takes a moment on a box with many
+books.
 
-060 (`event_menus`) is a new table, one row per event that has a menu, erased with its event. Nothing existing is rewritten and it adds no
-setting; an event has no menu until its host writes one.
+060 (`event_menus`) is a new table, one row per event that has a menu, erased with its event. Nothing existing is
+rewritten and it adds no setting; an event has no menu until its host writes one.
+
+061 (`signup_site_page`) adds a nullable `site_page` column to `signup_requests` and a small
+`signup_site_page_counts` table (a day, a page, two integers: no address, no id), so the operator's Signups page can
+list which pages of the showcase site the requests start from. Every existing request reads no page, the counters
+start at zero, and nothing else is rewritten.
 
 ### Going back after a book was validated from a draft
 
-As for any migration, the old build refuses a database that has 057 or 058 applied ("downgrading is not supported"), and the
+As for any migration, the old build refuses a database that has any of 057 to 061 applied ("downgrading is not supported"), and the
 way back is the archive taken before the upgrade ([Going back](#going-back)). **That is the supported path.** What
 follows is for someone who has taken the guard off a 3.26 build anyway (unsupported): it reads `corrupt` a plan carrying
 the new pages (`dedication`, `textPage`) or page ids, so remove the books validated from a draft first:

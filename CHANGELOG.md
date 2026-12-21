@@ -20,6 +20,115 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.27.0] - 2026-12-21
+
+Everything merged to `main` after the tag `v3.26.1`: pull requests #820, #821, #822, #823, #824, #825, #826, #827, #828,
+#829, #830, #831, #832, #833, #834, #835, #836, #837, #838, #839, #840, #841, #842, #843, #844, #845, #846, #847, #848,
+#849, #850, #851, #852, #853, #854, #855, #856, #857, #858, #859, #860, #861, #862, #863, #864, #865, #866, #867 and
+#868.
+This is a minor release with four themes: a photo-book editor, so the host can read and change the book before it is
+approved, with new book looks and a printer version drawn from the original photographs; a table workshop, with an
+event menu, to print the evening's objects for the tables; a snippet to put the event link on a wedding website, and
+mission ideas for each occasion; and, for the operator, the pages of the showcase site that signups start from. Five
+migrations, 057 to 061 (`album_book_drafts`, `album_book_request_refund`, `album_book_mission_changed`, `event_menus`,
+`signup_site_page`), applied at start-up; no new environment variable. See
+[Upgrading to 3.27](docs/UPGRADING.md#upgrading-to-327) before you go.
+
+### The room
+
+- **Nothing changes on the wall itself in this release.** The photographs, the ambiances and the screen remote are as
+  in 3.26.
+
+### Hosts and moderators
+
+- **A photo-book editor** (#820, #821, #822, #823, #824, #825, #826, #828, #829, #830, #831, #832, #833, #834, #835,
+  #836, #837, #838). Until now the book was made by the box and approved as it came. The host can now open a draft of
+  it, look at it page by page and change it: remove a photograph, replace it from the tray, swap two, crop it, enlarge
+  it, make it the cover, choose its layout; choose for each photograph whether its caption is the guest's, none or the
+  host's own; write the cover, the chapter titles, a dedication, text pages, the thanks and the closing note. Every
+  text that does not fit its box is flagged, never cut, and a "Review" panel lists what to look at before the book is
+  approved. Changes can be undone and redone, a second window editing the same draft is told and reloads, and "Back to
+  the automatic book" drops the draft. Approving the book ("Approve the book") prints exactly what the host saw,
+  including the host's own texts. The editor works on a phone: one column, the photograph's sheet rising from the
+  bottom, a swipe to turn the page. It is for the owner, the co-organiser and the moderators.
+- **Chapters take the names of the invitation's programme** (#827). When the invitation has a programme and a chapter
+  starts within 30 minutes of one of its moments, the chapter is named after the moment, and its place goes in the
+  subtitle. Books of events without a programme are unchanged.
+- **A crop that shows its frame** (#841, #852). The "Crop" dialog shows the photograph with the frame of its box on
+  the page, moves by dragging (mouse or one finger), zooms from 1× to 3× (slider, wheel, pinch) and answers the arrow
+  keys. A crop now also applies to photographs printed whole in a mount (corners, frame, polaroid, a single or full
+  Classique page), which used to print uncropped.
+- **The book editor puts the book first, and can fill the screen** (#851, #853, #856). The spread is larger on a
+  desktop window; the side panel only opens when a photograph is touched; the photographs left out sit in a drawer.
+  "Edit full screen" (or the F key) gives the whole screen to the spread, with a floating toolbar next to the touched
+  photograph.
+- **More looks for the book** (#839, #843, #844, #846, #847, #848). In the book settings, a host can choose a cover
+  design ("Cover design": a giant title or a notebook) and an opener for the chapters (a giant hour or a colour tab)
+  on any style; the guest book words set as postcards, letter paper, columns, index cards, a pencil note or the back
+  of a print; endpapers (a colour, a pattern or a mosaic of the evening's photographs); a page with the curve of the
+  evening (photographs per quarter of an hour, offered from 60 photographs) and the hour in the foot of the pages; and
+  "A chapter for each mission", an opener and a contact sheet for each mission answered at least three times, which
+  the host can take out of the book and put back. A mission that is reworded or deleted after the book was made marks
+  it as out of date, like a removed photograph does.
+- **The printer version is drawn from the original photographs** (#840, #842, #845, #849). The two extra files for an
+  online printer now use the originals at high quality, never enlarged past their size, and the screen copy stays
+  light. Dark photographs are lightened and the printer version is lightly sharpened ("Automatic retouch", on by
+  default, never on the Riso style). The files declare an sRGB colour profile. A "Printer preset" (standard, glued,
+  lay-flat, no bleed) sets the bleed and, for the glued and lay-flat ones, makes the cover one sheet with the spine
+  computed from the page count and the title along it.
+- **Book fixes found on the way** (#835, #838, #850). A book approved from a draft now prints the host's texts
+  (a first version printed none of them), a book redone after a failure or a removal no longer counts twice against
+  the daily limit, a photograph with no crop gets a centred one when its layout changes instead of an error, the
+  Album noir cover and back texts are readable, and the French and Italian book words use the typographic apostrophe.
+- **A table workshop** (#857, #859, #861, #862, #863, #866). "Cards and poster" now has two pages, "Cards and poster"
+  and "Table". On "Table" the host prints, with the evening's QR code, the photo challenges (one sheet per table), a
+  card for each challenge, the menu and a folded name card per guest, with the dish chosen if the host wishes; the
+  cards come from the replies or from pasted names, up to 300 a print. Six looks draw all four items: Essential,
+  Bistro (a loyalty card and a book of matches), Line (a line map and direction signs), Market (a greengrocer’s slate
+  and a shopping list), Hotel (a door hanger and a room-service menu) and Games (a goose board and a tarot menu). Each
+  thumbnail in the list now shows its own look.
+- **An event menu** (#858, #859). The host writes the menu (up to seven courses and sixteen dishes) and can show it on
+  the guests' invitation under "On the menu". Duplicating an event copies it. It is the owner's and the
+  co-organiser's; moderators cannot read or change it.
+- **The event link for a wedding website or an online invitation** (#854, #860). A "For a website or invitation"
+  button on the access card opens a dialog with the link as text and as HTML, one "Copy" each, and a QR code to
+  download as a PNG. After the evening, the album card and the share-link panel offer the same for the album. Changing
+  the code now warns that a link put on a website stops working too.
+- **Mission ideas for each occasion** (#855, #860). A "Need ideas?" block in the missions panel offers eight ideas for
+  each of seven occasions (any, wedding, birthday, family celebration, year-end festivities, friends, company), in the
+  language of the event. One click adds an idea; on an empty list, "Add these 6" creates the first six. The copy was
+  reviewed in the seven languages.
+- **The missions list and the moderators panel are readable on a phone** (#867, #868). Each mission's text and each
+  moderator's address used to be squeezed into a column of syllables beside its badge and buttons. The text now keeps
+  a readable width, the badge moves under it, and the buttons wrap together under the text. The ideas block of #855
+  got the same treatment.
+
+### Operators
+
+- **Signups are counted per page of the showcase site** (#865). The signup links of the site can carry the page they
+  start from; the box keeps a daily count of requests and opened accounts for each page, and the signups page of the
+  operator shows a "Site pages the requests come from" card (last 30 days and since the start, at most 20 pages,
+  numbers only). A value that is not a page key is dropped, never refused. Nothing changes for a box that takes no
+  signups, or while the site does not send the key.
+
+### Under the hood
+
+- **The wall's cadence perf test lets a slow runner stop its zoom** (#864). On the slower GitHub runners the wall may
+  drop its decor and then its zoom, as designed; the test no longer reads that as a failure. Tests only.
+
+### Behaviour changes to check before upgrading
+
+- Five migrations, applied at start-up and forward-only: 057 (`album_book_drafts`, the host's book drafts, and four
+  columns on `album_books`), 058 (`album_book_request_refund`, a `refunded` mark on the book requests, filled in for
+  the existing ones), 059 (`album_book_mission_changed`, which rebuilds `album_books` so that a book can be marked out
+  of date when a mission changed), 060 (`event_menus`, the event menu) and 061 (`signup_site_page`, the page of a
+  signup and the daily counts per page). An older build refuses a database that has them.
+- No new environment variable, nothing to set in `.env`.
+- Automatic books of an event with a programme now get chapter titles from it, and a book approved from a draft prints
+  the host's texts. A book nobody edits, on an event with no programme, is drawn as before.
+- The printer version of a book is now drawn from the original photographs, so it takes longer to make and a book
+  whose originals are gone ends as unavailable.
+
 ## [3.26.1] - 2026-12-19
 
 Everything merged to `main` after the tag `v3.26.0`: pull request #818. This is a patch release for hosts: the
