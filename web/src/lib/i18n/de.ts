@@ -2053,10 +2053,10 @@ export const de: UiText = {
     tableDefisA5: 'A5, zwei pro Blatt',
     tableDefisSuggestA5: 'Ihre Aufgaben passen besser auf A5.',
     tableDefisFixedDoor:
-      'Diese Kollektion zeichnet die Aufgaben als Türhänger von 95 × 200 mm, drei pro A4-Querformat: die Wahl A6 oder A5 gilt nicht.',
+      'Diese Kollektion zeichnet die Aufgaben als Türhänger von 95\u00a0×\u00a0200\u00a0mm, drei pro A4-Querformat: die Wahl A6 oder A5 gilt nicht.',
     tableDefisFixedBoard:
-      'Diese Kollektion zeichnet die Aufgaben als Gänsespiel-Brett von 287 × 200 mm auf einem A4-Querformat: die Wahl A6 oder A5 gilt nicht.',
-    tableBoardReminder: 'Für das Spielbrett: ohne Rand drucken oder mit 97 %.',
+      'Diese Kollektion zeichnet die Aufgaben als Gänsespiel-Brett von 287\u00a0×\u00a0200\u00a0mm auf einem A4-Querformat: die Wahl A6 oder A5 gilt nicht.',
+    tableBoardReminder: 'Für das Spielbrett: ohne Rand drucken oder mit 97\u00a0%.',
     tablePlacesBatch: 'Stapel von Tischkarten',
     tablePlacesBatchHint: 'Höchstens 300 Tischkarten pro Druck.',
     tablePlacesBatchRange: (from: number, to: number) => `Plätze ${from} bis ${to}`,

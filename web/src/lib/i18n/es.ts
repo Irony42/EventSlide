@@ -2022,10 +2022,10 @@ export const es: UiText = {
     tableDefisA5: 'A5, dos por hoja',
     tableDefisSuggestA5: 'Sus retos cabrán mejor en A5.',
     tableDefisFixedDoor:
-      'Esta colección dibuja los retos en un colgador de puerta de 95 × 200 mm, tres por hoja A4 apaisada: la elección A6 o A5 no se aplica.',
+      'Esta colección dibuja los retos en un colgador de puerta de 95\u00a0×\u00a0200\u00a0mm, tres por hoja A4 apaisada: la elección A6 o A5 no se aplica.',
     tableDefisFixedBoard:
-      'Esta colección dibuja los retos en un tablero del juego de la oca de 287 × 200 mm, en una hoja A4 apaisada: la elección A6 o A5 no se aplica.',
-    tableBoardReminder: 'Para el tablero: imprima sin márgenes, o al 97 %.',
+      'Esta colección dibuja los retos en un tablero del juego de la oca de 287\u00a0×\u00a0200\u00a0mm, en una hoja A4 apaisada: la elección A6 o A5 no se aplica.',
+    tableBoardReminder: 'Para el tablero: imprima sin márgenes, o al 97\u00a0%.',
     tablePlacesBatch: 'Lote de marcasitios',
     tablePlacesBatchHint: 'Como máximo 300 marcasitios por impresión.',
     tablePlacesBatchRange: (from: number, to: number) => `Sitios ${from} a ${to}`,

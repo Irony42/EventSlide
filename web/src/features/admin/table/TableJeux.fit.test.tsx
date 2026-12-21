@@ -15,6 +15,7 @@ import { planObject } from './tableLayout'
 const content: TableContent = {
   title: 'Léa fête ses 40 ans',
   tableLabel: 'Table 4',
+  tableMark: '4',
   missions: ['La photo de groupe la plus ridicule', 'Un selfie avec la personne la plus âgée'],
   courses: [{ label: 'Entrée', dishes: ['Velouté', 'Terrine'] }],
   people: [
@@ -76,5 +77,37 @@ describe.each(TABLE_OBJECTS)('the Jeux %s face', (object) => {
     )
     const card = container.querySelector('[data-print-card]') as Element
     expect(auditFit(card, 50).some((problem) => problem.kind === 'floor-too-low')).toBe(true)
+  })
+})
+
+const DESIGN = JEUX
+const FACE = 'board' as const
+const MARK_CHECK = '2♥'
+
+describe('what the faces say', () => {
+  const draw = (object: (typeof TABLE_OBJECTS)[number]) =>
+    render(
+      <LocaleProvider>
+        <TableSheets
+          design={DESIGN}
+          content={content}
+          pages={planObject(object, { missions: 2, people: 2, defisFormat: FACE })}
+          defisFormat={FACE}
+          locale="fr"
+          qr={() => <svg />}
+          accentHue={270}
+          colour="#c4161c"
+          fitKey="t"
+          tableLabelOf={(table) => (table === '' ? null : `Table ${table}`)}
+        />
+      </LocaleProvider>,
+    ).container
+
+  it('names the table on a challenge card', () => {
+    expect(draw('cartes').textContent).toContain('Table 4')
+  })
+
+  it('draws the table mark of the person on the name card (Jeux) or the monogram (Hôtel)', () => {
+    expect(draw('places').textContent).toContain(MARK_CHECK)
   })
 })

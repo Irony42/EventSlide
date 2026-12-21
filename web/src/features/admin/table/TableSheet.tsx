@@ -14,6 +14,8 @@ export interface TableContent {
   readonly title: string
   /** `Table 4`, or the text as written; `null` for none. */
   readonly tableLabel: string | null
+  /** The mark of the table (`tableMarkOf`): its number, or an initial. */
+  readonly tableMark: string
   readonly missions: readonly string[]
   readonly courses: readonly { readonly label: string; readonly dishes: readonly string[] }[]
   readonly people: readonly TablePerson[]
@@ -69,6 +71,7 @@ export function TableSheets({
           <design.Defis
             measure={measure}
             qr={qr()}
+            mark={content.tableMark}
             title={content.title}
             tableLabel={content.tableLabel}
             missions={content.missions}
@@ -79,6 +82,8 @@ export function TableSheets({
           <design.Carte
             measure={measure}
             qr={qr()}
+            mark={content.tableMark}
+            title={content.title}
             prompt={content.missions[index] ?? ''}
             tableLabel={content.tableLabel}
             number={index + 1}
@@ -90,6 +95,7 @@ export function TableSheets({
           <design.Menu
             measure={measure}
             qr={qr()}
+            mark={content.tableMark}
             title={content.title}
             courses={content.courses}
           />

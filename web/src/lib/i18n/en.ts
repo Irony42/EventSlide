@@ -1953,10 +1953,10 @@ export const en: UiText = {
     tableDefisA5: 'A5, two to a sheet',
     tableDefisSuggestA5: 'Your challenges will fit better on A5.',
     tableDefisFixedDoor:
-      'This collection draws the challenges as a 95 × 200 mm door hanger, three to an A4 landscape sheet: the A6 / A5 choice does not apply.',
+      'This collection draws the challenges as a 95\u00a0×\u00a0200\u00a0mm door hanger, three to an A4 landscape sheet: the A6 / A5 choice does not apply.',
     tableDefisFixedBoard:
-      'This collection draws the challenges as a 287 × 200 mm goose board on one A4 landscape sheet: the A6 / A5 choice does not apply.',
-    tableBoardReminder: 'Goose board: print with no margins, or at 97 %.',
+      'This collection draws the challenges as a 287\u00a0×\u00a0200\u00a0mm goose board on one A4 landscape sheet: the A6 / A5 choice does not apply.',
+    tableBoardReminder: 'Goose board: print with no margins, or at 97\u00a0%.',
     tablePlacesBatch: 'Batch of place cards',
     tablePlacesBatchHint: 'At most 300 place cards a print.',
     tablePlacesBatchRange: (from: number, to: number) => `Places ${from} to ${to}`,

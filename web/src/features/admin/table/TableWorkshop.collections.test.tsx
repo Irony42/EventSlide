@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { PrintKitPage } from '../PrintKitPage'
+import { fr } from '../../../lib/i18n/fr'
+import {
+  aMission,
+  anEventDto,
+  fakeApi,
+  renderWithProviders,
+} from '../../../testing/renderWithProviders'
+import { flushPromises } from '../../../testing/flushPromises'
+
+/**
+ * Collections that draw the challenges on an object of their own (spec 52 §4): the Hôtel's door
+ * hanger and the Jeux's goose board. What the host sees changes with the collection: the A6 / A5
+ * choice gives way to a note, the board comes with its print reminder, and the sheet holds the
+ * object (three hangers, or one board).
+ */
+const start = async () => {
+  const fake = fakeApi({
+    getEvent: vi.fn(async () =>
+      anEventDto({ slug: 'camille-et-sacha', name: 'Camille & Sacha', status: 'live' }),
+    ),
+    listMissions: vi.fn(async () => ({
+      items: Array.from({ length: 4 }, (_, at) => aMission({ id: `m${at}`, prompt: `Défi ${at}` })),
+    })),
+  })
+  renderWithProviders(<PrintKitPage />, {
+    api: fake,
+    route: '/admin/events/camille-et-sacha/print/table',
+    path: '/admin/events/:slug/print/*',
+  })
+  await flushPromises()
+  const user = userEvent.setup()
+  const choose = async (name: string) => {
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelCollection }))
+    await user.click(screen.getByRole('button', { name: fr.admin.tableCollectionPreview(name) }))
+  }
+  const printPanel = async () => {
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelObject }))
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.defis) }),
+    )
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelPrint }))
+  }
+  return { choose, printPanel, user }
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('the challenges of the Hôtel collection', () => {
+  it('are a door hanger: the A6 / A5 choice gives way to a note, and no board reminder', async () => {
+    const { choose, printPanel } = await start()
+    await choose(fr.admin.tableCollectionNames.hotel)
+    await printPanel()
+    expect(screen.getByText(fr.admin.tableDefisFixedDoor)).toBeVisible()
+    expect(screen.queryByRole('radio', { name: fr.admin.tableDefisA6 })).toBeNull()
+    expect(screen.queryByText(fr.admin.tableBoardReminder)).toBeNull()
+  })
+
+  it('print three door hangers on a sheet', async () => {
+    const { choose, printPanel } = await start()
+    await choose(fr.admin.tableCollectionNames.hotel)
+    await printPanel()
+    const sheet = document.querySelector('[data-sheet="defis"]') as HTMLElement
+    expect(within(sheet).getAllByText(fr.printKit.tableKit.hotel.defisTitle)).toHaveLength(3)
+  })
+})
+
+describe('the challenges of the Jeux collection', () => {
+  it('are a goose board: the note and the « no margin, or 97 % » reminder are shown', async () => {
+    const { choose, printPanel } = await start()
+    await choose(fr.admin.tableCollectionNames.jeux)
+    await printPanel()
+    expect(screen.getByText(fr.admin.tableDefisFixedBoard)).toBeVisible()
+    expect(screen.getByText(fr.admin.tableBoardReminder)).toBeVisible()
+    expect(screen.queryByRole('radio', { name: fr.admin.tableDefisA6 })).toBeNull()
+  })
+
+  it('print one board on a sheet, with a square for each challenge', async () => {
+    const { choose, printPanel } = await start()
+    await choose(fr.admin.tableCollectionNames.jeux)
+    await printPanel()
+    const sheet = document.querySelector('[data-sheet="defis"]') as HTMLElement
+    expect(within(sheet).getAllByText(fr.printKit.tableKit.jeux.boardTitle)).toHaveLength(1)
+    for (let at = 0; at < 4; at += 1) expect(within(sheet).getByText(`Défi ${at}`)).toBeTruthy()
+  })
+})
+
+describe('the Essentiel collection', () => {
+  it('keeps the A6 / A5 choice', async () => {
+    const { choose, printPanel } = await start()
+    await choose(fr.admin.tableCollectionNames.essentiel)
+    await printPanel()
+    expect(screen.getByRole('radio', { name: fr.admin.tableDefisA6 })).toBeVisible()
+  })
+})

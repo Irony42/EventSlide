@@ -1447,10 +1447,10 @@ export const pt: UiText = {
     tableDefisA5: 'A5, dois por folha',
     tableDefisSuggestA5: 'Seus desafios vão caber melhor em A5.',
     tableDefisFixedDoor:
-      'Esta coleção desenha os desafios em um pendurador de porta de 95 × 200 mm, três por folha A4 paisagem: a escolha A6 ou A5 não vale.',
+      'Esta coleção desenha os desafios em um pendurador de porta de 95\u00a0×\u00a0200\u00a0mm, três por folha A4 paisagem: a escolha A6 ou A5 não vale.',
     tableDefisFixedBoard:
-      'Esta coleção desenha os desafios em um tabuleiro do jogo do ganso de 287 × 200 mm, em uma folha A4 paisagem: a escolha A6 ou A5 não vale.',
-    tableBoardReminder: 'Para o tabuleiro: imprima sem margem, ou a 97 %.',
+      'Esta coleção desenha os desafios em um tabuleiro do jogo do ganso de 287\u00a0×\u00a0200\u00a0mm, em uma folha A4 paisagem: a escolha A6 ou A5 não vale.',
+    tableBoardReminder: 'Para o tabuleiro: imprima sem margem, ou a 97\u00a0%.',
     tablePlacesBatch: 'Lote de marcadores de lugar',
     tablePlacesBatchHint: 'No máximo 300 marcadores de lugar por impressão.',
     tablePlacesBatchRange: (from: number, to: number) => `Lugares ${from} a ${to}`,

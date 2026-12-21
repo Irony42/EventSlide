@@ -1,6 +1,5 @@
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { initialOf } from '../../../lib/print/initialOf'
 import { FaceQr, TableFace, Txt } from './TableFace'
 import type {
   CarteFaceProps,
@@ -137,12 +136,12 @@ function Carte({ measure, qr, prompt, tableLabel }: CarteFaceProps) {
   )
 }
 
-function Menu({ measure, qr, title, courses }: MenuFaceProps) {
+function Menu({ measure, qr, title, mark, courses }: MenuFaceProps) {
   const text = useTranslations().printKit.tableKit
   const hotel = text.hotel
   return (
     <TableFace className={cx(styles['menu'])} kind="menu" measure={measure}>
-      <Crest initial={initialOf(title)} />
+      <Crest initial={mark} />
       <Txt className={styles['menuEvent']}>{title}</Txt>
       <Txt className={styles['menuSub']}>{hotel.serviceTitle}</Txt>
       <div className={styles['rule']} aria-hidden="true" />

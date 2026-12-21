@@ -1999,10 +1999,10 @@ export const it: UiText = {
     tableDefisA5: 'A5, due per foglio',
     tableDefisSuggestA5: 'Le tue sfide staranno meglio in A5.',
     tableDefisFixedDoor:
-      'Questa collezione disegna le sfide su un appendiporta di 95 × 200 mm, tre per foglio A4 orizzontale: la scelta A6 o A5 non vale.',
+      'Questa collezione disegna le sfide su un appendiporta di 95\u00a0×\u00a0200\u00a0mm, tre per foglio A4 orizzontale: la scelta A6 o A5 non vale.',
     tableDefisFixedBoard:
-      'Questa collezione disegna le sfide su un tabellone del gioco dell’oca di 287 × 200 mm, su un foglio A4 orizzontale: la scelta A6 o A5 non vale.',
-    tableBoardReminder: 'Per il tabellone: stampa senza margini, o al 97 %.',
+      'Questa collezione disegna le sfide su un tabellone del gioco dell’oca di 287\u00a0×\u00a0200\u00a0mm, su un foglio A4 orizzontale: la scelta A6 o A5 non vale.',
+    tableBoardReminder: 'Per il tabellone: stampa senza margini, o al 97\u00a0%.',
     tablePlacesBatch: 'Lotto di segnaposto',
     tablePlacesBatchHint: 'Al massimo 300 segnaposto per stampa.',
     tablePlacesBatchRange: (from: number, to: number) => `Posti da ${from} a ${to}`,

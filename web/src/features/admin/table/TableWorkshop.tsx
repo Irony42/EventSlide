@@ -79,6 +79,7 @@ import { useMediaQuery } from '../print/useMediaQuery'
 import { usePrintPageRule } from '../print/usePrintPageRule'
 import { defaultViewOf, type PrintView } from '../print/printWorkshop'
 import { totalModulesOf } from '../print/printKit'
+import { tableMarkOf } from '../../../lib/print/initialOf'
 import { clipText } from './clipText'
 import printStyles from '../PrintKitPage.module.css'
 import styles from './TableWorkshop.module.css'
@@ -270,6 +271,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const content = (missions: readonly string[]): TableContent => ({
     title: eventName,
     tableLabel: tableLabelOf(tableText),
+    tableMark: tableMarkOf(tableText, eventName),
     missions,
     courses,
     people,

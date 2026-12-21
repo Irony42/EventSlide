@@ -1459,10 +1459,10 @@ export const nl: UiText = {
     tableDefisA5: 'A5, twee per vel',
     tableDefisSuggestA5: 'Je opdrachten passen beter op A5.',
     tableDefisFixedDoor:
-      'Deze collectie tekent de opdrachten op een deurhanger van 95 × 200 mm, drie per A4 liggend: de keuze A6 of A5 geldt niet.',
+      'Deze collectie tekent de opdrachten op een deurhanger van 95\u00a0×\u00a0200\u00a0mm, drie per A4 liggend: de keuze A6 of A5 geldt niet.',
     tableDefisFixedBoard:
-      'Deze collectie tekent de opdrachten op een ganzenbord van 287 × 200 mm, op één A4 liggend: de keuze A6 of A5 geldt niet.',
-    tableBoardReminder: 'Voor het bord: print zonder marge, of op 97 %.',
+      'Deze collectie tekent de opdrachten op een ganzenbord van 287\u00a0×\u00a0200\u00a0mm, op één A4 liggend: de keuze A6 of A5 geldt niet.',
+    tableBoardReminder: 'Voor het bord: print zonder marge, of op 97\u00a0%.',
     tablePlacesBatch: 'Reeks naamkaartjes',
     tablePlacesBatchHint: 'Maximaal 300 naamkaartjes per afdruk.',
     tablePlacesBatchRange: (from: number, to: number) => `Plaatsen ${from} tot ${to}`,
