@@ -13,7 +13,7 @@ import { SelectField } from '../../design-system/components/SelectField'
 import { useMissions } from './hooks/useEventData'
 import { useCreateMission, useDeleteMission, useUpdateMission } from './hooks/useEventActions'
 import styles from './MissionsPanel.module.css'
-import { parseLocale } from '../../lib/i18n/locale'
+import { DEFAULT_LOCALE, parseLocale } from '../../lib/i18n/locale'
 import { MissionIdeasBlock } from './missions/MissionIdeasBlock'
 import { occasionForAmbiance } from './missions/missionIdeas'
 import type { EventDto, MissionDto, MissionScope } from '../../lib/api/dto'
@@ -76,7 +76,31 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
   const list = missions.data ?? []
   const full = list.length >= MAX_MISSIONS && editing === null
   // Ideas are written in the evening's language, not the console's: a mission is shown as typed.
-  const ideasLocale = parseLocale(eventInfo.settings.wallLanguage) ?? 'fr'
+  const ideasLocale = parseLocale(eventInfo.settings.wallLanguage) ?? DEFAULT_LOCALE
+  const [occasion, setOccasion] = useState(() =>
+    occasionForAmbiance(eventInfo.settings.theme.ambiance),
+  )
+  const [ideasFailure, setIdeasFailure] = useState<string | null>(null)
+  const noneYet = missions.data !== null && list.length === 0
+  const ideasBelow = !noneYet
+  // Not offered while the list could not be read: nothing would show as added.
+  const ideasBlock =
+    missions.error !== null || missions.data === null ? null : (
+      <MissionIdeasBlock
+        slug={slug}
+        locale={ideasLocale}
+        occasion={occasion}
+        onOccasion={setOccasion}
+        failure={ideasFailure}
+        onFailure={setIdeasFailure}
+        prompts={list.map((mission) => mission.prompt)}
+        full={list.length >= MAX_MISSIONS}
+        explainFull={editing !== null}
+        empty={noneYet}
+        max={MAX_MISSIONS}
+        onChanged={reload}
+      />
+    )
 
   const resetForm = () => {
     setPrompt('')
@@ -187,66 +211,54 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
         )}
       </Async>
 
-      {/* One container for the form and the ideas, so the ideas can lead while the list is empty
-          (the host's blank page is the problem they solve) without moving in the tree: a remount
-          would forget the occasion they chose. */}
-      <div className={styles['tail']}>
-        <form className={styles['form']} onSubmit={submit} noValidate>
-          <Field
-            label={t.admin.missionPrompt}
-            hint={t.admin.missionPromptHint(60)}
-            {...(failure === null ? {} : { error: failure })}
-          >
-            {(control) => (
-              <TextInput
-                {...control}
-                name="missionPrompt"
-                autoComplete="off"
-                required
-                value={prompt}
-                disabled={full}
-                onChange={(event) => setPrompt(event.target.value)}
-              />
-            )}
-          </Field>
-          <SelectField
-            label={t.admin.missionScope}
-            hint={t.admin.missionScopeHint}
-            value={scope}
-            options={scopeOptions}
-            disabled={full}
-            onChange={(value) => {
-              if (isScope(value)) setScope(value)
-            }}
-          />
-          <div className={styles['actions']}>
-            <Button type="submit" loading={create.busy || update.busy} disabled={full}>
-              {editing === null ? t.admin.missionAdd : t.admin.missionSave}
-            </Button>
-            {editing === null ? null : (
-              <Button variant="ghost" type="button" onClick={resetForm}>
-                {t.admin.missionCancel}
-              </Button>
-            )}
-          </div>
-          {/* Said once the list is full rather than as a permanent warning: it is the
-            answer to a disabled control, not a rule the host needs while there is room. */}
-          {full ? <p className={styles['full']}>{t.admin.missionsFull(MAX_MISSIONS)}</p> : null}
-        </form>
+      {/* With nothing yet the ideas come first, in the tree and not only on screen: the focus order
+          then follows what the eye reads. The occasion lives here, so the move forgets nothing. */}
+      {ideasBelow ? null : ideasBlock}
 
-        <MissionIdeasBlock
-          slug={slug}
-          locale={ideasLocale}
-          initialOccasion={occasionForAmbiance(eventInfo.settings.theme.ambiance)}
-          prompts={list.map((mission) => mission.prompt)}
-          full={list.length >= MAX_MISSIONS}
-          explainFull={editing !== null}
-          empty={missions.data !== null && list.length === 0}
-          max={MAX_MISSIONS}
-          onChanged={reload}
-          onFailure={setFailure}
+      <form className={styles['form']} onSubmit={submit} noValidate>
+        <Field
+          label={t.admin.missionPrompt}
+          hint={t.admin.missionPromptHint(60)}
+          {...(failure === null ? {} : { error: failure })}
+        >
+          {(control) => (
+            <TextInput
+              {...control}
+              name="missionPrompt"
+              autoComplete="off"
+              required
+              value={prompt}
+              disabled={full}
+              onChange={(event) => setPrompt(event.target.value)}
+            />
+          )}
+        </Field>
+        <SelectField
+          label={t.admin.missionScope}
+          hint={t.admin.missionScopeHint}
+          value={scope}
+          options={scopeOptions}
+          disabled={full}
+          onChange={(value) => {
+            if (isScope(value)) setScope(value)
+          }}
         />
-      </div>
+        <div className={styles['actions']}>
+          <Button type="submit" loading={create.busy || update.busy} disabled={full}>
+            {editing === null ? t.admin.missionAdd : t.admin.missionSave}
+          </Button>
+          {editing === null ? null : (
+            <Button variant="ghost" type="button" onClick={resetForm}>
+              {t.admin.missionCancel}
+            </Button>
+          )}
+        </div>
+        {/* Said once the list is full rather than as a permanent warning: it is the
+            answer to a disabled control, not a rule the host needs while there is room. */}
+        {full ? <p className={styles['full']}>{t.admin.missionsFull(MAX_MISSIONS)}</p> : null}
+      </form>
+
+      {ideasBelow ? ideasBlock : null}
 
       <ConfirmDialog
         open={selected !== null}

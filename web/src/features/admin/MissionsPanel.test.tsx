@@ -455,6 +455,48 @@ describe('MissionsPanel', () => {
       expect(listMissions).toHaveBeenCalledTimes(2)
     })
 
+    it('says a refusal beside the ideas, not under the form’s field', async () => {
+      const api = fakeApi({
+        ...withMissions(aMission()),
+        createMission: vi.fn(async () => {
+          throw new ApiError(409, 'mission.limitReached')
+        }),
+      })
+      render(api)
+      await screen.findByRole('listitem')
+
+      await userEvent.click(addButton(idea('any', 0).text))
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent(fr.errors['mission.limitReached'])
+      expect(alert.closest('section')).toContainElement(addButton(idea('any', 1).text))
+    })
+
+    it('says so when every idea of the starter set was already there', async () => {
+      const createMission = vi.fn(async () => {
+        throw new ApiError(409, 'mission.duplicate')
+      })
+      render(fakeApi({ createMission }))
+      await userEvent.click(await screen.findByRole('button', { name: copy.addSix }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['mission.duplicate'])
+      expect(createMission).toHaveBeenCalledTimes(6)
+    })
+
+    it('keeps the ideas back while the list could not be read', async () => {
+      render(
+        fakeApi({
+          listMissions: vi.fn(async () => {
+            throw new ApiError(500, 'unknown')
+          }),
+        }),
+      )
+      await screen.findByRole('button', { name: fr.app.retry })
+
+      expect(screen.queryByRole('button', { name: copy.addSix })).toBeNull()
+      expect(screen.queryByText(idea('any', 0).text)).toBeNull()
+    })
+
     it('writes the ideas in the language of the evening, not of the console', async () => {
       render(fakeApi(withMissions(aMission())), { wallLanguage: 'de', ui: 'en' })
 

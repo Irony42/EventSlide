@@ -16,7 +16,7 @@ export const frIdeas: IdeaTable = {
     evening('La première danse'),
     guest('Un toast levé vers l’objectif'),
     evening('La pièce montée avant la première part'),
-    guest('Les chaussures de la piste'),
+    guest('Les chaussures sur la piste'),
     guest('Le plus beau fou rire de votre table'),
     guest('Les alliances en gros plan'),
     guest('Quelqu’un qui essuie une larme'),

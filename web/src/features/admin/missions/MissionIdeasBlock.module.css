@@ -8,13 +8,6 @@
   border-block-start: 1px solid var(--border-subtle);
 }
 
-/* Above the form while the host has no mission yet. */
-.lead {
-  order: -1;
-  border-block-start: none;
-  padding-block-start: 0;
-}
-
 .title {
   font-size: var(--text-md);
   font-weight: 650;
@@ -67,4 +60,9 @@
 .full {
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+.failure {
+  font-size: var(--text-sm);
+  color: var(--danger-text, var(--text-primary));
 }

@@ -3,7 +3,7 @@ import { evening, guest, type IdeaTable } from '../ideaTypes'
 export const ptIdeas: IdeaTable = {
   any: [
     guest('Uma selfie com alguém recém-conhecido'),
-    guest('O detalhe de decoração que mais agrada'),
+    guest('O detalhe de decoração de que você mais gosta'),
     guest('Duas pessoas rindo às gargalhadas'),
     guest('O prato antes da primeira garfada'),
     guest('Alguém dançando como se ninguém visse'),
@@ -52,7 +52,7 @@ export const ptIdeas: IdeaTable = {
     guest('Um presente sendo desembrulhado'),
   ],
   friends: [
-    evening('A turma toda no quadro'),
+    evening('A turma toda na foto'),
     guest('A gargalhada mais alta da noite'),
     guest('Dois dançando juntos'),
     guest('A camisa mais ousada'),
@@ -63,7 +63,7 @@ export const ptIdeas: IdeaTable = {
   ],
   company: [
     evening('A equipe toda reunida'),
-    guest('O colega de mesa, enfim na foto'),
+    guest('O colega de escritório, enfim na foto'),
     guest('O melhor pitch da noite'),
     guest('Um crachá virado ao contrário'),
     guest('Uma selfie com alguém de outro setor'),

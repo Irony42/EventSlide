@@ -2,7 +2,7 @@ import { evening, guest, type IdeaTable } from '../ideaTypes'
 
 export const deIdeas: IdeaTable = {
   any: [
-    guest('Ein Selfie mit jemandem, den Sie gerade kennenlernten'),
+    guest('Ein Selfie mit jemandem, den Sie eben kennengelernt haben'),
     guest('Das schönste Dekodetail'),
     guest('Zwei Menschen, die laut lachen'),
     guest('Ihr Teller vor dem ersten Bissen'),
@@ -13,7 +13,7 @@ export const deIdeas: IdeaTable = {
   ],
   wedding: [
     guest('Ein Selfie mit dem Brautpaar'),
-    evening('Der Hochzeitstanz'),
+    evening('Der Eröffnungstanz'),
     guest('Ein Toast in die Kamera'),
     evening('Die Hochzeitstorte vor dem ersten Stück'),
     guest('Die Schuhe auf der Tanzfläche'),
@@ -29,14 +29,14 @@ export const deIdeas: IdeaTable = {
     guest('Ein Toast auf das Geburtstagskind'),
     guest('Das größte Stück Torte'),
     guest('Ein Luftballon und eine Grimasse'),
-    guest('Der älteste Freund im Raum'),
+    guest('Der Freund, den Sie am längsten kennen'),
   ],
   family: [
     evening('Drei Generationen auf einem Foto'),
     guest('Der Jüngste und der Älteste'),
     guest('Der Nachtisch des Tages'),
     guest('Ein Lachanfall'),
-    guest('Die Cousins der Größe nach'),
+    guest('Cousins und Cousinen der Größe nach'),
     guest('Das Familienrezept auf dem Teller'),
     evening('Die ganze Familie beisammen'),
     guest('Eine Umarmung, spontan erwischt'),
@@ -45,7 +45,7 @@ export const deIdeas: IdeaTable = {
     guest('Der Baum, mit Ihnen davor'),
     guest('Der hässlichste Pullover'),
     evening('Punkt Mitternacht'),
-    guest('Ein Wunsch auf einer Serviette'),
+    guest('Ein Wunsch, auf eine Serviette geschrieben'),
     guest('Der festliche Tisch von oben'),
     guest('Ein Kuss unter dem Mistelzweig'),
     evening('Alle Gläser erhoben'),
@@ -57,7 +57,7 @@ export const deIdeas: IdeaTable = {
     guest('Zwei, die gemeinsam tanzen'),
     guest('Das mutigste Hemd'),
     guest('Der Aperitif ganz nah'),
-    guest('Ein verwackeltes Foto, mit Stolz'),
+    guest('Ein verwackeltes Foto, stolz präsentiert'),
     guest('Ein spontaner Toast'),
     evening('Die Letzten, die noch stehen'),
   ],

@@ -29,7 +29,7 @@ export const nlIdeas: IdeaTable = {
     guest('Een toast op de jarige'),
     guest('Het royaalste stuk taart'),
     guest('Een ballon en een gek gezicht'),
-    guest('De oudste vriend in de zaal'),
+    guest('De vriend die je het langst kent'),
   ],
   family: [
     evening('Drie generaties op één foto'),
@@ -57,7 +57,7 @@ export const nlIdeas: IdeaTable = {
     guest('Twee mensen die dansen'),
     guest('Het gedurfdste overhemd'),
     guest('De borrel van dichtbij'),
-    guest('Een wazige foto, met trots'),
+    guest('Een wazige foto, met trots gedeeld'),
     guest('Een geïmproviseerde toast'),
     evening('De laatsten die nog staan'),
   ],
@@ -68,7 +68,7 @@ export const nlIdeas: IdeaTable = {
     guest('Een badge ondersteboven'),
     guest('Een selfie met iemand van een andere afdeling'),
     guest('Een toast op het jaar dat eindigt'),
-    guest('Het buffet vóór de run'),
+    guest('Het buffet vóór de stormloop'),
     evening('Het hele team applaudisseert'),
   ],
 }

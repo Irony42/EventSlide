@@ -2,7 +2,6 @@ import { useId, useState } from 'react'
 import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
 import { ChoiceChips } from '../../../design-system/components/ChoiceChips'
-import { cx } from '../../../design-system/classNames'
 import { useToast } from '../../../design-system/components/useToast'
 import { LOCALE_NAMES, type Locale } from '../../../lib/i18n/locale'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -25,7 +24,11 @@ export interface MissionIdeasBlockProps {
   readonly slug: string
   /** The language of the evening: what the ideas are written in, since they become the host's own. */
   readonly locale: Locale
-  readonly initialOccasion: MissionOccasion
+  readonly occasion: MissionOccasion
+  readonly onOccasion: (occasion: MissionOccasion) => void
+  /** The last refusal, kept by the panel: the block changes place when the first mission arrives. */
+  readonly failure: string | null
+  readonly onFailure: (message: string | null) => void
   /** The prompts the host already has, as the server holds them. */
   readonly prompts: readonly string[]
   /** The list has reached its ceiling: nothing more can be added. */
@@ -36,7 +39,6 @@ export interface MissionIdeasBlockProps {
   readonly empty: boolean
   readonly max: number
   readonly onChanged: () => void
-  readonly onFailure: (message: string) => void
 }
 
 const isOccasion = (value: string): value is MissionOccasion =>
@@ -55,20 +57,21 @@ const isOccasion = (value: string): value is MissionOccasion =>
 export function MissionIdeasBlock({
   slug,
   locale,
-  initialOccasion,
+  occasion,
+  onOccasion,
+  failure,
+  onFailure,
   prompts,
   full,
   explainFull,
   empty,
   max,
   onChanged,
-  onFailure,
 }: MissionIdeasBlockProps) {
   const t = useTranslations()
   const toast = useToast()
   const writes = useMissionIdeaWrites()
   const headingId = useId()
-  const [occasion, setOccasion] = useState<MissionOccasion>(initialOccasion)
   /** The idea being added, `starter` for the batch, `null` at rest. One write at a time. */
   const [working, setWorking] = useState<string | null>(null)
 
@@ -78,6 +81,7 @@ export function MissionIdeasBlock({
   const addOne = async (text: string) => {
     const idea = ideas.find((candidate) => candidate.text === text)
     if (idea === undefined) return
+    onFailure(null)
     setWorking(text)
     const outcome = await writes.create(slug, idea)
     setWorking(null)
@@ -95,6 +99,7 @@ export function MissionIdeasBlock({
 
   const addStarter = async () => {
     const batch = ideas.slice(0, STARTER_COUNT)
+    onFailure(null)
     setWorking(STARTER_KEY)
     let added = 0
     let stopped: string | null = null
@@ -119,12 +124,14 @@ export function MissionIdeasBlock({
       )
     }
     if (stopped !== null) onFailure(stopped)
+    // Every idea was already there (a second moderator, a stale list): say so rather than nothing.
+    else if (added === 0) onFailure(t.errors['mission.duplicate'])
   }
 
   const busy = working !== null
 
   return (
-    <section className={cx(styles['ideas'], empty && styles['lead'])} aria-labelledby={headingId}>
+    <section className={styles['ideas']} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles['title']}>
         {copy.title}
       </h3>
@@ -133,7 +140,7 @@ export function MissionIdeasBlock({
         value={occasion}
         options={MISSION_OCCASIONS.map((value) => ({ value, label: copy.occasions[value] }))}
         onChange={(value) => {
-          if (isOccasion(value)) setOccasion(value)
+          if (isOccasion(value)) onOccasion(value)
         }}
       />
       <p className={styles['language']}>{copy.language(LOCALE_NAMES[locale])}</p>
@@ -149,7 +156,7 @@ export function MissionIdeasBlock({
           </Button>
         </div>
       ) : null}
-      <div className={styles['rows']} role="group" aria-labelledby={headingId}>
+      <div className={styles['rows']}>
         {ideas.map((idea) => {
           const present = isIdeaPresent(idea, prompts)
           return (
@@ -174,6 +181,11 @@ export function MissionIdeasBlock({
           )
         })}
       </div>
+      {failure === null ? null : (
+        <p role="alert" className={styles['failure']}>
+          {failure}
+        </p>
+      )}
       {full && explainFull ? <p className={styles['full']}>{t.admin.missionsFull(max)}</p> : null}
     </section>
   )
