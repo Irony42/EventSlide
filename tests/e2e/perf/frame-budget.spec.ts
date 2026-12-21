@@ -2,7 +2,7 @@ import { expect, test, wallUrl } from '../fixtures/app'
 import { hasEncoder } from '../fixtures/media'
 import { MIN_FRAMES_PER_SECOND } from '../../../web/src/design-system/budget'
 import { awaitDecorVerdict, record, sampleCadence, seedPlaylist } from './cadence'
-import type { Page } from '@playwright/test'
+import type { Page, TestInfo } from '@playwright/test'
 
 /**
  * The budget, measured on a running machine — roadmap 11.3.
@@ -26,6 +26,17 @@ import type { Page } from '@playwright/test'
  *    beside it, that the rate this file measured cleared `MIN_FRAMES_PER_SECOND`. Both are
  *    the shipped rule rather than a stricter one, which is the only kind of frame-rate
  *    assertion that is worth having on hardware nobody controls.
+ *
+ *    **Except on a runner that had to give up the decor (21/12).** GitHub's runners come in
+ *    two speeds: about 30 frames a second for the wall as shipped, and about 25 — one frame
+ *    above the floor. On the slow ones the opening seconds run at 20 to 22, the decor goes
+ *    (its rung, as designed), and now and then the two windows after it are still under 24,
+ *    so the zoom goes too: the product doing what it is for, on a machine at the edge. Four
+ *    runs out of forty-nine failed on that on 21/12, all three attempts each time, while the
+ *    twelve seconds this file measured afterwards held 26.7 to 28. So "nothing given up" is
+ *    asserted only where the decor stayed — a machine with margin. Where it went, the wall
+ *    may have stilled its zoom but must keep its crossfade (`'cut'` is still a failure), and
+ *    the measured rate must still clear the floor: a wall that got slower still fails there.
  * 3. **That the verdict bites.** Frames are made late on purpose and the chain is followed
  *    all the way to the computed style: the marker appears, `animation-name` on the wall's
  *    image resolves to `none`, and the crossfade's duration resolves to zero. A budget
@@ -71,6 +82,34 @@ const makeFramesLate = async (page: Page): Promise<void> => {
     }
     requestAnimationFrame(spin)
   })
+}
+
+/** Whether the ambiance's animated decor is on the wall right now. */
+const wearsDecor = async (page: Page): Promise<boolean> =>
+  (await page.locator('[data-fx-ambient]').count()) > 0
+
+/**
+ * The wall's own verdict, read as the file header says: nothing given up on a machine that
+ * kept its decor, at most the zoom on one that had to give the decor up (a runner one frame
+ * above the floor), and never the crossfade.
+ */
+const expectVerdictHeld = async (
+  page: Page,
+  testInfo: TestInfo,
+  what: string,
+  woreDecor: boolean,
+): Promise<void> => {
+  if (!woreDecor || (await wearsDecor(page))) {
+    await expect(page.locator('[data-wall-budget]')).toHaveCount(0)
+    return
+  }
+  const marker = page.locator('[data-wall-budget]')
+  const budget = (await marker.count()) > 0 ? await marker.getAttribute('data-wall-budget') : null
+  testInfo.annotations.push({
+    type: 'measured',
+    description: `${what}: decor given up, so a slow machine; wall budget ${budget ?? 'untouched'}`,
+  })
+  await expect(page.locator("[data-wall-budget='cut']")).toHaveCount(0)
 }
 
 test.describe('the wall, while it is running', () => {
@@ -125,6 +164,7 @@ test.describe('the wall, while it is running', () => {
     // moment and measuring the wall with it switched off would be measuring a still.
     await projector.goto(wallUrl(app, event.slug, { intervalMs: 1_200, transitionMs: 600 }))
     await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
+    const woreDecor = await wearsDecor(projector)
     await awaitDecorVerdict(projector, testInfo, 'the wall as shipped')
 
     // Twelve seconds at 1.2 s a slide: ten changes, which is the number §13's human check
@@ -136,8 +176,9 @@ test.describe('the wall, while it is running', () => {
     // on a venue mini-PC and on a CI runner. No marker means the monitor watched ten
     // crossfades on this machine and took nothing from the photographs: the decor may have
     // gone first (its own rung, which sets no marker; the report says which), the zoom and
-    // the dissolve did not.
-    await expect(projector.locator('[data-wall-budget]')).toHaveCount(0)
+    // the dissolve did not. On a machine that lost the decor, the zoom may have followed it
+    // (the file header says why), the dissolve may not.
+    await expectVerdictHeld(projector, testInfo, 'the wall as shipped', woreDecor)
 
     // And the instrument agrees, at the two bounds the rule is written in. These are the
     // product's own thresholds rather than numbers invented here, and the margin between
@@ -166,12 +207,13 @@ test.describe('the wall, while it is running', () => {
       wallUrl(app, event.slug, { layout: 'spotlight', intervalMs: 1_200, transitionMs: 600 }),
     )
     await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
+    const woreDecor = await wearsDecor(projector)
     await awaitDecorVerdict(projector, testInfo, 'the wall with a clip in the playlist')
 
     const cadence = await sampleCadence(projector, 12_000)
     record(testInfo, 'the wall with a clip in the playlist', cadence)
 
-    await expect(projector.locator('[data-wall-budget]')).toHaveCount(0)
+    await expectVerdictHeld(projector, testInfo, 'the wall with a clip in the playlist', woreDecor)
     expect(cadence.framesPerSecond).toBeGreaterThanOrEqual(MIN_FRAMES_PER_SECOND)
   })
 

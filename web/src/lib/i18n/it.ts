@@ -2485,7 +2485,7 @@ export const it: UiText = {
         family: 'Festa di famiglia',
         season: 'Feste di fine anno',
         friends: 'Serata tra amici',
-        company: 'Azienda',
+        company: 'Evento aziendale',
       },
       language: (language: string) => `Lingua delle idee: ${language}, quella della serata.`,
       add: 'Aggiungi',

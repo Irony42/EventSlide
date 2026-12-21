@@ -88,3 +88,43 @@ test('a menu that is edited but not saved holds printing back, and the saved one
   const { menu } = (await saved.json()) as { menu: { courses: { dishes: string[] }[] } }
   expect(menu.courses.at(-1)?.dishes).toEqual(['Café gourmand'])
 })
+
+test('a printed Table sheet paints its whole page white and the app’s ground is off, so no purple prints around the faces', async ({
+  app,
+  surfaces,
+}) => {
+  // Chromium's screenshot never paints the page ground in print media, only page.pdf({ printBackground })
+  // does (and a PDF cannot be read back here): so the rule is asserted on what decides it, the computed
+  // style the printer is given. Cards are 3 x 63 mm wide on a 210 mm sheet: without a white sheet the
+  // ground shows to the right and below them when the host ticks "Background graphics".
+  const { host } = surfaces
+  await signInAsHost(host, app)
+  const event = await seedTableEvent(host, app, 'table-ground')
+  await host.goto(app.url(`/admin/events/${event.slug}/print/table`))
+  await expect(host.getByRole('tablist', { name: fr.admin.tablePanelLabel })).toBeVisible()
+  for (const object of [
+    fr.admin.tableObjectNames.cartes,
+    fr.admin.tableObjectNames.menu,
+    fr.admin.tableObjectNames.places,
+    fr.admin.tableObjectNames.service,
+  ]) {
+    await host.emulateMedia({ media: 'screen' })
+    await choose(host, object)
+    await host.emulateMedia({ media: 'print' })
+    const painted = await host.evaluate(() => {
+      const sheets = [...document.querySelectorAll('[data-print="sheet"] [data-print-card]')].map(
+        (card) => card.closest('[class*="sheet"]') as Element,
+      )
+      return {
+        ground: getComputedStyle(document.documentElement, '::before').display,
+        body: getComputedStyle(document.body).backgroundColor,
+        sheets: [...new Set(sheets.map((sheet) => getComputedStyle(sheet).backgroundColor))],
+        exact: [...new Set(sheets.map((sheet) => getComputedStyle(sheet).printColorAdjust))],
+      }
+    })
+    expect(painted.ground, object).toBe('none')
+    expect(painted.body, object).toBe('rgba(0, 0, 0, 0)')
+    expect(painted.sheets, object).toEqual(['oklch(1 0 0)'])
+    expect(painted.exact, object).toEqual(['exact'])
+  }
+})
