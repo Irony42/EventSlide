@@ -12,6 +12,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import {
   DEFAULT_DEFIS_FORMAT,
   DEFAULT_TABLE_COLLECTION,
+  defisFaceOf,
   DEFAULT_TABLE_OBJECT,
   TABLE_COLLECTION_COLOURS,
   TABLE_TEXT_LIMITS,
@@ -30,6 +31,8 @@ import { TableToolbar } from './TableToolbar'
 import { TableRail } from './TableRail'
 import { TableSheets, type TableContent } from './TableSheet'
 import { ESSENTIEL } from './TableEssentiel'
+import { HOTEL } from './TableHotel'
+import { JEUX } from './TableJeux'
 import {
   ColourPanel,
   CollectionPanel,
@@ -81,7 +84,11 @@ import printStyles from '../PrintKitPage.module.css'
 import styles from './TableWorkshop.module.css'
 
 /** The collections drawn so far; a later one is its component and one line here. */
-const DESIGNS: TableCollectionRegistry = { essentiel: ESSENTIEL }
+const DESIGNS: TableCollectionRegistry = {
+  essentiel: ESSENTIEL,
+  hotel: HOTEL,
+  jeux: JEUX,
+}
 
 /** A phone: the canvas is pinned on top, the rail is a bar at the bottom, the settings sit between. */
 const PHONE = '(max-width: 47.99rem)'
@@ -215,7 +222,9 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   )
   const collection = preferences.collection ?? DEFAULT_TABLE_COLLECTION
   const panel: TablePanel = preferences.panel ?? DEFAULT_TABLE_PANEL
-  const defisFormat = preferences.defisFormat ?? DEFAULT_DEFIS_FORMAT
+  const chosenFormat = preferences.defisFormat ?? DEFAULT_DEFIS_FORMAT
+  // A collection may draw its challenges on an object of its own (door hanger, goose board).
+  const defisFormat = defisFaceOf(collection, chosenFormat)
   const tableText = preferences.table ?? ''
 
   const language = preferences.language ?? parseLocale(event?.settings.wallLanguage) ?? 'fr'
@@ -495,7 +504,8 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     print: (
       <PrintPanel
         object={object}
-        defisFormat={defisFormat}
+        defisFormat={chosenFormat}
+        fixedFace={defisFormat === 'door' || defisFormat === 'board' ? defisFormat : null}
         onDefisFormat={(next) => update({ defisFormat: next })}
         missionCount={missionPrompts.length}
         peopleCount={everyone.length}

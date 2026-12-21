@@ -234,6 +234,7 @@ export function ColourPanel({
 export function PrintPanel({
   object,
   defisFormat,
+  fixedFace,
   onDefisFormat,
   missionCount,
   peopleCount,
@@ -245,6 +246,8 @@ export function PrintPanel({
 }: {
   readonly object: TableScreenObject
   readonly defisFormat: DefisFormat
+  /** The collection draws the challenges on an object of its own: the A6 / A5 choice is moot. */
+  readonly fixedFace: 'door' | 'board' | null
   readonly onDefisFormat: (format: DefisFormat) => void
   readonly missionCount: number
   readonly peopleCount: number
@@ -267,7 +270,17 @@ export function PrintPanel({
   return (
     <>
       <p className={styles['help']}>{t.admin.tablePrintLead}</p>
-      {object === 'service' || object === 'defis' ? (
+      {(object === 'service' || object === 'defis') && fixedFace !== null ? (
+        <>
+          <p className={styles['help']}>
+            {fixedFace === 'door' ? t.admin.tableDefisFixedDoor : t.admin.tableDefisFixedBoard}
+          </p>
+          {fixedFace === 'board' ? (
+            <p className={styles['help']}>{t.admin.tableBoardReminder}</p>
+          ) : null}
+        </>
+      ) : null}
+      {(object === 'service' || object === 'defis') && fixedFace === null ? (
         <fieldset className={styles['group']}>
           <legend className={styles['legend']}>{t.admin.tableDefisFormat}</legend>
           {DEFIS_FORMATS.map((format) => (

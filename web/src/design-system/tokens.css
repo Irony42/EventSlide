@@ -3100,3 +3100,18 @@
   --shot-veil: color-mix(in oklch, var(--pd-color) 35%, oklch(0% 0 0) 65%);
   --shot-shadow: color-mix(in oklch, var(--pd-color) 40%, oklch(0% 0 0) 60%);
 }
+
+/* spec52 PR 5: the Hôtel and Jeux collections of the table objects. The brass, the night blue, the greys of the paper and the
+   game's blue, yellow and green are the mock-up's own hexadecimal (an ink is not converted); the host's colour is the
+   door hanger's band, the fob and the game's red. Libre Caslon Text is the Hôtel's text face, shipped since spec 46. */
+[data-print-card='table'] {
+  --pd-hot-gold: #a8873f;
+  --pd-hot-night: #1b2340;
+  --pd-hot-grey: #6e6a64;
+  --pd-hot-line: #c9c3b8;
+  --pd-jeu-blue: #1d3b8f;
+  --pd-jeu-yellow: #f1b51c;
+  --pd-jeu-green: #1f7a45;
+  --pd-jeu-bronze: #8a6400;
+  --pd-font-caslon: 'Libre Caslon Text', ui-serif, Georgia, serif;
+}

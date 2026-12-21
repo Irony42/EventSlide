@@ -1,0 +1,480 @@
+/*
+ * Hôtel (spec 52 §4): brass lines on white, night-blue ink, Libre Caslon Text and Bodoni Moda. The
+ * lengths are the mock-up's (`maquettes/table-defis-menu-2026-12-21`, `.hot-*`), in `cqw` of the face.
+ * Weights are the ones shipped: Bodoni 700 upright and 500 italic, Caslon 400, Barlow Condensed 500.
+ * The host's colour (`--pd-color`) is the band of the door hanger and the key fob; the words laid in
+ * colour take `--pd-tone`, so a pale choice never makes them pale. A fitted block never shrinks under
+ * the flex (`Txt` is `flex-shrink: 0`), and the fob's name and the back's greeting have a box of their own.
+ */
+.defisIn,
+.slip,
+.menu,
+.front,
+.back {
+  font-family: var(--pd-font-caslon);
+  color: var(--pd-hot-night);
+}
+
+.crest {
+  inline-size: 22cqw;
+  block-size: 27cqw;
+  margin-inline: auto;
+  flex: none;
+  color: var(--pd-hot-gold);
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.captionTitle {
+  font-family: var(--pd-font-bodoni);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 5.4cqw;
+  line-height: 1.2;
+  color: var(--pd-tone);
+}
+
+.captionText {
+  font-size: 3.8cqw;
+  line-height: 1.3;
+  max-block-size: 16cqw;
+}
+
+/* The door hanger: 95 x 200 mm. */
+.defisIn {
+  padding: 0;
+}
+
+.head {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+  padding: 33cqw 8cqw 6cqw;
+  text-align: center;
+  background: var(--pd-color);
+  color: var(--pd-on-color);
+}
+
+.hole {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 7cqw;
+  inline-size: 22cqw;
+  block-size: 22cqw;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--pd-paper);
+  border: 0.3cqw dashed var(--pd-ink-soft);
+}
+
+.defisTitle {
+  font-family: var(--pd-font-bodoni);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 11cqw;
+  line-height: 1.1;
+  max-block-size: 12.2cqw;
+}
+
+.defisEvent {
+  font-size: 4.6cqw;
+  line-height: 1.2;
+  max-block-size: 11.2cqw;
+}
+
+.body {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  padding: 5cqw 8cqw 0;
+}
+
+.ask {
+  font-size: 3.7cqw;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--pd-hot-grey);
+  max-block-size: 10cqw;
+}
+
+.list {
+  font-size: 4.6cqw;
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 1.2em 1fr;
+  gap: 0.6em;
+  padding-block: 0.4em;
+  border-block-end: 0.06em solid var(--pd-hot-gold);
+  align-items: start;
+}
+
+.box {
+  inline-size: 1.05em;
+  block-size: 1.05em;
+  border: 0.09em solid var(--pd-hot-night);
+  margin-block-start: 0.12em;
+}
+
+.defisFoot {
+  flex: none;
+  display: flex;
+  gap: 4cqw;
+  align-items: center;
+  padding: 4cqw 8cqw 8cqw;
+}
+
+/* « While you were out »: the card of one challenge. */
+.slip {
+  padding: 8cqw 8cqw 7cqw;
+  gap: 2.6cqw;
+}
+
+.slip::before {
+  content: '';
+  position: absolute;
+  inset: 3cqw;
+  border: 0.3cqw solid var(--pd-hot-gold);
+  pointer-events: none;
+}
+
+.slipTitle {
+  font-family: var(--pd-font-bodoni);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 9.4cqw;
+  line-height: 1.1;
+  color: var(--pd-tone);
+  max-block-size: 21cqw;
+}
+
+.field {
+  display: flex;
+  gap: 2cqw;
+  align-items: baseline;
+  border-block-end: 0.3cqw solid var(--pd-hot-line);
+  padding-block-end: 1cqw;
+}
+
+.fieldLabel {
+  font-size: 4cqw;
+  font-style: italic;
+  color: var(--pd-hot-grey);
+  line-height: 1.2;
+}
+
+.fieldValue {
+  font-size: 4cqw;
+  line-height: 1.2;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.ticks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.4cqw 3cqw;
+}
+
+.tick {
+  display: flex;
+  gap: 1.6cqw;
+  align-items: flex-start;
+}
+
+.tick i {
+  flex: none;
+  position: relative;
+  inline-size: 3.2cqw;
+  block-size: 3.2cqw;
+  margin-block-start: 0.4cqw;
+  border: 0.3cqw solid var(--pd-hot-night);
+}
+
+.tick i.on::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.4cqw;
+  inset-block-start: -1.6cqw;
+  inline-size: 1.6cqw;
+  block-size: 3.6cqw;
+  border: solid var(--pd-tone);
+  border-width: 0 0.7cqw 0.7cqw 0;
+  transform: rotate(40deg);
+}
+
+.tickText {
+  font-size: 4cqw;
+  line-height: 1.15;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.message {
+  font-size: 7.4cqw;
+  font-style: italic;
+  line-height: 1.15;
+  display: flex;
+  align-items: center;
+}
+
+.slipFoot {
+  display: flex;
+  gap: 3.5cqw;
+  align-items: center;
+}
+
+.slipFootText {
+  font-size: 4.2cqw;
+  line-height: 1.25;
+  flex: 1;
+  min-inline-size: 0;
+  max-block-size: 20cqw;
+}
+
+/* The room-service menu: 95 x 200 mm. */
+.menu {
+  padding: 9cqw 9cqw 8cqw;
+  gap: 3.4cqw;
+  text-align: center;
+}
+
+.menu::before {
+  content: '';
+  position: absolute;
+  inset: 3.2cqw;
+  border: 0.3cqw solid var(--pd-hot-gold);
+  pointer-events: none;
+}
+
+.menuEvent {
+  font-family: var(--pd-font-bodoni);
+  font-weight: 700;
+  font-size: 6.4cqw;
+  line-height: 1.1;
+  max-block-size: 14.2cqw;
+}
+
+.menuSub {
+  font-family: var(--pd-font-bodoni);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 4.6cqw;
+  line-height: 1.2;
+  color: var(--pd-tone);
+  max-block-size: 6cqw;
+}
+
+.rule {
+  flex: none;
+  inline-size: 30%;
+  margin-inline: auto;
+  border-block-start: 0.3cqw solid var(--pd-hot-gold);
+}
+
+.courses {
+  font-size: 4.6cqw;
+  line-height: 1.3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 1em;
+}
+
+.courses h4 {
+  margin: 0 0 0.2em;
+  font-family: var(--pd-font-bodoni);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.12em;
+  color: var(--pd-tone);
+}
+
+.or {
+  display: block;
+  font-size: 0.78em;
+  font-style: italic;
+  color: var(--pd-hot-grey);
+}
+
+/* No menu written yet: ruled lines to fill in by hand. */
+.blanks {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-block: 4cqw;
+}
+
+.blanks > span {
+  display: block;
+  border-block-end: 0.3cqw dotted var(--pd-hot-line);
+  block-size: 6cqw;
+}
+
+.concierge {
+  flex: none;
+  display: flex;
+  gap: 4cqw;
+  align-items: center;
+  text-align: start;
+  border-block-start: 0.3cqw solid var(--pd-hot-gold);
+  padding-block-start: 4cqw;
+}
+
+.concierge .captionTitle {
+  font-size: 5.4cqw;
+}
+
+.concierge .captionText {
+  font-size: 3.8cqw;
+}
+
+/* The key fob: the room side of the name card, 90 x 45 mm. */
+.front {
+  background: var(--pd-paper);
+}
+
+.key {
+  position: absolute;
+  inset-inline-start: -0.5cqw;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  inline-size: 24cqw;
+  block-size: 40cqw;
+  color: var(--pd-hot-gold);
+}
+
+.fob {
+  position: absolute;
+  inset-inline: 17cqw 2.4cqw;
+  inset-block: 4cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1cqw;
+  padding: 0 4cqw 0 10cqw;
+  text-align: center;
+  background: var(--pd-color);
+  color: var(--pd-on-color);
+  clip-path: polygon(0 50%, 9% 4%, 13% 0, 100% 0, 100% 100%, 13% 100%, 9% 96%);
+  border-radius: 0 3cqw 3cqw 0;
+}
+
+.fob::before {
+  content: '';
+  position: absolute;
+  inset: 1.4cqw 1.4cqw 1.4cqw 3cqw;
+  border: 0.3cqw solid var(--pd-hot-gold);
+  clip-path: polygon(0 50%, 9% 2%, 100% 2%, 100% 98%, 9% 98%);
+  border-radius: 0 2cqw 2cqw 0;
+  pointer-events: none;
+}
+
+.fobHole {
+  position: absolute;
+  inset-inline-start: 4.6cqw;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  inline-size: 4.4cqw;
+  block-size: 4.4cqw;
+  border-radius: 50%;
+  background: var(--pd-paper);
+  box-shadow: inset 0 0 0 0.5cqw var(--pd-hot-gold);
+}
+
+.fobTable {
+  font-family: var(--pd-font-barlow);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  font-size: 3.4cqw;
+  line-height: 1.2;
+  max-inline-size: 100%;
+}
+
+.fobName {
+  font-family: var(--pd-font-bodoni);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 9.6cqw;
+  line-height: 1.15;
+  inline-size: 100%;
+  block-size: 24cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The guest side: « do not disturb ». */
+.back {
+  flex-direction: row;
+  align-items: center;
+  padding: 5cqw 5cqw 5cqw 6cqw;
+  gap: 4cqw;
+}
+
+.back::before {
+  content: '';
+  position: absolute;
+  inset: 2cqw;
+  border: 0.3cqw solid var(--pd-hot-gold);
+  pointer-events: none;
+}
+
+.backText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5cqw;
+}
+
+.dnd {
+  font-family: var(--pd-font-barlow);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  font-size: 3.2cqw;
+  line-height: 1.2;
+  color: var(--pd-tone);
+}
+
+.hi {
+  font-family: var(--pd-font-bodoni);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 6.4cqw;
+  line-height: 1.15;
+  max-block-size: 17cqw;
+}
+
+.say {
+  font-size: 3.4cqw;
+  line-height: 1.3;
+  max-block-size: 13cqw;
+}
+
+.meal {
+  font-size: 3.4cqw;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--pd-tone);
+  max-block-size: 9cqw;
+}

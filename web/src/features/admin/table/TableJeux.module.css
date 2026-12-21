@@ -1,0 +1,584 @@
+/*
+ * Jeux (spec 52 §4): a game's red, blue, yellow and green on white, Fraunces for the titles and
+ * Libre Franklin for the rest. The lengths are the mock-up's (`maquettes/table-defis-menu-2026-12-21`,
+ * `.jeu-*`), in `cqw` of the face. Weights are the ones shipped: Fraunces tops at 700 (the mock-up's
+ * 800 and 900 are 700 here), Libre Franklin 400 to 700. The host's colour is the game's red
+ * (`--pd-color`); the words laid in it take `--pd-tone`. The board's text floor is 0.8cqw (spec §6.2).
+ */
+.boardIn,
+.carte,
+.menu,
+.front,
+.back {
+  font-family: var(--pd-font-franklin);
+  color: var(--pd-ink);
+}
+
+.index,
+.boardTitle,
+.edgeTitle,
+.no,
+.fillerNo,
+.arcana,
+.menuEvent,
+.bannerTitle,
+.name,
+.hi,
+.big,
+.prompt,
+.famName,
+.round,
+.courses h4 {
+  font-family: var(--pd-font-magazine);
+}
+
+/* The goose board: 287 x 200 mm, 6 x 3 squares round a middle that holds the title and the code. */
+.boardIn {
+  padding: 2.2cqw;
+  background: var(--pd-paper);
+}
+
+.grid {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 0.6cqw;
+  padding: 0.6cqw;
+  border: 0.5cqw solid var(--pd-ink);
+  border-radius: 2cqw;
+  background: var(--pd-ink);
+}
+
+.cell {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5cqw;
+  padding: 1.2cqw 1.3cqw;
+  overflow: hidden;
+  border-radius: 1cqw;
+  background: var(--pd-paper);
+}
+
+.tonePrimary {
+  background: color-mix(in srgb, var(--pd-color) 16%, var(--pd-paper));
+}
+
+.toneBlue {
+  background: color-mix(in srgb, var(--pd-jeu-blue) 14%, var(--pd-paper));
+}
+
+.toneYellow {
+  background: color-mix(in srgb, var(--pd-jeu-yellow) 30%, var(--pd-paper));
+}
+
+.no {
+  font-weight: 700;
+  font-size: 4.4cqw;
+  line-height: 1;
+}
+
+.tonePrimary .no {
+  color: var(--pd-tone);
+}
+
+.toneBlue .no {
+  color: var(--pd-jeu-blue);
+}
+
+.toneYellow .no {
+  color: var(--pd-jeu-bronze);
+}
+
+.challenge {
+  font-weight: 600;
+  font-size: 1.85cqw;
+  line-height: 1.25;
+}
+
+.check {
+  position: absolute;
+  inset-block-start: 1.1cqw;
+  inset-inline-end: 1.1cqw;
+  inline-size: 2.4cqw;
+  block-size: 2.4cqw;
+  border: 0.25cqw solid var(--pd-ink);
+  border-radius: 0.4cqw;
+  background: var(--pd-paper);
+}
+
+/* The game's own squares: goose, bridge, well. */
+.filler {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.fillerNo {
+  position: absolute;
+  inset-block-start: 1.2cqw;
+  inset-inline-start: 1.3cqw;
+  font-weight: 700;
+  font-size: 4.4cqw;
+  line-height: 1;
+  color: var(--pd-ink-soft);
+}
+
+.drawing {
+  flex: none;
+  display: block;
+  inline-size: 9cqw;
+  block-size: 7cqw;
+  color: var(--pd-ink);
+}
+
+.drawing svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.fillerText {
+  font-style: italic;
+  font-size: 1.4cqw;
+  line-height: 1.25;
+}
+
+.edge {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--pd-color);
+  color: var(--pd-on-color);
+}
+
+.edgeTitle {
+  font-weight: 700;
+  font-size: 3cqw;
+  line-height: 1.1;
+}
+
+.edgeText {
+  font-size: 1.45cqw;
+  line-height: 1.25;
+}
+
+.center {
+  grid-column: 2 / 6;
+  grid-row: 2;
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  padding: 1.6cqw 2.4cqw;
+  border-radius: 1cqw;
+  background: var(--pd-paper);
+}
+
+.centerText {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.8cqw;
+}
+
+.boardTitle {
+  font-weight: 700;
+  font-size: 4cqw;
+  line-height: 1.05;
+  max-block-size: 9cqw;
+}
+
+.boardEvent {
+  font-family: var(--pd-font-magazine);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.9cqw;
+  line-height: 1.2;
+  max-block-size: 5cqw;
+}
+
+.rules {
+  font-size: 1.45cqw;
+  line-height: 1.3;
+}
+
+/* The challenge card, « seven families »: 63 x 88 mm. */
+.carte {
+  inset: 0;
+  margin: 2.4cqw;
+  border: 0.6cqw solid var(--pd-ink);
+  border-radius: 4cqw;
+  overflow: hidden;
+}
+
+.fam {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 4cqw 5cqw 3.4cqw;
+  background: var(--fam);
+  color: var(--fam-on);
+  border-block-end: 0.6cqw solid var(--pd-ink);
+}
+
+.famSmall {
+  font-size: 4cqw;
+  line-height: 1.2;
+}
+
+.famName {
+  font-weight: 700;
+  font-size: 6.4cqw;
+  line-height: 1.1;
+  max-block-size: 14cqw;
+}
+
+.mid {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqw;
+  padding: 4cqw 5cqw 2cqw;
+}
+
+.big {
+  font-weight: 700;
+  font-size: 15cqw;
+  line-height: 0.95;
+  color: var(--pd-ink);
+}
+
+.prompt {
+  font-weight: 600;
+  font-size: 8.2cqw;
+  line-height: 1.1;
+}
+
+.fams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32em;
+  font-family: var(--pd-font-magazine);
+  font-weight: 700;
+  font-size: 3.8cqw;
+  line-height: 1;
+  max-block-size: 14cqw;
+}
+
+.fams span {
+  inline-size: 1.58em;
+  block-size: 1.58em;
+  border-radius: 50%;
+  border: 0.09em solid var(--pd-ink);
+  display: grid;
+  place-items: center;
+}
+
+.fams span.on {
+  background: var(--pd-ink);
+  color: var(--pd-paper);
+}
+
+.carteFoot {
+  flex: none;
+  display: flex;
+  gap: 3cqw;
+  align-items: center;
+  padding: 3cqw 5cqw 4cqw;
+  border-block-start: 0.4cqw solid var(--pd-ink);
+}
+
+.carteFootText {
+  font-size: 3.8cqw;
+  line-height: 1.25;
+  flex: 1;
+  min-inline-size: 0;
+  max-block-size: 20cqw;
+}
+
+/* The tarot blade, the menu: 95 x 200 mm. */
+.menu {
+  inset: 0;
+  margin: 3.4cqw;
+  border: 0.7cqw solid var(--pd-ink);
+  border-radius: 4cqw;
+  overflow: hidden;
+}
+
+.arcana {
+  flex: none;
+  text-align: center;
+  font-weight: 700;
+  font-size: 9cqw;
+  line-height: 1.15;
+  padding-block: 3cqw 2cqw;
+  border-block-end: 0.7cqw solid var(--pd-ink);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 1.6cqw,
+    color-mix(in srgb, var(--pd-ink) 12%, transparent) 1.6cqw 1.9cqw
+  );
+}
+
+.menuMid {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  padding: 6cqw 6cqw 4cqw;
+}
+
+.menuEvent {
+  font-style: italic;
+  font-weight: 600;
+  font-size: 5.2cqw;
+  line-height: 1.15;
+  text-align: center;
+  max-block-size: 12.4cqw;
+}
+
+.courses {
+  font-size: 4.7cqw;
+  line-height: 1.22;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.9em;
+}
+
+.courses li {
+  display: grid;
+  grid-template-columns: 2.1em 1fr;
+  gap: 0.6em;
+  align-items: start;
+}
+
+.round {
+  inline-size: 2.1em;
+  block-size: 2.1em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.82em;
+  line-height: 1;
+  background: var(--pd-color);
+  color: var(--pd-on-color);
+}
+
+.courses li:nth-child(2n) .round {
+  background: var(--pd-jeu-blue);
+  color: var(--pd-paper);
+}
+
+.courses li:nth-child(3n) .round {
+  background: var(--pd-jeu-yellow);
+  color: var(--pd-ink);
+}
+
+.courses h4 {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05em;
+}
+
+.or {
+  display: block;
+  font-size: 0.78em;
+  font-style: italic;
+  color: var(--pd-ink-soft);
+}
+
+.blanks {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-block: 4cqw;
+}
+
+.blanks > span {
+  display: block;
+  border-block-end: 0.3cqw dotted var(--pd-ink-soft);
+  block-size: 6cqw;
+}
+
+.banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3.5cqw;
+  padding: 3.4cqw 5cqw;
+  border-block-start: 0.7cqw solid var(--pd-ink);
+  background: var(--pd-jeu-yellow);
+}
+
+.banner > :first-child {
+  outline: 0.7cqw solid var(--pd-ink);
+}
+
+.bannerText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+
+.bannerTitle {
+  font-weight: 700;
+  font-size: 10cqw;
+  line-height: 1.05;
+  max-block-size: 11.5cqw;
+}
+
+.bannerSay {
+  font-size: 3.6cqw;
+  line-height: 1.25;
+  max-block-size: 14cqw;
+}
+
+/* The playing card: the room side, 90 x 45 mm. */
+.front {
+  inset: 0;
+  margin: 1.6cqw;
+  border: 0.45cqw solid var(--pd-ink);
+  border-radius: 3cqw;
+}
+
+.index {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 700;
+  font-size: 6.4cqw;
+  line-height: 1;
+  color: var(--pd-tone);
+}
+
+.index i {
+  font-style: normal;
+  font-size: 0.85em;
+}
+
+.topLeft {
+  inset-inline-start: 1cqw;
+  inset-block-start: 0.8cqw;
+}
+
+.bottomRight {
+  inset-inline-end: 1cqw;
+  inset-block-end: 0.8cqw;
+  rotate: 180deg;
+}
+
+.centre {
+  position: absolute;
+  inset: 2.4cqw 11cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1cqw;
+}
+
+.centre::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0.3cqw solid var(--pd-color);
+  border-radius: 2cqw;
+  pointer-events: none;
+}
+
+.name {
+  font-style: italic;
+  font-weight: 700;
+  font-size: 10cqw;
+  line-height: 1.1;
+  inline-size: 100%;
+  block-size: 25cqw;
+  padding-inline: 3cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tableMark {
+  font-weight: 600;
+  font-size: 3.6cqw;
+  line-height: 1.2;
+  color: var(--pd-tone);
+  max-inline-size: 100%;
+}
+
+/* The playing card: the guest side, a card back with the code in a window. */
+.back {
+  inset: 0;
+  margin: 1.6cqw;
+  border-radius: 3cqw;
+  border: 2cqw solid var(--pd-paper);
+  outline: 0.45cqw solid var(--pd-ink);
+  outline-offset: -0.2cqw;
+  background:
+    repeating-linear-gradient(45deg, var(--pd-color) 0 0.5cqw, var(--pd-paper) 0.5cqw 2.4cqw),
+    repeating-linear-gradient(-45deg, var(--pd-color) 0 0.5cqw, transparent 0.5cqw 2.4cqw);
+  background-blend-mode: multiply;
+  align-items: center;
+  justify-content: center;
+}
+
+.window {
+  inline-size: 86%;
+  display: flex;
+  gap: 3.5cqw;
+  align-items: center;
+  padding: 2.2cqw 3.5cqw;
+  border: 0.5cqw solid var(--pd-ink);
+  border-radius: 2cqw;
+  background: var(--pd-paper);
+}
+
+.backText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+}
+
+.hi {
+  font-style: italic;
+  font-weight: 700;
+  font-size: 5.6cqw;
+  line-height: 1.12;
+  max-block-size: 17cqw;
+}
+
+.say {
+  font-size: 3.3cqw;
+  line-height: 1.28;
+  max-block-size: 13cqw;
+}
+
+.meal {
+  font-weight: 600;
+  font-size: 3.3cqw;
+  line-height: 1.25;
+  color: var(--pd-tone);
+  max-block-size: 9cqw;
+}
