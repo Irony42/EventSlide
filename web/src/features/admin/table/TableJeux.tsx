@@ -98,7 +98,7 @@ function Defis({ measure, qr, title, tableLabel, missions }: DefisFaceProps) {
             return (
               <div key={at} className={cx(styles['cell'], styles['filler'])} style={place}>
                 <Txt className={styles['fillerNo']}>{square.number}</Txt>
-                <span className={styles['drawing']} aria-hidden="true">
+                <span className={styles['drawing']} data-drawing="" aria-hidden="true">
                   {DRAWINGS[square.filler]}
                 </span>
                 <Txt className={styles['fillerText']}>{captions[square.filler]}</Txt>

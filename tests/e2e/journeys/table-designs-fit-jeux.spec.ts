@@ -32,6 +32,29 @@ const choose = async (page: Page, object: string): Promise<void> => {
   await page.emulateMedia({ media: 'print' })
 }
 
+/**
+ * A pictogram of the board (goose, bridge, well) never touches a text of its square: its number sits
+ * above it, its caption below, whatever the square and the cell's height.
+ */
+const drawingsOverlapping = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const found: string[] = []
+    for (const drawing of document.querySelectorAll<HTMLElement>('[data-drawing]')) {
+      const box = drawing.getBoundingClientRect()
+      const cell = drawing.parentElement?.getBoundingClientRect()
+      for (const text of drawing.parentElement?.querySelectorAll<HTMLElement>('[data-text]') ??
+        []) {
+        const rect = text.getBoundingClientRect()
+        const apart = rect.bottom <= box.top + 0.5 || rect.top >= box.bottom - 0.5
+        if (!apart) found.push(`"${(text.textContent ?? '').slice(0, 20)}" touches a pictogram`)
+      }
+      if (cell !== undefined && (box.top < cell.top - 0.5 || box.bottom > cell.bottom + 0.5)) {
+        found.push('a pictogram leaves its square')
+      }
+    }
+    return found
+  })
+
 const measureAll = async (page: Page): Promise<void> => {
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('tab', { name: fr.admin.tablePanelCollection }).click()
@@ -45,6 +68,7 @@ const measureAll = async (page: Page): Promise<void> => {
     await page.evaluate(() => document.fonts.ready)
     const violations = await fitViolations(page, tableFloorCqw(object, 'board'))
     expect(violations, object).toEqual([])
+    if (object === 'defis') expect(await drawingsOverlapping(page), 'pictograms').toEqual([])
   }
 }
 

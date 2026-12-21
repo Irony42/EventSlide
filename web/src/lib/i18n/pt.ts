@@ -1460,6 +1460,8 @@ export const pt: UiText = {
     tableSummarySheets: 'Folhas',
     tableSheetsCount: (count: number) => (count === 1 ? '1 folha' : `${count} folhas`),
     tableTooMuchText: 'Texto demais para este desenho: encurte-o, ou escolha o A5.',
+    /* The collections whose challenges have no A5: the same notice without the way out. */
+    tableTooMuchTextFixed: 'Texto demais para este desenho: encurte-o.',
     tableSplitNotice:
       'Este navegador não mistura páginas em retrato e em paisagem: o serviço completo é impresso em duas vezes.',
     tableSplitPortrait: 'Imprimir as páginas em retrato',

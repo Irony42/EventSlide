@@ -2066,6 +2066,8 @@ export const de: UiText = {
     tableSummarySheets: 'Blätter',
     tableSheetsCount: (count: number) => (count === 1 ? '1 Blatt' : `${count} Blätter`),
     tableTooMuchText: 'Zu viel Text für dieses Design: kürzen Sie ihn oder wählen Sie A5.',
+    /* The collections whose challenges have no A5: the same notice without the way out. */
+    tableTooMuchTextFixed: 'Zu viel Text für dieses Design: kürzen Sie ihn.',
     tableSplitNotice:
       'Dieser Browser mischt Hoch- und Querformat nicht: Das ganze Service wird in zwei Durchgängen gedruckt.',
     tableSplitPortrait: 'Hochformat-Seiten drucken',

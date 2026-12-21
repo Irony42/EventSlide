@@ -1976,6 +1976,8 @@ export const fr = {
     tableSummarySheets: 'Feuilles',
     tableSheetsCount: (count: number) => (count === 1 ? '1 feuille' : `${count} feuilles`),
     tableTooMuchText: 'Trop de texte pour ce dessin\u00a0: raccourcissez, ou choisissez l’A5.',
+    /* The collections whose challenges have no A5: the same notice without the way out. */
+    tableTooMuchTextFixed: 'Trop de texte pour ce dessin\u00a0: raccourcissez.',
     tableSplitNotice:
       'Ce navigateur ne mélange pas les pages à la française et à l’italienne\u00a0: le service complet s’imprime en deux fois.',
     tableSplitPortrait: 'Imprimer les pages en portrait',

@@ -2035,6 +2035,8 @@ export const es: UiText = {
     tableSummarySheets: 'Hojas',
     tableSheetsCount: (count: number) => (count === 1 ? '1 hoja' : `${count} hojas`),
     tableTooMuchText: 'Demasiado texto para este diseño: acórtelo, o elija A5.',
+    /* The collections whose challenges have no A5: the same notice without the way out. */
+    tableTooMuchTextFixed: 'Demasiado texto para este diseño: acórtelo.',
     tableSplitNotice:
       'Este navegador no mezcla páginas verticales y horizontales: el servicio completo se imprime en dos veces.',
     tableSplitPortrait: 'Imprimir las páginas verticales',

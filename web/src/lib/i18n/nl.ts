@@ -1472,6 +1472,8 @@ export const nl: UiText = {
     tableSummarySheets: 'Vellen',
     tableSheetsCount: (count: number) => (count === 1 ? '1 vel' : `${count} vellen`),
     tableTooMuchText: 'Te veel tekst voor dit ontwerp: kort in, of kies A5.',
+    /* The collections whose challenges have no A5: the same notice without the way out. */
+    tableTooMuchTextFixed: 'Te veel tekst voor dit ontwerp: kort in.',
     tableSplitNotice:
       'Deze browser mengt staande en liggende pagina’s niet: de complete set wordt in twee keer afgedrukt.',
     tableSplitPortrait: 'Staande pagina’s afdrukken',

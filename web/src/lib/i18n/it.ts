@@ -2012,6 +2012,8 @@ export const it: UiText = {
     tableSummarySheets: 'Fogli',
     tableSheetsCount: (count: number) => (count === 1 ? '1 foglio' : `${count} fogli`),
     tableTooMuchText: 'Troppo testo per questo disegno: accorcialo, oppure scegli l’A5.',
+    /* The collections whose challenges have no A5: the same notice without the way out. */
+    tableTooMuchTextFixed: 'Troppo testo per questo disegno: accorcialo.',
     tableSplitNotice:
       'Questo browser non mescola pagine verticali e orizzontali: il servizio completo si stampa in due volte.',
     tableSplitPortrait: 'Stampa le pagine verticali',

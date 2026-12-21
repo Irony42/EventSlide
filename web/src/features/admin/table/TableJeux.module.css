@@ -113,16 +113,16 @@
 }
 
 /* The game's own squares: goose, bridge, well. */
+/* A square of the game: number on top, then the picture and its words in the room left. */
 .filler {
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
 }
 
+/* In the flow, above the drawing, like the number of a challenge square: never under the picture. */
 .fillerNo {
-  position: absolute;
-  inset-block-start: 1.2cqw;
-  inset-inline-start: 1.3cqw;
+  align-self: flex-start;
   font-weight: 700;
   font-size: 4.4cqw;
   line-height: 1.25;
@@ -134,6 +134,9 @@
   display: block;
   inline-size: 9cqw;
   block-size: 7cqw;
+  flex-shrink: 1;
+  min-block-size: 0;
+  margin-block-start: auto;
   color: var(--pd-ink);
 }
 
@@ -143,7 +146,9 @@
   block-size: 100%;
 }
 
+/* The picture and its words sit in the middle of what the number leaves. */
 .fillerText {
+  margin-block-end: auto;
   font-style: italic;
   font-size: 1.4cqw;
   line-height: 1.25;

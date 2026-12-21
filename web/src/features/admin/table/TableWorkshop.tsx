@@ -71,7 +71,7 @@ import {
 import { faceMeasureOf, mixesOrientations, planPages, type PagePlan } from './tableLayout'
 import { EMPTY_MENU_DRAFT, isMenuDirty, menuDraftOf, type MenuDraft } from './tableMenu'
 import { useTableData } from './useTableData'
-import { useClippedNotice } from './useClippedNotice'
+import { tooMuchTextOf, useClippedNotice } from './useClippedNotice'
 import { useSettled } from './useSettled'
 import { hueOfHex, availabilityOf } from '../print/printKit'
 import { useIsPrinting } from '../print/useIsPrinting'
@@ -602,7 +602,10 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
             ) : null}
             {clipped ? (
               <Notice tone="warning" role="status" variant="boxed" className={printStyles['slim']}>
-                {t.admin.tableTooMuchText}
+                {tooMuchTextOf(
+                  { withA5: t.admin.tableTooMuchText, alone: t.admin.tableTooMuchTextFixed },
+                  defisFormat,
+                )}
               </Notice>
             ) : null}
             {smallQr.length > 0 ? (

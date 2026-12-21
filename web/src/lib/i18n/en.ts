@@ -1966,6 +1966,8 @@ export const en: UiText = {
     tableSummarySheets: 'Sheets',
     tableSheetsCount: (count: number) => (count === 1 ? '1 sheet' : `${count} sheets`),
     tableTooMuchText: 'Too much text for this design: shorten it, or choose A5.',
+    /* The collections whose challenges have no A5: the same notice without the way out. */
+    tableTooMuchTextFixed: 'Too much text for this design: shorten it.',
     tableSplitNotice:
       'This browser does not mix portrait and landscape pages: the full service prints in two goes.',
     tableSplitPortrait: 'Print the portrait pages',

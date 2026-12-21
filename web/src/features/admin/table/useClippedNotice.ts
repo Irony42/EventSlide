@@ -1,3 +1,4 @@
+import type { DefisFace } from '../../../lib/print/tableDesigns'
 import { useEffect, useState, type RefObject } from 'react'
 
 /**
@@ -23,3 +24,12 @@ export const useClippedNotice = (root: RefObject<HTMLElement | null>, key: strin
   }, [root, key])
   return clipped
 }
+
+/**
+ * The « too much text » notice: where the challenges are an A6 or A5 the host may pick the A5; a
+ * collection with an object of its own (door hanger, goose board) has no A5 to suggest.
+ */
+export const tooMuchTextOf = (
+  sentences: { readonly withA5: string; readonly alone: string },
+  face: DefisFace,
+): string => (face === 'door' || face === 'board' ? sentences.alone : sentences.withA5)
