@@ -11,7 +11,8 @@ import type { Api } from '../../lib/api/client'
 
 const SLUG = 'camille-et-sacha'
 
-const render = (api: Api) => renderWithProviders(<ShareLinkPanel slug={SLUG} />, { api })
+const render = (api: Api) =>
+  renderWithProviders(<ShareLinkPanel slug={SLUG} eventName="Camille & Sacha" />, { api })
 
 const withLink = (overrides: Parameters<typeof aShareLink>[0] = {}): Partial<Api> => ({
   shareLink: vi.fn(async () => ({ link: aShareLink(overrides) })),
@@ -284,7 +285,7 @@ describe('ShareLinkPanel', () => {
       const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
       renderWithProviders(
         <>
-          <ShareLinkPanel slug={SLUG} />
+          <ShareLinkPanel slug={SLUG} eventName="Camille & Sacha" />
           <Link to="/admin">Vos évènements</Link>
         </>,
         { api: fakeApi(), route: '/', path: '/' },
@@ -409,5 +410,78 @@ describe('ShareLinkPanel', () => {
     )
 
     expect(await screen.findByRole('button', { name: fr.app.retry })).toBeVisible()
+  })
+
+  describe('for a website or an invitation (spec 51)', () => {
+    const open = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: fr.admin.shareLinkCreate }))
+      await userEvent.click(await screen.findByText(fr.admin.siteSnippet.albumFold))
+    }
+
+    it('is offered only once a link has just been made', async () => {
+      render(fakeApi(withLink()))
+      await screen.findByText(fr.admin.shareLinkReplaceHint)
+
+      expect(screen.queryByText(fr.admin.siteSnippet.albumFold)).toBeNull()
+    })
+
+    it('gives the text and the HTML of the album message, with the evening’s name', async () => {
+      render(fakeApi())
+      await open()
+
+      const text = screen.getByLabelText<HTMLTextAreaElement>(fr.admin.siteSnippet.textLabel)
+      expect(text.value).toContain('Camille & Sacha')
+      expect(text.value).toContain('https://photos.example.test/g/le-jeton-du-lien')
+      await userEvent.click(screen.getByRole('tab', { name: fr.admin.siteSnippet.htmlTab }))
+      const html = screen.getByLabelText<HTMLTextAreaElement>(fr.admin.siteSnippet.htmlLabel)
+      expect(html.value).toContain('Camille &amp; Sacha')
+      expect(html.value).toContain('<a href="https://photos.example.test/g/le-jeton-du-lien">')
+    })
+
+    it('lifts the leave warning when a snippet is copied', async () => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn(async () => undefined) },
+        configurable: true,
+      })
+      render(fakeApi())
+      await open()
+      const leaves = () => {
+        const event = new Event('beforeunload', { cancelable: true })
+        window.dispatchEvent(event)
+        return event.defaultPrevented
+      }
+      expect(leaves()).toBe(true)
+
+      await userEvent.click(screen.getByRole('button', { name: fr.admin.siteSnippet.copy }))
+      await screen.findByText(fr.albumCard.copied)
+
+      expect(leaves()).toBe(false)
+    })
+
+    it('warns that a password pasted on a public site is no password, and never writes it', async () => {
+      render(
+        fakeApi({
+          createShareLink: vi.fn(async () => ({
+            link: aShareLink({ hasPassword: true }),
+            url: 'https://photos.example.test/g/le-jeton-du-lien',
+          })),
+        }),
+      )
+      await userEvent.type(
+        await screen.findByLabelText(new RegExp(fr.admin.shareLinkPassword)),
+        'les mariés de juin',
+      )
+      await open()
+
+      expect(screen.getByText(fr.admin.siteSnippet.albumPasswordHint)).toBeInTheDocument()
+      expect(document.body.innerHTML).not.toContain('les mariés de juin')
+    })
+
+    it('says nothing of a password when the link has none', async () => {
+      render(fakeApi())
+      await open()
+
+      expect(screen.queryByText(fr.admin.siteSnippet.albumPasswordHint)).toBeNull()
+    })
   })
 })

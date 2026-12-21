@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { EventAccessCard } from './EventAccessCard'
 import { fr } from '../../../lib/i18n/fr'
 import { formatDateTime } from '../../../lib/format'
@@ -34,5 +35,39 @@ describe('EventAccessCard', () => {
     renderCard({ status: 'live', scheduledOpenAt: null })
 
     expect(screen.queryByText(fr.admin.qrDraftNotice)).not.toBeInTheDocument()
+  })
+
+  describe('« Pour un site ou un faire-part » (spec 51)', () => {
+    it.each(['draft', 'live'] as const)('is offered on a %s evening', (status) => {
+      renderCard({ status })
+
+      expect(screen.getByRole('button', { name: fr.admin.siteSnippet.button })).toBeVisible()
+    })
+
+    it.each(['closed', 'archived'] as const)(
+      'is not offered once the evening is %s: the link leads nowhere',
+      (status) => {
+        renderCard({ status })
+
+        expect(screen.queryByRole('button', { name: fr.admin.siteSnippet.button })).toBeNull()
+      },
+    )
+
+    it('is offered to a moderator too: the link is no secret', () => {
+      renderCard({ status: 'live', role: 'moderator' })
+
+      expect(screen.getByRole('button', { name: fr.admin.siteSnippet.button })).toBeVisible()
+    })
+
+    it('writes the snippet in the evening’s language, not the console’s', async () => {
+      const base = anEventDto()
+      renderCard({ status: 'live', settings: { ...base.settings, wallLanguage: 'en' } })
+
+      await userEvent.click(screen.getByRole('button', { name: fr.admin.siteSnippet.button }))
+
+      expect(
+        screen.getByLabelText<HTMLTextAreaElement>(fr.admin.siteSnippet.textLabel).value,
+      ).toContain('On the day, share your photos with us:')
+    })
   })
 })

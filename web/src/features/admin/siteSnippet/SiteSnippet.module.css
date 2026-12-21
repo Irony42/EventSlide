@@ -1,0 +1,92 @@
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* A segmented control, like the invitations' format switcher. */
+.tablist {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.tab {
+  min-block-size: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.panel {
+  min-width: 0;
+}
+
+.snippet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* The snippet is code the host pastes: monospace, and it breaks anywhere rather than scrolling sideways. */
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.qrRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The canvas is 1024 px for the file; on screen it is a preview. */
+.qrPreview {
+  inline-size: calc(var(--touch-min) * 2.5);
+  block-size: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.reminder {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* The album's fold, under the created link. */
+.fold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.foldSummary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.hint {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

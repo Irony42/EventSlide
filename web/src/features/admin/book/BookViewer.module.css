@@ -267,3 +267,93 @@
 .compact .alone {
   inline-size: min(calc(100cqw - 2 * var(--space-2)), calc(100cqh - 2 * var(--space-2)));
 }
+
+/*
+ * The full-screen editor's way: no bar, no frame. The book is as large as the stage allows (a hair of margin, the
+ * arrows' gutters on the sides), and the strip is a film over its foot, out only on demand.
+ */
+.immersive {
+  position: relative;
+  gap: 0;
+}
+
+.immersive .stage {
+  position: relative;
+  border-radius: 0;
+  background: transparent;
+}
+
+.immersive .spread {
+  inline-size: min(calc(100cqw - 6rem), calc(2 * (100cqh - 0.75rem)));
+  box-shadow: var(--shadow-lg);
+}
+
+.immersive .alone {
+  inline-size: min(calc(100cqw - 0.75rem), calc(100cqh - 0.75rem));
+}
+
+.side {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  inline-size: 2.75rem;
+  min-inline-size: var(--touch-min);
+  min-block-size: 4.5rem;
+  padding: 0;
+  border-color: transparent;
+  background: color-mix(in oklch, var(--text-primary) 9%, transparent);
+  color: var(--text-primary);
+  font-size: var(--text-xl);
+  z-index: 3;
+}
+
+.side:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--text-primary) 22%, transparent);
+}
+
+.side:disabled {
+  opacity: 0.25;
+}
+
+.sidePrev {
+  inset-inline-start: 0.5rem;
+}
+
+.sideNext {
+  inset-inline-end: 0.5rem;
+}
+
+/* On a phone the finger turns the page, the film chooses it: the arrows would cover the book. */
+@container (max-width: 40rem) {
+  .side {
+    display: none;
+  }
+
+  .immersive .spread {
+    inline-size: min(calc(100cqw - 0.75rem), calc(2 * (100cqh - 0.75rem)));
+  }
+}
+
+.film {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 4;
+  justify-content: safe center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-base);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.film[data-open='false'] {
+  visibility: hidden;
+}
+
+.film .thumb {
+  inline-size: 6rem;
+  min-block-size: 0;
+}
+
+.film .thumb:not(.pair) {
+  inline-size: 3rem;
+}

@@ -1,0 +1,170 @@
+/* A fixed layer over the whole viewport (the browser's own full screen is asked for besides): dark, whatever the theme. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-nav) + 5);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-base);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 3.4rem;
+  padding: var(--space-1) var(--space-3);
+}
+
+.quit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.glyph {
+  display: inline-flex;
+}
+
+.info {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
+.rest {
+  color: var(--text-secondary);
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.modes {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--text-primary) 12%, transparent);
+}
+
+.mode,
+.plain,
+.icon {
+  min-block-size: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.mode[aria-pressed='true'],
+.plain[aria-pressed='true'] {
+  background: color-mix(in oklch, var(--text-primary) 22%, transparent);
+  font-weight: 650;
+}
+
+.plain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: color-mix(in oklch, var(--text-primary) 9%, transparent);
+}
+
+.icon {
+  min-inline-size: 2.5rem;
+  padding: 0;
+  background: color-mix(in oklch, var(--text-primary) 9%, transparent);
+}
+
+.mode:hover,
+.plain:hover,
+.icon:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--text-primary) 20%, transparent);
+}
+
+.mode:focus-visible,
+.plain:focus-visible,
+.icon:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.missions {
+  position: relative;
+}
+
+.missionList {
+  position: absolute;
+  inset-block-start: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  z-index: 8;
+  display: grid;
+  gap: var(--space-2);
+  inline-size: 22rem;
+  max-inline-size: 90vw;
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.missionList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The book's box: what is left under the bar. It is the positioned parent of the toolbar's stage, the film and the drawer. */
+.book {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.book > div:first-child {
+  block-size: 100%;
+}
+
+/* A phone: the bar keeps the icons only, and the info line goes (the book says its page itself). */
+@media (max-width: 40rem) {
+  .info,
+  .quitLabel,
+  .pagesLabel,
+  .modes {
+    display: none;
+  }
+
+  .bar {
+    justify-content: space-between;
+  }
+
+  .actions {
+    flex: 1;
+    justify-content: flex-end;
+  }
+}
