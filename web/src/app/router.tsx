@@ -693,6 +693,11 @@ export function AppRoutes() {
                   path="/admin/events/:slug/print"
                   element={titled('print', <PrintKitPage />)}
                 />
+                {/* The table's own screen (spec 52): the same page frame, a placeholder for now. */}
+                <Route
+                  path="/admin/events/:slug/print/table"
+                  element={titled('print', <PrintKitPage />)}
+                />
                 {/* The invitation the host sends before the party (spec 29). */}
                 <Route
                   path="/admin/events/:slug/invitations"

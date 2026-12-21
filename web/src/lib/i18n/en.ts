@@ -1844,6 +1844,10 @@ export const en: UiText = {
     qrScanPrompt: 'Scan to send your photos.',
     qrAlt: (eventName: string) => `QR code to join ${eventName}`,
     printKitTitle: 'Cards and poster',
+    printNavLabel: 'Printing',
+    printNavTable: 'Table',
+    printNavNew: 'New',
+    tableKitSoon: 'Table cards and the full table set are coming here soon.',
     printKitCrumb: 'Cards and poster',
     printKitIntro:
       'Print something to put on the tables: the QR code, the backup code and three lines of instructions.',

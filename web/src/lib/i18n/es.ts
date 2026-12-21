@@ -1912,6 +1912,10 @@ export const es: UiText = {
     qrScanPrompt: 'Escanee para enviar sus fotos.',
     qrAlt: (eventName: string) => `Código QR para unirse a ${eventName}`,
     printKitTitle: 'Tarjetas y cartel',
+    printNavLabel: 'Impresión',
+    printNavTable: 'Mesa',
+    printNavNew: 'Nuevo',
+    tableKitSoon: 'Las tarjetas de mesa y el servicio completo llegarán pronto aquí.',
     printKitCrumb: 'Tarjetas y cartel',
     printKitIntro:
       'Imprima algo para poner en las mesas: el código QR, el código de respaldo y tres líneas de instrucciones.',

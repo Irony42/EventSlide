@@ -1856,6 +1856,10 @@ export const fr = {
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
     qrAlt: (eventName: string) => `QR code pour rejoindre ${eventName}`,
     printKitTitle: 'Cartes et affiche',
+    printNavLabel: 'Impression',
+    printNavTable: 'Table',
+    printNavNew: 'Nouveau',
+    tableKitSoon: 'Les cartes de table et le service complet arrivent bientôt ici.',
     printKitCrumb: 'Cartes et affiche',
     printKitIntro:
       'Imprimez de quoi poser sur les tables : le QR code, le code de secours et trois lignes d’explication.',

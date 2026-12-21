@@ -1353,6 +1353,10 @@ export const nl: UiText = {
     qrScanPrompt: 'Scan om je foto’s te versturen.',
     qrAlt: (eventName: string) => `QR-code om deel te nemen aan ${eventName}`,
     printKitTitle: 'Kaarten en poster',
+    printNavLabel: 'Afdrukken',
+    printNavTable: 'Tafel',
+    printNavNew: 'Nieuw',
+    tableKitSoon: 'De tafelkaartjes en de complete tafelset komen hier binnenkort.',
     printKitCrumb: 'Kaartjes en poster',
     printKitIntro:
       'Print iets om op de tafels te zetten: de QR-code, de reservecode en drie regels uitleg.',

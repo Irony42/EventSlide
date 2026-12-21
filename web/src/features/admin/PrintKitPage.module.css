@@ -39,6 +39,15 @@
   color: var(--text-secondary);
 }
 
+/* The Table screen's placeholder: a card in the workspace's ground, so the open tab merges into it. */
+.soon {
+  padding: var(--space-5);
+  min-block-size: 10rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
 .workspace {
   display: grid;
   grid-template-columns: var(--print-rail) var(--print-panel) minmax(0, 1fr);
@@ -226,6 +235,48 @@
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
+}
+
+/*
+ * Laptop and tablet: the navigation is the folder tabs above the workspace (print/PrintNav), so
+ * they name the page and the title stays for screen readers only; the intro goes to the right of
+ * the tabs while there is room for it on one line.
+ */
+@media (min-width: 48rem) {
+  .head {
+    align-items: flex-end;
+    flex-wrap: nowrap;
+  }
+
+  .title {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .intro {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    margin-inline-start: var(--space-5);
+    padding-block-end: var(--space-1);
+    text-align: end;
+  }
+
+  /* The open tab starts at the workspace's left edge: no rounded corner there. */
+  .workspace,
+  .soon {
+    border-start-start-radius: 0;
+  }
+}
+
+@media (max-width: 74.99rem) and (min-width: 48rem) {
+  .intro {
+    display: none;
+  }
 }
 
 /* A wide window has room for a wider panel. */
