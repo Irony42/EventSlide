@@ -4997,7 +4997,7 @@ export const fr = {
         called: 'a téléphoné',
         willReturn: 'repassera',
         wantsPhoto: 'demande une photo',
-        urgent: 'urgent',
+        urgentTick: 'urgent',
         reply: 'Répondre à la réception\u00a0: scannez.',
         dnd: 'Prière de ne pas déranger',
         butPhoto: (first: string) => `…sauf pour une photo, ${first}.`,

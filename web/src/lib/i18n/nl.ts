@@ -4205,7 +4205,7 @@ export const nl: UiText = {
         called: 'heeft gebeld',
         willReturn: 'komt terug',
         wantsPhoto: 'vraagt om een foto',
-        urgent: 'dringend',
+        urgentTick: 'dringend',
         reply: 'Antwoord bij de receptie: scan.',
         dnd: 'Niet storen',
         butPhoto: (first: string) => `…behalve voor een foto, ${first}.`,

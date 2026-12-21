@@ -4353,7 +4353,7 @@ export const de: UiText = {
         called: 'hat angerufen',
         willReturn: 'kommt wieder',
         wantsPhoto: 'möchte ein Foto',
-        urgent: 'dringend',
+        urgentTick: 'dringend',
         reply: 'An der Rezeption antworten: scannen.',
         dnd: 'Bitte nicht stören',
         butPhoto: (first: string) => `…außer für ein Foto, ${first}.`,

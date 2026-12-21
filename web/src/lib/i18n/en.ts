@@ -4220,7 +4220,7 @@ export const en: UiText = {
         called: 'phoned',
         willReturn: 'will call back',
         wantsPhoto: 'wants a photo',
-        urgent: 'urgent',
+        urgentTick: 'urgent',
         reply: 'Reply to reception: scan.',
         dnd: 'Please do not disturb',
         butPhoto: (first: string) => `…except for a photo, ${first}.`,

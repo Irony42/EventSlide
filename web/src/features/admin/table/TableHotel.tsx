@@ -105,7 +105,7 @@ function Carte({ measure, qr, prompt, tableLabel }: CarteFaceProps) {
     [text.called, false],
     [text.willReturn, false],
     [text.wantsPhoto, true],
-    [text.urgent, false],
+    [text.urgentTick, false],
   ] as const
   return (
     <TableFace className={cx(styles['slip'])} kind="carte" measure={measure}>
