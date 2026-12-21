@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { CardsWorkshop } from './print/CardsWorkshop'
@@ -32,14 +32,11 @@ function TableSoon({ slug, nav }: { readonly slug: string; readonly nav: ReactNo
       <div className={styles['screenOnly']}>
         <HostBreadcrumb slug={slug} page="print" />
       </div>
-      {nav}
+      <div className={styles['screenOnly']}>{nav}</div>
       <div className={styles['head']}>
         <h1 className={styles['title']}>{t.admin.printNavTable}</h1>
       </div>
       <p className={styles['help']}>{t.admin.tableKitSoon}</p>
-      <Link className={styles['back']} to={`/admin/events/${slug}/print`}>
-        {t.admin.printKitTitle}
-      </Link>
     </div>
   )
 }

@@ -225,7 +225,7 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
     return (
       <div className={styles['page']}>
         <HostBreadcrumb slug={slug} page="print" eventName={null} />
-        {nav}
+        <div className={styles['screenOnly']}>{nav}</div>
         <LoadFailure
           message={error ?? t.errors.unknown}
           onRetry={reload}
@@ -422,7 +422,7 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
       <div className={styles['screenOnly']}>
         <HostBreadcrumb slug={slug} page="print" eventName={event.name} />
       </div>
-      {nav}
+      <div className={styles['screenOnly']}>{nav}</div>
       <div className={styles['head']}>
         <h1 className={styles['title']}>{t.admin.printKitTitle}</h1>
         {availability === 'unavailable' ? null : (
