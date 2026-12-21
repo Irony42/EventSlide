@@ -12,6 +12,7 @@ import {
   isMutable,
 } from '../../../lib/eventLifecycle'
 import { formatDateTime } from '../../../lib/format'
+import { parseLocale } from '../../../lib/i18n/locale'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { EventQrCard } from '../components/EventQrCard'
 import { useRotateJoinCode } from '../hooks/useEventActions'
@@ -91,6 +92,15 @@ export function EventAccessCard({
         joinCode={event.joinCode}
         joinUrl={event.joinUrl}
         {...(printTo === undefined ? {} : { printTo })}
+        // The link leads nowhere once the evening is over (spec 51): no snippet to paste on a site.
+        {...(isAfterEvening(event.status)
+          ? {}
+          : {
+              siteSnippet: {
+                slug: event.slug,
+                language: parseLocale(event.settings.wallLanguage) ?? 'fr',
+              },
+            })}
         // A draft's link and QR code lead to "no open evening" until the doors open (revue UX 07/12, G8a).
         {...(event.status === 'draft' ? { notice: draftNotice } : {})}
         // All the owner's, and for an event still in use: a moderator, or an archived event, gets no

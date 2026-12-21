@@ -8,6 +8,8 @@ import { Notice } from '../../../design-system/components/Notice'
 import { useToast } from '../../../design-system/components/useToast'
 import { copyToClipboard } from '../../../lib/clipboard'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import type { Locale } from '../../../lib/i18n/locale'
+import { SiteSnippetDialog } from '../siteSnippet/SiteSnippetDialog'
 import { EventActionIcon } from './EventActionIcon'
 import styles from './EventQrCard.module.css'
 
@@ -32,6 +34,11 @@ export interface EventQrCardProps {
    * lands on "no open evening"). Screen only: it does not belong on the paper card.
    */
   readonly notice?: string
+  /**
+   * Offers « Pour un site ou un faire-part » (spec 51): the link as text and HTML, and the QR as a PNG. Given only
+   * while the link still leads somewhere (not for a closed or archived evening); `language` is the evening's.
+   */
+  readonly siteSnippet?: { readonly slug: string; readonly language: Locale }
 }
 
 /** The QR itself, on its light plate: dark modules on a light field, or no phone reads it. */
@@ -91,10 +98,12 @@ export function EventQrCard({
   extraActions,
   printTo,
   notice,
+  siteSnippet,
 }: EventQrCardProps) {
   const t = useTranslations()
   const toast = useToast()
   const [enlarged, setEnlarged] = useState(false)
+  const [snippetOpen, setSnippetOpen] = useState(false)
 
   const copyLink = () => {
     // A browser that refuses the clipboard (or has none, on a plain-HTTP address) costs the host
@@ -130,6 +139,16 @@ export function EventQrCard({
         <Button size="sm" icon={<EventActionIcon glyph="copy" />} onClick={copyLink}>
           {t.admin.copyJoinLink}
         </Button>
+        {siteSnippet === undefined ? null : (
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setSnippetOpen(true)}
+            aria-haspopup="dialog"
+          >
+            {t.admin.siteSnippet.button}
+          </Button>
+        )}
         {printTo === undefined ? null : (
           <Link to={printTo} className={styles['printLink']}>
             <EventActionIcon glyph="print" />
@@ -165,6 +184,17 @@ export function EventQrCard({
           <p className={styles['enlargedCode']}>{joinCode}</p>
         </div>
       </Dialog>
+      {siteSnippet === undefined || !snippetOpen ? null : (
+        <SiteSnippetDialog
+          open
+          onClose={() => setSnippetOpen(false)}
+          eventName={eventName}
+          slug={siteSnippet.slug}
+          joinUrl={joinUrl}
+          joinCode={joinCode}
+          language={siteSnippet.language}
+        />
+      )}
     </Card>
   )
 }

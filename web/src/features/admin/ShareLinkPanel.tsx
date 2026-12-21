@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../design-system/components/ConfirmDialog'
 import { Field } from '../../design-system/components/Field'
 import { TextInput } from '../../design-system/components/TextInput'
 import { useToast } from '../../design-system/components/useToast'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, formatDay } from '../../lib/format'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { PASSWORD_MIN_LENGTH } from '../../lib/passwordPolicy'
 import { Async } from '../../design-system/components/Async'
@@ -18,9 +18,15 @@ import { useLeaveWarning } from './hooks/useLeaveWarning'
 import styles from './ShareLinkPanel.module.css'
 import type { ShareLinkCreated } from '../../lib/api/dto'
 import { copyToClipboard } from '../../lib/clipboard'
+import { SnippetField } from './siteSnippet/SnippetField'
+import { SnippetTabs } from './siteSnippet/SnippetTabs'
+import { buildAlbumHtml } from './siteSnippet/siteSnippet'
+import siteStyles from './siteSnippet/SiteSnippet.module.css'
 
 export interface ShareLinkPanelProps {
   readonly slug: string
+  /** The evening's name, written into the message a host pastes on a website (spec 51). */
+  readonly eventName: string
   /** Lets the "After the evening" card take the host to this panel. */
   readonly titleRef?: RefObject<HTMLHeadingElement | null>
 }
@@ -52,7 +58,7 @@ const DEFAULT_LIFETIME = 30
  * That is the whole check: a link shown and never copied, because this page is the only place
  * it is ever shown.
  */
-export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
+export function ShareLinkPanel({ slug, eventName, titleRef }: ShareLinkPanelProps) {
   const t = useTranslations()
   const { locale } = useLocale()
   const shareLink = useShareLink(slug)
@@ -201,6 +207,58 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
             )}
           </Field>
           {copyFailed ? <p role="alert">{t.admin.shareLinkCopyFailed}</p> : null}
+          {(() => {
+            const message = t.albumCard.message(
+              eventName,
+              created.url,
+              formatDay(created.link.expiresAt, locale) ?? created.link.expiresAt,
+            )
+            // One path raises the flag (`setCopied`), as the « Copier » button does.
+            const copy = {
+              copyLabel: t.admin.siteSnippet.copy,
+              copiedMessage: t.albumCard.copied,
+              copyFailedMessage: t.albumCard.copyFailed,
+              onCopied: () => setCopied(true),
+            }
+            return (
+              <details className={siteStyles['fold']}>
+                <summary className={siteStyles['foldSummary']}>
+                  {t.admin.siteSnippet.albumFold}
+                </summary>
+                <p className={siteStyles['hint']}>{t.admin.siteSnippet.albumHint}</p>
+                {created.link.hasPassword ? (
+                  <p className={siteStyles['hint']}>{t.admin.siteSnippet.albumPasswordHint}</p>
+                ) : null}
+                <SnippetTabs
+                  label={t.admin.siteSnippet.tabsLabel}
+                  tabs={[
+                    {
+                      id: 'text',
+                      label: t.admin.siteSnippet.textTab,
+                      panel: (
+                        <SnippetField
+                          label={t.admin.siteSnippet.textLabel}
+                          value={message}
+                          {...copy}
+                        />
+                      ),
+                    },
+                    {
+                      id: 'html',
+                      label: t.admin.siteSnippet.htmlTab,
+                      panel: (
+                        <SnippetField
+                          label={t.admin.siteSnippet.htmlLabel}
+                          value={buildAlbumHtml(message, created.url)}
+                          {...copy}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              </details>
+            )
+          })()}
           <div className={styles['actions']}>
             <Button variant="primary" onClick={copy}>
               {t.admin.shareLinkCopy}

@@ -82,7 +82,7 @@ const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => React
   ),
   album: () => <EventAlbumSection />,
   bestOf: ({ event }) => <BestOfPanel slug={event.slug} canStar={allowsModeration(event.status)} />,
-  share: ({ event }) => <ShareLinkPanel slug={event.slug} />,
+  share: ({ event }) => <ShareLinkPanel slug={event.slug} eventName={event.name} />,
 }
 
 /**

@@ -1343,7 +1343,7 @@ export const fr = {
     joinCode: 'Code de la soirée',
     rotateJoinCode: 'Changer le code',
     rotateJoinCodeHint:
-      'Les QR codes déjà imprimés et le lien déjà envoyé ne fonctionneront plus : il faudra les réimprimer et le renvoyer. Les invités déjà connectés le restent.',
+      'Les QR codes déjà imprimés, le lien déjà envoyé ou mis sur un site ne fonctionneront plus\u00a0: il faudra les réimprimer et le renvoyer. Les invités déjà connectés le restent.',
     openWall: 'Ouvrir l’écran',
     remoteTile: 'Télécommande',
     openModeration: 'Modérer',
@@ -2223,6 +2223,26 @@ export const fr = {
     copyJoinLink: 'Copier le lien',
     joinLinkCopied: 'Lien copié.',
     joinLinkCopyFailed: 'Le lien n’a pas pu être copié : sélectionnez-le à la main.',
+    siteSnippet: {
+      button: 'Pour un site ou un faire-part',
+      title: 'Mettre le lien sur votre site de mariage ou votre faire-part en ligne',
+      help: 'Collez-le dans une page de votre site (Mariages.net, Zola, Wix…). Les invités qui l’ouvrent avant la fête voient qu’elle n’a pas encore commencé. Après la fête, ce lien ne mène plus à rien\u00a0: remplacez-le par celui de l’album.',
+      tabsLabel: 'Format à copier',
+      textTab: 'Texte',
+      htmlTab: 'HTML',
+      textLabel: 'Texte à coller',
+      htmlLabel: 'HTML à coller',
+      copy: 'Copier',
+      downloadQr: 'Télécharger le QR (PNG)',
+      qrFailed: 'L’image du QR n’a pas pu être créée. Réessayez, ou essayez un autre navigateur.',
+      rotateReminder:
+        'Si vous changez le code de la soirée, ce lien ne marchera plus\u00a0: remplacez-le sur votre site.',
+      albumFold: 'Pour votre site ou votre faire-part',
+      albumHint:
+        'Collez le texte ou le HTML dans une page de votre site. Copiez-le maintenant\u00a0: après avoir quitté la page, ce lien ne s’affiche plus.',
+      albumPasswordHint:
+        'Ce lien a un mot de passe, qui n’est écrit nulle part ici\u00a0: un mot de passe collé sur un site public n’en est plus un. Donnez-le à vos invités par un autre moyen.',
+    },
     qrEnlarge: 'Afficher le QR code en grand',
     qrEnlargedHint: 'Vos invités scannent cet écran, ou tapent le code.',
     /* The first visit's guided tour of this page (features/admin/eventTour.ts). */
@@ -6994,6 +7014,14 @@ export const fr = {
     messageLabel: 'Votre message',
     message: (eventName: string, url: string, until: string) =>
       `Merci d’avoir fait de «\u00a0${eventName}\u00a0» une si belle soirée\u00a0!\nToutes les photos sont ici\u00a0: ${url}\nLe lien reste ouvert jusqu’au ${until}.`,
+    tabsLabel: 'Format du message',
+    tabText: 'Texte',
+    tabHtml: 'HTML pour un site',
+    htmlLabel: 'HTML à coller',
+    copyHtml: 'Copier le HTML',
+    htmlCopied: 'HTML copié.',
+    siteHint:
+      'Pour un site de mariage ou un faire-part en ligne\u00a0: collez le HTML dans une page de votre site. Copiez-le maintenant\u00a0: le lien ne sera plus affiché.',
     copyMessage: 'Copier le message',
     copied: 'Message copié.',
     copyFailed:

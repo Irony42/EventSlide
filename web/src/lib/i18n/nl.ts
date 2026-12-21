@@ -934,7 +934,7 @@ export const nl: UiText = {
     joinCode: 'Feestcode',
     rotateJoinCode: 'Code wijzigen',
     rotateJoinCodeHint:
-      'De al gedrukte QR-codes en de al verstuurde link werken dan niet meer: je moet ze opnieuw printen en versturen. Gasten die al verbonden zijn, blijven verbonden.',
+      'De al gedrukte QR-codes en de al verstuurde of op een website geplaatste link werken dan niet meer: je moet ze opnieuw printen en de link opnieuw versturen. Gasten die al verbonden zijn, blijven verbonden.',
     openWall: 'Scherm openen',
     remoteTile: 'Afstandsbediening',
     openModeration: 'Foto’s keuren',
@@ -1685,6 +1685,27 @@ export const nl: UiText = {
     copyJoinLink: 'Link kopiëren',
     joinLinkCopied: 'Link gekopieerd.',
     joinLinkCopyFailed: 'De link kon niet worden gekopieerd: selecteer hem met de hand.',
+    siteSnippet: {
+      button: 'Voor een website of uitnodiging',
+      title: 'De link op je trouwwebsite of online uitnodiging zetten',
+      help: 'Plak hem in een pagina van je website (Zola, Wix, Trouwen.nl…). Gasten die hem vóór het feest openen, zien dat het nog niet is begonnen. Na het feest leidt deze link nergens meer heen: vervang hem door de link naar het album.',
+      tabsLabel: 'Formaat om te kopiëren',
+      textTab: 'Tekst',
+      htmlTab: 'HTML',
+      textLabel: 'Tekst om te plakken',
+      htmlLabel: 'HTML om te plakken',
+      copy: 'Kopiëren',
+      downloadQr: 'QR downloaden (PNG)',
+      qrFailed:
+        'De QR-afbeelding kon niet worden gemaakt. Probeer het opnieuw of in een andere browser.',
+      rotateReminder:
+        'Als je de code van het feest wijzigt, werkt deze link niet meer: vervang hem op je website.',
+      albumFold: 'Voor je website of uitnodiging',
+      albumHint:
+        'Plak de tekst of de HTML in een pagina van je website. Kopieer hem nu: zodra je deze pagina verlaat, wordt de link niet meer getoond.',
+      albumPasswordHint:
+        'Deze link heeft een wachtwoord, dat hier nergens staat: een wachtwoord op een openbare website is geen wachtwoord meer. Geef het je gasten op een andere manier.',
+    },
     qrEnlarge: 'QR-code groot tonen',
     qrEnlargedHint: 'Je gasten scannen dit scherm, of typen de code.',
     tourButton: 'Rondleiding',
@@ -6133,6 +6154,14 @@ export const nl: UiText = {
     messageLabel: 'Uw bericht',
     message: (eventName: string, url: string, until: string) =>
       `Bedankt dat u van ‘${eventName}’ zo’n mooie avond hebt gemaakt.\nAlle foto’s staan hier: ${url}\nDe link blijft open tot ${until}.`,
+    tabsLabel: 'Formaat van het bericht',
+    tabText: 'Tekst',
+    tabHtml: 'HTML voor een website',
+    htmlLabel: 'HTML om te plakken',
+    copyHtml: 'HTML kopiëren',
+    htmlCopied: 'HTML gekopieerd.',
+    siteHint:
+      'Voor een trouwwebsite of online uitnodiging: plak de HTML in een pagina van je website. Kopieer hem nu: de link wordt niet meer getoond.',
     copyMessage: 'Bericht kopiëren',
     copied: 'Bericht gekopieerd.',
     copyFailed:

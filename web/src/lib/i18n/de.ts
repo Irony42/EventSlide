@@ -1514,7 +1514,7 @@ export const de: UiText = {
     joinCode: 'Code der Feier',
     rotateJoinCode: 'Code ändern',
     rotateJoinCodeHint:
-      'Bereits gedruckte QR-Codes und der bereits verschickte Link funktionieren nicht mehr: Sie müssen sie neu drucken und den Link erneut senden. Bereits verbundene Gäste bleiben verbunden.',
+      'Bereits gedruckte QR-Codes und der bereits verschickte oder auf einer Website eingefügte Link funktionieren nicht mehr: Sie müssen sie neu drucken und den Link erneut senden. Bereits verbundene Gäste bleiben verbunden.',
     openWall: 'Bildschirm öffnen',
     remoteTile: 'Fernbedienung',
     openModeration: 'Moderieren',
@@ -2279,6 +2279,27 @@ export const de: UiText = {
     copyJoinLink: 'Link kopieren',
     joinLinkCopied: 'Link kopiert.',
     joinLinkCopyFailed: 'Der Link konnte nicht kopiert werden: Markieren Sie ihn von Hand.',
+    siteSnippet: {
+      button: 'Für Website oder Einladung',
+      title: 'Den Link auf Ihre Hochzeitswebsite oder Online-Einladung setzen',
+      help: 'Fügen Sie ihn in eine Seite Ihrer Website ein (Zola, Wix, Hochzeitsportale…). Gäste, die ihn vor der Feier öffnen, sehen, dass sie noch nicht begonnen hat. Nach der Feier führt dieser Link ins Leere: ersetzen Sie ihn durch den Link zum Album.',
+      tabsLabel: 'Format zum Kopieren',
+      textTab: 'Text',
+      htmlTab: 'HTML',
+      textLabel: 'Text zum Einfügen',
+      htmlLabel: 'HTML zum Einfügen',
+      copy: 'Kopieren',
+      downloadQr: 'QR-Code herunterladen (PNG)',
+      qrFailed:
+        'Das QR-Bild konnte nicht erstellt werden. Versuchen Sie es erneut oder mit einem anderen Browser.',
+      rotateReminder:
+        'Wenn Sie den Code der Feier ändern, funktioniert dieser Link nicht mehr: ersetzen Sie ihn auf Ihrer Website.',
+      albumFold: 'Für Ihre Website oder Einladung',
+      albumHint:
+        'Fügen Sie den Text oder das HTML in eine Seite Ihrer Website ein. Kopieren Sie es jetzt: Sobald Sie die Seite verlassen, wird der Link nicht mehr angezeigt.',
+      albumPasswordHint:
+        'Dieser Link hat ein Passwort, das hier nirgends steht: Ein Passwort auf einer öffentlichen Website ist keines mehr. Geben Sie es Ihren Gästen auf anderem Weg.',
+    },
     qrEnlarge: 'QR-Code groß anzeigen',
     qrEnlargedHint: 'Ihre Gäste scannen diesen Bildschirm oder tippen den Code ein.',
     /* The first visit's guided tour of this page (features/admin/eventTour.ts). */
@@ -6346,6 +6367,14 @@ export const de: UiText = {
     messageLabel: 'Ihre Nachricht',
     message: (eventName: string, url: string, until: string) =>
       `Danke, dass Sie „${eventName}“ zu einem so schönen Abend gemacht haben!\nAlle Fotos finden Sie hier: ${url}\nDer Link bleibt bis zum ${until} geöffnet.`,
+    tabsLabel: 'Format der Nachricht',
+    tabText: 'Text',
+    tabHtml: 'HTML für eine Website',
+    htmlLabel: 'HTML zum Einfügen',
+    copyHtml: 'HTML kopieren',
+    htmlCopied: 'HTML kopiert.',
+    siteHint:
+      'Für eine Hochzeitswebsite oder Online-Einladung: Fügen Sie das HTML in eine Seite Ihrer Website ein. Kopieren Sie es jetzt: Der Link wird nicht mehr angezeigt.',
     copyMessage: 'Nachricht kopieren',
     copied: 'Nachricht kopiert.',
     copyFailed:

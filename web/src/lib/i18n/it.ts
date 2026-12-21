@@ -1467,7 +1467,7 @@ export const it: UiText = {
     joinCode: 'Codice della serata',
     rotateJoinCode: 'Cambia il codice',
     rotateJoinCodeHint:
-      'I codici QR già stampati e il link già inviato smetteranno di funzionare: bisognerà ristamparli e inviare di nuovo il link. Gli invitati già collegati restano collegati.',
+      'I codici QR già stampati e il link già inviato o messo su un sito smetteranno di funzionare: bisognerà ristamparli e inviare di nuovo il link. Gli invitati già collegati restano collegati.',
     openWall: 'Apri lo schermo',
     remoteTile: 'Telecomando',
     openModeration: 'Modera',
@@ -2225,6 +2225,26 @@ export const it: UiText = {
     copyJoinLink: 'Copia il link',
     joinLinkCopied: 'Link copiato.',
     joinLinkCopyFailed: 'Non è stato possibile copiare il link: lo selezioni a mano.',
+    siteSnippet: {
+      button: 'Per un sito o un invito',
+      title: 'Mettere il link sul sito del matrimonio o sull’invito online',
+      help: 'Lo incolli in una pagina del suo sito (Zola, Wix, Matrimonio.com…). Gli invitati che lo aprono prima della festa vedono che non è ancora iniziata. Dopo la festa, questo link non porta più da nessuna parte: lo sostituisca con quello dell’album.',
+      tabsLabel: 'Formato da copiare',
+      textTab: 'Testo',
+      htmlTab: 'HTML',
+      textLabel: 'Testo da incollare',
+      htmlLabel: 'HTML da incollare',
+      copy: 'Copia',
+      downloadQr: 'Scarica il QR (PNG)',
+      qrFailed: 'Non è stato possibile creare l’immagine del QR. Riprovi, o usi un altro browser.',
+      rotateReminder:
+        'Se cambia il codice della festa, questo link smetterà di funzionare: lo sostituisca sul suo sito.',
+      albumFold: 'Per il suo sito o invito',
+      albumHint:
+        'Incolli il testo o l’HTML in una pagina del suo sito. Lo copi adesso: una volta lasciata questa pagina, il link non viene più mostrato.',
+      albumPasswordHint:
+        'Questo link ha una password, che qui non è scritta da nessuna parte: una password incollata su un sito pubblico non è più una password. La dia ai suoi invitati in un altro modo.',
+    },
     qrEnlarge: 'Mostra il codice QR in grande',
     qrEnlargedHint: 'I suoi ospiti scansionano questo schermo o digitano il codice.',
     /* The first visit's guided tour of this page (features/admin/eventTour.ts). */
@@ -6234,6 +6254,14 @@ export const it: UiText = {
     messageLabel: 'Il suo messaggio',
     message: (eventName: string, url: string, until: string) =>
       `Grazie per aver reso «${eventName}» una serata così bella.\nTutte le foto sono qui: ${url}\nIl link resta aperto fino al ${until}.`,
+    tabsLabel: 'Formato del messaggio',
+    tabText: 'Testo',
+    tabHtml: 'HTML per un sito',
+    htmlLabel: 'HTML da incollare',
+    copyHtml: 'Copia l’HTML',
+    htmlCopied: 'HTML copiato.',
+    siteHint:
+      'Per un sito di matrimonio o un invito online: incolli l’HTML in una pagina del suo sito. Lo copi adesso: il link non verrà più mostrato.',
     copyMessage: 'Copia il messaggio',
     copied: 'Messaggio copiato.',
     copyFailed: 'Il suo browser non ha voluto copiare. Il messaggio è selezionato: lo copi a mano.',

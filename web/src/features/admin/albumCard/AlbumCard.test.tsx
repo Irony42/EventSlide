@@ -48,6 +48,8 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'share')
 })
 
+import { buildAlbumHtml } from '../siteSnippet/siteSnippet'
+
 describe('AlbumCard', () => {
   it('creates the link with the default lifetime and no password (POST body is empty)', async () => {
     const api = fakeApi()
@@ -398,5 +400,64 @@ describe('AlbumCard', () => {
 
     const kept = JSON.stringify({ ...window.localStorage, ...window.sessionStorage })
     expect(kept).not.toContain('le-jeton-du-lien')
+  })
+
+  describe('the HTML for a website (spec 51)', () => {
+    it('has no HTML tab before the link exists', async () => {
+      render(fakeApi())
+      await screen.findByRole('button', { name: fr.albumCard.create })
+
+      expect(screen.queryByRole('tab', { name: fr.albumCard.tabHtml })).toBeNull()
+    })
+
+    it('says the same thing as the message, paragraph by paragraph, with the address as a link', async () => {
+      const link = aShareLink({ expiresAt: '2026-07-20T10:04:11.031Z' })
+      render(fakeApi({ createShareLink: vi.fn(async () => ({ link, url: URL_SHOWN })) }))
+      await create()
+      const message = fr.albumCard.message(
+        'Camille & Sacha',
+        URL_SHOWN,
+        formatDay(link.expiresAt, 'fr') ?? '',
+      )
+
+      await userEvent.click(await screen.findByRole('tab', { name: fr.albumCard.tabHtml }))
+
+      const html = screen.getByLabelText<HTMLTextAreaElement>(fr.albumCard.htmlLabel)
+      expect(html).toHaveAttribute('readonly')
+      expect(html.value).toBe(buildAlbumHtml(message, URL_SHOWN))
+      expect(html.value).toContain('Camille &amp; Sacha')
+      expect(html.value).toContain(`<a href="${URL_SHOWN}">${URL_SHOWN}</a>`)
+      // Shown as text: nothing in the tab is a live link.
+      expect(screen.queryByRole('link', { name: URL_SHOWN })).toBeNull()
+    })
+
+    it('copies the HTML and counts it as the address having left the page', async () => {
+      const writeText = vi.fn(async () => undefined)
+      clipboard({ writeText })
+      render(fakeApi())
+      await create()
+      expect(leave()).toBe(true)
+
+      await userEvent.click(await screen.findByRole('tab', { name: fr.albumCard.tabHtml }))
+      await userEvent.click(screen.getByRole('button', { name: fr.albumCard.copyHtml }))
+
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('<p>'))
+      expect(await screen.findByText(fr.albumCard.htmlCopied)).toBeVisible()
+      expect(leave()).toBe(false)
+    })
+
+    it('follows the host’s edits to the message', async () => {
+      render(fakeApi())
+      await create()
+      const message = await screen.findByLabelText(fr.albumCard.messageLabel)
+      await userEvent.clear(message)
+      await userEvent.type(message, 'Bonjour à tous')
+
+      await userEvent.click(screen.getByRole('tab', { name: fr.albumCard.tabHtml }))
+
+      expect(screen.getByLabelText<HTMLTextAreaElement>(fr.albumCard.htmlLabel).value).toBe(
+        '<p>Bonjour à tous</p>',
+      )
+    })
   })
 })
