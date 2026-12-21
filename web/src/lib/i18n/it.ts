@@ -1981,6 +1981,8 @@ export const it: UiText = {
     tablePlacesNone: 'Nessuno ha ancora risposto di sì.',
     tablePlacesNoneErased: 'Le risposte sono state cancellate.',
     tablePlacesNoneAdded: 'Verranno stampati solo i nomi aggiunti.',
+    tablePlacesExampleNote:
+      'Questo segnaposto è un esempio e non viene stampato: nessuno ha ancora risposto sì. Aggiungi dei nomi o aspetta le risposte.',
     tablePlacesLead: 'Un segnaposto per ogni persona che viene, accompagnatori compresi.',
     tablePlacesCount: (count: number) => (count === 1 ? '1 segnaposto' : `${count} segnaposto`),
     tablePlacesFailed: 'Impossibile leggere le risposte.',
@@ -4279,6 +4281,7 @@ export const it: UiText = {
       placeMeal: (meal: string) => `Il tuo piatto: ${meal}`,
       companionOf: (first: string) => `Accompagnatore di ${first}`,
       exampleMission: 'La tua foto più bella della serata',
+      examplePerson: { first: 'Giulia', last: 'Rossi' },
       bistrot: {
         loyaltyTitle: 'Tessera fedeltà',
         stampWords: 'Buono per una foto',

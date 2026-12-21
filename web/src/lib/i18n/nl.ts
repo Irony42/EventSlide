@@ -1440,6 +1440,8 @@ export const nl: UiText = {
     tablePlacesNone: 'Niemand heeft nog ja gezegd.',
     tablePlacesNoneErased: 'De antwoorden zijn gewist.',
     tablePlacesNoneAdded: 'Alleen de toegevoegde namen worden afgedrukt.',
+    tablePlacesExampleNote:
+      'Dit naamkaartje is een voorbeeld en wordt niet afgedrukt: nog niemand heeft ja gezegd. Voeg namen toe of wacht op de antwoorden.',
     tablePlacesLead: 'Een naamkaartje voor iedereen die komt, begeleiders inbegrepen.',
     tablePlacesCount: (count: number) => (count === 1 ? '1 naamkaartje' : `${count} naamkaartjes`),
     tablePlacesFailed: 'De antwoorden konden niet worden gelezen.',
@@ -4207,6 +4209,7 @@ export const nl: UiText = {
       placeMeal: (meal: string) => `Jouw gerecht: ${meal}`,
       companionOf: (first: string) => `Begeleider van ${first}`,
       exampleMission: 'Je mooiste foto van de avond',
+      examplePerson: { first: 'Sanne', last: 'de Vries' },
       bistrot: {
         loyaltyTitle: 'Spaarkaart',
         stampWords: 'Goed voor één foto',

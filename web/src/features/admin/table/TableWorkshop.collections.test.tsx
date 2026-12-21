@@ -119,3 +119,25 @@ describe('the thumbnails of the Collection panel', () => {
     }
   })
 })
+
+describe('the place cards when nobody has said yes yet', () => {
+  it('show an example card, never printed, and say how to add names', async () => {
+    const { user } = await start()
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelObject }))
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.places) }),
+    )
+    const note = screen.getByText(new RegExp(fr.admin.tablePlacesExampleNote.slice(0, 25)))
+    expect(note).toBeVisible()
+    const preview = screen.getByRole('region', { name: fr.admin.tableObjectPreview })
+    const example = fr.printKit.tableKit.examplePerson.first
+    expect(within(preview).getAllByText(new RegExp(example)).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: fr.admin.printKitPrint })).toBeDisabled()
+
+    await user.click(within(note).getByRole('button', { name: fr.admin.tablePlacesAdd }))
+    expect(screen.getByRole('tab', { name: fr.admin.tablePanelContent })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+})

@@ -2003,6 +2003,8 @@ export const es: UiText = {
     tablePlacesNone: 'Todavía nadie ha respondido que sí.',
     tablePlacesNoneErased: 'Las respuestas se han borrado.',
     tablePlacesNoneAdded: 'Solo se imprimirán los nombres añadidos.',
+    tablePlacesExampleNote:
+      'Esta tarjeta de mesa es un ejemplo y no se imprime: nadie ha dicho que sí todavía. Añada nombres o espere las respuestas.',
     tablePlacesLead: 'Un marcasitios para cada persona que viene, acompañantes incluidos.',
     tablePlacesCount: (count: number) => (count === 1 ? '1 marcasitios' : `${count} marcasitios`),
     tablePlacesFailed: 'No se pudieron leer las respuestas.',
@@ -4311,6 +4313,7 @@ export const es: UiText = {
       placeMeal: (meal: string) => `Su plato: ${meal}`,
       companionOf: (first: string) => `Acompañante de ${first}`,
       exampleMission: 'Su mejor foto de la fiesta',
+      examplePerson: { first: 'Lucía', last: 'García' },
       bistrot: {
         loyaltyTitle: 'Tarjeta de fidelidad',
         stampWords: 'Vale por una foto',

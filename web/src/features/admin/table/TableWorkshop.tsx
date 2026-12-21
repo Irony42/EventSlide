@@ -64,6 +64,7 @@ import {
   peopleToPrint,
   pruneSettings,
   type PeopleSettings,
+  type TablePerson,
 } from './tablePeople'
 import {
   EVENT_COLOUR,
@@ -273,23 +274,37 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     [everyone, batchFrom],
   )
 
+  // Nobody has said yes yet: the screen shows an example place card, never printed, so the
+  // preview is not an empty canvas (the paper keeps the real list, and printing stays off).
+  const exampleSeat = people.length === 0 && !data.loading
+  const screenPeople = useMemo((): readonly TablePerson[] => {
+    if (!exampleSeat) return people
+    const { first, last } = translationsFor(language).printKit.tableKit.examplePerson
+    const name = settings.nameForm === 'full' ? `${first} ${last}` : first
+    return [{ key: 'example', name, first, meal: null, table: tableText, ofGuest: null }]
+  }, [exampleSeat, people, language, settings.nameForm, tableText])
+
   const exampleOnly = missionPrompts.length === 0
   const courses = useMemo(() => (savedMenu === null ? [] : savedMenu.courses), [savedMenu])
-  const content = (missions: readonly string[]): TableContent => ({
+  const content = (
+    missions: readonly string[],
+    who: readonly TablePerson[] = people,
+  ): TableContent => ({
     title: eventName,
     tableLabel: tableLabelOf(tableText),
     tableMark: tableMarkOf(tableText, eventName),
     missions,
     courses,
-    people,
+    people: who,
   })
   const screenContent = useMemo(
     () =>
       content(
         exampleOnly ? [translationsFor(language).printKit.tableKit.exampleMission] : missionPrompts,
+        screenPeople,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [eventName, tableText, missionPrompts, courses, people, exampleOnly, language],
+    [eventName, tableText, missionPrompts, courses, screenPeople, exampleOnly, language],
   )
   const printContent = useMemo(
     () => content(missionPrompts),
@@ -312,11 +327,11 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const measuredContent = useMemo(
     () => ({
       ...screenContent,
-      people: [...people]
+      people: [...screenPeople]
         .sort((a, b) => b.name.length + b.first.length - (a.name.length + a.first.length))
         .slice(0, 6),
     }),
-    [screenContent, people],
+    [screenContent, screenPeople],
   )
   const named = supportsNamedPages()
   const split = !named && mixesOrientations(fullPlan)
@@ -331,13 +346,13 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
         object,
         {
           missions: Math.max(1, missionPrompts.length),
-          people: Math.min(people.length, 6),
+          people: Math.min(screenPeople.length, 6),
           defisFormat,
         },
         allowed,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [object, missionPrompts.length, people.length, defisFormat, canManage],
+    [object, missionPrompts.length, screenPeople.length, defisFormat, canManage],
   )
   const measuredPlan = printing ? paperPlan : screenPlan
 
@@ -350,7 +365,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const joinUrl = event?.joinUrl ?? ''
   useEffect(() => {
     setTotalModules(totalModulesOf(preview.current?.querySelector('svg') ?? null))
-  }, [joinUrl, object, collection, people.length > 0])
+  }, [joinUrl, object, collection, screenPeople.length > 0])
   const smallQr = useMemo(() => {
     if (totalModules === null) return []
     const small = tableObjectsWithSmallQr(totalModules, defisFormat)
@@ -414,7 +429,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
       object,
       {
         missions: Math.max(1, missionPrompts.length),
-        people: Math.min(people.length, 6),
+        people: Math.min(screenPeople.length, 6),
         defisFormat: eachFormat,
       },
       allowed,
@@ -618,6 +633,16 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
             {availability === 'draft' ? (
               <Notice tone="neutral" role="status" variant="boxed" className={printStyles['slim']}>
                 {t.admin.printKitDraft}
+              </Notice>
+            ) : null}
+            {exampleSeat &&
+            allowed.includes('places') &&
+            (object === 'places' || object === 'service') ? (
+              <Notice tone="neutral" role="status" variant="boxed" className={printStyles['slim']}>
+                {t.admin.tablePlacesExampleNote}{' '}
+                <Button size="sm" onClick={() => choosePanel('content')}>
+                  {t.admin.tablePlacesAdd}
+                </Button>
               </Notice>
             ) : null}
             {menuDirty ? (
