@@ -5686,9 +5686,7 @@ export const nl: UiText = {
       chapterSubtitle: (chapter: number) => `De ondertitel van hoofdstuk ${chapter}`,
       other: 'Een tekst',
     },
-    editTitle: 'Het boek aanpassen',
     editHint: 'Tik op een foto in het boek. Sleep een foto naar een andere plek om ze te wisselen.',
-    lockedHint: 'Dit boek is goedgekeurd. Tik op “Opnieuw aanpassen” om het te wijzigen.',
     photoHeading: 'Foto',
     closeSheet: 'Fotopaneel sluiten',
     photoOf: (name: string) => `Foto van ${name}`,
@@ -5734,6 +5732,7 @@ export const nl: UiText = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto van ${name}${level === 'block' ? ', te herstellen' : level === 'check' ? ', na te kijken' : ''}`,
     trayTitle: 'Foto’s buiten het boek',
+    trayClose: 'Foto’s buiten het boek sluiten',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} foto · gesorteerd op hartjes`,

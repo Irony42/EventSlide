@@ -5585,9 +5585,7 @@ export const pt: UiText = {
       chapterSubtitle: (chapter: number) => `O subtítulo do capítulo ${chapter}`,
       other: 'Um texto',
     },
-    editTitle: 'Editar o fotolivro',
     editHint: 'Toque em uma foto no fotolivro. Arraste uma foto para outro lugar para trocá-las.',
-    lockedHint: 'Este fotolivro está aprovado. Toque em “Editar de novo” para alterá-lo.',
     photoHeading: 'Foto',
     closeSheet: 'Fechar o painel da foto',
     photoOf: (name: string) => `Foto de ${name}`,
@@ -5633,6 +5631,7 @@ export const pt: UiText = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto de ${name}${level === 'block' ? ', a corrigir' : level === 'check' ? ', a verificar' : ''}`,
     trayTitle: 'Fotos fora do fotolivro',
+    trayClose: 'Fechar as fotos fora do fotolivro',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} foto · ordenada por corações`,

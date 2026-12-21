@@ -89,7 +89,7 @@
 
 .buttons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: var(--space-2);
 }
 
@@ -155,4 +155,18 @@
 .link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Beside the book the sheet is narrow: a long label wraps inside its button instead of being cut. */
+.buttons button {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Beside the book, in the inspector: one action to a row, so every label reads on one line. */
+@container editor (min-width: 40.0625rem) {
+  .buttons {
+    grid-template-columns: 1fr;
+  }
 }

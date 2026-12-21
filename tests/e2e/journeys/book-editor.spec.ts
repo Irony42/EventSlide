@@ -45,7 +45,12 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   await host.getByRole('button', { name: e.remove }).click()
   const toast = host.getByText(e.removed)
   await expect(toast).toBeVisible()
-  await expect(host.getByText(e.trayTitle)).toBeVisible()
+  // The photograph is in the drawer of those left out, opened from its button under the book; Escape shuts it.
+  await host.getByRole('button', { name: new RegExp(`^${e.trayTitle}`) }).click()
+  await expect(host.getByRole('heading', { name: e.trayTitle })).toBeVisible()
+  await expect(host.getByAltText(e.trayPhotoAlt)).toHaveCount(1)
+  await host.keyboard.press('Escape')
+  await expect(host.getByRole('heading', { name: e.trayTitle })).toBeHidden()
   await host.getByRole('button', { name: e.undo }).last().click()
   await expect(host.getByText(e.undone)).toBeVisible()
 
