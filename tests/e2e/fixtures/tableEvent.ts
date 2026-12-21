@@ -71,11 +71,16 @@ export const REPLIES: readonly SeededReply[] = [
   },
 ]
 
+/** Seeded evenings of this process: one server serves many specs, retries and repeats, so a slug is never reused. */
+let seeded = 0
+
 export const seedTableEvent = async (
   host: Page,
   app: TestApp,
-  slug: string,
+  prefix: string,
 ): Promise<{ readonly slug: string; readonly joinUrl: string }> => {
+  seeded += 1
+  const slug = `${prefix}-${seeded}`
   const { event } = await invitedHost(host, app, slug)
   const headers = await csrfHeaders(host.request, app)
   const form = await host.request.put(app.url(`/api/events/${slug}/rsvp-form`), {

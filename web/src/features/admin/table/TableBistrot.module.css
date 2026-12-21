@@ -1,0 +1,514 @@
+/*
+ * Bistrot (spec 52 §4): zinc, slate and a loyalty card. The lengths are the mock-up's
+ * (`maquettes/table-defis-menu-2026-12-21`, `.bis-*`), in `cqw`. Serif body (Old Standard TT),
+ * Barlow Condensed 800 italic for the signs, Caveat for chalk and the waiter's pencil. The host's
+ * colour (`--pd-color`) is the band, the stamp and the matchbook cover; the words laid in colour use
+ * `--pd-tone`. The inks are tokens (`--bis-*`, `tokens.css`).
+ */
+
+.defisIn,
+.carte,
+.menu,
+.front,
+.back {
+  font-family: 'Old Standard TT', Georgia, serif;
+  color: var(--bis-encre);
+}
+
+/* Shared: a sign painted in Barlow Condensed, 800, italic. */
+.bandTitle,
+.stampHere,
+.bill,
+.menuBig,
+.name,
+.spot {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-style: italic;
+  font-weight: 800;
+}
+
+/* The loyalty card. */
+.defisIn {
+  background: var(--bis-papier);
+}
+
+.band {
+  flex-shrink: 0;
+  position: relative;
+  background: var(--pd-color);
+  color: var(--pd-on-color);
+  padding: 5cqw 7cqw 4cqw;
+}
+
+.bandTitle {
+  font-size: 9.4cqw;
+  line-height: 1.2;
+  padding-inline-end: 24cqw;
+}
+
+.bandEvent {
+  font-size: 4.4cqw;
+  font-style: italic;
+  line-height: 1.2;
+  max-block-size: 11cqw;
+  margin-block-start: 1.4cqw;
+  padding-inline-end: 24cqw;
+}
+
+.stamp {
+  position: absolute;
+  inset-inline-end: 4cqw;
+  inset-block-start: 2.6cqw;
+  inline-size: 21cqw;
+  block-size: 21cqw;
+  transform: rotate(-12deg);
+  color: var(--pd-on-color);
+}
+
+.stampRing {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 600;
+  font-size: 10.5px;
+  letter-spacing: 1.2px;
+}
+
+.stampMark {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-weight: 700;
+  font-size: 30px;
+}
+
+.frame {
+  margin: 3.4cqw 5cqw 0;
+  border: 0.35cqw solid var(--bis-laiton);
+  outline: 0.2cqw solid var(--bis-laiton);
+  outline-offset: -1.3cqw;
+  padding: 3.6cqw 4cqw;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+.cases {
+  font-size: 4.4cqw;
+  line-height: 1.18;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.35em;
+}
+
+.cases li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr;
+  gap: 0.55em;
+  align-items: center;
+}
+
+.spot {
+  inline-size: 2.2em;
+  block-size: 2.2em;
+  border-radius: 50%;
+  border: 0.09em dashed var(--bis-gris);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.9em;
+  color: var(--bis-gris);
+}
+
+.foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  padding: 3.4cqw 6cqw 4.4cqw;
+}
+
+.footText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+
+.stampHere {
+  font-size: 5.4cqw;
+  line-height: 1.2;
+  color: var(--pd-tone);
+}
+
+.loyaltyHow {
+  font-size: 4.1cqw;
+  font-style: italic;
+  line-height: 1.25;
+  max-block-size: 18cqw;
+}
+
+/* The bill: 63 x 88 mm. */
+.carte {
+  background: var(--pd-paper);
+  padding: 9cqw 8cqw 7cqw;
+  gap: 3cqw;
+}
+
+.carte::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 3.2cqw;
+  block-size: 1.4cqw;
+  background: radial-gradient(circle, var(--bis-gris) 0.5cqw, transparent 0.62cqw) 0 0 / 2.6cqw
+    1.4cqw repeat-x;
+  opacity: 0.5;
+}
+
+.bill {
+  font-size: 11cqw;
+  line-height: 1.2;
+  color: var(--pd-tone);
+}
+
+.meta {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2cqw;
+  color: var(--bis-doux);
+}
+
+.metaTitle {
+  font-size: 3.8cqw;
+  font-style: italic;
+  line-height: 1.15;
+  max-block-size: 12cqw;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.metaTable {
+  font-size: 3.8cqw;
+  font-style: italic;
+  line-height: 1.15;
+  max-inline-size: 42%;
+  max-block-size: 12cqw;
+  text-align: end;
+}
+
+.dots {
+  flex-shrink: 0;
+  border-block-start: 0.5cqw dotted var(--bis-gris);
+}
+
+.line {
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: 10cqw;
+  line-height: 1.3;
+  color: var(--bis-bleu);
+  padding-inline-start: 1.25em;
+  text-indent: -1.25em;
+}
+
+.qty {
+  display: inline-block;
+  inline-size: 1.25em;
+  text-indent: 0;
+}
+
+.total {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2cqw;
+  border-block-start: 0.35cqw solid var(--bis-encre);
+  padding-block-start: 2cqw;
+}
+
+.totalLabel {
+  font-size: 4.6cqw;
+  line-height: 1.2;
+}
+
+.totalValue {
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: 6.4cqw;
+  line-height: 1.3;
+  color: var(--bis-bleu);
+}
+
+.billFoot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+}
+
+.billCta {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 4.4cqw;
+  font-style: italic;
+  line-height: 1.25;
+  max-block-size: 20cqw;
+}
+
+/* The menu: 95 x 200 mm, a green frame and a brass line. */
+.menu {
+  margin: 4cqw;
+  border: 1.6cqw solid var(--bis-vert);
+  box-shadow: 0 0 0 4cqw var(--bis-papier);
+  background: var(--bis-papier);
+  padding: 8cqw 7cqw 0;
+  gap: 3cqw;
+  text-align: center;
+}
+
+.menu::before {
+  content: '';
+  position: absolute;
+  inset: 2.4cqw;
+  border: 0.25cqw solid var(--bis-laiton);
+  pointer-events: none;
+}
+
+.menuBig {
+  font-size: 21cqw;
+  line-height: 1.2;
+  color: var(--pd-tone);
+}
+
+.menuEvent {
+  font-size: 5.2cqw;
+  font-style: italic;
+  line-height: 1.2;
+  max-block-size: 14cqw;
+}
+
+.ornament {
+  flex-shrink: 0;
+  block-size: 3.4cqw;
+  color: var(--bis-laiton);
+}
+
+.courses {
+  font-size: 4.9cqw;
+  line-height: 1.22;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.95em;
+}
+
+.courses h4 {
+  margin: 0 0 0.15em;
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.02em;
+  color: var(--bis-vert);
+  letter-spacing: 0.01em;
+}
+
+.or {
+  display: block;
+  font-style: italic;
+  font-size: 0.8em;
+  color: var(--bis-doux);
+}
+
+.blanks {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+
+.blanks > span {
+  display: block;
+  border-block-end: 0.3cqw dotted var(--bis-gris);
+  block-size: 6cqw;
+}
+
+.slate {
+  position: relative;
+  flex-shrink: 0;
+  background: var(--bis-ardoise);
+  color: var(--bis-craie);
+  margin-inline: -7cqw;
+  padding: 4cqw 6cqw 5cqw;
+  display: flex;
+  gap: 4cqw;
+  align-items: center;
+  text-align: start;
+  border-block-start: 1cqw solid var(--bis-bois);
+}
+
+.slateQr {
+  flex: none;
+  outline: 1.2cqw solid var(--pd-paper);
+  line-height: 0;
+}
+
+.slateText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+  font-family: 'Caveat', 'Segoe Print', cursive;
+}
+
+.slateMain {
+  font-size: 6.4cqw;
+  line-height: 1.25;
+  max-block-size: 19cqw;
+}
+
+.slateHow {
+  font-size: 4.6cqw;
+  line-height: 1.25;
+  max-block-size: 12cqw;
+  opacity: 0.9;
+}
+
+/* The matchbook cover: the host's colour. */
+.front {
+  background: var(--pd-color);
+  color: var(--pd-on-color);
+  padding: 3.2cqw 3.2cqw 0;
+}
+
+.cover {
+  flex: 1;
+  min-block-size: 0;
+  border: 0.45cqw solid currentcolor;
+  border-radius: 1.4cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 2cqw 5cqw;
+  gap: 1.2cqw;
+}
+
+.name {
+  font-size: 12.5cqw;
+  line-height: 1.2;
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nameIn {
+  display: block;
+  max-inline-size: 100%;
+}
+
+.tableMark {
+  font-size: 4.2cqw;
+  font-style: italic;
+  line-height: 1.2;
+  max-inline-size: 100%;
+}
+
+.lid {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 600;
+  font-size: 2.6cqw;
+  line-height: 1.25;
+  text-align: center;
+  padding-block: 1cqw 0.8cqw;
+  letter-spacing: 0.06em;
+}
+
+.striker {
+  flex-shrink: 0;
+  block-size: 6.5cqw;
+  background: var(--bis-bois) radial-gradient(var(--bis-gris) 0.35cqw, transparent 0.5cqw) 0 0 /
+    1.3cqw 1.3cqw;
+  margin-inline: -3.2cqw;
+  border-block-start: 0.4cqw solid var(--bis-ardoise);
+}
+
+/* The back: a row of matches, the code and « Bonsoir ». */
+.back {
+  background: var(--bis-boite);
+  flex-direction: row;
+}
+
+.matches {
+  flex: none;
+  inline-size: 22cqw;
+  display: flex;
+  gap: 1.1cqw;
+  padding: 3cqw 3cqw 0 4cqw;
+  align-items: flex-start;
+  background: var(--bis-boite-fond);
+  border-inline-end: 0.3cqw solid var(--bis-allumette);
+}
+
+.match {
+  position: relative;
+  flex: 1;
+  block-size: 38cqw;
+  background: var(--bis-allumette);
+  border-radius: 0.4cqw;
+}
+
+.match::before {
+  content: '';
+  position: absolute;
+  inset-inline: -0.5cqw;
+  inset-block-start: -0.6cqw;
+  block-size: 4.6cqw;
+  border-radius: 45% 45% 40% 40%;
+  background: var(--pd-color);
+}
+
+.right {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  gap: 3.4cqw;
+  padding: 4cqw;
+  align-items: center;
+}
+
+.backText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+}
+
+.hello {
+  font-size: 6.6cqw;
+  font-style: italic;
+  line-height: 1.2;
+  max-block-size: 17cqw;
+}
+
+.strike {
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-weight: 600;
+  font-size: 3.6cqw;
+  line-height: 1.2;
+  max-block-size: 14cqw;
+}
+
+.meal {
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: 4.6cqw;
+  line-height: 1.3;
+  color: var(--bis-bleu);
+  max-block-size: 10cqw;
+}

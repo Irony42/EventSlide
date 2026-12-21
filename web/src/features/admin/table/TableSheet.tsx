@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { LocaleOverride } from '../../../lib/i18n/LocaleProvider'
 import type { Locale } from '../../../lib/i18n/locale'
+import { tableMarkOf } from '../../../lib/print/initialOf'
 import type { DefisFormat } from '../../../lib/print/tableDesigns'
 import { useFitText } from '../print/useFitText'
 import type { TableCollectionDesign } from './tableCollections'
@@ -13,6 +14,8 @@ export interface TableContent {
   readonly title: string
   /** `Table 4`, or the text as written; `null` for none. */
   readonly tableLabel: string | null
+  /** The mark of the table (`tableMarkOf`): its number, or an initial. */
+  readonly tableMark: string
   readonly missions: readonly string[]
   readonly courses: readonly { readonly label: string; readonly dishes: readonly string[] }[]
   readonly people: readonly TablePerson[]
@@ -68,6 +71,7 @@ export function TableSheets({
           <design.Defis
             measure={measure}
             qr={qr()}
+            mark={content.tableMark}
             title={content.title}
             tableLabel={content.tableLabel}
             missions={content.missions}
@@ -78,6 +82,7 @@ export function TableSheets({
           <design.Carte
             measure={measure}
             qr={qr()}
+            mark={content.tableMark}
             title={content.title}
             tableLabel={content.tableLabel}
             prompt={content.missions[index] ?? ''}
@@ -90,6 +95,7 @@ export function TableSheets({
           <design.Menu
             measure={measure}
             qr={qr()}
+            mark={content.tableMark}
             title={content.title}
             courses={content.courses}
           />
@@ -100,6 +106,7 @@ export function TableSheets({
         const placeProps = {
           measure,
           qr: qr(),
+          mark: tableMarkOf(person.table, content.title),
           person,
           tableLabel: tableLabelOf(person.table),
         }

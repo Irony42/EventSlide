@@ -3122,3 +3122,29 @@
   --pd-marche-postit: oklch(90% 0.12 95);
   --pd-marche-postit-ink: oklch(27% 0.04 85);
 }
+
+/* spec52 PR 4: the inks of the table collections Bistrot (`--bis-*`) and Ligne (`--lig-*`): the mock-up's own hexadecimal,
+   a printer's ink is not converted. The host's colour is the band, the stamp and the cover of Bistrot, the line and the
+   badges of Ligne (`--pd-color`, the ink laid on it `--pd-on-color`); nothing else follows it. */
+[data-print-card='table'] {
+  --bis-vert: #1e4a38;
+  --bis-laiton: #a07c35;
+  --bis-ardoise: #262b29;
+  --bis-craie: #f1efe7;
+  --bis-papier: #fffdf8;
+  --bis-encre: #1d1b18;
+  --bis-doux: #514a40;
+  --bis-gris: #8b8172;
+  --bis-bleu: #1f2a6b;
+  --bis-bois: #5a3b26;
+  --bis-boite: #fdfbf5;
+  --bis-boite-fond: #f3eddf;
+  --bis-allumette: #e9dcbd;
+  --lig-email: #1c3f8c;
+  --lig-email-clair: #2a56ad;
+  --lig-email-sombre: #163273;
+  --lig-cadre: #1e6a45;
+  --lig-encre: #161a22;
+  --lig-doux: #4c5260;
+  --lig-gris: #6b7180;
+}

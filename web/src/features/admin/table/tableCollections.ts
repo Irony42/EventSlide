@@ -16,6 +16,8 @@ export interface FaceCommon {
   readonly measure: FaceMeasure
   /** The drawn code (never a logo, level M): the face sizes the box around it. */
   readonly qr: ReactNode
+  /** The table's mark for a monogram or a line number: 1 to 99, else an initial (`tableMarkOf`). */
+  readonly mark: string
 }
 
 export interface DefisFaceProps extends FaceCommon {

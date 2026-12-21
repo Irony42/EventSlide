@@ -75,7 +75,7 @@ describe('tablePreferences', () => {
         v: 1,
         savedAt: NOW,
         object: 'poster',
-        collection: 'bistrot',
+        collection: 'zinc',
         panel: 'nope',
         view: 'big',
         colour: 'red',
