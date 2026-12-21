@@ -413,7 +413,10 @@ describe('BookEditor, the tray', () => {
         total: 1,
       },
     })
-    open({}, draft)
+    const { user } = open({}, draft)
+    await user.click(
+      await screen.findByRole('button', { name: new RegExp(`^${fr.bookEditor.trayTitle}`) }),
+    )
     const badge = await screen.findByRole('img', { name: fr.bookEditor.photoHearts(15) })
     expect(badge).toHaveTextContent('♥ 15')
   })

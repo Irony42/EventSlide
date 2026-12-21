@@ -15,18 +15,18 @@ import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { Downloads } from '../AlbumBookPanel'
 import { BookCropDialog } from './BookCropDialog'
 import { BookDraftSettings } from './BookDraftSettings'
+import { BookInspector } from './BookInspector'
 import { RedoIcon, UndoIcon } from './BookHistoryIcons'
 import type { BookLimits } from './bookOptions'
 import type { PageEdit } from './BookPageEdit'
 import { BookPhotoSheet } from './BookPhotoSheet'
 import { BookProof, type ProofFix } from './BookProof'
+import { BookStatusLine } from './BookStatusLine'
 import { BookTexts } from './BookTexts'
 import { BookTray } from './BookTray'
 import { BookValidateDialog } from './BookValidateDialog'
 import { BookViewer } from './BookViewer'
 import { faceOfPageId, faceOfText, marksOf, placeOf } from './bookEditorModel'
-import { spreadLabel } from './bookLabels'
-import { sheetsOf, spreadOfFace, spreadsOf } from './bookSpreads'
 import { useBookDraft } from './useBookDraft'
 import { useKeyboardInset } from './useKeyboardInset'
 import pageStyles from './BookPage.module.css'
@@ -83,7 +83,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   const showPage = useCallback((): void => {
     // The CSS is a container query on the editor's width (40 rem): the stage is that wide, give or take its padding.
     const stage = stageRef.current
-    if (stage === null || stage.clientWidth > 40 * 16) return
+    // The editor's width, not the stage's: beside the inspector the stage is narrower than a phone's screen on a laptop.
+    const editor = stage?.closest('[data-book-editor]')
+    if (stage === null || editor === null || editor === undefined || editor.clientWidth > 40 * 16)
+      return
     stage.scrollIntoView?.({ block: 'start' })
   }, [])
   const keepPageInView = useCallback(
@@ -104,9 +107,15 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   // The page the photograph was touched on: a mission's pages hold copies of photographs that sit on a page of their own too.
   const [selectedPage, setSelectedPage] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>(null)
+  // The drawer of the photographs left out: « Remplacer… » opens it, so does its button under the book.
+  const [trayOpen, setTrayOpen] = useState(false)
+  const closeTray = useCallback((): void => {
+    setTrayOpen(false)
+    setMode((now) => (now === 'replace' ? null : now))
+  }, [])
   useKeyboardInset(tab === 'edit' && selected !== null)
-  // Escape leaves the replacing or swapping a photograph is in the middle of.
-  const inMode = mode !== null
+  // Escape leaves what the host is in the middle of: the drawer, then the swapping of a photograph, then the photograph.
+  const inMode = mode !== null || trayOpen
   const sheetUp = tab === 'edit' && selected !== null
   const [cropping, setCropping] = useState(false)
   useEffect(() => {
@@ -116,12 +125,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       // focus stays on the book after a touch, not in the sheet.
       if (event.key !== 'Escape' || event.defaultPrevented || cropping) return
       if (document.querySelector('dialog[open]') !== null) return
-      if (inMode) setMode(null)
+      if (trayOpen) closeTray()
+      else if (inMode) setMode(null)
       else setSelected(null)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [inMode, sheetUp, cropping])
+  }, [inMode, sheetUp, cropping, trayOpen, closeTray])
   const [validating, setValidating] = useState(false)
   const [big, setBig] = useState(false)
   const [reverting, setReverting] = useState(false)
@@ -204,6 +214,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     setSelected(photoId)
     setSelectedPage(pageId)
     setMode(null)
+    setTrayOpen(false)
     if (photoId !== null) setTab('edit')
   }, [])
 
@@ -283,6 +294,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       return
     }
     setValidating(false)
+    // A validated book has no drawer: it is shut, not left out behind it (Escape would close what nobody sees).
+    closeTray()
     setReopened(null)
     reloadBook()
   }
@@ -355,25 +368,34 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           preview.photoCount,
           t.admin.bookStyleNames[preview.style],
         )
-  // What the open spread is: its pages, and the layout each one wears.
-  const spreadText = (() => {
-    if (preview === null) return null
-    const spreads = spreadsOf(sheetsOf(preview))
-    const open = spreads[spreadOfFace(spreads, face)]
-    if (open === undefined) return null
-    const names = [open.left, open.right].flatMap((sheet) =>
-      sheet?.kind === 'page'
-        ? [(e.layouts as Record<string, string | undefined>)[sheet.page.template]]
-        : [],
-    )
-    const known = [...new Set(names.filter((name): name is string => name !== undefined))]
-    return { label: spreadLabel(t, open), layouts: known.join(' · ') }
-  })()
+  const hiddenMissions = locked ? [] : (preview?.hiddenMissions ?? [])
+  // Beside the book the panel is out only when there is something in it: the photograph's sheet, or the missions
+  // taken out. The other tabs always have their panel.
+  const inspectorOpen = tab !== 'edit' || locked || place !== null || hiddenMissions.length > 0
+  const statusLine = (
+    <BookStatusLine
+      badge={locked ? e.badgeValidated : e.badgeDraft}
+      summary={summary}
+      validated={locked}
+      busy={!d.settled && preview !== null ? t.bookPage.refreshing : ''}
+      hint={!locked && tab === 'edit' && place === null ? e.editHint : null}
+      tray={
+        locked
+          ? null
+          : {
+              total: draft.tray.total,
+              open: trayOpen,
+              onToggle: () => (trayOpen ? closeTray() : setTrayOpen(true)),
+            }
+      }
+      onRevert={locked ? null : () => setReverting(true)}
+    />
+  )
   const working = madeFromThis && asked !== null && asked.status !== 'done'
 
   return (
-    <div className={styles['editor']}>
-      <header className={styles['bar']}>
+    <div className={styles['editor']} data-book-editor>
+      <header className={styles['top']}>
         <div className={styles['headline']}>
           <h1 className={styles['title']}>{t.admin.book}</h1>
           <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
@@ -398,76 +420,72 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             </div>
           )}
         </div>
+        <div className={styles['tabs']} role="tablist" aria-label={e.tabsLabel}>
+          {(['settings', 'proof', 'edit', 'texts'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`book-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls="book-panel"
+              className={styles['tab']}
+              onClick={() => setTab(id)}
+            >
+              {id === 'settings'
+                ? e.tabSettings
+                : id === 'proof'
+                  ? e.tabProof
+                  : id === 'edit'
+                    ? e.tabEdit
+                    : e.tabTexts}
+              {id === 'proof' && redCount > 0 ? (
+                <span className={styles['count']}>
+                  {redCount}
+                  <span className={styles['sr']}>{e.tileRed}</span>
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
       </header>
 
-      <div className={styles['tabs']} role="tablist" aria-label={e.tabsLabel}>
-        {(['settings', 'proof', 'edit', 'texts'] as const).map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`book-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls="book-panel"
-            className={styles['tab']}
-            onClick={() => setTab(id)}
-          >
-            {id === 'settings'
-              ? e.tabSettings
-              : id === 'proof'
-                ? e.tabProof
-                : id === 'edit'
-                  ? e.tabEdit
-                  : e.tabTexts}
-            {id === 'proof' && redCount > 0 ? (
-              <span className={styles['count']}>
-                {redCount}
-                <span className={styles['sr']}>{e.tileRed}</span>
-              </span>
-            ) : null}
-          </button>
-        ))}
-        {locked ? null : (
-          <button type="button" className={styles['revert']} onClick={() => setReverting(true)}>
-            {e.revert}
-          </button>
+      <div className={styles['notices']}>
+        {d.error === null ? null : (
+          <Notice tone="warning" variant="inline" role="alert">
+            {d.error}{' '}
+            <button type="button" className={styles['link']} onClick={d.reload}>
+              {t.bookPage.retry}
+            </button>
+          </Notice>
+        )}
+
+        {tooLong.length === 0 || locked ? null : (
+          <Notice tone="danger" variant="inline" role="alert">
+            {e.captionBlocked(tooLong.length)}{' '}
+            <button
+              type="button"
+              className={styles['link']}
+              onClick={() => select(tooLong[0] ?? null)}
+            >
+              {e.captionSee}
+            </button>
+          </Notice>
         )}
       </div>
-
-      {d.error === null ? null : (
-        <Notice tone="warning" variant="inline" role="alert">
-          {d.error}{' '}
-          <button type="button" className={styles['link']} onClick={d.reload}>
-            {t.bookPage.retry}
-          </button>
-        </Notice>
-      )}
-
-      {tooLong.length === 0 || locked ? null : (
-        <Notice tone="danger" variant="inline" role="alert">
-          {e.captionBlocked(tooLong.length)}{' '}
-          <button
-            type="button"
-            className={styles['link']}
-            onClick={() => select(tooLong[0] ?? null)}
-          >
-            {e.captionSee}
-          </button>
-        </Notice>
-      )}
 
       <div
         className={styles['body']}
         data-tab={tab}
+        data-panel={tab === 'edit' && !locked ? 'inspector' : 'column'}
         data-sheet={tab === 'edit' && place !== null && !locked ? 'open' : 'closed'}
       >
-        <div
-          ref={sideRef}
+        <BookInspector
+          open={inspectorOpen}
+          labelledBy={`book-tab-${tab}`}
+          panelRef={sideRef}
           className={styles['side']}
           onFocusCapture={keepPageInView}
-          role="tabpanel"
-          id="book-panel"
-          aria-labelledby={`book-tab-${tab}`}
         >
           {locked && asked !== null ? (
             <section className={styles['validated']} aria-labelledby="book-validated">
@@ -538,7 +556,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               preview={preview}
               busy={d.saving}
               mode={mode}
-              onReplace={() => setMode('replace')}
+              onReplace={() => {
+                setMode('replace')
+                setTrayOpen(true)
+              }}
               onMove={() => setMode('move')}
               onCrop={() => setCropping(true)}
               onResize={() =>
@@ -589,37 +610,28 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               onCancelMode={() => setMode(null)}
               onClose={() => select(null)}
             />
-          ) : (
+          ) : hiddenMissions.length > 0 ? (
             <section className={styles['intro']}>
-              <h2 className={styles['introTitle']}>{e.editTitle}</h2>
-              <p>{locked ? e.lockedHint : e.editHint}</p>
-              {locked || (preview?.hiddenMissions ?? []).length === 0 ? null : (
-                <>
-                  <h3 className={styles['introTitle']}>{e.missionsOut}</h3>
-                  <ul>
-                    {(preview?.hiddenMissions ?? []).map((hidden) => (
-                      <li key={hidden.id}>
-                        {hidden.prompt}{' '}
-                        <Button
-                          variant="secondary"
-                          disabled={d.saving}
-                          onClick={() =>
-                            void run(
-                              { op: 'restoreMission', missionId: hidden.id },
-                              e.missionRestored,
-                            )
-                          }
-                        >
-                          {e.restoreMission}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              <h2 className={styles['introTitle']}>{e.missionsOut}</h2>
+              <ul>
+                {hiddenMissions.map((hidden) => (
+                  <li key={hidden.id}>
+                    {hidden.prompt}{' '}
+                    <Button
+                      variant="secondary"
+                      disabled={d.saving}
+                      onClick={() =>
+                        void run({ op: 'restoreMission', missionId: hidden.id }, e.missionRestored)
+                      }
+                    >
+                      {e.restoreMission}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             </section>
-          )}
-        </div>
+          ) : null}
+        </BookInspector>
 
         <section
           className={styles['stage']}
@@ -627,24 +639,12 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           aria-label={t.bookPage.previewLabel}
           aria-busy={!d.settled}
         >
-          <div className={styles['summary']}>
-            {spreadText === null ? null : (
-              <span className={styles['spread']}>
-                <strong>{spreadText.label}</strong>
-                {spreadText.layouts === '' ? null : ` · ${spreadText.layouts}`}
-              </span>
-            )}
-            <span className={cx(styles['badge'], locked && styles['badgeDone'])}>
-              {locked ? e.badgeValidated : e.badgeDraft}
-            </span>
-            <span className={styles['count2']}>{summary}</span>
-            <span className={styles['busy']} role="status">
-              {!d.settled && preview !== null ? t.bookPage.refreshing : ''}
-            </span>
-          </div>
           <div className={styles['viewer']}>
             {preview === null ? (
-              <p role="status">{t.bookPage.refreshing}</p>
+              <>
+                <p role="status">{t.bookPage.refreshing}</p>
+                {statusLine}
+              </>
             ) : (
               <BookViewer
                 preview={preview}
@@ -652,33 +652,39 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 onFace={setFace}
                 settled={d.settled}
                 strip
+                compact
+                foldOnPhone={tab === 'settings' || tab === 'texts'}
+                trailing={statusLine}
                 edit={edit}
                 pageMarks={marks.pages}
                 overflowKeys={overflowKeys}
               />
             )}
           </div>
-          {locked ? null : (
-            <BookTray
-              tray={draft.tray}
-              choosing={mode === 'replace'}
-              busy={d.saving}
-              onChoose={(photoId) => {
-                if (place === null) return
-                void run(
-                  { op: 'replacePhoto', page: place.pageId, slot: place.slot, photoId },
-                  e.replaced,
-                ).then((ok) => {
-                  if (!ok) return
-                  setMode(null)
-                  setSelected(photoId)
-                })
-              }}
-              onMore={d.moreTray}
-              onCancel={() => setMode(null)}
-            />
-          )}
         </section>
+
+        {locked ? null : (
+          <BookTray
+            tray={draft.tray}
+            open={trayOpen}
+            choosing={mode === 'replace'}
+            busy={d.saving}
+            onChoose={(photoId) => {
+              if (place === null) return
+              void run(
+                { op: 'replacePhoto', page: place.pageId, slot: place.slot, photoId },
+                e.replaced,
+              ).then((ok) => {
+                if (!ok) return
+                setMode(null)
+                setTrayOpen(false)
+                setSelected(photoId)
+              })
+            }}
+            onMore={d.moreTray}
+            onClose={closeTray}
+          />
+        )}
       </div>
 
       <div className={styles['barActions']}>

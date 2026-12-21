@@ -5757,9 +5757,7 @@ export const it: UiText = {
       chapterSubtitle: (chapter: number) => `Il sottotitolo del capitolo ${chapter}`,
       other: 'Un testo',
     },
-    editTitle: 'Modifica il libro',
     editHint: 'Tocchi una foto nel libro. Trascini una foto su un altro posto per scambiarle.',
-    lockedHint: 'Questo libro è convalidato. Tocchi «Modifica di nuovo» per cambiarlo.',
     photoHeading: 'Foto',
     closeSheet: 'Chiudi il pannello della foto',
     photoOf: (name: string) => `Foto di ${name}`,
@@ -5805,6 +5803,7 @@ export const it: UiText = {
     photoButton: (name: string, level: 'block' | 'check' | null) =>
       `Foto di ${name}${level === 'block' ? ', da correggere' : level === 'check' ? ', da controllare' : ''}`,
     trayTitle: 'Foto fuori dal libro',
+    trayClose: 'Chiudi le foto fuori dal libro',
     trayCount: (total: number) =>
       t.count(total, {
         one: `${t.number(total)} foto · ordinata per cuori`,

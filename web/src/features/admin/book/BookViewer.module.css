@@ -43,11 +43,19 @@
 .controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
 }
 
-.controls button {
+.nav {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.nav button {
   min-inline-size: var(--touch-min);
   min-block-size: var(--touch-min);
   font-size: var(--text-lg);
@@ -139,4 +147,123 @@
 
 .check {
   background: var(--warning);
+}
+
+/*
+ * The editor's way (the book first): the arrows and the state of the draft share one thin bar under the book,
+ * the strip is one short row of miniatures with no label, and the book takes what is left of the height.
+ */
+.compact {
+  gap: 0;
+}
+
+.compact .stage {
+  border-radius: 0;
+}
+
+.compact .controls {
+  flex-wrap: wrap;
+  padding: var(--space-1) var(--space-4) 0;
+  border-block-start: 1px solid var(--border-subtle);
+  background: var(--surface-base);
+}
+
+.compact .nav {
+  flex: none;
+  justify-content: flex-start;
+}
+
+.compact .position {
+  min-inline-size: 9rem;
+}
+
+.compact .trailing {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-4);
+}
+
+.compact .strip {
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  background: var(--surface-base);
+  scrollbar-width: thin;
+}
+
+/* On a phone the tabs that have no use of the book leave only the bar (the draft's state and its way back). */
+@container editor (max-width: 40rem) {
+  .viewer[data-fold='phone'] .stage,
+  .viewer[data-fold='phone'] .strip,
+  .viewer[data-fold='phone'] .nav {
+    display: none;
+  }
+
+  /* The book is as tall as it is wide, then the arrows, the draft's state and the strip under it. */
+  .compact .stage {
+    flex: none;
+    block-size: 100cqw;
+  }
+
+  .compact .controls {
+    flex-direction: column;
+    align-items: stretch;
+    padding-inline: 0;
+  }
+
+  .compact .nav {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .compact .position {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .compact .trailing {
+    flex: none;
+    justify-content: flex-start;
+  }
+
+  /* With the text enlarged a label wider than the screen wraps instead of pushing the page sideways. */
+  .compact .trailing > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .compact .trailing button {
+    white-space: normal;
+    block-size: auto;
+    min-block-size: 2rem;
+  }
+
+  .compact .strip {
+    padding-inline: 0;
+  }
+}
+
+/* A thin bar: slimmer arrows and a tighter margin around the book give the height back to the book. */
+.compact .nav button {
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+}
+
+.compact .thumb {
+  inline-size: 4.75rem;
+  min-block-size: 0;
+}
+
+.compact .thumb:not(.pair) {
+  inline-size: 2.375rem;
+}
+
+.compact .spread {
+  inline-size: min(calc(100cqw - 2 * var(--space-2)), calc(2 * (100cqh - 2 * var(--space-2))));
+}
+
+.compact .alone {
+  inline-size: min(calc(100cqw - 2 * var(--space-2)), calc(100cqh - 2 * var(--space-2)));
 }

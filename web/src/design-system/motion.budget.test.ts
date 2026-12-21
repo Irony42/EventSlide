@@ -313,6 +313,9 @@ const REDUCED_MOTION_ANSWERS: Readonly<Record<string, string>> = {
   'design-system/components/Spinner.module.css': 'reduce-branch',
   'design-system/components/Toast.module.css': 'no-preference',
   // The name beside a glyph of the folded event menu slides in from it: only for whoever wants motion.
+  // The inspector slides in and the drawer of the photographs left out slides in from the right, `transform` and `opacity`, only under no-preference.
+  'features/admin/book/BookInspector.module.css': 'no-preference',
+  'features/admin/book/BookTray.module.css': 'no-preference',
   'features/admin/eventLayout/RailLabel.module.css': 'no-preference',
   // The heart just chosen beats once (spec 43): only for whoever wants motion.
   'features/admin/feedback/FeedbackHearts.module.css': 'no-preference',
