@@ -525,6 +525,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 ref={fsButton}
                 type="button"
                 className={styles['fsButton']}
+                aria-label={e.fsEnter}
+                title={e.fsEnter}
                 onClick={() => {
                   setTab('edit')
                   setFullscreen(true)
@@ -532,7 +534,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 disabled={preview === null}
               >
                 <EnterIcon />
-                <span>{e.fsEnter}</span>
+                <span className={styles['fsLabel']}>{e.fsEnter}</span>
               </button>
               <IconButton
                 variant="solid"
