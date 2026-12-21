@@ -2298,6 +2298,36 @@ export const en: UiText = {
     missionUnanswered: 'Not answered yet',
     missionsFull: (max: number) =>
       `${t.number(max)} missions at most: that is what keeps the list readable at ten metres.`,
+    missionIdeas: {
+      title: 'Need ideas?',
+      occasionLegend: 'Occasion',
+      occasions: {
+        any: 'Any occasion',
+        wedding: 'Wedding',
+        birthday: 'Birthday',
+        family: 'Family celebration',
+        season: 'Year-end festivities',
+        friends: 'Night with friends',
+        company: 'Company event',
+      },
+      language: (language: string) =>
+        `Language of the ideas: ${language}, the language of the event.`,
+      add: 'Add',
+      addIdea: (idea: string) => `Add “${idea}”`,
+      added: 'Added',
+      evening: 'Whole event',
+      addSix: 'Add these 6',
+      ideasAdded: (count: number) =>
+        t.count(count, {
+          one: `${t.number(count)} idea added`,
+          other: `${t.number(count)} ideas added`,
+        }),
+      ideasAddedOf: (added: number, total: number) =>
+        t.count(added, {
+          one: `${t.number(added)} idea added out of ${t.number(total)}`,
+          other: `${t.number(added)} ideas added out of ${t.number(total)}`,
+        }),
+    },
     shareLink: 'Share the album',
     shareLinkHint:
       'A link to send after the party: the published photos, to download at full resolution.',

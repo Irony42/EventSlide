@@ -13,10 +13,14 @@ import { SelectField } from '../../design-system/components/SelectField'
 import { useMissions } from './hooks/useEventData'
 import { useCreateMission, useDeleteMission, useUpdateMission } from './hooks/useEventActions'
 import styles from './MissionsPanel.module.css'
-import type { MissionDto, MissionScope } from '../../lib/api/dto'
+import { DEFAULT_LOCALE, parseLocale } from '../../lib/i18n/locale'
+import { MissionIdeasBlock } from './missions/MissionIdeasBlock'
+import { occasionForAmbiance } from './missions/missionIdeas'
+import type { EventDto, MissionDto, MissionScope } from '../../lib/api/dto'
 
 export interface MissionsPanelProps {
-  readonly slug: string
+  /** The evening: its address, the language its missions are written in, and the look that hints at the occasion. */
+  readonly event: Pick<EventDto, 'slug' | 'settings'>
 }
 
 /**
@@ -47,7 +51,8 @@ const MAX_MISSIONS = 12
 
 const isScope = (value: string): value is MissionScope => value === 'guest' || value === 'event'
 
-export function MissionsPanel({ slug }: MissionsPanelProps) {
+export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
+  const { slug } = eventInfo
   const t = useTranslations()
   const missions = useMissions(slug)
   const { reload } = missions
@@ -70,6 +75,32 @@ export function MissionsPanel({ slug }: MissionsPanelProps) {
 
   const list = missions.data ?? []
   const full = list.length >= MAX_MISSIONS && editing === null
+  // Ideas are written in the evening's language, not the console's: a mission is shown as typed.
+  const ideasLocale = parseLocale(eventInfo.settings.wallLanguage) ?? DEFAULT_LOCALE
+  const [occasion, setOccasion] = useState(() =>
+    occasionForAmbiance(eventInfo.settings.theme.ambiance),
+  )
+  const [ideasFailure, setIdeasFailure] = useState<string | null>(null)
+  const noneYet = missions.data !== null && list.length === 0
+  const ideasBelow = !noneYet
+  // Not offered while the list could not be read: nothing would show as added.
+  const ideasBlock =
+    missions.error !== null || missions.data === null ? null : (
+      <MissionIdeasBlock
+        slug={slug}
+        locale={ideasLocale}
+        occasion={occasion}
+        onOccasion={setOccasion}
+        failure={ideasFailure}
+        onFailure={setIdeasFailure}
+        prompts={list.map((mission) => mission.prompt)}
+        full={list.length >= MAX_MISSIONS}
+        explainFull={editing !== null}
+        empty={noneYet}
+        max={MAX_MISSIONS}
+        onChanged={reload}
+      />
+    )
 
   const resetForm = () => {
     setPrompt('')
@@ -180,6 +211,10 @@ export function MissionsPanel({ slug }: MissionsPanelProps) {
         )}
       </Async>
 
+      {/* With nothing yet the ideas come first, in the tree and not only on screen: the focus order
+          then follows what the eye reads. The occasion lives here, so the move forgets nothing. */}
+      {ideasBelow ? null : ideasBlock}
+
       <form className={styles['form']} onSubmit={submit} noValidate>
         <Field
           label={t.admin.missionPrompt}
@@ -222,6 +257,8 @@ export function MissionsPanel({ slug }: MissionsPanelProps) {
             answer to a disabled control, not a rule the host needs while there is room. */}
         {full ? <p className={styles['full']}>{t.admin.missionsFull(MAX_MISSIONS)}</p> : null}
       </form>
+
+      {ideasBelow ? ideasBlock : null}
 
       <ConfirmDialog
         open={selected !== null}

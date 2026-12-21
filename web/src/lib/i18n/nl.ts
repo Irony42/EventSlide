@@ -1802,6 +1802,35 @@ export const nl: UiText = {
     missionUnanswered: 'Nog niet voltooid',
     missionsFull: (max: number) =>
       `Maximaal ${t.number(max)} opdrachten: zo blijft de lijst leesbaar op tien meter.`,
+    missionIdeas: {
+      title: 'Ideeën nodig?',
+      occasionLegend: 'Gelegenheid',
+      occasions: {
+        any: 'Elke gelegenheid',
+        wedding: 'Bruiloft',
+        birthday: 'Verjaardag',
+        family: 'Familiefeest',
+        season: 'Eindejaarsfeesten',
+        friends: 'Avond met vrienden',
+        company: 'Bedrijfsevenement',
+      },
+      language: (language: string) => `Taal van de ideeën: ${language}, de taal van het feest.`,
+      add: 'Toevoegen',
+      addIdea: (idea: string) => `“${idea}” toevoegen`,
+      added: 'Toegevoegd',
+      evening: 'Het hele feest',
+      addSix: 'Deze 6 toevoegen',
+      ideasAdded: (count: number) =>
+        t.count(count, {
+          one: `${t.number(count)} idee toegevoegd`,
+          other: `${t.number(count)} ideeën toegevoegd`,
+        }),
+      ideasAddedOf: (added: number, total: number) =>
+        t.count(added, {
+          one: `${t.number(added)} idee toegevoegd van de ${t.number(total)}`,
+          other: `${t.number(added)} ideeën toegevoegd van de ${t.number(total)}`,
+        }),
+    },
     shareLink: 'Album delen',
     shareLinkHint:
       'Een link om na het feest te versturen: de goedgekeurde foto’s, te downloaden in volle resolutie.',

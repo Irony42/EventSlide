@@ -194,7 +194,9 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
 And the parts that only show up on the night:
 
 - **Photo missions give guests something to do.** You write a short list of prompts (twelve at most) — "a
-  selfie with the couple", "the worst dance move", "someone crying" — and guests see them
+  selfie with the couple", "the worst dance move", "someone crying" — or start from eight ready-made ideas for the
+  occasion (wedding, birthday, family celebration, year-end festivities, friends, company), written in the event's
+  language and added with one click or six at a time, and guests see them
   as a checklist. It changes the question in their head from "should I bother uploading
   this" to "which one is left". Each mission is answered "By each guest" or "Once for the event" (the first
   approved photo ticks it for everybody). On the wall, the invitation card of six layouts carries the mission of
