@@ -1472,7 +1472,7 @@ export const es: UiText = {
     joinCode: 'Código de la fiesta',
     rotateJoinCode: 'Cambiar el código',
     rotateJoinCodeHint:
-      'Los códigos QR ya impresos y el enlace ya enviado dejarán de funcionar: habrá que reimprimirlos y volver a enviar el enlace. Los invitados ya conectados siguen conectados.',
+      'Los códigos QR ya impresos y el enlace ya enviado o puesto en una web dejarán de funcionar: habrá que reimprimirlos y volver a enviar el enlace. Los invitados ya conectados siguen conectados.',
     openWall: 'Abrir la pantalla',
     remoteTile: 'Mando a distancia',
     openModeration: 'Moderar',
@@ -2245,6 +2245,26 @@ export const es: UiText = {
     copyJoinLink: 'Copiar el enlace',
     joinLinkCopied: 'Enlace copiado.',
     joinLinkCopyFailed: 'No se pudo copiar el enlace: selecciónelo a mano.',
+    siteSnippet: {
+      button: 'Para una web o invitación',
+      title: 'Poner el enlace en su web de boda o invitación en línea',
+      help: 'Péguelo en una página de su web (Zola, Wix, Bodas.net…). Los invitados que lo abran antes de la fiesta verán que aún no ha empezado. Después de la fiesta, este enlace no lleva a ninguna parte: sustitúyalo por el del álbum.',
+      tabsLabel: 'Formato para copiar',
+      textTab: 'Texto',
+      htmlTab: 'HTML',
+      textLabel: 'Texto para pegar',
+      htmlLabel: 'HTML para pegar',
+      copy: 'Copiar',
+      downloadQr: 'Descargar el QR (PNG)',
+      qrFailed: 'No se pudo crear la imagen del QR. Inténtelo de nuevo o use otro navegador.',
+      rotateReminder:
+        'Si cambia el código de la fiesta, este enlace dejará de funcionar: sustitúyalo en su web.',
+      albumFold: 'Para su web o invitación',
+      albumHint:
+        'Pegue el texto o el HTML en una página de su web. Cópielo ahora: al salir de esta página, el enlace ya no se muestra.',
+      albumPasswordHint:
+        'Este enlace tiene contraseña, que no aparece escrita aquí: una contraseña pegada en una web pública deja de serlo. Désela a sus invitados por otro medio.',
+    },
     qrEnlarge: 'Mostrar el código QR en grande',
     qrEnlargedHint: 'Sus invitados escanean esta pantalla o escriben el código.',
     /* The first visit's guided tour of this page (features/admin/eventTour.ts). */
@@ -6293,6 +6313,14 @@ export const es: UiText = {
     messageLabel: 'Su mensaje',
     message: (eventName: string, url: string, until: string) =>
       `Gracias por haber hecho de «${eventName}» una noche tan bonita.\nTodas las fotos están aquí: ${url}\nEl enlace queda abierto hasta el ${until}.`,
+    tabsLabel: 'Formato del mensaje',
+    tabText: 'Texto',
+    tabHtml: 'HTML para una web',
+    htmlLabel: 'HTML para pegar',
+    copyHtml: 'Copiar el HTML',
+    htmlCopied: 'HTML copiado.',
+    siteHint:
+      'Para una web de boda o una invitación en línea: pegue el HTML en una página de su web. Cópielo ahora: el enlace ya no se mostrará.',
     copyMessage: 'Copiar el mensaje',
     copied: 'Mensaje copiado.',
     copyFailed: 'Su navegador no ha querido copiar. El mensaje está seleccionado: cópielo a mano.',

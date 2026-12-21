@@ -21,6 +21,9 @@ import { isAlbumCardCandidate, shouldOfferAlbumCard } from './albumCardRule'
 import styles from './AlbumCard.module.css'
 import { canShareText, shareText } from './shareMessage'
 import { useAlbumCardDismissal } from './useAlbumCardDismissal'
+import { SnippetField } from '../siteSnippet/SnippetField'
+import { SnippetTabs } from '../siteSnippet/SnippetTabs'
+import { buildAlbumHtml } from '../siteSnippet/siteSnippet'
 
 export type AlbumCardEvent = Pick<
   EventDto,
@@ -176,18 +179,46 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
                   />
                 )}
               </Field>
-              <Field label={t.albumCard.messageLabel}>
-                {(control) => (
-                  <Textarea
-                    {...control}
-                    ref={messageField}
-                    rows={4}
-                    value={message}
-                    onChange={(changed) => setMessage(changed.target.value)}
-                    onCopy={() => setLeft(true)}
-                  />
-                )}
-              </Field>
+              <SnippetTabs
+                label={t.albumCard.tabsLabel}
+                tabs={[
+                  {
+                    id: 'text',
+                    label: t.albumCard.tabText,
+                    panel: (
+                      <Field label={t.albumCard.messageLabel}>
+                        {(control) => (
+                          <Textarea
+                            {...control}
+                            ref={messageField}
+                            rows={4}
+                            value={message}
+                            onChange={(changed) => setMessage(changed.target.value)}
+                            onCopy={() => setLeft(true)}
+                          />
+                        )}
+                      </Field>
+                    ),
+                  },
+                  {
+                    id: 'html',
+                    label: t.albumCard.tabHtml,
+                    panel: (
+                      <>
+                        <p className={styles['text']}>{t.albumCard.siteHint}</p>
+                        <SnippetField
+                          label={t.albumCard.htmlLabel}
+                          value={buildAlbumHtml(message, created.url)}
+                          copyLabel={t.albumCard.copyHtml}
+                          copiedMessage={t.albumCard.htmlCopied}
+                          copyFailedMessage={t.albumCard.copyFailed}
+                          onCopied={() => setLeft(true)}
+                        />
+                      </>
+                    ),
+                  },
+                ]}
+              />
               {copyFailed ? (
                 <Notice tone="warning" role="alert" variant="inline">
                   {t.albumCard.copyFailed}

@@ -3,7 +3,7 @@
 The long version of the [README](../README.md#what-it-does): every feature, by who it is for.
 
 - **Guests join by scanning.** A QR code, a six-character code, a first name if they
-  feel like it. No account, no download, no email.
+  feel like it, or a link on the couple's wedding site. No account, no download, no email.
 - **Table cards and a poster, ready to print.** From the event page, "Cartes et
   affiche" lays out A6 cards (four to a sheet), an A5 or an A4 poster with the QR code, the
   backup code and three lines of instructions, in the language of the evening, and prints it

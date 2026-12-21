@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QRCodeSVG } from 'qrcode.react'
 import { EventQrCard } from './EventQrCard'
+import { QR_PNG_SIZE } from '../siteSnippet/SiteSnippetDialog'
+import { buildEventSnippet } from '../siteSnippet/siteSnippet'
 import { fr } from '../../../lib/i18n/fr'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 
@@ -149,5 +151,103 @@ describe('EventQrCard', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: fr.app.close }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  describe('« Pour un site ou un faire-part » (spec 51)', () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    afterEach(() => {
+      if (original === undefined) Reflect.deleteProperty(navigator, 'clipboard')
+      else Object.defineProperty(navigator, 'clipboard', original)
+      vi.restoreAllMocks()
+    })
+
+    const renderOffering = (language: 'fr' | 'en' = 'fr') =>
+      renderWithProviders(
+        <EventQrCard
+          eventName="Camille & Sacha"
+          joinCode="H7K2QM"
+          joinUrl={JOIN_URL}
+          siteSnippet={{ slug: 'camille-et-sacha', language }}
+        />,
+      )
+    const openDialog = async () => {
+      await userEvent.click(screen.getByRole('button', { name: fr.admin.siteSnippet.button }))
+      return screen.findByRole('dialog')
+    }
+
+    it('has no button when the card is not told to offer it (a closed or archived evening)', () => {
+      renderCard()
+
+      expect(screen.queryByRole('button', { name: fr.admin.siteSnippet.button })).toBeNull()
+    })
+
+    it('opens a dialog with the text, in the evening’s language, and a read-only field', async () => {
+      renderOffering('en')
+      const dialog = await openDialog()
+
+      expect(within(dialog).getByText(fr.admin.siteSnippet.title)).toBeVisible()
+      const field = within(dialog).getByLabelText<HTMLTextAreaElement>(
+        fr.admin.siteSnippet.textLabel,
+      )
+      expect(field).toHaveAttribute('readonly')
+      expect(field.value).toBe(buildEventSnippet('en', JOIN_URL, 'H7K2QM').text)
+      expect(within(dialog).getByText(fr.admin.siteSnippet.rotateReminder)).toBeVisible()
+    })
+
+    it('copies the text, then the HTML, from their own tabs', async () => {
+      const writeText = vi.fn(async () => {})
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      renderOffering()
+      const dialog = await openDialog()
+      const { text, html } = buildEventSnippet('fr', JOIN_URL, 'H7K2QM')
+
+      await userEvent.click(within(dialog).getByRole('button', { name: fr.admin.siteSnippet.copy }))
+      await userEvent.click(within(dialog).getByRole('tab', { name: fr.admin.siteSnippet.htmlTab }))
+      await userEvent.click(within(dialog).getByRole('button', { name: fr.admin.siteSnippet.copy }))
+
+      expect(writeText).toHaveBeenNthCalledWith(1, text)
+      expect(writeText).toHaveBeenNthCalledWith(2, html)
+      expect((await screen.findAllByText(fr.admin.joinLinkCopied)).length).toBeGreaterThan(0)
+    })
+
+    it('leaves the field selected, and says so, where the browser refuses the clipboard', async () => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+      renderOffering()
+      const dialog = await openDialog()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: fr.admin.siteSnippet.copy }))
+
+      expect(await screen.findByText(fr.admin.joinLinkCopyFailed)).toBeVisible()
+      const field = within(dialog).getByLabelText<HTMLTextAreaElement>(
+        fr.admin.siteSnippet.textLabel,
+      )
+      expect(document.activeElement).toBe(field)
+      expect(field.selectionEnd - field.selectionStart).toBe(field.value.length)
+    })
+
+    it('downloads the QR as qr-<slug>.png, black on white, with a four-module quiet zone', async () => {
+      const toBlob = vi
+        .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+        .mockImplementation((done) => done(new Blob(['png'], { type: 'image/png' })))
+      Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:qr', configurable: true })
+      Object.defineProperty(URL, 'revokeObjectURL', { value: () => {}, configurable: true })
+      let named = ''
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        named = this.download
+      })
+      renderOffering()
+      const dialog = await openDialog()
+
+      const canvas = within(dialog).getByRole('img', { name: fr.admin.qrAlt('Camille & Sacha') })
+      expect(canvas).toHaveAttribute('width', String(QR_PNG_SIZE))
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: fr.admin.siteSnippet.downloadQr }),
+      )
+
+      expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png')
+      expect(named).toBe('qr-camille-et-sacha.png')
+    })
   })
 })

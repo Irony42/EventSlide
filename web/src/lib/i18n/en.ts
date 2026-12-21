@@ -1427,7 +1427,7 @@ export const en: UiText = {
     joinCode: 'Event code',
     rotateJoinCode: 'Change the code',
     rotateJoinCodeHint:
-      'The QR codes already printed and the link already sent will stop working: you will need to reprint them and send the link again. Guests who have already joined stay joined.',
+      'The QR codes already printed, and the link already sent or put on a website, will stop working: you will need to reprint them and send the link again. Guests who have already joined stay joined.',
     openWall: 'Open the screen',
     remoteTile: 'Remote',
     openModeration: 'Moderate',
@@ -2177,6 +2177,26 @@ export const en: UiText = {
     copyJoinLink: 'Copy the link',
     joinLinkCopied: 'Link copied.',
     joinLinkCopyFailed: 'The link could not be copied: select it by hand.',
+    siteSnippet: {
+      button: 'For a website or invitation',
+      title: 'Put the link on your wedding website or online invitation',
+      help: 'Paste it into a page of your site (Zola, Wix, Mariages.net…). Guests who open it before the party see that it has not started yet. After the party, this link leads nowhere: replace it with the album link.',
+      tabsLabel: 'Format to copy',
+      textTab: 'Text',
+      htmlTab: 'HTML',
+      textLabel: 'Text to paste',
+      htmlLabel: 'HTML to paste',
+      copy: 'Copy',
+      downloadQr: 'Download the QR (PNG)',
+      qrFailed: 'The QR image could not be created. Try again, or try another browser.',
+      rotateReminder:
+        'If you change the party code, this link will stop working: replace it on your site.',
+      albumFold: 'For your website or invitation',
+      albumHint:
+        'Paste the text or the HTML into a page of your site. Copy it now: once you leave this page, the link is not shown again.',
+      albumPasswordHint:
+        'This link has a password, which is not written anywhere here: a password pasted on a public site is no longer a password. Give it to your guests another way.',
+    },
     qrEnlarge: 'Show the QR code full size',
     qrEnlargedHint: 'Your guests scan this screen, or type the code.',
     /* The first visit's guided tour of this page (features/admin/eventTour.ts). */
@@ -6191,6 +6211,14 @@ export const en: UiText = {
     messageLabel: 'Your message',
     message: (eventName: string, url: string, until: string) =>
       `Thank you for making “${eventName}” such a lovely evening!\nAll the photos are here: ${url}\nThe link stays open until ${until}.`,
+    tabsLabel: 'Message format',
+    tabText: 'Text',
+    tabHtml: 'HTML for a website',
+    htmlLabel: 'HTML to paste',
+    copyHtml: 'Copy the HTML',
+    htmlCopied: 'HTML copied.',
+    siteHint:
+      'For a wedding website or an online invitation: paste the HTML into a page of your site. Copy it now: the link will not be shown again.',
     copyMessage: 'Copy the message',
     copied: 'Message copied.',
     copyFailed: 'Your browser would not copy. The message is selected: copy it by hand.',
