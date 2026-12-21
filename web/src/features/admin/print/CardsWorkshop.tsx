@@ -422,12 +422,12 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
       <div className={styles['screenOnly']}>
         <HostBreadcrumb slug={slug} page="print" eventName={event.name} />
       </div>
-      <div className={styles['screenOnly']}>{nav}</div>
       <div className={styles['head']}>
         <h1 className={styles['title']}>{t.admin.printKitTitle}</h1>
         {availability === 'unavailable' ? null : (
           <p className={styles['intro']}>{t.admin.printKitIntro}</p>
         )}
+        {nav}
       </div>
 
       {availability === 'unavailable' ? (

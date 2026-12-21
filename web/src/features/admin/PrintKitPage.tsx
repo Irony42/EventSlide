@@ -32,9 +32,9 @@ function TableSoon({ slug, nav }: { readonly slug: string; readonly nav: ReactNo
       <div className={styles['screenOnly']}>
         <HostBreadcrumb slug={slug} page="print" />
       </div>
-      <div className={styles['screenOnly']}>{nav}</div>
       <div className={styles['head']}>
         <h1 className={styles['title']}>{t.admin.printNavTable}</h1>
+        {nav}
       </div>
       <p className={styles['help']}>{t.admin.tableKitSoon}</p>
     </div>

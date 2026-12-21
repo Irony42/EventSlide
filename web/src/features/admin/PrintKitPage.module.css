@@ -9,7 +9,7 @@
 .page {
   /* What the shell takes above and below the workspace (header, host bar, footer, paddings, this
      page's own head): measured, the workspace is the rest of the window. */
-  --print-chrome: 17.5rem;
+  --print-chrome: 14rem;
   --print-rail: 5.25rem;
   --print-panel: 18rem;
   /* On a phone the event menu's tab bar steps aside on this page (eventLayout/), so our own bar
