@@ -147,7 +147,14 @@ export const placeBatchesOf = (
 }
 
 /** The collections, in the order the rail shows them. Each later one is one line here. */
-export const TABLE_COLLECTIONS = ['essentiel', 'hotel', 'jeux'] as const
+export const TABLE_COLLECTIONS = [
+  'essentiel',
+  'bistrot',
+  'ligne',
+  'marche',
+  'hotel',
+  'jeux',
+] as const
 export type TableCollection = (typeof TABLE_COLLECTIONS)[number]
 export const DEFAULT_TABLE_COLLECTION: TableCollection = 'essentiel'
 export const isTableCollection = (value: unknown): value is TableCollection =>
@@ -156,6 +163,9 @@ export const isTableCollection = (value: unknown): value is TableCollection =>
 /** The colour a collection draws in when the host picks none (`#rrggbb`), and the order of its look. */
 export const TABLE_COLLECTION_COLOURS: Readonly<Record<TableCollection, string>> = {
   essentiel: '#5b3fc4',
+  bistrot: '#b0272b',
+  ligne: '#e2ad00',
+  marche: '#bf3a2b',
   hotel: '#7a1f33',
   jeux: '#c4161c',
 }

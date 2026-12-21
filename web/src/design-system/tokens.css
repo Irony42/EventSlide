@@ -3119,3 +3119,51 @@
   --pd-font-franklin-text: 'Libre Franklin', 'Helvetica Neue', Arial, sans-serif;
   --pd-font-fraunces-text: 'Fraunces', ui-serif, Georgia, serif;
 }
+
+/* spec52 PR 6: the papers of the Marché table collection (a slate, a tea towel, kraft, ruled paper, a post-it). The mock-up's
+   colours, in oklch; the collection's own colour is the host's `--pd-color` (stripes, stitching, margin). */
+[data-print-card='table'] {
+  --pd-marche-script: 'Playwrite FR Moderne', 'Caveat', 'Segoe Print', cursive;
+  --pd-marche-hand: 'Shantell Sans', var(--pd-font-bricolage);
+  --pd-marche-linen: oklch(98.5% 0.004 95);
+  --pd-marche-linen-line: oklch(0% 0 0 / 0.022);
+  --pd-marche-slate: oklch(31% 0.006 200);
+  --pd-marche-slate-glow: oklch(100% 0 0 / 0.05);
+  --pd-marche-chalk: oklch(95.5% 0.01 95);
+  --pd-marche-wood: oklch(66% 0.07 70);
+  --pd-marche-kraft: oklch(79% 0.065 75);
+  --pd-marche-kraft-grain: oklch(48% 0.07 65 / 0.06);
+  --pd-marche-kraft-sheen: oklch(100% 0 0 / 0.07);
+  --pd-marche-kraft-ink: oklch(25% 0.03 70);
+  --pd-marche-pencil: oklch(36% 0.01 260);
+  --pd-marche-rule: oklch(86% 0.04 250);
+  --pd-marche-margin: color-mix(in oklch, var(--pd-color) 38%, var(--pd-paper));
+  --pd-marche-postit: oklch(90% 0.12 95);
+  --pd-marche-postit-ink: oklch(27% 0.04 85);
+}
+
+/* spec52 PR 4: the inks of the table collections Bistrot (`--bis-*`) and Ligne (`--lig-*`): the mock-up's own hexadecimal,
+   a printer's ink is not converted. The host's colour is the band, the stamp and the cover of Bistrot, the line and the
+   badges of Ligne (`--pd-color`, the ink laid on it `--pd-on-color`); nothing else follows it. */
+[data-print-card='table'] {
+  --bis-vert: #1e4a38;
+  --bis-laiton: #a07c35;
+  --bis-ardoise: #262b29;
+  --bis-craie: #f1efe7;
+  --bis-papier: #fffdf8;
+  --bis-encre: #1d1b18;
+  --bis-doux: #514a40;
+  --bis-gris: #8b8172;
+  --bis-bleu: #1f2a6b;
+  --bis-bois: #5a3b26;
+  --bis-boite: #fdfbf5;
+  --bis-boite-fond: #f3eddf;
+  --bis-allumette: #e9dcbd;
+  --lig-email: #1c3f8c;
+  --lig-email-clair: #2a56ad;
+  --lig-email-sombre: #163273;
+  --lig-cadre: #1e6a45;
+  --lig-encre: #161a22;
+  --lig-doux: #4c5260;
+  --lig-gris: #6b7180;
+}

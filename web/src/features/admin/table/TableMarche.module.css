@@ -1,0 +1,479 @@
+/*
+ * Marché (spec 52 §4): a greengrocer's slate and a kitchen drawer. The lengths are the mock-up's
+ * (`maquettes/table-defis-menu-2026-12-21`, `.mar-*`), in `cqw` of the face; the papers are tokens
+ * (`--pd-marche-*` in `tokens.css`). The collection's colour (`--pd-color`) draws the stripes, the
+ * stitching, the margin and the dashes; its dark shade (`--pd-tone`) carries the words laid in
+ * colour, so a pale choice never makes them pale.
+ *
+ * Hand-lettered faces are Latin only: a text they cannot draw gets `.plain` (Source Serif 4),
+ * whole, never half in one face and half in another. Playwrite is tall: its texts take a line box
+ * of 2em (the strict fit tolerates no overflow) and a negative margin gives the room back.
+ */
+
+/* The tea towel: 95 x 200 mm. */
+.menu {
+  padding: 7cqw 0 6cqw;
+  background-color: var(--pd-marche-linen);
+  background-image:
+    repeating-linear-gradient(0deg, var(--pd-marche-linen-line) 0 0.5cqw, transparent 0.5cqw 1cqw),
+    repeating-linear-gradient(90deg, var(--pd-marche-linen-line) 0 0.5cqw, transparent 0.5cqw 1cqw);
+  font-family: var(--bk-font-source-serif);
+}
+
+.stripes {
+  block-size: 9cqw;
+  flex: none;
+  background:
+    linear-gradient(var(--pd-color), var(--pd-color)) 0 0 / 100% 1.1cqw no-repeat,
+    linear-gradient(var(--pd-color), var(--pd-color)) 0 2.6cqw / 100% 3.6cqw no-repeat,
+    linear-gradient(var(--pd-color), var(--pd-color)) 0 7.7cqw / 100% 1.1cqw no-repeat;
+  opacity: 0.92;
+}
+
+.body {
+  flex: 1 1 0;
+  min-block-size: 0;
+  padding: 5cqw 9cqw 4cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 3.4cqw;
+  text-align: center;
+}
+
+.stitch {
+  flex: none;
+  inline-size: 66cqw;
+  block-size: 20cqw;
+  margin-inline: auto;
+  color: var(--pd-color);
+}
+
+.menuEvent {
+  min-block-size: 1.3em;
+  font-size: 4.8cqw;
+  font-style: italic;
+  line-height: 1.2;
+  max-block-size: 12.5cqw;
+}
+
+.courses {
+  font-size: 4.7cqw;
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 1em;
+}
+
+.courses h4 {
+  font-family: var(--pd-marche-script);
+  font-weight: 400;
+  font-size: 0.96em;
+  color: var(--pd-tone);
+  line-height: 2;
+  margin-block: -0.25em;
+}
+
+.or {
+  display: block;
+  font-style: italic;
+  font-size: 0.78em;
+  color: var(--pd-ink-soft);
+}
+
+/* No menu written yet: ruled lines to fill in by hand. */
+.blanks {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+
+.blanks > span {
+  display: block;
+  border-block-end: 0.3cqw dotted var(--pd-ink-soft);
+  block-size: 6cqw;
+}
+
+.patch {
+  flex: none;
+  display: flex;
+  gap: 3.5cqw;
+  align-items: center;
+  text-align: start;
+  margin-inline: 1cqw;
+  padding: 3cqw;
+  border: 0.45cqw dashed var(--pd-color);
+  border-radius: 1.6cqw;
+}
+
+.patchText {
+  align-self: stretch;
+  justify-content: center;
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.patchTitle {
+  min-block-size: 2.1em;
+  font-family: var(--pd-marche-script);
+  font-weight: 400;
+  font-size: 4.2cqw;
+  color: var(--pd-tone);
+  line-height: 2;
+  margin-block: -0.2em;
+  max-block-size: 10cqw;
+}
+
+.patchBody {
+  font-size: 3.9cqw;
+  line-height: 1.25;
+  max-block-size: 15cqw;
+}
+
+/* The shopping list: A6 or A5, ruled paper, a torn glue strip, a post-it for the code. */
+.defisIn {
+  background: var(--pd-paper);
+}
+
+.glue {
+  position: relative;
+  block-size: 7cqw;
+  flex: none;
+  background: var(--pd-color);
+}
+
+.glue::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1.2cqw;
+  block-size: 1.4cqw;
+  background: radial-gradient(circle at 1.2cqw 0, var(--pd-paper) 0.55cqw, transparent 0.65cqw) 0
+    0 / 2.4cqw 1.4cqw repeat-x;
+}
+
+.paper {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 5cqw 7cqw 5cqw 13cqw;
+  gap: 2.4cqw;
+  background-image: linear-gradient(
+    90deg,
+    transparent 10cqw,
+    var(--pd-marche-margin) 10cqw,
+    var(--pd-marche-margin) 10.35cqw,
+    transparent 10.35cqw
+  );
+}
+
+.listTitle {
+  font-family: var(--pd-marche-script);
+  font-weight: 400;
+  font-size: 6.4cqw;
+  color: var(--pd-tone);
+  line-height: 2;
+  margin-block: -0.25em;
+  max-block-size: 14cqw;
+}
+
+.listEvent {
+  font-family: var(--pd-marche-hand);
+  font-weight: 600;
+  font-size: 3.4cqw;
+  color: var(--pd-ink-soft);
+  margin-block-start: -2cqw;
+  line-height: 1.25;
+  max-block-size: 9cqw;
+}
+
+/* Rules every line, in `em`: they follow the size the fit gives the list, line for line. */
+.items {
+  font-family: var(--pd-marche-hand);
+  font-weight: 600;
+  font-size: 4.3cqw;
+  color: var(--pd-marche-pencil);
+  line-height: 1.7;
+  display: flex;
+  flex-direction: column;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 calc(1.7em - 0.07em),
+    var(--pd-marche-rule) calc(1.7em - 0.07em) 1.7em
+  );
+  margin-inline: -13cqw -7cqw;
+  padding-inline: 13cqw 7cqw;
+}
+
+.items li {
+  display: grid;
+  grid-template-columns: 1.3em 1fr;
+  gap: 0.5em;
+  align-items: start;
+}
+
+.items svg {
+  inline-size: 1.2em;
+  block-size: 1.2em;
+  margin-block-start: 0.22em;
+  color: var(--pd-marche-pencil);
+}
+
+.post {
+  flex: none;
+  align-self: flex-end;
+  inline-size: 82cqw;
+  margin-inline-end: -2cqw;
+  padding: 3cqw 3cqw 3.4cqw;
+  display: flex;
+  gap: 3cqw;
+  align-items: center;
+  background: var(--pd-marche-postit);
+  transform: rotate(-2.2deg);
+  box-shadow: 0 0.6cqw 1.4cqw var(--pd-shadow-soft);
+}
+
+.postText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--pd-marche-hand);
+  font-weight: 600;
+  color: var(--pd-marche-postit-ink);
+}
+
+.postTitle {
+  font-size: 4.6cqw;
+  line-height: 1.25;
+  max-block-size: 9cqw;
+}
+
+.postBody {
+  font-size: 3.8cqw;
+  line-height: 1.25;
+  max-block-size: 14cqw;
+}
+
+/* The recipe card: 63 x 88 mm. */
+.carte {
+  background: var(--pd-paper);
+  padding: 0 0 6cqw;
+}
+
+.head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 5cqw 7cqw 1.6cqw;
+  border-block-end: 0.7cqw solid var(--pd-color);
+}
+
+.recipeNumber {
+  font-family: var(--pd-marche-script);
+  font-weight: 400;
+  font-size: 6.2cqw;
+  color: var(--pd-tone);
+  line-height: 2;
+  margin-block: -0.25em;
+  max-block-size: 14cqw;
+}
+
+.recipeEvent {
+  font-size: 4cqw;
+  font-style: italic;
+  color: var(--pd-ink-soft);
+  line-height: 1.2;
+  max-block-size: 9cqw;
+}
+
+.lines {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 3cqw 7cqw 0;
+  gap: 2.4cqw;
+  font-family: var(--bk-font-source-serif);
+}
+
+.prompt {
+  font-weight: 700;
+  font-size: 8cqw;
+  line-height: 1.45;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 calc(1.45em - 0.06em),
+    var(--pd-marche-rule) calc(1.45em - 0.06em) 1.45em
+  );
+}
+
+.ingredients {
+  font-size: 4.2cqw;
+  line-height: 1.3;
+  font-style: italic;
+  max-block-size: 22cqw;
+}
+
+.ingredients b {
+  font-style: normal;
+  font-family: var(--pd-marche-hand);
+  font-weight: 600;
+}
+
+.cardFoot {
+  flex: none;
+  display: flex;
+  gap: 3cqw;
+  align-items: center;
+  padding: 3cqw 7cqw 0;
+  font-family: var(--bk-font-source-serif);
+}
+
+.cardFootText {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 4.5cqw;
+  line-height: 1.25;
+  max-block-size: 22cqw;
+}
+
+/* The price tag: the room side, a slate in a wooden frame (90 x 45 mm). */
+.front {
+  padding: 2.4cqw;
+  background: var(--pd-marche-wood);
+}
+
+.slate {
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4cqw 5cqw 3.4cqw;
+  border-radius: 1cqw;
+  background: var(--pd-marche-slate);
+  box-shadow: inset 0 0 6cqw var(--pd-marche-slate-glow);
+  color: var(--pd-marche-chalk);
+  font-family: var(--pd-marche-hand);
+}
+
+.top {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3cqw;
+}
+
+.tableMark {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  font-size: 3.8cqw;
+  line-height: 1.15;
+  max-block-size: 9cqw;
+}
+
+.category {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0.6cqw 2.6cqw;
+  border: 0.4cqw solid var(--pd-marche-chalk);
+  border-radius: 50%;
+  transform: rotate(-4deg);
+  white-space: nowrap;
+  font-size: 3.4cqw;
+  line-height: 1.3;
+}
+
+.name {
+  font-weight: 600;
+  font-size: 11.5cqw;
+  line-height: 1.04;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-shadow: 0 0 0.03em var(--pd-marche-chalk);
+}
+
+.price {
+  flex: none;
+  font-size: 3.5cqw;
+  line-height: 1.25;
+  text-align: end;
+  opacity: 0.9;
+}
+
+/* The label behind it, on kraft: the guest side. */
+.back {
+  flex-direction: row;
+  align-items: center;
+  gap: 4cqw;
+  padding: 5cqw 6cqw;
+  color: var(--pd-marche-kraft-ink);
+  background-color: var(--pd-marche-kraft);
+  background-image:
+    repeating-linear-gradient(
+      97deg,
+      var(--pd-marche-kraft-grain) 0 0.2cqw,
+      transparent 0.2cqw 1.1cqw
+    ),
+    repeating-linear-gradient(
+      -8deg,
+      var(--pd-marche-kraft-sheen) 0 0.15cqw,
+      transparent 0.15cqw 1.7cqw
+    );
+}
+
+.label {
+  flex: none;
+  padding: 1.5cqw;
+  border-radius: 1cqw;
+  background: var(--pd-paper);
+  box-shadow: 0 0.3cqw 0.8cqw var(--pd-shadow-soft);
+}
+
+.backText {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqw;
+  font-family: var(--bk-font-source-serif);
+}
+
+.hello {
+  font-family: var(--pd-marche-script);
+  font-weight: 400;
+  font-size: 5.4cqw;
+  line-height: 2;
+  margin-block: -0.25em;
+  max-block-size: 17cqw;
+}
+
+.say {
+  font-size: 3.6cqw;
+  line-height: 1.3;
+  max-block-size: 15cqw;
+}
+
+.meal {
+  font-family: var(--pd-marche-hand);
+  font-weight: 600;
+  font-size: 3.6cqw;
+  line-height: 1.25;
+  max-block-size: 9cqw;
+}
+
+/* A text the hand-lettered faces cannot draw is set whole in Source Serif 4. */
+.plain.plain,
+.plain.plain * {
+  font-family: var(--bk-font-source-serif);
+  font-style: normal;
+  font-weight: 700;
+}

@@ -106,9 +106,9 @@ export function TableSheets({
         const placeProps = {
           measure,
           qr: qr(),
+          mark: tableMarkOf(person.table, content.title),
           person,
           tableLabel: tableLabelOf(person.table),
-          mark: tableMarkOf(person.table, content.title),
         }
         return (
           <div className={styles['tent']}>
