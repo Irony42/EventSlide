@@ -1943,6 +1943,8 @@ export const fr = {
     tablePlacesNone: 'Personne n’a encore répondu oui.',
     tablePlacesNoneErased: 'Les réponses ont été effacées.',
     tablePlacesNoneAdded: 'Seuls les noms ajoutés seront imprimés.',
+    tablePlacesExampleNote:
+      'Ce marque-place est un exemple, il n’est pas imprimé : personne n’a encore répondu oui. Ajoutez des noms, ou attendez les réponses.',
     tablePlacesLead: 'Un marque-place pour chaque personne qui vient, accompagnants compris.',
     tablePlacesCount: (count: number) =>
       count === 1 ? '1 marque-place' : `${count} marque-places`,
@@ -4999,6 +5001,7 @@ export const fr = {
       placeMeal: (meal: string) => `Votre plat\u00a0: ${meal}`,
       companionOf: (first: string) => `Accompagnant de ${first}`,
       exampleMission: 'Votre plus belle photo de la soirée',
+      examplePerson: { first: 'Claire', last: 'Martin' },
       bistrot: {
         loyaltyTitle: 'Carte de fidélité',
         stampWords: 'Bon pour une photo',

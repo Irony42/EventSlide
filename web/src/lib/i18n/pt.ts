@@ -1427,6 +1427,8 @@ export const pt: UiText = {
     tablePlacesNone: 'Ninguém respondeu sim ainda.',
     tablePlacesNoneErased: 'As respostas foram apagadas.',
     tablePlacesNoneAdded: 'Só os nomes adicionados serão impressos.',
+    tablePlacesExampleNote:
+      'Este marcador de lugar é um exemplo e não é impresso: ninguém respondeu sim ainda. Adicione nomes ou aguarde as respostas.',
     tablePlacesLead: 'Um marcador de lugar para cada pessoa que vem, acompanhantes incluídos.',
     tablePlacesCount: (count: number) =>
       count === 1 ? '1 marcador de lugar' : `${count} marcadores de lugar`,
@@ -4132,6 +4134,7 @@ export const pt: UiText = {
       placeMeal: (meal: string) => `Seu prato: ${meal}`,
       companionOf: (first: string) => `Acompanhante de ${first}`,
       exampleMission: 'Sua melhor foto da festa',
+      examplePerson: { first: 'Ana', last: 'Souza' },
       bistrot: {
         loyaltyTitle: 'Cartão fidelidade',
         stampWords: 'Vale uma foto',

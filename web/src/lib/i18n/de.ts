@@ -2034,6 +2034,8 @@ export const de: UiText = {
     tablePlacesNone: 'Noch niemand hat zugesagt.',
     tablePlacesNoneErased: 'Die Antworten wurden gelöscht.',
     tablePlacesNoneAdded: 'Nur die hinzugefügten Namen werden gedruckt.',
+    tablePlacesExampleNote:
+      'Diese Tischkarte ist ein Beispiel und wird nicht gedruckt: Noch hat niemand zugesagt. Fügen Sie Namen hinzu oder warten Sie auf die Antworten.',
     tablePlacesLead: 'Eine Tischkarte für jede Person, die kommt, Begleitungen eingeschlossen.',
     tablePlacesCount: (count: number) => (count === 1 ? '1 Tischkarte' : `${count} Tischkarten`),
     tablePlacesFailed: 'Die Antworten konnten nicht gelesen werden.',
@@ -4355,6 +4357,7 @@ export const de: UiText = {
       placeMeal: (meal: string) => `Ihr Gericht: ${meal}`,
       companionOf: (first: string) => `Begleitung von ${first}`,
       exampleMission: 'Ihr schönstes Foto des Abends',
+      examplePerson: { first: 'Anna', last: 'Schmidt' },
       bistrot: {
         loyaltyTitle: 'Treuekarte',
         stampWords: 'Gut für ein Foto',

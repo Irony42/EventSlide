@@ -17,8 +17,9 @@ import { flushPromises } from '../../../testing/flushPromises'
  * choice gives way to a note, the board comes with its print reminder, and the sheet holds the
  * object (three hangers, or one board).
  */
-const start = async () => {
+const start = async (overrides: Parameters<typeof fakeApi>[0] = {}) => {
   const fake = fakeApi({
+    ...overrides,
     getEvent: vi.fn(async () =>
       anEventDto({ slug: 'camille-et-sacha', name: 'Camille & Sacha', status: 'live' }),
     ),
@@ -94,5 +95,69 @@ describe('the Essentiel collection', () => {
     await choose(fr.admin.tableCollectionNames.essentiel)
     await printPanel()
     expect(screen.getByRole('radio', { name: fr.admin.tableDefisA6 })).toBeVisible()
+  })
+})
+
+describe('the thumbnails of the Collection panel', () => {
+  it('draw each collection in its own design, not the chosen one, so the host sees it before choosing', async () => {
+    const { user } = await start()
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelObject }))
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.defis) }),
+    )
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelCollection }))
+    const thumb = (name: string) =>
+      screen.getByRole('button', { name: fr.admin.tableCollectionPreview(name) })
+    const names = fr.admin.tableCollectionNames
+    const kit = fr.printKit.tableKit
+
+    expect(within(thumb(names.essentiel)).getByText(kit.defisHeading)).toBeInTheDocument()
+    expect(within(thumb(names.ligne)).getByText(kit.ligne.defisTitle)).toBeInTheDocument()
+    expect(within(thumb(names.hotel)).getByText(kit.hotel.defisTitle)).toBeInTheDocument()
+    expect(within(thumb(names.jeux)).getByText(kit.jeux.boardTitle)).toBeInTheDocument()
+    for (const other of [names.ligne, names.hotel, names.jeux]) {
+      expect(within(thumb(other)).queryByText(kit.defisHeading)).toBeNull()
+    }
+  })
+})
+
+describe('the place cards when nobody has said yes yet', () => {
+  it('show an example card, never printed, and say how to add names', async () => {
+    const { user } = await start()
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelObject }))
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.places) }),
+    )
+    const note = screen.getByText(new RegExp(fr.admin.tablePlacesExampleNote.slice(0, 25)))
+    expect(note).toBeVisible()
+    const preview = screen.getByRole('region', { name: fr.admin.tableObjectPreview })
+    const example = fr.printKit.tableKit.examplePerson.first
+    expect(within(preview).getAllByText(new RegExp(example)).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: fr.admin.printKitPrint })).toBeDisabled()
+
+    await user.click(within(note).getByRole('button', { name: fr.admin.tablePlacesAdd }))
+    expect(screen.getByRole('tab', { name: fr.admin.tablePanelContent })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+})
+
+describe('the place cards when the replies could not be read', () => {
+  it('show no example and do not claim nobody has said yes', async () => {
+    const { user } = await start({
+      rsvps: vi.fn(async () => {
+        throw new Error('offline')
+      }),
+    })
+    await user.click(screen.getByRole('tab', { name: fr.admin.tablePanelObject }))
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.tableObjectNames.places) }),
+    )
+    expect(screen.queryByText(new RegExp(fr.admin.tablePlacesExampleNote.slice(0, 25)))).toBeNull()
+    const preview = screen.getByRole('region', { name: fr.admin.tableObjectPreview })
+    expect(
+      within(preview).queryByText(new RegExp(fr.printKit.tableKit.examplePerson.first)),
+    ).toBeNull()
   })
 })

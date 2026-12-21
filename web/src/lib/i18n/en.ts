@@ -1935,6 +1935,8 @@ export const en: UiText = {
     tablePlacesNone: 'Nobody has replied yes yet.',
     tablePlacesNoneErased: 'The replies have been erased.',
     tablePlacesNoneAdded: 'Only the names you add will be printed.',
+    tablePlacesExampleNote:
+      'This place card is an example and is not printed: nobody has said yes yet. Add names, or wait for the replies.',
     tablePlacesLead: 'A place card for everyone who comes, companions included.',
     tablePlacesCount: (count: number) => (count === 1 ? '1 place card' : `${count} place cards`),
     tablePlacesFailed: 'The replies could not be read.',
@@ -4222,6 +4224,7 @@ export const en: UiText = {
       placeMeal: (meal: string) => `Your dish: ${meal}`,
       companionOf: (first: string) => `${first}’s companion`,
       exampleMission: 'Your best photo of the evening',
+      examplePerson: { first: 'Emma', last: 'Wilson' },
       bistrot: {
         loyaltyTitle: 'Loyalty card',
         stampWords: 'Good for one photo',
