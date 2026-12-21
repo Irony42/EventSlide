@@ -2348,6 +2348,35 @@ export const es: UiText = {
     missionUnanswered: 'Todavía sin cumplir',
     missionsFull: (max: number) =>
       `${t.number(max)} misiones como máximo: es lo que mantiene la lista legible a diez metros.`,
+    missionIdeas: {
+      title: '¿Faltan ideas?',
+      occasionLegend: 'Ocasión',
+      occasions: {
+        any: 'Cualquier ocasión',
+        wedding: 'Boda',
+        birthday: 'Cumpleaños',
+        family: 'Fiesta familiar',
+        season: 'Fiestas de fin de año',
+        friends: 'Noche con amigos',
+        company: 'Empresa',
+      },
+      language: (language: string) => `Idioma de las ideas: ${language}, el de la fiesta.`,
+      add: 'Añadir',
+      addIdea: (idea: string) => `Añadir «${idea}»`,
+      added: 'Añadida',
+      evening: 'Toda la fiesta',
+      addSix: 'Añadir estas 6',
+      ideasAdded: (count: number) =>
+        t.count(count, {
+          one: `${t.number(count)} idea añadida`,
+          other: `${t.number(count)} ideas añadidas`,
+        }),
+      ideasAddedOf: (added: number, total: number) =>
+        t.count(added, {
+          one: `${t.number(added)} idea añadida de ${t.number(total)}`,
+          other: `${t.number(added)} ideas añadidas de ${t.number(total)}`,
+        }),
+    },
     shareLink: 'Compartir el álbum',
     shareLinkHint:
       'Un enlace para enviar después de la fiesta: las fotos publicadas, para descargar en resolución completa.',

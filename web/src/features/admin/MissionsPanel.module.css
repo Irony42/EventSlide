@@ -64,3 +64,10 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* The form and the ideas, in one column: with an empty list the ideas lead (`order`), and the
+   block does not change place in the tree when the first mission arrives. */
+.tail {
+  display: flex;
+  flex-direction: column;
+}

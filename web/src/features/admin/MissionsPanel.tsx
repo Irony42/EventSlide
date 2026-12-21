@@ -13,10 +13,14 @@ import { SelectField } from '../../design-system/components/SelectField'
 import { useMissions } from './hooks/useEventData'
 import { useCreateMission, useDeleteMission, useUpdateMission } from './hooks/useEventActions'
 import styles from './MissionsPanel.module.css'
-import type { MissionDto, MissionScope } from '../../lib/api/dto'
+import { parseLocale } from '../../lib/i18n/locale'
+import { MissionIdeasBlock } from './missions/MissionIdeasBlock'
+import { occasionForAmbiance } from './missions/missionIdeas'
+import type { EventDto, MissionDto, MissionScope } from '../../lib/api/dto'
 
 export interface MissionsPanelProps {
-  readonly slug: string
+  /** The evening: its address, the language its missions are written in, and the look that hints at the occasion. */
+  readonly event: Pick<EventDto, 'slug' | 'settings'>
 }
 
 /**
@@ -47,7 +51,8 @@ const MAX_MISSIONS = 12
 
 const isScope = (value: string): value is MissionScope => value === 'guest' || value === 'event'
 
-export function MissionsPanel({ slug }: MissionsPanelProps) {
+export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
+  const { slug } = eventInfo
   const t = useTranslations()
   const missions = useMissions(slug)
   const { reload } = missions
@@ -70,6 +75,8 @@ export function MissionsPanel({ slug }: MissionsPanelProps) {
 
   const list = missions.data ?? []
   const full = list.length >= MAX_MISSIONS && editing === null
+  // Ideas are written in the evening's language, not the console's: a mission is shown as typed.
+  const ideasLocale = parseLocale(eventInfo.settings.wallLanguage) ?? 'fr'
 
   const resetForm = () => {
     setPrompt('')
@@ -180,48 +187,66 @@ export function MissionsPanel({ slug }: MissionsPanelProps) {
         )}
       </Async>
 
-      <form className={styles['form']} onSubmit={submit} noValidate>
-        <Field
-          label={t.admin.missionPrompt}
-          hint={t.admin.missionPromptHint(60)}
-          {...(failure === null ? {} : { error: failure })}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              name="missionPrompt"
-              autoComplete="off"
-              required
-              value={prompt}
-              disabled={full}
-              onChange={(event) => setPrompt(event.target.value)}
-            />
-          )}
-        </Field>
-        <SelectField
-          label={t.admin.missionScope}
-          hint={t.admin.missionScopeHint}
-          value={scope}
-          options={scopeOptions}
-          disabled={full}
-          onChange={(value) => {
-            if (isScope(value)) setScope(value)
-          }}
-        />
-        <div className={styles['actions']}>
-          <Button type="submit" loading={create.busy || update.busy} disabled={full}>
-            {editing === null ? t.admin.missionAdd : t.admin.missionSave}
-          </Button>
-          {editing === null ? null : (
-            <Button variant="ghost" type="button" onClick={resetForm}>
-              {t.admin.missionCancel}
+      {/* One container for the form and the ideas, so the ideas can lead while the list is empty
+          (the host's blank page is the problem they solve) without moving in the tree: a remount
+          would forget the occasion they chose. */}
+      <div className={styles['tail']}>
+        <form className={styles['form']} onSubmit={submit} noValidate>
+          <Field
+            label={t.admin.missionPrompt}
+            hint={t.admin.missionPromptHint(60)}
+            {...(failure === null ? {} : { error: failure })}
+          >
+            {(control) => (
+              <TextInput
+                {...control}
+                name="missionPrompt"
+                autoComplete="off"
+                required
+                value={prompt}
+                disabled={full}
+                onChange={(event) => setPrompt(event.target.value)}
+              />
+            )}
+          </Field>
+          <SelectField
+            label={t.admin.missionScope}
+            hint={t.admin.missionScopeHint}
+            value={scope}
+            options={scopeOptions}
+            disabled={full}
+            onChange={(value) => {
+              if (isScope(value)) setScope(value)
+            }}
+          />
+          <div className={styles['actions']}>
+            <Button type="submit" loading={create.busy || update.busy} disabled={full}>
+              {editing === null ? t.admin.missionAdd : t.admin.missionSave}
             </Button>
-          )}
-        </div>
-        {/* Said once the list is full rather than as a permanent warning: it is the
+            {editing === null ? null : (
+              <Button variant="ghost" type="button" onClick={resetForm}>
+                {t.admin.missionCancel}
+              </Button>
+            )}
+          </div>
+          {/* Said once the list is full rather than as a permanent warning: it is the
             answer to a disabled control, not a rule the host needs while there is room. */}
-        {full ? <p className={styles['full']}>{t.admin.missionsFull(MAX_MISSIONS)}</p> : null}
-      </form>
+          {full ? <p className={styles['full']}>{t.admin.missionsFull(MAX_MISSIONS)}</p> : null}
+        </form>
+
+        <MissionIdeasBlock
+          slug={slug}
+          locale={ideasLocale}
+          initialOccasion={occasionForAmbiance(eventInfo.settings.theme.ambiance)}
+          prompts={list.map((mission) => mission.prompt)}
+          full={list.length >= MAX_MISSIONS}
+          explainFull={editing !== null}
+          empty={missions.data !== null && list.length === 0}
+          max={MAX_MISSIONS}
+          onChanged={reload}
+          onFailure={setFailure}
+        />
+      </div>
 
       <ConfirmDialog
         open={selected !== null}
