@@ -19,6 +19,7 @@ import { useEveryLocale } from '../../../lib/i18n/useEveryLocale'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { canManageEvent } from '../../../lib/eventLifecycle'
 import { previewPage } from '../../../lib/rsvp/rsvpSettings'
+import { MenuLine } from './MenuLine'
 import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
 import { useLeaveWarning } from '../hooks/useLeaveWarning'
@@ -399,6 +400,7 @@ function Workspace({
           disabled={archived}
           repliesOn={rsvp.settings === null ? null : rsvp.settings.enabled}
         />
+        {archived ? null : <MenuLine slug={slug} />}
         <section className={styles['look']} aria-labelledby={`${ids}-look`}>
           <h2 id={`${ids}-look`} className={styles['panelTitle']}>
             {text.lookTitle}

@@ -7,6 +7,7 @@ import type {
   PlaceFaceProps,
   TableCollectionDesign,
 } from './tableCollections'
+import { keepHyphens } from './keepHyphens'
 import styles from './TableEssentiel.module.css'
 
 /**
@@ -103,7 +104,7 @@ function PlaceFront({ measure, person, tableLabel }: PlaceFaceProps) {
   return (
     <TableFace className={styles['front'] ?? ''} kind="front" measure={measure}>
       <Txt grow className={styles['name']}>
-        {name}
+        {keepHyphens(name)}
       </Txt>
       {tableLabel === null ? null : <Txt className={styles['tableMark']}>{tableLabel}</Txt>}
     </TableFace>
@@ -117,7 +118,9 @@ function PlaceBack({ measure, qr, person }: PlaceFaceProps) {
       <FaceQr share={measure.qrShare}>{qr}</FaceQr>
       <div className={styles['backText']}>
         <Txt className={styles['hello']}>
-          {person.first === '' ? text.placeHelloNameless : text.placeHello(person.first)}
+          {keepHyphens(
+            person.first === '' ? text.placeHelloNameless : text.placeHello(person.first),
+          )}
         </Txt>
         <Txt className={styles['say']}>{text.placeSay}</Txt>
         {person.meal === null ? null : (

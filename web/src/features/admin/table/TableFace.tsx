@@ -65,7 +65,7 @@ export function Txt({
     <Tag
       data-text=""
       data-fit=""
-      data-fit-floor={floor.toFixed(3)}
+      data-fit-floor={(Math.ceil(floor * 1000) / 1000).toFixed(3)}
       data-fit-strict=""
       className={cx(grow ? styles['grow'] : styles['fixed'], className)}
     >

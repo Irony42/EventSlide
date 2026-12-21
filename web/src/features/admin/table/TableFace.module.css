@@ -61,3 +61,8 @@
   inline-size: 100%;
   block-size: auto;
 }
+
+/* A hyphenated name stays whole on its line (`keepHyphens`). */
+.keep {
+  white-space: nowrap;
+}

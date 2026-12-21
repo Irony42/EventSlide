@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../../app/HostEventsLink'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
@@ -112,11 +112,16 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const t = useTranslations()
   const api = useApi()
   const { data: event, loading, error, reload } = useEvent(slug)
+  const [params] = useSearchParams()
   const canManage = event !== null && canManageEvent(event.role)
   const data = useTableData(slug, canManage)
   const { reload: reloadData } = data
 
-  const [preferences, setPreferences] = useState<TablePreferences>(() => readTablePreferences(slug))
+  const [preferences, setPreferences] = useState<TablePreferences>(() => {
+    const saved = readTablePreferences(slug)
+    // The invitation editor's « Modifier » lands on the menu's content.
+    return params.get('object') === 'menu' ? { ...saved, object: 'menu', panel: 'content' } : saved
+  })
   const [view, setView] = useState<PrintView>(() => defaultViewOf('design'))
   const [draft, setDraft] = useState<MenuDraft | null>(null)
   const [subset, setSubset] = useState<'portrait' | 'landscape' | null>(null)
@@ -616,7 +621,12 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
               data-print="off"
             >
               {object === 'service' ? (
-                <div className={styles['gallery']}>
+                <div
+                  className={styles['gallery']}
+                  tabIndex={0}
+                  role="group"
+                  aria-label={t.admin.tableObjectNames.service}
+                >
                   {previewItems.map((page) => (
                     <figure key={page.object} className={styles['figure']}>
                       {sheetsFor([page])}
