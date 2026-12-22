@@ -13,6 +13,7 @@ const SECURITY = 'tests/e2e/security/tenant-isolation.spec.ts'
 const OFFLINE = 'tests/e2e/offline/upload-queue.spec.ts'
 const PERF = 'tests/e2e/perf/frame-budget.spec.ts'
 const HEAVY = 'tests/e2e/journeys/invite-designs-fit.spec.ts'
+const FIT = 'tests/e2e/journeys/table-designs-fit-hotel.spec.ts'
 const VISUAL = 'tests/e2e/visual/wall.spec.ts'
 
 describe('selectSpecs', () => {
@@ -59,10 +60,17 @@ describe('selectSpecs', () => {
   })
 
   it('keeps a matrix spec out of the five-times list and offers it on its own, to run once', () => {
-    expect(selectSpecs([HEAVY, JOURNEY], 'chromium-desktop')).toEqual([JOURNEY])
-    expect(selectSpecs([HEAVY, JOURNEY], 'chromium-desktop', true)).toEqual([HEAVY])
-    expect(selectSpecs([HEAVY, JOURNEY], 'webkit-mobile', true)).toEqual([HEAVY])
+    expect(selectSpecs([HEAVY, FIT], 'chromium-designs-fit')).toEqual([FIT])
+    expect(selectSpecs([HEAVY, FIT], 'chromium-designs-fit', true)).toEqual([HEAVY])
     expect(selectSpecs([JOURNEY], 'chromium-desktop', true)).toEqual([])
+  })
+
+  it('leaves the design-fit specs to their project, which is the only one that selects them', () => {
+    expect(selectSpecs([FIT, JOURNEY], 'chromium-designs-fit')).toEqual([FIT])
+    for (const project of ['chromium-desktop', 'webkit-mobile', 'chromium-offline']) {
+      expect(selectSpecs([FIT], project), project).toEqual([])
+      expect(selectSpecs([HEAVY], project, true), project).toEqual([])
+    }
   })
 
   it('selects nothing when nothing relevant changed', () => {
@@ -81,7 +89,7 @@ describe('run', () => {
 
   it('prints the heavy specs only with --heavy', () => {
     const stdin = `${HEAVY}\n${JOURNEY}\n`
-    expect(run(['--project', 'chromium-desktop', '--heavy'], stdin).lines).toEqual([HEAVY])
+    expect(run(['--project', 'chromium-designs-fit', '--heavy'], stdin).lines).toEqual([HEAVY])
     expect(run(['--project', 'chromium-desktop'], stdin).lines).toEqual([JOURNEY])
   })
 

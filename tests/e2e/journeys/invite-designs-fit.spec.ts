@@ -16,12 +16,6 @@ import { fr } from '../../../web/src/lib/i18n/fr'
  * (`degradedTooLong`); a text silently cut, on any other vector, is the failure. Chromium desktop only (the font metrics are the browser's).
  */
 
-// Playwright insists on a destructured first argument.
-// eslint-disable-next-line no-empty-pattern
-test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium-desktop', 'text metrics are a Chromium behaviour')
-})
-
 interface Vector {
   readonly title: string
   readonly venueName: string

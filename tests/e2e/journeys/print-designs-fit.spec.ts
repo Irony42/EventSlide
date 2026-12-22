@@ -15,12 +15,6 @@ import type { Page } from '@playwright/test'
  * case. Chromium desktop only (the font metrics are the browser's own).
  */
 
-// Playwright insists on a destructured first argument.
-// eslint-disable-next-line no-empty-pattern
-test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium-desktop', 'text metrics are a Chromium behaviour')
-})
-
 interface Vector {
   readonly title: string
   readonly tagline: string

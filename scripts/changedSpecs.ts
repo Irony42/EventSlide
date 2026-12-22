@@ -6,10 +6,10 @@
  * none. It has no dependency on purpose: the job decides whether it has anything to do before
  * it pays for `npm ci` and a browser, and Node 24 runs this file as it is.
  *
- * The rules mirror `playwright.config.ts`: the offline specs belong to `chromium-offline` and
- * to no other project, the frame-rate specs to `perf` (repeated beside other browsers, or five
- * times over, a frame rate means nothing), and the `@visual` specs are compared by the visual
- * job against the merge base, not repeated.
+ * The rules mirror `playwright.config.ts`: the offline specs belong to `chromium-offline` and the
+ * `*-designs-fit*` ones to `chromium-designs-fit`, and to no other project, the frame-rate specs to
+ * `perf` (repeated beside other browsers, or five times over, a frame rate means nothing), and the
+ * `@visual` specs are compared by the visual job against the merge base, not repeated.
  *
  * A spec that is a matrix of its own (hundreds of tests of several seconds each) cannot be run five
  * times inside the job's time box: it is listed in `HEAVY_SPECS` and runs once, with the same
@@ -22,13 +22,22 @@ export const HEAVY_SPECS: readonly string[] = ['tests/e2e/journeys/invite-design
 
 const SPEC = /^tests\/e2e\/(?:.+\/)?[^/]+\.spec\.ts$/
 
+/** The project that alone runs a spec, or undefined for a journey, which every journey project runs. */
+function ownerOf(file: string): string | undefined {
+  if (file.startsWith('tests/e2e/offline/')) return 'chromium-offline'
+  if (/^tests\/e2e\/journeys\/[^/]*-designs-fit[^/]*$/.test(file)) return 'chromium-designs-fit'
+  return undefined
+}
+
+const OWNERS: readonly string[] = ['chromium-offline', 'chromium-designs-fit']
+
 export function selectSpecs(changed: readonly string[], project: string, heavy = false): string[] {
   const specs = changed.map((file) => file.replaceAll('\\', '/')).filter((file) => SPEC.test(file))
   const wanted = specs.filter((file) => {
     if (file.startsWith('tests/e2e/perf/') || file.startsWith('tests/e2e/visual/')) return false
     if (HEAVY_SPECS.includes(file) !== heavy) return false
-    const offline = file.startsWith('tests/e2e/offline/')
-    return project === 'chromium-offline' ? offline : !offline
+    const owner = ownerOf(file)
+    return owner === undefined ? !OWNERS.includes(project) : owner === project
   })
   return [...new Set(wanted)].sort()
 }
