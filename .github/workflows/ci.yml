@@ -34,8 +34,14 @@ env:
   E2E_HOOKS: '1'
 
 jobs:
-  quality:
-    name: Lint, typecheck, unit and integration tests
+  # No job on the critical path `needs` another: `static`, the `unit` shards, the `e2e-shard` matrix
+  # and `visual` are all queued with the run (a few still wait for a runner, see below). The browsers used to wait for the whole
+  # of `quality`, 18 to 30 minutes of a pull request's 53 (median of December 2026), to save runner
+  # minutes on a branch that fails to lint. The jobs that are short, or not required (`image`,
+  # `quarantine`, `repeat-changed-specs`), wait for `static` alone: GitHub runs a limited number of
+  # jobs at once, and those must not take a runner from a job the pull request is waiting on.
+  static:
+    name: Lint, typecheck and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,11 +72,6 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # No --passWithNoTests. 1.0's CI was green with zero test files; an empty suite
-      # must fail this job.
-      - name: Tests with coverage gates
-        run: npm run test:coverage
-
       - name: Build
         run: npm run build
 
@@ -82,8 +83,105 @@ jobs:
           REQUIRE_BUILT_ASSETS: '1'
         run: npx vitest run src/interface/http/clientCache.test.ts --project server
 
+  unit:
+    # The unit and integration tests, split by file over four runners. Each shard writes a Vitest
+    # blob (its results and its coverage); `quality` merges the four and holds the coverage gates.
+    # A shard only sees its own part of the coverage, so `vitest.config.ts` leaves the gates out
+    # when `--shard` is on the command line. `quality` counts the blobs it expects;
+    # scripts/ciQuality.test.ts keeps that number equal to this matrix.
+    name: Unit and integration tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        # Retried once for the reason given in `static`.
+        run: npm ci || npm ci
+
+      # No --passWithNoTests. 1.0's CI was green with zero test files; an empty suite
+      # must fail this job.
+      - name: Tests of this shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          npm run test:coverage -- --shard="$SHARD/$SHARDS" --coverage.reporter=text-summary \
+            --reporter=default --reporter=github-actions --reporter=blob \
+            --outputFile.blob="blob-report/unit-$SHARD.json"
+
+      - name: Upload the results for the merge
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-blob-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 7
+          # A re-run of a failed shard replaces the file of the first attempt.
+          overwrite: true
+
+  quality:
+    # The required status check, under the name branch protection knows. It answers for `static`
+    # and for every `unit` shard, then judges the coverage of the whole suite.
+    #
+    # `if: always()` and an explicit failure, never a skip: a skipped required check counts as
+    # passing, so a red shard would otherwise let the merge through.
+    name: Lint, typecheck, unit and integration tests
+    runs-on: ubuntu-latest
+    needs: [static, unit]
+    if: always()
+    steps:
+      - name: The static checks and every test shard passed
+        env:
+          STATIC: ${{ needs.static.result }}
+          UNIT: ${{ needs.unit.result }}
+        run: |
+          echo "static: $STATIC, unit: $UNIT"
+          if [ "$STATIC" != success ] || [ "$UNIT" != success ]; then
+            echo "::error::static is $STATIC and unit is $UNIT; both must be success."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        # Retried once for the reason given in `static`.
+        run: npm ci || npm ci
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unit-blob-*
+          path: blob-report
+          merge-multiple: true
+
+      - name: Coverage gates over every shard
+        # Runs no test: it reads the four blobs and applies the thresholds of vitest.config.ts to
+        # the merged coverage. The count is checked first, because a missing blob is also a set of
+        # tests nobody reported.
+        env:
+          SHARDS: '4'
+        run: |
+          found="$(find blob-report -name 'unit-*.json' | wc -l | tr -d '[:space:]')"
+          if [ "$found" -ne "$SHARDS" ]; then
+            echo "::error::expected $SHARDS shard reports, found $found."
+            exit 1
+          fi
+          npm run test:coverage -- --merge-reports=blob-report
+
       - name: Upload coverage
-        if: always()
+        if: always() && hashFiles('coverage/**') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
@@ -101,7 +199,7 @@ jobs:
     # checks and what a person can check cannot drift apart.
     name: Container image
     runs-on: ubuntu-latest
-    needs: quality
+    needs: static
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -133,7 +231,6 @@ jobs:
     # browser and its system packages; the Playwright container below holds both, so what is left
     # to wait on is the image pull and a run of about ten minutes, and the bound stays as a net.
     timeout-minutes: 55
-    needs: quality
     # The official Playwright image of the exact @playwright/test version in package-lock.json
     # (scripts/ciContainer.test.ts holds the two together): the browsers, their system packages and
     # the fonts are in it, so the runner no longer decides them and no step installs them. `HOME` is
@@ -265,8 +362,8 @@ jobs:
     # exists and succeeded.
     #
     # `if: always()` and an explicit failure, never a skip: a skipped required check counts as
-    # passing, so when `quality` fails (and every shard is skipped) a skipped gate would let the
-    # merge through on the strength of nothing having run. The shard jobs are found by name through
+    # passing, so if the shards never ran (a cancelled run) a skipped gate would let the merge
+    # through on the strength of nothing having run. The shard jobs are found by name through
     # the API because `needs.e2e-shard.result` is one verdict for the whole matrix, and a red
     # chromium-mobile shard must not turn the chromium-desktop check red.
     name: End-to-end (${{ matrix.project }})
@@ -318,7 +415,7 @@ jobs:
     # an `npm ci` and a note in the summary.
     name: Quarantined end-to-end tests (non-blocking)
     runs-on: ubuntu-latest
-    needs: quality
+    needs: static
     continue-on-error: true
     timeout-minutes: 45
     # The same image and settings as the shards (see e2e-shard), so a quarantined test fails for
@@ -423,7 +520,7 @@ jobs:
     name: Repeat changed specs (${{ matrix.project }})
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    needs: quality
+    needs: static
     timeout-minutes: 45
     # The image of the shards, for the same reason. `git` is in it, which the full-history checkout
     # and the diff against the base branch need.
@@ -566,7 +663,6 @@ jobs:
     # than present and asserting nothing, which is the failure this job exists to undo.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    needs: quality
     # In the Playwright image too: both renders happen in this one job, so they share its fonts
     # whichever image carries them, and the committed baselines are never compared here (see
     # above), so the image changing the rasterisation cannot invalidate them. What the container
@@ -734,7 +830,7 @@ jobs:
 
       - name: Compare the wall against the merge base
         if: env.COMPARABLE == '1'
-        # Two passes, and the first one is not the gate.
+        # One pass when nothing is new, two when something is.
         #
         # A visual test *added* by this pull request has no before — the merge base
         # could not have rendered it. Playwright's answer to a missing snapshot is to
@@ -745,10 +841,12 @@ jobs:
         #
         # So pass one writes only the snapshots that are absent — `missing` never
         # rewrites one that exists, so every baseline the merge base rendered survives
-        # untouched — and its exit code is deliberately ignored. Pass two is the gate: a
-        # plain comparison where a pre-existing baseline still holds the merge base's
-        # pixels, so a regression fails, and a newly added test compares against its own
-        # first render, so it passes.
+        # untouched, and is compared. If pass one is green, every snapshot existed and every
+        # one matched, which is the whole question, so it ends there. If it is red, a snapshot
+        # was missing or a comparison failed, and pass two decides which: a plain comparison
+        # where a pre-existing baseline still holds the merge base's pixels, so a regression
+        # fails again, and a newly added test compares against its own first render, so it
+        # passes.
         #
         # The hole this could open — every baseline missing, pass two comparing the head
         # against itself and asserting nothing — is the one the count guard above
@@ -756,8 +854,7 @@ jobs:
         run: |
           rm -rf tests/e2e/__screenshots__
           cp -R "$RUNNER_TEMP/visual-baseline" tests/e2e/__screenshots__
-          npm run test:e2e:visual -- --update-snapshots=missing || true
-          npm run test:e2e:visual
+          npm run test:e2e:visual -- --update-snapshots=missing || npm run test:e2e:visual
 
       - name: Upload report
         if: failure()
