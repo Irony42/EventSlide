@@ -19,7 +19,7 @@ import { endpaperLeaves } from './bookEndpapers'
 import { byArrival } from './bookInput'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES, BOOK_MAX_TEXT_PAGES, maxDraftPages } from './bookLimits'
-import { MAX_CHAPTERS } from './bookChapters'
+import { MAX_CHAPTERS, type PlanChapter } from './bookChapters'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import {
   MISSION_MAX_CHAPTERS,
@@ -112,6 +112,8 @@ export type BookEdit =
       /** The pages as they were, in order. */
       readonly pages: readonly PlanPage[]
       readonly edits: Partial<BookEdits>
+      /** The chapters as they were, when the operation changed one: a chapter that lost its last photograph is not in the plan any more. */
+      readonly chapters?: readonly PlanChapter[] | undefined
       /** What the operation added to and took from `removedPhotos`. */
       readonly removed: { readonly added: readonly PhotoId[]; readonly dropped: readonly PhotoId[] }
     }
@@ -911,7 +913,11 @@ const regionOf = (before: readonly PlanPage[], after: readonly PlanPage[]) => {
   }
 }
 
-/** The operation that takes `after` back to `before`. */
+/**
+ * The operation that takes `after` back to `before`, page ids included. The undos of the operations made earlier name those
+ * ids: an operation that can move a page or a blank answers with this, never with its own name, or the book it gives
+ * back would hold a blank under a new id and the next undo would be refused.
+ */
 const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
   const region = regionOf(before.plan.pages, after.plan.pages)
   const patch: Record<string, unknown> = {}
@@ -928,11 +934,25 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
     replace: region.after.map(idOf),
     pages: region.before,
     edits: patch as Partial<BookEdits>,
+    ...(sameJson(before.plan.chapters, after.plan.chapters)
+      ? {}
+      : { chapters: before.plan.chapters }),
     removed: {
       added: now.filter((id) => !was.includes(id)),
       dropped: was.filter((id) => !now.includes(id)),
     },
   }
+}
+
+/** Are `chapters` the ones the openings of `pages` name, all of them and in order? A book with no opening has one at most. */
+const areChaptersOf = (pages: readonly PlanPage[], chapters: readonly PlanChapter[]): boolean => {
+  const named = new Set(pages.flatMap((page) => page.chapter ?? []))
+  return (
+    chapters.every((chapter, position) => chapter.index === position) &&
+    (named.size === 0
+      ? chapters.length <= 1
+      : named.size === chapters.length && chapters.every((chapter) => named.has(chapter.index)))
+  )
 }
 
 /** Where the crop of a photograph the host has not framed is centred (the renderer's own default). */
@@ -1046,10 +1066,8 @@ export const applyBookEdit = (
       ) {
         return invalid('text')
       }
-      return done(withEdits({ dedication: value }), {
-        op: 'setDedication',
-        value: edits.dedication,
-      })
+      // Its page moves the blanks after it: the undo is a `restore`.
+      return done(withEdits({ dedication: value }))
     }
     case 'setTextPage': {
       const entry = edits.textPages.find((candidate) => candidate.id === edit.id)
@@ -1116,7 +1134,10 @@ export const applyBookEdit = (
     case 'ackProof': {
       const acked = edit.acked !== false
       const acks = [...draft.acks.filter((key) => key !== edit.key), ...(acked ? [edit.key] : [])]
-      return done({ ...draft, acks }, { op: 'ackProof', key: edit.key, acked: !acked })
+      return done(
+        { ...draft, acks },
+        { op: 'ackProof', key: edit.key, acked: draft.acks.includes(edit.key) },
+      )
     }
     case 'restorePhoto': {
       if (!edits.removedPhotos.includes(edit.photoId)) return invalid('photo')
@@ -1144,6 +1165,15 @@ export const applyBookEdit = (
       const at = edit.after === null ? 0 : rest.findIndex((page) => idOf(page) === edit.after) + 1
       const merged = [...rest.slice(0, at), ...edit.pages, ...rest.slice(at)]
       if (!isBookOfTheAlbum(merged, facts)) return invalid('pages')
+      // The chapters may have moved since (a guest took the last photograph of one): the draft's own are kept then, and an
+      // opening that names none of them makes the undo of another book.
+      const chapters =
+        edit.chapters !== undefined && areChaptersOf(merged, edit.chapters)
+          ? edit.chapters
+          : draft.plan.chapters
+      if (merged.some((page) => page.chapter !== undefined && page.chapter >= chapters.length)) {
+        return conflict()
+      }
       // A photograph the host removed since the operation stays removed: `repairDraft` takes it off the restored pages.
       const removedPhotos = [
         ...edits.removedPhotos.filter((id) => !edit.removed.added.includes(id)),
@@ -1151,7 +1181,7 @@ export const applyBookEdit = (
       ]
       return done({
         ...draft,
-        plan: { ...draft.plan, pages: merged },
+        plan: { ...draft.plan, chapters, pages: merged },
         edits: { ...edits, ...edit.edits, removedPhotos },
       })
     }

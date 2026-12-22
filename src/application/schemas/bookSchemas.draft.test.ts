@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyEdits, BOOK_EDIT_LIMITS } from '../../domain/book/bookDraft'
+import { MAX_CHAPTERS } from '../../domain/book/bookChapters'
 import { applyBookEdit } from '../../domain/book/bookEditPlan'
 import { findCase } from '../../domain/book/testing/draftFixtures'
 import { bookEditSchema, bookEditsSchema, bookPlanSchema, bookProofAcksSchema } from './bookSchemas'
@@ -196,6 +197,38 @@ describe('the undo of a hidden mission (spec 49)', () => {
     )
     expect(bookPlanSchema.safeParse({ ...plan, histogramStart: -1 }).success).toBe(false)
     expect(bookPlanSchema.safeParse({ ...plan, histogramStart: 1.5 }).success).toBe(false)
+  })
+})
+
+describe('the undo of a chapter that went', () => {
+  const { draft } = findCase((c) => c.draft.plan.chapters.length >= 2)
+  const [chapter] = draft.plan.chapters
+  const restore = (chapters: unknown) => ({
+    op: 'restore',
+    after: null,
+    replace: [],
+    pages: [],
+    edits: {},
+    chapters,
+    removed: { added: [], dropped: [] },
+  })
+  const takes = (chapters: unknown): boolean => bookEditSchema.safeParse(restore(chapters)).success
+
+  it('takes the chapters of a plan, or none', () => {
+    expect(bookEditSchema.parse(restore(draft.plan.chapters))).toMatchObject({
+      chapters: draft.plan.chapters,
+    })
+    expect(takes(undefined)).toBe(true)
+  })
+
+  it.each([
+    ['more chapters than a book has', Array(MAX_CHAPTERS + 1).fill(chapter)],
+    ['a start no date can hold', [{ ...chapter, startMs: 9e15 }]],
+    ['an end no date can hold', [{ ...chapter, endMs: -1 }]],
+    ['words beside the ids', [{ ...chapter, label: 'guest words' }]],
+    ['a moment that is not an id', [{ ...chapter, programmeMomentId: 'La cérémonie' }]],
+  ])('refuses %s', (_name, chapters) => {
+    expect(takes(chapters)).toBe(false)
   })
 })
 

@@ -14,6 +14,7 @@ import {
   type BookEdits,
   type BookNotice,
 } from '../../domain/book/bookDraft'
+import { MAX_CHAPTERS } from '../../domain/book/bookChapters'
 import type { BookEdit } from '../../domain/book/bookEditPlan'
 import { BOOK_MAX_TEXT_PAGES } from '../../domain/book/bookLimits'
 import { BOOK_PRINT_PRESETS } from '../../domain/book/bookPrintPresets'
@@ -87,31 +88,31 @@ const planPageSchema = z
     }
   })
 
+const planChapterShape = {
+  index: count,
+  startMs: z.number().int(),
+  endMs: z.number().int(),
+  photoCount: count,
+  title: z.strictObject({
+    weekday: z.number().int().min(0).max(6).nullable(),
+    moment: z.enum(['morning', 'afternoon', 'evening', 'night']),
+    continued: z.boolean(),
+  }),
+  // Spec 47: the id of a programme moment (eight hex characters), never its words.
+  programmeMomentId: z
+    .string()
+    .regex(/^[0-9a-f]{8}$/)
+    .optional(),
+  firstPage: z.number().int().min(1),
+}
+
 /**
  * The plan: ids and numbers, nothing a guest wrote. Anything else, or any other key, is refused
  * at both ends, so a plan can never smuggle text into the table or out of it.
  */
 export const bookPlanSchema: z.ZodType<BookPlan, unknown> = z
   .object({
-    chapters: z.array(
-      z.strictObject({
-        index: count,
-        startMs: z.number().int(),
-        endMs: z.number().int(),
-        photoCount: count,
-        title: z.strictObject({
-          weekday: z.number().int().min(0).max(6).nullable(),
-          moment: z.enum(['morning', 'afternoon', 'evening', 'night']),
-          continued: z.boolean(),
-        }),
-        // Spec 47: the id of a programme moment (eight hex characters), never its words.
-        programmeMomentId: z
-          .string()
-          .regex(/^[0-9a-f]{8}$/)
-          .optional(),
-        firstPage: z.number().int().min(1),
-      }),
-    ),
+    chapters: z.array(z.strictObject(planChapterShape)),
     pages: z.array(planPageSchema),
     selectedCount: count,
     counts: z.strictObject({
@@ -231,6 +232,8 @@ export const bookNoticesSchema: z.ZodType<readonly BookNotice[], unknown> = z
   )
   .max(1000)
 
+/** An instant a photograph can have (ms, up to the year 9999): the hours of a chapter are drawn from it. */
+const instant = z.number().int().min(0).max(253_402_300_799_999)
 const pageRef = z.string().min(1).max(32)
 const slotRef = z.strictObject({ page: pageRef, slot: z.number().int().min(0).max(35) })
 const photoId = id.transform(asPhotoId)
@@ -319,6 +322,10 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
       textPages: bookEditsPartial('textPages'),
       hiddenMissions: bookEditsPartial('hiddenMissions'),
     }),
+    chapters: z
+      .array(z.strictObject({ ...planChapterShape, startMs: instant, endMs: instant }))
+      .max(MAX_CHAPTERS)
+      .optional(),
     removed: z.strictObject({
       added: z.array(photoId).max(5000),
       dropped: z.array(photoId).max(5000),
