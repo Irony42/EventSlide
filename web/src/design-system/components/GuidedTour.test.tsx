@@ -304,6 +304,47 @@ describe('GuidedTour on two layouts', () => {
     expect(await shown('Onglets')).toHaveAttribute('data-sheet', 'top')
   })
 
+  it('takes its own width again when a phone sheet becomes a bubble in one resize', async () => {
+    layOut({ width: 744, height: 1133 })
+    // A region too tall for a bubble above or below, with 487 px beside it on the wide screen.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      top: 10,
+      left: 20,
+      width: 600,
+      height: 700,
+    } as DOMRect)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(217)
+    // The sheet is as wide as the screen; the bubble is 352 px.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.style.inlineSize !== '') return Number.parseFloat(this.style.inlineSize)
+      return this.dataset['sheet'] === undefined ? 352 : 728
+    })
+    renderWithProviders(
+      <>
+        <section data-tour="card">Carte</section>
+        <GuidedTour
+          open
+          steps={[{ id: 'card', targets: ['card'], title: 'La carte', body: 'Ici.' }]}
+          onFinish={() => undefined}
+          onDismiss={() => undefined}
+        />
+      </>,
+    )
+    expect(await shown('La carte')).toHaveAttribute('data-sheet')
+
+    vi.stubGlobal('innerWidth', 1133)
+    vi.stubGlobal('innerHeight', 744)
+    window.dispatchEvent(new Event('resize'))
+
+    await waitFor(() => {
+      const tour = screen.getByRole('dialog', { name: 'La carte' })
+      expect(tour).toHaveAttribute('data-side', 'right')
+      expect(tour.style.inlineSize).toBe('')
+    })
+  })
+
   const steps: readonly TourStep[] = [
     { id: 'welcome', targets: [], title: 'Bienvenue', body: 'Un tour ?' },
     { id: 'side', targets: ['side'], title: 'Menu latéral', body: 'Laptop.' },
