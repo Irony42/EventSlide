@@ -180,6 +180,7 @@ be inferred:
 | [docs/TESTING.md](docs/TESTING.md)             | Six test rings and which one a given test belongs in                                 |
 | [docs/SECURITY.md](docs/SECURITY.md)           | The threat model, written around who is actually in the room                         |
 | [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Tokens, primitives, and the accessibility contract                                   |
+| [docs/FONTS.md](docs/FONTS.md)                 | The font families shipped, and which surface draws each                              |
 | [docs/API.md](docs/API.md)                     | The HTTP contract                                                                    |
 | [docs/ROADMAP.md](docs/ROADMAP.md)             | What comes next, and what will never be built                                        |
 | [docs/adr/](docs/adr/)                         | Why the architecture is the way it is, including the alternatives that lost          |
