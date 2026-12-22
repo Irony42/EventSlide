@@ -3,6 +3,7 @@ import type { ClientRole } from '../clients/clientRole'
 import type { EmailAddress } from '../users/emailAddress'
 import type { AccountTokenEventRole } from '../users/accountToken'
 import type { OutgoingMail } from './outgoingMail'
+import { looksLikePhoneNumber } from '../shared/phoneNumber'
 import { toSingleLine } from '../shared/plainText'
 
 /**
@@ -277,11 +278,8 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
 }
 
 /**
- * Something a mail client would turn into a link or a number to call: a scheme, `www.`, an address
- * (`@`), a dot between letters (`pay-here.example`), or nine digits or more in a row, single spaces,
- * dots or dashes allowed between them (`01 23 45 67 89`, `+33.6.12.34.56.78`). A slash is not a
- * separator, and eight digits are not enough, so a date (`12/06/2026`, `12.06.2026`) or a span of
- * two years (`2025-2026`) is not a number to call; a French number has ten, a Belgian one nine.
+ * Something a mail client would turn into a link: a scheme, `www.`, an address (`@`), a dot between
+ * letters (`pay-here.example`). A number to call is `looksLikePhoneNumber`'s to find.
  *
  * Both err on the side of leaving a name out, on purpose: a dot glued between two words
  * (`St.Louis`) or a run of three years reads as a lure here, and the mail then says "an event",
@@ -290,7 +288,6 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
  * that is plain text with one link of the box's own.
  */
 const LINKISH = /:\/\/|www\.|@|\p{L}\.\p{L}{2}/iu
-const PHONEISH = /\p{Nd}(?:[ .-]?\p{Nd}){8,}/u
 
 /**
  * The target's name as the mail may print it, or `null` when it must not be printed.
@@ -308,7 +305,7 @@ export const printableName = (raw: string): string | null => {
   // Judged on the compatibility form, printed as written: NFKC folds the fullwidth dot, at sign and
   // digits (`．`, `＠`, `０１`) that some clients link or dial like their ASCII twins.
   const judged = name.normalize('NFKC')
-  if (name === '' || LINKISH.test(judged) || PHONEISH.test(judged)) return null
+  if (name === '' || LINKISH.test(judged) || looksLikePhoneNumber(name)) return null
   return name
 }
 

@@ -14,7 +14,7 @@ import type { OutgoingMail } from './outgoingMail'
  *
  * **A template receives {@link GuestMailFacts} and nothing wider.** Nothing a guest typed (name, companions, diet,
  * message, answers to the questions, the word of an absent guest) is in it, and of what the host typed only the title and
- * the venue's name, each **one line, 80 characters, `null` when it holds a web address** (`guestMailSafeLine`): never the
+ * the venue's name, each **one line, 80 characters, `null` when it holds a web address or a phone number** (`guestMailSafeLine`): never the
  * postal address, the programme or the host's word. The form is public, an address may be typed by a third party, and a host
  * who signed up alone must not make our relay carry a text of their choosing. Every fact is built by {@link guestMailBase}
  * and {@link receiptDetails}, so the filtering is not the caller's to remember.

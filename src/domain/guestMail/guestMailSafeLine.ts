@@ -1,3 +1,4 @@
+import { looksLikePhoneNumber } from '../shared/phoneNumber'
 import { characterCount, toSingleLine } from '../shared/plainText'
 import { SAFE_LINE_MAX_CHARS } from './guestMailLimits'
 
@@ -9,9 +10,9 @@ const LOOKS_LIKE_AN_ADDRESS = /:\/\/|\bwww\.|[\p{L}\p{N}-]\.\p{L}{2,}|@/iu
 
 /**
  * The host's own words a guest mail may repeat (spec 45, principle 3): the title and the venue's name, **on one line,
- * 80 characters at most, and `null` when they contain a web address or a domain**. The template then says "votre
+ * 80 characters at most, and `null` when they contain a web address, a domain or a phone number**. The template then says "votre
  * invitation" or leaves the venue out. The public form lets anyone give an address, and a host who signed up on their
- * own must not be able to make our relay carry a link of their choosing.
+ * own must not be able to make our relay carry a link, or a number to call, of their choosing.
  */
 /**
  * The line as a mail client would read an address in it: compatibility forms folded (full-width letters, `＠`, `．`)
@@ -24,6 +25,7 @@ export const guestMailSafeLine = (text: string | null | undefined): string | nul
   if (text === null || text === undefined) return null
   const line = toSingleLine(text)
   if (line.length === 0 || LOOKS_LIKE_AN_ADDRESS.test(foldForAddressTest(line))) return null
+  if (looksLikePhoneNumber(line)) return null
   return characterCount(line) > SAFE_LINE_MAX_CHARS
     ? [...line].slice(0, SAFE_LINE_MAX_CHARS).join('').trimEnd()
     : line
