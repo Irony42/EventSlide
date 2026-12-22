@@ -19,6 +19,7 @@ import { endpaperLeaves } from './bookEndpapers'
 import { byArrival } from './bookInput'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES, BOOK_MAX_TEXT_PAGES, maxDraftPages } from './bookLimits'
+import { MAX_CHAPTERS } from './bookChapters'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import {
   MISSION_MAX_CHAPTERS,
@@ -198,7 +199,37 @@ const holdsWhatItsTemplateHolds = (page: PlanPage): boolean => {
   return (
     page.slots.length + (page.empties?.length ?? 0) <= room &&
     (page.circled?.length ?? 0) <= page.slots.length &&
-    (page.messageIds?.length ?? 0) <= BOOK_MAX_MESSAGES
+    (page.messageIds?.length ?? 0) <= (page.template === 'quote' ? 1 : BOOK_MAX_MESSAGES)
+  )
+}
+
+/**
+ * Could these pages be a book of this album? The pages `repairDraft` compares with one another (openings, missions, quotes and
+ * messages) are few in any book, and what the pages show, counted with its repeats, follows the album. Only what is
+ * published counts: the rest leaves at the repair. Each figure is above what `composeBook` and the editor can make: two
+ * pages an opening, two a mission, a message in the guest book and once more quoted, a photograph on its page, on a sheet
+ * and among the empty cases, plus the favourites and the missions' copies.
+ */
+const isBookOfTheAlbum = (pages: readonly PlanPage[], facts: BookFacts): boolean => {
+  const openings = pages.filter((page) => page.chapter !== undefined).length
+  const missions = pages.filter(isMissionPage).length
+  const words = pages.filter((page) => page.template === 'quote' || page.template === 'messages')
+  const messages = words
+    .flatMap((page) => page.messageIds ?? [])
+    .filter((id) => facts.messages.has(id)).length
+  const shown = pages.reduce(
+    (total, page) =>
+      total +
+      page.slots.filter((slot) => facts.photos.has(slot.photoId)).length +
+      (page.empties?.length ?? 0),
+    0,
+  )
+  return (
+    openings <= 2 * MAX_CHAPTERS &&
+    missions <= 2 * MISSION_MAX_CHAPTERS &&
+    words.every((page) => (page.messageIds?.length ?? 0) > 0) &&
+    messages <= 2 * BOOK_MAX_MESSAGES &&
+    shown <= 3 * facts.photos.size + 200
   )
 }
 
@@ -592,7 +623,9 @@ export const repairDraft = (
   // An opening that lost its photograph takes the chapter's best remaining one; a chapter with none loses its opening.
   for (const leadId of pending) {
     const owner = chapterMap(pages)
-    const lead = pages.find((page) => idOf(page) === leadId)!
+    const lead = pages.find((page) => idOf(page) === leadId)
+    // Its chapter went with an opening before it.
+    if (lead === undefined) continue
     const pool = pages.flatMap((page, at) =>
       owner[at] === lead.chapter && isPhotoPage(page) ? photoIdsOf(page) : [],
     )
@@ -653,12 +686,16 @@ export const repairDraft = (
         : page,
     )
     .filter((page) => page.template !== 'messages' || page.messageIds!.length > 0)
+  const orphaned = (page: PlanPage): boolean =>
+    page.template === 'quote' && leaves.has(page.messageIds![0]!)
+  const next = pages.some(orphaned)
+    ? messagesOnPages(pages)
+        .map((id) => ({ id, ...facts.messages.get(id)! }))
+        .filter((m) => m.length >= QUOTE_MIN_LENGTH && m.length <= QUOTE_MAX_LENGTH)
+        .sort((a, b) => b.length - a.length || byArrival(a, b))[0]
+    : undefined
   pages = pages.map((page) => {
-    if (page.template !== 'quote' || !leaves.has(page.messageIds![0]!)) return page
-    const next = messagesOnPages(pages)
-      .map((id) => ({ id, ...facts.messages.get(id)! }))
-      .filter((m) => m.length >= QUOTE_MIN_LENGTH && m.length <= QUOTE_MAX_LENGTH)
-      .sort((a, b) => b.length - a.length || byArrival(a, b))[0]
+    if (!orphaned(page)) return page
     return next === undefined
       ? { id: page.id, template: 'blank' as const, slots: [] }
       : { ...page, messageIds: [next.id] }
@@ -1098,6 +1135,8 @@ export const applyBookEdit = (
       if (!edit.pages.every(holdsWhatItsTemplateHolds)) return invalid('page')
       const rest = draft.plan.pages.filter((page) => !taken.has(idOf(page)))
       const at = edit.after === null ? 0 : rest.findIndex((page) => idOf(page) === edit.after) + 1
+      const merged = [...rest.slice(0, at), ...edit.pages, ...rest.slice(at)]
+      if (!isBookOfTheAlbum(merged, facts)) return invalid('pages')
       // A photograph the host removed since the operation stays removed: `repairDraft` takes it off the restored pages.
       const removedPhotos = [
         ...edits.removedPhotos.filter((id) => !edit.removed.added.includes(id)),
@@ -1105,7 +1144,7 @@ export const applyBookEdit = (
       ]
       return done({
         ...draft,
-        plan: { ...draft.plan, pages: [...rest.slice(0, at), ...edit.pages, ...rest.slice(at)] },
+        plan: { ...draft.plan, pages: merged },
         edits: { ...edits, ...edit.edits, removedPhotos },
       })
     }

@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import type { GuestbookEntryId, PhotoId } from '../shared/ids'
 import { idOf, type BookDraft } from './bookDraft'
-import { applyBookEdit, draftViolations, recomputePlanSummary, type BookEdit } from './bookEditPlan'
+import {
+  applyBookEdit,
+  draftViolations,
+  recomputePlanSummary,
+  repairDraft,
+  type BookEdit,
+} from './bookEditPlan'
+import { MAX_CHAPTERS } from './bookChapters'
 import { BOOK_MAX_MESSAGES, BOOK_MAX_TEXT_PAGES, maxDraftPages } from './bookLimits'
-import { MISSION_MAX_SHEET } from './bookMissions'
+import { MISSION_MAX_CHAPTERS, MISSION_MAX_SHEET } from './bookMissions'
+import { BOOK_STYLES } from './bookOptionsV2'
 import type { PlanPage } from './bookPlan'
 import type { TemplateId } from './bookTemplates'
-import { findCase, withoutPhotos } from './testing/draftFixtures'
+import { draftCase, findCase, withoutPhotos } from './testing/draftFixtures'
 
 /**
  * The size of a draft follows the album, never the number of operations sent: a `restore` brings its pages from the request,
@@ -15,7 +23,10 @@ import { findCase, withoutPhotos } from './testing/draftFixtures'
 
 // A book that leaves photographs of the album out, so that the album can shrink without the pages changing.
 const { draft, facts } = findCase(
-  (c) => c.draft.plan.chapters.length >= 2 && c.facts.photos.size - c.draft.plan.selectedCount >= 8,
+  (c) =>
+    c.draft.plan.chapters.length >= 2 &&
+    c.facts.photos.size - c.draft.plan.selectedCount >= 8 &&
+    c.facts.messages.size > 0,
   'classique',
   { selection: { kind: 'best', target: 60 } },
 )
@@ -31,13 +42,13 @@ const restore = (d: BookDraft, pages: readonly PlanPage[], replace: string[] = [
   edits: {},
   removed: { added: [], dropped: [] },
 })
-/** `count` openings with nothing on them, under ids the draft has already given out. */
-const openings = (from: number, count: number): PlanPage[] =>
+/** `count` pages that show nothing of the album, under ids the draft has already given out. */
+const bare = (from: number, count: number, over: Partial<PlanPage> = {}): PlanPage[] =>
   Array.from({ length: count }, (_, i) => ({
     id: `p${from + i}`,
-    template: 'chapter',
+    template: 'timeline',
     slots: [],
-    chapter: 0,
+    ...over,
   }))
 const withFreeIds = (count: number): { readonly d: BookDraft; readonly from: number } => ({
   d: { ...draft, pageSeq: draft.pageSeq + count },
@@ -54,11 +65,7 @@ describe('the number of pages of a draft', () => {
     let current = d
     let refused: unknown = null
     for (let sent = 0; sent < 50 && refused === null; sent += 1) {
-      const result = applyBookEdit(
-        current,
-        restore(current, openings(from + sent * 100, 100)),
-        facts,
-      )
+      const result = applyBookEdit(current, restore(current, bare(from + sent * 100, 100)), facts)
       if (result.ok) current = result.value.draft
       else refused = result.error.details
     }
@@ -71,7 +78,7 @@ describe('the number of pages of a draft', () => {
   it('leaves a draft already past the ceiling editable, as long as it does not grow', () => {
     const { d, from } = withFreeIds(1000)
     const room = ceiling - d.plan.pages.length - 2
-    const full = applyBookEdit(d, restore(d, openings(from, room)), facts)
+    const full = applyBookEdit(d, restore(d, bare(from, room)), facts)
     if (!full.ok) throw new Error('fixture')
     const big = full.value.draft
     // The album lost photographs that are on no page: its ceiling is lower than the draft now.
@@ -83,7 +90,7 @@ describe('the number of pages of a draft', () => {
     const spare = from + room
     expect(reasonOf(big, { op: 'setText', key: 'title', text: 'Léa' }, smaller)).toBeNull()
     expect(reasonOf(big, restore(big, [], [`p${from}`, `p${from + 1}`]), smaller)).toBeNull()
-    expect(reasonOf(big, restore(big, openings(spare, 2)), smaller)).toEqual({ reason: 'pages' })
+    expect(reasonOf(big, restore(big, bare(spare, 2)), smaller)).toEqual({ reason: 'pages' })
   })
 
   it('takes no more pages of text than its storage accepts', () => {
@@ -128,6 +135,7 @@ describe('restore: a page brought back is the size of a page', () => {
     ['an opening', page('chapter', { slots: slots(2), chapter: 0 })],
     ['a mission opening', page('missionOpen', { slots: slots(2) })],
     ['a mission sheet', page('missionSheet', { slots: slots(MISSION_MAX_SHEET + 1) })],
+    ['a quote', page('quote', { messageIds: ids(2) })],
     ['a page of words', page('stats', { slots: slots(1) })],
     [
       'stickers and their empty cases',
@@ -155,6 +163,87 @@ describe('restore: a page brought back is the size of a page', () => {
   })
 })
 
+describe('restore: the pages brought back make a book of this album', () => {
+  const [photo] = [...facts.photos.keys()] as [PhotoId]
+  const [message] = [...facts.messages.keys()] as [GuestbookEntryId]
+  const slots = (count: number) => Array.from({ length: count }, () => ({ photoId: photo }))
+  const bring = (count: number, over: Partial<PlanPage>): unknown => {
+    const { d, from } = withFreeIds(count)
+    return reasonOf(d, restore(d, bare(from, count, over)))
+  }
+
+  it.each([
+    ['openings', 2 * MAX_CHAPTERS + 1, { template: 'chapter', chapter: 0 }],
+    ['mission pages', 2 * MISSION_MAX_CHAPTERS + 1, { template: 'missionSheet' }],
+    ['quotes', 2 * BOOK_MAX_MESSAGES + 1, { template: 'quote', messageIds: [message] }],
+    [
+      'messages',
+      3,
+      { template: 'messages', messageIds: Array.from({ length: 60 }, () => message) },
+    ],
+    ['a quote of nothing', 1, { template: 'quote' }],
+    ['a page of no message', 1, { template: 'messages', messageIds: [] }],
+    [
+      'contact sheets',
+      Math.ceil((3 * facts.photos.size + 200) / 36),
+      { template: 'contactSheet', slots: slots(36) },
+    ],
+    [
+      'empty cases',
+      Math.ceil((3 * facts.photos.size + 200) / 6),
+      { template: 'sticker6', empties: [1, 2, 3, 4, 5, 6] },
+    ],
+  ] as const)('refuses %s past what a book holds', (_name, count, over) => {
+    expect(bring(count, over)).toEqual({ reason: 'pages' })
+  })
+
+  it('counts what is published only: the rest leaves at the repair', () => {
+    const ghosts = Array.from({ length: 36 }, () => ({ photoId: 'ghost' as PhotoId }))
+    const count = Math.ceil((3 * facts.photos.size + 200) / 36)
+    expect(bring(count, { template: 'contactSheet', slots: ghosts })).toBeNull()
+    const gone = Array.from({ length: 60 }, () => 'ghost' as GuestbookEntryId)
+    expect(bring(3, { template: 'messages', messageIds: gone })).toBeNull()
+  })
+
+  it.each(BOOK_STYLES)('takes back every page of a book in %s', (style) => {
+    for (const seed of [101, 102, 103, 104]) {
+      const c = draftCase(seed, style, { emptyCases: true, timeline: true } as never)
+      const own = c.draft.plan.pages
+      const edit: BookEdit = {
+        op: 'restore',
+        after: null,
+        replace: own.map(idOf),
+        pages: own,
+        edits: {},
+        removed: { added: [], dropped: [] },
+      }
+      expect(reasonOf(c.draft, edit, c.facts)).toBeNull()
+    }
+  })
+})
+
+describe('repairDraft: two openings of one chapter', () => {
+  it('drops the chapter once when both lose their only photograph', () => {
+    const lead = draft.plan.pages.find((page) => page.chapter === 1 && page.slots.length > 0)!
+    const only = lead.slots[0]!.photoId
+    const kept = draft.plan.pages.filter(
+      (page, index) =>
+        page === lead ||
+        page.chapter !== undefined ||
+        page.slots.length === 0 ||
+        index < draft.plan.pages.findIndex((p) => p.chapter === 1),
+    )
+    const pages = kept.flatMap((page) =>
+      page === lead ? [page, { ...page, id: 'p9998' }] : [page],
+    )
+    const crafted = { ...draft, plan: { ...draft.plan, pages } }
+
+    const repaired = repairDraft(crafted, withoutPhotos(facts, [only]))
+
+    expect(repaired.plan.chapters).toHaveLength(draft.plan.chapters.length - 1)
+  })
+})
+
 describe('the cost of reading a plan', () => {
   /** How many times the template of a page is read: what numbering the pages costs. */
   const readsOf = (count: number, read: (d: BookDraft) => unknown): number => {
@@ -166,8 +255,8 @@ describe('the cost of reading a plan', () => {
         return page.template
       },
     })
-    const alternating = openings(1, count).map((page, i) => ({ ...page, chapter: i % 2 }))
-    const missions = openings(1, count).map((page): PlanPage => ({
+    const alternating = bare(1, count).map((page, i) => ({ ...page, chapter: i % 2 }))
+    const missions = bare(1, count).map((page): PlanPage => ({
       ...page,
       template: 'missionOpen',
       chapter: undefined,
