@@ -25,11 +25,14 @@ export const BOOK_DRAFT_PREVIEW_MS = 120
  */
 export const BOOK_DRAFT_TEXT_MS = 700
 
-interface Step {
-  /** The operation that undoes the step (the server made it). */
-  readonly undo: BookEdit
-  /** The operation that does it again. */
-  readonly redo: BookEdit
+/**
+ * What to send to go back, and what to send to go forward again: always an operation the server made (the `inverse` of the
+ * one before it). The host's own operation is never sent twice: it would give its pages new ids, and the steps made after
+ * it name the ids of the first time.
+ */
+interface Stacks {
+  readonly undo: readonly BookEdit[]
+  readonly redo: readonly BookEdit[]
 }
 
 export type BookDraftPhase = 'loading' | 'ready' | 'missing' | 'failed'
@@ -104,9 +107,9 @@ export const useBookDraft = (slug: string): BookDraftState => {
   const [saving, setSaving] = useState(0)
   const [changedElsewhere, setChangedElsewhere] = useState(0)
   // The stacks live in a ref so that a toast's "Annuler", made before the next render, undoes what is on top now.
-  const stacks = useRef<{ undo: readonly Step[]; redo: readonly Step[] }>({ undo: [], redo: [] })
+  const stacks = useRef<Stacks>({ undo: [], redo: [] })
   const [depth, setDepth] = useState({ undo: 0, redo: 0 })
-  const setStacks = useCallback((undo: readonly Step[], redo: readonly Step[]) => {
+  const setStacks = useCallback((undo: readonly BookEdit[], redo: readonly BookEdit[]) => {
     stacks.current = { undo, redo }
     setDepth({ undo: undo.length, redo: redo.length })
   }, [])
@@ -209,9 +212,11 @@ export const useBookDraft = (slug: string): BookDraftState => {
     return next
   }, [])
 
-  /** Sends one operation on the revision of the moment. `null`: the draft is gone or not read yet. */
+  /** Sends one operation on the revision of the moment. `refused`: the book cannot take it, now or later. */
   const send = useCallback(
-    async (edit: BookEdit): Promise<{ result: EditResult; made?: Step }> => {
+    async (
+      edit: BookEdit,
+    ): Promise<{ result: EditResult; inverse?: BookEdit; refused?: boolean }> => {
       const at = revision.current
       if (at === null) return { result: { ok: false, message: '', conflict: false } }
       setSaving((n) => n + 1)
@@ -219,7 +224,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
         const next = await api.editBookDraft(slug, at, edit)
         const { inverse, ...fresh } = next
         if (alive.current) accept(fresh)
-        return { result: { ok: true }, made: { undo: inverse, redo: edit } }
+        return { result: { ok: true }, inverse }
       } catch (cause) {
         const conflict = cause instanceof ApiError && cause.code === 'book.draftConflict'
         if (conflict && alive.current) {
@@ -228,7 +233,8 @@ export const useBookDraft = (slug: string): BookDraftState => {
           setChangedElsewhere((n) => n + 1)
           await read(false)
         }
-        return { result: { ok: false, message: fail(cause), conflict } }
+        const refused = cause instanceof ApiError && cause.status === 400
+        return { result: { ok: false, message: fail(cause), conflict }, refused }
       } finally {
         if (alive.current) setSaving((n) => n - 1)
       }
@@ -239,48 +245,40 @@ export const useBookDraft = (slug: string): BookDraftState => {
   const apply = useCallback(
     (edit: BookEdit): Promise<EditResult> =>
       enqueue(async () => {
-        const { result, made } = await send(edit)
-        if (made !== undefined && alive.current) {
-          setStacks([...stacks.current.undo, made].slice(-BOOK_UNDO_DEPTH), [])
+        const { result, inverse } = await send(edit)
+        if (inverse !== undefined && alive.current) {
+          setStacks([...stacks.current.undo, inverse].slice(-BOOK_UNDO_DEPTH), [])
         }
         return result
       }),
     [enqueue, send, setStacks],
   )
 
-  const undo = useCallback(
-    (): Promise<EditResult> =>
+  /**
+   * Sends the top of one stack; what the server answers as its undo goes on the other. A step the server refuses (400: the
+   * guest took the photograph back, say) would be refused again, so it goes and the ones under it can be reached. Any
+   * other failure (the network, a limit) leaves it there to be tried again.
+   */
+  const travel = useCallback(
+    (from: keyof Stacks): Promise<EditResult> =>
       enqueue(async () => {
-        const step = stacks.current.undo[stacks.current.undo.length - 1]
+        const step = stacks.current[from].at(-1)
         if (step === undefined) return { ok: true }
-        const { result, made } = await send(step.undo)
-        if (made !== undefined && alive.current) {
-          setStacks(stacks.current.undo.slice(0, -1), [
-            ...stacks.current.redo,
-            { undo: made.undo, redo: step.redo },
-          ])
+        const { result, inverse, refused } = await send(step)
+        if (alive.current && (inverse !== undefined || refused === true)) {
+          const to = from === 'undo' ? 'redo' : 'undo'
+          const left = stacks.current[from].slice(0, -1)
+          const gained =
+            inverse === undefined ? stacks.current[to] : [...stacks.current[to], inverse]
+          if (from === 'undo') setStacks(left, gained)
+          else setStacks(gained, left)
         }
         return result
       }),
     [enqueue, send, setStacks],
   )
-
-  const redo = useCallback(
-    (): Promise<EditResult> =>
-      enqueue(async () => {
-        const step = stacks.current.redo[stacks.current.redo.length - 1]
-        if (step === undefined) return { ok: true }
-        const { result, made } = await send(step.redo)
-        if (made !== undefined && alive.current) {
-          setStacks(
-            [...stacks.current.undo, { undo: made.undo, redo: step.redo }],
-            stacks.current.redo.slice(0, -1),
-          )
-        }
-        return result
-      }),
-    [enqueue, send, setStacks],
-  )
+  const undo = useCallback(() => travel('undo'), [travel])
+  const redo = useCallback(() => travel('redo'), [travel])
 
   const reload = useCallback(() => {
     setPhase((current) => (current === 'failed' ? 'loading' : current))
