@@ -246,7 +246,8 @@ export default defineConfig<object, { eventCreation: EventCreation }>({
       name: 'firefox-desktop',
       ...selection(FIREFOX_FILTER),
       testIgnore: NOT_A_JOURNEY,
-      use: { ...devices['Desktop Firefox'] },
+      // The window of chromium-desktop, not the 1280x720 of the preset: what differs is the engine.
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } },
       // Cross-browser confidence without tripling every run: the `@smoke` subset, via selection().
       // Every journey runs once a night (FIREFOX_FILTER).
     },

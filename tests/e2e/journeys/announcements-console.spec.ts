@@ -238,7 +238,8 @@ test.describe('the announcements console', () => {
     await time(host).fill(nextMinute(15 * 60))
     await expect(host.getByText(/, dans /u)).toBeVisible()
     const after = await box(form, 'the form')
-    expect(after.height).toBeGreaterThanOrEqual(before.height)
+    // Half a pixel: Firefox gives the same box back a ten-thousandth of a pixel shorter.
+    expect(after.height).toBeGreaterThanOrEqual(before.height - 0.5)
     expect(after.height - before.height).toBeLessThanOrEqual(4)
     expect(
       await host.evaluate(

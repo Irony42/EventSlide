@@ -15,6 +15,7 @@ import { fr } from '../../../web/src/lib/i18n/fr'
 test('a host edits the draft of the book, undoes a removal, validates it and gets the rendered book', async ({
   app,
   surfaces,
+  browserName,
 }) => {
   const { guest, host } = surfaces
   const e = fr.bookEditor
@@ -65,7 +66,9 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   await expect(host.getByText(e.coverSet)).toBeVisible()
   await host.keyboard.press('Escape')
   await expect(tools).toBeHidden()
-  await full.getByRole('button', { name: e.fsExit }).click()
+  // Chromium lets the page hold Escape, so the first one closed the tools alone. Where the browser
+  // keeps the key (Firefox), it left the full screen too, and the mode with it (BookFullscreen.tsx).
+  if (browserName !== 'firefox') await full.getByRole('button', { name: e.fsExit }).click()
   await expect(full).toBeHidden()
   await expect(host.getByRole('heading', { name: e.photoHeading, exact: true })).toBeHidden()
 

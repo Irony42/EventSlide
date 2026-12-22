@@ -13,6 +13,7 @@ import { aPhoto } from '../fixtures/media'
 test('the wall rings for a published photo only, and only on a screen that was activated', async ({
   app,
   surfaces,
+  browserName,
 }) => {
   const { host, guest, projector } = surfaces
   await projector.addInitScript(() => {
@@ -50,6 +51,19 @@ test('the wall rings for a published photo only, and only on a screen that was a
     await activate.click()
     await expect(activate).toBeVisible()
     return
+  }
+
+  // The Firefox of the test image may have no MP3 decoder: `load` then fails and the wall stays silent,
+  // which says nothing about this product. Asked of Firefox alone: elsewhere it is a broken file.
+  if (browserName === 'firefox') {
+    const decodes = await projector.evaluate(async () => {
+      const bytes = await (await fetch('/sounds/chime.mp3')).arrayBuffer()
+      return new OfflineAudioContext(1, 1, 44_100).decodeAudioData(bytes).then(
+        () => true,
+        () => false,
+      )
+    })
+    test.skip(!decodes, 'this Firefox cannot decode the tone')
   }
 
   // The click is the gesture: the screen is allowed, and a test sound retentit once.
