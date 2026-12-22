@@ -216,6 +216,32 @@ describe('the undo of a dedication', () => {
   })
 })
 
+describe('the undo of the words of a chapter', () => {
+  const words = { op: 'setChapterText', chapter: 1, field: 'title', text: null }
+  const restore = (openings: unknown) => ({
+    op: 'restore',
+    after: null,
+    replace: [],
+    pages: [],
+    edits: {},
+    openings,
+    removed: { added: [], dropped: [] },
+  })
+
+  it('names the page that opens a chapter by its id', () => {
+    expect(bookEditSchema.parse({ ...words, opening: 'p4' })).toMatchObject({ opening: 'p4' })
+    expect(bookEditSchema.safeParse({ ...words, opening: '' }).success).toBe(false)
+    expect(bookEditSchema.safeParse({ ...words, opening: 'x'.repeat(33) }).success).toBe(false)
+  })
+
+  it('names one page a chapter, and no more chapters than a book has', () => {
+    const pages = Array.from({ length: MAX_CHAPTERS }, (_, i) => `p${i}`)
+    expect(bookEditSchema.parse(restore(pages))).toMatchObject({ openings: pages })
+    expect(bookEditSchema.safeParse(restore([...pages, 'p99'])).success).toBe(false)
+    expect(bookEditSchema.safeParse(restore([''])).success).toBe(false)
+  })
+})
+
 describe('the undo of a chapter that went', () => {
   const { draft } = findCase((c) => c.draft.plan.chapters.length >= 2)
   const [chapter] = draft.plan.chapters

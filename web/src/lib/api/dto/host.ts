@@ -1133,6 +1133,8 @@ export type BookEdit =
       readonly chapter: number
       readonly field: 'title' | 'subtitle'
       readonly text: string | null
+      /** Only in an undo the server made: the page that opens the chapter. */
+      readonly opening?: string | undefined
     }
   | {
       readonly op: 'setDedication'

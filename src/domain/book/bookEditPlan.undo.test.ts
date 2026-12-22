@@ -369,3 +369,106 @@ describe('properties: the stacks of undo and redo, in any style', () => {
     }
   })
 })
+
+describe('undoing the words of a chapter after a guest emptied another', () => {
+  const c = findCase((x) => x.draft.plan.chapters.length >= 4)
+  const title = (chapter: number, text: string): BookEdit => ({
+    op: 'setChapterText',
+    chapter,
+    field: 'title',
+    text,
+  })
+  /** The host's title of each chapter, by the page that opens it: what a reader of the book sees. */
+  const titles = (draft: BookDraft): Record<string, string> =>
+    Object.fromEntries(
+      draft.plan.chapters.flatMap(({ index }) => {
+        const text = draft.edits.chapters[index]?.title
+        return text === undefined ? [] : [[openingOf(draft, index), text]]
+      }),
+    )
+  const openingOf = (draft: BookDraft, index: number): string =>
+    idOf(draft.plan.pages.find((page) => page.chapter === index)!)
+  /** The page that opens the chapter each page of text ends, by its title. */
+  const chapterOfText = (draft: BookDraft): Record<string, string | null> =>
+    Object.fromEntries(
+      draft.edits.textPages.map((entry) => [
+        entry.title,
+        entry.chapter === null ? null : openingOf(draft, entry.chapter),
+      ]),
+    )
+  const guestEmpties = (history: History, index: number): void => {
+    history.facts = withoutPhotos(history.facts, photosOfChapter(history.draft, index))
+    history.draft = repairDraft(history.draft, history.facts)
+  }
+  const [, first, second, third] = c.draft.plan.chapters.map(({ index }) =>
+    openingOf(c.draft, index),
+  ) as [string, string, string, string]
+
+  it('takes back the title of its own chapter, not of the one that has its number now', () => {
+    const history = new History(c.draft, c.facts)
+    history.does(title(2, 'Le bal'))
+    history.does(title(1, 'Le dîner'))
+    guestEmpties(history, 0)
+    expect(titles(history.draft)).toEqual({ [first]: 'Le dîner', [second]: 'Le bal' })
+
+    history.undo()
+    expect(titles(history.draft)).toEqual({ [second]: 'Le bal' })
+    history.redo()
+    expect(titles(history.draft)).toEqual({ [first]: 'Le dîner', [second]: 'Le bal' })
+    history.undo()
+    history.undo()
+    expect(titles(history.draft)).toEqual({})
+  })
+
+  it('refuses when the chapter itself went, and leaves the others alone', () => {
+    const history = new History(c.draft, c.facts)
+    history.does(title(1, 'Le bal'))
+    history.does(title(0, 'Le dîner'))
+    guestEmpties(history, 0)
+    expect(() => history.undo()).toThrow('book.editInvalid {"reason":"chapter"}')
+    expect(titles(history.draft)).toEqual({ [first]: 'Le bal' })
+  })
+
+  it('puts a page of text back at the end of its own chapter', () => {
+    const history = new History(c.draft, c.facts)
+    for (const [chapter, name] of [
+      [0, 'gone'],
+      [1, 'one'],
+      [2, 'two'],
+    ] as const) {
+      history.does({ op: 'addTextPage', chapter })
+      const { id } = history.draft.edits.textPages.find((entry) => entry.title === '')!
+      history.does({ op: 'setTextPage', id, title: name, text: '' })
+    }
+    const last = history.draft.edits.textPages.find((entry) => entry.title === 'two')!
+    history.does({ op: 'deletePage', page: last.id })
+    guestEmpties(history, 0)
+
+    history.undo()
+    expect(chapterOfText(history.draft)).toEqual({ gone: null, one: first, two: second })
+  })
+
+  it('gives the titles back to their chapters when the undo brings another chapter back', () => {
+    // The host empties the chapter 2, undoes it, and redoes it once a guest emptied the chapter 0.
+    const history = new History(c.draft, c.facts)
+    history.does(title(1, 'Le dîner'))
+    history.does(title(3, 'La nuit'))
+    emptyChapter(history, 2)
+    history.undo()
+    guestEmpties(history, 0)
+
+    history.redo()
+    expect(titles(history.draft)).toEqual({ [first]: 'Le dîner', [third]: 'La nuit' })
+  })
+
+  it('keeps the title of a book of one chapter, which no page opens', () => {
+    const plain = findCase((x) => x.draft.plan.chapters.length === 1)
+    const history = new History(plain.draft, plain.facts)
+    history.does(title(0, 'La fête'))
+    history.does({ op: 'addTextPage', chapter: null })
+    history.undo()
+    expect(history.draft.edits.chapters).toEqual({ 0: { title: 'La fête' } })
+    history.undo()
+    expect(history.draft.edits.chapters).toEqual({})
+  })
+})
