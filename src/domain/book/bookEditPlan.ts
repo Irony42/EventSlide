@@ -65,8 +65,8 @@ export type BookEdit =
   | {
       readonly op: 'setDedication'
       readonly value: { readonly text: string; readonly signature: string } | null
-      /** In an undo: the ids of the book's blank pages, in order. The page of the dedication moves them all. */
-      readonly blanks?: readonly string[] | undefined
+      /** In an undo: the blank pages of the book, each with the page it came before. The page of the dedication moves them all. */
+      readonly blanks?: readonly { readonly id: string; readonly before: string }[] | undefined
     }
   | {
       readonly op: 'setTextPage'
@@ -177,8 +177,6 @@ const isMissionPage = (page: PlanPage): boolean =>
   page.template === 'missionOpen' || page.template === 'missionSheet'
 const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set(['wide', 'single', 'full'])
 
-/** A page the parity of the openings asks for. */
-const isBlank = (page: PlanPage): boolean => page.template === 'blank'
 /** A page of photographs the host may rearrange freely: not an opening. */
 const isPhotoPage = (page: PlanPage): boolean =>
   PHOTO_TEMPLATE_SET.has(page.template) && page.chapter === undefined
@@ -274,6 +272,15 @@ const pageNumbers = (pages: readonly PlanPage[]): number[] => {
   })
 }
 
+/** A page the parity of the openings asks for. */
+const isBlank = (page: PlanPage): boolean => page.template === 'blank'
+/** Each blank with the page it comes before. A repaired draft ends on another page than a blank. */
+const blanksOf = (pages: readonly PlanPage[]): { readonly id: string; readonly before: string }[] =>
+  pages.flatMap((page, at) => {
+    const next = pages[at + 1]
+    return isBlank(page) && next !== undefined ? [{ id: idOf(page), before: idOf(next) }] : []
+  })
+
 const photoIdsOf = (page: PlanPage): PhotoId[] => page.slots.map((slot) => slot.photoId)
 
 /** Mints ids for the pages an operation creates. */
@@ -297,8 +304,16 @@ const reid =
  * Even pages for the openings and an even total, with blank pages put back where they are needed (4.4): every blank is
  * taken out and one is put back before an opening that would fall on an odd page, and before `thanks` when the pages
  * before it are odd (a book of a single chapter has no opening to place). On a plan `composeBook` made it changes nothing. Counts in `span`, so `wide` counts for two.
+ *
+ * A blank keeps its id as long as it stands before the same page (`was`: the pages before the change). An undo may put its
+ * pages after a blank: an id that passed to another opening would send them to another chapter.
  */
-export const repaginate = (pages: readonly PlanPage[], seq: Seq, openings: boolean): PlanPage[] => {
+export const repaginate = (
+  pages: readonly PlanPage[],
+  seq: Seq,
+  openings: boolean,
+  was: readonly PlanPage[] = pages,
+): PlanPage[] => {
   const out: PlanPage[] = []
   let count = 0
   let previousChapter: number | null = null
@@ -307,16 +322,15 @@ export const repaginate = (pages: readonly PlanPage[], seq: Seq, openings: boole
     count += BOOK_TEMPLATES[page.template].span
   }
   const odd = (): boolean => count % 2 === 1
-  // A blank that is still needed keeps the id it had.
-  const spare = pages.filter((page) => page.template === 'blank').map(idOf)
+  const kept = new Map(blanksOf(was).map(({ id, before }) => [before, id]))
   for (const page of pages) {
-    if (page.template === 'blank') continue
+    if (isBlank(page)) continue
     // A mission pair opens on a left page like a chapter, whatever the number of chapters.
     const opens =
       page.template === 'missionOpen' ||
       (openings && page.chapter !== undefined && page.chapter !== previousChapter)
     if ((opens && !odd()) || (page.template === 'thanks' && odd())) {
-      add({ id: spare.shift() ?? mint(seq), template: 'blank', slots: [] })
+      add({ id: kept.get(idOf(page)) ?? mint(seq), template: 'blank', slots: [] })
     }
     if (page.chapter !== undefined) previousChapter = page.chapter
     add(page)
@@ -751,7 +765,11 @@ export const repairDraft = (
   )
 
   const plan = recomputePlanSummary(
-    { ...draft.plan, chapters, pages: repaginate(pages, seq, chapters.length >= 2) },
+    {
+      ...draft.plan,
+      chapters,
+      pages: repaginate(pages, seq, chapters.length >= 2, draft.plan.pages),
+    },
     facts,
     draft.options.includeGuestbook,
     edits.removedPhotos,
@@ -1072,21 +1090,28 @@ export const applyBookEdit = (
         return invalid('text')
       }
       const pages = draft.plan.pages
-      const blanks = pages.filter(isBlank).map(idOf)
-      const inverse: BookEdit = { op: 'setDedication', value: edits.dedication, blanks }
+      const inverse: BookEdit = {
+        op: 'setDedication',
+        value: edits.dedication,
+        blanks: blanksOf(pages),
+      }
       const next = withEdits({ dedication: value })
       if (edit.blanks === undefined) return done(next, inverse)
       const others = pages.filter((page) => !isBlank(page))
       const taken = new Set(others.map(idOf))
       if (
-        new Set(edit.blanks).size !== edit.blanks.length ||
-        edit.blanks.some((id) => taken.has(id) || !isMintedId(id, draft.pageSeq))
+        new Set(edit.blanks.map(({ id }) => id)).size !== edit.blanks.length ||
+        edit.blanks.some(({ id }) => taken.has(id) || !isMintedId(id, draft.pageSeq))
       ) {
         return conflict()
       }
-      // Where they stand does not matter: `repaginate` puts the blanks where they are needed, in this order.
-      const back = edit.blanks.map((id): PlanPage => ({ id, template: 'blank', slots: [] }))
-      return done({ ...next, plan: { ...next.plan, pages: [...others, ...back] } }, inverse)
+      // Each goes back before its page, for `repaginate` to keep if it is needed there. A page that went has none.
+      const back = new Map(edit.blanks.map(({ id, before }) => [before, id]))
+      const placed = others.flatMap((page): PlanPage[] => {
+        const id = back.get(idOf(page))
+        return id === undefined ? [page] : [{ id, template: 'blank', slots: [] }, page]
+      })
+      return done({ ...next, plan: { ...next.plan, pages: placed } }, inverse)
     }
     case 'setTextPage': {
       const entry = edits.textPages.find((candidate) => candidate.id === edit.id)

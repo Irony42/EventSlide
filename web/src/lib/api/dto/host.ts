@@ -1137,8 +1137,8 @@ export type BookEdit =
   | {
       readonly op: 'setDedication'
       readonly value: { readonly text: string; readonly signature: string } | null
-      /** Only in an undo the server made: the ids its blank pages take back. */
-      readonly blanks?: readonly string[] | undefined
+      /** Only in an undo the server made: its blank pages, each with the page it comes before. */
+      readonly blanks?: readonly { readonly id: string; readonly before: string }[] | undefined
     }
   | {
       readonly op: 'setTextPage'

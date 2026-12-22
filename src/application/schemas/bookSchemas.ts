@@ -260,7 +260,7 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
       .nullable(),
     // One before each opening and each mission, and one before the thanks.
     blanks: z
-      .array(pageRef)
+      .array(z.strictObject({ id: pageRef, before: pageRef }))
       .max(MAX_CHAPTERS + MISSION_MAX_CHAPTERS + 1)
       .optional(),
   }),

@@ -207,9 +207,12 @@ describe('the undo of a dedication', () => {
 
   it('names as many blanks as a book can need, and no more', () => {
     const most = MAX_CHAPTERS + MISSION_MAX_CHAPTERS + 1
-    expect(takes(Array.from({ length: most }, (_, i) => `p${i}`))).toBe(true)
-    expect(takes(Array.from({ length: most + 1 }, (_, i) => `p${i}`))).toBe(false)
-    expect(takes([''])).toBe(false)
+    const blanks = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ id: `p${i}`, before: 'p99' }))
+    expect(takes(blanks(most))).toBe(true)
+    expect(takes(blanks(most + 1))).toBe(false)
+    expect(takes([{ id: '', before: 'p99' }])).toBe(false)
+    expect(takes([{ id: 'p1', before: 'p99', text: 'words' }])).toBe(false)
   })
 })
 

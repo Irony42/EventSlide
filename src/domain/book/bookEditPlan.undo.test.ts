@@ -109,12 +109,14 @@ describe('undoing in order', () => {
   })
 
   it('names the blanks in the undo of a dedication, not every page of the book after them', () => {
-    const { draft, facts } = findCase((c) => c.draft.plan.chapters.length >= 3)
+    const { draft, facts } = findCase((c) => blanks(c.draft).length >= 2)
     const done = applyBookEdit(draft, DEDICATION, facts)
     expect(done.ok && done.value.inverse).toEqual({
       op: 'setDedication',
       value: null,
-      blanks: blanks(draft),
+      blanks: draft.plan.pages.flatMap((page, at, all) =>
+        page.template === 'blank' ? [{ id: idOf(page), before: idOf(all[at + 1]!) }] : [],
+      ),
     })
   })
 
@@ -127,7 +129,11 @@ describe('undoing in order', () => {
     // One id given out and on no page: the last one, so that only the rule in question can refuse.
     const draft = { ...c.draft, pageSeq: c.draft.pageSeq + 1 }
     const send = (named: readonly string[]) =>
-      applyBookEdit(draft, { op: 'setDedication', value: null, blanks: named }, c.facts)
+      applyBookEdit(
+        draft,
+        { op: 'setDedication', value: null, blanks: named.map((id) => ({ id, before: 'p2' })) },
+        c.facts,
+      )
     expect(send([`p${draft.pageSeq - 1}`]).ok).toBe(true)
     const result = send(ids(draft))
     expect(result.ok).toBe(false)
@@ -143,6 +149,52 @@ describe('undoing in order', () => {
     expect(history.draft.acks).toEqual(['printPages:240'])
     history.undo()
     expect(history.draft.acks).toEqual([])
+  })
+})
+
+describe('undoing after a guest took a photograph back', () => {
+  /** The openings, in order, by the chapter they open. */
+  const openings = (draft: BookDraft): number[] =>
+    draft.plan.pages.flatMap((page) => page.chapter ?? [])
+
+  /**
+   * Books where a blank comes just before an opening on a double page: the undo of a change of that opening starts after
+   * the blank, so it goes wherever the blank's id is.
+   */
+  const SEEDS = [69, 775, 1132, 1698, 1787, 1854]
+
+  it('puts an opening back in its place, or refuses: never before another chapter', () => {
+    const outcomes = SEEDS.map((seed) => {
+      const { draft, facts } = draftCase(seed, 'souvenir')
+      const { pages } = draft.plan
+      const opening = pages.find(
+        (page, at) =>
+          page.template === 'wide' && page.chapter! > 0 && pages[at - 1]!.template === 'blank',
+      )!
+      const early = pages.find((page) => page.template === 'single' && page.chapter === undefined)!
+      const history = new History(draft, facts)
+      history.does({ op: 'setTemplate', page: idOf(opening), template: 'single' })
+      history.does(DEDICATION)
+      // One photograph fewer moves the blanks of the book.
+      history.facts = withoutPhotos(facts, [early.slots[0]!.photoId])
+      history.draft = repairDraft(history.draft, history.facts)
+
+      history.undo()
+      expect(history.draft.edits.dedication).toBeNull()
+      let outcome = 'undone'
+      try {
+        history.undo()
+      } catch (cause) {
+        outcome = String(cause)
+      }
+      const order = openings(history.draft)
+      expect(order, `seed ${seed}`).toEqual([...order].sort((a, b) => a - b))
+      return outcome
+    })
+    expect(outcomes).toContain('undone')
+    for (const outcome of outcomes) {
+      expect(['undone', 'Error: undo refused: book.draftConflict {}']).toContain(outcome)
+    }
   })
 })
 
