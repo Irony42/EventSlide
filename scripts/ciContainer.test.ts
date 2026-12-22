@@ -84,6 +84,12 @@ describe('the Playwright container of the end-to-end jobs', () => {
     },
   )
 
+  it('is the image of the nightly Firefox run too', () => {
+    const nightly = readFileSync(join(ROOT, '.github/workflows/nightly.yml'), 'utf8')
+    expect(nightly).toContain(`image: ${expected}\n`)
+    expect(nightly).toContain('E2E_FIREFOX: full')
+  })
+
   it('leaves the quality, image and aggregate jobs on the runner', () => {
     for (const name of ['quality', 'image', 'e2e', 'licenseHistory']) {
       expect(jobOf(name), name).not.toContain('container:')

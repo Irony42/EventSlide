@@ -24,8 +24,12 @@ interface Project {
   readonly grepInvert?: RegExp | readonly RegExp[]
 }
 
-async function projectsUnder(mode: 'gating' | 'only', ci = false): Promise<Project[]> {
+async function projectsUnder(
+  mode: 'gating' | 'only',
+  { ci = false, firefox = '' } = {},
+): Promise<Project[]> {
   vi.resetModules()
+  vi.stubEnv('E2E_FIREFOX', firefox)
   if (mode === 'only') vi.stubEnv('E2E_QUARANTINE', 'only')
   else vi.stubEnv('E2E_QUARANTINE', '')
   vi.stubEnv('CI', ci ? '1' : '')
@@ -80,6 +84,15 @@ describe('playwright.config.ts quarantine selection', () => {
       expect(firefox, mode).toBeDefined()
       expect(selects(firefox as Project, 'a journey @quarantine'), mode).toBe(false)
     }
+  })
+
+  it('runs every journey on Firefox at night, and still not the quarantined ones', async () => {
+    const firefox = (await projectsUnder('gating', { firefox: 'full' })).find(
+      (p) => p.name === 'firefox-desktop',
+    )
+    expect(firefox).toBeDefined()
+    expect(selects(firefox as Project, 'a journey')).toBe(true)
+    expect(selects(firefox as Project, 'a journey @quarantine')).toBe(false)
   })
 
   it('writes a JSON report in CI, for the flake-rate job, and not locally', async () => {
