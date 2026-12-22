@@ -9,6 +9,9 @@ describe('looksLikePhoneNumber', () => {
     '02-123-45-67',
     '０１ ２３ ４５ ６７ ８９',
     '٠١٢٣٤٥٦٧٨٩',
+    // The spaces of French typography, and fullwidth dots: only the compatibility form reads them as separators.
+    ['01', '23', '45', '67', '89'].join('\u{a0}'),
+    '01．23．45．67．89',
     '2024 2025 2026',
   ])('reads a number to call in %s', (text) => {
     expect(looksLikePhoneNumber(text)).toBe(true)

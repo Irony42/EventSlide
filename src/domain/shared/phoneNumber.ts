@@ -7,7 +7,8 @@ const PHONEISH = /\p{Nd}(?:[ .-]?\p{Nd}){8,}/u
 
 /**
  * Would a reader or a mail client take part of this text for a number to call? For the mails that repeat a host's words to
- * an address anybody may have typed. Judged on the compatibility form, so fullwidth digits read as digits. It errs on the
+ * an address anybody may have typed. Judged on the compatibility form, so a no-break space or a
+ * fullwidth dot separates as its ordinary twin does. It errs on the
  * side of saying yes (a run of three years), and it does not see a short number.
  */
 export const looksLikePhoneNumber = (text: string): boolean => PHONEISH.test(text.normalize('NFKC'))
