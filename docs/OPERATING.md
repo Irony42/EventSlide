@@ -321,7 +321,7 @@ One page for everything the box writes to a host (spec 32, [ADR 0019](adr/0019-h
 ## Self-service signup
 
 By default nobody can create an account: an operator invites each one from the console. With `SIGNUP` set, a visitor asks for
-one at `/signup` (the sign-in page links to it) and the box does the rest. The hosted instance chose mode `open` and switches it on after the 3.19 upgrade.
+one at `/signup` (the sign-in page links to it) and the box does the rest. The hosted instance runs mode `open`.
 The decision and its reasoning are in [ADR 0018](adr/0018-self-service-signup.md); the settings are in `.env.example` and
 [UPGRADING.md](UPGRADING.md#upgrading-to-319).
 

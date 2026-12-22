@@ -177,6 +177,41 @@ test('a host is shown the event page once, on their first visit, and not again o
   }
 })
 
+test('on a short laptop screen the bubble leaves every lit region visible', async ({
+  app,
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'a laptop window; the phone is the first journey')
+  // The "Maintenant" card of a draft fills this height: there is no room above or below it, and the
+  // bubble used to sit on its last lines. The suite's own 1440×900 has room on the right.
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const account = await aPlainAccount(app)
+  const { slug } = await createEvent(account)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page, app, account.email)
+  await page.goto(app.url(`/admin/events/${slug}`))
+
+  const tour = page.getByRole('dialog')
+  await tour.getByRole('button', { name: fr.ui.tourStart }).click()
+  const stops = [
+    fr.admin.tourNowTitle,
+    fr.admin.tourAccessTitle,
+    fr.admin.tourOpenTitle,
+    fr.admin.tourEveningTitle,
+    fr.admin.tourOverviewTitle,
+    fr.admin.tourEndTitle,
+  ]
+  for (const [index, title] of stops.entries()) {
+    await expect(tour).toHaveAccessibleName(title)
+    await expectContained(page, tour)
+    await expectLitRegionClear(page, tour, title)
+    if (index < stops.length - 1) {
+      await tour.getByRole('button', { name: fr.ui.tourNext }).click()
+    }
+  }
+})
+
 test('a live event on a phone has one stop about the evening, not two', async ({ app, page }) => {
   const account = await aPlainAccount(app)
   const { slug } = await createEvent(account)

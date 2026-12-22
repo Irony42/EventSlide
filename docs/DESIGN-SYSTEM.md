@@ -293,14 +293,10 @@ in `tokens.css` behind `@supports not (color: oklch(0% 0 0))`, nowhere else.
 
 ## 4. Typography
 
-> **This section described a font that is not in the tree, and the correction is the
-> interesting part.** It specified Inter Variable, self-hosted, with an `@font-face` block
-> and a path — and `web/src/design-system/fonts/` does not exist, there is no `.woff2`
-> anywhere in the repository, and `grep -rn "@font-face" web/` is empty. `'InterVariable'`
-> survives only as the first name in `--font-sans`, where it matches nothing and falls
-> through. **Every surface of this product renders in a system face today**, and has since
-> 2.0 shipped. Corrected while roadmap 2.2 was deciding what a "font pairing" costs, where
-> the difference between one bundled family and none is the whole decision.
+> **Body text only.** The display, carton, print and book faces shipped since ADR 0010 are listed in
+> [FONTS.md](FONTS.md). What follows is about `--font-sans`, which still downloads nothing: `InterVariable` and
+> `Inter` resolve only to a font the machine already has: the Inter files of this tree are declared as
+> `Inter Print`, for the printed cards.
 
 **Face: the system UI face, through a stack.** `--font-sans` names `InterVariable` and
 `Inter` first, so a machine that happens to have Inter installed uses it; everything else
@@ -321,7 +317,7 @@ Whoever makes it needs the two notes the old block got right:
 
 Until then, two rules that hold either way:
 
-- The fallback stack is load-bearing, because today it is the _only_ stack.
+- The fallback stack is load-bearing, because for body text it is the _only_ stack.
 - `font-variant-numeric: tabular-nums` on every counter (queue, quota, progress), so
   digits do not reflow as they change.
 
@@ -338,10 +334,10 @@ Projector minimums, non-negotiable: nothing below `--text-xl` on `/e/:slug/displ
 join code and event name at `--text-display`, captions under 40 characters per line.
 
 **`--font-display` is the wall's display face, and it is a role rather than a second
-family.** It resolves to `--font-sans` until an event's theme moves it (§12), and it is
-consumed by exactly two declarations: the event name on the invitation
-(`WallEmptyState.module.css`) and the caption text shared by every layout that prints one
-(`SlideCaption.module.css`). Not the join code — that is transcribed character by
+family.** It resolves to `--font-sans` until an event's theme moves it (§12), and on the
+wall it draws the caption text shared by every layout that prints one (`SlideCaption.module.css`); the host's console
+uses it for previews and a few headings. The event name on the invitation (`WallEmptyState.module.css`) is in
+`--font-carton`, below. Not the join code — that is transcribed character by
 character from across a room, and a host's taste is not worth a `1` that could be an `l`
 — and not the credit under a caption, because a pairing is two faces doing different
 jobs rather than one face applied to everything.
