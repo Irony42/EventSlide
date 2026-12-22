@@ -67,11 +67,14 @@ describe('useBookDraft: the stacks of undo and redo', () => {
     expect(sent).toEqual(['A', 'undo of A', 'undo of undo of A', 'undo of undo of undo of A'])
   })
 
-  it('drops an undo the book cannot take, so that the one under it can be reached', async () => {
+  it.each([
+    ['the book cannot take', new ApiError(400, 'book.editInvalid')],
+    ['too large to send', new ApiError(413, 'payload.tooLarge')],
+  ])('drops an undo %s, so that the one under it can be reached', async (_name, failure) => {
     const { result, failing, sent, apply, undo } = await open()
     await apply('A')
     await apply('B')
-    failing.set('undo of B', new ApiError(400, 'book.editInvalid'))
+    failing.set('undo of B', failure)
 
     expect(await undo()).toBe(false)
     expect(result.current.canUndo).toBe(true)

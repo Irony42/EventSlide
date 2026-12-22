@@ -233,7 +233,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
           setChangedElsewhere((n) => n + 1)
           await read(false)
         }
-        const refused = cause instanceof ApiError && cause.status === 400
+        const refused = cause instanceof ApiError && (cause.status === 400 || cause.status === 413)
         return { result: { ok: false, message: fail(cause), conflict }, refused }
       } finally {
         if (alive.current) setSaving((n) => n - 1)
@@ -256,7 +256,8 @@ export const useBookDraft = (slug: string): BookDraftState => {
 
   /**
    * Sends the top of one stack; what the server answers as its undo goes on the other. A step the server refuses (400: the
-   * guest took the photograph back, say) would be refused again, so it goes and the ones under it can be reached. Any
+   * guest took the photograph back, say; 413: too large to send) would be refused again, so it goes and the ones under it
+   * can be reached. Any
    * other failure (the network, a limit) leaves it there to be tried again.
    */
   const travel = useCallback(

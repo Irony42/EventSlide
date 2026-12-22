@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyEdits, BOOK_EDIT_LIMITS } from '../../domain/book/bookDraft'
 import { MAX_CHAPTERS } from '../../domain/book/bookChapters'
+import { MISSION_MAX_CHAPTERS } from '../../domain/book/bookMissions'
 import { applyBookEdit } from '../../domain/book/bookEditPlan'
 import { findCase } from '../../domain/book/testing/draftFixtures'
 import { bookEditSchema, bookEditsSchema, bookPlanSchema, bookProofAcksSchema } from './bookSchemas'
@@ -197,6 +198,18 @@ describe('the undo of a hidden mission (spec 49)', () => {
     )
     expect(bookPlanSchema.safeParse({ ...plan, histogramStart: -1 }).success).toBe(false)
     expect(bookPlanSchema.safeParse({ ...plan, histogramStart: 1.5 }).success).toBe(false)
+  })
+})
+
+describe('the undo of a dedication', () => {
+  const takes = (blanks: unknown): boolean =>
+    bookEditSchema.safeParse({ op: 'setDedication', value: null, blanks }).success
+
+  it('names as many blanks as a book can need, and no more', () => {
+    const most = MAX_CHAPTERS + MISSION_MAX_CHAPTERS + 1
+    expect(takes(Array.from({ length: most }, (_, i) => `p${i}`))).toBe(true)
+    expect(takes(Array.from({ length: most + 1 }, (_, i) => `p${i}`))).toBe(false)
+    expect(takes([''])).toBe(false)
   })
 })
 

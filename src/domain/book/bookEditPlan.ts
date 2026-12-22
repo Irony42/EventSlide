@@ -65,6 +65,8 @@ export type BookEdit =
   | {
       readonly op: 'setDedication'
       readonly value: { readonly text: string; readonly signature: string } | null
+      /** In an undo: the ids of the book's blank pages, in order. The page of the dedication moves them all. */
+      readonly blanks?: readonly string[] | undefined
     }
   | {
       readonly op: 'setTextPage'
@@ -175,6 +177,8 @@ const isMissionPage = (page: PlanPage): boolean =>
   page.template === 'missionOpen' || page.template === 'missionSheet'
 const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set(['wide', 'single', 'full'])
 
+/** A page the parity of the openings asks for. */
+const isBlank = (page: PlanPage): boolean => page.template === 'blank'
 /** A page of photographs the host may rearrange freely: not an opening. */
 const isPhotoPage = (page: PlanPage): boolean =>
   PHOTO_TEMPLATE_SET.has(page.template) && page.chapter === undefined
@@ -915,8 +919,9 @@ const regionOf = (before: readonly PlanPage[], after: readonly PlanPage[]) => {
 
 /**
  * The operation that takes `after` back to `before`, page ids included. The undos of the operations made earlier name those
- * ids: an operation that can move a page or a blank answers with this, never with its own name, or the book it gives
- * back would hold a blank under a new id and the next undo would be refused.
+ * ids: an operation that can move a page or a blank answers with this and not with its own name, or the book it gives
+ * back would hold a blank under a new id and the next undo would be refused. `setDedication` alone does otherwise: it moves
+ * every blank of the book, the region would be all its pages, so its undo names the blanks.
  */
 const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
   const region = regionOf(before.plan.pages, after.plan.pages)
@@ -1066,8 +1071,22 @@ export const applyBookEdit = (
       ) {
         return invalid('text')
       }
-      // Its page moves the blanks after it: the undo is a `restore`.
-      return done(withEdits({ dedication: value }))
+      const pages = draft.plan.pages
+      const blanks = pages.filter(isBlank).map(idOf)
+      const inverse: BookEdit = { op: 'setDedication', value: edits.dedication, blanks }
+      const next = withEdits({ dedication: value })
+      if (edit.blanks === undefined) return done(next, inverse)
+      const others = pages.filter((page) => !isBlank(page))
+      const taken = new Set(others.map(idOf))
+      if (
+        new Set(edit.blanks).size !== edit.blanks.length ||
+        edit.blanks.some((id) => taken.has(id) || !isMintedId(id, draft.pageSeq))
+      ) {
+        return conflict()
+      }
+      // Where they stand does not matter: `repaginate` puts the blanks where they are needed, in this order.
+      const back = edit.blanks.map((id): PlanPage => ({ id, template: 'blank', slots: [] }))
+      return done({ ...next, plan: { ...next.plan, pages: [...others, ...back] } }, inverse)
     }
     case 'setTextPage': {
       const entry = edits.textPages.find((candidate) => candidate.id === edit.id)

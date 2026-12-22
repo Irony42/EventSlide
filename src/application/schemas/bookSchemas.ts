@@ -17,6 +17,7 @@ import {
 import { MAX_CHAPTERS } from '../../domain/book/bookChapters'
 import type { BookEdit } from '../../domain/book/bookEditPlan'
 import { BOOK_MAX_TEXT_PAGES } from '../../domain/book/bookLimits'
+import { MISSION_MAX_CHAPTERS } from '../../domain/book/bookMissions'
 import { BOOK_PRINT_PRESETS } from '../../domain/book/bookPrintPresets'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
 import { characterCount } from '../../domain/shared/plainText'
@@ -257,6 +258,11 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
     value: z
       .strictObject({ text: z.string().max(2000), signature: z.string().max(2000) })
       .nullable(),
+    // One before each opening and each mission, and one before the thanks.
+    blanks: z
+      .array(pageRef)
+      .max(MAX_CHAPTERS + MISSION_MAX_CHAPTERS + 1)
+      .optional(),
   }),
   z.strictObject({
     op: z.literal('setTextPage'),

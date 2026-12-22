@@ -108,6 +108,32 @@ describe('undoing in order', () => {
     expect(stateOf(history.draft)).toBe(stateOf(c.draft))
   })
 
+  it('names the blanks in the undo of a dedication, not every page of the book after them', () => {
+    const { draft, facts } = findCase((c) => c.draft.plan.chapters.length >= 3)
+    const done = applyBookEdit(draft, DEDICATION, facts)
+    expect(done.ok && done.value.inverse).toEqual({
+      op: 'setDedication',
+      value: null,
+      blanks: blanks(draft),
+    })
+  })
+
+  it.each([
+    ['the id of a page that is there', (d: BookDraft) => [idOf(d.plan.pages[0]!)]],
+    ['an id the draft never gave', (d: BookDraft) => [`p${d.pageSeq}`]],
+    ['the same id twice', (d: BookDraft) => [`p${d.pageSeq - 1}`, `p${d.pageSeq - 1}`]],
+  ])('gives a blank no other id than one of its own: %s', (_name, ids) => {
+    const c = draftCase(11)
+    // One id given out and on no page: the last one, so that only the rule in question can refuse.
+    const draft = { ...c.draft, pageSeq: c.draft.pageSeq + 1 }
+    const send = (named: readonly string[]) =>
+      applyBookEdit(draft, { op: 'setDedication', value: null, blanks: named }, c.facts)
+    expect(send([`p${draft.pageSeq - 1}`]).ok).toBe(true)
+    const result = send(ids(draft))
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.error.code).toBe('book.draftConflict')
+  })
+
   it('leaves a point of the proof acknowledged when it was so before', () => {
     const { draft, facts } = draftCase(11)
     const history = new History(draft, facts)
