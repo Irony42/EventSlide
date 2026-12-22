@@ -40,6 +40,9 @@
   border: 1px solid var(--accent);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+  /* Its width is set, read and set back in one go to measure it: under reduced motion the base sheet
+     gives every element a 0.01ms transition, and the read would then find the width of before. */
+  transition: none;
 }
 
 .centred {

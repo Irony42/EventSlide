@@ -28,6 +28,8 @@ export interface TourPlacement {
 /** Room kept between the bubble and the lit element, and between the bubble and the viewport. */
 export const TOUR_GAP = 14
 export const TOUR_MARGIN = 12
+/** The narrowest the bubble gets to stand beside a region: below it the words turn into a column. */
+export const TOUR_MIN_WIDTH = 280
 
 /** The smallest box holding every one of `boxes`; `null` for none. */
 export const unionOf = (boxes: readonly Box[]): Box | null => {
@@ -55,10 +57,59 @@ const fits = (side: TourSide, target: Box, bubble: Size, viewport: Size): boolea
   }
 }
 
+const SIDES: readonly TourSide[] = ['bottom', 'top', 'right', 'left']
+
+/**
+ * The width to lay the bubble out at when it fits on no side of `target` as it is: what the wider
+ * of the two sides leaves it, never under `TOUR_MIN_WIDTH`. `null` when it fits somewhere and keeps
+ * its own width. A card nearly as tall as a 1280×720 window leaves no room above or below, and
+ * 22 px too little beside it. The height goes with the width, so the caller measures it again.
+ */
+export const narrowedWidth = (target: Box, bubble: Size, viewport: Size): number | null => {
+  if (SIDES.some((side) => fits(side, target, bubble, viewport))) return null
+  const beside = Math.max(target.left, viewport.width - (target.left + target.width))
+  const room = Math.floor(beside - TOUR_GAP - TOUR_MARGIN)
+  return Math.min(bubble.width, Math.max(TOUR_MIN_WIDTH, room))
+}
+
+/** Where the bubble lands on `side`, kept inside the viewport on both axes. */
+const cornerOn = (
+  side: TourSide,
+  target: Box,
+  bubble: Size,
+  viewport: Size,
+): { readonly top: number; readonly left: number } => {
+  const top =
+    side === 'bottom'
+      ? target.top + target.height + TOUR_GAP
+      : side === 'top'
+        ? target.top - TOUR_GAP - bubble.height
+        : target.top
+  const left =
+    side === 'right'
+      ? target.left + target.width + TOUR_GAP
+      : side === 'left'
+        ? target.left - TOUR_GAP - bubble.width
+        : target.left
+  return {
+    top: clamp(top, TOUR_MARGIN, viewport.height - bubble.height - TOUR_MARGIN),
+    left: clamp(left, TOUR_MARGIN, viewport.width - bubble.width - TOUR_MARGIN),
+  }
+}
+
+/** How much of `target` the bubble hides once it is placed on `side`, in square pixels. */
+const hiddenOn = (side: TourSide, target: Box, bubble: Size, viewport: Size): number => {
+  const { top, left } = cornerOn(side, target, bubble, viewport)
+  const across =
+    Math.min(left + bubble.width, target.left + target.width) - Math.max(left, target.left)
+  const down = Math.min(top + bubble.height, target.top + target.height) - Math.max(top, target.top)
+  return Math.max(0, across) * Math.max(0, down)
+}
+
 /**
  * The preferred side when the bubble fits there, else the first side it fits on, else the side
- * with the most room below or above. The bubble is then kept inside the viewport on both axes,
- * whatever that costs the pointer: a bubble whose buttons leave the screen is the one failure
+ * where it hides the least of the lit element. The bubble is then kept inside the viewport on both
+ * axes, whatever that costs the pointer: a bubble whose buttons leave the screen is the one failure
  * this must not have.
  */
 export const placeBubble = (
@@ -67,30 +118,12 @@ export const placeBubble = (
   viewport: Size,
   preferred: TourSide = 'bottom',
 ): TourPlacement => {
-  const order: readonly TourSide[] = [preferred, 'bottom', 'top', 'right', 'left']
+  const order: readonly TourSide[] = [preferred, ...SIDES]
+  const hidden = (side: TourSide): number => hiddenOn(side, target, bubble, viewport)
   const side =
     order.find((candidate) => fits(candidate, target, bubble, viewport)) ??
-    (target.top > viewport.height - (target.top + target.height) ? 'top' : 'bottom')
-
-  const maxLeft = viewport.width - bubble.width - TOUR_MARGIN
-  const maxTop = viewport.height - bubble.height - TOUR_MARGIN
-  let top: number
-  let left: number
-  if (side === 'bottom' || side === 'top') {
-    top =
-      side === 'bottom'
-        ? target.top + target.height + TOUR_GAP
-        : target.top - TOUR_GAP - bubble.height
-    left = target.left
-  } else {
-    left =
-      side === 'right'
-        ? target.left + target.width + TOUR_GAP
-        : target.left - TOUR_GAP - bubble.width
-    top = target.top
-  }
-  top = clamp(top, TOUR_MARGIN, maxTop)
-  left = clamp(left, TOUR_MARGIN, maxLeft)
+    order.reduce((best, candidate) => (hidden(candidate) < hidden(best) ? candidate : best))
+  const { top, left } = cornerOn(side, target, bubble, viewport)
 
   // The pointer aims at the start of the lit element, a little in, and stays on the bubble.
   const arrow =

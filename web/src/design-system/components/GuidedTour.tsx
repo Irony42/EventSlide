@@ -4,7 +4,15 @@ import { cx } from '../classNames'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { Button } from './Button'
 import type { ReadableRef } from './Dialog'
-import { placeBubble, unionOf, type Box, type TourPlacement, type TourSide } from './tourPlacement'
+import {
+  narrowedWidth,
+  placeBubble,
+  unionOf,
+  type Box,
+  type Size,
+  type TourPlacement,
+  type TourSide,
+} from './tourPlacement'
 import styles from './GuidedTour.module.css'
 
 export interface TourStep {
@@ -64,6 +72,8 @@ interface Layout {
   readonly sheetArrow: number | null
   readonly box: Box | null
   readonly placement: TourPlacement | null
+  /** The bubble's width when it had to narrow to stand beside the region, else `null`: its own. */
+  readonly width: number | null
 }
 
 const elementsOf = (step: TourStep): HTMLElement[] =>
@@ -111,6 +121,18 @@ const padded = (box: Box): Box => ({
   height: box.height + 2 * PAD,
 })
 
+/**
+ * The bubble's size at `width`, or at its own when `null`. Read by laying it out that way, since its
+ * height follows its width; the inline width React wrote is put back, so React's next write is right.
+ */
+const sizeAt = (bubble: HTMLElement, width: number | null): Size => {
+  const written = bubble.style.inlineSize
+  bubble.style.inlineSize = width === null ? '' : `${width}px`
+  const size = { width: bubble.offsetWidth, height: bubble.offsetHeight }
+  bubble.style.inlineSize = written
+  return size
+}
+
 const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -129,7 +151,7 @@ const prefersReducedMotion = (): boolean =>
  * what it explains. Each step brings its region into view first.
  *
  * **The bubble always fits.** Beside the region on a laptop (`placeBubble` keeps it inside the
- * viewport whatever the region does), a sheet at phone widths along the edge away from the region
+ * viewport whatever the region does, and it narrows when that is what it takes to stand beside it), a sheet at phone widths along the edge away from the region
  * (on top when the region is in the lower half, so it never covers the tab bar), and its buttons wrap
  * rather than leave it.
  */
@@ -240,6 +262,9 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
     const sheetAt = above > below ? 'top' : 'bottom'
     const sheetLeft = bubble === null ? 0 : bubble.getBoundingClientRect().left
     const sheetWidth = bubble === null ? 0 : bubble.offsetWidth
+    const beside = lit === null || bubble === null || narrow ? null : { lit, bubble }
+    const width =
+      beside === null ? null : narrowedWidth(beside.lit, sizeAt(beside.bubble, null), viewport)
     setLayout({
       stepId: current.id,
       sheet: narrow,
@@ -253,14 +278,10 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
             ),
       box: lit,
       placement:
-        target === null || bubble === null || narrow
+        beside === null
           ? null
-          : placeBubble(
-              padded(target),
-              { width: bubble.offsetWidth, height: bubble.offsetHeight },
-              viewport,
-              current.side,
-            ),
+          : placeBubble(beside.lit, sizeAt(beside.bubble, width), viewport, current.side),
+      width,
     })
   }, [])
 
@@ -368,6 +389,7 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
   // While a step is measured the light stays where the last one was; the first step has none yet.
   const box = layout?.box ?? null
   const placement = pending ? null : (layout?.placement ?? null)
+  const width = layout?.width ?? null
   const sheetAt = layout?.sheetAt ?? 'bottom'
   const sheetArrow = pending ? null : (layout?.sheetArrow ?? null)
 
@@ -376,6 +398,7 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
       ? ({
           top: `${placement.top}px`,
           left: `${placement.left}px`,
+          ...(width === null ? {} : { inlineSize: `${width}px` }),
           '--tour-arrow': `${placement.arrow}px`,
         } as CSSProperties)
       : sheet && sheetArrow !== null
