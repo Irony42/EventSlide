@@ -56,18 +56,18 @@ describe('placeBubble', () => {
   })
 
   it('hides as little of the element as it can when no side has room', () => {
-    // No room anywhere: 124 px of its width under a bubble on the right, 352 px under one below.
+    // No room anywhere, even narrowed: 52 px of its width under a bubble on the right, 280 below.
     const target = { top: 90, left: 100, width: 684, height: 588 }
 
     const placed = placeBubble(
       target,
-      { width: 352, height: 217 },
+      { width: TOUR_MIN_WIDTH, height: 240 },
       { width: 1024, height: 768 },
       'bottom',
     )
 
     expect(placed.side).toBe('right')
-    expect(placed.left).toBe(1024 - TOUR_MARGIN - 352)
+    expect(placed.left).toBe(1024 - TOUR_MARGIN - TOUR_MIN_WIDTH)
   })
 
   it('keeps the pointer on the bubble', () => {

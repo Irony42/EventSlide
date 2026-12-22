@@ -151,9 +151,10 @@ const prefersReducedMotion = (): boolean =>
  * what it explains. Each step brings its region into view first.
  *
  * **The bubble always fits.** Beside the region on a laptop (`placeBubble` keeps it inside the
- * viewport whatever the region does, and it narrows when that is what it takes to stand beside it), a sheet at phone widths along the edge away from the region
- * (on top when the region is in the lower half, so it never covers the tab bar), and its buttons wrap
- * rather than leave it.
+ * viewport whatever the region does, and it narrows when it has room on no side, to stand beside the
+ * region or hide less of it), a sheet at phone widths along the edge away from the region (on top
+ * when the region is in the lower half, so it never covers the tab bar), and its buttons wrap rather
+ * than leave it.
  */
 export function GuidedTour(props: GuidedTourProps) {
   if (!props.open) return null
@@ -310,6 +311,15 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
       window.removeEventListener('resize', schedule)
     }
   }, [stepId, measure])
+
+  // A resize across the breakpoint is measured while the bubble is still laid out the old way (a
+  // sheet as wide as the screen): once it has changed shape it is measured again.
+  const laidOutAsSheet = layout?.sheet
+  useEffect(() => {
+    if (laidOutAsSheet === undefined) return
+    const frame = requestAnimationFrame(measure)
+    return () => cancelAnimationFrame(frame)
+  }, [laidOutAsSheet, measure])
 
   // The step's main button takes focus once the step is shown: a hidden button cannot.
   useEffect(() => {

@@ -63,7 +63,8 @@ const SIDES: readonly TourSide[] = ['bottom', 'top', 'right', 'left']
  * The width to lay the bubble out at when it fits on no side of `target` as it is: what the wider
  * of the two sides leaves it, never under `TOUR_MIN_WIDTH`. `null` when it fits somewhere and keeps
  * its own width. A card nearly as tall as a 1280×720 window leaves no room above or below, and
- * 22 px too little beside it. The height goes with the width, so the caller measures it again.
+ * 22 px too little beside it. With less room than that minimum it narrows all the same,
+ * to hide less of the region. The height goes with the width, so the caller measures it again.
  */
 export const narrowedWidth = (target: Box, bubble: Size, viewport: Size): number | null => {
   if (SIDES.some((side) => fits(side, target, bubble, viewport))) return null
