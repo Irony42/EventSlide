@@ -595,7 +595,8 @@ tests/e2e/
   which hides it. `tests/e2e/reporters/failOnFlaky.ts` (a CI-only reporter in `playwright.config.ts`)
   turns that outcome into a failed run and lists the tests in the log and the job summary: fix the
   flake, do not re-run.
-- **How CI spreads the load.** The `e2e-shard` job in `.github/workflows/ci.yml` runs one runner per
+- **How CI spreads the load.** The end-to-end shards start with the run: they wait for neither the lint nor
+  the unit tests. The `e2e-shard` job in `.github/workflows/ci.yml` runs one runner per
   (project, shard): `chromium-desktop` and `chromium-mobile` in three shards, `webkit-mobile` in four
   (one worker per runner, because WebKit is the engine that starves under load), the other projects in
   one. `--shard=i/n` splits a project's tests deterministically (`fullyParallel`), so the shards
@@ -865,7 +866,11 @@ unfilled table is a reason to wait, not to merge).
 
 ## 10. Coverage gates
 
-Configured in `vitest.config.ts` and enforced in CI.
+Configured in `vitest.config.ts` and enforced in CI. There the suite runs in four shards (the `unit` job,
+`--shard=i/4`), each on a runner of its own; a shard sees one part of the coverage, so the gates are left
+out of it and applied once, by the `quality` job, to the four reports merged (`--merge-reports`). `quality`
+keeps the name branch protection requires and fails unless `static` (lint, format, types, build) and every
+shard passed. `scripts/ciQuality.test.ts` holds the wiring.
 
 | Scope                   | Statements | Branches |
 | ----------------------- | ---------- | -------- |

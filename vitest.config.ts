@@ -9,6 +9,13 @@ import { defineConfig } from 'vitest/config'
  * there is one TypeScript story for the whole repo — which is what 1.0's ts-jest
  * preset never managed for the React half.
  */
+/**
+ * One shard of the suite (`--shard=1/4`, the `unit` job of ci.yml) sees one part of the coverage, so
+ * the gates below would fail on every shard whatever the tests do. They are left out there and
+ * applied once, by the `quality` job, to the merged coverage (`--merge-reports`, no `--shard`).
+ */
+const IS_SHARD = process.argv.some((argument) => argument.startsWith('--shard'))
+
 export default defineConfig({
   test: {
     // No on-disk module cache. Vitest 5 turns it on by itself and keys an entry by the
@@ -117,40 +124,44 @@ export default defineConfig({
        * Linux CI runs, so CI measures at least as much on those files. When a number
        * rises, raise its gate to the new floor in the same change.
        */
-      thresholds: {
-        'src/domain/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
-        'src/application/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
-        'src/infrastructure/**': { statements: 97, branches: 91, functions: 98, lines: 98 },
-        'src/interface/**': { statements: 98, branches: 95, functions: 98, lines: 98 },
-        'web/src/**': { statements: 97, branches: 92, functions: 97, lines: 98 },
+      ...(IS_SHARD
+        ? {}
+        : {
+            thresholds: {
+              'src/domain/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
+              'src/application/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
+              'src/infrastructure/**': { statements: 97, branches: 91, functions: 98, lines: 98 },
+              'src/interface/**': { statements: 98, branches: 95, functions: 98, lines: 98 },
+              'web/src/**': { statements: 97, branches: 92, functions: 97, lines: 98 },
 
-        /**
-         * `scripts/` is a ratchet, not a floor, and the negative numbers are what say
-         * so: a negative threshold is the maximum number of *uncovered* entities
-         * allowed, rather than a percentage that must be reached. They are pinned to
-         * the debt as measured, so the gate is green as it stands and fails the moment
-         * the untested surface grows — a new operator tool with no test pushes the
-         * count past the pin and `npm run test:coverage` names the number it exceeded.
-         *
-         * A percentage floor was the obvious move and it is the wrong one here: the
-         * three files that carry most of the debt are near 0%, so the only floor they can
-         * pass is 0, and a threshold of 0 is a threshold that cannot fail — the same
-         * thing the visual suite was doing in CI before this change, and worse than
-         * having none.
-         *
-         * **These numbers go down as tests land, and never up.** Raising one to admit a
-         * new untested script is how a ratchet becomes a rubber stamp; write the test
-         * and lower the number instead. They are the uncovered counts of a full
-         * `npm run test:coverage` (54 statements, 54 branches, 11 functions, 44 lines), not of the
-         * scripts' own tests alone, and they were once set 70 statements above that, room for a
-         * script of about that size to land untested without a word.
-         * `backup.ts` and `restore.ts` show the shape — they sit near 90% because
-         * `scripts/backup.test.ts` and `scripts/restore.test.ts` drive the real CLIs — and since
-         * the operator-scripts lot `purge.ts`, `migrate.ts` and `seedDemo.ts` follow it: each exports
-         * `run` and has a test file driving it against temp directories.
-         */
-        'scripts/**': { statements: -54, branches: -54, functions: -11, lines: -44 },
-      },
+              /**
+               * `scripts/` is a ratchet, not a floor, and the negative numbers are what say
+               * so: a negative threshold is the maximum number of *uncovered* entities
+               * allowed, rather than a percentage that must be reached. They are pinned to
+               * the debt as measured, so the gate is green as it stands and fails the moment
+               * the untested surface grows — a new operator tool with no test pushes the
+               * count past the pin and `npm run test:coverage` names the number it exceeded.
+               *
+               * A percentage floor was the obvious move and it is the wrong one here: the
+               * three files that carry most of the debt are near 0%, so the only floor they can
+               * pass is 0, and a threshold of 0 is a threshold that cannot fail — the same
+               * thing the visual suite was doing in CI before this change, and worse than
+               * having none.
+               *
+               * **These numbers go down as tests land, and never up.** Raising one to admit a
+               * new untested script is how a ratchet becomes a rubber stamp; write the test
+               * and lower the number instead. They are the uncovered counts of a full
+               * `npm run test:coverage` (54 statements, 54 branches, 11 functions, 44 lines), not of the
+               * scripts' own tests alone, and they were once set 70 statements above that, room for a
+               * script of about that size to land untested without a word.
+               * `backup.ts` and `restore.ts` show the shape — they sit near 90% because
+               * `scripts/backup.test.ts` and `scripts/restore.test.ts` drive the real CLIs — and since
+               * the operator-scripts lot `purge.ts`, `migrate.ts` and `seedDemo.ts` follow it: each exports
+               * `run` and has a test file driving it against temp directories.
+               */
+              'scripts/**': { statements: -54, branches: -54, functions: -11, lines: -44 },
+            },
+          }),
     },
   },
 })
