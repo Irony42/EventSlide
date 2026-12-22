@@ -190,16 +190,22 @@ const ROOM_OF_DRAWN_PAGES: Partial<Record<TemplateId, number>> = {
   missionSheet: MISSION_MAX_SHEET,
 }
 
+/** The messages a page of words holds; every other page shows none. */
+const MESSAGE_ROOM: Partial<Record<TemplateId, number>> = { quote: 1, messages: BOOK_MAX_MESSAGES }
+
 /**
  * Does a page carry no more than its template can show? The pages of a `restore` come from the request, and every other
  * page is made here: this is what keeps a page brought back the size of a page.
  */
 const holdsWhatItsTemplateHolds = (page: PlanPage): boolean => {
   const room = ROOM_OF_DRAWN_PAGES[page.template] ?? BOOK_TEMPLATES[page.template].slots.length
+  const empties = page.empties?.length ?? 0
+  const circled = page.circled?.length ?? 0
   return (
-    page.slots.length + (page.empties?.length ?? 0) <= room &&
-    (page.circled?.length ?? 0) <= page.slots.length &&
-    (page.messageIds?.length ?? 0) <= (page.template === 'quote' ? 1 : BOOK_MAX_MESSAGES)
+    page.slots.length + empties <= room &&
+    (empties === 0 || page.template === 'sticker6') &&
+    circled <= (page.template === 'contactSheet' ? page.slots.length : 0) &&
+    (page.messageIds?.length ?? 0) <= (MESSAGE_ROOM[page.template] ?? 0)
   )
 }
 

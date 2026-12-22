@@ -136,6 +136,9 @@ describe('restore: a page brought back is the size of a page', () => {
     ['a mission opening', page('missionOpen', { slots: slots(2) })],
     ['a mission sheet', page('missionSheet', { slots: slots(MISSION_MAX_SHEET + 1) })],
     ['a quote', page('quote', { messageIds: ids(2) })],
+    ['a page with no message', page('postcards', { messageIds: ids(1) })],
+    ['a page with no view to circle', page('grid4', { slots: slots(1), circled: photos(1) })],
+    ['a page with no empty case', page('grid4', { slots: slots(1), empties: [1] })],
     ['a page of words', page('stats', { slots: slots(1) })],
     [
       'stickers and their empty cases',
