@@ -286,6 +286,19 @@ describe('applyBookEdit: the arrangement of the pages', () => {
     )
   })
 
+  it('gives a removed photograph the place of another: it is removed no more, its neighbour stays', () => {
+    const id = singles(draft)[0]!.slots[0]!.photoId
+    const removed = must(draft, { op: 'removePhoto', photoId: id }, facts).draft
+    const page = pairPage(removed)
+    const edit: BookEdit = { op: 'replacePhoto', page: idOf(page), slot: 0, photoId: id }
+    const after = roundTrip(removed, edit, facts)
+    expect(after.edits.removedPhotos).toEqual([])
+    expect(after.plan.pages.find((p) => idOf(p) === idOf(page))!.slots).toEqual([
+      { photoId: id },
+      page.slots[1],
+    ])
+  })
+
   it('undoes the return of a removed photograph, and redoes it', () => {
     const id = pairPage(draft).slots[0]!.photoId
     const removed = must(draft, { op: 'removePhoto', photoId: id }, facts)
