@@ -334,7 +334,8 @@ that renders guest-supplied content. The short version:
   bundled. Do not reintroduce a remote `<script>` or `<link>`.
 - **Fonts are OFL, self-hosted, and listed in [docs/FONTS.md](docs/FONTS.md)**, which says which surface draws which
   family and what it weighs. Read it before adding or renaming one. The rules: latin and latin-ext woff2 in
-  `web/src/design-system/fonts/`, licence in `web/public/licenses/`, a face downloaded only when something on screen
+  `web/src/design-system/fonts/` (`LATIN_ONLY` in `scripts/webFonts.test.ts` lists the exceptions), licence in
+  `web/public/licenses/` and the family named in `NOTICE`, which that test checks, a face downloaded only when something on screen
   draws it, and body text on the system stack, because every guest reads it on venue Wi-Fi. A print face never takes the
   name of a family the app already names (`Inter Print`, `Bricolage Print`): a second `Inter` re-set the whole app. No
   `--pd-font-*` token before a design reads it (`tokensUsed.guard`). The photo book's PDF needs static `.ttf` in

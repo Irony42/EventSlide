@@ -295,7 +295,8 @@ in `tokens.css` behind `@supports not (color: oklch(0% 0 0))`, nowhere else.
 
 > **Body text only.** The display, carton, print and book faces shipped since ADR 0010 are listed in
 > [FONTS.md](FONTS.md). What follows is about `--font-sans`, which still downloads nothing: `InterVariable` and
-> `Inter` are names a machine may already have, not files in this tree.
+> `Inter` resolve only to a font the machine already has: the Inter files of this tree are declared as
+> `Inter Print`, for the printed cards.
 
 **Face: the system UI face, through a stack.** `--font-sans` names `InterVariable` and
 `Inter` first, so a machine that happens to have Inter installed uses it; everything else
@@ -333,10 +334,10 @@ Projector minimums, non-negotiable: nothing below `--text-xl` on `/e/:slug/displ
 join code and event name at `--text-display`, captions under 40 characters per line.
 
 **`--font-display` is the wall's display face, and it is a role rather than a second
-family.** It resolves to `--font-sans` until an event's theme moves it (§12), and it is
-consumed by exactly two declarations: the event name on the invitation
-(`WallEmptyState.module.css`) and the caption text shared by every layout that prints one
-(`SlideCaption.module.css`). Not the join code — that is transcribed character by
+family.** It resolves to `--font-sans` until an event's theme moves it (§12), and on the
+wall it draws the caption text shared by every layout that prints one (`SlideCaption.module.css`); the host's console
+uses it for previews and a few headings. The event name on the invitation (`WallEmptyState.module.css`) is in
+`--font-carton`, below. Not the join code — that is transcribed character by
 character from across a room, and a host's taste is not worth a `1` that could be an `l`
 — and not the credit under a caption, because a pairing is two faces doing different
 jobs rather than one face applied to everything.

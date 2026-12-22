@@ -4,6 +4,10 @@ Which font families EventSlide ships, where each is drawn and what it weighs. Th
 [CLAUDE.md](../CLAUDE.md) §8, the argument in
 [ADR 0010](adr/0010-event-ambiances.md). Add a paragraph here when a design brings a family.
 
+The complete list is the `@font-face` rules of `web/src/design-system/tokens.css`, with one licence each in
+`web/public/licenses/` and a mention in `NOTICE`; `scripts/webFonts.test.ts` keeps the three in step. This page
+explains the choices and does not name every family.
+
 **Five OFL families ship since ADR 0010**, argued there rather than assumed. The root look's `--font-display`
 is the system sans since 8644c368, so Instrument Serif (about 67 kB for both styles and both subsets) is no longer the
 root's display face: at the root it is the face of the **carton** (`--font-carton`, ADR 0024: the guest's invitation at
