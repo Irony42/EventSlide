@@ -18,7 +18,7 @@ import { MAX_ZOOM, MIN_ZOOM } from './bookFocal'
 import { endpaperLeaves } from './bookEndpapers'
 import { byArrival } from './bookInput'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
-import { BOOK_MAX_MESSAGES } from './bookLimits'
+import { BOOK_MAX_MESSAGES, BOOK_MAX_TEXT_PAGES, maxDraftPages } from './bookLimits'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import {
   MISSION_MAX_CHAPTERS,
@@ -182,6 +182,26 @@ const isLeadPage = (page: PlanPage): boolean =>
 const isArrangeable = (page: PlanPage): boolean =>
   isPhotoPage(page) || isLeadPage(page) || (page.template === 'chapter' && page.slots.length > 0)
 
+/** The pages whose photographs are placed by their drawing, not by their template's slots (`chapter`: La Gazette's opening). */
+const ROOM_OF_DRAWN_PAGES: Partial<Record<TemplateId, number>> = {
+  chapter: 1,
+  missionOpen: 1,
+  missionSheet: MISSION_MAX_SHEET,
+}
+
+/**
+ * Does a page carry no more than its template can show? The pages of a `restore` come from the request, and every other
+ * page is made here: this is what keeps a page brought back the size of a page.
+ */
+const holdsWhatItsTemplateHolds = (page: PlanPage): boolean => {
+  const room = ROOM_OF_DRAWN_PAGES[page.template] ?? BOOK_TEMPLATES[page.template].slots.length
+  return (
+    page.slots.length + (page.empties?.length ?? 0) <= room &&
+    (page.circled?.length ?? 0) <= page.slots.length &&
+    (page.messageIds?.length ?? 0) <= BOOK_MAX_MESSAGES
+  )
+}
+
 /** JSON with the keys in order: two pages are the same page whatever order their keys were written in. */
 export const canonicalJson = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
@@ -201,9 +221,15 @@ const chapterMap = (pages: readonly PlanPage[]): (number | null)[] => {
   })
 }
 
-/** The number of the page at `index` (1 for the title). */
-const numberAt = (pages: readonly PlanPage[], index: number): number =>
-  pageCountOf(pages.slice(0, index)) + 1
+/** The number of every page (1 for the title), in one pass: a double page counts for two. */
+const pageNumbers = (pages: readonly PlanPage[]): number[] => {
+  let next = 1
+  return pages.map((page) => {
+    const number = next
+    next += BOOK_TEMPLATES[page.template].span
+    return number
+  })
+}
 
 const photoIdsOf = (page: PlanPage): PhotoId[] => page.slots.map((slot) => slot.photoId)
 
@@ -316,6 +342,7 @@ export const recomputePlanSummary = (
   removedPhotos: readonly PhotoId[] = [],
 ): BookPlan => {
   const owner = chapterMap(plan.pages)
+  const numbers = pageNumbers(plan.pages)
   // A book with a single chapter has no opening: every page of photographs is that chapter's.
   const open = plan.pages.some((page) => page.chapter !== undefined)
   const chapters = plan.chapters.map((chapter) => {
@@ -340,7 +367,7 @@ export const recomputePlanSummary = (
       photoCount: ids.size,
       startMs,
       endMs: times.length > 0 ? Math.max(...times) : chapter.endMs,
-      firstPage: first === -1 ? chapter.firstPage : numberAt(plan.pages, first),
+      firstPage: first === -1 ? chapter.firstPage : numbers[first]!,
     }
   })
   const selected = new Set<PhotoId>()
@@ -370,7 +397,7 @@ export const recomputePlanSummary = (
       ? [
           {
             missionId: page.missionId,
-            firstPage: numberAt(plan.pages, index),
+            firstPage: numbers[index]!,
             answers: Math.max(
               page.slots.length,
               (facts.missions.get(page.missionId)?.answers ?? []).filter(
@@ -393,8 +420,8 @@ export const recomputePlanSummary = (
     selectedCount: selected.size,
     hearts,
     photographers,
-    favouritesPage: favourites === -1 ? null : numberAt(plan.pages, favourites),
-    guestbookPage: guestbook === -1 ? null : numberAt(plan.pages, guestbook),
+    favouritesPage: favourites === -1 ? null : numbers[favourites]!,
+    guestbookPage: guestbook === -1 ? null : numbers[guestbook]!,
     includedMessages: included,
     extraMessages: includeGuestbook ? Math.max(0, plan.counts.messages - included) : 0,
   }
@@ -706,6 +733,7 @@ export const repairDraft = (
 /** What must hold after any operation (4.4). The domain refuses to produce a wrong plan. */
 export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] => {
   const { pages, chapters } = draft.plan
+  const numbers = pageNumbers(pages)
   const out: string[] = []
   const removed = new Set<PhotoId>(draft.edits.removedPhotos)
   const seen = new Map<PhotoId, number>()
@@ -751,7 +779,7 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
       }
       if (page.missionId !== undefined && missionIds.has(page.missionId)) out.push('mission.once')
       if (page.missionId !== undefined) missionIds.add(page.missionId)
-      if (numberAt(pages, index) % 2 === 1) out.push('parity.mission')
+      if (numbers[index]! % 2 === 1) out.push('parity.mission')
     } else if (
       page.slots.length < MISSION_MIN_ANSWERS ||
       page.slots.length > MISSION_MAX_SHEET ||
@@ -793,7 +821,7 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
       chapters.length >= 2 &&
       page.chapter !== undefined &&
       pages[index - 1]?.chapter !== page.chapter
-    if (opens && numberAt(pages, index) % 2 === 1) out.push('parity.opening')
+    if (opens && numbers[index]! % 2 === 1) out.push('parity.opening')
   })
   return out
 }
@@ -921,6 +949,9 @@ export const applyBookEdit = (
   const draft = repairDraft(stored, facts)
   const done = (next: BookDraft, inverse?: BookEdit): Result<BookEditResult, DomainError> => {
     const repaired = repairDraft(next, facts)
+    // A draft already past the ceiling (the album shrank) may still be edited, as long as it does not grow.
+    const ceiling = Math.max(maxDraftPages(facts.photos.size), draft.plan.pages.length)
+    if (repaired.plan.pages.length > ceiling) return invalid('pages')
     if (draftViolations(repaired, facts).length > 0) return invalid('invariant')
     // The revision is the caller's: the use case that saves the draft bumps it, so a pure edit never changes it.
     const final = { ...repaired, revision: draft.revision }
@@ -1064,6 +1095,7 @@ export const applyBookEdit = (
       ) {
         return conflict()
       }
+      if (!edit.pages.every(holdsWhatItsTemplateHolds)) return invalid('page')
       const rest = draft.plan.pages.filter((page) => !taken.has(idOf(page)))
       const at = edit.after === null ? 0 : rest.findIndex((page) => idOf(page) === edit.after) + 1
       // A photograph the host removed since the operation stays removed: `repairDraft` takes it off the restored pages.
@@ -1231,6 +1263,7 @@ const shape = (
       ) {
         return invalid('chapter')
       }
+      if (edits.textPages.length >= BOOK_MAX_TEXT_PAGES) return invalid('textPage')
       edits = {
         ...edits,
         textPages: [
