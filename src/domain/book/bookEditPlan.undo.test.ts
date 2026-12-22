@@ -196,12 +196,28 @@ describe('restore: the chapters it carries', () => {
   })
 
   it.each([
-    ['one short', renamed.slice(1)],
+    ['without the first', renamed.slice(1)],
+    ['without the last', renamed.slice(0, -1)],
     ['one too many', [...renamed, { ...renamed[0]!, index: renamed.length }]],
     ['in another order', [...renamed].reverse()],
     ['twice the same', renamed.map((chapter) => ({ ...chapter, index: 0 }))],
   ])('keeps the ones of the draft when they are %s', (_name, carried) => {
     expect(after(restore(carried))).toEqual(chapters)
+  })
+
+  it('keeps the ones of the draft when the openings skip one of those it carries', () => {
+    // The chapter in the middle loses its openings to the restore: the first and the last are left, 0 and 2.
+    const middle = c.draft.plan.pages.filter((page) => page.chapter === 1)
+    const at = c.draft.plan.pages.indexOf(middle[0]!)
+    const own = after(
+      restore(renamed.slice(0, -1), {
+        after: idOf(c.draft.plan.pages[at - 1]!),
+        replace: middle.map(idOf),
+      }),
+    )
+    expect(own.map((chapter) => chapter.title)).toEqual(
+      chapters.filter((chapter) => chapter.index !== 1).map((chapter) => chapter.title),
+    )
   })
 
   it('gives a book with no opening one chapter at most', () => {
