@@ -39,8 +39,8 @@ env:
   E2E_HOOKS: '1'
 
 jobs:
-  # Nothing on the critical path waits for anything else: `static`, the `unit` shards, the
-  # `e2e-shard` matrix and `visual` all start with the run. The browsers used to wait for the whole
+  # No job on the critical path `needs` another: `static`, the `unit` shards, the `e2e-shard` matrix
+  # and `visual` are all queued with the run (a few still wait for a runner, see below). The browsers used to wait for the whole
   # of `quality`, 18 to 30 minutes of a pull request's 53 (median of December 2026), to save runner
   # minutes on a branch that fails to lint. The jobs that are short, or not required (`image`,
   # `quarantine`, `repeat-changed-specs`), wait for `static` alone: GitHub runs a limited number of
