@@ -1121,7 +1121,8 @@ export const applyBookEdit = (
     case 'restorePhoto': {
       if (!edits.removedPhotos.includes(edit.photoId)) return invalid('photo')
       const removedPhotos = edits.removedPhotos.filter((id) => id !== edit.photoId)
-      return done(withEdits({ removedPhotos }), { op: 'removePhoto', photoId: edit.photoId })
+      // It comes back to the tray, on no page, and `removePhoto` takes only what is in the book: the undo is a `restore`.
+      return done(withEdits({ removedPhotos }))
     }
     case 'restore': {
       const ids = new Set(draft.plan.pages.map(idOf))

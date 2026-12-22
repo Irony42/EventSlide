@@ -1404,6 +1404,24 @@ describe('POST /api/events/:eventSlug/book/draft/edits', () => {
     expect(redone.body.revision).toBe(4)
   })
 
+  it('takes a photograph put back into the tray out again with the inverse, and redoes it', async () => {
+    const { agent } = await withDraft()
+    const send = (revision: number, op: object) =>
+      agent.post(`${DRAFT_URL}/edits`).send(edit(revision, op))
+    const restore = { op: 'restorePhoto', photoId: 'p-wedding' }
+    await send(1, { op: 'removePhoto', photoId: 'p-wedding' }).expect(200)
+    const back = await send(2, restore)
+
+    const undone = await send(3, back.body.inverse)
+    const redone = await send(4, restore)
+
+    expect(back.body.edits.removedPhotos).toEqual([])
+    expect(undone.status).toBe(200)
+    expect(undone.body.edits.removedPhotos).toEqual(['p-wedding'])
+    expect(redone.status).toBe(200)
+    expect(redone.body.edits.removedPhotos).toEqual([])
+  })
+
   it('answers 409 book.draftConflict to a revision that moved, and writes nothing', async () => {
     const { agent } = await withDraft()
     await agent.post(`${DRAFT_URL}/edits`).send(edit(1)).expect(200)
