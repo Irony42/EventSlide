@@ -51,6 +51,22 @@ const listing = (households: readonly HouseholdDto[], extra: Partial<Api> = {}):
     ...extra,
   })
 
+/** Opens a household's "…" menu and presses one of its actions. */
+const fromMenu = async (
+  user: ReturnType<typeof userEvent.setup>,
+  household: string,
+  action: string,
+) => {
+  await user.click(await screen.findByRole('button', { name: text.moreFor(household) }))
+  await user.click(screen.getByRole('button', { name: action }))
+}
+
+/** The guided reminder opens when the host asks for it. */
+const openReminder = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole('button', { name: /^Relancer les \d+ sans réponse$/ }))
+  return screen.getByRole('region', { name: text.reminderTitle })
+}
+
 const render = (api: Api) =>
   renderWithProviders(<HouseholdsPage />, {
     api,
@@ -195,7 +211,7 @@ describe('the guest list: adding and changing', () => {
     const user = userEvent.setup()
     render(listing([martin], { updateHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.edit} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.edit)
     const name = screen.getByLabelText(text.formName)
     await user.clear(name)
     await user.type(name, 'Les Martin')
@@ -288,15 +304,18 @@ describe('the guest list: links, deletion and a new link', () => {
   })
 
   it('shows the link to copy by hand when the browser refuses the clipboard', async () => {
-    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined })
+    // After the setup, which puts a clipboard of its own on the navigator.
     const user = userEvent.setup()
+    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined })
     render(listing([martin]))
 
     await user.click(
       await screen.findByRole('button', { name: `${text.copyLink} · Famille Martin` }),
     )
 
-    expect(await screen.findByText(new RegExp(`${INVITE}#f=AAAAAAAAAAAAAAAA`))).toBeInTheDocument()
+    expect(
+      await screen.findByText(text.copyFailed(`${INVITE}#f=AAAAAAAAAAAAAAAA`)),
+    ).toBeInTheDocument()
   })
 
   it('cannot copy a link while the invitation has no address', async () => {
@@ -316,7 +335,7 @@ describe('the guest list: links, deletion and a new link', () => {
     const user = userEvent.setup()
     render(listing([martin], { deleteHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.remove} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.remove)
     expect(screen.getByText(text.deleteBody)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: text.deleteYes }))
 
@@ -330,7 +349,7 @@ describe('the guest list: links, deletion and a new link', () => {
     const user = userEvent.setup()
     render(listing([martin], { deleteHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.remove} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.remove)
     await user.click(screen.getByRole('button', { name: text.deleteYes }))
 
     await waitFor(() => expect(screen.queryByText(text.deleteBody)).not.toBeInTheDocument())
@@ -344,7 +363,7 @@ describe('the guest list: links, deletion and a new link', () => {
     const user = userEvent.setup()
     render(listing([martin], { deleteHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.remove} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.remove)
     await user.click(screen.getByRole('button', { name: text.deleteYes }))
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -355,7 +374,7 @@ describe('the guest list: links, deletion and a new link', () => {
     const user = userEvent.setup()
     render(listing([martin], { rotateHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.rotate} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.rotate)
     expect(screen.getByText(text.rotateBody)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: text.rotateYes }))
 
@@ -367,19 +386,64 @@ describe('the guest list: links, deletion and a new link', () => {
 
     expect(await screen.findByRole('button', { name: text.add })).toBeDisabled()
     expect(screen.getByRole('button', { name: text.importList })).toBeDisabled()
-    expect(screen.getByRole('button', { name: `${text.edit} · Famille Martin` })).toBeDisabled()
-    expect(screen.getByRole('button', { name: `${text.rotate} · Famille Martin` })).toBeDisabled()
-    expect(screen.getByRole('button', { name: `${text.remove} · Famille Martin` })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: text.moreFor('Famille Martin') }))
+    expect(screen.getByRole('button', { name: text.edit })).toBeDisabled()
+    expect(screen.getByRole('button', { name: text.rotate })).toBeDisabled()
+    expect(screen.getByRole('button', { name: text.remove })).toBeEnabled()
   })
 })
 
 describe('the guest list: the guided reminder', () => {
   const link = `${INVITE}#f=AAAAAAAAAAAAAAAA`
 
+  it('stays closed until the host asks to remind, and closing it gives the focus back', async () => {
+    const user = userEvent.setup()
+    render(listing([martin, durand]))
+    await screen.findByRole('table')
+    const ask = screen.getByRole('button', { name: text.remindAll(2) })
+
+    expect(screen.queryByRole('region', { name: text.reminderTitle })).not.toBeInTheDocument()
+    expect(ask).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(ask)
+    const panel = screen.getByRole('region', { name: text.reminderTitle })
+    expect(ask).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('complementary')).toHaveFocus()
+
+    await user.click(within(panel).getByRole('button', { name: text.reminderClose }))
+    expect(screen.queryByRole('region', { name: text.reminderTitle })).not.toBeInTheDocument()
+    expect(ask).toHaveFocus()
+  })
+
+  it('keeps what the host typed when the panel is closed and asked for again', async () => {
+    const user = userEvent.setup()
+    render(listing([martin]))
+    const panel = await openReminder(user)
+    await user.clear(within(panel).getByRole('textbox'))
+    await user.type(within(panel).getByRole('textbox'), 'Mon mot')
+    await user.click(within(panel).getByRole('button', { name: text.reminderClose }))
+
+    const again = await openReminder(user)
+
+    expect(within(again).getByRole('textbox')).toHaveValue('Mon mot')
+  })
+
+  it('keeps one visible action per household, the rest in its named menu', async () => {
+    render(listing([martin]))
+    const row = await screen.findByRole('row', { name: /Famille Martin/ })
+
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual([`${text.copyLink} · Famille Martin`, text.moreFor('Famille Martin')])
+  })
+
   it('prepares the message of the first household without a reply, with its link', async () => {
+    const user = userEvent.setup()
     render(listing([elodie, martin, durand]))
 
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     expect(within(panel).getByText(text.reminderProgress(1, 2))).toBeInTheDocument()
     expect(within(panel).getByText('Famille Martin')).toBeInTheDocument()
     const message = within(panel).getByRole('textbox') as HTMLTextAreaElement
@@ -392,7 +456,7 @@ describe('the guest list: the guided reminder', () => {
     const remindHousehold = vi.fn(async () => ({ household: martin }))
     const user = userEvent.setup()
     render(listing([martin], { remindHousehold }))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     const message = (within(panel).getByRole('textbox') as HTMLTextAreaElement).value
 
     const whatsapp = within(panel).getByRole('link', { name: text.reminderWhatsapp })
@@ -412,7 +476,7 @@ describe('the guest list: the guided reminder', () => {
   it('sends what the host edited, and keeps the edit when moving on and back', async () => {
     const user = userEvent.setup()
     render(listing([martin, durand]))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     const box = within(panel).getByRole('textbox')
 
     await user.clear(box)
@@ -438,7 +502,7 @@ describe('the guest list: the guided reminder', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
     const remindHousehold = vi.fn(async () => ({ household: martin }))
     render(listing([martin], { remindHousehold }))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
 
     await user.click(within(panel).getByRole('button', { name: text.reminderCopy }))
 
@@ -453,7 +517,7 @@ describe('the guest list: the guided reminder', () => {
     })
     const user = userEvent.setup()
     render(listing([martin], { remindHousehold }))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     const sms = within(panel).getByRole('link', { name: text.reminderSms })
     sms.addEventListener('click', (event) => event.preventDefault())
 
@@ -465,7 +529,7 @@ describe('the guest list: the guided reminder', () => {
   it('starts from the first household when the host asks to remind them all', async () => {
     const user = userEvent.setup()
     render(listing([martin, durand]))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     await user.click(within(panel).getByRole('button', { name: text.reminderNext }))
 
     await user.click(screen.getByRole('button', { name: text.remindAll(2) }))
@@ -476,20 +540,20 @@ describe('the guest list: the guided reminder', () => {
   it('says everybody answered, and offers no message, when nobody is left', async () => {
     render(listing([elodie]))
 
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
-    expect(within(panel).getByText(text.reminderAllDone)).toBeInTheDocument()
-    expect(within(panel).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(await screen.findByText(text.reminderAllDone)).toBeVisible()
+    expect(screen.queryByRole('region', { name: text.reminderTitle })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Relancer les/ })).not.toBeInTheDocument()
   })
 
   it('has nothing to send while the invitation has no address', async () => {
+    const user = userEvent.setup()
     render(
       listing([martin], {
         guestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost({ url: null }) })),
       }),
     )
 
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     expect(within(panel).getByText(plain(text.reminderNoLink))).toBeInTheDocument()
     expect(
       within(panel).queryByRole('link', { name: text.reminderWhatsapp }),
@@ -497,8 +561,9 @@ describe('the guest list: the guided reminder', () => {
   })
 
   it('writes no recipient anywhere: EventSlide knows no number and no address', async () => {
+    const user = userEvent.setup()
     render(listing([martin]))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
 
     expect(plain(text.reminderNote)).toContain('EventSlide ne connaît ni numéro ni adresse')
     for (const name of [text.reminderWhatsapp, text.reminderSms, text.reminderEmail]) {
@@ -528,7 +593,7 @@ describe('the guest list: what review of #547 asked', () => {
     const user = userEvent.setup()
     render(listing([martin], { deleteHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.remove} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.remove)
     await user.click(screen.getByRole('button', { name: text.deleteYes }))
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -542,7 +607,7 @@ describe('the guest list: what review of #547 asked', () => {
     const user = userEvent.setup()
     render(listing([martin], { rotateHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.rotate} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.rotate)
     await user.click(screen.getByRole('button', { name: text.rotateYes }))
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -557,7 +622,7 @@ describe('the guest list: what review of #547 asked', () => {
     const user = userEvent.setup()
     render(listing([], { households, rotateHousehold }))
 
-    await user.click(await screen.findByRole('button', { name: `${text.rotate} · Famille Martin` }))
+    await fromMenu(user, 'Famille Martin', text.rotate)
     await user.click(screen.getByRole('button', { name: text.rotateYes }))
 
     await waitFor(() => expect(screen.queryByText(text.rotateBody)).not.toBeInTheDocument())
@@ -570,7 +635,7 @@ describe('the guest list: what review of #547 asked', () => {
     const households = sequence([martin], [changed])
     const user = userEvent.setup()
     render(listing([], { households }))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     const box = within(panel).getByRole('textbox')
     await user.clear(box)
     await user.type(box, `Mon mot ${INVITE}#f=AAAAAAAAAAAAAAAA`)
@@ -586,6 +651,7 @@ describe('the guest list: what review of #547 asked', () => {
   })
 
   it('offers no reminder on an archived event and never notes one', async () => {
+    const user = userEvent.setup()
     const remindHousehold = vi.fn(async () => ({ household: martin }))
     render(
       listing([martin], {
@@ -594,7 +660,7 @@ describe('the guest list: what review of #547 asked', () => {
       }),
     )
 
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     expect(within(panel).getByText(plain(text.reminderArchived))).toBeInTheDocument()
     expect(within(panel).queryByRole('link', { name: text.reminderSms })).not.toBeInTheDocument()
     expect(within(panel).queryByRole('textbox')).not.toBeInTheDocument()
@@ -612,7 +678,7 @@ describe('the guest list: what review of #547 asked', () => {
     const households = sequence([a, b, c], [answered(a), b, c], [answered(a), answered(b), c])
     const user = userEvent.setup()
     render(listing([], { households }))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     await user.click(within(panel).getByRole('button', { name: text.reminderNext }))
     expect(within(panel).getByText('Bravo', { exact: true })).toBeInTheDocument()
 
@@ -639,7 +705,7 @@ describe('the guest list: what review of #547 asked', () => {
       .mockRejectedValueOnce(new Error('refused'))
       .mockResolvedValue(undefined)
     render(listing([martin], { remindHousehold }))
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
 
     await user.click(within(panel).getByRole('button', { name: text.reminderCopy }))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
@@ -651,19 +717,19 @@ describe('the guest list: what review of #547 asked', () => {
   })
 
   it('says that the note is made as soon as a channel is clicked', async () => {
+    const user = userEvent.setup()
     render(listing([martin]))
 
-    const panel = await screen.findByRole('region', { name: text.reminderTitle })
+    const panel = await openReminder(user)
     expect(within(panel).getByText(new RegExp(plain(text.reminderNoteMarked)))).toBeInTheDocument()
   })
 
   it('tells reading the invitation, failing to read it and having none apart', async () => {
     const never = vi.fn(() => new Promise<never>(() => undefined))
+    const user = userEvent.setup()
     const view = render(listing([martin], { guestInvite: never }))
     expect(
-      await within(await screen.findByRole('region', { name: text.reminderTitle })).findByText(
-        text.reminderLoading,
-      ),
+      await within(await openReminder(user)).findByText(text.reminderLoading),
     ).toBeInTheDocument()
     view.unmount()
 
@@ -671,9 +737,8 @@ describe('the guest list: what review of #547 asked', () => {
       .fn()
       .mockRejectedValueOnce(new ApiError(500, 'server.error'))
       .mockResolvedValue({ guestInvite: aGuestInviteHost({ url: INVITE }) })
-    const user = userEvent.setup()
     render(listing([martin], { guestInvite: retry }))
-    const failed = await screen.findByRole('region', { name: text.reminderTitle })
+    const failed = await openReminder(user)
     expect(await within(failed).findByText(text.reminderInviteFailed)).toBeInTheDocument()
     expect(within(failed).queryByText(plain(text.reminderNoLink))).not.toBeInTheDocument()
     await user.click(within(failed).getByRole('button', { name: text.retry }))
