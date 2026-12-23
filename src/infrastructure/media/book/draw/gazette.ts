@@ -4,14 +4,15 @@ import { chapterNumeral, contentsEntries } from '../../../../domain/book/bookCon
 import { chapterBrief, editionsLine, standfirst } from '../../../../domain/book/bookGazette'
 import {
   COLUMN_GUTTER_MM,
+  COLUMN_TOP_MM,
   SIGNATURE_GAP_MM,
-  SIGNATURE_SIZE_PT,
   WORD_GAP_MM,
-  columnSizePt,
   LEAD_FRAME,
   LEAD_PAGE,
   composeLead,
   type LeadBox,
+  type LeadColumns,
+  type LeadMeasure,
   type PlacedWord,
 } from '../../../../domain/book/bookGazetteLead'
 import type { PlanChapter, PlanPage } from '../../../../domain/book/bookPlan'
@@ -466,7 +467,17 @@ export const drawBandeau = async (ctx: DrawContext, page: PlanPage): Promise<voi
 
   const id = page.slots[0]?.photoId
   const caption = texts.captions[0] ?? null
-  const lead = composeLead(texts.lead?.aspect ?? null, caption !== null, texts.lead?.words ?? [])
+  // The measure of `drawText`, so no word placed here runs past its column.
+  const measure: LeadMeasure = (r) => {
+    ctx.doc.font(faceFor(ctx, r.role, r.text)).fontSize(r.size)
+    return ctx.doc.heightOfString(r.text, { width: r.width })
+  }
+  const lead = composeLead(
+    texts.lead?.aspect ?? null,
+    caption,
+    texts.lead?.words ?? [],
+    measure,
+  )
   if (id !== undefined && lead.photo !== null) {
     await drawLeadPrint(ctx, id, lead.photo)
     const byline = bylineOf(ctx, { author: texts.authors[0] ?? null, time: texts.times[0] ?? null })
@@ -498,22 +509,21 @@ export const drawBandeau = async (ctx: DrawContext, page: PlanPage): Promise<voi
 const drawLeadColumns = (
   ctx: DrawContext,
   words: readonly PlacedWord[],
-  box: LeadBox & { readonly count: number },
+  box: LeadColumns,
 ): void => {
   const { input } = ctx
   const columnW = (box.w - COLUMN_GUTTER_MM * (box.count - 1)) / box.count
-  const size = columnSizePt(box.count)
   hairline(ctx, at(ctx, box.x, box.y, box.w, G.ruleLight))
   for (let column = 0; column < box.count; column += 1) {
     const x = box.x + column * (columnW + COLUMN_GUTTER_MM)
-    let y = box.y + 2
+    let y = box.y + COLUMN_TOP_MM
     const set = words.filter((word) => word.column === column)
     for (const [i, word] of set.entries()) {
       const room = (h: number): Rect => at(ctx, x, y, columnW, h)
       y +=
         drawText(ctx, word.text, room(box.y + box.h - y), {
           role: 'body',
-          size,
+          size: box.size,
           color: input.colours.ink,
         }) / MM
       if (word.author !== null) {
@@ -521,7 +531,7 @@ const drawLeadColumns = (
         y +=
           drawText(ctx, `— ${word.author}`, room(box.y + box.h - y), {
             role: 'authors',
-            size: SIGNATURE_SIZE_PT,
+            size: box.signatureSize,
             color: input.colours.ink,
           }) / MM
       }

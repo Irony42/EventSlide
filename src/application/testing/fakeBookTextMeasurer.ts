@@ -7,6 +7,11 @@ import type { BookTextMeasurer, TextMeasure, TextMeasureRequest } from '../ports
 export class FakeBookTextMeasurer implements BookTextMeasurer {
   readonly requests: TextMeasureRequest[] = []
 
+  heightOf(request: Parameters<BookTextMeasurer['heightOf']>[0]): number {
+    const perLine = Math.max(1, Math.floor(request.width / (request.size * 0.5)))
+    return Math.ceil(request.text.length / perLine) * request.size * 1.2
+  }
+
   measure(request: TextMeasureRequest): TextMeasure {
     this.requests.push(request)
     const fitsAt = (size: number): boolean => {

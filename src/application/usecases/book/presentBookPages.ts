@@ -206,8 +206,9 @@ export const presentBookPages = (
     const row = slot === undefined ? undefined : metaOf.get(slot.photoId)!
     return composeLead(
       row === undefined ? null : row.width / row.height,
-      slot !== undefined && captionOf(slot.photoId) !== null,
+      slot === undefined ? null : captionOf(slot.photoId),
       words,
+      (request) => measurer.heightOf({ style: options.style, ...request }),
     )
   }
   let leafSeen = 0

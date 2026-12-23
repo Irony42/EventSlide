@@ -34,4 +34,6 @@ export interface TextMeasure {
  */
 export interface BookTextMeasurer {
   measure(request: TextMeasureRequest): TextMeasure
+  /** The height, in points, of a text wrapped in `width` at `size`: what words stacked in a column are placed from. */
+  heightOf(request: Pick<TextMeasureRequest, 'style' | 'role' | 'text' | 'size' | 'width'>): number
 }

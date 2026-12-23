@@ -634,11 +634,15 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     brief: ['Arrivée : 19 h 02.', 'Le plus aimé : 4 cœurs.'],
   }
   const lead = {
+    headline: { x: 12.6, y: 27, w: 184.8, h: 16.5 },
+    dek: { x: 12.6, y: 44, w: 184.8, h: 5.5 },
+    frame: 1.6,
+    captionSize: 9.5,
     photo: { x: 14.2, y: 53.6, w: 181.6, h: 107 },
     area: { x: 12.6, y: 52, w: 184.8, h: 145 },
     byline: { x: 12.6, y: 163, w: 184.8, h: 5 },
     caption: { x: 12.6, y: 169, w: 184.8, h: 10.6 },
-    columns: { x: 12.6, y: 173, w: 184.8, h: 24, count: 3 as const },
+    columns: { x: 12.6, y: 173, w: 184.8, h: 24, count: 3 as const, size: 10, signatureSize: 8.5 },
     words: [{ text: 'Vive les mariés !', author: 'Karim', column: 0 }],
   }
 
@@ -702,6 +706,13 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(screen.getByText('Le gâteau')).toBeVisible()
     expect(screen.getByText('Vive les mariés !')).toBeVisible()
     expect(screen.getByText('— Karim')).toBeVisible()
+    // The sizes are the server's (it measured the words in the book's faces), never estimated here.
+    const size = (el: Element | null, name: string) =>
+      (el as HTMLElement).style.getPropertyValue(name)
+    expect(size(screen.getByText('Le gâteau'), '--fs')).toBe(String(lead.captionSize))
+    const columns = container.querySelector('[data-lead-columns]')
+    expect(size(columns, '--fs')).toBe('10')
+    expect(size(columns, '--signature-fs')).toBe('8.5')
   })
 
   it('sizes the note of a section band to fit its half of the band, for the longest dateline of any language', () => {

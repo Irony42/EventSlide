@@ -16,9 +16,6 @@ import lead from './BookGazetteLead.module.css'
  * The server places everything (`page.lead`, millimetres of the page); only the drawing is here.
  */
 
-/** The white border around the print, in millimetres (the server's `LEAD_FRAME`). */
-const FRAME = 1.6
-
 /** A rectangle in millimetres of the 210 mm page, as percent of it. */
 const mm = (x: number, y: number, w: number, h: number) => ({
   x: (x / 210) * 100,
@@ -45,23 +42,26 @@ function LeadPrint({
   photo,
   place,
   focal,
+  border,
   url,
 }: {
+  /** The white border, in millimetres. */
+  readonly border: number
   readonly photo: BookPreviewPhotoDto
   readonly place: BookPreviewLeadBoxDto
   readonly focal: Aim | null
   readonly url: string
 }) {
   const frame = {
-    x: place.x - FRAME,
-    y: place.y - FRAME,
-    w: place.w + 2 * FRAME,
-    h: place.h + 2 * FRAME,
+    x: place.x - border,
+    y: place.y - border,
+    w: place.w + 2 * border,
+    h: place.h + 2 * border,
   }
   return (
     <div
       className={lead['frame']}
-      style={{ ...boxStyle(frame), '--pad': (FRAME / 210) * 100 } as React.CSSProperties}
+      style={{ ...boxStyle(frame), '--pad': (border / 210) * 100 } as React.CSSProperties}
       data-ornament="frame"
     >
       <img src={url} style={framedStyle(photo, box(place), focal)} alt="" loading="lazy" />
@@ -82,8 +82,7 @@ export function Bandeau({
   const gazette = preview.gazette
   if (chapter === undefined || gazette === null || page.lead === null) return null
   const layout = page.lead
-  const headline = { x: 12.6, y: 27, w: 184.8, h: 16.5 }
-  const dek = { x: 12.6, y: 44, w: 184.8, h: 5.5 }
+  const { headline, dek } = layout
   const brief = chapter.brief.join(' ')
   const photo = page.photos[0]
   const byline = layout.byline
@@ -112,6 +111,7 @@ export function Bandeau({
         <LeadPrint
           photo={photo}
           place={layout.photo}
+          border={layout.frame}
           focal={page.slots[0]?.focal ?? null}
           url={quality === 'thumb' ? photo.thumbUrl : photo.displayUrl}
         />
@@ -127,7 +127,7 @@ export function Bandeau({
       {photo?.caption == null || caption === null ? null : (
         <p
           className={cx(styles['text'], styles['gzDek'], styles['center'])}
-          style={boxStyle(caption, fitSize(photo.caption, box(caption), 12.5, 8))}
+          style={boxStyle(caption, layout.captionSize)}
         >
           {photo.caption}
         </p>
@@ -139,7 +139,8 @@ export function Bandeau({
             {
               ...boxStyle(layout.columns),
               '--count': layout.columns.count,
-              '--fs': layout.columns.count === 1 ? 11.5 : 10,
+              '--fs': layout.columns.size,
+              '--signature-fs': layout.columns.signatureSize,
             } as React.CSSProperties
           }
           data-lead-columns=""

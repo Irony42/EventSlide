@@ -1858,6 +1858,31 @@ describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, 
     for (const word of words()) expect(word).toMatchObject({ author: 'Zoë' })
   })
 
+  it.each([
+    { after: 'auto' as const, printed: true },
+    { after: 'manual' as const, printed: false },
+  ])(
+    'a message of the plan is in the columns only while it is published (%o)',
+    async ({ after, printed }) => {
+      await seedSections()
+      const entry = (moderation: 'auto' | 'manual') =>
+        aGuestbookEntry({
+          id: 'entry-1',
+          eventId: 'event-1',
+          guestId: 'guest-1',
+          text: 'Quelle fête',
+          createdAt: atPlus(60_000),
+          moderation,
+        })
+      world.guestbook.seed(entry('auto'))
+      await askForBook({ style: 'gazette', includeGuestbook: true }, atPlus(10 * 3_600_000))
+      world.guestbook.findById = async () => entry(after)
+      await world.build()
+
+      expect(words().some((word) => word.text === 'Quelle fête')).toBe(printed)
+    },
+  )
+
   it('carries no name when names are off, and no word when captions are off', async () => {
     await seedSections()
     await askForBook({ style: 'gazette', showAuthors: false }, atPlus(10 * 3_600_000))

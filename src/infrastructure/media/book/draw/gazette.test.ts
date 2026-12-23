@@ -1,3 +1,4 @@
+import { LEAD_PAGE } from '../../../../domain/book/bookGazetteLead'
 import { describe, expect, it } from 'vitest'
 import { contentsEntries } from '../../../../domain/book/bookContents'
 import { chapterBrief } from '../../../../domain/book/bookGazette'
@@ -360,6 +361,45 @@ describe('La Gazette, page by page', () => {
       }
     },
   )
+
+  // Spec 53, P14: the columns are placed from the faces' own measure, so capitals and wide letters stay on the page.
+  it.each([
+    ['capitals, upright', 'UNVERGESSLICHER HOCHZEITSABEND ', 'upright'],
+    ['capitals, landscape', 'UNVERGESSLICHER HOCHZEITSABEND ', 'landscape'],
+    ['wide letters, upright', 'WWMMW MMWWMMWWMMWW ', 'upright'],
+    ['wide letters, landscape', 'WWMMW MMWWMMWWMMWW ', 'landscape'],
+  ])('%s: every word ends above the bottom margin, on one page', async (_, seed, shape) => {
+    const bottom = (LEAD_PAGE.bottom / 25.4) * 72
+    let drawn = 0
+    for (const length of [8, 20, 60, 120, 180, 250, 350, 500]) {
+      const text = seed.repeat(40).slice(0, length).trim()
+      const photos = album(28).map((photo) =>
+        shape === 'upright' ? { ...photo, width: 1500, height: 2000 } : photo,
+      )
+      const input = await renderInputOf({
+        photos,
+        messages: Array.from({ length: 12 }, (_, i) => makeMessage({ n: i + 1, length })),
+        messageTexts: Object.fromEntries(
+          Array.from({ length: 12 }, (_, i) => [`m${String(i + 1).padStart(5, '0')}`, text]),
+        ),
+        options: { style: 'gazette', includeGuestbook: true, language: 'de' },
+        captions: () => text.slice(0, 140),
+        author: 'Camille',
+      })
+      const pages = await drawAll(input, {
+        strict: true,
+        only: (page) => page.template === 'chapter',
+      })
+      for (const page of pages) {
+        expect((page.pdf.toString('latin1').match(/\/Type \/Page(?![s\w])/g) ?? []).length).toBe(1)
+        for (const trace of page.trace) {
+          expect(trace.y + trace.h, `${length}: ${trace.text}`).toBeLessThanOrEqual(bottom + 0.5)
+          if (trace.text === '— Camille') drawn += 1
+        }
+      }
+    }
+    expect(drawn).toBeGreaterThan(0)
+  })
 
   it('writes the front page as a masthead: the nameplate, the two ears, the standfirst and the sections', async () => {
     const input = await SETUP()

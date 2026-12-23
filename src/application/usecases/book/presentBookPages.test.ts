@@ -175,7 +175,7 @@ describe('presentBookPages', () => {
     const { draft, rows } = album()
     const id = draft.plan.pages.flatMap((page) => page.slots)[0]!.photoId
     const long = 'très long '.repeat(Caption.maxLength).slice(0, Caption.maxLength).trim()
-    const m = { measure: () => ({ fit: 'overflow' as const, size: 7 }) }
+    const m = { measure: () => ({ fit: 'overflow' as const, size: 7 }), heightOf: () => 0 }
     const preview = presentBookPages(
       draft.plan,
       {
@@ -474,7 +474,7 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
 })
 
 describe("presentBookPages, La Gazette's opening page (spec 53, P14)", () => {
-  const openingOf = (edits: BookEdits, names: boolean) => {
+  const openingOf = (edits: BookEdits, names: boolean, measurer = new FakeBookTextMeasurer()) => {
     const { draft, input } = draftCase(30, 'gazette', {
       includeGuestbook: false,
       showCaptions: true,
@@ -489,7 +489,7 @@ describe("presentBookPages, La Gazette's opening page (spec 53, P14)", () => {
         prompts: new Map(),
         edits,
       },
-      new FakeBookTextMeasurer(),
+      measurer,
     )
     return { first, page: preview.pages.find((page) => page.lead !== null)!, preview }
   }
@@ -502,6 +502,13 @@ describe("presentBookPages, La Gazette's opening page (spec 53, P14)", () => {
     expect(page.slots[0]!.w).toBeCloseTo((photo.w / 210) * 100)
     expect(page.lead!.words.length).toBeGreaterThan(0)
     expect(page.lead!.words.every((w) => w.author === 'Léa')).toBe(true)
+  })
+
+  it('leaves out a word the measurer finds taller than its column', () => {
+    const measurer = new FakeBookTextMeasurer()
+    measurer.heightOf = () => 10_000
+
+    expect(openingOf(emptyEdits(), true, measurer).page.lead!.words).toEqual([])
   })
 
   it('carries no name when names are off, and no caption the host hid', () => {

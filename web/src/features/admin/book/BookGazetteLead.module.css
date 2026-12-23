@@ -50,9 +50,10 @@
   margin: 0;
   font-size: calc(var(--fs) * var(--pt));
   line-height: 1.22;
+  overflow-wrap: break-word;
 }
 
 .word .signature {
   margin-block-start: calc(0.6 * 2.835 * var(--pt));
-  font-size: calc(8.5 * var(--pt));
+  font-size: calc(var(--signature-fs) * var(--pt));
 }

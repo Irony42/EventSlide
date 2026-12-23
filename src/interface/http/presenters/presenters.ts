@@ -320,10 +320,14 @@ const toBookPreviewLeadDto = (
   lead === null
     ? null
     : {
+        headline: lead.headline,
+        dek: lead.dek,
+        frame: lead.frame,
         photo: toLeadBoxDto(lead.photo),
         area: lead.area,
         byline: toLeadBoxDto(lead.byline),
         caption: toLeadBoxDto(lead.caption),
+        captionSize: lead.captionSize,
         columns: lead.columns,
         words: lead.words,
       }

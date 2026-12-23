@@ -2537,11 +2537,24 @@ export interface BookPreviewPhotoDto {
 
 /** La Gazette's section opening (spec 53, P14), in millimetres of the 210 mm page. */
 export interface BookPreviewLeadDto {
+  readonly headline: BookPreviewLeadBoxDto
+  readonly dek: BookPreviewLeadBoxDto
+  /** The white border around the print, in millimetres. */
+  readonly frame: number
   readonly photo: BookPreviewLeadBoxDto | null
   readonly area: BookPreviewLeadBoxDto
   readonly byline: BookPreviewLeadBoxDto | null
   readonly caption: BookPreviewLeadBoxDto | null
-  readonly columns: (BookPreviewLeadBoxDto & { readonly count: 1 | 2 | 3 }) | null
+  /** The size the caption fits its box at, in points. */
+  readonly captionSize: number
+  readonly columns:
+    | (BookPreviewLeadBoxDto & {
+        readonly count: 1 | 2 | 3
+        /** The size of the words and of their signatures, in points. */
+        readonly size: number
+        readonly signatureSize: number
+      })
+    | null
   readonly words: readonly {
     readonly text: string
     readonly author: string | null
