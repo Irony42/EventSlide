@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EVENT_TEMPLATE_KEYS,
   EVENT_TEMPLATE_PATCHES,
+  retentionCapOf,
   type TemplatePatch,
   templateModerationLine,
   templateRetentionLine,
@@ -373,5 +374,25 @@ describe('the retention a card announces to an account with a ceiling', () => {
 
   it('is the line the summary of a template carries', () => {
     expect(templateSummary(EVENT_TEMPLATE_PATCHES.wedding, fr, 30)).toContain(capped(30))
+  })
+})
+
+describe('whose ceiling a creation from the form answers to', () => {
+  const client = (maxRetentionDays: number | null) => ({ ceilings: { maxRetentionDays } })
+
+  it.each([
+    ['takes the ceiling of the one client', true, false, [client(30)], 30],
+    ['gives the operator none, whatever it belongs to', true, true, [client(30)], null],
+    ['has none for an account in no client', true, false, [], null],
+    [
+      'says nothing for an account in several, which the form cannot place',
+      true,
+      false,
+      [client(30), client(90)],
+      'unknown',
+    ],
+    ['says nothing before the box has answered', false, false, [], 'unknown'],
+  ] as const)('%s', (_rule, known, operator, clients, cap) => {
+    expect(retentionCapOf({ known, operator, clients })).toBe(cap)
   })
 })
