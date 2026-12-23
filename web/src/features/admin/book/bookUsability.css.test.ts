@@ -82,6 +82,11 @@ describe('the controls a finger takes on a phone', () => {
     touchSized(phone, '.icon,\n  .plain')
   })
 
+  it('wrap the full screen’s buttons rather than cut the main one', () => {
+    const phone = sheet('BookFullscreen.module.css').split('@media (max-width: 40rem)')[1]!
+    expect(rules(phone, '.actions')).toMatch(/flex-wrap: wrap/)
+  })
+
   it('are 44 px: the zoom of the crop', () => {
     expect(sheet('BookCropDialog.module.css')).toMatch(/min-block-size: var\(--touch-min\)/)
   })
