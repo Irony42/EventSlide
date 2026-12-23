@@ -16,7 +16,7 @@ import { wellFormed } from './wellFormed'
 
 export interface EmailDraftParts {
   readonly title: string
-  /** "samedi 11 décembre 2027" and "19 h – 2 h", as `whenParts` writes them. */
+  /** "samedi 11 décembre 2027" and "19 h – 2 h" (`''` with no hour), as `whenParts` writes them. */
   readonly day: string
   readonly hours: string
   /** "samedi 11 décembre": the subject names the day, not the year. */
@@ -60,7 +60,9 @@ export const emailDraftOf = (parts: EmailDraftParts, lang: Locale): EmailDraft =
       '',
       card.mailIntro(parts.title),
       '',
-      `${card.whenLabel}${separator(lang)} ${upperFirst(parts.day, lang)}, ${parts.hours}`,
+      `${card.whenLabel}${separator(lang)} ${[upperFirst(parts.day, lang), parts.hours]
+        .filter((part) => part !== '')
+        .join(', ')}`,
       ...(place === '' ? [] : [`${card.whereLabel}${separator(lang)} ${place}`]),
       '',
       ...(word === '' ? [] : [word, '']),

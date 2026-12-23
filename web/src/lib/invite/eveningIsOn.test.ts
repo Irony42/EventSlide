@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { eveningIsOn } from './eveningIsOn'
+import { eveningHasCome, eveningIsOn } from './eveningIsOn'
 
 const at = (iso: string): number => Date.parse(iso)
 const paris = (endsAt: string | null) => ({
   startsAt: '2026-12-06T18:00:00.000Z',
   endsAt,
   timeZone: 'Europe/Paris',
+  startTimeKnown: true,
 })
 
 describe('eveningIsOn', () => {
@@ -29,7 +30,12 @@ describe('eveningIsOn', () => {
   })
 
   it('reads that day in the event’s zone, not the reader’s or UTC’s', () => {
-    const tokyo = { startsAt: '2026-12-06T10:00:00.000Z', endsAt: null, timeZone: 'Asia/Tokyo' }
+    const tokyo = {
+      startsAt: '2026-12-06T10:00:00.000Z',
+      endsAt: null,
+      timeZone: 'Asia/Tokyo',
+      startTimeKnown: true,
+    }
     // 19:00 on the 6th in Tokyo; 14:59 UTC is 23:59 there, 15:00 UTC is the 7th.
     expect(eveningIsOn(tokyo, at('2026-12-06T14:59:00.000Z'))).toBe(true)
     expect(eveningIsOn(tokyo, at('2026-12-06T15:00:00.000Z'))).toBe(false)
@@ -41,5 +47,33 @@ describe('eveningIsOn', () => {
     expect(
       eveningIsOn({ ...paris(null), timeZone: 'Nowhere/Land' }, at('2026-12-06T19:00:00.000Z')),
     ).toBe(false)
+  })
+})
+
+/** A party given as a day only: stored at noon of the venue (spec 54), an hour that is never shown. */
+describe('an evening with no hour known', () => {
+  const day = {
+    startsAt: '2026-12-06T11:00:00.000Z',
+    endsAt: null,
+    timeZone: 'Europe/Paris',
+    startTimeKnown: false,
+  }
+
+  it('is on all of its day in the event’s zone, the morning included', () => {
+    expect(eveningIsOn(day, at('2026-12-05T22:59:00.000Z'))).toBe(false)
+    expect(eveningIsOn(day, at('2026-12-05T23:00:00.000Z'))).toBe(true)
+    expect(eveningIsOn(day, at('2026-12-06T22:59:00.000Z'))).toBe(true)
+    expect(eveningIsOn(day, at('2026-12-06T23:00:00.000Z'))).toBe(false)
+  })
+
+  it('has its hour come only once the day is over, never at noon', () => {
+    expect(eveningHasCome(day, at('2026-12-06T20:00:00.000Z'))).toBe(false)
+    expect(eveningHasCome(day, at('2026-12-06T23:00:00.000Z'))).toBe(true)
+  })
+
+  it('has come at the hour itself when the hour is known', () => {
+    const known = { ...day, startTimeKnown: true }
+    expect(eveningHasCome(known, at('2026-12-06T10:59:00.000Z'))).toBe(false)
+    expect(eveningHasCome(known, at('2026-12-06T11:00:00.000Z'))).toBe(true)
   })
 })

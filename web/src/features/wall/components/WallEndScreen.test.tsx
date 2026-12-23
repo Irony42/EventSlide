@@ -35,6 +35,18 @@ describe('WallEndScreen', () => {
     expect(screen.queryByText(fr.carton.eyebrowShare)).toBeNull()
   })
 
+  it('reads the day in the evening’s zone, never the screen’s (spec 54)', () => {
+    render(
+      <WallEndScreen
+        eventName="Camille & Sacha"
+        startsAt="2026-12-12T23:00:00.000Z"
+        timeZone="Pacific/Auckland"
+      />,
+    )
+
+    expect(screen.getByTestId('wall-empty-date')).toHaveTextContent('13 décembre 2026')
+  })
+
   it('prints the day when the host gave a start, and nothing in its place when not', () => {
     const { rerender } = render(
       <WallEndScreen eventName="Camille & Sacha" startsAt="2026-12-12T12:00:00.000Z" />,

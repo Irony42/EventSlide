@@ -14,7 +14,7 @@ import type { GuestInvitePageDto, MenuCourseDto, PracticalInfoDto } from '../lib
 import { initialsOf } from '../lib/initials'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
 import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
-import { eveningIsOn } from '../lib/invite/eveningIsOn'
+import { eveningHasCome, eveningIsOn } from '../lib/invite/eveningIsOn'
 import { icsOf, itineraryHref, whenParts } from '../lib/invite/inviteTexts'
 import { programmeOf, type ProgrammeLine } from '../lib/invite/programme'
 import { writeJoinNamePrefill } from '../lib/rsvp/rsvpDevice'
@@ -237,7 +237,7 @@ export function GuestInvitation({
   )
   const opened = page.state === 'joinable'
   // A party whose hour has come and that its host has not opened: say so rather than "tonight".
-  const hourPassed = Date.parse(page.when.startsAt) <= readAt
+  const hourPassed = eveningHasCome(page.when, readAt)
   // « La soirée a commencé » only while the evening is on (start to end); the host's preview of the
   // « joinable » moment shows it whatever hour the draft has, since it stands for that moment.
   const showLive = opened && (preview || eveningIsOn(page.when, readAt))
@@ -345,7 +345,7 @@ export function GuestInvitation({
         <section className={styles['details']}>
           <Item icon="calendar" label={t.when}>
             <p className={styles['day']}>{parts.day}</p>
-            <p className={styles['sub']}>{parts.hours}</p>
+            {parts.hours === '' ? null : <p className={styles['sub']}>{parts.hours}</p>}
             {parts.viewer === null ? null : (
               <p className={styles['otherZone']}>
                 {t.otherTz(parts.viewer.when, parts.viewer.place)}

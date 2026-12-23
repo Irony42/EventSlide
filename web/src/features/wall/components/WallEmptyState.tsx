@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { joinHost } from '../../../lib/joinHost'
 import { isEventLogoUrl } from '../../../lib/brand'
 import { formatDay } from '../../../lib/format'
+import { eveningZone } from '../../../lib/invite/timeZones'
 import { initialsOf } from '../../../lib/initials'
 import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { HandNote } from '../../../design-system/components/HandNote'
@@ -48,6 +49,8 @@ export interface WallEmptyStateProps {
    * when the host gave one, and never a place: the invitation alone says where.
    */
   readonly startsAt?: string | null
+  /** The evening's own zone (spec 54): the day is read there, never where the screen is. */
+  readonly timeZone?: string | null
 }
 
 /**
@@ -66,10 +69,11 @@ export function WallEmptyState({
   logoUrl = null,
   reveal = null,
   startsAt = null,
+  timeZone = null,
 }: WallEmptyStateProps) {
   const text = useTranslations()
   const { locale } = useLocale()
-  const day = startsAt === null ? null : formatDay(startsAt, locale)
+  const day = startsAt === null ? null : formatDay(startsAt, locale, eveningZone(timeZone))
   const shown = join
   const host = shown === null ? null : joinHost(shown.url)
   /**
@@ -93,7 +97,14 @@ export function WallEmptyState({
 
   // A closed evening is thanked, not invited, whatever else waits (MUR-3, front audit #5).
   if (!acceptsGuests)
-    return <WallEndScreen eventName={eventName} startsAt={startsAt} reveal={reveal} />
+    return (
+      <WallEndScreen
+        eventName={eventName}
+        startsAt={startsAt}
+        timeZone={timeZone}
+        reveal={reveal}
+      />
+    )
 
   return (
     <section className={styles['empty']} data-testid="wall-empty">
