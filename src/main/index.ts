@@ -112,6 +112,8 @@ const bootstrap = async (): Promise<void> => {
   // The exception to "one interval away", for the reason below it: a rehearsal's photograph is never
   // kept, and a restart or a restore must not leave one standing (spec 38).
   container.testSessions.start()
+  // Half a minute later: the photographs that have no point of interest yet (spec 53, P2), one at a time.
+  container.autoFocals.start()
   // The exception to "one interval away", and deliberately so: this one's first pass is
   // **immediate**, because it is also crash recovery. A clip left mid-transcode by a
   // restart is invisible to everything until this puts it back, and a guest who is

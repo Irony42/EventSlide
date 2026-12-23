@@ -1,9 +1,11 @@
+import type { AutoFocal } from '../../domain/photos/autoFocal'
 import type {
   PhotoAdmission,
   PhotoAdmissionLimits,
   PhotoLocation,
   PhotoPage,
   PhotoQuery,
+  AwaitingAutoFocal,
   PhotoRepository,
   PhotoStatusCounts,
 } from '../../application/ports/photoRepository'
@@ -64,7 +66,8 @@ const PHOTO_COLUMNS = `
   id, event_id, author_guest_id, author_user_id, status, content_hash,
   width, height, byte_size, caption, created_at,
   review_kind, reviewed_at, reviewed_by_user_id,
-  media_kind, duration_ms, poster_hash, mission_id, challenge_id, highlighted_at, is_test
+  media_kind, duration_ms, poster_hash, mission_id, challenge_id, highlighted_at, is_test,
+  auto_focal_x, auto_focal_y
 `
 
 const INSERT_PHOTO = `
@@ -72,12 +75,14 @@ const INSERT_PHOTO = `
     id, event_id, author_guest_id, author_user_id, status, content_hash,
     width, height, byte_size, caption, created_at,
     review_kind, reviewed_at, reviewed_by_user_id,
-    media_kind, duration_ms, poster_hash, mission_id, challenge_id, is_test
+    media_kind, duration_ms, poster_hash, mission_id, challenge_id, is_test,
+    auto_focal_x, auto_focal_y
   ) VALUES (
     @id, @event_id, @author_guest_id, @author_user_id, @status, @content_hash,
     @width, @height, @byte_size, @caption, @created_at,
     @review_kind, @reviewed_at, @reviewed_by_user_id,
-    @media_kind, @duration_ms, @poster_hash, @mission_id, @challenge_id, @is_test
+    @media_kind, @duration_ms, @poster_hash, @mission_id, @challenge_id, @is_test,
+    @auto_focal_x, @auto_focal_y
   )
 `
 
@@ -189,6 +194,9 @@ interface PhotoRow {
   readonly highlighted_at: string | null
   /** Migration 045: the rehearsal's photograph (spec 38). */
   readonly is_test: number
+  /** Migration 062: the point of interest (spec 53, P2), both or neither. */
+  readonly auto_focal_x: number | null
+  readonly auto_focal_y: number | null
 }
 
 /** Named parameters, so one object binds both the insert and the update. */
@@ -213,6 +221,8 @@ interface PhotoBindings {
   readonly mission_id: string | null
   readonly challenge_id: string | null
   readonly is_test: number
+  readonly auto_focal_x: number | null
+  readonly auto_focal_y: number | null
 }
 
 const EMPTY_PAGE: PhotoPage = { items: [], nextCursor: null }
@@ -353,6 +363,8 @@ const toBindings = (photo: Photo): PhotoBindings => {
     mission_id: props.missionId,
     challenge_id: props.challengeId ?? null,
     is_test: props.isTest === true ? 1 : 0,
+    auto_focal_x: props.autoFocal?.x ?? null,
+    auto_focal_y: props.autoFocal?.y ?? null,
   }
 }
 
@@ -377,6 +389,10 @@ const toPhoto = (row: PhotoRow): Photo =>
     challengeId: row.challenge_id === null ? null : asChallengeId(row.challenge_id),
     highlightedAt: fromNullableIsoText(row.highlighted_at),
     isTest: row.is_test === 1,
+    autoFocal:
+      row.auto_focal_x === null || row.auto_focal_y === null
+        ? null
+        : { x: row.auto_focal_x, y: row.auto_focal_y },
   })
 
 /**
@@ -835,6 +851,38 @@ export class SqlitePhotoRepository implements PhotoRepository {
       )
       .all(eventId)
       .map(toPhoto)
+  }
+
+  async setAutoFocal(eventId: EventId, photoId: PhotoId, point: AutoFocal): Promise<void> {
+    this.db
+      .prepare<[number, number, string, string]>(
+        'UPDATE photos SET auto_focal_x = ?, auto_focal_y = ? WHERE event_id = ? AND id = ?',
+      )
+      .run(point.x, point.y, eventId, photoId)
+  }
+
+  async listAwaitingAutoFocal(eventId: EventId): Promise<readonly AwaitingAutoFocal[]> {
+    return this.db
+      .prepare<[string], { readonly id: string; readonly content_hash: string }>(
+        `SELECT id, content_hash FROM photos
+          WHERE event_id = ? AND auto_focal_x IS NULL AND media_kind = 'photo' AND is_test = 0
+          ORDER BY created_at, id`,
+      )
+      .all(eventId)
+      .map((row) => ({
+        id: asPhotoId(row.id),
+        contentHash: trusted(ContentHash.create(row.content_hash), row.id, 'content_hash'),
+      }))
+  }
+
+  async listEventsAwaitingAutoFocal(): Promise<readonly EventId[]> {
+    return this.db
+      .prepare<[], { readonly event_id: string }>(
+        `SELECT DISTINCT event_id FROM photos
+          WHERE auto_focal_x IS NULL AND media_kind = 'photo' AND is_test = 0`,
+      )
+      .all()
+      .map((row) => asEventId(row.event_id))
   }
 
   async listEventsHoldingTest(): Promise<readonly EventId[]> {

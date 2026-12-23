@@ -270,6 +270,7 @@ export interface PhotoInput {
   readonly challengeId?: string | null
   /** The rehearsal's photograph (spec 38). Absent is a real one. */
   readonly isTest?: boolean
+  readonly autoFocal?: { readonly x: number; readonly y: number } | null
 }
 
 /**
@@ -342,6 +343,7 @@ export const aPhoto = (input: PhotoInput = {}): Photo => {
         missionId: input.missionId === undefined ? null : toMissionId(input.missionId),
         challengeId: input.challengeId == null ? null : asChallengeId(input.challengeId),
         ...(input.isTest === true ? { isTest: true } : {}),
+        ...(input.autoFocal === undefined ? {} : { autoFocal: input.autoFocal }),
       },
       asPhotoId(id),
       createdAt,

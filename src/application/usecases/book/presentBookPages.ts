@@ -1,4 +1,6 @@
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
+import { usedFocal } from '../../../domain/book/bookFocal'
+import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
   chapterSubtitleWith,
@@ -35,7 +37,7 @@ import { yearOf, chapterHourOf } from '../../../domain/book/bookTypedTexts'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
 import { captionPlace, PAGE_PT } from '../../../domain/book/bookCaptionLayout'
-import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
+import { holdsWhole, isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import {
   MISSION_OPEN,
   MISSION_SHEET,
@@ -91,6 +93,8 @@ export interface BookPresentFacts {
   readonly bookSeed: string
   /** The invitation's programme (spec 47, PR 6): the labels a chapter's title and place come from. Empty when it has none. */
   readonly programme: ProgrammeLabels
+  /** Spec 53, P2: the stored point of interest of the photographs that have one. */
+  readonly autoFocals: ReadonlyMap<PhotoId, AutoFocal>
 }
 
 /**
@@ -286,6 +290,11 @@ export const presentBookPages = (
           contain: isContained(style, page.template, slot),
           hero: slot.role === 'hero',
           focal: focalOf(host, page.slots[index]!.photoId),
+          autoFocal: usedFocal(
+            null,
+            facts.autoFocals.get(page.slots[index]!.photoId),
+            holdsWhole(style, page.template, slot),
+          ),
           caption: captionPlace(
             style.id,
             {
@@ -377,7 +386,20 @@ export const presentBookPages = (
       guestbook: guestbookObject,
     },
     language,
-    endpapers,
+    endpapers:
+      endpapers === null
+        ? null
+        : {
+            ...endpapers,
+            tileCrops: endpapers.tiles.map((id) => {
+              const row = metaOf.get(id)!
+              return {
+                width: row.width,
+                height: row.height,
+                focal: usedFocal(focalOf(host, id), facts.autoFocals.get(id), false),
+              }
+            }),
+          },
     cover: {
       title: pdfSafeText(cover.title, 80),
       subtitle:
@@ -385,6 +407,8 @@ export const presentBookPages = (
           ? formatLongDate((facts.startsAt ?? rows[0]!.createdAt).getTime(), timeZone, language)
           : pdfSafeText(cover.subtitle, 80),
       photo: previewPhoto(coverId),
+      focal: focalOf(host, coverId),
+      autoFocal: usedFocal(null, facts.autoFocals.get(coverId), false),
     },
     pages,
     pageCount: pageCountOf(plan.pages) + 2,
