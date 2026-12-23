@@ -29,6 +29,9 @@ export const PAGE_PT = (210 * 72) / 25.4
 /** A slot this wide (half a page) or wider is "large" in every style that tells a large photograph from a small one. */
 const LARGE_PT = 0.5 * PAGE_PT
 
+/** The shade across the foot of a bleeding photograph, as a share of the page. */
+export const BLEED_BAND = 0.12
+
 /** The soft bar on the foot of a photograph on a page of several: its height, and where the line sits in it. */
 export const CAPTION_BAR = { height: 15, insetX: 5, insetY: 3.5, lineH: 10 } as const
 
@@ -148,12 +151,12 @@ export const captionPlace = (
     return hasCaption ? { room: h, box: footBox(g, h), credit: 'below' } : none(0, 'below')
   }
   if (def.fullBleed && g.template === 'full') {
-    // A soft band across the foot of the photograph, caption and author on one line (the line starts 6 pt into it).
-    const band = 0.12 * PAGE_PT
+    // A shade across the foot of the photograph, caption and author on one line, standing 10 pt above the foot.
+    const band = BLEED_BAND * PAGE_PT
     return {
       room: 0,
       box: hasCaption
-        ? { x: 0.06 * PAGE_PT, y: g.h - band + 6, w: g.w - 0.12 * PAGE_PT, h: band }
+        ? { x: 0.06 * PAGE_PT, y: g.h - band + 6, w: g.w - 0.12 * PAGE_PT, h: band - 16 }
         : null,
       credit: 'joined',
     }

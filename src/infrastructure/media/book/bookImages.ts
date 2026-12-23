@@ -11,6 +11,7 @@ import {
   OUTPUT_SHARPEN_KERNEL,
 } from '../../../domain/book/bookRetouch'
 import { NIGHT_MEAN, RISO_TOKENS, toneLevel } from '../../../domain/book/bookRiso'
+import { KRAFT_FIBRE } from '../../../domain/book/bookKraft'
 
 /**
  * What the book asks of `sharp`: one photograph at a time, never anything global (`concurrency`,
@@ -232,10 +233,11 @@ export const kraftTexture = once(async () => {
   let state = 0x2545f491
   for (let i = 0; i < size * size; i += 1) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    const grain = (state >>> 24) % 28
-    raw[i * 3] = 205 - grain
-    raw[i * 3 + 1] = 180 - grain
-    raw[i * 3 + 2] = 140 - grain
+    const grain = (state >>> 24) % KRAFT_FIBRE.spread
+    const [red, green, blue] = KRAFT_FIBRE.base
+    raw[i * 3] = red - grain
+    raw[i * 3 + 1] = green - grain
+    raw[i * 3 + 2] = blue - grain
   }
   return sharp(raw, { raw: { width: size, height: size, channels: 3 } })
     .blur(0.8)
