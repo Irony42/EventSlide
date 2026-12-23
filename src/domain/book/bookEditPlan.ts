@@ -267,16 +267,14 @@ const chapterMap = (pages: readonly PlanPage[]): (number | null)[] => {
 }
 
 /**
- * The page that opens each chapter, in order; none in a book of one chapter. A chapter's number is its place in the book and
- * changes when a guest empties a chapter before it: its opening page does not.
+ * The page that opens each chapter, in order (the last one of an opening of two pages); none in a book of one chapter. A
+ * chapter's number is its place in the book and changes when a guest empties a chapter before it: its opening page does not.
  */
-const openingsOf = (pages: readonly PlanPage[]): string[] => {
-  const first = new Map<number, string>()
-  for (const page of pages) {
-    if (page.chapter !== undefined && !first.has(page.chapter)) first.set(page.chapter, idOf(page))
-  }
-  return [...first.values()]
-}
+const openingsOf = (pages: readonly PlanPage[]): string[] => [
+  ...new Map(
+    pages.flatMap((page) => (page.chapter === undefined ? [] : [[page.chapter, idOf(page)]])),
+  ).values(),
+]
 
 /** The number of every page (1 for the title), in one pass: a double page counts for two. */
 const pageNumbers = (pages: readonly PlanPage[]): number[] => {
@@ -1292,7 +1290,7 @@ export const applyBookEdit = (
         plan: { ...draft.plan, chapters, pages: merged },
         edits: {
           ...edits,
-          ...(edit.openings === undefined || edit.openings.length === 0
+          ...(edit.openings === undefined
             ? edit.edits
             : renumbered(edit.edits, edit.openings, merged)),
           removedPhotos,
