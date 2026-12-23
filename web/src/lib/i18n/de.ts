@@ -5257,9 +5257,7 @@ export const de: UiText = {
         'Die Gastgeber sehen sie dann nicht mehr. Sie können erneut antworten, solange Antworten möglich sind.',
       deleteYes: 'Ja, löschen',
       deleted: 'Ihre Antwort ist gelöscht.',
-      linkTitle: 'Ihr Link, um von einem anderen Gerät zu ändern',
-      linkHint:
-        'Bewahren Sie ihn auf, um von einem anderen Gerät zu ändern. Dieses Gerät merkt ihn sich selbst.',
+      linkTitle: 'Um von einem anderen Gerät zu ändern',
       copy: 'Kopieren',
       copied: 'Link kopiert',
       closedTitle: 'Die Antworten sind geschlossen',

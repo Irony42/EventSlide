@@ -904,8 +904,7 @@ export function GuestRsvpBlock({
         {/* A household's link is its key: nothing to copy, every device of the household has it. */}
         {own.editToken === null ? null : (
           <div className={styles['link']}>
-            <span className={styles['linkTitle']}>{t.linkTitle}</span>
-            <small>{t.linkHint}</small>
+            <span>{t.linkTitle}</span>
             <Button variant="secondary" size="md" onClick={() => copy(own.editToken as string)}>
               {copied ? t.copied : t.copy}
             </Button>

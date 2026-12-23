@@ -163,7 +163,8 @@ describe('asking: the window is open and this device holds no reply', () => {
     })
     expect(readStoredEditToken(TOKEN)).toBe('token-from-the-box')
     expect(screen.getByRole('button', { name: t.edit })).toBeInTheDocument()
-    expect(screen.getByText(t.linkTitle)).toBeInTheDocument()
+    // One line and its button: the same sentence is not said a second time (spec 54, 5.16).
+    expect(screen.getByText(t.linkTitle).parentElement?.textContent).toBe(t.linkTitle + t.copy)
   })
 
   it('sends the honeypot as it stands: a script that filled it is the server’s to catch', async () => {

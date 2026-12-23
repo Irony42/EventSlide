@@ -5062,9 +5062,7 @@ export const nl: UiText = {
         'De organisator ziet het niet meer. Je kunt opnieuw antwoorden zolang antwoorden nog kan.',
       deleteYes: 'Ja, verwijderen',
       deleted: 'Je antwoord is verwijderd.',
-      linkTitle: 'Je link om te wijzigen vanaf een ander apparaat',
-      linkHint:
-        'Bewaar hem om te wijzigen vanaf een ander apparaat. Dit apparaat onthoudt hem zelf.',
+      linkTitle: 'Om te wijzigen vanaf een ander apparaat',
       copy: 'Kopiëren',
       copied: 'Link gekopieerd',
       closedTitle: 'Antwoorden is niet meer mogelijk',

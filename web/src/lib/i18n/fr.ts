@@ -5897,9 +5897,7 @@ export const fr = {
         'L’organisateur ne la verra plus. Vous pourrez répondre à nouveau tant que les réponses sont ouvertes.',
       deleteYes: 'Oui, supprimer',
       deleted: 'Votre réponse est supprimée.',
-      linkTitle: 'Votre lien pour modifier depuis un autre appareil',
-      linkHint:
-        'Gardez-le pour modifier depuis un autre appareil. Celui-ci s’en souvient tout seul.',
+      linkTitle: 'Pour modifier depuis un autre appareil',
       copy: 'Copier',
       copied: 'Lien copié',
       closedTitle: 'Les réponses sont closes',
