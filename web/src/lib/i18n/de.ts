@@ -2961,12 +2961,10 @@ export const de: UiText = {
   /* ---- Added by spec 31: signing up for an account by oneself. ---- */
   signup: {
     title: 'Konto erstellen',
-    intro:
-      'Eine Adresse, der Name Ihres Bereichs, und ein Bestätigungslink erwartet Sie in Ihrem Postfach.',
-    clientName: 'Name Ihres Bereichs',
-    clientNameHint:
-      'Zum Beispiel „Hochzeit von Lea und Hugo“ oder „Verein Flinke Füße“. Höchstens 80 Zeichen.',
-    clientNameMissing: 'Geben Sie Ihrem Bereich einen Namen.',
+    intro: 'Eine Adresse, Ihr Name, und ein Bestätigungslink erwartet Sie in Ihrem Postfach.',
+    clientName: 'Ihr Name oder der Ihres Vereins',
+    clientNameHint: 'Zum Beispiel „Lea und Hugo“ oder „Verein Flinke Füße“. Höchstens 80 Zeichen.',
+    clientNameMissing: 'Geben Sie Ihren Namen oder den Ihres Vereins an.',
     note: 'Für welchen Anlass?',
     noteHint:
       'Ein paar Worte zu Ihrer Veranstaltung. Höchstens 300 Zeichen. Schreiben Sie nichts Sensibles (Gesundheit, Religion …): Dieser Text dient nur dazu, Ihr Konto zu eröffnen.',

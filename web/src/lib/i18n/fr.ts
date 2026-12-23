@@ -2917,12 +2917,11 @@ export const fr = {
   /* ---- Added by spec 31: signing up for an account by oneself. ---- */
   signup: {
     title: 'Créer un compte',
-    intro:
-      'Une adresse, le nom de votre espace, et un lien de confirmation vous attend dans votre boîte.',
-    clientName: 'Nom de votre espace',
+    intro: 'Une adresse, votre nom, et un lien de confirmation vous attend dans votre boîte.',
+    clientName: 'Votre nom ou celui de votre association',
     clientNameHint:
-      'Par exemple «\u00a0Mariage de Léa et Hugo\u00a0» ou «\u00a0Association Les Pieds Agiles\u00a0». 80 caractères au plus.',
-    clientNameMissing: 'Donnez un nom à votre espace.',
+      'Par exemple «\u00a0Léa et Hugo\u00a0» ou «\u00a0Association Les Pieds Agiles\u00a0». 80 caractères au plus.',
+    clientNameMissing: 'Indiquez votre nom ou celui de votre association.',
     note: 'Pour quelle occasion\u00a0?',
     noteHint:
       'Quelques mots sur votre évènement. 300 caractères au plus. N’indiquez rien de sensible (santé, religion…)\u00a0: ce texte sert seulement à ouvrir votre compte.',

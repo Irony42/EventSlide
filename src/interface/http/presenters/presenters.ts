@@ -1681,6 +1681,7 @@ export const toClientLimitsDto = (limits: ClientLimits): ClientLimitsDto => ({
   ceilings: toCeilingsDto(limits.ceilings),
   usage: toClientUsageDto(limits.usage),
   meters: limits.meters.map(toCeilingMeterDto),
+  firstEventDay: limits.firstEventDay,
 })
 
 export const toMyLimitsDto = (limits: readonly ClientLimits[]): MyLimitsDto => ({

@@ -6232,7 +6232,8 @@ nobody wrote.
         { "kind": "events", "used": 4, "max": 5, "level": "warning" },
         { "kind": "eventsPerPeriod", "used": 4, "max": 6, "level": "ok" },
         { "kind": "storage", "used": 4600000000, "max": 5000000000, "level": "warning" }
-      ]
+      ],
+      "firstEventDay": null
     }
   ]
 }
@@ -6245,6 +6246,12 @@ entry exists only for a ceiling that has a bound, and its `level` is decided onc
 `ok` below 90 per cent, `warning` from 90 per cent up to the ceiling, `reached` at or past it (past it
 is possible: lowering a ceiling never deletes anything). The banner and the client space page show
 exactly this and compute nothing.
+
+`firstEventDay` (`YYYY-MM-DD` or `null`, spec 54 point 2.3) is the event date the person gave when they signed
+up, offered so that the first event's form arrives filled. It is set only for an **owner** whose account has
+**no event in any of its clients**, when that date is **today or later** (read in Europe/Paris) and the signup
+request **is still held**: it is erased 30 days after the account is opened (`POST /api/signup` below), and there
+is nothing to offer from then on. The browser fills the field only when the caller's event list is empty too.
 
 ```
 GET /api/me/limits?clientId=… → 400 request.invalid   (no parameter exists to name another client with)
