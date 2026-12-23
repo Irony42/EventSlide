@@ -1,7 +1,7 @@
 import type { EventDateInput } from '../../lib/api/client'
 import type { EventDto, RsvpSettingsDto } from '../../lib/api/dto'
 import { instantToLocalInput, localInputToInstant } from '../../lib/invite/inviteTexts'
-import { supportsTimeZone } from '../../lib/invite/timeZones'
+import { eveningZone } from '../../lib/invite/timeZones'
 
 /**
  * The evening's date as the host types it (spec 54), and what it becomes on the wire. No rule lives
@@ -23,8 +23,8 @@ export interface DateDraft {
 type Dated = Pick<EventDto, 'startsAt' | 'startTimeKnown' | 'timeZone' | 'endsAt'>
 
 export const draftOfEvent = (event: Dated, browserZone: string): DateDraft => {
-  const timeZone =
-    event.timeZone !== null && supportsTimeZone(event.timeZone) ? event.timeZone : browserZone
+  // No zone yet: the host's own, to start typing with.
+  const timeZone = event.timeZone === null ? browserZone : eveningZone(event.timeZone)
   if (event.startsAt === null) return { day: '', time: '', end: '', timeZone, anchor: '' }
   const local = instantToLocalInput(event.startsAt, timeZone)
   const time = event.startTimeKnown ? local.slice(11) : ''

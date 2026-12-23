@@ -1430,6 +1430,7 @@ describe('the sections of the page', () => {
     expect(toggle(fr.reveal.title)).toHaveAccessibleDescription(fr.admin.settingsPage.off)
     expect(toggle(fr.admin.settingsPage.schedule)).toHaveAccessibleDescription(
       [
+        fr.eveningDate.noDate,
         fr.admin.settingsPage.opensByHand,
         fr.admin.settingsPage.closesByHand,
         fr.admin.settingsPage.keptForever,
@@ -1730,5 +1731,48 @@ describe('the disposable camera section (spec 23)', () => {
 
     expect(await screen.findByLabelText(fr.reveal.enabled)).toBeDisabled()
     expect(screen.getByLabelText(fr.reveal.shots)).toBeDisabled()
+  })
+})
+
+describe('the evening’s date (spec 54)', () => {
+  const dated = anEventDto({
+    startsAt: '2027-12-11T23:30:00.000Z',
+    startTimeKnown: false,
+    timeZone: 'Pacific/Auckland',
+  })
+  const api = (extra: Parameters<typeof fakeApi>[0] = {}) =>
+    fakeApi({ getEvent: vi.fn(async () => dated), ...extra })
+
+  it('names the day in the venue’s zone in the closed section', async () => {
+    renderPage(api(), 'guests')
+
+    // 23:30 UTC on the 11th is the 12th in Auckland.
+    await screen.findByRole('button', { name: fr.admin.settingsPage.schedule })
+    expect(toggle(fr.admin.settingsPage.schedule)).toHaveAccessibleDescription(/12 décembre 2027/)
+  })
+
+  it('saves the date on the press only, and leads to the replies by a link', async () => {
+    const setEventDate = vi.fn(async () => dated)
+    renderPage(api({ setEventDate }), 'schedule')
+
+    fireEvent.change(await screen.findByLabelText(fr.eveningDate.dayLabel), {
+      target: { value: '2027-12-18' },
+    })
+    await userEvent.tab()
+    expect(setEventDate).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.eveningDate.save }))
+
+    expect(setEventDate).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the date to read on an archived evening', async () => {
+    renderPage(
+      fakeApi({ getEvent: vi.fn(async () => ({ ...dated, status: 'archived' as const })) }),
+      'schedule',
+    )
+
+    expect(await screen.findByLabelText(fr.eveningDate.dayLabel)).toBeDisabled()
+    expect(screen.queryByRole('button', { name: fr.eveningDate.zoneChange })).toBeNull()
   })
 })

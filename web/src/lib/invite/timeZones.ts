@@ -28,6 +28,13 @@ export const supportsTimeZone = (timeZone: string): boolean => {
   }
 }
 
+/**
+ * The zone an evening's day and hour are read in (spec 54): its own, or Europe/Paris for one this
+ * browser does not know.
+ */
+export const eveningZone = (stored: string | null | undefined): string =>
+  stored && supportsTimeZone(stored) ? stored : 'Europe/Paris'
+
 /** A mid-winter day in the northern hemisphere: the zone's standard name, whichever season it is now. */
 const NAME_DAY = Date.UTC(2027, 0, 15, 12)
 
