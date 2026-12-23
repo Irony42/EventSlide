@@ -270,6 +270,27 @@ describe('the mission pages of a draft', () => {
     expect(sheetOf(out.draft, A).slots.map((slot) => slot.photoId)).not.toContain(next)
   })
 
+  it('open on the oldest of answers loved alike, and keep it on a sheet that would hold two without it', () => {
+    const { draft, facts } = setup()
+    const head = openOf(draft, B).slots[0]!.photoId
+    const left = sheetOf(draft, B).slots.map((slot) => slot.photoId)
+    const out = must(draft, { op: 'removePhoto', photoId: head }, facts)
+    expect(openOf(out.draft, B).slots[0]!.photoId).toBe(left[0])
+    expect(sheetOf(out.draft, B).slots.map((slot) => slot.photoId)).toEqual(left)
+  })
+
+  it('keep one opening, the first, when a stored draft has two for a mission', () => {
+    const { draft, facts } = setup()
+    const first = openOf(draft, A)
+    const second = { ...first, id: 'again', slots: [sheetOf(draft, A).slots[0]!] }
+    const pages = draft.plan.pages.flatMap((p) => (p === first ? [p, second] : [p]))
+    const repaired = repairDraft({ ...draft, plan: { ...draft.plan, pages } }, facts)
+    const openings = repaired.plan.pages.filter(
+      (p) => p.template === 'missionOpen' && p.missionId === A,
+    )
+    expect(openings.map((p) => p.slots)).toEqual([first.slots])
+  })
+
   it('count the answers the sheet does not show, and none the host took out', () => {
     const { draft, facts } = setup()
     expect(draft.plan.missionChapters!.find((c) => c.missionId === A)!.answers).toBe(5)
