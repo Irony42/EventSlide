@@ -996,6 +996,52 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(container.querySelector('[data-lead-columns]')).toBeNull()
   })
 
+  const opening = (slot: { autoFocal: { x: number; y: number } | null }) => {
+    const planned = aPreviewPage(
+      'chapter',
+      [aPreviewPhoto('p1', { caption: 'Le gâteau', width: 1200, height: 1600 })],
+      [],
+      [
+        {
+          x: 7,
+          y: 25,
+          w: 86,
+          h: 51,
+          contain: false,
+          hero: true,
+          caption: { room: 0, box: null, credit: 'below' },
+          ...slot,
+        },
+      ],
+      { chapter: 0, lead },
+    )
+    const preview = aBookPreview({
+      style: 'gazette',
+      look: gazetteLook,
+      gazette: GAZETTE,
+      chapters: [chapter],
+      pages: [planned],
+    })
+    return draw(preview, sheetOf(planned)).container
+  }
+
+  it('aims the lead photograph on the automatic point when the host gave none, as the PDF crops it', () => {
+    const img = opening({ autoFocal: { x: 0.5, y: 0.2 } }).querySelector(
+      '[data-ornament="frame"] img',
+    ) as HTMLElement
+
+    expect(img.style.objectPosition).not.toBe('')
+  })
+
+  it('shrinks no line of the front page further than the PDF does', () => {
+    opening({ autoFocal: null })
+
+    expect(screen.getByText(chapter.title)).toHaveAttribute('data-fit-min', '20')
+    expect(screen.getByText(chapter.brief.join(' '))).toHaveAttribute('data-fit-min', '7.5')
+    expect(screen.getByText('Photo : Léa, 21:47')).toHaveAttribute('data-fit-min', '6')
+    expect(screen.getByText('Le gâteau')).toHaveAttribute('data-fit-min', '8')
+  })
+
   it('shows the count of the letters on the first page of the guest book only', () => {
     const next = aPreviewPage('messages', [], [], [], {
       messages: [{ text: 'Merci.', author: 'Léa' }],

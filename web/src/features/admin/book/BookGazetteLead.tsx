@@ -5,7 +5,7 @@ import type {
   BookPreviewPageDto,
   BookPreviewPhotoDto,
 } from '../../../lib/api/dto'
-import { fitSize, framedStyle, type Aim } from './bookGeometry'
+import { aimFor, fitSize, framedStyle, type Aim } from './bookGeometry'
 import { Band, DoubleRule } from './BookGazette'
 import styles from './BookPageView.module.css'
 import lead from './BookGazetteLead.module.css'
@@ -98,12 +98,14 @@ export function Bandeau({
       <p
         className={cx(styles['text'], styles['title'])}
         style={boxStyle(headline, fitSize(chapter.title, box(headline), 40, 20))}
+        data-fit-min="20"
       >
         {chapter.title}
       </p>
       <p
         className={cx(styles['text'], styles['gzDek'])}
         style={boxStyle(dek, fitSize(brief, box(dek), 11, 7.5))}
+        data-fit-min="7.5"
       >
         {brief}
       </p>
@@ -112,7 +114,7 @@ export function Bandeau({
           photo={photo}
           place={layout.photo}
           border={layout.frame}
-          focal={page.slots[0]?.focal ?? null}
+          focal={aimFor(page.slots[0] ?? {})}
           url={quality === 'thumb' ? photo.thumbUrl : photo.displayUrl}
         />
       )}
@@ -120,6 +122,7 @@ export function Bandeau({
         <p
           className={cx(styles['text'], styles['authors'], styles['center'], styles['nowrap'])}
           style={boxStyle(byline, fitSize(photo.byline, box(byline), 9, 6))}
+          data-fit-min="6"
         >
           {photo.byline}
         </p>
@@ -128,6 +131,7 @@ export function Bandeau({
         <p
           className={cx(styles['text'], styles['gzDek'], styles['center'])}
           style={boxStyle(caption, layout.captionSize)}
+          data-fit-min="8"
         >
           {photo.caption}
         </p>

@@ -408,7 +408,8 @@ export const presentBookPages = (
           autoFocal: usedFocal(
             null,
             facts.autoFocals.get(page.slots[index]!.photoId),
-            holdsWhole(style, page.template, slot),
+            // The front page of La Gazette crops its print, whatever its mount.
+            leadSlot === null && holdsWhole(style, page.template, slot),
           ),
           caption: captionPlace(
             style.id,

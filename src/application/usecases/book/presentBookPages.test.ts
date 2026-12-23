@@ -753,6 +753,13 @@ describe('presentBookPages: the point of a crop (spec 53, P2)', () => {
     expect(magazine.some((slot) => !slot.contain)).toBe(true)
   })
 
+  it('sends it to the front-page print of La Gazette, which is cropped though its mount holds the others whole', () => {
+    const opening = shown('gazette').pages.filter((page) => page.lead?.photo != null)
+
+    expect(opening.length).toBeGreaterThan(0)
+    for (const page of opening) expect(page.slots[0]!.autoFocal).toEqual(TEMPERED)
+  })
+
   it('sends none to a mounted print, which is held whole', () => {
     const souvenir = shown('souvenir')
     expect(
