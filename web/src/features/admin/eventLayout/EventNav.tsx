@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { cx } from '../../../design-system/classNames'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
@@ -25,6 +25,15 @@ import { unseenLabel } from '../../../lib/rsvp/rsvpList'
 import { sectionFactsOf } from './useEventPage'
 import { useMediaQuery } from '../print/useMediaQuery'
 import { RailLabel } from './RailLabel'
+import {
+  isGroupOpen,
+  readGroupChoices,
+  totalWaiting,
+  waitingIn,
+  writeGroupChoices,
+  type GroupChoices,
+  type Waiting,
+} from './menuGroups'
 import { RAIL_QUERY, railLabelProps } from './railLabelProps'
 import styles from './EventNav.module.css'
 
@@ -36,9 +45,8 @@ type NavEvent = Pick<
 /**
  * One entry of the menu: a page under the layout, the console, or the wall in a new tab.
  *
- * The queue's entry carries the number of photos waiting, the one figure on the menu that asks
- * for a gesture: it is read out with the entry ("Modération, 3 photos en attente"), not as a lone
- * number after it.
+ * The queue's entry carries the number of photos waiting, the guestbook's the messages: read out
+ * with the entry ("Modération, 3 photos en attente"), not as a lone number after it.
  */
 export function SectionLink({
   event,
@@ -46,6 +54,7 @@ export function SectionLink({
   className,
   hint,
   prepared = false,
+  messages = 0,
 }: {
   readonly event: NavEvent
   readonly section: EventSection
@@ -54,15 +63,22 @@ export function SectionLink({
   readonly hint?: string | undefined
   /** The line of the list this entry leads to is done: a quiet tick (spec 41). */
   readonly prepared?: boolean
+  /** Guestbook messages waiting for a decision, carried by the guestbook's entry. */
+  readonly messages?: number
 }) {
   const t = useTranslations()
   const name = t.eventMenu.sections[section]
   const pending = section === 'moderation' ? event.pendingCount : 0
   // The replies' entry carries how many guests' replies the host has not seen (spec 30).
   const unseen = section === 'rsvps' ? (event.unseenRsvps ?? 0) : 0
-  const count = pending + unseen
+  const waiting = section === 'guestbook' ? messages : 0
+  const count = pending + unseen + waiting
   const countSentence =
-    section === 'rsvps' ? unseenLabel(unseen, t.rsvp.list) : t.moderation.pending(pending)
+    section === 'rsvps'
+      ? unseenLabel(unseen, t.rsvp.list)
+      : section === 'guestbook'
+        ? t.moderation.messagesPendingAnnounce(waiting)
+        : t.moderation.pending(pending)
   // The guided tour's « two gestures of the day » light these two entries when the home page has
   // no tile for them (before the evening).
   const tour = section === 'moderation' ? 'moderate' : section === 'wall' ? 'wall' : undefined
@@ -138,28 +154,51 @@ export function SectionLink({
  * The menu beside every page of an event, on a laptop (surface: the host and the moderator).
  *
  * The way back to the list, the event's name and status, the home page, then the three moments
- * with the one the event is in marked « maintenant », then the settings apart. Below 64rem it
- * folds to its glyphs (the names stay, for a screen reader and in `RailLabel` beside a glyph),
- * and below 48rem the phone's tab bar takes over (`EventTabBar`).
+ * with the one the event is in marked « maintenant », then the settings apart. A moment's title is
+ * a button: the moment the event is in and the one of the page on screen are open, the others are
+ * folded with what waits in them on their title (spec 54, `menuGroups.ts`). Below 64rem it folds
+ * to its glyphs, every moment open (the names stay, for a screen reader and in `RailLabel` beside
+ * a glyph), and below 48rem the phone's tab bar takes over (`EventTabBar`). The workshops have no
+ * column: they open this same menu from a button, over the page (`EventMenuButton`).
  */
 export function EventNav({
   event,
-  folded = false,
+  inDrawer = false,
   preparation = null,
+  messages = 0,
+  touring = false,
 }: {
   readonly event: NavEvent
   /** The owner's checklist of a draft: the count on « Préparer » and the ticks. `null` shows neither. */
   readonly preparation?: PreparationDto | null
-  /** A page that works on something to print or send: the menu stays folded to its glyphs at every width. */
-  readonly folded?: boolean
+  /** Drawn in the workshop's « Menu » panel rather than as a column: never the rail. */
+  readonly inDrawer?: boolean
+  /** Guestbook messages waiting for a decision. */
+  readonly messages?: number
+  /** The guided tour is open: the evening's entries it lights must be on screen. */
+  readonly touring?: boolean
 }) {
   const t = useTranslations()
   const menu = eventMenu(sectionFactsOf(event))
   const base = eventBase(event.slug)
   const { pathname } = useLocation()
+  const id = useId()
   // A callback ref kept in state: `RailLabel` listens on the element as soon as it exists.
   const [navElement, setNavElement] = useState<HTMLElement | null>(null)
   const narrow = useMediaQuery(RAIL_QUERY)
+  // The rail has no room for a title to press: it keeps every entry.
+  const collapsible = inDrawer || !narrow
+  const [choices, setChoices] = useState<GroupChoices>(() => readGroupChoices(event.slug))
+  const here = momentOfPath(event.slug, pathname)
+  const pageMoment = here === 'home' ? null : here
+  // The page on which the host closed its own moment: the next page shows its entry again.
+  const [closedOn, setClosedOn] = useState<string | null>(null)
+  if (closedOn !== null && closedOn !== pathname) setClosedOn(null)
+  const waiting: Waiting = {
+    photos: event.pendingCount,
+    messages,
+    replies: event.unseenRsvps ?? 0,
+  }
   const ticked = (section: EventSection): boolean =>
     preparation !== null && sectionPrepared(preparation, section)
   const prepCount =
@@ -171,11 +210,11 @@ export function EventNav({
     // `data-tour`: the guided tour's last region before the replay ("Tout le reste est ici").
     <nav
       ref={setNavElement}
-      className={cx(styles['nav'], folded && styles['folded'])}
+      className={cx(styles['nav'], inDrawer && styles['inDrawer'])}
       aria-label={t.eventMenu.label}
-      data-tour="overview"
+      data-tour={inDrawer ? undefined : 'overview'}
     >
-      <RailLabel nav={navElement} enabled={folded || narrow} />
+      <RailLabel nav={navElement} enabled={!inDrawer && narrow} />
       <Link className={styles['back']} to="/admin" {...railLabelProps(t.admin.events)}>
         <span aria-hidden="true">←</span>
         <span className={styles['backText']}>{t.admin.events}</span>
@@ -202,28 +241,95 @@ export function EventNav({
       </ul>
 
       {menu.map((group) => {
+        const touringHere = touring && group.moment === 'during'
+        const open =
+          !collapsible ||
+          touringHere ||
+          isGroupOpen(group, pageMoment, choices[group.moment], closedOn === pathname)
+        const listId = `${id}-${group.moment}`
+        const toggle = () => {
+          const next = { ...choices, [group.moment]: !open }
+          setChoices(next)
+          writeGroupChoices(event.slug, next)
+          if (group.moment === pageMoment) setClosedOn(open ? pathname : null)
+        }
+        const toggleProps = {
+          type: 'button' as const,
+          'aria-expanded': open,
+          'aria-controls': listId,
+          onClick: toggle,
+        }
+        const linked = group.moment === 'before' && prepCount !== null
+        const title = t.eventMenu.moments[group.moment]
+        const now = group.current ? (
+          <span className={styles['now']}>{t.eventMenu.current}</span>
+        ) : null
+        const hidden = waitingIn(group.sections, waiting)
+        const sum = totalWaiting(hidden)
+        const waits =
+          open || sum === 0 ? null : (
+            <>
+              <span className={styles['count']} aria-hidden="true">
+                {sum}
+              </span>
+              <VisuallyHidden>
+                {[
+                  hidden.photos > 0 ? t.moderation.pending(hidden.photos) : null,
+                  hidden.messages > 0
+                    ? t.moderation.messagesPendingAnnounce(hidden.messages)
+                    : null,
+                  hidden.replies > 0 ? unseenLabel(hidden.replies, t.rsvp.list) : null,
+                ]
+                  .filter((sentence) => sentence !== null)
+                  .map((sentence) => `, ${sentence}`)
+                  .join('')}
+              </VisuallyHidden>
+            </>
+          )
+        const chevron = (
+          <span className={cx(styles['chevron'], open && styles['chevronOpen'])} aria-hidden="true">
+            ›
+          </span>
+        )
         return (
           <div key={group.moment} className={styles['group']}>
             <p className={styles['groupLabel']}>
-              {group.moment === 'before' && prepCount !== null ? (
-                // « Préparer » is the list itself (spec 41): a link, the count in plain grey beside it.
+              {linked ? (
+                // « Préparer » is the list itself (spec 41): a link, the count in plain grey beside
+                // it, and the chevron is the button that folds the moment.
                 <>
                   <Link
                     className={styles['groupLink']}
                     to={`${base}/before`}
                     aria-current={pathname === `${base}/before` ? 'page' : undefined}
                   >
-                    {t.eventMenu.moments.before}
+                    {title}
                   </Link>
                   <span className={styles['prepCount']}>{prepCount}</span>
+                  {now}
+                  {collapsible ? (
+                    <button {...toggleProps} className={styles['fold']} aria-label={title}>
+                      {waits}
+                      {chevron}
+                    </button>
+                  ) : null}
                 </>
+              ) : collapsible ? (
+                <button {...toggleProps} className={styles['groupToggle']}>
+                  <span className={styles['groupTitle']}>{title}</span>
+                  {now}
+                  {waits}
+                  {chevron}
+                </button>
               ) : (
-                <span>{t.eventMenu.moments[group.moment]}</span>
+                <>
+                  <span>{title}</span>
+                  {now}
+                </>
               )}
-              {group.current ? <span className={styles['now']}>{t.eventMenu.current}</span> : null}
             </p>
-            <ul className={styles['list']} aria-label={t.eventMenu.moments[group.moment]}>
-              {group.moment === 'before' && prepCount !== null ? (
+            <ul id={listId} className={styles['list']} aria-label={title} hidden={!open}>
+              {linked ? (
                 // The folded rail has no room for the label: the list's own icon leads the group.
                 <li className={styles['railOnly']}>
                   <NavLink
@@ -239,7 +345,12 @@ export function EventNav({
               ) : null}
               {group.sections.map((section) => (
                 <li key={section}>
-                  <SectionLink event={event} section={section} prepared={ticked(section)} />
+                  <SectionLink
+                    event={event}
+                    section={section}
+                    prepared={ticked(section)}
+                    messages={messages}
+                  />
                 </li>
               ))}
             </ul>

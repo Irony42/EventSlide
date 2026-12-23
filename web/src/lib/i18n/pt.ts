@@ -2273,14 +2273,7 @@ export const pt: UiText = {
 
   guestbookHost: {
     title: 'Livro de recados',
-    hint: 'Os recados deixados pelos seus convidados. Eles são exibidos no telão conforme as suas configurações.',
-    empty: 'Nenhuma mensagem por enquanto.',
     anonymous: 'Convidado sem nome',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 aguardando',
-        other: `${t.number(count)} aguardando`,
-      }),
     statusPending: 'Aguardando',
     statusPublished: 'No telão',
     statusRejected: 'Não aprovada',
@@ -2288,8 +2281,6 @@ export const pt: UiText = {
     copyId: 'Copiar o identificador',
     idCopied: 'Identificador copiado.',
     copyFailed: (id: string) => `Não foi possível copiar. Identificador: ${id}`,
-    openMessages: 'Moderar as mensagens',
-    onWall: (count: number) => `${t.number(count)} no telão`,
   },
 
   guestbookVoiceHost: {
@@ -5701,6 +5692,8 @@ export const pt: UiText = {
   eventMenu: {
     label: 'Menu da festa',
     tabBar: 'Navegação da festa',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menu',
     home: 'Início',
     current: 'agora',
     moments: {

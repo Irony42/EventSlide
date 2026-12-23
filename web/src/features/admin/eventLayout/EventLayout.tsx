@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { EventChromeContext, type EventChrome } from '../../../app/eventChrome'
 import type { EventDto } from '../../../lib/api/dto'
@@ -13,18 +13,20 @@ import { useAlbumUrl, useEvent } from '../hooks/useEventData'
 import { useRevalidateWhenVisible } from '../hooks/useRevalidateWhenVisible'
 import { useRevealControl } from '../useRevealControl'
 import { usePreparation } from '../hooks/usePreparation'
+import { useWaitingMessages } from '../hooks/useWaitingMessages'
 import { PrepareBackBar } from '../preparation/PrepareBackBar'
 import { SECTION_LINES } from '../preparation/preparationView'
-import { canManageEvent } from '../../../lib/eventLifecycle'
+import { allowsModeration, canManageEvent } from '../../../lib/eventLifecycle'
 import { cx } from '../../../design-system/classNames'
 import { eventBase, SECTION_PATH, type EventSection } from './eventSections'
+import { EventMenuButton } from './EventMenuButton'
 import { EventNav, EventTabBar } from './EventNav'
 import type { EventPageContext } from './useEventPage'
 import styles from './EventLayout.module.css'
 
 const SECTION_KEYS = Object.keys(SECTION_PATH) as readonly Exclude<EventSection, 'wall'>[]
 
-/** The pages with a preview of their own and a bar of tools: the menu folds beside them. */
+/** The pages with a preview of their own and a bar of tools: a « Menu » button instead of the column. */
 const WORKSHOPS = [SECTION_PATH.print, SECTION_PATH.invitations, SECTION_PATH.book] as const
 
 /**
@@ -92,6 +94,13 @@ export function EventLayout() {
     event !== null && canManageEvent(event.role) && event.status === 'draft',
   )
   const reloadPreparation = preparation.reload
+  const messages = useWaitingMessages(
+    slug,
+    event !== null && event.settings.allowGuestbook && allowsModeration(event.status),
+  )
+  const reloadMessages = messages.reload
+  // The guided tour of the home page: the menu unfolds what it lights.
+  const [touring, setTouring] = useState(false)
 
   // A fresh read on each move inside the event, but not on arrival: the loader has just read it.
   const firstPath = useRef(pathname)
@@ -101,7 +110,8 @@ export function EventLayout() {
     refresh()
     // Something may have been done on the page that was just left: the ticks follow.
     reloadPreparation()
-  }, [pathname, refresh, reloadPreparation])
+    reloadMessages()
+  }, [pathname, refresh, reloadPreparation, reloadMessages])
 
   if (event === null && loading) return <Pending label={t.admin.eventLoading} />
   // A page that failed to load is still a dead end without the way out: a mistyped or revoked
@@ -128,6 +138,8 @@ export function EventLayout() {
     albumUrl,
     revealControl,
     preparation,
+    waitingMessages: messages.count,
+    setTouring,
   }
   const base = eventBase(event.slug)
   // The page of the list this address is, for the bar at its head (a draft's owner only).
@@ -143,6 +155,11 @@ export function EventLayout() {
   // The appearance page's own address only: its custom ambiance editor lives under the settings.
   const wide = WIDE.some((page) => pathname === `${base}/${page}`)
 
+  const bar =
+    listSection === undefined || listData === null ? null : (
+      <PrepareBackBar slug={event.slug} section={listSection} controller={preparation} />
+    )
+
   return (
     <EventChromeContext.Provider value={chrome}>
       <AmbianceMarker
@@ -151,7 +168,14 @@ export function EventLayout() {
         groundUrl={event.settings.theme.groundUrl}
       />
       <div className={cx(styles['layout'], workshop && styles['workshop'], wide && styles['wide'])}>
-        <EventNav event={event} folded={workshop} preparation={listData} />
+        {workshop ? null : (
+          <EventNav
+            event={event}
+            preparation={listData}
+            messages={messages.count}
+            touring={touring}
+          />
+        )}
         <div className={styles['content']}>
           {/* The phone has no menu on the side: the way back and the event's name sit above the
               page. On the home page the name is the page's own heading, so it is not said twice. */}
@@ -170,8 +194,13 @@ export function EventLayout() {
             )}
           </div>
           {/* Its own boundary: a page's chunk on its way leaves the menu where it is. */}
-          {listSection === undefined || listData === null ? null : (
-            <PrepareBackBar slug={event.slug} section={listSection} controller={preparation} />
+          {workshop ? (
+            <div className={styles['workshopHead']}>
+              <EventMenuButton event={event} preparation={listData} messages={messages.count} />
+              {bar}
+            </div>
+          ) : (
+            bar
           )}
           <Suspense fallback={<Pending label={t.admin.eventLoading} />}>
             <Outlet context={context} />

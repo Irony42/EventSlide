@@ -2904,14 +2904,7 @@ export const de: UiText = {
   /** The guestbook, host side (spec 01). What guests write is never translated. */
   guestbookHost: {
     title: 'Gästebuch',
-    hint: 'Die Nachrichten Ihrer Gäste. Sie erscheinen je nach Einstellung auf dem Bildschirm.',
-    empty: 'Noch keine Nachrichten.',
     anonymous: 'Gast ohne Namen',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 wartet',
-        other: `${t.number(count)} warten`,
-      }),
     statusPending: 'Wartet',
     statusPublished: 'Auf dem Bildschirm',
     statusRejected: 'Nicht übernommen',
@@ -2919,8 +2912,6 @@ export const de: UiText = {
     copyId: 'Kennung kopieren',
     idCopied: 'Kennung kopiert.',
     copyFailed: (id: string) => `Kopieren nicht möglich. Kennung: ${id}`,
-    openMessages: 'Nachrichten moderieren',
-    onWall: (count: number) => `${t.number(count)} auf dem Bildschirm`,
   },
 
   /**
@@ -5994,6 +5985,8 @@ export const de: UiText = {
   eventMenu: {
     label: 'Menü der Feier',
     tabBar: 'Navigation der Feier',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menü',
     home: 'Start',
     /** Beside the moment the event is in. */
     current: 'jetzt',

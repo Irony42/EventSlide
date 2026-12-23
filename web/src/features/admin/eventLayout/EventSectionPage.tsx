@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Notice } from '../../../design-system/components/Notice'
 import { allowsModeration, canManageEvent } from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -7,7 +7,6 @@ import { AnnouncementsPanel } from '../AnnouncementsPanel'
 import { BestOfPanel } from '../BestOfPanel'
 import { ChallengePanel } from '../ChallengePanel'
 import { ChannelsPanel } from '../ChannelsPanel'
-import { GuestbookPanel } from '../GuestbookPanel'
 import { GuestListPanel } from '../GuestListPanel'
 import { MissionsPanel } from '../MissionsPanel'
 import { ModeratorsPanel } from '../ModeratorsPanel'
@@ -60,9 +59,8 @@ const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => React
     />
   ),
   challenge: ({ event }) => <ChallengePanel slug={event.slug} live={event.status === 'live'} />,
-  guestbook: ({ event }) => (
-    <GuestbookPanel slug={event.slug} canDecide={allowsModeration(event.status)} />
-  ),
+  // The old address, still in bookmarks: the messages are the console's (spec 54).
+  guestbook: ({ event }) => <Navigate to={sectionHref(event.slug, 'guestbook')} replace />,
   reveal: ({ event, revealControl }) => (
     <RevealPanel
       control={revealControl}
