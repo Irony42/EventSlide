@@ -26,6 +26,10 @@ export interface EventPageContext {
    * list, the home card and the « Préparer » page. `data` stays `null` for a moderator and once the doors are open.
    */
   readonly preparation: PreparationController
+  /** Guestbook messages waiting for a decision: 0 without a guestbook or once archived. */
+  readonly waitingMessages: number
+  /** The home page's guided tour is open or closed: the menu unfolds what it lights. */
+  readonly setTouring: (touring: boolean) => void
 }
 
 export const useEventPage = (): EventPageContext => useOutletContext<EventPageContext>()

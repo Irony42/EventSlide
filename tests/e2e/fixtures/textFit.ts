@@ -41,6 +41,14 @@ function measure(floorCqw: number): FitViolation[] {
   const eps = 0.5
   const short = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
 
+  /**
+   * How big a card is drawn: the image to share is laid out at 1080 px and scaled down to the preview, so its rectangles
+   * are smaller than its own lengths. The longest sides, for a card turned on its side.
+   */
+  const drawnAt = (card: HTMLElement): number => {
+    const box = card.getBoundingClientRect()
+    return Math.max(box.width, box.height) / Math.max(card.offsetWidth, card.offsetHeight, 1)
+  }
   /** One rectangle per line of text of an element. */
   const lineRects = (element: Element): DOMRect[] => {
     const rects: DOMRect[] = []
@@ -125,8 +133,11 @@ function measure(floorCqw: number): FitViolation[] {
     // 7. The cartouche: every corner of a line that is in the oval's box is inside the inner rule.
     for (const oval of card.querySelectorAll<Element>('[data-oval]')) {
       const box = oval.getBoundingClientRect()
-      const unit = card.offsetWidth / 100
-      const inset = (Number(oval.getAttribute('data-oval-inset') ?? 0) + 0.3) * unit
+      const inset =
+        ((Number(oval.getAttribute('data-oval-inset') ?? 0) + 0.3) *
+          card.offsetWidth *
+          drawnAt(card)) /
+        100
       const mx = (box.left + box.right) / 2
       const my = (box.top + box.bottom) / 2
       const rx = box.width / 2 - inset
@@ -158,7 +169,7 @@ function measure(floorCqw: number): FitViolation[] {
     // 6. A code with a rule drawn outside it (`[data-qr-plate]`, Fanzine): the rule must lie inside the face, which clips.
     for (const plate of card.querySelectorAll<HTMLElement>('[data-qr-plate]')) {
       const rect = plate.getBoundingClientRect()
-      const rule = 0.0035 * card.offsetWidth - 0.05
+      const rule = 0.0035 * card.offsetWidth * drawnAt(card) - 0.05
       if (
         faceRect !== undefined &&
         (rect.left - rule < faceRect.left ||
