@@ -38,7 +38,7 @@ import { GuestFx } from '../../design-system/components/GuestFx'
  *   guest pressed nothing to get here and must not have to press anything to have the
  *   code accepted. What is left is their first name, which is optional, so the screen
  *   they land on is a welcome and not a form.
- * - **Read a printed card.** They type the six characters themselves. Nothing is
+ * - **Read a printed card.** They type the code themselves, however long this box makes it. Nothing is
  *   validated locally: the server normalises case, separators and confusable
  *   characters, and a client that rejected `h7k-2qm` would be wrong about a code the
  *   server accepts.
@@ -343,9 +343,6 @@ function JoinScreen() {
               ref={codeRef}
               variant="code"
               className={styles['codeInput']}
-              // Six dots in the carton's face: an empty field then draws in the face the typed code
-              // wears (the face is only fetched once a glyph needs it), and a placeholder is never the label.
-              placeholder="······"
               value={code}
               onChange={(changed) => setCode(changed.target.value)}
               // `text`, not `numeric`: a join code mixes letters and digits, and a

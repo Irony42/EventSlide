@@ -98,9 +98,12 @@ export function EventHomePage() {
     void navigate(sectionHref(event.slug, PANEL_SECTION[panel]))
 
   // How far the evening is: it orders the whole preparation (spec 41). The day itself is the carton's
-  // eyebrow above the name (spec 42), so the facts do not print it a second time.
+  // eyebrow above the name (spec 42), so the facts do not print it a second time. A draft alone counts
+  // down: once the doors have opened, or closed again, "in 10 days" would be false (spec 54, 1.10).
   const startDays =
-    event.startsAt === null ? null : daysUntil(event.startsAt, nowMs, eveningZone(event.timeZone))
+    event.startsAt === null || event.status !== 'draft'
+      ? null
+      : daysUntil(event.startsAt, nowMs, eveningZone(event.timeZone))
   const startFacts = startDays === null || startDays < 0 ? null : t.preparation.daysUntil(startDays)
 
   const discardedAt =
@@ -283,7 +286,8 @@ export function EventHomePage() {
           says it again, beside the download. */}
       <div className={cx(styles['storage'], styles['screenOnly'])}>
         <StorageMeter usedBytes={event.usedBytes} quotaBytes={event.quotaBytes} />
-        {event.liveWindowEnd === undefined ? null : (
+        {/* The end of the opening time is news of a running evening only (spec 54, 1.10). */}
+        {event.liveWindowEnd === undefined || event.status !== 'live' ? null : (
           <p className={styles['liveWindow']}>
             {t.clientSpace.liveWindowEnd(
               formatDateTime(event.liveWindowEnd, locale) ?? event.liveWindowEnd,

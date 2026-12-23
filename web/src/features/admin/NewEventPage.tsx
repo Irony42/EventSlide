@@ -16,7 +16,8 @@ import { browserTimeZone, eveningZone } from '../../lib/invite/timeZones'
 import { SLUG_MAX_LENGTH, SLUG_SUFFIX_WIDTH, slugify } from '../../lib/slugify'
 import { eventCreationBlocked } from '../../lib/ceilingLevels'
 import { canDuplicateEvent } from '../../lib/eventLifecycle'
-import { useAbout } from '../../lib/useAbout'
+import { useAbout, useAboutHeard } from '../../lib/useAbout'
+import { useSession } from '../../lib/useSession'
 import { CeilingBanner } from './components/CeilingBanner'
 import { DuplicateSummary } from './components/DuplicateSummary'
 import { EventTemplatePicker } from './components/EventTemplatePicker'
@@ -25,6 +26,7 @@ import { SuspensionScreen } from './components/SuspensionScreen'
 import { useClientLimits } from '../../lib/useClientLimits'
 import { useEventList } from './hooks/useEventData'
 import { useCreateEvent, useDuplicateEvent } from './hooks/useEventActions'
+import { retentionCapOf } from './eventTemplates'
 import styles from './NewEventPage.module.css'
 import type { EventTemplateKey } from '../../lib/api/dto'
 
@@ -52,10 +54,20 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   const { locale } = useLocale()
   const create = useCreateEvent()
   const duplicate = useDuplicateEvent()
-  const { clients, contact } = useClientLimits()
+  const limits = useClientLimits()
+  const { clients, contact } = limits
   // `ALLOW_CUSTOM_SLUGS` and `EVENT_SLUG_SUFFIX`, as the box states them: a box that refuses an address
   // the host typed (`400 event.customSlugNotAllowed`) is not offered the field to type it in.
-  const { customSlugs, slugSuffix } = useAbout().features
+  const { customSlugs, slugSuffix, siteAdmin } = useAbout().features
+  // What the template cards may announce as retention (see `retentionCapOf`).
+  const aboutHeard = useAboutHeard()
+  const { session } = useSession()
+  const operator = session?.authenticated === true ? session.user.canOperateSite : null
+  const retentionCap = retentionCapOf({
+    known: aboutHeard && (!siteAdmin || (operator !== null && !limits.loading && !limits.failed)),
+    operator: operator === true,
+    clients,
+  })
   const suspended = clients.some((client) => client.suspended)
   // The refusal is a `409` after the fact and its sentence used to appear under the template list,
   // below the fold. Said here, before the press, and the button stays out of reach until it could work.
@@ -359,7 +371,12 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
 
             {source === undefined ? (
               <>
-                <EventTemplatePicker value={template} disabled={busy} onChange={setTemplate} />
+                <EventTemplatePicker
+                  value={template}
+                  disabled={busy}
+                  onChange={setTemplate}
+                  retentionCap={retentionCap}
+                />
 
                 {/* Under the templates, since it comes on top of one: the ambiances of the date, if any. */}
                 <SeasonalAmbiancePicker
