@@ -141,6 +141,14 @@ const fittedTexts = (page: Page): Promise<readonly string[]> =>
     })
   })
 
+/** How many of them the fit had to shrink: with none, two equal lists would say nothing about it. */
+const shrunkTexts = (page: Page): Promise<number> =>
+  page
+    .locator('[data-print="off"] [data-print-card] [data-fit]')
+    .evaluateAll(
+      (texts) => texts.filter((text) => (text as HTMLElement).style.fontSize !== '').length,
+    )
+
 /** A page of the host's, on a console in `locale`, with what this device kept from the last visit. */
 const consoleIn = async (
   { browser, host }: { readonly browser: Browser; readonly host: Page },
@@ -202,6 +210,7 @@ test('a German table card is drawn from a French console as from a German one', 
     const german = await drawnFrom('de')
     const reference = await fittedTexts(german)
     expect(reference.length, collection).toBeGreaterThan(3)
+    expect(await shrunkTexts(german), collection).toBeGreaterThan(0)
     const french = await drawnFrom('fr')
     await expect.poll(() => fittedTexts(french), collection).toEqual(reference)
     await closeQuietly(german.context())
@@ -226,10 +235,11 @@ for (const [how, saved] of [
     const { host } = surfaces
     await signInAsHost(host, app)
     const { slug } = await seedTableEvent(host, app, 'card-print-language')
-    await host.request.patch(app.url(`/api/events/${slug}`), {
+    const renamed = await host.request.patch(app.url(`/api/events/${slug}`), {
       headers: await csrfHeaders(host.request, app),
       data: { name: 'Anniversaire surprise de Marie-Charlotte et de Jean-Baptiste' },
     })
+    expect(renamed.status()).toBe(200)
     const drawnFrom = async (locale: 'de' | 'fr', language: 'de' | 'fr') => {
       const page = await consoleIn(
         { browser, host },
@@ -247,6 +257,7 @@ for (const [how, saved] of [
     const german = await drawnFrom('de', 'de')
     await expect(german.locator('[data-print="off"]')).toContainText(DE.title)
     const reference = await fittedTexts(german)
+    expect(await shrunkTexts(german)).toBeGreaterThan(0)
 
     const french = await drawnFrom('fr', saved)
     await french.getByRole('combobox', { name: fr.admin.printKitLanguage }).selectOption('de')

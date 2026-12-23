@@ -82,6 +82,32 @@ const fakeFonts = () => {
   return { arrive: () => fonts.dispatchEvent(new Event('loadingdone')) }
 }
 
+/**
+ * A card whose title comes, or is replaced, by a state below the hook, as under `LocaleOverride`: the
+ * hook's owner does not render again, and its key does not change.
+ */
+function LateTitle({ before }: { readonly before: string | null }) {
+  const [text, setText] = useState(before)
+  return (
+    <>
+      {text === null ? null : <h2 data-fit>{text}</h2>}
+      <button onClick={() => setText('Anniversaire surprise des quarante ans')}>arrive</button>
+    </>
+  )
+}
+
+function LateCard({ before }: { readonly before: string | null }) {
+  const root = useRef<HTMLDivElement>(null)
+  useFitText(root, 'same key')
+  return (
+    <div ref={root}>
+      <article data-print-card="essentiel">
+        <LateTitle before={before} />
+      </article>
+    </div>
+  )
+}
+
 describe('useFitText', () => {
   it('shrinks a text until it fits its box, and writes the size in cqw of the card', () => {
     laidOut(() => 3)
@@ -238,28 +264,7 @@ describe('useFitText', () => {
 
   it('fits the texts that arrive after it ran: a print language whose table was still on its way', async () => {
     laidOut(() => 3)
-    // Holds its text back and shows it by its own state, as `LocaleOverride` does: the hook's owner
-    // does not render again, and its key does not change.
-    function Late() {
-      const [shown, setShown] = useState(false)
-      return shown ? (
-        <h2 data-fit>Anniversaire surprise des quarante ans</h2>
-      ) : (
-        <button onClick={() => setShown(true)}>arrive</button>
-      )
-    }
-    function LateCard() {
-      const root = useRef<HTMLDivElement>(null)
-      useFitText(root, 'same key')
-      return (
-        <div ref={root}>
-          <article data-print-card="essentiel">
-            <Late />
-          </article>
-        </div>
-      )
-    }
-    const { container } = render(<LateCard />)
+    const { container } = render(<LateCard before={null} />)
 
     fireEvent.click(screen.getByText('arrive'))
     // The observer answers in a microtask, before the browser paints.
@@ -267,6 +272,40 @@ describe('useFitText', () => {
 
     expect((container.querySelector('h2') as HTMLElement).style.fontSize).toMatch(/cqw$/)
   })
+
+  it('fits a text replaced in place: a card shown in French until its own language could be read', async () => {
+    laidOut(() => 1)
+    const { container } = render(<LateCard before="Trinken" />)
+    expect((container.querySelector('h2') as HTMLElement).style.fontSize).toBe('')
+
+    vi.restoreAllMocks()
+    laidOut(() => 3)
+    fireEvent.click(screen.getByText('arrive'))
+    await act(async () => {})
+
+    expect((container.querySelector('h2') as HTMLElement).style.fontSize).toMatch(/cqw$/)
+  })
+
+  it.each([
+    ['a web font', (fonts: ReturnType<typeof fakeFonts>) => fonts.arrive()],
+    ['a text', (_: unknown, title: HTMLElement) => title.append(' !')],
+  ] as const)(
+    'measures the card once when %s arrives, however many titles were typed before',
+    async (_what, arrive) => {
+      const fonts = fakeFonts()
+      laidOut(() => 1)
+      const { container, rerender } = render(<Card text="L" />)
+      for (const text of ['Lé', 'Léa']) rerender(<Card text={text} />)
+      await act(async () => {})
+      const measured = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+      measured.mockClear()
+
+      arrive(fonts, container.querySelector('h2') as HTMLElement)
+      await act(async () => {})
+
+      expect(measured).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('measures again when a web font arrives after the first measure, made with a fallback face', async () => {
     const fonts = fakeFonts()

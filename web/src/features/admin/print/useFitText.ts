@@ -29,7 +29,7 @@ const MAX_TOLERANCE_PX = 1.5
  * Measured, so it does nothing where nothing is laid out (jsdom), and runs again:
  *
  * - when `key` changes, and when the sheet is resized;
- * - when texts are added to it. `LocaleOverride` draws nothing until its language's table is here and
+ * - when texts are added to it or replaced in it. `LocaleOverride` draws nothing until its language's table is here and
  *   then renders by its own state, so on a German card in a French console the texts come after this
  *   ran, with the same key, and in a sheet of fixed size no resize tells of them;
  * - when fonts arrive, each time (`loadingdone`): a fallback face measures differently, and a browser
@@ -47,15 +47,15 @@ export function useFitText(root: RefObject<HTMLElement | null>, key: string): vo
       if (!cancelled) run()
     })
     document.fonts?.addEventListener('loadingdone', run)
-    // The fit writes styles and data attributes, never nodes: it cannot call itself back.
-    const added = new MutationObserver(run)
-    added.observe(element, { childList: true, subtree: true })
+    // The fit writes styles and data attributes, never nodes or texts: it cannot call itself back.
+    const texts = new MutationObserver(run)
+    texts.observe(element, { childList: true, characterData: true, subtree: true })
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(run)
     observer?.observe(element)
     return () => {
       cancelled = true
       document.fonts?.removeEventListener('loadingdone', run)
-      added.disconnect()
+      texts.disconnect()
       observer?.disconnect()
     }
   }, [root, key])
