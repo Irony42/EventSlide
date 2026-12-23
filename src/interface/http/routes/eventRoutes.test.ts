@@ -2074,6 +2074,66 @@ describe('the host event routes', () => {
     })
   })
 
+  describe('PATCH /api/events/:slug/date (spec 54)', () => {
+    const DATE = {
+      startsAt: '2027-06-12T18:00:00+02:00',
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+      endsAt: null,
+    }
+
+    it('saves the date and answers the event with it', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.patch(`/api/events/${SLUG}/date`).send(DATE)
+
+      expect(response.status).toBe(200)
+      expect(response.body).toMatchObject({
+        startsAt: '2027-06-12T16:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+        endsAt: null,
+      })
+    })
+
+    it.each([
+      ['a missing key', { startsAt: null, startTimeKnown: false, timeZone: null }],
+      ['a key it does not know', { ...DATE, name: 'Autre' }],
+      ['a string for the switch', { ...DATE, startTimeKnown: 'oui' }],
+    ])('refuses %s', async (_name, body) => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.patch(`/api/events/${SLUG}/date`).send(body)
+
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('request.invalid')
+    })
+
+    it('answers the domain’s own code', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent
+        .patch(`/api/events/${SLUG}/date`)
+        .send({ ...DATE, startTimeKnown: false, endsAt: '2027-06-13T02:00:00+02:00' })
+
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('event.endNeedsTime')
+    })
+
+    it('is closed to a moderator, and tells the host who another date would mail', async () => {
+      const moderator = await signedIn(world, 'moderator')
+      expect((await moderator.patch(`/api/events/${SLUG}/date`).send(DATE)).status).toBe(403)
+      expect((await moderator.get(`/api/events/${SLUG}/date/notice`)).status).toBe(403)
+
+      const owner = await signedIn(world, 'owner')
+      const notice = await owner.get(`/api/events/${SLUG}/date/notice`)
+
+      expect(notice.status).toBe(200)
+      expect(notice.headers['cache-control']).toBe('no-store')
+      expect(notice.body).toEqual({ willMail: 0, reason: 'inviteOff' })
+    })
+  })
+
   describe('PATCH /api/events/:slug/settings', () => {
     it('changes only the fields the host sent', async () => {
       const agent = await signedIn(world, 'owner')

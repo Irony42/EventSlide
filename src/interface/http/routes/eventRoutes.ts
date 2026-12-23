@@ -319,9 +319,10 @@ export const eventRoutes = ({
         actorId: scope.user.userId,
       })
 
-      sendResult(res, result, (response, notice) =>
-        sendJson(response, toEventDateNoticeDto(notice)),
-      )
+      sendResult(res, result, (response, notice) => {
+        response.setHeader('Cache-Control', 'no-store')
+        sendJson(response, toEventDateNoticeDto(notice))
+      })
     }),
   )
 
