@@ -2753,6 +2753,8 @@ export interface BookPreviewDto {
     readonly subtitle: string
     readonly firstPage: number
     readonly brief: readonly string[]
+    /** La Gazette's front page: the section's hours and count, without the place. */
+    readonly gridSubtitle?: string
     readonly series: string
     readonly stickers: string
   }[]
