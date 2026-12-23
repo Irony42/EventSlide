@@ -72,6 +72,27 @@ describe.each(BOOK_STYLES)('%s: the number at the foot of a page (spec 53, P6)',
     }
   })
 
+  it.each(['postcards', 'letters', 'columns', 'cards', 'pencil', 'back'] as const)(
+    'keeps the foot clear of the guest book drawn as %s',
+    async (guestbook) => {
+      const input = await renderInputOf({
+        photos: album(6),
+        messages: [1, 2, 3, 4, 5, 6].map((n) => makeMessage({ n, length: n === 1 ? 500 : 90 })),
+        options: { style, includeGuestbook: true, guestbook, hourFooter: true },
+      })
+      const pages = await drawAll(input, { only: (p) => p.template === 'messages' })
+      expect(pages.length).toBeGreaterThan(0)
+      for (const drawn of pages) {
+        const line = footOf(drawn).filter((t) => t.text === input.texts.guestbook)
+        expect(line, drawn.name).toHaveLength(1)
+        for (const text of line) {
+          const crossed = drawn.ornaments.filter((o) => o.kind !== 'paper' && overlap(text, o))
+          expect(crossed.map((o) => o.kind), drawn.name).toEqual([])
+        }
+      }
+    },
+  )
+
   it('writes a long chapter name whole on one line, beside the hour', async () => {
     const input = await bookOf(true)
     const host = {

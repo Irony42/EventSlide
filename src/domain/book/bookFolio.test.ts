@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { contentsEntries } from './bookContents'
 import {
+  FOLIO_CLEAR_Y,
   folioEntriesOf,
+  folioLine,
   folioOf,
+  folioSize,
   folioSideOf,
   hasFolio,
   hourBesideFolio,
   printFoliosOf,
 } from './bookFolio'
 import { hourFootOf } from './bookCurveLayout'
+import { GUESTBOOK_OBJECTS, guestbookLayoutOf } from './bookGuestbook'
+import { slotForStyle } from './bookSlots'
 import { BOOK_STYLES, type BookStyle } from './bookOptionsV2'
 import { composeBook } from './bookPlan'
 import { planForPrint } from './bookPrint'
@@ -172,4 +177,30 @@ describe('the numbers against the contents page (spec 53, P6)', () => {
       }
     },
   )
+})
+
+describe('what a numbered page draws stays above its foot (spec 53, P6)', () => {
+  it.each(BOOK_STYLES)('ends every photograph of %s above the line', (id) => {
+    const style = BOOK_STYLE_DEFS[id]
+    for (const template of TEMPLATE_IDS.filter((t) => hasFolio(t, style))) {
+      BOOK_TEMPLATES[template].slots.forEach((_, index) => {
+        const slot = slotForStyle(style, template, index)
+        expect(slot.y + slot.h, `${template} ${index}`).toBeLessThanOrEqual(FOLIO_CLEAR_Y + 0.001)
+      })
+    }
+    // The line itself starts no higher than a hair above that limit.
+    expect(folioLine(folioSize(style)).y).toBeGreaterThan(FOLIO_CLEAR_Y - 0.2)
+  })
+
+  it('ends every sheet of the guest book, shadow included, above the line', () => {
+    // The shadow of a sheet falls 1.2 mm under it, on a 210 mm page.
+    const shadow = (1.2 / 210) * 100
+    for (const object of GUESTBOOK_OBJECTS) {
+      const layout = guestbookLayoutOf(object)
+      if (layout === null) continue
+      for (const { frame } of [...layout.small, layout.solo]) {
+        expect(frame.y + frame.h + shadow, object).toBeLessThanOrEqual(FOLIO_CLEAR_Y + 0.001)
+      }
+    }
+  })
 })

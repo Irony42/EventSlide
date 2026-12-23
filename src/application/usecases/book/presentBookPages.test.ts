@@ -481,13 +481,23 @@ describe('presentBookPages, the number at the foot of a page (spec 53, P6)', () 
     })
     const { preview } = present(draft, input.photos, emptyEdits())
     let number = 1
+    let both = 0
     for (const page of preview.pages) {
       if (page.folio !== null) {
         expect(page.folio.number).toBe(String(number))
-        if (page.hourFoot !== null) expect(page.hourFoot.box.y).toBe(page.folio.box.y)
+        if (page.hourFoot !== null) {
+          expect(page.hourFoot.box.y).toBe(page.folio.box.y)
+          // The name's box leaves the hour its end of the line.
+          const [name, hour] = [page.folio.box, page.hourFoot.box]
+          expect(Math.min(name.x + name.w, hour.x + hour.w)).toBeLessThanOrEqual(
+            Math.max(name.x, hour.x),
+          )
+          both += 1
+        }
       }
       number += page.span
     }
+    expect(both).toBeGreaterThan(0)
     expect(preview.pages.filter((page) => page.folio !== null).length).toBeGreaterThan(0)
     expect(preview.pages.find((page) => page.template === 'title')!.folio).toBeNull()
   })

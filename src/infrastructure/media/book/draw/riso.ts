@@ -124,8 +124,8 @@ export const drawRegMark = (ctx: DrawContext, x: number, y: number, size: number
 
 /** The mark at the foot of a page: bottom right, 6 mm. */
 export const drawFootMark = (ctx: DrawContext): void => {
-  // Right of the folio, which ends at 191 mm (spec 53, P6).
-  const at = mmBox(ctx, 198, 196, 6, 6)
+  // Right of the folio, which ends at 191 mm (spec 53, P6), and 11 mm from the cut edge.
+  const at = mmBox(ctx, 193, 196, 6, 6)
   noteOrnament(ctx, 'regMark', at)
   drawRegMark(ctx, at.x, at.y, at.w)
 }

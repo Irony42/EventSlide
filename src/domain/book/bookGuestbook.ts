@@ -74,6 +74,7 @@ const place = (
   author: box(...author),
 })
 
+// No sheet goes below 192 mm: its shadow ends above the folio's line (`FOLIO_CLEAR_Y`, spec 53, P6).
 const HEADING = box(15, 8, 180, 12)
 
 const postcards = (): GuestbookLayout => ({
@@ -81,10 +82,10 @@ const postcards = (): GuestbookLayout => ({
   heading: HEADING,
   flow: false,
   small: [0, 1].map((i) => {
-    const y = 26 + i * 90
-    return place([12, y, 186, 84], [18, y + 7, 114, 70], [140, y + 36, 50, 14])
+    const y = 26 + i * 86
+    return place([12, y, 186, 80], [18, y + 7, 114, 66], [140, y + 34, 50, 14])
   }),
-  solo: place([12, 26, 186, 168], [22, 36, 118, 146], [148, 100, 42, 16]),
+  solo: place([12, 26, 186, 166], [22, 36, 118, 146], [148, 100, 42, 16]),
 })
 
 const letters = (): GuestbookLayout => ({
@@ -93,9 +94,9 @@ const letters = (): GuestbookLayout => ({
   flow: false,
   small: [0, 1].map((i) => {
     const x = 12 + i * 96
-    return place([x, 26, 90, 170], [x + 9, 38, 72, 136], [x + 9, 178, 72, 12])
+    return place([x, 26, 90, 166], [x + 9, 38, 72, 136], [x + 9, 178, 72, 12])
   }),
-  solo: place([40, 26, 130, 170], [54, 40, 102, 128], [54, 176, 102, 12]),
+  solo: place([40, 26, 130, 166], [54, 40, 102, 128], [54, 176, 102, 12]),
 })
 
 const cards = (): GuestbookLayout => ({
@@ -105,7 +106,7 @@ const cards = (): GuestbookLayout => ({
   small: [0, 1, 2, 3].map((i) => {
     const x = 12 + (i % 2) * 96
     const y = 26 + Math.floor(i / 2) * 86
-    return place([x, y, 90, 82], [x + 6, y + 13, 78, 49], [x + 6, y + 64, 78, 12])
+    return place([x, y, 90, 80], [x + 6, y + 13, 78, 49], [x + 6, y + 64, 78, 12])
   }),
   solo: place([12, 26, 186, 166], [24, 48, 162, 100], [24, 154, 162, 12]),
 })
@@ -115,10 +116,10 @@ const pencil = (): GuestbookLayout => ({
   heading: HEADING,
   flow: false,
   small: [0, 1, 2].map((i) => {
-    const y = 26 + i * 58
-    return place([12, y, 186, 54], [24, y + 5, 150, 34], [24, y + 40, 120, 11])
+    const y = 26 + i * 57
+    return place([12, y, 186, 52], [24, y + 5, 150, 34], [24, y + 40, 120, 11])
   }),
-  solo: place([12, 26, 186, 168], [24, 36, 162, 120], [24, 160, 120, 12]),
+  solo: place([12, 26, 186, 166], [24, 36, 162, 120], [24, 160, 120, 12]),
 })
 
 const back = (): GuestbookLayout => ({
@@ -128,13 +129,13 @@ const back = (): GuestbookLayout => ({
   small: [0, 1, 2, 3].map((i) => {
     const x = 12 + (i % 2) * 98
     const y = 26 + Math.floor(i / 2) * 86
-    return place([x, y, 88, 82], [x + 7, y + 12, 74, 50], [x + 7, y + 64, 74, 12])
+    return place([x, y, 88, 80], [x + 7, y + 12, 74, 50], [x + 7, y + 64, 74, 12])
   }),
   solo: place([35, 28, 140, 160], [45, 48, 120, 102], [45, 154, 120, 12]),
 })
 
 const columns = (): GuestbookLayout => {
-  const one = place([12, 28, 186, 168], [15, 34, 180, 158], [15, 34, 1, 1])
+  const one = place([12, 28, 186, 164], [15, 34, 180, 158], [15, 34, 1, 1])
   return { object: 'columns', heading: HEADING, flow: true, small: [one], solo: one }
 }
 

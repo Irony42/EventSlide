@@ -20,6 +20,11 @@ const HOUR_AIR = 4
 export const FOLIO_GAP = 1.6
 /** Where the line ends, in percent of the cut page: 10.1 mm from the foot, inside the printer's safe zone. */
 const FOLIO_BOTTOM = 95.2
+/**
+ * What a numbered page draws above the foot (photograph slots, the guest book's sheets and their shadow) ends at this
+ * percent of the cut page, 193.2 mm, so that the line keeps its air.
+ */
+export const FOLIO_CLEAR_Y = 92
 /** The cut page across, in points: what turns a size into a percent of the page. */
 const PAGE_POINTS = 595.28
 
