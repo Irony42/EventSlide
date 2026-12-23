@@ -76,10 +76,12 @@ function FsTool({ icon, label, busy, onClick, pressed, expanded, danger, buttonR
 export function BookFsToolbar({
   sheet,
   face,
+  claimFocus,
 }: {
   readonly sheet: BookPhotoSheetProps
   /** The face the book is on: the place of the photograph moves with it (or leaves the stage). */
   readonly face: number
+  readonly claimFocus: () => boolean
 }) {
   const t = useTranslations()
   const e = t.bookEditor
@@ -165,9 +167,8 @@ export function BookFsToolbar({
 
   // Chosen with the keyboard, the photograph hands the focus to its tools, once they are placed and visible.
   const placed = at.bar !== null
-  const { claimFocus } = sheet
   useEffect(() => {
-    if (placed && claimFocus?.() === true) barRef.current?.focus()
+    if (placed && claimFocus()) barRef.current?.focus()
   }, [placed, claimFocus])
 
   const toggle = (which: Exclude<Popover, null>) => () =>

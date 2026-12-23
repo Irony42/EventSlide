@@ -34,8 +34,6 @@ export interface BookPhotoSheetProps {
   readonly onCancelMode: () => void
   /** Puts the sheet down: the photograph is no longer selected. */
   readonly onClose: () => void
-  /** True once, when the photograph was chosen with the keyboard: its tools take the focus. */
-  readonly claimFocus?: () => boolean
 }
 
 /** What the proof says of the photograph's resolution: it decides the badge under its name. */

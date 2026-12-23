@@ -511,7 +511,6 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             }),
           onCancelMode: () => setMode(null),
           onClose: () => select(null),
-          claimFocus,
         }
       : null
   const trayFor = (placement: 'side' | 'foot'): React.JSX.Element => (
@@ -848,6 +847,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
           onValidate={() => setValidating(true)}
           sheet={sheetProps}
+          claimFocus={claimFocus}
           hiddenMissions={hiddenMissions}
           onRestoreMission={(missionId) =>
             void run({ op: 'restoreMission', missionId }, e.missionRestored)

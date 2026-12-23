@@ -35,6 +35,8 @@ export interface BookFullscreenProps {
   readonly onValidate: () => void
   /** The sheet's props for the photograph touched (the toolbar's own), `null` when none is. */
   readonly sheet: BookPhotoSheetProps | null
+  /** True once, when the photograph was chosen with the keyboard: its tools take the focus. */
+  readonly claimFocus: () => boolean
   readonly hiddenMissions: readonly { readonly id: string; readonly prompt: string }[]
   readonly onRestoreMission: (id: string) => void
   /** The drawer of the photographs left out, already told whether it is out. */
@@ -256,6 +258,7 @@ export function BookFullscreen(props: BookFullscreenProps) {
               <BookFsToolbar
                 key={`${sheet.place.photo.id}-${sheet.place.pageId}`}
                 sheet={sheet}
+                claimFocus={props.claimFocus}
                 face={props.face}
               />
             )
