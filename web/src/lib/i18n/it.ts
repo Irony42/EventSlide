@@ -808,7 +808,7 @@ export const it: UiText = {
     'guestInvite.badTimeZone': 'Questo fuso orario non è riconosciuto.',
     'guestInvite.timeZoneRequired': 'Scelga il fuso orario della festa.',
     'guestInvite.languageInvalid': 'Questa lingua non è disponibile.',
-    'guestInvite.needsDate': 'Aggiunga la data di inizio prima di attivare l’invito.',
+    'guestInvite.needsDate': 'Aggiunga la data dell’evento prima di attivare l’invito.',
     'guestInvite.dateBelongsToEvent':
       'La data ora si cambia con il pulsante «Salva la data». Ricarichi la pagina.',
     'event.endNeedsTime': 'Un’ora di fine richiede un’ora di inizio.',
@@ -837,7 +837,7 @@ export const it: UiText = {
     'rsvp.messageTooManyLines': 'Questo testo sta al massimo su quattro righe.',
     'rsvp.enabledInvalid': 'Questa impostazione non è valida.',
     'rsvp.deadlineInvalid': 'Questa scadenza non è valida.',
-    'rsvp.deadlineNeedsDate': 'Aggiungi prima la data di inizio dell’invito.',
+    'rsvp.deadlineNeedsDate': 'Aggiungi prima la data dell’evento.',
     'rsvp.deadlineAfterStart': 'La scadenza non può essere dopo il giorno della festa.',
     'rsvp.formInvalid': 'Questa impostazione del modulo non è valida.',
     'rsvp.partyMaxInvalid': 'Il numero di persone va da 1 a 10.',
@@ -1887,7 +1887,7 @@ export const it: UiText = {
     slugPreviewEmpty: 'Inserisca un nome per vedere il link.',
     startsAtLabel: 'Data dell’evento',
     startsAtHint:
-      'Facoltativo. I suoi invitati la vedono sulla pagina dell’evento. L’apertura automatica si imposta poi nelle impostazioni.',
+      'Facoltativo. La stessa data vale per lo schermo, l’invito e le pagine dei suoi invitati. Senza ora, non ne viene mostrata nessuna.',
     templateModerationManual: 'Foto approvate prima di andare sullo schermo',
     templateModerationAuto: 'Foto direttamente sullo schermo',
     slugRandomSuffixNote:
@@ -4766,13 +4766,6 @@ export const it: UiText = {
       formTitle: 'Il testo',
       titleLabel: 'Titolo',
       titleHint: (name: string) => `predefinito: ${name}`,
-      startLabel: 'Inizio',
-      endLabel: 'Fine',
-      zoneLine: (zone: string) => `Fuso orario: ${zone}`,
-      zoneChange: 'cambia fuso orario',
-      zoneLabel: 'Fuso orario',
-      zoneHint:
-        'Quello del luogo della festa: l’ora dell’invito è letta in questo fuso, ovunque si trovi l’invitato. Cambiando fuso, gli orari digitati restano così come sono.',
       venueLabel: 'Luogo',
       addressLabel: 'Indirizzo',
       addressHint: '2 righe',
@@ -4785,9 +4778,7 @@ export const it: UiText = {
       languageHint: 'solo le etichette fisse',
       linkIntro: 'Una volta attivato, l’invito ha un link e un codice QR.',
       activate: 'Attiva l’invito',
-      activateNeedsDate: 'Aggiunga la data di inizio per poter attivare l’invito.',
-      activateSaveFailed:
-        'Non è stato possibile salvare la data: l’invito resta disattivato. Il modulo indica il motivo.',
+      activateNeedsDate: 'Aggiunga la data dell’evento per poter attivare l’invito.',
       linkLabel: 'Indirizzo del link',
       copy: 'Copia',
       copied: 'Link copiato.',
@@ -4948,7 +4939,7 @@ export const it: UiText = {
       saveRetry: 'Riprova',
       leaveWarning: 'Le modifiche all’invito non sono ancora salvate. Lasciare la pagina?',
       lockedTitle: 'Il suo invito non è ancora pronto',
-      lockedStepDate: 'Aggiungere la data di inizio',
+      lockedStepDate: 'Aggiungere la data dell’evento',
       lockedStepActivate: 'Attivare l’invito',
       lockedDateFocus: 'Inserire la data',
       tabGuest: 'Pagina dell’invitato',
@@ -5670,6 +5661,45 @@ export const it: UiText = {
     },
   },
 
+  /** The evening’s one date (spec 54): the form of the settings and of the invitation. */
+  eveningDate: {
+    dayLabel: 'Data dell’evento',
+    timeLabel: 'Ora',
+    endLabel: 'Fine',
+    zone: (zone: string) => `Fuso orario: ${zone}`,
+    zoneChange: 'cambiare fuso orario',
+    zoneLabel: 'Fuso orario',
+    zoneHint:
+      'Quello del luogo della festa. Gli orari inseriti restano invariati quando lo cambia.',
+    save: 'Salva la data',
+    saveAndTell: (n: number) =>
+      n === 1 ? 'Salva e avvisa 1 invitato' : `Salva e avvisa ${n} invitati`,
+    saved: 'La data è stata salvata.',
+    willMail: (n: number) =>
+      n === 1
+        ? 'L’invitato che ha risposto lasciando l’e-mail riceverà «L’invito è cambiato», circa due ore dopo il salvataggio.'
+        : `I ${n} invitati che hanno risposto lasciando l’e-mail riceveranno «L’invito è cambiato», circa due ore dopo il salvataggio.`,
+    capReached:
+      'Sono già partite tre e-mail di modifica: i suoi invitati non saranno avvisati. La pagina dell’invito mostrerà la nuova data.',
+    nobodyPage: 'Nessuno sarà avvisato per e-mail. La pagina dell’invito mostrerà la nuova data.',
+    nobody: 'Nessuno sarà avvisato per e-mail.',
+    pastDate: 'Questa data è già passata: nessuno sarà avvisato per e-mail.',
+    noticeUnknown: 'Non è possibile sapere se i suoi invitati saranno avvisati per e-mail.',
+    openStays: (when: string) =>
+      `L’apertura resta programmata il ${when}. Non segue la data dell’evento.`,
+    closeStays: (when: string) =>
+      `La fine resta programmata il ${when}. Non segue la data dell’evento.`,
+    deadlineClosed: (day: string) =>
+      `Le risposte sono chiuse dalla scadenza, il ${day}. Cambiare la data non le riapre.`,
+    deadlineAfter: (day: string) =>
+      `La scadenza per rispondere, il ${day}, non si sposta. Non precede più la festa: le risposte si chiuderanno all’inizio della festa.`,
+    deadlineStays: (day: string) => `La scadenza per rispondere resta il ${day}.`,
+    seeReplies: 'Vedi le risposte',
+    removeWhileOn: 'L’invito è attivo: lo disattivi prima di togliere la data.',
+    leaveWarning: 'La data dell’evento non è salvata. Lasciare la pagina?',
+    noDate: 'Nessuna data',
+  },
+
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
     title: 'Preparare la serata',
@@ -5702,7 +5732,7 @@ export const it: UiText = {
     },
     count: (done: number, total: number) => `${done} su ${total}`,
     lines: {
-      schedule: 'Data e ora',
+      schedule: 'Data dell’evento',
       appearance: 'Aspetto',
       moderation: 'Chi vede le foto per primo',
       invitations: 'Inviti',

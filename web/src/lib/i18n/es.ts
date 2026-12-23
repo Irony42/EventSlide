@@ -794,7 +794,7 @@ export const es: UiText = {
     'guestInvite.badTimeZone': 'Esta zona horaria no se reconoce.',
     'guestInvite.timeZoneRequired': 'Elija la zona horaria de la fiesta.',
     'guestInvite.languageInvalid': 'Este idioma no está disponible.',
-    'guestInvite.needsDate': 'Añada la fecha de inicio antes de activar la invitación.',
+    'guestInvite.needsDate': 'Añada la fecha del evento antes de activar la invitación.',
     'guestInvite.dateBelongsToEvent':
       'La fecha se cambia ahora con el botón «Guardar la fecha». Recargue la página.',
     'event.endNeedsTime': 'Una hora de fin necesita una hora de inicio.',
@@ -824,7 +824,7 @@ export const es: UiText = {
     'rsvp.messageTooManyLines': 'Este texto cabe en cuatro líneas como máximo.',
     'rsvp.enabledInvalid': 'Este ajuste no es válido.',
     'rsvp.deadlineInvalid': 'Esta fecha límite no es válida.',
-    'rsvp.deadlineNeedsDate': 'Añade primero la fecha de inicio de la invitación.',
+    'rsvp.deadlineNeedsDate': 'Añade primero la fecha del evento.',
     'rsvp.deadlineAfterStart': 'La fecha límite no puede ser posterior al día de la fiesta.',
     'rsvp.formInvalid': 'Este ajuste del formulario no es válido.',
     'rsvp.partyMaxInvalid': 'El número de personas va de 1 a 10.',
@@ -1909,7 +1909,7 @@ export const es: UiText = {
     slugPreviewEmpty: 'Escriba un nombre para ver el enlace.',
     startsAtLabel: 'Fecha del evento',
     startsAtHint:
-      'Opcional. Sus invitados la ven en la página del evento. La apertura automática se ajusta después en los ajustes.',
+      'Opcional. La misma fecha se usa en la pantalla, la invitación y las páginas de sus invitados. Sin hora, no se muestra ninguna.',
     templateModerationManual: 'Fotos aprobadas antes de salir en pantalla',
     templateModerationAuto: 'Fotos directamente en la pantalla',
     slugRandomSuffixNote:
@@ -4798,13 +4798,6 @@ export const es: UiText = {
       formTitle: 'El texto',
       titleLabel: 'Título',
       titleHint: (name: string) => `por defecto: ${name}`,
-      startLabel: 'Inicio',
-      endLabel: 'Fin',
-      zoneLine: (zone: string) => `Zona horaria: ${zone}`,
-      zoneChange: 'cambiar de zona horaria',
-      zoneLabel: 'Zona horaria',
-      zoneHint:
-        'La del lugar de la fiesta: la hora de la invitación se lee en esta zona, esté donde esté el invitado. Cambiar de zona conserva las horas escritas tal cual.',
       venueLabel: 'Lugar',
       addressLabel: 'Dirección',
       addressHint: '2 líneas',
@@ -4817,9 +4810,7 @@ export const es: UiText = {
       languageHint: 'solo las etiquetas fijas',
       linkIntro: 'Una vez activada, la invitación tiene un enlace y un código QR.',
       activate: 'Activar la invitación',
-      activateNeedsDate: 'Añada la fecha de inicio para poder activar la invitación.',
-      activateSaveFailed:
-        'No se ha podido guardar la fecha: la invitación sigue desactivada. El formulario indica por qué.',
+      activateNeedsDate: 'Añada la fecha del evento para poder activar la invitación.',
       linkLabel: 'Dirección del enlace',
       copy: 'Copiar',
       copied: 'Enlace copiado.',
@@ -4977,7 +4968,7 @@ export const es: UiText = {
       saveRetry: 'Reintentar',
       leaveWarning: 'Los cambios de la invitación aún no están guardados. ¿Salir de la página?',
       lockedTitle: 'Su invitación aún no está lista',
-      lockedStepDate: 'Añadir la fecha de inicio',
+      lockedStepDate: 'Añadir la fecha del evento',
       lockedStepActivate: 'Activar la invitación',
       lockedDateFocus: 'Escribir la fecha',
       tabGuest: 'Página del invitado',
@@ -5705,6 +5696,45 @@ export const es: UiText = {
     },
   },
 
+  /** The evening’s one date (spec 54): the form of the settings and of the invitation. */
+  eveningDate: {
+    dayLabel: 'Fecha del evento',
+    timeLabel: 'Hora',
+    endLabel: 'Fin',
+    zone: (zone: string) => `Zona horaria: ${zone}`,
+    zoneChange: 'cambiar de zona horaria',
+    zoneLabel: 'Zona horaria',
+    zoneHint: 'La del lugar de la fiesta. Las horas escritas no cambian al cambiarla.',
+    save: 'Guardar la fecha',
+    saveAndTell: (n: number) =>
+      n === 1 ? 'Guardar y avisar a 1 invitado' : `Guardar y avisar a ${n} invitados`,
+    saved: 'La fecha se ha guardado.',
+    willMail: (n: number) =>
+      n === 1
+        ? 'El invitado que respondió y dejó su correo recibirá «La invitación ha cambiado», unas dos horas después de guardar.'
+        : `Los ${n} invitados que respondieron y dejaron su correo recibirán «La invitación ha cambiado», unas dos horas después de guardar.`,
+    capReached:
+      'Ya se han enviado tres correos de cambio: no se avisará a sus invitados. La página de la invitación mostrará la nueva fecha.',
+    nobodyPage:
+      'No se avisará a nadie por correo. La página de la invitación mostrará la nueva fecha.',
+    nobody: 'No se avisará a nadie por correo.',
+    pastDate: 'Esta fecha ya ha pasado: no se avisará a nadie por correo.',
+    noticeUnknown: 'No es posible saber si se avisará a sus invitados por correo.',
+    openStays: (when: string) =>
+      `La apertura sigue programada para el ${when}. No sigue la fecha del evento.`,
+    closeStays: (when: string) =>
+      `El final sigue programado para el ${when}. No sigue la fecha del evento.`,
+    deadlineClosed: (day: string) =>
+      `Las respuestas están cerradas desde la fecha límite, el ${day}. Cambiar la fecha no las vuelve a abrir.`,
+    deadlineAfter: (day: string) =>
+      `La fecha límite de respuesta, el ${day}, no se mueve. Ya no es anterior a la fiesta: las respuestas se cerrarán al empezar la fiesta.`,
+    deadlineStays: (day: string) => `La fecha límite de respuesta sigue siendo el ${day}.`,
+    seeReplies: 'Ver las respuestas',
+    removeWhileOn: 'La invitación está activada: desactívela antes de quitar la fecha.',
+    leaveWarning: 'La fecha del evento no está guardada. ¿Salir de la página?',
+    noDate: 'Sin fecha',
+  },
+
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
     title: 'Preparar la velada',
@@ -5736,7 +5766,7 @@ export const es: UiText = {
     },
     count: (done: number, total: number) => `${done} de ${total}`,
     lines: {
-      schedule: 'Fecha y hora',
+      schedule: 'Fecha del evento',
       appearance: 'Aspecto',
       moderation: 'Quién ve las fotos primero',
       invitations: 'Invitaciones',

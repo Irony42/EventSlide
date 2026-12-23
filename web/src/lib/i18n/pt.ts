@@ -1330,7 +1330,7 @@ export const pt: UiText = {
     slugPreviewEmpty: 'Digite um nome para ver o link.',
     startsAtLabel: 'Data da festa',
     startsAtHint:
-      'Opcional. Seus convidados a veem na página da festa. A abertura automática é ajustada depois nas configurações.',
+      'Opcional. A mesma data vale para o telão, o convite e as páginas dos seus convidados. Sem hora, nenhuma é mostrada.',
     templateModerationManual: 'Fotos aprovadas antes do telão',
     templateModerationAuto: 'Fotos direto no telão',
     slugRandomSuffixNote:
@@ -2874,7 +2874,7 @@ export const pt: UiText = {
     'guestInvite.badTimeZone': 'Este fuso horário não é reconhecido.',
     'guestInvite.timeZoneRequired': 'Escolha o fuso horário da festa.',
     'guestInvite.languageInvalid': 'Este idioma não é oferecido.',
-    'guestInvite.needsDate': 'Adicione a data de início antes de ativar o convite.',
+    'guestInvite.needsDate': 'Adicione a data da festa antes de ativar o convite.',
     'guestInvite.dateBelongsToEvent':
       'Agora a data é alterada com o botão “Salvar a data”. Recarregue a página.',
     'event.endNeedsTime': 'Um horário de término precisa de um horário de início.',
@@ -2904,7 +2904,7 @@ export const pt: UiText = {
     'rsvp.messageTooManyLines': 'Esta mensagem cabe em no máximo quatro linhas.',
     'rsvp.enabledInvalid': 'Esta configuração não é válida.',
     'rsvp.deadlineInvalid': 'Este prazo não é válido.',
-    'rsvp.deadlineNeedsDate': 'Adicione primeiro a data de início do convite.',
+    'rsvp.deadlineNeedsDate': 'Adicione primeiro a data da festa.',
     'rsvp.deadlineAfterStart': 'O prazo não pode passar do dia da festa.',
     'rsvp.formInvalid': 'Esta configuração do formulário não é válida.',
     'rsvp.partyMaxInvalid': 'O número de pessoas vai de 1 a 10.',
@@ -4599,13 +4599,6 @@ export const pt: UiText = {
       formTitle: 'O texto',
       titleLabel: 'Título',
       titleHint: (name: string) => `padrão: ${name}`,
-      startLabel: 'Início',
-      endLabel: 'Término',
-      zoneLine: (zone: string) => `Fuso: ${zone}`,
-      zoneChange: 'mudar de fuso',
-      zoneLabel: 'Fuso horário',
-      zoneHint:
-        'O do local da festa: o horário do convite é lido nesse fuso, onde quer que o convidado esteja. Mudar de fuso mantém os horários digitados como estão.',
       venueLabel: 'Local',
       addressLabel: 'Endereço',
       addressHint: '2 linhas',
@@ -4618,9 +4611,7 @@ export const pt: UiText = {
       languageHint: 'apenas os textos fixos',
       linkIntro: 'Depois de ativado, o convite tem um link e um QR code.',
       activate: 'Ativar o convite',
-      activateNeedsDate: 'Adicione a data de início para poder ativar o convite.',
-      activateSaveFailed:
-        'Não foi possível salvar a data: o convite continua desativado. O formulário diz o motivo.',
+      activateNeedsDate: 'Adicione a data da festa para poder ativar o convite.',
       linkLabel: 'Endereço do link',
       copy: 'Copiar',
       copied: 'Link copiado.',
@@ -4780,7 +4771,7 @@ export const pt: UiText = {
       saveRetry: 'Tentar novamente',
       leaveWarning: 'Há alterações do convite que ainda não foram salvas. Sair da página?',
       lockedTitle: 'Seu convite ainda não está pronto',
-      lockedStepDate: 'Adicionar a data de início',
+      lockedStepDate: 'Adicionar a data da festa',
       lockedStepActivate: 'Ativar o convite',
       lockedDateFocus: 'Digitar a data',
       tabGuest: 'Página do convidado',
@@ -5491,6 +5482,44 @@ export const pt: UiText = {
         `Olá ${name}, um lembrete rápido: ${title}. Você pode nos dizer se vai${deadline === null ? '' : ` antes de ${deadline}`}? Dois cliques bastam:${link === null ? '' : `\n${link}`}`,
     },
   },
+  /** The evening’s one date (spec 54): the form of the settings and of the invitation. */
+  eveningDate: {
+    dayLabel: 'Data da festa',
+    timeLabel: 'Hora',
+    endLabel: 'Fim',
+    zone: (zone: string) => `Fuso horário: ${zone}`,
+    zoneChange: 'mudar de fuso horário',
+    zoneLabel: 'Fuso horário',
+    zoneHint: 'O do local da festa. As horas digitadas ficam como estão quando você muda o fuso.',
+    save: 'Salvar a data',
+    saveAndTell: (n: number) =>
+      n === 1 ? 'Salvar e avisar 1 convidado' : `Salvar e avisar ${n} convidados`,
+    saved: 'A data foi salva.',
+    willMail: (n: number) =>
+      n === 1
+        ? 'O convidado que respondeu e deixou o e-mail receberá «O convite mudou», cerca de duas horas depois de salvar.'
+        : `Os ${n} convidados que responderam e deixaram o e-mail receberão «O convite mudou», cerca de duas horas depois de salvar.`,
+    capReached:
+      'Três e-mails de alteração já foram enviados: seus convidados não serão avisados. A página do convite mostrará a nova data.',
+    nobodyPage: 'Ninguém será avisado por e-mail. A página do convite mostrará a nova data.',
+    nobody: 'Ninguém será avisado por e-mail.',
+    pastDate: 'Esta data já passou: ninguém será avisado por e-mail.',
+    noticeUnknown: 'Não é possível saber se seus convidados serão avisados por e-mail.',
+    openStays: (when: string) =>
+      `A abertura continua programada para ${when}. Ela não acompanha a data da festa.`,
+    closeStays: (when: string) =>
+      `O fim continua programado para ${when}. Ele não acompanha a data da festa.`,
+    deadlineClosed: (day: string) =>
+      `As respostas estão encerradas desde o prazo, ${day}. Mudar a data não as reabre.`,
+    deadlineAfter: (day: string) =>
+      `O prazo de resposta, ${day}, não muda. Ele já não vem antes da festa: as respostas se encerrarão no começo da festa.`,
+    deadlineStays: (day: string) => `O prazo de resposta continua sendo ${day}.`,
+    seeReplies: 'Ver as respostas',
+    removeWhileOn: 'O convite está ativado: desative-o antes de tirar a data.',
+    leaveWarning: 'A data da festa não foi salva. Sair da página?',
+    noDate: 'Sem data',
+  },
+
   preparation: {
     title: 'Preparar a festa',
     eyebrowLate: 'Está na hora',
@@ -5521,7 +5550,7 @@ export const pt: UiText = {
     },
     count: (done: number, total: number) => `${done} de ${total}`,
     lines: {
-      schedule: 'Data e horário',
+      schedule: 'Data da festa',
       appearance: 'Aparência',
       moderation: 'Quem vê as fotos primeiro',
       invitations: 'Convites',

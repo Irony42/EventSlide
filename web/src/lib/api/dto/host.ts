@@ -1185,3 +1185,11 @@ export interface BookDraftOptionsDto extends BookDraftDto {
   readonly dryRun: boolean
   readonly report: RecomposeReport
 }
+
+/** `GET /api/events/:slug/date/notice` (spec 54): what saving another date would mail. */
+export interface EventDateNoticeDto {
+  readonly willMail: number
+  /** `null` when `willMail` is above 0. */
+  readonly reason:
+    'noRelay' | 'inviteOff' | 'cancelled' | 'mailsOff' | 'noAddress' | 'capReached' | null
+}

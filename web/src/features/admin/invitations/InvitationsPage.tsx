@@ -24,6 +24,8 @@ import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
 import { useLeaveWarning } from '../hooks/useLeaveWarning'
 import { useEvent } from '../hooks/useEventData'
+import { useEveningDate } from '../hooks/useEveningDate'
+import { useSharedReplace } from '../../../app/eventChrome'
 import type { EventPageContext } from '../eventLayout/useEventPage'
 import { AppearancePanel } from './AppearancePanel'
 import { draftInvite } from './invitationDraft'
@@ -78,7 +80,9 @@ export function InvitationsPage() {
 
 function EventInvitations({ slug }: { readonly slug: string }) {
   const t = useTranslations()
-  const { data: event, loading, error, reload } = useEvent(slug)
+  const { data: event, loading, error, reload, replace: replaceOwn } = useEvent(slug)
+  // A date saved here reaches the menu and the ambiance around the page too.
+  const replaceEvent = useSharedReplace(replaceOwn)
 
   if (event === null && loading) return <Pending label={t.admin.eventLoading} />
   if (event === null) {
@@ -101,7 +105,7 @@ function EventInvitations({ slug }: { readonly slug: string }) {
         <HostBreadcrumb slug={slug} page="invitations" eventName={event.name} />
       </div>
       {canManageEvent(event.role) ? (
-        <OwnerPage event={event} />
+        <OwnerPage event={event} onEventChanged={replaceEvent} />
       ) : (
         <>
           <h1 className={styles['title']}>{t.guestInvite.host.title}</h1>
@@ -117,7 +121,16 @@ function EventInvitations({ slug }: { readonly slug: string }) {
   )
 }
 
-function OwnerPage({ event }: { readonly event: EventDto }) {
+const focusDateField = () =>
+  document.querySelector<HTMLElement>('[data-field="date"] input')?.focus()
+
+function OwnerPage({
+  event,
+  onEventChanged,
+}: {
+  readonly event: EventDto
+  readonly onEventChanged: (event: EventDto) => void
+}) {
   const t = useTranslations()
   const api = useApi()
   const slug = event.slug
@@ -151,7 +164,16 @@ function OwnerPage({ event }: { readonly event: EventDto }) {
     )
   }
 
-  return <Workspace event={event} invite={data.guestInvite} onChanged={adopt} />
+  // The invitation reads the evening's date: it is asked again once the date is saved.
+  const dateSaved = (saved: EventDto) => {
+    onEventChanged(saved)
+    reload()
+    reloadPreparation?.()
+  }
+
+  return (
+    <Workspace event={event} invite={data.guestInvite} onChanged={adopt} onDateSaved={dateSaved} />
+  )
 }
 
 /**
@@ -185,11 +207,13 @@ function Workspace({
   event,
   invite,
   onChanged,
+  onDateSaved,
 }: {
   readonly event: EventDto
   /** The invitation as the server holds it. */
   readonly invite: GuestInviteDto
   readonly onChanged: (invite: GuestInviteDto) => void
+  readonly onDateSaved: (event: EventDto) => void
 }) {
   const text = useTranslations().guestInvite.host
   const all = useTranslations()
@@ -205,6 +229,8 @@ function Workspace({
     readerLanguage: event.settings.wallLanguage,
     onSaved: onChanged,
   })
+  // Held here so that a panel opened over the text keeps what was typed.
+  const date = useEveningDate(event, onDateSaved)
   const look = useInviteLook(slug)
   // The replies' settings hang on the invitation: read again once it exists.
   const rsvp = useRsvpSettings(slug, `${invite.configured}|${invite.startsAt}|${invite.timeZone}`)
@@ -246,7 +272,7 @@ function Workspace({
   const closePanel = () => {
     // A panel the host opened is closed by going back, so Back does not reopen it; one that a
     // reload or a link brought is replaced. (A save waiting holds Back and would ask: replace then.)
-    const waiting = autosave.state === 'pending' || autosave.state === 'saving'
+    const waiting = autosave.state === 'pending' || autosave.state === 'saving' || date.dirty
     if (pushed.current && !waiting) {
       pushed.current = false
       void navigate(-1)
@@ -286,23 +312,28 @@ function Workspace({
     )
   }
 
-  // A panel that closes gives the focus back to the entry that opened it.
+  // A panel that closes gives the focus back to the entry that opened it, unless it was closed to
+  // reach the date, which lives in the column the panel had replaced.
+  const wantsDate = useRef(false)
   const lastPanel = useRef<PanelName | null>(panel)
   useEffect(() => {
     const before = lastPanel.current
     lastPanel.current = panel
     if (before !== null && panel === null) {
-      document.getElementById(`${ids}-entry-${before}`)?.focus()
+      if (wantsDate.current) focusDateField()
+      else document.getElementById(`${ids}-entry-${before}`)?.focus()
+      wantsDate.current = false
     }
   }, [panel, ids])
 
   // What was typed and is not on the server yet exists nowhere else.
   useLeaveWarning(
-    autosave.state === 'pending' ||
+    date.dirty ||
+      autosave.state === 'pending' ||
       autosave.state === 'saving' ||
       autosave.state === 'failed' ||
       autosave.state === 'invalid',
-    text.leaveWarning,
+    date.dirty ? all.eveningDate.leaveWarning : text.leaveWarning,
   )
 
   // The formats need a link that works and a date to announce.
@@ -340,8 +371,14 @@ function Workspace({
     choose(next)
   }
 
-  const focusStart = () =>
-    document.querySelector<HTMLElement>('[data-field="start"] input')?.focus()
+  const focusStart = () => {
+    if (panel === null) {
+      focusDateField()
+      return
+    }
+    wantsDate.current = true
+    closePanel()
+  }
 
   const switcher = (
     <div className={styles['switcher']} role="tablist" aria-label={text.formatsLabel}>
@@ -394,6 +431,8 @@ function Workspace({
       <div className={styles['cardScroll']}>
         <InvitationText
           eventName={event.name}
+          date={date}
+          onOpenReplies={() => openPanel('reponses')}
           form={autosave.form}
           onChange={autosave.change}
           problem={autosave.problem}
@@ -524,8 +563,6 @@ function Workspace({
             disabled={archived}
             onChanged={onChanged}
             activateRef={activateRef}
-            typedStart={autosave.form.start !== ''}
-            onSaveStart={autosave.saveNow}
           />
         </div>
 
@@ -534,7 +571,6 @@ function Workspace({
             preview: (
               <LockedState
                 dated={dated}
-                typedStart={autosave.form.start !== ''}
                 disabled={archived}
                 onFocusStart={focusStart}
                 onActivate={() => activateRef.current?.click()}
@@ -568,14 +604,11 @@ function Workspace({
  */
 function LockedState({
   dated,
-  typedStart,
   disabled,
   onFocusStart,
   onActivate,
 }: {
   readonly dated: boolean
-  /** The form holds a start that the server does not (yet). */
-  readonly typedStart: boolean
   readonly disabled: boolean
   readonly onFocusStart: () => void
   readonly onActivate: () => void
@@ -586,13 +619,12 @@ function LockedState({
       <h2 className={styles['lockedTitle']}>{text.lockedTitle}</h2>
       <p>{text.locked}</p>
       <ol className={styles['steps']}>
-        <li data-done={dated || typedStart}>{text.lockedStepDate}</li>
-        <li data-done={false} data-current={dated || typedStart}>
+        <li data-done={dated}>{text.lockedStepDate}</li>
+        <li data-done={false} data-current={dated}>
           {text.lockedStepActivate}
         </li>
       </ol>
-      {/* A date in the form is enough: switching on saves it first (the bar's button does both). */}
-      {dated || typedStart ? (
+      {dated ? (
         <Button key="activate" variant="primary" disabled={disabled} onClick={onActivate}>
           {text.activate}
         </Button>

@@ -48,12 +48,17 @@ test('the host writes the invitation, switches it on, and a guest opens it at th
   await expect(bar.getByRole('button', { name: text.activate })).toBeDisabled()
   await expect(host.getByText(text.locked)).toBeVisible()
 
-  // --- The faire-part. The zone is the party's: Paris, whatever the laptop's.
+  // --- The date, saved by its own button. The zone is the party's: Paris, whatever the laptop's.
   const form = host.getByRole('form', { name: text.formTitle })
-  await form.getByRole('button', { name: text.zoneChange }).click()
-  await form.getByLabel(text.zoneLabel).selectOption('Europe/Paris')
-  await form.getByLabel(/^Début/).fill('2027-12-11T19:00')
+  await form.getByLabel(fr.eveningDate.dayLabel).fill('2027-12-11')
+  await form.getByLabel(/^Heure/).fill('19:00')
+  await form.getByRole('button', { name: fr.eveningDate.zoneChange }).click()
+  await form.getByLabel(fr.eveningDate.zoneLabel).selectOption('Europe/Paris')
   await form.getByLabel(/^Fin/).fill('2027-12-12T02:00')
+  await form.getByRole('button', { name: fr.eveningDate.save }).click()
+  await expect(form.getByText(fr.eveningDate.saved)).toBeVisible()
+
+  // --- The faire-part.
   await form.getByLabel(/^Lieu/).fill('La Guinguette du Port')
   await form.getByText(text.moreTitle).click()
   await form.getByLabel(/^Adresse/).fill('12 quai de la Loire\n44000 Nantes')

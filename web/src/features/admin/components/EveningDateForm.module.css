@@ -1,0 +1,54 @@
+/* "Date de la soirée" (spec 54): in the settings and in the invitation's narrow column alike. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.zone {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.linkButton {
+  display: inline-block;
+  min-block-size: var(--touch-min);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sentences {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+.sentences:empty {
+  display: none;
+}
+
+.saved {
+  color: var(--success);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -444,6 +444,24 @@ const ENDPOINTS: readonly EndpointCase[] = [
       }),
   },
   {
+    name: 'setEventDate',
+    verb: 'patch',
+    path: `/api/events/${SLUG}/date`,
+    invoke: (client) =>
+      client.setEventDate(SLUG, {
+        startsAt: '2026-06-20T16:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+        endsAt: null,
+      }),
+  },
+  {
+    name: 'eventDateNotice',
+    verb: 'get',
+    path: `/api/events/${SLUG}/date/notice`,
+    invoke: (client) => client.eventDateNotice(SLUG),
+  },
+  {
     name: 'revealEvent',
     verb: 'post',
     path: `/api/events/${SLUG}/reveal`,

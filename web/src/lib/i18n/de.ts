@@ -836,7 +836,8 @@ export const de: UiText = {
     'guestInvite.badTimeZone': 'Diese Zeitzone wird nicht erkannt.',
     'guestInvite.timeZoneRequired': 'Wählen Sie die Zeitzone der Feier.',
     'guestInvite.languageInvalid': 'Diese Sprache wird nicht angeboten.',
-    'guestInvite.needsDate': 'Fügen Sie das Startdatum hinzu, bevor Sie die Einladung aktivieren.',
+    'guestInvite.needsDate':
+      'Fügen Sie das Datum der Veranstaltung hinzu, bevor Sie die Einladung aktivieren.',
     'guestInvite.dateBelongsToEvent':
       'Das Datum wird jetzt über die Schaltfläche „Datum speichern“ geändert. Laden Sie die Seite neu.',
     'event.endNeedsTime': 'Eine Endzeit braucht eine Startzeit.',
@@ -868,7 +869,7 @@ export const de: UiText = {
     'rsvp.messageTooManyLines': 'Dieses Wort passt auf höchstens vier Zeilen.',
     'rsvp.enabledInvalid': 'Diese Einstellung ist nicht gültig.',
     'rsvp.deadlineInvalid': 'Diese Frist ist nicht gültig.',
-    'rsvp.deadlineNeedsDate': 'Fügen Sie zuerst das Startdatum der Einladung hinzu.',
+    'rsvp.deadlineNeedsDate': 'Fügen Sie zuerst das Datum der Veranstaltung hinzu.',
     'rsvp.deadlineAfterStart': 'Die Frist darf nicht nach dem Tag der Feier liegen.',
     'rsvp.formInvalid': 'Diese Formulareinstellung ist nicht gültig.',
     'rsvp.partyMaxInvalid': 'Die Personenzahl reicht von 1 bis 10.',
@@ -1937,7 +1938,7 @@ export const de: UiText = {
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um den Link zu sehen.',
     startsAtLabel: 'Datum der Veranstaltung',
     startsAtHint:
-      'Optional. Ihre Gäste sehen es auf der Seite der Veranstaltung. Die automatische Öffnung stellen Sie danach in den Einstellungen ein.',
+      'Optional. Dasselbe Datum gilt für die Leinwand, die Einladung und die Seiten Ihrer Gäste. Ohne Uhrzeit wird keine angezeigt.',
     templateModerationManual: 'Fotos erst nach Freigabe auf dem Bildschirm',
     templateModerationAuto: 'Fotos direkt auf dem Bildschirm',
     slugRandomSuffixNote:
@@ -4851,13 +4852,6 @@ export const de: UiText = {
       formTitle: 'Der Text',
       titleLabel: 'Titel',
       titleHint: (name: string) => `Standard: ${name}`,
-      startLabel: 'Beginn',
-      endLabel: 'Ende',
-      zoneLine: (zone: string) => `Zeitzone: ${zone}`,
-      zoneChange: 'Zeitzone ändern',
-      zoneLabel: 'Zeitzone',
-      zoneHint:
-        'Die des Ortes der Feier: Die Uhrzeit der Einladung wird in dieser Zeitzone gelesen, wo auch immer der Gast ist. Beim Ändern der Zeitzone bleiben die eingegebenen Zeiten, wie sie sind.',
       venueLabel: 'Ort',
       addressLabel: 'Adresse',
       addressHint: '2 Zeilen',
@@ -4870,9 +4864,8 @@ export const de: UiText = {
       languageHint: 'nur feste Beschriftungen',
       linkIntro: 'Nach dem Aktivieren hat die Einladung einen Link und einen QR-Code.',
       activate: 'Einladung aktivieren',
-      activateNeedsDate: 'Fügen Sie das Startdatum hinzu, um die Einladung aktivieren zu können.',
-      activateSaveFailed:
-        'Das Datum konnte nicht gespeichert werden, die Einladung bleibt deaktiviert. Das Formular sagt, warum.',
+      activateNeedsDate:
+        'Fügen Sie das Datum der Veranstaltung hinzu, um die Einladung aktivieren zu können.',
       linkLabel: 'Adresse des Links',
       copy: 'Kopieren',
       copied: 'Link kopiert.',
@@ -5038,7 +5031,7 @@ export const de: UiText = {
       saveRetry: 'Erneut versuchen',
       leaveWarning: 'Änderungen an der Einladung sind noch nicht gespeichert. Seite verlassen?',
       lockedTitle: 'Ihre Einladung ist noch nicht bereit',
-      lockedStepDate: 'Startdatum hinzufügen',
+      lockedStepDate: 'Datum der Veranstaltung hinzufügen',
       lockedStepActivate: 'Einladung aktivieren',
       lockedDateFocus: 'Datum eingeben',
       tabGuest: 'Seite für Gäste',
@@ -5779,6 +5772,45 @@ export const de: UiText = {
     },
   },
 
+  /** The evening’s one date (spec 54): the form of the settings and of the invitation. */
+  eveningDate: {
+    dayLabel: 'Datum der Veranstaltung',
+    timeLabel: 'Uhrzeit',
+    endLabel: 'Ende',
+    zone: (zone: string) => `Zeitzone: ${zone}`,
+    zoneChange: 'Zeitzone ändern',
+    zoneLabel: 'Zeitzone',
+    zoneHint: 'Die des Ortes der Feier. Die eingegebenen Zeiten bleiben beim Ändern, wie sie sind.',
+    save: 'Datum speichern',
+    saveAndTell: (n: number) =>
+      n === 1 ? 'Speichern und 1 Gast informieren' : `Speichern und ${n} Gäste informieren`,
+    saved: 'Das Datum wurde gespeichert.',
+    willMail: (n: number) =>
+      n === 1
+        ? 'Der Gast, der geantwortet und seine E-Mail-Adresse hinterlassen hat, erhält etwa zwei Stunden nach dem Speichern „Die Einladung hat sich geändert“.'
+        : `Die ${n} Gäste, die geantwortet und ihre E-Mail-Adresse hinterlassen haben, erhalten etwa zwei Stunden nach dem Speichern „Die Einladung hat sich geändert“.`,
+    capReached:
+      'Drei Änderungs-E-Mails wurden bereits verschickt: Ihre Gäste werden nicht informiert. Die Einladungsseite zeigt das neue Datum.',
+    nobodyPage: 'Niemand wird per E-Mail informiert. Die Einladungsseite zeigt das neue Datum.',
+    nobody: 'Niemand wird per E-Mail informiert.',
+    pastDate: 'Dieses Datum liegt schon in der Vergangenheit: Niemand wird per E-Mail informiert.',
+    noticeUnknown: 'Ob Ihre Gäste per E-Mail informiert werden, lässt sich nicht feststellen.',
+    openStays: (when: string) =>
+      `Die Öffnung bleibt für den ${when} geplant. Sie folgt nicht dem Datum der Veranstaltung.`,
+    closeStays: (when: string) =>
+      `Das Ende bleibt für den ${when} geplant. Es folgt nicht dem Datum der Veranstaltung.`,
+    deadlineClosed: (day: string) =>
+      `Die Antworten sind seit der Antwortfrist am ${day} geschlossen. Ein neues Datum öffnet sie nicht wieder.`,
+    deadlineAfter: (day: string) =>
+      `Die Antwortfrist am ${day} bleibt. Sie liegt nicht mehr vor der Feier: Die Antworten schließen zu Beginn der Feier.`,
+    deadlineStays: (day: string) => `Die Antwortfrist bleibt der ${day}.`,
+    seeReplies: 'Antworten ansehen',
+    removeWhileOn:
+      'Die Einladung ist aktiviert: Deaktivieren Sie sie, bevor Sie das Datum entfernen.',
+    leaveWarning: 'Das Datum der Veranstaltung ist nicht gespeichert. Seite verlassen?',
+    noDate: 'Kein Datum',
+  },
+
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
     title: 'Den Abend vorbereiten',
@@ -5812,7 +5844,7 @@ export const de: UiText = {
     },
     count: (done: number, total: number) => `${done} von ${total}`,
     lines: {
-      schedule: 'Datum und Uhrzeit',
+      schedule: 'Datum der Veranstaltung',
       appearance: 'Aussehen',
       moderation: 'Wer die Fotos zuerst sieht',
       invitations: 'Einladungen',

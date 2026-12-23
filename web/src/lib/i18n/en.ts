@@ -765,7 +765,7 @@ export const en: UiText = {
     'guestInvite.badTimeZone': 'This time zone is not recognised.',
     'guestInvite.timeZoneRequired': 'Choose the time zone of the party.',
     'guestInvite.languageInvalid': 'This language is not offered.',
-    'guestInvite.needsDate': 'Add the start date before switching the invitation on.',
+    'guestInvite.needsDate': 'Add the date of the event before switching the invitation on.',
     'guestInvite.dateBelongsToEvent':
       'The date is now changed with the “Save the date” button. Reload the page.',
     'event.endNeedsTime': 'An end time needs a start time.',
@@ -795,7 +795,7 @@ export const en: UiText = {
     'rsvp.messageTooManyLines': 'This word fits on four lines at most.',
     'rsvp.enabledInvalid': 'This setting is not valid.',
     'rsvp.deadlineInvalid': 'This deadline is not valid.',
-    'rsvp.deadlineNeedsDate': 'Add the invitation’s start date first.',
+    'rsvp.deadlineNeedsDate': 'Add the date of the event first.',
     'rsvp.deadlineAfterStart': 'The deadline cannot be after the day of the party.',
     'rsvp.formInvalid': 'This form setting is not valid.',
     'rsvp.partyMaxInvalid': 'The number of people goes from 1 to 10.',
@@ -1842,7 +1842,7 @@ export const en: UiText = {
     slugPreviewEmpty: 'Type a name to see the link.',
     startsAtLabel: 'Date of the event',
     startsAtHint:
-      'Optional. Your guests see it on the event page. Automatic opening is set afterwards in the settings.',
+      'Optional. The same date is used on the wall, the invitation and your guests’ pages. Without a time, no time is shown.',
     templateModerationManual: 'Photos approved before they go on screen',
     templateModerationAuto: 'Photos straight to the screen',
     slugRandomSuffixNote: 'The link ends with six random characters, so nobody can guess it.',
@@ -4708,13 +4708,6 @@ export const en: UiText = {
       formTitle: 'The text',
       titleLabel: 'Title',
       titleHint: (name: string) => `default: ${name}`,
-      startLabel: 'Start',
-      endLabel: 'End',
-      zoneLine: (zone: string) => `Time zone: ${zone}`,
-      zoneChange: 'change time zone',
-      zoneLabel: 'Time zone',
-      zoneHint:
-        'The one where the party is: the time of the invitation is read in this zone, wherever the guest is. Changing the zone keeps the times as typed.',
       venueLabel: 'Venue',
       addressLabel: 'Address',
       addressHint: '2 lines',
@@ -4727,9 +4720,7 @@ export const en: UiText = {
       languageHint: 'fixed labels only',
       linkIntro: 'Once switched on, the invitation has a link and a QR code.',
       activate: 'Switch the invitation on',
-      activateNeedsDate: 'Add the start date to be able to switch the invitation on.',
-      activateSaveFailed:
-        'The date could not be saved, so the invitation stays off. The form says why.',
+      activateNeedsDate: 'Add the date of the event to be able to switch the invitation on.',
       linkLabel: 'Link address',
       copy: 'Copy link',
       copied: 'Link copied.',
@@ -4886,7 +4877,7 @@ export const en: UiText = {
       saveRetry: 'Try again',
       leaveWarning: 'Changes to the invitation are not saved yet. Leave the page?',
       lockedTitle: 'Your invitation is not ready yet',
-      lockedStepDate: 'Add the start date',
+      lockedStepDate: 'Add the date of the event',
       lockedStepActivate: 'Switch the invitation on',
       lockedDateFocus: 'Enter the date',
       tabGuest: 'Guest page',
@@ -5602,6 +5593,44 @@ export const en: UiText = {
     },
   },
 
+  /** The evening’s one date (spec 54): the form of the settings and of the invitation. */
+  eveningDate: {
+    dayLabel: 'Date of the event',
+    timeLabel: 'Time',
+    endLabel: 'End',
+    zone: (zone: string) => `Time zone: ${zone}`,
+    zoneChange: 'change time zone',
+    zoneLabel: 'Time zone',
+    zoneHint:
+      'The one where the party is. The times you typed stay as they are when you change it.',
+    save: 'Save the date',
+    saveAndTell: (n: number) => (n === 1 ? 'Save and tell 1 guest' : `Save and tell ${n} guests`),
+    saved: 'The date has been saved.',
+    willMail: (n: number) =>
+      n === 1
+        ? 'The guest who replied and left an email will receive “The invitation has changed”, about two hours after you save.'
+        : `The ${n} guests who replied and left an email will receive “The invitation has changed”, about two hours after you save.`,
+    capReached:
+      'Three change emails have already been sent: your guests will not be told. The invitation page will show the new date.',
+    nobodyPage: 'Nobody will be told by email. The invitation page will show the new date.',
+    nobody: 'Nobody will be told by email.',
+    pastDate: 'This date has already passed: nobody will be told by email.',
+    noticeUnknown: 'We cannot tell whether your guests will be told by email.',
+    openStays: (when: string) =>
+      `Opening stays scheduled for ${when}. It does not follow the date of the event.`,
+    closeStays: (when: string) =>
+      `The end stays scheduled for ${when}. It does not follow the date of the event.`,
+    deadlineClosed: (day: string) =>
+      `Replies have been closed since the reply deadline, ${day}. Changing the date does not reopen them.`,
+    deadlineAfter: (day: string) =>
+      `The reply deadline, ${day}, does not move. It no longer comes before the party: replies will close when the party starts.`,
+    deadlineStays: (day: string) => `The reply deadline stays ${day}.`,
+    seeReplies: 'See the replies',
+    removeWhileOn: 'The invitation is switched on: switch it off before removing the date.',
+    leaveWarning: 'The date of the event is not saved. Leave the page?',
+    noDate: 'No date',
+  },
+
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
     title: 'Prepare the evening',
@@ -5634,7 +5663,7 @@ export const en: UiText = {
     },
     count: (done: number, total: number) => `${done} of ${total}`,
     lines: {
-      schedule: 'Date and time',
+      schedule: 'Date of the event',
       appearance: 'Look',
       moderation: 'Who sees the photos first',
       invitations: 'Invitations',

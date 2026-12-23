@@ -1343,7 +1343,7 @@ export const nl: UiText = {
     slugPreviewEmpty: 'Voer een naam in om de link te zien.',
     startsAtLabel: 'Datum van het feest',
     startsAtHint:
-      'Optioneel. Je gasten zien de datum op de pagina van het feest. De automatische opening stel je daarna in bij de instellingen.',
+      'Optioneel. Dezelfde datum geldt voor het scherm, de uitnodiging en de pagina’s van je gasten. Zonder tijd wordt er geen getoond.',
     templateModerationManual: 'Foto’s goedgekeurd vóór het scherm',
     templateModerationAuto: 'Foto’s direct op het scherm',
     slugRandomSuffixNote:
@@ -2925,7 +2925,7 @@ export const nl: UiText = {
     'guestInvite.badTimeZone': 'Deze tijdzone wordt niet herkend.',
     'guestInvite.timeZoneRequired': 'Kies de tijdzone van het feest.',
     'guestInvite.languageInvalid': 'Deze taal wordt niet aangeboden.',
-    'guestInvite.needsDate': 'Voeg de begindatum toe voordat je de uitnodiging activeert.',
+    'guestInvite.needsDate': 'Voeg de datum van het feest toe voordat je de uitnodiging activeert.',
     'guestInvite.dateBelongsToEvent':
       'De datum wijzig je nu met de knop ‘Datum opslaan’. Laad de pagina opnieuw.',
     'event.endNeedsTime': 'Een eindtijd heeft een begintijd nodig.',
@@ -2957,7 +2957,7 @@ export const nl: UiText = {
     'rsvp.messageTooManyLines': 'Dit bericht past op maximaal vier regels.',
     'rsvp.enabledInvalid': 'Deze instelling is niet geldig.',
     'rsvp.deadlineInvalid': 'Deze uiterste datum is niet geldig.',
-    'rsvp.deadlineNeedsDate': 'Voeg eerst de begindatum van de uitnodiging toe.',
+    'rsvp.deadlineNeedsDate': 'Voeg eerst de datum van het feest toe.',
     'rsvp.deadlineAfterStart': 'De uiterste datum mag niet na de dag van het feest liggen.',
     'rsvp.formInvalid': 'Deze formulierinstelling is niet geldig.',
     'rsvp.partyMaxInvalid': 'Het aantal personen ligt tussen 1 en 10.',
@@ -4676,13 +4676,6 @@ export const nl: UiText = {
       formTitle: 'De tekst',
       titleLabel: 'Titel',
       titleHint: (name: string) => `standaard: ${name}`,
-      startLabel: 'Begin',
-      endLabel: 'Einde',
-      zoneLine: (zone: string) => `Tijdzone: ${zone}`,
-      zoneChange: 'tijdzone wijzigen',
-      zoneLabel: 'Tijdzone',
-      zoneHint:
-        'Die van de plek van het feest: de tijd van de uitnodiging wordt in deze tijdzone gelezen, waar de gast ook is. Als je de tijdzone wijzigt, blijven de ingevulde tijden zoals ze zijn.',
       venueLabel: 'Locatie',
       addressLabel: 'Adres',
       addressHint: '2 regels',
@@ -4695,9 +4688,7 @@ export const nl: UiText = {
       languageHint: 'alleen vaste teksten',
       linkIntro: 'Zodra de uitnodiging actief is, heeft ze een link en een QR-code.',
       activate: 'Uitnodiging activeren',
-      activateNeedsDate: 'Voeg de begindatum toe om de uitnodiging te kunnen activeren.',
-      activateSaveFailed:
-        'De datum kon niet worden opgeslagen: de uitnodiging blijft uitgeschakeld. Het formulier zegt waarom.',
+      activateNeedsDate: 'Voeg de datum van het feest toe om de uitnodiging te kunnen activeren.',
       linkLabel: 'Adres van de link',
       copy: 'Kopiëren',
       copied: 'Link gekopieerd.',
@@ -4854,7 +4845,7 @@ export const nl: UiText = {
       saveRetry: 'Opnieuw proberen',
       leaveWarning: 'Wijzigingen aan de uitnodiging zijn nog niet opgeslagen. De pagina verlaten?',
       lockedTitle: 'Je uitnodiging is nog niet klaar',
-      lockedStepDate: 'De begindatum toevoegen',
+      lockedStepDate: 'De datum van het feest toevoegen',
       lockedStepActivate: 'De uitnodiging activeren',
       lockedDateFocus: 'Datum invullen',
       tabGuest: 'Pagina van de gast',
@@ -5583,6 +5574,45 @@ export const nl: UiText = {
     },
   },
 
+  /** The evening’s one date (spec 54): the form of the settings and of the invitation. */
+  eveningDate: {
+    dayLabel: 'Datum van het feest',
+    timeLabel: 'Tijd',
+    endLabel: 'Einde',
+    zone: (zone: string) => `Tijdzone: ${zone}`,
+    zoneChange: 'tijdzone wijzigen',
+    zoneLabel: 'Tijdzone',
+    zoneHint:
+      'Die van de plek van het feest. De ingevulde tijden blijven zoals ze zijn als je de zone wijzigt.',
+    save: 'Datum opslaan',
+    saveAndTell: (n: number) =>
+      n === 1 ? 'Opslaan en 1 gast verwittigen' : `Opslaan en ${n} gasten verwittigen`,
+    saved: 'De datum is opgeslagen.',
+    willMail: (n: number) =>
+      n === 1
+        ? 'De gast die antwoordde en een e-mailadres achterliet, krijgt ongeveer twee uur na het opslaan ‘De uitnodiging is gewijzigd’.'
+        : `De ${n} gasten die antwoordden en een e-mailadres achterlieten, krijgen ongeveer twee uur na het opslaan ‘De uitnodiging is gewijzigd’.`,
+    capReached:
+      'Er zijn al drie wijzigingsmails verstuurd: je gasten worden niet verwittigd. De uitnodigingspagina toont de nieuwe datum.',
+    nobodyPage: 'Niemand wordt per e-mail verwittigd. De uitnodigingspagina toont de nieuwe datum.',
+    nobody: 'Niemand wordt per e-mail verwittigd.',
+    pastDate: 'Deze datum is al voorbij: niemand wordt per e-mail verwittigd.',
+    noticeUnknown: 'We weten niet of je gasten per e-mail verwittigd worden.',
+    openStays: (when: string) =>
+      `De opening blijft gepland op ${when}. Ze volgt de datum van het feest niet.`,
+    closeStays: (when: string) =>
+      `Het einde blijft gepland op ${when}. Het volgt de datum van het feest niet.`,
+    deadlineClosed: (day: string) =>
+      `Antwoorden zijn gesloten sinds de uiterste datum, ${day}. Een andere feestdatum opent ze niet opnieuw.`,
+    deadlineAfter: (day: string) =>
+      `De uiterste antwoorddatum, ${day}, verschuift niet. Ze ligt niet meer vóór het feest: antwoorden sluiten bij het begin van het feest.`,
+    deadlineStays: (day: string) => `De uiterste antwoorddatum blijft ${day}.`,
+    seeReplies: 'Antwoorden bekijken',
+    removeWhileOn: 'De uitnodiging staat aan: zet ze uit voordat je de datum weghaalt.',
+    leaveWarning: 'De datum van het feest is niet opgeslagen. De pagina verlaten?',
+    noDate: 'Geen datum',
+  },
+
   preparation: {
     title: 'Het feest voorbereiden',
     eyebrowLate: 'Het is tijd',
@@ -5615,7 +5645,7 @@ export const nl: UiText = {
     },
     count: (done: number, total: number) => `${done} van ${total}`,
     lines: {
-      schedule: 'Datum en tijd',
+      schedule: 'Datum van het feest',
       appearance: 'Uiterlijk',
       moderation: 'Wie de foto’s als eerste ziet',
       invitations: 'Uitnodigingen',
