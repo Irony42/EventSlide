@@ -15,6 +15,7 @@ import {
   type BookNotice,
 } from '../../domain/book/bookDraft'
 import type { BookEdit } from '../../domain/book/bookEditPlan'
+import { BOOK_MAX_TEXT_PAGES } from '../../domain/book/bookLimits'
 import { BOOK_PRINT_PRESETS } from '../../domain/book/bookPrintPresets'
 import { TEMPLATE_IDS } from '../../domain/book/bookTemplates'
 import { characterCount } from '../../domain/shared/plainText'
@@ -203,7 +204,7 @@ const bookEditsShape = {
         text: optionalText(BOOK_EDIT_LIMITS.textPageText),
       }),
     )
-    .max(200),
+    .max(BOOK_MAX_TEXT_PAGES),
 }
 
 /** The schema of one key of `BookEdits`, optional: an undo carries only the keys it changes. */

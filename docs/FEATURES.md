@@ -59,7 +59,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   the hour of the start (the instant **or** the hour shown, so 20:00 in Paris made 20:00 in Tokyo is told), the venue's name or the address, the guests who answered yes, maybe or on the
   waiting list and gave an address get one e-mail "L'invitation a changé" **two hours after the last correction** (three corrections
   make one mail; a change put back before it leaves sends nothing), in the invitation's waking hours. It gives the new day and hour and the
-  new venue name (a name that holds a web address is replaced by "le lieu a changé"; a venue or address taken away says it is no longer
+  new venue name (a name that holds a web address or a phone number is replaced by "le lieu a changé"; a venue or address taken away says it is no longer
   announced), and for the address only that it changed: **never a postal address in a mail**, and not even that line for a reply that cannot read
   the address on the page (kept for those who come: a waiting-list reply). A reply a guest changed after the change is not written to (it already saw it). At most one such mail a day
   and three per party (a round is counted when its first mail leaves, and a new save while it is half sent continues it: nobody is told

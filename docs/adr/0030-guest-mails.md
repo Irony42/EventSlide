@@ -34,7 +34,7 @@ for that data and the rules the mails follow. The mails, the routes and the page
    every JSON answer of the console for the address.
 3. **Nothing a guest typed is in a mail, and almost nothing the host typed.** No name, companion, diet, message, answer or absent
    guest's word. Of the host's words only the **title and the venue's name**, each on one line, 80 characters, replaced by "your
-   invitation" or left out when they contain a web address or a domain (`guestMailSafeLine`). Never the postal address, the
+   invitation" or left out when they contain a web address, a domain or a phone number (`guestMailSafeLine`). Never the postal address, the
    programme or the host's word: they stay on the page. The form is public, an address may be typed by a third party, and a host who
    signed up alone must not be able to make the relay carry a text of their choosing. The templates receive `GuestMailFacts` and
    nothing wider; a leak test feeds every one of those texts and asserts none appears in any of the nine mails.

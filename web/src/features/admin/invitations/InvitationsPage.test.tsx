@@ -1085,7 +1085,10 @@ describe('InvitationsPage', () => {
 
       const head = (await screen.findByRole('heading', { level: 1, name: text.title }))
         .parentElement as HTMLElement
-      expect(head.parentElement?.style.getPropertyValue('--invite-top')).toBe('0px')
+      // The head is measured in an effect, which may run just after the title is on screen.
+      await waitFor(() =>
+        expect(head.parentElement?.style.getPropertyValue('--invite-top')).toBe('0px'),
+      )
     })
   })
 

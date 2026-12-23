@@ -54,7 +54,23 @@ describe('guestMailSafeLine', () => {
     },
   )
 
+  it.each([
+    'Paiement refusé, appelez le 01 23 45 67 89',
+    'Salle +33.6.12.34.56.78',
+    'Appelez ０１ ２３ ４５ ６７ ８９',
+  ])('is null when %s holds a number to call', (text) => {
+    expect(guestMailSafeLine(text)).toBeNull()
+  })
+
+  it.each(['Mariage 2025-2026', 'Le 12/06/2026', '12 rue de la Paix, 75002 Paris'])(
+    'keeps %s, whose digits are not a number to call',
+    (text) => {
+      expect(guestMailSafeLine(text)).toBe(text)
+    },
+  )
+
   it('looks at the whole text before it cuts', () => {
     expect(guestMailSafeLine(`${'a'.repeat(100)} exemple.fr`)).toBeNull()
+    expect(guestMailSafeLine(`${'a'.repeat(100)} 0123456789`)).toBeNull()
   })
 })

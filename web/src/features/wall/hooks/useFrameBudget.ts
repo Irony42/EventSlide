@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   afterVerdict,
   affords,
@@ -71,7 +71,8 @@ export const useFrameBudget = (decor: boolean): BudgetLevel => {
   const reducedMotion = usePrefersReducedMotion()
   const [level, setLevel] = useState<BudgetLevel>(0)
   const wearsDecor = useRef(decor)
-  useEffect(() => {
+  // With the paint that shows the decor, not after it: a window judged in between would skip the decor's rung.
+  useLayoutEffect(() => {
     wearsDecor.current = decor
   }, [decor])
 
