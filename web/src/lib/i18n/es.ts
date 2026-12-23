@@ -5882,6 +5882,8 @@ export const es: UiText = {
       sending: 'Enviando…',
       sent: 'Foto enviada. Mire la pantalla de quien organiza la prueba: puede cerrar esta página.',
       joining: 'Abriendo la prueba…',
+      noLink:
+        'Para hacer la prueba, escanee con este teléfono el código QR de la página de prueba.',
       retry: 'Reintentar',
     },
   },

@@ -5849,6 +5849,7 @@ export const it: UiText = {
       sending: 'Invio in corso…',
       sent: 'Foto inviata. Guarda lo schermo di chi organizza la prova: puoi chiudere questa pagina.',
       joining: 'Apertura della prova…',
+      noLink: 'Per fare la prova, inquadri con questo telefono il codice QR della pagina di prova.',
       retry: 'Riprova',
     },
   },

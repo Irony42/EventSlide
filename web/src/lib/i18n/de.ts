@@ -5957,6 +5957,7 @@ export const de: UiText = {
       sending: 'Wird gesendet…',
       sent: 'Foto gesendet. Schauen Sie auf den Bildschirm der Person, die den Test durchführt: Sie können diese Seite schließen.',
       joining: 'Test wird geöffnet…',
+      noLink: 'Für den Test scannen Sie mit diesem Handy den QR-Code auf der Testseite.',
       retry: 'Erneut versuchen',
     },
   },

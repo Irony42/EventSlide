@@ -6604,6 +6604,8 @@ export const fr = {
       sending: 'Envoi en cours…',
       sent: 'Photo envoyée. Regardez l’écran de la personne qui organise le test\u00a0: vous pouvez fermer cette page.',
       joining: 'Ouverture du test…',
+      noLink:
+        'Pour faire le test, scannez avec ce téléphone le QR code affiché sur la page du test.',
       retry: 'Réessayer',
     },
   },

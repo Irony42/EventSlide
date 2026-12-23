@@ -5775,6 +5775,7 @@ export const en: UiText = {
       sending: 'Sending…',
       sent: 'Photo sent. Look at the screen of whoever is running the test: you can close this page.',
       joining: 'Opening the test…',
+      noLink: 'To run the test, scan the QR code on the test page with this phone.',
       retry: 'Try again',
     },
   },

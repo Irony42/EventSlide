@@ -4389,6 +4389,9 @@ a row of `photos` and a row of `guests` are not the evening's, so the rules belo
 - **A refusal is the same `404 event.notFound` as an unknown code for a draft** (no oracle on which codes are drafts), and `410 preparation.testTokenInvalid` for a live event (public anyway): wrong, empty, longer than any key the box mints (refused before it is hashed), expired,
   another event's, already used, or a box with no rehearsal wired. The link is the host's own and carries a secret only they could give, so nothing is enumerated.
   An event that is `closed`, `archived`, suspended or taken down is the usual `404`.
+- **On the phone the key waits in the tab, and nowhere else** (spec 54, 1.3). It leaves the address as soon as the test page has read it, and a copy stays in
+  `sessionStorage` so that a reload does not end the test. It is erased as soon as the photograph is sent, or after twenty minutes (`testKeyStore`); never
+  `localStorage` or a cookie.
 - **The door is named in the domain** (`acceptsTestGuest`, `acceptsTestUpload`: a draft and a live event, never a closed or archived one). `acceptsGuests` and
   `acceptsUploads` are unchanged, and a key is **no way round a suspended client or an event the operator took down** (`isReachable`).
 - **The rehearsal's guest stands for itself on the upload and nowhere else.** `requireGuest` takes `allowTest` only on `POST …/photos`; every other guest route

@@ -1,15 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Icon } from '../../design-system/components/Icon'
 import { Card } from '../../design-system/components/Card'
 import { Notice } from '../../design-system/components/Notice'
+import { ApiError } from '../../lib/http'
 import { messageForCode, messageForError } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useApi } from '../../lib/useApi'
 import styles from './GuestTestPage.module.css'
+import {
+  TEST_KEY_TTL_MS,
+  expireTestKey,
+  markTestSent,
+  readTestLink,
+  saveTestKey,
+  type TestLink,
+} from './testKeyStore'
 
-type Phase = 'idle' | 'sending' | 'sent'
+/** What a key that can serve no more answers. */
+const KEY_OVER = 'preparation.testTokenInvalid'
+
+/** This phone's clock, named so that the render decides when to read it (`react-hooks/purity`). */
+const localNow = (): number => Date.now()
 
 /**
  * The rehearsal's phone (spec 38): `/e/:slug/test?test=<key>`, where the host's helper sends the one test
@@ -19,6 +32,7 @@ type Phase = 'idle' | 'sending' | 'sent'
  * missions, no queue of "my photographs", and above all nothing that could put this phone among the real
  * guests of the evening. One picker, one photograph, a fixed banner that says it will be erased. The
  * cookie the arrival set is the key to the upload and nothing else; the test key travels as `X-Test-Token`.
+ * A reload keeps the test going: the key waits in this tab (`testKeyStore`), never in the address.
  */
 export function GuestTestPage() {
   const t = useTranslations()
@@ -26,33 +40,57 @@ export function GuestTestPage() {
   const { slug = '' } = useParams()
   const [searchParams] = useSearchParams()
   // Read once, then taken out of the address: the key is a secret, and the page's URL is copied, shared and
-  // remembered by the browser.
-  const [testKey] = useState(() => searchParams.get('test'))
+  // remembered by the browser. After a reload the address is bare and the tab's own memory answers.
+  const [arrived] = useState(() => searchParams.get('test'))
+  const [link, setLink] = useState<TestLink>(() =>
+    arrived === null || arrived === ''
+      ? readTestLink(slug, localNow())
+      : { status: 'key', key: arrived, until: localNow() + TEST_KEY_TTL_MS },
+  )
   useEffect(() => {
     if (window.location.search !== '') {
       window.history.replaceState(window.history.state, '', window.location.pathname)
     }
-  }, [])
+    if (arrived !== null && arrived !== '') saveTestKey(slug, arrived, localNow())
+  }, [arrived, slug])
+
+  const expire = useCallback(() => {
+    expireTestKey(slug)
+    setLink({ status: 'expired' })
+  }, [slug])
+  // The key is erased when its time is over, reloaded or not.
+  const until = link.status === 'key' ? link.until : null
+  useEffect(() => {
+    if (link.status === 'expired') expireTestKey(slug)
+    if (until === null) return
+    const timer = window.setTimeout(expire, Math.max(0, until - localNow()))
+    return () => window.clearTimeout(timer)
+  }, [link.status, until, slug, expire])
+
   const picker = useRef<HTMLInputElement>(null)
-  const [phase, setPhase] = useState<Phase>('idle')
+  const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const send = async (file: File): Promise<void> => {
-    if (testKey === null || testKey === '') return
-    setPhase('sending')
+    if (link.status !== 'key') return
+    setSending(true)
     setError(null)
     try {
-      const response = await api.uploadPhotos(slug, { files: [file], testToken: testKey })
+      const response = await api.uploadPhotos(slug, { files: [file], testToken: link.key })
       const outcome = response.results[0]
       if (outcome === undefined || outcome.status === 'rejected') {
-        setError(messageForCode(outcome?.status === 'rejected' ? outcome.code : undefined, t))
-        setPhase('idle')
+        const code = outcome?.status === 'rejected' ? outcome.code : undefined
+        if (code === KEY_OVER) expire()
+        else setError(messageForCode(code, t))
         return
       }
-      setPhase('sent')
+      markTestSent(slug)
+      setLink({ status: 'sent' })
     } catch (cause) {
-      setError(messageForError(cause, t))
-      setPhase('idle')
+      if (cause instanceof ApiError && cause.code === KEY_OVER) expire()
+      else setError(messageForError(cause, t))
+    } finally {
+      setSending(false)
     }
   }
 
@@ -63,11 +101,15 @@ export function GuestTestPage() {
         {t.preparation.guest.banner}
       </p>
       <Card as="h1" title={t.preparation.guest.title} className={styles['card']}>
-        {testKey === null || testKey === '' ? (
+        {link.status === 'expired' ? (
           <Notice tone="danger" role="alert" variant="boxed">
-            {messageForCode('preparation.testTokenInvalid', t)}
+            {messageForCode(KEY_OVER, t)}
           </Notice>
-        ) : phase === 'sent' ? (
+        ) : link.status === 'none' ? (
+          <Notice tone="warning" role="alert" variant="boxed">
+            {t.preparation.guest.noLink}
+          </Notice>
+        ) : link.status === 'sent' ? (
           <Notice tone="success" role="status" variant="boxed">
             {t.preparation.guest.sent}
           </Notice>
@@ -97,10 +139,10 @@ export function GuestTestPage() {
               icon={<Icon name="camera" />}
               size="lg"
               block
-              loading={phase === 'sending'}
+              loading={sending}
               onClick={() => picker.current?.click()}
             >
-              {phase === 'sending'
+              {sending
                 ? t.preparation.guest.sending
                 : error === null
                   ? t.preparation.guest.pick

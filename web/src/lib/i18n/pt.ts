@@ -5662,6 +5662,7 @@ export const pt: UiText = {
       sending: 'Enviando…',
       sent: 'Foto enviada. Olhe o telão de quem organiza o teste: você pode fechar esta página.',
       joining: 'Abrindo o teste…',
+      noLink: 'Para fazer o teste, leia com este celular o QR code da página de teste.',
       retry: 'Tentar novamente',
     },
   },

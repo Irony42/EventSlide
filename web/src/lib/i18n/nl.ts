@@ -5764,6 +5764,7 @@ export const nl: UiText = {
       sending: 'Bezig met versturen…',
       sent: 'Foto verstuurd. Kijk naar het scherm van wie de test organiseert: je mag deze pagina sluiten.',
       joining: 'Test wordt geopend…',
+      noLink: 'Scan voor de test met deze telefoon de QR-code op de testpagina.',
       retry: 'Opnieuw proberen',
     },
   },
