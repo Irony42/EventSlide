@@ -552,8 +552,8 @@ describe('DashboardPage: a client’s limits', () => {
               id: 'event-2',
               slug: 'gala',
               name: 'Gala annuel',
-              // 23:30 UTC on 4 July is the 5th in Auckland.
-              startsAt: '2026-07-04T23:30:00.000Z',
+              // 13:00 UTC on 4 July is the 4th in Paris and already the 5th in Auckland.
+              startsAt: '2026-07-04T13:00:00.000Z',
               timeZone: 'Pacific/Auckland',
             }),
           ],

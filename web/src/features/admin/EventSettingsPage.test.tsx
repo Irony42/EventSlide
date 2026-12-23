@@ -1736,7 +1736,7 @@ describe('the disposable camera section (spec 23)', () => {
 
 describe('the evening’s date (spec 54)', () => {
   const dated = anEventDto({
-    startsAt: '2027-12-11T23:30:00.000Z',
+    startsAt: '2027-12-11T13:00:00.000Z',
     startTimeKnown: false,
     timeZone: 'Pacific/Auckland',
   })
@@ -1746,7 +1746,7 @@ describe('the evening’s date (spec 54)', () => {
   it('names the day in the venue’s zone in the closed section', async () => {
     renderPage(api(), 'guests')
 
-    // 23:30 UTC on the 11th is the 12th in Auckland.
+    // 13:00 UTC on the 11th is the 11th in Paris and already the 12th in Auckland.
     await screen.findByRole('button', { name: fr.admin.settingsPage.schedule })
     expect(toggle(fr.admin.settingsPage.schedule)).toHaveAccessibleDescription(/12 décembre 2027/)
   })
@@ -1755,10 +1755,11 @@ describe('the evening’s date (spec 54)', () => {
     const setEventDate = vi.fn(async () => dated)
     renderPage(api({ setEventDate }), 'schedule')
 
-    fireEvent.change(await screen.findByLabelText(fr.eveningDate.dayLabel), {
-      target: { value: '2027-12-18' },
-    })
+    const day = await screen.findByLabelText(fr.eveningDate.dayLabel)
+    await userEvent.click(day)
+    fireEvent.change(day, { target: { value: '2027-12-18' } })
     await userEvent.tab()
+    await userEvent.click(document.body)
     expect(setEventDate).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: fr.eveningDate.save }))
