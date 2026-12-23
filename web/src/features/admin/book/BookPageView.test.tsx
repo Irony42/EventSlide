@@ -1387,6 +1387,56 @@ describe('BookPageView, the host aimed crop in every style that crops (spec 47, 
     expect(positions(right.container)).toEqual(['50% 100%'])
   })
 
+  it('aims a double-page photograph around the automatic point, even on a mount that holds its prints whole', () => {
+    const wide = aPreviewPage(
+      'wide',
+      [photo],
+      [],
+      [
+        {
+          ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false),
+          contain: true,
+          autoFocal: { x: 0.5, y: 0 },
+        },
+      ],
+      { span: 2 },
+    )
+    const look = { ...base, mount: 'frame' as const }
+    const preview = aBookPreview({ style: 'planche', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'left',
+      number: 1,
+    })
+    expect(positions(container)).toEqual(['50% 0%'])
+  })
+
+  it("stops Riso's double page above its strip of paper, as the PDF does", () => {
+    const wide = aPreviewPage(
+      'wide',
+      [aPreviewPhoto('p1', { width: 3000, height: 2000, caption: 'Le toast' })],
+      [],
+      [{ ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false), autoFocal: { x: 0.5, y: 0.4 } }],
+      { span: 2 },
+    )
+    const look = { ...base, mount: 'duotone' as const }
+    const preview = aBookPreview({ style: 'riso', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'right',
+      number: 2,
+    })
+    const img = container.querySelector<HTMLImageElement>('img[class*="wideImage"]')!
+    expect(Number.parseFloat(img.style.blockSize)).toBeCloseTo((196 / 210) * 100, 3)
+    // Aimed in the 420 x 196 mm box that is left, not in the whole spread (which would give 10%).
+    expect(Number.parseFloat(img.style.objectPosition.split(' ')[1]!)).toBeCloseTo(100 / 6, 3)
+    expect(screen.getByText('Le toast').className).not.toMatch(/wideCaption/)
+  })
+
   it('aims the Riso photographs, on a shared page and on a full one', () => {
     const look = { ...base, mount: 'duotone' as const, captionStyle: 'plain' as const }
     const shared = aPreviewPage(

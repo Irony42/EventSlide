@@ -294,6 +294,18 @@ export const aimFor = (place: {
 }): Aim | null => place.focal ?? place.autoFocal ?? null
 
 /**
+ * Riso's double page, in percent of one page: the photograph stops above a strip of paper, which carries the caption. The
+ * PDF's measures (`RISO_WIDE_STRIP_MM` and `captionPlace`, `src/domain/book/bookCaptionLayout.ts`), held equal by a test.
+ */
+export const RISO_WIDE_H = ((210 - 14) / 210) * 100
+export const RISO_WIDE_CAPTION = {
+  x: (14 / 210) * 100,
+  y: (198 / 210) * 100,
+  w: (150 / 210) * 100,
+  h: (8 / 210) * 100,
+}
+
+/**
  * The style of a photograph the host aimed, in a box of `box` (percent of the page) on a page `span` wide per unit of height:
  * what every style component that crops with `object-fit: cover` spreads onto its `<img>` (spec 47, 4.10). `object-position`
  * alone at zoom 1. Zoomed, the same cover crop is scaled about the point that puts the frame on the box's edges, and clipped (in

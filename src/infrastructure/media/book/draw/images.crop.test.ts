@@ -1,11 +1,19 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import type { PhotoId } from '../../../../domain/shared/ids'
+import {
+  captionPlace,
+  PAGE_PT,
+  RISO_WIDE_STRIP_MM,
+} from '../../../../domain/book/bookCaptionLayout'
 import { CENTRE_FOCAL, extractRect, usedFocal } from '../../../../domain/book/bookFocal'
 import type { BookFocal } from '../../../../domain/book/bookDraft'
+import type { Prepared } from '../bookImages'
 import { MM, type DrawContext } from './context'
+import { drawEndpaper } from './endpapers'
 import { imageFor } from './images'
 
 const id = 'p1' as PhotoId
@@ -127,6 +135,8 @@ describe('the region of a crop, preview and PDF (spec 53, P2)', () => {
     readonly height: number
   }
   interface WebGeometry {
+    readonly RISO_WIDE_H: number
+    readonly RISO_WIDE_CAPTION: { x: number; y: number; w: number; h: number }
     readonly aimFor: (place: { focal: Aim | null; autoFocal: Aim | null }) => Aim | null
     readonly focalRegion: (
       image: Size,
@@ -206,6 +216,52 @@ describe('the region of a crop, preview and PDF (spec 53, P2)', () => {
       }
     },
   )
+
+  it.each([
+    ['the automatic point', undefined, { x: 0.9, y: 0.1 }],
+    ['the host’s point over it', { x: 0.1, y: 0.5 }, { x: 0.9, y: 0.1 }],
+  ])('crops a tile of the endpaper mosaic around %s', async (_name, host, auto) => {
+    const bytes = await noisy({ width: 600, height: 300 })
+    const tiles = new Map<string, Prepared>()
+    const ctx = {
+      ...contextOf(bytes, host, new Map()),
+      doc: new PDFDocument(),
+      endpaper: { thumbs: new Map([[id, bytes]]), tiles },
+      input: {
+        colours: { paper: '#ffffff' },
+        endpapers: { kind: 'mosaic', tiles: [id], seed: 'seed' },
+        host: host === undefined ? undefined : { focal: { [id]: host } },
+        autoFocal: { [id]: auto },
+      },
+    } as unknown as DrawContext
+
+    await drawEndpaper(ctx, 0)
+
+    const tile = tiles.get(`screen|${id}`)!
+    const side = { width: tile.width, height: tile.height }
+    const region = extractRect({ width: 600, height: 300 }, 1, usedFocal(host, auto, false)!)
+    const want = await sharp(bytes).extract(region).resize(side.width, side.height).raw().toBuffer()
+    const got = await sharp(tile.jpeg).raw().toBuffer()
+    // The tile's own JPEG quality moves pixels a little; a region off by the point moves them by tens.
+    const off = got.reduce((sum, v, i) => sum + Math.abs(v - want[i]!), 0) / got.length
+    expect(off).toBeLessThan(8)
+  })
+
+  it("gives Riso's double page the same strip and caption box in the preview and the PDF", async () => {
+    const web = await webGeometry()
+    expect(web.RISO_WIDE_H).toBeCloseTo(((210 - RISO_WIDE_STRIP_MM) / 210) * 100, 6)
+    const box = captionPlace(
+      'riso',
+      { template: 'wide', w: 2 * PAGE_PT, h: PAGE_PT, hero: true },
+      true,
+    ).box!
+    // The preview's box is in percent of the right-hand page, the PDF's in points of the spread.
+    const percent = (pt: number): number => (pt / PAGE_PT) * 100
+    expect(web.RISO_WIDE_CAPTION.x).toBeCloseTo(percent(box.x - PAGE_PT), 6)
+    expect(web.RISO_WIDE_CAPTION.y).toBeCloseTo(percent(box.y), 6)
+    expect(web.RISO_WIDE_CAPTION.w).toBeCloseTo(percent(box.w), 6)
+    expect(web.RISO_WIDE_CAPTION.h).toBeCloseTo(percent(box.h), 6)
+  })
 
   it('recrops a contained print by the host’s point only, never by the automatic one', async () => {
     const bytes = await noisy({ width: 600, height: 300 })

@@ -14,6 +14,8 @@ import {
   fitSize,
   aimStyle,
   aimFor,
+  RISO_WIDE_CAPTION,
+  RISO_WIDE_H,
   polaroidFrame,
   polaroidRotation,
   ptPct,
@@ -855,12 +857,19 @@ function Wide({
   const photo = page.photos[0]
   if (photo === undefined) return null
   const wideSlot = page.slots[0]
+  // Riso keeps a strip of paper under a double page, for its caption (`draw/riso.ts`).
+  const riso = context.preview.look.mount === 'duotone'
+  const box = { w: 100, h: riso ? RISO_WIDE_H : 100 }
   return (
     <>
       <div className={styles['wide']}>
         <img
           className={cx(styles['wideImage'], half === 'right' && styles['wideRight'])}
-          style={wideSlot === undefined ? undefined : aimOf(photo, wideSlot, page.span)}
+          // A double page always crops, whatever its mount: aimed even when the slot says "contain".
+          style={{
+            ...(riso ? { blockSize: `${RISO_WIDE_H}%` } : {}),
+            ...(wideSlot === undefined ? {} : aimStyle(photo, box, page.span, aimFor(wideSlot))),
+          }}
           src={urlOf(context, photo)}
           alt=""
           loading="lazy"
@@ -869,8 +878,8 @@ function Wide({
       {half === 'left' ? <Chapter context={context} page={page} overPhoto /> : null}
       {half === 'right' && photo.caption !== null ? (
         <p
-          className={cx(styles['text'], styles['body'], styles['wideCaption'])}
-          style={at({ x: 6, y: 90, w: 88, h: 4 }, 10)}
+          className={cx(styles['text'], styles['body'], !riso && styles['wideCaption'])}
+          style={at(riso ? RISO_WIDE_CAPTION : { x: 6, y: 90, w: 88, h: 4 }, 10)}
         >
           {photo.caption}
         </p>
