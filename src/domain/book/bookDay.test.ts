@@ -202,6 +202,22 @@ describe('the pages of the day', () => {
     expect(columns(day.contents) + columns(day.stats!)).toBeLessThanOrEqual(2 * DAY_COLUMNS)
   })
 
+  it('keeps one day for a party that runs on past five in the morning, without a silence', () => {
+    // 20:00 to 07:48, with a silence of an hour and a half only.
+    const photos = album(2, 90, { apart: 400, every: 7 })
+    expect(words(dayOf(photos).contents)[0]).toBe('La journée')
+  })
+
+  it('sets the names as a list when a word is too long for a column', () => {
+    const input = inputOf(album(2, 60))
+    const host = {
+      ...hostTextsOf(EMPTY_EDITS),
+      chapters: { 0: { title: 'Hochzeitsgesellschaftsempfang' } },
+    }
+    const day = bookDayOf({ ...input, host })!
+    expect(words(day.contents)).toContain('Hochzeitsgesellschaftsempfang, page 4')
+  })
+
   it('lists twelve chapters of long German names without one box over another', () => {
     const photos = album(2, 60)
     const input = inputOf(photos, { language: 'de' })
