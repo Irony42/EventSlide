@@ -6026,6 +6026,7 @@ export const pt: UiText = {
       `Colocar a foto ${position} de ${total} no lugar`,
     trayPhotoAlt: 'Foto fora do fotolivro',
     settingsHeading: 'Definições do livro',
+    coverTitles: 'Alterar o título e o subtítulo',
     settingsHint:
       'Estilo, fotografias, nomes, livro de honra, versão para gráfica. Nada muda até confirmar.',
     settingsApply: 'Aplicar as definições',
@@ -6043,7 +6044,6 @@ export const pt: UiText = {
       `Os títulos de capítulo que escreveu perdem-se (capítulos ${chapters}).`,
     settingsNoUndo: 'Os seus gestos anteriores já não poderão ser anulados.',
     settingsApplied: 'Definições aplicadas.',
-    tabTexts: 'Textos e legendas',
     textsSaved: 'Alteração guardada.',
     txIntro:
       'Todas as palavras impressas no livro, num só sítio. O que está escrito a cinzento é o texto automático: escreva por cima para o substituir.',

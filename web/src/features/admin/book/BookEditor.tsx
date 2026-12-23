@@ -110,6 +110,8 @@ export function BookEditor({
   const [panel, setPanel] = useState<'settings' | 'proof'>('settings')
   const [group, setGroup] = useState<BookSettingGroupId | null>(null)
   const stageRef = useRef<HTMLElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
   const sideRef = useRef<HTMLDivElement>(null)
   // On a phone the photo panel is a sheet over the lower half and the keyboard covers the rest: the page being
   // written on is brought back to the top, so the caption shows live above the keyboard.
@@ -160,6 +162,19 @@ export function BookEditor({
   }, [panel, selected])
 
   const { draft, preview } = d
+
+  // The list goes with the button that shut it: the focus goes back to what opens it, the chip or else « … ».
+  const closeProof = useCallback((): void => {
+    const held = document.activeElement
+    const inside = held === document.body || sideRef.current?.contains(held) === true
+    setPanel('settings')
+    if (!inside) return
+    const actions = actionsRef.current
+    const back =
+      actions?.querySelector<HTMLElement>('[data-proof-chip]') ??
+      actions?.querySelector<HTMLElement>('button[aria-expanded]')
+    back?.focus()
+  }, [])
 
   // The editor is another screen than the settings it was opened from, at the end of their column: it opens at
   // its top, or its pinned actions are left above the foot of the screen.
@@ -226,11 +241,11 @@ export function BookEditor({
       else if (inMode) setMode(null)
       else if (sheetUp) setSelected(null)
       else if (fsActive) leaveFullscreen()
-      else setPanel('settings')
+      else closeProof()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [inMode, sheetUp, cropping, trayOpen, closeTray, fsActive, leaveFullscreen, panel])
+  }, [inMode, sheetUp, cropping, trayOpen, closeTray, fsActive, leaveFullscreen, panel, closeProof])
 
   const toastAction = useCallback(
     (label: string, onAction: () => void) => ({ label, onAction }),
@@ -316,7 +331,10 @@ export function BookEditor({
       // The full screen's tools take the focus themselves, once they have their place.
       if (!focusSheet.current || !sheetShown || fsActive) return
       focusSheet.current = false
-      sideRef.current?.querySelector<HTMLElement>('[data-book-sheet]')?.focus()
+      // The page was just placed around the photograph (or the column is at its top): the focus moves nothing.
+      sideRef.current
+        ?.querySelector<HTMLElement>('[data-book-sheet]')
+        ?.focus({ preventScroll: true })
       return
     }
     focusSheet.current = false
@@ -642,7 +660,9 @@ export function BookEditor({
     <div className={styles['editor']} data-book-editor>
       <header className={styles['top']} hidden={fsActive}>
         <div className={styles['headline']} data-book-head>
-          <h1 className={styles['title']}>{t.admin.book}</h1>
+          <h1 className={styles['title']} ref={titleRef} tabIndex={-1}>
+            {t.admin.book}
+          </h1>
           <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
             {d.saving ? e.saving : e.saved}
           </p>
@@ -675,7 +695,15 @@ export function BookEditor({
               <button type="button" className={styles['link']} onClick={() => setReverting(true)}>
                 {e.revert}
               </button>
-              <button type="button" className={styles['link']} onClick={onArrivalDone}>
+              <button
+                type="button"
+                className={styles['link']}
+                onClick={() => {
+                  // The notice goes with its button: the focus goes to the editor's title, not to the page.
+                  titleRef.current?.focus({ preventScroll: true })
+                  onArrivalDone?.()
+                }}
+              >
                 {e.arrivalDismiss}
               </button>
             </span>
@@ -766,7 +794,7 @@ export function BookEditor({
                   variant="solid"
                   icon={<CloseIcon />}
                   aria-label={e.proofClose}
-                  onClick={() => setPanel('settings')}
+                  onClick={closeProof}
                 />
               </div>
               <BookProof
@@ -820,6 +848,7 @@ export function BookEditor({
                 onError={(message) => toast.show(message, { tone: 'danger' })}
                 openGroup={group}
                 onOpenGroup={setGroup}
+                onEditTitles={() => editText('title')}
                 texts={
                   <BookTexts
                     slug={slug}
@@ -892,7 +921,7 @@ export function BookEditor({
         {locked || fsActive ? null : trayFor('side')}
       </div>
 
-      <div className={styles['barActions']} hidden={fsActive}>
+      <div className={styles['barActions']} ref={actionsRef} hidden={fsActive}>
         {locked ? (
           <Button variant="primary" onClick={() => setReopened(draft.revision)}>
             {e.editAgain}
@@ -904,6 +933,7 @@ export function BookEditor({
                 variant="secondary"
                 className={cx(styles['chip'], redCount > 0 && styles['chipRed'])}
                 aria-pressed={panel === 'proof' && place === null}
+                data-proof-chip
                 onClick={() => {
                   select(null)
                   setPanel('proof')

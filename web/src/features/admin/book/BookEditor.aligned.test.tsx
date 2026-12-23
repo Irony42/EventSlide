@@ -39,6 +39,16 @@ const open = (proof: Partial<BookProofDto>) => {
 
 const point = (key: string) => ({ key, kind: 'captionNoBox', photoIds: ['p1'] })
 
+describe('BookEditor, one title for the book', () => {
+  it('holds no second title field in the cover group, and leads to the one among the texts', async () => {
+    const user = open({})
+    await user.click(await screen.findByRole('button', { name: fr.bookPage.coverLegend }))
+    expect(screen.queryByRole('textbox', { name: fr.admin.bookTitle })).toBeNull()
+    await user.click(screen.getByRole('button', { name: e.coverTitles }))
+    await vi.waitFor(() => expect(screen.getByRole('textbox', { name: e.txTitle })).toHaveFocus())
+  })
+})
+
 describe('BookEditor, the points to check beside « Créer le livre »', () => {
   it('counts the red and the yellow ones, and opens their list', async () => {
     const user = open({
@@ -56,6 +66,28 @@ describe('BookEditor, the points to check beside « Créer le livre »', () => {
     open({ acked: [point('b')] })
     await screen.findByRole('button', { name: e.validate })
     expect(screen.queryByRole('button', { name: /à vérifier$/ })).toBeNull()
+  })
+
+  it('gives the focus back to the count when the list is shut', async () => {
+    const user = open({ check: [point('a')] })
+    const chip = await screen.findByRole('button', { name: e.checkChip(1) })
+    await user.click(chip)
+    screen.getByRole('button', { name: e.proofClose }).focus()
+    await user.keyboard('{Enter}')
+    expect(chip).toHaveFocus()
+    await user.click(chip)
+    screen.getByRole('button', { name: e.proofClose }).focus()
+    await user.keyboard('{Escape}')
+    expect(chip).toHaveFocus()
+  })
+
+  it('gives it back to « … » when nothing is counted', async () => {
+    const user = open({})
+    const more = await screen.findByRole('button', { name: fr.admin.bookMore })
+    await user.click(more)
+    await user.click(screen.getByRole('button', { name: e.proofTitle }))
+    await user.click(screen.getByRole('button', { name: e.proofClose }))
+    expect(more).toHaveFocus()
   })
 
   it('closes the window on the list when the host asks to see them', async () => {

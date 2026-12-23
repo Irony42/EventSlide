@@ -81,6 +81,8 @@ export interface BookDraftSettingsProps {
   readonly openGroup: BookSettingGroupId | null
   readonly onOpenGroup: (group: BookSettingGroupId | null) => void
   readonly texts: ReactNode
+  /** Leads from the cover group to the title among the texts. */
+  readonly onEditTitles: () => void
 }
 
 /**
@@ -138,6 +140,7 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
         openGroup={props.openGroup}
         onOpenGroup={props.onOpenGroup}
         texts={props.texts}
+        onEditTitles={props.onEditTitles}
         onChange={(patch) => setChoices((current) => ({ ...current, ...patch }))}
       />
       <p className={styles['hint']}>{e.settingsHint}</p>

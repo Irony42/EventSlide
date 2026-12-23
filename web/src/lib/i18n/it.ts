@@ -6220,6 +6220,7 @@ export const it: UiText = {
       `Metti la foto ${position} di ${total} al suo posto`,
     trayPhotoAlt: 'Foto fuori dal libro',
     settingsHeading: 'Impostazioni del libro',
+    coverTitles: 'Modifica titolo e sottotitolo',
     settingsHint:
       'Stile, foto, nomi, libro degli ospiti, versione per la stampa. Nulla cambia finché non confermi.',
     settingsApply: 'Applica le impostazioni',
@@ -6237,7 +6238,6 @@ export const it: UiText = {
       `I titoli di capitolo che hai scritto vanno persi (capitoli ${chapters}).`,
     settingsNoUndo: 'I tuoi gesti precedenti non potranno più essere annullati.',
     settingsApplied: 'Impostazioni applicate.',
-    tabTexts: 'Testi e didascalie',
     textsSaved: 'Modifica salvata.',
     txIntro:
       'Tutte le parole stampate nel libro, in un unico posto. Quello che è scritto in grigio è il testo automatico: scrivi sopra per sostituirlo.',

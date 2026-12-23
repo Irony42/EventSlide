@@ -123,6 +123,13 @@
   margin-inline-end: auto;
 }
 
+/* With the text enlarged a button's label wraps instead of running off the screen. */
+.tools button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
 .editHint {
   margin: 0;
   color: var(--text-secondary);
@@ -237,14 +244,14 @@
 /* ------------------------------------------------------------------ the book first -- */
 
 /* The page (BookPage's `book` container) is where the editor learns its width: from 40 rem it fills the screen
-   under the site's header. `--book-chrome` is what sits above the page (header and event row, 8.5 rem), taken off the screen. */
+   under the site's header. `--book-chrome` is what sits above the page (header and event row, 9 rem), taken off the screen. */
 @container book (min-width: 40.0625rem) {
   .editor {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto minmax(0, 1fr);
     gap: 0;
     /* What stands above the editor: the site's header and the event's « Menu » row. */
-    block-size: calc(100dvh - var(--book-chrome, 8.5rem));
+    block-size: calc(100dvh - var(--book-chrome, 9rem));
     min-block-size: 30rem;
     padding-block-end: 0;
   }
@@ -548,10 +555,17 @@
     display: flex;
     flex-direction: column;
     min-block-size: 100dvh;
+    /* The editor has its own surface: its words and buttons stand off its edges. */
+    padding-inline: var(--space-3);
   }
 
   .body {
     flex: 1;
+  }
+
+  /* The photograph's sheet still spans what it spanned. */
+  .body[data-sheet='open'] .side {
+    margin-inline: calc(-1 * (var(--space-4) + var(--space-3)));
   }
 }
 

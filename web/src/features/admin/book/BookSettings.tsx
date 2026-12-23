@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { SelectField } from '../../../design-system/components/SelectField'
+import { Button } from '../../../design-system/components/Button'
 import { CheckboxField } from '../../../design-system/components/CheckboxField'
 import { ChoiceChips } from '../../../design-system/components/ChoiceChips'
 import { Field } from '../../../design-system/components/Field'
@@ -46,6 +47,11 @@ export interface BookSettingsProps {
   readonly onChange: (patch: Partial<BookChoices>, look?: LookAt) => void
   /** The book as planned, for the cover photograph and the summaries. */
   readonly preview?: BookPreviewDto | null | undefined
+  /**
+   * A draft's title and subtitle are written among its texts, which win over the settings: the cover group then
+   * leads there instead of holding a second pair of fields that would change nothing.
+   */
+  readonly onEditTitles?: (() => void) | undefined
   /** The « Textes » group, when whoever holds the settings has something to put in it. */
   readonly texts?: ReactNode
   readonly headingLevel?: 2 | 3 | undefined
@@ -68,6 +74,7 @@ export function BookSettings({
   hideCaptions = false,
   onChange,
   preview,
+  onEditTitles,
   texts,
   headingLevel,
   folded = false,
@@ -125,32 +132,49 @@ export function BookSettings({
 
       <BookSettingGroup
         title={t.bookPage.coverLegend}
-        summary={coverSummary(t, choices, preview)}
+        summary={coverSummary(
+          t,
+          // The title the draft's cover draws, not the one its settings were made with.
+          onEditTitles === undefined
+            ? choices
+            : { ...choices, title: preview?.cover.title ?? choices.title },
+          preview,
+        )}
         {...groupProps('cover')}
       >
-        <Field label={t.admin.bookTitle}>
-          {(control) => (
-            <TextInput
-              {...control}
-              name="bookTitle"
-              autoComplete="off"
-              required
-              value={choices.title}
-              onChange={(event) => onChange({ title: event.target.value }, 'cover')}
-            />
-          )}
-        </Field>
-        <Field label={t.admin.bookSubtitle} optional hint={t.admin.bookSubtitleHint}>
-          {(control) => (
-            <TextInput
-              {...control}
-              name="bookSubtitle"
-              autoComplete="off"
-              value={choices.subtitle}
-              onChange={(event) => onChange({ subtitle: event.target.value }, 'cover')}
-            />
-          )}
-        </Field>
+        {onEditTitles !== undefined ? (
+          <div>
+            <Button type="button" variant="secondary" size="sm" onClick={onEditTitles}>
+              {t.bookEditor.coverTitles}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <Field label={t.admin.bookTitle}>
+              {(control) => (
+                <TextInput
+                  {...control}
+                  name="bookTitle"
+                  autoComplete="off"
+                  required
+                  value={choices.title}
+                  onChange={(event) => onChange({ title: event.target.value }, 'cover')}
+                />
+              )}
+            </Field>
+            <Field label={t.admin.bookSubtitle} optional hint={t.admin.bookSubtitleHint}>
+              {(control) => (
+                <TextInput
+                  {...control}
+                  name="bookSubtitle"
+                  autoComplete="off"
+                  value={choices.subtitle}
+                  onChange={(event) => onChange({ subtitle: event.target.value }, 'cover')}
+                />
+              )}
+            </Field>
+          </>
+        )}
         <ChoiceChips
           legend={t.admin.bookCoverKindLegend}
           value={choices.cover}

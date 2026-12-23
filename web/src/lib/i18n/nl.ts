@@ -6130,6 +6130,7 @@ export const nl: UiText = {
       `Foto ${position} van ${total} op die plek zetten`,
     trayPhotoAlt: 'Foto buiten het boek',
     settingsHeading: 'Instellingen van het boek',
+    coverTitles: 'Titel en ondertitel wijzigen',
     settingsHint:
       'Stijl, foto’s, voornamen, gastenboek, drukversie. Er verandert niets voordat u bevestigt.',
     settingsApply: 'Instellingen toepassen',
@@ -6147,7 +6148,6 @@ export const nl: UiText = {
       `De hoofdstuktitels die u schreef gaan verloren (hoofdstukken ${chapters}).`,
     settingsNoUndo: 'Uw eerdere handelingen kunnen niet meer ongedaan worden gemaakt.',
     settingsApplied: 'Instellingen toegepast.',
-    tabTexts: 'Teksten en bijschriften',
     textsSaved: 'Wijziging opgeslagen.',
     txIntro:
       'Alle woorden die in het boek worden gedrukt, op één plek. Wat in grijs staat, is de automatische tekst: schrijf eroverheen om hem te vervangen.',

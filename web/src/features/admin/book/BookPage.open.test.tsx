@@ -197,6 +197,48 @@ describe('BookPage, a choice on the book opens the editor', () => {
     expect(screen.queryByText(e.arrivalNotice)).toBeNull()
   })
 
+  const arrive = async (overrides: Partial<Api> = {}) => {
+    const rendered = render(overrides)
+    await screen.findByText(fr.bookPage.openHint)
+    await next(rendered.user, 1)
+    await rendered.user.click(await photo('Léa'))
+    await screen.findByRole('heading', { name: e.photoHeading })
+    return rendered
+  }
+  const sheet = () => document.querySelector<HTMLElement>('[data-book-sheet]')
+
+  it('hands the focus to the photograph’s sheet without moving the page under it', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    await arrive()
+    await waitFor(() => expect(sheet()).toHaveFocus())
+    const at = focus.mock.contexts.indexOf(sheet()!)
+    expect(focus.mock.calls[at]).toEqual([{ preventScroll: true }])
+    focus.mockRestore()
+  })
+
+  it('opens what was chosen once, not again each time the pages are read again', async () => {
+    const { api, user } = await arrive()
+    await user.keyboard('{Escape}')
+    expect(sheet()).toBeNull()
+    await user.click(screen.getByRole('button', { name: fr.bookPage.groupTexts }))
+    await user.click(screen.getByText(e.txPages))
+    const before = vi.mocked(api.bookDraftPreview).mock.calls.length
+    await user.click(screen.getByRole('button', { name: e.txPageAdd }))
+    await waitFor(() =>
+      expect(vi.mocked(api.bookDraftPreview).mock.calls.length).toBeGreaterThan(before),
+    )
+    await screen.findByText(e.saved)
+    expect(sheet()).toBeNull()
+  })
+
+  it('keeps the focus in the editor once the notice is dismissed', async () => {
+    const { user } = await arrive()
+    screen.getByRole('button', { name: e.arrivalDismiss }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.queryByText(e.arrivalNotice)).toBeNull()
+    expect(screen.getByRole('heading', { name: fr.admin.book, level: 1 })).toHaveFocus()
+  })
+
   it('says nothing about a draft that was there when the page opened', async () => {
     renderWithProviders(<BookPage />, {
       api: fakeApi({

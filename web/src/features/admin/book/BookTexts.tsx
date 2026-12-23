@@ -367,7 +367,6 @@ export function BookTexts(props: BookTextsProps) {
   const coverCount = draft.options.printVersion ? 3 : 2
   return (
     <div className={styles['texts']} ref={root}>
-      <h2 className={styles['title']}>{e.tabTexts}</h2>
       <p className={styles['hint']}>{e.txIntro}</p>
 
       <Section title={e.txCover} meta={e.txCount(coverCount)} defaultOpen>

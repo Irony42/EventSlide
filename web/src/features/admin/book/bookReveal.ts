@@ -8,7 +8,8 @@ export function revealPage(stage: HTMLElement, editor: Element): void {
   const pinned =
     head !== null && getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0
   stage.style.scrollMarginBlockStart = `${pinned}px`
-  stage.scrollIntoView?.({ block: 'start' })
+  // Both moves are immediate: the page scrolls smoothly, and what is measured next would be where it still is.
+  stage.scrollIntoView?.({ block: 'start', behavior: 'instant' })
 
   const photo = stage.querySelector('button[aria-pressed="true"]')
   const sheet = editor.querySelector('[data-book-side]')
@@ -16,5 +17,5 @@ export function revealPage(stage: HTMLElement, editor: Element): void {
   const box = photo.getBoundingClientRect()
   // Low on the page it is still under the sheet: up it goes, never higher than the title allows.
   const by = Math.min(box.bottom - sheet.getBoundingClientRect().top, box.top - pinned)
-  if (by > 0) window.scrollBy(0, by)
+  if (by > 0) window.scrollBy({ top: by, behavior: 'instant' })
 }

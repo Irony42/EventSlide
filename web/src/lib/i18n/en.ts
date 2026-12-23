@@ -6144,6 +6144,7 @@ export const en: UiText = {
       `Use photo ${position} of ${total} instead`,
     trayPhotoAlt: 'Photo outside the book',
     settingsHeading: 'Book settings',
+    coverTitles: 'Edit the title and subtitle',
     settingsHint:
       'Style, photos, first names, guest book, printer version. Nothing changes until you confirm.',
     settingsApply: 'Apply the settings',
@@ -6161,7 +6162,6 @@ export const en: UiText = {
       `The chapter titles you wrote are lost (chapters ${chapters}).`,
     settingsNoUndo: 'Your earlier gestures can no longer be undone.',
     settingsApplied: 'Settings applied.',
-    tabTexts: 'Texts and captions',
     textsSaved: 'Change saved.',
     txIntro:
       'Every word printed in the book, in one place. What is written in grey is the automatic text: write over it to replace it.',

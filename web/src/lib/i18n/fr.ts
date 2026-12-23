@@ -6977,6 +6977,7 @@ export const fr = {
       `Mettre la photo ${position} sur ${total} à la place`,
     trayPhotoAlt: 'Photo hors du livre',
     settingsHeading: 'Réglages du livre',
+    coverTitles: 'Modifier le titre et le sous-titre',
     settingsHint:
       'Style, photos, prénoms, livre d’or, version imprimeur. Rien n’est changé avant que vous confirmiez.',
     settingsApply: 'Appliquer les réglages',
@@ -6994,7 +6995,6 @@ export const fr = {
       `Les titres de chapitre que vous avez écrits sont perdus (chapitres ${chapters}).`,
     settingsNoUndo: 'Vos gestes précédents ne pourront plus être annulés.',
     settingsApplied: 'Réglages appliqués.',
-    tabTexts: 'Textes et légendes',
     textsSaved: 'Modification enregistrée.',
     txIntro:
       'Tous les mots imprimés dans le livre, au même endroit. Ce qui est écrit en gris est le texte automatique\u00a0: écrivez par-dessus pour le remplacer.',

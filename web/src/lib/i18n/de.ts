@@ -6328,6 +6328,7 @@ export const de: UiText = {
       `Foto ${position} von ${total} stattdessen verwenden`,
     trayPhotoAlt: 'Foto außerhalb des Buchs',
     settingsHeading: 'Einstellungen des Buchs',
+    coverTitles: 'Titel und Untertitel ändern',
     settingsHint:
       'Stil, Fotos, Vornamen, Gästebuch, Druckversion. Nichts ändert sich, bevor Sie bestätigen.',
     settingsApply: 'Einstellungen anwenden',
@@ -6345,7 +6346,6 @@ export const de: UiText = {
       `Die von Ihnen geschriebenen Kapitelüberschriften gehen verloren (Kapitel ${chapters}).`,
     settingsNoUndo: 'Ihre bisherigen Schritte können nicht mehr rückgängig gemacht werden.',
     settingsApplied: 'Einstellungen angewendet.',
-    tabTexts: 'Texte und Bildunterschriften',
     textsSaved: 'Änderung gespeichert.',
     txIntro:
       'Alle im Buch gedruckten Wörter an einem Ort. Was grau geschrieben ist, ist der automatische Text: Schreiben Sie darüber, um ihn zu ersetzen.',

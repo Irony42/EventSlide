@@ -37,13 +37,13 @@ describe('revealPage', () => {
   it('brings a photograph hidden by the sheet above it', () => {
     const { editor, stage, scrollBy } = screenWith({ top: 250, bottom: 430 })
     revealPage(stage, editor)
-    expect(scrollBy).toHaveBeenCalledWith(0, 40)
+    expect(scrollBy).toHaveBeenCalledWith({ top: 40, behavior: 'instant' })
   })
 
   it('never pushes the photograph under the title to do it', () => {
     const { editor, stage, scrollBy } = screenWith({ top: 100, bottom: 500 })
     revealPage(stage, editor)
-    expect(scrollBy).toHaveBeenCalledWith(0, 14)
+    expect(scrollBy).toHaveBeenCalledWith({ top: 14, behavior: 'instant' })
   })
 
   it('scrolls no further when the photograph is already in sight', () => {
