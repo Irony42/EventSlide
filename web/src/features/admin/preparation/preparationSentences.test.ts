@@ -4,7 +4,13 @@ import { fr } from '../../../lib/i18n/fr'
 import { aPreparation } from '../../../testing/renderWithProviders'
 import { lineSentence, type LineFacts } from './preparationSentences'
 
-const facts: LineFacts = { startsAt: null, moderation: 'manual', ambiance: 'riviera' }
+const facts: LineFacts = {
+  startsAt: null,
+  startTimeKnown: true,
+  timeZone: 'Europe/Paris',
+  moderation: 'manual',
+  ambiance: 'riviera',
+}
 
 const line = (
   key: PreparationItemDto['key'],
@@ -81,5 +87,15 @@ describe('lineSentence, what each done line says', () => {
       expect(stamped).not.toBe(fr.preparation.done)
       expect(stamped).toBe(say(line('print', 'done', { doneAt: stamp })))
     }
+  })
+})
+
+describe('the date line (spec 54)', () => {
+  const dated = (over: Partial<LineFacts>): string =>
+    say(line('schedule', 'done'), { startsAt: '2027-06-07T16:00:00.000Z', ...over })
+
+  it('shows the hour of the venue, and none when none is known', () => {
+    expect(dated({ timeZone: 'America/New_York' })).toMatch(/12:00/)
+    expect(dated({ startTimeKnown: false })).not.toMatch(/\d\d:\d\d/)
   })
 })

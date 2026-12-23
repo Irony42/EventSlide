@@ -8,6 +8,8 @@ import { themeSurfaceProps } from '../../design-system/eventTheme'
 import { EmptyState } from '../../design-system/components/EmptyState'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
 import { formatDay } from '../../lib/format'
+import { eveningZone } from '../../lib/invite/timeZones'
+import type { EventSummaryDto } from '../../lib/api/dto'
 import type { Locale } from '../../lib/i18n/locale'
 import { initialsOf } from '../../lib/initials'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
@@ -200,10 +202,8 @@ export function DashboardPage() {
                   >
                     <div className={styles['identity']}>
                       <Medallion size="sm" initials={initialsOf(event.name)} />
-                      {startOf(event.startsAt ?? event.scheduledOpenAt, locale) === null ? null : (
-                        <Eyebrow id={`event-day-${event.id}`}>
-                          {startOf(event.startsAt ?? event.scheduledOpenAt, locale)}
-                        </Eyebrow>
+                      {startOf(event, locale) === null ? null : (
+                        <Eyebrow id={`event-day-${event.id}`}>{startOf(event, locale)}</Eyebrow>
                       )}
                       {/* The card itself is never clickable — 1.0's tile was a `div role="button"` with a
                         nested button inside it. The name is the link, so it has an address and answers
@@ -265,5 +265,7 @@ function SingleEventAmbiance({ slug }: { readonly slug: string }) {
 }
 
 /** The printed day of an evening, or `null` when the host gave no start (the carton never says the place). */
-const startOf = (startsAt: string | undefined, locale: Locale): string | null =>
-  startsAt === undefined ? null : formatDay(startsAt, locale)
+const startOf = (event: EventSummaryDto, locale: Locale): string | null =>
+  event.startsAt === undefined
+    ? null
+    : formatDay(event.startsAt, locale, eveningZone(event.timeZone))

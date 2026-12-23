@@ -543,7 +543,7 @@ describe('DashboardPage: a client’s limits', () => {
       expect(within(dated).getByRole('heading', { level: 2 })).toHaveTextContent('Camille & Sacha')
     })
 
-    it('dates a card from the automatic opening when no start was printed (revue UX 07/12, G3)', async () => {
+    it('dates a card from the evening’s date only, read in the venue’s zone (spec 54)', async () => {
       const api = fakeApi({
         listEvents: vi.fn(async () => ({
           items: [
@@ -552,8 +552,9 @@ describe('DashboardPage: a client’s limits', () => {
               id: 'event-2',
               slug: 'gala',
               name: 'Gala annuel',
-              startsAt: '2026-07-04T18:00:00.000Z',
-              scheduledOpenAt: '2026-12-21T16:00:00.000Z',
+              // 23:30 UTC on 4 July is the 5th in Auckland.
+              startsAt: '2026-07-04T23:30:00.000Z',
+              timeZone: 'Pacific/Auckland',
             }),
           ],
         })),
@@ -562,11 +563,9 @@ describe('DashboardPage: a client’s limits', () => {
       renderDashboard(api)
 
       const opening = await screen.findByRole('region', { name: 'Camille & Sacha' })
-      const printed = screen.getByRole('region', { name: 'Gala annuel' })
-      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/2026/)
-      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/déc/i)
-      // The printed start wins when both exist.
-      expect(printed.querySelector('#event-day-event-2')).toHaveTextContent(/juil/i)
+      const dated = screen.getByRole('region', { name: 'Gala annuel' })
+      expect(opening.querySelector('#event-day-event-1')).toBeNull()
+      expect(dated.querySelector('#event-day-event-2')).toHaveTextContent('5 juillet 2026')
     })
 
     it('keeps the page in the ambiance of the only evening, and its card agrees', async () => {
