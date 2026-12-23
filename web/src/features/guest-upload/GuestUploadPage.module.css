@@ -264,6 +264,14 @@
  * floor by the primitive. Its own width rather than the column's, so it reads as a line
  * of the header and not as a second primary action.
  */
+/* The two ways out of the page's ordinary course, under the pane (spec 54, 5.11). */
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .noticeLink {
   align-self: center;
 }
@@ -272,11 +280,11 @@
  * These two wrap. A button's own rule keeps its label on one line, and at a guest's own text
  * size on the narrowest phone the longest of them is wider than the screen: the page then
  * scrolls sideways, and a mobile browser zooms it out to fit. Left-aligned and a line taller
- * instead (`min-height` is the touch floor, not a height), and nothing is dropped. `.header >
+ * instead (`min-height` is the touch floor, not a height), and nothing is dropped. `.foot >
  * .noticeLink` rather than `.noticeLink`, so it outranks the primitive wherever the two
  * stylesheets land in the bundle.
  */
-.header > .noticeLink {
+.foot > .noticeLink {
   max-inline-size: 100%;
   white-space: normal;
   text-align: center;
