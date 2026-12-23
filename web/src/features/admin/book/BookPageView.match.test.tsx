@@ -43,6 +43,23 @@ describe('the preview, as the PDF', () => {
     expect(screen.getByText('Mariage').className).toMatch(/onPhoto/)
   })
 
+  it('writes the mission of a Magazine grid photograph without a caption on its foot', () => {
+    const preview = aBookPreview({
+      style: 'magazine',
+      pages: [
+        aPreviewPage(
+          'grid4',
+          [aPreviewPhoto('p1', { caption: null, missionLabel: MISSION })],
+          [],
+          [slot()],
+        ),
+      ],
+    })
+    draw(preview)
+
+    expect(screen.getByText(MISSION).parentElement?.className).toMatch(/bar/)
+  })
+
   it('writes the mission of a Souvenir print in its white band, not over the photograph', () => {
     const preview = aBookPreview({
       style: 'souvenir',

@@ -202,6 +202,10 @@ export const drawPhotoIn = async (
   noteOrnament(ctx, bleeds ? 'bleed' : 'print', bleeds ? rect : shown)
   const place = placeOf(ctx, rect, false, extras.caption !== null, template)
   const below: Rect = { x: rect.x, y: shown.y + shown.h + 4, w: rect.w, h: 0.07 * TRIM_PT }
+  // The line on a photograph's foot: its caption, else (Magazine) the mission it answers. Under the photograph, the
+  // next row of a grid would be drawn over it.
+  const foot = extras.caption ?? (style.missionOverlay ? extras.mission : null)
+  const footBox = placeOf(ctx, rect, false, foot !== null, template).box
   if (template === 'single' || (template === 'full' && style.fullTemplate === 'single')) {
     let y = shown.y + shown.h + 6
     if (extras.caption !== null && place.box !== null) {
@@ -255,25 +259,18 @@ export const drawPhotoIn = async (
       color: '#ffffff',
       valign: 'bottom',
     })
-  } else if (extras.caption !== null && place.box !== null) {
+  } else if (foot !== null && footBox !== null) {
     // Pages of several photographs have no room beneath a photograph: the line goes on a soft bar
     // at its foot.
     const bar: Rect = { x: shown.x, y: shown.y + shown.h - CAPTION_BAR.height, w: shown.w, h: CAPTION_BAR.height }
     doc.save().opacity(0.5).rect(bar.x, bar.y, bar.w, bar.h).fill('#000000').restore()
     noteOrnament(ctx, 'bar', bar)
-    drawText(ctx, extras.caption, { x: bar.x + CAPTION_BAR.insetX, y: bar.y + CAPTION_BAR.insetY, w: bar.w - 2 * CAPTION_BAR.insetX, h: place.box.h }, {
+    drawText(ctx, foot, { x: bar.x + CAPTION_BAR.insetX, y: bar.y + CAPTION_BAR.insetY, w: bar.w - 2 * CAPTION_BAR.insetX, h: footBox.h }, {
       role: 'body',
       size: 7,
       fit: true,
       minSize: 5,
       color: '#ffffff',
-    })
-  } else if (extras.mission !== null && style.missionOverlay) {
-    drawText(ctx, extras.mission, { ...below, h: 12 }, {
-      role: 'authors',
-      kicker: true,
-      size: 6.5,
-      color: input.colours.accentText,
     })
   }
   if (style.heartsBadge && extras.hearts > 0 && slot.role === 'hero') {

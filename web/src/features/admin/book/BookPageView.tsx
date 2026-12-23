@@ -1072,6 +1072,8 @@ function FlatPhoto({
   const lone = page.template === 'single' || (full && preview.style === 'classique')
   const loud = preview.style === 'magazine'
   const accentBody = Math.max(8, preview.look.minBodySize)
+  // The line on a photograph's foot: its caption, else (Magazine) the mission it answers, as the PDF writes it.
+  const foot = photo.caption ?? (loud ? photo.missionLabel : null)
   let credit: ReactNode = null
   if (lone) {
     credit = (
@@ -1108,13 +1110,13 @@ function FlatPhoto({
         <span>{[photo.caption, photo.author].filter(Boolean).join('  ')}</span>
       </p>
     )
-  } else if (photo.caption !== null) {
+  } else if (foot !== null) {
     credit = (
       <p
         className={cx(styles['text'], styles['bar'], styles['body'])}
         style={{ ...boxVars({ x: shown.x, y: shown.y, w: shown.w, h: shown.h }), ...pt(7) }}
       >
-        <span data-fit-min="5">{photo.caption}</span>
+        <span data-fit-min="5">{foot}</span>
       </p>
     )
   }
