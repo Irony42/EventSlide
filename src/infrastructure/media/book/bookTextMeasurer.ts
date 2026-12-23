@@ -27,9 +27,9 @@ export const createPdfkitTextMeasurer = (): BookTextMeasurer => {
     return found
   }
   return {
-    heightOf(r) {
-      doc.font(faceOf(facesFor(r.style), r.role, r.text)).fontSize(r.size)
-      return doc.heightOfString(r.text, { width: r.width })
+    bodyWidth(style, text, size) {
+      doc.font(faceOf(facesFor(style), 'body', text)).fontSize(size)
+      return doc.widthOfString(text)
     },
     measure(r) {
       const key = JSON.stringify([r.style, r.role, r.text, r.size, r.floor, r.width, r.height, r.lineGap, r.noBreak, r.kicker, r.doubled])
@@ -41,6 +41,8 @@ export const createPdfkitTextMeasurer = (): BookTextMeasurer => {
         const done: TextMeasure = {
           fit: laid.over ? 'overflow' : laid.size < doubledTitleSize(r.text, r.doubled.big, r.doubled.small) ? 'smaller' : 'ok',
           size: laid.size,
+          height: r.height,
+          lineHeight: laid.size,
         }
         if (cache.size >= CACHE_MAX) cache.clear()
         cache.set(key, done)
@@ -67,7 +69,9 @@ export const createPdfkitTextMeasurer = (): BookTextMeasurer => {
         height = heightAt()
       }
       const over = height > r.height + EPSILON || tooWide()
-      const result: TextMeasure = { fit: over ? 'overflow' : size < r.size ? 'smaller' : 'ok', size }
+      const fit = over ? 'overflow' : size < r.size ? 'smaller' : 'ok'
+      const lineHeight = doc.fontSize(size).currentLineHeight(true) + lineGap
+      const result: TextMeasure = { fit, size, height, lineHeight }
       if (cache.size >= CACHE_MAX) cache.clear()
       cache.set(key, result)
       return result

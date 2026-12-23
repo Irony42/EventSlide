@@ -35,13 +35,20 @@ import type {
   PreparationItemDto,
   TestSessionDto,
   BookDraftDto,
+  BookPreviewClosingDto,
+  BookPreviewCoverPhotoDto,
   BookPreviewDto,
+  BookPreviewGuestbookPlainDto,
   BookPreviewGazetteDto,
   BookPreviewRisoDto,
   BookPreviewCurveDto,
+  BookPreviewFolioDto,
   BookPreviewHourFootDto,
   BookPreviewLeadBoxDto,
   BookPreviewLeadDto,
+  BookPreviewBackCoverDto,
+  BookPreviewCoverBoxDto,
+  BookPreviewFrontCoverDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
   AlbumExportDto,
@@ -192,6 +199,7 @@ import type { EventStats } from '../../../application/usecases/stats/getEventSta
 import type { AlbumBookState } from '../../../application/usecases/book/getAlbumBook'
 import type {
   BookPreview,
+  BookPreviewCoverPhoto,
   BookPreviewPhoto,
 } from '../../../application/usecases/book/previewAlbumBook'
 import { canDeleteWithoutConfirmation, type AlbumExport } from '../../../domain/exports/albumExport'
@@ -275,6 +283,8 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     selectedCount: book.selectedCount,
     version: book.version,
     fromDraftRevision: book.fromDraftRevision,
+    publishedSince: state.publishedSince,
+    messagesSince: state.messagesSince,
     ...(book.status === 'done' && book.byteSize !== null
       ? {
           files: {
@@ -331,6 +341,11 @@ const toBookPreviewLeadDto = (
         columns: lead.columns,
         words: lead.words,
       }
+const toCoverPhotoDto = (
+  slug: string,
+  { focal, autoFocal, ...photo }: BookPreviewCoverPhoto,
+  draft: boolean,
+): BookPreviewCoverPhotoDto => ({ ...toBookPreviewPhotoDto(slug, photo, draft), focal, autoFocal })
 
 /**
  * `fits`, `textOrigins` and the page ids belong to a draft (spec 47): the automatic preview does not send them, the draft
@@ -354,13 +369,43 @@ export const toBookPreviewDto = (
           flat: preview.endpapers.flat,
           ink: preview.endpapers.ink,
           tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
+          tileCrops: preview.endpapers.tileCrops,
         },
-  cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
-  pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
+  cover: {
+    ...preview.cover,
+    photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft),
+    front: preview.cover.front satisfies BookPreviewFrontCoverDto | null,
+    roll: preview.cover.roll.map((photo) => toCoverPhotoDto(slug, photo, draft)),
+    back:
+      preview.cover.back === null
+        ? null
+        : ({
+            photo: toCoverPhotoDto(slug, preview.cover.back.photo, draft),
+            layout: {
+              ...preview.cover.back.layout,
+              photo: preview.cover.back.layout.photo satisfies BookPreviewCoverBoxDto,
+            },
+          } satisfies BookPreviewBackCoverDto),
+  },
+  closing:
+    preview.closing === null
+      ? null
+      : ({
+          ...preview.closing,
+          photo: toBookPreviewPhotoDto(slug, preview.closing.photo, draft),
+        } satisfies BookPreviewClosingDto),
+  pages: preview.pages.map(({ id, messagePhoto, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,
+    ...(messagePhoto === undefined
+      ? {}
+      : { messagePhoto: toBookPreviewPhotoDto(slug, messagePhoto, draft) }),
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
     lead: toBookPreviewLeadDto(page.lead),
+    folio: page.folio satisfies BookPreviewFolioDto | null,
+    ...(page.guestbookPlain === undefined
+      ? {}
+      : { guestbookPlain: page.guestbookPlain satisfies BookPreviewGuestbookPlainDto }),
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   })),
   ...(draft ? { fits, textOrigins } : {}),

@@ -37,12 +37,6 @@
   --bk-body: var(--pd-font-hand);
   --bk-authors: var(--pd-font-hand);
   --bk-body-style: normal;
-  /* The kraft texture of the PDF, as a flat tone with a soft vignette. */
-  background: radial-gradient(
-    ellipse at center,
-    var(--bk-paper) 55%,
-    color-mix(in oklch, var(--bk-paper) 90%, var(--pd-ink))
-  );
 }
 
 /* Album noir: black paper, light ink, the faces of the mock-up (Libre Caslon and La Belle Aurore, shipped in tokens.css). */
@@ -87,7 +81,8 @@
 .text {
   margin: 0;
   line-height: 1.2;
-  overflow: hidden;
+  /* A printed text is never cut: it shrinks (`useBookTextFit`), then runs past its box as in the PDF. */
+  overflow: visible;
   overflow-wrap: anywhere;
 }
 
@@ -137,6 +132,13 @@ p.authors {
   justify-content: center;
 }
 
+/* Set in the middle of its height, against the left edge. */
+.middleLeft {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
 .kicker {
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -153,6 +155,11 @@ p.authors {
 .light {
   color: var(--pd-on-photo);
   opacity: 0.9;
+}
+
+/* White on a photograph, as solid as the PDF's (`.light` is the subtitle's, at 90 %). */
+.onPhoto {
+  color: var(--pd-on-photo);
 }
 
 .rule {
@@ -198,15 +205,23 @@ p.authors {
   gap: calc(3 * var(--pt));
   padding-block-start: calc(var(--gap, 6) * var(--pt));
   text-align: center;
-  overflow: hidden;
 }
 
 .band {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
   inset-inline: 0;
   inset-block: auto 0;
   block-size: 12%;
-  padding: calc(6 * var(--pt)) calc(0.06 * 100cqw) 0;
-  background: var(--bk-scrim);
+  padding: 0 calc(0.06 * 100cqw) calc(10 * var(--pt));
+  /* A shade that rises from the foot of the photograph, as the PDF's. */
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklch, var(--pd-ink) 65%, transparent)
+  );
   color: var(--pd-on-photo);
   position: absolute;
 }
@@ -224,14 +239,13 @@ p.authors {
   padding: calc(3.5 * var(--pt)) calc(5 * var(--pt));
   background: var(--bk-scrim);
   white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
 }
 
+/* Pinned at the corner of the photograph (--x, --y), not of its slot or of the page. */
 .hearts {
   position: absolute;
-  inset-block-start: calc(8 * var(--pt));
-  inset-inline-start: calc(8 * var(--pt));
+  inset-block-start: calc(var(--y) * 1% + 8 * var(--pt));
+  inset-inline-start: calc(var(--x) * 1% + 8 * var(--pt));
   padding: calc(3 * var(--pt)) calc(8 * var(--pt));
   border-radius: var(--radius-full);
   background: var(--bk-accent-strong);
@@ -250,6 +264,8 @@ p.authors {
   inset-block: 0;
   inset-inline-start: 0;
   inline-size: 200%;
+  /* Past the reset's `max-width: 100%`, which held the spread to one face and left the other empty. */
+  max-inline-size: none;
   block-size: 100%;
   object-fit: cover;
   background: var(--surface-dim);
@@ -281,19 +297,29 @@ p.authors {
   background: var(--surface-dim);
 }
 
-.polaroidCaption {
+/* The lines of the white band: `--top` points above the frame's foot, `--line` points high (`polaroidBandLines`).
+   Their box is measured in the face's own point, not in `--pt`: shrinking the text must not shrink the box it fits. */
+.polaroidCaption,
+.polaroidMission {
   position: absolute;
   inset-inline: calc(var(--pad) * 1%);
-  inset-block-end: 0;
-  block-size: calc(var(--band) * var(--pt));
+  inset-block-end: calc(var(--top) * 100cqw / 595.28);
+  block-size: calc(var(--line) * 100cqw / 595.28);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(14 * var(--pt));
-  color: var(--bk-ink);
   text-align: center;
   line-height: 1.1;
-  overflow: hidden;
+}
+
+.polaroidCaption {
+  font-size: calc(14 * var(--pt));
+  color: var(--bk-ink);
+}
+
+.polaroidMission {
+  font-size: calc(9 * var(--pt));
+  white-space: nowrap;
 }
 
 .tape {
@@ -307,24 +333,9 @@ p.authors {
   rotate: -4deg;
 }
 
-.sticker {
-  position: absolute;
-  inset-inline-start: -4%;
-  inset-block-start: 5%;
-  max-inline-size: 62%;
-  padding: calc(2 * var(--pt)) calc(3 * var(--pt));
-  background: var(--bk-accent-text);
-  color: var(--pd-on-photo);
-  font-size: calc(7 * var(--pt));
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* ------------------------------------------------------------- story pages -- */
 
 .stat,
-.message,
 .chapter,
 .notes {
   display: flex;
@@ -337,14 +348,6 @@ p.authors {
   align-items: center;
   gap: calc(6 * var(--pt));
   text-align: center;
-}
-
-.message {
-  gap: calc(3 * var(--pt));
-}
-
-.message > .body {
-  line-height: 1.15;
 }
 
 .contents {
@@ -426,10 +429,6 @@ p.authors {
   gap: calc(3 * var(--pt));
 }
 
-.thanksList {
-  line-height: 1.5;
-}
-
 /* ------------------------------------------------------------ Album noir -- */
 
 .mount {
@@ -486,10 +485,6 @@ p.authors {
 
 .soft {
   color: var(--bk-noir-soft);
-}
-
-.italic {
-  font-style: italic;
 }
 
 .gilt {
@@ -606,7 +601,6 @@ p.authors {
 
 .amber {
   color: var(--bk-amber);
-  text-align: center;
   display: block;
 }
 
@@ -689,7 +683,6 @@ p.authors {
   font-size: calc(var(--fs) * var(--pt));
   color: var(--bk-navy);
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .pastille {
@@ -848,7 +841,6 @@ p.authors {
 .gzBandText {
   font-size: calc(var(--fs) * var(--pt));
   white-space: nowrap;
-  overflow: hidden;
   min-inline-size: 0;
   line-height: 1.2;
 }
@@ -866,7 +858,6 @@ p.authors {
   flex-direction: column;
   gap: calc(3.4 * 2.835 * var(--pt));
   white-space: nowrap;
-  overflow: hidden;
   font-size: calc(9 * var(--pt));
   line-height: 1.2;
 }
@@ -909,7 +900,6 @@ p.authors {
   grid-template-columns: repeat(4, 1fr);
   grid-auto-rows: calc(11 * 2.835 * var(--pt));
   column-gap: calc(5 * 2.835 * var(--pt));
-  overflow: hidden;
 }
 
 .gzGrid li {
@@ -923,7 +913,6 @@ p.authors {
 .gzGrid span {
   font-size: calc(9 * var(--pt));
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .gzAds {
@@ -1039,6 +1028,16 @@ p.authors {
   background:
     linear-gradient(var(--bk-blue), var(--bk-blue)) center / 100% 1px no-repeat,
     linear-gradient(var(--bk-blue), var(--bk-blue)) center / 1px 100% no-repeat;
+}
+
+.rsSlip {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  outline: 0.95cqw solid var(--bk-paper);
+  background: var(--bk-paper);
 }
 
 .rsBlue {

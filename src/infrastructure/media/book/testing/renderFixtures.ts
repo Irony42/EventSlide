@@ -8,7 +8,9 @@ import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
 import { leadSources } from '../../../../domain/book/bookGazetteLead'
+import { folioEntriesOf } from '../../../../domain/book/bookFolio'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
+import { coverPhotosOf } from '../../../../domain/book/bookCoverPhotos'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
 import { autoRetouchOf, type BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
@@ -134,9 +136,16 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
           }))
         : [],
   })
+  const numbers = bookNumbers(plan, setup.photos)
+  const coverPhotos = coverPhotosOf(
+    plan,
+    resolveStyleDef(options.style, options),
+    pickCoverPhoto(plan),
+    numbers.selectionNumbers,
+  )
   return {
     plan,
-    numbers: bookNumbers(plan, setup.photos),
+    numbers,
     printPages: null,
     retouch: autoRetouchOf(options),
     style: resolveStyleDef(options.style, options),
@@ -151,6 +160,8 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       title: setup.title ?? 'Mariage de Léa',
       subtitle: setup.subtitle ?? '14 juin 2026',
       photoId: pickCoverPhoto(plan),
+      roll: coverPhotos.roll,
+      backPhotoId: coverPhotos.back,
       photoAuthor: setup.author ?? 'Zoë',
       photoTime: '21:47',
     },
@@ -199,7 +210,9 @@ export const drawOne = async (
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
-  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
+  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...[input.cover.photoId, ...(input.cover.roll ?? []), input.cover.backPhotoId].filter(
+    (id): id is PhotoId => id !== null && id !== undefined,
+  )]
   const ids = new Set<PhotoId>(wanted)
   const trace: TextTrace[] = []
   const ornaments: OrnamentTrace[] = []
@@ -248,6 +261,7 @@ export const drawAll = async (
       : []
   let first = true
   let leaf = 0
+  const folios = folioEntriesOf(input.plan, input.language, input.host, input.programme)
   for (const [i, page] of input.plan.pages.entries()) {
     if (only !== undefined && !only(page)) continue
     const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
@@ -257,7 +271,7 @@ export const drawAll = async (
           input,
           `${i}:${page.template}${half ?? ''}`,
           (ctx) =>
-            drawPage(ctx, page, { firstMessages: first, leaf, ...(half !== undefined ? { half } : {}) }),
+            drawPage(ctx, page, { firstMessages: first, leaf, folio: folios[i], ...(half !== undefined ? { half } : {}) }),
           { ...drawing, page },
         ),
       )

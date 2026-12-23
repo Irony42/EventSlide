@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type {
   BookPreviewDto,
@@ -13,14 +13,20 @@ import {
   FAVOURITE_MIN_HEARTS,
   fitSize,
   aimStyle,
+  aimFor,
+  RISO_WIDE_CAPTION,
+  RISO_WIDE_H,
   polaroidFrame,
   polaroidRotation,
   ptPct,
   TRIM_PT,
   usedPct,
 } from './bookGeometry'
+import { POLAROID_MISSION, polaroidBandLines } from './bookPreviewMatch'
+import { useBookTextFit } from './useBookTextFit'
 import { Curve } from './BookCurve'
 import { GuestbookObject } from './BookGuestbook'
+import { PlainGuestbook } from './BookGuestbookPlain'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
 import { Letters, MastheadBack, MastheadCover, Ours, Signoff, WhiteFramePhoto } from './BookGazette'
 import { Bandeau } from './BookGazetteLead'
@@ -34,9 +40,12 @@ import {
   RisoTitle,
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
-import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
+import { ClosingPage, ThankedNames } from './BookEnding'
+import { Cloth, CornerPhoto, Glassine, Mount, NoirCover } from './BookNoir'
+import { BackTitle, DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
+import { Folio } from './BookFolio'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
@@ -95,6 +104,8 @@ const urlOf = (context: Context, photo: BookPreviewPhotoDto): string =>
 
 export function BookPageView({ preview, sheet, quality, edit, overflow }: BookPageViewProps) {
   const context: Context = { preview, quality }
+  const face = useRef<HTMLDivElement>(null)
+  useBookTextFit(face, quality === 'thumb')
   const colours: Vars = {
     '--bk-paper': preview.colours.paper,
     '--bk-ink': preview.colours.ink,
@@ -108,6 +119,7 @@ export function BookPageView({ preview, sheet, quality, edit, overflow }: BookPa
   }
   return (
     <div
+      ref={face}
       className={cx(styles['sheet'], styles[preview.style])}
       style={colours}
       data-book-page=""
@@ -139,6 +151,7 @@ const content = (context: Context, sheet: Sheet): ReactNode => {
         <>
           <PlanPage context={context} page={sheet.page} half={sheet.half} />
           {sheet.page.hourFoot == null ? null : <HourFoot foot={sheet.page.hourFoot} />}
+          {sheet.page.folio == null ? null : <Folio folio={sheet.page.folio} />}
         </>
       )
   }
@@ -165,6 +178,43 @@ function HourFoot({ foot }: { readonly foot: BookPreviewHourFootDto }) {
 
 // ------------------------------------------------------------------ covers --
 
+/** The photograph of the back cover, where the server says, mounted the way the style mounts its photographs. */
+function BackPhoto({
+  context,
+  back,
+}: {
+  readonly context: Context
+  readonly back: NonNullable<BookPreviewDto['cover']['back']>
+}) {
+  const { look } = context.preview
+  const { photo } = back
+  const box = back.layout.photo
+  const aim = aimStyle(photo, box, 1, aimFor(photo))
+  if (look.mount === 'corners')
+    return <Mount id={photo.id} url={urlOf(context, photo)} box={box} aim={aim} />
+  // A Polaroid holds its photograph whole: only the host's own crop applies to it.
+  if (look.mount === 'polaroid')
+    return (
+      <PolaroidPhoto
+        context={context}
+        photo={photo}
+        slot={box}
+        caption={null}
+        mission={null}
+        focal={photo.focal ?? null}
+      />
+    )
+  return (
+    <img
+      className={styles['photo']}
+      style={{ ...boxVars(box), ...aim }}
+      src={urlOf(context, photo)}
+      alt=""
+      loading="lazy"
+    />
+  )
+}
+
 /** The short rule under a title: `share` of the box's width, centred, `y` percent down the page. */
 const Rule = ({
   box,
@@ -187,6 +237,14 @@ function Cover({ context }: { readonly context: Context }) {
   const { preview } = context
   const { cover, look } = preview
   const photo = cover.photo
+  if (cover.front !== null)
+    return (
+      <DesignedCover
+        preview={preview}
+        layout={cover.front}
+        urlOf={(shown) => urlOf(context, shown)}
+      />
+    )
   if (look.cover === 'cloth')
     return <NoirCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (look.cover === 'roll') return <RollCover preview={preview} photoUrl={urlOf(context, photo)} />
@@ -205,9 +263,18 @@ function Cover({ context }: { readonly context: Context }) {
     const used = usedPct(cover.title, box.w, size)
     return (
       <>
-        <img className={styles['bleed']} src={urlOf(context, photo)} alt="" loading="lazy" />
+        <img
+          className={styles['bleed']}
+          style={aimStyle(photo, { w: 100, h: 100 }, 1, aimFor(cover))}
+          src={urlOf(context, photo)}
+          alt=""
+          loading="lazy"
+        />
         <i className={styles['shade']} />
-        <p className={cx(styles['text'], styles['title'], styles['left'])} style={at(box, size)}>
+        <p
+          className={cx(styles['text'], styles['title'], styles['left'], styles['onPhoto'])}
+          style={at(box, size)}
+        >
           {cover.title}
         </p>
         <p
@@ -231,11 +298,15 @@ function Cover({ context }: { readonly context: Context }) {
           slot={{ x: 17, y: 8, w: 66, h: 62 }}
           caption={null}
           mission={null}
+          focal={cover.focal ?? null}
         />
       ) : (
         <img
           className={styles['photo']}
-          style={boxVars({ x: 14, y: 10, w: 72, h: 56 })}
+          style={{
+            ...boxVars({ x: 14, y: 10, w: 72, h: 56 }),
+            ...aimStyle(photo, { w: 72, h: 56 }, 1, aimFor(cover)),
+          }}
           src={urlOf(context, photo)}
           alt=""
           loading="lazy"
@@ -265,8 +336,23 @@ function Cover({ context }: { readonly context: Context }) {
 
 function BackCover({ context }: { readonly context: Context }) {
   const { preview } = context
-  if (preview.look.cover === 'masthead') return <MastheadBack preview={preview} />
-  if (preview.look.cover === 'duotone') return <RisoBack preview={preview} />
+  // Spec 53, P11: the back of the style's own cover carries a photograph, mounted as the style mounts them.
+  const { back } = preview.cover
+  if (preview.look.cover === 'masthead')
+    return (
+      <>
+        <MastheadBack preview={preview} />
+        {back === null ? null : <BackPhoto context={context} back={back} />}
+      </>
+    )
+  if (preview.look.cover === 'duotone')
+    return (
+      <RisoBack
+        preview={preview}
+        url={back === null ? null : urlOf(context, back.photo)}
+        aim={back === null ? {} : aimStyle(back.photo, back.layout.photo, 1, aimFor(back.photo))}
+      />
+    )
   const box = { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)
@@ -278,29 +364,43 @@ function BackCover({ context }: { readonly context: Context }) {
       {cloth ? <Cloth /> : null}
       {roll ? <i className={styles['film']} /> : null}
       {flat ? <i className={styles['flatColour']} /> : null}
-      <p
-        className={cx(
-          styles['text'],
-          styles['title'],
-          styles['center'],
-          cloth && styles['gilt'],
-          roll && styles['onFilm'],
-          flat && styles['onAccent'],
-        )}
-        style={at(box, size)}
-      >
-        {preview.cover.title}
-      </p>
-      <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
-      <p
-        className={cx(styles['text'], styles['body'], styles['center'], cloth && styles['soft'])}
-        style={at(
-          { ...box, y: box.y + used + ptPct(18), h: 8 },
-          Math.max(10, preview.look.minBodySize),
-        )}
-      >
-        {preview.cover.subtitle}
-      </p>
+      {back === null ? null : <BackPhoto context={context} back={back} />}
+      {back !== null && back.layout.title !== null ? (
+        <BackTitle preview={preview} box={back.layout.title} />
+      ) : (
+        <>
+          <p
+            className={cx(
+              styles['text'],
+              styles['title'],
+              styles['center'],
+              cloth && styles['gilt'],
+              roll && styles['onFilm'],
+              flat && styles['onAccent'],
+            )}
+            style={at(box, size)}
+          >
+            {preview.cover.title}
+          </p>
+          <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
+          <p
+            className={cx(
+              styles['text'],
+              styles['body'],
+              styles['center'],
+              cloth && styles['soft'],
+              roll && styles['holeInk'],
+              flat && styles['onAccent'],
+            )}
+            style={at(
+              { ...box, y: box.y + used + ptPct(18), h: 8 },
+              Math.max(10, preview.look.minBodySize),
+            )}
+          >
+            {preview.cover.subtitle}
+          </p>
+        </>
+      )}
       <p
         className={cx(
           styles['text'],
@@ -308,6 +408,8 @@ function BackCover({ context }: { readonly context: Context }) {
           styles['center'],
           styles['faint'],
           cloth && styles['soft'],
+          roll && styles['holeInk'],
+          flat && styles['onAccent'],
         )}
         style={at({ x: 25, y: 86, w: 50, h: 4 }, Math.max(8, preview.look.minBodySize))}
       >
@@ -382,6 +484,7 @@ function PlanPage({
     case 'chapter':
       return <Chapter context={context} page={page} overPhoto={false} />
     case 'quote': {
+      if (page.guestbookPlain !== undefined) return <PlainGuestbook preview={preview} page={page} />
       const message = page.messages[0]
       if (message === undefined) return null
       const box = page.boxes[0]!
@@ -426,34 +529,7 @@ function PlanPage({
         return <GuestbookObject preview={preview} page={page} />
       if (preview.style === 'gazette' && preview.gazette !== null)
         return <Letters gazette={preview.gazette} page={page} />
-      return (
-        <>
-          {page.firstMessages ? (
-            <p
-              className={cx(styles['text'], styles['title'], styles['center'])}
-              style={at({ x: 15, y: 6, w: 70, h: 6 }, 14)}
-            >
-              {texts.guestbook}
-            </p>
-          ) : null}
-          {page.messages.map((message, i) => (
-            <div
-              key={`${message.text}-${i}`}
-              className={cx(styles['text'], styles['message'])}
-              style={boxVars(page.boxes[i]!)}
-            >
-              <span className={styles['body']} style={pt(body(9))}>
-                {message.text}
-              </span>
-              {message.author === null ? null : (
-                <span className={cx(styles['authors'], styles['accentText'])} style={pt(body(8))}>
-                  {`— ${message.author}`}
-                </span>
-              )}
-            </div>
-          ))}
-        </>
-      )
+      return <PlainGuestbook preview={preview} page={page} />
     case 'contactSheet':
       return <ContactSheet preview={preview} page={page} quality={context.quality} />
     case 'sticker6':
@@ -463,26 +539,28 @@ function PlanPage({
       if (preview.look.completionPage) return <Completion preview={preview} />
       if (preview.style === 'gazette' && preview.gazette !== null)
         return <Ours gazette={preview.gazette} preview={preview} />
-      const list = page.boxes[1]!
-      const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
+      const { heading, headingBox } = preview.thanks
       return (
         <>
           <p
-            className={cx(styles['text'], styles['title'], styles['center'])}
-            style={at(page.boxes[0]!, fitSize(preview.thanks.heading, page.boxes[0]!, 20, 12))}
+            className={cx(styles['text'], styles['title'])}
+            style={at(headingBox, fitSize(heading, headingBox, 28, 12))}
           >
-            {preview.thanks.heading}
+            {heading}
           </p>
-          <p
-            className={cx(styles['text'], styles['body'], styles['center'], styles['thanksList'])}
-            style={at(list, fitSize(joined, list, body(12), body(7)))}
-          >
-            {joined}
-          </p>
+          <ThankedNames preview={preview} />
         </>
       )
     }
     case 'end':
+      if (preview.closing !== null)
+        return (
+          <ClosingPage
+            closing={preview.closing}
+            quality={context.quality}
+            toned={preview.style === 'riso'}
+          />
+        )
       if (preview.style === 'riso') return <RisoEnd preview={preview} />
       return (
         <>
@@ -837,12 +915,19 @@ function Wide({
   const photo = page.photos[0]
   if (photo === undefined) return null
   const wideSlot = page.slots[0]
+  // Riso keeps a strip of paper under a double page, for its caption (`draw/riso.ts`).
+  const riso = context.preview.look.mount === 'duotone'
+  const box = { w: 100, h: riso ? RISO_WIDE_H : 100 }
   return (
     <>
       <div className={styles['wide']}>
         <img
           className={cx(styles['wideImage'], half === 'right' && styles['wideRight'])}
-          style={wideSlot === undefined ? undefined : aimOf(photo, wideSlot, page.span)}
+          // A double page always crops, whatever its mount: aimed even when the slot says "contain".
+          style={{
+            ...(riso ? { blockSize: `${RISO_WIDE_H}%` } : {}),
+            ...(wideSlot === undefined ? {} : aimStyle(photo, box, page.span, aimFor(wideSlot))),
+          }}
           src={urlOf(context, photo)}
           alt=""
           loading="lazy"
@@ -851,8 +936,15 @@ function Wide({
       {half === 'left' ? <Chapter context={context} page={page} overPhoto /> : null}
       {half === 'right' && photo.caption !== null ? (
         <p
-          className={cx(styles['text'], styles['body'], styles['wideCaption'])}
-          style={at({ x: 6, y: 90, w: 88, h: 4 }, 10)}
+          className={cx(styles['text'], styles['body'], !riso && styles['wideCaption'])}
+          style={
+            // The strip is the foot of the page: a long caption shrinks, as in the PDF, rather than run off it.
+            riso
+              ? at(RISO_WIDE_CAPTION, fitSize(photo.caption, RISO_WIDE_CAPTION, 10, 7))
+              : at({ x: 6, y: 90, w: 88, h: 4 }, 10)
+          }
+          // The floor of the PDF's strip (`draw/riso.ts`).
+          data-fit-min={riso ? 7 : undefined}
         >
           {photo.caption}
         </p>
@@ -871,9 +963,14 @@ function Photos({
   readonly page: BookPreviewPageDto
 }) {
   const { preview } = context
+  // A page of names only (the server's rule): no caption, mission or hearts. Nor La Gazette's byline: with no hour on
+  // such a page, its PDF prints none.
+  const printed = page.namesOnly
+    ? page.photos.map((p) => ({ ...p, caption: null, missionLabel: null, hearts: 0, byline: '' }))
+    : page.photos
   return (
     <>
-      {page.photos.map((photo, index) => {
+      {printed.map((photo, index) => {
         const slot = page.slots[index]!
         if (preview.look.mount === 'frame') {
           const enlarged = preview.pages.some((p) => p.circled.includes(photo.id))
@@ -898,7 +995,7 @@ function Photos({
               hero={slot.hero}
               contain={slot.contain}
               quality={context.quality}
-              focal={slot.focal ?? null}
+              focal={aimFor(slot)}
               span={page.span}
             />
           )
@@ -952,7 +1049,7 @@ const aimOf = (
   photo: BookPreviewPhotoDto,
   slot: BookPreviewPageDto['slots'][number],
   span: number,
-): CSSProperties => (slot.contain ? {} : aimStyle(photo, slot, span, slot.focal))
+): CSSProperties => (slot.contain ? {} : aimStyle(photo, slot, span, aimFor(slot)))
 
 function FlatPhoto({
   context,
@@ -1003,8 +1100,12 @@ function FlatPhoto({
     )
   } else if (bleeds && (photo.caption !== null || photo.author !== null)) {
     credit = (
-      <p className={cx(styles['text'], styles['band'], styles['body'])} style={pt(11)}>
-        {[photo.caption, photo.author].filter(Boolean).join('  ')}
+      <p
+        className={cx(styles['text'], styles['band'], styles['body'])}
+        style={pt(11)}
+        data-fit-min="7"
+      >
+        <span>{[photo.caption, photo.author].filter(Boolean).join('  ')}</span>
       </p>
     )
   } else if (photo.caption !== null) {
@@ -1013,7 +1114,7 @@ function FlatPhoto({
         className={cx(styles['text'], styles['bar'], styles['body'])}
         style={{ ...boxVars({ x: shown.x, y: shown.y, w: shown.w, h: shown.h }), ...pt(7) }}
       >
-        <span>{photo.caption}</span>
+        <span data-fit-min="5">{photo.caption}</span>
       </p>
     )
   }
@@ -1035,7 +1136,10 @@ function FlatPhoto({
       />
       {credit}
       {loud && photo.hearts > 0 && slot.hero ? (
-        <span className={cx(styles['hearts'], styles['authors'])} style={pt(8)}>
+        <span
+          className={cx(styles['hearts'], styles['authors'])}
+          style={{ ...boxVars(bleeds ? { x: 0, y: 0, w: 0, h: 0 } : shown), ...pt(8) }}
+        >
           {`♥ ${photo.hearts}`}
         </span>
       ) : null}
@@ -1067,6 +1171,13 @@ function PolaroidPhoto({
     bandPt,
     padPct,
   } = polaroidFrame(slot, framedAspect(photo, slot.w / slot.h, focal))
+  const lines = polaroidBandLines(bandPt, caption !== null, mission !== null)
+  // A line of the band, placed from the frame's foot (the photograph ends where the band begins).
+  const line = (at: { top: number; h: number }): Vars => ({
+    '--pad': padPct,
+    '--top': bandPt - at.top - at.h,
+    '--line': at.h,
+  })
   const vars: Vars = {
     ...boxVars(frame),
     '--rot': `${polaroidRotation(photo.id)}deg`,
@@ -1090,17 +1201,20 @@ function PolaroidPhoto({
         loading="lazy"
       />
       {caption === null ? null : (
-        <span
-          className={cx(styles['polaroidCaption'], styles['body'])}
-          style={{ '--pad': padPct } as Vars}
-        >
+        <span className={cx(styles['polaroidCaption'], styles['body'])} style={line(lines.caption)}>
           {caption}
         </span>
       )}
-      <i className={styles['tape']} />
-      {mission === null ? null : (
-        <span className={cx(styles['sticker'], styles['authors'])}>{mission}</span>
+      {mission === null || lines.mission === null ? null : (
+        <span
+          className={cx(styles['polaroidMission'], styles['authors'], styles['accentText'])}
+          style={line(lines.mission)}
+          data-fit-min={POLAROID_MISSION.floor}
+        >
+          {mission}
+        </span>
       )}
+      <i className={styles['tape']} />
     </div>
   )
 }

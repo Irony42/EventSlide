@@ -17,6 +17,7 @@ import {
   TRIM_PT,
   type SlotCaption,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
 import styles from './BookPageView.module.css'
 
 /**
@@ -170,8 +171,15 @@ function SectionGrid({ preview, box }: { readonly preview: BookPreviewDto; reado
     <ol className={styles['gzGrid']} style={boxVars(box)}>
       {preview.chapters.slice(0, 8).map((chapter) => (
         <li key={chapter.index}>
-          <span className={styles['authors']}>{`${chapter.numeral} · ${chapter.title}`}</span>
-          <span className={styles['body']}>{chapter.subtitle}</span>
+          <span
+            className={styles['authors']}
+            data-fit-group="sections"
+            data-fit-min="6.5"
+          >{`${chapter.numeral} · ${chapter.title}`}</span>
+          {/* Hours and count only, as on the PDF: a moment's place is too long for a cell. */}
+          <span className={styles['body']} data-fit-group="sections" data-fit-min="6.5">
+            {chapter.gridSubtitle ?? chapter.subtitle}
+          </span>
         </li>
       ))}
     </ol>
@@ -236,7 +244,7 @@ export function MastheadCover({
       </p>
       <WhiteFramePhoto
         photo={cover.photo}
-        slot={{ ...mm(15, 113, 180, 64), caption: NO_SLOT_CAPTION }}
+        slot={{ ...mm(15, 113, 180, 64), caption: NO_SLOT_CAPTION, focal: cover.focal ?? null }}
         url={photoUrl}
       />
       <i className={styles['gzHair']} style={boxVars(mm(15, 178, 180, 0.3))} />
@@ -249,7 +257,8 @@ export function MastheadCover({
 export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) {
   const { gazette } = preview
   if (gazette === null) return null
-  const list = mm(15, 57, 180, 66)
+  // Spec 53, P11: with a photograph on the back, the contents move to the left of it.
+  const list = preview.cover.back?.layout.aside ?? mm(15, 57, 180, 66)
   const step = Math.min(15, (list.h / 100 / Math.max(1, preview.contents.length)) * TRIM_PT)
   const size = Math.min(10.5, step * 0.62)
   return (
@@ -269,7 +278,8 @@ export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) 
       </p>
       <ol
         className={cx(styles['text'], styles['contents'])}
-        style={{ ...boxVars(list), '--step': step } as Vars}
+        // The back's list is as wide as its box, as the PDF draws it: no inner margin as on the contents page.
+        style={{ ...boxVars(list), '--step': step, paddingInline: 0 } as Vars}
       >
         {preview.contents.map((row) => (
           <li key={`${row.label}-${row.page}`} className={styles['row']}>
@@ -364,9 +374,7 @@ export function Ours({
   readonly preview: BookPreviewDto
 }) {
   const { thanks } = preview
-  const joined = thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
   const heading = mm(12.6, 30, 184.8, 30)
-  const list = mm(12.6, 64, 184.8, 84)
   return (
     <>
       <Band box={mm(12.6, 12.6, 184.8, 9)} left={gazette.ours} right={null} />
@@ -377,20 +385,7 @@ export function Ours({
       >
         {thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['thanksList'], styles['gzLeft'])}
-        style={at(
-          list,
-          fitSize(
-            joined,
-            list,
-            Math.max(12, preview.look.minBodySize),
-            Math.max(7, preview.look.minBodySize),
-          ),
-        )}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
       <i className={styles['gzClose']} style={boxVars(mm(12.6, 156, 184.8, 1.2))} />
       <div
         className={cx(styles['text'], styles['gzColumns'], styles['gzTwo'])}

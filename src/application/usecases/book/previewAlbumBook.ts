@@ -1,5 +1,6 @@
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { checkBookSize } from '../../../domain/book/bookCaps'
+import { autoFocalsOf } from './autoFocalsOf'
 import type { BookMessage, BookPhoto } from '../../../domain/book/bookInput'
 import {
   designOptionsOf,
@@ -37,6 +38,7 @@ export type {
   BookPreview,
   BookPreviewGazette,
   BookPreviewPage,
+  BookPreviewCoverPhoto,
   BookPreviewPhoto,
   BookPreviewRiso,
   BookTextOrigin,
@@ -269,6 +271,7 @@ export const makePreviewAlbumBook =
           accentHue: event.settings.theme.accentHue,
           bookSeed: eventId,
           programme: programme.labels,
+          autoFocals: autoFocalsOf(entities.values()),
         },
         { names, prompts, edits: null },
         measurer,

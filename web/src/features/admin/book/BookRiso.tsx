@@ -9,7 +9,9 @@ import {
   framedStyle,
   ptPct,
   type SlotCaption,
+  aimFor,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
 import styles from './BookPageView.module.css'
 
 /**
@@ -176,7 +178,12 @@ export function RisoCover({
   return (
     <>
       <RisoFilters />
-      <ToneImage url={photoUrl} box={mm(0, 0, 210, 118)} fit={false} />
+      <ToneImage
+        url={photoUrl}
+        box={mm(0, 0, 210, 118)}
+        fit={false}
+        aim={aimStyle(preview.cover.photo, mm(0, 0, 210, 118), 1, aimFor(preview.cover))}
+      />
       <Disc box={mm(146, -14, 76, 76)} light={light} />
       <DoubledTitle text={preview.cover.title} box={mm(14, 124, 182, 56)} big={52} small={28} />
       <p
@@ -190,8 +197,19 @@ export function RisoCover({
   )
 }
 
-export function RisoBack({ preview }: { readonly preview: BookPreviewDto }) {
+export function RisoBack({
+  preview,
+  url = null,
+  aim = {},
+}: {
+  readonly preview: BookPreviewDto
+  /** The photograph of the back cover, when it has one, and where it is cropped. */
+  readonly url?: string | null
+  readonly aim?: CSSProperties
+}) {
   const riso = preview.riso
+  const back = preview.cover.back?.layout
+  const date = back?.aside ?? mm(14, 84, 182, 20)
   return (
     <>
       <i className={styles['rsBlue']} />
@@ -203,10 +221,18 @@ export function RisoBack({ preview }: { readonly preview: BookPreviewDto }) {
       </p>
       <p
         className={cx(styles['text'], styles['body'], styles['left'], styles['onPaper'])}
-        style={at(mm(14, 84, 182, 20), 11)}
+        style={at(date, 11)}
       >
         {preview.cover.subtitle}
       </p>
+      {url === null || back === undefined ? null : (
+        <>
+          <RisoFilters />
+          {/* The paper slip the PDF prints the photograph on. */}
+          <i className={styles['rsSlip']} style={boxVars(back.photo)} />
+          <ToneImage url={url} box={back.photo} fit={false} aim={aim} />
+        </>
+      )}
       {riso === null || riso.light ? null : (
         <>
           <div
@@ -409,8 +435,6 @@ export function RisoThanks({
   readonly page: BookPreviewPageDto
 }) {
   void page
-  const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
-  const list = mm(14, 116, 182, 74)
   return (
     <>
       <DoubledTitle
@@ -425,12 +449,7 @@ export function RisoThanks({
       >
         {preview.thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['left'], styles['thanksList'])}
-        style={at(list, fitSize(joined, list, 11, 7))}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
     </>
   )
 }

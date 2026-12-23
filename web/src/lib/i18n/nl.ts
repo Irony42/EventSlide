@@ -2153,11 +2153,10 @@ export const nl: UiText = {
     bookRetouch: 'Automatisch bijwerken',
     bookRetouchHint:
       'Maakt donkere foto’s in de pdf’s iets lichter en verscherpt de versie voor de drukker licht. De voorvertoning naast het formulier is niet bijgewerkt.',
-    bookFormNote:
-      'Alleen goedgekeurde foto’s worden opgenomen. Het aantal pagina’s wordt gegeven zodra het boek klaar is.',
+    bookFormNote: 'Alleen goedgekeurde foto’s worden opgenomen.',
     bookCreate: 'Boek maken',
     bookRebuild: 'Boek opnieuw maken',
-    bookRecreate: 'Boek opnieuw aanmaken',
+    bookRecreate: 'Boek opnieuw maken',
     bookWorking: 'Boek wordt gemaakt…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Stijl ${style}, ${target === null ? 'alle foto’s' : `ongeveer ${t.number(target)} foto’s`}. Je kunt de pagina verlaten.`,
@@ -2165,8 +2164,8 @@ export const nl: UiText = {
       `Boek klaar: ${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagina’s` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto’s` })}${ofAlbum === null ? '' : ` (het album telt er nu ${t.number(ofAlbum)})`}.${until === null ? '' : ` Beschikbaar tot ${until}.`}`,
     bookDownload: 'Boek downloaden',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Drukkerversie: binnenwerk',
-    bookDownloadPrintCover: 'Drukkerversie: omslag',
+    bookDownloadPrintInterior: 'De pagina’s, voor de drukker',
+    bookDownloadPrintCover: 'De omslag, voor de drukker',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Drukkerversie niet gemaakt: het boek heeft ${t.number(pages)} pagina’s, drukkers accepteren er maximaal ${t.number(max)}. Kies een kortere selectie en maak het boek opnieuw.`,
     bookPrintSkippedTooLarge:
@@ -2185,6 +2184,43 @@ export const nl: UiText = {
       'Het bestand wordt van de server gewist. Je kunt een nieuw boek maken, maximaal drie per dag.',
     bookStale:
       'Het boek is weggehaald omdat er iets is verwijderd of een bijschrift is gewijzigd. Maak het opnieuw: je keuzes blijven bewaard.',
+    bookReadyTitle: (style: string) => `Boek klaar, in de stijl ${style}`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `vandaag om ${time}`
+          : kind === 'yesterday'
+            ? `gisteren om ${time}`
+            : `op ${day} om ${time}`
+      return version > 0 ? `Versie ${t.number(version)}, gemaakt ${when}.` : `Gemaakt ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagina’s` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto’s` })}${ofAlbum === null ? '' : ` (het album telt er nu ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Download het vóór ${until}.`,
+    bookOutdated: 'Deze pdf is niet meer actueel.',
+    bookOutdatedStyle: (style: string) => `Je bent sindsdien overgestapt op de stijl ${style}.`,
+    bookOutdatedSettings: 'Je hebt sindsdien instellingen gewijzigd.',
+    bookOutdatedPages: 'Je hebt sindsdien pagina’s aangepast.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} foto is sindsdien gepubliceerd.`,
+        other: `${t.number(count)} foto’s zijn sindsdien gepubliceerd.`,
+      }),
+    bookOutdatedHandPages: 'Het bevat de pagina’s die je met de hand had aangepast.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} bericht in het gastenboek is sindsdien binnengekomen.`,
+        other: `${t.number(count)} berichten in het gastenboek zijn sindsdien binnengekomen.`,
+      }),
+    bookValidatedStyle: (style: string) => `In de stijl ${style}.`,
+    bookFileScreen: 'Het boek om te bekijken',
+    bookVersionDownload: (version: number) => `Versie ${t.number(version)} downloaden`,
+    bookMore: 'Meer acties',
     bookFailed: 'Het boek kon niet worden gemaakt. Probeer het zo meteen opnieuw.',
     bookFailedTooLarge: 'Het album is te groot voor één boek.',
     reelTitle: 'Videomontage',
@@ -5876,17 +5912,17 @@ export const nl: UiText = {
     pageNumber: (n: number) => `Pagina ${n}`,
     pageNumbers: (a: number, b: number) => `Pagina’s ${a} en ${b}`,
     spreadPosition: (k: number, n: number) => `Opengeslagen pagina’s ${k} van ${n}`,
+    backCoverPrintOnly: 'Achterkant: alleen in de drukkerijversie',
     stripLabel: 'Opengeslagen pagina’s',
     stripItem: (label: string) => `Ga naar: ${label}`,
-    big: 'Groot bekijken',
+    big: 'Doorbladeren',
     queued: 'Wacht op zijn beurt…',
     running: 'Opmaak bezig op de server…',
-    workingNote:
-      'De server geeft geen voortgang. Je mag de pagina verlaten: het boek is hier straks klaar.',
+    workingNote: 'Je boek wordt gemaakt. Je mag de pagina verlaten: het wacht hier op je.',
   },
 
   bookEditor: {
-    open: 'Nalezen en aanpassen',
+    open: 'Pagina voor pagina aanpassen',
     opening: 'Concept wordt geopend…',
     gone: 'Het concept bestaat niet meer.',
     goneBack: 'Terug naar het boek',
@@ -5896,12 +5932,12 @@ export const nl: UiText = {
     redo: 'Opnieuw',
     undone: 'Wijziging ongedaan gemaakt.',
     redone: 'Wijziging opnieuw gedaan.',
-    browse: 'Bladeren op volledig scherm',
+    browse: 'Doorbladeren',
     validate: 'Boek goedkeuren',
     editAgain: 'Opnieuw aanpassen',
     tabsLabel: 'Stappen van het boek',
-    tabProof: 'Nalezen',
-    tabEdit: 'Aanpassen',
+    tabProof: 'Controleren',
+    tabEdit: 'Pagina’s',
     revert: 'Terug naar het automatische boek',
     revertTitle: 'Terug naar het automatische boek?',
     revertHint:
@@ -5909,7 +5945,7 @@ export const nl: UiText = {
     changedElsewhere: 'Het boek is elders gewijzigd. We hebben de laatste versie geladen.',
     badgeDraft: 'Concept',
     badgeValidated: 'Goedgekeurd · wat je ziet wordt gedrukt',
-    proofTitle: 'Proef',
+    proofTitle: 'Controle van het boek',
     proofIntro:
       'Lees het boek zoals het gedrukt wordt. Rode punten verhinderen de goedkeuring, gele zijn om na te kijken.',
     proofCounts: 'Resultaat van de controles',
@@ -5967,9 +6003,9 @@ export const nl: UiText = {
       chapterSubtitle: (chapter: number) => `De ondertitel van hoofdstuk ${chapter}`,
       other: 'Een tekst',
     },
-    editHint: 'Tik op een foto in het boek. Sleep een foto naar een andere plek om ze te wisselen.',
+    editHint: 'Kies een foto in het boek. Sleep een foto naar een andere plek om ze te wisselen.',
     photoHeading: 'Foto',
-    fsEnter: 'Op volledig scherm bewerken',
+    fsEnter: 'Volledig scherm',
     fsExit: 'Volledig scherm verlaten',
     fsModes: 'Modus',
     fsEdit: 'Bewerken',
@@ -6001,6 +6037,8 @@ export const nl: UiText = {
     resolutionBlock: 'Te klein voor deze plek',
     replaceHint: 'Vervangen: kies hieronder een foto.',
     moveHint: 'Wisselen: tik op de foto om mee te wisselen.',
+    replaceBySwap: 'Al uw foto’s staan al in het boek: tik op de foto waarmee u deze wilt ruilen.',
+    replaceNothing: 'Al uw foto’s staan al in het boek: geen enkele kan deze plaats innemen.',
     cancel: 'Annuleren',
     actions: 'Acties',
     replace: 'Vervangen…',

@@ -7,6 +7,8 @@ import { resolveEndpapers } from '../../domain/book/bookEndpapers'
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { autoRetouchOf, BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
+import { folioEntriesOf } from '../../domain/book/bookFolio'
+import { chapterTitleWith } from '../../domain/book/bookHostTexts'
 import { bookNumbers, composeBook, type PlanPage } from '../../domain/book/bookPlan'
 import { planForPrint } from '../../domain/book/bookPrint'
 import { PRINT_PRESETS, printPresetOf, spineMm, SPINE_TITLE_MIN_MM } from '../../domain/book/bookPrintPresets'
@@ -187,7 +189,7 @@ const pageCount = (pdf: Buffer): number =>
  * mapped back through the font's own `ToUnicode` table. It is what proves the embedded fonts cover
  * the text, since a glyph the font lacks has no entry and decodes to nothing.
  */
-const textsOf = (pdf: Buffer): string[] => {
+const textsOf = (pdf: Buffer, shownIn: string = pdf.toString('latin1')): string[] => {
   const source = pdf.toString('latin1')
   const maps: Map<number, string>[] = []
   for (const block of source.matchAll(/begincmap([\s\S]*?)endcmap/g)) {
@@ -226,7 +228,7 @@ const textsOf = (pdf: Buffer): string[] => {
   }
   const decoded: string[] = []
   // Two linear passes: a nested quantifier here backtracks catastrophically on a long stream.
-  for (const shown of source.matchAll(/\[([^\]]*)\]\s*TJ|(<[0-9a-fA-F]+>)\s*Tj/g)) {
+  for (const shown of shownIn.matchAll(/\[([^\]]*)\]\s*TJ|(<[0-9a-fA-F]+>)\s*Tj/g)) {
     const inside = String(shown[1] ?? shown[2])
     const codes = [...inside.matchAll(/<([0-9a-fA-F]+)>/g)].flatMap((hex) =>
       (String(hex[1]).match(/.{4}/g) ?? []).map((code) => parseInt(code, 16)),
@@ -235,6 +237,13 @@ const textsOf = (pdf: Buffer): string[] => {
   }
   return decoded
 }
+
+/** The same, page by page: pdfkit writes one content stream per page, in order. */
+const textsByPageOf = (pdf: Buffer): string[][] =>
+  [...pdf.toString('latin1').matchAll(/\nstream\n([\s\S]*?)\nendstream/g)]
+    .map((match) => String(match[1]))
+    .filter((stream) => /T[Jj]\s/.test(stream) && !stream.includes('begincmap'))
+    .map((stream) => textsOf(pdf, stream))
 
 const MM = 72 / 25.4
 
@@ -562,6 +571,35 @@ describe('createPdfBookRenderer', () => {
     expect(pdf.match(/\/Subtype \/Image/g)).toHaveLength(1)
     expect(prepared.size).toBe(1)
   })
+
+  it('names the chapter at the foot of its pages, in the printer file as on screen (spec 53, P6)', async () => {
+    const input = await inputOf({ photos: album(30), options: { printVersion: true } })
+    const title = chapterTitleWith(input.plan.chapters[0]!, 'fr', undefined)
+    const times = (pdf: Buffer): number => textsOf(pdf).filter((text) => text === title).length
+
+    const { screen, interior } = await render(input, false)
+
+    expect(times(screen)).toBeGreaterThan(0)
+    expect(times(interior as Buffer)).toBe(times(screen))
+  }, 60_000)
+
+  it('numbers the printer pages with the plan’s numbers, the second page of a double one included (spec 53, P6)', async () => {
+    const photos = Array.from({ length: 30 }, (_, i) =>
+      makePhoto({ minute: i + Math.floor(i / 10) * 200, width: 1600, height: 900, guestId: guest(i % 5) }),
+    )
+    const input = await inputOf({ photos, options: { style: 'magazine', printVersion: true } })
+    const wideAt = input.plan.pages.findIndex((page) => page.template === 'wide')
+    expect(wideAt).toBeGreaterThanOrEqual(0)
+    const folios = folioEntriesOf(input.plan, 'fr')
+
+    const { interior } = await render(input, false)
+    const pages = textsByPageOf(interior as Buffer)
+
+    // A double page is two printer pages, so up to the padding blanks the nth printer page is the plan's page n.
+    // Page `wide` + 1 is its second half, on its own on paper.
+    const second = folios[wideAt]!.number + 1
+    expect(pages[second - 1]).toContain(String(second))
+  }, 60_000)
 
   it('reads the title of the cover, accents included, back out of the file', async () => {
     const { screen } = await render(await inputOf({ photos: album(3) }), false)

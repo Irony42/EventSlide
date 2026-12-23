@@ -13,6 +13,7 @@ import {
   stickerTilt,
   type SlotCaption,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
 import styles from './BookPageView.module.css'
 
 /**
@@ -226,7 +227,14 @@ export function FlatCover({
       </p>
       <StickerPhoto
         photo={cover.photo}
-        slot={{ x: MM(78), y: MM(84), w: MM(112), h: MM(92), caption: NO_SLOT_CAPTION }}
+        slot={{
+          x: MM(78),
+          y: MM(84),
+          w: MM(112),
+          h: MM(92),
+          caption: NO_SLOT_CAPTION,
+          focal: cover.focal ?? null,
+        }}
         url={photoUrl}
         hero
         loved={false}
@@ -247,8 +255,6 @@ export function Completion({ preview }: { readonly preview: BookPreviewDto }) {
   const { completion, thanks, texts } = preview
   const outOf = completion.holes ? completion.total : completion.kept
   const share = outOf === 0 ? 0 : (completion.kept / outOf) * 100
-  const joined = thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
-  const list = { x: 13, y: 45, w: 74, h: 44 }
   return (
     <>
       <p
@@ -275,12 +281,7 @@ export function Completion({ preview }: { readonly preview: BookPreviewDto }) {
       >
         {thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['center'])}
-        style={at(list, fitSize(joined, list, 12, 9))}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
     </>
   )
 }

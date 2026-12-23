@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asEventId } from '../../../domain/shared/ids'
+import { asEventId, asPhotoId } from '../../../domain/shared/ids'
 import { aGuest, aGuestbookEntry, anEvent, aPhoto, atPlus } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeAlbumBookDraftRepository } from '../../testing/fakeAlbumBookDraftRepository'
@@ -52,6 +52,7 @@ const world = () => {
   const deps = {
     events,
     clients,
+    photos,
     drafts: new FakeAlbumBookDraftRepository(),
     readFacts: makeReadBookFacts({ photos, reactions: new FakeReactionRepository(), guestbook }),
     measurer: new FakeBookTextMeasurer(),
@@ -95,7 +96,7 @@ describe('previewBookDraft', () => {
     expect(preview?.pages.find((p) => p.template === 'messages')).toMatchObject({
       messages: [{ text: 'Bravo', author: 'Zoë' }],
     })
-    expect(preview?.thanks.names).toEqual([{ name: 'Zoë', photoCount: 3 }])
+    expect(preview?.thanks.names).toEqual(['Zoë'])
   })
 })
 
@@ -104,5 +105,31 @@ describe('previewBookDraft, the event', () => {
     const result = await makePreviewBookDraft(world())({ eventId: asEventId('nobody') })
 
     expect(result.ok).toBe(false)
+  })
+})
+
+describe('previewBookDraft: the automatic points (spec 53, P2)', () => {
+  it('reads each photograph’s point with the draft', async () => {
+    const deps = world()
+    const created = await makeCreateBookDraft(deps)({
+      eventId: EVENT,
+      title: 'Livre',
+      subtitle: '',
+      style: 'magazine',
+      selection: { kind: 'all' },
+      showAuthors: true,
+      showCaptions: true,
+      includeGuestbook: false,
+      printVersion: false,
+      timeZone: 'Europe/Paris',
+    })
+    expect(created.ok).toBe(true)
+    for (const n of [1, 2, 3]) {
+      await deps.photos.setAutoFocal(EVENT, asPhotoId(`p${n}`), { x: 0.1, y: 0.1 })
+    }
+
+    const result = await makePreviewBookDraft(deps)({ eventId: EVENT })
+
+    expect(result.ok && result.value.cover.autoFocal).toEqual({ x: 0.3, y: 0.3 })
   })
 })

@@ -7,19 +7,24 @@ import type { BookTextMeasurer, TextMeasure, TextMeasureRequest } from '../ports
 export class FakeBookTextMeasurer implements BookTextMeasurer {
   readonly requests: TextMeasureRequest[] = []
 
-  heightOf(request: Parameters<BookTextMeasurer['heightOf']>[0]): number {
-    const perLine = Math.max(1, Math.floor(request.width / (request.size * 0.5)))
-    return Math.ceil(request.text.length / perLine) * request.size * 1.2
+  bodyWidth(_style: TextMeasureRequest['style'], text: string, size: number): number {
+    return text.length * size * 0.5
   }
 
   measure(request: TextMeasureRequest): TextMeasure {
     this.requests.push(request)
-    const fitsAt = (size: number): boolean => {
+    const heightAt = (size: number): number => {
       const perLine = Math.max(1, Math.floor(request.width / (size * 0.5)))
-      return Math.ceil(request.text.length / perLine) * size * 1.2 <= request.height
+      return Math.ceil(request.text.length / perLine) * size * 1.2
     }
-    if (fitsAt(request.size)) return { fit: 'ok', size: request.size }
-    if (fitsAt(request.floor)) return { fit: 'smaller', size: request.floor }
-    return { fit: 'overflow', size: request.floor }
+    const answer = (fit: TextMeasure['fit'], size: number): TextMeasure => ({
+      fit,
+      size,
+      height: heightAt(size),
+      lineHeight: size * 1.2,
+    })
+    if (heightAt(request.size) <= request.height) return answer('ok', request.size)
+    if (heightAt(request.floor) <= request.height) return answer('smaller', request.floor)
+    return answer('overflow', request.floor)
   }
 }

@@ -1,6 +1,6 @@
 import sharp, { type JpegOptions, type Sharp, type SharpOptions } from 'sharp'
 import type { BookFocal } from '../../../domain/book/bookDraft'
-import { extractRect } from '../../../domain/book/bookFocal'
+import { CENTRE_FOCAL, extractRect } from '../../../domain/book/bookFocal'
 import { printTarget } from '../../../domain/book/bookPrint'
 import {
   type Finish,
@@ -11,6 +11,7 @@ import {
   OUTPUT_SHARPEN_KERNEL,
 } from '../../../domain/book/bookRetouch'
 import { NIGHT_MEAN, RISO_TOKENS, toneLevel } from '../../../domain/book/bookRiso'
+import { KRAFT_FIBRE } from '../../../domain/book/bookKraft'
 
 /**
  * What the book asks of `sharp`: one photograph at a time, never anything global (`concurrency`,
@@ -97,9 +98,11 @@ const retouched = (pipeline: Sharp, finish: Finish): Sharp => {
 }
 
 /**
- * A photograph filling a box (`cover`, the interesting part kept: `attention`), at the box's own
- * pixel size, or with `print` at the box's size **unless the photograph has fewer pixels** (then at its own). `sharp` rotates
- * by the EXIF orientation first (the ingest baked it in already; the `rotate()` is a no-op there and a seat belt otherwise).
+ * A photograph filling a box (`cover`), at the box's own pixel size, or with `print` at the box's size **unless the
+ * photograph has fewer pixels** (then at its own). The region kept is the one of the box's shape nearest `focal`, the
+ * centre without one: the same region the preview shows (spec 53, P2; `domain/book/bookFocal.ts`). `sharp` rotates by
+ * the EXIF orientation first (the ingest baked it in already; the `rotate()` is a no-op there and a seat belt
+ * otherwise).
  */
 export const prepareCover = async (
   bytes: Uint8Array,
@@ -110,29 +113,14 @@ export const prepareCover = async (
   print = false,
   finish: Finish = NO_FINISH,
 ): Promise<Prepared> => {
-  const image = print || (focal !== undefined && focal !== null) ? await uprightSize(bytes, print) : null
-  if (focal === undefined || focal === null) {
-    const to =
-      print && image !== null ? printTarget(image, { width, height }, 'cover') : { width, height }
-    return toPrepared(
-      await retouched(
-          sharp(bytes, opening(print))
-            .rotate()
-            .resize(to.width, to.height, { fit: 'cover', position: 'attention' }),
-          finish,
-)
-        .jpeg(jpegOf(quality, print))
-        .toBuffer({ resolveWithObject: true }),
-    )
-  }
-  // The host aimed the crop (spec 47, 4.10): the region of the box's shape nearest its point, then the box's size.
-  const rect = extractRect(image ?? { width, height }, width / height, focal)
+  const image = (await uprightSize(bytes, print)) ?? { width, height }
+  const rect = extractRect(image, width / height, focal ?? CENTRE_FOCAL)
   const to = print ? printTarget(rect, { width, height }, 'cover') : { width, height }
   return toPrepared(
     await retouched(
-        sharp(bytes, opening(print)).rotate().extract(rect).resize(to.width, to.height, { fit: 'cover' }),
-        finish,
-)
+      sharp(bytes, opening(print)).rotate().extract(rect).resize(to.width, to.height, { fit: 'cover' }),
+      finish,
+    )
       .jpeg(jpegOf(quality, print))
       .toBuffer({ resolveWithObject: true }),
   )
@@ -232,10 +220,11 @@ export const kraftTexture = once(async () => {
   let state = 0x2545f491
   for (let i = 0; i < size * size; i += 1) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    const grain = (state >>> 24) % 28
-    raw[i * 3] = 205 - grain
-    raw[i * 3 + 1] = 180 - grain
-    raw[i * 3 + 2] = 140 - grain
+    const grain = (state >>> 24) % KRAFT_FIBRE.spread
+    const [red, green, blue] = KRAFT_FIBRE.base
+    raw[i * 3] = red - grain
+    raw[i * 3 + 1] = green - grain
+    raw[i * 3 + 2] = blue - grain
   }
   return sharp(raw, { raw: { width: size, height: size, channels: 3 } })
     .blur(0.8)

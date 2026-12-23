@@ -166,6 +166,9 @@ export type AlbumBookDto =
       readonly version: number
       /** The draft revision the book was validated from; `null` for an automatic book. */
       readonly fromDraftRevision: number | null
+      /** Photographs published since the finished book was made (spec 53, P4); `0` for any other state. */
+      readonly publishedSince: number
+      readonly messagesSince: number
       /** A finished book: the screen file, and the printer version's two when it was made. */
       readonly files?: {
         readonly screen: { readonly byteSize: number }
@@ -672,6 +675,92 @@ export interface BookPreviewLeadBoxDto {
   readonly h: number
 }
 
+/** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look: boxes in percent of the page, sizes in points. */
+export interface BookPreviewGuestbookPlainDto {
+  readonly heading: {
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly size: number
+    readonly lineHeight: number
+  } | null
+  readonly mark: {
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly size: number
+    readonly lineHeight: number
+  } | null
+  readonly align: 'left' | 'center'
+  readonly photo: {
+    readonly image: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly caption: {
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly size: number
+      readonly lineHeight: number
+    }
+    readonly captionText: string
+    readonly print: {
+      readonly frame: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tape: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tilt: number
+    } | null
+  } | null
+  readonly items: readonly {
+    readonly text: {
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly size: number
+      readonly lineHeight: number
+    }
+    readonly author: {
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly size: number
+      readonly lineHeight: number
+    } | null
+    readonly note: {
+      readonly frame: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tape: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tilt: number
+    } | null
+  }[]
+}
+
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
 export interface BookPreviewPageDto {
   /** The page's id in a draft (spec 47): only the draft preview names its pages. */
@@ -680,7 +769,10 @@ export interface BookPreviewPageDto {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhotoDto[]
+  /** The page writes first names only under its photographs: no caption, mission or hearts. */
+  readonly namesOnly?: boolean
   readonly hourFoot: BookPreviewHourFootDto | null
+  readonly folio: BookPreviewFolioDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {
     readonly x: number
@@ -689,8 +781,10 @@ export interface BookPreviewPageDto {
     readonly h: number
     readonly contain: boolean
     readonly hero: boolean
-    /** The centre of the crop the host chose (0 to 1); `null`: the book's own crop. */
+    /** The centre of the crop the host chose (0 to 1); `null`: `autoFocal`. */
     readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    /** Spec 53: the point to crop around without a host's one; `null`: the centre, or a print held whole. */
+    readonly autoFocal?: { readonly x: number; readonly y: number } | null
     /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
     readonly caption: {
       readonly room: number
@@ -735,6 +829,10 @@ export interface BookPreviewPageDto {
       readonly h: number
     }
   }[]
+  /** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look: boxes in percent of the page, sizes in points. */
+  /** The photograph `guestbookPlain.photo` places. */
+  readonly messagePhoto?: BookPreviewPhotoDto
+  readonly guestbookPlain?: BookPreviewGuestbookPlainDto
   readonly circled: readonly string[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
   readonly empties: readonly {
@@ -826,6 +924,25 @@ export type CurveShape =
       readonly noBreak?: boolean
     }
 
+/** Spec 53, P8: the last page as the photograph of the evening takes it. Boxes in percent of the page. */
+export interface BookPreviewClosingDto {
+  readonly photo: BookPreviewPhotoDto
+  /** Shown whole on paper, rather than cropped to the edges. */
+  readonly contain: boolean
+  readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly autoFocal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  readonly foot: { readonly kind: 'shade' | 'paper'; readonly top: number }
+  readonly rows: readonly {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly role: 'title' | 'body' | 'authors'
+    readonly size: number
+    readonly floor: number
+    readonly align: 'left' | 'center' | 'right'
+  }[]
+}
+
 /** Spec 49, PR 5: the hour in the foot of a page, as the PDF sets it. */
 export interface BookPreviewHourFootDto {
   readonly text: string
@@ -834,6 +951,19 @@ export interface BookPreviewHourFootDto {
   readonly color: string
   readonly align: 'left' | 'center' | 'right'
   readonly kicker: boolean
+}
+
+/** Spec 53, P6: the number and name in the foot of a page, as the PDF sets them. */
+export interface BookPreviewFolioDto {
+  readonly number: string
+  readonly title: string | null
+  readonly side: 'left' | 'right'
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  readonly size: number
+  readonly minSize: number
+  readonly gap: number
+  readonly numberColor: string
+  readonly titleColor: string
 }
 
 /** Spec 49, PR 5: the evening's curve, drawn by the preview as the PDF draws it. */
@@ -866,6 +996,42 @@ export interface BookPreviewRisoDto {
   readonly light: boolean
   readonly shadow: string
   readonly overlap: string
+}
+
+export interface BookPreviewCoverBoxDto {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+/** Spec 53, P11: the geometry of a front cover whose title, rule and date are one block, in percent of the page. */
+export interface BookPreviewFrontCoverDto {
+  readonly kind: 'classic' | 'noir' | 'planche'
+  readonly photo: BookPreviewCoverBoxDto | null
+  readonly title: BookPreviewCoverBoxDto
+  readonly titleSize: number
+  readonly titleMin: number
+  readonly subtitleSize: number
+  readonly subtitleMin: number
+  readonly strips: readonly BookPreviewCoverBoxDto[]
+  readonly frames: readonly BookPreviewCoverBoxDto[]
+}
+
+/** A photograph of the roll or of the back cover, with the points it is cropped on, as `cover.focal` and `autoFocal`. */
+export interface BookPreviewCoverPhotoDto extends BookPreviewPhotoDto {
+  readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly autoFocal?: { readonly x: number; readonly y: number } | null
+}
+
+/** The back cover's photograph, and the boxes it moves: the title, or the list or date beside it. */
+export interface BookPreviewBackCoverDto {
+  readonly photo: BookPreviewCoverPhotoDto
+  readonly layout: {
+    readonly photo: BookPreviewCoverBoxDto
+    readonly title: BookPreviewCoverBoxDto | null
+    readonly aside: BookPreviewCoverBoxDto | null
+  }
 }
 
 /** What La Gazette prints around the plan's figures (`BookPreviewGazette` of the use case). */
@@ -937,11 +1103,23 @@ export interface BookPreviewDto {
     }
     readonly ink: string
     readonly tileUrls: readonly string[]
+    /** Spec 53: how each of `tileUrls` is cropped to its square, in the same order. */
+    readonly tileCrops?: readonly {
+      readonly width: number
+      readonly height: number
+      readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    }[]
   } | null
   readonly cover: {
     readonly title: string
     readonly subtitle: string
     readonly photo: BookPreviewPhotoDto
+    readonly front: BookPreviewFrontCoverDto | null
+    readonly roll: readonly BookPreviewCoverPhotoDto[]
+    readonly back: BookPreviewBackCoverDto | null
+    /** The host's crop of the cover photograph; `null`: `autoFocal`. */
+    readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    readonly autoFocal?: { readonly x: number; readonly y: number } | null
   }
   readonly pages: readonly BookPreviewPageDto[]
   readonly pageCount: number
@@ -955,6 +1133,8 @@ export interface BookPreviewDto {
     readonly subtitle: string
     readonly firstPage: number
     readonly brief: readonly string[]
+    /** La Gazette's front page: the section's hours and count, without the place. */
+    readonly gridSubtitle?: string
     readonly series: string
     readonly stickers: string
   }[]
@@ -992,11 +1172,30 @@ export interface BookPreviewDto {
   readonly curve: BookPreviewCurveDto | null
   readonly hourFooter: boolean
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
+  /** Spec 53, P8: the names on the lines the PDF sets them on (sorted, no counts). */
   readonly thanks: {
     readonly heading: string
-    readonly names: readonly { readonly name: string; readonly photoCount: number }[]
+    readonly headingBox: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly names: readonly string[]
+    readonly size: number
+    readonly align: 'left' | 'center'
+    readonly lines: readonly {
+      readonly text: string
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+    }[]
   }
   readonly closingNotes: readonly string[]
+  readonly closing: BookPreviewClosingDto | null
   readonly endNote?: {
     readonly text: string
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }

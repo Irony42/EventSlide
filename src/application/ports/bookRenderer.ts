@@ -1,3 +1,4 @@
+import type { AutoFocal } from '../../domain/photos/autoFocal'
 import type { BookPrintPreset } from '../../domain/book/bookPrintPresets'
 import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { GuestbookObject } from '../../domain/book/bookGuestbook'
@@ -27,12 +28,30 @@ export interface PageTexts {
     readonly aspect: number | null
     readonly words: readonly { readonly text: string; readonly author: string | null }[]
   }
+  /** Spec 53, P7: the photograph of the guest under a message alone on its page; absent or `null`: none. */
+  readonly messagePhoto?: {
+    readonly photoId: PhotoId
+    readonly width: number
+    readonly height: number
+    readonly caption: string
+  } | null
   /** The `thanks` page: who took how many photographs of the book; empty when authors are off. */
   readonly photographers: readonly { readonly name: string; readonly photoCount: number }[]
 }
 
 /** Which rendition the renderer draws from: the printer version wants the original's pixels where a box is big. */
 export type PhotoSource = 'display' | 'original'
+
+/** The photograph that closes the book (`closingPhotoOf`), with the words its line is made of. */
+export interface ClosingPhoto {
+  readonly id: PhotoId
+  readonly width: number
+  readonly height: number
+  /** `null` when names are off or the guest has none. */
+  readonly author: string | null
+  /** The hour it arrived, in the book's zone. */
+  readonly time: string
+}
 
 /**
  * Everything the renderer needs to draw a book and nothing else: **it decides nothing**. The plan
@@ -74,6 +93,9 @@ export interface BookRenderInput {
     readonly title: string
     readonly subtitle: string
     readonly photoId: PhotoId | null
+    /** Spec 53, P11: the frames of the roll-of-film cover and the photograph of the back, from `coverPhotosOf`. */
+    readonly roll?: readonly PhotoId[]
+    readonly backPhotoId?: PhotoId | null
     /** The cover photograph's first name (`null` when names are off) and hour, for the Collection cover sticker. */
     readonly photoAuthor?: string | null
     readonly photoTime?: string | null
@@ -84,6 +106,11 @@ export interface BookRenderInput {
    * above are the effective ones: the caller has chosen the host's over the options'.
    */
   readonly host?: BookHostTexts
+  /**
+   * Spec 53, P2: the points of interest of the photographs that have one, as stored (the renderer turns them into a crop
+   * point with `usedFocal`). Absent or short of an id: that photograph is cropped around its centre.
+   */
+  readonly autoFocal?: Readonly<Record<string, AutoFocal>>
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
   /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */
@@ -105,6 +132,8 @@ export interface BookRenderInput {
     readonly videosNote: string | null
     readonly voicesNote: string | null
     readonly extraMessagesNote: string | null
+    /** Spec 53, P8: absent or `null`, the last page holds no photograph. */
+    readonly lastPhoto?: ClosingPhoto | null
   }
 }
 

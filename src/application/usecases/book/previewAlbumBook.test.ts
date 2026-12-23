@@ -331,9 +331,9 @@ describe('previewAlbumBook', () => {
     it('thanks the photographers by name, and anonymously when names are off', async () => {
       world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
       seed({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
-      expect((await preview()).thanks).toEqual({
+      expect((await preview()).thanks).toMatchObject({
         heading: 'Merci à nos 1 photographes',
-        names: [{ name: 'Zoë', photoCount: 1 }],
+        names: ['Zoë'],
       })
       expect((await preview({ showAuthors: false })).thanks.heading).toBe(
         'Merci aux 1 photographes de la soirée',
@@ -653,5 +653,15 @@ describe('previewAlbumBook: the invitation’s programme (spec 47, PR 6)', () =>
     seedMany(30)
     const book = await preview()
     expect(book.textOrigins).toEqual({})
+  })
+})
+
+describe('previewAlbumBook: the automatic points (spec 53, P2)', () => {
+  it('shows each photograph’s point on the slot that crops it', async () => {
+    seed({ id: 'p1', createdAt: atPlus(0), autoFocal: { x: 0.1, y: 0.1 } })
+
+    const book = await preview({ style: 'magazine' })
+
+    expect(book.cover.autoFocal).toEqual({ x: 0.3, y: 0.3 })
   })
 })

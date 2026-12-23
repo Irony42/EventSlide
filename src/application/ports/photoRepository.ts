@@ -1,3 +1,4 @@
+import type { AutoFocal } from '../../domain/photos/autoFocal'
 import type { PhotoCapRefusal, StorageRefusal } from '../../domain/events/admission'
 import type { Photo, PhotoReview } from '../../domain/photos/photo'
 import type { PhotoStatus } from '../../domain/photos/photoStatus'
@@ -141,6 +142,12 @@ export interface PhotoLocation {
   readonly takenDownAt: Date | null
 }
 
+/** A photograph the backfill has yet to look at (spec 53, P2). */
+export interface AwaitingAutoFocal {
+  readonly id: PhotoId
+  readonly contentHash: ContentHash
+}
+
 export interface PhotoRepository {
   /**
    * One photograph of the event. **The rehearsal's photograph is not found** unless the reader says
@@ -228,6 +235,12 @@ export interface PhotoRepository {
    * count, never a walk through the album. A photograph the operator took down is not counted.
    */
   countPublishedPhotos(eventId: EventId): Promise<number>
+
+  /**
+   * The same photographs, only those that joined the album **after** `since`: sent after it, or approved after it.
+   * It is what a book frozen at `since` does not hold (spec 53, P4).
+   */
+  countPublishedPhotosSince(eventId: EventId, since: Date): Promise<number>
 
   /** Drives the event byte quota. */
   totalBytes(eventId: EventId): Promise<number>
@@ -324,6 +337,24 @@ export interface PhotoRepository {
    * `published`. A taken-down row keeps its star but is not found here, as everywhere else.
    */
   setHighlighted(eventId: EventId, photoId: PhotoId, at: Date | null): Promise<boolean>
+
+  /**
+   * Records the point of interest of a photograph (spec 53, P2), scoped by event. Nothing for a row that is not there.
+   * `save` and `updateStatuses` never write it.
+   */
+  setAutoFocal(eventId: EventId, photoId: PhotoId, point: AutoFocal): Promise<void>
+
+  /**
+   * The photographs of the event still without a point: stills only, a rehearsal's left out. What the backfill works
+   * through, oldest first.
+   */
+  listAwaitingAutoFocal(eventId: EventId): Promise<readonly AwaitingAutoFocal[]>
+
+  /**
+   * The events that still hold such a photograph: the backfill's way across events, like
+   * {@link PhotoRepository.listEventsHoldingTest}. It answers event ids only.
+   */
+  listEventsAwaitingAutoFocal(): Promise<readonly EventId[]>
 
   /** How many favourites the event has: starred, published, not taken down. */
   countHighlighted(eventId: EventId): Promise<number>

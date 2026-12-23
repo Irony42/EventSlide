@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import { Dialog } from '../../../design-system/components/Dialog'
 import { Notice } from '../../../design-system/components/Notice'
 import { useToast } from '../../../design-system/components/useToast'
 import type { ThemeAmbiance } from '../../../lib/api/dto'
@@ -16,7 +15,8 @@ import {
   useRequestAlbumBook,
   type AlbumBookRead,
 } from '../hooks/useAlbumBook'
-import { BookBuild } from './BookBuild'
+import { BookBigView } from './BookBigView'
+import { BookActions, BookEditEntry, BookState } from './BookBuild'
 import { BookEditor } from './BookEditor'
 import { BookSettings } from './BookSettings'
 import { BookViewer, type BookViewerFocus } from './BookViewer'
@@ -28,6 +28,7 @@ import {
   type BookLimits,
   type LookAt,
 } from './bookOptions'
+import { outdatedReasons, settingsAsMade } from './bookOutdated'
 import { useBookPreview } from './useBookPreview'
 import styles from './BookPage.module.css'
 import { useInsideEventLayout } from '../../../app/eventChrome'
@@ -145,8 +146,20 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
   const empty = preview.code === 'book.empty'
   const ready = !empty && choices.title.trim() !== ''
 
-  const submit = (submitted: FormEvent) => {
-    submitted.preventDefault()
+  const outdated =
+    book.status === 'done'
+      ? outdatedReasons({
+          made: settingsAsMade(book.options, limits),
+          shown: optionsOf(choices, limits),
+          pagesEdited: false,
+          // « Revenir au livre automatique » leaves the PDF of the pages edited by hand on the server.
+          handPages: book.fromDraftRevision !== null && book.fromDraftRevision > 1,
+          publishedSince: book.publishedSince,
+          messagesSince: book.messagesSince,
+        })
+      : []
+
+  const make = () => {
     if (!ready) return
     void request.run('request', slug, { ...asked, printVersion, autoRetouch }).then((result) => {
       if (!result.ok) {
@@ -155,6 +168,11 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
       }
       reload()
     })
+  }
+
+  const submit = (submitted: FormEvent) => {
+    submitted.preventDefault()
+    make()
   }
 
   const openDraft = () => {
@@ -198,6 +216,7 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
 
       <div className={styles['grid']}>
         <form className={styles['settings']} onSubmit={submit} noValidate>
+          <BookState slug={slug} book={book} outdated={outdated} />
           <div className={styles['fields']}>
             <BookSettings
               choices={choices}
@@ -206,15 +225,16 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
               onChange={change}
             />
           </div>
+          <BookEditEntry book={book} ready={ready} editing={makeDraft.busy} onEdit={openDraft} />
           <div className={styles['action']}>
-            <BookBuild
+            <BookActions
               slug={slug}
               book={book}
+              outdated={outdated}
               ready={ready}
               busy={request.busy}
+              onRebuild={make}
               onDelete={() => setDeleting(true)}
-              onEdit={openDraft}
-              editing={makeDraft.busy}
             />
           </div>
         </form>
@@ -287,25 +307,18 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
         </section>
       </div>
 
-      <Dialog
-        open={big}
-        title={t.bookPage.previewLabel}
-        onClose={() => setBig(false)}
-        className={styles['bigDialog']}
-      >
+      <BookBigView open={big} onClose={() => setBig(false)}>
         {viewer === null ? null : (
-          <div className={styles['bigViewer']}>
-            <BookViewer
-              preview={viewer}
-              face={face}
-              onFace={setFace}
-              focus={focus}
-              settled={!preview.pending}
-              strip={false}
-            />
-          </div>
+          <BookViewer
+            preview={viewer}
+            face={face}
+            onFace={setFace}
+            focus={focus}
+            settled={!preview.pending}
+            strip={false}
+          />
         )}
-      </Dialog>
+      </BookBigView>
 
       <ConfirmDialog
         open={deleting}

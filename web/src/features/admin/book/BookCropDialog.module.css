@@ -80,6 +80,10 @@
   font-size: var(--text-sm);
 }
 
+.zoom input {
+  min-block-size: var(--touch-min);
+}
+
 .zoom output {
   text-align: end;
   font-variant-numeric: tabular-nums;

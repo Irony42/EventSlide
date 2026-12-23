@@ -230,6 +230,8 @@ describe('buildNextAlbumBook', () => {
         title: 'Fête de Léa',
         subtitle: '14 juin 2026',
         photoId: 'p1',
+        roll: [],
+        backPhotoId: null,
         photoAuthor: null,
         photoTime: '23 h 00',
       })
@@ -237,10 +239,28 @@ describe('buildNextAlbumBook', () => {
         videosNote: null,
         voicesNote: null,
         extraMessagesNote: null,
+        lastPhoto: expect.objectContaining({ author: null }),
       })
       expect(input?.timeZone).toBe('Europe/Paris')
       expect(input?.printPages).toBeNull()
       expect(input?.plan.selectedCount).toBe(1)
+    })
+
+    it('hands the renderer the roll of film and the back photograph, without what was removed (spec 53, P11)', async () => {
+      for (let index = 0; index < 14; index += 1) {
+        await seedPhoto({ id: `p-${index + 10}`, createdAt: atPlus(index * 120_000) })
+      }
+      await seedPhoto({ id: 'hidden', status: 'hidden', createdAt: atPlus(30 * 120_000) })
+      await askForBook({ style: 'planche' })
+
+      await world.build()
+
+      const cover = world.renderer.books[0]!.input.cover
+      expect(cover.roll).toHaveLength(12)
+      expect(cover.roll).toContain(cover.photoId)
+      expect(cover.roll).not.toContain('hidden')
+      const last = cover.photoId === 'p-23' ? 'p-22' : 'p-23'
+      expect(cover.backPhotoId).toBe(last)
     })
 
     it('hands the renderer the cover and the opener the host chose, over the style’s own (spec 49, PR 2)', async () => {
@@ -1007,6 +1027,28 @@ describe('buildNextAlbumBook', () => {
         expect(anonymous).toEqual([null])
       })
 
+      it('gives a message alone on its page the photograph of the same guest, only with names', async () => {
+        world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+        await photosOf(3)
+        world.guestbook.seed(written('m1', 5))
+        await askForBook({ includeGuestbook: true, showAuthors: true })
+        await world.build()
+        const shown = world.renderer.books[0]?.texts.flatMap((t) =>
+          t.messagePhoto ? [t.messagePhoto] : [],
+        )
+
+        world.renderer.books.length = 0
+        await askForBook({ includeGuestbook: true, showAuthors: false }, atPlus(10_000_000))
+        await world.build()
+        const anonymous = world.renderer.books[0]?.texts.flatMap((t) =>
+          t.messagePhoto ? [t.messagePhoto] : [],
+        )
+
+        expect(shown).toHaveLength(1)
+        expect(shown?.[0]?.caption).toContain('Une photo de Zoë, ')
+        expect(anonymous).toEqual([])
+      })
+
       it('says how many messages are left in the album export when the book holds the first 60', async () => {
         await photosOf(3)
         for (let index = 0; index < 65; index += 1) {
@@ -1381,6 +1423,47 @@ describe('buildNextAlbumBook', () => {
 
       const thanks = world.renderer.books[0]?.texts.flatMap((t) => t.photographers)
       expect(thanks).toEqual([{ name: 'Léa', photoCount: 1 }])
+    })
+
+    /** Two photographs big enough for a whole page, the later one by `guest-1`. */
+    const twoBigPhotos = async (): Promise<void> => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoé' }))
+      for (const n of [1, 2]) {
+        await seedPhoto({
+          id: `big-${n}`,
+          author: { kind: 'guest', id: 'guest-1' },
+          createdAt: atPlus(n * 60_000),
+          width: 3000,
+          height: 2250,
+        })
+      }
+    }
+
+    it('gives the last page the last photograph of the evening, with who took it and when', async () => {
+      await twoBigPhotos()
+      await askForBook({ showAuthors: true }, atPlus(10_000_000))
+
+      await world.build()
+
+      expect(world.renderer.books[0]?.input.closing.lastPhoto).toMatchObject({
+        id: 'big-2',
+        width: 3000,
+        height: 2250,
+        author: 'Zoé',
+        time: expect.stringMatching(/h/),
+      })
+    })
+
+    it('names nobody under the last photograph when names are off', async () => {
+      await twoBigPhotos()
+      await askForBook({ showAuthors: false }, atPlus(10_000_000))
+
+      await world.build()
+
+      expect(world.renderer.books[0]?.input.closing.lastPhoto).toMatchObject({
+        id: 'big-2',
+        author: null,
+      })
     })
 
     it('lists nobody on the thanks page when names are off', async () => {
