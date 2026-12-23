@@ -21,7 +21,7 @@ export interface GuestbookPanelProps {
  */
 export function GuestbookPanel({ slug, canDecide }: GuestbookPanelProps) {
   const t = useTranslations()
-  const { statusLabel, formatDate, copyId, anonymous } = useGuestbookRowFormat()
+  const { statusLabel, formatDate, anonymous } = useGuestbookRowFormat()
   const queue = useGuestbookQueue(slug)
 
   return (
@@ -68,14 +68,6 @@ export function GuestbookPanel({ slug, canDecide }: GuestbookPanelProps) {
                           <Badge tone={GUESTBOOK_STATUS_TONE[item.status]}>
                             {statusLabel(item.status)}
                           </Badge>
-                          <button
-                            type="button"
-                            className={styles['id']}
-                            onClick={() => copyId(item.id)}
-                            aria-label={`${t.guestbookHost.copyId}: ${item.id}`}
-                          >
-                            {item.id}
-                          </button>
                         </p>
                       </li>
                     )
