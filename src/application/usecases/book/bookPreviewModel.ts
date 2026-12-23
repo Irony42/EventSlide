@@ -1,3 +1,4 @@
+import type { Folio } from '../../../domain/book/bookFolio'
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
 import type { Endpapers } from '../../../domain/book/bookEndpapers'
@@ -57,6 +58,8 @@ export interface BookPreviewPage {
   readonly photos: readonly BookPreviewPhoto[]
   /** Spec 49, PR 5: the hour in the foot of this page (the host asked for it, and the page is one that carries it), or `null`. */
   readonly hourFoot: HourFoot | null
+  /** Spec 53, P6: the number of the page and the name of its part of the book; `null` on a page that carries none. */
+  readonly folio: Folio | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly (PreviewBox & {
     readonly contain: boolean

@@ -789,6 +789,7 @@ export const aPreviewPage = (
   chapter: null,
   photos,
   hourFoot: null,
+  folio: null,
   slots,
   boxes,
   messages: [],

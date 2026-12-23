@@ -647,6 +647,7 @@ export interface BookPreviewPageDto {
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhotoDto[]
   readonly hourFoot: BookPreviewHourFootDto | null
+  readonly folio: BookPreviewFolioDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {
     readonly x: number
@@ -798,6 +799,19 @@ export interface BookPreviewHourFootDto {
   readonly color: string
   readonly align: 'left' | 'center' | 'right'
   readonly kicker: boolean
+}
+
+/** Spec 53, P6: the number and name in the foot of a page, as the PDF sets them. */
+export interface BookPreviewFolioDto {
+  readonly number: string
+  readonly title: string | null
+  readonly side: 'left' | 'right'
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  readonly size: number
+  readonly minSize: number
+  readonly gap: number
+  readonly numberColor: string
+  readonly titleColor: string
 }
 
 /** Spec 49, PR 5: the evening's curve, drawn by the preview as the PDF draws it. */

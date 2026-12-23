@@ -472,3 +472,23 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
     expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
   })
 })
+
+describe('presentBookPages, the number at the foot of a page (spec 53, P6)', () => {
+  it('gives each numbered page the number the contents page would print, with the hour on its line', () => {
+    const { draft, input } = draftCase(3, 'classique', {
+      includeGuestbook: false,
+      hourFooter: true,
+    })
+    const { preview } = present(draft, input.photos, emptyEdits())
+    let number = 1
+    for (const page of preview.pages) {
+      if (page.folio !== null) {
+        expect(page.folio.number).toBe(String(number))
+        if (page.hourFoot !== null) expect(page.hourFoot.box.y).toBe(page.folio.box.y)
+      }
+      number += page.span
+    }
+    expect(preview.pages.filter((page) => page.folio !== null).length).toBeGreaterThan(0)
+    expect(preview.pages.find((page) => page.template === 'title')!.folio).toBeNull()
+  })
+})

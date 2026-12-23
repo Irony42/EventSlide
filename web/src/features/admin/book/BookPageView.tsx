@@ -44,6 +44,7 @@ import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
+import { Folio } from './BookFolio'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
@@ -146,6 +147,7 @@ const content = (context: Context, sheet: Sheet): ReactNode => {
         <>
           <PlanPage context={context} page={sheet.page} half={sheet.half} />
           {sheet.page.hourFoot == null ? null : <HourFoot foot={sheet.page.hourFoot} />}
+          {sheet.page.folio == null ? null : <Folio folio={sheet.page.folio} />}
         </>
       )
   }

@@ -1,3 +1,4 @@
+import { folioEntriesOf, folioOf } from '../../../domain/book/bookFolio'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
@@ -189,7 +190,9 @@ export const presentBookPages = (
   )
   let leafSeen = 0
   let messagesSeen = false
-  const pages: BookPreviewPage[] = plan.pages.map((page) => {
+  // Spec 53, P6: the foot of each page, as the PDF prints it.
+  const folios = folioEntriesOf(plan, language, host, facts.programme)
+  const pages: BookPreviewPage[] = plan.pages.map((page, planAt) => {
     const isMessages = page.template === 'messages'
     const first = isMessages && !messagesSeen
     if (isMessages) messagesSeen = true
@@ -251,8 +254,16 @@ export const presentBookPages = (
               style,
               resolveBookColours(options.style, facts.accentHue),
               photos[firstSlotOf(page.slots, numbers.photoNumbers)]?.time,
+              folios[planAt]!.number,
             )
           : null,
+      folio: folioOf(
+        page,
+        folios[planAt]!,
+        style,
+        resolveBookColours(options.style, facts.accentHue),
+        options.hourFooter === true,
+      ),
       circled: page.circled ?? [],
       sheet:
         page.template === 'contactSheet' && chapter !== undefined
