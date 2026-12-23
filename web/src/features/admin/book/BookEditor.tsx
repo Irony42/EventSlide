@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import { Dialog } from '../../../design-system/components/Dialog'
 import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
 import type { ToastOptions } from '../../../design-system/components/toastContext'
@@ -13,6 +12,7 @@ import { formatWhen } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { Downloads } from '../AlbumBookPanel'
+import { BookBigView } from './BookBigView'
 import { BookCropDialog } from './BookCropDialog'
 import { BookDraftSettings } from './BookDraftSettings'
 import { BookFullscreen } from './BookFullscreen'
@@ -30,8 +30,8 @@ import { BookValidateDialog } from './BookValidateDialog'
 import { BookViewer } from './BookViewer'
 import { faceOfPageId, faceOfText, marksOf, placeOf } from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
+import { revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
-import pageStyles from './BookPage.module.css'
 import styles from './BookEditor.module.css'
 
 type Tab = 'settings' | 'proof' | 'edit' | 'texts'
@@ -89,7 +89,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     const editor = stage?.closest('[data-book-editor]')
     if (stage === null || editor === null || editor === undefined || editor.clientWidth > 40 * 16)
       return
-    stage.scrollIntoView?.({ block: 'start' })
+    revealPage(stage, editor)
   }, [])
   const keepPageInView = useCallback(
     (event: { target: EventTarget }): void => {
@@ -268,19 +268,56 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     [run, e, place],
   )
 
+  // Chosen with the keyboard, a photograph hands the focus to its sheet; put down, the sheet hands it back.
+  const focusSheet = useRef(false)
+  const openedFrom = useRef<{ photo: string; page: string | null } | null>(null)
+  const sheetShown = place !== null
+  useEffect(() => {
+    if (selected !== null) {
+      openedFrom.current = { photo: selected, page: selectedPage }
+      // The full screen's tools take the focus themselves, once they have their place.
+      if (!focusSheet.current || !sheetShown || fsActive) return
+      focusSheet.current = false
+      sideRef.current?.querySelector<HTMLElement>('[data-book-sheet]')?.focus()
+      return
+    }
+    focusSheet.current = false
+    const from = openedFrom.current
+    openedFrom.current = null
+    // Only a focus the sheet took away with it: one that is somewhere else stays where the host put it.
+    if (from === null || document.activeElement !== document.body) return
+    const stage = fsActive
+      ? document.querySelector<HTMLElement>('[data-book-fullscreen]')
+      : stageRef.current
+    const back =
+      Array.from(stage?.querySelectorAll<HTMLElement>('button[data-photo]') ?? []).find(
+        (node) =>
+          node.dataset['photo'] === from.photo &&
+          (from.page === null || node.dataset['page'] === from.page),
+      ) ?? stage?.querySelector<HTMLElement>('[aria-roledescription="carousel"]')
+    back?.focus({ preventScroll: true })
+  }, [selected, selectedPage, sheetShown, fsActive])
+
+  const claimFocus = useCallback((): boolean => {
+    const wanted = focusSheet.current
+    focusSheet.current = false
+    return wanted
+  }, [])
+
   const edit: PageEdit | undefined = useMemo(() => {
     if (locked || marks === null) return undefined
     return {
       selected,
       moving: mode === 'move',
       marks: marks.photos,
-      onPick: (at, photoId) => {
+      onPick: (at, photoId, byKeyboard) => {
         if (mode === 'move' && place !== null) {
           setMode(null)
           void swap({ page: place.pageId, slot: place.slot }, at)
           return
         }
         // Touching the photograph that is open puts its sheet down.
+        focusSheet.current = byKeyboard === true
         select(photoId === selected && tab === 'edit' ? null : photoId, at.page)
       },
       onDrop: (from, to) => void swap(from, to),
@@ -420,6 +457,15 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           busy: d.saving,
           mode,
           onReplace: () => {
+            // Nothing left out to bring in: the replacement is an exchange with a photograph of the book (a
+            // mission's photograph cannot be exchanged, so there the sentence says why nothing happens).
+            if (draft.tray.total === 0) {
+              const { template } = place.page
+              if (template === 'missionOpen' || template === 'missionSheet')
+                toast.show(e.replaceNothing, { tone: 'warning' })
+              else setMode('move')
+              return
+            }
             setMode('replace')
             setTrayOpen(true)
           },
@@ -514,7 +560,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   return (
     <div className={styles['editor']} data-book-editor>
       <header className={styles['top']} hidden={fsActive}>
-        <div className={styles['headline']}>
+        <div className={styles['headline']} data-book-head>
           <h1 className={styles['title']}>{t.admin.book}</h1>
           <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
             {d.saving ? e.saving : e.saved}
@@ -553,7 +599,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             </div>
           )}
         </div>
-        <div className={styles['tabs']} role="tablist" aria-label={e.tabsLabel}>
+        <div
+          className={styles['tabs']}
+          role="tablist"
+          aria-label={e.tabsLabel}
+          // A validated book is only read: the tabs would all show the same card.
+          hidden={locked}
+        >
           {(['settings', 'proof', 'edit', 'texts'] as const).map((id) => (
             <button
               key={id}
@@ -610,13 +662,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
       <div
         className={styles['body']}
         hidden={fsActive}
-        data-tab={tab}
+        data-tab={locked ? 'proof' : tab}
         data-panel={tab === 'edit' && !locked ? 'inspector' : 'column'}
         data-sheet={tab === 'edit' && place !== null && !locked ? 'open' : 'closed'}
       >
         <BookInspector
           open={inspectorOpen}
-          labelledBy={`book-tab-${tab}`}
+          labelledBy={locked ? null : `book-tab-${tab}`}
           panelRef={sideRef}
           className={styles['side']}
           onFocusCapture={keepPageInView}
@@ -728,7 +780,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 settled={d.settled}
                 strip
                 compact
-                foldOnPhone={tab === 'settings' || tab === 'texts'}
+                foldOnPhone={!locked && (tab === 'settings' || tab === 'texts')}
                 trailing={statusLine}
                 edit={edit}
                 pageMarks={marks.pages}
@@ -795,6 +847,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
           onValidate={() => setValidating(true)}
           sheet={sheetProps}
+          claimFocus={claimFocus}
           hiddenMissions={hiddenMissions}
           onRestoreMission={(missionId) =>
             void run({ op: 'restoreMission', missionId }, e.missionRestored)
@@ -836,24 +889,11 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         onClose={() => setValidating(false)}
       />
 
-      <Dialog
-        open={big}
-        title={t.bookPage.previewLabel}
-        onClose={() => setBig(false)}
-        className={pageStyles['bigDialog']}
-        footer={
-          // The cross at the top is small and pale on a phone: a labelled button at the foot closes it as well.
-          <Button variant="secondary" onClick={() => setBig(false)}>
-            {t.app.close}
-          </Button>
-        }
-      >
+      <BookBigView open={big} onClose={() => setBig(false)}>
         {preview === null ? null : (
-          <div className={pageStyles['bigViewer']}>
-            <BookViewer preview={preview} face={face} onFace={setFace} strip={false} />
-          </div>
+          <BookViewer preview={preview} face={face} onFace={setFace} strip={false} />
         )}
-      </Dialog>
+      </BookBigView>
 
       <ConfirmDialog
         open={reverting}

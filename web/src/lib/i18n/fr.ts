@@ -6912,6 +6912,10 @@ export const fr = {
     resolutionBlock: 'Trop petite pour cette place',
     replaceHint: 'Remplacer\u00a0: choisissez une photo ci-dessous.',
     moveHint: 'Échanger\u00a0: touchez la photo avec laquelle l’échanger.',
+    replaceBySwap:
+      'Toutes vos photos sont déjà dans le livre\u00a0: touchez celle avec laquelle l’échanger.',
+    replaceNothing:
+      'Toutes vos photos sont déjà dans le livre\u00a0: aucune ne peut prendre cette place.',
     cancel: 'Annuler',
     actions: 'Actions',
     replace: 'Remplacer…',
