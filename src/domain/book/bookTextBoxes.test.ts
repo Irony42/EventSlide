@@ -213,6 +213,12 @@ describe('the boxes of the covers and openers the host chose (spec 49, PR 2)', (
     },
   )
 
+  it('borrows the whole box of another style for a cover that style still draws the same', () => {
+    expect(hostTextSpec('noir', 'title', { cover: 'masthead', chapterOpener: 'glassine' })).toEqual(
+      hostTextSpec('gazette', 'title'),
+    )
+  })
+
   it.each(['hour', 'tab'] as const)('measures a chapter in the box of the %s opener', (opener) => {
     const spec = hostTextSpec('planche', 'chapter:0:title', {
       cover: 'roll',

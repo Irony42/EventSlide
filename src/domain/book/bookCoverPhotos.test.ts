@@ -80,6 +80,22 @@ describe('the roll of the Planche-contact cover (spec 53, P11)', () => {
   })
 })
 
+describe('a book without a cover photograph or an order of arrival (spec 53, P11)', () => {
+  it('fills the roll from the chapters alone when there is no cover photograph', () => {
+    const roll = pickRollPhotos(threeChapters(), null, rank)
+
+    expect(roll).toHaveLength(ROLL_FRAMES)
+    expect(roll).toContain(id(1))
+  })
+
+  it('puts a photograph of unknown arrival after the ranked ones on the roll, and before them for the back', () => {
+    const plan = planOf([page(0, [id(300), id(2), id(301)])])
+
+    expect(pickRollPhotos(plan, null, rank)).toEqual([id(2), id(300), id(301)])
+    expect(pickBackPhoto(plan, null, rank)).toBe(id(2))
+  })
+})
+
 describe('the photograph of the back cover (spec 53, P11)', () => {
   it('is the last of the evening that is not already the cover', () => {
     expect(pickBackPhoto(threeChapters(), id(60), rank)).toBe(id(59))

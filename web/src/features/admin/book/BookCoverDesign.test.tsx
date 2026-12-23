@@ -67,6 +67,55 @@ describe('the front cover of the style (spec 53, P11)', () => {
   })
 })
 
+describe('each cover in the colours and mounts of its style (spec 53, P11)', () => {
+  const base = aBookPreview()
+
+  it.each(['classic', 'noir', 'planche'] as const)(
+    'draws the %s front cover with its title and date',
+    (kind) => {
+      draw(withCover({ front: front(kind) }), 'cover')
+
+      expect(screen.getByText('Mariage')).toBeInTheDocument()
+      expect(screen.getByText('14 juin 2026')).toBeInTheDocument()
+    },
+  )
+
+  it('mounts no photograph on an Album noir cover that has no box for one', () => {
+    const { container } = draw(withCover({ front: { ...front('noir'), photo: null } }), 'cover')
+
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it.each([
+    ['cloth', 'none'],
+    ['roll', 'none'],
+    ['flatColour', 'none'],
+    ['plain', 'corners'],
+    ['plain', 'polaroid'],
+    ['masthead', 'whiteFrame'],
+    ['duotone', 'duotone'],
+  ] as const)('shows the back photograph on a %s cover mounted as %s', (cover, mount) => {
+    const photo = aPreviewPhoto('last')
+    const preview = aBookPreview({
+      look: { ...base.look, cover, mount },
+      gazette: cover === 'masthead' ? GAZETTE : null,
+      cover: {
+        ...base.cover,
+        back: {
+          photo,
+          layout:
+            cover === 'masthead' || cover === 'duotone'
+              ? { photo: box(18), title: null, aside: box(60) }
+              : { photo: box(18), title: box(44), aside: null },
+        },
+      },
+    })
+    const { container } = draw(preview, 'back')
+
+    expect(container.innerHTML).toContain(photo.displayUrl)
+  })
+})
+
 describe('the back cover (spec 53, P11)', () => {
   const layout = { photo: box(18), title: box(44), aside: null }
 
