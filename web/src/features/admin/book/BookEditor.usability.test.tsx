@@ -168,3 +168,39 @@ describe('BookEditor, « Feuilleter en grand »', () => {
     await waitFor(() => expect(book).toHaveFocus())
   })
 })
+
+describe('BookEditor, the keyboard and the exchange in the full screen', () => {
+  const root = () => document.querySelector<HTMLElement>('[data-book-fullscreen]')!
+  const enterAndChoose = async (user: ReturnType<typeof userEvent.setup>) => {
+    const button = await screen.findByRole('button', { name: e.fsEnter })
+    await waitFor(() => expect(button).toBeEnabled())
+    await user.click(button)
+    await user.click(await within(root()).findByRole('button', { name: fr.bookPage.next }))
+    const photo = await within(root()).findByRole('button', { name: /Auteur p1/ })
+    photo.focus()
+    await user.keyboard('{Enter}')
+    return within(await screen.findByRole('group', { name: e.fsTools }))
+  }
+
+  it('hands the focus to the photograph’s tools, and back to the photograph when they close', async () => {
+    const { user } = open()
+    const tools = await enterAndChoose(user)
+    await waitFor(() => expect(screen.getByRole('group', { name: e.fsTools })).toHaveFocus())
+
+    tools.getByRole('button', { name: e.fsClose }).focus()
+    await user.keyboard('{Enter}')
+
+    await waitFor(() =>
+      expect(within(root()).getByRole('button', { name: /Auteur p1/ })).toHaveFocus(),
+    )
+  })
+
+  it('says the exchange when no photograph is left out', async () => {
+    const { user } = open(emptyTray())
+    const tools = await enterAndChoose(user)
+
+    await user.click(tools.getByRole('button', { name: e.fsReplace }))
+
+    expect(await tools.findByText(e.replaceBySwap)).toBeInTheDocument()
+  })
+})

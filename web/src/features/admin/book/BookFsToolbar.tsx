@@ -163,6 +163,13 @@ export function BookFsToolbar({
     return () => observer.disconnect()
   }, [photo.id, place.pageId, place.slot, preview, open, mode, face])
 
+  // Chosen with the keyboard, the photograph hands the focus to its tools, once they are placed and visible.
+  const placed = at.bar !== null
+  const { claimFocus } = sheet
+  useEffect(() => {
+    if (placed && claimFocus?.() === true) barRef.current?.focus()
+  }, [placed, claimFocus])
+
   const toggle = (which: Exclude<Popover, null>) => () =>
     setOpen((now) => (now === which ? null : which))
   const hidden = at.bar === null ? { visibility: 'hidden' as const } : undefined
@@ -176,6 +183,7 @@ export function BookFsToolbar({
         style={barStyle}
         role="group"
         aria-label={e.fsTools}
+        tabIndex={-1}
         data-fs-toolbar
       >
         {mode === 'move' ? (

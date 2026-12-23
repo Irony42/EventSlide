@@ -275,7 +275,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   useEffect(() => {
     if (selected !== null) {
       openedFrom.current = { photo: selected, page: selectedPage }
-      if (!focusSheet.current || !sheetShown) return
+      // The full screen's tools take the focus themselves, once they have their place.
+      if (!focusSheet.current || !sheetShown || fsActive) return
       focusSheet.current = false
       sideRef.current?.querySelector<HTMLElement>('[data-book-sheet]')?.focus()
       return
@@ -285,7 +286,9 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     openedFrom.current = null
     // Only a focus the sheet took away with it: one that is somewhere else stays where the host put it.
     if (from === null || document.activeElement !== document.body) return
-    const stage = stageRef.current
+    const stage = fsActive
+      ? document.querySelector<HTMLElement>('[data-book-fullscreen]')
+      : stageRef.current
     const back =
       Array.from(stage?.querySelectorAll<HTMLElement>('button[data-photo]') ?? []).find(
         (node) =>
@@ -293,7 +296,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           (from.page === null || node.dataset['page'] === from.page),
       ) ?? stage?.querySelector<HTMLElement>('[aria-roledescription="carousel"]')
     back?.focus({ preventScroll: true })
-  }, [selected, selectedPage, sheetShown])
+  }, [selected, selectedPage, sheetShown, fsActive])
+
+  const claimFocus = useCallback((): boolean => {
+    const wanted = focusSheet.current
+    focusSheet.current = false
+    return wanted
+  }, [])
 
   const edit: PageEdit | undefined = useMemo(() => {
     if (locked || marks === null) return undefined
@@ -502,6 +511,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             }),
           onCancelMode: () => setMode(null),
           onClose: () => select(null),
+          claimFocus,
         }
       : null
   const trayFor = (placement: 'side' | 'foot'): React.JSX.Element => (

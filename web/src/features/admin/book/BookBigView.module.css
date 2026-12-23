@@ -18,9 +18,9 @@
   border-radius: 0;
 }
 
+/* No `min-block-size: 0` here: the body is never shorter than the book's floor, the window scrolls instead. */
 .big > div > div:has(> .book) {
   flex: 1;
-  min-block-size: 0;
 }
 
 /* A floor, so that enlarged text scrolls the window instead of squeezing the book to nothing. */
@@ -34,6 +34,7 @@
 .book [aria-roledescription='carousel']:focus-visible {
   outline: 1px solid var(--border-strong);
   outline-offset: -1px;
+  box-shadow: none;
 }
 
 /* The cross at the top is enough on a screen: the foot's height goes to the book. */

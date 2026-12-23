@@ -159,7 +159,7 @@
 
 /* A screen short for its text (text enlarged, a phone on its side): pinned, the preview and the build bar would
    leave the settings no room and write over each other. Both scroll with the page. */
-@media (max-height: 39.99rem) {
+@media (max-height: 29.99rem) {
   @container book (max-width: 43.99rem) {
     .preview {
       position: static;
