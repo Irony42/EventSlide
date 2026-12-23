@@ -14,7 +14,7 @@ interface Words {
 }
 
 /** The first page of several photographs of a book, its first cell drawn with these words on every one. */
-const drawCell = async (style: 'classique' | 'magazine' | 'souvenir', words: Words) => {
+const drawCell = async (style: 'classique' | 'magazine' | 'souvenir' | 'noir', words: Words) => {
   const photos = album(8)
   const input = await renderInputOf({ photos, options: { style } })
   // A page of four of its own: what the book composes is not the subject.
@@ -142,5 +142,14 @@ describe('the first name on a Souvenir print (spec 53, P9)', () => {
 
     expect(hidden.trace.map((t) => t.text)).toEqual(['La table 4'])
     expect(height(hidden)).toBeGreaterThan(height(shown))
+  })
+})
+
+describe('the gel pen of Album noir (spec 53, P9)', () => {
+  it('stays readable however long the caption is', async () => {
+    const caption = 'Les invités ont dansé jusqu’au petit matin. '.repeat(8).trim()
+    const { trace } = await drawCell('noir', { caption })
+
+    expect(Math.min(...trace.map((t) => t.size))).toBeGreaterThanOrEqual(10)
   })
 })

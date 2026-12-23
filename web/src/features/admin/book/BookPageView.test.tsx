@@ -101,6 +101,34 @@ describe('BookPageView, the pages', () => {
     expect(screen.getByText('Léa')).toBeVisible()
   })
 
+  it('writes the caption and the name on two lines of the band of a full page', () => {
+    const preview = aBookPreview({
+      style: 'magazine',
+      look: { ...aBookPreview().look, fullBleed: true },
+      pages: [
+        aPreviewPage(
+          'full',
+          [aPreviewPhoto('p1', { caption: 'Le bal', author: 'Léa' })],
+          [],
+          [
+            {
+              x: 0,
+              y: 0,
+              w: 100,
+              h: 100,
+              contain: false,
+              hero: true,
+              caption: { room: 0, box: null, credit: 'pen' },
+            },
+          ],
+        ),
+      ],
+    })
+    draw(preview, page(preview, 'full'))
+
+    expect(screen.getByText(/Le bal/).textContent).toBe('Le bal\nLéa')
+  })
+
   it('draws no line for a photograph that has none', () => {
     const preview = aBookPreview()
     const { container } = draw(preview, page(preview, 'twoStack'))
