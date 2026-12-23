@@ -7,7 +7,15 @@ import {
 import { findTarget } from './bookOpenTarget'
 import { placementsOf } from './bookEditorModel'
 
-const slot = { x: 0, y: 0, w: 50, h: 50, hero: false, contain: false }
+const slot = {
+  x: 0,
+  y: 0,
+  w: 50,
+  h: 50,
+  hero: false,
+  contain: false,
+  caption: { room: 0, box: null, credit: null },
+}
 
 /** The photograph `p1` on two pages, as a mission repeats it. */
 const twice = () => {

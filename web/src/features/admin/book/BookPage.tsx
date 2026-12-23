@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { cx } from '../../../design-system/classNames'
@@ -225,20 +225,13 @@ function Workspace({ slug, event, book, reload, onDraft }: WorkspaceProps) {
   )
   // Choosing on the preview opens the editor: offered while the same « Modifier page par page » is.
   const working = book.status === 'queued' || book.status === 'running'
-  const openOnBook = useRef(openDraft)
-  useEffect(() => {
-    openOnBook.current = openDraft
-  })
-  const pageOpen = useMemo(
-    (): PageOpen | undefined =>
-      working || !ready
-        ? undefined
-        : {
-            onOpen: (target) => openOnBook.current(target),
-            onOpenCover: () => setOpenGroup('cover'),
-          },
-    [working, ready],
-  )
+  const canOpen = !working && ready
+  const pageOpen: PageOpen | undefined = !canOpen
+    ? undefined
+    : {
+        onOpen: (target) => openDraft(target),
+        onOpenCover: () => setOpenGroup('cover'),
+      }
 
   return (
     <div className={cx(styles['page'], styles['workspace'])}>
@@ -352,7 +345,7 @@ function Workspace({ slug, event, book, reload, onDraft }: WorkspaceProps) {
                 </button>
               </Notice>
             ) : null}
-            {pageOpen === undefined || viewer === null || empty ? null : (
+            {!canOpen || viewer === null || empty ? null : (
               <p className={styles['note']}>{t.bookPage.openHint}</p>
             )}
             <p className={styles['note']}>{t.bookPage.previewNote}</p>

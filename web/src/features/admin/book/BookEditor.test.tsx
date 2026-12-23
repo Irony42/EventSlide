@@ -975,7 +975,7 @@ describe('BookEditor, the missions the host took out (spec 49)', () => {
   })
 
   it('says nothing of missions when none was taken out', async () => {
-    const { user } = open()
+    open()
     await screen.findByText(e.editHint)
     expect(screen.queryByText(e.missionsOut)).toBeNull()
   })

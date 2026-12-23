@@ -26,7 +26,15 @@ beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource)
 })
 
-const slot = { x: 10, y: 10, w: 80, h: 60, hero: false, contain: false }
+const slot = {
+  x: 10,
+  y: 10,
+  w: 80,
+  h: 60,
+  hero: false,
+  contain: false,
+  caption: { room: 0, box: null, credit: null },
+}
 
 /** Page 1 a photograph with a name, page 2 one without (a disposable camera), then the closing page. */
 const plan = (ids: boolean): BookPreviewDto => {

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
@@ -7,7 +15,7 @@ import { Notice } from '../../../design-system/components/Notice'
 import type { ToastOptions } from '../../../design-system/components/toastContext'
 import { useToast } from '../../../design-system/components/useToast'
 import { cx } from '../../../design-system/classNames'
-import type { AlbumBookDto, BookEdit, BookProofItemDto } from '../../../lib/api/dto'
+import type { AlbumBookDto, BookEdit, BookPreviewDto, BookProofItemDto } from '../../../lib/api/dto'
 import { formatDateTime, formatWhen } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useValidateBookDraft } from '../hooks/useAlbumBook'
@@ -398,12 +406,10 @@ export function BookEditor({
 
   // What the host chose on the workshop's book is opened once, when the draft's pages are there.
   const landed = useRef(false)
-  useEffect(() => {
-    if (landed.current || preview === null || draft === null) return
-    landed.current = true
+  const land = useEffectEvent((pages: BookPreviewDto) => {
     const target = arrival?.target ?? null
     if (target === null) return
-    const found = findTarget(preview, target)
+    const found = findTarget(pages, target)
     if (found === null) return
     setFace(found.face)
     if (found.place !== null) {
@@ -413,8 +419,13 @@ export function BookEditor({
       setTextFocus(target.textKey)
       setGroup('texts')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the way the editor was opened
-  }, [preview, draft])
+  })
+  const drawn = draft === null ? null : preview
+  useEffect(() => {
+    if (landed.current || drawn === null) return
+    landed.current = true
+    land(drawn)
+  }, [drawn])
 
   const validate = async (): Promise<void> => {
     if (draft === null) return
