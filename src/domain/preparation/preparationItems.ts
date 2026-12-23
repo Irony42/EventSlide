@@ -171,7 +171,8 @@ export const appearanceDiffersFromDefault = (theme: EventThemeProps, hasLogo: bo
  * Which of the two lines the model settled, and nobody since (spec 54, 5.14). No column says which model an event
  * came from, so two facts stand for it: the creation with a model writes the moderation agreement at the very
  * instant of the event's creation (the host's own come later, and the first date stays), and the look still is
- * one model's. A mode or an ambiance that is no longer that model's is the host's choice and is not marked. An
+ * one model's. A later change of the mode or of the reveal moves that date (`PreparationRepository.restate`),
+ * so a host who went away and came back is not told the model chose. A mode or an ambiance that is no longer that model's is the host's choice and is not marked. An
  * event whose look was changed since is not marked at all: a line says nothing rather than something untrue.
  */
 const settledByTemplate = (facts: PreparationFacts): ReadonlySet<PreparationKey> => {
@@ -181,11 +182,11 @@ const settledByTemplate = (facts: PreparationFacts): ReadonlySet<PreparationKey>
   if (key === undefined) return marked
   const model = eventTemplateSettings(key)
   if (model.moderation === facts.moderation) marked.add('moderation')
+  // A model's look and ambiance always differ from the default ones, so such a line is done.
   if (
     facts.appearanceAckAt === null &&
     !facts.hasLogo &&
-    facts.theme.ambiance === model.theme.ambiance &&
-    appearanceDiffersFromDefault(facts.theme, false)
+    facts.theme.ambiance === model.theme.ambiance
   ) {
     marked.add('appearance')
   }

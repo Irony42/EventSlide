@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GuestListPanel } from './GuestListPanel'
 import { ApiError } from '../../lib/http'
@@ -109,6 +109,45 @@ describe('GuestListPanel: who sent something first (spec 54, 5.10)', () => {
     await chooseRevoke()
 
     expect(screen.getByText(fr.admin.revokeGuestTitle)).toBeVisible()
+  })
+
+  it('searches from nine guests on, not before', async () => {
+    const many = (count: number) =>
+      fakeApi({
+        listGuests: vi.fn(async () => ({
+          items: Array.from({ length: count }, (_, index) =>
+            aGuest({ id: `guest-${index}`, displayName: `Invité ${index}` }),
+          ),
+          activeCount: 0,
+        })),
+      })
+    const eight = renderPanel(many(8))
+    await screen.findByText('Invité 7')
+    expect(screen.queryByLabelText(fr.admin.searchGuest)).toBeNull()
+    eight.unmount()
+
+    renderPanel(many(9))
+    expect(await screen.findByLabelText(fr.admin.searchGuest)).toBeVisible()
+  })
+
+  it('closes the menu on a press elsewhere', async () => {
+    renderPanel(fakeApi({ listGuests: vi.fn(async () => ({ items: [aGuest()], activeCount: 0 })) }))
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.guestActions('Léa') }))
+
+    // A bare press: no focus moves, so only the outside-press listener can close it.
+    fireEvent.pointerDown(document.body)
+
+    expect(screen.queryByRole('button', { name: fr.admin.revokeGuest })).toBeNull()
+  })
+
+  it('closes the menu when the focus leaves it', async () => {
+    renderPanel(fakeApi({ listGuests: vi.fn(async () => ({ items: [aGuest()], activeCount: 0 })) }))
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.guestActions('Léa') }))
+
+    await userEvent.tab()
+    await userEvent.tab()
+
+    expect(screen.queryByRole('button', { name: fr.admin.revokeGuest })).toBeNull()
   })
 
   it('closes the menu on Escape and gives the focus back to its button', async () => {
@@ -269,6 +308,7 @@ describe('GuestListPanel', () => {
     renderPanel(api, false)
 
     expect(await screen.findByText('Léa')).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.admin.guestActions('Léa') })).toBeNull()
     expect(screen.queryByRole('button', { name: fr.admin.revokeGuest })).toBeNull()
   })
 

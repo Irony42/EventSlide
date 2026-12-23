@@ -5713,7 +5713,8 @@ its first heartbeat, and ticks nothing alone; `invitations.declinedAt` (ISO or `
 reported even while the invitation is on (the agreement is then tolerated, harmless, and the replies line is shown).
 `byTemplate: true` (spec 54) is present on `appearance` and `moderation` when the model chosen at the creation settled
 them and they are still as it left them; absent otherwise, and absent too once the look is no model's (no column records
-which model an event came from). It changes no tick and no count. `doneCount` and `requiredCount` count the lines that are neither optional nor
+which model an event came from). A later change of `moderation` or `reveal` moves the agreement off the creation's
+instant, which clears both marks, even when the host then comes back to the model's choice. It changes no tick and no count. `doneCount` and `requiredCount` count the lines that are neither optional nor
 hidden (six at most). `collapsed` is decided by the server so the web carries no rule: it is `true` once every required line
 is done, once `startsAt` has passed, and whenever the event is not a draft. `dismissed` stays in the answer.
 

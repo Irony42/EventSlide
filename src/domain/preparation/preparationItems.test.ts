@@ -456,6 +456,15 @@ describe('the lines a model settled at the creation', () => {
     expect(marked(fromModel('wedding', { appearanceAckAt: EARLIER }))).toEqual(['moderation'])
   })
 
+  it('takes a custom ambiance for nobody’s look, even over a model’s colour, face and frame', () => {
+    const theme = {
+      ...eventTemplateSettings('wedding').theme,
+      ambiance: 'custom' as const,
+      custom: { ground: 'dark', groundHue: 40, faces: 'cabaret' } as const,
+    }
+    expect(marked(fromModel('wedding', { theme }))).toEqual([])
+  })
+
   it('marks nothing once the look is no model’s: which one set the mode is then unknown', () => {
     const theme = { ...eventTemplateSettings('wedding').theme, frame: 'square' as const }
     expect(marked(fromModel('wedding', { theme }))).toEqual([])

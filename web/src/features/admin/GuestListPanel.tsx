@@ -56,7 +56,6 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
    * It is kept as a second figure while the evening is live, when "here now" means something.
    */
   // `canRevoke` is the liveness signal here: the caller gives it only while the event takes moderation.
-  // `canRevoke` is the liveness signal here: the caller gives it only while the event takes moderation.
   const subtitleOf = ({ items, activeCount }: GuestListResponse): string =>
     canRevoke && activeCount > 0
       ? `${t.admin.guests(items.length)}, ${t.admin.guestsHereNow(activeCount)}`
@@ -158,7 +157,7 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
                   {/* While searching, what is found is shown: nothing to unfold, nothing to fold. */}
                   {searching ? null : (
                     <Button
-                      variant="ghost"
+                      variant="secondary"
                       className={styles['fold']}
                       aria-expanded={unfolded}
                       aria-controls={quietId}

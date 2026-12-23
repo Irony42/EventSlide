@@ -39,6 +39,12 @@ export interface PreparationRepository {
   acknowledge(eventId: EventId, fact: PreparationFact, at: Date): Promise<void>
 
   /**
+   * Replaces the date of a fact by `at` **only if it is exactly `instead`**: the agreement the creation wrote
+   * for a model becomes the host's own (spec 54, 5.14). Any other date, or none, is left alone.
+   */
+  restate(eventId: EventId, fact: 'moderation', instead: Date, at: Date): Promise<void>
+
+  /**
    * Takes an agreement back (the date goes to `null`): only "Pas d'invitation" can be. Idempotent; the
    * other facts are untouched.
    */

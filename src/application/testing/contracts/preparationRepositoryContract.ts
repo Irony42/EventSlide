@@ -73,6 +73,18 @@ export const preparationRepositoryContract = (
       expect((await repository.find(EVENT)).printOpenedAt).toEqual(AT)
     })
 
+    it('restates a date only when it is the one named, and for that event alone', async () => {
+      await repository.acknowledge(EVENT, 'moderation', AT)
+
+      await repository.restate(OTHER, 'moderation', AT, atPlus(5))
+      await repository.restate(EVENT, 'moderation', atPlus(1), atPlus(5))
+      expect((await repository.find(EVENT)).moderationAckAt).toEqual(AT)
+      expect((await repository.find(OTHER)).moderationAckAt).toBeNull()
+
+      await repository.restate(EVENT, 'moderation', AT, atPlus(5))
+      expect((await repository.find(EVENT)).moderationAckAt).toEqual(atPlus(5))
+    })
+
     it('keeps the other facts when one is recorded', async () => {
       await repository.acknowledge(EVENT, 'print', AT)
       await repository.acknowledge(EVENT, 'wall', atPlus(1_000))
