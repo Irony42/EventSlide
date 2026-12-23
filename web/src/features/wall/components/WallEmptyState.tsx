@@ -104,7 +104,11 @@ export function WallEmptyState({
     return <WallEndScreen eventName={eventName} startsAt={startsAt} reveal={reveal} />
 
   return (
-    <section className={styles['empty']} data-testid="wall-empty">
+    <section
+      className={styles['empty']}
+      data-testid="wall-empty"
+      data-preparation={preparation ? (reveal === null ? 'true' : 'held') : undefined}
+    >
       <div className={styles['carton']} data-testid="wall-empty-copy">
         {isEventLogoUrl(logoUrl) ? (
           <HostLogo url={logoUrl} eventName={eventName} variant="wall" />

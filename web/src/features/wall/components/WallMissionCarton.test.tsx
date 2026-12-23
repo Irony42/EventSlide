@@ -5,6 +5,7 @@ import { fr } from '../../../lib/i18n/fr'
 import { LocaleOverride } from '../../../lib/i18n/LocaleProvider'
 import { aWallMission } from '../../../testing/renderWithProviders'
 import { WallMissionCarton } from './WallMissionCarton'
+import CSS from './WallMissionCarton.module.css?raw'
 
 const JOIN = { code: 'ABC123', url: 'https://photos.example.com/join/ABC123' }
 
@@ -74,4 +75,11 @@ describe('WallMissionCarton', () => {
     expect(card).toHaveTextContent(de.wall.missionCartonSend('ABC123', 'photos.example.com'))
     expect(card).toHaveTextContent('un selfie avec les mariés')
   })
+})
+
+// jsdom lays nothing out: the sheet is read, as the empty wall's address rule is.
+it('breaks a long address inside the carton instead of running off a narrow screen', () => {
+  const send = /\n\.send \{([^}]*)\}/.exec(CSS)?.[1] ?? ''
+  expect(send).toMatch(/max-inline-size:\s*100%/)
+  expect(send).toMatch(/overflow-wrap:\s*anywhere/)
 })

@@ -94,7 +94,7 @@ export interface WallResponse {
    * Whether the room may still be invited to send photos — true only while the event is
    * live. False once the host has closed it: the wall keeps playing, but the QR, the code
    * and the missions come off it, because every one of them asks for a photo that can no
-   * longer be sent.
+   * longer be sent. Also false on a draft in preparation, whose empty wall does show the invitation.
    *
    * Optional for the reason `joinCode` is: a server build that predates the field must not
    * crash the projector, and it reads as "still open", which is how that wall behaved.

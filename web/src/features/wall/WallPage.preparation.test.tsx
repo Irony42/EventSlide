@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { fr } from '../../lib/i18n/fr'
+import { joinHost } from '../../lib/joinHost'
 import { fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import { WallPage } from './WallPage'
 import {
@@ -48,6 +49,12 @@ describe('WallPage in preparation mode', () => {
     expect(screen.getByTestId('wall-welcome')).toHaveTextContent('Venez danser')
     expect(screen.getByTestId('wall-join')).toHaveTextContent(anEmptyWall().joinCode ?? 'no code')
     expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+    // The code is no use without the place to type it, for the phone that cannot scan.
+    expect(screen.getByTestId('wall-join')).toHaveTextContent(
+      fr.wall.typeCodeAt(joinHost(anEmptyWall().joinUrl ?? '') ?? 'no host'),
+    )
+    // What the sheet reads to lay the screen out below the banner.
+    expect(empty).toHaveAttribute('data-preparation', 'true')
   })
 
   it('asks for no photograph under the banner that says none can be sent yet (spec 54, 1.1)', async () => {
@@ -78,5 +85,31 @@ describe('WallPage in preparation mode', () => {
     await screen.findByTestId('wall-slide')
 
     expect(screen.queryByTestId('wall-preparation-banner')).toBeNull()
+  })
+})
+
+/** The sheet gives the QR's room back only under the reveal's lines (spec 54, 1.1). */
+describe('WallPage in preparation mode, on a held evening', () => {
+  useWallPageEnvironment()
+
+  it('says the draft is held for its reveal', async () => {
+    const api = fakeApi({
+      wall: wallSequence({
+        ...anEmptyWall(),
+        preparation: true,
+        acceptsGuests: false,
+        reveal: {
+          enabled: true,
+          revealed: false,
+          atMs: null,
+          serverNowMs: 1_800_000_000_000,
+          film: false,
+          readyCount: 0,
+        },
+      }),
+    })
+    renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+
+    expect(await screen.findByTestId('wall-empty')).toHaveAttribute('data-preparation', 'held')
   })
 })

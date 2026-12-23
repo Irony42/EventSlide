@@ -1919,10 +1919,10 @@ receives `joinCode` without `joinUrl` shows no QR rather than inventing one.
 once it is `closed`, and on a draft served in preparation mode (`preparation: true`), which the projector greets rather
 than thanks: the end screen is the closed evening's only (an archived event is not served at all).
 It is the domain's `acceptsGuests(status)`, the rule `POST /api/join` applies, so the screen and the
-join cannot disagree. A closed event keeps its wall, but a QR on it leads to "not open": when this is
-`false` the projector draws **neither the join card and its code, nor the host's missions** (they ask
+join cannot disagree. A closed event keeps its wall, but a QR on it leads to "not open": on a closed event
+the projector draws **neither the join card and its code, nor the host's missions** (they ask
 for a photograph that can no longer be sent), and `joinCode` and `joinUrl` stay on the response
-unchanged. It is compared like every setting, so a host closing the evening reaches a running projector
+unchanged (a draft's empty wall does draw the invitation). It is compared like every setting, so a host closing the evening reaches a running projector
 on the `event.statusChanged` refetch without a reload. A client that does not receive the field treats
 the event as open.
 
