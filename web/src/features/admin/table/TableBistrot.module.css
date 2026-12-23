@@ -65,11 +65,12 @@
   color: var(--pd-on-color);
 }
 
+/* `ringOf` (TableBistrot.tsx) counts the turns with this size and this spacing: change both. */
 .stampRing {
   font-family: 'Barlow Condensed', var(--font-sans);
   font-weight: 600;
   font-size: 10.5px;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
 }
 
 .stampMark {
