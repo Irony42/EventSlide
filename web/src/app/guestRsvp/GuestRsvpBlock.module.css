@@ -210,17 +210,15 @@ fieldset.field legend {
   overflow-wrap: anywhere;
 }
 
-/* The link to change from another device: a stub torn from the card (the Stub's own look, with a button in it). */
+/* One line and its button, quieter than the reply above it (spec 54, 5.16). */
 .link {
-  composes: stub from '../../design-system/components/Stub.module.css';
-  gap: var(--space-2);
-}
-
-.linkTitle {
-  font-weight: 600;
-}
-
-.link small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  text-align: center;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 
@@ -240,13 +238,19 @@ fieldset.field legend {
 
 /* The household a personal link opens (spec 30, lot 3): who answers, and the places kept for them. */
 .household {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  text-align: center;
 }
 
-.household strong {
-  color: var(--text-primary);
-  font-size: var(--text-md);
+/* The older reply's notice keeps the card's width and reads like any other notice. */
+.household > [role='status'] {
+  align-self: stretch;
+  text-align: start;
 }
 
 /* "C'est complet": the places are taken, a yes goes on the waiting list. */
@@ -340,4 +344,32 @@ fieldset.field legend {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-sm);
+}
+
+/* One person, one line: the first name, then the menu; the menu has the wider share, its words being the longer. */
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+
+.person > * {
+  min-width: 0;
+}
+
+.person > :only-child {
+  grid-column: 1 / -1;
+}
+
+.person select {
+  padding-inline: var(--space-2);
+}
+
+/* What the reply is called when no first name is typed, under the field it concerns. */
+.nameHint {
+  margin-block-start: calc(-1 * var(--space-2));
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
 }

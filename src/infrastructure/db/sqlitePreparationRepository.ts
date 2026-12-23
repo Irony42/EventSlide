@@ -64,6 +64,13 @@ export class SqlitePreparationRepository implements PreparationRepository {
       .run(toIsoText(at), eventId)
   }
 
+  async restate(eventId: EventId, fact: 'moderation', instead: Date, at: Date): Promise<void> {
+    const column = COLUMN[fact]
+    this.db
+      .prepare(`UPDATE event_preparation SET ${column} = ? WHERE event_id = ? AND ${column} = ?`)
+      .run(toIsoText(at), eventId, toIsoText(instead))
+  }
+
   async retract(eventId: EventId, fact: RetractableKey): Promise<void> {
     const column = COLUMN[fact]
     this.db.prepare(`UPDATE event_preparation SET ${column} = NULL WHERE event_id = ?`).run(eventId)

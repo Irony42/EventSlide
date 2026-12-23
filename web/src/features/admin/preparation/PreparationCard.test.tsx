@@ -266,3 +266,35 @@ describe('PreparationCard', () => {
     })
   })
 })
+
+describe('PreparationCard: what the model settled (spec 54, 5.14)', () => {
+  it('names the lines counted as done that the host never touched, each a way there', () => {
+    const data = aPreparation()
+    renderCard(
+      controllerOf({
+        ...data,
+        items: [
+          line('appearance', 'done', { byTemplate: true }),
+          line('moderation', 'done', { byTemplate: true }),
+          line('print', 'todo'),
+        ],
+      }),
+    )
+
+    const note = screen.getByText(fr.preparation.byTemplateLead, { exact: false })
+    expect(
+      within(note)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      [fr.preparation.lines.appearance, '/admin/events/camille-et-sacha/appearance'],
+      [fr.preparation.lines.moderation, '/admin/events/camille-et-sacha/settings'],
+    ])
+  })
+
+  it('says nothing when the host settled everything that is done', () => {
+    renderCard(controllerOf(aPreparation()))
+
+    expect(screen.queryByText(fr.preparation.byTemplateLead, { exact: false })).toBeNull()
+  })
+})

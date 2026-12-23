@@ -48,6 +48,13 @@ export class FakePreparationRepository implements PreparationRepository {
     this.records.set(eventId, { ...current, [field]: at })
   }
 
+  async restate(eventId: EventId, fact: 'moderation', instead: Date, at: Date): Promise<void> {
+    const current = this.records.get(eventId)
+    const field = FIELD[fact]
+    if (current === undefined || current[field]?.getTime() !== instead.getTime()) return
+    this.records.set(eventId, { ...current, [field]: at })
+  }
+
   async retract(eventId: EventId, fact: RetractableKey): Promise<void> {
     const current = this.records.get(eventId)
     if (current === undefined) return

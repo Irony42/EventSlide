@@ -1173,16 +1173,12 @@ export const toWallResponseDto = (
     // to join, and someone arriving at 23:00 has only the screen to read. The cost —
     // a leaked display URL now grants upload as well as read — is recorded in
     // docs/SECURITY.md §12, and the host's mitigation is to rotate the code.
-    // Not in preparation mode: a draft's wall is for the rehearsal, whose link the host's page shows, and
-    // the join code of an evening that has not opened is nobody's to read off a screen (spec 38).
-    ...(view.preparation
-      ? {}
-      : {
-          joinCode: view.event.joinCode.value,
-          // The same builder the host's event page uses, so the two cannot disagree about the
-          // link the room is being shown.
-          joinUrl: joinUrl(context.publicUrl, view.event.joinCode.value),
-        }),
+    // In preparation mode too (spec 54, 1.1): a draft's empty wall is the welcome wall the host checks
+    // before the party. The code opens nothing yet, since a draft takes no guest.
+    joinCode: view.event.joinCode.value,
+    // The same builder the host's event page uses, so the two cannot disagree about the link the
+    // room is being shown.
+    joinUrl: joinUrl(context.publicUrl, view.event.joinCode.value),
     // Read from the domain's own rule, so the wall and the join endpoint cannot disagree
     // about when an invitation stops being honest.
     acceptsGuests: acceptsGuests(view.event.status),
@@ -1751,6 +1747,7 @@ export const toClientLimitsDto = (limits: ClientLimits): ClientLimitsDto => ({
   ceilings: toCeilingsDto(limits.ceilings),
   usage: toClientUsageDto(limits.usage),
   meters: limits.meters.map(toCeilingMeterDto),
+  firstEventDay: limits.firstEventDay,
 })
 
 export const toMyLimitsDto = (limits: readonly ClientLimits[]): MyLimitsDto => ({
@@ -1931,6 +1928,7 @@ export const toPreparationDto = (view: PreparationOverview): PreparationDto => (
     group: item.group,
     ...(item.wallSeenAt === undefined ? {} : { wallSeenAt: isoOrNull(item.wallSeenAt) }),
     ...(item.declinedAt === undefined ? {} : { declinedAt: isoOrNull(item.declinedAt) }),
+    ...(item.byTemplate === undefined ? {} : { byTemplate: item.byTemplate }),
   })),
   groups: view.groups.map((group): PreparationGroupDto => ({
     key: group.key,

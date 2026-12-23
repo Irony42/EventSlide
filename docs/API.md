@@ -1916,12 +1916,13 @@ whole time — which is §9 trap 1 of CLAUDE.md with a different mismatch. A cli
 receives `joinCode` without `joinUrl` shows no QR rather than inventing one.
 
 `acceptsGuests` says whether the room may still be **invited**: `true` while the event is `live`, `false`
-once it is `closed` (a draft or an archived event is not served at all, so the wall never sees those).
+once it is `closed`, and on a draft served in preparation mode (`preparation: true`), which the projector greets rather
+than thanks: the end screen is the closed evening's only (an archived event is not served at all).
 It is the domain's `acceptsGuests(status)`, the rule `POST /api/join` applies, so the screen and the
-join cannot disagree. A closed event keeps its wall, but a QR on it leads to "not open": when this is
-`false` the projector draws **neither the join card and its code, nor the host's missions** (they ask
+join cannot disagree. A closed event keeps its wall, but a QR on it leads to "not open": on a closed event
+the projector draws **neither the join card and its code, nor the host's missions** (they ask
 for a photograph that can no longer be sent), and `joinCode` and `joinUrl` stay on the response
-unchanged. It is compared like every setting, so a host closing the evening reaches a running projector
+unchanged (a draft's empty wall does draw the invitation). It is compared like every setting, so a host closing the evening reaches a running projector
 on the `event.statusChanged` refetch without a reload. A client that does not receive the field treats
 the event as open.
 
@@ -5700,7 +5701,7 @@ is not published, is not revealed yet, belongs to the rehearsal or to another ev
 guest and another event's owner all get `404 event.notFound`: a moderator does not prepare the evening. The writes
 spend the account budget of §1 (60 a minute); a suspended client reads and may not write (`403 client.suspended`).
 
-`GET` answers `200 { "items": [{ "key", "group", "state", "doneAt", "optional", "wallSeenAt"?, "declinedAt"? }], "groups":
+`GET` answers `200 { "items": [{ "key", "group", "state", "doneAt", "optional", "wallSeenAt"?, "declinedAt"?, "byTemplate"? }], "groups":
 [{ "key", "advisedFrom", "advisedNow" }], "nextKey", "doneCount", "requiredCount", "allDone", "dismissed", "collapsed",
 "test": { "state", "expiresAt" } }`, never cached. It answers the owner **whatever the status of the event** (`draft`,
 `live`, `closed`; folded once it is not a draft) and nobody else. The lines come in the order the host does them, each in
@@ -5720,7 +5721,11 @@ a `group` (`essentials`, `invite`, `dayOf`):
 `state` is `done`, `todo` or `hidden`. `doneAt` is the ISO date of the fact, or `null` for a line derived from the event
 itself. Two lines carry a sub-fact: `rehearsal.wallSeenAt` (ISO or `null`) is when the public stream first stayed open past
 its first heartbeat, and ticks nothing alone; `invitations.declinedAt` (ISO or `null`) is the date of "Pas d'invitation",
-reported even while the invitation is on (the agreement is then tolerated, harmless, and the replies line is shown). `doneCount` and `requiredCount` count the lines that are neither optional nor
+reported even while the invitation is on (the agreement is then tolerated, harmless, and the replies line is shown).
+`byTemplate: true` (spec 54) is present on `appearance` and `moderation` when the model chosen at the creation settled
+them and they are still as it left them; absent otherwise, and absent too once the look is no model's (no column records
+which model an event came from). A later change of `moderation` or `reveal` moves the agreement off the creation's
+instant, which clears both marks, even when the host then comes back to the model's choice. It changes no tick and no count. `doneCount` and `requiredCount` count the lines that are neither optional nor
 hidden (six at most). `collapsed` is decided by the server so the web carries no rule: it is `true` once every required line
 is done, once `startsAt` has passed, and whenever the event is not a draft. `dismissed` stays in the answer.
 
@@ -5758,7 +5763,8 @@ saying what it does with `is_test`.
 The wall of a **draft** is served in **preparation mode** (`preparation: true` in `GET …/wall?audience=room`, its stream, its media)
 **only while a rehearsal is open** (a session that has not expired); otherwise it is the same `404 event.notFound` as an event
 that does not exist, so the slug of a draft cannot be told from an unknown one. It carries the rehearsal's photograph alone,
-none of the evening's other content, and **neither `joinCode` nor `joinUrl`** (the rehearsal's link is on the host's page).
+none of the evening's other content, and, like every wall, `joinCode` and `joinUrl` (spec 54, 1.1): its empty state is the
+welcome wall the host checks before the party. The code opens nothing yet, since a draft takes no guest.
 The rehearsal's published photograph is also the one photograph that bypasses the reveal gate of a disposable-camera evening,
 on the wall and in its media.
 
@@ -6242,7 +6248,8 @@ nobody wrote.
         { "kind": "events", "used": 4, "max": 5, "level": "warning" },
         { "kind": "eventsPerPeriod", "used": 4, "max": 6, "level": "ok" },
         { "kind": "storage", "used": 4600000000, "max": 5000000000, "level": "warning" }
-      ]
+      ],
+      "firstEventDay": null
     }
   ]
 }
@@ -6255,6 +6262,12 @@ entry exists only for a ceiling that has a bound, and its `level` is decided onc
 `ok` below 90 per cent, `warning` from 90 per cent up to the ceiling, `reached` at or past it (past it
 is possible: lowering a ceiling never deletes anything). The banner and the client space page show
 exactly this and compute nothing.
+
+`firstEventDay` (`YYYY-MM-DD` or `null`, spec 54 point 2.3) is the event date the person gave when they signed
+up, offered so that the first event's form arrives filled. It is set only for an **owner** whose account has
+**no event in any of its clients**, when that date is **today or later** (read in Europe/Paris) and the signup
+request **is still held**: it is erased 30 days after the account is opened (`POST /api/signup` below), and there
+is nothing to offer from then on. The browser fills the field only when the caller's event list is empty too.
 
 ```
 GET /api/me/limits?clientId=… → 400 request.invalid   (no parameter exists to name another client with)

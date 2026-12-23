@@ -28,11 +28,17 @@ export interface WallEmptyStateProps {
    */
   readonly join: { readonly code: string; readonly url: string } | null
   /**
-   * False once the host has closed the event: nobody can send a photo any more, so the wall is the
-   * end screen (`WallEndScreen`, MUR-3) and invites nobody. Defaults to open, which is what every
-   * wall was before the server said otherwise.
+   * False while guests cannot send: once the host has closed the event, when the wall is the end
+   * screen (`WallEndScreen`, MUR-3) and invites nobody, and on a draft (see `preparation`).
+   * Defaults to open, which is what every wall was before the server said otherwise.
    */
   readonly acceptsGuests?: boolean
+  /**
+   * A draft's wall, served for the rehearsal (spec 38). Nobody can send yet, but the evening has not
+   * happened: it is the welcome wall, never the thanks, and it asks for no photograph, because the
+   * banner above it says none can be sent (spec 54, 1.1).
+   */
+  readonly preparation?: boolean
   /** The host's own words (spec 03), shown under the event name. Content, never translated. */
   readonly welcomeMessage?: string | null
   /** The host's logo (spec 03): only ever on this empty wall, gone once photographs arrive. */
@@ -62,6 +68,7 @@ export function WallEmptyState({
   eventName,
   join,
   acceptsGuests = true,
+  preparation = false,
   welcomeMessage = null,
   logoUrl = null,
   reveal = null,
@@ -91,12 +98,17 @@ export function WallEmptyState({
         ? null
         : text.reveal.wallDeveloping
 
-  // A closed evening is thanked, not invited, whatever else waits (MUR-3, front audit #5).
-  if (!acceptsGuests)
+  // A closed evening is thanked, not invited, whatever else waits (MUR-3, front audit #5). Only a
+  // closed one: a draft takes no guest either, and has nobody to thank (spec 54, 1.1).
+  if (!acceptsGuests && !preparation)
     return <WallEndScreen eventName={eventName} startsAt={startsAt} reveal={reveal} />
 
   return (
-    <section className={styles['empty']} data-testid="wall-empty">
+    <section
+      className={styles['empty']}
+      data-testid="wall-empty"
+      data-preparation={preparation ? (reveal === null ? 'true' : 'held') : undefined}
+    >
       <div className={styles['carton']} data-testid="wall-empty-copy">
         {isEventLogoUrl(logoUrl) ? (
           <HostLogo url={logoUrl} eventName={eventName} variant="wall" />
@@ -129,11 +141,13 @@ export function WallEmptyState({
       <div className={styles['side']}>
         {shown === null ? null : (
           <div className={styles['join']} data-testid="wall-join">
-            <Eyebrow size="xl" className={styles['shareEyebrow']}>
-              {text.carton.eyebrowShare}
-            </Eyebrow>
+            {preparation ? null : (
+              <Eyebrow size="xl" className={styles['shareEyebrow']}>
+                {text.carton.eyebrowShare}
+              </Eyebrow>
+            )}
             <JoinQr url={shown.url} size="lg" />
-            <p className={styles['prompt']}>{text.carton.scanPrompt}</p>
+            {preparation ? null : <p className={styles['prompt']}>{text.carton.scanPrompt}</p>}
             <p className={styles['code']}>{shown.code}</p>
             {host === null ? null : (
               <p className={styles['address']}>{text.wall.typeCodeAt(host)}</p>

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ClientCeilingsProps } from '../../../domain/clients/clientCeilings'
 import { ContentHash } from '../../../domain/photos/contentHash'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
-import { AT, aClient, anEvent } from '../../testing/builders'
+import { AT, aClient, anEvent, atPlus } from '../../testing/builders'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
@@ -772,21 +772,34 @@ describe('updateEventSettings: the preparation checklist (spec 38, line 2)', () 
     const preparation = new FakePreparationRepository().withEvents(WEDDING)
     events.seed(anEvent({ id: WEDDING, ownerId: OWNER, status: 'draft' }))
     await memberships.grant({ eventId: WEDDING, userId: OWNER, role: 'owner', grantedAt: AT })
+    const clock = new FakeClock()
     const update = makeUpdateEventSettings({
-      clock: new FakeClock(),
+      clock,
       events,
       clients,
       memberships,
       bus: new RecordingEventBus(),
       preparation,
     })
-    return { update, preparation }
+    return { update, preparation, clock }
   }
 
   it('ticks the moderation line when the host changes the moderation mode', async () => {
     const { update, preparation } = await setup()
     await update({ eventId: WEDDING, actorId: OWNER, patch: { moderation: 'auto' } })
     expect((await preparation.find(WEDDING)).moderationAckAt).toEqual(AT)
+  })
+
+  it('makes the creation’s agreement the host’s once they change who sees first, away and back', async () => {
+    const { update, preparation, clock } = await setup()
+    // What the creation with a model writes: the agreement, at the event's own instant.
+    await preparation.acknowledge(WEDDING, 'moderation', AT)
+    clock.advance(60_000)
+
+    await update({ eventId: WEDDING, actorId: OWNER, patch: { moderation: 'auto' } })
+    await update({ eventId: WEDDING, actorId: OWNER, patch: { moderation: 'manual' } })
+
+    expect((await preparation.find(WEDDING)).moderationAckAt).toEqual(atPlus(60_000))
   })
 
   it('does not tick it when the moderation sent back is the one already there', async () => {

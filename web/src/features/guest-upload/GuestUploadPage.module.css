@@ -47,9 +47,9 @@
 /**
  * The composer stays reachable while the guest scrolls their own photos.
  *
- * Sticky rather than fixed: it is the last child, so it already paints over the
- * content above it without a z-index, and it stays inside the shell's bottom padding
- * — which is what keeps it clear of the iOS home indicator.
+ * Sticky rather than fixed: a positioned box, so it already paints over the content above it
+ * without a z-index. It lets go of the bottom edge at its place in the flow, above the two quiet
+ * links (`.foot`), which stay inside the shell's bottom padding, clear of the iOS home indicator.
  *
  * **It is the sheet** (`sheet.module.css`): everything a guest presses is in this box, over their own
  * photographs scrolling past. It was glass until 3.3 (docs/adr/0012-retire-glass.md) and is
@@ -259,11 +259,18 @@
 }
 
 /**
- * "Comment vos photos sont utilisées", under the signature line. A button rather than a
- * link, because it opens a dialog rather than going anywhere, and held to the touch
- * floor by the primitive. Its own width rather than the column's, so it reads as a line
- * of the header and not as a second primary action.
+ * The two ways out of the page's ordinary course, under the pane (spec 54, 5.11). Buttons
+ * rather than links, because each opens a dialog, and held to the touch floor by the
+ * primitive. Their own width rather than the column's, so neither reads as a second
+ * primary action.
  */
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .noticeLink {
   align-self: center;
 }
@@ -272,11 +279,11 @@
  * These two wrap. A button's own rule keeps its label on one line, and at a guest's own text
  * size on the narrowest phone the longest of them is wider than the screen: the page then
  * scrolls sideways, and a mobile browser zooms it out to fit. Left-aligned and a line taller
- * instead (`min-height` is the touch floor, not a height), and nothing is dropped. `.header >
+ * instead (`min-height` is the touch floor, not a height), and nothing is dropped. `.foot >
  * .noticeLink` rather than `.noticeLink`, so it outranks the primitive wherever the two
  * stylesheets land in the bundle.
  */
-.header > .noticeLink {
+.foot > .noticeLink {
   max-inline-size: 100%;
   white-space: normal;
   text-align: center;

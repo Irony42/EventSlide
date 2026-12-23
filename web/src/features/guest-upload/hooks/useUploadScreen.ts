@@ -322,7 +322,11 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
     wasGated.current = gated
     const lost = document.activeElement === null || document.activeElement === document.body
     if (!gated) libraryInput.current?.focus()
-    else if (lost) noticeCard.current?.focus({ preventScroll: true })
+    else if (lost) {
+      noticeCard.current?.focus({ preventScroll: true })
+      // Shown whole when it fits the screen, from its title when it does not (spec 54, 5.13).
+      noticeCard.current?.scrollIntoView?.({ block: 'nearest' })
+    }
   }, [gated])
 
   /**

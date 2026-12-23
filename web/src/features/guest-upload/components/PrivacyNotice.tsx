@@ -96,11 +96,11 @@ export interface PrivacyNoticeCardProps {
  *
  * The four answers sit folded under a one-line gist so the button is on the first screen (UX pass
  * 07/12, G1: a 1 650 px wall of text with the only button at its foot hid the upload screen from a
- * guest who had just joined). When the notice is back because a setting changed, the answers
- * start open: what changed is what the guest must see before agreeing again.
- *
- * The heading changes when the notice is back because the host changed a setting, and
- * says so: a notice that reappears unexplained reads as a bug.
+ * guest who had just joined). **Folded too when the notice is back because the rules changed**
+ * (spec 54, 5.13): opened, the guest landed in the middle of a long notice, seeing neither its title
+ * nor why it was there. The title and one sentence say that the rules changed. They do not say which:
+ * the server sends a revision, not a difference, and a change the client cannot name is not invented.
+ * The agreement stays required, and each new revision starts folded.
  */
 export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>(
   function PrivacyNoticeCard({ state, onAcknowledge }, ref) {
@@ -125,7 +125,7 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
         </h2>
         {changed ? <p className={styles['hint']}>{t.upload.noticeChangedHint}</p> : null}
         <p className={styles['summary']}>{t.upload.noticeSummary}</p>
-        <details className={styles['detail']} open={changed}>
+        <details key={state.notice.revision} className={styles['detail']}>
           <summary className={styles['detailSummary']}>
             <span>{t.upload.noticeReadDetail}</span>
             <Icon name="chevron" size="sm" className={styles['chevron']} />

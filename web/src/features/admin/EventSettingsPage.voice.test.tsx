@@ -177,6 +177,8 @@ describe('EventSettingsPage, voice messages', () => {
 
       render(fakeApi({ getEvent: vi.fn(async () => eventWith({ enabled: true, sealed: true })) }))
       expect(await screen.findByText(fr.guestbookVoiceHost.settingsSealedHint)).toBeVisible()
+      // The plain hint says it all: nothing more to unfold under it.
+      expect(screen.queryByText(fr.guestbookVoiceHost.settingsSealedRevealMore)).toBeNull()
     })
 
     it('words the checkbox "until the reveal" while the mode is on, and "until the end" otherwise', async () => {
