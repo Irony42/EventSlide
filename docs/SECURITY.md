@@ -4427,7 +4427,8 @@ a row of `photos` and a row of `guests` are not the evening's, so the rules belo
 
 A draft's wall is served in **preparation mode** (its stream and its media too): the rehearsal's photograph alone, none of the evening's other content (missions,
 guestbook, challenge, announcements, souvenir counts), with the same suspension and take-down answers as any wall, **and only while a rehearsal is open** (else the same 404 as an
-unknown event, so drafts cannot be enumerated). It exposes the event's name and look, never its join code or link, and no
+unknown event, so drafts cannot be enumerated). It exposes the event's name and look, its join code and link (spec 54, 1.1: the
+empty wall of a draft is the welcome wall; the code joins nothing until the host opens the evening, and the live wall of the same address shows it anyway), and no
 photograph but the rehearsal's and no guest's name.
 
 ## 32. The mail to the guests (spec 45, ADR 0030)

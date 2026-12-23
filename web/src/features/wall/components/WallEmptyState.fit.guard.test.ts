@@ -33,3 +33,12 @@ it('gives the QR side the width it needs and tightens the label, never wrapping 
   expect(body(narrow, '.side .shareEyebrow')).toMatch(/letter-spacing/)
   expect(body(css, '.shareEyebrow')).toMatch(/white-space:\s*nowrap/)
 })
+
+it('lays a draft’s wall out below the preparation banner, with a QR a short screen can hold', () => {
+  const prep = body(css, '.empty[data-preparation]')
+  expect(prep).toMatch(/padding-block:\s*calc\(var\(--wall-banner\)/)
+  expect(prep).toMatch(/--wall-banner:\s*calc\(var\(--text-lg\)/)
+  expect(css).toMatch(
+    /@media \(orientation: landscape\) \{\s*\.empty\[data-preparation='held'\] \{\s*--wall-qr-lg-max:/,
+  )
+})

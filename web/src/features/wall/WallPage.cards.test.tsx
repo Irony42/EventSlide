@@ -433,6 +433,65 @@ describe('WallPage', () => {
       expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
     })
 
+    it('says on the carton where to type the code, at the address the other invitations give (spec 54, 1.8)', async () => {
+      const wall = aPopulatedWall({
+        items: somePhotos(6),
+        missions: twoMissions,
+        joinCode: 'H7K2QM',
+        joinUrl: 'https://photos.example.com/join/H7K2QM',
+      })
+      renderWithProviders(<WallPage />, {
+        api: fakeApi({ wall: wallSequence(wall) }),
+        route: ROUTE,
+        path: PATH,
+      })
+      await screen.findByTestId('wall-slide')
+
+      await automaticChanges(3)
+
+      expect(carton()).toHaveTextContent(fr.wall.missionCartonSend('H7K2QM', 'photos.example.com'))
+    })
+
+    it('says nothing about joining while the host has put the QR away (spec 54, 1.8)', async () => {
+      const wall = aPopulatedWall({
+        items: somePhotos(6),
+        missions: twoMissions,
+        joinCode: 'H7K2QM',
+      })
+      renderWithProviders(<WallPage />, {
+        api: fakeApi({ wall: wallSequence(wall) }),
+        route: ROUTE,
+        path: PATH,
+      })
+      await screen.findByTestId('wall-slide')
+      await userEvent.keyboard('q')
+
+      await automaticChanges(3)
+
+      expect(carton()).not.toBeNull()
+      expect(carton()).not.toHaveTextContent('H7K2QM')
+    })
+
+    it('says nothing about joining on a wall whose host switched the QR off (spec 54, 1.8)', async () => {
+      const wall = aPopulatedWall({
+        items: somePhotos(6),
+        missions: twoMissions,
+        joinCode: 'H7K2QM',
+        joinCard: { visible: false, scale: 1, placement: 'bottom-end', qrOnly: false },
+      })
+      renderWithProviders(<WallPage />, {
+        api: fakeApi({ wall: wallSequence(wall) }),
+        route: ROUTE,
+        path: PATH,
+      })
+      await screen.findByTestId('wall-slide')
+
+      await automaticChanges(3)
+
+      expect(carton()).not.toBeNull()
+      expect(carton()).not.toHaveTextContent('H7K2QM')
+    })
+
     it('draws no carton on a wall whose host set no prompts', async () => {
       const api = fakeApi({ wall: wallSequence(aPopulatedWall({ items: somePhotos(6) })) })
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })

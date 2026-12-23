@@ -289,6 +289,47 @@ describe('what the panel writes', () => {
     expect(screen.getByRole('link', { name: fr.admin.customAmbianceCreate })).toBeVisible()
   })
 
+  it('leaves « Sur mesure » with a colour every ambiance accepts (spec 54, 1.7)', async () => {
+    const custom = { ground: 'dark' as const, groundHue: 40, faces: 'noces' as const }
+    const api = renderWall({
+      getEvent: vi.fn(async () =>
+        anEventDto({
+          settings: eventSettings({
+            theme: { ...DEFAULT_EVENT_THEME, ambiance: 'custom', custom, accentHue: 40 },
+          }),
+        }),
+      ),
+    })
+    await open()
+
+    await userEvent.click(
+      screen.getByRole('radio', { name: fr.admin.themeAmbianceNames.guinguette }),
+    )
+
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1))
+    const sent = vi.mocked(api.updateSettings).mock.calls[0]?.[1]
+    expect(sent?.theme).toEqual({ ...DEFAULT_EVENT_THEME, ambiance: 'guinguette', accentHue: 345 })
+  })
+
+  it('shows a refused save above the sections, outside what scrolls (spec 54, 1.7)', async () => {
+    renderWall({
+      getEvent: vi.fn(async () => asOwner()),
+      updateSettings: vi.fn(async () => {
+        throw new ApiError(400, 'eventTheme.accentTooCloseToStatus')
+      }),
+    })
+    await open()
+
+    await userEvent.click(
+      screen.getByRole('radio', { name: fr.admin.themeAmbianceNames.guinguette }),
+    )
+
+    const alert = await screen.findByRole('alert')
+    const jump = screen.getByRole('navigation', { name: fr.wall.panel.sectionJump })
+    // Between the header and the section buttons: neither scrolls with the drawer.
+    expect(alert.nextElementSibling).toBe(jump)
+  })
+
   it('judges the seasons on the event date: Halloween is folded in December, not on 31 October', async () => {
     const folded = async (startsAt: string) => {
       renderWall({ getEvent: vi.fn(async () => ({ ...asOwner(), startsAt })) })

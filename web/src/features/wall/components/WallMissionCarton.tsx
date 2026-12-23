@@ -2,14 +2,18 @@ import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { StatusIcon } from '../../../design-system/components/StatusIcon'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { joinHost } from '../../../lib/joinHost'
 import type { MissionCarton } from '../hooks/useMissionCarton'
 import messageStyles from './WallMessage.module.css'
 import styles from './WallMissionCarton.module.css'
 
 export interface WallMissionCartonProps {
   readonly carton: MissionCarton
-  /** The join code, to say where to send the photograph; absent, the line is left out. */
-  readonly code: string | null
+  /**
+   * The invitation the wall shows elsewhere, to say which code to type and where; `null` (closed
+   * evening, or a QR the host put away or switched off) leaves the line out (spec 54, 1.8).
+   */
+  readonly join: { readonly code: string; readonly url: string } | null
 }
 
 /**
@@ -19,7 +23,7 @@ export interface WallMissionCartonProps {
  * mission of how many, the prompt in the carton's face, then whether it is the room's turn or how
  * many guests have answered it, and the code to send with. Nothing moves on it.
  */
-export function WallMissionCarton({ carton, code }: WallMissionCartonProps) {
+export function WallMissionCarton({ carton, join }: WallMissionCartonProps) {
   const text = useTranslations()
   const { mission } = carton
 
@@ -45,8 +49,10 @@ export function WallMissionCarton({ carton, code }: WallMissionCartonProps) {
             text.wall.missionYours
           )}
         </p>
-        {code === null ? null : (
-          <p className={styles['send']}>{text.wall.missionCartonSend(code)}</p>
+        {join === null ? null : (
+          <p className={styles['send']}>
+            {text.wall.missionCartonSend(join.code, joinHost(join.url))}
+          </p>
         )}
       </div>
     </figure>

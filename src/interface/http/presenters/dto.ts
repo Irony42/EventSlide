@@ -437,7 +437,8 @@ export interface WallResponseDto {
   }
   /**
    * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a
-   * draft, the room shows a banner and the rehearsal's photograph alone.
+   * draft, the room shows a banner and the rehearsal's photograph alone. `acceptsGuests` is `false` then too,
+   * without the evening being over.
    */
   readonly preparation?: true
   /**
@@ -475,10 +476,11 @@ export interface WallResponseDto {
    *
    * The wall keeps playing after the host closes the event, and until this field the
    * projector could not know: it went on printing the QR and the code, and a guest who
-   * scanned them landed on "not open". False means the room draws neither the join card
-   * nor the host's missions, which exist to prompt a photo that can no longer be sent.
-   * The event's status itself is not sent, because a wall never needed more than this
-   * answer and a draft or an archived event is not served at all.
+   * scanned them landed on "not open". On a closed event the room draws neither the join
+   * card nor the host's missions, which exist to prompt a photo that can no longer be sent.
+   * It is `false` on a draft in preparation too, whose empty wall does draw the invitation
+   * (see `preparation`). The event's status itself is not sent, because a wall never needed
+   * more than these two answers, and an archived event is not served at all.
    */
   readonly acceptsGuests: boolean
   readonly revision: string

@@ -24,8 +24,11 @@
   flex: none;
 }
 
+/* The code and where to type it: a long host breaks inside the carton, as on the empty wall. */
 .send {
   margin: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   font-size: var(--text-xl);
   color: var(--text-secondary);
 }

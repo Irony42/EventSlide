@@ -9,6 +9,7 @@ import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { Button } from '../../design-system/components/Button'
 import { Dialog } from '../../design-system/components/Dialog'
 import { MomentSetting } from '../../design-system/components/MomentSetting'
+import { accentHueLeavingCustom } from '../../design-system/eventTheme'
 import { Notice } from '../../design-system/components/Notice'
 import { canManageEvent, isMutable } from '../../lib/eventLifecycle'
 import { messageForError } from '../../lib/i18n/translations'
@@ -191,9 +192,12 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
               customAmbiancePath={`/admin/events/${encodeURIComponent(slug)}/settings/ambiance`}
               on={seasonDay}
               onChange={(ambiance) => {
-                // Leaving `custom` drops its object: the server refuses one beside another ambiance.
+                // Leaving `custom` drops its object, which the server refuses beside another
+                // ambiance, and a hue only `custom` may wear.
                 const { custom: _dropped, ...rest } = theme
-                update({ theme: { ...rest, ambiance } })
+                update({
+                  theme: { ...rest, ambiance, accentHue: accentHueLeavingCustom(theme) },
+                })
               }}
             />
             <MomentSetting

@@ -206,6 +206,29 @@ export const isThemeFrame = (value: string): value is ThemeFrame =>
 export const isThemeAmbiance = (value: string): value is ThemeAmbiance =>
   (THEME_AMBIANCES as readonly string[]).includes(value)
 
+/** Degrees between two angles of the hue circle, the short way round. */
+const hueDistance = (a: number, b: number): number => {
+  const apart = Math.abs(a - b) % 360
+  return Math.min(apart, 360 - apart)
+}
+
+/**
+ * The accent to send with an ambiance other than « Sur mesure » (spec 54, 1.7).
+ *
+ * A custom theme may wear any hue; the designed ambiances refuse those that crowd a status colour
+ * (ADR 0011, decision 8), and that rule is the server's. So leaving « Sur mesure » takes the nearest
+ * of the four hues the picker offers, which the rule accepts, and the choice of an ambiance cannot
+ * be refused for a colour the host did not touch. A theme that is not custom keeps its own.
+ */
+export const accentHueLeavingCustom = (theme: EventThemeDto): number =>
+  theme.ambiance === 'custom'
+    ? Object.values(CURATED_ACCENT_HUES).reduce<number>(
+        (nearest, hue) =>
+          hueDistance(hue, theme.accentHue) < hueDistance(nearest, theme.accentHue) ? hue : nearest,
+        CURATED_ACCENT_HUES.violet,
+      )
+    : theme.accentHue
+
 /** The name of a hue, when it is one of the four. `null` for an angle set over the API. */
 export const accentNameFor = (hue: number): CuratedAccent | null =>
   CURATED_ACCENT_NAMES.find((name) => CURATED_ACCENT_HUES[name] === hue) ?? null

@@ -55,6 +55,12 @@
   color: var(--accent);
 }
 
+/* The refused save, held between the header and the sections: it never scrolls away. */
+.failure {
+  flex: none;
+  margin: var(--space-2) var(--space-3);
+}
+
 /* One button per section, to jump to it: the drawer is long and its sections are icons first. */
 .jump {
   display: flex;

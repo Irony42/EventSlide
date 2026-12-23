@@ -1949,7 +1949,7 @@ describe('the rehearsal’s public surface (spec 38)', () => {
     )
   }
 
-  it('serves a draft’s wall in preparation mode: a flag, the rehearsal’s photograph alone, no mission, no join code', async () => {
+  it('serves a draft’s wall in preparation mode: a flag, the rehearsal’s photograph alone, no mission, and the join code of the welcome wall (spec 54, 1.1)', async () => {
     const { subject, photos } = world()
     await openRehearsal(subject)
     photos.seed(
@@ -1969,8 +1969,8 @@ describe('the rehearsal’s public surface (spec 38)', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.preparation).toBe(true)
-    expect(response.body.joinCode).toBeUndefined()
-    expect(response.body.joinUrl).toBeUndefined()
+    expect(response.body.joinCode).toBe('D3M41N')
+    expect(response.body.joinUrl).toBe(`${presenter.publicUrl}/join/D3M41N`)
     expect(response.body.items.map((item: { id: string }) => item.id)).toEqual(['test'])
     expect(response.body.missions).toEqual([])
     expect(response.body.acceptsGuests).toBe(false)
