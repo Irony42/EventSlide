@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen, within } from '@testing-library/react'
 import { fr } from '../../lib/i18n/fr'
 import { fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import { GuestbookPanel } from './GuestbookPanel'
@@ -76,14 +75,12 @@ describe('GuestbookPanel', () => {
     expect(await screen.findByText(fr.guestbookHost.empty)).toBeVisible()
   })
 
-  it('copies the id of a message from the read-only book', async () => {
-    const writeText = vi.fn(async () => undefined)
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  it('writes no technical id on a message of the read-only book', async () => {
     render(fakeApi({ guestbookQueue: vi.fn(async () => queue([item()], 1)) }), false)
 
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp('gb-1') }))
-
-    expect(writeText).toHaveBeenCalledWith('gb-1')
-    expect(await screen.findByText(fr.guestbookHost.idCopied)).toBeVisible()
+    const row = (await screen.findByText('Une belle soirée')).closest('li')
+    expect(row).not.toBeNull()
+    expect(row?.textContent).not.toContain('gb-1')
+    expect(within(row as HTMLElement).queryAllByRole('button')).toEqual([])
   })
 })

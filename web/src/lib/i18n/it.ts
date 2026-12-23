@@ -47,7 +47,7 @@ export const it: UiText = {
   join: {
     title: 'Entri nella serata',
     codeLabel: 'Codice della serata',
-    codeHint: 'Sei caratteri, indicati sul cartoncino o sul codice QR.',
+    codeHint: 'Il codice indicato sul cartoncino o sullo schermo.',
     nameLabel: 'Il suo nome',
     nameHint: 'Apparirà sotto le sue foto. Può lasciarlo vuoto.',
     submit: 'Entra',
@@ -1065,6 +1065,13 @@ export const it: UiText = {
       }),
     empty: 'Nulla da approvare al momento.',
     emptyHint: 'Le nuove foto arrivano qui automaticamente.',
+    introAuto: 'Le foto vanno direttamente sullo schermo.',
+    introAutoHeld: 'Senza approvazione: sullo schermo alla rivelazione.',
+    introAutoMessages: 'I messaggi vengono pubblicati senza attendere la sua approvazione.',
+    modeSettingLink: 'Regola',
+    modeSettingName: 'Regola la moderazione',
+    emptyHintAuto:
+      'Le nuove foto vengono pubblicate senza approvazione: le trova in «Sullo schermo».',
     publish: 'Pubblica',
     reject: 'Rifiuta',
     hide: 'Rimuovi dallo schermo',
@@ -1200,6 +1207,8 @@ export const it: UiText = {
       }),
     messagesEmpty: 'Nessun messaggio da rivedere per ora.',
     messagesEmptyHint: 'I biglietti lasciati dai vostri ospiti arrivano qui automaticamente.',
+    messagesEmptyHintAuto:
+      'I nuovi messaggi vengono pubblicati senza approvazione: li trova in «Sullo schermo».',
     messagePublished: (author: string) => `Messaggio di ${author} pubblicato.`,
     messageRejected: (author: string) => `Messaggio di ${author} rifiutato.`,
     messageHidden: (author: string) => `Messaggio di ${author} tolto dallo schermo.`,
@@ -1831,6 +1840,9 @@ export const it: UiText = {
     templateNone: 'Senza modello',
     templateNoneSummary:
       'Impostazioni predefinite: ogni foto approvata prima dello schermo, conservazione illimitata.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Impostazioni predefinite: ogni foto approvata prima dello schermo, eliminazione automatica ${retention}, il massimo del suo spazio.`,
+    templateRetentionCapNote: 'il massimo del suo spazio',
     templateChanges: 'Questo modello imposta:',
     templatePreviewSample: 'Il tuo evento',
     templateClipsOn: 'Video consentiti',
@@ -2829,7 +2841,7 @@ export const it: UiText = {
     statusHidden: 'Tolto dallo schermo',
     copyId: 'Copia l’identificativo',
     idCopied: 'Identificativo copiato.',
-    copyFailed: 'Copia impossibile: selezioni l’identificativo a mano.',
+    copyFailed: (id: string) => `Copia impossibile. Identificativo: ${id}`,
     openMessages: 'Modera i messaggi',
     onWall: (count: number) => `${t.number(count)} sullo schermo`,
   },
@@ -4602,9 +4614,19 @@ export const it: UiText = {
     textCount: (used, max) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Idee',
     /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Torta', 'Discorsi', 'Primo ballo', 'Apre il buffet', 'Ultima canzone'],
+    ideas: [
+      { label: 'Torta', text: 'È il momento della torta!' },
+      { label: 'Discorsi', text: 'È il momento dei discorsi!' },
+      { label: 'Primo ballo', text: 'È il momento del primo ballo!' },
+      { label: 'Apre il buffet', text: 'Il buffet apre, servitevi!' },
+      { label: 'Ultima canzone', text: 'Ecco l’ultima canzone della serata!' },
+    ],
     /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
-    ideasDiscreet: ['Il buffet è aperto', 'La photo booth vi aspetta', 'Ultimo giro al bar'],
+    ideasDiscreet: [
+      { label: 'Buffet', text: 'Il buffet è aperto' },
+      { label: 'Photo booth', text: 'La photo booth vi aspetta' },
+      { label: 'Bar', text: 'Ultimo giro al bar' },
+    ],
     time: 'Ora',
     timeHint: 'Lasciate vuoto per usare «Lancia ora».',
     /** The line that says which moment the typed time is: the day, the time, and how far away it is. */
@@ -5833,6 +5855,7 @@ export const it: UiText = {
       sending: 'Invio in corso…',
       sent: 'Foto inviata. Guarda lo schermo di chi organizza la prova: puoi chiudere questa pagina.',
       joining: 'Apertura della prova…',
+      noLink: 'Per fare la prova, inquadra con questo telefono il codice QR della pagina di prova.',
       retry: 'Riprova',
     },
   },

@@ -323,3 +323,62 @@ describe('EventTemplatePicker theme previews', () => {
     expect(after).toEqual(before)
   })
 })
+
+describe('EventTemplatePicker on an account whose retention is capped', () => {
+  const renderCapped = (retentionCap: number | null | 'unknown') =>
+    render(
+      <EventTemplatePicker
+        value={null}
+        disabled={false}
+        onChange={vi.fn()}
+        retentionCap={retentionCap}
+      />,
+    )
+  const radio = (name: string) => screen.getByRole('radio', { name })
+  const capped = `${fr.admin.retentionDays(30)}, ${fr.admin.templateRetentionCapNote}`
+
+  it('announces on every card, "Sans modèle" included, what the account will really get', () => {
+    renderCapped(30)
+
+    expect(radio(fr.admin.templateNone)).toHaveAccessibleDescription(
+      fr.admin.templateNoneSummaryCapped(fr.admin.retentionDays(30)),
+    )
+    for (const key of ['wedding', 'birthday', 'disposable'] as const) {
+      expect(radio(fr.admin.templateNames[key])).toHaveAccessibleDescription(
+        new RegExp(escape(capped)),
+      )
+    }
+    expect(screen.queryByText(new RegExp(escape(fr.admin.retentionDays(365))))).toBeNull()
+    expect(screen.queryByText(new RegExp(escape(fr.admin.retentionDays(90))))).toBeNull()
+  })
+
+  it('claims no duration, to the eye or to a screen reader, while the ceiling is unknown', () => {
+    renderCapped('unknown')
+
+    const claims = [
+      screen.getByText(fr.admin.templateNoneSummary),
+      screen.getByText(new RegExp(escape(fr.admin.retentionDays(365)))),
+    ]
+    for (const claim of claims) {
+      expect(claim.closest('[aria-hidden="true"]')).not.toBeNull()
+      expect(getComputedStyle(claim).visibility).toBe('hidden')
+    }
+  })
+
+  it('still says what is true of every evening while the ceiling is unknown', () => {
+    renderCapped('unknown')
+
+    expect(radio(fr.admin.templateNone)).toHaveAccessibleDescription(
+      fr.admin.templateModerationManual,
+    )
+    for (const key of EVENT_TEMPLATE_KEYS) {
+      // Every template deletes: the fact holds whatever the ceiling, only the duration does not.
+      expect(EVENT_TEMPLATE_PATCHES[key].retentionDays).toEqual(expect.any(Number))
+      const card = radio(fr.admin.templateNames[key])
+      expect(card).toHaveAccessibleDescription(new RegExp(escape(fr.admin.retention)))
+      expect(card).not.toHaveAccessibleDescription(
+        new RegExp(escape(fr.admin.retentionDays(EVENT_TEMPLATE_PATCHES[key].retentionDays ?? 0))),
+      )
+    }
+  })
+})
