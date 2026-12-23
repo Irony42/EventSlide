@@ -1448,6 +1448,7 @@ export const en: UiText = {
     statusLive: 'Live',
     statusClosed: 'Ended',
     statusArchived: 'Archived',
+    archivedEvents: (count: number) => `Archived (${t.number(count)})`,
     goLive: 'Open to guests',
     closeEvent: 'End the event',
     reopenEvent: 'Reopen',
@@ -1542,13 +1543,17 @@ export const en: UiText = {
       'Photos, videos and guestbook messages will appear on the screen with nobody having approved them. Keep this for events among people you know well.',
     allowCaptions: 'Allow captions',
     allowReactions: 'Allow reactions',
+    learnMore: 'Learn more',
     allowClips: 'Allow videos',
-    allowClipsHint:
-      'Guests can send short videos as well as photos. When the box is unticked, videos are refused: because you unticked it, because the template chosen when the event was created set it that way, or because the event is older than this feature. Tick it to allow them.',
+    allowClipsHint: 'Guests can send short videos as well as photos.',
+    allowClipsMore:
+      'When the box is unticked, videos are refused: because you unticked it, because the template chosen when the event was created set it that way, or because the event is older than this feature. Tick it to allow them.',
     /** The host's switch over saving from the feed (spec 24). */
     allowGuestSave: 'Guests can save the photos of the evening',
     allowGuestSaveHint:
-      'Each guest can keep on their phone a photo shown on the screen, in high quality, without the place or the camera it was taken with. You stay in control of the album: a photo you remove can no longer be saved, but a photo already saved stays on the person’s phone, and you cannot stop a single photo from being copied without removing it. Changing this setting during the evening makes guests read the notice again before their next photo. Once the evening is over, a guest whose access has expired can no longer save: send them the album link, which also gives the full resolution.',
+      'Each guest can keep on their phone a photo shown on the screen, in high quality, without the place or the camera it was taken with. Changing this setting during the evening makes guests read the notice again before their next photo.',
+    allowGuestSaveMore:
+      'You stay in control of the album: a photo you remove can no longer be saved, but a photo already saved stays on the person’s phone, and you cannot stop a single photo from being copied without removing it. Once the evening is over, a guest whose access has expired can no longer save: send them the album link, which also gives the full resolution.',
     allowGuestbook: 'Open the guestbook',
     allowGuestbookHint:
       'Guests leave a short message. Unticked: the guestbook is closed; messages already written are kept.',
@@ -1558,12 +1563,16 @@ export const en: UiText = {
     /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
     guestSignupInvite: 'Invite your guests to create their own wall',
     guestSignupInviteHint:
-      'A discreet line at the bottom of the shared album, the invitation and the evening’s photos, with a link to this site’s sign-up. Never on the room’s screen, never while a photo is being sent. The link says nothing about your event.',
+      'A discreet line at the bottom of the shared album, the invitation and the evening’s photos, with a link to this site’s sign-up.',
+    guestSignupInviteMore:
+      'Never on the room’s screen, never while a photo is being sent. The link says nothing about your event.',
     allowGuestSelfDelete: 'Allow guests to delete their photos',
 
     wallLanguage: 'Language of the screen in the room',
     wallLanguageHint:
-      'The words on the screen in the room: “Join the event”, “Missions”, the waiting messages. What you and your guests write — the event name, the captions, the mission prompts — is shown as it is and is never translated. Your guests choose their own language on their phone; this setting does not apply to them.',
+      'The words on the screen in the room: “Join the event”, “Missions”, the waiting messages.',
+    wallLanguageMore:
+      'What you and your guests write — the event name, the captions, the mission prompts — is shown as it is and is never translated. Your guests choose their own language on their phone; this setting does not apply to them.',
 
     /* ---- Wall display block of the settings page (spec 13). Keep additions to it inside this block. ---- */
     wallDisplay: {
@@ -2188,6 +2197,10 @@ export const en: UiText = {
     dateUnknown: 'Date unknown',
     guestRevokedBadge: 'Access withdrawn',
     revokeGuest: 'Withdraw access',
+    searchGuest: 'Find a guest',
+    noGuestMatch: 'No guest matches.',
+    guestsWithoutPhotos: (count: number) => `No photo (${t.number(count)})`,
+    guestActions: (name: string) => `Actions for ${name}`,
     revokeGuestTitle: 'Withdraw this guest’s access?',
     revokeGuestHint:
       'Their photos already on the screen stay there, but they will not be able to send any more.',
@@ -2837,7 +2850,8 @@ export const en: UiText = {
     settingsSealedHint:
       'You will not be able to listen before then. You can still decide to keep or refuse them.',
     settingsSealedRevealHint:
-      'On a develop-later evening they open when you reveal the evening, or when it ends. You will not be able to listen before then. You can still decide to keep or decline them.',
+      'On a develop-later evening they open when you reveal the evening, or when it ends. You will not be able to listen before then.',
+    settingsSealedRevealMore: 'You can still decide to keep or decline them.',
     openNow: 'Open now',
     openConfirmTitle: 'Open the voice messages?',
     openConfirmBody: 'You will be able to listen to them right away. This cannot be undone.',
@@ -4384,7 +4398,8 @@ export const en: UiText = {
     atLocked: 'The evening is already revealed: the time can no longer be moved.',
     shots: 'Shots per guest',
     shotsHint:
-      'A shot is one photo sent. With no limit, each guest sends as many photos as they like. This limit also applies without a reveal.',
+      'A shot is one photo sent. With no limit, each guest sends as many photos as they like.',
+    shotsMore: 'This limit also applies without a reveal.',
     film: 'Film look',
     filmHint:
       'On screens, photos take on the look of a roll of film. Your originals and downloads stay untouched.',
@@ -5695,6 +5710,8 @@ export const en: UiText = {
       photoSeen: 'Test photo seen on the wall',
       photoNotYet: 'Test photo not seen yet',
     },
+    byTemplate: 'set by the template, check it if needed',
+    byTemplateLead: 'Set by the template, check if needed:',
     undo: 'Undo this choice',
     liveNote: 'The event is open: the list is for reading and is no longer edited here.',
     barTodo: (count: string, line: string) => `${count} · ${line}: to do`,

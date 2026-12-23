@@ -5690,7 +5690,7 @@ is not published, is not revealed yet, belongs to the rehearsal or to another ev
 guest and another event's owner all get `404 event.notFound`: a moderator does not prepare the evening. The writes
 spend the account budget of §1 (60 a minute); a suspended client reads and may not write (`403 client.suspended`).
 
-`GET` answers `200 { "items": [{ "key", "group", "state", "doneAt", "optional", "wallSeenAt"?, "declinedAt"? }], "groups":
+`GET` answers `200 { "items": [{ "key", "group", "state", "doneAt", "optional", "wallSeenAt"?, "declinedAt"?, "byTemplate"? }], "groups":
 [{ "key", "advisedFrom", "advisedNow" }], "nextKey", "doneCount", "requiredCount", "allDone", "dismissed", "collapsed",
 "test": { "state", "expiresAt" } }`, never cached. It answers the owner **whatever the status of the event** (`draft`,
 `live`, `closed`; folded once it is not a draft) and nobody else. The lines come in the order the host does them, each in
@@ -5710,7 +5710,11 @@ a `group` (`essentials`, `invite`, `dayOf`):
 `state` is `done`, `todo` or `hidden`. `doneAt` is the ISO date of the fact, or `null` for a line derived from the event
 itself. Two lines carry a sub-fact: `rehearsal.wallSeenAt` (ISO or `null`) is when the public stream first stayed open past
 its first heartbeat, and ticks nothing alone; `invitations.declinedAt` (ISO or `null`) is the date of "Pas d'invitation",
-reported even while the invitation is on (the agreement is then tolerated, harmless, and the replies line is shown). `doneCount` and `requiredCount` count the lines that are neither optional nor
+reported even while the invitation is on (the agreement is then tolerated, harmless, and the replies line is shown).
+`byTemplate: true` (spec 54) is present on `appearance` and `moderation` when the model chosen at the creation settled
+them and they are still as it left them; absent otherwise, and absent too once the look is no model's (no column records
+which model an event came from). A later change of `moderation` or `reveal` moves the agreement off the creation's
+instant, which clears both marks, even when the host then comes back to the model's choice. It changes no tick and no count. `doneCount` and `requiredCount` count the lines that are neither optional nor
 hidden (six at most). `collapsed` is decided by the server so the web carries no rule: it is `true` once every required line
 is done, once `startsAt` has passed, and whenever the event is not a draft. `dismissed` stays in the answer.
 

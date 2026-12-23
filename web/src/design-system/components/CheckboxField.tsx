@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import styles from './CheckboxField.module.css'
 
 export interface CheckboxFieldProps {
@@ -6,6 +6,8 @@ export interface CheckboxFieldProps {
   readonly checked: boolean
   readonly onChange: (checked: boolean) => void
   readonly hint?: string
+  /** A folded rest of the help, under the hint: a `LearnMore`. Not part of the box's description. */
+  readonly more?: ReactNode
   readonly disabled?: boolean
   /** The id of another element that describes this box too (a failure beside it), after its hint. */
   readonly describedBy?: string
@@ -24,6 +26,7 @@ export function CheckboxField({
   checked,
   onChange,
   hint,
+  more,
   disabled = false,
   describedBy,
 }: CheckboxFieldProps) {
@@ -55,6 +58,7 @@ export function CheckboxField({
           {hint}
         </p>
       )}
+      {more === undefined ? null : <div className={styles['more']}>{more}</div>}
     </div>
   )
 }
