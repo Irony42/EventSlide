@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
@@ -860,12 +860,37 @@ describe('PrintKitPage', () => {
       expect(panel.queryByRole('combobox')).toBeNull()
       expect(panel.getByText(fr.admin.printKitLanguageHint)).toBeInTheDocument()
 
+      // Both ways through the big view are written, not left to a glyph (spec 54, 5.15).
+      expect(screen.getByRole('button', { name: fr.admin.printSeeBig })).toHaveTextContent(
+        fr.admin.printSeeBig,
+      )
       await user.click(screen.getByRole('button', { name: fr.admin.printSeeBig }))
       expect(screen.getByRole('dialog', { name: fr.admin.printKitPreview })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: fr.admin.printCloseBig })).toHaveTextContent(
+        fr.admin.printCloseBig,
+      )
       await user.keyboard('{Escape}')
       expect(screen.queryByRole('dialog')).toBeNull()
       // Focus goes back to the button that opened the big view.
       expect(screen.getByRole('button', { name: fr.admin.printSeeBig })).toHaveFocus()
+    })
+
+    it('on a phone, tells the pinned preview how far the page has scrolled past it', async () => {
+      stubPhone()
+      let above = 80
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+        () => new DOMRect(0, above, 0, 0),
+      )
+      renderPage(apiFor())
+      await screen.findByRole('heading', { name: fr.admin.printKitTitle })
+      const canvas = screen.getByRole('group', { name: fr.admin.printToolbarLabel }).parentElement
+      const scrolled = () => canvas?.style.getPropertyValue('--fit-scrolled')
+
+      // Still under the head: the preview keeps its whole height.
+      await waitFor(() => expect(scrolled()).toBe('0px'))
+      above = -120
+      fireEvent.scroll(window)
+      expect(scrolled()).toBe('120px')
     })
   })
 })

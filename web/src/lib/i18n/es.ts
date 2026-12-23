@@ -2097,7 +2097,7 @@ export const es: UiText = {
       'El código de la velada ha cambiado: la hoja de abajo está al día. Tire las anteriores.',
     printKitClosed:
       'Esta velada está cerrada: los invitados que escaneen ya no pueden unirse. Si la reabre, el mismo código vuelve a valer.',
-    printKitDraft: 'Los invitados solo podrán unirse cuando se abra la velada.',
+    printKitDraft: 'Aún cerrada a los invitados.',
     printKitArchived: 'Este evento está archivado: su código QR ya no lleva a ninguna parte.',
     printKitBack: 'Volver al evento',
     printKitLongLink: 'El enlace es largo y el código QR será pequeño. Prefiera el cartel.',
@@ -2900,14 +2900,7 @@ export const es: UiText = {
   /** The guestbook, host side (spec 01). What guests write is never translated. */
   guestbookHost: {
     title: 'Libro de visitas',
-    hint: 'Los mensajes que dejan sus invitados. Llegan a la pantalla según sus ajustes.',
-    empty: 'Aún no hay mensajes.',
     anonymous: 'Invitado sin nombre',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 en espera',
-        other: `${t.number(count)} en espera`,
-      }),
     statusPending: 'En espera',
     statusPublished: 'En pantalla',
     statusRejected: 'No aceptado',
@@ -2915,8 +2908,6 @@ export const es: UiText = {
     copyId: 'Copiar el identificador',
     idCopied: 'Identificador copiado.',
     copyFailed: (id: string) => `No se pudo copiar. Identificador: ${id}`,
-    openMessages: 'Moderar los mensajes',
-    onWall: (count: number) => `${t.number(count)} en pantalla`,
   },
 
   /**
@@ -4902,6 +4893,8 @@ export const es: UiText = {
         'El enlace anterior y los códigos QR ya impresos dejarán de funcionar. Recuerde volver a imprimir y enviar el nuevo enlace. El código de la fiesta no cambia.',
       rotateConfirm: 'Cambiar el enlace',
       rotated: 'Nuevo enlace. El anterior ya no funciona.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Más',
       cancelParty: 'Cancelar la fiesta',
       cancelTitle: '¿Cancelar la fiesta?',
       cancelBody:
@@ -5711,6 +5704,7 @@ export const es: UiText = {
       edit: 'Modificar',
       remove: 'Eliminar',
       rotate: 'Cambiar el enlace',
+      moreFor: (name: string) => `Más acciones para ${name}`,
       viewReply: 'Ver la respuesta',
       noneHere: 'Ningún hogar aquí.',
       emptyTitle: 'Todavía ningún hogar',
@@ -5753,6 +5747,7 @@ export const es: UiText = {
         'El enlace antiguo, y una tarjeta impresa con él, deja de funcionar enseguida. La respuesta del hogar se conserva.',
       rotateYes: 'Cambiar el enlace',
       reminderTitle: 'Recordatorio guiado',
+      reminderClose: 'Cerrar el recordatorio',
       reminderProgress: (i: number, n: number) => `${i} de ${n} sin respuesta`,
       reminderMessageLabel: 'Mensaje',
       reminderEditable: 'editable',
@@ -5959,6 +5954,8 @@ export const es: UiText = {
   eventMenu: {
     label: 'Menú de la fiesta',
     tabBar: 'Navegación de la fiesta',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menú',
     home: 'Inicio',
     /** Beside the moment the event is in. */
     current: 'ahora',

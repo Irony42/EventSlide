@@ -25,7 +25,7 @@
 
 /* Above the rail's breakpoint (64rem, below) and in a window shorter than the owner's whole menu. */
 @media (min-width: 64.0625rem) and (max-height: 75rem) {
-  .nav:not(.folded) {
+  .nav:not(.inDrawer) {
     position: static;
     max-block-size: none;
     overflow-y: visible;
@@ -114,6 +114,88 @@
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+/* The menu opened over a workshop: the panel around it scrolls. */
+.nav.inDrawer {
+  position: static;
+  max-block-size: none;
+  overflow: visible;
+  gap: 0;
+  padding-block-end: 0;
+}
+
+/* Tighter at the top, so the whole menu holds in a laptop’s 768 pixels under the panel’s title. */
+.inDrawer .event {
+  padding-block: 0 var(--space-2);
+  margin: 0;
+}
+
+.inDrawer .group {
+  padding-block-start: var(--space-1);
+}
+
+.inDrawer .foot {
+  padding-block-start: var(--space-1);
+}
+
+.list[hidden] {
+  display: none;
+}
+
+/* A moment's title, the button that folds it: the whole line is pressed. */
+.groupToggle,
+.fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (pointer: fine) {
+  .groupToggle,
+  .fold {
+    min-block-size: calc(var(--touch-min) * 0.8);
+  }
+}
+
+.groupToggle {
+  flex: 1;
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  text-align: start;
+}
+
+.groupToggle:hover,
+.fold:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.groupTitle {
+  flex: 1;
+}
+
+.fold {
+  justify-content: flex-end;
+  min-inline-size: var(--touch-min);
+}
+
+.chevron {
+  display: inline-block;
+  font-size: var(--text-lg);
+  line-height: 1;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
 }
 
 /* The list's icon that leads the group once the names fold away. */
@@ -227,15 +309,15 @@
  * needs, and the names stay in the accessibility tree and in `RailLabel`, beside a glyph.
  */
 @media (max-width: 64rem) {
-  .nav {
+  .nav:not(.inDrawer) {
     align-items: center;
   }
 
-  .backText,
-  .event,
-  .nav .text,
-  .groupLabel,
-  .nav .external {
+  .nav:not(.inDrawer) .backText,
+  .nav:not(.inDrawer) .event,
+  .nav:not(.inDrawer) .text,
+  .nav:not(.inDrawer) .groupLabel,
+  .nav:not(.inDrawer) .external {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -244,29 +326,29 @@
     white-space: nowrap;
   }
 
-  .back {
+  .nav:not(.inDrawer) .back {
     justify-content: center;
     min-inline-size: var(--touch-min);
   }
 
-  .group {
+  .nav:not(.inDrawer) .group {
     padding-block-start: var(--space-2);
     margin-block-start: var(--space-1);
     border-block-start: 1px solid var(--border-subtle);
   }
 
-  .nav .entry {
+  .nav:not(.inDrawer) .entry {
     position: relative;
     justify-content: center;
     min-inline-size: var(--touch-min);
     padding: var(--space-2);
   }
 
-  .railOnly {
+  .nav:not(.inDrawer) .railOnly {
     display: block;
   }
 
-  .nav .tick {
+  .nav:not(.inDrawer) .tick {
     position: absolute;
     inset-block-start: 0;
     inset-inline-end: var(--space-1);
@@ -274,73 +356,13 @@
   }
 
   /* The count rides the glyph's corner instead of the line's end. */
-  .nav .count {
+  .nav:not(.inDrawer) .count {
     position: absolute;
     inset-block-start: 0;
     inset-inline-end: 0;
     min-inline-size: var(--space-4);
     padding: 0 var(--space-1);
   }
-}
-
-/**
- * The pages where the host works on something to print or send (the cards, the invitations, the
- * book) want every pixel for their preview: there the menu stays folded to its glyphs at every
- * width, the same rail a tablet gets. Each entry keeps its name, for a screen reader and in
- * `RailLabel`.
- */
-.folded {
-  align-items: center;
-}
-
-.folded .backText,
-.folded .event,
-.folded .text,
-.folded .groupLabel,
-.folded .external {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.folded .back {
-  justify-content: center;
-  min-inline-size: var(--touch-min);
-}
-
-.folded .group {
-  padding-block-start: var(--space-2);
-  margin-block-start: var(--space-1);
-  border-block-start: 1px solid var(--border-subtle);
-}
-
-.folded .entry {
-  position: relative;
-  justify-content: center;
-  min-inline-size: var(--touch-min);
-  padding: var(--space-2);
-}
-
-.folded .railOnly {
-  display: block;
-}
-
-.folded .tick {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: var(--space-1);
-  margin: 0;
-}
-
-.folded .count {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  min-inline-size: var(--space-4);
-  padding: 0 var(--space-1);
 }
 
 /* ---- The phone's tab bar ---- */
@@ -350,7 +372,7 @@
 }
 
 @media (max-width: 48rem) {
-  .nav {
+  .nav:not(.inDrawer) {
     display: none;
   }
 
@@ -446,6 +468,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chevron,
   .entry {
     transition: none;
   }

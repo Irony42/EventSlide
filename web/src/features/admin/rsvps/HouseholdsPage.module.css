@@ -49,8 +49,11 @@
 
 @media (min-width: 64rem) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 20rem;
     align-items: start;
+  }
+
+  .layout[data-reminding] {
+    grid-template-columns: minmax(0, 1fr) 20rem;
   }
 }
 
@@ -60,6 +63,17 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+}
+
+.side[hidden] {
+  display: none;
+}
+
+.reminderHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .tabs {
@@ -140,14 +154,11 @@
   font-weight: 650;
 }
 
+/* One action in view, the rest behind "…": a single line. */
 .rowActions {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1);
-}
-
-.rowActions button {
-  white-space: nowrap;
 }
 
 .reminder {
