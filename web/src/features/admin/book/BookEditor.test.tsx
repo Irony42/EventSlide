@@ -837,6 +837,27 @@ describe('BookEditor, validating', () => {
     )
   })
 
+  it('folds the printer files under one line while the draft is open', async () => {
+    const older = aBook('done', {
+      fromDraftRevision: 2,
+      version: 2,
+      draft: { revision: 3, updatedAt: '' },
+      files: {
+        screen: { byteSize: 31_000_000 },
+        printInterior: { byteSize: 40_000_000 },
+        printCover: { byteSize: 1_000_000 },
+      },
+    })
+    const { user } = open({}, older, clean)
+    await validateButton()
+    const line = screen.getByText(fr.admin.bookVersionDownload(2))
+    expect(line.closest('details')).not.toHaveAttribute('open')
+    await user.click(line)
+    expect(
+      screen.getByRole('link', { name: new RegExp(fr.admin.bookDownloadPrintCover) }),
+    ).toBeVisible()
+  })
+
   it('does not take a book made from an earlier draft for this one, though the revision is the same', async () => {
     const older = aBook('done', {
       fromDraftRevision: 3,

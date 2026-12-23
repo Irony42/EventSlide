@@ -64,7 +64,10 @@ export function BookStatusLine({
         </span>
       </p>
       {onRevert === null ? null : (
-        <BookMoreMenu actions={[{ label: e.revert, onSelect: onRevert }]} />
+        <BookMoreMenu
+          className={styles['more']}
+          actions={[{ label: e.revert, onSelect: onRevert }]}
+        />
       )}
     </>
   )

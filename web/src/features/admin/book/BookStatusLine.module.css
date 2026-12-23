@@ -40,3 +40,8 @@
 .busy:empty {
   display: none;
 }
+
+/* At the end of the bar, wherever it wraps: its list opens towards the start. */
+.more {
+  margin-inline-start: auto;
+}

@@ -125,7 +125,12 @@ export function BookActions({
     <div className={styles['actions']}>
       {current ? (
         <a
-          className={cx(buttonStyles['button'], buttonStyles['primary'], buttonStyles['md'])}
+          className={cx(
+            buttonStyles['button'],
+            buttonStyles['primary'],
+            buttonStyles['md'],
+            styles['main'],
+          )}
           href={api.albumBookUrl(slug)}
           download
         >

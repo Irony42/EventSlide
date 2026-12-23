@@ -54,3 +54,8 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* The main button when it is a link: it reads like the button it replaces. */
+.main {
+  text-decoration: none;
+}

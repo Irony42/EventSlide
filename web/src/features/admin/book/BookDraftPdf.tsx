@@ -1,6 +1,6 @@
+import type { BookDraftDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { Downloads } from '../AlbumBookPanel'
-import type { BookDraftDto } from '../../../lib/api/dto'
 import type { BookLimits, StoredBook } from './bookOptions'
 import { outdatedReasons, pagesEditedSince, settingsAsMade } from './bookOutdated'
 import { BookOutdatedNote } from './BookOutdatedNote'
@@ -23,13 +23,18 @@ export function BookDraftPdf({ slug, book, draft, limits }: BookDraftPdfProps) {
     pagesEdited: pagesEditedSince(book, draft),
     publishedSince: book.publishedSince,
   })
+  const label = book.version > 0 ? t.admin.bookVersionDownload(book.version) : t.admin.bookDownload
   return (
     <div className={styles['pdf']}>
-      <Downloads
-        book={book}
-        slug={slug}
-        {...(book.version > 0 ? { screenLabel: t.admin.bookVersionDownload(book.version) } : {})}
-      />
+      {book.files?.printInterior === undefined ? (
+        <Downloads book={book} slug={slug} screenLabel={label} />
+      ) : (
+        // Three files stacked would push the book off a phone's screen: they unfold when asked.
+        <details className={styles['files']}>
+          <summary>{label}</summary>
+          <Downloads book={book} slug={slug} screenLabel={t.admin.bookFileScreen} />
+        </details>
+      )}
       <BookOutdatedNote reasons={reasons} />
     </div>
   )
