@@ -59,7 +59,12 @@ export function TableSheets({
   tableLabelOf,
 }: TableSheetsProps) {
   const root = useRef<HTMLDivElement>(null)
-  useFitText(root, `${fitKey}|${single}|${defisFormat}|${locale}|${pages.length}|${colour}`)
+  // The objects drawn are part of the key: two objects of one page each bring new faces to fit.
+  const objects = [...new Set(pages.map((page) => page.object))].join('+')
+  useFitText(
+    root,
+    `${fitKey}|${objects}|${single}|${defisFormat}|${locale}|${pages.length}|${colour}`,
+  )
   const shown = single ? pages.slice(0, 1) : pages
 
   const face = (page: PagePlan, at: number): ReactNode => {
