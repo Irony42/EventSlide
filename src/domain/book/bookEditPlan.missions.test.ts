@@ -161,6 +161,28 @@ describe('the mission pages of a draft', () => {
     expect(undone.draft.plan.pages).toEqual(draft.plan.pages)
   })
 
+  it('change the opening alone when the sheet already repeats it', () => {
+    const { draft, facts } = setup()
+    const head = openOf(draft, A).slots[0]!
+    const old: BookDraft = {
+      ...draft,
+      plan: {
+        ...draft.plan,
+        pages: draft.plan.pages.map((p) =>
+          p === sheetOf(draft, A) ? { ...p, slots: [head, ...p.slots] } : p,
+        ),
+      },
+    }
+    const taken = sheetOf(old, A).slots[2]!.photoId
+    const done = must(
+      old,
+      { op: 'replacePhoto', page: idOf(openOf(old, A)), slot: 0, photoId: taken },
+      facts,
+    )
+    expect(openOf(done.draft, A).slots[0]!.photoId).toBe(taken)
+    expect(sheetOf(done.draft, A).slots).toEqual(sheetOf(old, A).slots)
+  })
+
   it('leave a stored sheet that repeats its opening as it was', () => {
     const { draft, facts } = setup()
     const head = openOf(draft, A).slots[0]!
