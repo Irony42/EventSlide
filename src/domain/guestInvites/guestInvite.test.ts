@@ -1,3 +1,4 @@
+import { NO_EVENING_DATE } from '../events/eveningDate'
 import { describe, expect, it } from 'vitest'
 import { asEventId } from '../shared/ids'
 import { GuestInvite } from './guestInvite'
@@ -12,16 +13,18 @@ const token = (byte: number): GuestInviteToken => {
   return made.value
 }
 
-const blank = (): GuestInvite => GuestInvite.blank(asEventId('evt-1'), token(1), 'fr', NOW)
-
-const dated = (): GuestInvite => {
-  const saved = blank().withContent(
-    { startsAt: '2026-12-13T18:00:00Z', timeZone: 'Europe/Paris' },
-    NOW,
-  )
-  if (!saved.ok) throw new Error('save')
-  return saved.value
+const DATE = {
+  startsAt: new Date('2026-12-13T18:00:00Z'),
+  startTimeKnown: true,
+  timeZone: 'Europe/Paris',
+  endsAt: null,
 }
+
+const blank = (): GuestInvite =>
+  GuestInvite.blank(asEventId('evt-1'), token(1), 'fr', NOW, NO_EVENING_DATE)
+
+/** An invitation of a dated evening, with nothing written yet. */
+const dated = (): GuestInvite => GuestInvite.blank(asEventId('evt-1'), token(1), 'fr', NOW, DATE)
 
 describe('GuestInvite', () => {
   it('starts blank and switched off, in the language it is given', () => {
@@ -44,10 +47,7 @@ describe('GuestInvite', () => {
   it('returns this very invitation for a save that changes nothing: it is not an edit', () => {
     const invite = dated()
 
-    const same = invite.withContent(
-      { startsAt: '2026-12-13T18:00:00Z', timeZone: 'europe/paris', title: null },
-      LATER,
-    )
+    const same = invite.withContent({ title: null }, LATER)
 
     expect(same.ok && same.value).toBe(invite)
     expect(same.ok && same.value.updatedAt).toBe(NOW)
@@ -57,9 +57,6 @@ describe('GuestInvite', () => {
     const base = dated()
     const changes = [
       { title: 'Autre' },
-      { startsAt: '2026-12-13T19:00:00Z' },
-      { endsAt: '2026-12-14T01:00:00Z' },
-      { timeZone: 'UTC' },
       { venueName: 'Salle' },
       { address: 'Rue 1' },
       { message: 'Mot' },
@@ -69,25 +66,6 @@ describe('GuestInvite', () => {
       const saved = base.withContent(change, LATER)
       expect(saved.ok && saved.value !== base, JSON.stringify(change)).toBe(true)
     }
-  })
-
-  it('refuses to take the date away from an invitation that is switched on', () => {
-    const on = dated().enable(NOW)
-    if (!on.ok) throw new Error('enable')
-
-    const saved = on.value.withContent({ startsAt: null, timeZone: null }, LATER)
-
-    expect(!saved.ok && saved.error.code).toBe('guestInvite.needsDate')
-  })
-
-  it('lets a switched-off invitation lose its date, and lets a switched-on one change it', () => {
-    const off = dated().withContent({ startsAt: null, timeZone: null }, LATER)
-    const on = dated().enable(NOW)
-    if (!on.ok) throw new Error('enable')
-    const moved = on.value.withContent({ startsAt: '2026-12-14T18:00:00Z' }, LATER)
-
-    expect(off.ok && off.value.content.startsAt).toBeNull()
-    expect(moved.ok && moved.value.content.startsAt?.toISOString()).toBe('2026-12-14T18:00:00.000Z')
   })
 
   it('passes a refused save back and leaves the invitation as it was', () => {

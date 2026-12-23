@@ -77,15 +77,8 @@ export const isRetractableKey = (value: unknown): value is RetractableKey =>
 /** What the server knows, and nothing more: dates it recorded and facts read from the event. */
 export interface PreparationFacts {
   readonly status: EventStatus
+  /** The evening's one date (spec 54), or `null`. An automatic opening is not a date of the party. */
   readonly startsAt: Date | null
-  /**
-   * When the doors open by themselves (Réglages › Horaires), or `null`. The create form never asks
-   * for `startsAt` and no route edits it, so this is the date a host actually gives; it ticks the
-   * schedule line without ever driving the lifecycle (`Event.scheduledOpenAt`).
-   */
-  readonly scheduledOpenAt: Date | null
-  /** The start the host typed on the invitation, or `null`: also a date of the evening. */
-  readonly invitationStartsAt: Date | null
   readonly now: Date
   readonly moderation: ModerationMode
   readonly theme: EventThemeProps
@@ -192,19 +185,11 @@ const advisedFromOf = (group: PreparationGroupKey, startsAt: Date | null): Date 
   return new Date(startsAt.getTime() - days * DAY_MS)
 }
 
-/**
- * The date the host gave for the evening, whichever way they gave it: the printed start, else the
- * start of the invitation, else the automatic opening. `null` while they gave none.
- */
-const eveningStartOf = (facts: PreparationFacts): Date | null =>
-  facts.startsAt ?? facts.invitationStartsAt ?? facts.scheduledOpenAt
-
 /** The checklist at one instant, in the order the host does things. */
 export const preparationView = (facts: PreparationFacts): PreparationView => {
-  const eveningStart = eveningStartOf(facts)
+  const eveningStart = facts.startsAt
   const items: PreparationItem[] = [
-    // An evening that is no longer a draft has had its date, even when the instant that opened it
-    // (`scheduledOpenAt`) was spent by the sweep and is null again.
+    // An evening that is no longer a draft has had its date, whether or not it was ever typed.
     doneWhen('schedule', eveningStart !== null || facts.status !== 'draft', null),
     doneWhen(
       'appearance',

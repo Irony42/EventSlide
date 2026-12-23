@@ -23,14 +23,18 @@ export type InviteState = 'upcoming' | 'joinable' | 'over' | 'cancelled' | 'unav
 /** The moment an invitation announces, in the zone it is read in. */
 export interface InviteSchedule {
   readonly startsAt: Date
+  /** `false`: `startsAt` only names the day (spec 54) and no hour is to be shown. */
+  readonly startTimeKnown: boolean
   readonly endsAt: Date | null
   readonly timeZone: string
 }
 
 /** Present only when the invitation has a start and the zone to read it in. */
 export const scheduleOf = (invite: GuestInvite): InviteSchedule | null => {
-  const { startsAt, endsAt, timeZone } = invite.content
-  return startsAt === null || timeZone === null ? null : { startsAt, endsAt, timeZone }
+  const { startsAt, startTimeKnown, endsAt, timeZone } = invite.content
+  return startsAt === null || timeZone === null
+    ? null
+    : { startsAt, startTimeKnown, endsAt, timeZone }
 }
 
 export interface ServedInvite {

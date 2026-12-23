@@ -35,6 +35,7 @@ const LINKS: GuestMailLinks = { pageUrl: PAGE, stopUrl: STOP_PAGE, unsubscribeUr
 const content = (over: Partial<GuestInviteContent> = {}): GuestInviteContent => ({
   title: 'Mariage de Léa et Sacha',
   startsAt: START,
+  startTimeKnown: true,
   endsAt: null,
   timeZone: 'Europe/Paris',
   venueName: 'Salle des fêtes',
@@ -67,7 +68,7 @@ const factsOf = (
     {
       ...common,
       kind: 'changed',
-      newWhen: guestMailWhen(new Date('2027-05-14T18:30:00.000Z'), 'Europe/Paris', locale),
+      newWhen: guestMailWhen(new Date('2027-05-14T18:30:00.000Z'), 'Europe/Paris', locale, true),
       venueChanged: true,
       addressChanged: true,
     },
@@ -419,19 +420,21 @@ describe('the dates', () => {
 
   it('writes the first of the month as 1er in French and the hour on the 24-hour clock', () => {
     expect(guestMailDay('2027-06-01', 'fr')).toBe('1er juin 2027')
-    expect(guestMailWhen(new Date('2027-06-01T22:00:00.000Z'), 'Europe/Paris', 'fr')).toEqual({
-      day: 'mercredi 2 juin 2027',
-      time: '00:00',
-    })
+    expect(guestMailWhen(new Date('2027-06-01T22:00:00.000Z'), 'Europe/Paris', 'fr', true)).toEqual(
+      {
+        day: 'mercredi 2 juin 2027',
+        time: '00:00',
+      },
+    )
   })
 
   it('reads the zone where the party is, and falls back on Paris for one it cannot read', () => {
-    const tokyo = guestMailWhen(START, 'Asia/Tokyo', 'en')
-    const broken = guestMailWhen(START, 'Not/AZone', 'en')
+    const tokyo = guestMailWhen(START, 'Asia/Tokyo', 'en', true)
+    const broken = guestMailWhen(START, 'Not/AZone', 'en', true)
 
     expect(tokyo).toEqual({ day: 'Saturday, May 15, 2027', time: '02:30' })
     expect(broken.time).toBe('19:30')
-    expect(guestMailWhen(START, null, 'en').time).toBe('19:30')
+    expect(guestMailWhen(START, null, 'en', true).time).toBe('19:30')
   })
 })
 

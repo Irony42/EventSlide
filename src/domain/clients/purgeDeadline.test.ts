@@ -42,6 +42,10 @@ interface EventCase {
 
 const anEvent = (input: EventCase = {}): Event =>
   Event.restore({
+    endsAt: null,
+    timeZone: null,
+    startTimeKnown: false,
+    dateSavedAt: null,
     id: asEventId('evt-1'),
     ownerId: asUserId('usr-1'),
     name: unwrap(EventName.create('Mariage')),
