@@ -1833,13 +1833,15 @@ describe('buildNextAlbumBook: the endpapers (spec 49)', () => {
 
 describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, P14)", () => {
   /** Two sections of photographs, all captioned, by one named guest. */
-  const seedSections = async (): Promise<void> => {
+  const seedSections = async (
+    captionOf = (i: number): string | null => `Légende ${i}`,
+  ): Promise<void> => {
     world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
     for (let i = 0; i < 28; i += 1) {
       await seedPhoto({
         id: `p-${String(i).padStart(2, '0')}`,
         createdAt: atPlus((i < 14 ? i : 180 + i) * 60_000),
-        caption: `Légende ${i}`,
+        caption: captionOf(i),
         author: { kind: 'guest', id: 'guest-1' },
       })
     }
@@ -1861,6 +1863,7 @@ describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, 
   it.each([
     { after: 'auto' as const, printed: true },
     { after: 'manual' as const, printed: false },
+    { after: null, printed: false },
   ])(
     'a message of the plan is in the columns only while it is published (%o)',
     async ({ after, printed }) => {
@@ -1876,12 +1879,21 @@ describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, 
         })
       world.guestbook.seed(entry('auto'))
       await askForBook({ style: 'gazette', includeGuestbook: true }, atPlus(10 * 3_600_000))
-      world.guestbook.findById = async () => entry(after)
+      world.guestbook.findById = async () => (after === null ? null : entry(after))
       await world.build()
 
       expect(words().some((word) => word.text === 'Quelle fête')).toBe(printed)
     },
   )
+
+  it('takes no word from a photograph that has no caption', async () => {
+    await seedSections(() => null)
+    await askForBook({ style: 'gazette' }, atPlus(10 * 3_600_000))
+    await world.build()
+
+    expect(openings().length).toBeGreaterThan(0)
+    expect(words()).toEqual([])
+  })
 
   it('carries no name when names are off, and no word when captions are off', async () => {
     await seedSections()

@@ -325,6 +325,16 @@ export const composeLead = (
   return { ...leadLayout(aspect, caption, false, measure), words: [] }
 }
 
+/** The shape (width over height) of the photograph an opening page holds; `null` when it holds none. */
+export const leadAspect = (
+  page: BookPlan['pages'][number],
+  rows: ReadonlyMap<PhotoId, { readonly width: number; readonly height: number }>,
+): number | null => {
+  const slot = page.slots[0]
+  const row = slot === undefined ? undefined : rows.get(slot.photoId)
+  return row === undefined ? null : row.width / row.height
+}
+
 export type LeadSource =
   | { readonly kind: 'caption'; readonly photoId: PhotoId }
   | { readonly kind: 'message'; readonly messageId: GuestbookEntryId }
@@ -365,9 +375,8 @@ export const leadSources = (
         : [],
     ),
   )
-  const messages = plan.pages.flatMap((page) =>
-    page.template === 'messages' ? (page.messageIds ?? []) : [],
-  )
+  // Only the guest book's own pages carry ids.
+  const messages = plan.pages.flatMap((page) => page.messageIds ?? [])
   return [
     ...captions,
     ...shareOf(messages, index, Math.max(1, plan.chapters.length)).map((messageId): LeadSource => ({

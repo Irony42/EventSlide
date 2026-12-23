@@ -12,7 +12,12 @@ import {
 } from '../../../domain/book/bookHostTexts'
 import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
-import { composeLead, leadSources, type Lead } from '../../../domain/book/bookGazetteLead'
+import {
+  composeLead,
+  leadAspect,
+  leadSources,
+  type Lead,
+} from '../../../domain/book/bookGazetteLead'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import {
   guestbookLayoutOf,
@@ -192,20 +197,18 @@ export const presentBookPages = (
   // Spec 53, P14: La Gazette's opening page: its layout and the words its columns carry.
   const leadOf = (page: PlanPage): Lead | null => {
     if (page.template !== 'chapter' || style.chapterOpener !== 'bandeau') return null
-    const words = leadSources(plan, options.style, page.chapter ?? 0).flatMap((source) => {
+    const words = leadSources(plan, options.style, page.chapter!).flatMap((source) => {
       if (source.kind === 'message') {
-        const entry = entryById.get(source.messageId)
-        return entry === undefined
-          ? []
-          : [{ text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }]
+        // As the guest book's own page: every message of the plan was read.
+        const entry = entryById.get(source.messageId)!
+        return [{ text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }]
       }
       const text = captionOf(source.photoId)
       return text === null ? [] : [{ text, author: nameOf(metaOf.get(source.photoId)!.guestId) }]
     })
     const slot = page.slots[0]
-    const row = slot === undefined ? undefined : metaOf.get(slot.photoId)!
     return composeLead(
-      row === undefined ? null : row.width / row.height,
+      leadAspect(page, metaOf),
       slot === undefined ? null : captionOf(slot.photoId),
       words,
       (request) => measurer.heightOf({ style: options.style, ...request }),

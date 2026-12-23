@@ -6,6 +6,7 @@ import {
   composeLead,
   leadSources,
   placeWords,
+  leadAspect,
   type Lead,
   type LeadColumns,
   type LeadMeasure,
@@ -127,6 +128,40 @@ describe('composeLead', () => {
 
     expect(lead.photo).toBeNull()
     expect(lead.columns).toMatchObject({ y: LEAD_PAGE.photoTop, count: 3 })
+  })
+})
+
+describe('leadAspect', () => {
+  const rows = new Map([[asPhotoId('p'), { width: 300, height: 200 }]])
+  const page = (...ids: string[]) => ({
+    template: 'chapter' as const,
+    chapter: 0,
+    slots: ids.map((id) => ({ photoId: asPhotoId(id) })),
+  })
+
+  it('is the shape of the photograph the page holds, and nothing when it holds none', () => {
+    expect(leadAspect(page('p'), rows)).toBe(1.5)
+    expect(leadAspect(page(), rows)).toBeNull()
+    expect(leadAspect(page('gone'), rows)).toBeNull()
+  })
+})
+
+describe('composeLead, with fewer words than columns', () => {
+  it('shares the width between two words', () => {
+    expect(composeLead(3 / 2, null, WORDS.slice(0, 2), measure).columns!.count).toBe(2)
+  })
+
+  it('has neither columns nor words on a page with no photograph and nothing to say', () => {
+    expect(composeLead(null, null, [], measure)).toMatchObject({ photo: null, columns: null })
+  })
+
+  it('keeps three columns when the wider one, set larger, would lose a word', () => {
+    // Taller than the room as soon as it is set at the single column's size.
+    const larger: LeadMeasure = ({ size }) => (size > 10 ? 10_000 : 12)
+    const lead = composeLead(3 / 2, null, [word('Merci.', null)], larger)
+
+    expect(lead.columns!.count).toBe(3)
+    expect(lead.words).toHaveLength(1)
   })
 })
 

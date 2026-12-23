@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { asGuestbookEntryId } from '../../../domain/shared/ids'
 import { placeHostPages } from '../../../domain/book/bookEditPlan'
 import { draftCase } from '../../../domain/book/testing/draftFixtures'
 import {
@@ -527,5 +528,44 @@ describe("presentBookPages, La Gazette's opening page (spec 53, P14)", () => {
     const { page } = openingOf({ ...emptyEdits(), captions: hidden }, true)
     expect(page.lead!.words).toEqual([])
     expect(page.lead!.columns).toBeNull()
+  })
+
+  it('carries the messages of the guest book, and opens without a photograph on a page that holds none', () => {
+    const { draft, input } = draftCase(30, 'gazette', { includeGuestbook: false })
+    const { facts } = present(draft, input.photos, null)
+    const letters = {
+      template: 'messages' as const,
+      slots: [],
+      messageIds: draft.plan.chapters.map((c) => asGuestbookEntryId(`known-${c.index}`)),
+    }
+    const plan = {
+      ...draft.plan,
+      pages: [
+        ...draft.plan.pages.map((page) =>
+          page.template === 'chapter' ? { ...page, slots: [] } : page,
+        ),
+        letters,
+      ],
+    }
+    const messages = new Map(
+      draft.plan.chapters.map((c) => [
+        asGuestbookEntryId(`known-${c.index}`),
+        { text: `Mot ${c.index}`, guestId: null },
+      ]),
+    )
+    const measurer = new FakeBookTextMeasurer()
+    const preview = presentBookPages(
+      {
+        ...plan,
+        pages: plan.pages.filter((page) => page.template !== 'messages' || page === letters),
+      },
+      { ...facts, messages },
+      { names: new Map(), prompts: new Map(), edits: emptyEdits() },
+      measurer,
+    )
+    const opening = preview.pages.find((page) => page.lead !== null)!
+
+    expect(opening.lead!.photo).toBeNull()
+    expect(opening.lead!.words.map((w) => w.text)).toContain('Mot 0')
   })
 })

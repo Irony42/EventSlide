@@ -1,6 +1,6 @@
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
-import { leadSources } from '../../../domain/book/bookGazetteLead'
+import { leadAspect, leadSources } from '../../../domain/book/bookGazetteLead'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
@@ -523,12 +523,13 @@ export const makeBuildNextAlbumBook = ({
       const opensGazette =
         page.template === 'chapter' &&
         resolveStyleDef(options.style, options).chapterOpener === 'bandeau'
-      const sources = opensGazette ? leadSources(plan, options.style, page.chapter ?? 0) : []
+      const sources = opensGazette ? leadSources(plan, options.style, page.chapter!) : []
       const leadFound = await Promise.all(
         sources.map(async (source) => {
           if (source.kind === 'message') {
             const entry = await guestbook.findById(eventId, source.messageId)
-            const text = entry?.status === 'published' ? entry.text?.value : undefined
+            // A message of the plan is a written one.
+            const text = entry?.status === 'published' ? entry.text!.value : undefined
             return text === undefined
               ? null
               : { text: pdfSafeText(text, 500), guestId: entry!.guestId }
@@ -544,7 +545,6 @@ export const makeBuildNextAlbumBook = ({
         ...entries.map((entry) => entry?.guestId),
         ...(page.template === 'thanks' ? plan.photographers.map((p) => p.guestId) : []),
       ])
-      const leadRow = page.slots[0] === undefined ? undefined : rowAt.get(page.slots[0].photoId)
       // A guest the book has no name for (none, or removed) simply has no line.
       const nameOf = (guestId: GuestId | null | undefined): string | null =>
         textOrNull(names.get(guestId as GuestId) ?? null, DisplayName.maxLength)
@@ -556,7 +556,7 @@ export const makeBuildNextAlbumBook = ({
         ...(opensGazette
           ? {
               lead: {
-                aspect: leadRow === undefined ? null : leadRow.width / leadRow.height,
+                aspect: leadAspect(page, rowAt),
                 words: leadFound.flatMap((word) =>
                   word === null ? [] : [{ text: word.text, author: nameOf(word.guestId) }],
                 ),
