@@ -75,6 +75,7 @@ beforeEach(() => {
 describe('BookEditor, the book first', () => {
   it('says what to do on the book when nothing is touched, and takes the hint away once a photograph is', async () => {
     const { user } = open()
+    await screen.findByRole('group', { name: fr.bookPage.previewLabel })
     await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
     expect(await screen.findByText(e.editHint)).toBeVisible()
     await select(user)
@@ -113,6 +114,7 @@ describe('BookEditor, the book first', () => {
 
   it('writes the state of the draft and its way back on the bar under the book', async () => {
     const { user } = open()
+    await screen.findByRole('group', { name: fr.bookPage.previewLabel })
     await screen.findByRole('button', { name: e.revert })
     expect(screen.getByText(e.badgeDraft)).toBeVisible()
     expect(screen.getByRole('button', { name: e.browse })).toBeVisible()
