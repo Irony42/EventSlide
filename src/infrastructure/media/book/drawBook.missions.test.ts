@@ -3,6 +3,7 @@ import { EVENT_LANGUAGES } from '../../../domain/events/eventLanguage'
 import { missionCells } from '../../../domain/book/bookMissions'
 import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
 import { asMissionId } from '../../../domain/shared/ids'
+import { TRIM_PT } from './draw/context'
 import { album, drawAll, renderInputOf } from './testing/renderFixtures'
 
 /**
@@ -51,6 +52,22 @@ describe.each(BOOK_STYLES)('the mission pages in %s', (style) => {
     })
     const pages = await drawAll(input, { strict: true, only: isMission })
     expect(pages.flatMap((page) => page.trace).some((t) => /5/.test(t.text) && t.text.length < 20)).toBe(true)
+  })
+})
+
+describe('the photograph that opens a mission (spec 53, P13)', () => {
+  it('is printed upright in a box of its own shape, far taller than the old banner', async () => {
+    const input = await renderInputOf({
+      photos: album(12, () => 0, (i) => (i % 3 === 1 ? A : null)),
+      options: { style: 'souvenir', missions: true, includeGuestbook: false },
+      missions: () => 'Ĳsselmeer',
+      missionList,
+    })
+    const [page] = await drawAll(input, { only: (p) => p.template === 'missionOpen' })
+    const print = page!.ornaments.find((o) => o.kind === 'print')!
+    // The fixture's photographs 1, 4, 7 and 10 are 3:4.
+    expect(print.w / print.h).toBeCloseTo(0.75, 1)
+    expect(print.h / TRIM_PT).toBeGreaterThan(0.4)
   })
 })
 

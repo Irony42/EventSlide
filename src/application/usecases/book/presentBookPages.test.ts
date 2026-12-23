@@ -409,6 +409,25 @@ describe('the mission pages (spec 49)', () => {
     return { preview, A }
   }
 
+  it('gives the opening’s box the shape of its photograph, portrait or landscape (spec 53, P13)', () => {
+    for (const [width, height] of [
+      [1200, 1600],
+      [1600, 1200],
+    ] as const) {
+      const { draft, rows } = missionAlbum()
+      const shaped = rows.map((row) => ({ ...row, width, height }))
+      const { facts } = present(draft, shaped, null)
+      const preview = presentBookPages(
+        draft.plan,
+        facts,
+        { names: new Map(), prompts: new Map(), edits: emptyEdits() },
+        new FakeBookTextMeasurer(),
+      )
+      const box = preview.pages.find((p) => p.template === 'missionOpen')!.slots[0]!
+      expect(box.w / box.h).toBeCloseTo(width / height, 6)
+    }
+  })
+
   it('gives the opening one photograph, the sheet one cell per answer, and no caption line on either', () => {
     const { preview, A } = show(new Map([[asMissionId('a'), 'Un selfie']]))
     const open = preview.pages.find((p) => p.template === 'missionOpen')!
