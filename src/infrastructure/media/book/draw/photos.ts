@@ -199,7 +199,7 @@ export const drawPhotoIn = async (
   const shown = contain ? imageBox(image, target) : target
   // Where the photograph's own corner is: a bleeding one runs past the trim, so its corner is the page's.
   const corner = bleeds ? rect : shown
-  noteOrnament(ctx, bleeds ? 'bleed' : 'print', corner)
+  noteOrnament(ctx, bleeds ? 'bleed' : 'print', bleeds ? rect : shown)
   const place = placeOf(ctx, rect, false, extras.caption !== null, template)
   const below: Rect = { x: rect.x, y: shown.y + shown.h + 4, w: rect.w, h: 0.07 * TRIM_PT }
   if (template === 'single' || (template === 'full' && style.fullTemplate === 'single')) {
