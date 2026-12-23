@@ -99,6 +99,10 @@ describe('the phone’s full screen', () => {
     expect(rules(css, '.phonePosition')).toMatch(/display: flex/)
   })
 
+  it('keeps a row under the book, so a short wide screen draws nothing over it', () => {
+    expect(rules(css, '.immersive .spread')).toMatch(/100cqh - 7\.5rem/)
+  })
+
   it('moves the arrows and the number above the book while a photograph’s tools cover its foot', () => {
     expect(
       rules(
