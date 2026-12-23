@@ -37,7 +37,7 @@ export const de: UiText = {
   join: {
     title: 'Der Feier beitreten',
     codeLabel: 'Code der Feier',
-    codeHint: 'Sechs Zeichen, sie stehen auf der Karte oder beim QR-Code.',
+    codeHint: 'Der Code, der auf der Karte oder auf dem Bildschirm steht.',
     nameLabel: 'Ihr Vorname',
     nameHint: 'Er erscheint unter Ihren Fotos. Sie können das Feld auch leer lassen.',
     submit: 'Beitreten',
@@ -1880,6 +1880,9 @@ export const de: UiText = {
     templateNone: 'Ohne Vorlage',
     templateNoneSummary:
       'Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; unbegrenzte Aufbewahrung.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; automatische Löschung ${retention}, das Maximum Ihres Bereichs.`,
+    templateRetentionCapNote: 'das Maximum Ihres Bereichs',
     templateChanges: 'Diese Vorlage stellt ein:',
     templatePreviewSample: 'Ihre Veranstaltung',
     templateClipsOn: 'Videos erlaubt',

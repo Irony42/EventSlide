@@ -44,7 +44,7 @@ export const es: UiText = {
   join: {
     title: 'Únase a la fiesta',
     codeLabel: 'Código de la fiesta',
-    codeHint: 'Seis caracteres, indicados en la tarjeta o en el código QR.',
+    codeHint: 'El código indicado en la tarjeta o en la pantalla.',
     nameLabel: 'Su nombre',
     nameHint: 'Aparecerá debajo de sus fotos. Puede dejarlo en blanco.',
     submit: 'Unirse',
@@ -1852,6 +1852,9 @@ export const es: UiText = {
     templateNone: 'Sin plantilla',
     templateNoneSummary:
       'Ajustes por defecto: cada foto se aprueba antes de llegar a la pantalla, conservación ilimitada.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Ajustes por defecto: cada foto se aprueba antes de llegar a la pantalla, eliminación automática ${retention}, el máximo de su espacio.`,
+    templateRetentionCapNote: 'el máximo de su espacio',
     templateChanges: 'Esta plantilla ajusta:',
     templatePreviewSample: 'Su evento',
     templateClipsOn: 'Vídeos permitidos',

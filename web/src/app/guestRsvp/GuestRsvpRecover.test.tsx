@@ -48,6 +48,21 @@ afterEach(() => {
 })
 
 describe('"Recevoir mon lien"', () => {
+  it('stays folded until it is asked for: the stylesheet does not reopen the hidden form', async () => {
+    const user = userEvent.setup()
+    render()
+
+    const toggle = await screen.findByRole('button', { name: t.recoverAsk })
+    const form = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    if (form === null) throw new Error('the toggle controls no form')
+    // The computed style, not `toBeVisible`, which reads the attribute and would pass whatever the CSS says.
+    expect(getComputedStyle(form).display).toBe('none')
+
+    await user.click(toggle)
+
+    expect(getComputedStyle(form).display).toBe('flex')
+  })
+
   it('asks for the address, sends it, and says a mail leaves if the address was given: the same line for any address', async () => {
     const user = userEvent.setup()
     const guestRecoverRequest = vi.fn(async () => ({ requested: true as const }))
