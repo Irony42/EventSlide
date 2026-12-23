@@ -172,6 +172,8 @@ export interface BookPreview {
     readonly firstPage: number
     /** La Gazette's brief of the section: its short paragraphs, which the page sets in three columns. */
     readonly brief: readonly string[]
+    /** La Gazette's front page: the section's hours and count, without a moment's place (`''` in other styles). */
+    readonly gridSubtitle: string
     /** "Series 2" and "12 stickers stuck in this series" (Collection's opener). */
     readonly series: string
     readonly stickers: string

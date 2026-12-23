@@ -65,3 +65,16 @@ describe('BookViewer, swipe on a phone', () => {
     expect(screen.getByText(fr.bookPage.cover)).toBeVisible()
   })
 })
+
+describe('BookViewer, the back cover', () => {
+  it('says it is in the print-shop version only, on the face that shows it and nowhere else', () => {
+    const last = 999
+    const { rerender } = renderWithProviders(
+      <BookViewer preview={plan} face={0} onFace={() => {}} strip={false} />,
+    )
+    expect(screen.queryByText(fr.bookPage.backCoverPrintOnly)).toBeNull()
+
+    rerender(<BookViewer preview={plan} face={last} onFace={() => {}} strip={false} />)
+    expect(screen.getByText(fr.bookPage.backCoverPrintOnly)).toBeVisible()
+  })
+})

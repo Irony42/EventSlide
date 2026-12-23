@@ -36,8 +36,24 @@
 }
 
 .face {
+  position: relative;
   min-inline-size: 0;
   aspect-ratio: 1;
+}
+
+.backNote {
+  position: absolute;
+  z-index: 6;
+  inset-block-start: var(--space-2);
+  inset-inline: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  text-align: center;
+  pointer-events: none;
 }
 
 .controls {

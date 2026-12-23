@@ -6695,6 +6695,7 @@ export const fr = {
     pageNumber: (n: number) => `Page ${n}`,
     pageNumbers: (a: number, b: number) => `Pages ${a} et ${b}`,
     spreadPosition: (k: number, n: number) => `Double page ${k} sur ${n}`,
+    backCoverPrintOnly: 'Quatrième de couverture : dans la version imprimeur seulement',
     stripLabel: 'Doubles pages',
     stripItem: (label: string) => `Aller à\u00a0: ${label}`,
     big: 'Voir en grand',

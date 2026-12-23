@@ -436,7 +436,7 @@ describe('BookPageView, Album noir', () => {
               h: 66,
               contain: false,
               hero: false,
-              caption: { room: 0, box: null, credit: null },
+              caption: { room: 31, box: { x: 0, y: 360, w: 244, h: 25 }, credit: 'pen' },
             },
           ],
         ),

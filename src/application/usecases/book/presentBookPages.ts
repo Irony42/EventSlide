@@ -12,6 +12,7 @@ import {
 import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
+import { kraftTone } from '../../../domain/book/bookKraft'
 import {
   guestbookLayoutOf,
   guestbookObjectOf,
@@ -364,7 +365,11 @@ export const presentBookPages = (
 
   return {
     style: options.style,
-    colours: resolveBookColours(options.style, facts.accentHue),
+    // Kraft is drawn flat on screen: the mean of the fibres the PDF tiles, not the style's lighter paper.
+    colours:
+      base.paperKind === 'kraft'
+        ? { ...resolveBookColours(options.style, facts.accentHue), paper: kraftTone() }
+        : resolveBookColours(options.style, facts.accentHue),
     look: {
       fullBleed: style.fullBleed,
       polaroid: style.mount === 'polaroid',
@@ -400,6 +405,8 @@ export const presentBookPages = (
       series: texts.series(chapter.index + 1),
       stickers: texts.stickersIn(chapter.photoCount),
       brief: wantsGazette ? chapterBrief(plan, chapter.index, timeZone, language) : [],
+      // Without the programme: the PDF's grid never prints a moment's place (`drawSectionGrid`).
+      gridSubtitle: wantsGazette ? chapterSubtitleWith(chapter, timeZone, language, host) : '',
     })),
     contents: contentsEntries(plan, language, host, facts.programme),
     stats: {

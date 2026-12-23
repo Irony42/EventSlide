@@ -5755,6 +5755,7 @@ export const pt: UiText = {
     pageNumber: (n: number) => `Página ${n}`,
     pageNumbers: (a: number, b: number) => `Páginas ${a} e ${b}`,
     spreadPosition: (k: number, n: number) => `Página dupla ${k} de ${n}`,
+    backCoverPrintOnly: 'Quarta capa: só na versão para a gráfica',
     stripLabel: 'Páginas duplas',
     stripItem: (label: string) => `Ir para: ${label}`,
     big: 'Ver em tamanho grande',

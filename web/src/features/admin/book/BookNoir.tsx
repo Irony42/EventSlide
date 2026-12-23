@@ -135,20 +135,22 @@ export function CornerPhoto({
   readonly slot: Box & { readonly caption: SlotCaption; readonly focal?: Aim | null }
   readonly url: string
 }) {
-  const credit = [photo.authorLabel, photo.missionLabel]
-    .filter((line): line is string => line !== null)
-    .join('  ·  ')
   const large = slot.w >= 50
+  const parts = [photo.authorLabel, photo.missionLabel].filter(
+    (line): line is string => line !== null,
+  )
+  // One line on a large photograph; on a small one a line each, as the PDF's `drawCornerMount`.
+  const credits = large && parts.length > 0 ? [parts.join('  ·  ')] : parts
   const captionSize = large ? 15 : 10
   const creditSize = large ? 12 : 8
-  const creditH = credit === '' ? 0 : creditSize + 5
+  const creditH = credits.length * (creditSize + 5)
   const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
   const gap = captionH + creditH === 0 ? 0 : 6
   const avail = { ...slot, h: slot.h - ptPct(captionH + creditH + gap) }
   const frame = containBox(avail, framedAspect(photo, slot.w / slot.h, slot.focal))
   const below = frame.y + frame.h + ptPct(2.83 + gap)
   const lines: ReactNode[] = []
-  if (photo.caption !== null) {
+  if (photo.caption !== null && captionH > 0) {
     lines.push(
       <p
         key="caption"
@@ -159,13 +161,24 @@ export function CornerPhoto({
       </p>,
     )
   }
-  if (credit !== '') {
+  for (const [i, credit] of credits.entries()) {
     lines.push(
       <p
-        key="credit"
-        className={cx(styles['text'], styles['authors'], styles['center'], styles['soft'])}
+        key={credit}
+        className={cx(
+          styles['text'],
+          styles['authors'],
+          styles['center'],
+          styles['soft'],
+          styles['nowrap'],
+        )}
         style={at(
-          { x: slot.x, y: below + ptPct(captionH), w: slot.w, h: ptPct(creditH) },
+          {
+            x: slot.x,
+            y: below + ptPct(captionH + i * (creditSize + 5)),
+            w: slot.w,
+            h: ptPct(creditSize + 5),
+          },
           creditSize,
         )}
       >

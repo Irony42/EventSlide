@@ -6055,6 +6055,7 @@ export const de: UiText = {
     pageNumber: (n: number) => `Seite ${n}`,
     pageNumbers: (a: number, b: number) => `Seiten ${a} und ${b}`,
     spreadPosition: (k: number, n: number) => `Doppelseite ${k} von ${n}`,
+    backCoverPrintOnly: 'Rückseite: nur in der Druckerei-Version',
     stripLabel: 'Doppelseiten',
     stripItem: (label: string) => `Gehe zu: ${label}`,
     big: 'Größer anzeigen',

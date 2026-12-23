@@ -89,6 +89,12 @@ export interface BookViewerProps {
   readonly onSpreadLabel?: (label: string) => void
 }
 
+/** Over the back cover: the PDF on screen ends before it (`drawBackCover` is the printer version's). */
+function BackNote() {
+  const t = useTranslations()
+  return <p className={styles['backNote']}>{t.bookPage.backCoverPrintOnly}</p>
+}
+
 /**
  * The book lying open, with the controls to turn it: previous and next, the arrow keys, and a strip of
  * miniatures. The faces come from the server's plan (`sheetsOf`); two at a time on a wide stage, one on
@@ -215,6 +221,7 @@ export function BookViewer({
       >
         <div className={cx(styles['spread'], alone && styles['alone'])} data-spread={index}>
           <div className={styles['face']}>
+            {spread.left?.kind === 'back' ? <BackNote /> : null}
             {spread.left === null ? null : (
               <BookPageView
                 preview={preview}
@@ -227,6 +234,7 @@ export function BookViewer({
           </div>
           {alone ? null : (
             <div className={styles['face']}>
+              {spread.right?.kind === 'back' ? <BackNote /> : null}
               {spread.right === null ? null : (
                 <BookPageView
                   preview={preview}

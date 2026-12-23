@@ -5977,6 +5977,7 @@ export const es: UiText = {
     pageNumber: (n: number) => `Página ${n}`,
     pageNumbers: (a: number, b: number) => `Páginas ${a} y ${b}`,
     spreadPosition: (k: number, n: number) => `Doble página ${k} de ${n}`,
+    backCoverPrintOnly: 'Contraportada: solo en la versión para imprenta',
     stripLabel: 'Dobles páginas',
     stripItem: (label: string) => `Ir a: ${label}`,
     big: 'Ver en grande',

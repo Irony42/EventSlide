@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type {
   BookPreviewDto,
@@ -19,6 +19,8 @@ import {
   TRIM_PT,
   usedPct,
 } from './bookGeometry'
+import { POLAROID_MISSION, polaroidBandLines } from './bookPreviewMatch'
+import { useBookTextFit } from './useBookTextFit'
 import { Curve } from './BookCurve'
 import { GuestbookObject } from './BookGuestbook'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
@@ -102,6 +104,8 @@ const urlOf = (context: Context, photo: BookPreviewPhotoDto): string =>
 
 export function BookPageView({ preview, sheet, quality, edit, overflow }: BookPageViewProps) {
   const context: Context = { preview, quality }
+  const face = useRef<HTMLDivElement>(null)
+  useBookTextFit(face, quality === 'thumb')
   const colours: Vars = {
     '--bk-paper': preview.colours.paper,
     '--bk-ink': preview.colours.ink,
@@ -115,6 +119,7 @@ export function BookPageView({ preview, sheet, quality, edit, overflow }: BookPa
   }
   return (
     <div
+      ref={face}
       className={cx(styles['sheet'], styles[preview.style])}
       style={colours}
       data-book-page=""
@@ -214,7 +219,10 @@ function Cover({ context }: { readonly context: Context }) {
       <>
         <img className={styles['bleed']} src={urlOf(context, photo)} alt="" loading="lazy" />
         <i className={styles['shade']} />
-        <p className={cx(styles['text'], styles['title'], styles['left'])} style={at(box, size)}>
+        <p
+          className={cx(styles['text'], styles['title'], styles['left'], styles['onPhoto'])}
+          style={at(box, size)}
+        >
           {cover.title}
         </p>
         <p
@@ -300,7 +308,14 @@ function BackCover({ context }: { readonly context: Context }) {
       </p>
       <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
       <p
-        className={cx(styles['text'], styles['body'], styles['center'], cloth && styles['soft'])}
+        className={cx(
+          styles['text'],
+          styles['body'],
+          styles['center'],
+          cloth && styles['soft'],
+          roll && styles['holeInk'],
+          flat && styles['onAccent'],
+        )}
         style={at(
           { ...box, y: box.y + used + ptPct(18), h: 8 },
           Math.max(10, preview.look.minBodySize),
@@ -315,6 +330,8 @@ function BackCover({ context }: { readonly context: Context }) {
           styles['center'],
           styles['faint'],
           cloth && styles['soft'],
+          roll && styles['holeInk'],
+          flat && styles['onAccent'],
         )}
         style={at({ x: 25, y: 86, w: 50, h: 4 }, Math.max(8, preview.look.minBodySize))}
       >
@@ -878,9 +895,14 @@ function Photos({
   readonly page: BookPreviewPageDto
 }) {
   const { preview } = context
+  // The favourites page prints first names only (the PDF's `drawFavourites`): no caption, mission or hearts.
+  const printed =
+    page.template === 'favourites'
+      ? page.photos.map((p) => ({ ...p, caption: null, missionLabel: null, hearts: 0 }))
+      : page.photos
   return (
     <>
-      {page.photos.map((photo, index) => {
+      {printed.map((photo, index) => {
         const slot = page.slots[index]!
         if (preview.look.mount === 'frame') {
           const enlarged = preview.pages.some((p) => p.circled.includes(photo.id))
@@ -1010,8 +1032,12 @@ function FlatPhoto({
     )
   } else if (bleeds && (photo.caption !== null || photo.author !== null)) {
     credit = (
-      <p className={cx(styles['text'], styles['band'], styles['body'])} style={pt(11)}>
-        {[photo.caption, photo.author].filter(Boolean).join('  ')}
+      <p
+        className={cx(styles['text'], styles['band'], styles['body'])}
+        style={pt(11)}
+        data-fit-min="7"
+      >
+        <span>{[photo.caption, photo.author].filter(Boolean).join('  ')}</span>
       </p>
     )
   } else if (photo.caption !== null) {
@@ -1020,7 +1046,9 @@ function FlatPhoto({
         className={cx(styles['text'], styles['bar'], styles['body'])}
         style={{ ...boxVars({ x: shown.x, y: shown.y, w: shown.w, h: shown.h }), ...pt(7) }}
       >
-        <span>{photo.caption}</span>
+        <span data-fit-min="5" data-fit-wrap="">
+          {photo.caption}
+        </span>
       </p>
     )
   }
@@ -1042,7 +1070,10 @@ function FlatPhoto({
       />
       {credit}
       {loud && photo.hearts > 0 && slot.hero ? (
-        <span className={cx(styles['hearts'], styles['authors'])} style={pt(8)}>
+        <span
+          className={cx(styles['hearts'], styles['authors'])}
+          style={{ ...boxVars(bleeds ? { x: 0, y: 0, w: 0, h: 0 } : shown), ...pt(8) }}
+        >
           {`♥ ${photo.hearts}`}
         </span>
       ) : null}
@@ -1074,6 +1105,13 @@ function PolaroidPhoto({
     bandPt,
     padPct,
   } = polaroidFrame(slot, framedAspect(photo, slot.w / slot.h, focal))
+  const lines = polaroidBandLines(bandPt, caption !== null, mission !== null)
+  // A line of the band, placed from the frame's foot (the photograph ends where the band begins).
+  const line = (at: { top: number; h: number }): Vars => ({
+    '--pad': padPct,
+    '--top': bandPt - at.top - at.h,
+    '--line': at.h,
+  })
   const vars: Vars = {
     ...boxVars(frame),
     '--rot': `${polaroidRotation(photo.id)}deg`,
@@ -1097,17 +1135,20 @@ function PolaroidPhoto({
         loading="lazy"
       />
       {caption === null ? null : (
-        <span
-          className={cx(styles['polaroidCaption'], styles['body'])}
-          style={{ '--pad': padPct } as Vars}
-        >
+        <span className={cx(styles['polaroidCaption'], styles['body'])} style={line(lines.caption)}>
           {caption}
         </span>
       )}
-      <i className={styles['tape']} />
-      {mission === null ? null : (
-        <span className={cx(styles['sticker'], styles['authors'])}>{mission}</span>
+      {mission === null || lines.mission === null ? null : (
+        <span
+          className={cx(styles['polaroidMission'], styles['authors'], styles['accentText'])}
+          style={line(lines.mission)}
+          data-fit-min={POLAROID_MISSION.floor}
+        >
+          {mission}
+        </span>
       )}
+      <i className={styles['tape']} />
     </div>
   )
 }

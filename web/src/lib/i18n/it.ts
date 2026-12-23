@@ -5943,6 +5943,7 @@ export const it: UiText = {
     pageNumber: (n: number) => `Pagina ${n}`,
     pageNumbers: (a: number, b: number) => `Pagine ${a} e ${b}`,
     spreadPosition: (k: number, n: number) => `Doppia pagina ${k} di ${n}`,
+    backCoverPrintOnly: 'Quarta di copertina: solo nella versione per la stampa',
     stripLabel: 'Doppie pagine',
     stripItem: (label: string) => `Vai a: ${label}`,
     big: 'Ingrandisci',

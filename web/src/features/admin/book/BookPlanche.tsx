@@ -12,6 +12,7 @@ import {
   ptPct,
   type SlotCaption,
 } from './bookGeometry'
+import { BookRollPerforations } from './BookRollPerforations'
 import styles from './BookPageView.module.css'
 
 /**
@@ -163,7 +164,7 @@ export function FramePhoto({
         {label}
       </span>
       <p
-        className={cx(styles['text'], styles['authors'], styles['middle'])}
+        className={cx(styles['text'], styles['authors'], styles['middle'], styles['nowrap'])}
         style={at(
           {
             x: frame.x + ptPct(chipW + 6),
@@ -176,7 +177,7 @@ export function FramePhoto({
       >
         {line}
       </p>
-      {photo.caption === null ? null : (
+      {photo.caption === null || captionH === 0 ? null : (
         <p
           className={cx(styles['text'], styles['body'], styles['soft'])}
           style={at(
@@ -210,6 +211,9 @@ export function RollCover({
             className={styles['strip']}
             style={boxVars({ x: MM(21), y: MM(22 + row * 38), w: MM(168), h: MM(34) })}
           />
+          <BookRollPerforations
+            style={boxVars({ x: MM(21), y: MM(22 + row * 38), w: MM(168), h: MM(34) })}
+          />
           {[0, 1, 2, 3].map((column) => {
             const box = {
               x: MM(26 + column * 40),
@@ -232,8 +236,9 @@ export function RollCover({
         </span>
       ))}
       <p
-        className={cx(styles['text'], styles['title'], styles['middle'], styles['onFilm'])}
+        className={cx(styles['text'], styles['title'], styles['onFilm'], styles['middleLeft'])}
         style={at(titleBox, fitSize(cover.title, titleBox, 36, 14))}
+        data-fit-min="14"
       >
         {cover.title}
       </p>
