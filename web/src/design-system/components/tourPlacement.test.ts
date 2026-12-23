@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { placeBubble, TOUR_GAP, TOUR_MARGIN, unionOf } from './tourPlacement'
+import {
+  narrowedWidth,
+  placeBubble,
+  TOUR_GAP,
+  TOUR_MARGIN,
+  TOUR_MIN_WIDTH,
+  unionOf,
+} from './tourPlacement'
 
 const VIEWPORT = { width: 1280, height: 800 }
 const BUBBLE = { width: 340, height: 200 }
@@ -48,6 +55,21 @@ describe('placeBubble', () => {
     expect(placed.top + BUBBLE.height).toBeLessThanOrEqual(VIEWPORT.height - TOUR_MARGIN)
   })
 
+  it('hides as little of the element as it can when no side has room', () => {
+    // No room anywhere, even narrowed: 52 px of its width under a bubble on the right, 280 below.
+    const target = { top: 90, left: 100, width: 684, height: 588 }
+
+    const placed = placeBubble(
+      target,
+      { width: TOUR_MIN_WIDTH, height: 240 },
+      { width: 1024, height: 768 },
+      'bottom',
+    )
+
+    expect(placed.side).toBe('right')
+    expect(placed.left).toBe(1024 - TOUR_MARGIN - TOUR_MIN_WIDTH)
+  })
+
   it('keeps the pointer on the bubble', () => {
     const target = { top: 100, left: 1200, width: 60, height: 40 }
 
@@ -55,6 +77,47 @@ describe('placeBubble', () => {
 
     expect(placed.arrow).toBeGreaterThanOrEqual(18)
     expect(placed.arrow).toBeLessThanOrEqual(BUBBLE.width - 36)
+  })
+})
+
+describe('narrowedWidth', () => {
+  const SHORT = { width: 1280, height: 720 }
+  const TOUR = { width: 352, height: 217 }
+
+  it('leaves the bubble its own width when it fits on a side', () => {
+    const target = { top: 100, left: 304, width: 620, height: 200 }
+
+    expect(narrowedWidth(target, TOUR, SHORT)).toBeNull()
+  })
+
+  it('narrows the bubble to the room beside a card nearly as tall as the window', () => {
+    // The "Maintenant" card at 1280×720.
+    const target = { top: 65, left: 304, width: 620, height: 591 }
+
+    const width = narrowedWidth(target, TOUR, SHORT)
+
+    expect(width).toBe(1280 - 924 - TOUR_GAP - TOUR_MARGIN)
+    const placed = placeBubble(target, { width: width ?? 0, height: 240 }, SHORT, 'bottom')
+    expect(placed.side).toBe('right')
+    expect(placed.left).toBe(924 + TOUR_GAP)
+  })
+
+  it('takes the wider side, on the left as on the right', () => {
+    const target = { top: 65, left: 356, width: 620, height: 591 }
+
+    expect(narrowedWidth(target, TOUR, SHORT)).toBe(356 - TOUR_GAP - TOUR_MARGIN)
+  })
+
+  it('never gets too narrow to read, even with no room beside', () => {
+    const target = { top: 65, left: 100, width: 1100, height: 591 }
+
+    expect(narrowedWidth(target, TOUR, SHORT)).toBe(TOUR_MIN_WIDTH)
+  })
+
+  it('never widens a bubble that is already small', () => {
+    const target = { top: 65, left: 100, width: 1100, height: 591 }
+
+    expect(narrowedWidth(target, { width: 200, height: 217 }, SHORT)).toBe(200)
   })
 })
 
