@@ -819,6 +819,13 @@ export const fr = {
       }),
     empty: 'Rien à valider pour l’instant.',
     emptyHint: 'Les nouvelles photos arrivent ici automatiquement.',
+    introAuto: 'Les photos vont directement à l’écran.',
+    introAutoHeld: 'Sans validation\u00a0: à l’écran à la révélation.',
+    introAutoMessages: 'Les messages sont publiés sans attendre votre validation.',
+    modeSettingLink: 'Régler',
+    modeSettingName: 'Régler la modération',
+    emptyHintAuto:
+      'Les nouvelles photos sont publiées sans validation\u00a0: retrouvez-les sous «\u00a0À l’écran\u00a0».',
     publish: 'Publier',
     reject: 'Refuser',
     hide: 'Retirer de l’écran',
@@ -1013,6 +1020,8 @@ export const fr = {
       }),
     messagesEmpty: 'Aucun message à valider pour l’instant.',
     messagesEmptyHint: 'Les mots laissés par vos invités arrivent ici automatiquement.',
+    messagesEmptyHintAuto:
+      'Les nouveaux messages sont publiés sans validation\u00a0: retrouvez-les sous «\u00a0À l’écran\u00a0».',
     messagePublished: (author: string) => `Message de ${author} publié.`,
     messageRejected: (author: string) => `Message de ${author} refusé.`,
     messageHidden: (author: string) => `Message de ${author} retiré de l’écran.`,
@@ -2849,7 +2858,7 @@ export const fr = {
     statusHidden: 'Retiré de l’écran',
     copyId: 'Copier l’identifiant',
     idCopied: 'Identifiant copié.',
-    copyFailed: 'Copie impossible : sélectionnez l’identifiant à la main.',
+    copyFailed: (id: string) => `Copie impossible. Identifiant\u00a0: ${id}`,
     openMessages: 'Modérer les messages',
     onWall: (count: number) => `${t.number(count)} à l’écran`,
   },
@@ -5327,10 +5336,23 @@ export const fr = {
     /** The text box's counter: how much of the eighty characters is used. */
     textCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Idées',
-    /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Gâteau', 'Discours', 'Première danse', 'Ouverture du buffet', 'Dernière chanson'],
-    /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
-    ideasDiscreet: ['Le buffet est ouvert', 'Le photobooth vous attend', 'Dernier service au bar'],
+    /**
+     * Ready-made announcements (spec 54, 1.11): `label` is the word on the button, `text` the sentence
+     * the room reads, at most 80 characters. A word alone on the wall ("Gâteau") says nothing.
+     */
+    ideas: [
+      { label: 'Gâteau', text: 'C’est l’heure du gâteau\u00a0!' },
+      { label: 'Discours', text: 'Place aux discours\u00a0!' },
+      { label: 'Première danse', text: 'C’est l’heure de la première danse\u00a0!' },
+      { label: 'Ouverture du buffet', text: 'Le buffet ouvre, servez-vous\u00a0!' },
+      { label: 'Dernière chanson', text: 'Voici la dernière chanson de la soirée\u00a0!' },
+    ],
+    /** The same for a discreet one, which says something that stays true for a while. */
+    ideasDiscreet: [
+      { label: 'Buffet', text: 'Le buffet est ouvert' },
+      { label: 'Photobooth', text: 'Le photobooth vous attend' },
+      { label: 'Bar', text: 'Dernier service au bar' },
+    ],
     time: 'Heure',
     timeHint: 'Laissez vide pour utiliser « Lancer maintenant ».',
     /** The line that says which moment the typed time is: the day, the time, and how far away it is. */
@@ -6592,6 +6614,8 @@ export const fr = {
       sending: 'Envoi en cours…',
       sent: 'Photo envoyée. Regardez l’écran de la personne qui organise le test\u00a0: vous pouvez fermer cette page.',
       joining: 'Ouverture du test…',
+      noLink:
+        'Pour faire le test, scannez avec ce téléphone le QR code affiché sur la page du test.',
       retry: 'Réessayer',
     },
   },
