@@ -62,6 +62,7 @@ import { SqliteSignupRepository } from '../infrastructure/db/sqliteSignupReposit
 import { SqliteAuditLog } from '../infrastructure/db/sqliteAuditLog'
 import { createFsMediaStore } from '../infrastructure/media/fsMediaStore'
 import { createFifoPhotoProcessingGate } from '../infrastructure/media/fifoPhotoProcessingGate'
+import { createSharpInterestPointFinder } from '../infrastructure/media/sharpInterestPointFinder'
 import { createSharpImageProcessor } from '../infrastructure/media/sharpImageProcessor'
 import { probeFfmpegCapability } from '../infrastructure/media/ffmpegBinaries'
 import {
@@ -159,6 +160,7 @@ import { createHttpPushSender } from '../infrastructure/push/httpPushSender'
 import { createPushNotifier, type PushNotifier } from './pushNotifier'
 import { createRetentionSweeper, type RetentionSweeper } from './retentionSweeper'
 import { createScheduleSweeper, type ScheduleSweeper } from './scheduleSweeper'
+import { createAutoFocalBackfill, type AutoFocalBackfill } from './autoFocalBackfill'
 import { createTestSessionSweeper, type TestSessionSweeper } from './testSessionSweeper'
 import { appVersion } from './version'
 
@@ -208,6 +210,8 @@ export interface Container {
    * photograph is never kept, and there is no setting to leave it.
    */
   readonly testSessions: TestSessionSweeper
+  /** The points of interest of the photographs that have none (spec 53, P2). */
+  readonly autoFocals: AutoFocalBackfill
   /**
    * The transcode queue's drain loop, built here and started by `index.ts` like the two
    * sweeps — except that this one's first pass is immediate, because it is also crash
@@ -711,6 +715,7 @@ export const createContainer = async (
     users: new SqliteUserRepository(db),
     memberships: new SqliteMembershipRepository(db),
     media: createFsMediaStore({ root: mediaRoot }),
+    interestPoints: createSharpInterestPointFinder(),
     imageProcessor: decorateImageProcessor(
       createSharpImageProcessor({ maxPixels: config.uploads.maxPixels }),
     ),
@@ -1021,6 +1026,13 @@ export const createContainer = async (
    */
   const testSessions = createTestSessionSweeper({
     sweep: usecases.sweepTestSessions,
+    logger,
+    clock: adapters.clock,
+  })
+
+  /** The book's crop point of older photographs (spec 53, P2): outside every request. */
+  const autoFocals = createAutoFocalBackfill({
+    backfill: usecases.backfillAutoFocals,
     logger,
     clock: adapters.clock,
   })
@@ -1376,6 +1388,7 @@ export const createContainer = async (
     serverSampler,
     schedule,
     testSessions,
+    autoFocals,
     clipWorker,
     telegram,
     voiceAvailable: audioTranscoder.available(),
@@ -1405,6 +1418,7 @@ export const createContainer = async (
       serverProbe.stop()
       schedule?.stop()
       testSessions.stop()
+      autoFocals.stop()
       clipWorker.stop()
       // The open long poll is aborted here, so the process is not held open by a request to Telegram.
       telegram?.stop()

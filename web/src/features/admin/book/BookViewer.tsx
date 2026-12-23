@@ -89,6 +89,12 @@ export interface BookViewerProps {
   readonly onSpreadLabel?: (label: string) => void
 }
 
+/** Over the back cover: the PDF on screen ends before it (`drawBackCover` is the printer version's). */
+function BackNote() {
+  const t = useTranslations()
+  return <p className={styles['backNote']}>{t.bookPage.backCoverPrintOnly}</p>
+}
+
 /**
  * The book lying open, with the controls to turn it: previous and next, the arrow keys, and a strip of
  * miniatures. The faces come from the server's plan (`sheetsOf`); two at a time on a wide stage, one on
@@ -158,7 +164,16 @@ export function BookViewer({
   // The miniature of the open spread stays in view.
   const current = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+    const thumb = current.current
+    const strip = thumb?.parentElement
+    if (!thumb || !strip) return
+    // The strip alone is scrolled: `scrollIntoView` would move the whole page down to a strip under the fold,
+    // past what is written at the top of the editor.
+    const from = thumb.getBoundingClientRect()
+    const within = strip.getBoundingClientRect()
+    strip.scrollTo?.({
+      left: strip.scrollLeft + from.left - within.left - (within.width - from.width) / 2,
+    })
   }, [index])
 
   const go = (to: number): void => {
@@ -215,6 +230,7 @@ export function BookViewer({
       >
         <div className={cx(styles['spread'], alone && styles['alone'])} data-spread={index}>
           <div className={styles['face']}>
+            {spread.left?.kind === 'back' ? <BackNote /> : null}
             {spread.left === null ? null : (
               <BookPageView
                 preview={preview}
@@ -227,6 +243,7 @@ export function BookViewer({
           </div>
           {alone ? null : (
             <div className={styles['face']}>
+              {spread.right?.kind === 'back' ? <BackNote /> : null}
               {spread.right === null ? null : (
                 <BookPageView
                   preview={preview}
@@ -259,6 +276,13 @@ export function BookViewer({
             >
               ›
             </Button>
+            {/* A phone's header has no room for the page: it is said under the book, between the arrows. */}
+            <span className={styles['phonePosition']} role="status">
+              <span>{label}</span>
+              {numbered?.kind === 'page' && alone ? (
+                <span className={styles['count']}>{`${numbered.number} / ${planPages}`}</span>
+              ) : null}
+            </span>
             {overlay}
           </>
         ) : null}

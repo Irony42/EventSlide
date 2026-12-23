@@ -1,5 +1,10 @@
 import type { AlbumBookPreviewInput } from '../../../lib/api/client'
-import type { AlbumBookDto, AlbumBookSelection, AlbumBookStyle } from '../../../lib/api/dto'
+import type {
+  AlbumBookDto,
+  AlbumBookSelection,
+  AlbumBookStyle,
+  BookOptionsV2,
+} from '../../../lib/api/dto'
 import {
   BOOK_LENGTH_TARGET,
   BOOK_LENGTHS,
@@ -122,7 +127,7 @@ export const browserTimeZone = (): string => {
  * suggests (its name, the style of its ambiance, every photograph when the book holds them).
  */
 export const initialChoices = (
-  last: StoredBook | null,
+  last: { readonly options: BookOptionsV2 } | null,
   event: { readonly name: string; readonly ambiance: ThemeAmbiance },
   albumPhotos: number,
   maxPhotos: number,

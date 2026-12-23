@@ -19,6 +19,7 @@ const BOOT_JOBS = [
   'mediaReconciliation',
   'schedule',
   'testSessions',
+  'autoFocals',
   'clipWorker',
   'telegram',
   'albumBookWorker',

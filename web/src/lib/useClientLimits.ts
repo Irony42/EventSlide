@@ -11,6 +11,8 @@ export interface ClientLimits {
   /** Where "contact your operator" leads, or `null` when the box published no address. */
   readonly contact: ContactAction | null
   readonly loading: boolean
+  /** The read did not answer: "no client" then means "not known". */
+  readonly failed: boolean
 }
 
 /**
@@ -39,7 +41,12 @@ export const useClientLimits = (enabled = true): ClientLimits => {
       siteAdmin ? (await api.myLimits(signal)).clients : [],
     [api, siteAdmin],
   )
-  const { data, loading } = useLoader(load)
+  const { data, loading, error } = useLoader(load)
 
-  return { clients: data ?? [], contact: contactActionOf(about), loading }
+  return {
+    clients: data ?? [],
+    contact: contactActionOf(about),
+    loading,
+    failed: error !== null,
+  }
 }

@@ -221,7 +221,16 @@ export function AlbumBookPanel({ slug, defaultTitle, ambiance }: AlbumBookPanelP
 }
 
 /** The finished files: the book, and the printer version's interior and cover when it was made. */
-export function Downloads({ book, slug }: { readonly book: Book; readonly slug: string }) {
+export function Downloads({
+  book,
+  slug,
+  screenLabel,
+}: {
+  readonly book: Book
+  readonly slug: string
+  /** What the screen book's link is called when something else already says « download the book ». */
+  readonly screenLabel?: string
+}) {
   const t = useTranslations()
   const { locale } = useLocale()
   const api = useApi()
@@ -229,7 +238,7 @@ export function Downloads({ book, slug }: { readonly book: Book; readonly slug: 
   return (
     <div className={styles['downloads']}>
       <a className={styles['download']} href={api.albumBookUrl(slug)} download>
-        <span>{t.admin.bookDownload}</span>
+        <span>{screenLabel ?? t.admin.bookDownload}</span>
         <span className={styles['meta']}>
           {t.admin.bookDownloadMeta(formatBytes(screen, locale))}
         </span>

@@ -37,7 +37,7 @@ export const de: UiText = {
   join: {
     title: 'Der Feier beitreten',
     codeLabel: 'Code der Feier',
-    codeHint: 'Sechs Zeichen, sie stehen auf der Karte oder beim QR-Code.',
+    codeHint: 'Der Code, der auf der Karte oder auf dem Bildschirm steht.',
     nameLabel: 'Ihr Vorname',
     nameHint: 'Er erscheint unter Ihren Fotos. Sie können das Feld auch leer lassen.',
     submit: 'Beitreten',
@@ -1101,6 +1101,13 @@ export const de: UiText = {
       }),
     empty: 'Im Moment gibt es nichts freizugeben.',
     emptyHint: 'Neue Fotos erscheinen hier automatisch.',
+    introAuto: 'Fotos gehen direkt auf den Bildschirm.',
+    introAutoHeld: 'Ohne Freigabe: sichtbar ab der Enthüllung.',
+    introAutoMessages: 'Nachrichten werden ohne Ihre Freigabe veröffentlicht.',
+    modeSettingLink: 'Ändern',
+    modeSettingName: 'Moderation ändern',
+    emptyHintAuto:
+      'Neue Fotos werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
     publish: 'Freigeben',
     reject: 'Ablehnen',
     hide: 'Vom Bildschirm nehmen',
@@ -1237,6 +1244,8 @@ export const de: UiText = {
       }),
     messagesEmpty: 'Im Moment ist nichts zu prüfen.',
     messagesEmptyHint: 'Die Zeilen Ihrer Gäste erscheinen hier automatisch.',
+    messagesEmptyHintAuto:
+      'Neue Nachrichten werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
     messagePublished: (author: string) => `Nachricht von ${author} veröffentlicht.`,
     messageRejected: (author: string) => `Nachricht von ${author} abgelehnt.`,
     messageHidden: (author: string) => `Nachricht von ${author} vom Bildschirm genommen.`,
@@ -1880,6 +1889,9 @@ export const de: UiText = {
     templateNone: 'Ohne Vorlage',
     templateNoneSummary:
       'Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; unbegrenzte Aufbewahrung.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; automatische Löschung ${retention}, das Maximum Ihres Bereichs.`,
+    templateRetentionCapNote: 'das Maximum Ihres Bereichs',
     templateChanges: 'Diese Vorlage stellt ein:',
     templatePreviewSample: 'Ihre Veranstaltung',
     templateClipsOn: 'Videos erlaubt',
@@ -2752,11 +2764,10 @@ export const de: UiText = {
     bookRetouch: 'Automatische Retusche',
     bookRetouchHint:
       'Hellt dunkle Fotos in den PDFs leicht auf und schärft die Druckerei-Version dezent nach. Die Vorschau neben dem Formular ist nicht retuschiert.',
-    bookFormNote:
-      'Nur veröffentlichte Fotos sind enthalten. Die Seitenzahl wird angegeben, sobald das Buch fertig ist.',
+    bookFormNote: 'Nur veröffentlichte Fotos sind enthalten.',
     bookCreate: 'Fotobuch erstellen',
     bookRebuild: 'Fotobuch neu erstellen',
-    bookRecreate: 'Fotobuch erneut erstellen',
+    bookRecreate: 'Fotobuch neu erstellen',
     bookWorking: 'Das Fotobuch wird vorbereitet …',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Stil ${style}, ${target === null ? 'alle Fotos' : `etwa ${t.number(target)} Fotos`}. Sie können diese Seite verlassen.`,
@@ -2764,8 +2775,8 @@ export const de: UiText = {
       `Fotobuch fertig: ${t.count(pages, { one: `${t.number(pages)} Seite`, other: `${t.number(pages)} Seiten` })}, ${t.count(photos, { one: `${t.number(photos)} Foto`, other: `${t.number(photos)} Fotos` })}${ofAlbum === null ? '' : ` (das Album enthält jetzt ${t.number(ofAlbum)})`}.${until === null ? '' : ` Verfügbar bis ${until}.`}`,
     bookDownload: 'Fotobuch herunterladen',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Druckversion: Innenteil',
-    bookDownloadPrintCover: 'Druckversion: Umschlag',
+    bookDownloadPrintInterior: 'Die Seiten für die Druckerei',
+    bookDownloadPrintCover: 'Der Umschlag für die Druckerei',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Druckversion nicht erstellt: Das Buch hat ${t.number(pages)} Seiten, Druckereien nehmen höchstens ${t.number(max)} an. Wählen Sie eine kürzere Auswahl und erstellen Sie das Buch erneut.`,
     bookPrintSkippedTooLarge:
@@ -2784,6 +2795,43 @@ export const de: UiText = {
       'Die Datei wird vom Server gelöscht. Sie können ein neues erstellen, höchstens drei pro Tag.',
     bookStale:
       'Das Fotobuch wurde zurückgezogen, weil ein Inhalt entfernt oder eine Bildunterschrift geändert wurde. Erstellen Sie es erneut: Ihre Auswahl bleibt erhalten.',
+    bookReadyTitle: (style: string) => `Buch fertig, im Stil ${style}`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `heute um ${time}`
+          : kind === 'yesterday'
+            ? `gestern um ${time}`
+            : `am ${day} um ${time}`
+      return version > 0 ? `Version ${t.number(version)}, erstellt ${when}.` : `Erstellt ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} Seite`, other: `${t.number(pages)} Seiten` })}, ${t.count(photos, { one: `${t.number(photos)} Foto`, other: `${t.number(photos)} Fotos` })}${ofAlbum === null ? '' : ` (das Album enthält jetzt ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Bitte bis ${until} herunterladen.`,
+    bookOutdated: 'Dieses PDF ist nicht mehr aktuell.',
+    bookOutdatedStyle: (style: string) => `Sie sind seitdem zum Stil ${style} gewechselt.`,
+    bookOutdatedSettings: 'Sie haben seitdem Einstellungen geändert.',
+    bookOutdatedPages: 'Sie haben seitdem Seiten geändert.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} Foto wurde seitdem veröffentlicht.`,
+        other: `${t.number(count)} Fotos wurden seitdem veröffentlicht.`,
+      }),
+    bookOutdatedHandPages: 'Es enthält die Seiten, die Sie von Hand geändert hatten.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} Gästebucheintrag ist seitdem hinzugekommen.`,
+        other: `${t.number(count)} Gästebucheinträge sind seitdem hinzugekommen.`,
+      }),
+    bookValidatedStyle: (style: string) => `Im Stil ${style}.`,
+    bookFileScreen: 'Das Buch zum Ansehen',
+    bookVersionDownload: (version: number) => `Version ${t.number(version)} herunterladen`,
+    bookMore: 'Weitere Aktionen',
     bookFailed: 'Das Fotobuch konnte nicht erstellt werden. Versuchen Sie es gleich noch einmal.',
     bookFailedTooLarge: 'Das Album ist zu groß für ein einzelnes Fotobuch.',
     // Spec 08, step 2: the highlight video.
@@ -2890,7 +2938,7 @@ export const de: UiText = {
     statusHidden: 'Vom Bildschirm genommen',
     copyId: 'Kennung kopieren',
     idCopied: 'Kennung kopiert.',
-    copyFailed: 'Kopieren nicht möglich: Markieren Sie die Kennung von Hand.',
+    copyFailed: (id: string) => `Kopieren nicht möglich. Kennung: ${id}`,
     openMessages: 'Nachrichten moderieren',
     onWall: (count: number) => `${t.number(count)} auf dem Bildschirm`,
   },
@@ -4679,12 +4727,18 @@ export const de: UiText = {
     textCount: (used, max) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Ideen',
     /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Torte', 'Reden', 'Eröffnungstanz', 'Buffet eröffnet', 'Letztes Lied'],
+    ideas: [
+      { label: 'Torte', text: 'Jetzt kommt die Torte!' },
+      { label: 'Reden', text: 'Jetzt sind die Reden dran!' },
+      { label: 'Eröffnungstanz', text: 'Es ist Zeit für den Eröffnungstanz!' },
+      { label: 'Buffet eröffnet', text: 'Das Buffet ist eröffnet, greifen Sie zu!' },
+      { label: 'Letztes Lied', text: 'Und jetzt das letzte Lied des Abends!' },
+    ],
     /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
     ideasDiscreet: [
-      'Das Buffet ist eröffnet',
-      'Der Fotobooth wartet auf Sie',
-      'Letzte Runde an der Bar',
+      { label: 'Buffet', text: 'Das Buffet ist eröffnet' },
+      { label: 'Fotobooth', text: 'Der Fotobooth wartet auf Sie' },
+      { label: 'Bar', text: 'Letzte Runde an der Bar' },
     ],
     time: 'Uhrzeit',
     timeHint: 'Leer lassen, um „Jetzt starten“ zu nutzen.',
@@ -5945,6 +5999,7 @@ export const de: UiText = {
       sending: 'Wird gesendet…',
       sent: 'Foto gesendet. Schauen Sie auf den Bildschirm der Person, die den Test durchführt: Sie können diese Seite schließen.',
       joining: 'Test wird geöffnet…',
+      noLink: 'Für den Test scannen Sie mit diesem Handy den QR-Code auf der Testseite.',
       retry: 'Erneut versuchen',
     },
   },
@@ -6055,17 +6110,18 @@ export const de: UiText = {
     pageNumber: (n: number) => `Seite ${n}`,
     pageNumbers: (a: number, b: number) => `Seiten ${a} und ${b}`,
     spreadPosition: (k: number, n: number) => `Doppelseite ${k} von ${n}`,
+    backCoverPrintOnly: 'Rückseite: nur in der Druckerei-Version',
     stripLabel: 'Doppelseiten',
     stripItem: (label: string) => `Gehe zu: ${label}`,
-    big: 'Größer anzeigen',
+    big: 'Durchblättern',
     queued: 'Wartet auf seinen Platz…',
     running: 'Das Buch wird auf dem Server gesetzt…',
     workingNote:
-      'Der Server meldet keinen Fortschritt. Sie können die Seite verlassen: Das Buch ist danach hier fertig.',
+      'Ihr Buch wird vorbereitet. Sie können die Seite verlassen: Es wartet dann hier auf Sie.',
   },
 
   bookEditor: {
-    open: 'Ansehen und bearbeiten',
+    open: 'Seite für Seite bearbeiten',
     opening: 'Entwurf wird geöffnet…',
     gone: 'Der Entwurf existiert nicht mehr.',
     goneBack: 'Zurück zum Buch',
@@ -6075,12 +6131,12 @@ export const de: UiText = {
     redo: 'Wiederholen',
     undone: 'Änderung rückgängig gemacht.',
     redone: 'Änderung wiederholt.',
-    browse: 'Im Vollbild blättern',
+    browse: 'Durchblättern',
     validate: 'Buch freigeben',
     editAgain: 'Erneut bearbeiten',
     tabsLabel: 'Schritte des Buchs',
-    tabProof: 'Ansehen',
-    tabEdit: 'Bearbeiten',
+    tabProof: 'Prüfen',
+    tabEdit: 'Seiten',
     revert: 'Zurück zum automatischen Buch',
     revertTitle: 'Zum automatischen Buch zurückkehren?',
     revertHint:
@@ -6089,7 +6145,7 @@ export const de: UiText = {
       'Das Buch wurde an anderer Stelle geändert. Wir haben die neueste Version geladen.',
     badgeDraft: 'Entwurf',
     badgeValidated: 'Freigegeben · gedruckt wird, was Sie sehen',
-    proofTitle: 'Korrekturabzug',
+    proofTitle: 'Buchprüfung',
     proofIntro:
       'Lesen Sie das Buch so, wie es gedruckt wird. Rote Punkte verhindern die Freigabe, gelbe sind zu prüfen.',
     proofCounts: 'Ergebnis der Prüfungen',
@@ -6148,9 +6204,9 @@ export const de: UiText = {
       other: 'Ein Text',
     },
     editHint:
-      'Tippen Sie auf ein Foto im Buch. Ziehen Sie ein Foto auf einen anderen Platz, um beide zu tauschen.',
+      'Wählen Sie ein Foto im Buch. Ziehen Sie ein Foto auf einen anderen Platz, um beide zu tauschen.',
     photoHeading: 'Foto',
-    fsEnter: 'Im Vollbild bearbeiten',
+    fsEnter: 'Vollbild',
     fsExit: 'Vollbild beenden',
     fsModes: 'Modus',
     fsEdit: 'Bearbeiten',
@@ -6182,6 +6238,9 @@ export const de: UiText = {
     resolutionBlock: 'Zu klein für diesen Platz',
     replaceHint: 'Ersetzen: Wählen Sie unten ein Foto.',
     moveHint: 'Tauschen: Tippen Sie auf das Foto, mit dem getauscht wird.',
+    replaceBySwap:
+      'Alle Ihre Fotos sind schon im Buch: Tippen Sie auf das, mit dem es getauscht werden soll.',
+    replaceNothing: 'Alle Ihre Fotos sind schon im Buch: Keines kann diesen Platz einnehmen.',
     cancel: 'Abbrechen',
     actions: 'Aktionen',
     replace: 'Ersetzen…',

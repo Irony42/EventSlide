@@ -274,6 +274,8 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     selectedCount: book.selectedCount,
     version: book.version,
     fromDraftRevision: book.fromDraftRevision,
+    publishedSince: state.publishedSince,
+    messagesSince: state.messagesSince,
     ...(book.status === 'done' && book.byteSize !== null
       ? {
           files: {
@@ -331,6 +333,7 @@ export const toBookPreviewDto = (
           flat: preview.endpapers.flat,
           ink: preview.endpapers.ink,
           tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
+          tileCrops: preview.endpapers.tileCrops,
         },
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({

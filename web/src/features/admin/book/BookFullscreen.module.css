@@ -167,4 +167,10 @@
     flex: 1;
     justify-content: flex-end;
   }
+
+  .icon,
+  .plain {
+    min-inline-size: var(--touch-min);
+    min-block-size: var(--touch-min);
+  }
 }

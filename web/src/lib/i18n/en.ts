@@ -36,7 +36,7 @@ export const en: UiText = {
   join: {
     title: 'Join the event',
     codeLabel: 'Event code',
-    codeHint: 'Six characters, printed on the card or the QR code.',
+    codeHint: 'The code printed on the card or shown on the screen.',
     nameLabel: 'Your first name',
     nameHint: 'It will appear under your photos. You can leave it empty.',
     submit: 'Join',
@@ -1018,6 +1018,12 @@ export const en: UiText = {
       }),
     empty: 'Nothing to approve right now.',
     emptyHint: 'New photos arrive here automatically.',
+    introAuto: 'Photos go straight to the screen.',
+    introAutoHeld: 'No approval: on the screen at the reveal.',
+    introAutoMessages: 'Messages are published without waiting for your approval.',
+    modeSettingLink: 'Change',
+    modeSettingName: 'Change moderation',
+    emptyHintAuto: 'New photos are published without approval: find them under “On the screen”.',
     publish: 'Publish',
     reject: 'Reject',
     hide: 'Take off the screen',
@@ -1154,6 +1160,8 @@ export const en: UiText = {
       }),
     messagesEmpty: 'No message to review right now.',
     messagesEmptyHint: 'The notes your guests leave arrive here automatically.',
+    messagesEmptyHintAuto:
+      'New messages are published without approval: find them under “On the screen”.',
     messagePublished: (author: string) => `Message from ${author} published.`,
     messageRejected: (author: string) => `Message from ${author} rejected.`,
     messageHidden: (author: string) => `Message from ${author} taken off the screen.`,
@@ -1786,6 +1794,9 @@ export const en: UiText = {
     templateNone: 'No template',
     templateNoneSummary:
       'Default settings: every photo approved before it reaches the screen, kept indefinitely.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Default settings: every photo approved before it reaches the screen, deleted automatically ${retention}, the most your space allows.`,
+    templateRetentionCapNote: 'the most your space allows',
     templateChanges: 'This template sets:',
     templatePreviewSample: 'Your event',
     templateClipsOn: 'Videos allowed',
@@ -2643,11 +2654,10 @@ export const en: UiText = {
     bookRetouch: 'Automatic retouch',
     bookRetouchHint:
       'Lifts dark photos a little in the PDFs and lightly sharpens the printer version. The preview beside the form is not retouched.',
-    bookFormNote:
-      'Only published photos are included. The page count is given when the book is ready.',
+    bookFormNote: 'Only published photos are included.',
     bookCreate: 'Create the book',
     bookRebuild: 'Make the book again',
-    bookRecreate: 'Recreate the book',
+    bookRecreate: 'Make the book again',
     bookWorking: 'The book is being prepared…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Style ${style}, ${target === null ? 'every photo' : `about ${t.number(target)} photos`}. You can leave this page.`,
@@ -2655,8 +2665,8 @@ export const en: UiText = {
       `Book ready: ${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (the album now holds ${t.number(ofAlbum)})`}.${until === null ? '' : ` Available until ${until}.`}`,
     bookDownload: 'Download the book',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Printer version: interior',
-    bookDownloadPrintCover: 'Printer version: cover',
+    bookDownloadPrintInterior: 'The pages, for the printer',
+    bookDownloadPrintCover: 'The cover, for the printer',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Printer version not made: the book has ${t.number(pages)} pages and printers accept ${t.number(max)} at most. Choose a shorter selection and make the book again.`,
     bookPrintSkippedTooLarge:
@@ -2675,6 +2685,43 @@ export const en: UiText = {
       'The file is erased from the server. You can make another one, up to three a day.',
     bookStale:
       'The book was withdrawn because some content was removed or a caption changed. Recreate it: your choices are kept.',
+    bookReadyTitle: (style: string) => `Book ready, in the ${style} style`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `today at ${time}`
+          : kind === 'yesterday'
+            ? `yesterday at ${time}`
+            : `on ${day} at ${time}`
+      return version > 0 ? `Version ${t.number(version)}, made ${when}.` : `Made ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (the album now holds ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Download it before ${until}.`,
+    bookOutdated: 'This PDF is out of date.',
+    bookOutdatedStyle: (style: string) => `You have moved to the ${style} style since.`,
+    bookOutdatedSettings: 'You have changed settings since.',
+    bookOutdatedPages: 'You have changed pages since.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} photo has been published since.`,
+        other: `${t.number(count)} photos have been published since.`,
+      }),
+    bookOutdatedHandPages: 'It holds the pages you had edited by hand.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} guest book message has arrived since.`,
+        other: `${t.number(count)} guest book messages have arrived since.`,
+      }),
+    bookValidatedStyle: (style: string) => `In the ${style} style.`,
+    bookFileScreen: 'The book to look at',
+    bookVersionDownload: (version: number) => `Download version ${t.number(version)}`,
+    bookMore: 'More actions',
     bookFailed: 'The book could not be made. Try again in a moment.',
     bookFailedTooLarge: 'The album is too large for a single book.',
     // Spec 08, step 2: the highlight video.
@@ -2778,7 +2825,7 @@ export const en: UiText = {
     statusHidden: 'Taken off screen',
     copyId: 'Copy the identifier',
     idCopied: 'Identifier copied.',
-    copyFailed: 'Could not copy: select the identifier by hand.',
+    copyFailed: (id: string) => `Could not copy. Identifier: ${id}`,
     openMessages: 'Moderate the messages',
     onWall: (count: number) => `${t.number(count)} on screen`,
   },
@@ -4541,12 +4588,18 @@ export const en: UiText = {
     textCount: (used, max) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Ideas',
     /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Cake', 'Speeches', 'First dance', 'Buffet opens', 'Last song'],
+    ideas: [
+      { label: 'Cake', text: 'It’s time for the cake!' },
+      { label: 'Speeches', text: 'Time for the speeches!' },
+      { label: 'First dance', text: 'It’s time for the first dance!' },
+      { label: 'Buffet opens', text: 'The buffet is opening, help yourselves!' },
+      { label: 'Last song', text: 'Here is the last song of the night!' },
+    ],
     /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
     ideasDiscreet: [
-      'The buffet is open',
-      'The photo booth is waiting for you',
-      'Last call at the bar',
+      { label: 'Buffet', text: 'The buffet is open' },
+      { label: 'Photo booth', text: 'The photo booth is waiting for you' },
+      { label: 'Bar', text: 'Last call at the bar' },
     ],
     time: 'Time',
     timeHint: 'Leave empty to use “Launch now”.',
@@ -5764,6 +5817,7 @@ export const en: UiText = {
       sending: 'Sending…',
       sent: 'Photo sent. Look at the screen of whoever is running the test: you can close this page.',
       joining: 'Opening the test…',
+      noLink: 'To run the test, scan the QR code on the test page with this phone.',
       retry: 'Try again',
     },
   },
@@ -5874,17 +5928,17 @@ export const en: UiText = {
     pageNumber: (n: number) => `Page ${n}`,
     pageNumbers: (a: number, b: number) => `Pages ${a} and ${b}`,
     spreadPosition: (k: number, n: number) => `Spread ${k} of ${n}`,
+    backCoverPrintOnly: 'Back cover: in the print-shop version only',
     stripLabel: 'Spreads',
     stripItem: (label: string) => `Go to: ${label}`,
-    big: 'View larger',
+    big: 'Leaf through',
     queued: 'Waiting for its turn…',
     running: 'Laying out the book on the server…',
-    workingNote:
-      'The server does not report progress. You can leave the page: the book will be ready here.',
+    workingNote: 'Your book is being prepared. You can leave the page: it will be waiting here.',
   },
 
   bookEditor: {
-    open: 'Review and edit',
+    open: 'Edit page by page',
     opening: 'Opening the draft…',
     gone: 'The draft no longer exists.',
     goneBack: 'Back to the book',
@@ -5894,12 +5948,12 @@ export const en: UiText = {
     redo: 'Redo',
     undone: 'Change undone.',
     redone: 'Change redone.',
-    browse: 'Browse full screen',
+    browse: 'Leaf through',
     validate: 'Approve the book',
     editAgain: 'Edit again',
     tabsLabel: 'Steps of the book',
-    tabProof: 'Review',
-    tabEdit: 'Edit',
+    tabProof: 'Check',
+    tabEdit: 'Pages',
     revert: 'Back to the automatic book',
     revertTitle: 'Go back to the automatic book?',
     revertHint:
@@ -5907,7 +5961,7 @@ export const en: UiText = {
     changedElsewhere: 'The book was changed elsewhere. We reloaded the latest version.',
     badgeDraft: 'Draft',
     badgeValidated: 'Approved · what you see is what gets printed',
-    proofTitle: 'Proof',
+    proofTitle: 'Book check',
     proofIntro:
       'Read the book as it will be printed. Red points prevent approval, yellow ones are worth a look.',
     proofCounts: 'Result of the checks',
@@ -5964,9 +6018,9 @@ export const en: UiText = {
       chapterSubtitle: (chapter: number) => `The subtitle of chapter ${chapter}`,
       other: 'A text',
     },
-    editHint: 'Touch a photo in the book. Drag a photo onto another spot to swap them.',
+    editHint: 'Choose a photo in the book. Drag a photo onto another spot to swap them.',
     photoHeading: 'Photo',
-    fsEnter: 'Edit full screen',
+    fsEnter: 'Full screen',
     fsExit: 'Leave full screen',
     fsModes: 'Mode',
     fsEdit: 'Edit',
@@ -5998,6 +6052,8 @@ export const en: UiText = {
     resolutionBlock: 'Too small for this spot',
     replaceHint: 'Replace: choose a photo below.',
     moveHint: 'Swap: touch the photo to swap it with.',
+    replaceBySwap: 'All your photos are already in the book: touch the one to swap it with.',
+    replaceNothing: 'All your photos are already in the book: none can take this place.',
     cancel: 'Cancel',
     actions: 'Actions',
     replace: 'Replace…',

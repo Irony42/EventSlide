@@ -445,6 +445,7 @@ describe('BookPage, making the book', () => {
   })
 
   it('offers the downloads of a finished book, to rebuild it or to delete it', async () => {
+    const requestAlbumBook = vi.fn(async () => aBook('queued'))
     const user = userEvent.setup()
     const deleteAlbumBook = vi.fn(async () => undefined)
     const done = aBook('done', {
@@ -454,19 +455,103 @@ describe('BookPage, making the book', () => {
       files: { screen: { byteSize: 1_000_000 } },
       expiresAt: '2026-06-21T20:00:00.000Z',
     })
-    render(fakeApi({ albumBook: vi.fn(async () => done), deleteAlbumBook }))
+    render(fakeApi({ albumBook: vi.fn(async () => done), deleteAlbumBook, requestAlbumBook }))
 
     expect(
       await screen.findByRole('link', { name: new RegExp(fr.admin.bookDownload) }),
     ).toHaveAttribute('href', `/api/events/${SLUG}/book.pdf`)
-    expect(screen.getByRole('button', { name: fr.admin.bookRebuild })).toBeEnabled()
+    // The book is up to date: the main button downloads it, and rebuilding sits with deleting behind « … ».
+    expect(screen.queryByRole('button', { name: fr.admin.bookRebuild })).toBeNull()
+    await user.click(screen.getByRole('button', { name: fr.admin.bookMore }))
+    await user.click(screen.getByRole('button', { name: fr.admin.bookRebuild }))
+    await waitFor(() => expect(requestAlbumBook).toHaveBeenCalledTimes(1))
 
+    await user.click(screen.getByRole('button', { name: fr.admin.bookMore }))
     await user.click(screen.getByRole('button', { name: fr.admin.bookDelete }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: fr.admin.bookDelete }),
     )
 
     await waitFor(() => expect(deleteAlbumBook).toHaveBeenCalledWith(SLUG))
+  })
+
+  const finished = (overrides: Parameters<typeof aBook>[1] = {}) =>
+    aBook('done', {
+      photoCount: 3,
+      pageCount: 8,
+      byteSize: 1_000_000,
+      version: 2,
+      doneAt: new Date(2026, 11, 23, 14, 22).toISOString(),
+      files: { screen: { byteSize: 1_000_000 } },
+      albumCounts: { photos: 3, messages: 0 },
+      ...overrides,
+    })
+
+  it('says which book is ready: its style, its version, its hour', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished()) }))
+
+    expect(
+      await screen.findByText(fr.admin.bookReadyTitle(fr.admin.bookStyleNames.classique)),
+    ).toBeVisible()
+    expect(
+      screen.getByText(/Version 2, créée (le 23 décembre 2026|aujourd’hui|hier) à 14 h 22\./),
+    ).toBeVisible()
+    expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
+  })
+
+  it('says the PDF holds the hand-edited pages once the host went back to the automatic book', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ fromDraftRevision: 7 })) }))
+
+    expect((await screen.findByText(fr.admin.bookOutdated)).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedHandPages,
+    )
+    expect(screen.getByRole('button', { name: fr.admin.bookRebuild })).toBeVisible()
+  })
+
+  it('takes a book validated from an untouched draft for the automatic one', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ fromDraftRevision: 1 })) }))
+
+    expect(await screen.findByRole('link', { name: fr.admin.bookDownload })).toBeVisible()
+    expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
+  })
+
+  it('says the PDF is out of date and why once the settings leave it, then offers to make it again', async () => {
+    const user = userEvent.setup()
+    render(fakeApi({ albumBook: vi.fn(async () => finished()) }))
+    await screen.findByRole('link', { name: fr.admin.bookDownload })
+
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames.magazine) }),
+    )
+
+    expect(screen.getByText(fr.admin.bookOutdated).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedStyle(fr.admin.bookStyleNames.magazine),
+    )
+    expect(screen.queryByRole('link', { name: fr.admin.bookDownload })).toBeNull()
+    expect(screen.getByRole('button', { name: fr.admin.bookRebuild })).toBeEnabled()
+    // The PDF that exists is still there to take.
+    expect(screen.getByRole('link', { name: new RegExp(fr.admin.bookFileScreen) })).toBeVisible()
+  })
+
+  it('says how many photos were published since the PDF was made', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ publishedSince: 2 })) }))
+
+    expect((await screen.findByText(fr.admin.bookOutdated)).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedPhotos(2),
+    )
+  })
+
+  it('offers how to have it printed beside the printer files only', async () => {
+    const printed = finished({
+      options: { ...aBook('done').options, printVersion: true },
+      files: {
+        screen: { byteSize: 1_000_000 },
+        printInterior: { byteSize: 2_000_000 },
+        printCover: { byteSize: 500_000 },
+      },
+    })
+    render(fakeApi({ albumBook: vi.fn(async () => printed) }))
+    expect(await screen.findByText(fr.admin.bookHelpLink)).toBeVisible()
   })
 
   it.each([

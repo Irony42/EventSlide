@@ -182,6 +182,59 @@ const themeLine = (theme: EventSettingsDto['theme'], text: UiText): string | nul
 }
 
 /**
+ * The most days the account may keep a new event, as far as the form knows: a number, `null` for no
+ * ceiling, or `'unknown'` while nobody has said, in which case no duration may be announced.
+ */
+export type RetentionCap = number | null | 'unknown'
+
+/**
+ * The ceiling a creation from the form answers to, as `createEvent` picks it: the operator's events
+ * take no client's, and a member of one client takes that client's. The form names no client, so an
+ * account in several is refused by the server, and there is nothing true to announce.
+ */
+export const retentionCapOf = ({
+  known,
+  operator,
+  clients,
+}: {
+  readonly known: boolean
+  readonly operator: boolean
+  readonly clients: readonly { readonly ceilings: { readonly maxRetentionDays: number | null } }[]
+}): RetentionCap => {
+  if (!known) return 'unknown'
+  if (operator || clients.length === 0) return null
+  const [only, ...others] = clients
+  return only === undefined || others.length > 0 ? 'unknown' : only.ceilings.maxRetentionDays
+}
+
+/**
+ * How long a new event will really be kept, for an account with this ceiling.
+ *
+ * The rule is `ClientCeilings.clampRetention` (`src/domain/clients/clientCeilings.ts`), applied by
+ * `createEvent` without refusing anything, mirrored here so that a card cannot promise more than the
+ * event will get: "keep for ever" and a longer retention both become the ceiling, and the line then
+ * says whose limit it is.
+ *
+ * Labelled, unlike on the settings page where the same string is an option inside a select already
+ * headed "Suppression automatique". Bare on a card it read "30 jours après la fin de l’évènement"
+ * with no verb, words that a host can reasonably take to mean the album *stays up* that long. What
+ * actually happens is `purgeExpiredEvents` deleting the media tree and the event row, and nothing
+ * in this product warns anyone it is coming, so the card is the only place it is ever said.
+ */
+export const templateRetentionLine = (
+  requested: number | null,
+  text: UiText,
+  cap: number | null,
+): string => {
+  if (cap !== null && (requested === null || requested > cap)) {
+    return `${text.admin.retention} : ${text.admin.retentionDays(cap)}, ${text.admin.templateRetentionCapNote}`
+  }
+  return requested === null
+    ? text.admin.retentionUnlimited
+    : `${text.admin.retention} : ${text.admin.retentionDays(requested)}`
+}
+
+/**
  * One line per setting a template changes, in a fixed order and in the host's own
  * language.
  *
@@ -190,7 +243,11 @@ const themeLine = (theme: EventSettingsDto['theme'], text: UiText): string | nul
  * produces a line, so adding a field to a preset without a sentence for it fails there
  * rather than shipping a card that quietly under-reports what the host is agreeing to.
  */
-export const templateSummary = (patch: TemplatePatch, text: UiText): readonly string[] => {
+export const templateSummary = (
+  patch: TemplatePatch,
+  text: UiText,
+  cap: number | null = null,
+): readonly string[] => {
   const lines: string[] = []
 
   if (patch.moderation !== undefined) lines.push(MODERATION_LABELS[patch.moderation](text))
@@ -222,17 +279,7 @@ export const templateSummary = (patch: TemplatePatch, text: UiText): readonly st
     )
   }
   if (patch.retentionDays !== undefined) {
-    // Labelled, unlike on the settings page where the same string is an option inside a
-    // select already headed "Suppression automatique". Bare on a card it read "30 jours
-    // après la fin de l’évènement" with no verb — words that a host can reasonably take to
-    // mean the album *stays up* that long. What actually happens is `purgeExpiredEvents`
-    // deleting the media tree and the event row, and nothing in this product warns anyone
-    // it is coming, so the card is the only place it is ever said.
-    lines.push(
-      patch.retentionDays === null
-        ? text.admin.retentionUnlimited
-        : `${text.admin.retention} : ${text.admin.retentionDays(patch.retentionDays)}`,
-    )
+    lines.push(templateRetentionLine(patch.retentionDays, text, cap))
   }
   if (patch.maxPhotosPerGuest !== undefined) {
     lines.push(

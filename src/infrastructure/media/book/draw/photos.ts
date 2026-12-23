@@ -1,5 +1,6 @@
 import type { PlanPage } from '../../../../domain/book/bookPlan'
-import { CAPTION_BAR, polaroidBand } from '../../../../domain/book/bookCaptionLayout'
+import { BLEED_BAND, CAPTION_BAR, polaroidBand } from '../../../../domain/book/bookCaptionLayout'
+import { POLAROID_MISSION, polaroidBandLines } from '../../../../domain/book/bookPolaroid'
 import { polaroidRotation } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from '../../../../domain/book/bookTemplates'
 import { isContained, slotForStyle } from '../../../../domain/book/bookSlots'
@@ -73,7 +74,7 @@ export const drawPolaroid = async (
   extras: PhotoExtras,
 ): Promise<void> => {
   const { doc, input } = ctx
-  const { pad, band, avail } = polaroidRoom(slot)
+  const { band, avail } = polaroidRoom(slot)
   const place = placeOf(ctx, slot, false, extras.caption !== null)
   const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
   const { frame, photo } = polaroidFrame(slot, image)
@@ -88,11 +89,14 @@ export const drawPolaroid = async (
   doc.rect(frame.x, frame.y, frame.w, frame.h).fill('#ffffff')
   noteOrnament(ctx, 'polaroid', frame)
   doc.image(image.jpeg, photo.x, photo.y, { width: photo.w, height: photo.h })
+  noteOrnament(ctx, 'print', photo)
+  const lines = polaroidBandLines(band, extras.caption !== null, extras.mission !== null)
+  const under = photo.y + photo.h
   if (extras.caption !== null && place.box !== null) {
     drawText(
       ctx,
       extras.caption,
-      { x: photo.x, y: photo.y + photo.h + (band - place.box.h) / 2, w: photo.w, h: place.box.h },
+      { x: photo.x, y: under + lines.caption.top, w: photo.w, h: lines.caption.h },
       {
         role: 'body',
         size: 16,
@@ -104,8 +108,24 @@ export const drawPolaroid = async (
       },
     )
   }
-  // The tape in the theme's colour on the top edge (it is not read, so the light tone stays) and the
-  // host's mission as a sticker on the corner.
+  // The host's mission in the white band, under the caption: nothing is laid over the photograph.
+  if (extras.mission !== null && lines.mission !== null) {
+    drawText(
+      ctx,
+      input.texts.mission(extras.mission),
+      { x: photo.x, y: under + lines.mission.top, w: photo.w, h: lines.mission.h },
+      {
+        role: 'authors',
+        size: POLAROID_MISSION.size,
+        minSize: POLAROID_MISSION.floor,
+        noBreak: true,
+        color: input.colours.accentText,
+        align: 'center',
+        valign: 'middle',
+      },
+    )
+  }
+  // The tape in the theme's colour on the top edge (it is not read, so the light tone stays).
   doc.save()
   doc.rotate(-4, { origin: [cx, frame.y] })
   doc
@@ -113,22 +133,6 @@ export const drawPolaroid = async (
     .rect(cx - frame.w * 0.14, frame.y - frame.h * 0.02, frame.w * 0.28, frame.h * 0.045)
     .fill(input.colours.accent)
   doc.restore()
-  if (extras.mission !== null) {
-    const sticker: Rect = {
-      x: frame.x - pad,
-      y: frame.y + frame.h * 0.05,
-      w: frame.w * 0.62,
-      h: Math.max(13, frame.h * 0.08),
-    }
-    doc.rect(sticker.x, sticker.y, sticker.w, sticker.h).fill(input.colours.accentText)
-    noteOrnament(ctx, 'sticker', sticker)
-    drawText(
-      ctx,
-      input.texts.mission(extras.mission),
-      { ...sticker, x: sticker.x + 3, y: sticker.y + 2, w: sticker.w - 6, h: sticker.h - 3 },
-      { role: 'authors', size: 7, fit: true, minSize: 5, color: '#ffffff', valign: 'middle' },
-    )
-  }
   doc.restore()
 }
 
@@ -193,6 +197,9 @@ export const drawPhotoIn = async (
   putImage(ctx, image, target)
 
   const shown = contain ? imageBox(image, target) : target
+  // Where the photograph's own corner is: a bleeding one runs past the trim, so its corner is the page's.
+  const corner = bleeds ? rect : shown
+  noteOrnament(ctx, bleeds ? 'bleed' : 'print', bleeds ? rect : shown)
   const place = placeOf(ctx, rect, false, extras.caption !== null, template)
   const below: Rect = { x: rect.x, y: shown.y + shown.h + 4, w: rect.w, h: 0.07 * TRIM_PT }
   if (template === 'single' || (template === 'full' && style.fullTemplate === 'single')) {
@@ -230,11 +237,15 @@ export const drawPhotoIn = async (
     const text = placeOf(ctx, rect, false, true, template).box!
     const band: Rect = {
       x: rect.x,
-      y: rect.y + rect.h - 0.12 * TRIM_PT,
-      w: template === 'wide' ? rect.w : rect.w,
-      h: 0.12 * TRIM_PT,
+      y: rect.y + rect.h - BLEED_BAND * TRIM_PT,
+      w: rect.w,
+      h: BLEED_BAND * TRIM_PT,
     }
-    doc.save().opacity(0.45).rect(band.x, band.y, band.w, band.h).fill('#000000').restore()
+    // A shade that rises from the foot (into the bleed), not a flat grey strip: the line stands at its foot.
+    const foot = target.y + target.h
+    const shade = doc.linearGradient(0, band.y, 0, foot)
+    shade.stop(0, '#000000', 0).stop(1, '#000000', 0.65)
+    doc.save().rect(target.x, band.y, target.w, foot - band.y).fill(shade).restore()
     noteOrnament(ctx, 'band', band)
     drawText(ctx, [extras.caption, extras.author].filter(Boolean).join('  '), { x: rect.x + text.x, y: rect.y + text.y, w: text.w, h: text.h }, {
       role: 'body',
@@ -242,6 +253,7 @@ export const drawPhotoIn = async (
       fit: true,
       minSize: 7,
       color: '#ffffff',
+      valign: 'bottom',
     })
   } else if (extras.caption !== null && place.box !== null) {
     // Pages of several photographs have no room beneath a photograph: the line goes on a soft bar
@@ -265,7 +277,7 @@ export const drawPhotoIn = async (
     })
   }
   if (style.heartsBadge && extras.hearts > 0 && slot.role === 'hero') {
-    const badge: Rect = { x: rect.x + 8, y: rect.y + 8, w: 38, h: 16 }
+    const badge: Rect = { x: corner.x + 8, y: corner.y + 8, w: 38, h: 16 }
     doc.roundedRect(badge.x, badge.y, badge.w, badge.h, 8).fill(input.colours.accentStrong)
     noteOrnament(ctx, 'badge', badge)
     heart(doc, badge.x + 6, badge.y + 3.5, 9, '#ffffff')

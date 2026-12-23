@@ -1,3 +1,4 @@
+import { createFakeInterestPointFinder } from '../../testing/fakeInterestPointFinder'
 import { Challenge } from '../../../domain/challenges/challenge'
 import { MissionPrompt } from '../../../domain/missions/missionPrompt'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -298,6 +299,42 @@ describe.each(FILE_FORMS)('uploadPhotos (%s files)', (form) => {
 
   const storedPhotos = async (eventId: EventId = EVENT): Promise<readonly Photo[]> =>
     (await photos.list(eventId)).items
+
+  describe('the point of interest (spec 53, P2)', () => {
+    const one = () => ({ eventId: EVENT, author: GUEST, files: [aFile('sunset')] })
+    const storedPoint = async () => (await photos.list(EVENT, {})).items.map((p) => p.autoFocal)
+
+    it('is found in the thumbnail and stored with the photograph', async () => {
+      const finder = createFakeInterestPointFinder({ x: 0.1, y: 0.9 })
+      const upload = build({ interestPoints: finder })
+
+      seedEvent()
+      await upload(one())
+
+      expect(await storedPoint()).toEqual([{ x: 0.1, y: 0.9 }])
+      expect(finder.seen).toHaveLength(1)
+    })
+
+    it.each([
+      ['the finder finds nothing', createFakeInterestPointFinder(null)],
+      [
+        'the finder breaks',
+        { seen: [], find: () => Promise.reject(new Error('decoder')) },
+      ],
+    ])('stores the photograph without one when %s', async (_, interestPoints) => {
+      const result = (seedEvent(), await build({ interestPoints })(one()))
+
+      expect(result.ok && result.value.outcomes[0]!.kind).toBe('stored')
+      expect(await storedPoint()).toEqual([null])
+    })
+
+    it('stores the photograph without one when nothing looks for it', async () => {
+      seedEvent()
+      await uploadPhotos(one())
+
+      expect(await storedPoint()).toEqual([null])
+    })
+  })
 
   // -------------------------------------------------------------- the happy path --
 

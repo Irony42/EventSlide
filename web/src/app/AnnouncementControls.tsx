@@ -108,18 +108,18 @@ const STATE_TONES: Readonly<Record<AnnouncementState, BadgeTone>> = {
 
 interface IdeasProps {
   readonly title: string
-  readonly texts: readonly string[]
+  readonly ideas: readonly { readonly label: string; readonly text: string }[]
   readonly onTake: (text: string) => void
 }
 
-/** A short list of texts to take with one touch. */
-function Ideas({ title, texts, onTake }: IdeasProps) {
+/** A short list of announcements to take with one touch: a word on the button, a sentence in the box. */
+function Ideas({ title, ideas, onTake }: IdeasProps) {
   return (
     <div className={styles['chips']} role="group" aria-label={title}>
       <p className={styles['chipsTitle']}>{title}</p>
-      {texts.map((text) => (
-        <Button key={text} size="sm" onClick={() => onTake(text)}>
-          {text}
+      {ideas.map(({ label, text }) => (
+        <Button key={label} size="sm" onClick={() => onTake(text)}>
+          {label}
         </Button>
       ))}
     </div>
@@ -336,7 +336,7 @@ export function AnnouncementControls({
         </p>
         <Ideas
           title={copy.ideasTitle}
-          texts={ideas}
+          ideas={ideas}
           onTake={(text) => setDraft({ ...draft, text })}
         />
 

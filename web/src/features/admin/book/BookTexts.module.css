@@ -114,10 +114,12 @@
   min-block-size: var(--space-6);
 }
 
+/* Not `--surface-dim`: that is the veil behind a dialog, and no text may sit on it (2.9:1 here). */
 .tag {
   padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-full);
-  background: var(--surface-dim);
+  background: var(--surface-base);
   color: var(--text-secondary);
   font-size: var(--text-xs);
   font-weight: 650;

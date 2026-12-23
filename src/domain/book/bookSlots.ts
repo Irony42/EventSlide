@@ -46,3 +46,19 @@ export const isContained = (
   style.mount === 'frame' ||
   style.mount === 'whiteFrame' ||
   style.mount === 'sticker'
+
+/**
+ * Does the page hold this photograph **whole** (spec 53, P2)? Then only the host's point recrops it, never the automatic
+ * one. Every mount but Riso's holds its print whole, whatever the slot says; a contact sheet's frames and a double page
+ * always crop, and so does Riso's full page.
+ */
+export const holdsWhole = (
+  style: Pick<BookStyleDef, 'fullTemplate' | 'mount'>,
+  template: TemplateId,
+  slot: TemplateSlot,
+): boolean => {
+  if (template === 'contactSheet' || template === 'wide') return false
+  if (style.mount === 'duotone' && template === 'full') return false
+  if (style.mount !== 'none' && style.mount !== 'duotone') return true
+  return isContained(style, template, slot)
+}

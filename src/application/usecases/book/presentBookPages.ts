@@ -1,5 +1,7 @@
 import { folioEntriesOf, folioOf } from '../../../domain/book/bookFolio'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
+import { usedFocal } from '../../../domain/book/bookFocal'
+import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
   chapterSubtitleWith,
@@ -13,6 +15,7 @@ import {
 import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
+import { kraftTone } from '../../../domain/book/bookKraft'
 import {
   guestbookLayoutOf,
   guestbookObjectOf,
@@ -35,8 +38,8 @@ import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book
 import { yearOf, chapterHourOf } from '../../../domain/book/bookTypedTexts'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
-import { captionPlace, PAGE_PT } from '../../../domain/book/bookCaptionLayout'
-import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
+import { captionPlace, PAGE_PT, printsNamesOnly } from '../../../domain/book/bookCaptionLayout'
+import { holdsWhole, isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import {
   MISSION_OPEN,
   MISSION_SHEET,
@@ -92,6 +95,8 @@ export interface BookPresentFacts {
   readonly bookSeed: string
   /** The invitation's programme (spec 47, PR 6): the labels a chapter's title and place come from. Empty when it has none. */
   readonly programme: ProgrammeLabels
+  /** Spec 53, P2: the stored point of interest of the photographs that have one. */
+  readonly autoFocals: ReadonlyMap<PhotoId, AutoFocal>
 }
 
 /**
@@ -247,6 +252,7 @@ export const presentBookPages = (
       span: BOOK_TEMPLATES[page.template].span,
       chapter: page.chapter ?? null,
       photos,
+      ...(printsNamesOnly(page.template) ? { namesOnly: true } : {}),
       hourFoot:
         options.hourFooter === true
           ? hourFootOf(
@@ -297,6 +303,11 @@ export const presentBookPages = (
           contain: isContained(style, page.template, slot),
           hero: slot.role === 'hero',
           focal: focalOf(host, page.slots[index]!.photoId),
+          autoFocal: usedFocal(
+            null,
+            facts.autoFocals.get(page.slots[index]!.photoId),
+            holdsWhole(style, page.template, slot),
+          ),
           caption: captionPlace(
             style.id,
             {
@@ -375,7 +386,11 @@ export const presentBookPages = (
 
   return {
     style: options.style,
-    colours: resolveBookColours(options.style, facts.accentHue),
+    // Kraft is drawn flat on screen: the mean of the fibres the PDF tiles, not the style's lighter paper.
+    colours:
+      base.paperKind === 'kraft'
+        ? { ...resolveBookColours(options.style, facts.accentHue), paper: kraftTone() }
+        : resolveBookColours(options.style, facts.accentHue),
     look: {
       fullBleed: style.fullBleed,
       polaroid: style.mount === 'polaroid',
@@ -388,7 +403,20 @@ export const presentBookPages = (
       guestbook: guestbookObject,
     },
     language,
-    endpapers,
+    endpapers:
+      endpapers === null
+        ? null
+        : {
+            ...endpapers,
+            tileCrops: endpapers.tiles.map((id) => {
+              const row = metaOf.get(id)!
+              return {
+                width: row.width,
+                height: row.height,
+                focal: usedFocal(focalOf(host, id), facts.autoFocals.get(id), false),
+              }
+            }),
+          },
     cover: {
       title: pdfSafeText(cover.title, 80),
       subtitle:
@@ -396,6 +424,8 @@ export const presentBookPages = (
           ? formatLongDate((facts.startsAt ?? rows[0]!.createdAt).getTime(), timeZone, language)
           : pdfSafeText(cover.subtitle, 80),
       photo: previewPhoto(coverId),
+      focal: focalOf(host, coverId),
+      autoFocal: usedFocal(null, facts.autoFocals.get(coverId), false),
     },
     pages,
     pageCount: pageCountOf(plan.pages) + 2,
@@ -411,6 +441,8 @@ export const presentBookPages = (
       series: texts.series(chapter.index + 1),
       stickers: texts.stickersIn(chapter.photoCount),
       brief: wantsGazette ? chapterBrief(plan, chapter.index, timeZone, language) : [],
+      // Without the programme: the PDF's grid never prints a moment's place (`drawSectionGrid`).
+      gridSubtitle: wantsGazette ? chapterSubtitleWith(chapter, timeZone, language, host) : '',
     })),
     contents: contentsEntries(plan, language, host, facts.programme),
     stats: {
