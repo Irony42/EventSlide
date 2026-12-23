@@ -231,6 +231,7 @@ describe('buildNextAlbumBook', () => {
         subtitle: '14 juin 2026',
         photoId: 'p1',
         roll: [],
+        backPhotoId: null,
         photoAuthor: null,
         photoTime: '23 h 00',
       })

@@ -833,6 +833,7 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     photo: aPreviewPhoto('p1'),
     front: null,
     roll: [],
+    back: null,
   },
   pages: [
     aPreviewPage('title', [], [{ x: 20, y: 36, w: 60, h: 22 }]),

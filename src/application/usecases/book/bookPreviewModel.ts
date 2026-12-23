@@ -1,4 +1,4 @@
-import type { FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
+import type { BackCoverLayout, FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
 import type { Endpapers } from '../../../domain/book/bookEndpapers'
@@ -159,6 +159,8 @@ export interface BookPreview {
     readonly front: FrontCoverLayout | null
     /** The frames of the roll of film, in order of arrival. */
     readonly roll: readonly BookPreviewPhoto[]
+    /** The photograph of the back cover and where it goes; `null` when the back shows none. */
+    readonly back: { readonly photo: BookPreviewPhoto; readonly layout: BackCoverLayout } | null
   }
   /** The plan's pages in order; the screen book adds the cover before and an inside cover. */
   readonly pages: readonly BookPreviewPage[]

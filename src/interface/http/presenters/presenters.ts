@@ -40,6 +40,7 @@ import type {
   BookPreviewRisoDto,
   BookPreviewCurveDto,
   BookPreviewHourFootDto,
+  BookPreviewBackCoverDto,
   BookPreviewCoverBoxDto,
   BookPreviewFrontCoverDto,
   BookPreviewPageDto,
@@ -336,9 +337,18 @@ export const toBookPreviewDto = (
   cover: {
     ...preview.cover,
     photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft),
-    front: preview.cover.front satisfies
-      (BookPreviewFrontCoverDto & { readonly title: BookPreviewCoverBoxDto }) | null,
+    front: preview.cover.front satisfies BookPreviewFrontCoverDto | null,
     roll: preview.cover.roll.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
+    back:
+      preview.cover.back === null
+        ? null
+        : ({
+            photo: toBookPreviewPhotoDto(slug, preview.cover.back.photo, draft),
+            layout: {
+              ...preview.cover.back.layout,
+              photo: preview.cover.back.layout.photo satisfies BookPreviewCoverBoxDto,
+            },
+          } satisfies BookPreviewBackCoverDto),
   },
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),

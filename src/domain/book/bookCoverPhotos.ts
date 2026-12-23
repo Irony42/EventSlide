@@ -1,5 +1,5 @@
 import type { PhotoId } from '../shared/ids'
-import { frontCoverLayoutOf, ROLL_FRAMES } from './bookCoverDesign'
+import { backCoverLayoutOf, frontCoverLayoutOf, ROLL_FRAMES } from './bookCoverDesign'
 import type { BookPlan } from './bookPlan'
 import type { BookStyleDef } from './bookStyles'
 
@@ -10,6 +10,8 @@ import type { BookStyleDef } from './bookStyles'
 export interface CoverPhotos {
   /** The frames of the roll of film, in order of arrival; empty on a cover that is not the roll. */
   readonly roll: readonly PhotoId[]
+  /** The photograph of the back cover, `null` when the back shows none. */
+  readonly back: PhotoId | null
 }
 
 /** A photograph's place in order of arrival (`bookNumbers().selectionNumbers`). */
@@ -59,6 +61,19 @@ export const pickRollPhotos = (
   return chosen.sort((a, b) => arrival(a) - arrival(b))
 }
 
+/** The last photograph of the evening that is not the cover's; `null` when the book has no other. */
+export const pickBackPhoto = (
+  plan: BookPlan,
+  coverId: PhotoId | null,
+  rank: ArrivalRank,
+): PhotoId | null => {
+  let last: PhotoId | null = null
+  for (const id of byChapter(plan).flat()) {
+    if (id !== coverId && (last === null || (rank[id] ?? 0) > (rank[last] ?? 0))) last = id
+  }
+  return last
+}
+
 export const coverPhotosOf = (
   plan: BookPlan,
   style: Pick<BookStyleDef, 'id' | 'cover'>,
@@ -66,4 +81,5 @@ export const coverPhotosOf = (
   rank: ArrivalRank,
 ): CoverPhotos => ({
   roll: frontCoverLayoutOf(style)?.kind === 'planche' ? pickRollPhotos(plan, coverId, rank) : [],
+  back: backCoverLayoutOf(style) === null ? null : pickBackPhoto(plan, coverId, rank),
 })

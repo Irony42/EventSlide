@@ -1045,6 +1045,16 @@ p.authors {
     linear-gradient(var(--bk-blue), var(--bk-blue)) center / 1px 100% no-repeat;
 }
 
+.rsSlip {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  outline: 0.95cqw solid var(--bk-paper);
+  background: var(--bk-paper);
+}
+
 .rsBlue {
   inset: 0;
   inline-size: auto;

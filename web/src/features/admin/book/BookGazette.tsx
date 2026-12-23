@@ -252,7 +252,8 @@ export function MastheadCover({
 export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) {
   const { gazette } = preview
   if (gazette === null) return null
-  const list = mm(15, 57, 180, 66)
+  // Spec 53, P11: with a photograph on the back, the contents move to the left of it.
+  const list = preview.cover.back?.layout.aside ?? mm(15, 57, 180, 66)
   const step = Math.min(15, (list.h / 100 / Math.max(1, preview.contents.length)) * TRIM_PT)
   const size = Math.min(10.5, step * 0.62)
   return (

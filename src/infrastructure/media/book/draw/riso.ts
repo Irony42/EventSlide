@@ -1,3 +1,4 @@
+import type { CoverBox } from '../../../../domain/book/bookCoverDesign'
 import { openSync, type Font } from 'fontkit'
 import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import type { PlanChapter } from '../../../../domain/book/bookPlan'
@@ -27,6 +28,7 @@ import {
   thanksHeading,
   type DrawContext,
   type Rect,
+  toRect,
 } from './context'
 import { imageBox, imageFor, keyOf, putImage, sharedImage } from './images'
 import type { PhotoExtras } from './photos'
@@ -518,7 +520,7 @@ export const drawDuotoneCover = async (ctx: DrawContext, id: PhotoId | null): Pr
  * The back cover, in one colour: the blue to the edges, the title knocked out of it. On a dark theme the control strip
  * shows the two inks and their overlap, in full and in tints; a light theme is one ink only, so there is nothing to compare.
  */
-export const drawDuotoneBack = async (ctx: DrawContext): Promise<void> => {
+export const drawDuotoneBack = async (ctx: DrawContext, dateAt: CoverBox | null = null): Promise<void> => {
   const { doc, input } = ctx
   const inks = inksOf(ctx)
   const sheet = sheetOf(ctx)
@@ -531,7 +533,9 @@ export const drawDuotoneBack = async (ctx: DrawContext): Promise<void> => {
     minSize: 14,
     color: paper,
   })
-  drawText(ctx, input.cover.subtitle, mmBox(ctx, 14, 84, 182, 20), { role: 'body', size: 11, fit: true, minSize: 8, color: paper })
+  // Spec 53, P11: with a photograph on the back, the date keeps to the left of it.
+  const date = dateAt === null ? mmBox(ctx, 14, 84, 182, 20) : toRect(ctx, dateAt)
+  drawText(ctx, input.cover.subtitle, date, { role: 'body', size: 11, fit: true, minSize: 8, color: paper })
   const back = input.host?.back ?? null
   if (back !== null) {
     const room = hostBoxMm('riso', 'back')

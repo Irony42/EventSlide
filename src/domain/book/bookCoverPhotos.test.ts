@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asPhotoId, type PhotoId } from '../shared/ids'
-import { frontCoverLayoutOf, ROLL_FRAMES } from './bookCoverDesign'
-import { coverPhotosOf, pickRollPhotos } from './bookCoverPhotos'
+import { backCoverLayoutOf, frontCoverLayoutOf, ROLL_FRAMES } from './bookCoverDesign'
+import { coverPhotosOf, pickBackPhoto, pickRollPhotos } from './bookCoverPhotos'
 import type { BookPlan, PlanPage } from './bookPlan'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import { resolveStyleDef } from './bookStyleResolve'
@@ -80,6 +80,17 @@ describe('the roll of the Planche-contact cover (spec 53, P11)', () => {
   })
 })
 
+describe('the photograph of the back cover (spec 53, P11)', () => {
+  it('is the last of the evening that is not already the cover', () => {
+    expect(pickBackPhoto(threeChapters(), id(60), rank)).toBe(id(59))
+    expect(pickBackPhoto(threeChapters(), id(1), rank)).toBe(id(60))
+  })
+
+  it('is none when the book has no other photograph', () => {
+    expect(pickBackPhoto(planOf([page(0, [id(1)])]), id(1), rank)).toBeNull()
+  })
+})
+
 describe('which covers change (spec 53, P11)', () => {
   it('is the style’s own cover: a cover the host picked keeps its old drawing', () => {
     expect(frontCoverLayoutOf(BOOK_STYLE_DEFS.classique)?.kind).toBe('classic')
@@ -93,12 +104,15 @@ describe('which covers change (spec 53, P11)', () => {
     ] as const) {
       const picked = resolveStyleDef(style, { cover })
       expect(frontCoverLayoutOf(picked)).toBeNull()
-      expect(coverPhotosOf(threeChapters(), picked, id(1), rank)).toEqual({ roll: [] })
+      expect(backCoverLayoutOf(picked)).toBeNull()
+      expect(coverPhotosOf(threeChapters(), picked, id(1), rank)).toEqual({ roll: [], back: null })
     }
   })
 
-  it('gives no roll to the other styles', () => {
-    expect(coverPhotosOf(threeChapters(), BOOK_STYLE_DEFS.gazette, id(1), rank).roll).toEqual([])
+  it('gives the other styles the photograph of the back, and no roll', () => {
+    const photos = coverPhotosOf(threeChapters(), BOOK_STYLE_DEFS.gazette, id(1), rank)
+
+    expect(photos).toEqual({ roll: [], back: id(60) })
     expect(coverPhotosOf(threeChapters(), BOOK_STYLE_DEFS.planche, id(1), rank).roll).toHaveLength(
       12,
     )

@@ -1,13 +1,15 @@
-import type { FrontCoverLayout } from '../../../../domain/book/bookCoverDesign'
+import type { BackCoverLayout, FrontCoverLayout } from '../../../../domain/book/bookCoverDesign'
 import { NOIR_TOKENS, PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { MM, TRIM_PT, body, drawText, noteOrnament, origin, toRect, type DrawContext, type Rect } from './context'
 import { rule } from './furniture'
 import { imageFor, putImage } from './images'
 import { drawCoverMount, giltRule } from './noir'
+import { drawPolaroid } from './photos'
 import { drawPencil } from './planche'
+import { putDuotone } from './riso'
 
-/** Spec 53, P11: the front covers that changed. The geometry is the domain's. */
+/** Spec 53, P11: the front covers that changed, and the photograph of the back cover. The geometry is the domain's. */
 
 /** Title, rule and date, one under the other from the top of the title's box: a long title pushes the date down. */
 const drawTitleBlock = (ctx: DrawContext, layout: FrontCoverLayout): void => {
@@ -86,3 +88,23 @@ export const drawDesignedCover = async (
   drawTitleBlock(ctx, layout)
 }
 
+/** The back cover's photograph, mounted the way the style mounts its photographs. */
+export const drawBackPhoto = async (ctx: DrawContext, layout: BackCoverLayout, id: PhotoId): Promise<void> => {
+  const { input } = ctx
+  const frame = toRect(ctx, layout.photo)
+  if (input.style.mount === 'corners') {
+    await drawCoverMount(ctx, id, frame, 7.5 * MM)
+    return
+  }
+  if (input.style.mount === 'polaroid') {
+    await drawPolaroid(ctx, id, frame, { caption: null, author: null, mission: null, hearts: 0 })
+    return
+  }
+  if (input.style.mount === 'duotone') {
+    // The back is the blue ink from edge to edge: the photograph is printed on a slip of paper, like the logo.
+    const edge = 2 * MM
+    ctx.doc.rect(frame.x - edge, frame.y - edge, frame.w + 2 * edge, frame.h + 2 * edge).fill(input.colours.paper)
+    await putDuotone(ctx, id, frame, 'cover', null)
+  } else putImage(ctx, await imageFor(ctx, id, frame, 'cover'), frame)
+  noteOrnament(ctx, 'photo', frame)
+}

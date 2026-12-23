@@ -41,7 +41,7 @@ import {
   RisoTitle,
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
-import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
+import { Cloth, CornerPhoto, Glassine, Mount, NoirCover } from './BookNoir'
 import { DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
@@ -173,6 +173,33 @@ function HourFoot({ foot }: { readonly foot: BookPreviewHourFootDto }) {
 
 // ------------------------------------------------------------------ covers --
 
+/** The photograph of the back cover, where the server says, mounted the way the style mounts its photographs. */
+function BackPhoto({
+  context,
+  back,
+}: {
+  readonly context: Context
+  readonly back: NonNullable<BookPreviewDto['cover']['back']>
+}) {
+  const { look } = context.preview
+  const { photo } = back
+  const box = back.layout.photo
+  if (look.mount === 'corners') return <Mount id={photo.id} url={urlOf(context, photo)} box={box} />
+  if (look.mount === 'polaroid')
+    return (
+      <PolaroidPhoto context={context} photo={photo} slot={box} caption={null} mission={null} />
+    )
+  return (
+    <img
+      className={styles['photo']}
+      style={boxVars(box)}
+      src={urlOf(context, photo)}
+      alt=""
+      loading="lazy"
+    />
+  )
+}
+
 /** The short rule under a title: `share` of the box's width, centred, `y` percent down the page. */
 const Rule = ({
   box,
@@ -281,9 +308,18 @@ function Cover({ context }: { readonly context: Context }) {
 
 function BackCover({ context }: { readonly context: Context }) {
   const { preview } = context
-  if (preview.look.cover === 'masthead') return <MastheadBack preview={preview} />
-  if (preview.look.cover === 'duotone') return <RisoBack preview={preview} />
-  const box = { x: 15, y: 36, w: 70, h: 14 }
+  // Spec 53, P11: the back of the style's own cover carries a photograph, mounted as the style mounts them.
+  const { back } = preview.cover
+  if (preview.look.cover === 'masthead')
+    return (
+      <>
+        <MastheadBack preview={preview} />
+        {back === null ? null : <BackPhoto context={context} back={back} />}
+      </>
+    )
+  if (preview.look.cover === 'duotone')
+    return <RisoBack preview={preview} url={back === null ? null : urlOf(context, back.photo)} />
+  const box = back?.layout.title ?? { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)
   const cloth = preview.look.cover === 'cloth'
@@ -294,6 +330,7 @@ function BackCover({ context }: { readonly context: Context }) {
       {cloth ? <Cloth /> : null}
       {roll ? <i className={styles['film']} /> : null}
       {flat ? <i className={styles['flatColour']} /> : null}
+      {back === null ? null : <BackPhoto context={context} back={back} />}
       <p
         className={cx(
           styles['text'],

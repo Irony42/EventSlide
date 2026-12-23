@@ -31,6 +31,15 @@ export interface FrontCoverLayout {
   readonly frames: readonly CoverBox[]
 }
 
+/** The back cover of the printer version with its photograph, and where the text it displaces goes. */
+export interface BackCoverLayout {
+  readonly photo: CoverBox
+  /** The title of the back (the plain, cloth, film and flat covers); `null` where the back keeps its own. */
+  readonly title: CoverBox | null
+  /** Gazette: the table of contents, narrowed. Riso: the date, narrowed. */
+  readonly aside: CoverBox | null
+}
+
 /** Millimetres of the 210 mm page, in percent. */
 const mm = (x: number, y: number, w: number, h: number): CoverBox => ({
   x: (x / 210) * 100,
@@ -102,3 +111,21 @@ export const frontCoverLayoutOf = (style: Style): FrontCoverLayout | null =>
   isOwnCover(style) && (style.id === 'classique' || style.id === 'noir' || style.id === 'planche')
     ? FRONT[style.id]
     : null
+
+const PLAIN_BACK: BackCoverLayout = {
+  photo: mm(55, 18, 100, 70),
+  title: mm(31.5, 94, 147, 18),
+  aside: null,
+}
+
+/** `null` when the back stays as it was: a cover the host picked. */
+export const backCoverLayoutOf = (style: Style): BackCoverLayout | null => {
+  if (!isOwnCover(style)) return null
+  if (style.cover === 'masthead') {
+    return { photo: mm(117, 57, 78, 66), title: null, aside: mm(15, 57, 96, 66) }
+  }
+  if (style.cover === 'duotone') {
+    return { photo: mm(128, 86, 68, 50), title: null, aside: mm(14, 84, 106, 20) }
+  }
+  return PLAIN_BACK
+}

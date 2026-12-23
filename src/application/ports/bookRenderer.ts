@@ -69,8 +69,9 @@ export interface BookRenderInput {
     readonly title: string
     readonly subtitle: string
     readonly photoId: PhotoId | null
-    /** Spec 53, P11: the frames of the roll-of-film cover, from `coverPhotosOf`. */
+    /** Spec 53, P11: the frames of the roll-of-film cover and the photograph of the back, from `coverPhotosOf`. */
     readonly roll?: readonly PhotoId[]
+    readonly backPhotoId?: PhotoId | null
     /** The cover photograph's first name (`null` when names are off) and hour, for the Collection cover sticker. */
     readonly photoAuthor?: string | null
     readonly photoTime?: string | null

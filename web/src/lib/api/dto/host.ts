@@ -852,6 +852,16 @@ export interface BookPreviewFrontCoverDto {
   readonly frames: readonly BookPreviewCoverBoxDto[]
 }
 
+/** The back cover's photograph, and the boxes it moves: the title, or the list or date beside it. */
+export interface BookPreviewBackCoverDto {
+  readonly photo: BookPreviewPhotoDto
+  readonly layout: {
+    readonly photo: BookPreviewCoverBoxDto
+    readonly title: BookPreviewCoverBoxDto | null
+    readonly aside: BookPreviewCoverBoxDto | null
+  }
+}
+
 /** What La Gazette prints around the plan's figures (`BookPreviewGazette` of the use case). */
 export interface BookPreviewGazetteDto {
   readonly name: string
@@ -928,6 +938,7 @@ export interface BookPreviewDto {
     readonly photo: BookPreviewPhotoDto
     readonly front: BookPreviewFrontCoverDto | null
     readonly roll: readonly BookPreviewPhotoDto[]
+    readonly back: BookPreviewBackCoverDto | null
   }
   readonly pages: readonly BookPreviewPageDto[]
   readonly pageCount: number

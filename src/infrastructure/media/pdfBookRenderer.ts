@@ -190,8 +190,8 @@ export const createPdfBookRenderer = ({
     try {
       // ---------------------------------------------------------------- covers --
       const coverIds = new Set<PhotoId>()
-      const { photoId, roll = [] } = input.cover
-      for (const id of [photoId, ...roll]) if (id !== null) coverIds.add(id)
+      const { photoId, roll = [], backPhotoId = null } = input.cover
+      for (const id of [photoId, ...roll, backPhotoId]) if (id !== null) coverIds.add(id)
       const coverPrepared = new Map<string, Prepared>()
       addPage(screen, 0)
       await drawFrontCover(contextFor(screen, coverIds, coverPrepared, EMPTY_TEXTS))

@@ -474,19 +474,20 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
 })
 
 describe('presentBookPages, the covers (spec 53, P11)', () => {
-  it('sends the geometry, the twelve photographs of the roll to the preview', () => {
+  it('sends the geometry, the twelve photographs of the roll and the back photograph to the preview', () => {
     const { draft, input } = draftCase(40, 'planche', { includeGuestbook: false })
     const { preview } = present(draft, input.photos, null)
 
     expect(preview.cover.front?.kind).toBe('planche')
     expect(preview.cover.roll).toHaveLength(12)
     expect(preview.cover.roll.map((photo) => photo.id)).toContain(preview.cover.photo.id)
+    expect(preview.cover.back?.photo.id).not.toBe(preview.cover.photo.id)
   })
 
   it('sends none of it for a cover the host picked', () => {
     const { draft, input } = draftCase(40, 'planche', { includeGuestbook: false, cover: 'plain' })
     const { preview } = present(draft, input.photos, null)
 
-    expect(preview.cover).toMatchObject({ front: null, roll: [] })
+    expect(preview.cover).toMatchObject({ front: null, roll: [], back: null })
   })
 })

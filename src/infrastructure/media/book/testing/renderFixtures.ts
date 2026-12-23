@@ -142,6 +142,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       subtitle: setup.subtitle ?? '14 juin 2026',
       photoId: pickCoverPhoto(plan),
       roll: coverPhotos.roll,
+      backPhotoId: coverPhotos.back,
       photoAuthor: setup.author ?? 'Zoë',
       photoTime: '21:47',
     },
@@ -190,7 +191,7 @@ export const drawOne = async (
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
-  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...[input.cover.photoId, ...(input.cover.roll ?? [])].filter(
+  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...[input.cover.photoId, ...(input.cover.roll ?? []), input.cover.backPhotoId].filter(
     (id): id is PhotoId => id !== null && id !== undefined,
   )]
   const ids = new Set<PhotoId>(wanted)

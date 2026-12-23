@@ -2702,6 +2702,16 @@ export interface BookPreviewFrontCoverDto {
   readonly frames: readonly BookPreviewCoverBoxDto[]
 }
 
+/** The back cover's photograph, and the boxes it moves: the title, or the list or date beside it. */
+export interface BookPreviewBackCoverDto {
+  readonly photo: BookPreviewPhotoDto
+  readonly layout: {
+    readonly photo: BookPreviewCoverBoxDto
+    readonly title: BookPreviewCoverBoxDto | null
+    readonly aside: BookPreviewCoverBoxDto | null
+  }
+}
+
 /**
  * `GET /events/:eventSlug/book/preview` (spec 26): the plan the PDF would be made from, for a moderator
  * of the event. It carries guest words (captions, first names, guest-book messages) on purpose: it is
@@ -2762,6 +2772,7 @@ export interface BookPreviewDto {
     readonly photo: BookPreviewPhotoDto
     readonly front: BookPreviewFrontCoverDto | null
     readonly roll: readonly BookPreviewPhotoDto[]
+    readonly back: BookPreviewBackCoverDto | null
   }
   readonly pages: readonly BookPreviewPageDto[]
   readonly pageCount: number

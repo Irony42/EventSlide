@@ -46,3 +46,20 @@ describe('the front cover of the style (spec 53, P11)', () => {
     expect(container.querySelectorAll('[data-strip]')).toHaveLength(3)
   })
 })
+
+describe('the back cover (spec 53, P11)', () => {
+  const layout = { photo: box(18), title: box(44), aside: null }
+
+  it('shows the photograph the server chose', () => {
+    const photo = aPreviewPhoto('last')
+    const { container } = draw(withCover({ back: { photo, layout } }), 'back')
+
+    expect(container.querySelector('img')).toHaveAttribute('src', photo.displayUrl)
+  })
+
+  it('shows none when the book has no other photograph', () => {
+    const { container } = draw(withCover({ back: null }), 'back')
+
+    expect(container.querySelector('img')).toBeNull()
+  })
+})

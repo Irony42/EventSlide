@@ -615,6 +615,7 @@ export const makeBuildNextAlbumBook = ({
             : pdfSafeText(coverSubtitle, 80),
         photoId: coverId,
         roll: coverPhotos.roll,
+        backPhotoId: coverPhotos.back,
         photoAuthor: coverAuthor,
         photoTime: coverTime,
       },

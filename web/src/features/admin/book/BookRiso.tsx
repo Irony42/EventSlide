@@ -190,8 +190,17 @@ export function RisoCover({
   )
 }
 
-export function RisoBack({ preview }: { readonly preview: BookPreviewDto }) {
+export function RisoBack({
+  preview,
+  url = null,
+}: {
+  readonly preview: BookPreviewDto
+  /** The photograph of the back cover, when it has one. */
+  readonly url?: string | null
+}) {
   const riso = preview.riso
+  const back = preview.cover.back?.layout
+  const date = back?.aside ?? mm(14, 84, 182, 20)
   return (
     <>
       <i className={styles['rsBlue']} />
@@ -203,10 +212,18 @@ export function RisoBack({ preview }: { readonly preview: BookPreviewDto }) {
       </p>
       <p
         className={cx(styles['text'], styles['body'], styles['left'], styles['onPaper'])}
-        style={at(mm(14, 84, 182, 20), 11)}
+        style={at(date, 11)}
       >
         {preview.cover.subtitle}
       </p>
+      {url === null || back === undefined ? null : (
+        <>
+          <RisoFilters />
+          {/* The paper slip the PDF prints the photograph on. */}
+          <i className={styles['rsSlip']} style={boxVars(back.photo)} />
+          <ToneImage url={url} box={back.photo} fit={false} />
+        </>
+      )}
       {riso === null || riso.light ? null : (
         <>
           <div

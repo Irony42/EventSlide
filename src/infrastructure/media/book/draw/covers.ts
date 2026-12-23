@@ -1,5 +1,5 @@
 import { COLLECTION_TOKENS, NOIR_TOKENS, PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
-import { frontCoverLayoutOf } from '../../../../domain/book/bookCoverDesign'
+import { backCoverLayoutOf, frontCoverLayoutOf } from '../../../../domain/book/bookCoverDesign'
 import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { pixelsFor, prepareContain } from '../bookImages'
 import type { PhotoId } from '../../../../domain/shared/ids'
@@ -7,7 +7,7 @@ import { MM, TRIM_PT, body, drawText, noteOrnament, origin, type DrawContext, ty
 import { rule, sheetBox } from './furniture'
 import { imageFor, putImage } from './images'
 import { drawPaper } from './paper'
-import { drawDesignedCover } from './coverDesign'
+import { drawBackPhoto, drawDesignedCover } from './coverDesign'
 import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
 import { drawSticker } from './collection'
@@ -234,12 +234,18 @@ const drawFlatCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void
 export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   const { input } = ctx
   await drawPaper(ctx)
+  // Spec 53, P11: the back carries a photograph on the style's own cover.
+  const photoId = input.cover.backPhotoId ?? null
+  const photo = photoId !== null && ctx.has(photoId) ? photoId : null
+  const layout = photo === null ? null : backCoverLayoutOf(input.style)
   if (input.style.cover === 'masthead') {
-    drawMastheadBack(ctx)
+    drawMastheadBack(ctx, layout?.aside ?? null)
+    if (layout !== null && photo !== null) await drawBackPhoto(ctx, layout, photo)
     return
   }
   if (input.style.cover === 'duotone') {
-    await drawDuotoneBack(ctx)
+    await drawDuotoneBack(ctx, layout?.aside ?? null)
+    if (layout !== null && photo !== null) await drawBackPhoto(ctx, layout, photo)
     return
   }
   const cloth = input.style.cover === 'cloth'
@@ -251,7 +257,9 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
     ctx.doc.rect(0, 0, size, size).fill(roll ? PLANCHE_TOKENS.film : input.colours.accent)
   }
   const ink = roll ? PLANCHE_TOKENS.hole : flat ? input.colours.accentInk : cloth ? NOIR_TOKENS.soft : input.colours.ink
-  const box = sheetBox(ctx, 15, 36, 70, 14)
+  if (layout !== null && photo !== null) await drawBackPhoto(ctx, layout, photo)
+  const titleAt = layout?.title ?? { x: 15, y: 36, w: 70, h: 14 }
+  const box = sheetBox(ctx, titleAt.x, titleAt.y, titleAt.w, titleAt.h)
   const used = drawText(ctx, input.cover.title, box, {
     role: 'title',
     size: 22,
@@ -262,7 +270,8 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   })
   if (cloth) giltRule(ctx, box.x + box.w / 2, box.y + used + 8, box.w * 0.2)
   else rule(ctx, box.x + box.w / 2, box.y + used + 8, box.w * 0.2)
-  drawText(ctx, input.cover.subtitle, { ...box, y: box.y + used + 18, h: 46 }, {
+  // Under a photograph the date keeps two lines: the logo and the host's words start below.
+  drawText(ctx, input.cover.subtitle, { ...box, y: box.y + used + 18, h: layout === null ? 46 : 24 }, {
     role: 'body',
     size: body(ctx, 10),
     fit: true,

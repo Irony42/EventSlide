@@ -1,3 +1,4 @@
+import type { CoverBox } from '../../../../domain/book/bookCoverDesign'
 import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import { chapterNumeral, contentsEntries } from '../../../../domain/book/bookContents'
@@ -6,7 +7,7 @@ import type { PlanChapter, PlanPage } from '../../../../domain/book/bookPlan'
 import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { drawColumns } from './columns'
-import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, placeOf, thanksHeading, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, placeOf, thanksHeading, type DrawContext, type Rect, toRect } from './context'
 import { imageBox, imageFor } from './images'
 import { sheetBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -295,7 +296,7 @@ export const drawMastheadCover = async (ctx: DrawContext, id: PhotoId | null): P
 // ----------------------------------------------------------------------- back --
 
 /** The back cover: the nameplate, "In this issue" with its dotted leaders, the classified ads, the title and the mention. */
-export const drawMastheadBack = (ctx: DrawContext): void => {
+export const drawMastheadBack = (ctx: DrawContext, contentsAt: CoverBox | null = null): void => {
   const { doc, input } = ctx
   const words = input.texts.gazette
   drawText(ctx, words.name, at(ctx, 15, 14, 180, 22), {
@@ -316,7 +317,8 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
     minSize: 9,
   })
   const rows = contentsEntries(input.plan, input.language, input.host, input.programme)
-  const list = at(ctx, 15, 57, 180, 66)
+  // Spec 53, P11: with a photograph on the back, the contents move to the left of it.
+  const list = contentsAt === null ? at(ctx, 15, 57, 180, 66) : toRect(ctx, contentsAt)
   const step = Math.min(15, list.h / Math.max(1, rows.length))
   const size = Math.min(10.5, step * 0.62)
   rows.forEach((row, i) => {
@@ -375,9 +377,11 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
     })
   }
   const gap = 4 * MM
-  const cell = (list.w - 2 * gap) / 3
+  // The ads keep the whole width: only the contents move aside for the photograph.
+  const across = at(ctx, 15, 142, 180, 34)
+  const cell = (across.w - 2 * gap) / 3
   for (const [i, ad] of back === null ? words.ads.entries() : []) {
-    const box: Rect = { x: list.x + i * (cell + gap), y: at(ctx, 0, 142, 0, 0).y, w: cell, h: 34 * MM }
+    const box: Rect = { x: across.x + i * (cell + gap), y: across.y, w: cell, h: 34 * MM }
     doc.save().rect(box.x, box.y, box.w, box.h).fill(G.frame).restore()
     doc.save().rect(box.x, box.y, box.w, box.h).lineWidth(G.ruleLight * MM).strokeColor(input.colours.ink).stroke().restore()
     noteOrnament(ctx, 'ad', box)
