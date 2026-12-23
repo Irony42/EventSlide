@@ -449,6 +449,10 @@ export const createEventBody = z.strictObject({
   // Optional: derived from the name by the same function the UI previews with.
   slug: slug.optional(),
   startsAt: instant({ offset: false }).nullish(),
+  // Spec 54: whether that start names an hour (absent is **no**, so a form opened before gives a day),
+  // and the venue's zone (absent: Europe/Paris, or the source's on a copy). The domain judges the zone.
+  startTimeKnown: z.boolean().optional(),
+  timeZone: z.string().max(100).nullish(),
   quotaBytes: z.number().int().positive().nullish(),
   /**
    * Which preset the event's settings start from (roadmap 3.5).
@@ -509,8 +513,19 @@ export const createEventBody = z.strictObject({
  * `clientId` and `quotaBytes` are `400 request.invalid` here rather than ignored.
  */
 export const duplicateEventBody = createEventBody
-  .pick({ name: true, slug: true, startsAt: true })
+  .pick({ name: true, slug: true, startsAt: true, startTimeKnown: true, timeZone: true })
   .strict()
+
+/**
+ * `PATCH /events/:slug/date` (spec 54): the whole date, all four keys, `null` for what there is not.
+ * Strings the domain reads (ISO 8601 with an offset, the invitation's bounds), so each refusal has its code.
+ */
+export const eventDateBody = z.strictObject({
+  startsAt: z.string().max(64).nullable(),
+  startTimeKnown: z.boolean(),
+  timeZone: z.string().max(100).nullable(),
+  endsAt: z.string().max(64).nullable(),
+})
 
 export const renameEventBody = z.strictObject({ name: z.string().min(1).max(200) })
 
@@ -806,6 +821,8 @@ export const wallRemoteFeaturedBody = z.strictObject({
  * the shape of its type and that a request cannot be arbitrarily large. **An absent field is left
  * as it was and `null` clears it.** The instants are strings the domain reads (ISO 8601 with an
  * offset), so a badly written one is `guestInvite.startsAtInvalid` and not a second kind of refusal.
+ * `startsAt`, `endsAt` and `timeZone` are only what a tab older than spec 54 still sends: compared with
+ * the event's date, never written (`409 guestInvite.dateBelongsToEvent` when they differ).
  */
 export const guestInviteBody = z.strictObject({
   title: z.string().max(400).nullable().optional(),

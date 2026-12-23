@@ -288,6 +288,7 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
     memberships,
     invites,
     audit,
+    ids,
     clock: harness.deps.clock,
   })({ eventId: WEDDING, actorId: asUserId(OWNER) })
   if (!enabled.ok) throw new Error('the world could not switch its invitation on')

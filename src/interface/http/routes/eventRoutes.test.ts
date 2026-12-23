@@ -35,6 +35,9 @@ import {
   makeRevokeModeratorInvitation,
 } from '../../../application/usecases/events/moderatorInvitations'
 import { makeRotateJoinCode } from '../../../application/usecases/events/rotateJoinCode'
+import { makeSetEventDate } from '../../../application/usecases/events/setEventDate'
+import { makeGetEventDateNotice } from '../../../application/usecases/events/getEventDateNotice'
+import { FakeGuestContactRepository } from '../../../application/testing/fakeGuestContactRepository'
 import { makeScheduleEvent } from '../../../application/usecases/events/scheduleEvent'
 import { makeRevealEvent } from '../../../application/usecases/events/revealEvent'
 import { FakeAuditLog } from '../../../application/testing/fakeAuditLog'
@@ -218,7 +221,8 @@ const buildWorld = ({
   // Linked, so a dashboard row carries the counts the SQLite join would really produce
   // and a membership carries the address of a real account.
   const clients = new FakeClientRepository()
-  const events = new FakeEventRepository({ memberships, photos, guests, clients })
+  const invites = new FakeGuestInviteRepository()
+  const events = new FakeEventRepository({ memberships, photos, guests, clients, invites })
   const media = new InMemoryMediaStore().forbidEnumeration('the host event routes')
   const audit = new FakeAuditLog().withAccounts(
     asUserId(OWNER),
@@ -395,6 +399,23 @@ const buildWorld = ({
           memberships,
           bus: deps.bus,
           clock: deps.clock,
+        }),
+        setEventDate: makeSetEventDate({
+          events,
+          memberships,
+          invites,
+          audit,
+          bus: deps.bus,
+          clock: deps.clock,
+        }),
+        getEventDateNotice: makeGetEventDateNotice({
+          events,
+          memberships,
+          invites,
+          rsvps: new FakeGuestRsvpRepository(),
+          contacts: new FakeGuestContactRepository(),
+          mailer: { canDeliver: true },
+          gate: async () => true,
         }),
         purgeEvent: makePurgeEvent({ events, memberships, media }),
         renameEvent: makeRenameEvent({ events, memberships, bus: deps.bus }),

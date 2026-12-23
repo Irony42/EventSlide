@@ -123,6 +123,8 @@ export interface PublicEventDto {
    * string. No venue, no address: those belong to the invitation alone.
    */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+  readonly timeZone?: string
   readonly allowCaptions: boolean
   readonly allowReactions: boolean
   readonly maxUploadBytes: number
@@ -430,6 +432,8 @@ export interface WallResponseDto {
     readonly name: string
     /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
     readonly startsAt?: string
+    /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+    readonly timeZone?: string
   }
   /**
    * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a
@@ -816,6 +820,8 @@ export interface EventSummaryDto {
   readonly createdAt: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+  readonly timeZone?: string
   /** When the doors open by themselves, an ISO-8601 instant; absent when the host set none. */
   readonly scheduledOpenAt?: string
   /**
@@ -860,7 +866,10 @@ export interface PurgeVoicesDto {
   readonly pending: number
 }
 
-export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledOpenAt' | 'theme'> {
+export interface EventDto extends Omit<
+  EventSummaryDto,
+  'startsAt' | 'timeZone' | 'scheduledOpenAt' | 'theme'
+> {
   readonly joinCode: string
   /** Built from PUBLIC_URL here, so the QR code and the printed card cannot disagree. */
   readonly joinUrl: string
@@ -890,6 +899,10 @@ export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledO
   readonly purge?: EventPurgeDto
   readonly settings: EventSettingsDto
   readonly startsAt: string | null
+  /** Spec 54: the end, the venue's zone, and whether `startsAt` names an hour (`false`: only its day). */
+  readonly endsAt: string | null
+  readonly timeZone: string | null
+  readonly startTimeKnown: boolean
   readonly closedAt: string | null
   /**
    * When the event opens and closes by itself, as ISO-8601 instants, or `null` for
@@ -1421,6 +1434,7 @@ export interface GuestInviteDto {
   readonly url: string | null
   readonly title: string | null
   readonly startsAt: string | null
+  readonly startTimeKnown: boolean
   readonly endsAt: string | null
   readonly timeZone: string | null
   readonly venueName: string | null
@@ -1451,6 +1465,8 @@ export interface GuestInvitePageDto {
   readonly title: string
   readonly when: {
     readonly startsAt: string
+    /** `false`: `startsAt` only names the day, and no hour is to be shown. */
+    readonly startTimeKnown: boolean
     readonly endsAt: string | null
     readonly timeZone: string
   }
@@ -1621,6 +1637,8 @@ export interface GalleryDto {
   readonly eventName: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+  readonly timeZone?: string
   /** The event's look, so the guest's own phone wears the accent it chose. */
   readonly theme: EventThemeDto
   readonly photoCount: number
@@ -3274,6 +3292,8 @@ export interface FeedbackAskDto {
   readonly eventName: string
   readonly photoCount: number
   readonly startsAt: string | null
+  /** The zone the day of `startsAt` is read in (spec 54). */
+  readonly timeZone: string | null
 }
 
 /** The account's own feedback, as its author reads it back. */
@@ -3479,4 +3499,12 @@ export interface BookDraftEditDto extends BookDraftDto {
 export interface BookDraftOptionsDto extends BookDraftDto {
   readonly dryRun: boolean
   readonly report: RecomposeReport
+}
+
+/** `GET /api/events/:slug/date/notice` (spec 54): what saving another date would mail. Never an address. */
+export interface EventDateNoticeDto {
+  readonly willMail: number
+  /** `null` when `willMail` is above 0. */
+  readonly reason:
+    'noRelay' | 'inviteOff' | 'cancelled' | 'mailsOff' | 'noAddress' | 'capReached' | null
 }
