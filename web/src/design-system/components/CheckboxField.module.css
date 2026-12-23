@@ -36,3 +36,8 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* Aligned with the hint above it. */
+.more {
+  padding-inline-start: calc(var(--space-4) + var(--space-3));
+}

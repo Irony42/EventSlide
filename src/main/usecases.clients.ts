@@ -114,7 +114,12 @@ export const clientsUseCases = (
      * own client and what waits for their approval. Mounted only on a box with `SITE_ADMIN=on`,
      * and scoped by the caller's own roster in each use case, never by an id from the request.
      */
-    getClientLimits: makeGetClientLimits({ clients: adapters.clients, photos: adapters.photos }),
+    getClientLimits: makeGetClientLimits({
+      clients: adapters.clients,
+      photos: adapters.photos,
+      signups: adapters.signups,
+      clock: adapters.clock,
+    }),
     listClientAudit: makeListClientAudit({ clients: adapters.clients, audit: adapters.audit }),
     listPendingInvitations: makeListPendingInvitations({
       clients: adapters.clients,

@@ -1471,6 +1471,7 @@ describe('createEvent: the preparation checklist (spec 38, line 2)', () => {
     const clients = new FakeClientRepository()
     const events = new FakeEventRepository({ memberships, clients })
     const acknowledged: string[] = []
+    const instants: Date[] = []
     const create = makeCreateEvent({
       events,
       clients,
@@ -1482,18 +1483,26 @@ describe('createEvent: the preparation checklist (spec 38, line 2)', () => {
       maxQuotaBytes: null,
       ...CORE_DEFAULTS,
       preparation: {
-        acknowledge: async (eventId, fact) => {
+        acknowledge: async (eventId, fact, at) => {
           acknowledged.push(`${eventId}:${fact}`)
+          instants.push(at)
         },
       },
     })
-    return { create, acknowledged }
+    return { create, acknowledged, instants }
   }
 
   it('ticks the moderation line when the host chose a model', async () => {
     const { create, acknowledged } = setup()
     const created = unwrap(await create({ ownerId: OWNER, name: 'Camille', template: 'wedding' }))
     expect(acknowledged).toEqual([`${created.id}:moderation`])
+  })
+
+  // Spec 54, 5.14: the checklist tells the model's agreement from the host's by this instant.
+  it('dates that agreement at the creation itself', async () => {
+    const { create, instants } = setup()
+    const created = unwrap(await create({ ownerId: OWNER, name: 'Camille', template: 'wedding' }))
+    expect(instants).toEqual([created.createdAt])
   })
 
   it('ticks nothing when the host chose none', async () => {

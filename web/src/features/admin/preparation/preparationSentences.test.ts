@@ -99,3 +99,17 @@ describe('the date line (spec 54)', () => {
     expect(dated({ startTimeKnown: false })).not.toMatch(/\d\d:\d\d/)
   })
 })
+
+describe('lineSentence: a line the model settled (spec 54, 5.14)', () => {
+  const item: PreparationItemDto = {
+    key: 'appearance',
+    group: 'essentials',
+    state: 'done',
+    doneAt: null,
+    optional: false,
+  }
+
+  it('adds that the model settled it, to check if needed', () => {
+    expect(say({ ...item, byTemplate: true })).toBe(`${say(item)} · ${fr.preparation.byTemplate}`)
+  })
+})

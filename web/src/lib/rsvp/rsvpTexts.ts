@@ -27,6 +27,17 @@ export const namesItsHousehold = (name: string, householdName: string | null): b
 export const personalFirstNameOf = (name: string, householdName: string | null): string =>
   namesItsHousehold(name, householdName) ? '' : firstNameOf(name)
 
+/**
+ * The name a reply is sent under: what was typed, or the household's name when its sender typed
+ * none (spec 54, 5.7). Without a household an empty field stays empty, and is refused.
+ */
+export const nameToSend = (typed: string, householdName: string | null): string =>
+  typed.trim() === '' ? (householdName ?? '') : typed
+
+/** What the name field holds for a reply sent under `name`: nothing when that is the household's. */
+export const nameTyped = (name: string, householdName: string | null): string =>
+  namesItsHousehold(name, householdName) ? '' : name
+
 /** How the page greets the reply: its first name, or the household's whole name ("Famille Martin"). */
 export const greetingNameOf = (name: string, householdName: string | null): string =>
   namesItsHousehold(name, householdName) ? name.trim().replace(/\s+/gu, ' ') : firstNameOf(name)

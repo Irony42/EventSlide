@@ -1777,3 +1777,25 @@ describe('the evening’s date (spec 54)', () => {
     expect(screen.queryByRole('button', { name: fr.eveningDate.zoneChange })).toBeNull()
   })
 })
+
+describe('EventSettingsPage: one sentence in view, the rest folded (spec 54, 5.6)', () => {
+  it('folds the rest of a help text under a named "En savoir plus", still there to read', async () => {
+    renderPage(fakeApi())
+
+    const summary = await screen.findByText(fr.admin.allowGuestSaveMore)
+    expect(summary).not.toBeVisible()
+    const toggle = summary.closest('details')?.querySelector('summary')
+    expect(toggle).toHaveTextContent(`${fr.admin.learnMore} (${fr.admin.allowGuestSave})`)
+
+    await userEvent.click(toggle as HTMLElement)
+
+    expect(summary).toBeVisible()
+  })
+
+  it('keeps in view that changing the saving of photos makes guests read the notice again', async () => {
+    renderPage(fakeApi())
+
+    expect(await screen.findByText(fr.admin.allowGuestSaveHint)).toBeVisible()
+    expect(fr.admin.allowGuestSaveHint).toContain('relire la notice')
+  })
+})

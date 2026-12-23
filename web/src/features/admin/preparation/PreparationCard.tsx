@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import { Notice } from '../../../design-system/components/Notice'
@@ -46,6 +47,8 @@ export function PreparationCard({ slug, controller, asksForLogo = false }: Prepa
   const mode = cardMode(data)
   const next = nextItem(data)
   const rows = mode === 'going' ? otherLines(data) : lateLines(data)
+  // Counted as done above without the host having touched them (spec 54, 5.14).
+  const byModel = data.items.filter((item) => item.byTemplate === true)
 
   return (
     <div className={styles['wrap']} data-tour="preparation" data-mode={mode}>
@@ -65,6 +68,20 @@ export function PreparationCard({ slug, controller, asksForLogo = false }: Prepa
               {t.preparation.count(data.doneCount, data.requiredCount)}
             </span>
           </div>
+
+          {byModel.length === 0 ? null : (
+            <p className={styles['byModel']}>
+              {t.preparation.byTemplateLead}{' '}
+              {byModel.map((item, index) => (
+                <Fragment key={item.key}>
+                  {index === 0 ? null : ', '}
+                  <Link className={styles['byModelLink']} to={`${base}/${LINE_PATH[item.key]}`}>
+                    {t.preparation.lines[item.key]}
+                  </Link>
+                </Fragment>
+              ))}
+            </p>
+          )}
 
           {mode === 'going' && next !== null ? (
             <NextStep item={next} base={base} asksForLogo={asksForLogo} />

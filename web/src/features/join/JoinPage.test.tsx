@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom'
 import { JoinPage } from './JoinPage'
 import { readRememberedGuestSession, rememberGuestSession } from '../../lib/guestSession'
 import { ApiError } from '../../lib/http'
+import { writeJoinNamePrefill } from '../../lib/rsvp/rsvpDevice'
 import { fr } from '../../lib/i18n/fr'
 import buttonStyles from '../../design-system/components/Button.module.css'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
@@ -202,6 +203,18 @@ describe('JoinPage', () => {
     expect(await screen.findByRole('heading', { name: UPLOAD_SCREEN })).toBeVisible()
   })
 
+  it('never sends the name this device filled in from the invitation when the guest stays anonymous', async () => {
+    writeJoinNamePrefill('Camille', '/join/H7K2QM')
+    const api = fakeApi({ join: vi.fn(async () => aJoinResponse({ displayName: null })) })
+    renderJoin('/join/H7K2QM', api)
+
+    expect(await screen.findByLabelText(/Votre prénom/)).toHaveValue('Camille')
+    await userEvent.click(screen.getByRole('button', { name: fr.join.anonymous }))
+
+    expect(await screen.findByRole('heading', { name: UPLOAD_SCREEN })).toBeVisible()
+    expect(vi.mocked(api.join).mock.calls.map((call) => call[1])).toEqual([null])
+  })
+
   it('offers nothing to send until a code has been typed, and keeps "stay anonymous" legible', async () => {
     const api = fakeApi()
     renderJoin('/join', api)
@@ -210,12 +223,13 @@ describe('JoinPage', () => {
     const submit = screen.getByRole('button', { name: fr.join.submit })
     expect(submit).not.toBeDisabled()
     expect(submit).toHaveAttribute('aria-disabled', 'true')
-    // Not `disabled`: a faded grey button reads as broken. It is a secondary button, and pressing
-    // it takes the guest to the field that is missing.
+    // Not `disabled`: faded grey reads as broken, and pressing it takes the guest to the field
+    // that is missing.
     const anonymous = screen.getByRole('button', { name: fr.join.anonymous })
     expect(anonymous).not.toBeDisabled()
     expect(anonymous).toHaveAttribute('aria-disabled', 'true')
-    expect(anonymous.className).toContain(buttonStyles['secondary'])
+    // A discreet link, not a second button of the weight of "Rejoindre" (spec 54, 5.12).
+    expect(anonymous.className).not.toContain(buttonStyles['button'])
 
     await userEvent.click(anonymous)
 

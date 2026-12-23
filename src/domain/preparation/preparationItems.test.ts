@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { eventTemplateSettings, type EventTemplateKey } from '../events/eventTemplate'
 import { DEFAULT_EVENT_THEME } from '../events/eventTheme'
 import {
   appearanceDiffersFromDefault,
@@ -16,9 +17,12 @@ const EARLIER = new Date('2026-12-02T17:00:00.000Z')
 const DAY = 24 * 60 * 60 * 1000
 const LATER = new Date('2026-12-03T18:00:00.000Z')
 
+const CREATED = new Date('2026-12-01T09:00:00.000Z')
+
 const facts = (overrides: Partial<PreparationFacts> = {}): PreparationFacts => ({
   status: 'draft',
   startsAt: LATER,
+  createdAt: CREATED,
   now: NOW,
   moderation: 'manual',
   theme: DEFAULT_EVENT_THEME,
@@ -369,5 +373,70 @@ describe('isRetractableKey', () => {
     expect(isRetractableKey('print')).toBe(false)
     expect(isRetractableKey('appearance')).toBe(false)
     expect(isRetractableKey(undefined)).toBe(false)
+  })
+})
+
+/** The facts of an event just created from a model: its look, its mode, and the agreement the creation writes. */
+const fromModel = (key: EventTemplateKey, overrides: Partial<PreparationFacts> = {}) => {
+  const settings = eventTemplateSettings(key)
+  return facts({
+    theme: settings.theme,
+    moderation: settings.moderation,
+    moderationAckAt: CREATED,
+    ...overrides,
+  })
+}
+
+const marked = (overrides: PreparationFacts): readonly PreparationKey[] =>
+  preparationView(overrides)
+    .items.filter((item) => item.byTemplate === true)
+    .map((item) => item.key)
+
+describe('the lines a model settled at the creation', () => {
+  it.each(['wedding', 'birthday', 'conference', 'party', 'disposable'] as const)(
+    'says so for the look and the moderation of a new %s',
+    (key) => {
+      expect(marked(fromModel(key))).toEqual(['appearance', 'moderation'])
+    },
+  )
+
+  it('leaves the count and the ticks as they were', () => {
+    const view = preparationView(fromModel('wedding', { startsAt: null }))
+    expect([view.doneCount, view.requiredCount]).toEqual([2, 6])
+    expect(stateOf(view, 'moderation')).toMatchObject({ state: 'done', doneAt: CREATED })
+  })
+
+  it('says nothing for an agreement the host gave later, even on the look of a model', () => {
+    expect(marked(fromModel('wedding', { moderationAckAt: EARLIER }))).toEqual([])
+  })
+
+  it('says nothing for an event nobody created from a model', () => {
+    expect(marked(facts())).toEqual([])
+    expect(marked(facts({ moderationAckAt: CREATED }))).toEqual([])
+  })
+
+  it('drops the moderation mark once the mode is no longer the model’s', () => {
+    expect(marked(fromModel('wedding', { moderation: 'auto' }))).toEqual(['appearance'])
+  })
+
+  it('drops the look mark once the host chose another ambiance, a logo or kept the look', () => {
+    const theme = { ...eventTemplateSettings('wedding').theme, ambiance: 'bivouac' as const }
+    expect(marked(fromModel('wedding', { theme }))).toEqual(['moderation'])
+    expect(marked(fromModel('wedding', { hasLogo: true }))).toEqual(['moderation'])
+    expect(marked(fromModel('wedding', { appearanceAckAt: EARLIER }))).toEqual(['moderation'])
+  })
+
+  it('takes a custom ambiance for nobody’s look, even over a model’s colour, face and frame', () => {
+    const theme = {
+      ...eventTemplateSettings('wedding').theme,
+      ambiance: 'custom' as const,
+      custom: { ground: 'dark', groundHue: 40, faces: 'cabaret' } as const,
+    }
+    expect(marked(fromModel('wedding', { theme }))).toEqual([])
+  })
+
+  it('marks nothing once the look is no model’s: which one set the mode is then unknown', () => {
+    const theme = { ...eventTemplateSettings('wedding').theme, frame: 'square' as const }
+    expect(marked(fromModel('wedding', { theme }))).toEqual([])
   })
 })

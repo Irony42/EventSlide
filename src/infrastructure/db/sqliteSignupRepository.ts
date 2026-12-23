@@ -585,6 +585,17 @@ export class SqliteSignupRepository implements SignupRepository {
     }))
   }
 
+  async approvedEventDateFor(clientId: ClientId): Promise<string | null> {
+    const row = this.db
+      .prepare<[string], { event_date: string | null }>(
+        `SELECT event_date FROM signup_requests
+          WHERE client_id = ? AND status = 'approved'
+          ORDER BY decided_at DESC LIMIT 1`,
+      )
+      .get(clientId)
+    return row?.event_date ?? null
+  }
+
   async eraseForClient(clientId: ClientId): Promise<number> {
     return this.db
       .prepare<[string]>(`DELETE FROM signup_requests WHERE client_id = ?`)

@@ -1698,6 +1698,7 @@ export const toClientLimitsDto = (limits: ClientLimits): ClientLimitsDto => ({
   ceilings: toCeilingsDto(limits.ceilings),
   usage: toClientUsageDto(limits.usage),
   meters: limits.meters.map(toCeilingMeterDto),
+  firstEventDay: limits.firstEventDay,
 })
 
 export const toMyLimitsDto = (limits: readonly ClientLimits[]): MyLimitsDto => ({
@@ -1878,6 +1879,7 @@ export const toPreparationDto = (view: PreparationOverview): PreparationDto => (
     group: item.group,
     ...(item.wallSeenAt === undefined ? {} : { wallSeenAt: isoOrNull(item.wallSeenAt) }),
     ...(item.declinedAt === undefined ? {} : { declinedAt: isoOrNull(item.declinedAt) }),
+    ...(item.byTemplate === undefined ? {} : { byTemplate: item.byTemplate }),
   })),
   groups: view.groups.map((group): PreparationGroupDto => ({
     key: group.key,

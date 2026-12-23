@@ -1,5 +1,5 @@
 import { EventSettings, type EventSettingsPatch } from './eventSettings'
-import { CURATED_ACCENT_HUES } from './eventTheme'
+import { CURATED_ACCENT_HUES, type EventThemeProps } from './eventTheme'
 
 /**
  * The five kinds of evening this product is actually used for, as starting settings (the fifth, the
@@ -379,3 +379,19 @@ const COMPILED: Readonly<Record<EventTemplateKey, EventSettings>> = Object.freez
  * as a signature.
  */
 export const eventTemplateSettings = (key: EventTemplateKey): EventSettings => COMPILED[key]
+
+/**
+ * The template whose look (colour, face and frame) this theme wears, or `undefined`. The ambiance is left out:
+ * the create form lets a host put another one over a model. No two templates share those three.
+ */
+export const templateOfLook = (theme: EventThemeProps): EventTemplateKey | undefined =>
+  theme.custom !== undefined
+    ? undefined
+    : EVENT_TEMPLATE_KEYS.find((key) => {
+        const look = COMPILED[key].theme
+        return (
+          look.accentHue === theme.accentHue &&
+          look.fonts === theme.fonts &&
+          look.frame === theme.frame
+        )
+      })

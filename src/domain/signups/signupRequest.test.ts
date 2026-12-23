@@ -17,6 +17,7 @@ import {
   signupListedAt,
   refuseSignupRequest,
   releaseSignupRequest,
+  firstEveningDay,
   signupPendingExpiresAt,
   type SignupFormInput,
   type SignupRequest,
@@ -371,5 +372,16 @@ describe('signupListedAt', () => {
   it('is the confirmation, or the creation while there is none', () => {
     expect(signupListedAt(fresh())).toEqual(NOW)
     expect(signupListedAt({ ...fresh(), confirmedAt: LATER })).toEqual(LATER)
+  })
+})
+
+describe('the day offered for the first evening (spec 54, point 2.3)', () => {
+  const lateEvening = new Date('2026-12-01T23:30:00.000Z') // already 2 December in Paris
+
+  it('offers the signup date from today on, as read in Paris, and never a passed one', () => {
+    expect(firstEveningDay('2027-06-12', lateEvening)).toBe('2027-06-12')
+    expect(firstEveningDay('2026-12-02', lateEvening)).toBe('2026-12-02')
+    expect(firstEveningDay('2026-12-01', lateEvening)).toBeNull()
+    expect(firstEveningDay(null, lateEvening)).toBeNull()
   })
 })

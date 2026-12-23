@@ -386,6 +386,13 @@ export class FakeSignupRepository implements SignupRepository {
       .slice(0, limit)
   }
 
+  async approvedEventDateFor(clientId: ClientId): Promise<string | null> {
+    const [latest] = [...this.rows.values()]
+      .filter((row) => row.clientId === clientId && row.status === 'approved')
+      .sort((a, b) => (b.decidedAt?.getTime() ?? 0) - (a.decidedAt?.getTime() ?? 0))
+    return latest?.eventDate ?? null
+  }
+
   async eraseForClient(clientId: ClientId): Promise<number> {
     const mine = [...this.rows.values()].filter((row) => row.clientId === clientId)
     for (const row of mine) this.rows.delete(row.id)

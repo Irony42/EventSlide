@@ -173,11 +173,17 @@ function JoinScreen() {
       >
         {t.join.submit}
       </Button>
-      {/* Anonymity is a supported choice, so it gets its own control rather than
-          being something a guest has to infer from leaving a field empty. */}
-      <Button variant="secondary" size="lg" block disabled={busy} onClick={() => submit(false)}>
+      {/* Anonymity is a supported choice, so it keeps its own written control: a quiet one, since
+          "Rejoindre" with an empty name does the same (spec 54, 5.12). It never sends the name
+          typed or filled in above. */}
+      <button
+        type="button"
+        className={styles['anonymous']}
+        disabled={busy}
+        onClick={() => submit(false)}
+      >
         {t.join.anonymous}
-      </Button>
+      </button>
     </Stack>
   )
 
@@ -381,18 +387,17 @@ function JoinScreen() {
           >
             {t.join.submit}
           </Button>
-          {/* Both buttons keep their full look while the code is empty: `aria-disabled`, not `disabled`, so
+          {/* Both keep their full look while the code is empty: `aria-disabled`, not `disabled`, so
               neither fades to a grey nobody reads, and pressing either takes the guest to the missing field. */}
-          <Button
-            variant="secondary"
-            size="lg"
-            block
+          <button
+            type="button"
+            className={styles['anonymous']}
             disabled={busy}
             aria-disabled={code.trim().length === 0 || undefined}
             onClick={() => (code.trim().length === 0 ? codeRef.current?.focus() : submit(false))}
           >
             {t.join.anonymous}
-          </Button>
+          </button>
         </Stack>
       </form>
       {/* Discreet, and a plain link: no request is made for it. The front door stays the

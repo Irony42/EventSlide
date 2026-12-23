@@ -17,6 +17,7 @@ import { messageForError } from '../../lib/i18n/translations'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { CheckboxField } from '../../design-system/components/CheckboxField'
+import { LearnMore } from '../../design-system/components/LearnMore'
 import { WallSoundFields } from '../../design-system/components/WallSoundFields'
 import { DateTimeField } from '../../design-system/components/DateTimeField'
 import { SelectField, type SelectOption } from '../../design-system/components/SelectField'
@@ -586,6 +587,11 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
           <CheckboxField
             label={t.admin.allowGuestSave}
             hint={t.admin.allowGuestSaveHint}
+            more={
+              <LearnMore summary={t.admin.learnMore} about={t.admin.allowGuestSave}>
+                {t.admin.allowGuestSaveMore}
+              </LearnMore>
+            }
             checked={settings.allowGuestSave}
             disabled={readOnly}
             onChange={(allowGuestSave) => update({ allowGuestSave })}
@@ -600,6 +606,11 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
             <CheckboxField
               label={t.admin.guestSignupInvite}
               hint={t.admin.guestSignupInviteHint}
+              more={
+                <LearnMore summary={t.admin.learnMore} about={t.admin.guestSignupInvite}>
+                  {t.admin.guestSignupInviteMore}
+                </LearnMore>
+              }
               checked={settings.guestSignupInvite}
               disabled={readOnly}
               onChange={(guestSignupInvite) => update({ guestSignupInvite })}
@@ -615,6 +626,11 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
           <CheckboxField
             label={t.admin.allowClips}
             hint={t.admin.allowClipsHint}
+            more={
+              <LearnMore summary={t.admin.learnMore} about={t.admin.allowClips}>
+                {t.admin.allowClipsMore}
+              </LearnMore>
+            }
             checked={settings.allowClips}
             disabled={readOnly}
             onChange={(allowClips) => update({ allowClips })}
@@ -688,6 +704,18 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
                   ? t.guestbookVoiceHost.settingsSealedRevealHint
                   : t.guestbookVoiceHost.settingsSealedHint
               }
+              {...(reveal.enabled
+                ? {
+                    more: (
+                      <LearnMore
+                        summary={t.admin.learnMore}
+                        about={t.guestbookVoiceHost.settingsSealedReveal}
+                      >
+                        {t.guestbookVoiceHost.settingsSealedRevealMore}
+                      </LearnMore>
+                    ),
+                  }
+                : {})}
               checked={voice.sealed}
               disabled={readOnly}
               onChange={(sealed) => updateVoice({ sealed })}
@@ -798,14 +826,19 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
               />
             </>
           ) : null}
-          <SelectField
-            label={t.reveal.shots}
-            hint={t.reveal.shotsHint}
-            value={maxPhotos}
-            options={withCurrent(maxPhotosOptions(t), maxPhotos, t.admin.photos)}
-            disabled={readOnly}
-            onChange={(value) => update({ maxPhotosPerGuest: numberOrNull(value) })}
-          />
+          <div>
+            <SelectField
+              label={t.reveal.shots}
+              hint={t.reveal.shotsHint}
+              value={maxPhotos}
+              options={withCurrent(maxPhotosOptions(t), maxPhotos, t.admin.photos)}
+              disabled={readOnly}
+              onChange={(value) => update({ maxPhotosPerGuest: numberOrNull(value) })}
+            />
+            <LearnMore summary={t.admin.learnMore} about={t.reveal.shots}>
+              {t.reveal.shotsMore}
+            </LearnMore>
+          </div>
         </SettingsSection>
 
         {/*
@@ -816,19 +849,24 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
         */}
         <SettingsSection {...section('wall', t.admin.settingsPage.wall)}>
           <p className={styles['sectionHint']}>{t.admin.wallDisplay.hint}</p>
-          <SelectField
-            label={t.admin.wallLanguage}
-            hint={t.admin.wallLanguageHint}
-            value={settings.wallLanguage}
-            options={LANGUAGE_OPTIONS}
-            disabled={readOnly}
-            onChange={(value) => {
-              // Parsed rather than cast: the value comes back as a bare string, and a control an
-              // extension rewrote must not send the server a tag nothing has a table for.
-              const chosen = parseLocale(value)
-              if (chosen !== null) update({ wallLanguage: chosen })
-            }}
-          />
+          <div>
+            <SelectField
+              label={t.admin.wallLanguage}
+              hint={t.admin.wallLanguageHint}
+              value={settings.wallLanguage}
+              options={LANGUAGE_OPTIONS}
+              disabled={readOnly}
+              onChange={(value) => {
+                // Parsed rather than cast: the value comes back as a bare string, and a control an
+                // extension rewrote must not send the server a tag nothing has a table for.
+                const chosen = parseLocale(value)
+                if (chosen !== null) update({ wallLanguage: chosen })
+              }}
+            />
+            <LearnMore summary={t.admin.learnMore} about={t.admin.wallLanguage}>
+              {t.admin.wallLanguageMore}
+            </LearnMore>
+          </div>
           <SelectField
             label={t.admin.wallDisplay.layout}
             hint={t.admin.wallDisplay.layoutHint}

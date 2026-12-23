@@ -81,7 +81,8 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
    */
   const [typedName, setTypedName] = useState<string | null>(null)
   const [slug, setSlug] = useState('')
-  const [day, setDay] = useState('')
+  /** `null` while the host has not touched the box, which then shows the day given at signup. */
+  const [typedDay, setDay] = useState<string | null>(null)
   const [time, setTime] = useState('')
   const [timeProblem, setTimeProblem] = useState<string | null>(null)
   /** `null` is "Sans modèle", which is what a host who does not choose one gets. */
@@ -97,6 +98,10 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
     () => (mine.data ?? []).filter((candidate) => canDuplicateEvent(candidate.role)),
     [mine.data],
   )
+  // Only an account whose list of evenings is in and empty, a shared one counting, is offered it
+  // (spec 54, point 2.3); the server offers it to nobody else than such an account's owner.
+  const signupDay = clients.find((client) => client.firstEventDay !== null)?.firstEventDay
+  const day = typedDay ?? (mine.data?.length === 0 ? (signupDay ?? '') : '')
   const requested = useSearchParams()[0].get('from')
   /** `undefined`: follow `?from=`; `FROM_SCRATCH`: the host chose to start from nothing; else a slug. */
   const [choice, setChoice] = useState<string | undefined>(undefined)
@@ -149,17 +154,10 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   // Read once per visit, so a form left open over midnight does not re-theme under the host's hand.
   const opened = useMemo(() => today ?? new Date(), [today])
   const seasonDay = seasonReferenceDate(startsAtOf(day), opened)
-  const changeDay = (next: string) => {
-    setDay(next)
-    // A choice that falls out of season with the new date is dropped, for good: it does not come
-    // back if the host types the first date again.
-    if (
-      ambiance !== null &&
-      !isAmbianceInSeason(ambiance, seasonReferenceDate(startsAtOf(next), opened))
-    ) {
-      setAmbiance(null)
-    }
-  }
+  // A choice that falls out of season with the date is dropped, for good: it does not come back if
+  // the first date returns. Judged on the day the form shows, which the date given at signup fills
+  // once the reads are in, possibly after the host picked.
+  if (ambiance !== null && !isAmbianceInSeason(ambiance, seasonDay)) setAmbiance(null)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -254,7 +252,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   type="date"
                   value={day}
                   onChange={(event) => {
-                    changeDay(event.target.value)
+                    setDay(event.target.value)
                     setTimeProblem(null)
                   }}
                 />

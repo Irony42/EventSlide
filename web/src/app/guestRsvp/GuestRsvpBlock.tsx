@@ -33,6 +33,9 @@ import {
   greetingNameOf,
   momentLabels,
   namesItsHousehold,
+  nameToSend,
+  nameTyped,
+  personalFirstNameOf,
   proofLine,
   recapLine,
   recapLines,
@@ -168,7 +171,8 @@ export function GuestRsvpBlock({
   // A household answers with the host's form, its own places as the ceiling and the counter always asked.
   const household = state.household
   const form = household === null ? rsvp.form : householdForm(rsvp.form, household)
-  // The household's name is what the form starts from: the link tells the page who is answering.
+  // The link tells the page who is answering: the household greets it, and is the name of a reply
+  // whose sender types none. The field itself asks a person's first name, and stays empty.
   const householdName = household?.name ?? null
   const [nameSeeded, setNameSeeded] = useState(false)
   if (householdName !== null && !nameSeeded) {
@@ -177,15 +181,12 @@ export function GuestRsvpBlock({
     const places = household?.places ?? 1
     setDraft((current) => ({
       ...current,
-      name: current.name === '' ? householdName : current.name,
       adults: current.adults === EMPTY_DRAFT.adults ? places : current.adults,
     }))
   }
-  // What an empty form is: the household's name stays in it after a send or an erasure.
+  // What an empty form is: a household's places stay counted after a send or an erasure.
   const emptyDraft: RsvpDraft =
-    household === null
-      ? EMPTY_DRAFT
-      : { ...EMPTY_DRAFT, name: household.name, adults: household.places }
+    household === null ? EMPTY_DRAFT : { ...EMPTY_DRAFT, adults: household.places }
   const knownName = state.own?.reply.name ?? null
   useEffect(() => {
     onKnownName?.(knownName)
@@ -231,6 +232,7 @@ export function GuestRsvpBlock({
     if (hasHousehold) refreshHousehold()
   }, [momentsStale, onStale, hasHousehold, refreshHousehold])
   const momentsHintId = useId()
+  const householdHintId = useId()
   const momentsErrorId = useId()
   const momentsGoneId = useId()
   const open = rsvp.state === 'open' || rsvp.state === 'full'
@@ -314,7 +316,8 @@ export function GuestRsvpBlock({
   const send = (answer: RsvpAnswer) => async (event: FormEvent) => {
     event.preventDefault()
     // An empty name is the form's to refuse: no round trip to be told what the screen already knows.
-    if (draft.name.trim() === '') {
+    const name = nameToSend(draft.name, householdName)
+    if (name === '') {
       state.reject('rsvp.nameEmpty')
       return
     }
@@ -332,7 +335,7 @@ export function GuestRsvpBlock({
         : wantsMail && mailOffered
           ? { email: typed }
           : {}
-    const input: GuestRsvpInput = { ...inputOf({ ...draft, answer }, form), ...mailPart }
+    const input: GuestRsvpInput = { ...inputOf({ ...draft, name, answer }, form), ...mailPart }
     // A reply that brings people comes to at least one moment, as the server judges it: no round
     // trip to be told what the screen already shows (the stale-page case is read from the same code).
     if (answer !== 'no' && input.moments !== undefined && input.moments.length === 0) {
@@ -352,7 +355,8 @@ export function GuestRsvpBlock({
 
   const startEditing = (current: GuestOwnRsvpDto) => {
     state.clearFailure()
-    setDraft(draftOf(current, form, { clamp: true }))
+    const asked = draftOf(current, form, { clamp: true })
+    setDraft({ ...asked, name: nameTyped(asked.name, householdName) })
     setWantsMail(false)
     setMailAddress('')
     setStopMail(false)
@@ -374,14 +378,12 @@ export function GuestRsvpBlock({
     setCopied(await copyToClipboard(link))
   }
 
-  /** Who is answering, when the link is a household's: "Bonjour Famille Martin · 4 places prévues pour vous". */
+  /** Who is answering, when the link is a household's: greeted as the block's title, its places under it. */
   const greeting =
     household === null ? null : (
       <div className={styles['household']}>
-        <p>
-          <strong>{t.householdGreeting(household.name)}</strong> <span aria-hidden="true">·</span>{' '}
-          <span>{t.householdPlaces(household.places)}</span>
-        </p>
+        <h2>{t.householdGreeting(household.name)}</h2>
+        <p>{t.householdPlaces(household.places)}</p>
         {/* A shared phone: whoever holds it can drop the household from this device. */}
         <Button variant="ghost" size="sm" onClick={state.forgetDevice}>
           {t.householdNotYours}
@@ -446,6 +448,13 @@ export function GuestRsvpBlock({
     ) : null
 
   const people = peopleOfDraft(draft, form)
+  // One line per person, their first name then their menu. The first is the sender, whose name is the
+  // field above: their line only exists to carry a menu.
+  const asksNames = draft.answer !== 'no' && form.companionNames && people > 1
+  const asksMeals = draft.answer === 'yes' && form.meals.enabled
+  const peopleRows = Array.from({ length: people }, (_, index) => index).filter(
+    (index) => asksMeals || (asksNames && index > 0),
+  )
   /** Nothing ticked after the server asked for one. */
   const momentsMissing = failureCode === 'rsvp.momentsRequired' && draft.moments.length === 0
   /** Changing a reply whose own moments no longer exist (removed, or the household was narrowed). */
@@ -534,17 +543,29 @@ export function GuestRsvpBlock({
     draft.answer === null ? null : (
       <form className={styles['form']} onSubmit={send(draft.answer)} noValidate>
         <label className={styles['field']}>
-          <span>{t.nameLabel}</span>
+          {household === null ? (
+            <span>{t.nameLabel}</span>
+          ) : (
+            <span>
+              {t.firstNameLabel} <small>{t.optional}</small>
+            </span>
+          )}
           <input
             type="text"
             name="name"
-            autoComplete="name"
+            autoComplete={household === null ? 'name' : 'given-name'}
             maxLength={60}
-            placeholder={t.namePlaceholder}
+            placeholder={household === null ? t.namePlaceholder : t.companionPlaceholder}
+            aria-describedby={household === null ? undefined : householdHintId}
             value={draft.name}
             onChange={(event) => set({ name: event.target.value })}
           />
         </label>
+        {household === null ? null : (
+          <small id={householdHintId} className={styles['nameHint']}>
+            {t.householdNameHint(household.name)}
+          </small>
+        )}
         {draft.answer !== 'no' && form.partySize.enabled ? (
           <div className={styles['field']}>
             <span>
@@ -597,58 +618,69 @@ export function GuestRsvpBlock({
             ))}
           </fieldset>
         ) : null}
-        {draft.answer !== 'no' && form.companionNames && people > 1 ? (
+        {peopleRows.length === 0 ? null : (
           <fieldset className={styles['field']}>
-            <legend>{t.companionsLabel}</legend>
-            {Array.from({ length: people - 1 }, (_, index) => (
-              <input
-                key={index}
-                type="text"
-                name={`companion-${index + 1}`}
-                autoComplete="off"
-                maxLength={40}
-                aria-label={t.companionLabel(index + 1)}
-                placeholder={t.companionPlaceholder}
-                value={draft.companions[index] ?? ''}
-                onChange={(event) => {
-                  const next = [...draft.companions]
-                  while (next.length <= index) next.push('')
-                  next[index] = event.target.value
-                  set({ companions: next })
-                }}
-              />
-            ))}
-          </fieldset>
-        ) : null}
-        {draft.answer === 'yes' && form.meals.enabled ? (
-          <fieldset className={styles['field']}>
-            <legend>{t.mealsLabel}</legend>
-            {Array.from({ length: people }, (_, index) => {
+            <legend>
+              {asksNames && asksMeals
+                ? t.peopleLabel
+                : asksNames
+                  ? t.companionsLabel
+                  : t.mealsLabel}
+            </legend>
+            {peopleRows.map((index) => {
               const who = personName(draft, index, t.personFallback(index + 1), householdName)
               return (
-                <select
-                  key={index}
-                  name={`meal-${index + 1}`}
-                  aria-label={t.mealFor(who)}
-                  value={draft.meals[index] ?? ''}
-                  onChange={(event) => {
-                    const next = [...draft.meals]
-                    while (next.length <= index) next.push('')
-                    next[index] = event.target.value
-                    set({ meals: next })
-                  }}
-                >
-                  <option value="">{t.mealFor(who)}</option>
-                  {form.meals.options.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
+                <div key={index} className={styles['person']} data-testid="person">
+                  {index === 0 ? (
+                    <span>{personalFirstNameOf(draft.name, householdName) || t.you}</span>
+                  ) : asksNames ? (
+                    <input
+                      type="text"
+                      name={`companion-${index}`}
+                      autoComplete="off"
+                      maxLength={40}
+                      aria-label={t.companionLabel(index)}
+                      placeholder={t.companionPlaceholder}
+                      value={draft.companions[index - 1] ?? ''}
+                      onChange={(event) => {
+                        const next = [...draft.companions]
+                        while (next.length < index) next.push('')
+                        next[index - 1] = event.target.value
+                        set({ companions: next })
+                      }}
+                    />
+                  ) : (
+                    <span>{t.personLabel(index + 1)}</span>
+                  )}
+                  {asksMeals ? (
+                    <select
+                      name={`meal-${index + 1}`}
+                      aria-label={
+                        index === 0 && personalFirstNameOf(draft.name, householdName) === ''
+                          ? t.myMeal
+                          : t.mealFor(who)
+                      }
+                      value={draft.meals[index] ?? ''}
+                      onChange={(event) => {
+                        const next = [...draft.meals]
+                        while (next.length <= index) next.push('')
+                        next[index] = event.target.value
+                        set({ meals: next })
+                      }}
+                    >
+                      <option value="">{t.mealPick}</option>
+                      {form.meals.options.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                </div>
               )
             })}
           </fieldset>
-        ) : null}
+        )}
         {draft.answer !== 'no' && form.diet ? (
           <label className={styles['field']}>
             <span>
@@ -703,7 +735,7 @@ export function GuestRsvpBlock({
             server would not publish it). */}
         {draft.answer === 'yes' &&
         form.visibility === 'names' &&
-        !namesItsHousehold(draft.name, householdName) ? (
+        !namesItsHousehold(nameToSend(draft.name, householdName), householdName) ? (
           <div className={styles['shown']}>
             <label className={styles['check']}>
               <input
@@ -872,8 +904,7 @@ export function GuestRsvpBlock({
         {/* A household's link is its key: nothing to copy, every device of the household has it. */}
         {own.editToken === null ? null : (
           <div className={styles['link']}>
-            <span className={styles['linkTitle']}>{t.linkTitle}</span>
-            <small>{t.linkHint}</small>
+            <span>{t.linkTitle}</span>
             <Button variant="secondary" size="md" onClick={() => copy(own.editToken as string)}>
               {copied ? t.copied : t.copy}
             </Button>
