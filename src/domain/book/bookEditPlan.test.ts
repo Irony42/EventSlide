@@ -286,6 +286,34 @@ describe('applyBookEdit: the arrangement of the pages', () => {
     )
   })
 
+  it('gives a removed photograph the place of another: it is removed no more, its neighbour stays', () => {
+    const id = singles(draft)[0]!.slots[0]!.photoId
+    const removed = must(draft, { op: 'removePhoto', photoId: id }, facts).draft
+    const page = pairPage(removed)
+    const edit: BookEdit = { op: 'replacePhoto', page: idOf(page), slot: 0, photoId: id }
+    const after = roundTrip(removed, edit, facts)
+    expect(after.edits.removedPhotos).toEqual([])
+    expect(after.plan.pages.find((p) => idOf(p) === idOf(page))!.slots).toEqual([
+      { photoId: id },
+      page.slots[1],
+    ])
+  })
+
+  it('undoes the return of a removed photograph, and redoes it', () => {
+    const id = pairPage(draft).slots[0]!.photoId
+    const removed = must(draft, { op: 'removePhoto', photoId: id }, facts)
+    const without = removed.draft
+    const back = must(without, { op: 'restorePhoto', photoId: id }, facts)
+    const undone = must(back.draft, back.inverse, facts)
+    expect(undone.draft.edits.removedPhotos).toEqual([id])
+    expect(shapeOf(undone.draft)).toBe(shapeOf(without))
+    const redone = must(undone.draft, { op: 'restorePhoto', photoId: id }, facts)
+    expect(shapeOf(redone.draft)).toBe(shapeOf(back.draft))
+    expect(shapeOf(must(undone.draft, undone.inverse, facts).draft)).toBe(shapeOf(back.draft))
+    // The gesture before it still undoes: the photograph is on its page again.
+    expect(shapeOf(must(undone.draft, removed.inverse, facts).draft)).toBe(shapeOf(draft))
+  })
+
   it('puts photographs of the tray on pages, after a page, and undoes it', () => {
     const after = idOf(pairPage(draft))
     const ids = tray(draft, facts).slice(0, 3)
@@ -552,6 +580,16 @@ describe('applyBookEdit: undo cannot bring a removed content back', () => {
     expect(draftViolations(undone.draft, gone)).toEqual([])
   })
 
+  it('does not name a photograph its guest took back since the host put it back', () => {
+    const id = pairPage(draft).slots[0]!.photoId
+    const removed = must(draft, { op: 'removePhoto', photoId: id }, facts)
+    const back = must(removed.draft, { op: 'restorePhoto', photoId: id }, facts)
+    const gone = withoutPhotos(facts, [id])
+    const undone = must(repairDraft(back.draft, gone), back.inverse, gone)
+    expect(undone.draft.edits.removedPhotos).toEqual([])
+    expect(JSON.stringify(undone.draft)).not.toContain(`"${id}"`)
+  })
+
   it('does not put back a photograph the host removed since', () => {
     const lone = singles(draft)[0]!
     const id = lone.slots[0]!.photoId
@@ -615,6 +653,7 @@ describe('properties: any operation, in any style', () => {
         const free = tray(draft, facts)
         const candidates: BookEdit[] = [
           { op: 'removePhoto', photoId: pick(photosOf(draft)) ?? ('x' as PhotoId) },
+          { op: 'restorePhoto', photoId: pick(draft.edits.removedPhotos) ?? ('x' as PhotoId) },
           { op: 'deletePage', page: idOf(page) },
           { op: 'resetPage', page: idOf(page) },
           {
