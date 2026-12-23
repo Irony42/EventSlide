@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MoreMenu, type MoreMenuItem } from './MoreMenu'
 
@@ -89,7 +89,7 @@ describe('MoreMenu', () => {
     const { user } = await open()
 
     await user.click(toggle())
-    toggle().blur()
+    act(() => toggle().blur())
 
     expect(item('Modifier')).toBeInTheDocument()
   })

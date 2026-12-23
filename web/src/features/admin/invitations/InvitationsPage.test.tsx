@@ -1326,6 +1326,10 @@ describe('cancelling the party (spec 45)', () => {
     expect(await screen.findByText(text.cancelledStatus)).toBeVisible()
     expect(screen.getByRole('button', { name: text.restoreParty })).toBeVisible()
     expect(screen.queryByRole('dialog')).toBeNull()
+    // Cancelled already: « Plus » no longer offers it.
+    await userEvent.click(screen.getByRole('button', { name: text.more }))
+    expect(screen.getByRole('button', { name: text.rotate })).toBeVisible()
+    expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
   })
 
   it.each([
