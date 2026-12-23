@@ -1,3 +1,4 @@
+import { parseEveningDate } from '../../domain/events/eveningDate'
 import type { AuditAction } from '../../domain/audit/auditAction'
 import type { AuditActorInput } from '../../domain/audit/auditActor'
 import type { AuditDetails } from '../../domain/audit/auditDetails'
@@ -156,6 +157,11 @@ export interface EventInput {
   readonly quotaBytes?: number
   readonly createdAt?: Date
   readonly startsAt?: Date | null
+  /** Defaults to `false`, a date given without an hour. */
+  readonly startTimeKnown?: boolean
+  readonly timeZone?: string | null
+  readonly endsAt?: Date | null
+  readonly dateSavedAt?: Date | null
   /** No client by default: the event of a box that has none, and the operator's own. */
   readonly clientId?: string | null
   readonly closedAt?: Date | null
@@ -199,6 +205,8 @@ export const anEvent = (input: EventInput = {}): Event => {
         settings: toSettings(pick(input.settings, {})),
         quotaBytes: pick(input.quotaBytes, 1_000_000_000),
         startsAt: pick(input.startsAt, null),
+        startTimeKnown: pick(input.startTimeKnown, false),
+        ...(input.timeZone === undefined ? {} : { timeZone: input.timeZone }),
         clientId:
           input.clientId === undefined || input.clientId === null
             ? null
@@ -213,6 +221,8 @@ export const anEvent = (input: EventInput = {}): Event => {
   return Event.restore({
     ...created.toProps(),
     status,
+    endsAt: pick(input.endsAt, null),
+    dateSavedAt: pick(input.dateSavedAt, null),
     closedAt: pick(input.closedAt, retentionApplies(status) ? createdAt : null),
     // `live` and `closed` are statuses an event only reaches by going live, so a fixture in
     // one of them has an `opened_at`; a draft has none, and an archived fixture is taken to
@@ -421,6 +431,12 @@ export interface GuestInviteInput extends GuestInviteContentPatch {
   readonly enabled?: boolean
   readonly language?: EventLanguage
   readonly updatedAt?: Date
+  /** The event's date as the invitation reads it (spec 54): ISO text, and the zone it needs. */
+  readonly startsAt?: string | null
+  readonly endsAt?: string | null
+  readonly timeZone?: string | null
+  /** Defaults to `true`: most fixtures name an hour. */
+  readonly startTimeKnown?: boolean
 }
 
 /**
@@ -429,7 +445,17 @@ export interface GuestInviteInput extends GuestInviteContentPatch {
  * restored as given, so a test can hold an enabled invitation that has no date.
  */
 export const aGuestInvite = (input: GuestInviteInput = {}): GuestInvite => {
-  const { eventId, tokenByte, enabled, language, updatedAt, ...content } = input
+  const { eventId, tokenByte, enabled, language, updatedAt, ...rest } = input
+  const { startsAt, endsAt, timeZone, startTimeKnown, ...content } = rest
+  const date = must(
+    parseEveningDate({
+      startsAt: startsAt ?? null,
+      startTimeKnown: startTimeKnown ?? true,
+      endsAt: endsAt ?? null,
+      timeZone: timeZone ?? null,
+    }),
+    'aGuestInvite.date',
+  )
   const token = must(
     GuestInviteToken.fromBytes(new Uint8Array(16).fill(pick(tokenByte, 1))),
     'aGuestInvite.token',
@@ -439,6 +465,7 @@ export const aGuestInvite = (input: GuestInviteInput = {}): GuestInvite => {
     token,
     pick(language, 'fr'),
     pick(updatedAt, AT),
+    date,
   )
   const written = must(blank.withContent(content, pick(updatedAt, AT)), 'aGuestInvite.content')
   return GuestInvite.restore({ ...written.toProps(), enabled: pick(enabled, false) })

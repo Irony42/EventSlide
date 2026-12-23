@@ -1,3 +1,4 @@
+import { localDayOf } from '../../domain/shared/localDay'
 import type { Client } from '../../domain/clients/client'
 import { holdsStagedBytes } from '../../domain/clips/clipJobStatus'
 import type { ClipJob } from '../../domain/clips/clipJob'
@@ -252,7 +253,12 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
       id: event.id,
       status: event.status,
       createdAt: event.createdAt,
-      startsAt: event.startsAt,
+      startsAt:
+        event.startsAt === null
+          ? null
+          : new Date(
+              `${localDayOf(event.startsAt, event.timeZone ?? 'Europe/Paris')}T12:00:00.000Z`,
+            ),
       openedAt: event.openedAt,
       closedAt: event.closedAt,
       quotaBytes: event.quotaBytes,

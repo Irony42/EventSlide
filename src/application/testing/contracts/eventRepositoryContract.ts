@@ -510,6 +510,7 @@ export const eventRepositoryContract = (
           usedBytes: 0,
           createdAt: atPlus(1_000),
           startsAt: null,
+          timeZone: null,
           scheduledOpenAt: null,
           theme: DEFAULT_EVENT_THEME,
         },

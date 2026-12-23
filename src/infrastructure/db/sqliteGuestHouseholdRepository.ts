@@ -201,14 +201,14 @@ export class SqliteGuestHouseholdRepository implements GuestHouseholdRepository 
     // The replies' own cutoffs (`rsvpExpiry.ts`), so the two sweeps cannot disagree.
     const { closedBy, startedBy } = rsvpCutoffs(now)
     return this.db
-      .prepare<[string, string]>(
+      .prepare<[string, string, string]>(
         `DELETE FROM guest_households
           WHERE event_id IN (
             SELECT e.id FROM events e
-              LEFT JOIN guest_invites g ON g.event_id = e.id
              WHERE (e.closed_at IS NOT NULL AND e.closed_at <= ?)
-                OR (g.starts_at IS NOT NULL AND g.starts_at <= ?))`,
+                OR (e.starts_at IS NOT NULL AND e.starts_at <= ?
+                    AND (e.date_saved_at IS NULL OR e.date_saved_at <= ?)))`,
       )
-      .run(toIsoText(closedBy), toIsoText(startedBy)).changes
+      .run(toIsoText(closedBy), toIsoText(startedBy), toIsoText(startedBy)).changes
   }
 }

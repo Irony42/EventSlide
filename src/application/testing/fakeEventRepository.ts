@@ -1,3 +1,7 @@
+import type { EveningDate } from '../../domain/events/eveningDate'
+import type { ChangeTracking } from '../../domain/guestMail/trackedDetails'
+import type { ChangeState } from '../ports/guestInviteRepository'
+import type { FakeGuestInviteRepository } from './fakeGuestInviteRepository'
 import type { ClientCeilings } from '../../domain/clients/clientCeilings'
 import { Event } from '../../domain/events/event'
 import { foldName } from '../../domain/events/eventName'
@@ -62,6 +66,11 @@ export interface FakeEventRepositoryLinks {
    * `FakeMembershipRepository` documents for its own `users` link.
    */
   readonly users?: UserRepository
+  /**
+   * The invitations, which read their event's date (the adapter joins it): `saveDate` pushes the new one
+   * into the row, and judges the change tracking there.
+   */
+  readonly invites?: FakeGuestInviteRepository
 }
 
 export class FakeEventRepository implements EventRepository {
@@ -95,16 +104,20 @@ export class FakeEventRepository implements EventRepository {
   }
 
   /**
-   * `save` and `seed`: an upsert that, like the adapter's, never changes the client an
-   * event already has — which client an event answers to is fixed when it is created.
+   * `save` and `seed`: an upsert that never changes the client an event already has, as the adapter’s.
+   * **`save` never changes its date either** (it is `saveDate`’s alone); `seed`, a fixture, says it all.
    */
-  private insert(event: Event): void {
+  private insert(event: Event, keepDate = false): void {
     this.assertFree(event)
     const existing = this.rows.get(event.id)
     const stored =
       existing === undefined
         ? event
-        : Event.restore({ ...event.toProps(), clientId: existing.clientId })
+        : Event.restore({
+            ...event.toProps(),
+            ...(keepDate ? { ...existing.date, dateSavedAt: existing.dateSavedAt } : {}),
+            clientId: existing.clientId,
+          })
     if (stored.clientId !== null) {
       // events.client_id is a foreign key: SQLite refuses an event naming no client.
       this.requireExistingClient(stored.clientId).linkEvent(stored.id, stored.clientId)
@@ -266,13 +279,26 @@ export class FakeEventRepository implements EventRepository {
       ...(await this.countsOf(event.id)),
       createdAt: event.createdAt,
       startsAt: event.startsAt,
+      timeZone: event.timeZone,
       scheduledOpenAt: event.scheduledOpenAt,
       theme: event.settings.theme,
     }
   }
 
   async save(event: Event): Promise<void> {
-    this.insert(event)
+    this.insert(event, true)
+  }
+
+  async saveDate(
+    id: EventId,
+    date: EveningDate,
+    savedAt: Date,
+    track?: (state: ChangeState) => ChangeTracking,
+  ): Promise<void> {
+    const held = this.rows.get(id)
+    if (held === undefined) return
+    this.rows.set(id, Event.restore({ ...held.toProps(), ...date, dateSavedAt: savedAt }))
+    this.links.invites?.applyEventDate(id, date, track)
   }
 
   /**

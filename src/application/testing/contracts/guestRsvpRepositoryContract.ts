@@ -29,7 +29,11 @@ export interface GuestRsvpRepositorySubject {
   readonly addMember: (eventId: EventId, userId: UserId) => Promise<void>
   readonly setEventDates: (
     eventId: EventId,
-    dates: { readonly closedAt: Date | null; readonly startsAt: Date | null },
+    dates: {
+      readonly closedAt: Date | null
+      readonly startsAt: Date | null
+      readonly dateSavedAt?: Date | null
+    },
   ) => Promise<void>
   /** Ticks the digest of a member and sets when the last summary was claimed (`event_memberships.rsvp_digest*`). */
   readonly setDigest: (
@@ -986,6 +990,20 @@ export const guestRsvpRepositoryContract = (
 
         expect(await repo.deleteExpired(day(starts, 60, -1))).toBe(0)
         expect(await repo.deleteExpired(day(starts, 60))).toBe(1)
+      })
+
+      it('counts the 60 days from the last save of the date when that is later than the party', async () => {
+        const starts = new Date('2026-06-13T18:00:00.000Z')
+        const saved = new Date('2026-12-01T09:00:00.000Z')
+        await add({ id: 'rsvp-1' })
+        await subject.setEventDates(WEDDING, {
+          closedAt: null,
+          startsAt: starts,
+          dateSavedAt: saved,
+        })
+
+        expect(await repo.deleteExpired(day(saved, 60, -1))).toBe(0)
+        expect(await repo.deleteExpired(day(saved, 60))).toBe(1)
       })
 
       it('erases at the earlier of the two dates', async () => {

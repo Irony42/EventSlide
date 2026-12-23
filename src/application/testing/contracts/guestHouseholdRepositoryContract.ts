@@ -23,7 +23,11 @@ export interface GuestHouseholdRepositorySubject {
   /** Sets what the event's `closed_at` and its invitation's start say, for the expiry. */
   readonly setEventDates: (
     eventId: EventId,
-    dates: { readonly closedAt: Date | null; readonly startsAt: Date | null },
+    dates: {
+      readonly closedAt: Date | null
+      readonly startsAt: Date | null
+      readonly dateSavedAt?: Date | null
+    },
   ) => Promise<void>
   /** A reply filed under a household, as `guest_rsvps` holds it (the other port's rows, here only to be detached). */
   readonly seedReply: (eventId: EventId, id: string, householdId: string) => Promise<void>
@@ -325,6 +329,20 @@ export const guestHouseholdRepositoryContract = (
 
         expect(await repo.deleteExpired(day(starts, 60, -1))).toBe(0)
         expect(await repo.deleteExpired(day(starts, 60))).toBe(1)
+      })
+
+      it('counts the 60 days from the last save of the date when that is later than the party', async () => {
+        const starts = new Date('2026-06-13T18:00:00.000Z')
+        const saved = new Date('2026-12-01T09:00:00.000Z')
+        await add({ id: 'h-1' })
+        await subject.setEventDates(WEDDING, {
+          closedAt: null,
+          startsAt: starts,
+          dateSavedAt: saved,
+        })
+
+        expect(await repo.deleteExpired(day(saved, 60, -1))).toBe(0)
+        expect(await repo.deleteExpired(day(saved, 60))).toBe(1)
       })
 
       it('keeps what no date reaches, and touches only the events that expired', async () => {
