@@ -10,6 +10,7 @@ import {
   aClientLimits,
   anAbout,
   anEventDto,
+  anEventSummary,
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
@@ -747,5 +748,57 @@ describe('NewEventPage, starting from one of the host’s own evenings', () => {
     )
 
     expect(await screen.findByRole('button', { name: de.admin.duplicate.submit })).toBeVisible()
+  })
+})
+
+describe('NewEventPage, the date given at signup', () => {
+  const boxed = (firstEventDay: string | null, events: EventSummaryDto[] = []) => {
+    const about = anAbout()
+    return fakeApi({
+      about: vi.fn(async () => anAbout({ features: { ...about.features, siteAdmin: true } })),
+      listEvents: vi.fn(async () => ({ items: events })),
+      myLimits: vi.fn(async () => ({
+        clients: [aClientLimits({ meters: [], firstEventDay })],
+      })),
+    })
+  }
+  const dayBox = () => screen.getByLabelText(fr.admin.startsAtLabel)
+
+  it('fills the first evening’s date with it, and sends it', async () => {
+    const api = boxed('2027-06-12')
+    renderPage(api)
+
+    await waitFor(() => expect(dayBox()).toHaveValue('2027-06-12'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Léa et Hugo')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(api.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ startsAt: new Date('2027-06-12T12:00:00').toISOString() }),
+    )
+  })
+
+  it('leaves the field empty once the host emptied it, and sends no date', async () => {
+    const api = boxed('2027-06-12')
+    renderPage(api)
+    await waitFor(() => expect(dayBox()).toHaveValue('2027-06-12'))
+
+    await userEvent.clear(dayBox())
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Léa et Hugo')
+    expect(dayBox()).toHaveValue('')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(api.createEvent).toHaveBeenCalledWith({ name: 'Léa et Hugo', wallLanguage: 'fr' })
+  })
+
+  it('offers nothing to an account that already has an evening, a shared one included', async () => {
+    const api = boxed('2027-06-12', [
+      anEventSummary({ slug: 'autre', name: 'La fête d’une amie', role: 'moderator' }),
+    ])
+    renderPage(api)
+
+    await screen.findByText(fr.admin.duplicate.none)
+    await flushPromises()
+
+    expect(dayBox()).toHaveValue('')
   })
 })

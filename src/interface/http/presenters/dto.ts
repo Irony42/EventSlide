@@ -1849,6 +1849,8 @@ export interface ClientLimitsDto {
   readonly ceilings: CeilingsDto
   readonly usage: ClientUsageDto
   readonly meters: readonly CeilingMeterDto[]
+  /** `YYYY-MM-DD`: the date given at signup, offered to an owner who has no evening yet; else `null`. */
+  readonly firstEventDay: string | null
 }
 
 /** `GET /api/me/limits`: the caller's own clients and nobody else's. */

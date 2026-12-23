@@ -71,7 +71,8 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
    */
   const [typedName, setTypedName] = useState<string | null>(null)
   const [slug, setSlug] = useState('')
-  const [day, setDay] = useState('')
+  /** `null` while the host has not touched the box, which then shows the day given at signup. */
+  const [typedDay, setDay] = useState<string | null>(null)
   /** `null` is "Sans modèle", which is what a host who does not choose one gets. */
   const [template, setTemplate] = useState<EventTemplateKey | null>(null)
   /** The in-season ambiance picked under the templates; `null` keeps the template's own. */
@@ -85,6 +86,10 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
     () => (mine.data ?? []).filter((candidate) => canDuplicateEvent(candidate.role)),
     [mine.data],
   )
+  // Only an account whose list of evenings is in and empty, a shared one counting, is offered it
+  // (spec 54, point 2.3); the server offers it to nobody else than such an account's owner.
+  const signupDay = clients.find((client) => client.firstEventDay !== null)?.firstEventDay
+  const day = typedDay ?? (mine.data?.length === 0 ? (signupDay ?? '') : '')
   const requested = useSearchParams()[0].get('from')
   /** `undefined`: follow `?from=`; `FROM_SCRATCH`: the host chose to start from nothing; else a slug. */
   const [choice, setChoice] = useState<string | undefined>(undefined)

@@ -183,6 +183,12 @@ export interface SignupRepository {
   sitePageCounts(now: Date, limit: number): Promise<readonly SiteSignupPageCount[]>
 
   /**
+   * The event date (`YYYY-MM-DD`) of the approved request that opened this client, or `null`: none was given,
+   * or the request is erased already (30 days after the account was opened, `signupRetention.ts`).
+   */
+  approvedEventDateFor(clientId: ClientId): Promise<string | null>
+
+  /**
    * Erases the requests that opened this client (`eraseClient`): they hold the address, the space's name and the note,
    * which would otherwise outlive the client until the sweep's 60 days. Answers how many went.
    */
