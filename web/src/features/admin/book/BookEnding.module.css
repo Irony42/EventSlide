@@ -11,7 +11,12 @@ p.name {
   inset-block-start: calc(var(--y) * 1%);
   inline-size: calc(var(--w) * 1%);
   block-size: calc(var(--h) * 1%);
-  background: linear-gradient(transparent, rgb(0 0 0 / 55%) 45%, rgb(0 0 0 / 78%));
+  /* 55 % then 78 %, as the PDF shades it, in the page's ink: the interface's scrim turns light in a light ambiance. */
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--pd-ink) 55%, transparent) 45%,
+    color-mix(in srgb, var(--pd-ink) 78%, transparent)
+  );
 }
 
 /* The words of the foot, centred on the height of their box as in the PDF. */
@@ -35,7 +40,7 @@ p.row {
 }
 
 p.onPhoto {
-  color: rgb(255 255 255);
+  color: var(--pd-on-photo);
 }
 
 .toned {
