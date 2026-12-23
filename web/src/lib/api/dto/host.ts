@@ -790,6 +790,24 @@ export type CurveShape =
       readonly noBreak?: boolean
     }
 
+/** Spec 53, P8: the last page as the photograph of the evening takes it. Boxes in percent of the page. */
+export interface BookPreviewClosingDto {
+  readonly photo: BookPreviewPhotoDto
+  /** Shown whole on paper, rather than cropped to the edges. */
+  readonly contain: boolean
+  readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  readonly foot: { readonly kind: 'shade' | 'paper'; readonly top: number }
+  readonly rows: readonly {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly role: 'title' | 'body' | 'authors'
+    readonly size: number
+    readonly floor: number
+    readonly align: 'left' | 'center' | 'right'
+  }[]
+}
+
 /** Spec 49, PR 5: the hour in the foot of a page, as the PDF sets it. */
 export interface BookPreviewHourFootDto {
   readonly text: string
@@ -956,11 +974,30 @@ export interface BookPreviewDto {
   readonly curve: BookPreviewCurveDto | null
   readonly hourFooter: boolean
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
+  /** Spec 53, P8: the names on the lines the PDF sets them on (sorted, no counts). */
   readonly thanks: {
     readonly heading: string
-    readonly names: readonly { readonly name: string; readonly photoCount: number }[]
+    readonly headingBox: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly names: readonly string[]
+    readonly size: number
+    readonly align: 'left' | 'center'
+    readonly lines: readonly {
+      readonly text: string
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+    }[]
   }
   readonly closingNotes: readonly string[]
+  readonly closing: BookPreviewClosingDto | null
   readonly endNote?: {
     readonly text: string
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }

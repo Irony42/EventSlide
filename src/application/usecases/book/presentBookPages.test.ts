@@ -13,6 +13,7 @@ import { Caption } from '../../../domain/photos/caption'
 import {
   asMissionId,
   type GuestbookEntryId,
+  type GuestId,
   type MissionId,
   type PhotoId,
 } from '../../../domain/shared/ids'
@@ -175,7 +176,7 @@ describe('presentBookPages', () => {
     const { draft, rows } = album()
     const id = draft.plan.pages.flatMap((page) => page.slots)[0]!.photoId
     const long = 'très long '.repeat(Caption.maxLength).slice(0, Caption.maxLength).trim()
-    const m = { measure: () => ({ fit: 'overflow' as const, size: 7 }) }
+    const m = { bodyWidth: () => 0, measure: () => ({ fit: 'overflow' as const, size: 7 }) }
     const preview = presentBookPages(
       draft.plan,
       {
@@ -470,5 +471,60 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
     const { preview } = present(draft, rows, { ...emptyEdits(), removedPhotos: [taken] })
     expect(preview.endpapers!.tiles).not.toContain(taken)
     expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
+  })
+})
+
+describe('presentBookPages: the two last pages (spec 53, P8)', () => {
+  const sized = (width: number, height: number, over: Partial<BookPresentFacts> = {}) => {
+    const { draft, rows } = album()
+    const big = rows.map((row) => ({ ...row, width, height }))
+    return presentBookPages(
+      draft.plan,
+      { ...present(draft, big, null).facts, ...over },
+      { names: new Map(), prompts: new Map(), edits: emptyEdits() },
+      new FakeBookTextMeasurer(),
+    )
+  }
+
+  it('shows the last photograph of the evening on the last page, with its line and the mention', () => {
+    const { rows } = album()
+    const preview = sized(3000, 2000)
+
+    const latest = [...rows].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    expect(latest.map((row) => row.id)).toContain(preview.closing!.photo.id)
+    expect(preview.closing!.box).toEqual({ x: 0, y: 0, w: 100, h: 100 })
+    expect(preview.closing!.rows.map((row) => row.text)).toContain('Album créé avec EventSlide')
+    expect(preview.closing!.rows[0]!.text).toMatch(/^La dernière photo, à /)
+  })
+
+  it('has no such page when no photograph is big enough', () => {
+    expect(sized(640, 480).closing).toBeNull()
+  })
+
+  it('lays the names of the thanks page on lines, sorted, with no count and the unnamed last', () => {
+    const { draft, rows } = album()
+    const people = ['g1', 'g2', 'g3'] as unknown as GuestId[]
+    const plan = {
+      ...draft.plan,
+      photographers: people.map((guestId, i) => ({ guestId, photoCount: 9 - i })),
+    }
+    const preview = presentBookPages(
+      plan,
+      present(draft, rows, null).facts,
+      {
+        names: new Map([
+          [people[0]!, 'Zoé'],
+          [people[1]!, 'Émile'],
+        ]),
+        prompts: new Map(),
+        edits: emptyEdits(),
+      },
+      new FakeBookTextMeasurer(),
+    )
+
+    expect(preview.thanks.names).toEqual(['Émile', 'Zoé', 'un invité sans prénom'])
+    expect(preview.thanks.lines.map((line) => line.text).join(' ')).toBe(
+      'Émile, Zoé et un invité sans prénom',
+    )
   })
 })

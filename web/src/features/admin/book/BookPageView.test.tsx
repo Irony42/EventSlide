@@ -312,7 +312,7 @@ describe('BookPageView, the pages', () => {
     const preview = aBookPreview({ closingNotes: ['2 vidéos ne figurent pas dans ce livre'] })
     draw(preview, page(preview, 'thanks'))
     expect(screen.getByText(preview.thanks.heading)).toBeVisible()
-    expect(screen.getByText('Léa (3)')).toBeVisible()
+    expect(screen.getByText('Léa')).toBeVisible()
 
     draw(preview, page(preview, 'end'))
     expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
@@ -928,13 +928,13 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
       style: 'gazette',
       look: gazetteLook,
       gazette: GAZETTE,
-      thanks: { heading: 'Merci à 2 photographes', names: [{ name: 'Léa', photoCount: 12 }] },
+      thanks: { ...aBookPreview().thanks, heading: 'Merci à 2 photographes' },
       pages: [thanks, end],
     })
     const first = draw(preview, sheetOf(thanks))
     expect(screen.getByText('L’ours')).toBeVisible()
     expect(screen.getByText('Merci à 2 photographes')).toBeVisible()
-    expect(screen.getByText('Léa (12)')).toBeVisible()
+    expect(screen.getByText('Léa')).toBeVisible()
     expect(screen.getByText('Fabrication : EventSlide')).toBeVisible()
     first.unmount()
 

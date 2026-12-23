@@ -390,7 +390,7 @@ describe('La Gazette, page by page', () => {
     expect(credits.every((t) => t.text === 'Photo : Zoë, 21:47')).toBe(true)
   })
 
-  it('lists the photographers one to a line of a column: a name never leaves its count, nor breaks at a hyphen or a space', async () => {
+  it('lists the photographers one to a line of a column: a name never breaks at a hyphen or a space, and carries no count', async () => {
     const names = ['Mamie Jo', 'Jean-Michel Okafor-Lefèvre', 'Noor', 'Anne-Sophie de la Tour', 'Zoë']
     const input = await renderInputOf({
       photos: album(40),
@@ -408,13 +408,12 @@ describe('La Gazette, page by page', () => {
       },
       { strict: true, page },
     )
-    const items = lines.filter((line) => /\(\d+\)$/.test(line.text))
-
-    expect(items.length).toBeGreaterThanOrEqual(input.plan.photographers.length)
     for (const name of names) {
       const named = lines.filter((line) => line.text.includes(name.split(' ')[0]!.split('-')[0]!))
-      expect(named.every((line) => line.text.startsWith(name) && /\(\d+\)$/.test(line.text))).toBe(true)
+      expect(named.length).toBeGreaterThan(0)
+      expect(named.every((line) => line.text === name)).toBe(true)
     }
+    expect(lines.filter((line) => /\(\d+\)/.test(line.text))).toEqual([])
   })
 
   it.each(['fr', 'de', 'nl'] as const)('%s: the dotted leader of the contents starts after the label, never under it', async (language) => {

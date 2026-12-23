@@ -1,0 +1,43 @@
+/* A line the domain laid out: whole, whatever the face the browser has for it. */
+p.name {
+  overflow: visible;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.shade {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  background: linear-gradient(transparent, rgb(0 0 0 / 55%) 45%, rgb(0 0 0 / 78%));
+}
+
+/* The words of the foot, centred on the height of their box as in the PDF. */
+p.row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  white-space: pre-line;
+}
+
+.left {
+  text-align: start;
+}
+
+.center {
+  text-align: center;
+}
+
+.right {
+  text-align: end;
+}
+
+p.onPhoto {
+  color: rgb(255 255 255);
+}
+
+.toned {
+  filter: url('#rs-tone');
+}

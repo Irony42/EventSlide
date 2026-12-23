@@ -1,3 +1,4 @@
+import type { BookFocal } from '../../../domain/book/bookDraft'
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
 import type { Endpapers } from '../../../domain/book/bookEndpapers'
@@ -131,6 +132,36 @@ export interface CurveLook {
   readonly palette: Readonly<Record<CurveInk, string>>
 }
 
+/** The thanks page (spec 53, P8): the names on the lines the PDF sets them on. */
+export interface BookPreviewThanks {
+  readonly heading: string
+  /** The heading's place on the plain page; the other styles set theirs where they always did. */
+  readonly headingBox: PreviewBox
+  /** Sorted in the book's language, the guests without a name last; empty when no name is shown. */
+  readonly names: readonly string[]
+  /** Points. */
+  readonly size: number
+  readonly align: 'left' | 'center'
+  readonly lines: readonly { readonly text: string; readonly box: PreviewBox }[]
+}
+
+/** The last page (spec 53, P8), laid out by `closingPageOf`. Boxes in percent of the page. */
+export interface BookPreviewClosing {
+  readonly photo: BookPreviewPhoto
+  readonly contain: boolean
+  readonly focal: BookFocal | null
+  readonly box: PreviewBox
+  readonly foot: { readonly kind: 'shade' | 'paper'; readonly top: number }
+  readonly rows: readonly {
+    readonly text: string
+    readonly box: PreviewBox
+    readonly role: 'title' | 'body' | 'authors'
+    readonly size: number
+    readonly floor: number
+    readonly align: 'left' | 'center' | 'right'
+  }[]
+}
+
 export interface BookPreview {
   readonly style: BookStyle
   readonly colours: BookColours
@@ -217,11 +248,10 @@ export interface BookPreview {
   readonly hourFooter: boolean
   /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
-  readonly thanks: {
-    readonly heading: string
-    readonly names: readonly { readonly name: string; readonly photoCount: number }[]
-  }
+  readonly thanks: BookPreviewThanks
   readonly closingNotes: readonly string[]
+  /** Spec 53, P8: the last page as the photograph of the evening takes it; `null` when none is big enough. */
+  readonly closing: BookPreviewClosing | null
   /** The host's line of the last page, above the mention. */
   readonly endNote: { readonly text: string; readonly box: PreviewBox } | null
   /**

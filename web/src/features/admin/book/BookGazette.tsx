@@ -17,6 +17,7 @@ import {
   TRIM_PT,
   type SlotCaption,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
 import styles from './BookPageView.module.css'
 
 /**
@@ -414,9 +415,7 @@ export function Ours({
   readonly preview: BookPreviewDto
 }) {
   const { thanks } = preview
-  const joined = thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
   const heading = mm(12.6, 30, 184.8, 30)
-  const list = mm(12.6, 64, 184.8, 84)
   return (
     <>
       <Band box={mm(12.6, 12.6, 184.8, 9)} left={gazette.ours} right={null} />
@@ -427,20 +426,7 @@ export function Ours({
       >
         {thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['thanksList'], styles['gzLeft'])}
-        style={at(
-          list,
-          fitSize(
-            joined,
-            list,
-            Math.max(12, preview.look.minBodySize),
-            Math.max(7, preview.look.minBodySize),
-          ),
-        )}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
       <i className={styles['gzClose']} style={boxVars(mm(12.6, 156, 184.8, 1.2))} />
       <div
         className={cx(styles['text'], styles['gzColumns'], styles['gzTwo'])}

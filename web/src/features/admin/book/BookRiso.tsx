@@ -10,6 +10,7 @@ import {
   ptPct,
   type SlotCaption,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
 import styles from './BookPageView.module.css'
 
 /**
@@ -409,8 +410,6 @@ export function RisoThanks({
   readonly page: BookPreviewPageDto
 }) {
   void page
-  const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
-  const list = mm(14, 116, 182, 74)
   return (
     <>
       <DoubledTitle
@@ -425,12 +424,7 @@ export function RisoThanks({
       >
         {preview.thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['left'], styles['thanksList'])}
-        style={at(list, fitSize(joined, list, 11, 7))}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
     </>
   )
 }

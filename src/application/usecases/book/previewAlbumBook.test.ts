@@ -331,9 +331,9 @@ describe('previewAlbumBook', () => {
     it('thanks the photographers by name, and anonymously when names are off', async () => {
       world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
       seed({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
-      expect((await preview()).thanks).toEqual({
+      expect((await preview()).thanks).toMatchObject({
         heading: 'Merci à nos 1 photographes',
-        names: [{ name: 'Zoë', photoCount: 1 }],
+        names: ['Zoë'],
       })
       expect((await preview({ showAuthors: false })).thanks.heading).toBe(
         'Merci aux 1 photographes de la soirée',

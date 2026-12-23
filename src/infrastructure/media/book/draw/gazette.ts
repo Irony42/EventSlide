@@ -7,6 +7,7 @@ import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { drawColumns } from './columns'
 import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, placeOf, thanksHeading, type DrawContext, type Rect } from './context'
+import { drawThankedNames } from './ending'
 import { imageBox, imageFor } from './images'
 import { sheetBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -482,11 +483,10 @@ export const drawLetters = (ctx: DrawContext, first: boolean): void => {
 
 /** The last page but one: the thanks, then the masthead box ("l'ours") with its mentions in two columns. */
 export const drawOurs = (ctx: DrawContext): void => {
-  const { input, texts } = ctx
+  const { input } = ctx
   const words = input.texts.gazette
   sectionBand(ctx, at(ctx, 12.6, 12.6, 184.8, 9), words.ours, null)
   doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
-  const named = texts.photographers
   drawText(ctx, thanksHeading(ctx), at(ctx, 12.6, 30, 184.8, 30), {
     role: 'title',
     size: 28,
@@ -494,37 +494,8 @@ export const drawOurs = (ctx: DrawContext): void => {
     minSize: 14,
     color: input.colours.ink,
   })
-  // One photographer per line, in columns filled top to bottom. Each line is drawn whole (never wrapped), so a name
-  // and its count are never split, nor a compound name at its hyphen; the size is the one every line fits.
-  const items = named.map((p) => `${p.name} (${p.photoCount})`)
-  const list = at(ctx, 12.6, 64, 184.8, 84)
-  const gutter = G.gutter * MM
-  const max = body(ctx, 12)
-  const min = body(ctx, 7)
-  const gap = 3
-  const rowsAt = (size: number): number => Math.floor((list.h + gap) / (size * 1.25 + gap))
-  // Three columns; four, then five, for a very long guest list.
-  let columns: number
-  let cell = 0
-  let size = max
-  for (columns = 3; columns <= 5; columns += 1) {
-    cell = (list.w - gutter * (columns - 1)) / columns
-    size = max
-    for (const item of items) size = Math.min(size, sizeFitting(ctx, item, 'body', cell, max, min))
-    while (size > min && Math.ceil(items.length / columns) > rowsAt(size)) size -= 0.5
-    if (Math.ceil(items.length / columns) <= rowsAt(size)) break
-  }
-  const rows = Math.max(1, Math.ceil(items.length / columns))
-  items.forEach((item, i) => {
-    const column = Math.floor(i / rows)
-    drawText(ctx, item, { x: list.x + column * (cell + gutter), y: list.y + (i % rows) * (size * 1.25 + gap), w: cell, h: size * 1.25 + 2 }, {
-      role: 'body',
-      size,
-      color: input.colours.ink,
-      noBreak: true,
-      minSize: size,
-    })
-  })
+  // One name per line, in columns filled top to bottom (the domain's layout: a name is never split).
+  drawThankedNames(ctx)
   closingRule(ctx, at(ctx, 12.6, 156, 184.8, 1.2))
   drawColumns(ctx, [words.made, words.circulation], at(ctx, 12.6, 162, 184.8, 30), {
     role: 'body',

@@ -15,6 +15,7 @@ import type { PhotoId } from '../../../../domain/shared/ids'
 import { duotone, pixelsFor, prepareContain, type Prepared } from '../bookImages'
 import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { multiplied } from './blend'
+import { drawThankedNames } from './ending'
 import {
   MM,
   TRIM_PT,
@@ -615,9 +616,8 @@ export const drawFlatOpener = (ctx: DrawContext, chapter: PlanChapter): void => 
 
 /** The thanks: a giant "Thank you" printed twice, then the photographers. */
 export const drawDuotoneThanks = (ctx: DrawContext): void => {
-  const { input, texts } = ctx
+  const { input } = ctx
   drawDoubledTitle(ctx, input.texts.riso.thanks, mmBox(ctx, 14, 18, 182, 60), { big: 78, small: 40 })
-  const named = texts.photographers
   drawText(ctx, thanksHeading(ctx), mmBox(ctx, 14, 96, 182, 14), {
     role: 'title',
     size: 20,
@@ -625,14 +625,7 @@ export const drawDuotoneThanks = (ctx: DrawContext): void => {
     minSize: 12,
     color: input.colours.ink,
   })
-  drawText(ctx, named.map((p) => `${p.name} (${p.photoCount})`).join('  ·  '), mmBox(ctx, 14, 116, 182, 74), {
-    role: 'body',
-    size: 13.5,
-    fit: true,
-    minSize: 9,
-    color: input.colours.ink,
-    lineGap: 4,
-  })
+  drawThankedNames(ctx)
   drawFootMark(ctx)
 }
 

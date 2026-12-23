@@ -931,7 +931,15 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     hourSuffix: '\u00a0h',
   },
   completion: { kept: 3, total: 3, holes: false },
-  thanks: { heading: 'Merci à nos 1 photographes', names: [{ name: 'Léa', photoCount: 3 }] },
+  thanks: {
+    heading: 'Merci à nos 1 photographes',
+    headingBox: { x: 9, y: 9, w: 82, h: 12 },
+    names: ['Léa'],
+    size: 28,
+    align: 'left',
+    lines: [{ text: 'Léa', box: { x: 9, y: 24, w: 82, h: 6 } }],
+  },
+  closing: null,
   closingNotes: [],
   ...overrides,
 })

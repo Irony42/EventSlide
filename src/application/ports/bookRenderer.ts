@@ -29,6 +29,17 @@ export interface PageTexts {
 /** Which rendition the renderer draws from: the printer version wants the original's pixels where a box is big. */
 export type PhotoSource = 'display' | 'original'
 
+/** The photograph that closes the book (`closingPhotoOf`), with the words its line is made of. */
+export interface ClosingPhoto {
+  readonly id: PhotoId
+  readonly width: number
+  readonly height: number
+  /** `null` when names are off or the guest has none. */
+  readonly author: string | null
+  /** The hour it arrived, in the book's zone. */
+  readonly time: string
+}
+
 /**
  * Everything the renderer needs to draw a book and nothing else: **it decides nothing**. The plan
  * says what goes where; the style and the colours say how it looks; the texts and the bytes are
@@ -100,6 +111,8 @@ export interface BookRenderInput {
     readonly videosNote: string | null
     readonly voicesNote: string | null
     readonly extraMessagesNote: string | null
+    /** Spec 53, P8: absent or `null`, the last page holds no photograph. */
+    readonly lastPhoto?: ClosingPhoto | null
   }
 }
 

@@ -27,6 +27,10 @@ export const createPdfkitTextMeasurer = (): BookTextMeasurer => {
     return found
   }
   return {
+    bodyWidth(style, text, size) {
+      doc.font(faceOf(facesFor(style), 'body', text)).fontSize(size)
+      return doc.widthOfString(text)
+    },
     measure(r) {
       const key = JSON.stringify([r.style, r.role, r.text, r.size, r.floor, r.width, r.height, r.lineGap, r.noBreak, r.kicker, r.doubled])
       const hit = cache.get(key)

@@ -41,6 +41,7 @@ import {
   RisoTitle,
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
+import { ClosingPage, ThankedNames } from './BookEnding'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
@@ -470,26 +471,28 @@ function PlanPage({
       if (preview.look.completionPage) return <Completion preview={preview} />
       if (preview.style === 'gazette' && preview.gazette !== null)
         return <Ours gazette={preview.gazette} preview={preview} />
-      const list = page.boxes[1]!
-      const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
+      const { heading, headingBox } = preview.thanks
       return (
         <>
           <p
-            className={cx(styles['text'], styles['title'], styles['center'])}
-            style={at(page.boxes[0]!, fitSize(preview.thanks.heading, page.boxes[0]!, 20, 12))}
+            className={cx(styles['text'], styles['title'])}
+            style={at(headingBox, fitSize(heading, headingBox, 28, 12))}
           >
-            {preview.thanks.heading}
+            {heading}
           </p>
-          <p
-            className={cx(styles['text'], styles['body'], styles['center'], styles['thanksList'])}
-            style={at(list, fitSize(joined, list, body(12), body(7)))}
-          >
-            {joined}
-          </p>
+          <ThankedNames preview={preview} />
         </>
       )
     }
     case 'end':
+      if (preview.closing !== null)
+        return (
+          <ClosingPage
+            closing={preview.closing}
+            quality={context.quality}
+            toned={preview.style === 'riso'}
+          />
+        )
       if (preview.style === 'riso') return <RisoEnd preview={preview} />
       return (
         <>

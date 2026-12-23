@@ -426,10 +426,6 @@ p.authors {
   gap: calc(3 * var(--pt));
 }
 
-.thanksList {
-  line-height: 1.5;
-}
-
 /* ------------------------------------------------------------ Album noir -- */
 
 .mount {

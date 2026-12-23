@@ -1,3 +1,10 @@
+import { closingPageOf, closingPhotoOf } from '../../../domain/book/bookClosing'
+import {
+  layoutThanks,
+  THANKS_HEADING,
+  thankedItems,
+  thanksSpecOf,
+} from '../../../domain/book/bookThanks'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
@@ -54,6 +61,7 @@ import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
 import { measureBookFits } from './bookFits'
 import type {
   BookPreview,
+  BookPreviewClosing,
   BookPreviewPage,
   BookPreviewPhoto,
   BookTextOrigin,
@@ -336,13 +344,56 @@ export const presentBookPages = (
   const coverId = pickCoverPhoto(plan)!
   const thanked = plan.photographers.slice(0, MAX_THANKED).flatMap((p) => {
     const name = nameOf(p.guestId)
-    return name === null ? [] : [{ name, photoCount: p.photoCount }]
+    return name === null ? [] : [name]
   })
+  const thankedNames = thankedItems(
+    thanked,
+    Math.min(plan.photographers.length, MAX_THANKED),
+    language,
+  )
+  const thanksSpec = thanksSpecOf(style)
+  const thanksLayout = layoutThanks(thankedNames, language, thanksSpec, (text, size) =>
+    measurer.bodyWidth(options.style, text, size),
+  )
+
   const closingNotes = [
     videosNoteFor(videos, language),
     voices === 0 ? null : texts.voicesNotIncluded(voices),
     plan.extraMessages === 0 ? null : texts.extraMessages(plan.extraMessages),
   ].filter((note): note is string => note !== null)
+
+  // Spec 53, P8: the last page, from the same function and the same words as the PDF's.
+  const closingId = closingPhotoOf(plan, metaOf)
+  const closingOf = (id: PhotoId): BookPreviewClosing => {
+    const photo = previewPhoto(id)
+    const laid = closingPageOf(style, photo, {
+      goodbye: style.ours
+        ? texts.gazette.signoff
+        : style.mount === 'duotone'
+          ? texts.riso.bye
+          : null,
+      endNote: host.endNote,
+      endNoteRoom: hostBoxMm(options.style, 'endNote'),
+      notes: closingNotes.join('\n'),
+      credit: texts.ending.lastPhoto(photo.author, photo.time),
+      mention: texts.createdWith,
+    })
+    return {
+      photo,
+      contain: laid.contain,
+      focal: focalOf(host, id),
+      box: percentOf(laid.photo),
+      foot: { kind: laid.foot.kind, top: (laid.foot.top / 210) * 100 },
+      rows: laid.rows.map((row) => ({
+        text: row.text,
+        box: percentOf(row),
+        role: row.role,
+        size: row.size,
+        floor: row.floor,
+        align: row.align,
+      })),
+    }
+  }
 
   const shownCaptions = new Map<PhotoId, string>()
   for (const page of plan.pages) {
@@ -493,9 +544,14 @@ export const presentBookPages = (
         (thanked.length > 0
           ? texts.thanksTo(plan.photographers.length)
           : texts.thanksAnonymous(plan.photographers.length)),
-      names: thanked,
+      headingBox: percentOf(THANKS_HEADING.box),
+      names: thankedNames,
+      size: thanksLayout.size,
+      align: thanksSpec.align,
+      lines: thanksLayout.lines.map((line) => ({ text: line.text, box: percentOf(line) })),
     },
     closingNotes,
+    closing: closingId === null ? null : closingOf(closingId),
     endNote:
       host.endNote === null
         ? null

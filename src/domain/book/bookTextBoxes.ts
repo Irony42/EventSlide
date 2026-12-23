@@ -229,7 +229,8 @@ const thanksTitle = (style: BookStyle): TextSpec => {
     case 'collection':
       return { role: 'title', ...pct(70, 6), size: 18, floor: 12 }
     default:
-      return { role: 'title', ...textTemplateBox('thanks', 0), size: 20, floor: 12 }
+      // THANKS_HEADING of `bookThanks`.
+      return { role: 'title', ...mm(172, 26), size: 28, floor: 12 }
   }
 }
 

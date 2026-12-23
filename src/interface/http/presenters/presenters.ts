@@ -35,6 +35,7 @@ import type {
   PreparationItemDto,
   TestSessionDto,
   BookDraftDto,
+  BookPreviewClosingDto,
   BookPreviewDto,
   BookPreviewGazetteDto,
   BookPreviewRisoDto,
@@ -332,6 +333,13 @@ export const toBookPreviewDto = (
           tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
         },
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
+  closing:
+    preview.closing === null
+      ? null
+      : ({
+          ...preview.closing,
+          photo: toBookPreviewPhotoDto(slug, preview.closing.photo, draft),
+        } satisfies BookPreviewClosingDto),
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,

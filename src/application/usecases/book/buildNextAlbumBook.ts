@@ -1,3 +1,4 @@
+import { closingPhotoOf } from '../../../domain/book/bookClosing'
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
@@ -44,7 +45,7 @@ import type { EventId, GuestId, MissionId, PhotoId } from '../../../domain/share
 import type { JobFinishedHook } from '../notices/notifyJobDone'
 import type { AlbumBookRepository } from '../../ports/albumBookRepository'
 import type { BookChunk, BookFileSetResult, BookFileStore } from '../../ports/bookFileStore'
-import type { BookRenderer, PageTexts } from '../../ports/bookRenderer'
+import type { BookRenderer, ClosingPhoto, PageTexts } from '../../ports/bookRenderer'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { ClipJobRepository } from '../../ports/clipJobRepository'
 import type { Clock } from '../../ports/clock'
@@ -583,6 +584,24 @@ export const makeBuildNextAlbumBook = ({
       eventId,
       coverId,
     )
+    // Spec 53, P8: the last photograph of the evening, read from the plan being drawn (nothing of it is stored).
+    const lastId = closingPhotoOf(plan, rowAt)
+    const lastRow = lastId === null ? undefined : rowAt.get(lastId)
+    let lastPhoto: ClosingPhoto | null = null
+    if (lastRow !== undefined) {
+      const lastNames = await namesOf([lastRow.guestId])
+      const parts = localParts(lastRow.createdAt.getTime(), options.timeZone)
+      lastPhoto = {
+        id: lastRow.id,
+        width: lastRow.width,
+        height: lastRow.height,
+        author: textOrNull(
+          lastRow.guestId === null ? null : (lastNames.get(lastRow.guestId) ?? null),
+          DisplayName.maxLength,
+        ),
+        time: formatClock(parts.hour, parts.minute, options.language),
+      }
+    }
     const render = renderer.render({
       endpapers,
       plan,
@@ -638,6 +657,7 @@ export const makeBuildNextAlbumBook = ({
       printStopped: () => printDropped,
       closing: {
         videosNote: videosNoteFor(videos, options.language),
+        lastPhoto,
         voicesNote: voices === 0 ? null : texts.voicesNotIncluded(voices),
         extraMessagesNote:
           plan.extraMessages === 0 ? null : texts.extraMessages(plan.extraMessages),
