@@ -43,6 +43,8 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     const phone = await context.newPage()
     await signInAsHost(phone, app)
     await phone.goto(app.url(`/admin/events/${event.slug}/book`))
+    // The page-by-page editor is one of the gestures of the « … » menu.
+    await phone.getByRole('button', { name: fr.admin.bookMore }).click()
     await phone.getByRole('button', { name: e.open }).click()
     await expect(phone.getByRole('heading', { name: e.proofTitle })).toBeVisible()
 

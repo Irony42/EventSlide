@@ -32,6 +32,8 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   await expect(host.getByTestId('moderation-card')).toHaveCount(1)
 
   await host.goto(app.url(`/admin/events/${event.slug}/book`))
+  // The page-by-page editor is one of the gestures of the « … » menu.
+  await host.getByRole('button', { name: fr.admin.bookMore }).click()
   await host.getByRole('button', { name: e.open }).click()
   await expect(host.getByRole('heading', { name: e.proofTitle })).toBeVisible()
 
