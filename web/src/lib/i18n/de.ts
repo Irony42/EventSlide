@@ -37,7 +37,7 @@ export const de: UiText = {
   join: {
     title: 'Der Feier beitreten',
     codeLabel: 'Code der Feier',
-    codeHint: 'Sechs Zeichen, sie stehen auf der Karte oder beim QR-Code.',
+    codeHint: 'Der Code, der auf der Karte oder auf dem Bildschirm steht.',
     nameLabel: 'Ihr Vorname',
     nameHint: 'Er erscheint unter Ihren Fotos. Sie können das Feld auch leer lassen.',
     submit: 'Beitreten',
@@ -1101,6 +1101,13 @@ export const de: UiText = {
       }),
     empty: 'Im Moment gibt es nichts freizugeben.',
     emptyHint: 'Neue Fotos erscheinen hier automatisch.',
+    introAuto: 'Fotos gehen direkt auf den Bildschirm.',
+    introAutoHeld: 'Ohne Freigabe: sichtbar ab der Enthüllung.',
+    introAutoMessages: 'Nachrichten werden ohne Ihre Freigabe veröffentlicht.',
+    modeSettingLink: 'Ändern',
+    modeSettingName: 'Moderation ändern',
+    emptyHintAuto:
+      'Neue Fotos werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
     publish: 'Freigeben',
     reject: 'Ablehnen',
     hide: 'Vom Bildschirm nehmen',
@@ -1237,6 +1244,8 @@ export const de: UiText = {
       }),
     messagesEmpty: 'Im Moment ist nichts zu prüfen.',
     messagesEmptyHint: 'Die Zeilen Ihrer Gäste erscheinen hier automatisch.',
+    messagesEmptyHintAuto:
+      'Neue Nachrichten werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
     messagePublished: (author: string) => `Nachricht von ${author} veröffentlicht.`,
     messageRejected: (author: string) => `Nachricht von ${author} abgelehnt.`,
     messageHidden: (author: string) => `Nachricht von ${author} vom Bildschirm genommen.`,
@@ -1880,6 +1889,9 @@ export const de: UiText = {
     templateNone: 'Ohne Vorlage',
     templateNoneSummary:
       'Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; unbegrenzte Aufbewahrung.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; automatische Löschung ${retention}, das Maximum Ihres Bereichs.`,
+    templateRetentionCapNote: 'das Maximum Ihres Bereichs',
     templateChanges: 'Diese Vorlage stellt ein:',
     templatePreviewSample: 'Ihre Veranstaltung',
     templateClipsOn: 'Videos erlaubt',
@@ -2890,7 +2902,7 @@ export const de: UiText = {
     statusHidden: 'Vom Bildschirm genommen',
     copyId: 'Kennung kopieren',
     idCopied: 'Kennung kopiert.',
-    copyFailed: 'Kopieren nicht möglich: Markieren Sie die Kennung von Hand.',
+    copyFailed: (id: string) => `Kopieren nicht möglich. Kennung: ${id}`,
     openMessages: 'Nachrichten moderieren',
     onWall: (count: number) => `${t.number(count)} auf dem Bildschirm`,
   },
@@ -4679,12 +4691,18 @@ export const de: UiText = {
     textCount: (used, max) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Ideen',
     /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Torte', 'Reden', 'Eröffnungstanz', 'Buffet eröffnet', 'Letztes Lied'],
+    ideas: [
+      { label: 'Torte', text: 'Jetzt kommt die Torte!' },
+      { label: 'Reden', text: 'Jetzt sind die Reden dran!' },
+      { label: 'Eröffnungstanz', text: 'Es ist Zeit für den Eröffnungstanz!' },
+      { label: 'Buffet eröffnet', text: 'Das Buffet ist eröffnet, greifen Sie zu!' },
+      { label: 'Letztes Lied', text: 'Und jetzt das letzte Lied des Abends!' },
+    ],
     /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
     ideasDiscreet: [
-      'Das Buffet ist eröffnet',
-      'Der Fotobooth wartet auf Sie',
-      'Letzte Runde an der Bar',
+      { label: 'Buffet', text: 'Das Buffet ist eröffnet' },
+      { label: 'Fotobooth', text: 'Der Fotobooth wartet auf Sie' },
+      { label: 'Bar', text: 'Letzte Runde an der Bar' },
     ],
     time: 'Uhrzeit',
     timeHint: 'Leer lassen, um „Jetzt starten“ zu nutzen.',
@@ -5945,6 +5963,7 @@ export const de: UiText = {
       sending: 'Wird gesendet…',
       sent: 'Foto gesendet. Schauen Sie auf den Bildschirm der Person, die den Test durchführt: Sie können diese Seite schließen.',
       joining: 'Test wird geöffnet…',
+      noLink: 'Für den Test scannen Sie mit diesem Handy den QR-Code auf der Testseite.',
       retry: 'Erneut versuchen',
     },
   },
