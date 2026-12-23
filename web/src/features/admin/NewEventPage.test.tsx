@@ -8,6 +8,7 @@ import { de } from '../../lib/i18n/de'
 import { fr } from '../../lib/i18n/fr'
 import {
   aClientLimits,
+  aSessionUser,
   anAbout,
   anEventDto,
   fakeApi,
@@ -450,6 +451,8 @@ describe('NewEventPage: a client’s limits', () => {
         }),
       ),
       myLimits: vi.fn(async () => ({ clients })),
+      // The page is only reached signed in.
+      session: vi.fn(async () => ({ authenticated: true as const, user: aSessionUser() })),
     })
 
   it('warns before the form, not after the refusal, when a ceiling is close', async () => {
@@ -530,12 +533,51 @@ describe('NewEventPage: a client’s limits', () => {
     expect(screen.queryByRole('button', { name: fr.admin.create })).toBeNull()
   })
 
+  const thirtyDays = () =>
+    aClientLimits({ ceilings: { ...aClientLimits().ceilings, maxRetentionDays: 30 } })
+  const noTemplate = () => screen.getByRole('radio', { name: fr.admin.templateNone })
+
+  it('announces on the template cards the retention the client’s ceiling leaves', async () => {
+    renderPage(onBox([thirtyDays()]))
+
+    await waitFor(() =>
+      expect(noTemplate()).toHaveAccessibleDescription(
+        fr.admin.templateNoneSummaryCapped(fr.admin.retentionDays(30)),
+      ),
+    )
+  })
+
+  it('announces the templates as written to the operator, whose events take no client’s ceiling', async () => {
+    const api = {
+      ...onBox([thirtyDays()]),
+      session: vi.fn(async () => ({
+        authenticated: true as const,
+        user: aSessionUser({ canOperateSite: true }),
+      })),
+    }
+
+    renderPage(api)
+
+    await waitFor(() => expect(screen.getByText(fr.admin.templateNoneSummary)).toBeVisible())
+  })
+
+  it('claims no duration when the account’s limits could not be read', async () => {
+    const api = { ...onBox([]), myLimits: vi.fn(async () => Promise.reject(new Error('offline'))) }
+
+    renderPage(api)
+
+    await waitFor(() => expect(api.myLimits).toHaveBeenCalled())
+    await flushPromises()
+    expect(screen.getByText(fr.admin.templateNoneSummary)).not.toBeVisible()
+  })
+
   it('is the form it always was on a box with no client space', async () => {
     const api = fakeApi()
 
     renderPage(api)
 
     expect(screen.getByLabelText(fr.admin.eventName)).toBeVisible()
+    await waitFor(() => expect(screen.getByText(fr.admin.templateNoneSummary)).toBeVisible())
     expect(api.myLimits).not.toHaveBeenCalled()
   })
 })

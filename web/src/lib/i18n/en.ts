@@ -1786,6 +1786,9 @@ export const en: UiText = {
     templateNone: 'No template',
     templateNoneSummary:
       'Default settings: every photo approved before it reaches the screen, kept indefinitely.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Default settings: every photo approved before it reaches the screen, deleted automatically ${retention}, the most your space allows.`,
+    templateRetentionCapNote: 'the most your space allows',
     templateChanges: 'This template sets:',
     templatePreviewSample: 'Your event',
     templateClipsOn: 'Videos allowed',

@@ -4,6 +4,7 @@ import {
   EVENT_TEMPLATE_PATCHES,
   type TemplatePatch,
   templateModerationLine,
+  templateRetentionLine,
   templateSummary,
   templateTheme,
   templateWarning,
@@ -350,5 +351,27 @@ describe('templateTheme', () => {
 
   it('hands the preview nothing for "Sans modèle", which sets no theme', () => {
     expect(templateTheme(null)).toBeNull()
+  })
+})
+
+describe('the retention a card announces to an account with a ceiling', () => {
+  const capped = (days: number): string =>
+    `${fr.admin.retention} : ${fr.admin.retentionDays(days)}, ${fr.admin.templateRetentionCapNote}`
+  const plain = (days: number): string => `${fr.admin.retention} : ${fr.admin.retentionDays(days)}`
+
+  // The cases of `ClientCeilings.clampRetention` (src/domain/clients/clientCeilings.ts), which is the rule.
+  it.each([
+    ['shortens a longer template to the ceiling, and says whose limit it is', 90, 30, capped(30)],
+    ['gives "keep for ever" the ceiling too', null, 30, capped(30)],
+    ['leaves a template at the ceiling as it is', 30, 30, plain(30)],
+    ['never lengthens a shorter template', 30, 90, plain(30)],
+    ['changes nothing without a ceiling', 90, null, plain(90)],
+    ['keeps "for ever" without a ceiling', null, null, fr.admin.retentionUnlimited],
+  ] as const)('%s', (_rule, requested, cap, line) => {
+    expect(templateRetentionLine(requested, fr, cap)).toBe(line)
+  })
+
+  it('is the line the summary of a template carries', () => {
+    expect(templateSummary(EVENT_TEMPLATE_PATCHES.wedding, fr, 30)).toContain(capped(30))
   })
 })

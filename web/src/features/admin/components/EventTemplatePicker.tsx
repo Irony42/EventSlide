@@ -5,8 +5,10 @@ import {
   EVENT_TEMPLATE_KEYS,
   EVENT_TEMPLATE_PATCHES,
   templateModerationLine,
+  templateRetentionLine,
   templateSummary,
   templateWarning,
+  type RetentionCap,
 } from '../eventTemplates'
 import { TemplateThemePreview } from './TemplateThemePreview'
 import styles from './EventTemplatePicker.module.css'
@@ -54,15 +56,27 @@ export interface EventTemplatePickerProps {
   readonly value: EventTemplateKey | null
   readonly disabled: boolean
   readonly onChange: (value: EventTemplateKey | null) => void
+  /** The account's ceiling on retention, which the cards announce instead of the template's figure. */
+  readonly retentionCap?: RetentionCap
 }
 
 const NONE = 'none'
 
-export function EventTemplatePicker({ value, disabled, onChange }: EventTemplatePickerProps) {
+export function EventTemplatePicker({
+  value,
+  disabled,
+  onChange,
+  retentionCap = null,
+}: EventTemplatePickerProps) {
   const t = useTranslations()
   // One prefix per mounted picker, so two on a page cannot collide on an id.
   const prefix = useId()
   const describedBy = (key: string): string => `${prefix}-${key}`
+  // While the ceiling is unknown the sentences that carry a duration keep their place, so nothing
+  // moves when the answer lands, but are neither shown nor read out: they may not be true.
+  const cap = retentionCap === 'unknown' ? null : retentionCap
+  const pending = retentionCap === 'unknown'
+  const unsaid = { className: styles['pending'], 'aria-hidden': true } as const
 
   return (
     <fieldset className={styles['group']}>
@@ -85,7 +99,11 @@ export function EventTemplatePicker({ value, disabled, onChange }: EventTemplate
         </label>
         <div className={styles['details']}>
           <p className={styles['summary']} id={describedBy(NONE)}>
-            {t.admin.templateNoneSummary}
+            <span {...(pending ? unsaid : {})}>
+              {cap === null
+                ? t.admin.templateNoneSummary
+                : t.admin.templateNoneSummaryCapped(t.admin.retentionDays(cap))}
+            </span>
           </p>
           <TemplateThemePreview template={null} />
         </div>
@@ -95,6 +113,9 @@ export function EventTemplatePicker({ value, disabled, onChange }: EventTemplate
         const warning = templateWarning(EVENT_TEMPLATE_PATCHES[key], t)
         // The moderation line is said once, first, for every template: it is the line a host compares.
         const { moderation: _moderation, ...otherChanges } = EVENT_TEMPLATE_PATCHES[key]
+        const { retentionDays } = otherChanges
+        const retention =
+          retentionDays === undefined ? null : templateRetentionLine(retentionDays, t, cap)
 
         return (
           <div key={key} className={styles['choice']}>
@@ -126,8 +147,10 @@ export function EventTemplatePicker({ value, disabled, onChange }: EventTemplate
                   <li className={styles['moderation']}>
                     {templateModerationLine(EVENT_TEMPLATE_PATCHES[key], t)}
                   </li>
-                  {templateSummary(otherChanges, t).map((line) => (
-                    <li key={line}>{line}</li>
+                  {templateSummary(otherChanges, t, cap).map((line) => (
+                    <li key={line} {...(pending && line === retention ? unsaid : {})}>
+                      {line}
+                    </li>
                   ))}
                 </ul>
 

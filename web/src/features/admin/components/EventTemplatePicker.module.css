@@ -117,3 +117,8 @@
   color: var(--text-primary);
   font-weight: 600;
 }
+
+/* A duration nobody can vouch for yet: it holds its place and is not shown. */
+.pending {
+  visibility: hidden;
+}

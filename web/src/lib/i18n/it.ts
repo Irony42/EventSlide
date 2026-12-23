@@ -1831,6 +1831,9 @@ export const it: UiText = {
     templateNone: 'Senza modello',
     templateNoneSummary:
       'Impostazioni predefinite: ogni foto approvata prima dello schermo, conservazione illimitata.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Impostazioni predefinite: ogni foto approvata prima dello schermo, eliminazione automatica ${retention}, il massimo del suo spazio.`,
+    templateRetentionCapNote: 'il massimo del suo spazio',
     templateChanges: 'Questo modello imposta:',
     templatePreviewSample: 'Il tuo evento',
     templateClipsOn: 'Video consentiti',

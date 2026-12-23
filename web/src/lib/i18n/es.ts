@@ -1852,6 +1852,9 @@ export const es: UiText = {
     templateNone: 'Sin plantilla',
     templateNoneSummary:
       'Ajustes por defecto: cada foto se aprueba antes de llegar a la pantalla, conservación ilimitada.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Ajustes por defecto: cada foto se aprueba antes de llegar a la pantalla, eliminación automática ${retention}, el máximo de su espacio.`,
+    templateRetentionCapNote: 'el máximo de su espacio',
     templateChanges: 'Esta plantilla ajusta:',
     templatePreviewSample: 'Su evento',
     templateClipsOn: 'Vídeos permitidos',

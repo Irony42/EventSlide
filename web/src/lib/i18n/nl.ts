@@ -1290,6 +1290,9 @@ export const nl: UiText = {
     templateNone: 'Geen sjabloon',
     templateNoneSummary:
       'Standaardinstellingen: elke foto wordt eerst goedgekeurd, onbeperkt bewaard.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Standaardinstellingen: elke foto wordt eerst goedgekeurd, automatisch verwijderd ${retention}, het maximum van je omgeving.`,
+    templateRetentionCapNote: 'het maximum van je omgeving',
     templateChanges: 'Dit sjabloon stelt in:',
     templatePreviewSample: 'Jouw evenement',
     templateClipsOn: 'Video’s toegestaan',
