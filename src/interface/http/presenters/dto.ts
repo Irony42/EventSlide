@@ -2832,9 +2832,15 @@ export interface BookPreviewFrontCoverDto {
   readonly frames: readonly BookPreviewCoverBoxDto[]
 }
 
+/** A photograph of the roll or of the back cover, with the points it is cropped on, as `cover.focal` and `autoFocal`. */
+export interface BookPreviewCoverPhotoDto extends BookPreviewPhotoDto {
+  readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly autoFocal?: { readonly x: number; readonly y: number } | null
+}
+
 /** The back cover's photograph, and the boxes it moves: the title, or the list or date beside it. */
 export interface BookPreviewBackCoverDto {
-  readonly photo: BookPreviewPhotoDto
+  readonly photo: BookPreviewCoverPhotoDto
   readonly layout: {
     readonly photo: BookPreviewCoverBoxDto
     readonly title: BookPreviewCoverBoxDto | null
@@ -2907,7 +2913,7 @@ export interface BookPreviewDto {
     readonly subtitle: string
     readonly photo: BookPreviewPhotoDto
     readonly front: BookPreviewFrontCoverDto | null
-    readonly roll: readonly BookPreviewPhotoDto[]
+    readonly roll: readonly BookPreviewCoverPhotoDto[]
     readonly back: BookPreviewBackCoverDto | null
     /** The host's crop of the cover photograph; `null`: `autoFocal`. */
     readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null

@@ -196,15 +196,25 @@ function BackPhoto({
   const { look } = context.preview
   const { photo } = back
   const box = back.layout.photo
-  if (look.mount === 'corners') return <Mount id={photo.id} url={urlOf(context, photo)} box={box} />
+  const aim = aimStyle(photo, box, 1, aimFor(photo))
+  if (look.mount === 'corners')
+    return <Mount id={photo.id} url={urlOf(context, photo)} box={box} aim={aim} />
+  // A Polaroid holds its photograph whole: only the host's own crop applies to it.
   if (look.mount === 'polaroid')
     return (
-      <PolaroidPhoto context={context} photo={photo} slot={box} caption={null} mission={null} />
+      <PolaroidPhoto
+        context={context}
+        photo={photo}
+        slot={box}
+        caption={null}
+        mission={null}
+        focal={photo.focal ?? null}
+      />
     )
   return (
     <img
       className={styles['photo']}
-      style={boxVars(box)}
+      style={{ ...boxVars(box), ...aim }}
       src={urlOf(context, photo)}
       alt=""
       loading="lazy"
@@ -343,7 +353,13 @@ function BackCover({ context }: { readonly context: Context }) {
       </>
     )
   if (preview.look.cover === 'duotone')
-    return <RisoBack preview={preview} url={back === null ? null : urlOf(context, back.photo)} />
+    return (
+      <RisoBack
+        preview={preview}
+        url={back === null ? null : urlOf(context, back.photo)}
+        aim={back === null ? {} : aimStyle(back.photo, back.layout.photo, 1, aimFor(back.photo))}
+      />
+    )
   const box = { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)

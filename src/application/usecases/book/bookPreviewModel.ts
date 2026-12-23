@@ -17,6 +17,12 @@ import type { PhotoId } from '../../../domain/shared/ids'
 
 /** The view model of the book preview (spec 26, spec 47): what `presentBookPages` says and the browser draws. */
 
+/** A photograph a cover crops beside the cover photograph: the points it is cropped on, as `cover.focal` and `autoFocal`. */
+export interface BookPreviewCoverPhoto extends BookPreviewPhoto {
+  readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly autoFocal: { readonly x: number; readonly y: number } | null
+}
+
 /** Where a text of the book comes from: the book's own words, the programme of the evening, or the host's hand. */
 export type BookTextOrigin = 'auto' | 'programme' | 'host'
 
@@ -214,9 +220,12 @@ export interface BookPreview {
     /** Spec 53, P11: the style's own front cover where it changed, `null` for the others. */
     readonly front: FrontCoverLayout | null
     /** The frames of the roll of film, in order of arrival. */
-    readonly roll: readonly BookPreviewPhoto[]
+    readonly roll: readonly BookPreviewCoverPhoto[]
     /** The photograph of the back cover and where it goes; `null` when the back shows none. */
-    readonly back: { readonly photo: BookPreviewPhoto; readonly layout: BackCoverLayout } | null
+    readonly back: {
+      readonly photo: BookPreviewCoverPhoto
+      readonly layout: BackCoverLayout
+    } | null
     /** The host's crop of the cover photograph, `null` when they set none. */
     readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     /** Spec 53, P2: the point a cover that crops its photograph uses when `focal` is `null`. */

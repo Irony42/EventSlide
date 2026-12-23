@@ -36,6 +36,7 @@ import type {
   TestSessionDto,
   BookDraftDto,
   BookPreviewClosingDto,
+  BookPreviewCoverPhotoDto,
   BookPreviewDto,
   BookPreviewGuestbookPlainDto,
   BookPreviewGazetteDto,
@@ -196,6 +197,7 @@ import type { EventStats } from '../../../application/usecases/stats/getEventSta
 import type { AlbumBookState } from '../../../application/usecases/book/getAlbumBook'
 import type {
   BookPreview,
+  BookPreviewCoverPhoto,
   BookPreviewPhoto,
 } from '../../../application/usecases/book/previewAlbumBook'
 import { canDeleteWithoutConfirmation, type AlbumExport } from '../../../domain/exports/albumExport'
@@ -316,6 +318,12 @@ const toBookPreviewPhotoDto = (
   displayUrl: mediaUrl(slug, photo.id, DISPLAY_VARIANT.photo),
 })
 
+const toCoverPhotoDto = (
+  slug: string,
+  { focal, autoFocal, ...photo }: BookPreviewCoverPhoto,
+  draft: boolean,
+): BookPreviewCoverPhotoDto => ({ ...toBookPreviewPhotoDto(slug, photo, draft), focal, autoFocal })
+
 /**
  * `fits`, `textOrigins` and the page ids belong to a draft (spec 47): the automatic preview does not send them, the draft
  * preview (`draft: true`) does.
@@ -344,12 +352,12 @@ export const toBookPreviewDto = (
     ...preview.cover,
     photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft),
     front: preview.cover.front satisfies BookPreviewFrontCoverDto | null,
-    roll: preview.cover.roll.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
+    roll: preview.cover.roll.map((photo) => toCoverPhotoDto(slug, photo, draft)),
     back:
       preview.cover.back === null
         ? null
         : ({
-            photo: toBookPreviewPhotoDto(slug, preview.cover.back.photo, draft),
+            photo: toCoverPhotoDto(slug, preview.cover.back.photo, draft),
             layout: {
               ...preview.cover.back.layout,
               photo: preview.cover.back.layout.photo satisfies BookPreviewCoverBoxDto,

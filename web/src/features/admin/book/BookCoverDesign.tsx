@@ -6,7 +6,7 @@ import type {
   BookPreviewFrontCoverDto,
   BookPreviewPhotoDto,
 } from '../../../lib/api/dto'
-import { fitSize, polaroidRotation, ptPct } from './bookGeometry'
+import { aimFor, aimStyle, fitSize, polaroidRotation, ptPct } from './bookGeometry'
 import { Mount } from './BookNoir'
 import page from './BookPageView.module.css'
 import styles from './BookCoverDesign.module.css'
@@ -149,7 +149,7 @@ function Roll({
           <img
             key={photo.id}
             className={styles['frame']}
-            style={boxVars(frame)}
+            style={{ ...boxVars(frame), ...aimStyle(photo, frame, 1, aimFor(photo)) }}
             src={urlOf(photo)}
             alt=""
             loading="lazy"
@@ -198,13 +198,21 @@ export function DesignedCover({
         <>
           <i className={page['cloth']} />
           {layout.photo === null ? null : (
-            <Mount id={cover.photo.id} url={urlOf(cover.photo)} box={layout.photo} />
+            <Mount
+              id={cover.photo.id}
+              url={urlOf(cover.photo)}
+              box={layout.photo}
+              aim={aimStyle(cover.photo, layout.photo, 1, aimFor(cover))}
+            />
           )}
         </>
       ) : layout.photo === null ? null : (
         <img
           className={styles['photo']}
-          style={boxVars(layout.photo)}
+          style={{
+            ...boxVars(layout.photo),
+            ...aimStyle(cover.photo, layout.photo, 1, aimFor(cover)),
+          }}
           src={urlOf(cover.photo)}
           alt=""
           loading="lazy"

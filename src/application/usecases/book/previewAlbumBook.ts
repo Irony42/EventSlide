@@ -38,6 +38,7 @@ export type {
   BookPreview,
   BookPreviewGazette,
   BookPreviewPage,
+  BookPreviewCoverPhoto,
   BookPreviewPhoto,
   BookPreviewRiso,
   BookTextOrigin,

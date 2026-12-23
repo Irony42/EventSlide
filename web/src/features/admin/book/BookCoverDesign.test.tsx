@@ -162,3 +162,47 @@ describe('the back cover (spec 53, P11)', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 })
+
+describe('the covers crop on the points the PDF uses (spec 53, P2 and P11)', () => {
+  const base = aBookPreview()
+  const TOP = { x: 0.5, y: 0 }
+  const tall = (id: string) => aPreviewPhoto(id, { width: 1000, height: 4000 })
+  const positions = (container: HTMLElement) =>
+    [...container.querySelectorAll('img')].map((img) => img.style.objectPosition)
+
+  it.each(['classic', 'noir'] as const)('aims the %s front cover photograph', (kind) => {
+    const cover = { front: front(kind), photo: tall('c1'), autoFocal: TOP }
+
+    expect(positions(draw(withCover(cover), 'cover').container)).toEqual(['50% 0%'])
+  })
+
+  it('aims each photograph of the roll, the host’s point before the automatic one', () => {
+    const roll = [
+      { ...tall('a'), autoFocal: TOP },
+      { ...tall('b'), autoFocal: TOP, focal: { x: 0.5, y: 1 } },
+      tall('c'),
+    ]
+    const { container } = draw(withCover({ front: front('planche'), roll }), 'cover')
+
+    expect(positions(container)).toEqual(['50% 0%', '50% 100%', ''])
+  })
+
+  it.each([
+    ['plain', 'none'],
+    ['plain', 'corners'],
+    ['duotone', 'duotone'],
+  ] as const)('aims the back photograph of a %s cover mounted as %s', (cover, mount) => {
+    const preview = aBookPreview({
+      look: { ...base.look, cover, mount },
+      cover: {
+        ...base.cover,
+        back: {
+          photo: { ...tall('last'), autoFocal: TOP },
+          layout: { photo: box(18), title: null, aside: null },
+        },
+      },
+    })
+
+    expect(positions(draw(preview, 'back').container)).toContain('50% 0%')
+  })
+})

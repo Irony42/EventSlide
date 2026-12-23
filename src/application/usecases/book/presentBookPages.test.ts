@@ -791,3 +791,35 @@ describe('presentBookPages, the covers (spec 53, P11)', () => {
     expect(preview.cover).toMatchObject({ front: null, roll: [], back: null })
   })
 })
+
+describe('presentBookPages, the points the covers crop on (spec 53, P2 and P11)', () => {
+  const shown = (edits: BookEdits | null = null) => {
+    const { draft, input } = draftCase(40, 'planche', { includeGuestbook: false })
+    const autoFocals = new Map(input.photos.map((row) => [row.id, { x: 0.9, y: 0.9 }]))
+    const { facts } = present(draft, input.photos, null)
+    return presentBookPages(
+      draft.plan,
+      { ...facts, autoFocals },
+      { names: new Map(), prompts: new Map(), edits },
+      new FakeBookTextMeasurer(),
+    ).cover
+  }
+
+  it('sends the tempered automatic point with the roll and the back photograph', () => {
+    const cover = shown()
+
+    for (const photo of [...cover.roll, cover.back!.photo]) {
+      expect(photo.focal).toBeNull()
+      expect(photo.autoFocal).toEqual({ x: 0.7, y: 0.5 })
+    }
+  })
+
+  it('sends the host’s own point for them', () => {
+    const { roll, back } = shown()
+    const focal = { [roll[0]!.id]: { x: 0.1, y: 0.2 }, [back!.photo.id]: { x: 0.3, y: 0.4 } }
+    const hosted = shown({ ...emptyEdits(), focal })
+
+    expect(hosted.roll[0]!.focal).toEqual({ x: 0.1, y: 0.2 })
+    expect(hosted.back!.photo.focal).toEqual({ x: 0.3, y: 0.4 })
+  })
+})

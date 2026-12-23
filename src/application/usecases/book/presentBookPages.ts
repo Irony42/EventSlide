@@ -71,6 +71,7 @@ import { plainMeasureOf } from './bookPlainMeasure'
 import type {
   BookPreview,
   BookPreviewClosing,
+  BookPreviewCoverPhoto,
   BookPreviewPage,
   BookPreviewPhoto,
   BookTextOrigin,
@@ -195,6 +196,13 @@ export const presentBookPages = (
       selectionNumber: numbers.selectionNumbers[id]!,
     }
   }
+
+  // Spec 53, P2 and P11: the covers crop their other photographs on the points the PDF does.
+  const croppedPhoto = (id: PhotoId): BookPreviewCoverPhoto => ({
+    ...previewPhoto(id),
+    focal: focalOf(host, id),
+    autoFocal: usedFocal(null, facts.autoFocals.get(id), false),
+  })
 
   // Spec 49: the endpapers, from the published photographs the book may show (the host's removals are out of it).
   const removedByHost = new Set<PhotoId>(edits.removedPhotos)
@@ -523,11 +531,11 @@ export const presentBookPages = (
           : pdfSafeText(cover.subtitle, 80),
       photo: previewPhoto(coverId),
       front: frontCoverLayoutOf(style),
-      roll: coverPhotos.roll.map(previewPhoto),
+      roll: coverPhotos.roll.map(croppedPhoto),
       back:
         backLayout === null || coverPhotos.back === null
           ? null
-          : { photo: previewPhoto(coverPhotos.back), layout: backLayout },
+          : { photo: croppedPhoto(coverPhotos.back), layout: backLayout },
       focal: focalOf(host, coverId),
       autoFocal: usedFocal(null, facts.autoFocals.get(coverId), false),
     },

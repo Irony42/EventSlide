@@ -3398,7 +3398,8 @@ reachable by a guest or the public, and nothing in them names a path.
 
 The preview's `cover` is `title`, `subtitle`, `photo` and, since spec 53, `front` (the geometry of the style's own front cover
 where it changed), `roll` (the photographs of the roll of film, at most twelve) and `back` (`{ photo, layout }`, the back
-cover's photograph); each is `null` or empty when not drawn.
+cover's photograph); each is `null` or empty when not drawn. Every photograph of `roll` and `back` carries `focal` and `autoFocal`,
+the points it is cropped on, as `cover` does.
 
 Refusals of `POST`: `400 request.invalid` (or `book.titleEmpty` / `book.titleTooLong` / `book.subtitleTooLong`),
 `401`, `404 event.notFound` (not a member, or taken down by the operator), `403 client.suspended`,
