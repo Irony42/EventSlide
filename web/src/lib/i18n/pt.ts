@@ -529,8 +529,7 @@ export const pt: UiText = {
     empty: 'Nada para aprovar por enquanto.',
     emptyHint: 'As novas fotos chegam aqui automaticamente.',
     introAuto: 'As fotos vão direto para o telão.',
-    introAutoHeld:
-      'As fotos são publicadas sem aprovação: elas vão aparecer no telão na revelação.',
+    introAutoHeld: 'Sem aprovação: no telão na revelação.',
     introAutoMessages: 'Os recados são publicados sem esperar a sua aprovação.',
     modeSettingLink: 'Ajustar',
     modeSettingName: 'Ajustar a moderação',

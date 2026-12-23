@@ -200,6 +200,59 @@ describe('GuestTestPage', () => {
     expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('the-secret-key')
   })
 
+  it.each(['guestToken.malformed', 'guestToken.badSignature'])(
+    'asks for a fresh scan, and keeps no key, once the access is dead (%s)',
+    async (code) => {
+      const api = fakeApi({
+        uploadPhotos: vi.fn(async () => {
+          throw new ApiError(401, code)
+        }),
+      })
+      render('/e/camille/test?test=k', api)
+      await pick(photo())
+
+      expect((await screen.findByRole('alert')).textContent).toBe(fr.preparation.guest.noLink)
+      expect(screen.queryByRole('button', { name: fr.preparation.guest.retry })).toBeNull()
+      expect(window.sessionStorage.length).toBe(0)
+    },
+  )
+
+  it('forgets the key when one file’s refusal says the link is over', async () => {
+    const api = fakeApi({
+      uploadPhotos: vi.fn(async () => ({
+        results: [{ index: 0, status: 'rejected' as const, code: 'preparation.testTokenInvalid' }],
+      })),
+    })
+    render('/e/camille/test?test=the-key', api)
+    await pick(photo())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      fr.errors['preparation.testTokenInvalid'],
+    )
+    expect(window.sessionStorage.getItem('eventslide.guestTest.camille')).not.toContain('the-key')
+  })
+
+  it('erases the stale key it finds on a reload', () => {
+    window.sessionStorage.setItem(
+      'eventslide.guestTest.camille',
+      JSON.stringify({ status: 'key', key: 'the-key', until: 1 }),
+    )
+    render('/e/camille/test', fakeApi())
+
+    expect(window.sessionStorage.getItem('eventslide.guestTest.camille')).not.toContain('the-key')
+  })
+
+  it('stops saying the photograph was sent once the test’s time is over', () => {
+    window.sessionStorage.setItem(
+      'eventslide.guestTest.camille',
+      JSON.stringify({ status: 'sent', until: 1 }),
+    )
+    render('/e/camille/test', fakeApi())
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(fr.preparation.guest.noLink)
+  })
+
   it('is not the guest’s upload page: no name, no caption, no list of one’s photographs', () => {
     const api = fakeApi()
     render('/e/camille/test?test=k', api)

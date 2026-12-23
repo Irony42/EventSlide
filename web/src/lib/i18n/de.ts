@@ -1101,9 +1101,8 @@ export const de: UiText = {
       }),
     empty: 'Im Moment gibt es nichts freizugeben.',
     emptyHint: 'Neue Fotos erscheinen hier automatisch.',
-    introAuto: 'Die Fotos erscheinen direkt auf dem Bildschirm.',
-    introAutoHeld:
-      'Die Fotos werden ohne Freigabe veröffentlicht: Sie erscheinen bei der Enthüllung auf dem Bildschirm.',
+    introAuto: 'Fotos gehen direkt auf den Bildschirm.',
+    introAutoHeld: 'Ohne Freigabe: sichtbar ab der Enthüllung.',
     introAutoMessages: 'Nachrichten werden ohne Ihre Freigabe veröffentlicht.',
     modeSettingLink: 'Ändern',
     modeSettingName: 'Moderation ändern',

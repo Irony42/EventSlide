@@ -820,8 +820,7 @@ export const fr = {
     empty: 'Rien à valider pour l’instant.',
     emptyHint: 'Les nouvelles photos arrivent ici automatiquement.',
     introAuto: 'Les photos vont directement à l’écran.',
-    introAutoHeld:
-      'Les photos sont publiées sans validation\u00a0: elles apparaîtront à l’écran à la révélation.',
+    introAutoHeld: 'Sans validation\u00a0: à l’écran à la révélation.',
     introAutoMessages: 'Les messages sont publiés sans attendre votre validation.',
     modeSettingLink: 'Régler',
     modeSettingName: 'Régler la modération',

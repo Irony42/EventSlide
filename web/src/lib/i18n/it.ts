@@ -1066,8 +1066,7 @@ export const it: UiText = {
     empty: 'Nulla da approvare al momento.',
     emptyHint: 'Le nuove foto arrivano qui automaticamente.',
     introAuto: 'Le foto vanno direttamente sullo schermo.',
-    introAutoHeld:
-      'Le foto vengono pubblicate senza approvazione: compariranno sullo schermo al momento della rivelazione.',
+    introAutoHeld: 'Senza approvazione: sullo schermo alla rivelazione.',
     introAutoMessages: 'I messaggi vengono pubblicati senza attendere la sua approvazione.',
     modeSettingLink: 'Regola',
     modeSettingName: 'Regola la moderazione',
@@ -5850,7 +5849,7 @@ export const it: UiText = {
       sending: 'Invio in corso…',
       sent: 'Foto inviata. Guarda lo schermo di chi organizza la prova: puoi chiudere questa pagina.',
       joining: 'Apertura della prova…',
-      noLink: 'Per fare la prova, inquadri con questo telefono il codice QR della pagina di prova.',
+      noLink: 'Per fare la prova, inquadra con questo telefono il codice QR della pagina di prova.',
       retry: 'Riprova',
     },
   },

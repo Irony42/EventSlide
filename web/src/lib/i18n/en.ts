@@ -1019,8 +1019,7 @@ export const en: UiText = {
     empty: 'Nothing to approve right now.',
     emptyHint: 'New photos arrive here automatically.',
     introAuto: 'Photos go straight to the screen.',
-    introAutoHeld:
-      'Photos are published without approval: they will appear on the screen at the reveal.',
+    introAutoHeld: 'No approval: on the screen at the reveal.',
     introAutoMessages: 'Messages are published without waiting for your approval.',
     modeSettingLink: 'Change',
     modeSettingName: 'Change moderation',

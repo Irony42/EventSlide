@@ -1051,8 +1051,7 @@ export const es: UiText = {
     empty: 'Nada que aprobar por ahora.',
     emptyHint: 'Las fotos nuevas llegan aquí automáticamente.',
     introAuto: 'Las fotos van directamente a la pantalla.',
-    introAutoHeld:
-      'Las fotos se publican sin aprobación: aparecerán en la pantalla en la revelación.',
+    introAutoHeld: 'Sin aprobación: en pantalla en la revelación.',
     introAutoMessages: 'Los mensajes se publican sin esperar su aprobación.',
     modeSettingLink: 'Ajustar',
     modeSettingName: 'Ajustar la moderación',

@@ -12,6 +12,7 @@ import styles from './GuestTestPage.module.css'
 import {
   TEST_KEY_TTL_MS,
   expireTestKey,
+  forgetTestKey,
   markTestSent,
   readTestLink,
   saveTestKey,
@@ -58,6 +59,22 @@ export function GuestTestPage() {
     expireTestKey(slug)
     setLink({ status: 'expired' })
   }, [slug])
+  /**
+   * What a refusal of the key leaves: the key is over, or the cookie that came with it is (the host erased
+   * the test or asked for a new link). Either way the kept key can serve no more, and only a fresh scan
+   * brings another. `false` for a refusal that leaves the key good.
+   */
+  const dropDeadKey = useCallback(
+    (code: string | undefined): boolean => {
+      if (code === KEY_OVER) expire()
+      else if (code?.startsWith('guestToken.') === true) {
+        forgetTestKey(slug)
+        setLink({ status: 'none' })
+      } else return false
+      return true
+    },
+    [expire, slug],
+  )
   // The key is erased when its time is over, reloaded or not.
   const until = link.status === 'key' ? link.until : null
   useEffect(() => {
@@ -80,15 +97,15 @@ export function GuestTestPage() {
       const outcome = response.results[0]
       if (outcome === undefined || outcome.status === 'rejected') {
         const code = outcome?.status === 'rejected' ? outcome.code : undefined
-        if (code === KEY_OVER) expire()
-        else setError(messageForCode(code, t))
+        if (!dropDeadKey(code)) setError(messageForCode(code, t))
         return
       }
-      markTestSent(slug)
-      setLink({ status: 'sent' })
+      markTestSent(slug, link.until)
+      setLink({ status: 'sent', until: link.until })
     } catch (cause) {
-      if (cause instanceof ApiError && cause.code === KEY_OVER) expire()
-      else setError(messageForError(cause, t))
+      if (!dropDeadKey(cause instanceof ApiError ? cause.code : undefined)) {
+        setError(messageForError(cause, t))
+      }
     } finally {
       setSending(false)
     }

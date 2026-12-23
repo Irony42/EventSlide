@@ -534,8 +534,7 @@ export const nl: UiText = {
     empty: 'Er is op dit moment niets goed te keuren.',
     emptyHint: 'Nieuwe foto’s komen hier vanzelf binnen.',
     introAuto: 'Foto’s gaan rechtstreeks naar het scherm.',
-    introAutoHeld:
-      'Foto’s worden zonder goedkeuring gepubliceerd: ze verschijnen bij de onthulling op het scherm.',
+    introAutoHeld: 'Zonder goedkeuring: bij de onthulling in beeld.',
     introAutoMessages: 'Berichten worden gepubliceerd zonder op je goedkeuring te wachten.',
     modeSettingLink: 'Instellen',
     modeSettingName: 'Moderatie instellen',

@@ -13,7 +13,7 @@ export const TEST_KEY_TTL_MS = 20 * 60 * 1000
 
 export type TestLink =
   | { readonly status: 'key'; readonly key: string; readonly until: number }
-  | { readonly status: 'sent' }
+  | { readonly status: 'sent'; readonly until: number }
   | { readonly status: 'expired' }
   | { readonly status: 'none' }
 
@@ -30,9 +30,20 @@ const write = (slug: string, link: TestLink): void => {
 export const saveTestKey = (slug: string, key: string, nowMs: number): void =>
   write(slug, { status: 'key', key, until: nowMs + TEST_KEY_TTL_MS })
 
-export const markTestSent = (slug: string): void => write(slug, { status: 'sent' })
+/** The word "sent" is true for as long as the test it speaks of: it keeps the key's hour. */
+export const markTestSent = (slug: string, until: number): void =>
+  write(slug, { status: 'sent', until })
 
 export const expireTestKey = (slug: string): void => write(slug, { status: 'expired' })
+
+/** Nothing left to say or to send: the tab is as one that never had a key. */
+export const forgetTestKey = (slug: string): void => {
+  try {
+    window.sessionStorage.removeItem(storageKey(slug))
+  } catch {
+    // Same as `write`: a browser that refuses storage had nothing kept.
+  }
+}
 
 /** What this tab knows of the test. A read only: a key past its time is reported expired here and
  *  erased by the caller (`expireTestKey`). */
@@ -40,14 +51,12 @@ export const readTestLink = (slug: string, nowMs: number): TestLink => {
   try {
     const held: unknown = JSON.parse(window.sessionStorage.getItem(storageKey(slug)) ?? 'null')
     if (typeof held !== 'object' || held === null || !('status' in held)) return { status: 'none' }
-    if (held.status === 'sent' || held.status === 'expired') return { status: held.status }
-    if (
-      held.status !== 'key' ||
-      !('key' in held) ||
-      typeof held.key !== 'string' ||
-      !('until' in held) ||
-      typeof held.until !== 'number'
-    ) {
+    if (held.status === 'expired') return { status: 'expired' }
+    if (!('until' in held) || typeof held.until !== 'number') return { status: 'none' }
+    if (held.status === 'sent') {
+      return nowMs < held.until ? { status: 'sent', until: held.until } : { status: 'none' }
+    }
+    if (held.status !== 'key' || !('key' in held) || typeof held.key !== 'string') {
       return { status: 'none' }
     }
     return nowMs < held.until

@@ -14,13 +14,13 @@ import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
 import { messageForError } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useEventStream, type StreamSignal } from '../../lib/realtime/useEventStream'
-import { useLoader } from '../../lib/useLoader'
 import { photoLabels } from './photoLabels'
-import { allowsModeration } from '../../lib/eventLifecycle'
+import { allowsModeration, isAfterEvening } from '../../lib/eventLifecycle'
 import { ConsoleTabs } from './components/ConsoleTabs'
 import type { ConsoleTab } from './components/consoleTabIds'
 import { MessageSwipeCard } from './components/MessageSwipeCard'
 import { ModerationModeLead } from './components/ModerationModeLead'
+import { useConsoleEvent } from './hooks/useConsoleEvent'
 import { OnScreenRemover } from '../../app/OnScreenRemover'
 import { OnScreenMessages } from './components/OnScreenMessages'
 import { DeletePhotoDialog } from './components/DeletePhotoDialog'
@@ -77,15 +77,12 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
   // The messages tab (spec 15): offered when the event has a guestbook. One stream serves the
   // photo queue and both message readings.
   const api = useApi()
-  const loadEvent = useCallback(
-    (signal: AbortSignal) =>
-      slug === undefined ? Promise.resolve(null) : api.getEvent(slug, signal),
-    [api, slug],
-  )
-  const { data: event } = useLoader(loadEvent)
+  const { event, onSignal: onEventSignal, onReconnect: onEventReconnect } = useConsoleEvent(slug)
   const guestbookEnabled = event?.settings.allowGuestbook === true
   const canDecideMessages = event !== null && allowsModeration(event.status)
   const autoModeration = event?.settings.moderation === 'auto'
+  /** No photo arrives any more, so no empty list may promise one. */
+  const over = event !== null && isAfterEvening(event.status)
   const [searchParams, setSearchParams] = useSearchParams()
   const [requestedTab, setRequestedTab] = useState<ConsoleTab>(
     searchParams.get('vue') === 'messages' ? 'messages' : 'photos',
@@ -111,14 +108,16 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
       onQueueSignal(signal)
       onMessagesSignal(signal)
       onWallSignal(signal)
+      onEventSignal(signal)
     },
-    [onQueueSignal, onMessagesSignal, onWallSignal],
+    [onQueueSignal, onMessagesSignal, onWallSignal, onEventSignal],
   )
   const onReconnect = useCallback(() => {
     onQueueReconnect()
     onMessagesReconnect()
     onWallReconnect()
-  }, [onQueueReconnect, onMessagesReconnect, onWallReconnect])
+    onEventReconnect()
+  }, [onQueueReconnect, onMessagesReconnect, onWallReconnect, onEventReconnect])
   const streamUrl = useMemo(
     () => (slug === undefined ? null : api.moderationStreamUrl(slug)),
     [api, slug],
@@ -423,7 +422,9 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
             <EmptyState
               as="h2"
               title={t.moderation.messagesEmpty}
-              {...(autoModeration ? {} : { description: t.moderation.messagesEmptyHint })}
+              {...(autoModeration || event?.status === 'archived'
+                ? {}
+                : { description: t.moderation.messagesEmptyHint })}
             />
           ) : (
             <MessageSwipeCard
@@ -453,7 +454,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
           <EmptyState
             as="h2"
             title={t.moderation.empty}
-            {...(autoModeration ? {} : { description: t.moderation.emptyHint })}
+            {...(autoModeration || over ? {} : { description: t.moderation.emptyHint })}
           />
         ) : (
           // Keyed by the photo, so the next one arrives with the gesture reset instead

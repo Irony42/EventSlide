@@ -37,15 +37,25 @@ describe('the key of a rehearsal, kept for a reload', () => {
   })
 
   it.each([
-    ['the photograph is sent', () => markTestSent('camille'), 'sent'],
-    ['it has expired', () => expireTestKey('camille'), 'expired'],
-  ] as const)('forgets the key once %s, and remembers only that', (_when, act, status) => {
+    [
+      'the photograph is sent',
+      () => markTestSent('camille', NOW + 1),
+      { status: 'sent', until: NOW + 1 },
+    ],
+    ['it has expired', () => expireTestKey('camille'), { status: 'expired' }],
+  ] as const)('forgets the key once %s, and remembers only that', (_when, act, left) => {
     saveTestKey('camille', 'the-secret-key', NOW)
 
     act()
 
-    expect(readTestLink('camille', NOW)).toEqual({ status })
+    expect(readTestLink('camille', NOW)).toEqual(left)
     expect(everything()).not.toContain('the-secret-key')
+  })
+
+  it('forgets that the photograph was sent once the test’s time is over', () => {
+    markTestSent('camille', NOW)
+
+    expect(readTestLink('camille', NOW)).toEqual({ status: 'none' })
   })
 
   it('keeps the key in the tab only, never for the next one', () => {
