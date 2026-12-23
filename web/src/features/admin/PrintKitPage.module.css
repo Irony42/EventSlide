@@ -224,7 +224,8 @@
   position: fixed;
   inset-block-start: 0;
   inset-inline-start: 0;
-  /* About an A4 at screen resolution, so the text fitting measures what the paper will draw. */
+  /* About a portrait A4 at screen resolution: what the text fitting measures. A landscape sheet comes out
+     at about 71 % of its printed size; the table sheets set theirs in millimetres (TableSheet.module.css). */
   inline-size: 50rem;
   block-size: 0;
   overflow: hidden;

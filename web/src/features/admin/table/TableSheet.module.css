@@ -24,6 +24,13 @@
   color: var(--text-print);
 }
 
+/* The paper copy, invisible on screen, is already at the size of the paper: `useFitText` measures it
+   there, and a line that just fits at three quarters of the size may wrap once printed (the glyphs
+   are not wider by exactly the same factor). */
+[data-print='sheet'] .sheet {
+  --u: 1mm;
+}
+
 /* A landscape sheet asks for the named page. */
 .sheet[data-landscape] {
   page: print-landscape;
