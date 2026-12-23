@@ -62,6 +62,21 @@ export interface EventTemplatePickerProps {
 
 const NONE = 'none'
 
+/**
+ * A sentence whose duration nobody can vouch for yet: it keeps its place, unseen and unheard, so
+ * nothing moves when the answer lands, and over it is what holds whatever the answer will be.
+ */
+function Held({ claim, meanwhile }: { readonly claim: string; readonly meanwhile: string }) {
+  return (
+    <span className={styles['held']}>
+      <span className={styles['pending']} aria-hidden="true">
+        {claim}
+      </span>
+      <span>{meanwhile}</span>
+    </span>
+  )
+}
+
 export function EventTemplatePicker({
   value,
   disabled,
@@ -72,11 +87,13 @@ export function EventTemplatePicker({
   // One prefix per mounted picker, so two on a page cannot collide on an id.
   const prefix = useId()
   const describedBy = (key: string): string => `${prefix}-${key}`
-  // While the ceiling is unknown the sentences that carry a duration keep their place, so nothing
-  // moves when the answer lands, but are neither shown nor read out: they may not be true.
+  // While the ceiling is unknown, what carries a duration is held back (see `Held`).
   const cap = retentionCap === 'unknown' ? null : retentionCap
   const pending = retentionCap === 'unknown'
-  const unsaid = { className: styles['pending'], 'aria-hidden': true } as const
+  const noneSummary =
+    cap === null
+      ? t.admin.templateNoneSummary
+      : t.admin.templateNoneSummaryCapped(t.admin.retentionDays(cap))
 
   return (
     <fieldset className={styles['group']}>
@@ -99,11 +116,11 @@ export function EventTemplatePicker({
         </label>
         <div className={styles['details']}>
           <p className={styles['summary']} id={describedBy(NONE)}>
-            <span {...(pending ? unsaid : {})}>
-              {cap === null
-                ? t.admin.templateNoneSummary
-                : t.admin.templateNoneSummaryCapped(t.admin.retentionDays(cap))}
-            </span>
+            {pending ? (
+              <Held claim={noneSummary} meanwhile={t.admin.templateModerationManual} />
+            ) : (
+              noneSummary
+            )}
           </p>
           <TemplateThemePreview template={null} />
         </div>
@@ -148,8 +165,13 @@ export function EventTemplatePicker({
                     {templateModerationLine(EVENT_TEMPLATE_PATCHES[key], t)}
                   </li>
                   {templateSummary(otherChanges, t, cap).map((line) => (
-                    <li key={line} {...(pending && line === retention ? unsaid : {})}>
-                      {line}
+                    <li key={line}>
+                      {/* Every template deletes, whatever the ceiling: only the duration waits. */}
+                      {pending && line === retention ? (
+                        <Held claim={line} meanwhile={t.admin.retention} />
+                      ) : (
+                        line
+                      )}
                     </li>
                   ))}
                 </ul>

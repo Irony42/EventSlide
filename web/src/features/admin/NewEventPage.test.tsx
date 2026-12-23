@@ -571,6 +571,29 @@ describe('NewEventPage: a client’s limits', () => {
     expect(screen.getByText(fr.admin.templateNoneSummary)).not.toBeVisible()
   })
 
+  const never = <T,>() => new Promise<T>(() => {})
+
+  it.each([
+    ['the box has not said what it can do', () => fakeApi({ about: vi.fn(() => never<never>()) })],
+    [
+      'nobody has said who is signed in',
+      () => ({ ...onBox([thirtyDays()]), session: vi.fn(() => never<never>()) }),
+    ],
+    [
+      'the account’s limits are still on their way',
+      () => ({ ...onBox([]), myLimits: vi.fn(() => never<never>()) }),
+    ],
+  ])('claims no duration while %s', async (_pending, api) => {
+    renderPage(api())
+    await flushPromises()
+
+    expect(screen.getByText(fr.admin.templateNoneSummary)).not.toBeVisible()
+    expect(noTemplate()).toHaveAccessibleDescription(fr.admin.templateModerationManual)
+    expect(
+      screen.getByRole('radio', { name: fr.admin.templateNames.wedding }),
+    ).not.toHaveAccessibleDescription(new RegExp(fr.admin.retentionDays(365)))
+  })
+
   it('is the form it always was on a box with no client space', async () => {
     const api = fakeApi()
 

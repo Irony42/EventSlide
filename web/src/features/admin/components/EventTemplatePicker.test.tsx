@@ -364,4 +364,21 @@ describe('EventTemplatePicker on an account whose retention is capped', () => {
       expect(getComputedStyle(claim).visibility).toBe('hidden')
     }
   })
+
+  it('still says what is true of every evening while the ceiling is unknown', () => {
+    renderCapped('unknown')
+
+    expect(radio(fr.admin.templateNone)).toHaveAccessibleDescription(
+      fr.admin.templateModerationManual,
+    )
+    for (const key of EVENT_TEMPLATE_KEYS) {
+      // Every template deletes: the fact holds whatever the ceiling, only the duration does not.
+      expect(EVENT_TEMPLATE_PATCHES[key].retentionDays).toEqual(expect.any(Number))
+      const card = radio(fr.admin.templateNames[key])
+      expect(card).toHaveAccessibleDescription(new RegExp(escape(fr.admin.retention)))
+      expect(card).not.toHaveAccessibleDescription(
+        new RegExp(escape(fr.admin.retentionDays(EVENT_TEMPLATE_PATCHES[key].retentionDays ?? 0))),
+      )
+    }
+  })
 })

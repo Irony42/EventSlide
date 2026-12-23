@@ -118,7 +118,16 @@
   font-weight: 600;
 }
 
-/* A duration nobody can vouch for yet: it holds its place and is not shown. */
+/* A duration nobody can vouch for yet: it holds its place and is not shown, and what is true
+   meanwhile sits in the same cell. */
+.held {
+  display: grid;
+}
+
+.held > * {
+  grid-area: 1 / 1;
+}
+
 .pending {
   visibility: hidden;
 }
