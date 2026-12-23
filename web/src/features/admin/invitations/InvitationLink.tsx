@@ -18,6 +18,7 @@ export interface InvitationLinkProps {
   readonly onChanged: (invite: GuestInviteDto) => void
   /** The switch-on button, for the page to press from the locked state's own step. */
   readonly activateRef?: RefObject<HTMLButtonElement | null>
+  readonly onCancellationChanged?: () => void
 }
 
 /**
@@ -35,6 +36,7 @@ export function InvitationLink({
   disabled,
   onChanged,
   activateRef,
+  onCancellationChanged,
 }: InvitationLinkProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
@@ -156,7 +158,11 @@ export function InvitationLink({
       )}
 
       {invite.configured && invite.url !== null ? (
-        <InvitationCancel slug={slug} disabled={disabled} />
+        <InvitationCancel
+          slug={slug}
+          disabled={disabled}
+          onCancellationChanged={onCancellationChanged}
+        />
       ) : null}
 
       {problem === null ? null : (

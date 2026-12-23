@@ -4137,7 +4137,7 @@ used to say `owner` for every host route; a client that read it now gets `cohost
 | `PATCH`  | `/api/events/:slug`                           | owner     | 200 | Rename; answers the full event                  |
 | `PATCH`  | `/api/events/:slug/settings`                  | owner     | 200 | Settings; answers the full event                |
 | `PATCH`  | `/api/events/:slug/date`                      | owner     | 200 | The event's one date; answers the full event    |
-| `GET`    | `/api/events/:slug/date/notice`               | owner     | 200 | Who another date would mail                     |
+| `GET`    | `/api/events/:slug/date/notice`               | owner     | 200 | Who saving a date would mail                    |
 | `PUT`    | `/api/events/:slug/venue-photo`               | owner     | 200 | Own venue photograph; answers the full event    |
 | `DELETE` | `/api/events/:slug/venue-photo`               | owner     | 200 | Back to the bundled one; answers the full event |
 | `PUT`    | `/api/events/:slug/logo`                      | owner     | 200 | Own logo; answers the full event                |
@@ -4541,9 +4541,15 @@ change tracking (spec 45: guests who replied are told of another day or hour; **
 the signal `event.settingsChanged`. Nothing else moves: the scheduled opening, the reveal and the reply deadline stay.
 Guest replies and households are kept at least 60 days after the date was last saved.
 
-`GET /api/events/:slug/date/notice` (same roles, `no-store`) answers `{ "willMail": 12, "reason": null }`: how many guests
-saving another date would mail, or `0` and why: `noRelay`, `inviteOff`, `cancelled`, `mailsOff`, `noAddress`, `capReached`
-(three per event already sent). Never an address.
+`GET /api/events/:slug/date/notice` (same roles, `no-store`) takes the date about to be saved in its query
+(`startTimeKnown=true|false`, and `startsAt`, `timeZone` when there is one) and answers
+`{ "willMail": 12, "reason": null, "sendsAt": null }`: how many guests saving it would mail, and from when if later than
+the usual two hours (the one mail a day, or the quiet hours). Never an address. At `willMail: 0`, `reason` says why:
+`needsDate` (the invitation is on: the save would be refused), `noRelay`, `inviteOff`, `cancelled`, `mailsOff`,
+`unchanged` (nothing the guests were not already told), `noAddress`, `capReached` (three per event already sent),
+`past` (the new start is behind us) or `tooClose` (the evening begins before the mail could leave). The answer is
+judged against the details last mailed, not the date saved: a change still pending is still announced, and a date put
+back to what the guests know announces nothing.
 
 ### `GET /api/events/:slug` — the event
 

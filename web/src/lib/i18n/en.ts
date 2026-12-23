@@ -2119,6 +2119,8 @@ export const en: UiText = {
       wall: 'Room screen',
       schedule: 'Schedule and retention',
       autosave: 'Every change is saved straight away.',
+      autosaveExceptDate:
+        'Every change is saved straight away, except the event date, which has its own button.',
       saving: 'Saving…',
       saved: 'Changes saved',
       saveFailed: 'The last change was not saved.',
@@ -2250,7 +2252,7 @@ export const en: UiText = {
     purged: (name: string) => `${name} has been deleted.`,
 
     scheduleHint:
-      'Leave this empty to open and end the event yourself. The times are your computer’s, so they are the times where the party is.',
+      'Leave this empty to open and end the event yourself. The times are your computer’s.',
     scheduleOpenAt: 'Open to guests on',
     scheduleCloseAt: 'End the event on',
     scheduleCloseAtHint: 'The photos and the album are kept: ending the event deletes nothing.',
@@ -5615,6 +5617,12 @@ export const en: UiText = {
     nobodyPage: 'Nobody will be told by email. The invitation page will show the new date.',
     nobody: 'Nobody will be told by email.',
     pastDate: 'This date has already passed: nobody will be told by email.',
+    willMailLater: (n: number, when: string) =>
+      n === 1
+        ? `The guest who replied with their e-mail will receive “The invitation has changed” from ${when}.`
+        : `The ${n} guests who replied with their e-mail will receive “The invitation has changed” from ${when}.`,
+    tooClose:
+      'The evening is too close: the e-mail would not arrive in time, so nobody will be told.',
     noticeUnknown: 'We cannot tell whether your guests will be told by email.',
     openStays: (when: string) =>
       `Opening stays scheduled for ${when}. It does not follow the date of the event.`,

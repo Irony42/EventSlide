@@ -229,8 +229,6 @@ function Workspace({
     readerLanguage: event.settings.wallLanguage,
     onSaved: onChanged,
   })
-  // Held here so that a panel opened over the text keeps what was typed.
-  const date = useEveningDate(event, onDateSaved)
   const look = useInviteLook(slug)
   // The replies' settings hang on the invitation: read again once it exists.
   const rsvp = useRsvpSettings(slug, `${invite.configured}|${invite.startsAt}|${invite.timeZone}`)
@@ -255,6 +253,11 @@ function Workspace({
   const previewOf: OutputName =
     panel === 'reponses' ? 'guest' : panel === 'partage' ? output : 'print'
 
+  // Held here so that a panel opened over the text keeps what was typed. What would change who is
+  // told: the link switched on or off, the party cancelled or restored, and the guests' e-mails,
+  // which are switched in the replies' panel.
+  const [cancellations, setCancellations] = useState(0)
+  const date = useEveningDate(event, onDateSaved, `${invite.enabled}|${cancellations}|${panel}`)
   /** The panel was opened by the host in this visit: its title takes the focus, once. */
   const [openedHere, setOpenedHere] = useState(false)
   const stopFocusing = useCallback(() => setOpenedHere(false), [])
@@ -563,6 +566,7 @@ function Workspace({
             disabled={archived}
             onChanged={onChanged}
             activateRef={activateRef}
+            onCancellationChanged={() => setCancellations((count) => count + 1)}
           />
         </div>
 

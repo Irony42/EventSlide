@@ -527,6 +527,13 @@ export const eventDateBody = z.strictObject({
   endsAt: z.string().max(64).nullable(),
 })
 
+/** `GET /events/:slug/date/notice`: the date about to be saved, an absent key for what there is not. */
+export const eventDateNoticeQuery = z.strictObject({
+  startsAt: z.string().max(64).optional(),
+  startTimeKnown: z.enum(['true', 'false']),
+  timeZone: z.string().max(100).optional(),
+})
+
 export const renameEventBody = z.strictObject({ name: z.string().min(1).max(200) })
 
 /**

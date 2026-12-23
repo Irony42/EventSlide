@@ -3501,10 +3501,22 @@ export interface BookDraftOptionsDto extends BookDraftDto {
   readonly report: RecomposeReport
 }
 
-/** `GET /api/events/:slug/date/notice` (spec 54): what saving another date would mail. Never an address. */
+/** `GET /api/events/:slug/date/notice` (spec 54): what saving this date would mail. Never an address. */
 export interface EventDateNoticeDto {
   readonly willMail: number
   /** `null` when `willMail` is above 0. */
   readonly reason:
-    'noRelay' | 'inviteOff' | 'cancelled' | 'mailsOff' | 'noAddress' | 'capReached' | null
+    | 'needsDate'
+    | 'noRelay'
+    | 'inviteOff'
+    | 'cancelled'
+    | 'mailsOff'
+    | 'unchanged'
+    | 'noAddress'
+    | 'capReached'
+    | 'past'
+    | 'tooClose'
+    | null
+  /** When the mail leaves, if later than two hours after the save; `null` otherwise. */
+  readonly sendsAt: string | null
 }

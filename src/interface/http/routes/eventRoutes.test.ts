@@ -416,6 +416,7 @@ const buildWorld = ({
           contacts: new FakeGuestContactRepository(),
           mailer: { canDeliver: true },
           gate: async () => true,
+          clock: deps.clock,
         }),
         purgeEvent: makePurgeEvent({ events, memberships, media }),
         renameEvent: makeRenameEvent({ events, memberships, bus: deps.bus }),
@@ -2128,11 +2129,14 @@ describe('the host event routes', () => {
       expect((await moderator.get(`/api/events/${SLUG}/date/notice`)).status).toBe(403)
 
       const owner = await signedIn(world, 'owner')
-      const notice = await owner.get(`/api/events/${SLUG}/date/notice`)
+      const notice = await owner
+        .get(`/api/events/${SLUG}/date/notice`)
+        .query({ startsAt: DATE.startsAt, startTimeKnown: 'true', timeZone: 'Europe/Paris' })
 
       expect(notice.status).toBe(200)
       expect(notice.headers['cache-control']).toBe('no-store')
-      expect(notice.body).toEqual({ willMail: 0, reason: 'inviteOff' })
+      expect(notice.body).toEqual({ willMail: 0, reason: 'inviteOff', sendsAt: null })
+      expect((await owner.get(`/api/events/${SLUG}/date/notice`)).status).toBe(400)
     })
   })
 

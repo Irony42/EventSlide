@@ -49,6 +49,8 @@
 
 .actions {
   display: flex;
+  /* Clear of what is pinned to the bottom of the screen when it is scrolled into view. */
+  scroll-margin-block-end: var(--space-6);
   flex-wrap: wrap;
   gap: var(--space-2);
 }

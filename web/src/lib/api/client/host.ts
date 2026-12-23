@@ -330,9 +330,21 @@ export const hostApi = (transport: Transport) => ({
   setEventDate: (slug: string, date: EventDateInput): Promise<EventDto> =>
     transport.patch(`/api/events/${encode(slug)}/date`, date),
 
-  /** What saving another date would mail: a number and, at 0, why. */
-  eventDateNotice: (slug: string, signal?: AbortSignal): Promise<EventDateNoticeDto> =>
-    transport.get(`/api/events/${encode(slug)}/date/notice`, undefined, signal),
+  /** What saving this date would mail: a number, from when, and at 0 why. */
+  eventDateNotice: (
+    slug: string,
+    date: EventDateInput,
+    signal?: AbortSignal,
+  ): Promise<EventDateNoticeDto> =>
+    transport.get(
+      `/api/events/${encode(slug)}/date/notice`,
+      {
+        startsAt: date.startsAt ?? undefined,
+        startTimeKnown: String(date.startTimeKnown),
+        timeZone: date.timeZone ?? undefined,
+      },
+      signal,
+    ),
 
   rotateJoinCode: (slug: string): Promise<EventDto> =>
     transport.post(`/api/events/${encode(slug)}/join-code`),

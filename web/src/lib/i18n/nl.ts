@@ -1623,6 +1623,8 @@ export const nl: UiText = {
       wall: 'Scherm in de zaal',
       schedule: 'Tijden en bewaartermijn',
       autosave: 'Elke wijziging wordt meteen opgeslagen.',
+      autosaveExceptDate:
+        'Elke wijziging wordt meteen opgeslagen, behalve de datum van het feest: die heeft een eigen knop.',
       saving: 'Opslaan…',
       saved: 'Wijzigingen opgeslagen',
       saveFailed: 'De laatste wijziging is niet opgeslagen.',
@@ -1752,7 +1754,7 @@ export const nl: UiText = {
     purged: (name: string) => `${name} is verwijderd.`,
 
     scheduleHint:
-      'Laat leeg om het feest zelf te openen en af te sluiten. De tijden zijn die van je computer, dus die van de plek van het feest.',
+      'Laat leeg om het feest zelf te openen en af te sluiten. De tijden zijn die van je computer.',
     scheduleOpenAt: 'Openen voor gasten op',
     scheduleCloseAt: 'Feest afsluiten op',
     scheduleCloseAtHint: 'De foto’s en het album blijven bewaard: het feest afsluiten wist niets.',
@@ -5597,6 +5599,12 @@ export const nl: UiText = {
     nobodyPage: 'Niemand wordt per e-mail verwittigd. De uitnodigingspagina toont de nieuwe datum.',
     nobody: 'Niemand wordt per e-mail verwittigd.',
     pastDate: 'Deze datum is al voorbij: niemand wordt per e-mail verwittigd.',
+    willMailLater: (n: number, when: string) =>
+      n === 1
+        ? `De gast die met een e-mailadres heeft geantwoord, krijgt vanaf ${when} ‘De uitnodiging is gewijzigd’.`
+        : `De ${n} gasten die met een e-mailadres hebben geantwoord, krijgen vanaf ${when} ‘De uitnodiging is gewijzigd’.`,
+    tooClose:
+      'Het feest is te dichtbij: de e-mail zou niet op tijd aankomen, dus niemand krijgt bericht.',
     noticeUnknown: 'We weten niet of je gasten per e-mail verwittigd worden.',
     openStays: (when: string) =>
       `De opening blijft gepland op ${when}. Ze volgt de datum van het feest niet.`,

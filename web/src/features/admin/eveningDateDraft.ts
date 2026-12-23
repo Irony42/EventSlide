@@ -118,12 +118,14 @@ export const inputOfDraft = (draft: DateDraft): DateInput => {
 }
 
 /**
- * Whether the change is one "L'invitation a changé" tells the guests about (the server's rule,
- * `trackedDetails`): another day, or an hour added or moved. Only the end, or an hour taken away, is not.
+ * The date the server is asked about, "who would be told?": `null` while what is typed is not a date yet
+ * (a year half typed, an hour the clock skips), which there is nothing to say about.
  */
-export const guestsWouldBeTold = (draft: DateDraft, saved: DateDraft): boolean =>
-  draft.day !== saved.day ||
-  (draft.time !== '' && (draft.time !== saved.time || draft.timeZone !== saved.timeZone))
+export const proposalOfDraft = (draft: DateDraft): EventDateInput | null => {
+  if (draft.day !== '' && !wholeYear(draft.day)) return null
+  const built = inputOfDraft(draft)
+  return built.ok ? built.input : null
+}
 
 /** What the screen says of the replies' last day, which never follows the date (spec 54, 4.A). */
 export type DeadlineNote = 'closed' | 'after' | 'stays'

@@ -2167,6 +2167,8 @@ export const it: UiText = {
       wall: 'Schermo della sala',
       schedule: 'Orari e conservazione',
       autosave: 'Ogni modifica viene salvata subito.',
+      autosaveExceptDate:
+        'Ogni modifica viene salvata subito, tranne la data della festa, che ha il suo pulsante.',
       saving: 'Salvataggio…',
       saved: 'Modifiche salvate',
       saveFailed: 'L’ultima modifica non è stata salvata.',
@@ -2296,7 +2298,7 @@ export const it: UiText = {
     purged: (name: string) => `${name} è stato eliminato.`,
 
     scheduleHint:
-      'Lasci vuoto per aprire e terminare di persona. Gli orari sono quelli del suo computer, quindi quelli del luogo della festa.',
+      'Lasci vuoto per aprire e terminare di persona. Gli orari sono quelli del suo computer.',
     scheduleOpenAt: 'Apri agli invitati il',
     scheduleCloseAt: 'Termina l’evento il',
     scheduleCloseAtHint: 'Le foto e l’album restano: terminare non cancella nulla.',
@@ -5684,6 +5686,12 @@ export const it: UiText = {
     nobodyPage: 'Nessuno sarà avvisato per e-mail. La pagina dell’invito mostrerà la nuova data.',
     nobody: 'Nessuno sarà avvisato per e-mail.',
     pastDate: 'Questa data è già passata: nessuno sarà avvisato per e-mail.',
+    willMailLater: (n: number, when: string) =>
+      n === 1
+        ? `L’invitato che ha risposto lasciando la sua e-mail riceverà «L’invito è cambiato» a partire dal ${when}.`
+        : `I ${n} invitati che hanno risposto lasciando la loro e-mail riceveranno «L’invito è cambiato» a partire dal ${when}.`,
+    tooClose:
+      'La festa è troppo vicina: l’e-mail non arriverebbe in tempo, quindi nessuno sarà avvisato.',
     noticeUnknown: 'Non è possibile sapere se i suoi invitati saranno avvisati per e-mail.',
     openStays: (when: string) =>
       `L’apertura resta programmata il ${when}. Non segue la data dell’evento.`,

@@ -1917,7 +1917,9 @@ export const toBookDraftDto = (slug: string, state: BookDraftState): BookDraftDt
 export const toEventDateNoticeDto = ({
   willMail,
   reason,
+  sendsAt,
 }: EventDateNotice): EventDateNoticeDto => ({
   willMail,
   reason,
+  sendsAt: sendsAt === null ? null : sendsAt.toISOString(),
 })

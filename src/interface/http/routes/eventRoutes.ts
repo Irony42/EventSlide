@@ -33,6 +33,7 @@ import {
   createEventBody,
   duplicateEventBody,
   eventDateBody,
+  eventDateNoticeQuery,
   eventScheduleBody,
   eventSlugParams,
   eventStatusBody,
@@ -307,16 +308,20 @@ export const eventRoutes = ({
     }),
   )
 
-  /** What saving another date would mail: a number and, at 0, why. Never an address. */
+  /** What saving this date would mail: a number, from when, and at 0 why. Never an address. */
   router.get(
     '/events/:eventSlug/date/notice',
     requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
+      const query = eventDateNoticeQuery.parse(req.query)
 
       const result = await usecases.getEventDateNotice({
         eventId: scope.event.id,
         actorId: scope.user.userId,
+        startsAt: query.startsAt ?? null,
+        startTimeKnown: query.startTimeKnown === 'true',
+        timeZone: query.timeZone ?? null,
       })
 
       sendResult(res, result, (response, notice) => {

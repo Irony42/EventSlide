@@ -13,6 +13,8 @@ import styles from './InvitationsPage.module.css'
 export interface InvitationCancelProps {
   readonly slug: string
   readonly disabled: boolean
+  /** The party was cancelled or restored: what a change of date would mail is no longer the same. */
+  readonly onCancellationChanged?: (() => void) | undefined
 }
 
 /**
@@ -22,7 +24,7 @@ export interface InvitationCancelProps {
  * act will write to (`willMail`, a number: never an address). The dialog says what the guests see, that the page stays
  * online, that the replies close, and how many guests will be told by e-mail. Restoring leaves the replies closed.
  */
-export function InvitationCancel({ slug, disabled }: InvitationCancelProps) {
+export function InvitationCancel({ slug, disabled, onCancellationChanged }: InvitationCancelProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
   const api = useApi()
@@ -87,6 +89,7 @@ export function InvitationCancel({ slug, disabled }: InvitationCancelProps) {
       toast.show(info.cancelled ? text.restoreDone : text.cancelDone, { tone: 'success' })
       setAsking(false)
       state.reload()
+      onCancellationChanged?.()
     } catch (cause) {
       setProblem(messageForError(cause, t))
       setAsking(false)

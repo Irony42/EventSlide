@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Field } from '../../../design-system/components/Field'
 import { Notice } from '../../../design-system/components/Notice'
@@ -8,7 +8,7 @@ import { formatDateTime, formatDay } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { timeZoneOptions } from '../../../lib/invite/timeZones'
 import { upcomingMoves } from '../eventSchedule'
-import { deadlineNote, guestsWouldBeTold, inputOfDraft } from '../eveningDateDraft'
+import { deadlineNote } from '../eveningDateDraft'
 import type { EveningDateState } from '../hooks/useEveningDate'
 import styles from './EveningDateForm.module.css'
 
@@ -32,6 +32,15 @@ export function EveningDateForm({ date, disabled, repliesDoor }: EveningDateForm
   const { locale } = useLocale()
   const [choosingZone, setChoosingZone] = useState(false)
   const { draft, saved, dirty, problem, event } = date
+  const actions = useRef<HTMLDivElement>(null)
+  // In a narrow scrolling column the sentences and the button can open below the fold, while the
+  // rest of the column saves by itself: they are brought into view, the focus left where it is.
+  const answered = date.notice !== null
+  const repliesRead = date.replies !== null
+  useEffect(() => {
+    if (dirty) actions.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [dirty, answered, repliesRead])
+
   const errorOf = (field: 'day' | 'time' | 'end'): { error: string } | Record<string, never> =>
     problem?.field === field ? { error: problem.message } : {}
 
@@ -46,27 +55,34 @@ export function EveningDateForm({ date, disabled, repliesDoor }: EveningDateForm
   const moves = upcomingMoves(event.status, event)
   const note = date.replies === null ? null : deadlineNote(date.replies, draft, saved, date.nowMs)
 
-  /** Who is told, before the press. */
-  const built = inputOfDraft(draft)
-  const past =
-    built.ok && built.input.startsAt !== null && Date.parse(built.input.startsAt) <= date.nowMs
-  const telling = guestsWouldBeTold(draft, saved)
+  /** Who is told, before the press: the server's answer about the date typed. */
+  const mailSentence = ((): string | null => {
+    if (date.noticeFailed) return text.noticeUnknown
+    if (date.notice === null) return null
+    const { willMail, reason, sendsAt } = date.notice
+    if (reason === null) {
+      return sendsAt === null
+        ? text.willMail(willMail)
+        : text.willMailLater(willMail, moment(sendsAt))
+    }
+    switch (reason) {
+      case 'inviteOff':
+        return null
+      case 'needsDate':
+        return text.removeWhileOn
+      case 'cancelled':
+        return text.nobody
+      case 'past':
+        return text.pastDate
+      case 'tooClose':
+        return text.tooClose
+      case 'capReached':
+        return text.capReached
+      default:
+        return text.nobodyPage
+    }
+  })()
   const willMail = date.notice?.willMail ?? 0
-  const warned = telling && !past && willMail > 0
-  const reason = date.notice?.reason ?? null
-  const mailSentence = date.noticeFailed
-    ? text.noticeUnknown
-    : date.notice === null || reason === 'inviteOff'
-      ? null
-      : reason === 'cancelled'
-        ? text.nobody
-        : telling && past && (willMail > 0 || reason === 'capReached')
-          ? text.pastDate
-          : warned
-            ? text.willMail(willMail)
-            : telling && reason === 'capReached'
-              ? text.capReached
-              : text.nobodyPage
 
   /** An opening or an end programmed for another day than the evening's: still said after the save. */
   const elsewhere = moves.some(
@@ -190,7 +206,7 @@ export function EveningDateForm({ date, disabled, repliesDoor }: EveningDateForm
       ) : null}
 
       {dirty ? (
-        <div className={styles['actions']}>
+        <div className={styles['actions']} ref={actions}>
           <Button
             variant="primary"
             // Held while the answer to "who will be told" is on its way, so the words come first.
@@ -198,7 +214,7 @@ export function EveningDateForm({ date, disabled, repliesDoor }: EveningDateForm
             loading={date.saving}
             onClick={date.save}
           >
-            {warned ? text.saveAndTell(willMail) : text.save}
+            {willMail > 0 ? text.saveAndTell(willMail) : text.save}
           </Button>
           <Button variant="ghost" disabled={date.saving} onClick={date.cancel}>
             {t.app.cancel}

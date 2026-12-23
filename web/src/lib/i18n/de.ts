@@ -2223,6 +2223,8 @@ export const de: UiText = {
       wall: 'Bildschirm im Saal',
       schedule: 'Zeitplan und Aufbewahrung',
       autosave: 'Jede Änderung wird sofort gespeichert.',
+      autosaveExceptDate:
+        'Jede Änderung wird sofort gespeichert, außer dem Datum der Feier, das einen eigenen Knopf hat.',
       saving: 'Wird gespeichert…',
       saved: 'Änderungen gespeichert',
       saveFailed: 'Die letzte Änderung wurde nicht gespeichert.',
@@ -2356,7 +2358,7 @@ export const de: UiText = {
     purged: (name: string) => `${name} wurde gelöscht.`,
 
     scheduleHint:
-      'Leer lassen, wenn Sie selbst öffnen und beenden wollen. Die Zeiten richten sich nach Ihrem Computer, also nach dem Ort der Feier.',
+      'Leer lassen, wenn Sie selbst öffnen und beenden wollen. Die Zeiten richten sich nach Ihrem Computer.',
     scheduleOpenAt: 'Für Gäste öffnen am',
     scheduleCloseAt: 'Veranstaltung beenden am',
     scheduleCloseAtHint: 'Fotos und Album bleiben erhalten: Beenden löscht nichts.',
@@ -5793,6 +5795,12 @@ export const de: UiText = {
     nobodyPage: 'Niemand wird per E-Mail informiert. Die Einladungsseite zeigt das neue Datum.',
     nobody: 'Niemand wird per E-Mail informiert.',
     pastDate: 'Dieses Datum liegt schon in der Vergangenheit: Niemand wird per E-Mail informiert.',
+    willMailLater: (n: number, when: string) =>
+      n === 1
+        ? `Der Gast, der mit seiner E-Mail-Adresse geantwortet hat, erhält ab ${when} „Die Einladung hat sich geändert“.`
+        : `Die ${n} Gäste, die mit ihrer E-Mail-Adresse geantwortet haben, erhalten ab ${when} „Die Einladung hat sich geändert“.`,
+    tooClose:
+      'Die Feier beginnt zu bald: Die E-Mail käme nicht rechtzeitig an, niemand wird benachrichtigt.',
     noticeUnknown: 'Ob Ihre Gäste per E-Mail informiert werden, lässt sich nicht feststellen.',
     openStays: (when: string) =>
       `Die Öffnung bleibt für den ${when} geplant. Sie folgt nicht dem Datum der Veranstaltung.`,

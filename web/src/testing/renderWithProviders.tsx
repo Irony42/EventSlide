@@ -1371,7 +1371,11 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   revealEvent: vi.fn(async () => anEventDto()),
   rotateJoinCode: vi.fn(async () => anEventDto()),
   setEventDate: vi.fn(async () => anEventDto()),
-  eventDateNotice: vi.fn(async () => ({ willMail: 0, reason: 'inviteOff' as const })),
+  eventDateNotice: vi.fn(async () => ({
+    willMail: 0,
+    reason: 'inviteOff' as const,
+    sendsAt: null,
+  })),
   purgeEvent: vi.fn(async () => undefined),
 
   moderationQueue: vi.fn(async () => ({ items: [], pendingCount: 0, nextCursor: null })),

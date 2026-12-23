@@ -4,7 +4,7 @@ import {
   draftDiffers,
   draftOfEvent,
   editDraft,
-  guestsWouldBeTold,
+  proposalOfDraft,
   inputOfDraft,
   type DateDraft,
 } from './eveningDateDraft'
@@ -113,19 +113,17 @@ describe('inputOfDraft', () => {
   })
 })
 
-describe('guestsWouldBeTold', () => {
-  it('is another day, or an hour added or moved', () => {
-    const dayOnly = draftOfEvent({ ...EVENT, startTimeKnown: false, endsAt: null }, 'UTC')
-
-    expect(guestsWouldBeTold(edit({ day: '2027-12-18' }), SAVED)).toBe(true)
-    expect(guestsWouldBeTold(edit({ time: '20:00' }), SAVED)).toBe(true)
-    expect(guestsWouldBeTold(edit({ timeZone: 'UTC' }), SAVED)).toBe(true)
-    expect(guestsWouldBeTold(edit({ time: '12:00' }, dayOnly), dayOnly)).toBe(true)
+describe('proposalOfDraft', () => {
+  it('is the date as it would be saved', () => {
+    expect(proposalOfDraft(edit({ day: '2027-12-18' }))?.startsAt).toBe('2027-12-18T18:00:00.000Z')
   })
 
-  it('is not the hour taken away, nor the end alone', () => {
-    expect(guestsWouldBeTold(edit({ time: '' }), SAVED)).toBe(false)
-    expect(guestsWouldBeTold(edit({ end: '2027-12-12T03:00' }), SAVED)).toBe(false)
+  it('is nothing while the year is being typed', () => {
+    expect(proposalOfDraft(edit({ day: '0002-12-18' }))).toBeNull()
+  })
+
+  it('is the removal when the day is emptied', () => {
+    expect(proposalOfDraft(edit({ day: '' }))?.startsAt).toBeNull()
   })
 })
 

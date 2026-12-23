@@ -2129,6 +2129,8 @@ export const fr = {
       wall: 'Écran de la salle',
       schedule: 'Horaires et conservation',
       autosave: 'Chaque changement est enregistré tout de suite.',
+      autosaveExceptDate:
+        'Chaque changement est enregistré tout de suite, sauf la date de la soirée, qui a son bouton.',
       saving: 'Enregistrement…',
       saved: 'Modifications enregistrées',
       saveFailed: 'La dernière modification n’a pas été enregistrée.',
@@ -2270,7 +2272,7 @@ export const fr = {
      * instant travels to the server. See web/src/features/admin/eventSchedule.ts.
      * ---------------------------------------------------------------------- */
     scheduleHint:
-      'Laissez vide pour ouvrir et terminer la soirée vous-même. Les heures sont celles de votre ordinateur, donc celles du lieu de la fête.',
+      'Laissez vide pour ouvrir et terminer la soirée vous-même. Les heures sont celles de votre ordinateur.',
     scheduleOpenAt: 'Ouvrir aux invités le',
     scheduleCloseAt: 'Terminer la soirée le',
     scheduleCloseAtHint: 'Les photos et l’album sont conservés : terminer la soirée n’efface rien.',
@@ -6435,6 +6437,12 @@ export const fr = {
       'Personne ne sera prévenu par e-mail. La page de l’invitation affichera la nouvelle date.',
     nobody: 'Personne ne sera prévenu par e-mail.',
     pastDate: 'Cette date est déjà passée : personne ne sera prévenu par e-mail.',
+    willMailLater: (n: number, when: string) =>
+      n === 1
+        ? `L’invité qui a répondu en laissant son e-mail recevra «\u00a0L’invitation a changé\u00a0» à partir du ${when}.`
+        : `Les ${n} invités qui ont répondu en laissant leur e-mail recevront «\u00a0L’invitation a changé\u00a0» à partir du ${when}.`,
+    tooClose:
+      'La soirée est trop proche\u00a0: l’e-mail n’arriverait pas à temps, personne ne sera prévenu.',
     noticeUnknown: 'Impossible de savoir si vos invités seront prévenus par e-mail.',
     openStays: (when: string) =>
       `L’ouverture reste programmée le ${when}. Elle ne suit pas la date de la soirée.`,

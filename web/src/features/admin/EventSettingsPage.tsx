@@ -483,7 +483,10 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
         <h1 className={styles['title']}>{t.admin.settings}</h1>
         {readOnly ? null : (
           <p className={styles['status']} aria-live="polite" data-state={autosave.state.kind}>
-            {saveStatusLabel(autosave.state, t)}
+            {/* The date is the one thing here that waits for its button (spec 54). */}
+            {autosave.state.kind === 'idle'
+              ? t.admin.settingsPage.autosaveExceptDate
+              : saveStatusLabel(autosave.state, t)}
           </p>
         )}
       </div>

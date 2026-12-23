@@ -205,6 +205,7 @@ export const eventsUseCases = (
     rsvps: adapters.guestRsvps,
     contacts: adapters.guestContacts,
     mailer: adapters.mailer,
+    clock: adapters.clock,
     // The send's own gate, so the screen promises nothing the sweep would refuse.
     gate: createGuestMailGate(
       policy.guestMails,

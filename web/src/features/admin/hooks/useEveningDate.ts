@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import type { EventDateInput } from '../../../lib/api/client'
 import type { EventDateNoticeDto, EventDto, RsvpSettingsDto } from '../../../lib/api/dto'
 import { ApiError } from '../../../lib/http'
 import { messageForError } from '../../../lib/i18n/translations'
@@ -11,6 +12,7 @@ import {
   draftOfEvent,
   editDraft,
   inputOfDraft,
+  proposalOfDraft,
   type DateDraft,
 } from '../eveningDateDraft'
 
@@ -56,6 +58,8 @@ const signatureOf = (event: EventDto): string =>
 export function useEveningDate(
   event: EventDto,
   onSaved: (event: EventDto) => void,
+  /** What of the invitation changes who would be told: switched on or off, cancelled, its mails. */
+  invitation = '',
 ): EveningDateState {
   const t = useTranslations()
   const api = useApi()
@@ -78,9 +82,17 @@ export function useEveningDate(
   const dirty = draftDiffers(state.draft, state.saved)
   const slug = event.slug
 
+  // The question is about the date typed, so it is asked again when that date changes: by value.
+  const proposal = dirty ? JSON.stringify(proposalOfDraft(state.draft)) : 'null'
   const loadNotice = useCallback(
-    async (signal: AbortSignal) => (dirty ? await api.eventDateNotice(slug, signal) : null),
-    [api, slug, dirty],
+    async (signal: AbortSignal) => {
+      const date = JSON.parse(proposal) as EventDateInput | null
+      // `invitation` is read so that a switch pressed with a date typed asks again.
+      return date === null || invitation === null
+        ? null
+        : await api.eventDateNotice(slug, date, signal)
+    },
+    [api, slug, proposal, invitation],
   )
   const notice = useLoader(loadNotice)
   const loadReplies = useCallback(

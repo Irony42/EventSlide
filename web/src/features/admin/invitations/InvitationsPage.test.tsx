@@ -12,7 +12,9 @@ import {
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
 import type { Api } from '../../../lib/api/client'
-import type { GuestInviteDto } from '../../../lib/api/dto'
+import type { EventDateNoticeDto, GuestInviteDto } from '../../../lib/api/dto'
+import { formatDateTime } from '../../../lib/format'
+import { useNavigationType } from 'react-router-dom'
 import { deferred } from '../../../testing/deferred'
 import { Outlet, Route, Routes } from 'react-router-dom'
 import { InvitationsPage } from './InvitationsPage'
@@ -486,8 +488,11 @@ describe('InvitationsPage', () => {
       return within(form).getByLabelText(new RegExp(`^${date.dayLabel}`))
     }
     const moveTo = async (value: string) => fireEvent.change(await day(), { target: { value } })
-    const notice = (willMail: number, reason: 'capReached' | 'inviteOff' | null = null) =>
-      vi.fn(async () => ({ willMail, reason }))
+    const notice = (
+      willMail: number,
+      reason: EventDateNoticeDto['reason'] = null,
+      sendsAt: string | null = null,
+    ) => vi.fn(async () => ({ willMail, reason, sendsAt }))
     const pageLeaves = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
     const press = () => userEvent.click(screen.getByRole('button', { name: date.save }))
 
@@ -536,7 +541,10 @@ describe('InvitationsPage', () => {
 
     it.each([
       ['the cap of three change mails is reached', notice(0, 'capReached'), date.capReached],
-      ['nobody left an address', notice(0), date.nobodyPage],
+      ['nobody left an address', notice(0, 'noAddress'), date.nobodyPage],
+      ['the guests already know this date', notice(0, 'unchanged'), date.nobodyPage],
+      ['the evening is too close', notice(0, 'tooClose'), date.tooClose],
+      ['the new date is behind', notice(0, 'past'), date.pastDate],
     ] as const)('says nobody will be told when %s', async (_why, answer, sentence) => {
       render(dated({ eventDateNotice: answer }))
 
@@ -544,6 +552,104 @@ describe('InvitationsPage', () => {
 
       expect(await screen.findByText(plain(sentence))).toBeVisible()
       expect(screen.getByRole('button', { name: date.save })).toBeEnabled()
+    })
+
+    it('says from when the mail leaves if it is not the usual two hours', async () => {
+      render(dated({ eventDateNotice: notice(3, null, '2027-01-05T09:00:00.000Z') }))
+
+      await moveTo('2027-12-18')
+
+      const when = formatDateTime('2027-01-05T09:00:00.000Z', 'fr') as string
+      expect(await screen.findByText(plain(date.willMailLater(3, when)))).toBeVisible()
+      expect(screen.getByRole('button', { name: date.saveAndTell(3) })).toBeEnabled()
+    })
+
+    it('asks again about each date typed', async () => {
+      const eventDateNotice = notice(3)
+      render(dated({ eventDateNotice }))
+
+      await moveTo('2027-12-18')
+      await moveTo('2027-12-19')
+
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(2))
+      expect(eventDateNotice).toHaveBeenLastCalledWith(
+        'camille-et-sacha',
+        expect.objectContaining({ startsAt: '2027-12-19T18:00:00.000Z' }),
+        expect.anything(),
+      )
+    })
+
+    it('asks again when the invitation is switched on with a date typed', async () => {
+      const eventDateNotice = vi
+        .fn()
+        .mockResolvedValueOnce({ willMail: 0, reason: 'inviteOff', sendsAt: null })
+        .mockResolvedValue({ willMail: 3, reason: null, sendsAt: null })
+      const off = aGuestInviteHost({ enabled: false })
+      render(
+        dated({
+          eventDateNotice,
+          guestInvite: vi.fn(async () => ({ guestInvite: off })),
+          enableGuestInvite: vi.fn(async () => ({
+            guestInvite: aGuestInviteHost({ enabled: true }),
+          })),
+        }),
+      )
+      await moveTo('2027-12-18')
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(1))
+
+      await userEvent.click(await activateButton())
+
+      expect(await screen.findByRole('button', { name: date.saveAndTell(3) })).toBeVisible()
+    })
+
+    it('asks again once the party is cancelled with a date typed', async () => {
+      const eventDateNotice = notice(3)
+      render(
+        dated({
+          eventDateNotice,
+          guestInvite: vi.fn(async () => ({ guestInvite: ON })),
+          guestInviteCancellation: vi.fn(async () => ({
+            cancelled: false,
+            cancellable: true,
+            willMail: 3,
+            reason: null,
+          })),
+          cancelGuestInvite: vi.fn(async () => undefined),
+        }),
+      )
+      await moveTo('2027-12-18')
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(1))
+
+      await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+      const dialog = await screen.findByRole('dialog', { name: text.cancelTitle })
+      await userEvent.click(within(dialog).getByRole('button', { name: text.cancelConfirm }))
+
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(2))
+    })
+
+    it('holds the button until it is known who would be told', async () => {
+      render(dated({ eventDateNotice: vi.fn(() => new Promise<EventDateNoticeDto>(() => {})) }))
+
+      await moveTo('2027-12-18')
+
+      expect(screen.getByRole('button', { name: date.save })).toBeDisabled()
+    })
+
+    it('brings the button into view in the narrow column once a date is typed', async () => {
+      const scrolled: HTMLElement[] = []
+      const before = HTMLElement.prototype.scrollIntoView
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this)
+      }
+      try {
+        render(dated())
+        await moveTo('2027-12-18')
+
+        const button = screen.getByRole('button', { name: date.save })
+        await waitFor(() => expect(scrolled.some((node) => node.contains(button))).toBe(true))
+      } finally {
+        HTMLElement.prototype.scrollIntoView = before
+      }
     })
 
     it('says nothing of e-mails while the invitation is off', async () => {
@@ -605,6 +711,58 @@ describe('InvitationsPage', () => {
 
       expect(await day()).toHaveValue('2027-12-11')
       expect(screen.queryByRole('button', { name: date.save })).toBeNull()
+    })
+
+    it('says before the press that a switched-on invitation cannot lose its date', async () => {
+      render(dated({ eventDateNotice: notice(0, 'needsDate') }))
+
+      await moveTo('')
+
+      expect(await screen.findByText(plain(date.removeWhileOn))).toBeVisible()
+      expect(screen.getByRole('button', { name: date.save })).toBeVisible()
+    })
+
+    it('keeps the opening programmed for another day on screen after the save', async () => {
+      const event = anEventDto({
+        ...DATED,
+        status: 'draft',
+        scheduledOpenAt: '2027-12-11T12:00:00.000Z',
+      })
+      const setEventDate = vi.fn(async () => ({ ...event, startsAt: '2027-12-18T18:00:00.000Z' }))
+      render(dated({ setEventDate }, event))
+      await moveTo('2027-12-18')
+
+      await press()
+
+      expect(await screen.findByText(date.saved)).toBeVisible()
+      expect(screen.getByText(startingWith('L’ouverture reste programmée le'))).toBeVisible()
+    })
+
+    it.each([
+      ['steps back over a panel with nothing typed', null, 'POP'],
+      ['replaces the panel’s address while a date is not saved', '2027-12-18', 'REPLACE'],
+    ] as const)('%s', async (_name, typed, how) => {
+      function Probe() {
+        return <output data-testid="navigation">{useNavigationType()}</output>
+      }
+      renderWithProviders(
+        <>
+          <InvitationsPage />
+          <Probe />
+        </>,
+        {
+          api: dated(),
+          route: '/admin/events/camille-et-sacha/invitations',
+          path: '/admin/events/:slug/invitations',
+        },
+      )
+      await day()
+      if (typed !== null) await moveTo(typed)
+
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(fr.rsvp.host.title) }))
+      await userEvent.click(screen.getByRole('button', { name: fr.app.close }))
+
+      expect(screen.getByTestId('navigation')).toHaveTextContent(how)
     })
 
     it('says to switch the invitation off before taking the date away', async () => {

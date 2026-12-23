@@ -391,7 +391,7 @@ describe('EventSettingsPage', () => {
     const api = fakeApi()
 
     renderPage(api)
-    expect(await screen.findByText(fr.admin.settingsPage.autosave)).toBeVisible()
+    expect(await screen.findByText(fr.admin.settingsPage.autosaveExceptDate)).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.app.save })).toBeNull()
     await userEvent.click(screen.getByLabelText(fr.admin.allowCaptions))
 
@@ -478,7 +478,7 @@ describe('EventSettingsPage', () => {
     expect(screen.getByLabelText(fr.admin.moderationAuto)).toBeDisabled()
     expect(screen.getByLabelText(fr.admin.allowCaptions)).toBeDisabled()
     // Nothing is saved on a page that cannot be changed, so nothing says it would be.
-    expect(screen.queryByText(fr.admin.settingsPage.autosave)).toBeNull()
+    expect(screen.queryByText(fr.admin.settingsPage.autosaveExceptDate)).toBeNull()
   })
 
   it('shows the grace delay only while guests may delete their own photos', async () => {
