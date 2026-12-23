@@ -24,6 +24,8 @@ import type { UiText } from './translations'
  *   wait for the table, see `useLocaleStatus.ts`;
  * - the host console's invitation page, which writes a card in *the invitation's* language from
  *   plain functions: it waits for `useEveryLocale` before it renders them.
+ * - the host console's Table screen, which writes a few words of the paper itself (the table's label,
+ *   the examples): it reads the print language's table and renders again when `useLocaleStatus` says so.
  *
  * **Offline.** The service worker precaches the static graph and **none** of these chunks: a guest reads
  * one language, and six tables are ~370 kB gzipped. It keeps the one the page actually loads, the first

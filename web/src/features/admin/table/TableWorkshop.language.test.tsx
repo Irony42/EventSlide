@@ -8,6 +8,9 @@ import { TRANSLATIONS, registerAllTables } from '../../../lib/i18n/testing/allTa
 import {
   aMission,
   anEventDto,
+  anRsvp,
+  anRsvpStats,
+  aRsvpSettings,
   fakeApi,
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
@@ -25,13 +28,30 @@ const SLUG = 'camille-et-sacha'
 const de = TRANSLATIONS.de.printKit
 const GERMAN_LOADER = localeLoaders.de
 
-const open = async (preferences: TablePreferences, prompts: readonly string[] = ['Un selfie']) => {
+/**
+ * One guest has said yes unless a test says otherwise: with nobody, the example person is redrawn in the
+ * new language, and carries along the words this file is about.
+ */
+const open = async (
+  preferences: TablePreferences,
+  {
+    prompts = ['Un selfie'],
+    guests = ['Zoé'],
+  }: { readonly prompts?: readonly string[]; readonly guests?: readonly string[] } = {},
+) => {
   writeTablePreferences(SLUG, preferences)
   renderWithProviders(<PrintKitPage />, {
     api: fakeApi({
       getEvent: vi.fn(async () => anEventDto({ slug: SLUG, name: 'Fête', status: 'live' })),
       listMissions: vi.fn(async () => ({
         items: prompts.map((prompt, at) => aMission({ id: `m${at}`, prompt })),
+      })),
+      rsvps: vi.fn(async () => ({
+        rsvpForm: aRsvpSettings({ enabled: true, state: 'open' }),
+        rsvps: guests.map((name) => anRsvp({ id: name, name, answer: 'yes' })),
+        stats: anRsvpStats(),
+        unseen: 0,
+        rsvpDigest: false,
       })),
     }),
     route: `/admin/events/${SLUG}/print/table`,
@@ -90,7 +110,7 @@ describe('the print language, on a console in another language', () => {
     })
 
     it('names the example place card in it', async () => {
-      await open({ language: 'de', object: 'places' })
+      await open({ language: 'de', object: 'places' }, { guests: [] })
       await arrive()
 
       expect(textOf('off')).toContain(de.tableKit.examplePerson.first)
@@ -98,7 +118,7 @@ describe('the print language, on a console in another language', () => {
     })
 
     it('writes the example challenge in it', async () => {
-      await open({ language: 'de', object: 'defis' }, [])
+      await open({ language: 'de', object: 'defis' }, { prompts: [] })
       await arrive()
 
       expect(textOf('off')).toContain(de.tableKit.exampleMission)
