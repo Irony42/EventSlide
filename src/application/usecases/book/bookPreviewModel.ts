@@ -4,6 +4,7 @@ import type { Endpapers } from '../../../domain/book/bookEndpapers'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import type { ContentsEntry } from '../../../domain/book/bookContents'
 import type { GuestbookObject, GuestbookPlace } from '../../../domain/book/bookGuestbook'
+import type { GuestbookPlainLayout } from '../../../domain/book/bookGuestbookPlain'
 import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import type { BookFits } from '../../../domain/book/bookProof'
 import type { BookColours, BookStyleDef } from '../../../domain/book/bookStyles'
@@ -73,6 +74,8 @@ export interface BookPreviewPage {
   readonly firstMessages: boolean
   /** Spec 49: where each message of the page sits when the guest book is an object (postcards, cards...); absent for the plain and Gazette looks. */
   readonly guestbookPlaces?: readonly GuestbookPlace[]
+  /** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look, which both drawings follow. */
+  readonly guestbookPlain?: GuestbookPlainLayout
   /** A `contactSheet`: the views circled in pencil (ids), and the words of its header. */
   readonly circled: readonly PhotoId[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null

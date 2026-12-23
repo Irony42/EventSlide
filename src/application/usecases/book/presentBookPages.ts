@@ -17,6 +17,7 @@ import {
   guestbookObjectOf,
   guestbookPlacesFor,
 } from '../../../domain/book/bookGuestbook'
+import { layoutPlainMessages, layoutPlainQuote } from '../../../domain/book/bookGuestbookPlain'
 import { risoInks } from '../../../domain/book/bookRiso'
 import { curveViewOf } from '../../../domain/book/bookCurve'
 import {
@@ -52,6 +53,7 @@ import { Caption } from '../../../domain/photos/caption'
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../../../domain/shared/ids'
 import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
 import { measureBookFits } from './bookFits'
+import { plainMeasureOf } from './bookPlainMeasure'
 import type {
   BookPreview,
   BookPreviewPage,
@@ -136,6 +138,7 @@ export const presentBookPages = (
     base.mount === 'duotone' || style.cover === 'duotone' || style.chapterOpener === 'flat'
   const guestbookObject = guestbookObjectOf(options.style, options.guestbook)
   const guestbookLayout = guestbookLayoutOf(guestbookObject)
+  const plainMeasure = plainMeasureOf(measurer, options.style)
   // Nobody is asked for when names are off, so the table is empty and every answer is `null`.
   const nameOf = (guestId: GuestId | null): string | null =>
     guestId === null ? null : textOrNull(names.get(guestId) ?? null, DisplayName.maxLength)
@@ -234,6 +237,23 @@ export const presentBookPages = (
           ? missionCells[index]!
           : slotForStyle(style, page.template, cellOf(index))
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
+    const messages = (page.messageIds ?? []).map((id) => {
+      const entry = entryById.get(id)!
+      return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
+    })
+    const guestbookPlain =
+      guestbookObject !== 'plain'
+        ? undefined
+        : isMessages
+          ? layoutPlainMessages(
+              options.style,
+              messages,
+              first ? texts.guestbook : null,
+              plainMeasure,
+            )
+          : page.template === 'quote' && messages[0] !== undefined
+            ? layoutPlainQuote(options.style, messages[0], plainMeasure)
+            : undefined
     const boxOf = (cell: number): PreviewBox => {
       const { x, y, w, h } = slotForStyle(style, page.template, cell)
       return { x, y, w, h }
@@ -305,10 +325,8 @@ export const presentBookPages = (
             ? [MISSION_SHEET.kicker, MISSION_SHEET.prompt, MISSION_SHEET.others]
             : BOOK_TEMPLATES[page.template].texts.map(({ x, y, w, h }) => ({ x, y, w, h })),
       mission,
-      messages: (page.messageIds ?? []).map((id) => {
-        const entry = entryById.get(id)!
-        return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
-      }),
+      messages,
+      ...(guestbookPlain === undefined ? {} : { guestbookPlain }),
       firstMessages: first,
       ...(guestbookLayout === null || !isMessages
         ? {}

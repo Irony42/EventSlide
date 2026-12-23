@@ -1,0 +1,173 @@
+import { describe, expect, it } from 'vitest'
+import {
+  layoutPlainMessages,
+  layoutPlainQuote,
+  plainSizeOf,
+  type GuestbookPlainLayout,
+  type MeasurePlainText,
+  type PlainMessage,
+} from './bookGuestbookPlain'
+import type { PctBox } from './bookGuestbook'
+
+/** A glyph is half its size wide, a line 1.2 times its size high. */
+const measure: MeasurePlainText = (_role, text, width, size) => {
+  const perLine = Math.max(1, Math.floor(width / (size * 0.5)))
+  return {
+    height: Math.max(1, Math.ceil(text.length / perLine)) * size * 1.2,
+    lineHeight: size * 1.2,
+  }
+}
+
+const sentence = (n: number): string =>
+  'Une phrase assez longue pour remplir la place. '.repeat(30).slice(0, n)
+const message = (text: string, author: string | null = 'Léa'): PlainMessage => ({ text, author })
+
+const FOUR = [
+  message(sentence(225)),
+  message(sentence(225), null),
+  message(sentence(225)),
+  message(sentence(225)),
+]
+const bottom = (box: PctBox): number => box.y + box.h
+const overlap = (a: PctBox, b: PctBox): boolean =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+/** The boxes of each message: its note when it has one, else its words and its signature. */
+const blocks = (layout: GuestbookPlainLayout): PctBox[][] =>
+  layout.items.map((i) =>
+    i.note !== null ? [i.note.frame] : [i.text.box, ...(i.author === null ? [] : [i.author.box])],
+  )
+const expectSeparate = (layout: GuestbookPlainLayout): void => {
+  const all = blocks(layout)
+  for (const [i, mine] of all.entries()) {
+    for (const [j, theirs] of all.entries()) {
+      if (i >= j) continue
+      expect(mine.some((a) => theirs.some((b) => overlap(a, b)))).toBe(false)
+    }
+  }
+}
+const expectOnThePage = (layout: GuestbookPlainLayout): void => {
+  for (const box of blocks(layout).flat())
+    expect(bottom(box)).toBeLessThanOrEqual((187 / 210) * 100)
+}
+
+describe('the size a plain guest-book message asks for', () => {
+  it('writes a short word large, then medium, then comfortably', () => {
+    expect([plainSizeOf(3, false), plainSizeOf(30, false), plainSizeOf(200, false)]).toEqual([
+      27, 22, 16,
+    ])
+  })
+
+  it('writes a message alone on its page larger, and a long one a step down', () => {
+    expect([plainSizeOf(170, true), plainSizeOf(500, true)]).toEqual([28, 20])
+  })
+})
+
+describe('the layout of a page of plain guest-book messages', () => {
+  it('gives each message the size of its own length, never under the style floor', () => {
+    const layout = layoutPlainMessages(
+      'classique',
+      [message('Oui'), message(sentence(30)), message(sentence(200))],
+      null,
+      measure,
+    )
+
+    expect(layout.items.map((i) => i.text.size)).toEqual([27, 22, 16])
+  })
+
+  it('sets four long messages in two columns that hold them, without overlap', () => {
+    const layout = layoutPlainMessages('classique', FOUR, 'Le livre d’or', measure)
+
+    expect(new Set(layout.items.map((i) => i.text.box.x)).size).toBe(2)
+    expectSeparate(layout)
+    expectOnThePage(layout)
+  })
+
+  it('lowers every size together when the page does not hold them', () => {
+    const tall: MeasurePlainText = (role, text, width, size) => {
+      const m = measure(role, text, width, size)
+      return { height: m.height * 1.6, lineHeight: m.lineHeight * 1.6 }
+    }
+    const mixed = [message('Santé !'), ...FOUR.slice(1)]
+
+    const layout = layoutPlainMessages('classique', mixed, 'Le livre d’or', tall)
+
+    expect(layout.items[0]!.text.size).toBeLessThan(27)
+    expect(layout.items[1]!.text.size).toBeLessThan(16)
+    expect(layout.items[1]!.text.size).toBeGreaterThan(9)
+    expectOnThePage(layout)
+  })
+
+  it('stops at the style floor', () => {
+    const huge: MeasurePlainText = (_r, _t, _w, size) => ({
+      height: size * 100,
+      lineHeight: size * 100,
+    })
+
+    const layout = layoutPlainMessages('magazine', FOUR, null, huge)
+
+    expect(layout.items.map((i) => i.text.size)).toEqual([9, 9, 9, 9])
+  })
+
+  it('keeps each signature just under its message, and gives an anonymous guest none', () => {
+    const layout = layoutPlainMessages('classique', FOUR, null, measure)
+
+    expect(layout.items[1]!.author).toBeNull()
+    for (const i of [0, 2, 3]) {
+      const { text, author } = layout.items[i]!
+      expect(author!.box.x).toBe(text.box.x)
+      expect(author!.box.y - bottom(text.box)).toBeGreaterThan(0)
+      expect(author!.box.y - bottom(text.box)).toBeLessThan(2)
+    }
+  })
+
+  it('sets one message alone on the whole measure, large', () => {
+    const layout = layoutPlainMessages('classique', [message(sentence(170))], 'Titre', measure)
+
+    expect(layout.items[0]!.text.size).toBe(28)
+    expect(layout.items[0]!.text.box.w).toBeGreaterThan(80)
+  })
+
+  it('shrinks a word that its column would break in two', () => {
+    const german = 'Glückwunschüberbringungszeremonienmeister'
+    const layout = layoutPlainMessages(
+      'classique',
+      [message(german), message('Santé')],
+      null,
+      measure,
+    )
+    const wide = measure('body', german, (79.7 / 25.4) * 72 * 0.99, layout.items[0]!.text.size)
+
+    expect(wide.height).toBeLessThanOrEqual(wide.lineHeight * 1.5)
+  })
+
+  it('tapes each message on its own note in Souvenir, the notes apart from one another', () => {
+    const layout = layoutPlainMessages('souvenir', FOUR, 'Le livre d’or', measure)
+
+    expect(layout.items.every((i) => i.note !== null)).toBe(true)
+    expectSeparate(layout)
+    expectOnThePage(layout)
+    // A tape sticks out above its note: it must not reach the note over it.
+    for (const item of layout.items) {
+      for (const other of layout.items) {
+        if (item !== other) expect(overlap(item.note!.tape, other.note!.frame)).toBe(false)
+      }
+    }
+  })
+
+  it('tapes nothing outside Souvenir', () => {
+    const layout = layoutPlainMessages('noir', FOUR, null, measure)
+
+    expect(layout.items.every((i) => i.note === null)).toBe(true)
+  })
+})
+
+describe('the plain quote page', () => {
+  it('writes a long quote large enough to read, within the page', () => {
+    const layout = layoutPlainQuote('classique', message(sentence(500)), measure)
+
+    expect(layout.items[0]!.text.size).toBe(20)
+    expect(layout.align).toBe('center')
+    expectOnThePage(layout)
+    expect(bottom(layout.mark!.box)).toBeCloseTo(layout.items[0]!.text.box.y, 1)
+  })
+})

@@ -26,6 +26,9 @@ export interface TextMeasure {
   readonly fit: TextFit
   /** The size it is drawn at. */
   readonly size: number
+  /** The height the text takes at that size, and the height of one of its lines (points). */
+  readonly height: number
+  readonly lineHeight: number
 }
 
 /**

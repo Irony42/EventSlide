@@ -638,6 +638,19 @@ export interface BookPreviewPhotoDto {
   readonly selectionNumber: number
 }
 
+interface GuestbookPlainBoxDto {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+interface GuestbookPlainTextDto {
+  readonly box: GuestbookPlainBoxDto
+  readonly size: number
+  readonly lineHeight: number
+}
+
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
 export interface BookPreviewPageDto {
   /** The page's id in a draft (spec 47): only the draft preview names its pages. */
@@ -699,6 +712,21 @@ export interface BookPreviewPageDto {
       readonly h: number
     }
   }[]
+  /** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look: boxes in percent of the page, sizes in points. */
+  readonly guestbookPlain?: {
+    readonly heading: GuestbookPlainTextDto | null
+    readonly mark: GuestbookPlainTextDto | null
+    readonly align: 'left' | 'center'
+    readonly items: readonly {
+      readonly text: GuestbookPlainTextDto
+      readonly author: GuestbookPlainTextDto | null
+      readonly note: {
+        readonly frame: GuestbookPlainBoxDto
+        readonly tape: GuestbookPlainBoxDto
+        readonly tilt: number
+      } | null
+    }[]
+  }
   readonly circled: readonly string[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
   readonly empties: readonly {

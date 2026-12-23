@@ -3,7 +3,8 @@ import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { DrawContext } from './context'
 import { drawEndpaper } from './endpapers'
 import { drawChapter } from './chapters'
-import { drawMessages, drawQuote } from './guestbook'
+import { drawQuote } from './guestbook'
+import { drawPlainMessages, drawPlainQuote } from './guestbookPlain'
 import { drawGuestbookObject } from './guestbookObjects'
 import { drawLetters } from './gazette'
 import { drawHourFoot } from './furniture'
@@ -29,6 +30,9 @@ export const drawPage = async (
   drawHourFoot(ctx, page)
 }
 
+const guestbookOf = ({ input }: DrawContext) =>
+  input.guestbook ?? guestbookObjectOf(input.style.id, undefined)
+
 const drawBody = async (
   ctx: DrawContext,
   page: PlanPage,
@@ -45,11 +49,11 @@ const drawBody = async (
     case 'chapter':
       return drawChapter(ctx, page, false)
     case 'quote':
-      return drawQuote(ctx)
+      return guestbookOf(ctx) === 'plain' ? drawPlainQuote(ctx) : drawQuote(ctx)
     case 'messages': {
-      const layout = guestbookLayoutOf(input.guestbook ?? guestbookObjectOf(input.style.id, undefined))
+      const layout = guestbookLayoutOf(guestbookOf(ctx))
       if (layout !== null) return drawGuestbookObject(ctx, layout, options.firstMessages)
-      return ctx.input.style.columns ? drawLetters(ctx, options.firstMessages) : drawMessages(ctx, options.firstMessages)
+      return ctx.input.style.columns ? drawLetters(ctx, options.firstMessages) : drawPlainMessages(ctx, options.firstMessages)
     }
     case 'thanks':
       return drawThanks(ctx)

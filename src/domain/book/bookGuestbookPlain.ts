@@ -1,0 +1,314 @@
+import type { PctBox } from './bookGuestbook'
+import type { BookStyle } from './bookOptionsV2'
+import { BOOK_STYLE_DEFS } from './bookStyles'
+
+/**
+ * Spec 53, P7: the **plain** guest book (and the quote page of that look). The size follows the length of the message, two
+ * columns, and a message is never separated from its signature. One function says which size, which column and where, from
+ * the heights the text measurer reports; the PDF and the web preview draw what it answers. It changes no plan: a page holds
+ * the messages the plan gave it. Pure: no pdfkit.
+ */
+
+/** The height of a text set at `size` in a box `width` points wide, and the height of one of its lines (points). */
+export interface PlainTextHeight {
+  readonly height: number
+  readonly lineHeight: number
+}
+export type MeasurePlainText = (
+  role: 'title' | 'body' | 'authors',
+  text: string,
+  width: number,
+  size: number,
+) => PlainTextHeight
+
+export interface PlainMessage {
+  readonly text: string
+  readonly author: string | null
+}
+
+export interface PlainText {
+  readonly box: PctBox
+  /** Points. */
+  readonly size: number
+  readonly lineHeight: number
+}
+
+export interface PlainItem {
+  readonly text: PlainText
+  readonly author: PlainText | null
+  /** Souvenir only: the white note the words are taped on, its tape, and its tilt in degrees around the note's centre. */
+  readonly note: { readonly frame: PctBox; readonly tape: PctBox; readonly tilt: number } | null
+}
+
+export interface GuestbookPlainLayout {
+  readonly heading: PlainText | null
+  /** The quote page's large opening mark. */
+  readonly mark: PlainText | null
+  /** One per message, in the order of the page's messages. */
+  readonly items: readonly PlainItem[]
+  readonly align: 'left' | 'center'
+}
+
+const PAGE_MM = 210
+const PT_MM = 25.4 / 72
+const MARGIN = 19
+const TOP = 17.6
+const BOTTOM = 187
+const WIDTH = PAGE_MM - 2 * MARGIN
+const GUTTER = 12.6
+const COLUMN = (WIDTH - GUTTER) / 2
+/** Where the words start under the heading. */
+const HEADED_TOP = 42
+const HEADING_PT = 32
+const AUTHOR_PT = 11
+const MARK_PT = 44
+const ITEM_GAP = 10.5
+const TIGHT_GAP = 6
+const AUTHOR_GAP = 2
+const SOLO_AUTHOR_GAP = 5
+const NOTE_PAD_X = 6
+const NOTE_PAD_Y = 5.5
+const SLACK = 0.4
+/** The measure is taken a little narrow, so that a browser's wrapping never takes a line more than the box has. */
+const MEASURE_WIDTH = 0.99
+
+const SHORT_LENGTH = 18
+const MEDIUM_LENGTH = 40
+const SOLO_LONG_LENGTH = 200
+
+/** How much larger or smaller a style's face must be set than Cormorant to read as large. */
+const FACE_SCALE: Readonly<Record<BookStyle, number>> = {
+  classique: 1,
+  magazine: 0.8,
+  souvenir: 1.3,
+  noir: 0.9,
+  planche: 0.85,
+  gazette: 0.85,
+  collection: 0.85,
+  riso: 0.85,
+}
+
+/** The size a message of this length asks for in Classique, on a page of several messages and alone on it. */
+export const plainSizeOf = (length: number, solo: boolean): number => {
+  if (solo) return length > SOLO_LONG_LENGTH ? 20 : 28
+  if (length <= SHORT_LENGTH) return 27
+  return length <= MEDIUM_LENGTH ? 22 : 16
+}
+
+const pct = (mm: number): number => Math.round((mm / PAGE_MM) * 100 * 1000) / 1000
+const box = (x: number, y: number, w: number, h: number): PctBox => ({
+  x: pct(x),
+  y: pct(y),
+  w: pct(w),
+  h: pct(h),
+})
+const half = (size: number): number => Math.round(size * 2) / 2
+const sizeAt = (base: number, scale: number, floor: number): number =>
+  Math.max(floor, half(base * scale))
+
+/** A block of words (message and signature) set at one scale, measured, not yet placed. */
+interface Block {
+  readonly size: number
+  readonly authorSize: number
+  readonly textHeight: number
+  readonly textLine: number
+  readonly authorHeight: number
+  readonly authorLine: number
+  /** The whole height, the note's padding included (mm). */
+  readonly height: number
+  /** A word of the message is wider than its box and would be broken in two. */
+  readonly broken: boolean
+}
+
+interface Setting {
+  readonly style: BookStyle
+  readonly measure: MeasurePlainText
+  readonly scale: number
+  readonly solo: boolean
+  readonly noted: boolean
+}
+
+const blockOf = (message: PlainMessage, width: number, setting: Setting): Block => {
+  const { style, measure, scale, solo, noted } = setting
+  const floor = BOOK_STYLE_DEFS[style].minBodySize
+  const face = FACE_SCALE[style]
+  const size = sizeAt(plainSizeOf(Array.from(message.text).length, solo) * face, scale, floor)
+  const authorSize = sizeAt(AUTHOR_PT * face, scale, floor)
+  const widthPt = (width / PT_MM) * MEASURE_WIDTH
+  const text = measure('body', message.text, widthPt, size)
+  const longest = message.text
+    .split(/\s+/)
+    .reduce((a, b) => (Array.from(b).length > Array.from(a).length ? b : a), '')
+  const word = measure('body', longest, widthPt, size)
+  const author =
+    message.author === null ? null : measure('authors', message.author, widthPt, authorSize)
+  const textHeight = text.height * PT_MM + SLACK
+  const authorHeight = author === null ? 0 : author.height * PT_MM + SLACK
+  const gap = author === null ? 0 : solo ? SOLO_AUTHOR_GAP : AUTHOR_GAP
+  const pad = noted ? 2 * NOTE_PAD_Y : 0
+  return {
+    size,
+    authorSize,
+    textHeight,
+    textLine: text.lineHeight,
+    authorHeight,
+    authorLine: author?.lineHeight ?? 0,
+    height: textHeight + gap + authorHeight + pad,
+    broken: word.height > word.lineHeight * 1.5,
+  }
+}
+
+const itemAt = (
+  block: Block,
+  x: number,
+  y: number,
+  width: number,
+  setting: Setting,
+  index: number,
+): PlainItem => {
+  const { solo, noted } = setting
+  const inX = noted ? x + NOTE_PAD_X : x
+  const inW = noted ? width - 2 * NOTE_PAD_X : width
+  const inY = noted ? y + NOTE_PAD_Y : y
+  const authorY = inY + block.textHeight + (solo ? SOLO_AUTHOR_GAP : AUTHOR_GAP)
+  return {
+    text: {
+      box: box(inX, inY, inW, block.textHeight),
+      size: block.size,
+      lineHeight: block.textLine,
+    },
+    author:
+      block.authorHeight === 0
+        ? null
+        : {
+            box: box(inX, authorY, inW, block.authorHeight),
+            size: block.authorSize,
+            lineHeight: block.authorLine,
+          },
+    note: noted
+      ? {
+          frame: box(x, y, width, block.height),
+          tape: box(x + width / 2 - 12, y - 2.5, 24, 5),
+          tilt: index % 2 === 0 ? -1 : 1,
+        }
+      : null,
+  }
+}
+
+const stackHeight = (blocks: readonly Block[], gap: number): number =>
+  blocks.reduce((sum, b) => sum + b.height, 0) + Math.max(0, blocks.length - 1) * gap
+
+/** Where the second column starts: the reading order is kept and the taller column is as short as it can be. */
+const splitAt = (blocks: readonly Block[], gap: number): number => {
+  let best = 1
+  let bestHeight = Infinity
+  for (let at = 1; at < blocks.length; at += 1) {
+    const height = Math.max(
+      stackHeight(blocks.slice(0, at), gap),
+      stackHeight(blocks.slice(at), gap),
+    )
+    if (height <= bestHeight) {
+      best = at
+      bestHeight = height
+    }
+  }
+  return best
+}
+
+const headingOf = (heading: string, style: BookStyle, measure: MeasurePlainText): PlainText => {
+  let size = half(HEADING_PT * FACE_SCALE[style])
+  const widthPt = (WIDTH / PT_MM) * MEASURE_WIDTH
+  let measured = measure('title', heading, widthPt, size)
+  while (measured.height > measured.lineHeight * 1.5 && size > 14) {
+    size -= 0.5
+    measured = measure('title', heading, widthPt, size)
+  }
+  return {
+    box: box(MARGIN, TOP, WIDTH, measured.height * PT_MM + SLACK),
+    size,
+    lineHeight: measured.lineHeight,
+  }
+}
+
+/** Every size drops together, down to the style's floor, until the page holds its words. */
+const SCALES: readonly number[] = Array.from({ length: 16 }, (_, i) => 1 - i * 0.05)
+
+/**
+ * A `messages` page: one message alone on a wide measure, else two columns. `heading` is the guest book's title on its first
+ * page. Souvenir tapes each message on a white note.
+ */
+export const layoutPlainMessages = (
+  style: BookStyle,
+  messages: readonly PlainMessage[],
+  heading: string | null,
+  measure: MeasurePlainText,
+): GuestbookPlainLayout => {
+  const solo = messages.length <= 1
+  const noted = BOOK_STYLE_DEFS[style].mount === 'polaroid'
+  const top = heading === null && !solo ? TOP : HEADED_TOP
+  const room = BOTTOM - top
+  const headed = heading === null ? null : headingOf(heading, style, measure)
+  const width = solo ? (noted ? 160 : WIDTH) : COLUMN
+  const set = (scale: number, gap: number) => {
+    const setting: Setting = { style, measure, scale, solo, noted }
+    const inner = noted ? width - 2 * NOTE_PAD_X : width
+    const blocks = messages.map((message) => blockOf(message, inner, setting))
+    const at = solo ? blocks.length : splitAt(blocks, gap)
+    const fits =
+      stackHeight(blocks.slice(0, at), gap) <= room &&
+      stackHeight(blocks.slice(at), gap) <= room &&
+      blocks.every((b) => !b.broken)
+    return { setting, blocks, at, gap, fits }
+  }
+  let chosen = set(1, ITEM_GAP)
+  for (const scale of SCALES) {
+    if (chosen.fits) break
+    chosen = set(scale, ITEM_GAP)
+  }
+  if (!chosen.fits) chosen = set(SCALES.at(-1)!, TIGHT_GAP)
+  const { setting, blocks, at, gap } = chosen
+  let y = top
+  const items = blocks.map((block, index) => {
+    if (index === at) y = top
+    const x = MARGIN + (index < at ? 0 : COLUMN + GUTTER)
+    const item = itemAt(block, x, y, width, setting, index)
+    y += block.height + gap
+    return item
+  })
+  return { heading: headed, mark: null, items, align: 'left' }
+}
+
+const QUOTE_WIDTH = 150
+const QUOTE_MIDDLE = 105
+const QUOTE_TOP = 45
+
+/** The quote page of the plain look: the words large in the middle of the page, smaller when the message is long. */
+export const layoutPlainQuote = (
+  style: BookStyle,
+  message: PlainMessage,
+  measure: MeasurePlainText,
+): GuestbookPlainLayout => {
+  const room = BOTTOM - QUOTE_TOP
+  let chosen: { block: Block; setting: Setting } | null = null
+  for (const scale of SCALES) {
+    const setting: Setting = { style, measure, scale, solo: true, noted: false }
+    const block = blockOf(message, QUOTE_WIDTH, setting)
+    chosen = { block, setting }
+    if (block.height <= room && !block.broken) break
+  }
+  const { block, setting } = chosen!
+  const y = Math.max(QUOTE_TOP, QUOTE_MIDDLE - block.height / 2)
+  const markSize = half(MARK_PT * FACE_SCALE[style])
+  const mark = measure('title', '“', (QUOTE_WIDTH / PT_MM) * MEASURE_WIDTH, markSize)
+  const markHeight = mark.height * PT_MM + SLACK
+  return {
+    heading: null,
+    mark: {
+      box: box((PAGE_MM - QUOTE_WIDTH) / 2, y - markHeight, QUOTE_WIDTH, markHeight),
+      size: markSize,
+      lineHeight: mark.lineHeight,
+    },
+    items: [itemAt(block, (PAGE_MM - QUOTE_WIDTH) / 2, y, QUOTE_WIDTH, setting, 0)],
+    align: 'center',
+  }
+}

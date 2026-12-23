@@ -175,7 +175,7 @@ describe('presentBookPages', () => {
     const { draft, rows } = album()
     const id = draft.plan.pages.flatMap((page) => page.slots)[0]!.photoId
     const long = 'très long '.repeat(Caption.maxLength).slice(0, Caption.maxLength).trim()
-    const m = { measure: () => ({ fit: 'overflow' as const, size: 7 }) }
+    const m = { measure: () => ({ fit: 'overflow' as const, size: 7, height: 0, lineHeight: 0 }) }
     const preview = presentBookPages(
       draft.plan,
       {
@@ -470,5 +470,43 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
     const { preview } = present(draft, rows, { ...emptyEdits(), removedPhotos: [taken] })
     expect(preview.endpapers!.tiles).not.toContain(taken)
     expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
+  })
+})
+
+describe('presentBookPages, the plain guest book (spec 53, P7)', () => {
+  const guestbook = (style: 'classique' | 'gazette', choice?: 'cards') => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+    const ids = ['m1', 'm2'] as GuestbookEntryId[]
+    const plan = {
+      ...draft.plan,
+      pages: [
+        ...draft.plan.pages.filter((p) => p.messageIds === undefined),
+        { id: 'q', template: 'quote' as const, slots: [], messageIds: [ids[0]!] },
+        { id: 'm', template: 'messages' as const, slots: [], messageIds: ids },
+      ],
+    }
+    const options = choice === undefined ? draft.options : { ...draft.options, guestbook: choice }
+    const { facts } = present(draft, input.photos, null)
+    const messages = new Map(ids.map((id) => [id, { text: 'Santé !', guestId: null }]))
+    return presentBookPages(
+      plan,
+      { ...facts, options, messages },
+      { names: new Map(), prompts: new Map(), edits: null },
+      new FakeBookTextMeasurer(),
+    ).pages.slice(-2)
+  }
+
+  it('lays out the messages and the quote of a plain book', () => {
+    const [quote, messages] = guestbook('classique')
+
+    expect(quote!.guestbookPlain?.items).toHaveLength(1)
+    expect(messages!.guestbookPlain?.items).toHaveLength(2)
+    expect(messages!.guestbookPlain?.heading).not.toBeNull()
+  })
+
+  it('leaves La Gazette and the chosen objects as they were', () => {
+    for (const pages of [guestbook('gazette'), guestbook('classique', 'cards')]) {
+      expect(pages.map((page) => page.guestbookPlain)).toEqual([undefined, undefined])
+    }
   })
 })

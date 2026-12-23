@@ -1,5 +1,5 @@
-import { AUTHOR_LINE, MESSAGE_FONT_SIZE, QUOTE_FONT_SIZE, body, drawText, type DrawContext } from './context'
-import { sheetBox, textBox } from './furniture'
+import { QUOTE_FONT_SIZE, body, drawText, type DrawContext } from './context'
+import { textBox } from './furniture'
 
 export const drawQuote = (ctx: DrawContext): void => {
   const { input, texts } = ctx
@@ -30,32 +30,4 @@ export const drawQuote = (ctx: DrawContext): void => {
       align: 'center',
     })
   }
-}
-
-export const drawMessages = (ctx: DrawContext, first: boolean): void => {
-  const { input, texts } = ctx
-  if (first) {
-    drawText(ctx, input.texts.guestbook, sheetBox(ctx, 15, 6, 70, 6), {
-      role: 'title',
-      size: 14,
-      color: input.colours.ink,
-      align: 'center',
-    })
-  }
-  texts.messages.forEach((message, i) => {
-    const box = textBox(ctx, 'messages', i)
-    const used = drawText(ctx, message.text, { ...box, h: box.h - AUTHOR_LINE }, {
-      role: 'body',
-      size: body(ctx, MESSAGE_FONT_SIZE),
-      color: input.colours.ink,
-      lineGap: 1,
-    })
-    if (message.author !== null) {
-      drawText(ctx, `— ${message.author}`, { ...box, y: box.y + used + 3, h: 16 }, {
-        role: 'authors',
-        size: body(ctx, 8),
-        color: input.colours.accentText,
-      })
-    }
-  })
 }

@@ -21,6 +21,7 @@ import {
 } from './bookGeometry'
 import { Curve } from './BookCurve'
 import { GuestbookObject } from './BookGuestbook'
+import { PlainGuestbook } from './BookGuestbookPlain'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
 import {
   Bandeau,
@@ -389,6 +390,7 @@ function PlanPage({
     case 'chapter':
       return <Chapter context={context} page={page} overPhoto={false} />
     case 'quote': {
+      if (page.guestbookPlain !== undefined) return <PlainGuestbook preview={preview} page={page} />
       const message = page.messages[0]
       if (message === undefined) return null
       const box = page.boxes[0]!
@@ -433,34 +435,7 @@ function PlanPage({
         return <GuestbookObject preview={preview} page={page} />
       if (preview.style === 'gazette' && preview.gazette !== null)
         return <Letters gazette={preview.gazette} page={page} />
-      return (
-        <>
-          {page.firstMessages ? (
-            <p
-              className={cx(styles['text'], styles['title'], styles['center'])}
-              style={at({ x: 15, y: 6, w: 70, h: 6 }, 14)}
-            >
-              {texts.guestbook}
-            </p>
-          ) : null}
-          {page.messages.map((message, i) => (
-            <div
-              key={`${message.text}-${i}`}
-              className={cx(styles['text'], styles['message'])}
-              style={boxVars(page.boxes[i]!)}
-            >
-              <span className={styles['body']} style={pt(body(9))}>
-                {message.text}
-              </span>
-              {message.author === null ? null : (
-                <span className={cx(styles['authors'], styles['accentText'])} style={pt(body(8))}>
-                  {`— ${message.author}`}
-                </span>
-              )}
-            </div>
-          ))}
-        </>
-      )
+      return <PlainGuestbook preview={preview} page={page} />
     case 'contactSheet':
       return <ContactSheet preview={preview} page={page} quality={context.quality} />
     case 'sticker6':

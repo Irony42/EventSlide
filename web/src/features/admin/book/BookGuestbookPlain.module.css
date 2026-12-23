@@ -1,0 +1,32 @@
+/* Spec 53, P7: the plain guest book. Every box comes from the domain's layout; this only paints it. */
+
+/* The line is the measured one; nothing is ever clipped (a browser may wrap one word differently from the PDF). */
+p.line {
+  overflow: visible;
+  line-height: var(--lh);
+}
+
+.block {
+  display: contents;
+}
+
+/* Souvenir: the words taped on the kraft, turned around the note's centre as the PDF turns them. */
+.note {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  background: #fffdf6;
+  box-shadow: 0.2em 0.3em 0.6em rgb(60 35 10 / 28%);
+  rotate: var(--tilt);
+}
+
+.tape {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  background: color-mix(in srgb, var(--bk-accent) 50%, #fffdf6);
+}

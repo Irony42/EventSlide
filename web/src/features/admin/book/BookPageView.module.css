@@ -324,7 +324,6 @@ p.authors {
 /* ------------------------------------------------------------- story pages -- */
 
 .stat,
-.message,
 .chapter,
 .notes {
   display: flex;
@@ -337,14 +336,6 @@ p.authors {
   align-items: center;
   gap: calc(6 * var(--pt));
   text-align: center;
-}
-
-.message {
-  gap: calc(3 * var(--pt));
-}
-
-.message > .body {
-  line-height: 1.15;
 }
 
 .contents {

@@ -19,6 +19,8 @@ const recording = (): { measurer: BookTextMeasurer; asked: TextMeasureRequest[] 
         return {
           fit: long ? 'overflow' : request.text.length > 10 ? 'smaller' : 'ok',
           size: request.size,
+          height: 0,
+          lineHeight: 0,
         }
       },
     },

@@ -66,6 +66,18 @@ const withGuestbook = (): BookPreviewDto =>
         [],
         {
           messages: [{ text: 'Merci pour cette belle soirée', author: 'Zoé' }],
+          guestbookPlain: {
+            heading: null,
+            mark: null,
+            align: 'left',
+            items: [
+              {
+                text: { box: { x: 9, y: 20, w: 82, h: 6 }, size: 28, lineHeight: 33 },
+                author: { box: { x: 9, y: 28, w: 82, h: 3 }, size: 14, lineHeight: 17 },
+                note: null,
+              },
+            ],
+          },
           firstMessages: true,
         },
       ),

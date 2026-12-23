@@ -13,6 +13,12 @@ const page = (preview: BookPreviewDto, template: string): Sheet => {
   return { kind: 'page', page: planned, index: found, half: null, number: found + 1 }
 }
 
+const plainText = (box: { x: number; y: number; w: number; h: number }, size: number) => ({
+  box,
+  size,
+  lineHeight: size * 1.2,
+})
+
 const draw = (preview: BookPreviewDto, sheet: Sheet, quality: 'thumb' | 'display' = 'display') =>
   render(<BookPageView preview={preview} sheet={sheet} quality={quality} />)
 
@@ -269,6 +275,19 @@ describe('BookPageView, the pages', () => {
               { text: 'Bravo', author: 'Zoé' },
               { text: 'Merci', author: null },
             ],
+            guestbookPlain: {
+              heading: plainText({ x: 9, y: 8, w: 82, h: 8 }, 32),
+              mark: null,
+              align: 'left',
+              items: [
+                {
+                  text: plainText({ x: 9, y: 20, w: 38, h: 6 }, 27),
+                  author: plainText({ x: 9, y: 27, w: 38, h: 3 }, 14),
+                  note: null,
+                },
+                { text: plainText({ x: 53, y: 20, w: 38, h: 6 }, 16), author: null, note: null },
+              ],
+            },
           },
         ),
       ],
@@ -276,9 +295,43 @@ describe('BookPageView, the pages', () => {
     draw(preview, page(preview, 'messages'))
 
     expect(screen.getByText(preview.texts.guestbook)).toBeVisible()
-    expect(screen.getByText('— Zoé')).toBeVisible()
+    expect(screen.getByText('Zoé')).toBeVisible()
     expect(screen.getByText('Merci')).toBeVisible()
-    expect(screen.queryByText('— null')).toBeNull()
+  })
+
+  it('sets each plain message at the size, line and place the layout gives it', () => {
+    const preview = aBookPreview({
+      pages: [
+        aPreviewPage('messages', [], [], [], {
+          messages: [{ text: 'Santé !', author: 'Hugo' }],
+          guestbookPlain: {
+            heading: null,
+            mark: null,
+            align: 'left',
+            items: [
+              {
+                text: plainText({ x: 9, y: 20, w: 38, h: 6 }, 27),
+                author: plainText({ x: 9, y: 27, w: 38, h: 3 }, 14),
+                note: {
+                  frame: { x: 6, y: 18, w: 44, h: 16 },
+                  tape: { x: 22, y: 17, w: 12, h: 2 },
+                  tilt: -1,
+                },
+              },
+            ],
+          },
+        }),
+      ],
+    })
+    draw(preview, page(preview, 'messages'))
+
+    const words = screen.getByText('Santé !')
+    expect(words.style.getPropertyValue('--fs')).toBe('27')
+    expect(words.style.getPropertyValue('--lh')).toBe('1.2')
+    // Placed within its note, which the browser turns around its centre as the PDF does.
+    expect(Number(words.style.getPropertyValue('--x'))).toBeCloseTo(((9 - 6) / 44) * 100)
+    expect(words.parentElement!.style.getPropertyValue('--tilt')).toBe('-1deg')
+    expect(screen.getByText('Hugo')).toBeVisible()
   })
 
   it('keeps the heading of the guest book for its first page', () => {
