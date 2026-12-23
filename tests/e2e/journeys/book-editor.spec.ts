@@ -35,7 +35,7 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   // The page-by-page editor is one of the gestures of the « … » menu.
   await host.getByRole('button', { name: fr.admin.bookMore }).click()
   await host.getByRole('button', { name: e.open }).click()
-  await expect(host.getByRole('heading', { name: e.proofTitle })).toBeVisible()
+  await expect(host.getByText(e.arrivalNotice)).toBeVisible()
 
   // Walk the spreads to the photograph and open its sheet.
   const photo = host.getByRole('button', { name: /Léa/ }).first()
@@ -80,12 +80,12 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   // validated with it (a lone photograph has no box small enough to overflow a caption: the caption's
   // own block is in the proof's domain test and the component test).
   // (The Gazette's end-note box is the smallest: 300 characters do not fit it.)
-  await host.getByRole('tab', { name: e.tabSettings }).click()
+  await host.getByRole('button', { name: fr.admin.bookStyleLegend }).click()
   await host.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames.gazette) }).check()
   await host.getByRole('button', { name: e.settingsApply }).click()
   await host.getByRole('dialog').getByRole('button', { name: e.settingsConfirm }).click()
   await expect(host.getByRole('dialog')).toBeHidden()
-  await host.getByRole('tab', { name: e.tabTexts }).click()
+  await host.getByRole('button', { name: fr.bookPage.groupTexts }).click()
   await host.locator('summary', { hasText: e.txThanks }).click()
   const endNote = host.getByRole('textbox', { name: e.txEndNote })
   await endNote.fill('W'.repeat(300))
