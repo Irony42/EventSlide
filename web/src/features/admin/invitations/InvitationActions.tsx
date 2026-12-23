@@ -54,7 +54,8 @@ export function InvitationActions({
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const actions = useRef<HTMLDivElement>(null)
-  const restored = useRef(false)
+  const restore = useRef<HTMLButtonElement>(null)
+  const acted = useRef(false)
 
   // Nothing to offer until the server has said where the party stands (and nothing if it cannot).
   // A closed event (the party is over) has nothing left to cancel: the server refuses it, so the action is not offered.
@@ -65,11 +66,13 @@ export function InvitationActions({
       : state.data
   const cancelled = info?.cancelled === true
 
-  // « Rétablir » goes with the cancellation: the focus it held moves to « Plus », not to the page.
+  // The control the dialog gives the focus back to may go with the answer (« Rétablir » once restored;
+  // « Plus » once cancelled while the invitation is off): move it to what took its place, not to the page.
   useEffect(() => {
-    if (!restored.current || cancelled) return
-    restored.current = false
-    actions.current?.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus()
+    if (!acted.current) return
+    acted.current = false
+    const more = actions.current?.querySelector<HTMLButtonElement>('button[aria-expanded]')
+    ;(more ?? restore.current)?.focus()
   }, [cancelled])
 
   const ask = () => {
@@ -123,7 +126,7 @@ export function InvitationActions({
     setProblem(null)
     try {
       await (cancelled ? api.restoreGuestInvite(slug) : api.cancelGuestInvite(slug))
-      restored.current = cancelled
+      acted.current = true
       toast.show(cancelled ? text.restoreDone : text.cancelDone, { tone: 'success' })
       setAsking(false)
       state.reload()
@@ -141,7 +144,7 @@ export function InvitationActions({
       <div className={styles['barActions']} ref={actions}>
         {children}
         {cancelled ? (
-          <Button size="sm" disabled={disabled} aria-haspopup="dialog" onClick={ask}>
+          <Button ref={restore} size="sm" disabled={disabled} aria-haspopup="dialog" onClick={ask}>
             {text.restoreParty}
           </Button>
         ) : null}

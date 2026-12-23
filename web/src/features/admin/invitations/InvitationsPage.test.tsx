@@ -766,6 +766,25 @@ describe('InvitationsPage', () => {
       await waitFor(() => expect(activateNow()).toHaveFocus())
     })
 
+    it.each([text.rotate, text.disable])(
+      'holds « Plus » while « %s » is on its way, so it cannot be sent twice',
+      async (name) => {
+        const never = () => new Promise<never>(() => undefined)
+        render(answering(ON, { rotateGuestInviteToken: never, disableGuestInvite: never }))
+
+        await chooseInMore(name)
+        if (name === text.rotate) {
+          const dialog = await screen.findByRole('dialog', { name: text.rotateTitle })
+          await userEvent.click(within(dialog).getByRole('button', { name: text.rotateConfirm }))
+        }
+
+        // The dialog of a rotation hides the bar from the accessibility tree while it is open.
+        const more = screen.getByRole('button', { name: text.more, hidden: true })
+        expect(more).toBeDisabled()
+        expect(more).toHaveAttribute('aria-busy', 'true')
+      },
+    )
+
     it('opens the page as a guest sees it in a tab of its own, with no opener and no referrer', async () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(null)
       render(answering(ON), 'fr', '?panel=partage')
@@ -1330,6 +1349,29 @@ describe('cancelling the party (spec 45)', () => {
     await userEvent.click(screen.getByRole('button', { name: text.more }))
     expect(screen.getByRole('button', { name: text.rotate })).toBeVisible()
     expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
+  })
+
+  it('cancels while the invitation is off, and moves the focus to « Rétablir » once « Plus » is gone', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({ cancelled: false, willMail: 0 })
+      .mockResolvedValueOnce({ cancelled: false, willMail: 0 })
+      .mockResolvedValue({ cancelled: true, willMail: 0 })
+    render(
+      answering(aGuestInviteHost(), {
+        guestInviteCancellation: read,
+        cancelGuestInvite: vi.fn(async () => undefined),
+      }),
+    )
+
+    await chooseInMore(text.cancelParty)
+    const dialog = await dialogOf(text.cancelTitle)
+    await userEvent.click(within(dialog).getByRole('button', { name: text.cancelConfirm }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: text.restoreParty })).toHaveFocus(),
+    )
+    expect(screen.queryByRole('button', { name: text.more })).toBeNull()
   })
 
   it.each([
