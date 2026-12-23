@@ -514,7 +514,7 @@ describe('getAlbumBook, what was published since the book', () => {
   }
   const later = () =>
     photos.seed(
-      aPhoto({ id: 'late', eventId: 'event-1', status: 'published', createdAt: atPlus(5_000) }),
+      aPhoto({ id: 'late', eventId: 'event-1', status: 'published', createdAt: atPlus(120_000) }),
     )
 
   it('counts only what joined the album after a finished book was frozen', async () => {
