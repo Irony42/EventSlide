@@ -394,3 +394,21 @@ export const polaroidRotation = (photoId: string): number => {
   }
   return (hash % 801) / 100 - 4
 }
+
+/**
+ * The height a Polaroid's slot keeps so that the lower corner of its tilted card stays above `floor` (spec 53, P6:
+ * the folio's line). One unit for every measure. A card with room to spare in its slot only moves up; one that fills
+ * it gets smaller from its foot.
+ */
+export const tiltedSlotHeight = (
+  slot: { readonly h: number },
+  frame: { readonly y: number; readonly w: number; readonly h: number },
+  degrees: number,
+  floor: number,
+): number => {
+  const tilt = (Math.abs(degrees) * Math.PI) / 180
+  const corner = frame.y + (frame.h * (1 + Math.cos(tilt)) + frame.w * Math.sin(tilt)) / 2
+  const over = corner - floor
+  if (over <= 0) return slot.h
+  return slot.h - over - Math.min(over, Math.max(0, slot.h - frame.h) / 2)
+}

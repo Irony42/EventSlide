@@ -1,7 +1,8 @@
 import type { PlanPage } from '../../../../domain/book/bookPlan'
 import { BLEED_BAND, CAPTION_BAR, polaroidBand } from '../../../../domain/book/bookCaptionLayout'
 import { POLAROID_MISSION, polaroidBandLines } from '../../../../domain/book/bookPolaroid'
-import { polaroidRotation } from '../../../../domain/book/bookStyles'
+import { polaroidRotation, tiltedSlotHeight } from '../../../../domain/book/bookStyles'
+import { FOLIO_CLEAR_Y } from '../../../../domain/book/bookFolio'
 import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from '../../../../domain/book/bookTemplates'
 import { isContained, slotForStyle } from '../../../../domain/book/bookSlots'
 import type { PhotoId } from '../../../../domain/shared/ids'
@@ -54,16 +55,18 @@ export const polaroidRoom = (slot: Rect): { pad: number; band: number; avail: Re
  * The frame that hugs a photograph of this shape: the photograph is as large as the room allows
  * without being cropped, the white border is the same on three sides and the band is under it, and
  * the whole is centred in the slot, so no shape of photograph leaves a white margin inside the frame.
+ * `cut` takes that much off the slot's foot, from the photograph alone: the band keeps the caption's size.
  */
 export const polaroidFrame = (
   slot: Rect,
   image: { readonly width: number; readonly height: number },
+  cut = 0,
 ): { frame: Rect; photo: Rect } => {
   const { pad, band, avail } = polaroidRoom(slot)
-  const size = imageBox(image as Prepared, avail)
+  const size = imageBox(image as Prepared, { ...avail, h: avail.h - cut })
   const w = size.w + 2 * pad
   const h = size.h + pad + band
-  const frame: Rect = { x: slot.x + (slot.w - w) / 2, y: slot.y + (slot.h - h) / 2, w, h }
+  const frame: Rect = { x: slot.x + (slot.w - w) / 2, y: slot.y + (slot.h - cut - h) / 2, w, h }
   return { frame, photo: { x: frame.x + pad, y: frame.y + pad, w: size.w, h: size.h } }
 }
 
@@ -74,14 +77,18 @@ export const drawPolaroid = async (
   extras: PhotoExtras,
 ): Promise<void> => {
   const { doc, input } = ctx
-  const { band, avail } = polaroidRoom(slot)
   const place = placeOf(ctx, slot, false, extras.caption !== null)
-  const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
-  const { frame, photo } = polaroidFrame(slot, image)
+  const image = await imageFor(ctx, id, polaroidRoom(slot).avail, 'contain', slot.w / slot.h)
+  const degrees = polaroidRotation(id)
+  // The tilted card stays off the folio's line.
+  const floor = origin(ctx) + (FOLIO_CLEAR_Y / 100) * TRIM_PT
+  const cut = slot.h - tiltedSlotHeight(slot, polaroidFrame(slot, image).frame, degrees, floor)
+  const { band } = polaroidRoom(slot)
+  const { frame, photo } = polaroidFrame(slot, image, cut)
   const cx = frame.x + frame.w / 2
   const cy = frame.y + frame.h / 2
   doc.save()
-  doc.rotate(polaroidRotation(id), { origin: [cx, cy] })
+  doc.rotate(degrees, { origin: [cx, cy] })
   doc.image(sharedImage(doc, 'shadow', await shadowImage()) as never, frame.x - frame.w * 0.15, frame.y - frame.h * 0.1, {
     width: frame.w * 1.3,
     height: frame.h * 1.3,
