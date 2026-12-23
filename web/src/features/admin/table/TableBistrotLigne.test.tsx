@@ -147,6 +147,10 @@ describe('the ring of the Bistrot stamp', () => {
     expect(turnsOf('fr', 'MAMMMMM')).toBe(1)
   })
 
+  it('still turns once when the phrase is more than twice as long as the ring', () => {
+    expect(turnsOf('fr', '新'.repeat(40))).toBe(1)
+  })
+
   it('narrows the letters of a phrase wider than the ring, instead of laying them over each other', () => {
     expect(ringIn('fr', '新郎新婦のテーブル新郎新婦のテーブル').path).toHaveAttribute(
       'lengthAdjust',
