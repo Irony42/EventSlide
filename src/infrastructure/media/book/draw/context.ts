@@ -1,6 +1,7 @@
 import type { BookRenderInput, PageTexts, PhotoSource } from '../../../../application/ports/bookRenderer'
 import { captionPlace, type CaptionPlace } from '../../../../domain/book/bookCaptionLayout'
 import type { TemplateId } from '../../../../domain/book/bookTemplates'
+import { TEXT_FIT_FLOOR_PT, TEXT_FIT_STEP_PT } from '../../../../domain/book/bookTextFit'
 import { mixHex } from '../../../../domain/book/bookRiso'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import type { Prepared } from '../bookImages'
@@ -135,7 +136,7 @@ export interface TextOptions {
   /** Shrink to fit the box height (down to `minSize`). */
   readonly fit?: boolean
   readonly minSize?: number
-  readonly valign?: 'top' | 'middle'
+  readonly valign?: 'top' | 'middle' | 'bottom'
   readonly lineGap?: number
   readonly opacity?: number
   /** A kicker: upper case, letter-spaced (Magazine). */
@@ -183,9 +184,9 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
   }
   let height = measure()
   if (options.fit === true || noBreak) {
-    const floor = options.minSize ?? 6
+    const floor = options.minSize ?? TEXT_FIT_FLOOR_PT
     while ((height > box.h + EPSILON || tooWide()) && size > floor) {
-      size -= 0.5
+      size -= TEXT_FIT_STEP_PT
       height = measure()
     }
   }
@@ -193,7 +194,8 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
   if (overflowed && ctx.strict === true) {
     throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
   }
-  const y = options.valign === 'middle' ? box.y + Math.max(0, (box.h - height) / 2) : box.y
+  const spare = Math.max(0, box.h - height)
+  const y = box.y + (options.valign === 'middle' ? spare / 2 : options.valign === 'bottom' ? spare : 0)
   const ink = inkAt(ctx, options.color, options.opacity ?? 1)
   doc.save()
   doc.fillColor(ink.color)

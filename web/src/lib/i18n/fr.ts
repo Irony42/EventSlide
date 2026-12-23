@@ -2721,11 +2721,10 @@ export const fr = {
     bookRetouch: 'Retouche automatique',
     bookRetouchHint:
       'Éclaircit un peu les photos sombres dans les PDF et accentue légèrement la version pour l’imprimeur. L’aperçu à côté du formulaire n’est pas retouché.',
-    bookFormNote:
-      'Seules les photos publiées sont incluses. Le nombre de pages est donné quand le livre est prêt.',
+    bookFormNote: 'Seules les photos publiées sont incluses.',
     bookCreate: 'Créer le livre',
     bookRebuild: 'Refaire le livre',
-    bookRecreate: 'Recréer le livre',
+    bookRecreate: 'Refaire le livre',
     bookWorking: 'Livre en préparation…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Style ${style}, ${target === null ? 'toutes les photos' : `environ ${t.number(target)} photos`}. Vous pouvez quitter la page.`,
@@ -2733,8 +2732,8 @@ export const fr = {
       `Livre prêt\u00a0: ${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (l’album en compte maintenant ${t.number(ofAlbum)})`}.${until === null ? '' : ` Disponible jusqu’au ${until}.`}`,
     bookDownload: 'Télécharger le livre',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Version imprimeur : intérieur',
-    bookDownloadPrintCover: 'Version imprimeur : couverture',
+    bookDownloadPrintInterior: 'Les pages, pour l’imprimeur',
+    bookDownloadPrintCover: 'La couverture, pour l’imprimeur',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Version imprimeur non produite\u00a0: le livre fait ${t.number(pages)} pages, les imprimeurs en acceptent ${t.number(max)} au plus. Choisissez une sélection plus courte et refaites le livre.`,
     bookPrintSkippedTooLarge:
@@ -2753,6 +2752,43 @@ export const fr = {
       'Le fichier est effacé du serveur. Vous pourrez en refaire un, dans la limite de trois par jour.',
     bookStale:
       'Le livre a été retiré parce qu’un contenu a été supprimé ou qu’une légende a changé. Recréez-le : vos choix sont gardés.',
+    bookReadyTitle: (style: string) => `Livre prêt, en style ${style}`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `aujourd’hui à ${time}`
+          : kind === 'yesterday'
+            ? `hier à ${time}`
+            : `le ${day} à ${time}`
+      return version > 0 ? `Version ${t.number(version)}, créée ${when}.` : `Créé ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (l’album en compte maintenant ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `À télécharger avant le ${until}.`,
+    bookOutdated: 'Ce PDF n’est plus à jour.',
+    bookOutdatedStyle: (style: string) => `Vous êtes passé au style ${style} depuis.`,
+    bookOutdatedSettings: 'Vous avez changé des réglages depuis.',
+    bookOutdatedPages: 'Vous avez modifié des pages depuis.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} photo a été publiée depuis.`,
+        other: `${t.number(count)} photos ont été publiées depuis.`,
+      }),
+    bookOutdatedHandPages: 'Il contient les pages que vous aviez retouchées à la main.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} message du livre d’or est arrivé depuis.`,
+        other: `${t.number(count)} messages du livre d’or sont arrivés depuis.`,
+      }),
+    bookValidatedStyle: (style: string) => `En style ${style}.`,
+    bookFileScreen: 'Le livre à regarder',
+    bookVersionDownload: (version: number) => `Télécharger la version ${t.number(version)}`,
+    bookMore: 'Autres actions',
     bookFailed: 'Le livre n’a pas pu être fait. Réessayez dans un moment.',
     bookFailedTooLarge: 'L’album est trop volumineux pour un seul livre.',
     // Spec 08, step 2: the highlight video.
@@ -6722,17 +6758,17 @@ export const fr = {
     pageNumber: (n: number) => `Page ${n}`,
     pageNumbers: (a: number, b: number) => `Pages ${a} et ${b}`,
     spreadPosition: (k: number, n: number) => `Double page ${k} sur ${n}`,
+    backCoverPrintOnly: 'Quatrième de couverture : dans la version imprimeur seulement',
     stripLabel: 'Doubles pages',
     stripItem: (label: string) => `Aller à\u00a0: ${label}`,
-    big: 'Voir en grand',
+    big: 'Feuilleter',
     queued: 'En attente de son tour…',
     running: 'Mise en page en cours sur le serveur…',
-    workingNote:
-      'Le serveur ne donne pas d’avancement. Vous pouvez quitter la page : le livre sera prêt ici.',
+    workingNote: 'Votre livre se prépare. Vous pouvez quitter la page\u00a0: il vous attendra ici.',
   },
 
   bookEditor: {
-    open: 'Relire et modifier',
+    open: 'Modifier page par page',
     opening: 'Ouverture du brouillon…',
     gone: 'Le brouillon n’existe plus.',
     goneBack: 'Revenir au livre',
@@ -6742,12 +6778,12 @@ export const fr = {
     redo: 'Rétablir',
     undone: 'Modification annulée.',
     redone: 'Modification rétablie.',
-    browse: 'Feuilleter en grand',
+    browse: 'Feuilleter',
     validate: 'Valider le livre',
     editAgain: 'Modifier à nouveau',
     tabsLabel: 'Étapes du livre',
-    tabProof: 'Relire',
-    tabEdit: 'Modifier',
+    tabProof: 'Vérifier',
+    tabEdit: 'Pages',
     revert: 'Revenir au livre automatique',
     revertTitle: 'Revenir au livre automatique\u00a0?',
     revertHint:
@@ -6755,7 +6791,7 @@ export const fr = {
     changedElsewhere: 'Le livre a été modifié ailleurs. Nous avons rechargé la dernière version.',
     badgeDraft: 'Brouillon',
     badgeValidated: 'Validé\u00a0· ce que vous voyez sera imprimé',
-    proofTitle: 'Épreuve',
+    proofTitle: 'Relecture du livre',
     proofIntro:
       'Relisez le livre comme il sera imprimé. Les points rouges empêchent de valider, les jaunes sont à vérifier.',
     proofCounts: 'Résultat des contrôles',
@@ -6814,9 +6850,9 @@ export const fr = {
       other: 'Un texte',
     },
     editHint:
-      'Touchez une photo dans le livre. Glissez une photo d’une case à l’autre pour les échanger.',
+      'Choisissez une photo dans le livre. Glissez une photo d’une case à l’autre pour les échanger.',
     photoHeading: 'Photo',
-    fsEnter: 'Éditer en plein écran',
+    fsEnter: 'Plein écran',
     fsExit: 'Quitter le plein écran',
     fsModes: 'Mode',
     fsEdit: 'Éditer',
@@ -6848,6 +6884,10 @@ export const fr = {
     resolutionBlock: 'Trop petite pour cette place',
     replaceHint: 'Remplacer\u00a0: choisissez une photo ci-dessous.',
     moveHint: 'Échanger\u00a0: touchez la photo avec laquelle l’échanger.',
+    replaceBySwap:
+      'Toutes vos photos sont déjà dans le livre\u00a0: touchez celle avec laquelle l’échanger.',
+    replaceNothing:
+      'Toutes vos photos sont déjà dans le livre\u00a0: aucune ne peut prendre cette place.',
     cancel: 'Annuler',
     actions: 'Actions',
     replace: 'Remplacer…',

@@ -161,11 +161,12 @@
 /* A link to a streamed file, with a target a thumb can hit: the primary one fills the line. */
 .download {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
   min-block-size: var(--touch-min);
-  padding-inline: var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--button-radius);
   font-size: var(--text-sm);
