@@ -46,7 +46,7 @@ import {
   withinCropCeiling,
   type TemplateId,
 } from './bookTemplates'
-import { isHeroTemplate } from './bookHeroPage'
+import { isHeroTemplate, takesFullPage, takesSpread } from './bookHeroPage'
 
 /** Spec 47, 4.4: the arrangement of the pages of a draft. Pure: the album comes in as `BookFacts`. */
 
@@ -704,6 +704,18 @@ export const repairDraft = (
   }
   pages = pages.filter((page) => page.template !== 'favourites' || page.slots.length >= 3)
   pages = repairMissionPairs(pages, draft.edits.hiddenMissions, facts, dropped)
+  // Spec 53, P12: a double page whose photograph may not take it (removed, or replaced by the host) becomes a single
+  // page, to the edge when it may: never a blank left page, nor a subject in the fold.
+  pages = pages.map((page) => {
+    const id = page.slots[0]?.photoId
+    if (page.template !== 'bleedSpread' || id === undefined) return page
+    const photo = facts.photos.get(id)!
+    if (takesSpread(photo)) return page
+    return {
+      ...page,
+      template: takesFullPage(photo) ? ('bleedPage' as const) : ('single' as const),
+    }
+  })
 
   // A chapter with no opening left is gone; the ones after it move up, and so do the host's titles for them.
   const open = draft.plan.pages.some((page) => page.chapter !== undefined)

@@ -112,6 +112,30 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
     expect([...proof.block, ...proof.check].some((i) => i.photoIds?.[0] === id)).toBe(true)
   })
 
+  it('judges a whole page’s photograph shown whole on the box it is shown in (spec 53, P12)', () => {
+    // A wide one (2.5:1) would lose too much by filling the page: 82 % of it across, so about 172 mm, not 210.
+    const id = loneId
+    const photos = new Map(facts.photos).set(id, {
+      ...facts.photos.get(id)!,
+      width: 1100,
+      height: 440,
+    })
+    const pages = draft.plan.pages.map((p) =>
+      p === lone ? { ...p, template: 'bleedPage' as const } : p,
+    )
+    const proof = proofBook(
+      {
+        ...draft,
+        plan: { ...draft.plan, pages },
+        options: { ...draft.options, printVersion: true },
+      },
+      { ...facts, photos },
+      calm,
+    )
+    expect(proof.check.map((i) => i.key)).toContain(proofKey('dpiWarn', [id]))
+    expect(proof.block.some((i) => i.photoIds?.[0] === id)).toBe(false)
+  })
+
   it('counts the original’s pixels in a big box, not the display rendition’s 2 560 (spec 48, A1)', () => {
     // Magazine's grown grid cells are the big cropping boxes; Classique's sit between the shared lines (spec 53, P12).
     const { draft, facts } = findCase(

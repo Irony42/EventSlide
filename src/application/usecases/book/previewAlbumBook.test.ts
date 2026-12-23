@@ -667,3 +667,23 @@ describe('previewAlbumBook: the automatic points (spec 53, P2)', () => {
     expect(book.cover.autoFocal).toEqual({ x: 0.3, y: 0.3 })
   })
 })
+
+describe('the whole pages of the preview (spec 53, P12)', () => {
+  it('has the double page the built book will have: the subject of each photograph is read', async () => {
+    for (let i = 0; i < 16; i += 1) {
+      seed({
+        id: `w${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 8 ? 2 : 5) * 3_600_000 + i * 1_000),
+        width: 4000,
+        height: 3000,
+        autoFocal: { x: 0.2, y: 0.5 },
+      })
+    }
+
+    const result = await world.preview(INPUT)
+
+    expect(
+      result.ok && result.value.pages.filter((p) => p.template === 'bleedSpread'),
+    ).toHaveLength(1)
+  })
+})

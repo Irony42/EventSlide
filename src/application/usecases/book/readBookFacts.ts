@@ -97,6 +97,7 @@ export const makeReadBookFacts =
           hearts: photoHearts,
           highlighted: photo.highlightedAt !== null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
         })
         if (photo.caption !== null) {
           // May be empty once made drawable: the measure leaves an empty text out.

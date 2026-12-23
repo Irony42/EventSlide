@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PhotoId } from '../shared/ids'
 import { idOf } from './bookDraft'
-import { applyBookEdit, repaginate, templatesFor } from './bookEditPlan'
+import { applyBookEdit, repaginate, repairDraft, templatesFor } from './bookEditPlan'
 import { heroFills, heroLayoutOf, takesFullPage, takesSpread } from './bookHeroPage'
 import type { BookInput, BookPhoto } from './bookInput'
 import { composeBook, type BookPlan, type PlanPage } from './bookPlan'
@@ -37,6 +37,13 @@ describe('which photograph takes a whole page (spec 53, P12)', () => {
     expect(takesSpread({ width: 4000, height: 2500, autoFocal: off })).toBe(true)
     // Under 150 dpi across 420 mm.
     expect(takesSpread({ width: 2400, height: 1800, autoFocal: off })).toBe(false)
+  })
+
+  it('looks for the subject in what the two pages show of a photograph wider than them', () => {
+    // Cut at the sides around the tempered point, 0.6 lands at 56 % of the pages: in the fold.
+    const wide = { width: 4800, height: 2000 }
+    expect(takesSpread({ ...wide, autoFocal: { x: 0.6, y: 0.5 } })).toBe(false)
+    expect(takesSpread({ ...wide, autoFocal: { x: 0.75, y: 0.5 } })).toBe(true)
   })
 
   it('lays a photograph it would crop too much whole, on the right-hand page of a double one', () => {
@@ -149,7 +156,10 @@ describe('editing the whole pages (spec 53, P12)', () => {
   const facts = {
     ...c.facts,
     photos: new Map(
-      [...c.facts.photos].map(([id, f]) => [id, { ...f, width: 4000, height: 3000 }]),
+      [...c.facts.photos].map(([id, f]) => [
+        id,
+        { ...f, width: 4000, height: 3000, autoFocal: off },
+      ]),
     ),
   }
   const draft = {
@@ -180,9 +190,44 @@ describe('editing the whole pages (spec 53, P12)', () => {
       expect(done.ok).toBe(true)
       if (!done.ok) continue
       const after = done.value.draft.plan.pages.find((p) => idOf(p) === idOf(page))!
-      expect(after).toMatchObject({ template: page.template, slots: [{ photoId: spare }] })
+      // A tall photograph may not take the double page: it gets one page to the edge, never a blank left one.
+      expect(after).toMatchObject({ template: 'bleedPage', slots: [{ photoId: spare }] })
+      expect(spreads(done.value.draft.plan)).toHaveLength(page === spread ? 0 : 1)
       expect(done.value.draft.edits.focal[spare]).toBeUndefined()
+      const undone = applyBookEdit(done.value.draft, done.value.inverse, tall)
+      expect(undone.ok && undone.value.draft.plan.pages).toEqual(draft.plan.pages)
     }
+  })
+
+  it('keeps the double page only for a photograph that may take it, when its own leaves', () => {
+    const gone = spread.slots[0]!.photoId
+    // Every other photograph is tall, then small and tall: neither may take two pages.
+    for (const [size, template] of [
+      [{ width: 2000, height: 3000 }, 'bleedPage'],
+      [{ width: 600, height: 900 }, 'single'],
+    ] as const) {
+      const others = {
+        ...facts,
+        photos: new Map(
+          [...facts.photos].map(([id, f]) => [id, id === gone ? f : { ...f, ...size }]),
+        ),
+      }
+      const removed = applyBookEdit(draft, { op: 'removePhoto', photoId: gone }, others)
+      const left = new Map(others.photos)
+      left.delete(gone)
+      const repaired = repairDraft(draft, { ...others, photos: left })
+      expect(removed.ok).toBe(true)
+      for (const plan of [repaired.plan, ...(removed.ok ? [removed.value.draft.plan] : [])]) {
+        const lead = plan.pages.find((p) => idOf(p) === idOf(spread))!
+        expect(lead.template).toBe(template)
+        expect(spreads(plan)).toHaveLength(0)
+      }
+    }
+    // A photograph that may take it keeps the two pages.
+    const left = new Map(facts.photos)
+    left.delete(gone)
+    const kept = repairDraft(draft, { ...facts, photos: left })
+    expect(spreads(kept.plan).map(idOf)).toEqual([idOf(spread)])
   })
 
   it('changes their layout, keeps the openings on left pages, and undoes it', () => {

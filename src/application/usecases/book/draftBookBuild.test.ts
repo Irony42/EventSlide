@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/book/albumBook'
 import { bookPhotoOf, createDraft, type BookDraft } from '../../../domain/book/bookDraft'
-import { applyBookEdit, type BookEdit } from '../../../domain/book/bookEditPlan'
+import { applyBookEdit, repairDraft, type BookEdit } from '../../../domain/book/bookEditPlan'
 import { asEventId } from '../../../domain/shared/ids'
 import { AT, anEvent, aPhoto, atPlus } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
@@ -562,5 +562,57 @@ describe('the automatic points of the photographs (spec 53, P2)', () => {
     await build()
 
     expect(renderer.books[0]!.input.autoFocal).toEqual({ p2: { x: 0.2, y: 0.9 } })
+  })
+})
+
+describe('the whole pages reach every path with the same photographs (spec 53, P12)', () => {
+  const HOUR = 3_600_000
+  /** Two chapters of eight big landscape photographs, the subject of each well off the fold. */
+  const wedding = async (): Promise<void> => {
+    for (let i = 0; i < 16; i += 1) {
+      const photo = aPhoto({
+        id: `w${String(i).padStart(2, '0')}`,
+        eventId: 'event-1',
+        status: 'published',
+        createdAt: atPlus((i < 8 ? 2 : 5) * HOUR + i * 1_000),
+        width: 4000,
+        height: 3000,
+        autoFocal: { x: 0.2, y: 0.5 },
+      })
+      photos.seed(photo)
+      await media.put(photo.eventId, photo.hashFor('display'), 'display', BYTES)
+    }
+    clock = new FakeClock(atPlus(8 * HOUR))
+  }
+  const templates = (): string[] => renderer.books[0]!.input.plan.pages.map((p) => p.template)
+
+  it('composes the automatic book with its double page, and hands the renderer each shape', async () => {
+    await wedding()
+    await books.saveRequest(requestBook(EVENT, OPTIONS, atPlus(8 * HOUR)))
+
+    await build()
+
+    expect(templates().filter((t) => t === 'bleedSpread')).toHaveLength(1)
+    expect(templates()).toContain('bleedPage')
+    const shapes = renderer.books[0]!.texts.flatMap((t) =>
+      t.heroPhoto === undefined ? [] : [t.heroPhoto],
+    )
+    expect(shapes).toHaveLength(2)
+    for (const shape of shapes) expect(shape.width).toBeGreaterThanOrEqual(4000)
+  })
+
+  it('keeps it in the draft the host asks to build', async () => {
+    await wedding()
+    const { facts, input } = await readFacts()(EVENT, clock.now(), 60)
+    const draft = createDraft(input, OPTIONS, clock.now())
+    expect(draft.plan.pages.map((p) => p.template)).toContain('bleedSpread')
+    // The facts an edit or a preview repairs against know the subject too.
+    expect(repairDraft(draft, facts).plan.pages.map((p) => p.template)).toContain('bleedSpread')
+    await drafts.create(EVENT, draft, clock.now())
+    await request()
+
+    await build()
+
+    expect(templates()).toContain('bleedSpread')
   })
 })

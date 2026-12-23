@@ -1,4 +1,5 @@
 import { bigEnoughAt, cropsWithin, CLOSING_MAX_CROP } from './bookClosing'
+import { focalRegion, temperedFocal } from './bookFocal'
 import type { AutoFocal } from '../photos/autoFocal'
 import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
 
@@ -38,17 +39,21 @@ export const takesFullPage = (photo: Size): boolean =>
 
 /**
  * May it take the book's double page: a landscape one that fills it, sharp enough across 420 mm, whose subject (its point
- * of interest) is more than 8 % away from the middle, so that it does not fall in the fold. No point: unknown, so no.
+ * of interest) is more than 8 % away from the middle of what the two pages show, so that it does not fall in the fold.
+ * No point: unknown, so no.
  */
 // Landscape follows from the crop: a 2:1 page keeps at most 34 % off nothing narrower than 1.32:1.
 export const takesSpread = (
   photo: Size & { readonly autoFocal?: AutoFocal | null | undefined },
-): boolean =>
-  heroFills('bleedSpread', photo) &&
-  bigEnoughAt(photo, { w: 2 * PAGE_MM, h: PAGE_MM }, false) &&
-  photo.autoFocal !== null &&
-  photo.autoFocal !== undefined &&
-  Math.abs(photo.autoFocal.x - 0.5) > SPREAD_OFF_FOLD
+): boolean => {
+  const point = photo.autoFocal
+  if (point === null || point === undefined) return false
+  if (!heroFills('bleedSpread', photo)) return false
+  if (!bigEnoughAt(photo, { w: 2 * PAGE_MM, h: PAGE_MM }, false)) return false
+  // A photograph wider than the two pages is cut at the sides around the tempered point: measure what is left.
+  const shown = focalRegion(photo, 2, temperedFocal(point))
+  return Math.abs((point.x * photo.width - shown.left) / shown.width - 0.5) > SPREAD_OFF_FOLD
+}
 
 /** A box in percent of the template's own width (a double page is one box of 100) and of the page's height. */
 export interface HeroBox {
