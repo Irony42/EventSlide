@@ -58,6 +58,19 @@ describe('ClosingPage', () => {
     expect(container.querySelector('i')).not.toBeNull()
   })
 
+  it('aims the crop where the server says', () => {
+    const photo = { ...aBookPreview().cover.photo, width: 3000, height: 2000 }
+    const { container } = render(
+      <ClosingPage
+        closing={closing({ photo, focal: { x: 0, y: 0.5 } })}
+        quality="display"
+        toned={false}
+      />,
+    )
+
+    expect((container.querySelector('img') as HTMLElement).style.objectPosition).toBe('0% 50%')
+  })
+
   it('puts no shade where the words are on paper', () => {
     const { container } = render(
       <ClosingPage

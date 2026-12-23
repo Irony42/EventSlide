@@ -106,4 +106,13 @@ describe('the names of the thanks page (spec 53, P8)', () => {
 
     expect(laid.lines.map((line) => line.text)).toEqual(['Alice', 'Bob', 'Zoé'])
   })
+
+  it("keeps La Gazette's columns when the names are too long for three across", () => {
+    const items = Array.from({ length: 14 }, (_, i) => `Marie-Charlotte-Antoinette de la Tour ${i}`)
+
+    const laid = layoutThanks(items, 'fr', gazette, widthAt)
+
+    expect(laid.lines.map((line) => line.text)).toEqual(items)
+    expect(laid.columns).toBe(2)
+  })
 })

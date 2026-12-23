@@ -217,9 +217,12 @@ export const layoutThanks = (
 ): ThanksLayout => {
   const none = { size: spec.max, columns: 1, lines: [] }
   if (items.length === 0) return none
-  // La Gazette's columns take three to five names across; past its floor, the list runs as a sentence like the others.
+  // La Gazette's columns take three to five names across, two or one when the names are too long for that; past its
+  // floor, the list runs as a sentence like the others.
+  const sizes = down(spec.max, spec.min)
+  const narrow = [2, 1].flatMap((columns) => sizes.map((size): Try => [size, columns]))
   const stacked = spec.stacked
-    ? firstThatHolds(items, spec, everyColumns(down(spec.max, spec.min), 3), widthAt)
+    ? firstThatHolds(items, spec, [...everyColumns(sizes, 3), ...narrow], widthAt)
     : null
   if (stacked !== null) return stacked
   const flowing = { ...spec, stacked: false }

@@ -497,6 +497,15 @@ describe('presentBookPages: the two last pages (spec 53, P8)', () => {
     expect(preview.closing!.rows[0]!.text).toMatch(/^La dernière photo, à /)
   })
 
+  it("crops the last page on the host's own point, as the PDF does", () => {
+    const id = sized(3000, 2000).closing!.photo.id
+    const { draft, rows } = album()
+    const big = rows.map((row) => ({ ...row, width: 3000, height: 2000 }))
+    const edits: BookEdits = { ...emptyEdits(), focal: { [id]: { x: 0.2, y: 0.8 } } }
+
+    expect(present(draft, big, edits).preview.closing!.focal).toEqual({ x: 0.2, y: 0.8 })
+  })
+
   it('has no such page when no photograph is big enough', () => {
     expect(sized(640, 480).closing).toBeNull()
   })
