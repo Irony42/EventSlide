@@ -24,6 +24,7 @@ import {
   TextOverflowError,
   drawText,
   faceFor,
+  fitText,
   noteOrnament,
   origin,
   placeOf,
@@ -413,12 +414,26 @@ export const drawDuotonePhoto = async (
   const size = hero ? 11 : 7.5
   const band = size * 1.25 + 5
   const place = placeOf(ctx, rect, hero, extras.caption !== null)
-  const caption = place.room
-  const area: Rect = { x: rect.x, y: rect.y, w: rect.w, h: Math.max(rect.h - band - caption, 6 * MM) }
+  let caption = place.room
+  const areaAbove = (room: number): Rect => ({ x: rect.x, y: rect.y, w: rect.w, h: Math.max(rect.h - band - room, 6 * MM) })
+  let area = areaAbove(caption)
   // A lone photograph has the page to itself: the outlined rank behind it, a disc past its corner. Two or more share it with each other's labels.
   const big = hero && template === 'single'
   const rank = input.numbers.photoNumbers[id]
-  const placed = imageBox(await imageFor(ctx, id, area, contain ? 'contain' : 'cover', rect.w / rect.h), area)
+  const imageIn = async (at: Rect): Promise<Rect> =>
+    imageBox(await imageFor(ctx, id, at, contain ? 'contain' : 'cover', rect.w / rect.h), at)
+  let placed = await imageIn(area)
+  const captionStyle = { role: 'title', size: 18, fit: true, minSize: 9, color: ink } as const
+  if (place.box !== null && extras.caption !== null) {
+    // A caption still too long at its floor runs past its box: the photograph gives the room it really takes.
+    const width = big ? placed.w - 1.2 * discOf(placed).r : placed.w
+    const takes = fitText(ctx, extras.caption, { w: width, h: place.box.h }, captionStyle).height
+    if (takes > caption) {
+      caption = takes
+      area = areaAbove(caption)
+      placed = await imageIn(area)
+    }
+  }
   let figure: Rect | null = null
   if (big && rank !== undefined) {
     const at = numeralBelow(placed.y + placed.h, origin(ctx) + 180 * MM)
@@ -431,14 +446,8 @@ export const drawDuotonePhoto = async (
   const room = figure === null ? wide : Math.max(20 * MM, Math.min(wide, figure.x - placed.x - 3 * MM))
   let y = placed.y + placed.h + 4
   if (place.box !== null && extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: placed.x, y, w: room, h: place.box.h }, {
-      role: 'title',
-      size: 18,
-      fit: true,
-      minSize: 9,
-      color: ink,
-    })
-    y += caption
+    // The name stands under the caption as it was set, however narrow the figure left it.
+    y += Math.max(caption, drawText(ctx, extras.caption, { x: placed.x, y, w: room, h: place.box.h }, captionStyle))
   }
   drawText(ctx, label, { x: placed.x, y, w: room, h: size * 1.25 + 1 }, {
     role: 'authors',
