@@ -173,8 +173,15 @@ function SectionGrid({ preview, box }: { readonly preview: BookPreviewDto; reado
     <ol className={styles['gzGrid']} style={boxVars(box)}>
       {preview.chapters.slice(0, 8).map((chapter) => (
         <li key={chapter.index}>
-          <span className={styles['authors']}>{`${chapter.numeral} · ${chapter.title}`}</span>
-          <span className={styles['body']}>{chapter.subtitle}</span>
+          <span
+            className={styles['authors']}
+            data-fit-group="sections"
+            data-fit-min="6.5"
+          >{`${chapter.numeral} · ${chapter.title}`}</span>
+          {/* Hours and count only, as on the PDF: a moment's place is too long for a cell. */}
+          <span className={styles['body']} data-fit-group="sections" data-fit-min="6.5">
+            {chapter.gridSubtitle ?? chapter.subtitle}
+          </span>
         </li>
       ))}
     </ol>
@@ -239,7 +246,7 @@ export function MastheadCover({
       </p>
       <WhiteFramePhoto
         photo={cover.photo}
-        slot={{ ...mm(15, 113, 180, 64), caption: NO_SLOT_CAPTION }}
+        slot={{ ...mm(15, 113, 180, 64), caption: NO_SLOT_CAPTION, focal: cover.focal ?? null }}
         url={photoUrl}
       />
       <i className={styles['gzHair']} style={boxVars(mm(15, 178, 180, 0.3))} />

@@ -36,8 +36,24 @@
 }
 
 .face {
+  position: relative;
   min-inline-size: 0;
   aspect-ratio: 1;
+}
+
+.backNote {
+  position: absolute;
+  z-index: 6;
+  inset-block-start: var(--space-2);
+  inset-inline: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  text-align: center;
+  pointer-events: none;
 }
 
 .controls {
@@ -177,9 +193,9 @@
   min-inline-size: 9rem;
 }
 
+/* Its own width is the floor: a status too long for what the arrows leave takes the next line, never their place. */
 .compact .trailing {
   flex: 1;
-  min-inline-size: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -237,7 +253,7 @@
   .compact .trailing button {
     white-space: normal;
     block-size: auto;
-    min-block-size: 2rem;
+    min-block-size: var(--touch-min);
   }
 
   .compact .strip {
@@ -266,6 +282,23 @@
 
 .compact .alone {
   inline-size: min(calc(100cqw - 2 * var(--space-2)), calc(100cqh - 2 * var(--space-2)));
+}
+
+/* A finger needs 44 px: the thin bar's slimmer sizes are a mouse's. */
+@container editor (max-width: 40rem) {
+  .compact .nav button {
+    min-inline-size: var(--touch-min);
+    min-block-size: var(--touch-min);
+  }
+
+  .compact .thumb {
+    inline-size: 5.5rem;
+    min-block-size: var(--touch-min);
+  }
+
+  .compact .thumb:not(.pair) {
+    inline-size: var(--touch-min);
+  }
 }
 
 /*
@@ -323,10 +356,37 @@
   inset-inline-end: 0.5rem;
 }
 
-/* On a phone the finger turns the page, the film chooses it: the arrows would cover the book. */
+.phonePosition {
+  display: none;
+}
+
+/* On a phone the arrows would cover the book: they sit just under it (it is as wide as the stage), the page's
+   number between them. */
 @container (max-width: 40rem) {
   .side {
-    display: none;
+    inset-block-start: min(calc(50% + 50cqw + 0.5rem), calc(100% - 3.25rem));
+    translate: none;
+    min-block-size: var(--touch-min);
+  }
+
+  .phonePosition {
+    position: absolute;
+    inset-block-start: min(calc(50% + 50cqw + 0.5rem), calc(100% - 3.25rem));
+    inset-inline: 4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--touch-min);
+    text-align: center;
+    font-size: var(--text-sm);
+    font-weight: 650;
+  }
+
+  /* The photograph's tools are docked over the foot: the arrows and the number go above the book. */
+  .stage:has([data-fs-toolbar]) .side,
+  .stage:has([data-fs-toolbar]) .phonePosition {
+    inset-block-start: max(calc(50% - 50cqw - var(--touch-min) - 0.5rem), 0.25rem);
   }
 
   .immersive .spread {
@@ -356,4 +416,16 @@
 
 .film .thumb:not(.pair) {
   inline-size: 3rem;
+}
+
+/* Text enlarged on a phone: the two arrows leave the page's name no width, so it takes the line above them. */
+@media (max-width: 40rem) and (max-height: 29.99rem) {
+  .nav {
+    flex-wrap: wrap;
+  }
+
+  .nav .position {
+    order: -1;
+    flex-basis: 100%;
+  }
 }

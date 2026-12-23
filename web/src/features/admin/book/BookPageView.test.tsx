@@ -436,7 +436,7 @@ describe('BookPageView, Album noir', () => {
               h: 66,
               contain: false,
               hero: false,
-              caption: { room: 0, box: null, credit: null },
+              caption: { room: 31, box: { x: 0, y: 360, w: 244, h: 25 }, credit: 'pen' },
             },
           ],
         ),
@@ -1387,6 +1387,72 @@ describe('BookPageView, the host aimed crop in every style that crops (spec 47, 
     expect(positions(right.container)).toEqual(['50% 100%'])
   })
 
+  it('aims a double-page photograph around the automatic point, even on a mount that holds its prints whole', () => {
+    const wide = aPreviewPage(
+      'wide',
+      [photo],
+      [],
+      [
+        {
+          ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false),
+          contain: true,
+          autoFocal: { x: 0.5, y: 0 },
+        },
+      ],
+      { span: 2 },
+    )
+    const look = { ...base, mount: 'frame' as const }
+    const preview = aBookPreview({ style: 'planche', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'left',
+      number: 1,
+    })
+    expect(positions(container)).toEqual(['50% 0%'])
+  })
+
+  it("stops Riso's double page above its strip of paper, as the PDF does", () => {
+    const wide = aPreviewPage(
+      'wide',
+      [aPreviewPhoto('p1', { width: 3000, height: 2000, caption: 'Le toast' })],
+      [],
+      [{ ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false), autoFocal: { x: 0.5, y: 0.4 } }],
+      { span: 2 },
+    )
+    const look = { ...base, mount: 'duotone' as const }
+    const preview = aBookPreview({ style: 'riso', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'right',
+      number: 2,
+    })
+    const img = container.querySelector<HTMLImageElement>('img[class*="wideImage"]')!
+    expect(Number.parseFloat(img.style.blockSize)).toBeCloseTo((196 / 210) * 100, 3)
+    // Aimed in the 420 x 196 mm box that is left, not in the whole spread (which would give 10%).
+    expect(Number.parseFloat(img.style.objectPosition.split(' ')[1]!)).toBeCloseTo(100 / 6, 3)
+    expect(screen.getByText('Le toast').className).not.toMatch(/wideCaption/)
+  })
+
+  it("shrinks a long caption to stay inside Riso's strip at the foot of the page", () => {
+    const caption = 'Pluie de confettis à la sortie de la mairie '.repeat(5)
+    const wide = aPreviewPage('wide', [aPreviewPhoto('p1', { caption })], [], [], { span: 2 })
+    const look = { ...base, mount: 'duotone' as const }
+    const preview = aBookPreview({ style: 'riso', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'right',
+      number: 2,
+    })
+    const text = container.querySelector<HTMLElement>('p')!
+    expect(Number(text.style.getPropertyValue('--fs'))).toBeLessThan(10)
+  })
+
   it('aims the Riso photographs, on a shared page and on a full one', () => {
     const look = { ...base, mount: 'duotone' as const, captionStyle: 'plain' as const }
     const shared = aPreviewPage(
@@ -1738,5 +1804,77 @@ describe('BookPageView, a crop applies to mounted and contained prints too', () 
     expect(cropped.style.objectPosition).toBe('50% 50%')
     const whole = drawn('flat', null)
     expect(num(whole, '--w') / num(whole, '--h')).toBeCloseTo(40 / 60, 2)
+  })
+})
+
+describe('BookPageView, the automatic point of interest (spec 53, P2)', () => {
+  const photo = aPreviewPhoto('p1', { width: 2000, height: 3000 })
+  const slot = {
+    x: 8,
+    y: 8,
+    w: 84,
+    h: 84,
+    contain: false,
+    hero: true,
+    caption: { room: 0, box: null, credit: null },
+  }
+
+  it('aims a cropped photograph at it, and lets the host’s point win', () => {
+    const drawnWith = (extra: object) => {
+      const planned = aPreviewPage('twoStack', [photo], [], [{ ...slot, ...extra }])
+      const preview = aBookPreview({ pages: [planned] })
+      const { container } = draw(preview, page(preview, 'twoStack'))
+      return (container.querySelector('img') as HTMLElement).style.objectPosition
+    }
+
+    expect(drawnWith({ autoFocal: { x: 0.5, y: 0 } })).toBe('50% 0%')
+    expect(drawnWith({ autoFocal: { x: 0.5, y: 0 }, focal: { x: 0.5, y: 1 } })).toBe('50% 100%')
+    expect(drawnWith({})).toBe('')
+  })
+
+  const base = aBookPreview().look
+  const covers = [
+    ['full bleed', { ...base, cover: 'photoFull' as const }],
+    ['the default', base],
+    ['noir', { ...base, mount: 'corners' as const, cover: 'cloth' as const }],
+    ['planche', { ...base, mount: 'frame' as const, cover: 'roll' as const }],
+    ['riso', { ...base, mount: 'duotone' as const, cover: 'duotone' as const }],
+    ['type big', { ...base, cover: 'typeBig' as const }],
+  ] as const
+
+  it.each(covers)('aims the cover photograph of %s at it', (_name, look) => {
+    const tall = aPreviewPhoto('c1', { width: 1000, height: 4000 })
+    const shown = (autoFocal: { x: number; y: number } | null) => {
+      const preview = aBookPreview({
+        look,
+        cover: { title: 'T', subtitle: 'S', photo: tall, autoFocal },
+      })
+      const { container } = draw(preview, { kind: 'cover' })
+      return [...container.querySelectorAll('img')].map((img) => img.style.objectPosition)
+    }
+
+    expect(shown({ x: 0.5, y: 0 })).toContain('50% 0%')
+    expect(shown(null)).not.toContain('50% 0%')
+  })
+
+  it('crops each mosaic tile around its own point', () => {
+    const preview = aBookPreview({
+      endpapers: {
+        kind: 'mosaic',
+        variant: 0,
+        flat: { ground: '#dcd9d0', texture: 'folds', mark: '#c0bdb5' },
+        ink: '#000',
+        tileUrls: ['/a.jpg', '/b.jpg'],
+        tileCrops: [
+          { width: 3000, height: 2000, focal: { x: 0, y: 0.5 } },
+          { width: 3000, height: 2000, focal: null },
+        ],
+      },
+      pages: [aPreviewPage('endpaper', [], [], [], { endpaper: { leaf: 0, cells: [0, 1] } })],
+    })
+    const { container } = draw(preview, page(preview, 'endpaper'))
+
+    const tiles = [...container.querySelectorAll<HTMLElement>('[data-endpaper="mosaic"] img')]
+    expect(tiles.map((tile) => tile.style.objectPosition)).toEqual(['0% 50%', ''])
   })
 })

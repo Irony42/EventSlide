@@ -15,6 +15,7 @@ import { clientContextOf } from '../clients/clientContextOf'
 import { requireReadable, requireWritable } from '../shared/eventRole'
 import { measureBookFits } from './bookFits'
 import type { PublishedBookFacts, ReadBookFacts } from './readBookFacts'
+import type { BookProgrammeSource } from './readBookProgramme'
 
 /** The most photographs the tray lists at once (spec 47, section 5: "par 60"). */
 export const BOOK_TRAY_PAGE = 60
@@ -25,6 +26,8 @@ export interface BookDraftDeps {
   readonly clients: ClientRepository
   readonly drafts: AlbumBookDraftRepository
   readonly readFacts: ReadBookFacts
+  /** The invitation's programme (spec 47, PR 6): it names the chapters of a composed plan, then draws their words. Read only. */
+  readonly invites: BookProgrammeSource
   readonly measurer: BookTextMeasurer
   readonly bus: EventBus
   readonly clock: Clock

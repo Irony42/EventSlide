@@ -346,14 +346,17 @@ describe('AnnouncementControls', () => {
       await textBox()
 
       const cards = within(screen.getByRole('group', { name: copy.ideasTitle }))
-      expect(cards.getAllByRole('button').map((chip) => chip.textContent)).toEqual(copy.ideas)
-      await user.click(cards.getByRole('button', { name: copy.ideas[0] ?? '' }))
-      expect(await textBox()).toHaveValue(copy.ideas[0])
+      expect(cards.getAllByRole('button').map((chip) => chip.textContent)).toEqual(
+        copy.ideas.map((idea) => idea.label),
+      )
+      // The button is a word; what goes into the box, and from there onto the wall, is a sentence.
+      await user.click(cards.getByRole('button', { name: copy.ideas[0]?.label ?? '' }))
+      expect(await textBox()).toHaveValue(copy.ideas[0]?.text)
 
       await user.click(radio(new RegExp(copy.kindDiscreet, 'u')))
       const quiet = within(screen.getByRole('group', { name: copy.ideasTitle }))
       expect(quiet.getAllByRole('button').map((chip) => chip.textContent)).toEqual(
-        copy.ideasDiscreet,
+        copy.ideasDiscreet.map((idea) => idea.label),
       )
     })
   })

@@ -76,10 +76,12 @@ function FsTool({ icon, label, busy, onClick, pressed, expanded, danger, buttonR
 export function BookFsToolbar({
   sheet,
   face,
+  claimFocus,
 }: {
   readonly sheet: BookPhotoSheetProps
   /** The face the book is on: the place of the photograph moves with it (or leaves the stage). */
   readonly face: number
+  readonly claimFocus: () => boolean
 }) {
   const t = useTranslations()
   const e = t.bookEditor
@@ -163,6 +165,12 @@ export function BookFsToolbar({
     return () => observer.disconnect()
   }, [photo.id, place.pageId, place.slot, preview, open, mode, face])
 
+  // Chosen with the keyboard, the photograph hands the focus to its tools, once they are placed and visible.
+  const placed = at.bar !== null
+  useEffect(() => {
+    if (placed && claimFocus()) barRef.current?.focus()
+  }, [placed, claimFocus])
+
   const toggle = (which: Exclude<Popover, null>) => () =>
     setOpen((now) => (now === which ? null : which))
   const hidden = at.bar === null ? { visibility: 'hidden' as const } : undefined
@@ -176,11 +184,12 @@ export function BookFsToolbar({
         style={barStyle}
         role="group"
         aria-label={e.fsTools}
+        tabIndex={-1}
         data-fs-toolbar
       >
         {mode === 'move' ? (
           <p className={styles['hint']} role="status">
-            {e.fsSwapping}
+            {draft.tray.total === 0 ? e.replaceBySwap : e.fsSwapping}
           </p>
         ) : null}
         <div className={styles['row']}>

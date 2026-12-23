@@ -89,6 +89,7 @@ const draftUseCases = (input: {
     events: input.events,
     clients: input.clients,
     drafts: input.drafts,
+    invites: new FakeGuestInviteRepository(),
     readFacts: makeReadBookFacts({
       photos: input.photos,
       reactions: new FakeReactionRepository(),
@@ -117,7 +118,6 @@ const draftUseCases = (input: {
       ...draftDeps,
       guests: input.guests,
       missions: input.missions,
-      invites: new FakeGuestInviteRepository(),
     }),
   }
 }

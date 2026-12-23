@@ -20,7 +20,8 @@ export interface PageEdit {
   readonly moving: boolean
   /** The worst point of the proof on a photograph. */
   readonly marks: ReadonlyMap<string, ProofLevel>
-  readonly onPick: (at: SlotAt, photoId: string) => void
+  /** `byKeyboard`: chosen with Enter or Space, not with a pointer. */
+  readonly onPick: (at: SlotAt, photoId: string, byKeyboard?: boolean) => void
   /** A photograph was dropped on another place. */
   readonly onDrop: (from: SlotAt, to: SlotAt) => void
   /** A page the book's options made (the curve of the evening): the settings, where the option is withdrawn. */
@@ -87,7 +88,7 @@ export function BookPageEdit({
             data-photo={photo.id}
             data-page={id}
             draggable
-            onClick={() => edit.onPick(at, photo.id)}
+            onClick={(event) => edit.onPick(at, photo.id, event.detail === 0)}
             onDragStart={(event) => {
               event.dataTransfer.setData('text/plain', JSON.stringify(at))
               event.dataTransfer.effectAllowed = 'move'

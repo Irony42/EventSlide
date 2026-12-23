@@ -246,7 +246,7 @@ describe('EventTestPage', () => {
     const { set } = scene({ status: 'draft' }, {}, 'waiting')
     await screen.findByText(fr.preparation.test.waitingPhoto)
 
-    await set('onWall', false)
+    await set('published', false)
 
     expect(await within(step(4)).findByText(fr.preparation.test.needWall)).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.preparation.test.yes })).toBeNull()
@@ -261,6 +261,42 @@ describe('EventTestPage', () => {
 
     expect(api.endTestSession).toHaveBeenCalledWith('camille-et-sacha')
     expect((await screen.findByRole('status')).textContent).toBe(fr.preparation.test.finished)
+  })
+
+  // Spec 54, 1.4: a wall looked at for less than its first heartbeat showed the photograph all the same.
+  it('counts the wall as seen once it has shown the test photograph, whatever was recorded', async () => {
+    const { set } = scene()
+    await userEvent.click(await screen.findByRole('button', { name: fr.preparation.test.start }))
+
+    await set('onWall', false)
+
+    expect(await within(step(4)).findByText(fr.preparation.test.onWall)).toBeVisible()
+    expect(within(step(4)).queryByText(fr.preparation.test.needWall)).toBeNull()
+    expect(step(1)).toHaveAttribute('data-done', 'true')
+  })
+
+  // Spec 54, 1.3: an orange notice about a link that nobody needs any more.
+  it.each(['pending', 'published', 'rejected', 'onWall'] as const)(
+    'drops the notice about the lost link once the photograph has been received (%s)',
+    async (state) => {
+      const { set } = scene({ status: 'draft' }, {}, 'waiting')
+      await screen.findByText(fr.preparation.test.linkLost)
+
+      await set(state)
+
+      await waitFor(() => expect(screen.queryByText(fr.preparation.test.linkLost)).toBeNull())
+    },
+  )
+
+  it('drops the warning about the public wall once the photograph has been received', async () => {
+    const { set } = scene(withModeration('live', 'auto'), {}, 'waiting')
+    await screen.findByText(plain(fr.preparation.test.liveAutoWarning))
+
+    await set('published')
+
+    await waitFor(() =>
+      expect(screen.queryByText(plain(fr.preparation.test.liveAutoWarning))).toBeNull(),
+    )
   })
 
   it('lists the usual causes when the photograph is not seen, keeps the session, and can give up', async () => {

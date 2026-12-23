@@ -30,6 +30,7 @@ import { makeListEventPhotos } from '../application/usecases/photos/listEventPho
 import { makeListGuestPhotos } from '../application/usecases/photos/listGuestPhotos'
 import { makeSaveGuestPhoto } from '../application/usecases/photos/saveGuestPhoto'
 import { makeSetPhotoCaption } from '../application/usecases/photos/setPhotoCaption'
+import { makeBackfillAutoFocals } from '../application/usecases/photos/backfillAutoFocals'
 import { makeUploadPhotos } from '../application/usecases/photos/uploadPhotos'
 import type { Adapters, UseCasePolicy } from './usecases'
 import { type SharedHooks } from './usecases.shared'
@@ -56,6 +57,7 @@ export const photosUseCases = (
     missions: adapters.missions,
     media: adapters.media,
     imageProcessor: adapters.imageProcessor,
+    interestPoints: adapters.interestPoints,
     photoGate: adapters.photoProcessingGate,
     hasher: adapters.contentHasher,
     bus: adapters.bus,
@@ -67,6 +69,14 @@ export const photosUseCases = (
     engagement,
     // The rehearsal's photograph (spec 38): its key and its one slot.
     rehearsal: { preparation: adapters.preparation, secretTokens: adapters.secretTokens },
+  }),
+  // The points the uploads before this existed did not compute (spec 53, P2): outside requests, one at a time.
+  backfillAutoFocals: makeBackfillAutoFocals({
+    photos: adapters.photos,
+    media: adapters.media,
+    finder: adapters.interestPoints,
+    isBusy: () =>
+      adapters.photoProcessingGate.inUse() > 0 || adapters.photoProcessingGate.waiting() > 0,
   }),
   listEventPhotos: makeListEventPhotos({ events: adapters.events, photos: adapters.photos }),
   listGuestPhotos: makeListGuestPhotos({
@@ -212,7 +222,6 @@ export const photosUseCases = (
     ...draftDepsOf(adapters, policy),
     guests: adapters.guests,
     missions: adapters.missions,
-    invites: adapters.guestInvites,
   }),
   downloadAlbumBook: makeDownloadAlbumBook({
     events: adapters.events,
@@ -305,6 +314,7 @@ const draftDepsOf = (adapters: Adapters, policy: UseCasePolicy): BookDraftDeps =
   events: adapters.events,
   clients: adapters.clients,
   drafts: adapters.bookDrafts,
+  invites: adapters.guestInvites,
   readFacts: makeReadBookFacts({
     photos: adapters.photos,
     reactions: adapters.reactions,

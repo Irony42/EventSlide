@@ -260,7 +260,7 @@ describe('BookEditor, entering and leaving the full screen', () => {
       }),
       draft: { revision: draft.revision, updatedAt: '2026-12-19T10:00:00.000Z' },
     } as AlbumBookDto)
-    await screen.findByRole('tab', { name: e.tabEdit })
+    await screen.findByRole('button', { name: e.editAgain })
     expect(screen.queryByRole('button', { name: e.fsEnter })).toBeNull()
   })
 })
