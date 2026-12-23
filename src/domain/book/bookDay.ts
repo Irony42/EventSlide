@@ -46,10 +46,14 @@ const COLUMN_MAX = 12
 const TILE_MAX = 7
 /** Under this width a chapter's name is not set under its column: the names become a list. */
 const NAME_WIDTH = 19
-/** A word longer than this would be broken in a column of that width: the names become a list. */
-const NAME_WORD = 22
-/** Letters of a chapter name (18 pt) that one line holds, per percent of page width. */
-const ONE_LINE = 0.6
+/** The size of a chapter's name under its column. */
+const NAME_SIZE = 18
+/** A word is measured in a little less than its box: the browser's measure is not pdfkit's to the point. */
+const WORD_SLACK = 0.97
+/** The box an hour's label needs, in percent of page width, per letter at 10 pt. */
+const TICK_LETTER = 1.05
+/** The widest box of an hour's label. */
+const TICK_MAX = 14
 /** A silence this long between two party days makes a party of several days, as a whole day of photographs does. */
 const NIGHT_MS = 4 * 3_600_000
 
@@ -58,6 +62,15 @@ export interface DayMoment {
   readonly at: number
   readonly width: number
   readonly height: number
+}
+
+/** A line of text to be held whole: the box's width in percent of the page, the size asked for and the floor, in points. */
+export interface DayLine {
+  readonly text: string
+  readonly role: 'title' | 'body'
+  readonly width: number
+  readonly size: number
+  readonly floor: number
 }
 
 export interface DayBox {
@@ -114,6 +127,11 @@ export interface BookDayInput {
   readonly programme?: ProgrammeLabels | undefined
   /** The photographs of the evening by id; one the plan does not place never enters the pages. */
   readonly moments: Readonly<Record<string, DayMoment>>
+  /**
+   * The largest size, from `size` down to `floor` by the drawing's own steps, at which the text holds on one line of that width
+   * in the style's face, or `null`: pdfkit and the browser break a word that does not, without a hyphen.
+   */
+  readonly lineSize: (line: DayLine) => number | null
   /** Never the full page photograph when another one can be. */
   readonly coverId?: PhotoId | null | undefined
 }
@@ -240,6 +258,13 @@ const nameOf = (chapter: PlanChapter, input: BookDayInput, severalDays: boolean)
   return severalDays ? `${weekdayOf(partyDayOf(parts).weekday, language)} ${clock}` : clock
 }
 
+/**
+ * Collection's titles are printed in capitals. They are written so here, so that the PDF, the preview and the measure of a
+ * word read the same letters.
+ */
+const titleCase = (value: string, { style, language }: BookDayInput): string =>
+  style.id === 'collection' ? value.toLocaleUpperCase(language) : value
+
 /** "Sat", "sam.": 1970-01-04 was a Sunday. */
 const weekdayOf = (weekday: number, language: EventLanguage): string =>
   new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(
@@ -304,6 +329,10 @@ interface Half {
   readonly chapters: readonly Chapter[]
 }
 
+/**
+ * The hours, each under its own column: a label is never moved aside. One that would run into the one before it, or past the
+ * margin, is left out.
+ */
 const ticksOf = (
   half: Half,
   columnWidth: number,
@@ -311,33 +340,30 @@ const ticksOf = (
   language: EventLanguage,
   floor: number,
 ): DayText[] => {
-  const ticks: DayText[] = []
-  const width = 14
-  let lastX = -Infinity
+  const size = Math.max(10, floor)
+  const ticks: { readonly x: number; readonly label: string }[] = []
+  let free = -Infinity
   let lastDay = -1
   half.columns.forEach((column, i) => {
     if (column.start === null || column.start % 60 !== 0) return
     const x = DAY_MARGIN + i * columnWidth
-    if (x - lastX < (severalDays ? width : 9)) return
     const hour = Math.floor(column.start / 60) % 24
     // The party day of a local minute: the night after it belongs to it (5 a.m.), and 1970-01-01 was a Thursday.
     const day = Math.floor((column.start - 5 * 60) / 1440)
-    const label = hourText(hour, language)
-    const named =
-      severalDays && day !== lastDay ? `${weekdayOf((day + 4) % 7, language)} ${label}` : label
-    lastX = x
+    const plain = hourText(hour, language)
+    const label =
+      severalDays && day !== lastDay ? `${weekdayOf((day + 4) % 7, language)} ${plain}` : plain
+    const need = (label.length * TICK_LETTER * size) / 10
+    if (x < free || x + need > 100 - DAY_MARGIN) return
+    free = x + Math.max(need, severalDays ? TICK_MAX : 9)
     lastDay = day
-    ticks.push(
-      text(
-        named,
-        { x: Math.min(x, 100 - DAY_MARGIN - width), y: 59.8, w: width, h: 3.6 },
-        'body',
-        10,
-        floor,
-      ),
-    )
+    ticks.push({ x, label })
   })
-  return ticks
+  return ticks.map(({ x, label }, i) => {
+    const next = ticks[i + 1]?.x ?? 100 - DAY_MARGIN
+    const w = Math.min(TICK_MAX, next - x, 100 - DAY_MARGIN - x)
+    return text(label, { x, y: 59.8, w, h: 3.6 }, 'body', 10, floor)
+  })
 }
 
 const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): DayText[] => {
@@ -345,14 +371,32 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
   const words = BOOK_DAY_TEXTS[input.language]
   const chapters = half.chapters
   const count = chapters.length
-  const longWord = chapters.some((chapter) =>
-    chapter.name.split(/[\s-]+/).some((word) => word.length > NAME_WORD),
-  )
-  if (count * NAME_WIDTH > WIDTH || longWord) {
+  /** The largest size at which no word of the names is broken in that width, or `null`. */
+  const wordsSize = (
+    role: DayLine['role'],
+    width: number,
+    size: number,
+    floor: number,
+  ): number | null => {
+    let least = size
+    for (const chapter of chapters) {
+      const name = role === 'title' ? titleCase(chapter.name, input) : chapter.name
+      // A no-break space is not a place to break at.
+      for (const word of name.split(/[ \n-]+/)) {
+        if (word === '') continue
+        const held = input.lineSize({ text: word, role, width: width * WORD_SLACK, size, floor })
+        if (held === null) return null
+        least = Math.min(least, held)
+      }
+    }
+    return least
+  }
+  const listed = (): DayText[] => {
     const across = count > 4 ? 2 : 1
     const rows = Math.ceil(count / across)
     const height = Math.min(5.4, 15 / rows)
     const width = (WIDTH - (across - 1) * 3) / across
+    const size = wordsSize('body', width, Math.max(11, small), small) ?? small
     return chapters.map((chapter, i) =>
       text(
         `${chapter.name}, ${words.page(chapter.page)}`,
@@ -363,12 +407,13 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
           h: height - 0.2,
         },
         'body',
-        11,
+        size,
         small,
         { valign: 'middle' },
       ),
     )
   }
+  if (count * NAME_WIDTH > WIDTH) return listed()
   const left: number[] = []
   chapters.forEach((chapter, i) => {
     const wanted = DAY_MARGIN + chapter.column * columnWidth
@@ -380,12 +425,23 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
   const w = Math.min(
     ...left.map((x, i) => (i === count - 1 ? 100 - DAY_MARGIN - x : left[i + 1]! - x - 1.5)),
   )
+  const size = wordsSize('title', w, Math.max(NAME_SIZE, body), body)
+  if (size === null) return listed()
   // Short names all hold on one line: the page numbers then come up under them.
-  const oneLine = chapters.every((chapter) => chapter.name.length <= w * ONE_LINE)
+  const oneLine = chapters.every(
+    (chapter) =>
+      input.lineSize({
+        text: titleCase(chapter.name, input),
+        role: 'title',
+        width: w * WORD_SLACK,
+        size,
+        floor: size,
+      }) !== null,
+  )
   return chapters.flatMap((chapter, i) => {
     const x = left[i]!
     return [
-      text(chapter.name, { x, y: 64.5, w, h: 10.5 }, 'title', 18, body),
+      text(chapter.name, { x, y: 64.5, w, h: 10.5 }, 'title', size, body),
       text(words.page(chapter.page), { x, y: oneLine ? 71 : 75.8, w, h: 4 }, 'authors', 12, small, {
         ink: 'accent',
       }),
@@ -626,6 +682,13 @@ const list = (
   }
 }
 
+const cased = (page: DayPage, input: BookDayInput): DayPage => ({
+  ...page,
+  texts: page.texts.map((line) =>
+    line.role === 'title' ? { ...line, text: titleCase(line.text, input) } : line,
+  ),
+})
+
 /** The two pages of a plan, or `null` for a plan without a contents page (one chapter): nothing changes then. */
 export const bookDayOf = (input: BookDayInput): BookDay | null => {
   const { plan, style, timeZone } = input
@@ -635,8 +698,12 @@ export const bookDayOf = (input: BookDayInput): BookDay | null => {
   // The two halves need a page each.
   const whole =
     held.length >= DAY_FROM_PHOTOS && plan.pages.some((page) => page.template === 'stats')
-  if (whole && !magazine) {
-    return timeline(held, isSeveralDays(held, timeZone), input)
+  const day =
+    whole && !magazine
+      ? timeline(held, isSeveralDays(held, timeZone), input)
+      : list(held, magazine, input, whole ? fullPageOf(held, input) : null)
+  return {
+    contents: cased(day.contents, input),
+    stats: day.stats === null ? null : cased(day.stats, input),
   }
-  return list(held, magazine, input, whole ? fullPageOf(held, input) : null)
 }

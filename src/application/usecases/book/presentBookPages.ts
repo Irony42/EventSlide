@@ -269,6 +269,16 @@ export const presentBookPages = (
       ]),
     ),
     coverId: pickCoverPhoto(plan),
+    lineSize: ({ width, ...line }) => {
+      const measured = measurer.measure({
+        style: options.style,
+        ...line,
+        width: (width / 100) * PAGE_PT,
+        height: Number.MAX_SAFE_INTEGER,
+        noBreak: true,
+      })
+      return measured.fit === 'overflow' ? null : measured.size
+    },
   })
   const dayPhotoOf = (id: PhotoId) => {
     const row = metaOf.get(id)!

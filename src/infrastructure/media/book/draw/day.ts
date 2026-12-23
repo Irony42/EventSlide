@@ -3,7 +3,7 @@ import { usedFocal } from '../../../../domain/book/bookFocal'
 import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { duotone, pixelsFor, prepareCover, type Prepared } from '../bookImages'
-import { MM, TRIM_PT, drawText, inkAt, noteOrnament, origin, toRect, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, drawText, fitText, inkAt, noteOrnament, origin, toRect, type DrawContext, type Rect } from './context'
 import { imageFor, putImage, sharedImage } from './images'
 import { inksOf } from './riso'
 
@@ -28,6 +28,12 @@ export const dayPageOf = (ctx: DrawContext, page: Pick<PlanPage, 'template'>): D
     programme: input.programme,
     moments: input.moments ?? {},
     coverId: input.cover.photoId,
+    lineSize: ({ text, role, width, size, floor }) => {
+      const box = { w: (width / 100) * TRIM_PT, h: Number.MAX_SAFE_INTEGER }
+      const line = { role, size, minSize: floor, noBreak: true, color: input.colours.ink }
+      const held = fitText(ctx, text, box, line)
+      return held.tooWide ? null : held.size
+    },
   })
   return day === null ? null : day[page.template]
 }

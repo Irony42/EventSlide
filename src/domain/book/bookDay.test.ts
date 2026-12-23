@@ -8,6 +8,7 @@ import {
   DAY_ROWS,
   type BookDay,
   type BookDayInput,
+  type DayLine,
   type DayPage,
 } from './bookDay'
 import { createDraft } from './bookDraft'
@@ -41,6 +42,13 @@ const album = (
   )
 }
 
+/** A measure without a font: a letter is 0.55 of its size wide, on a page of 595 points. */
+const lineSize = ({ text, width, size, floor }: DayLine): number | null => {
+  let at = size
+  while (text.length * at * 0.55 > width * 5.95 && at > floor) at -= 0.5
+  return text.length * at * 0.55 > width * 5.95 ? null : at
+}
+
 const inputOf = (photos: BookPhoto[], over: Partial<BookDayInput> = {}): BookDayInput => ({
   plan: composeBook(
     { photos, messages: [], counts: { ...COUNTS, photos: photos.length, photographers: 14 } },
@@ -49,6 +57,7 @@ const inputOf = (photos: BookPhoto[], over: Partial<BookDayInput> = {}): BookDay
   style: BOOK_STYLE_DEFS.classique,
   language: 'fr',
   timeZone: 'Europe/Paris',
+  lineSize,
   moments: Object.fromEntries(
     photos.map((p) => [p.id, { at: p.createdAt.getTime(), width: p.width, height: p.height }]),
   ),
@@ -217,15 +226,119 @@ describe('the pages of the day', () => {
     expect(words(dayOf(photos).contents)[0]).toBe('La journée')
   })
 
-  it('sets the names as a list when a word is too long for a column', () => {
-    const input = inputOf(album(2, 60))
+  /** An evening of three hours without a pause, cut into as many chapters as names, each as long. */
+  const named = (titles: readonly string[]) => {
+    const photos = album(2, 90)
+    const input = inputOf(photos, { language: 'de' })
+    const start = photos[0]!.createdAt.getTime()
+    const minute = 60_000
+    const chapters = titles.map((_, i) => ({
+      ...input.plan.chapters[0]!,
+      index: i,
+      startMs: start + (i * 180 * minute) / titles.length,
+      firstPage: 4 + i * 2,
+    }))
+    const moments = Object.fromEntries(
+      photos.map((p, i) => [p.id, { at: start + i * 2 * minute, width: 1600, height: 1600 }]),
+    )
     const host = {
       ...hostTextsOf(EMPTY_EDITS),
-      chapters: { 0: { title: 'Hochzeitsgesellschaftsempfang' } },
+      chapters: Object.fromEntries(titles.map((title, i) => [i, { title }])),
     }
-    const day = bookDayOf({ ...input, host })!
-    expect(words(day.contents)).toContain('Hochzeitsgesellschaftsempfang, page 4')
+    return { ...input, moments, plan: { ...input.plan, chapters }, host }
+  }
+
+  it('shrinks the names of a page together until no word would be broken in its column', () => {
+    const titles = [
+      'Empfang',
+      'Trauung',
+      'Verabschiedung',
+      'Tanz',
+      'Essen',
+      'Torte',
+      'Reden',
+      'Ende',
+    ]
+    const input = named(titles)
+    const day = bookDayOf(input)!
+    for (const page of [day.contents, day.stats!]) {
+      const names = page.texts.filter((t) => titles.includes(t.text))
+      expect(names.length).toBeGreaterThan(0)
+      expect(new Set(names.map((t) => t.size)).size).toBe(1)
+      for (const name of names)
+        expect(
+          lineSize({
+            text: name.text,
+            role: 'title',
+            width: name.box.w,
+            size: name.size,
+            floor: name.size,
+          }),
+          name.text,
+        ).toBe(name.size)
+    }
+    const long = day.contents.texts
+      .concat(day.stats!.texts)
+      .find((t) => t.text === 'Verabschiedung')
+    expect(long!.size).toBeLessThan(18)
   })
+
+  it('sets the names as a list when a word would be broken even at the smallest size', () => {
+    const day = bookDayOf(
+      named([
+        'Mitternachtsimbissbuffet',
+        'Trauung',
+        'Sekt',
+        'Essen',
+        'Torte',
+        'Reden',
+        'Tanz',
+        'Ende',
+      ]),
+    )!
+    expect([...words(day.contents), ...words(day.stats!)]).toContain(
+      'Mitternachtsimbissbuffet, Seite 4',
+    )
+  })
+
+  it('writes Collection’s titles in capitals, for the PDF and the preview alike', () => {
+    const photos = album(2, 60)
+    const input = inputOf(photos, { style: BOOK_STYLE_DEFS.collection })
+    const host = { ...hostTextsOf(EMPTY_EDITS), chapters: { 0: { title: 'Cérémonie' } } }
+    const day = bookDayOf({ ...input, host })!
+    expect(words(day.contents)).toContain('LA JOURNÉE')
+    expect(words(day.contents)).toContain('CÉRÉMONIE')
+    expect(words(day.contents)).toContain('page 4')
+  })
+
+  it.each([
+    [90, 2, 150],
+    [90, 5, 130],
+    [200, 3, 260],
+    [90, 3, 235],
+    [90, 3, 130],
+  ])(
+    'keeps each hour under its own column (%i photographs, %i chapters, %i minutes apart)',
+    (count, chapters, apart) => {
+      const day = dayOf(album(chapters, count, { apart, every: 2 }))
+      for (const page of [day.contents, day.stats!]) {
+        const lefts = [...new Set(page.tiles.map((t) => t.box.x + t.box.w / 2))].sort(
+          (a, b) => a - b,
+        )
+        // A column is as wide as the narrowest gap between two thumbnails' middles.
+        const column = Math.min(...lefts.slice(1).map((x, i) => x - lefts[i]!))
+        const ticks = page.texts.filter((t) => hours(page).includes(t.text))
+        ticks.forEach((tick, i) => {
+          const columnsFromMargin = (tick.box.x - DAY_MARGIN) / column
+          expect(columnsFromMargin, tick.text).toBeCloseTo(Math.round(columnsFromMargin), 4)
+          expect(tick.box.x + tick.box.w).toBeLessThanOrEqual(100 - DAY_MARGIN + 1e-6)
+          const next = ticks[i + 1]
+          if (next !== undefined)
+            expect(tick.box.x + tick.box.w).toBeLessThanOrEqual(next.box.x + 1e-6)
+        })
+      }
+    },
+  )
 
   it('lists twelve chapters of long German names without one box over another', () => {
     const photos = album(2, 60)

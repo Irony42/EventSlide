@@ -7,6 +7,7 @@ import { BOOK_STYLES, type BookStyle } from '../../../../domain/book/bookOptions
 import { BOOK_STYLE_DEFS } from '../../../../domain/book/bookStyles'
 import { COUNTS, OPTIONS, makePhoto } from '../../../../domain/book/testing/bookFixtures'
 import type { BookRenderInput } from '../../../../application/ports/bookRenderer'
+import { createPdfkitTextMeasurer } from '../bookTextMeasurer'
 import { drawAll, renderInputOf } from '../testing/renderFixtures'
 import { prose } from '../testing/hostFixtures'
 import { TRIM_PT, type TextTrace } from './context'
@@ -83,6 +84,43 @@ describe.each(BOOK_STYLES)('%s: the pages of the day', { timeout: 60_000 }, (sty
     for (const page of await dayPages(input, true)) expectApart(page.trace)
   })
 
+  it('breaks no word of the eight names under the timeline', async () => {
+    const titles = [
+      'Standesamtliche Trauung',
+      'Sektempfang im Garten',
+      'Verabschiedung',
+      'Mitternachtsimbiss',
+      'Rafraîchissements',
+      'Hochzeitstorte',
+      'Überraschungsgäste',
+      'Tanz',
+    ]
+    const base = await inputOf(style, 12)
+    const host = {
+      ...base.host!,
+      chapters: Object.fromEntries(titles.map((title, i) => [i, { title }])),
+    }
+    const measurer = createPdfkitTextMeasurer()
+    for (const page of await dayPages({ ...base, host }, true)) {
+      for (const line of page.trace) {
+        for (const word of line.text.split(/[ -]+/)) {
+          if (word.length < 6) continue
+          const width = measurer.measure({
+            style,
+            role: titles.some((t) => line.text.toLowerCase() === t.toLowerCase()) ? 'title' : 'body',
+            text: word,
+            width: line.w,
+            height: Number.MAX_SAFE_INTEGER,
+            size: line.size,
+            floor: line.size,
+            noBreak: true,
+          })
+          expect(width.fit, `${word} in ${line.text}`).not.toBe('overflow')
+        }
+      }
+    }
+  })
+
   it('sets six of them in the list of a small book, none over another', async () => {
     const input = await inputOf(style, BOOK_EDIT_LIMITS.chapterTitle, 6, 6)
     expect(input.plan.selectedCount).toBeLessThan(DAY_FROM_PHOTOS)
@@ -106,7 +144,12 @@ describe.each(BOOK_STYLES)('%s: the pages of the day', { timeout: 60_000 }, (sty
 
   it('draws one thumbnail per photograph the domain chose, and nothing on the figures page of La Magazine but its photograph', async () => {
     const input = await inputOf(style, 12)
-    const day = bookDayOf({ ...input, moments: input.moments!, coverId: input.cover.photoId })!
+    const day = bookDayOf({
+      ...input,
+      moments: input.moments!,
+      coverId: input.cover.photoId,
+      lineSize: ({ size }) => size,
+    })!
     const [contents, stats] = await dayPages(input)
     expect(contents!.ornaments.filter((o) => o.kind === 'dayTile')).toHaveLength(
       day.contents.tiles.length,

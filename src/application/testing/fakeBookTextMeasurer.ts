@@ -13,6 +13,14 @@ export class FakeBookTextMeasurer implements BookTextMeasurer {
 
   measure(request: TextMeasureRequest): TextMeasure {
     this.requests.push(request)
+    // One line: it shrinks by half points until its width holds.
+    if (request.noBreak === true) {
+      let size = request.size
+      const tooWide = (): boolean => request.text.length * size * 0.5 > request.width
+      while (tooWide() && size > request.floor) size -= 0.5
+      const fit = tooWide() ? 'overflow' : size < request.size ? 'smaller' : 'ok'
+      return { fit, size, height: size * 1.2, lineHeight: size * 1.2 }
+    }
     const heightAt = (size: number): number => {
       const perLine = Math.max(1, Math.floor(request.width / (size * 0.5)))
       return Math.ceil(request.text.length / perLine) * size * 1.2
