@@ -70,6 +70,7 @@ const withGuestbook = (): BookPreviewDto =>
             heading: null,
             mark: null,
             align: 'left',
+            photo: null,
             items: [
               {
                 text: { box: { x: 9, y: 20, w: 82, h: 6 }, size: 28, lineHeight: 33 },

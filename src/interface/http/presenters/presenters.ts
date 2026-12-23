@@ -36,6 +36,7 @@ import type {
   TestSessionDto,
   BookDraftDto,
   BookPreviewDto,
+  BookPreviewGuestbookPlainDto,
   BookPreviewGazetteDto,
   BookPreviewRisoDto,
   BookPreviewCurveDto,
@@ -332,10 +333,16 @@ export const toBookPreviewDto = (
           tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
         },
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
-  pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
+  pages: preview.pages.map(({ id, messagePhoto, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,
+    ...(messagePhoto === undefined
+      ? {}
+      : { messagePhoto: toBookPreviewPhotoDto(slug, messagePhoto, draft) }),
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
+    ...(page.guestbookPlain === undefined
+      ? {}
+      : { guestbookPlain: page.guestbookPlain satisfies BookPreviewGuestbookPlainDto }),
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   })),
   ...(draft ? { fits, textOrigins } : {}),

@@ -22,6 +22,13 @@ export interface PageTexts {
   readonly times: readonly string[]
   /** The messages of a `quote` or `messages` page, in the order of `messageIds`. */
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
+  /** Spec 53, P7: the photograph of the guest under a message alone on its page; absent or `null`: none. */
+  readonly messagePhoto?: {
+    readonly photoId: PhotoId
+    readonly width: number
+    readonly height: number
+    readonly caption: string
+  } | null
   /** The `thanks` page: who took how many photographs of the book; empty when authors are off. */
   readonly photographers: readonly { readonly name: string; readonly photoCount: number }[]
 }

@@ -279,6 +279,7 @@ describe('BookPageView, the pages', () => {
               heading: plainText({ x: 9, y: 8, w: 82, h: 8 }, 32),
               mark: null,
               align: 'left',
+              photo: null,
               items: [
                 {
                   text: plainText({ x: 9, y: 20, w: 38, h: 6 }, 27),
@@ -308,6 +309,7 @@ describe('BookPageView, the pages', () => {
             heading: null,
             mark: null,
             align: 'left',
+            photo: null,
             items: [
               {
                 text: plainText({ x: 9, y: 20, w: 38, h: 6 }, 27),
@@ -332,6 +334,35 @@ describe('BookPageView, the pages', () => {
     expect(Number(words.style.getPropertyValue('--x'))).toBeCloseTo(((9 - 6) / 44) * 100)
     expect(words.parentElement!.style.getPropertyValue('--tilt')).toBe('-1deg')
     expect(screen.getByText('Hugo')).toBeVisible()
+  })
+
+  it('shows the guest photograph the layout places under a message alone on its page', () => {
+    const preview = aBookPreview({
+      pages: [
+        aPreviewPage('messages', [], [], [], {
+          messages: [{ text: 'Santé !', author: 'Hugo' }],
+          messagePhoto: aBookPreview().cover.photo,
+          guestbookPlain: {
+            heading: null,
+            mark: null,
+            align: 'left',
+            items: [],
+            photo: {
+              image: { x: 9, y: 60, w: 38, h: 26 },
+              caption: plainText({ x: 50, y: 82, w: 40, h: 4 }, 10),
+              captionText: 'Une photo de Hugo, 23 h 31',
+              print: null,
+            },
+          },
+        }),
+      ],
+    })
+    const { container } = draw(preview, page(preview, 'messages'))
+
+    expect(screen.getByText('Une photo de Hugo, 23 h 31')).toBeVisible()
+    const image = container.querySelector('img')!
+    expect(image.getAttribute('src')).toBe(aBookPreview().cover.photo.displayUrl)
+    expect(image.style.getPropertyValue('--w')).toBe('38')
   })
 
   it('keeps the heading of the guest book for its first page', () => {

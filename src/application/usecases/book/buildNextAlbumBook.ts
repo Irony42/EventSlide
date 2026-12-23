@@ -5,6 +5,7 @@ import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/alb
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
 import { guestbookObjectOf } from '../../../domain/book/bookGuestbook'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
+import { messagePhotoOf } from '../../../domain/book/bookMessagePhoto'
 import {
   BOOK_PRINT_DPI,
   BOOK_SCREEN_DPI,
@@ -493,6 +494,12 @@ export const makeBuildNextAlbumBook = ({
     }
 
     const rowAt = new Map(rows.map((row) => [row.id, row]))
+    const clockOf = (at: Date): string => {
+      const parts = localParts(at.getTime(), options.timeZone)
+      return formatClock(parts.hour, parts.minute, options.language)
+    }
+    // A photograph the host took out is not one the book shows.
+    const takenOut = new Set<PhotoId>(hostEdits?.removedPhotos ?? [])
     const pageTexts = async (page: PlanPage): Promise<PageTexts> => {
       if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
       const metas = page.slots.map((slot) => rowMeta.get(slot.photoId) as PhotoMeta)
@@ -518,7 +525,25 @@ export const makeBuildNextAlbumBook = ({
       // A guest the book has no name for (none, or removed) simply has no line.
       const nameOf = (guestId: GuestId | null | undefined): string | null =>
         textOrNull(names.get(guestId as GuestId) ?? null, DisplayName.maxLength)
+      // Spec 53, P7: the guest's photograph under a message alone on its page.
+      const alone = page.template === 'messages' && entries.length === 1 ? entries[0] : null
+      const photo = messagePhotoOf(alone?.guestId ?? null, {
+        plan,
+        photos: rows,
+        removed: takenOut,
+        showAuthors: options.showAuthors,
+      })
+      const signer = alone == null ? null : nameOf(alone.guestId)
       return {
+        messagePhoto:
+          photo === null || signer === null
+            ? null
+            : {
+                photoId: photo.id,
+                width: photo.width,
+                height: photo.height,
+                caption: texts.messagePhoto(signer, clockOf(photo.createdAt)),
+              },
         // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
         captions: current.map((photo, index) => {
           const edit = hostEdits?.captions[page.slots[index]!.photoId]
@@ -573,8 +598,7 @@ export const makeBuildNextAlbumBook = ({
         ? hostTexts.title
         : options.title
     const coverSubtitle = hostTexts?.subtitle ?? options.subtitle
-    // Spec 49: the endpapers, from the published photographs the book may show (a photograph the host took out is not one).
-    const takenOut = new Set<PhotoId>(hostEdits?.removedPhotos ?? [])
+    // Spec 49: the endpapers, from the published photographs the book may show.
     const endpapers = resolveEndpapers(
       options.endpapers,
       options.style,

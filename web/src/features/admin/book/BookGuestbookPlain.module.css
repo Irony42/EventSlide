@@ -30,3 +30,12 @@ p.line {
   block-size: calc(var(--h) * 1%);
   background: color-mix(in srgb, var(--bk-accent) 50%, #fffdf6);
 }
+
+.photo {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  object-fit: cover;
+}

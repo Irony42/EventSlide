@@ -28,6 +28,7 @@ import {
 } from '../../../domain/book/bookCurveLayout'
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
+import { messagePhotoOf } from '../../../domain/book/bookMessagePhoto'
 import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
@@ -241,6 +242,24 @@ export const presentBookPages = (
       const entry = entryById.get(id)!
       return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
     })
+    // Spec 53, P7: the guest's photograph under a message alone on its page.
+    const signer = messages.length === 1 ? messages[0]!.author : null
+    const messagePhoto =
+      isMessages && guestbookObject === 'plain' && signer !== null
+        ? messagePhotoOf(entryById.get(page.messageIds![0]!)!.guestId, {
+            plan,
+            photos: rows,
+            removed: removedByHost,
+            showAuthors: options.showAuthors,
+          })
+        : null
+    const wish =
+      messagePhoto === null
+        ? null
+        : {
+            aspect: messagePhoto.width / messagePhoto.height,
+            caption: texts.messagePhoto(signer!, previewPhoto(messagePhoto.id).time),
+          }
     const guestbookPlain =
       guestbookObject !== 'plain'
         ? undefined
@@ -250,6 +269,7 @@ export const presentBookPages = (
               messages,
               first ? texts.guestbook : null,
               plainMeasure,
+              wish,
             )
           : page.template === 'quote' && messages[0] !== undefined
             ? layoutPlainQuote(options.style, messages[0], plainMeasure)
@@ -327,6 +347,9 @@ export const presentBookPages = (
       mission,
       messages,
       ...(guestbookPlain === undefined ? {} : { guestbookPlain }),
+      ...(messagePhoto === null || guestbookPlain?.photo == null
+        ? {}
+        : { messagePhoto: previewPhoto(messagePhoto.id) }),
       firstMessages: first,
       ...(guestbookLayout === null || !isMessages
         ? {}

@@ -171,3 +171,47 @@ describe('the plain quote page', () => {
     expect(bottom(layout.mark!.box)).toBeCloseTo(layout.items[0]!.text.box.y, 1)
   })
 })
+
+describe('the photograph under a message alone on its page', () => {
+  const wish = { aspect: 1.5, caption: 'Une photo de Mamie Jo, 23 h 31' }
+  const lay = (messages: PlainMessage[], given = wish) =>
+    layoutPlainMessages('classique', messages, 'Le livre d’or', measure, given)
+
+  it('sits at the foot of the page in its own shape, clear of the words', () => {
+    const layout = lay([message(sentence(150))])
+    const { image, caption } = layout.photo!
+
+    expect(image.w / image.h).toBeCloseTo(1.5, 2)
+    expect(image.y).toBeGreaterThan(bottom(layout.items[0]!.author!.box))
+    expect(bottom(image)).toBeLessThanOrEqual((187 / 210) * 100)
+    expect(overlap(image, caption.box)).toBe(false)
+  })
+
+  it('is left out when the words take the place', () => {
+    const tall: MeasurePlainText = (role, text, width, size) => {
+      const m = measure(role, text, width, size)
+      return { height: m.height * 2.2, lineHeight: m.lineHeight * 2.2 }
+    }
+
+    const layout = layoutPlainMessages('classique', [message(sentence(500))], 'Titre', tall, wish)
+
+    expect(layout.photo).toBeNull()
+  })
+
+  it('is none on a page of several messages', () => {
+    expect(lay([message('Santé !'), message('Oui')]).photo).toBeNull()
+  })
+
+  it('keeps a tall photograph inside its height', () => {
+    const { image } = lay([message('Santé !')], { aspect: 0.5, caption: 'x' }).photo!
+
+    expect((image.h / 100) * 210).toBeCloseTo(59, 1)
+    expect(image.w / image.h).toBeCloseTo(0.5, 2)
+  })
+
+  it('is a taped print in Souvenir', () => {
+    const layout = layoutPlainMessages('souvenir', [message('Santé !')], null, measure, wish)
+
+    expect(layout.photo!.print).not.toBeNull()
+  })
+})

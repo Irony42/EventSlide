@@ -40,6 +40,21 @@ export interface PlainItem {
   readonly note: { readonly frame: PctBox; readonly tape: PctBox; readonly tilt: number } | null
 }
 
+/** The photograph of the guest under a message alone on its page: its place (its own shape, so nothing is cut) and its words. */
+export interface PlainPhoto {
+  readonly image: PctBox
+  readonly caption: PlainText
+  readonly captionText: string
+  /** Souvenir only: a white print taped on the kraft. */
+  readonly print: NonNullable<PlainItem['note']> | null
+}
+
+/** What the layout is given of a photograph: its shape (width over height) and the line that names it. */
+export interface PlainPhotoWish {
+  readonly aspect: number
+  readonly caption: string
+}
+
 export interface GuestbookPlainLayout {
   readonly heading: PlainText | null
   /** The quote page's large opening mark. */
@@ -47,6 +62,7 @@ export interface GuestbookPlainLayout {
   /** One per message, in the order of the page's messages. */
   readonly items: readonly PlainItem[]
   readonly align: 'left' | 'center'
+  readonly photo: PlainPhoto | null
 }
 
 const PAGE_MM = 210
@@ -69,6 +85,14 @@ const SOLO_AUTHOR_GAP = 5
 const NOTE_PAD_X = 6
 const NOTE_PAD_Y = 5.5
 const SLACK = 0.4
+/** The photograph's largest box, the least height worth drawing and the air left above it. */
+const PHOTO_WIDTH = 80
+const PHOTO_HEIGHT = 59
+const PHOTO_LEAST = 40
+const PHOTO_AIR = 8
+const PHOTO_FOOT = 185
+const CAPTION_PT = 10
+const PRINT_MARGIN = 3
 /** The measure is taken a little narrow, so that a browser's wrapping never takes a line more than the box has. */
 const MEASURE_WIDTH = 0.99
 
@@ -230,18 +254,61 @@ const headingOf = (heading: string, style: BookStyle, measure: MeasurePlainText)
   }
 }
 
+/** Under `textBottom`, at the foot of the page: `null` when the words took the place. */
+const photoUnder = (
+  wish: PlainPhotoWish,
+  textBottom: number,
+  style: BookStyle,
+  measure: MeasurePlainText,
+  noted: boolean,
+): PlainPhoto | null => {
+  const margin = noted ? PRINT_MARGIN : 0
+  const height = Math.min(
+    PHOTO_HEIGHT,
+    PHOTO_WIDTH / wish.aspect,
+    PHOTO_FOOT - textBottom - PHOTO_AIR - 2 * margin,
+  )
+  if (height < Math.min(PHOTO_LEAST, PHOTO_WIDTH / wish.aspect)) return null
+  const width = height * wish.aspect
+  const x = MARGIN + margin
+  const y = PHOTO_FOOT - margin - height
+  const size = sizeAt(CAPTION_PT * FACE_SCALE[style], 1, BOOK_STYLE_DEFS[style].minBodySize)
+  const captionX = MARGIN + width + 2 * margin + 5
+  const captionWidth = PAGE_MM - MARGIN - captionX
+  const measured = measure('body', wish.caption, (captionWidth / PT_MM) * MEASURE_WIDTH, size)
+  const captionHeight = measured.height * PT_MM + SLACK
+  return {
+    image: box(x, y, width, height),
+    caption: {
+      box: box(captionX, PHOTO_FOOT - captionHeight, captionWidth, captionHeight),
+      size,
+      lineHeight: measured.lineHeight,
+    },
+    captionText: wish.caption,
+    print: noted
+      ? {
+          frame: box(MARGIN, y - margin, width + 2 * margin, height + 2 * margin),
+          tape: box(MARGIN + width / 2 + margin - 12, y - margin - 2.5, 24, 5),
+          tilt: -2,
+        }
+      : null,
+  }
+}
+
 /** Every size drops together, down to the style's floor, until the page holds its words. */
 const SCALES: readonly number[] = Array.from({ length: 16 }, (_, i) => 1 - i * 0.05)
 
 /**
  * A `messages` page: one message alone on a wide measure, else two columns. `heading` is the guest book's title on its first
- * page. Souvenir tapes each message on a white note.
+ * page. Souvenir tapes each message on a white note. A message alone on its page also has the photograph of `wish`, unless
+ * its words take the place.
  */
 export const layoutPlainMessages = (
   style: BookStyle,
   messages: readonly PlainMessage[],
   heading: string | null,
   measure: MeasurePlainText,
+  wish: PlainPhotoWish | null = null,
 ): GuestbookPlainLayout => {
   const solo = messages.length <= 1
   const noted = BOOK_STYLE_DEFS[style].mount === 'polaroid'
@@ -275,7 +342,12 @@ export const layoutPlainMessages = (
     y += block.height + gap
     return item
   })
-  return { heading: headed, mark: null, items, align: 'left' }
+  const only = solo ? blocks[0] : undefined
+  const photo =
+    wish === null || only === undefined
+      ? null
+      : photoUnder(wish, top + only.height, style, measure, noted)
+  return { heading: headed, mark: null, items, align: 'left', photo }
 }
 
 const QUOTE_WIDTH = 150
@@ -310,5 +382,6 @@ export const layoutPlainQuote = (
     },
     items: [itemAt(block, (PAGE_MM - QUOTE_WIDTH) / 2, y, QUOTE_WIDTH, setting, 0)],
     align: 'center',
+    photo: null,
   }
 }

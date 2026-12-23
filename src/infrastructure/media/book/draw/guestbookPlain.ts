@@ -4,11 +4,13 @@ import {
   layoutPlainQuote,
   type GuestbookPlainLayout,
   type PlainItem,
+  type PlainPhoto,
   type PlainText,
 } from '../../../../domain/book/bookGuestbookPlain'
 import { mixHex } from '../../../../domain/book/bookRiso'
 import { createPdfkitTextMeasurer } from '../bookTextMeasurer'
 import { MM, drawText, noteOrnament, toRect, type DrawContext } from './context'
+import { imageFor, putImage } from './images'
 
 /** Spec 53, P7: the plain guest book, drawn where `bookGuestbookPlain.ts` puts it (the web preview reads the same layout). */
 
@@ -46,11 +48,29 @@ const drawNote = (ctx: DrawContext, note: NonNullable<PlainItem['note']>): void 
   noteOrnament(ctx, 'tape', tape)
 }
 
-const drawLayout = (
+const drawGuestPhoto = async (ctx: DrawContext, photo: PlainPhoto): Promise<void> => {
+  const id = ctx.texts.messagePhoto?.photoId
+  if (id === undefined || !ctx.has(id)) return
+  const { doc } = ctx
+  const rect = toRect(ctx, photo.image)
+  const image = await imageFor(ctx, id, rect, 'contain')
+  doc.save()
+  if (photo.print !== null) {
+    const frame = toRect(ctx, photo.print.frame)
+    doc.rotate(photo.print.tilt, { origin: [frame.x + frame.w / 2, frame.y + frame.h / 2] })
+    drawNote(ctx, photo.print)
+  }
+  putImage(ctx, image, rect)
+  noteOrnament(ctx, 'photo', rect)
+  doc.restore()
+  write(ctx, photo.captionText, photo.caption, 'body', ctx.input.colours.ink, 'left')
+}
+
+const drawLayout = async (
   ctx: DrawContext,
   layout: GuestbookPlainLayout,
   heading: string | null,
-): void => {
+): Promise<void> => {
   const { input, texts, doc } = ctx
   const { colours } = input
   if (layout.heading !== null && heading !== null)
@@ -70,19 +90,22 @@ const drawLayout = (
       write(ctx, message.author, item.author, 'authors', colours.accentText, layout.align)
     doc.restore()
   })
+  if (layout.photo !== null) await drawGuestPhoto(ctx, layout.photo)
 }
 
-export const drawPlainMessages = (ctx: DrawContext, first: boolean): void => {
+export const drawPlainMessages = async (ctx: DrawContext, first: boolean): Promise<void> => {
   const heading = first ? ctx.input.texts.guestbook : null
-  drawLayout(
+  const guest = ctx.texts.messagePhoto
+  const wish = guest == null ? null : { aspect: guest.width / guest.height, caption: guest.caption }
+  await drawLayout(
     ctx,
-    layoutPlainMessages(ctx.input.style.id, ctx.texts.messages, heading, measureFor(ctx)),
+    layoutPlainMessages(ctx.input.style.id, ctx.texts.messages, heading, measureFor(ctx), wish),
     heading,
   )
 }
 
-export const drawPlainQuote = (ctx: DrawContext): void => {
+export const drawPlainQuote = async (ctx: DrawContext): Promise<void> => {
   const message = ctx.texts.messages[0]
   if (message === undefined) return
-  drawLayout(ctx, layoutPlainQuote(ctx.input.style.id, message, measureFor(ctx)), null)
+  await drawLayout(ctx, layoutPlainQuote(ctx.input.style.id, message, measureFor(ctx)), null)
 }

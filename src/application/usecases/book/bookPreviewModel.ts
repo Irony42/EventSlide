@@ -76,6 +76,8 @@ export interface BookPreviewPage {
   readonly guestbookPlaces?: readonly GuestbookPlace[]
   /** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look, which both drawings follow. */
   readonly guestbookPlain?: GuestbookPlainLayout
+  /** The photograph `guestbookPlain.photo` places. */
+  readonly messagePhoto?: BookPreviewPhoto
   /** A `contactSheet`: the views circled in pencil (ids), and the words of its header. */
   readonly circled: readonly PhotoId[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null

@@ -256,6 +256,7 @@ export const createPdfBookRenderer = ({
             ? await input.pageTexts(page)
             : EMPTY_TEXTS
         const ids = new Set<PhotoId>(page.slots.map((slot) => slot.photoId))
+        if (texts.messagePhoto != null) ids.add(texts.messagePhoto.photoId)
         const prepared = new Map<string, Prepared>()
         const isMessages = page.template === 'messages'
 

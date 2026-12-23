@@ -638,17 +638,90 @@ export interface BookPreviewPhotoDto {
   readonly selectionNumber: number
 }
 
-interface GuestbookPlainBoxDto {
-  readonly x: number
-  readonly y: number
-  readonly w: number
-  readonly h: number
-}
-
-interface GuestbookPlainTextDto {
-  readonly box: GuestbookPlainBoxDto
-  readonly size: number
-  readonly lineHeight: number
+/** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look: boxes in percent of the page, sizes in points. */
+export interface BookPreviewGuestbookPlainDto {
+  readonly heading: {
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly size: number
+    readonly lineHeight: number
+  } | null
+  readonly mark: {
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly size: number
+    readonly lineHeight: number
+  } | null
+  readonly align: 'left' | 'center'
+  readonly photo: {
+    readonly image: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly caption: {
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly size: number
+      readonly lineHeight: number
+    }
+    readonly captionText: string
+    readonly print: {
+      readonly frame: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tape: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tilt: number
+    } | null
+  } | null
+  readonly items: readonly {
+    readonly text: {
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly size: number
+      readonly lineHeight: number
+    }
+    readonly author: {
+      readonly box: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly size: number
+      readonly lineHeight: number
+    } | null
+    readonly note: {
+      readonly frame: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tape: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly tilt: number
+    } | null
+  }[]
 }
 
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
@@ -713,20 +786,9 @@ export interface BookPreviewPageDto {
     }
   }[]
   /** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look: boxes in percent of the page, sizes in points. */
-  readonly guestbookPlain?: {
-    readonly heading: GuestbookPlainTextDto | null
-    readonly mark: GuestbookPlainTextDto | null
-    readonly align: 'left' | 'center'
-    readonly items: readonly {
-      readonly text: GuestbookPlainTextDto
-      readonly author: GuestbookPlainTextDto | null
-      readonly note: {
-        readonly frame: GuestbookPlainBoxDto
-        readonly tape: GuestbookPlainBoxDto
-        readonly tilt: number
-      } | null
-    }[]
-  }
+  /** The photograph `guestbookPlain.photo` places. */
+  readonly messagePhoto?: BookPreviewPhotoDto
+  readonly guestbookPlain?: BookPreviewGuestbookPlainDto
   readonly circled: readonly string[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
   readonly empties: readonly {

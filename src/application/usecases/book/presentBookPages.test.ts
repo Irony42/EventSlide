@@ -510,3 +510,49 @@ describe('presentBookPages, the plain guest book (spec 53, P7)', () => {
     }
   })
 })
+
+describe('presentBookPages, the photograph of a message alone on its page (spec 53, P7)', () => {
+  const alone = (options: { showAuthors?: boolean; named?: boolean } = {}) => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false })
+    const rows = input.photos
+    const owner = rows.find((row) => row.guestId !== null)!.guestId!
+    const id = 'm1' as GuestbookEntryId
+    const plan = {
+      ...draft.plan,
+      pages: [
+        ...draft.plan.pages,
+        { id: 'm', template: 'messages' as const, slots: [], messageIds: [id] },
+      ],
+    }
+    const { facts } = present(draft, rows, null)
+    const page = presentBookPages(
+      plan,
+      {
+        ...facts,
+        options: { ...draft.options, showAuthors: options.showAuthors ?? true },
+        messages: new Map([[id, { text: 'Santé !', guestId: owner }]]),
+      },
+      {
+        names: new Map(options.named === false ? [] : [[owner, 'Mamie Jo']]),
+        prompts: new Map(),
+        edits: null,
+      },
+      new FakeBookTextMeasurer(),
+    ).pages.at(-1)!
+    return { page, rows, owner }
+  }
+
+  it('shows a photograph of the same guest and names it', () => {
+    const { page, rows, owner } = alone()
+
+    expect(rows.find((row) => row.id === page.messagePhoto!.id)!.guestId).toBe(owner)
+    expect(page.guestbookPlain!.photo!.captionText).toContain('Une photo de Mamie Jo, ')
+  })
+
+  it('shows none when the names are hidden or the guest has none', () => {
+    for (const { page } of [alone({ showAuthors: false }), alone({ named: false })]) {
+      expect(page.messagePhoto).toBeUndefined()
+      expect(page.guestbookPlain!.photo).toBeNull()
+    }
+  })
+})
