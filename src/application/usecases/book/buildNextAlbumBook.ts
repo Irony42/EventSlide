@@ -1,5 +1,6 @@
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
+import { leadSources } from '../../../domain/book/bookGazetteLead'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
@@ -493,6 +494,14 @@ export const makeBuildNextAlbumBook = ({
     }
 
     const rowAt = new Map(rows.map((row) => [row.id, row]))
+    // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
+    const captionFor = (id: PhotoId, guest: Caption | string | null): string | null => {
+      const edit = hostEdits?.captions[id]
+      if (edit !== undefined) {
+        return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)
+      }
+      return options.showCaptions ? textOrNull(guest, Caption.maxLength) : null
+    }
     const pageTexts = async (page: PlanPage): Promise<PageTexts> => {
       if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
       const metas = page.slots.map((slot) => rowMeta.get(slot.photoId) as PhotoMeta)
@@ -510,23 +519,50 @@ export const makeBuildNextAlbumBook = ({
       const entries = found.map((entry) =>
         entry !== null && entry.status === 'published' ? entry : null,
       )
+      // Spec 53, P14: La Gazette's opening page prints words the book shows elsewhere.
+      const opensGazette =
+        page.template === 'chapter' &&
+        resolveStyleDef(options.style, options).chapterOpener === 'bandeau'
+      const sources = opensGazette ? leadSources(plan, options.style, page.chapter ?? 0) : []
+      const leadFound = await Promise.all(
+        sources.map(async (source) => {
+          if (source.kind === 'message') {
+            const entry = await guestbook.findById(eventId, source.messageId)
+            const text = entry?.status === 'published' ? entry.text?.value : undefined
+            return text === undefined
+              ? null
+              : { text: pdfSafeText(text, 500), guestId: entry!.guestId }
+          }
+          const photo = await photos.findById(eventId, source.photoId)
+          const text = captionFor(source.photoId, photo?.caption ?? null)
+          return text === null ? null : { text, guestId: rowMeta.get(source.photoId)?.guestId }
+        }),
+      )
       const names = await namesOf([
+        ...leadFound.map((word) => word?.guestId),
         ...metas.map((meta) => meta.guestId),
         ...entries.map((entry) => entry?.guestId),
         ...(page.template === 'thanks' ? plan.photographers.map((p) => p.guestId) : []),
       ])
+      const leadRow = page.slots[0] === undefined ? undefined : rowAt.get(page.slots[0].photoId)
       // A guest the book has no name for (none, or removed) simply has no line.
       const nameOf = (guestId: GuestId | null | undefined): string | null =>
         textOrNull(names.get(guestId as GuestId) ?? null, DisplayName.maxLength)
       return {
         // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
-        captions: current.map((photo, index) => {
-          const edit = hostEdits?.captions[page.slots[index]!.photoId]
-          if (edit !== undefined) {
-            return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)
-          }
-          return options.showCaptions ? textOrNull(photo?.caption ?? null, Caption.maxLength) : null
-        }),
+        captions: current.map((photo, index) =>
+          captionFor(page.slots[index]!.photoId, photo?.caption ?? null),
+        ),
+        ...(opensGazette
+          ? {
+              lead: {
+                aspect: leadRow === undefined ? null : leadRow.width / leadRow.height,
+                words: leadFound.flatMap((word) =>
+                  word === null ? [] : [{ text: word.text, author: nameOf(word.guestId) }],
+                ),
+              },
+            }
+          : {}),
         authors: metas.map((meta) => nameOf(meta.guestId)),
         times: page.slots.map((slot) => {
           const parts = localParts(rowAt.get(slot.photoId)!.createdAt.getTime(), options.timeZone)

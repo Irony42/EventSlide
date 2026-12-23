@@ -3406,6 +3406,10 @@ account by default, `BOOK_REQUEST_RATE_LIMIT_PER_HOUR`), `503 book.unavailable` 
 `BOOK_MAX_BYTES`) is decided by the worker, which reads the album: it ends `failed` with
 `failureCode: "tooLarge"`, because the count at request time includes videos the book leaves out.
 
+**La Gazette's section opening (spec 53, P14).** On such a `chapter` page, the preview's `pages[].lead` (else `null`) places
+the print, its two lines and the columns in millimetres of the page, with the whole `words` (`text`, `author`, `column`) the
+columns carry: captions the book shows elsewhere and guest-book messages.
+
 **The host's draft (spec 47).** The six `…/book/draft` routes are a moderator's (owner, co-host or moderator of the event: whoever may
 ask for the book may edit it), `no-store`, and refuse a guest. A draft holds **ids, numbers and the host's own words, never a guest's text**
 (captions, names and messages are read again when a page is drawn). The answer of the routes above is:

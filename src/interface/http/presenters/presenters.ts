@@ -40,6 +40,8 @@ import type {
   BookPreviewRisoDto,
   BookPreviewCurveDto,
   BookPreviewHourFootDto,
+  BookPreviewLeadBoxDto,
+  BookPreviewLeadDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
   AlbumExportDto,
@@ -308,6 +310,24 @@ const toBookPreviewPhotoDto = (
   displayUrl: mediaUrl(slug, photo.id, DISPLAY_VARIANT.photo),
 })
 
+const toLeadBoxDto = (box: BookPreviewLeadBoxDto | null): BookPreviewLeadBoxDto | null =>
+  box === null ? null : { x: box.x, y: box.y, w: box.w, h: box.h }
+
+/** La Gazette's section opening (spec 53, P14), field by field: the domain's shape never reaches the wire as it is. */
+const toBookPreviewLeadDto = (
+  lead: BookPreview['pages'][number]['lead'],
+): BookPreviewLeadDto | null =>
+  lead === null
+    ? null
+    : {
+        photo: toLeadBoxDto(lead.photo),
+        area: lead.area,
+        byline: toLeadBoxDto(lead.byline),
+        caption: toLeadBoxDto(lead.caption),
+        columns: lead.columns,
+        words: lead.words,
+      }
+
 /**
  * `fits`, `textOrigins` and the page ids belong to a draft (spec 47): the automatic preview does not send them, the draft
  * preview (`draft: true`) does.
@@ -336,6 +356,7 @@ export const toBookPreviewDto = (
     ...(draft ? { id } : {}),
     ...page,
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
+    lead: toBookPreviewLeadDto(page.lead),
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   })),
   ...(draft ? { fits, textOrigins } : {}),

@@ -7,6 +7,7 @@ import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import { leadSources } from '../../../../domain/book/bookGazetteLead'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
@@ -99,7 +100,24 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   for (const photo of setup.photos)
     bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
   const texts = BOOK_TEXTS[options.language]
+  const style = resolveStyleDef(options.style, options)
+  const leadOf = (page: PlanPage): PageTexts['lead'] => {
+    if (page.template !== 'chapter' || style.chapterOpener !== 'bandeau') return undefined
+    const lead = setup.photos.find((p) => p.id === page.slots[0]?.photoId)
+    const author = setup.author ?? 'Zoë'
+    return {
+      aspect: lead === undefined ? null : lead.width / lead.height,
+      words: leadSources(plan, options.style, page.chapter ?? 0).flatMap((source) => {
+        const text =
+          source.kind === 'message'
+            ? (setup.messageTexts?.[source.messageId] ?? 'Merci')
+            : setup.captions?.(setup.photos.findIndex((p) => p.id === source.photoId))
+        return text == null ? [] : [{ text, author }]
+      }),
+    }
+  }
   const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
+    ...(leadOf(page) === undefined ? {} : { lead: leadOf(page)! }),
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
     authors: page.slots.map(() => setup.author ?? 'Zoë'),
     missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),

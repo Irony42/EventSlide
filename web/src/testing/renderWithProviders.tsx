@@ -792,6 +792,7 @@ export const aPreviewPage = (
   slots,
   boxes,
   messages: [],
+  lead: null,
   firstMessages: false,
   circled: [],
   sheet: null,

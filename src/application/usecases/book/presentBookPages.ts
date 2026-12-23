@@ -1,3 +1,4 @@
+import type { PlanPage } from '../../../domain/book/bookPlan'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
@@ -11,6 +12,7 @@ import {
 } from '../../../domain/book/bookHostTexts'
 import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
+import { composeLead, leadSources, type Lead } from '../../../domain/book/bookGazetteLead'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
 import {
   guestbookLayoutOf,
@@ -187,6 +189,27 @@ export const presentBookPages = (
     facts.bookSeed,
     coverPhoto,
   )
+  // Spec 53, P14: La Gazette's opening page: its layout and the words its columns carry.
+  const leadOf = (page: PlanPage): Lead | null => {
+    if (page.template !== 'chapter' || style.chapterOpener !== 'bandeau') return null
+    const words = leadSources(plan, options.style, page.chapter ?? 0).flatMap((source) => {
+      if (source.kind === 'message') {
+        const entry = entryById.get(source.messageId)
+        return entry === undefined
+          ? []
+          : [{ text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }]
+      }
+      const text = captionOf(source.photoId)
+      return text === null ? [] : [{ text, author: nameOf(metaOf.get(source.photoId)!.guestId) }]
+    })
+    const slot = page.slots[0]
+    const row = slot === undefined ? undefined : metaOf.get(slot.photoId)!
+    return composeLead(
+      row === undefined ? null : row.width / row.height,
+      slot !== undefined && captionOf(slot.photoId) !== null,
+      words,
+    )
+  }
   let leafSeen = 0
   let messagesSeen = false
   const pages: BookPreviewPage[] = plan.pages.map((page) => {
@@ -234,6 +257,17 @@ export const presentBookPages = (
           ? missionCells[index]!
           : slotForStyle(style, page.template, cellOf(index))
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
+    const lead = leadOf(page)
+    // The print's own box, in percent of the page: what the editor frames and the browser crops into.
+    const leadSlot =
+      lead?.photo == null
+        ? null
+        : {
+            x: (lead.photo.x / 210) * 100,
+            y: (lead.photo.y / 210) * 100,
+            w: (lead.photo.w / 210) * 100,
+            h: (lead.photo.h / 210) * 100,
+          }
     const boxOf = (cell: number): PreviewBox => {
       const { x, y, w, h } = slotForStyle(style, page.template, cell)
       return { x, y, w, h }
@@ -277,13 +311,13 @@ export const presentBookPages = (
             ),
       slots: page.slots.map((_, index) => {
         const slot = slotAt(index)
-        const { x, y, w, h } = slot
+        const { x, y, w, h } = leadSlot ?? slot
         return {
           x,
           y,
           w,
           h,
-          contain: isContained(style, page.template, slot),
+          contain: leadSlot === null && isContained(style, page.template, slot),
           hero: slot.role === 'hero',
           focal: focalOf(host, page.slots[index]!.photoId),
           caption: captionPlace(
@@ -305,6 +339,7 @@ export const presentBookPages = (
             ? [MISSION_SHEET.kicker, MISSION_SHEET.prompt, MISSION_SHEET.others]
             : BOOK_TEMPLATES[page.template].texts.map(({ x, y, w, h }) => ({ x, y, w, h })),
       mission,
+      lead,
       messages: (page.messageIds ?? []).map((id) => {
         const entry = entryById.get(id)!
         return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }

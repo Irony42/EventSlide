@@ -22,15 +22,8 @@ import {
 import { Curve } from './BookCurve'
 import { GuestbookObject } from './BookGuestbook'
 import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
-import {
-  Bandeau,
-  Letters,
-  MastheadBack,
-  MastheadCover,
-  Ours,
-  Signoff,
-  WhiteFramePhoto,
-} from './BookGazette'
+import { Letters, MastheadBack, MastheadCover, Ours, Signoff, WhiteFramePhoto } from './BookGazette'
+import { Bandeau } from './BookGazetteLead'
 import {
   FlatOpener,
   RisoBack,

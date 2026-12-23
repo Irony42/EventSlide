@@ -472,3 +472,53 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
     expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
   })
 })
+
+describe("presentBookPages, La Gazette's opening page (spec 53, P14)", () => {
+  const openingOf = (edits: BookEdits, names: boolean) => {
+    const { draft, input } = draftCase(30, 'gazette', {
+      includeGuestbook: false,
+      showCaptions: true,
+    })
+    const first = draft.plan.pages.find((page) => page.template === 'chapter')
+    const { facts } = present(draft, input.photos, null)
+    const preview = presentBookPages(
+      draft.plan,
+      { ...facts, captions: new Map(input.photos.map((row) => [row.id, `Légende ${row.id}`])) },
+      {
+        names: names ? new Map(input.photos.map((row) => [row.guestId!, 'Léa'])) : new Map(),
+        prompts: new Map(),
+        edits,
+      },
+      new FakeBookTextMeasurer(),
+    )
+    return { first, page: preview.pages.find((page) => page.lead !== null)!, preview }
+  }
+
+  it('lays the page out from the photograph and frames the print in its slot', () => {
+    const { page } = openingOf(emptyEdits(), true)
+    const photo = page.lead!.photo!
+
+    expect(page.slots[0]).toMatchObject({ contain: false })
+    expect(page.slots[0]!.w).toBeCloseTo((photo.w / 210) * 100)
+    expect(page.lead!.words.length).toBeGreaterThan(0)
+    expect(page.lead!.words.every((w) => w.author === 'Léa')).toBe(true)
+  })
+
+  it('carries no name when names are off, and no caption the host hid', () => {
+    const shown = openingOf(emptyEdits(), false).page.lead!.words
+    expect(shown.length).toBeGreaterThan(0)
+    expect(shown.every((w) => w.author === null)).toBe(true)
+
+    const { draft, input } = draftCase(30, 'gazette', {
+      includeGuestbook: false,
+      showCaptions: true,
+    })
+    void draft
+    const hidden = Object.fromEntries(
+      input.photos.map((row) => [row.id, { mode: 'hidden' as const }]),
+    )
+    const { page } = openingOf({ ...emptyEdits(), captions: hidden }, true)
+    expect(page.lead!.words).toEqual([])
+    expect(page.lead!.columns).toBeNull()
+  })
+})

@@ -22,6 +22,11 @@ export interface PageTexts {
   readonly times: readonly string[]
   /** The messages of a `quote` or `messages` page, in the order of `messageIds`. */
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
+  /** La Gazette's section opening (spec 53, P14): its lead photograph's shape (width over height) and the words its columns may carry, in order (`leadSources`). */
+  readonly lead?: {
+    readonly aspect: number | null
+    readonly words: readonly { readonly text: string; readonly author: string | null }[]
+  }
   /** The `thanks` page: who took how many photographs of the book; empty when authors are off. */
   readonly photographers: readonly { readonly name: string; readonly photoCount: number }[]
 }

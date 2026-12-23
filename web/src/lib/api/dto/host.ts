@@ -638,6 +638,27 @@ export interface BookPreviewPhotoDto {
   readonly selectionNumber: number
 }
 
+/** La Gazette's section opening (spec 53, P14), in millimetres of the 210 mm page. */
+export interface BookPreviewLeadDto {
+  readonly photo: BookPreviewLeadBoxDto | null
+  readonly area: BookPreviewLeadBoxDto
+  readonly byline: BookPreviewLeadBoxDto | null
+  readonly caption: BookPreviewLeadBoxDto | null
+  readonly columns: (BookPreviewLeadBoxDto & { readonly count: 1 | 2 | 3 }) | null
+  readonly words: readonly {
+    readonly text: string
+    readonly author: string | null
+    readonly column: number
+  }[]
+}
+
+export interface BookPreviewLeadBoxDto {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
 export interface BookPreviewPageDto {
   /** The page's id in a draft (spec 47): only the draft preview names its pages. */
@@ -676,6 +697,8 @@ export interface BookPreviewPageDto {
     readonly w: number
     readonly h: number
   }[]
+  /** La Gazette's section opening; `null` on every other page. */
+  readonly lead: BookPreviewLeadDto | null
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
   /** Spec 49: where each message sits when the guest book is an object (boxes in percent of the page); absent for the plain and Gazette looks. */

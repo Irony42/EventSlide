@@ -663,7 +663,15 @@ export const composeBook = (
       pages.push(...layout(makeUnits(group), null, false))
       return
     }
-    const lead = [...group].sort(byProminence)[0]!
+    const prominent = [...group].sort(byProminence)
+    // La Gazette's front page runs its photograph across: the most prominent landscape one, but never past a
+    // photograph the host highlighted for one they did not (spec 53, P14).
+    const lead =
+      (style.chapterOpener === 'bandeau'
+        ? prominent.find(
+            (p) => p.highlighted === prominent[0]!.highlighted && orientationOf(p) === 'landscape',
+          )
+        : undefined) ?? prominent[0]!
     const slots = [{ photoId: lead.id }]
     if (style.chapterOpener === 'bandeau') {
       // La Gazette: the section's lead photograph is on its opening page, under the headline.

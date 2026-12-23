@@ -3,6 +3,7 @@ import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCu
 import type { Endpapers } from '../../../domain/book/bookEndpapers'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import type { ContentsEntry } from '../../../domain/book/bookContents'
+import type { Lead } from '../../../domain/book/bookGazetteLead'
 import type { GuestbookObject, GuestbookPlace } from '../../../domain/book/bookGuestbook'
 import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import type { BookFits } from '../../../domain/book/bookProof'
@@ -68,6 +69,8 @@ export interface BookPreviewPage {
   })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
+  /** La Gazette's section opening (spec 53, P14): where the print and the columns go, in millimetres of the page. */
+  readonly lead: Lead | null
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   /** The first `messages` page carries the guest book's heading. */
   readonly firstMessages: boolean
@@ -170,7 +173,7 @@ export interface BookPreview {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
-    /** La Gazette's brief of the section: its short paragraphs, which the page sets in three columns. */
+    /** La Gazette's brief of the section: its short sentences, set on the line under the headline. */
     readonly brief: readonly string[]
     /** "Series 2" and "12 stickers stuck in this series" (Collection's opener). */
     readonly series: string

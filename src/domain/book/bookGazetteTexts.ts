@@ -26,10 +26,9 @@ export interface GazetteTexts {
   readonly made: string
   readonly circulation: string
   readonly signoff: string
-  /** The three lines of a section's brief: how many photographs came, the most loved, the order. */
+  /** The two sentences of a section's brief: how many photographs came, and the most loved. */
   readonly briefArrived: (count: number, when: string) => string
   readonly briefLoved: (hearts: number) => string
-  readonly briefOrder: string
 }
 
 const NB = '\u00a0'
@@ -60,7 +59,6 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
         ? `${when}, 1 photo est arrivée sur l’écran de la soirée.`
         : `${when}, ${n} photos sont arrivées sur l’écran de la soirée.`,
     briefLoved: (h) => `La photo la plus aimée a reçu ${h === 1 ? '1 cœur' : `${h} cœurs`}.`,
-    briefOrder: 'Les images suivent dans l’ordre où elles ont été reçues.',
   },
   de: {
     name: 'Der Abend',
@@ -87,7 +85,6 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
         ? `${when} kam 1 Foto auf dem Bildschirm des Abends an.`
         : `${when} kamen ${n} Fotos auf dem Bildschirm des Abends an.`,
     briefLoved: (h) => `Das beliebteste Foto erhielt ${h === 1 ? '1 Herz' : `${h} Herzen`}.`,
-    briefOrder: 'Die Bilder folgen in der Reihenfolge, in der sie eingegangen sind.',
   },
   en: {
     name: 'The Evening',
@@ -114,7 +111,6 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
         ? `${when}, 1 photo arrived on the evening’s screen.`
         : `${when}, ${n} photos arrived on the evening’s screen.`,
     briefLoved: (h) => `The most loved photo received ${h === 1 ? '1 heart' : `${h} hearts`}.`,
-    briefOrder: 'The pictures follow in the order they were received.',
   },
   es: {
     name: 'La Velada',
@@ -141,7 +137,6 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
         ? `${when}, 1 foto llegó a la pantalla de la velada.`
         : `${when}, ${n} fotos llegaron a la pantalla de la velada.`,
     briefLoved: (h) => `La foto más querida recibió ${h === 1 ? '1 corazón' : `${h} corazones`}.`,
-    briefOrder: 'Las imágenes siguen en el orden en que se recibieron.',
   },
   it: {
     name: 'La Serata',
@@ -168,7 +163,6 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
         ? `${when}, 1 foto è arrivata sullo schermo della serata.`
         : `${when}, ${n} foto sono arrivate sullo schermo della serata.`,
     briefLoved: (h) => `La foto più amata ha ricevuto ${h === 1 ? '1 cuore' : `${h} cuori`}.`,
-    briefOrder: 'Le immagini seguono nell’ordine in cui sono arrivate.',
   },
   nl: {
     name: 'De Avond',
@@ -195,7 +189,6 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
         ? `${when} kwam er 1 foto binnen op het scherm van de avond.`
         : `${when} kwamen er ${n} foto’s binnen op het scherm van de avond.`,
     briefLoved: (h) => `De meest geliefde foto kreeg ${h === 1 ? '1 hartje' : `${h} hartjes`}.`,
-    briefOrder: 'De beelden volgen in de volgorde waarin ze zijn ontvangen.',
   },
   pt: {
     name: 'A Noite',
@@ -222,6 +215,5 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
         ? `${when}, 1 foto chegou ao ecrã da noite.`
         : `${when}, ${n} fotos chegaram ao ecrã da noite.`,
     briefLoved: (h) => `A foto mais querida recebeu ${h === 1 ? '1 coração' : `${h} corações`}.`,
-    briefOrder: 'As imagens seguem pela ordem em que foram recebidas.',
   },
 }

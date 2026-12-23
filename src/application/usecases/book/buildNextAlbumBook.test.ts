@@ -1830,3 +1830,46 @@ describe('buildNextAlbumBook: the endpapers (spec 49)', () => {
     await expect(world.renderer.books[0]?.input.thumb?.('p1' as never)).rejects.toThrow()
   })
 })
+
+describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, P14)", () => {
+  /** Two sections of photographs, all captioned, by one named guest. */
+  const seedSections = async (): Promise<void> => {
+    world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+    for (let i = 0; i < 28; i += 1) {
+      await seedPhoto({
+        id: `p-${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 14 ? i : 180 + i) * 60_000),
+        caption: `Légende ${i}`,
+        author: { kind: 'guest', id: 'guest-1' },
+      })
+    }
+  }
+  const openings = () =>
+    (world.renderer.books[0]?.texts ?? []).flatMap((t) => (t.lead === undefined ? [] : [t.lead]))
+  const words = () => openings().flatMap((lead) => (lead.aspect === null ? [] : lead.words))
+
+  it('hands the renderer the shape of the lead photograph and the captions with their author', async () => {
+    await seedSections()
+    await askForBook({ style: 'gazette' }, atPlus(10 * 3_600_000))
+    await world.build()
+
+    expect(openings().filter((lead) => lead.aspect !== null)).toHaveLength(2)
+    expect(words().length).toBeGreaterThan(0)
+    for (const word of words()) expect(word).toMatchObject({ author: 'Zoë' })
+  })
+
+  it('carries no name when names are off, and no word when captions are off', async () => {
+    await seedSections()
+    await askForBook({ style: 'gazette', showAuthors: false }, atPlus(10 * 3_600_000))
+    await world.build()
+    expect(words().length).toBeGreaterThan(0)
+    expect(words().every((word) => word.author === null)).toBe(true)
+
+    world = makeWorld()
+    world.events.seed(anEvent({ id: 'event-1' }))
+    await seedSections()
+    await askForBook({ style: 'gazette', showCaptions: false }, atPlus(10 * 3_600_000))
+    await world.build()
+    expect(words()).toEqual([])
+  })
+})

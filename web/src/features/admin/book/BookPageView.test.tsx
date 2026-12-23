@@ -631,7 +631,15 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     firstPage: 3,
     series: 'Série 1',
     stickers: '12 vignettes',
-    brief: ['Arrivée : 19 h 02', 'Le plus aimé : 4 cœurs', 'Dans l’ordre'],
+    brief: ['Arrivée : 19 h 02.', 'Le plus aimé : 4 cœurs.'],
+  }
+  const lead = {
+    photo: { x: 14.2, y: 53.6, w: 181.6, h: 107 },
+    area: { x: 12.6, y: 52, w: 184.8, h: 145 },
+    byline: { x: 12.6, y: 163, w: 184.8, h: 5 },
+    caption: { x: 12.6, y: 169, w: 184.8, h: 10.6 },
+    columns: { x: 12.6, y: 173, w: 184.8, h: 24, count: 3 as const },
+    words: [{ text: 'Vive les mariés !', author: 'Karim', column: 0 }],
   }
 
   it('sets the front page as a masthead: the nameplate, two ears, the standfirst, the cover photograph in a frame', () => {
@@ -650,11 +658,11 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(screen.getByText('Photo : Léa, 21:47')).toBeVisible()
   })
 
-  it('opens a section with a band, its lead photograph in a frame and its brief, one line each', () => {
-    const lead = aPreviewPhoto('p1', { caption: 'Le gâteau' })
+  it('opens a section as a front page: band, facts, framed lead photograph and columns of words', () => {
+    const photo = aPreviewPhoto('p1', { caption: 'Le gâteau' })
     const planned = aPreviewPage(
       'chapter',
-      [lead],
+      [photo],
       [],
       [
         {
@@ -669,6 +677,7 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
       ],
       {
         chapter: 0,
+        lead,
       },
     )
     const preview = aBookPreview({
@@ -689,8 +698,10 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(container.querySelectorAll('[data-band]')).toHaveLength(1)
     expect(screen.getByText('La Soirée · I')).toBeVisible()
     expect(container.querySelectorAll('[data-ornament="frame"] img')).toHaveLength(1)
-    for (const line of chapter.brief) expect(screen.getByText(line)).toBeVisible()
+    expect(screen.getByText(chapter.brief.join(' '))).toBeVisible()
     expect(screen.getByText('Le gâteau')).toBeVisible()
+    expect(screen.getByText('Vive les mariés !')).toBeVisible()
+    expect(screen.getByText('— Karim')).toBeVisible()
   })
 
   it('sizes the note of a section band to fit its half of the band, for the longest dateline of any language', () => {
@@ -723,7 +734,7 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
             caption: { room: 0, box: null, credit: null },
           },
         ],
-        { chapter: 0 },
+        { chapter: 0, lead },
       )
       const { container, unmount } = draw(
         aBookPreview({
@@ -824,8 +835,11 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(draw(preview, { kind: 'cover' }).container.querySelector('[data-ornament]')).toBeNull()
   })
 
-  it('opens a section without a lead photograph: the headline and the brief only', () => {
-    const planned = aPreviewPage('chapter', [], [], [], { chapter: 0 })
+  it('opens a section without a lead photograph: the headline, the facts and the words only', () => {
+    const planned = aPreviewPage('chapter', [], [], [], {
+      chapter: 0,
+      lead: { ...lead, photo: null, byline: null, caption: null },
+    })
     const preview = aBookPreview({
       style: 'gazette',
       look: gazetteLook,
@@ -837,7 +851,8 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
 
     expect(screen.getByText('La soirée')).toBeVisible()
     expect(container.querySelector('[data-ornament="frame"]')).toBeNull()
-    for (const line of chapter.brief) expect(screen.getByText(line)).toBeVisible()
+    expect(screen.getByText(chapter.brief.join(' '))).toBeVisible()
+    expect(screen.getByText('Vive les mariés !')).toBeVisible()
   })
 
   it('draws nothing for a section that the plan does not have, or without a gazette', () => {
@@ -862,27 +877,12 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(draw(bare, sheetOf(own)).container.querySelector('[data-band]')).toBeNull()
   })
 
-  it('keeps a small photograph of a section in a narrow frame, with its credit line and no caption', () => {
-    const lead = aPreviewPhoto('p1', { caption: 'Le gâteau' })
-    const planned = aPreviewPage(
-      'chapter',
-      [lead],
-      [],
-      [
-        {
-          x: 10,
-          y: 30,
-          w: 30,
-          h: 30,
-          contain: true,
-          hero: true,
-          caption: { room: 0, box: null, credit: null },
-        },
-      ],
-      {
-        chapter: 0,
-      },
-    )
+  it('crops the lead photograph into its box, keeps its credit line and shows no caption where the page has none', () => {
+    const photo = aPreviewPhoto('p1', { caption: 'Le gâteau' })
+    const planned = aPreviewPage('chapter', [photo], [], [], {
+      chapter: 0,
+      lead: { ...lead, caption: null, columns: null, words: [] },
+    })
     const preview = aBookPreview({
       style: 'gazette',
       look: gazetteLook,
@@ -894,10 +894,11 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
 
     expect(container.querySelector('[data-ornament="frame"] img')).toHaveAttribute(
       'src',
-      lead.thumbUrl,
+      photo.thumbUrl,
     )
-    expect(screen.getByText(lead.byline)).toBeVisible()
+    expect(screen.getByText(photo.byline)).toBeVisible()
     expect(screen.queryByText('Le gâteau')).toBeNull()
+    expect(container.querySelector('[data-lead-columns]')).toBeNull()
   })
 
   it('shows the count of the letters on the first page of the guest book only', () => {

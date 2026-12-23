@@ -962,10 +962,6 @@ p.authors {
   column-count: 2;
 }
 
-.gzThree {
-  column-count: 3;
-}
-
 .gzColumns p {
   margin: 0 0 calc(4 * var(--pt));
   break-inside: avoid;

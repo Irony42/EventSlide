@@ -40,9 +40,6 @@ const mm = (x: number, y: number, w: number, h: number): Box => ({
   h: (h / 210) * 100,
 })
 
-const urlOf = (quality: 'thumb' | 'display', photo: BookPreviewPhotoDto): string =>
-  quality === 'thumb' ? photo.thumbUrl : photo.displayUrl
-
 /**
  * The width of a bold glyph as a share of its size, the widest the faces a browser may fall back on draw (a wide system
  * sans for digits and capitals, as on a machine without the web faces). An estimate too narrow clips the last word of a
@@ -58,7 +55,7 @@ const lineSize = (text: string, widthPct: number, size: number, min: number): nu
   return current
 }
 
-const DoubleRule = ({ box }: { readonly box: Box }) => (
+export const DoubleRule = ({ box }: { readonly box: Box }) => (
   <i className={styles['gzDouble']} style={boxVars(box)} />
 )
 
@@ -66,7 +63,7 @@ const DoubleRule = ({ box }: { readonly box: Box }) => (
 export const BAND_LEFT_SHARE = 0.55
 
 /** A section band: the event's colour, the name of the section on the left and a note on the right. */
-function Band({
+export function Band({
   box,
   left,
   right,
@@ -314,53 +311,6 @@ export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) 
       >
         {preview.texts.createdWith}
       </p>
-    </>
-  )
-}
-
-/** A section's opening page: the band, the headline, the lead photograph in its frame, the brief in three columns. */
-export function Bandeau({
-  preview,
-  page,
-  quality,
-}: {
-  readonly preview: BookPreviewDto
-  readonly page: BookPreviewPageDto
-  readonly quality: 'thumb' | 'display'
-}) {
-  const chapter = preview.chapters[page.chapter ?? 0]
-  const gazette = preview.gazette
-  if (chapter === undefined || gazette === null) return null
-  const headline = mm(12.6, 29, 184.8, 28)
-  const lead = page.photos[0]
-  const slot = page.slots[0]
-  return (
-    <>
-      <Band
-        box={mm(12.6, 12.6, 184.8, 9)}
-        left={`${gazette.name} · ${chapter.numeral}`}
-        right={chapter.subtitle}
-      />
-      <DoubleRule box={mm(12.6, 24, 184.8, 2)} />
-      <p
-        className={cx(styles['text'], styles['title'])}
-        style={at(headline, fitSize(chapter.title, headline, 40, 20))}
-      >
-        {chapter.title}
-      </p>
-      {lead === undefined || slot === undefined ? null : (
-        <WhiteFramePhoto photo={lead} slot={slot} url={urlOf(quality, lead)} />
-      )}
-      <div
-        className={cx(styles['text'], styles['gzColumns'], styles['gzThree'])}
-        style={at(mm(12.6, 152, 184.8, 44), 10)}
-      >
-        {chapter.brief.map((line) => (
-          <p key={line} className={styles['body']}>
-            {line}
-          </p>
-        ))}
-      </div>
     </>
   )
 }

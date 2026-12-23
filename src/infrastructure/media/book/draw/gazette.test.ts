@@ -324,17 +324,42 @@ describe('columnsNeeded, the wrapper\'s rule', () => {
 })
 
 describe('La Gazette, page by page', () => {
-  it('opens each section with a band, a headline, its lead photograph in a frame and a brief in three columns', async () => {
+  it('opens each section with a band, a headline, the facts, the framed lead photograph and columns of words', async () => {
     const input = await SETUP()
     const pages = await drawAll(input, { strict: true })
     const opening = pages.find((p) => p.name.endsWith(':chapter'))!
-    const brief = chapterBrief(input.plan, 0, input.timeZone, input.language)
+    const brief = chapterBrief(input.plan, 0, input.timeZone, input.language).join(' ')
 
     expect(opening.ornaments.map((o) => o.kind)).toEqual(expect.arrayContaining(['band', 'frame']))
-    expect(opening.trace.some((t) => t.text === brief.join('\n'))).toBe(true)
-    expect(opening.trace.find((t) => t.text === brief.join('\n'))!.overflowed).toBe(false)
-    expect(opening.trace.some((t) => t.text === 'Photo : Léa, 21:47')).toBe(true)
+    expect(opening.trace.find((t) => t.text === brief)!.overflowed).toBe(false)
+    expect(opening.trace.some((t) => t.text === 'Photo\u00a0: Léa, 21:47')).toBe(true)
+    for (const text of ['Merci', '— Léa']) {
+      expect(opening.trace.find((t) => t.text === text)!.overflowed).toBe(false)
+    }
   })
+
+  it.each(['fr', 'de'] as const)(
+    '%s: sets long messages and captions whole in the columns of every section, in strict mode',
+    async (language) => {
+      for (const words of [1, 12, 30, 60]) {
+        const text = 'Unvergesslicher Hochzeitsabend '.repeat(words).trim().slice(0, 500)
+        const input = await renderInputOf({
+          photos: album(28),
+          messages: Array.from({ length: 12 }, (_, i) => makeMessage({ n: i + 1, length: text.length })),
+          messageTexts: Object.fromEntries(
+            Array.from({ length: 12 }, (_, i) => [`m${String(i + 1).padStart(5, '0')}`, text]),
+          ),
+          options: { style: 'gazette', includeGuestbook: true, language },
+          captions: () => text.slice(0, 140),
+          author: 'Jean-Baptiste de La Rochefoucauld',
+        })
+
+        await expect(
+          drawAll(input, { strict: true, only: (page) => page.template === 'chapter' }),
+        ).resolves.not.toHaveLength(0)
+      }
+    },
+  )
 
   it('writes the front page as a masthead: the nameplate, the two ears, the standfirst and the sections', async () => {
     const input = await SETUP()
