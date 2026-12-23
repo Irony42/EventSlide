@@ -597,14 +597,16 @@ tests/e2e/
   flake, do not re-run.
 - **How CI spreads the load.** The end-to-end shards start with the run: they wait for neither the lint nor
   the unit tests. The `e2e-shard` job in `.github/workflows/ci.yml` runs one runner per
-  (project, shard): `chromium-desktop` and `chromium-mobile` in three shards, `webkit-mobile` in four
-  (one worker per runner, because WebKit is the engine that starves under load), the other projects in
-  one. `--shard=i/n` splits a project's tests deterministically (`fullyParallel`), so the shards
+  (project, shard): `webkit-mobile` in five shards (one worker per runner, because WebKit is the engine
+  that starves under load), `chromium-designs-fit` in three, `chromium-desktop` and `chromium-mobile` in
+  two, the other projects in one. The split is by test count, not by time: a spec whose tests cost far
+  more than the others unbalances its project, and belongs in one of its own. `--shard=i/n` splits a project's tests deterministically (`fullyParallel`), so the shards
   partition it: nothing twice, nothing dropped. Check with
   `npx playwright test --list --project=<p> --shard=i/n` after changing a count, and change the count
   in both matrices of the workflow (`e2e-shard` and `e2e`). The required status checks keep their
-  names, `End-to-end (<project>)`: that is the `e2e` job, which waits for every shard of its project
-  and fails (never skips) unless all of them passed. `failOnFlaky` runs inside each shard.
+  names, `End-to-end (<check>)`: that is the `e2e` job, which waits for every shard of the projects it
+  `expects` and fails (never skips) unless all of them passed. `End-to-end (chromium-desktop)` answers for
+  `chromium-designs-fit` too. `failOnFlaky` runs inside each shard.
 - **The `perf` project is the frame-rate check, alone.** `tests/e2e/perf/` holds the specs that read a
   frame rate off a running wall (`frame-budget.spec.ts`). They run in the `perf` project (Chromium,
   desktop viewport, `workers: 1`) and are ignored by every other project, so each runs exactly once and
@@ -612,6 +614,11 @@ tests/e2e/
   A spec that measures timing or cadence goes in that folder; one that merely waits for animation
   frames to settle does not. For a trustworthy number locally, run it by itself:
   `npm run test:e2e -- --project=perf`.
+- **The `chromium-designs-fit` project holds the text-fit matrices.** `journeys/*-designs-fit*.spec.ts`
+  check that no design cuts a text, over designs, languages, colours and words (about 270 tests, most of
+  Chromium desktop's time). A font metric is the engine's own, so one project runs them, at the desktop
+  viewport, and every other project ignores them: `npm run test:e2e -- --project=chromium-designs-fit`. Name a new spec
+  of that kind `<what>-designs-fit.spec.ts` and it lands there.
 - **The CI matrices are guarded.** `scripts/ciShards.test.ts` checks that the `e2e-shard` and `e2e` matrices of
   `ci.yml` carry the same projects and shard counts (shards numbered 1..n) and that every project of
   `playwright.config.ts` is in them: a project in neither is a project nothing gates.
@@ -639,7 +646,8 @@ tests/e2e/
   few runs answers "what flaked this week".
 - **A pull request that changes a spec repeats it.** The `repeat-changed-specs` job (pull requests
   only, not a required check) runs the changed `tests/e2e/**/*.spec.ts` with `--repeat-each=5
---retries=0` on `chromium-desktop`, `webkit-mobile` and, for `offline/` specs, `chromium-offline`
+--retries=0` on `chromium-desktop`, `webkit-mobile` and, for the specs only they run, `chromium-offline`
+  and `chromium-designs-fit`
   (`scripts/changedSpecs.ts` picks the files; `perf/` and `visual/` specs are left to their own jobs;
   no changed spec means the job passes after a note). It diffs against the pull request's own base,
   so a stacked pull request is compared with its parent. One failure in five is the finding. A spec

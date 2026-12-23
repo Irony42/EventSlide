@@ -26,8 +26,17 @@ const OFFLINE_JOURNEYS = '**/offline/**'
  */
 const PERF_SPECS = '**/perf/**/*.spec.ts'
 
-/** What every journey project leaves out: the offline specs and the frame-rate specs. */
-const NOT_A_JOURNEY = [OFFLINE_JOURNEYS, PERF_SPECS]
+/**
+ * The specs that measure whether a printed or shared design cuts a text, over a matrix of designs,
+ * languages, colours and words. They run in the `chromium-designs-fit` project and nowhere else: a
+ * font metric is the engine's own, and they are most of what Chromium desktop has to run (59 of its
+ * 95 minutes of tests in December 2026). `--shard` splits a project by test count, so with them inside
+ * a journey project one shard took 27 minutes and another ran two tests out of 232.
+ */
+const DESIGNS_FIT = '**/journeys/*-designs-fit*.spec.ts'
+
+/** What every journey project leaves out: the specs that a project of their own runs. */
+const NOT_A_JOURNEY = [OFFLINE_JOURNEYS, PERF_SPECS, DESIGNS_FIT]
 
 /**
  * `@quarantine`: a test known to be flaky, kept running but out of the gate (policy and exit
@@ -168,6 +177,14 @@ export default defineConfig<object, { eventCreation: EventCreation }>({
         viewport: { width: 1440, height: 900 },
         eventCreation: 'clientMembers',
       },
+    },
+    {
+      // The same browser and window as chromium-desktop; see DESIGNS_FIT for why it is on its own.
+      // CI holds it to the `End-to-end (chromium-desktop)` check (ci.yml, the `e2e` job).
+      name: 'chromium-designs-fit',
+      ...selection(),
+      testMatch: DESIGNS_FIT,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
       // The guest surface. Most guests at an event are on a phone, so this project

@@ -12,12 +12,6 @@ import type { Page } from '@playwright/test'
  * object's own, in millimetres on paper (`TABLE_FLOOR_MM`), a different cqw on each face.
  */
 
-// Playwright insists on a destructured first argument.
-// eslint-disable-next-line no-empty-pattern
-test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium-desktop', 'text metrics are a Chromium behaviour')
-})
-
 const OBJECTS = [
   ['defis', fr.admin.tableObjectNames.defis],
   ['cartes', fr.admin.tableObjectNames.cartes],
