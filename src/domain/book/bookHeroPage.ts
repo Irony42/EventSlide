@@ -40,10 +40,10 @@ export const takesFullPage = (photo: Size): boolean =>
  * May it take the book's double page: a landscape one that fills it, sharp enough across 420 mm, whose subject (its point
  * of interest) is more than 8 % away from the middle, so that it does not fall in the fold. No point: unknown, so no.
  */
+// Landscape follows from the crop: a 2:1 page keeps at most 34 % off nothing narrower than 1.32:1.
 export const takesSpread = (
   photo: Size & { readonly autoFocal?: AutoFocal | null | undefined },
 ): boolean =>
-  photo.width > photo.height &&
   heroFills('bleedSpread', photo) &&
   bigEnoughAt(photo, { w: 2 * PAGE_MM, h: PAGE_MM }, false) &&
   photo.autoFocal !== null &&

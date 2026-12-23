@@ -207,3 +207,20 @@ describe('editing the whole pages (spec 53, P12)', () => {
     if (undone.ok) expect(undone.value.draft.plan.pages).toEqual(draft.plan.pages)
   })
 })
+
+describe('a double page after an edit (spec 53, P12)', () => {
+  it('is pushed back to a left page by a blank when the pages before it move', () => {
+    const pages: PlanPage[] = [
+      { id: 'p1', template: 'single', slots: [] },
+      { id: 'p2', template: 'single', slots: [] },
+      { id: 'p3', template: 'bleedSpread', slots: [] },
+    ]
+    const done = repaginate(pages, { next: 9 }, true)
+    expect(done.map((p) => p.template).slice(0, 4)).toEqual([
+      'single',
+      'single',
+      'blank',
+      'bleedSpread',
+    ])
+  })
+})
