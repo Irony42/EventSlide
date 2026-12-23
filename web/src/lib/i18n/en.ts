@@ -1022,7 +1022,8 @@ export const en: UiText = {
     introAutoHeld:
       'Photos are published without approval: they will appear on the screen at the reveal.',
     introAutoMessages: 'Messages are published without waiting for your approval.',
-    modeSettingLink: 'Change moderation',
+    modeSettingLink: 'Change',
+    modeSettingName: 'Change moderation',
     emptyHintAuto: 'New photos are published without approval: find them under “On the screen”.',
     publish: 'Publish',
     reject: 'Reject',

@@ -36,7 +36,11 @@ export function ModerationModeLead({ event, tab, className }: ModerationModeLead
       {canManageEvent(event.role) && isMutable(event.status) ? (
         <>
           {' '}
-          <Link className={styles['link']} to={`/admin/events/${event.slug}/settings#guests`}>
+          <Link
+            className={styles['link']}
+            aria-label={t.moderation.modeSettingName}
+            to={`/admin/events/${event.slug}/settings#guests`}
+          >
             {t.moderation.modeSettingLink}
           </Link>
         </>

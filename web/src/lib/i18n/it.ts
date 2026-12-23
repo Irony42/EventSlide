@@ -1069,7 +1069,8 @@ export const it: UiText = {
     introAutoHeld:
       'Le foto vengono pubblicate senza approvazione: compariranno sullo schermo al momento della rivelazione.',
     introAutoMessages: 'I messaggi vengono pubblicati senza attendere la sua approvazione.',
-    modeSettingLink: 'Regola la moderazione',
+    modeSettingLink: 'Regola',
+    modeSettingName: 'Regola la moderazione',
     emptyHintAuto:
       'Le nuove foto vengono pubblicate senza approvazione: le trova in «Sullo schermo».',
     publish: 'Pubblica',

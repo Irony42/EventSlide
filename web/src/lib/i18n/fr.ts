@@ -823,7 +823,8 @@ export const fr = {
     introAutoHeld:
       'Les photos sont publiées sans validation\u00a0: elles apparaîtront à l’écran à la révélation.',
     introAutoMessages: 'Les messages sont publiés sans attendre votre validation.',
-    modeSettingLink: 'Régler la modération',
+    modeSettingLink: 'Régler',
+    modeSettingName: 'Régler la modération',
     emptyHintAuto:
       'Les nouvelles photos sont publiées sans validation\u00a0: retrouvez-les sous «\u00a0À l’écran\u00a0».',
     publish: 'Publier',

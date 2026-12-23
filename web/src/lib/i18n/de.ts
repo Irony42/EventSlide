@@ -1105,7 +1105,8 @@ export const de: UiText = {
     introAutoHeld:
       'Die Fotos werden ohne Freigabe veröffentlicht: Sie erscheinen bei der Enthüllung auf dem Bildschirm.',
     introAutoMessages: 'Nachrichten werden ohne Ihre Freigabe veröffentlicht.',
-    modeSettingLink: 'Moderation einstellen',
+    modeSettingLink: 'Ändern',
+    modeSettingName: 'Moderation ändern',
     emptyHintAuto:
       'Neue Fotos werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
     publish: 'Freigeben',

@@ -532,7 +532,8 @@ export const pt: UiText = {
     introAutoHeld:
       'As fotos são publicadas sem aprovação: elas vão aparecer no telão na revelação.',
     introAutoMessages: 'Os recados são publicados sem esperar a sua aprovação.',
-    modeSettingLink: 'Ajustar a moderação',
+    modeSettingLink: 'Ajustar',
+    modeSettingName: 'Ajustar a moderação',
     emptyHintAuto: 'As novas fotos são publicadas sem aprovação: você as encontra em “No telão”.',
     publish: 'Publicar',
     reject: 'Recusar',

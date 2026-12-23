@@ -1054,7 +1054,8 @@ export const es: UiText = {
     introAutoHeld:
       'Las fotos se publican sin aprobación: aparecerán en la pantalla en la revelación.',
     introAutoMessages: 'Los mensajes se publican sin esperar su aprobación.',
-    modeSettingLink: 'Ajustar la moderación',
+    modeSettingLink: 'Ajustar',
+    modeSettingName: 'Ajustar la moderación',
     emptyHintAuto: 'Las fotos nuevas se publican sin aprobación: las encontrará en «En pantalla».',
     publish: 'Publicar',
     reject: 'Rechazar',

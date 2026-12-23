@@ -70,7 +70,7 @@ const SURFACES = [
   ],
 ] as const
 
-const settingLink = () => screen.queryByRole('link', { name: fr.moderation.modeSettingLink })
+const settingLink = () => screen.queryByRole('link', { name: fr.moderation.modeSettingName })
 
 beforeEach(() => {
   FakeEventSource.reset()
