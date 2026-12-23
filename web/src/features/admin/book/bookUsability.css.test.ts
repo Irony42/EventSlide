@@ -140,5 +140,8 @@ describe('the ready card with enlarged text', () => {
     const bar = sheet('BookBuild.module.css')
     expect(rules(bar, '.actions')).toMatch(/flex-wrap: wrap/)
     expect(rules(bar, '.actions > :first-child')).toMatch(/white-space: normal/)
+    expect(rules(bar, '.actions > :last-child:not(:first-child)')).toMatch(
+      /margin-inline-start: auto/,
+    )
   })
 })
