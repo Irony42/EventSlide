@@ -19,6 +19,7 @@ import { allowsModeration, isAfterEvening } from '../../lib/eventLifecycle'
 import { ConsoleTabs } from './components/ConsoleTabs'
 import type { ConsoleTab } from './components/consoleTabIds'
 import { MessageSwipeCard } from './components/MessageSwipeCard'
+import { GuestbookMessages } from './components/GuestbookMessages'
 import { ModerationModeLead } from './components/ModerationModeLead'
 import { useConsoleEvent } from './hooks/useConsoleEvent'
 import { OnScreenRemover } from '../../app/OnScreenRemover'
@@ -27,6 +28,7 @@ import { DeletePhotoDialog } from './components/DeletePhotoDialog'
 import { SwipeCard } from './components/SwipeCard'
 import { useGuestbookModeration } from './hooks/useGuestbookModeration'
 import { useModerationQueue } from './hooks/useModerationQueue'
+import { useQueueSelection } from './hooks/useQueueSelection'
 import type { ModerationDecision, ModerationPhotoDto } from '../../lib/api/dto'
 import styles from './MobileModerationPage.module.css'
 
@@ -97,6 +99,14 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
     initialFilter: 'published',
   })
   const currentMessage = messages.items.find((item) => item.status === 'pending') ?? null
+  // An archived book can only be read, and the menu leads here for it (spec 54): the whole list
+  // with its statuses and voices, as on the laptop, instead of a card with nothing to decide.
+  const readOnlyBook = onMessages && event !== null && !allowsModeration(event.status)
+  const messageSelection = useQueueSelection(messages.items)
+  const { setFilter: setBookFilter } = messages
+  useEffect(() => {
+    if (readOnlyBook) setBookFilter('all')
+  }, [readOnlyBook, setBookFilter])
   const messageAuthor = (message: { readonly authorName: string | null }) =>
     message.authorName ?? t.guestbookHost.anonymous
 
@@ -270,6 +280,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
    * region that narrated every state of the screen would be a region nobody listens to.
    */
   const announcement = (): string => {
+    if (readOnlyBook) return ''
     if (onMessages) {
       if (messages.items.length === 0 && (messages.loading || messages.error !== null)) return ''
       return currentMessage === null
@@ -405,7 +416,17 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
       ) : null}
 
       <div className={styles['stage']}>
-        {onMessages ? (
+        {readOnlyBook ? (
+          <GuestbookMessages
+            slug={slug}
+            guestbook={messages}
+            selection={messageSelection}
+            canDecide={false}
+            archived
+            opensWithReveal={event?.settings.reveal?.enabled === true}
+            onDecide={() => undefined}
+          />
+        ) : onMessages ? (
           messages.loading && messages.items.length === 0 ? (
             <div className={styles['pending']} aria-busy="true">
               <Spinner size="lg" label={t.app.loading} />
@@ -490,7 +511,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
         must not be told so. Filtered here as well as in the query, so a photo taken off the
         wall leaves it at once.
       */}
-      {onMessages ? (
+      {readOnlyBook ? null : onMessages ? (
         // Same rule as the photo strip: not before its own reading has answered.
         onWallMessages.loading && onWallMessages.items.length === 0 ? null : (
           <OnScreenMessages
@@ -526,7 +547,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
         between decisions. A target that shifts under a thumb is how a host publishes
         the photo they meant to refuse.
       */}
-      <div className={styles['actions']}>
+      <div className={styles['actions']} hidden={readOnlyBook}>
         {/*
           The play control, and it is here rather than on the card for a reason that is
           not cosmetic: the card is a drag surface, and a button inside one fires on a

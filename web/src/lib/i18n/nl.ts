@@ -2288,14 +2288,7 @@ export const nl: UiText = {
 
   guestbookHost: {
     title: 'Gastenboek',
-    hint: 'De berichten van je gasten. Ze verschijnen op het scherm volgens je instellingen.',
-    empty: 'Nog geen berichten.',
     anonymous: 'Gast zonder naam',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 in afwachting',
-        other: `${t.number(count)} in afwachting`,
-      }),
     statusPending: 'In afwachting',
     statusPublished: 'Op het scherm',
     statusRejected: 'Niet gekozen',
@@ -2303,8 +2296,6 @@ export const nl: UiText = {
     copyId: 'Id kopiëren',
     idCopied: 'Id gekopieerd.',
     copyFailed: (id: string) => `Kopiëren lukt niet. Id: ${id}`,
-    openMessages: 'Berichten modereren',
-    onWall: (count: number) => `${t.number(count)} op het scherm`,
   },
 
   guestbookVoiceHost: {
@@ -5845,6 +5836,8 @@ export const nl: UiText = {
   eventMenu: {
     label: 'Menu van het feest',
     tabBar: 'Navigatie van het feest',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menu',
     home: 'Begin',
     current: 'nu',
     moments: {

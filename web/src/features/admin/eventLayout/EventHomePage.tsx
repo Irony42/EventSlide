@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode, useLayoutEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
@@ -72,7 +72,8 @@ const PANEL_SECTION = {
 export function EventHomePage() {
   const t = useTranslations()
   const { locale } = useLocale()
-  const { event, replace, offsetMs, albumUrl, revealControl, preparation } = useEventPage()
+  const { event, replace, offsetMs, albumUrl, revealControl, preparation, setTouring } =
+    useEventPage()
   const transition = useLifecycleTransition(replace)
   const navigate = useNavigate()
   const { links } = useAbout()
@@ -85,6 +86,11 @@ export function EventHomePage() {
 
   const tour = useEventTour({ status: event.status, pendingCount: event.pendingCount })
   const tourButton = useRef<HTMLButtonElement>(null)
+  // Before the paint, so the tour's first measure finds the menu's entries on screen.
+  useLayoutEffect(() => {
+    setTouring(tour.open)
+    return () => setTouring(false)
+  }, [tour.open, setTouring])
 
   const remover = removerFacts({
     status: event.status,
