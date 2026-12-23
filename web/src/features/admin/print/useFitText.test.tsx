@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
-import { useRef } from 'react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useRef, useState } from 'react'
 import { useFitText } from './useFitText'
 
 /**
@@ -70,7 +70,43 @@ const laidOut = (
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(document, 'fonts')
+})
+
+/** jsdom has no `document.fonts`: this one says when a face has arrived, as a browser does. */
+const fakeFonts = () => {
+  const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() })
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
+  return { arrive: () => fonts.dispatchEvent(new Event('loadingdone')) }
+}
+
+/**
+ * A card whose title comes, or is replaced, by a state below the hook, as under `LocaleOverride`: the
+ * hook's owner does not render again, and its key does not change.
+ */
+function LateTitle({ before }: { readonly before: string | null }) {
+  const [text, setText] = useState(before)
+  return (
+    <>
+      {text === null ? null : <h2 data-fit>{text}</h2>}
+      <button onClick={() => setText('Anniversaire surprise des quarante ans')}>arrive</button>
+    </>
+  )
+}
+
+function LateCard({ before }: { readonly before: string | null }) {
+  const root = useRef<HTMLDivElement>(null)
+  useFitText(root, 'same key')
+  return (
+    <div ref={root}>
+      <article data-print-card="essentiel">
+        <LateTitle before={before} />
+      </article>
+    </div>
+  )
+}
 
 describe('useFitText', () => {
   it('shrinks a text until it fits its box, and writes the size in cqw of the card', () => {
@@ -224,5 +260,66 @@ describe('useFitText', () => {
     // 3 lines must fit 60 px: at most 20 px = 10 cqw of 200 px (7.07 cqw if 283 were the width).
     expect(written * 2 * 3).toBeLessThanOrEqual(60 + 1)
     expect(written).toBeGreaterThan(8)
+  })
+
+  it('fits the texts that arrive after it ran: a print language whose table was still on its way', async () => {
+    laidOut(() => 3)
+    const { container } = render(<LateCard before={null} />)
+
+    fireEvent.click(screen.getByText('arrive'))
+    // The observer answers in a microtask, before the browser paints.
+    await act(async () => {})
+
+    expect((container.querySelector('h2') as HTMLElement).style.fontSize).toMatch(/cqw$/)
+  })
+
+  it('fits a text replaced in place: a card shown in French until its own language could be read', async () => {
+    laidOut(() => 1)
+    const { container } = render(<LateCard before="Trinken" />)
+    expect((container.querySelector('h2') as HTMLElement).style.fontSize).toBe('')
+
+    vi.restoreAllMocks()
+    laidOut(() => 3)
+    fireEvent.click(screen.getByText('arrive'))
+    await act(async () => {})
+
+    expect((container.querySelector('h2') as HTMLElement).style.fontSize).toMatch(/cqw$/)
+  })
+
+  it.each([
+    ['a web font', (fonts: ReturnType<typeof fakeFonts>) => fonts.arrive()],
+    ['a text', (_: unknown, title: HTMLElement) => title.append(' !')],
+  ] as const)(
+    'measures the card once when %s arrives, however many titles were typed before',
+    async (_what, arrive) => {
+      const fonts = fakeFonts()
+      laidOut(() => 1)
+      const { container, rerender } = render(<Card text="L" />)
+      for (const text of ['Lé', 'Léa']) rerender(<Card text={text} />)
+      await act(async () => {})
+      const measured = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+      measured.mockClear()
+
+      arrive(fonts, container.querySelector('h2') as HTMLElement)
+      await act(async () => {})
+
+      expect(measured).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('measures again when a web font arrives after the first measure, made with a fallback face', async () => {
+    const fonts = fakeFonts()
+    // The fallback face is wide: three lines. The real one fits on one.
+    laidOut(() => 3)
+    const { container } = render(<Card text="Treuekarte" />)
+    const title = container.querySelector('h2') as HTMLElement
+    await act(async () => {})
+    expect(title.style.fontSize).toMatch(/cqw$/)
+
+    vi.restoreAllMocks()
+    laidOut(() => 1)
+    fonts.arrive()
+
+    expect(title.style.fontSize).toBe('')
   })
 })
