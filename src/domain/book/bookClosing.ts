@@ -26,27 +26,23 @@ export interface ClosingCandidate {
 }
 
 /**
- * The last photograph to arrive in the last chapter that has one big enough (then in the chapter before, and so on);
- * `null` when the book has none, and the last page is then the one it always was.
+ * The last photograph to arrive, among those on the book's pages and big enough; `null` when the book has none, and the
+ * last page is then the one it always was. Chapters follow one another in time, so this is the last of the last chapter,
+ * then of the one before. Arrival decides, not the page: only an opening page says which chapter it belongs to.
  */
 export const closingPhotoOf = (
   plan: Pick<BookPlan, 'pages'>,
   photos: ReadonlyMap<PhotoId, ClosingCandidate>,
 ): PhotoId | null => {
-  let best: { id: PhotoId; chapter: number; at: number } | null = null
+  let best: { id: PhotoId; at: number } | null = null
   for (const page of plan.pages) {
-    const chapter = page.chapter ?? -1
     for (const { photoId } of page.slots) {
       const photo = photos.get(photoId)
       if (photo === undefined) continue
       if (!bigEnough(photo, !fillsPage(photo, PAGE_MM))) continue
       const at = photo.createdAt.getTime()
-      if (
-        best === null ||
-        chapter > best.chapter ||
-        (chapter === best.chapter && (at > best.at || (at === best.at && photoId > best.id)))
-      ) {
-        best = { id: photoId, chapter, at }
+      if (best === null || at > best.at || (at === best.at && photoId > best.id)) {
+        best = { id: photoId, at }
       }
     }
   }

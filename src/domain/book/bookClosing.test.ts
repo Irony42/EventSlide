@@ -6,8 +6,10 @@ import {
   type ClosingCandidate,
   type ClosingWords,
 } from './bookClosing'
-import type { PlanPage } from './bookPlan'
+import { composeBook, type PlanPage } from './bookPlan'
+import { BOOK_STYLES } from './bookOptionsV2'
 import { BOOK_STYLE_DEFS } from './bookStyles'
+import { COUNTS, OPTIONS, guest, makePhoto } from './testing/bookFixtures'
 
 const id = (name: string): PhotoId => asPhotoId(name)
 
@@ -28,10 +30,10 @@ const photos = (
   )
 
 describe('the photograph of the last page (spec 53, P8)', () => {
-  it('is the last to arrive in the last chapter, wherever it sits on the pages', () => {
+  it('is the last to arrive, wherever it sits on the pages', () => {
     const plan = { pages: [page(0, 'a'), page(1, 'c', 'b')] }
 
-    expect(closingPhotoOf(plan, photos(['a', 9], ['b', 2], ['c', 3]))).toBe('c')
+    expect(closingPhotoOf(plan, photos(['a', 1], ['b', 2], ['c', 3]))).toBe('c')
   })
 
   it('takes the one before when the last one left the book', () => {
@@ -40,7 +42,7 @@ describe('the photograph of the last page (spec 53, P8)', () => {
     expect(closingPhotoOf({ pages: [page(0, 'a', 'b')] }, rows)).toBe('b')
   })
 
-  it('goes back a chapter when the last one holds none it can use', () => {
+  it('goes back to an earlier page when the last one holds none it can use', () => {
     const plan = { pages: [page(0, 'a'), page(1, 'small', 'gone')] }
 
     expect(closingPhotoOf(plan, photos(['a', 1], ['small', 2, 600, 450]))).toBe('a')
@@ -57,8 +59,23 @@ describe('the photograph of the last page (spec 53, P8)', () => {
     expect(closingPhotoOf({ pages: [] }, photos())).toBeNull()
   })
 
-  it('reads pages outside any chapter too', () => {
-    expect(closingPhotoOf({ pages: [page(undefined, 'a')] }, photos(['a', 1]))).toBe('a')
+  it('reads the pages that name no chapter: only an opening does', () => {
+    const plan = { pages: [page(1, 'opener'), page(undefined, 'later')] }
+
+    expect(closingPhotoOf(plan, photos(['opener', 1], ['later', 2]))).toBe('later')
+  })
+
+  it.each(BOOK_STYLES)('is the last of the evening on a composed book: %s', (style) => {
+    const taken = [0, 100, 200].flatMap((start) =>
+      Array.from({ length: 8 }, (_, i) =>
+        makePhoto({ minute: start + i, guestId: guest(start + i), width: 3000, height: 2250 }),
+      ),
+    )
+    const plan = composeBook({ photos: taken, messages: [], counts: COUNTS }, { ...OPTIONS, style })
+
+    expect(closingPhotoOf(plan, new Map(taken.map((photo) => [photo.id, photo])))).toBe(
+      taken.at(-1)!.id,
+    )
   })
 })
 
