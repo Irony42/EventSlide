@@ -827,7 +827,12 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     accentOnFilm: '#e0891f',
   },
   language: 'fr',
-  cover: { title: 'Mariage', subtitle: '14 juin 2026', photo: aPreviewPhoto('p1') },
+  cover: {
+    title: 'Mariage',
+    subtitle: '14 juin 2026',
+    photo: aPreviewPhoto('p1'),
+    front: null,
+  },
   pages: [
     aPreviewPage('title', [], [{ x: 20, y: 36, w: 60, h: 22 }]),
     aPreviewPage(

@@ -1271,23 +1271,23 @@ describe('GET /api/events/:eventSlug/book/draft/preview', () => {
       .post(`${DRAFT_URL}/edits`)
       .send({
         revision: created.body.revision,
-        edit: { op: 'setText', key: 'title', text: 'Titre du livre' },
+        edit: { op: 'setText', key: 'title', text: 'Titre du livre '.repeat(5).trim() },
       })
       .expect(200)
     await agent
       .post(`${DRAFT_URL}/edits`)
       .send({
         revision: created.body.revision + 1,
-        edit: { op: 'setText', key: 'subtitle', text: 'M'.repeat(80) },
+        edit: { op: 'setText', key: 'subtitle', text: 'Le 14 juin' },
       })
       .expect(200)
 
     const response = await agent.get(PREVIEW_URL)
 
-    expect(response.body.cover.title).toBe('Titre du livre')
+    expect(response.body.cover.title).toBe('Titre du livre '.repeat(5).trim())
     expect(response.body.textOrigins).toMatchObject({ title: 'host', subtitle: 'host' })
-    expect(response.body.fits.texts.title).toBe('ok')
-    expect(response.body.fits.texts.subtitle).toBe('smaller')
+    expect(response.body.fits.texts.title).toBe('smaller')
+    expect(response.body.fits.texts.subtitle).toBe('ok')
   })
 
   it('is read by a moderator too, and fails closed on a photograph that is no longer published', async () => {

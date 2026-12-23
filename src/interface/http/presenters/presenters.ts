@@ -40,6 +40,8 @@ import type {
   BookPreviewRisoDto,
   BookPreviewCurveDto,
   BookPreviewHourFootDto,
+  BookPreviewCoverBoxDto,
+  BookPreviewFrontCoverDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
   AlbumExportDto,
@@ -331,7 +333,12 @@ export const toBookPreviewDto = (
           ink: preview.endpapers.ink,
           tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
         },
-  cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
+  cover: {
+    ...preview.cover,
+    photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft),
+    front: preview.cover.front satisfies
+      (BookPreviewFrontCoverDto & { readonly title: BookPreviewCoverBoxDto }) | null,
+  },
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,

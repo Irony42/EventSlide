@@ -27,6 +27,7 @@ import {
 } from '../../../domain/book/bookCurveLayout'
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
+import { frontCoverLayoutOf } from '../../../domain/book/bookCoverDesign'
 import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
@@ -385,6 +386,7 @@ export const presentBookPages = (
           ? formatLongDate((facts.startsAt ?? rows[0]!.createdAt).getTime(), timeZone, language)
           : pdfSafeText(cover.subtitle, 80),
       photo: previewPhoto(coverId),
+      front: frontCoverLayoutOf(style),
     },
     pages,
     pageCount: pageCountOf(plan.pages) + 2,

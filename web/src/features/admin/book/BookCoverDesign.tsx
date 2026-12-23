@@ -1,0 +1,108 @@
+import type { CSSProperties } from 'react'
+import { cx } from '../../../design-system/classNames'
+import type {
+  BookPreviewCoverBoxDto,
+  BookPreviewDto,
+  BookPreviewFrontCoverDto,
+  BookPreviewPhotoDto,
+} from '../../../lib/api/dto'
+import { fitSize, ptPct } from './bookGeometry'
+import { Mount } from './BookNoir'
+import page from './BookPageView.module.css'
+import styles from './BookCoverDesign.module.css'
+
+/**
+ * Spec 53, P11: the style's own front cover (Classique, Album noir, Planche-contact) as the PDF draws it: the geometry
+ * comes with the preview, and the title, rule and date are one block.
+ */
+
+type Vars = CSSProperties & Record<`--${string}`, string | number>
+
+const boxVars = (box: BookPreviewCoverBoxDto): Vars => ({
+  '--x': box.x,
+  '--y': box.y,
+  '--w': box.w,
+  '--h': box.h,
+})
+
+function TitleBlock({
+  preview,
+  layout,
+}: {
+  readonly preview: BookPreviewDto
+  readonly layout: BookPreviewFrontCoverDto
+}) {
+  const { cover, look } = preview
+  const { kind, title } = layout
+  const size = fitSize(cover.title, title, layout.titleSize, layout.titleMin)
+  const dateSize = fitSize(
+    cover.subtitle,
+    { w: title.w, h: ptPct(42) },
+    layout.subtitleSize,
+    Math.max(layout.subtitleMin, look.minBodySize),
+  )
+  return (
+    <div
+      className={cx(styles['block'], kind === 'planche' && styles['onSheet'])}
+      style={boxVars(title)}
+    >
+      <p
+        className={cx(
+          page['title'],
+          kind === 'noir' && page['gilt'],
+          kind === 'planche' && page['onFilm'],
+        )}
+        style={{ '--fs': size } as Vars}
+      >
+        {cover.title}
+      </p>
+      {kind === 'planche' ? null : (
+        <i className={cx(styles['rule'], kind === 'noir' && styles['giltRule'])} />
+      )}
+      <p
+        className={cx(
+          styles['date'],
+          kind === 'classic' ? page['body'] : page['authors'],
+          kind === 'noir' && page['soft'],
+          kind === 'planche' && page['holeInk'],
+        )}
+        style={{ '--fs': dateSize } as Vars}
+      >
+        {cover.subtitle}
+      </p>
+    </div>
+  )
+}
+
+export function DesignedCover({
+  preview,
+  layout,
+  urlOf,
+}: {
+  readonly preview: BookPreviewDto
+  readonly layout: BookPreviewFrontCoverDto
+  readonly urlOf: (photo: BookPreviewPhotoDto) => string
+}) {
+  const { cover } = preview
+  return (
+    <>
+      {layout.kind === 'noir' ? (
+        <>
+          <i className={page['cloth']} />
+          {layout.photo === null ? null : (
+            <Mount id={cover.photo.id} url={urlOf(cover.photo)} box={layout.photo} />
+          )}
+        </>
+      ) : layout.photo === null ? null : (
+        <img
+          className={styles['photo']}
+          style={boxVars(layout.photo)}
+          src={urlOf(cover.photo)}
+          alt=""
+          loading="lazy"
+        />
+      )}
+      <TitleBlock preview={preview} layout={layout} />
+    </>
+  )
+}

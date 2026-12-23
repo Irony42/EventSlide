@@ -42,6 +42,7 @@ import {
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
+import { DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
@@ -194,6 +195,14 @@ function Cover({ context }: { readonly context: Context }) {
   const { preview } = context
   const { cover, look } = preview
   const photo = cover.photo
+  if (cover.front !== null)
+    return (
+      <DesignedCover
+        preview={preview}
+        layout={cover.front}
+        urlOf={(shown) => urlOf(context, shown)}
+      />
+    )
   if (look.cover === 'cloth')
     return <NoirCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (look.cover === 'roll') return <RollCover preview={preview} photoUrl={urlOf(context, photo)} />

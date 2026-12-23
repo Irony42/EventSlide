@@ -66,7 +66,7 @@ describe('the fits of a draft (spec 47, 4.8)', () => {
     )
     expect(fits.texts).toEqual({ title: 'ok', endNote: 'overflow', 'chapter:1:title': 'smaller' })
     expect(asked.map((r) => r.style)).toEqual(['classique', 'classique', 'classique'])
-    expect(asked[0]).toMatchObject({ role: 'title', size: 32, floor: 14, text: 'Mariage' })
+    expect(asked[0]).toMatchObject({ role: 'title', size: 51, floor: 14, text: 'Mariage' })
   })
 
   it('measures the back, the dedication, its signature and the page of text and its title in their own boxes', () => {
@@ -249,6 +249,6 @@ describe('measureBookFits, the cover and the opener the host chose (spec 49, PR 
     expect(asked.find((r) => r.text === 'Le dîner')!.width).toBeCloseTo(160 * (72 / 25.4))
     asked.length = 0
     measureBookFits({ ...chosen, options: draft.options }, new Map(), measurer)
-    expect(asked.find((r) => r.text === 'Notre soirée')!.size).toBe(32)
+    expect(asked.find((r) => r.text === 'Notre soirée')!.size).toBe(51)
   })
 })

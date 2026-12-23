@@ -43,7 +43,7 @@ const Corners = ({ size }: { readonly size: number }) => (
 )
 
 /** A mount: the photograph in its box, a hairline, four corners, tilted by the photograph's hash. */
-function Mount({
+export function Mount({
   id,
   url,
   box,

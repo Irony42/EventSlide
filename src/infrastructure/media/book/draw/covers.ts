@@ -1,4 +1,5 @@
 import { COLLECTION_TOKENS, NOIR_TOKENS, PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
+import { frontCoverLayoutOf } from '../../../../domain/book/bookCoverDesign'
 import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { pixelsFor, prepareContain } from '../bookImages'
 import type { PhotoId } from '../../../../domain/shared/ids'
@@ -6,6 +7,7 @@ import { MM, TRIM_PT, body, drawText, noteOrnament, origin, type DrawContext, ty
 import { rule, sheetBox } from './furniture'
 import { imageFor, putImage } from './images'
 import { drawPaper } from './paper'
+import { drawDesignedCover } from './coverDesign'
 import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
 import { drawSticker } from './collection'
@@ -19,6 +21,11 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   await drawPaper(ctx)
   const id = input.cover.photoId
   const hasPhoto = id !== null && ctx.has(id)
+  const layout = frontCoverLayoutOf(input.style)
+  if (layout !== null && hasPhoto) {
+    await drawDesignedCover(ctx, layout, id)
+    return
+  }
   if (input.style.cover === 'typeBig') {
     await drawTypeBigCover(ctx, hasPhoto ? id : null)
     return

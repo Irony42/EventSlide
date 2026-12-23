@@ -1,3 +1,4 @@
+import type { FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
 import type { Endpapers } from '../../../domain/book/bookEndpapers'
@@ -154,6 +155,8 @@ export interface BookPreview {
     readonly title: string
     readonly subtitle: string
     readonly photo: BookPreviewPhoto
+    /** Spec 53, P11: the style's own front cover where it changed, `null` for the others. */
+    readonly front: FrontCoverLayout | null
   }
   /** The plan's pages in order; the screen book adds the cover before and an inside cover. */
   readonly pages: readonly BookPreviewPage[]

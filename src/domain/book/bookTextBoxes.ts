@@ -1,4 +1,5 @@
 import { CAPTION_BAR } from './bookCaptionLayout'
+import { frontCoverLayoutOf } from './bookCoverDesign'
 import type { BookStyle } from './bookOptionsV2'
 import { slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS, type BookChapterOpener, type BookCover } from './bookStyles'
@@ -40,13 +41,29 @@ const pct = (width: number, height: number) => ({
 
 type Field = 'title' | 'subtitle'
 
+/** The covers of spec 53, P11: their boxes are the layout's own (the date keeps 42 pt under the title). */
+const designedCover = (
+  style: 'classique' | 'noir',
+  subtitle: TextSpec['role'],
+): Readonly<Record<Field, TextSpec>> => {
+  const layout = frontCoverLayoutOf(BOOK_STYLE_DEFS[style])!
+  const box = pct(layout.title.w, layout.title.h)
+  return {
+    title: { role: 'title', ...box, size: layout.titleSize, floor: layout.titleMin },
+    subtitle: {
+      role: subtitle,
+      width: box.width,
+      height: 42,
+      size: layout.subtitleSize,
+      floor: layout.subtitleMin,
+    },
+  }
+}
+
 const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>>> = {
   // `plain`: the title in a 76 % x 14 % box, the cover photograph or not. The magazine is measured in its own photographic
   // layout (84 % x 22 %), the one a book with a cover photograph draws; the plain one is its fallback.
-  classique: {
-    title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
-    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 9 },
-  },
+  classique: designedCover('classique', 'body'),
   souvenir: {
     title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
     subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 11 },
@@ -62,10 +79,7 @@ const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>
       kicker: true,
     },
   },
-  noir: {
-    title: { role: 'title', ...mm(170, 36), size: 40, floor: 14 },
-    subtitle: { role: 'authors', ...mm(170, 20), size: 13, floor: 10 },
-  },
+  noir: designedCover('noir', 'authors'),
   planche: {
     title: { role: 'title', ...mm(168, 34), size: 36, floor: 14 },
     subtitle: { role: 'authors', ...mm(168, 14), size: 12, floor: 9 },

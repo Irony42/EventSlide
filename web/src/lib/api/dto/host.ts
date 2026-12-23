@@ -832,6 +832,26 @@ export interface BookPreviewRisoDto {
   readonly overlap: string
 }
 
+export interface BookPreviewCoverBoxDto {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+/** Spec 53, P11: the geometry of a front cover whose title, rule and date are one block, in percent of the page. */
+export interface BookPreviewFrontCoverDto {
+  readonly kind: 'classic' | 'noir' | 'planche'
+  readonly photo: BookPreviewCoverBoxDto | null
+  readonly title: BookPreviewCoverBoxDto
+  readonly titleSize: number
+  readonly titleMin: number
+  readonly subtitleSize: number
+  readonly subtitleMin: number
+  readonly strips: readonly BookPreviewCoverBoxDto[]
+  readonly frames: readonly BookPreviewCoverBoxDto[]
+}
+
 /** What La Gazette prints around the plan's figures (`BookPreviewGazette` of the use case). */
 export interface BookPreviewGazetteDto {
   readonly name: string
@@ -906,6 +926,7 @@ export interface BookPreviewDto {
     readonly title: string
     readonly subtitle: string
     readonly photo: BookPreviewPhotoDto
+    readonly front: BookPreviewFrontCoverDto | null
   }
   readonly pages: readonly BookPreviewPageDto[]
   readonly pageCount: number

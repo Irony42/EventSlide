@@ -472,3 +472,13 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
     expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
   })
 })
+
+describe('presentBookPages, the covers (spec 53, P11)', () => {
+  it('sends the geometry of the style’s own front cover, and none for a cover the host picked', () => {
+    const own = draftCase(40, 'noir', { includeGuestbook: false })
+    const picked = draftCase(40, 'noir', { includeGuestbook: false, cover: 'plain' })
+
+    expect(present(own.draft, own.input.photos, null).preview.cover.front?.kind).toBe('noir')
+    expect(present(picked.draft, picked.input.photos, null).preview.cover.front).toBeNull()
+  })
+})

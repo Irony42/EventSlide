@@ -3,25 +3,25 @@
 exports[`the three first styles draw what they drew before the seam (spec 46, B1) > classique: every page keeps its text boxes and its drawing 1`] = `
 [
   {
-    "digest": "d7e1e7cb24c88ca0",
+    "digest": "f99e40a0119e634a",
     "images": 1,
     "page": "front",
     "texts": [
       [
         "Mariage de Léa",
-        71.43,
+        53.57,
         428.6,
-        452.41,
-        38.75,
-        32,
+        488.13,
+        61.76,
+        51,
       ],
       [
         "14 juin 2026",
-        71.43,
-        485.35,
-        452.41,
-        14.53,
-        12,
+        53.57,
+        510.36,
+        488.13,
+        19.38,
+        16,
       ],
     ],
   },

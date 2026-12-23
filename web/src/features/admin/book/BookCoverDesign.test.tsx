@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import type { BookPreviewDto, BookPreviewFrontCoverDto } from '../../../lib/api/dto'
+import { aBookPreview } from '../../../testing/renderWithProviders'
+import { BookPageView } from './BookPageView'
+
+/** Spec 53, P11: the covers the preview draws from the server's geometry. */
+
+const box = (y: number) => ({ x: 10, y, w: 40, h: 10 })
+
+const front = (kind: BookPreviewFrontCoverDto['kind']): BookPreviewFrontCoverDto => ({
+  kind,
+  photo: kind === 'planche' ? null : box(9),
+  title: box(72),
+  titleSize: 51,
+  titleMin: 14,
+  subtitleSize: 16,
+  subtitleMin: 9,
+  strips: kind === 'planche' ? [box(5), box(28), box(51)] : [],
+  frames: kind === 'planche' ? Array.from({ length: 12 }, (_, i) => box(i)) : [],
+})
+
+const withCover = (cover: Partial<BookPreviewDto['cover']>): BookPreviewDto =>
+  aBookPreview({ cover: { ...aBookPreview().cover, ...cover } })
+
+const draw = (preview: BookPreviewDto) =>
+  render(<BookPageView preview={preview} sheet={{ kind: 'cover' }} quality="display" />)
+
+describe('the front cover of the style (spec 53, P11)', () => {
+  it('puts the title and the date in one block, so that a long title pushes the date down', () => {
+    draw(withCover({ front: front('classic') }))
+
+    expect(screen.getByText('Mariage').parentElement).toContainElement(
+      screen.getByText('14 juin 2026'),
+    )
+  })
+})
