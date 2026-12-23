@@ -72,6 +72,7 @@ describe('BookEditor, the book first', () => {
   it('says what to do on the book when nothing is touched, and takes the hint away once a photograph is', async () => {
     const { user } = open()
     await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    await screen.findByLabelText(fr.bookPage.next)
     expect(await screen.findByText(e.editHint)).toBeVisible()
     await select(user)
     expect(screen.queryByText(e.editHint)).toBeNull()
