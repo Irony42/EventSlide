@@ -133,6 +133,14 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
 
   const { draft, preview } = d
 
+  // The editor is another screen than the settings it was opened from, at the end of their column: it opens at
+  // its top, or its pinned actions are left above the foot of the screen.
+  const opened = d.phase === 'ready' && draft !== null
+  useLayoutEffect(() => {
+    // At once, not the page's smooth scroll: whatever measures the screen as it opens sees it in place.
+    if (opened) document.documentElement.scrollTo?.({ top: 0, behavior: 'instant' })
+  }, [opened])
+
   // Said once for each time the draft was read again because it changed elsewhere.
   useEffect(() => {
     if (d.changedElsewhere > 0) toast.show(e.changedElsewhere, { tone: 'warning' })

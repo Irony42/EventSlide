@@ -124,6 +124,21 @@ describe('BookEditor, reading the draft', () => {
     expect(await screen.findByRole('group', { name: fr.bookPage.previewLabel })).toBeVisible()
   })
 
+  it('opens at the top of the page, wherever the settings it came from had been scrolled to', async () => {
+    const scrollTo = vi.fn()
+    Object.defineProperty(document.documentElement, 'scrollTo', {
+      configurable: true,
+      value: scrollTo,
+    })
+    try {
+      open()
+      await screen.findByRole('heading', { name: e.proofTitle })
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'instant' })
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'scrollTo')
+    }
+  })
+
   it('says nothing is left to correct when the proof is clean', async () => {
     open()
     expect(await screen.findByText(e.proofClear)).toBeVisible()

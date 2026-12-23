@@ -78,3 +78,28 @@ describe('BookViewer, the back cover', () => {
     expect(screen.getByText(fr.bookPage.backCoverPrintOnly)).toBeVisible()
   })
 })
+
+describe('BookViewer, the strip of miniatures', () => {
+  it('slides only itself to the open spread: the page stays where the host is reading', async () => {
+    const scrolled: Element[] = []
+    const intoView: Element[] = []
+    const set = (name: string, seen: Element[]): void => {
+      Object.defineProperty(Element.prototype, name, {
+        configurable: true,
+        value(this: Element) {
+          seen.push(this)
+        },
+      })
+    }
+    set('scrollTo', scrolled)
+    set('scrollIntoView', intoView)
+    try {
+      renderWithProviders(<BookViewer preview={plan} face={0} onFace={() => {}} strip />)
+      expect(scrolled.at(-1)).toContainElement(screen.getByRole('button', { current: true }))
+      expect(intoView).toEqual([])
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollTo')
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+})

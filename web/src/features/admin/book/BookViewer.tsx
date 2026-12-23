@@ -164,7 +164,16 @@ export function BookViewer({
   // The miniature of the open spread stays in view.
   const current = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+    const thumb = current.current
+    const strip = thumb?.parentElement
+    if (!thumb || !strip) return
+    // The strip alone is scrolled: `scrollIntoView` would move the whole page down to a strip under the fold,
+    // past what is written at the top of the editor.
+    const from = thumb.getBoundingClientRect()
+    const within = strip.getBoundingClientRect()
+    strip.scrollTo?.({
+      left: strip.scrollLeft + from.left - within.left - (within.width - from.width) / 2,
+    })
   }, [index])
 
   const go = (to: number): void => {
