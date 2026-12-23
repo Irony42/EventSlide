@@ -1,0 +1,278 @@
+import { describe, expect, it } from 'vitest'
+import { asPhotoId } from '../shared/ids'
+import {
+  bookDayOf,
+  DAY_COLUMNS,
+  DAY_CROWDED_ROWS,
+  DAY_MARGIN,
+  DAY_ROWS,
+  type BookDay,
+  type BookDayInput,
+  type DayPage,
+} from './bookDay'
+import { createDraft } from './bookDraft'
+import { hostTextsOf } from './bookHostTexts'
+import type { BookPhoto } from './bookInput'
+import { composeBook } from './bookPlan'
+import { BOOK_STYLE_DEFS } from './bookStyles'
+import { COUNTS, OPTIONS, makePhoto } from './testing/bookFixtures'
+
+const EMPTY_EDITS = createDraft(
+  { photos: [], messages: [], counts: COUNTS },
+  OPTIONS,
+  new Date(0),
+).edits
+
+/** Spec 53, P10. 2026-06-13 18:00 UTC, minute 0 of the fixtures, is a Saturday at 20:00 in Paris. */
+
+/** `chapters` runs of photographs `every` minutes apart, a run starting each `apart` minutes. */
+const album = (
+  chapters: number,
+  total: number,
+  { apart = 150, every = 1, from = 0, width = 1600, height = 1600 } = {},
+): BookPhoto[] => {
+  const each = Math.ceil(total / chapters)
+  return Array.from({ length: total }, (_, i) =>
+    makePhoto({
+      minute: from + Math.floor(i / each) * apart + (i % each) * every,
+      width,
+      height,
+    }),
+  )
+}
+
+const inputOf = (photos: BookPhoto[], over: Partial<BookDayInput> = {}): BookDayInput => ({
+  plan: composeBook(
+    { photos, messages: [], counts: { ...COUNTS, photos: photos.length, photographers: 14 } },
+    OPTIONS,
+  ),
+  style: BOOK_STYLE_DEFS.classique,
+  language: 'fr',
+  timeZone: 'Europe/Paris',
+  moments: Object.fromEntries(
+    photos.map((p) => [p.id, { at: p.createdAt.getTime(), width: p.width, height: p.height }]),
+  ),
+  ...over,
+})
+
+const dayOf = (photos: BookPhoto[], over: Partial<BookDayInput> = {}): BookDay =>
+  bookDayOf(inputOf(photos, over))!
+
+const words = (page: DayPage): string[] => page.texts.map((t) => t.text)
+const hours = (page: DayPage): string[] =>
+  words(page).filter((w) => /^(\S+\. )?(\d{1,2} h|minuit)$/.test(w))
+const isTimeline = (day: BookDay): boolean => day.contents.rules.length === 1
+
+/** Columns of a page: the distinct left edges of its thumbnails. */
+const columns = (page: DayPage): number => new Set(page.tiles.map((t) => t.box.x.toFixed(3))).size
+
+const expectInPage = (page: DayPage): void => {
+  const boxes = [...page.tiles.map((t) => t.box), ...page.texts.map((t) => t.box)]
+  for (const box of boxes) {
+    // Nothing nearer either edge than the margin: whichever side the page faces, nothing is in the fold.
+    expect(box.x).toBeGreaterThanOrEqual(DAY_MARGIN - 1e-6)
+    expect(box.x + box.w).toBeLessThanOrEqual(100 - DAY_MARGIN + 1e-6)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    // Above the running foot (spec 53, P6).
+    expect(box.y + box.h).toBeLessThanOrEqual(92)
+  }
+}
+
+describe('the pages of the day', () => {
+  it('leaves a book of one chapter as it was: no contents page, nothing to draw', () => {
+    expect(bookDayOf(inputOf(album(1, 90)))).toBeNull()
+  })
+
+  it.each([
+    [12, false],
+    [39, false],
+    [40, true],
+    [90, true],
+    [250, true],
+    [600, true],
+  ])('of %i photographs draws the timeline: %s (the plain list under 40)', (count, timeline) => {
+    const day = dayOf(album(2, count, { every: 1, apart: count + 60 }))
+    expect(isTimeline(day)).toBe(timeline)
+    expect(day.stats === null).toBe(!timeline)
+    expectInPage(day.contents)
+    if (day.stats !== null) expectInPage(day.stats)
+  })
+
+  it('splits the columns over two pages that each have their hours and their chapters', () => {
+    const day = dayOf(album(4, 90, { every: 3 }))
+    for (const page of [day.contents, day.stats!]) {
+      expect(columns(page)).toBeGreaterThan(0)
+      expect(columns(page)).toBeLessThanOrEqual(DAY_COLUMNS)
+      expect(hours(page).length).toBeGreaterThan(0)
+      expect(words(page).filter((w) => w.startsWith('page '))).not.toHaveLength(0)
+    }
+    expect(words(day.contents)[0]).toBe('La journée')
+    expect(words(day.stats!)[0]).toBe('90\u00a0photos par 14\u00a0invités.')
+  })
+
+  it('holds one thumbnail per photograph, six in a column at most, the most loved first to stay', () => {
+    // Fifty in the same five minutes: one column.
+    const photos = album(2, 100, { every: 0 }).map((p, i) => ({
+      ...p,
+      reactions: i < 6 ? 9 : 0,
+    }))
+    const day = dayOf(photos)
+    expect(columns(day.contents)).toBe(1)
+    expect(day.contents.tiles).toHaveLength(DAY_ROWS)
+    expect(new Set(day.contents.tiles.map((t) => t.photoId))).toEqual(
+      new Set(photos.slice(0, 6).map((p) => p.id)),
+    )
+    expect(day.stats!.tiles).toHaveLength(DAY_ROWS)
+  })
+
+  it('keeps four in a column past two hundred photographs', () => {
+    const day = dayOf(album(2, 250, { every: 0 }))
+    expect(day.contents.tiles).toHaveLength(DAY_CROWDED_ROWS)
+  })
+
+  it('takes only the photographs the book holds: a removed one leaves, another never enters', () => {
+    const photos = album(2, 60, { every: 2 })
+    const input = inputOf(photos)
+    const gone = photos[3]!.id
+    const without = {
+      ...input.plan,
+      pages: input.plan.pages.map((page) => ({
+        ...page,
+        slots: page.slots.filter((slot) => slot.photoId !== gone),
+      })),
+    }
+    const stranger = asPhotoId('stranger')
+    const day = bookDayOf({
+      ...input,
+      plan: without,
+      moments: {
+        ...input.moments,
+        [stranger]: { at: photos[0]!.createdAt.getTime(), width: 9, height: 9 },
+      },
+    })!
+    const shown = [...day.contents.tiles, ...day.stats!.tiles].map((t) => t.photoId)
+    expect(shown).toHaveLength(59)
+    expect(shown).not.toContain(gone)
+    expect(shown).not.toContain(stranger)
+  })
+
+  it('names a chapter by the programme or the host, and by its hour without either', () => {
+    const photos = album(2, 60)
+    expect(words(dayOf(photos).contents)).toContain('20 h 00')
+
+    const input = inputOf(photos)
+    const named = bookDayOf({
+      ...input,
+      plan: {
+        ...input.plan,
+        chapters: input.plan.chapters.map((c, i) =>
+          i === 0 ? { ...c, programmeMomentId: 'm1' } : c,
+        ),
+      },
+      programme: new Map([['m1', { label: 'Cérémonie', place: null }]]),
+      host: { ...hostTextsOf(EMPTY_EDITS), chapters: { 1: { title: 'Le bal' } } },
+    })!
+    const all = [...words(named.contents), ...words(named.stats!)]
+    expect(all).toContain('Cérémonie')
+    expect(all).toContain('Le bal')
+    expect(all).not.toContain('20 h 00')
+  })
+
+  it('reads the hours in the zone of the event, past midnight, on one party day', () => {
+    // 20:00 to 01:00 in Paris.
+    const day = dayOf(album(2, 60, { apart: 240, every: 2 }))
+    const all = [...hours(day.contents), ...hours(day.stats!)]
+    expect(all).toContain('20 h')
+    expect(all).toContain('minuit')
+    expect(words(day.contents)[0]).toBe('La journée')
+
+    const elsewhere = dayOf(album(2, 60, { apart: 240, every: 2 }), {
+      timeZone: 'America/Montreal',
+    })
+    expect(hours(elsewhere.contents)).toContain('14 h')
+  })
+
+  it('gives a party of three days longer columns, and the day beside the hour', () => {
+    const day = dayOf(album(3, 90, { apart: 1440, every: 8 }))
+    expect(words(day.contents)[0]).toBe('La fête')
+    const all = [...hours(day.contents), ...hours(day.stats!)]
+    expect(all.some((h) => h.startsWith('sam.'))).toBe(true)
+    expect(all.some((h) => h.startsWith('lun.'))).toBe(true)
+    // Twelve hours of photographs a day, in hours at least; the two nights are a blank column each.
+    expect(columns(day.contents) + columns(day.stats!)).toBeLessThanOrEqual(2 * DAY_COLUMNS)
+  })
+
+  it('lists twelve chapters of long German names without one box over another', () => {
+    const photos = album(2, 60)
+    const input = inputOf(photos, { language: 'de' })
+    const chapters = Array.from({ length: 12 }, (_, i) => ({
+      ...input.plan.chapters[i < 6 ? 0 : 1]!,
+      index: i,
+      firstPage: 4 + i * 2,
+    }))
+    const titles = Object.fromEntries(
+      chapters.map((_, i) => [i, { title: `Die Hochzeitsgesellschaft am Abend ${i + 10}` }]),
+    )
+    const day = bookDayOf({
+      ...input,
+      plan: { ...input.plan, chapters },
+      host: { ...hostTextsOf(EMPTY_EDITS), chapters: titles },
+    })!
+    for (const page of [day.contents, day.stats!]) {
+      expectInPage(page)
+      page.texts.forEach((a, i) =>
+        page.texts.slice(i + 1).forEach((b) => {
+          const over =
+            a.box.x < b.box.x + b.box.w - 0.01 &&
+            b.box.x < a.box.x + a.box.w - 0.01 &&
+            a.box.y < b.box.y + b.box.h - 0.01 &&
+            b.box.y < a.box.y + a.box.h - 0.01
+          expect(over, `${a.text} / ${b.text}`).toBe(false)
+        }),
+      )
+    }
+    const all = [...words(day.contents), ...words(day.stats!)].join('|')
+    for (let i = 0; i < 12; i += 1) expect(all).toContain(`am Abend ${i + 10}, Seite ${4 + i * 2}`)
+  })
+
+  it('lists a small book with the most loved photograph of each chapter', () => {
+    const photos = album(2, 20)
+    photos[3] = { ...photos[3]!, reactions: 5 }
+    const day = dayOf(photos)
+    expect(words(day.contents)[0]).toBe('Sommaire')
+    expect(day.contents.tiles.map((t) => t.photoId)).toEqual([photos[3]!.id, photos[10]!.id])
+  })
+
+  it('gives La Magazine a large list and a whole page photograph instead of the timeline', () => {
+    const photos = album(2, 60)
+    photos[7] = { ...photos[7]!, reactions: 5 }
+    const day = dayOf(photos, { style: BOOK_STYLE_DEFS.magazine, coverId: photos[0]!.id })
+    expect(day.contents.tiles).toEqual([])
+    expect(words(day.contents)).toContain('La journée')
+    expect(day.stats).toEqual({ texts: [], rules: [], tiles: [], photo: photos[7]!.id })
+
+    // The cover's photograph is left to the cover when another can take the page.
+    const other = dayOf(photos, { style: BOOK_STYLE_DEFS.magazine, coverId: photos[7]!.id })
+    expect(other.stats!.photo).not.toBe(photos[7]!.id)
+  })
+
+  it('keeps La Magazine’s figures page when no photograph is big or square enough for a page', () => {
+    for (const shape of [
+      { width: 900, height: 900 },
+      { width: 4000, height: 1500 },
+    ]) {
+      const day = dayOf(album(2, 60, shape), { style: BOOK_STYLE_DEFS.magazine })
+      expect(day.stats).toBeNull()
+    }
+  })
+
+  it('draws the plain list when the plan has no figures page to carry the second half', () => {
+    const input = inputOf(album(2, 60))
+    const day = bookDayOf({
+      ...input,
+      plan: { ...input.plan, pages: input.plan.pages.filter((p) => p.template !== 'stats') },
+    })!
+    expect(isTimeline(day)).toBe(false)
+    expect(day.stats).toBeNull()
+  })
+})

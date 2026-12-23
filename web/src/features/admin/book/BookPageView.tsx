@@ -19,7 +19,6 @@ import {
   polaroidFrame,
   polaroidRotation,
   ptPct,
-  TRIM_PT,
   usedPct,
 } from './bookGeometry'
 import { POLAROID_MISSION, polaroidBandLines } from './bookPreviewMatch'
@@ -46,6 +45,7 @@ import { BackTitle, DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
 import { Folio } from './BookFolio'
+import { DayPage } from './BookDayPage'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
@@ -439,8 +439,11 @@ function PlanPage({
       if (preview.style === 'riso') return <RisoTitle preview={preview} />
       return <TitlePage context={context} page={page} />
     case 'contents':
-      return <Contents context={context} page={page} />
+      // Spec 53, P10: the first half of the day's timeline.
+      return page.day == null ? null : <DayPage day={page.day} toned={preview.style === 'riso'} />
     case 'stats': {
+      // Spec 53, P10: the second half, unless the plan leaves the figures page as it was.
+      if (page.day != null) return <DayPage day={page.day} toned={preview.style === 'riso'} />
       const cells: [number, string][] = [
         [preview.stats.photos, texts.statPhotos],
         [preview.stats.photographers, texts.statPhotographers],
@@ -782,65 +785,6 @@ function TitlePage({
       >
         {preview.cover.subtitle}
       </p>
-    </>
-  )
-}
-
-function Contents({
-  context,
-  page,
-}: {
-  readonly context: Context
-  readonly page: BookPreviewPageDto
-}) {
-  const { preview } = context
-  const loud = preview.style === 'magazine'
-  const body = Math.max(12, preview.look.minBodySize)
-  const heading = page.boxes[0]!
-  const list = page.boxes[1]!
-  const rows = preview.contents
-  const listHeightPt = (list.h / 100) * TRIM_PT
-  const step = Math.min(26, listHeightPt / Math.max(1, rows.length))
-  // A long title wraps and pushes the next entry down, as in the PDF: the list shrinks (to 8 pt) until it fits the page.
-  const labelWidthPt = (list.w / 100) * TRIM_PT * 0.86 - 28
-  const heightAt = (size: number): number =>
-    rows.reduce((sum, row) => {
-      const lines = Math.max(1, Math.ceil((row.label.length * 0.5 * size) / labelWidthPt))
-      return sum + (lines === 1 ? (step * size) / body : lines * size * 1.2 + size * 0.9)
-    }, 0)
-  let size = body
-  while (
-    heightAt(size) > listHeightPt &&
-    size > Math.min(body, Math.max(8, preview.look.minBodySize))
-  )
-    size -= 0.5
-  return (
-    <>
-      <p
-        className={cx(styles['text'], styles['title'], styles['center'])}
-        style={at(heading, loud ? 32 : 24)}
-      >
-        {preview.texts.contents}
-      </p>
-      <ol
-        className={cx(styles['text'], styles['contents'])}
-        style={{ ...boxVars(list), '--step': (step * size) / body } as Vars}
-      >
-        {rows.map((row) => (
-          <li key={`${row.label}-${row.page}`} className={styles['row']}>
-            <span className={styles['body']} style={pt(size)}>
-              {row.label}
-            </span>
-            <i className={styles['leader']} />
-            <span
-              className={cx(styles['authors'], styles['accentText'])}
-              style={pt(Math.min(size, Math.max(10, preview.look.minBodySize)))}
-            >
-              {row.page}
-            </span>
-          </li>
-        ))}
-      </ol>
     </>
   )
 }

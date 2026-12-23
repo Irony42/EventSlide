@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { BookPreviewDto } from '../../../lib/api/dto'
 import { aBookPreview, aPreviewPage, aPreviewPhoto } from '../../../testing/renderWithProviders'
 import { BookPageView } from './BookPageView'
@@ -209,27 +209,59 @@ describe('BookPageView, the pages', () => {
     expect(screen.getByText('3')).toBeVisible()
   })
 
-  it('lists the contents with their pages, and the guest book among the chapters', () => {
+  it('draws a day page as the server laid it out: its words, and each photograph cropped on its point', () => {
     const preview = aBookPreview({
       pages: [
-        aPreviewPage(
-          'contents',
-          [],
-          [
-            { x: 15, y: 12, w: 70, h: 8 },
-            { x: 15, y: 30, w: 70, h: 44 },
-          ],
-        ),
-      ],
-      contents: [
-        { label: 'I · La soirée', page: 4 },
-        { label: "Le livre d'or", page: 12 },
+        {
+          ...aPreviewPage('contents', [], []),
+          day: {
+            texts: [
+              {
+                text: 'La journée',
+                box: { x: 9, y: 9, w: 82, h: 12 },
+                role: 'title',
+                size: 34,
+                floor: 18,
+                align: 'left',
+                valign: 'top',
+                ink: 'ink',
+              },
+              {
+                text: 'page 4',
+                box: { x: 9, y: 76, w: 30, h: 4 },
+                role: 'authors',
+                size: 11,
+                floor: 9,
+                align: 'right',
+                valign: 'middle',
+                ink: 'accent',
+              },
+            ],
+            rules: [{ x: 9, y: 58.7, w: 82, ink: 'ink' }],
+            tiles: [
+              {
+                box: { x: 9, y: 50, w: 4, h: 5 },
+                photo: {
+                  url: '/thumb-a',
+                  width: 1600,
+                  height: 1200,
+                  focal: null,
+                  autoFocal: { x: 1, y: 0.5 },
+                },
+              },
+            ],
+            photo: null,
+          },
+        },
       ],
     })
-    draw(preview, page(preview, 'contents'))
+    const { container } = draw(preview, page(preview, 'contents'))
 
-    const rows = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(rows.map((row) => row.textContent)).toEqual(['I · La soirée4', "Le livre d'or12"])
+    expect(screen.getByText('La journée')).toHaveAttribute('data-fit-min', '18')
+    expect(screen.getByText('page 4')).toHaveStyle({ textAlign: 'end' })
+    const tile = container.querySelector('img[src="/thumb-a"]') as HTMLImageElement
+    expect(tile.style.getPropertyValue('--x')).toBe('9')
+    expect(tile.style.objectPosition).toBe('100% 50%')
   })
 
   it('opens a chapter with its numeral, its name and its hours', () => {

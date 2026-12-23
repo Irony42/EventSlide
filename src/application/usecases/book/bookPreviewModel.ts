@@ -1,5 +1,6 @@
 import type { BackCoverLayout, FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
 import type { BookFocal } from '../../../domain/book/bookDraft'
+import type { DayRule, DayText } from '../../../domain/book/bookDay'
 import type { Folio } from '../../../domain/book/bookFolio'
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
@@ -67,6 +68,24 @@ export interface PreviewBox {
   readonly h: number
 }
 
+/** A photograph of a day page (spec 53, P10): the points it is cropped on. */
+export interface BookPreviewDayPhoto {
+  readonly id: PhotoId
+  readonly width: number
+  readonly height: number
+  readonly focal: BookFocal | null
+  readonly autoFocal: BookFocal | null
+}
+
+/** A `contents` or `stats` page as `bookDayOf` lays it out. Boxes in percent of the page. */
+export interface BookPreviewDay {
+  readonly texts: readonly DayText[]
+  readonly rules: readonly DayRule[]
+  readonly tiles: readonly { readonly box: PreviewBox; readonly photo: BookPreviewDayPhoto }[]
+  /** A photograph over the whole page. */
+  readonly photo: BookPreviewDayPhoto | null
+}
+
 export interface BookPreviewPage {
   /** The page's id in a draft (spec 47); `null` in the automatic book, whose pages are not named. */
   readonly id: string | null
@@ -95,6 +114,8 @@ export interface BookPreviewPage {
      */
     readonly autoFocal: { readonly x: number; readonly y: number } | null
   })[]
+  /** Spec 53, P10: what a `contents` or `stats` page shows of the day; `null`: the page is drawn as its template says. */
+  readonly day: BookPreviewDay | null
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
   /** La Gazette's section opening (spec 53, P14): where the print and the columns go, in millimetres of the page. */

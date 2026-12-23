@@ -13,10 +13,11 @@ import { drawMissionOpen, drawMissionSheet } from './missions'
 import { drawPaper } from './paper'
 import { drawTimeline } from './timeline'
 import { drawContactSheet } from './planche'
+import { dayPageOf, drawDayPage } from './day'
 import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
 import { drawFolio } from './folio'
-import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawThanks, drawTitlePage } from './textPages'
+import { drawDedication, drawEnd, drawStats, drawTextPage, drawThanks, drawTitlePage } from './textPages'
 
 // ------------------------------------------------------------- one page --
 
@@ -36,7 +37,8 @@ export const drawPage = async (
   await drawBody(ctx, page, options)
   // Spec 49, PR 5: the hour of the page's first photograph, when the host asked for it.
   drawHourFoot(ctx, page, options.folio?.number)
-  if (options.folio !== undefined) drawFolio(ctx, page, options.folio)
+  // Spec 53, P10: a photograph over the whole page carries no number.
+  if (options.folio !== undefined && dayPageOf(ctx, page)?.photo == null) drawFolio(ctx, page, options.folio)
 }
 
 const guestbookOf = ({ input }: DrawContext) =>
@@ -52,9 +54,12 @@ const drawBody = async (
     case 'title':
       return drawTitlePage(ctx)
     case 'contents':
-      return drawContents(ctx)
-    case 'stats':
-      return drawStats(ctx)
+    case 'stats': {
+      // Spec 53, P10: the two halves of the day's timeline; a stats page it leaves alone shows the figures.
+      const day = dayPageOf(ctx, page)
+      if (day !== null) return drawDayPage(ctx, day)
+      return page.template === 'stats' ? drawStats(ctx) : undefined
+    }
     case 'chapter':
       return drawChapter(ctx, page, false)
     case 'quote':

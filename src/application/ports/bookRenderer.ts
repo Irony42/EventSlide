@@ -3,6 +3,7 @@ import type { BookPrintPreset } from '../../domain/book/bookPrintPresets'
 import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { GuestbookObject } from '../../domain/book/bookGuestbook'
 import type { BookHostTexts } from '../../domain/book/bookHostTexts'
+import type { DayMoment } from '../../domain/book/bookDay'
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
 import type { BookColours, BookStyleDef } from '../../domain/book/bookStyles'
 import type { ProgrammeLabels } from '../../domain/book/bookProgramme'
@@ -111,6 +112,11 @@ export interface BookRenderInput {
    * point with `usedFocal`). Absent or short of an id: that photograph is cropped around its centre.
    */
   readonly autoFocal?: Readonly<Record<string, AutoFocal>>
+  /**
+   * Spec 53, P10: when each photograph came in and its shape, by id: what the day's timeline is made of (`bookDayOf`). Absent:
+   * the contents are a plain list without photographs.
+   */
+  readonly moments?: Readonly<Record<string, DayMoment>>
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
   /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */

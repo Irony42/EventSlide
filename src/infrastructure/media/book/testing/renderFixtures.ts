@@ -165,6 +165,12 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       photoAuthor: setup.author ?? 'Zoë',
       photoTime: '21:47',
     },
+    moments: Object.fromEntries(
+      setup.photos.map((p) => [
+        p.id,
+        { at: p.createdAt.getTime(), width: p.width, height: p.height },
+      ]),
+    ),
     logo: null,
     endpapers: resolveEndpapers(
       options.endpapers,

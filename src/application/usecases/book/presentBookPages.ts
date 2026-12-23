@@ -7,6 +7,7 @@ import {
   thanksSpecOf,
 } from '../../../domain/book/bookThanks'
 import { folioEntriesOf, folioOf } from '../../../domain/book/bookFolio'
+import { bookDayOf, type DayPage } from '../../../domain/book/bookDay'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
 import { usedFocal } from '../../../domain/book/bookFocal'
 import type { AutoFocal } from '../../../domain/photos/autoFocal'
@@ -79,6 +80,7 @@ import type {
   BookPreview,
   BookPreviewClosing,
   BookPreviewCoverPhoto,
+  BookPreviewDay,
   BookPreviewPage,
   BookPreviewPhoto,
   BookTextOrigin,
@@ -252,7 +254,46 @@ export const presentBookPages = (
   let messagesSeen = false
   // Spec 53, P6: the foot of each page, as the PDF prints it.
   const folios = folioEntriesOf(plan, language, host, facts.programme)
+  // Spec 53, P10: the two pages of the day, from the same function and the same photographs as the PDF's.
+  const day = bookDayOf({
+    plan,
+    style,
+    language,
+    timeZone,
+    host,
+    programme: facts.programme,
+    moments: Object.fromEntries(
+      rows.map((row) => [
+        row.id,
+        { at: row.createdAt.getTime(), width: row.width, height: row.height },
+      ]),
+    ),
+    coverId: pickCoverPhoto(plan),
+  })
+  const dayPhotoOf = (id: PhotoId) => {
+    const row = metaOf.get(id)!
+    return {
+      id,
+      width: row.width,
+      height: row.height,
+      focal: focalOf(host, id),
+      autoFocal: usedFocal(null, facts.autoFocals.get(id), false),
+    }
+  }
+  const dayViewOf = (laid: DayPage | null): BookPreviewDay | null =>
+    laid === null
+      ? null
+      : {
+          texts: laid.texts,
+          rules: laid.rules,
+          tiles: laid.tiles.map((tile) => ({ box: tile.box, photo: dayPhotoOf(tile.photoId) })),
+          photo: laid.photo === null ? null : dayPhotoOf(laid.photo),
+        }
   const pages: BookPreviewPage[] = plan.pages.map((page, planAt) => {
+    const dayView =
+      day === null || (page.template !== 'contents' && page.template !== 'stats')
+        ? null
+        : dayViewOf(day[page.template])
     const isMessages = page.template === 'messages'
     const first = isMessages && !messagesSeen
     if (isMessages) messagesSeen = true
@@ -365,13 +406,18 @@ export const presentBookPages = (
               folios[planAt]!.number,
             )
           : null,
-      folio: folioOf(
-        page,
-        folios[planAt]!,
-        style,
-        resolveBookColours(options.style, facts.accentHue),
-        options.hourFooter === true,
-      ),
+      // A photograph over the whole page carries no number.
+      folio:
+        dayView?.photo != null
+          ? null
+          : folioOf(
+              page,
+              folios[planAt]!,
+              style,
+              resolveBookColours(options.style, facts.accentHue),
+              options.hourFooter === true,
+            ),
+      day: dayView,
       circled: page.circled ?? [],
       sheet:
         page.template === 'contactSheet' && chapter !== undefined

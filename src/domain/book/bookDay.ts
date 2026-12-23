@@ -1,0 +1,619 @@
+import type { EventLanguage } from '../events/eventLanguage'
+import type { PhotoId } from '../shared/ids'
+import { chapterNameText, programmeWordsOf } from './bookChapters'
+import { contentsEntries, type ContentsEntry } from './bookContents'
+import { BOOK_DAY_TEXTS } from './bookDayTexts'
+import type { BookHostTexts } from './bookHostTexts'
+import type { BookPlan, PlanChapter } from './bookPlan'
+import type { ProgrammeLabels } from './bookProgramme'
+import type { BookStyleDef } from './bookStyles'
+import { cropCeilingFor, withinCropCeiling } from './bookTemplates'
+import { BOOK_TEXTS } from './bookTexts'
+import { formatClock, localParts, partyDayOf } from './bookTime'
+
+/**
+ * Spec 53, P10: the `contents` and `stats` pages, drawn as the two halves of the day's timeline: one column per slot of time,
+ * one thumbnail per photograph, the hours, and under them the chapters and their page numbers. Every choice is made here (which
+ * pages, which columns, which photographs, when the plain list is used instead) and both the PDF and the preview draw the
+ * result as it is. Each half stands on its own page, so that a dedication may separate them.
+ *
+ * Boxes are in percent of the cut page, sizes in points at 21 cm.
+ */
+
+/** Under this many photographs in the book: the plain list of contents. */
+export const DAY_FROM_PHOTOS = 40
+/** Past this many, a column shows its most loved only. */
+export const DAY_CROWDED_PHOTOS = 200
+export const DAY_ROWS = 6
+export const DAY_CROWDED_ROWS = 4
+/** Columns on one page. */
+export const DAY_COLUMNS = 22
+/** Empty slots kept as they are; a longer silence is one blank column. */
+const DAY_SILENCE = 4
+/** Minutes of a column: the shortest that fits the two pages. They all divide a day. */
+const SLOTS = [5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 720, 1440] as const
+/** The shortest column of a party over several days. */
+const SEVERAL_DAYS_SLOT = 60
+/** The smallest side of a photograph printed over a whole page: 150 dpi on 210 mm. */
+const FULL_PAGE_PIXELS = 1240
+
+/** The margin of both sides: the two pages may face either way, so nothing comes nearer the fold than this. */
+export const DAY_MARGIN = 9
+const WIDTH = 100 - 2 * DAY_MARGIN
+const FRISE_BOTTOM = 58
+const FRISE_HEIGHT = 29
+const COLUMN_MAX = 8
+/** Under this width a chapter's name is not set under its column: the names become a list. */
+const NAME_WIDTH = 19
+
+/** A photograph of the evening, as the choices need it: when it came in and its shape. */
+export interface DayMoment {
+  readonly at: number
+  readonly width: number
+  readonly height: number
+}
+
+export interface DayBox {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+export interface DayText {
+  readonly text: string
+  readonly box: DayBox
+  readonly role: 'title' | 'body' | 'authors'
+  readonly size: number
+  /** The smallest size it takes, never cut. */
+  readonly floor: number
+  readonly align: 'left' | 'center' | 'right'
+  readonly valign: 'top' | 'middle'
+  readonly ink: 'ink' | 'accent'
+}
+
+export interface DayRule {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly ink: 'ink' | 'accent'
+}
+
+export interface DayTile {
+  readonly photoId: PhotoId
+  readonly box: DayBox
+}
+
+export interface DayPage {
+  readonly texts: readonly DayText[]
+  readonly rules: readonly DayRule[]
+  readonly tiles: readonly DayTile[]
+  /** A photograph over the whole page (La Magazine's second page), with nothing else on it, not even a number. */
+  readonly photo: PhotoId | null
+}
+
+export interface BookDay {
+  readonly contents: DayPage
+  /** `null`: the figures page is drawn as it always was. */
+  readonly stats: DayPage | null
+}
+
+export interface BookDayInput {
+  readonly plan: BookPlan
+  readonly style: Pick<BookStyleDef, 'id' | 'fullBleed' | 'minBodySize'>
+  readonly language: EventLanguage
+  readonly timeZone: string
+  readonly host?: BookHostTexts | undefined
+  readonly programme?: ProgrammeLabels | undefined
+  /** The photographs of the evening by id; one the plan does not place never enters the pages. */
+  readonly moments: Readonly<Record<string, DayMoment>>
+  /** Never the full page photograph when another one can be. */
+  readonly coverId?: PhotoId | null | undefined
+}
+
+interface Held extends DayMoment {
+  readonly id: PhotoId
+  readonly hearts: number
+}
+
+/** The photographs the book holds, each once, in order of arrival. */
+const heldOf = ({ plan, moments }: BookDayInput): Held[] => {
+  const ids = new Set<PhotoId>(plan.pages.flatMap((page) => page.slots.map((slot) => slot.photoId)))
+  return [...ids]
+    .flatMap((id) => {
+      const moment = moments[id]
+      return moment === undefined ? [] : [{ id, ...moment, hearts: plan.hearts[id] ?? 0 }]
+    })
+    .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
+}
+
+const byLove = (a: Held, b: Held): number =>
+  b.hearts - a.hearts || a.at - b.at || (a.id < b.id ? -1 : 1)
+
+// -------------------------------------------------------------- the columns --
+
+interface Column {
+  /** The local minute the slot starts at, counted from 1970: `null` for the blank that stands for a long silence. */
+  readonly start: number | null
+  readonly photos: Held[]
+}
+
+const localMinute = (at: number, timeZone: string): number => {
+  const parts = localParts(at, timeZone)
+  return parts.dayNumber * 1440 + parts.hour * 60 + parts.minute
+}
+
+const columnsAt = (held: readonly Held[], slot: number, timeZone: string): Column[] => {
+  const bySlot = new Map<number, Held[]>()
+  for (const photo of held) {
+    const key = Math.floor(localMinute(photo.at, timeZone) / slot)
+    const known = bySlot.get(key)
+    if (known === undefined) bySlot.set(key, [photo])
+    else known.push(photo)
+  }
+  const columns: Column[] = []
+  let previous: number | null = null
+  for (const key of [...bySlot.keys()].sort((a, b) => a - b)) {
+    if (previous !== null) {
+      const silence = key - previous - 1
+      if (silence > DAY_SILENCE) columns.push({ start: null, photos: [] })
+      else
+        for (let i = 1; i <= silence; i += 1)
+          columns.push({ start: (previous + i) * slot, photos: [] })
+    }
+    columns.push({ start: key * slot, photos: bySlot.get(key)! })
+    previous = key
+  }
+  return columns
+}
+
+const columnsOf = (held: readonly Held[], severalDays: boolean, timeZone: string): Column[] => {
+  let columns: Column[] = []
+  for (const slot of SLOTS) {
+    if (severalDays && slot < SEVERAL_DAYS_SLOT) continue
+    columns = columnsAt(held, slot, timeZone)
+    if (columns.length <= 2 * DAY_COLUMNS) break
+  }
+  return columns
+}
+
+/** The column a chapter starts in: the first one holding a photograph from its start on. */
+const columnOf = (columns: readonly Column[], startMs: number): number => {
+  const found = columns.findIndex((column) => column.photos.some((photo) => photo.at >= startMs))
+  return found === -1 ? columns.length - 1 : found
+}
+
+/** Where the second page begins: a chapter or a silence near the middle, else the middle. */
+const cutOf = (columns: readonly Column[], starts: readonly number[]): number => {
+  const total = columns.length
+  const middle = Math.ceil(total / 2)
+  const candidates = [
+    ...starts,
+    ...columns.flatMap((column, i) => (column.start === null ? [i] : [])),
+  ].filter(
+    (at) =>
+      at > 0 &&
+      at < total &&
+      at <= DAY_COLUMNS &&
+      total - at <= DAY_COLUMNS &&
+      Math.abs(at - total / 2) <= total / 4,
+  )
+  return candidates.sort((a, b) => Math.abs(a - total / 2) - Math.abs(b - total / 2))[0] ?? middle
+}
+
+// ------------------------------------------------------------------- texts --
+
+interface Chapter {
+  readonly column: number
+  readonly name: string
+  readonly page: number
+}
+
+/**
+ * A chapter's name under the timeline: the host's, else the programme's moment; without either, the hour it starts at
+ * (the time-of-day title would only repeat what the axis says).
+ */
+const nameOf = (chapter: PlanChapter, input: BookDayInput, severalDays: boolean): string => {
+  const { language, timeZone, host, programme } = input
+  const own = host?.chapters[chapter.index]?.title
+  if (own !== undefined && own !== null) return own
+  if (programmeWordsOf(chapter, programme) !== undefined)
+    return chapterNameText(chapter, language, programme)
+  const parts = localParts(chapter.startMs, timeZone)
+  const clock = formatClock(parts.hour, parts.minute, language)
+  return severalDays ? `${weekdayOf(partyDayOf(parts).weekday, language)} ${clock}` : clock
+}
+
+/** "Sat", "sam.": 1970-01-04 was a Sunday. */
+const weekdayOf = (weekday: number, language: EventLanguage): string =>
+  new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(1970, 0, 4 + weekday)),
+  )
+
+const hourText = (hour: number, language: EventLanguage): string => {
+  if (hour === 0) return BOOK_DAY_TEXTS[language].midnight
+  switch (language) {
+    case 'en':
+      return `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}`
+    case 'de':
+      return `${hour} Uhr`
+    case 'it':
+      return `${hour}:00`
+    case 'nl':
+      return `${hour} uur`
+    case 'pt':
+      return `${hour}h`
+    default:
+      return `${hour} h`
+  }
+}
+
+const text = (
+  value: string,
+  box: DayBox,
+  role: DayText['role'],
+  size: number,
+  floor: number,
+  more: Partial<Pick<DayText, 'align' | 'valign' | 'ink'>> = {},
+): DayText => ({
+  text: value,
+  box,
+  role,
+  size: Math.max(size, floor),
+  floor,
+  align: 'left',
+  valign: 'top',
+  ink: 'ink',
+  ...more,
+})
+
+/** The smallest sizes of the two pages: the style's own, and never under these. */
+const floorsOf = (style: BookDayInput['style']) => ({
+  small: Math.max(8, style.minBodySize),
+  body: Math.max(9, style.minBodySize),
+})
+
+const figuresOf = ({ plan, language }: BookDayInput): string =>
+  BOOK_DAY_TEXTS[language].sentence({
+    photos: plan.counts.photos,
+    guests: plan.counts.photographers,
+    hearts: plan.counts.hearts,
+    messages: plan.includedMessages,
+  })
+
+// ----------------------------------------------------------------- timeline --
+
+interface Half {
+  readonly columns: readonly Column[]
+  readonly chapters: readonly Chapter[]
+}
+
+const ticksOf = (
+  half: Half,
+  columnWidth: number,
+  severalDays: boolean,
+  language: EventLanguage,
+  floor: number,
+): DayText[] => {
+  const ticks: DayText[] = []
+  const width = 14
+  let lastX = -Infinity
+  let lastDay = -1
+  half.columns.forEach((column, i) => {
+    if (column.start === null || column.start % 60 !== 0) return
+    const x = DAY_MARGIN + i * columnWidth
+    if (x - lastX < (severalDays ? width : 9)) return
+    const hour = Math.floor(column.start / 60) % 24
+    // The party day of a local minute: the night after it belongs to it (5 a.m.), and 1970-01-01 was a Thursday.
+    const day = Math.floor((column.start - 5 * 60) / 1440)
+    const label = hourText(hour, language)
+    const named =
+      severalDays && day !== lastDay ? `${weekdayOf((day + 4) % 7, language)} ${label}` : label
+    lastX = x
+    lastDay = day
+    ticks.push(
+      text(
+        named,
+        { x: Math.min(x, 100 - DAY_MARGIN - width), y: 59.8, w: width, h: 3.6 },
+        'body',
+        9,
+        floor,
+      ),
+    )
+  })
+  return ticks
+}
+
+const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): DayText[] => {
+  const { small, body } = floorsOf(input.style)
+  const words = BOOK_DAY_TEXTS[input.language]
+  const chapters = half.chapters
+  const count = chapters.length
+  if (count * NAME_WIDTH > WIDTH) {
+    const across = count > 4 ? 2 : 1
+    const rows = Math.ceil(count / across)
+    const height = Math.min(5.4, 15 / rows)
+    const width = (WIDTH - (across - 1) * 3) / across
+    return chapters.map((chapter, i) =>
+      text(
+        `${chapter.name}, ${words.page(chapter.page)}`,
+        {
+          x: DAY_MARGIN + Math.floor(i / rows) * (width + 3),
+          y: 64.5 + (i % rows) * height,
+          w: width,
+          h: height - 0.2,
+        },
+        'body',
+        11,
+        small,
+        { valign: 'middle' },
+      ),
+    )
+  }
+  const left: number[] = []
+  chapters.forEach((chapter, i) => {
+    const wanted = DAY_MARGIN + chapter.column * columnWidth
+    const least = i === 0 ? DAY_MARGIN : left[i - 1]! + NAME_WIDTH
+    left.push(Math.min(Math.max(wanted, least), 100 - DAY_MARGIN - (count - i) * NAME_WIDTH))
+  })
+  return chapters.flatMap((chapter, i) => {
+    const x = i === 0 ? Math.min(left[0]!, 100 - DAY_MARGIN - 40) : left[i]!
+    const next = i === count - 1 ? 100 - DAY_MARGIN : left[i + 1]!
+    const w = next - x - (i === count - 1 ? 0 : 1.5)
+    return [
+      text(chapter.name, { x, y: 65, w, h: 10.5 }, 'title', 16, body),
+      text(words.page(chapter.page), { x, y: 75.8, w, h: 3.8 }, 'authors', 11, small, {
+        ink: 'accent',
+      }),
+    ]
+  })
+}
+
+const halfPage = (
+  half: Half,
+  columnWidth: number,
+  rows: number,
+  cap: number,
+  severalDays: boolean,
+  input: BookDayInput,
+  head: DayText,
+  after: readonly ContentsEntry[],
+): DayPage => {
+  const { small } = floorsOf(input.style)
+  const gap = 0.35
+  const width = Math.min(columnWidth - gap, 5.6)
+  const height = Math.min(width * 1.35, (FRISE_HEIGHT - (rows - 1) * gap) / rows)
+  const tiles = half.columns.flatMap((column, i) =>
+    [...column.photos]
+      .sort(byLove)
+      .slice(0, cap)
+      .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
+      .map((photo, row): DayTile => ({
+        photoId: photo.id,
+        box: {
+          x: DAY_MARGIN + i * columnWidth + (columnWidth - width) / 2,
+          y: FRISE_BOTTOM - (row + 1) * height - row * gap,
+          w: width,
+          h: height,
+        },
+      })),
+  )
+  const words = BOOK_DAY_TEXTS[input.language]
+  return {
+    texts: [
+      head,
+      ...ticksOf(half, columnWidth, severalDays, input.language, small),
+      ...chapterTexts(half, columnWidth, input),
+      ...after.map((entry, i) =>
+        text(
+          `${entry.label}, ${words.page(entry.page)}`,
+          { x: DAY_MARGIN, y: 81.5 + i * 4, w: WIDTH, h: 3.8 },
+          'body',
+          11,
+          small,
+          { align: 'right' },
+        ),
+      ),
+    ],
+    rules: [{ x: DAY_MARGIN, y: FRISE_BOTTOM + 0.7, w: WIDTH, ink: 'ink' }],
+    tiles,
+    photo: null,
+  }
+}
+
+const timeline = (held: readonly Held[], severalDays: boolean, input: BookDayInput): BookDay => {
+  const { plan, language, timeZone } = input
+  const columns = columnsOf(held, severalDays, timeZone)
+  const chapters = plan.chapters.map((chapter) => ({
+    column: columnOf(columns, chapter.startMs),
+    name: nameOf(chapter, input, severalDays),
+    page: chapter.firstPage,
+  }))
+  const cut = cutOf(
+    columns,
+    chapters.map((chapter) => chapter.column),
+  )
+  // A blank column at the edge of a page stands for nothing there.
+  const firstEnd = columns[cut - 1]?.start === null ? cut - 1 : cut
+  const secondStart = columns[cut]?.start === null ? cut + 1 : cut
+  const first: Half = {
+    columns: columns.slice(0, firstEnd),
+    chapters: chapters.filter((chapter) => chapter.column < secondStart),
+  }
+  const here = chapters
+    .filter((chapter) => chapter.column >= secondStart)
+    .map((chapter) => ({ ...chapter, column: chapter.column - secondStart }))
+  // The second page stands alone: a chapter that runs on from the first one is named again.
+  const running = first.chapters[first.chapters.length - 1]
+  const second: Half = {
+    columns: columns.slice(secondStart),
+    chapters:
+      here[0]?.column === 0 || running === undefined ? here : [{ ...running, column: 0 }, ...here],
+  }
+  const cap = held.length > DAY_CROWDED_PHOTOS ? DAY_CROWDED_ROWS : DAY_ROWS
+  const rows = Math.max(1, ...columns.map((column) => Math.min(cap, column.photos.length)))
+  const columnWidth = Math.min(
+    COLUMN_MAX,
+    WIDTH / Math.max(first.columns.length, second.columns.length, 1),
+  )
+  const words = BOOK_DAY_TEXTS[language]
+  const { body } = floorsOf(input.style)
+  return {
+    contents: halfPage(
+      first,
+      columnWidth,
+      rows,
+      cap,
+      severalDays,
+      input,
+      text(
+        severalDays ? words.days : words.title,
+        { x: DAY_MARGIN, y: 9, w: WIDTH, h: 12 },
+        'title',
+        34,
+        18,
+      ),
+      [],
+    ),
+    stats: halfPage(
+      second,
+      columnWidth,
+      rows,
+      cap,
+      severalDays,
+      input,
+      text(figuresOf(input), { x: DAY_MARGIN, y: 10, w: 70, h: 15 }, 'title', 20, body),
+      contentsEntries(plan, language, input.host, input.programme).slice(plan.chapters.length),
+    ),
+  }
+}
+
+// --------------------------------------------------------------- the lists --
+
+/** The photograph over La Magazine's second page: the most loved that a square page can take. */
+const fullPageOf = (held: readonly Held[], input: BookDayInput): PhotoId | null => {
+  const ceiling = cropCeilingFor('full', input.style.fullBleed)
+  const fits = held
+    .filter(
+      (photo) =>
+        Math.min(photo.width, photo.height) >= FULL_PAGE_PIXELS &&
+        withinCropCeiling(
+          1 - Math.min(photo.width, photo.height) / Math.max(photo.width, photo.height),
+          ceiling,
+        ),
+    )
+    .sort(byLove)
+  return (fits.find((photo) => photo.id !== input.coverId) ?? fits[0])?.id ?? null
+}
+
+/** The list of contents: large and typographic in La Magazine, with a photograph per chapter elsewhere. */
+const list = (
+  held: readonly Held[],
+  magazine: boolean,
+  input: BookDayInput,
+  full: PhotoId | null,
+): BookDay => {
+  const { plan, language } = input
+  const { small, body } = floorsOf(input.style)
+  const entries = contentsEntries(plan, language, input.host, input.programme)
+  const words = BOOK_DAY_TEXTS[language]
+  const top = 26
+  const bottom = magazine ? 80 : 89
+  const row = Math.min(magazine ? 10 : 15, (bottom - top) / Math.max(1, entries.length))
+  const texts: DayText[] = [
+    text(
+      magazine ? words.title : BOOK_TEXTS[language].contents,
+      { x: DAY_MARGIN, y: 9, w: WIDTH, h: 13 },
+      'title',
+      magazine ? 44 : 32,
+      18,
+    ),
+  ]
+  const rules: DayRule[] = []
+  const tiles: DayTile[] = []
+  const number = 9
+  const side = Math.min(row * 0.88, 13)
+  entries.forEach((entry, i) => {
+    const y = top + i * row
+    // The contents lines lead with the chapter's numeral; this list has its own order.
+    const chapter = plan.chapters[i]
+    const label =
+      chapter === undefined
+        ? entry.label
+        : (input.host?.chapters[chapter.index]?.title ??
+          chapterNameText(chapter, language, input.programme))
+    const box = { y: y + 0.3, h: row - 0.6 }
+    if (magazine) {
+      rules.push({ x: DAY_MARGIN, y, w: WIDTH, ink: 'ink' })
+      texts.push(
+        text(String(entry.page), { x: DAY_MARGIN, w: number, ...box }, 'title', 22, body, {
+          ink: 'accent',
+          valign: 'middle',
+        }),
+        text(
+          label,
+          { x: DAY_MARGIN + number + 3, w: WIDTH - number - 3, ...box },
+          'title',
+          22,
+          body,
+          { valign: 'middle' },
+        ),
+      )
+      return
+    }
+    if (chapter !== undefined) {
+      const best = held
+        .filter((photo) => photo.at >= chapter.startMs && photo.at <= chapter.endMs)
+        .sort(byLove)[0]
+      if (best !== undefined)
+        tiles.push({
+          photoId: best.id,
+          box: { x: DAY_MARGIN, y: y + (row - side) / 2, w: side, h: side },
+        })
+    }
+    const left = DAY_MARGIN + side + 3
+    texts.push(
+      text(label, { x: left, w: WIDTH - side - 3 - number - 2, ...box }, 'title', 18, body, {
+        valign: 'middle',
+      }),
+      text(
+        String(entry.page),
+        { x: 100 - DAY_MARGIN - number, w: number, ...box },
+        'authors',
+        13,
+        small,
+        {
+          ink: 'accent',
+          align: 'right',
+          valign: 'middle',
+        },
+      ),
+    )
+  })
+  if (magazine) {
+    rules.push({ x: DAY_MARGIN, y: top + entries.length * row, w: WIDTH, ink: 'ink' })
+    texts.push(
+      text(figuresOf(input), { x: DAY_MARGIN, y: 82.5, w: WIDTH, h: 7 }, 'body', 11, small),
+    )
+  }
+  return {
+    contents: { texts, rules, tiles, photo: null },
+    stats: full === null ? null : { texts: [], rules: [], tiles: [], photo: full },
+  }
+}
+
+/** The two pages of a plan, or `null` for a plan without a contents page (one chapter): nothing changes then. */
+export const bookDayOf = (input: BookDayInput): BookDay | null => {
+  const { plan, style, timeZone } = input
+  if (!plan.pages.some((page) => page.template === 'contents')) return null
+  const held = heldOf(input)
+  const magazine = style.id === 'magazine'
+  // The two halves need a page each.
+  const whole =
+    held.length >= DAY_FROM_PHOTOS && plan.pages.some((page) => page.template === 'stats')
+  if (whole && !magazine) {
+    const days = new Set(held.map((photo) => partyDayOf(localParts(photo.at, timeZone)).dayNumber))
+    return timeline(held, days.size > 1, input)
+  }
+  return list(held, magazine, input, whole ? fullPageOf(held, input) : null)
+}
