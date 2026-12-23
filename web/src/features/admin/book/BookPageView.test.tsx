@@ -1437,6 +1437,22 @@ describe('BookPageView, the host aimed crop in every style that crops (spec 47, 
     expect(screen.getByText('Le toast').className).not.toMatch(/wideCaption/)
   })
 
+  it("shrinks a long caption to stay inside Riso's strip at the foot of the page", () => {
+    const caption = 'Pluie de confettis à la sortie de la mairie '.repeat(5)
+    const wide = aPreviewPage('wide', [aPreviewPhoto('p1', { caption })], [], [], { span: 2 })
+    const look = { ...base, mount: 'duotone' as const }
+    const preview = aBookPreview({ style: 'riso', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'right',
+      number: 2,
+    })
+    const text = container.querySelector<HTMLElement>('p')!
+    expect(Number(text.style.getPropertyValue('--fs'))).toBeLessThan(10)
+  })
+
   it('aims the Riso photographs, on a shared page and on a full one', () => {
     const look = { ...base, mount: 'duotone' as const, captionStyle: 'plain' as const }
     const shared = aPreviewPage(

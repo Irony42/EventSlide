@@ -879,7 +879,12 @@ function Wide({
       {half === 'right' && photo.caption !== null ? (
         <p
           className={cx(styles['text'], styles['body'], !riso && styles['wideCaption'])}
-          style={at(riso ? RISO_WIDE_CAPTION : { x: 6, y: 90, w: 88, h: 4 }, 10)}
+          style={
+            // The strip is the foot of the page: a long caption shrinks, as in the PDF, rather than run off it.
+            riso
+              ? at(RISO_WIDE_CAPTION, fitSize(photo.caption, RISO_WIDE_CAPTION, 10, 7))
+              : at({ x: 6, y: 90, w: 88, h: 4 }, 10)
+          }
         >
           {photo.caption}
         </p>
