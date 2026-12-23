@@ -655,3 +655,13 @@ describe('previewAlbumBook: the invitation’s programme (spec 47, PR 6)', () =>
     expect(book.textOrigins).toEqual({})
   })
 })
+
+describe('previewAlbumBook: the automatic points (spec 53, P2)', () => {
+  it('shows each photograph’s point on the slot that crops it', async () => {
+    seed({ id: 'p1', createdAt: atPlus(0), autoFocal: { x: 0.1, y: 0.1 } })
+
+    const book = await preview({ style: 'magazine' })
+
+    expect(book.cover.autoFocal).toEqual({ x: 0.3, y: 0.3 })
+  })
+})

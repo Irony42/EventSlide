@@ -58,6 +58,7 @@ export const makePreviewBookDraft =
           rows: read.input.photos,
           captions: read.captions,
           messages: read.messageTexts,
+          autoFocals: read.autoFocals,
           videos: read.input.counts.videos,
           voices: read.input.counts.voices,
           startsAt: event.startsAt ?? null,

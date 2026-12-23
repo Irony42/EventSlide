@@ -6,6 +6,8 @@ import {
   framedPhoto,
   MAX_ZOOM,
   MIN_ZOOM,
+  temperedFocal,
+  usedFocal,
   zoomOf,
 } from './bookFocal'
 
@@ -133,5 +135,37 @@ describe('a cropped print is the region the host framed (the mounted and contain
     const region = focalRegion(image, 0.7, { x: 0.5, y: 0.5, zoom: 2 })
     expect(framed).toEqual({ width: region.width, height: region.height })
     expect(framed.height).toBeCloseTo(1000, 9)
+  })
+})
+
+describe('the point of the book when the host set none (spec 53, P2)', () => {
+  it.each([
+    [
+      'pulls a point at the foot back to the middle: never below it',
+      { x: 0.5, y: 0.87 },
+      { x: 0.5, y: 0.5 },
+    ],
+    ['follows a point above the middle half way', { x: 0.5, y: 0.1 }, { x: 0.5, y: 0.3 }],
+    ['follows a point to one side half way', { x: 0.9, y: 0.5 }, { x: 0.7, y: 0.5 }],
+    ['and to the other', { x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }],
+  ])('%s', (_, auto, want) => {
+    const at = temperedFocal(auto)
+    expect(at.x).toBeCloseTo(want.x, 9)
+    expect(at.y).toBeCloseTo(want.y, 9)
+  })
+
+  const host = { x: 0.1, y: 0.9, zoom: 2 }
+  const auto = { x: 0.9, y: 0.1 }
+
+  it("is the host's, else the automatic one, else none", () => {
+    expect(usedFocal(host, auto, false)).toEqual(host)
+    expect(usedFocal(null, auto, false)).toEqual(temperedFocal(auto))
+    expect(usedFocal(undefined, null, false)).toBeNull()
+    expect(usedFocal(null, undefined, false)).toBeNull()
+  })
+
+  it('never recrops a photograph held whole but by the host’s own point', () => {
+    expect(usedFocal(null, auto, true)).toBeNull()
+    expect(usedFocal(host, auto, true)).toEqual(host)
   })
 })

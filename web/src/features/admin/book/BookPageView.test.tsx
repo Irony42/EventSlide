@@ -1740,3 +1740,75 @@ describe('BookPageView, a crop applies to mounted and contained prints too', () 
     expect(num(whole, '--w') / num(whole, '--h')).toBeCloseTo(40 / 60, 2)
   })
 })
+
+describe('BookPageView, the automatic point of interest (spec 53, P2)', () => {
+  const photo = aPreviewPhoto('p1', { width: 2000, height: 3000 })
+  const slot = {
+    x: 8,
+    y: 8,
+    w: 84,
+    h: 84,
+    contain: false,
+    hero: true,
+    caption: { room: 0, box: null, credit: null },
+  }
+
+  it('aims a cropped photograph at it, and lets the host’s point win', () => {
+    const drawnWith = (extra: object) => {
+      const planned = aPreviewPage('twoStack', [photo], [], [{ ...slot, ...extra }])
+      const preview = aBookPreview({ pages: [planned] })
+      const { container } = draw(preview, page(preview, 'twoStack'))
+      return (container.querySelector('img') as HTMLElement).style.objectPosition
+    }
+
+    expect(drawnWith({ autoFocal: { x: 0.5, y: 0 } })).toBe('50% 0%')
+    expect(drawnWith({ autoFocal: { x: 0.5, y: 0 }, focal: { x: 0.5, y: 1 } })).toBe('50% 100%')
+    expect(drawnWith({})).toBe('')
+  })
+
+  const base = aBookPreview().look
+  const covers = [
+    ['full bleed', { ...base, cover: 'photoFull' as const }],
+    ['the default', base],
+    ['noir', { ...base, mount: 'corners' as const, cover: 'cloth' as const }],
+    ['planche', { ...base, mount: 'frame' as const, cover: 'roll' as const }],
+    ['riso', { ...base, mount: 'duotone' as const, cover: 'duotone' as const }],
+    ['type big', { ...base, cover: 'typeBig' as const }],
+  ] as const
+
+  it.each(covers)('aims the cover photograph of %s at it', (_name, look) => {
+    const tall = aPreviewPhoto('c1', { width: 1000, height: 4000 })
+    const shown = (autoFocal: { x: number; y: number } | null) => {
+      const preview = aBookPreview({
+        look,
+        cover: { title: 'T', subtitle: 'S', photo: tall, autoFocal },
+      })
+      const { container } = draw(preview, { kind: 'cover' })
+      return [...container.querySelectorAll('img')].map((img) => img.style.objectPosition)
+    }
+
+    expect(shown({ x: 0.5, y: 0 })).toContain('50% 0%')
+    expect(shown(null)).not.toContain('50% 0%')
+  })
+
+  it('crops each mosaic tile around its own point', () => {
+    const preview = aBookPreview({
+      endpapers: {
+        kind: 'mosaic',
+        variant: 0,
+        flat: { ground: '#dcd9d0', texture: 'folds', mark: '#c0bdb5' },
+        ink: '#000',
+        tileUrls: ['/a.jpg', '/b.jpg'],
+        tileCrops: [
+          { width: 3000, height: 2000, focal: { x: 0, y: 0.5 } },
+          { width: 3000, height: 2000, focal: null },
+        ],
+      },
+      pages: [aPreviewPage('endpaper', [], [], [], { endpaper: { leaf: 0, cells: [0, 1] } })],
+    })
+    const { container } = draw(preview, page(preview, 'endpaper'))
+
+    const tiles = [...container.querySelectorAll<HTMLElement>('[data-endpaper="mosaic"] img')]
+    expect(tiles.map((tile) => tile.style.objectPosition)).toEqual(['0% 50%', ''])
+  })
+})

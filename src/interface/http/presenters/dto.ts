@@ -2552,8 +2552,10 @@ export interface BookPreviewPageDto {
     readonly h: number
     readonly contain: boolean
     readonly hero: boolean
-    /** The centre of the crop the host chose (0 to 1); `null`: the book's own crop. */
+    /** The centre of the crop the host chose (0 to 1); `null`: `autoFocal`. */
     readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    /** Spec 53: the point to crop around without a host's one; `null`: the centre, or a print held whole. */
+    readonly autoFocal?: { readonly x: number; readonly y: number } | null
     /** The caption's place, in points of the slot: what the photograph gives up (`room`) and the box it is written in. */
     readonly caption: {
       readonly room: number
@@ -2735,11 +2737,20 @@ export interface BookPreviewDto {
     }
     readonly ink: string
     readonly tileUrls: readonly string[]
+    /** Spec 53: how each of `tileUrls` is cropped to its square, in the same order. */
+    readonly tileCrops?: readonly {
+      readonly width: number
+      readonly height: number
+      readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    }[]
   } | null
   readonly cover: {
     readonly title: string
     readonly subtitle: string
     readonly photo: BookPreviewPhotoDto
+    /** The host's crop of the cover photograph; `null`: `autoFocal`. */
+    readonly focal?: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    readonly autoFocal?: { readonly x: number; readonly y: number } | null
   }
   readonly pages: readonly BookPreviewPageDto[]
   readonly pageCount: number

@@ -552,3 +552,15 @@ describe('buildNextAlbumBook on a book validated from a draft (spec 47)', () => 
     expect((await books.find(EVENT))?.options.printVersion).toBe(false)
   })
 })
+
+describe('the automatic points of the photographs (spec 53, P2)', () => {
+  it('reach the renderer as stored, for the photographs that have one', async () => {
+    await photos.setAutoFocal(EVENT, 'p2' as never, { x: 0.2, y: 0.9 })
+    await draftOf()
+    await request()
+
+    await build()
+
+    expect(renderer.books[0]!.input.autoFocal).toEqual({ p2: { x: 0.2, y: 0.9 } })
+  })
+})
