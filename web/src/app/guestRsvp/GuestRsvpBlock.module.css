@@ -335,3 +335,31 @@ fieldset.field legend {
   color: var(--text-secondary);
   font-size: var(--text-sm);
 }
+
+/* One person, one line: the first name, then the menu; the menu has the wider share, its words being the longer. */
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+
+.person > * {
+  min-width: 0;
+}
+
+.person > :only-child {
+  grid-column: 1 / -1;
+}
+
+.person select {
+  padding-inline: var(--space-2);
+}
+
+/* What the reply is called when no first name is typed, under the field it concerns. */
+.nameHint {
+  margin-block-start: calc(-1 * var(--space-2));
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}

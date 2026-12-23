@@ -57,7 +57,7 @@ describe('the lot 2 fields', () => {
     await user.click(screen.getByRole('button', { name: t.yes }))
     // One adult: nobody comes along, but there is a menu for the guest.
     expect(screen.queryByLabelText(t.companionLabel(1))).not.toBeInTheDocument()
-    expect(screen.getAllByRole('combobox', { name: /Menu de/ })).toHaveLength(1)
+    expect(screen.getAllByRole('combobox', { name: /^(Menu de|Votre menu)/ })).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: new RegExp(`${t.more}.*${t.adults}`) }))
     await user.click(screen.getByRole('button', { name: new RegExp(`${t.more}.*${t.kids}`) }))
@@ -65,7 +65,7 @@ describe('the lot 2 fields', () => {
     expect(screen.getByLabelText(t.companionLabel(1))).toBeInTheDocument()
     expect(screen.getByLabelText(t.companionLabel(2))).toBeInTheDocument()
     expect(screen.queryByLabelText(t.companionLabel(3))).not.toBeInTheDocument()
-    expect(screen.getAllByRole('combobox', { name: /Menu de/ })).toHaveLength(3)
+    expect(screen.getAllByRole('combobox', { name: /^(Menu de|Votre menu)/ })).toHaveLength(3)
   })
 
   it('names a person in the menu field by the first name typed for them', async () => {
@@ -114,7 +114,9 @@ describe('the lot 2 fields', () => {
     render({}, aGuestRsvpPage({ form: { ...page.form, maybe: true } }))
 
     await user.click(screen.getByRole('button', { name: t.maybe }))
-    expect(screen.queryByRole('combobox', { name: /Menu de/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('combobox', { name: /^(Menu de|Votre menu)/ }),
+    ).not.toBeInTheDocument()
     expect(screen.getByLabelText(/Un chant/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: t.no }))
