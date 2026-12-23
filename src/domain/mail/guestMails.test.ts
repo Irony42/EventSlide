@@ -408,6 +408,26 @@ describe('the headers', () => {
 })
 
 describe('the dates', () => {
+  it.each(CLIENT_LOCALES)(
+    'gives the day and no hour when none is known, in %s (spec 54)',
+    (language) => {
+      const when = guestMailWhen(START, 'Europe/Paris', language, false)
+      expect(when.time).toBeNull()
+
+      const mail = guestMail(to, {
+        ...base({ language, startTimeKnown: false }),
+        kind: 'changed',
+        newWhen: when,
+        venueChanged: false,
+        addressChanged: false,
+      })
+
+      expect(mail.text).toContain(when.day)
+      expect(mail.text).not.toMatch(/\d{1,2}[:h]\d{2}|null|undefined/)
+      expect(base({ language, startTimeKnown: false }).when?.time).toBeNull()
+    },
+  )
+
   it('writes the day an instant falls on in the invitation’s zone, and in Paris when it has none', () => {
     const late = new Date('2027-01-17T22:30:00.000Z')
 
