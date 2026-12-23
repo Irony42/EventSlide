@@ -39,3 +39,8 @@ p.onPhoto {
 p.words:not(.onPhoto) {
   color: var(--bk-ink);
 }
+
+/* The first name under a photograph shown whole, in the accent as the PDF writes it. */
+p.words.author:not(.onPhoto) {
+  color: var(--bk-accent-text);
+}

@@ -68,7 +68,13 @@ export function HeroPage({
       )}
       {photo.author === null ? null : (
         <p
-          className={cx(page['text'], page['authors'], styles['words'], over && styles['onPhoto'])}
+          className={cx(
+            page['text'],
+            page['authors'],
+            styles['words'],
+            styles['author'],
+            over && styles['onPhoto'],
+          )}
           style={at(hero.author, author)}
           data-fit-min="7"
         >

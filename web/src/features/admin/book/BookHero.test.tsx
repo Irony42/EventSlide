@@ -42,6 +42,8 @@ describe('a whole page in the preview (spec 53, P12)', () => {
     )
     expect(container.querySelector('i')).toBeNull()
     expect(container.querySelector('p')?.className).not.toContain('onPhoto')
+    // The first name takes the accent there, as in the PDF.
+    expect(container.querySelectorAll('p')[1]?.className).toMatch(/_author_/)
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/t')
   })
 })

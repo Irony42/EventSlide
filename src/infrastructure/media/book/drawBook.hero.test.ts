@@ -58,6 +58,9 @@ describe('a photograph a whole page would crop too much (spec 53, P12)', () => {
         continue
       }
       expect(printed).toHaveLength(1)
+      // The first name stands at the foot of its box, on the shared foot line, as the preview sets it.
+      const name = page.trace.find((t) => t.text === 'Zoë')!
+      expect(name.y + name.h).toBeCloseTo(0.88 * TRIM_PT, 0)
       for (const text of page.trace) {
         expect(text.y).toBeGreaterThanOrEqual(printed[0]!.y + printed[0]!.h - 0.5)
       }

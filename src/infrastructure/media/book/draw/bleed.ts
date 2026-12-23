@@ -87,6 +87,7 @@ export const drawHeroPage = async (
       minSize: 7,
       color: over ? '#ffffff' : input.colours.accentText,
       align,
+      valign: 'bottom',
     })
   }
 }
