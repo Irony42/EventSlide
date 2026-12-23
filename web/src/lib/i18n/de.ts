@@ -6278,6 +6278,8 @@ export const de: UiText = {
     layouts: {
       full: 'Ganze Seite',
       single: 'Einzelfoto mit Bildunterschrift',
+      bleedPage: 'Randlose Seite',
+      bleedSpread: 'Doppelseite',
       twoStack: 'Zwei Fotos untereinander',
       twoSide: 'Zwei Fotos nebeneinander',
       heroTwo: 'Ein großes, zwei kleine',

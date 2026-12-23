@@ -50,7 +50,17 @@ describe('the pages that carry no number (spec 53, P6)', () => {
   it('leaves out the title, the chapter openings, double pages, endpapers, blanks and the last page', () => {
     const without = TEMPLATE_IDS.filter((template) => !hasFolio(template, classique))
     expect(without.sort()).toEqual(
-      ['blank', 'chapter', 'contactSheet', 'end', 'endpaper', 'title', 'wide'].sort(),
+      [
+        'blank',
+        'bleedPage',
+        'bleedSpread',
+        'chapter',
+        'contactSheet',
+        'end',
+        'endpaper',
+        'title',
+        'wide',
+      ].sort(),
     )
   })
 

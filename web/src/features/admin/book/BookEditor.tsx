@@ -31,7 +31,7 @@ import { BookTexts } from './BookTexts'
 import { BookTray } from './BookTray'
 import { BookValidateDialog } from './BookValidateDialog'
 import { BookViewer } from './BookViewer'
-import { faceOfPageId, faceOfText, marksOf, placeOf } from './bookEditorModel'
+import { faceOfPageId, faceOfText, marksOf, placeOf, resizedLayout } from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
 import { revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
@@ -502,7 +502,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
               {
                 op: 'setTemplate',
                 page: place.pageId,
-                template: place.page.template === 'full' ? 'single' : 'full',
+                template: resizedLayout(place.page.template, preview.look.heroPages),
               },
               e.resized,
             ),

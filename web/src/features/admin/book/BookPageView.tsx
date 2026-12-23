@@ -41,6 +41,7 @@ import {
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { ClosingPage, ThankedNames } from './BookEnding'
+import { HeroPage } from './BookHero'
 import { Cloth, CornerPhoto, Glassine, Mount, NoirCover } from './BookNoir'
 import { BackTitle, DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
@@ -683,6 +684,9 @@ function PlanPage({
         </>
       )
     }
+    case 'bleedPage':
+    case 'bleedSpread':
+      return <HeroPage preview={preview} page={page} half={half} quality={context.quality} />
     case 'wide':
       return <Wide context={context} page={page} half={half ?? 'left'} />
     default:

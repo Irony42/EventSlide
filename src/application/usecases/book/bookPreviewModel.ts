@@ -99,6 +99,15 @@ export interface BookPreviewPage {
   readonly boxes: readonly PreviewBox[]
   /** La Gazette's section opening (spec 53, P14): where the print and the columns go, in millimetres of the page. */
   readonly lead: Lead | null
+  /**
+   * Spec 53, P12, on a `bleedPage` and a `bleedSpread`: is the photograph shown whole, and where do its caption and first
+   * name go (percent of the template's width, a double page being one box).
+   */
+  readonly hero?: {
+    readonly contain: boolean
+    readonly caption: PreviewBox
+    readonly author: PreviewBox
+  }
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   /** The first `messages` page carries the guest book's heading. */
   readonly firstMessages: boolean
@@ -209,6 +218,8 @@ export interface BookPreview {
     readonly captionStyle: BookStyleDef['captionStyle']
     readonly chapterOpener: BookStyleDef['chapterOpener']
     readonly completionPage: boolean
+    /** Spec 53, P12: the style has whole pages (`bleedPage`), which the editor then offers. */
+    readonly heroPages: boolean
     readonly minBodySize: number
     /** Spec 49: the object the guest book is drawn as. */
     readonly guestbook?: GuestbookObject

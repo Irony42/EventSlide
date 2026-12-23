@@ -20,6 +20,7 @@ import {
   hostTextsOf,
   textPageOf,
 } from '../../../domain/book/bookHostTexts'
+import { heroLayoutOf, heroSlotOf, isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import {
@@ -248,6 +249,9 @@ export const presentBookPages = (
         }).height,
     )
   }
+  // A whole page prints the caption and the first name, nothing else under them.
+  const hasWords = (photo: BookPreviewPhoto): boolean =>
+    photo.caption !== null || photo.author !== null
   let leafSeen = 0
   let messagesSeen = false
   // Spec 53, P6: the foot of each page, as the PDF prints it.
@@ -295,7 +299,16 @@ export const presentBookPages = (
         ? missionHeadSlot()
         : page.template === 'missionSheet'
           ? missionCells[index]!
-          : slotForStyle(style, page.template, cellOf(index))
+          : isHeroTemplate(page.template)
+            ? heroSlotOf(page.template, photos[index]!, hasWords(photos[index]!))
+            : slotForStyle(style, page.template, cellOf(index))
+    // Spec 53, P12: the whole page's words and whether its photograph is whole, as the PDF lays them out.
+    const heroOf = (): BookPreviewPage['hero'] => {
+      const photo = photos[0]
+      if (!isHeroTemplate(page.template) || photo === undefined) return undefined
+      const { contain, caption, author } = heroLayoutOf(page.template, photo, hasWords(photo))
+      return { contain, caption, author }
+    }
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
     const lead = leadOf(page)
     // The print's own box, in percent of the page: what the editor frames and the browser crops into.
@@ -348,7 +361,9 @@ export const presentBookPages = (
       const { x, y, w, h } = slotForStyle(style, page.template, cell)
       return { x, y, w, h }
     }
+    const hero = heroOf()
     return {
+      ...(hero === undefined ? {} : { hero }),
       id: page.id ?? null,
       template: page.template,
       span: BOOK_TEMPLATES[page.template].span,
@@ -551,6 +566,7 @@ export const presentBookPages = (
       captionStyle: style.captionStyle,
       chapterOpener: style.chapterOpener,
       completionPage: style.completionPage,
+      heroPages: style.heroPages,
       minBodySize: style.minBodySize,
       guestbook: guestbookObject,
     },

@@ -516,6 +516,7 @@ describe('where things sit on the page', () => {
       captionStyle: 'plain',
       chapterOpener: 'centered',
       completionPage: false,
+      heroPages: true,
       minBodySize: 9,
       guestbook: 'plain',
     })
@@ -536,6 +537,7 @@ describe('where things sit on the page', () => {
       captionStyle: 'gel',
       chapterOpener: 'glassine',
       completionPage: false,
+      heroPages: true,
       minBodySize: 10.5,
       guestbook: 'plain',
     })

@@ -46,6 +46,7 @@ import {
   withinCropCeiling,
   type TemplateId,
 } from './bookTemplates'
+import { isHeroTemplate } from './bookHeroPage'
 
 /** Spec 47, 4.4: the arrangement of the pages of a draft. Pure: the album comes in as `BookFacts`. */
 
@@ -166,6 +167,8 @@ const PHOTO_TEMPLATE_SET: ReadonlySet<TemplateId> = new Set([
   'portraitHero',
   'threePortraits',
   'grid4Portrait',
+  'bleedPage',
+  'bleedSpread',
 ])
 const TAIL_TEMPLATES: ReadonlySet<TemplateId> = new Set([
   'missionOpen',
@@ -179,7 +182,13 @@ const TAIL_TEMPLATES: ReadonlySet<TemplateId> = new Set([
 /** The two pages of a mission (spec 49): their photographs are copies of the chapters', and they belong to no chapter. */
 const isMissionPage = (page: PlanPage): boolean =>
   page.template === 'missionOpen' || page.template === 'missionSheet'
-const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set(['wide', 'single', 'full'])
+const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set([
+  'wide',
+  'single',
+  'full',
+  'bleedPage',
+  'bleedSpread',
+])
 
 /** A page of photographs the host may rearrange freely: not an opening. */
 const isPhotoPage = (page: PlanPage): boolean =>
@@ -225,7 +234,9 @@ const holdsWhatItsTemplateHolds = (page: PlanPage): boolean => {
  * and among the empty cases, plus the favourites and the missions' copies.
  */
 const isBookOfTheAlbum = (pages: readonly PlanPage[], facts: BookFacts): boolean => {
-  const openings = pages.filter((page) => page.chapter !== undefined).length
+  // Spec 53, P12: a book has one double page at most, a third page of its chapter.
+  const spreads = pages.filter((page) => page.template === 'bleedSpread').length
+  const openings = pages.filter((page) => page.chapter !== undefined).length - spreads
   const missions = pages.filter(isMissionPage).length
   const words = pages.filter((page) => page.template === 'quote' || page.template === 'messages')
   const messages = words
@@ -239,6 +250,7 @@ const isBookOfTheAlbum = (pages: readonly PlanPage[], facts: BookFacts): boolean
     0,
   )
   return (
+    spreads <= 1 &&
     openings <= 2 * MAX_CHAPTERS &&
     missions <= 2 * MISSION_MAX_CHAPTERS &&
     words.every((page) => (page.messageIds?.length ?? 0) > 0) &&
@@ -341,6 +353,8 @@ export const repaginate = (
     if (isBlank(page)) continue
     // A mission pair opens on a left page like a chapter, whatever the number of chapters.
     const opens =
+      // Spec 53, P12: a double page starts on a left one.
+      page.template === 'bleedSpread' ||
       page.template === 'missionOpen' ||
       (openings && page.chapter !== undefined && page.chapter !== previousChapter)
     if ((opens && !odd()) || (page.template === 'thanks' && odd())) {
@@ -1039,7 +1053,8 @@ export const templateFits = (
   const contained =
     style.mount === 'frame' || style.mount === 'whiteFrame' || style.mount === 'sticker'
   return ids.every((id, slot) => {
-    if (contained || draft.edits.focal[id] !== undefined) return true
+    // A whole page shows what it cannot crop: nothing is forced on the host's photograph.
+    if (contained || isHeroTemplate(template) || draft.edits.focal[id] !== undefined) return true
     const loss = cropLoss(facts.photos.get(id)!, geometry.slots[slot]!, geometry.span)
     return withinCropCeiling(loss, cropCeilingFor(template, style.fullBleed))
   })
@@ -1047,8 +1062,9 @@ export const templateFits = (
 
 /** The templates a page of `count` photographs may wear in the draft's style. */
 export const templatesFor = (draft: BookDraft, count: number): readonly TemplateId[] => {
-  if (count === 1) return ['full', 'single']
   const style = BOOK_STYLE_DEFS[draft.options.style]
+  // The double page is not offered: the book has one, where it was composed.
+  if (count === 1) return style.heroPages ? ['full', 'single', 'bleedPage'] : ['full', 'single']
   if (style.mount === 'sticker' && count === 4) return ['grid4']
   return PHOTO_PAGE_TEMPLATES[count]!
 }

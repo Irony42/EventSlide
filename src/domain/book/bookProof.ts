@@ -5,6 +5,7 @@ import type { BookDraft, BookFacts } from './bookDraft'
 import { idOf } from './bookDraft'
 import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
+import { heroSlotOf, isHeroTemplate } from './bookHeroPage'
 import { planForPrint, printSourceFor, PRINT_TRIM_MM } from './bookPrint'
 import { printPresetOf } from './bookPrintPresets'
 import { isContained, slotForStyle } from './bookSlots'
@@ -126,7 +127,10 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
   const seen = new Map<PhotoId, { dpi: number; pageId: string }>()
   for (const { page, slot, photoId } of placements(pages)) {
     const fact = facts.photos.get(photoId)!
-    const place = slotForStyle(style, page.template, slot)
+    // Spec 53, P12: a whole page's box follows the photograph's shape.
+    const place = isHeroTemplate(page.template)
+      ? heroSlotOf(page.template, fact, false)
+      : slotForStyle(style, page.template, slot)
     const span = BOOK_TEMPLATES[page.template].span
     const boxMm = { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM }
     const contained = isContained(style, page.template, place)

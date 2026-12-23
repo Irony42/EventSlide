@@ -2,6 +2,7 @@ import { closingPhotoOf } from '../../../domain/book/bookClosing'
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { leadAspect, leadSources } from '../../../domain/book/bookGazetteLead'
+import { isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
@@ -359,6 +360,7 @@ export const makeBuildNextAlbumBook = ({
           missionId: photo.missionId,
           challengeId: photo.challengeId ?? null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
         })
         rowMeta.set(photo.id, {
           hash: photo.hashFor(DISPLAY),
@@ -583,6 +585,8 @@ export const makeBuildNextAlbumBook = ({
         captions: current.map((photo, index) =>
           captionFor(page.slots[index]!.photoId, photo?.caption ?? null),
         ),
+        // Spec 53, P12: a whole page's box follows the photograph's shape.
+        ...(isHeroTemplate(page.template) ? { heroPhoto: rowAt.get(page.slots[0]!.photoId)! } : {}),
         ...(opensGazette
           ? {
               lead: {

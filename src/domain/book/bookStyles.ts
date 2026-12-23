@@ -20,6 +20,8 @@ export interface BookStyleDef {
   readonly fullBleed: boolean
   /** May a chapter open on a double-page photograph? */
   readonly wide: boolean
+  /** Spec 53, P12: does a chapter's star photograph take a whole page to the edge, and the book one double page? */
+  readonly heroPages: boolean
   /** How a photograph is mounted on the page: `polaroid` is a frame tilted by the hash of the photograph's id. */
   readonly mount: BookMount
   /** What the sheet is: `kraft` is the paper tile laid over the colour of the page. */
@@ -97,6 +99,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 10,
     fullBleed: false,
     wide: false,
+    heroPages: true,
     mount: 'none',
     paperKind: 'plain',
     fullTemplate: 'single',
@@ -121,6 +124,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 8,
     fullBleed: true,
     wide: true,
+    heroPages: false,
     mount: 'none',
     paperKind: 'plain',
     fullTemplate: 'page',
@@ -145,6 +149,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 8,
     fullBleed: false,
     wide: true,
+    heroPages: false,
     mount: 'polaroid',
     paperKind: 'kraft',
     fullTemplate: 'inset',
@@ -169,6 +174,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 11,
     fullBleed: false,
     wide: false,
+    heroPages: true,
     mount: 'corners',
     paperKind: 'darkMatte',
     fullTemplate: 'single',
@@ -194,6 +200,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 7,
     fullBleed: false,
     wide: true,
+    heroPages: false,
     mount: 'frame',
     paperKind: 'barytaMatte',
     fullTemplate: 'single',
@@ -219,6 +226,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     fullBleed: false,
     // Spec 46 7.3 says `wide` oui; a double-page photograph cannot be mounted in a white frame, so the issue has none.
     wide: false,
+    heroPages: false,
     mount: 'whiteFrame',
     paperKind: 'newsprint',
     fullTemplate: 'single',
@@ -243,6 +251,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 6,
     fullBleed: false,
     wide: false,
+    heroPages: false,
     mount: 'sticker',
     paperKind: 'coatedMatte',
     fullTemplate: 'single',
@@ -267,6 +276,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 7,
     fullBleed: true,
     wide: true,
+    heroPages: false,
     mount: 'duotone',
     paperKind: 'uncoated',
     fullTemplate: 'page',

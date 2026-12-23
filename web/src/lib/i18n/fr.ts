@@ -6927,6 +6927,8 @@ export const fr = {
     layouts: {
       full: 'Pleine page',
       single: 'Photo seule avec légende',
+      bleedPage: 'Pleine page à fond perdu',
+      bleedSpread: 'Double page',
       twoStack: 'Deux photos l’une sur l’autre',
       twoSide: 'Deux photos côte à côte',
       heroTwo: 'Une grande, deux petites',

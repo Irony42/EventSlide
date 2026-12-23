@@ -1,5 +1,6 @@
 import type { BookStyleDef } from './bookStyles'
 import { FOLIO_CLEAR_Y } from './bookFolio'
+import { isHeroTemplate, onSharedLines } from './bookHeroPage'
 import { BANDEAU_SLOT, BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
 
 /**
@@ -11,16 +12,21 @@ import { BANDEAU_SLOT, BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from
  * Shared by the PDF drawing and by the host's preview, so a photograph sits where the book puts it.
  */
 export const slotForStyle = (
-  style: Pick<BookStyleDef, 'fullTemplate' | 'fullBleed'>,
+  style: Pick<BookStyleDef, 'fullTemplate' | 'fullBleed' | 'heroPages'>,
   template: TemplateId,
   index: number,
 ): TemplateSlot => {
   if (template === 'chapter') return BANDEAU_SLOT
-  if (template === 'full' && style.fullTemplate === 'single') return BOOK_TEMPLATES.single.slots[0]!
+  if (template === 'full' && style.fullTemplate === 'single') {
+    const single = BOOK_TEMPLATES.single.slots[0]!
+    return style.heroPages ? onSharedLines('single', single) : single
+  }
   if (template === 'full' && style.fullTemplate === 'inset') {
     return { x: 8, y: 8, w: 84, h: 84, role: 'hero' }
   }
   const slot = BOOK_TEMPLATES[template].slots[index]!
+  // Spec 53, P12: in the styles with whole pages, facing photographs share their top and foot lines.
+  if (style.heroPages) return onSharedLines(template, slot)
   if (style.fullBleed && BOOK_TEMPLATES[template].slots.length > 1 && template !== 'favourites') {
     const lowest = slot.y + slot.h + 0.7 > FOLIO_CLEAR_Y
     return {
@@ -41,6 +47,13 @@ export const isContained = (
   slot: TemplateSlot,
 ): boolean =>
   slot.contain === true ||
+  // A whole page of P12 is shown to the edge or whole by its own rule, whatever the mount.
+  (!isHeroTemplate(template) && isMounted(style, template))
+
+const isMounted = (
+  style: Pick<BookStyleDef, 'fullTemplate' | 'mount'>,
+  template: TemplateId,
+): boolean =>
   (template === 'full' && style.fullTemplate === 'single') ||
   // A frame, a white frame and a sticker hold the print whole (spec 46): they never crop it.
   style.mount === 'frame' ||
@@ -58,6 +71,7 @@ export const holdsWhole = (
   slot: TemplateSlot,
 ): boolean => {
   if (template === 'contactSheet' || template === 'wide') return false
+  if (isHeroTemplate(template)) return slot.contain === true
   if (style.mount === 'duotone' && template === 'full') return false
   if (style.mount !== 'none' && style.mount !== 'duotone') return true
   return isContained(style, template, slot)

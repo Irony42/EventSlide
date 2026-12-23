@@ -6079,6 +6079,8 @@ export const nl: UiText = {
     layouts: {
       full: 'Hele pagina',
       single: 'Eén foto met onderschrift',
+      bleedPage: 'Aflopende pagina',
+      bleedSpread: 'Dubbele pagina',
       twoStack: 'Twee foto’s boven elkaar',
       twoSide: 'Twee foto’s naast elkaar',
       heroTwo: 'Eén grote, twee kleine',

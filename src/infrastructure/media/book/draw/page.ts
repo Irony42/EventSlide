@@ -3,6 +3,7 @@ import type { FolioEntry } from '../../../../domain/book/bookFolio'
 import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { DrawContext } from './context'
 import { drawEndpaper } from './endpapers'
+import { drawHeroPage } from './bleed'
 import { drawChapter } from './chapters'
 import { drawQuote } from './guestbook'
 import { drawPlainMessages, drawPlainQuote } from './guestbookPlain'
@@ -88,6 +89,9 @@ const drawBody = async (
       return drawContactSheet(ctx, page)
     case 'sticker6':
       return drawStickerPage(ctx, page)
+    case 'bleedPage':
+    case 'bleedSpread':
+      return drawHeroPage(ctx, page, options.half)
     case 'wide': {
       const id = page.slots[0]!.photoId
       await drawWideHalf(ctx, id, options.half ?? 'left', {

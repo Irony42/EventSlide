@@ -1,3 +1,4 @@
+import { isHeroTemplate } from './bookHeroPage'
 import { slotForStyle } from './bookSlots'
 import type { BookStyle } from './bookOptionsV2'
 import { BOOK_STYLE_DEFS } from './bookStyles'
@@ -93,6 +94,17 @@ export const captionPlace = (
     box: null,
     credit,
   })
+
+  // Spec 53, P12: on the shade at the foot, bottom right (`heroLayoutOf`, which also places it under a whole one).
+  if (isHeroTemplate(g.template)) {
+    return {
+      room: 0,
+      box: hasCaption
+        ? { x: g.w - 0.67 * PAGE_PT, y: g.h - 0.18 * PAGE_PT, w: 0.6 * PAGE_PT, h: 0.075 * PAGE_PT }
+        : null,
+      credit: 'joined',
+    }
+  }
 
   // The favourites page and Riso's full page print no caption (their drawings write the label alone).
   if (printsNamesOnly(g.template) || (g.template === 'full' && def.mount === 'duotone'))

@@ -1,6 +1,7 @@
 import { CAPTION_BAR } from './bookCaptionLayout'
 import { frontCoverLayoutOf } from './bookCoverDesign'
 import type { BookStyle } from './bookOptionsV2'
+import { isHeroTemplate } from './bookHeroPage'
 import { slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS, type BookChapterOpener, type BookCover } from './bookStyles'
 import { BOOK_TEMPLATES, type TemplateId } from './bookTemplates'
@@ -401,6 +402,7 @@ export const captionSpec = (
   const width = (box.w / 100) * slotW
   const height = (box.h / 100) * slotH
   const large = slotW >= 0.5 * PAGE_PT
+  if (isHeroTemplate(template)) return { role: 'body', width, height, size: 14, floor: 8 }
   switch (def.captionStyle) {
     case 'gel':
       return { role: 'caption', width, height, size: large ? 15 : 10, floor: 7 }

@@ -6170,6 +6170,8 @@ export const it: UiText = {
     layouts: {
       full: 'Pagina intera',
       single: 'Foto singola con didascalia',
+      bleedPage: 'Pagina al vivo',
+      bleedSpread: 'Doppia pagina',
       twoStack: 'Due foto, una sopra l’altra',
       twoSide: 'Due foto affiancate',
       heroTwo: 'Una grande, due piccole',

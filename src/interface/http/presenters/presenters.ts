@@ -402,6 +402,7 @@ export const toBookPreviewDto = (
       : { messagePhoto: toBookPreviewPhotoDto(slug, messagePhoto, draft) }),
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
     lead: toBookPreviewLeadDto(page.lead),
+    ...(page.hero === undefined ? {} : { hero: page.hero }),
     folio: page.folio satisfies BookPreviewFolioDto | null,
     ...(page.guestbookPlain === undefined
       ? {}

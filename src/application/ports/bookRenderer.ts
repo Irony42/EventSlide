@@ -28,6 +28,8 @@ export interface PageTexts {
     readonly aspect: number | null
     readonly words: readonly { readonly text: string; readonly author: string | null }[]
   }
+  /** Spec 53, P12: the pixel size of the photograph of a whole page (`bleedPage`, `bleedSpread`), which its box follows. */
+  readonly heroPhoto?: { readonly width: number; readonly height: number }
   /** Spec 53, P7: the photograph of the guest under a message alone on its page; absent or `null`: none. */
   readonly messagePhoto?: {
     readonly photoId: PhotoId

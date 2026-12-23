@@ -6094,6 +6094,8 @@ export const en: UiText = {
     layouts: {
       full: 'Full page',
       single: 'Single photo with caption',
+      bleedPage: 'Full bleed page',
+      bleedSpread: 'Double page',
       twoStack: 'Two photos, one above the other',
       twoSide: 'Two photos side by side',
       heroTwo: 'One large, two small',

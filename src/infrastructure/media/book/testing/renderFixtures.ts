@@ -8,6 +8,8 @@ import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
 import { leadSources } from '../../../../domain/book/bookGazetteLead'
+import { isHeroTemplate } from '../../../../domain/book/bookHeroPage'
+import { BOOK_TEMPLATES } from '../../../../domain/book/bookTemplates'
 import { folioEntriesOf } from '../../../../domain/book/bookFolio'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import { coverPhotosOf } from '../../../../domain/book/bookCoverPhotos'
@@ -120,6 +122,9 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   }
   const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
     ...(leadOf(page) === undefined ? {} : { lead: leadOf(page)! }),
+    ...(isHeroTemplate(page.template)
+      ? { heroPhoto: setup.photos.find((p) => p.id === page.slots[0]!.photoId)! }
+      : {}),
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
     authors: page.slots.map(() => setup.author ?? 'Zoë'),
     missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),
@@ -264,7 +269,7 @@ export const drawAll = async (
   const folios = folioEntriesOf(input.plan, input.language, input.host, input.programme)
   for (const [i, page] of input.plan.pages.entries()) {
     if (only !== undefined && !only(page)) continue
-    const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
+    const halves = BOOK_TEMPLATES[page.template].span === 2 ? (['left', 'right'] as const) : ([undefined] as const)
     for (const half of halves) {
       out.push(
         await drawOne(

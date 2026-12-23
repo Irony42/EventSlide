@@ -5975,6 +5975,8 @@ export const pt: UiText = {
     layouts: {
       full: 'Página inteira',
       single: 'Foto sozinha com legenda',
+      bleedPage: 'Página sangrada',
+      bleedSpread: 'Página dupla',
       twoStack: 'Duas fotos, uma sobre a outra',
       twoSide: 'Duas fotos lado a lado',
       heroTwo: 'Uma grande, duas pequenas',

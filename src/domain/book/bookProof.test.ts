@@ -76,19 +76,19 @@ describe('resolutionLevel: the limits, exactly', () => {
 
 describe('proofBook: the resolution at its place, for the printer only', () => {
   it('blocks a photograph under 150 dpi where it sits, warns under 200, and counts the sharp ones', () => {
-    // A `single` holds a photograph in 159.6 x 138.6 mm: a square one is limited by its height.
-    const low = sized(loneId, 818)
+    // A `single` holds a photograph in 159.6 x 147 mm: a square one is limited by its height.
+    const low = sized(loneId, 867)
     const proofLow = proofBook(low.draft, low.facts, calm)
     expect(proofLow.block.map((i) => i.key)).toContain(proofKey('dpiBlock', [loneId]))
     expect(proofLow.block.find((i) => i.photoIds?.[0] === loneId)).toMatchObject({
       kind: 'dpiBlock',
       pageId: idOf(lone),
     })
-    const warn = sized(loneId, 819)
+    const warn = sized(loneId, 869)
     const proofWarn = proofBook(warn.draft, warn.facts, calm)
     expect(proofWarn.block.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
     expect(proofWarn.check.map((i) => i.key)).toContain(proofKey('dpiWarn', [loneId]))
-    const fine = sized(loneId, 1092)
+    const fine = sized(loneId, 1158)
     const proofFine = proofBook(fine.draft, fine.facts, calm)
     expect(proofFine.check.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
     expect(proofFine.block.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
@@ -113,6 +113,12 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
   })
 
   it('counts the original’s pixels in a big box, not the display rendition’s 2 560 (spec 48, A1)', () => {
+    // Magazine's grown grid cells are the big cropping boxes; Classique's sit between the shared lines (spec 53, P12).
+    const { draft, facts } = findCase(
+      (c) => c.draft.plan.pages.some((p) => p.template === 'heroTwo'),
+      'magazine',
+      { selection: { kind: 'best', target: 60 } },
+    )
     const style = BOOK_STYLE_DEFS[draft.options.style]
     const printed = planForPrint(draft.plan.pages, draft.options.style, new Map([...facts.photos]))
     if (printed.kind !== 'ready') throw new Error('no printer plan')

@@ -87,6 +87,7 @@ export const makeReadBookFacts =
           missionId: photo.missionId,
           challengeId: photo.challengeId ?? null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
         })
         photoFacts.set(photo.id, {
           width: photo.dimensions.width,

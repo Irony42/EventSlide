@@ -806,6 +806,22 @@ export interface BookPreviewPageDto {
   }[]
   /** La Gazette's section opening; `null` on every other page. */
   readonly lead: BookPreviewLeadDto | null
+  /** Spec 53, P12, on a `bleedPage` and a `bleedSpread`: shown whole or not, and where its words go. */
+  readonly hero?: {
+    readonly contain: boolean
+    readonly caption: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly author: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+  }
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
   /** Spec 49: where each message sits when the guest book is an object (boxes in percent of the page); absent for the plain and Gazette looks. */
@@ -1087,6 +1103,7 @@ export interface BookPreviewDto {
     readonly chapterOpener:
       'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
+    readonly heroPages?: boolean
     readonly minBodySize: number
     /** Spec 49: what the guest book is drawn as (`plain`, `gazette` or an object). */
     readonly guestbook?: string
