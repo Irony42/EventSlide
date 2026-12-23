@@ -107,4 +107,19 @@ describe('fitBookPage (the preview shrinks a text as the PDF does)', () => {
     fitBookPage(page)
     expect(el.style.alignItems).toBe('flex-start')
   })
+
+  it('does not count the offset second print of a Riso title as a text too large for its box', () => {
+    const page = aPage()
+    const el = box(page, 20, 20)
+    const second = document.createElement('span')
+    second.className = styles['rsSecond']!
+    el.append(second)
+    Object.defineProperty(el, 'clientWidth', { value: 100 })
+    Object.defineProperty(el, 'scrollWidth', {
+      get: () => (second.style.display === 'none' ? 100 : 104),
+    })
+    fitBookPage(page)
+    expect(el.style.getPropertyValue('--pt')).toBe('')
+    expect(second.style.display).toBe('')
+  })
 })

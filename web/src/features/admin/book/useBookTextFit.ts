@@ -32,8 +32,12 @@ const overflows = (box: HTMLElement, sizePx: number): boolean => {
   const { alignItems, justifyContent } = box.style
   box.style.alignItems = 'flex-start'
   box.style.justifyContent = 'flex-start'
+  // Riso's second print stands off the first by design: it is not a text that does not fit.
+  const offsets = [...box.querySelectorAll<HTMLElement>(`.${styles['rsSecond']}`)]
+  for (const second of offsets) second.style.display = 'none'
   const spills =
     box.scrollHeight > box.clientHeight + slack || box.scrollWidth > box.clientWidth + 1
+  for (const second of offsets) second.style.removeProperty('display')
   box.style.alignItems = alignItems
   box.style.justifyContent = justifyContent
   return spills
