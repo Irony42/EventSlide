@@ -291,7 +291,8 @@ export const pt: UiText = {
     noticeTitle: 'Antes da sua primeira foto',
     noticeEyebrow: 'Bom saber',
     noticeChangedTitle: 'Estas informações mudaram',
-    noticeChangedHint: 'O anfitrião alterou uma configuração desde a sua última leitura.',
+    noticeChangedHint:
+      'As regras mudaram desde o seu aceite, sem que possamos dizer quais. Os detalhes trazem todas.',
     noticeAcknowledge: 'Entendi',
     noticeSummary:
       'Resumindo: os detalhes dizem quem vê o que você envia, por quanto tempo fica guardado e como pedir a remoção.',

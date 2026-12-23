@@ -528,7 +528,8 @@ export const fr = {
      */
     noticeEyebrow: 'Bon à savoir',
     noticeChangedTitle: 'Ces informations ont changé',
-    noticeChangedHint: 'L’organisateur a modifié un réglage depuis votre dernière lecture.',
+    noticeChangedHint:
+      'Les règles ont changé depuis votre accord, sans que nous puissions dire lesquelles. Le détail les donne toutes.',
     noticeAcknowledge: 'J’ai compris',
     noticeSummary:
       'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',

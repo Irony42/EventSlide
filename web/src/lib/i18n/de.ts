@@ -313,7 +313,7 @@ export const de: UiText = {
     noticeEyebrow: 'Gut zu wissen',
     noticeChangedTitle: 'Diese Angaben haben sich geändert',
     noticeChangedHint:
-      'Der Veranstalter hat eine Einstellung geändert, seit Sie diese Angaben zuletzt gelesen haben.',
+      'Die Regeln haben sich seit Ihrer Zustimmung geändert, welche, können wir nicht sagen. Die Details nennen sie alle.',
     noticeAcknowledge: 'Verstanden',
     noticeSummary:
       'Kurz gesagt: Die Details nennen, wer sieht, was Sie senden, wie lange es aufbewahrt wird und wie Sie es entfernen lassen können.',

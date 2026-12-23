@@ -298,7 +298,8 @@ export const en: UiText = {
     noticeTitle: 'Before your first photo',
     noticeEyebrow: 'Good to know',
     noticeChangedTitle: 'This information has changed',
-    noticeChangedHint: 'The organiser has changed a setting since you last read this.',
+    noticeChangedHint:
+      'The rules have changed since you agreed, and we cannot tell which ones. The details list them all.',
     noticeAcknowledge: 'I understand',
     noticeSummary:
       'In short: the details say who sees what you send, how long it is kept and how to have it removed.',

@@ -291,7 +291,7 @@ export const nl: UiText = {
     noticeEyebrow: 'Goed om te weten',
     noticeChangedTitle: 'Deze informatie is veranderd',
     noticeChangedHint:
-      'De organisator heeft een instelling aangepast sinds je dit voor het laatst las.',
+      'De regels zijn gewijzigd sinds je akkoord, zonder dat we kunnen zeggen welke. De details noemen ze allemaal.',
     noticeAcknowledge: 'Begrepen',
     noticeSummary:
       'Kort gezegd: de details zeggen wie ziet wat je verstuurt, hoe lang het bewaard blijft en hoe je het laat verwijderen.',
@@ -5093,14 +5093,14 @@ export const nl: UiText = {
       companionsLabel: 'Voornamen van wie met je meekomt',
       companionLabel: (n: number) => `Meekomer ${n}`,
       companionPlaceholder: 'Voornaam',
-      you: 'U',
+      you: 'Jij',
       personLabel: (n: number) => `Persoon ${n}`,
       peopleLabel: 'Voornamen en menu’s',
-      firstNameLabel: 'Uw voornaam',
+      firstNameLabel: 'Je voornaam',
       householdNameHint: (name: string) =>
         `Zonder voornaam staat het antwoord op naam van ${name}.`,
       mealPick: 'Kies een menu',
-      myMeal: 'Uw menu',
+      myMeal: 'Je menu',
       mealsLabel: 'Menu’s',
       mealFor: (who: string) => `Menu van ${who}`,
       personFallback: (n: number) => `persoon ${n}`,

@@ -101,6 +101,8 @@ test('a guest reads what happens to a photo before the first one, once, and agai
 
   const changed = guest.getByRole('region', { name: fr.upload.noticeChangedTitle })
   await expect(changed).toBeVisible()
+  // The detail comes back folded (spec 54, 5.13): the new retention is one tap away.
+  await changed.locator('summary').click()
   await expect(changed.getByText(fr.upload.noticeRetentionNone)).toBeVisible()
   await expect(guest.getByTestId('photo-input')).toHaveCount(0)
   // The photo already sent is still listed: the notice gates sending, not looking.
