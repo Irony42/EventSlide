@@ -8,7 +8,7 @@ import { GUEST_COOKIE } from '../middleware/authz'
 import type { PresenterContext } from '../presenters/presenters'
 import type { HttpConfig } from '../types'
 import type { HttpUseCases } from '../useCases'
-import { AT, aGuest, anEvent, aPhoto } from '../../../application/testing/builders'
+import { AT, aGuest, aGuestbookEntry, anEvent, aPhoto } from '../../../application/testing/builders'
 import { FakeGuestInviteRepository } from '../../../application/testing/fakeGuestInviteRepository'
 import { FakeGuestbookRepository } from '../../../application/testing/fakeGuestbookRepository'
 import { FakeAlbumBookDraftRepository } from '../../../application/testing/fakeAlbumBookDraftRepository'
@@ -68,6 +68,8 @@ const BODY = {
 } as const
 
 interface World extends Harness {
+  readonly photos: FakePhotoRepository
+  readonly received: FakeGuestbookRepository
   readonly books: FakeAlbumBookRepository
   readonly bookFiles: FakeBookFileStore
   readonly drafts: FakeAlbumBookDraftRepository
@@ -127,6 +129,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
   const bookFiles = new FakeBookFileStore()
   const photos = new FakePhotoRepository()
   const drafts = new FakeAlbumBookDraftRepository()
+  const received = new FakeGuestbookRepository()
   const state = { enabled: true, printEnabled: true, failCounts: false }
 
   const harness = buildHarness({
@@ -174,7 +177,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             events: deps.events,
             books,
             photos,
-            guestbook: new FakeGuestbookRepository(),
+            guestbook: received,
             bookFiles,
             drafts,
             maxPhotos: 300,
@@ -240,7 +243,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
     aPhoto({ id: 'p-gala', eventId: GALA, status: 'published' }),
   )
 
-  return Object.assign(harness, { books, bookFiles, drafts, state })
+  return Object.assign(harness, { books, bookFiles, drafts, photos, received, state })
 }
 
 const signedIn = async (subject: World, who: 'owner' | 'moderator' | 'gala') => {
@@ -498,6 +501,32 @@ describe('GET /api/events/:eventSlug/book', () => {
 
     await agent.post('/api/events/mariage/book').send(BODY).expect(202)
     expect((await agent.get('/api/events/mariage/book')).body.status).toBe('queued')
+  })
+
+  it('says how many photos and messages joined since a finished book was made', async () => {
+    const agent = await signedIn(subject, 'moderator')
+    await agent.post('/api/events/mariage/book').send(BODY).expect(202)
+    const claimed = await subject.books.claimNext(AT)
+    if (claimed === null) throw new Error('fixture')
+    await subject.books.save({
+      ...claimed,
+      options: { ...claimed.options, includeGuestbook: true },
+      status: 'done',
+      doneAt: AT,
+      byteSize: PDF.length,
+    })
+    const later = new Date(AT.getTime() + 120_000)
+    subject.photos.seed(
+      aPhoto({ id: 'p-late', eventId: WEDDING, status: 'published', createdAt: later }),
+      aPhoto({ id: 'p-later', eventId: WEDDING, status: 'published', createdAt: later }),
+    )
+    subject.received.seed(
+      aGuestbookEntry({ id: 'm-late', eventId: WEDDING, createdAt: later, moderation: 'auto' }),
+    )
+
+    const response = await agent.get('/api/events/mariage/book')
+
+    expect(response.body).toMatchObject({ publishedSince: 2, messagesSince: 1 })
   })
 
   it('shows nothing of another event', async () => {
