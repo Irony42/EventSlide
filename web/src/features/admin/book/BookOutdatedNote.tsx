@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { OutdatedReason } from './bookOutdated'
 import styles from './BookOutdatedNote.module.css'
@@ -27,7 +28,10 @@ export function BookOutdatedNote({ reasons }: { readonly reasons: readonly Outda
     <p className={styles['note']} role="status">
       {reasons.length === 0 ? null : (
         <>
-          <strong>{t.admin.bookOutdated}</strong> {why.filter((part) => part !== null).join(' ')}
+          <strong>{t.admin.bookOutdated}</strong>
+          {why.map((part, index) =>
+            part === null ? null : <Fragment key={reasons[index]?.kind}> {part}</Fragment>,
+          )}
         </>
       )}
     </p>

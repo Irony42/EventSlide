@@ -1,4 +1,3 @@
-import { toSingleLine } from '../../../../../src/domain/shared/plainText'
 import type { AlbumBookStyle, BookOptionsV2 } from '../../../lib/api/dto'
 import { initialChoices, optionsOf, type BookLimits, type StoredBook } from './bookOptions'
 
@@ -30,14 +29,24 @@ export const settingsAsMade = (options: BookOptionsV2, limits: BookLimits): Made
     limits,
   )
 
+/**
+ * A title as the server stores it: one line, nothing invisible, its spaces collapsed. Both sides of the
+ * comparison go through it, so it only has to forgive what the server cleans.
+ */
+const singleLine = (text: string): string =>
+  text
+    .replace(/\s+/gu, ' ')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+
 /** The settings that change the PDF, the style apart: the browser's time zone is not one the host chose. */
 const comparable = (settings: MadeSettings): string =>
   JSON.stringify(
     Object.entries({
       ...settings,
-      // As the server stores them: one line, its spaces collapsed.
-      title: toSingleLine(settings.title),
-      subtitle: toSingleLine(settings.subtitle ?? ''),
+      title: singleLine(settings.title),
+      subtitle: singleLine(settings.subtitle ?? ''),
     })
       .filter(([key, value]) => key !== 'style' && key !== 'timeZone' && value !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),

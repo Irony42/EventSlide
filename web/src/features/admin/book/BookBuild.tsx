@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import buttonStyles from '../../../design-system/components/Button.module.css'
 import { cx } from '../../../design-system/classNames'
@@ -67,7 +68,13 @@ export function BookState({ slug, book, outdated }: BookStateProps) {
         {/* Announced without moving focus: the book finishes while the host is elsewhere. */}
         <div className={styles['status']} role="status" aria-live="polite">
           {title === '' ? null : <span className={styles['statusTitle']}>{title}</span>}
-          {detail.length === 0 ? null : <span>{detail.join(' ')}</span>}
+          {detail.length === 0 ? null : (
+            <span>
+              {detail.map((sentence) => (
+                <Fragment key={sentence}>{sentence} </Fragment>
+              ))}
+            </span>
+          )}
         </div>
         {asked !== null && done ? (
           <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
