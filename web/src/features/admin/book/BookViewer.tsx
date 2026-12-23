@@ -259,6 +259,13 @@ export function BookViewer({
             >
               ›
             </Button>
+            {/* A phone's header has no room for the page: it is said under the book, between the arrows. */}
+            <span className={styles['phonePosition']} role="status">
+              <span>{label}</span>
+              {numbered?.kind === 'page' && alone ? (
+                <span className={styles['count']}>{`${numbered.number} / ${planPages}`}</span>
+              ) : null}
+            </span>
             {overlay}
           </>
         ) : null}

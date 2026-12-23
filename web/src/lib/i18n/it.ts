@@ -6111,6 +6111,8 @@ export const it: UiText = {
     resolutionBlock: 'Troppo piccola per questo posto',
     replaceHint: 'Sostituisci: scelga una foto qui sotto.',
     moveHint: 'Scambia: tocchi la foto con cui scambiarla.',
+    replaceBySwap: 'Tutte le vostre foto sono già nel libro: toccate quella con cui scambiarla.',
+    replaceNothing: 'Tutte le vostre foto sono già nel libro: nessuna può prendere questo posto.',
     cancel: 'Annulla',
     actions: 'Azioni',
     replace: 'Sostituisci…',
