@@ -108,6 +108,21 @@ describe('fitBookPage (the preview shrinks a text as the PDF does)', () => {
     expect(el.style.alignItems).toBe('flex-start')
   })
 
+  it('keeps a column centred when it wraps it: its lines start at the top, not at the left edge', () => {
+    const page = aPage()
+    const el = box(page, 20, 1)
+    el.style.flexDirection = 'column'
+    el.style.alignItems = 'center'
+    el.style.justifyContent = 'center'
+    fitBookPage(page)
+    expect(el.style.alignItems).toBe('center')
+    expect(el.style.justifyContent).toBe('flex-start')
+
+    fitBookPage(page)
+    expect(el.style.justifyContent).toBe('flex-start')
+    expect(el.style.alignItems).toBe('center')
+  })
+
   it('does not count the offset second print of a Riso title as a text too large for its box', () => {
     const page = aPage()
     const el = box(page, 20, 20)

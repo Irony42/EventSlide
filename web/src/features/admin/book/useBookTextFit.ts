@@ -71,22 +71,26 @@ const fit = (box: HTMLElement, pointPx: number): number => {
   return factor
 }
 
+/** The inline styles `wrap` may take over. */
+const WRAPPED = ['whiteSpace', 'alignItems', 'justifyContent'] as const
+
 /** Past its floor the PDF wraps a line and runs it downwards from its box's top: it never prints over its neighbour. */
 const wrap = (box: HTMLElement): void => {
   if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
-  box.dataset['fitWrapped'] = JSON.stringify([box.style.whiteSpace, box.style.alignItems])
+  box.dataset['fitWrapped'] = JSON.stringify(WRAPPED.map((name) => box.style[name]))
   box.style.whiteSpace = 'normal'
-  if (overflows(box, parseFloat(getComputedStyle(box).fontSize)))
-    box.style.alignItems = 'flex-start'
+  if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
+  // The top of a column is its justification: there, `align-items` would push its lines to the left edge.
+  if (getComputedStyle(box).flexDirection === 'column') box.style.justifyContent = 'flex-start'
+  else box.style.alignItems = 'flex-start'
 }
 
-/** Gives a box back the two inline styles `wrap` took over. */
+/** Gives a box back the inline styles `wrap` took over. */
 const unwrap = (box: HTMLElement): void => {
   const kept = box.dataset['fitWrapped']
   if (kept === undefined) return
-  const [whiteSpace, alignItems] = JSON.parse(kept) as [string, string]
-  box.style.whiteSpace = whiteSpace
-  box.style.alignItems = alignItems
+  const values = JSON.parse(kept) as string[]
+  WRAPPED.forEach((name, i) => (box.style[name] = values[i] ?? ''))
   delete box.dataset['fitWrapped']
 }
 
