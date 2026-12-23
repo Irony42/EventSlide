@@ -49,6 +49,8 @@ export interface BookSettingsProps {
   /** The « Textes » group, when whoever holds the settings has something to put in it. */
   readonly texts?: ReactNode
   readonly headingLevel?: 2 | 3 | undefined
+  /** Every group folded at first, instead of the style's open. */
+  readonly folded?: boolean | undefined
 }
 
 /**
@@ -65,12 +67,13 @@ export function BookSettings({
   preview,
   texts,
   headingLevel,
+  folded = false,
 }: BookSettingsProps) {
   const t = useTranslations()
   const group = useId()
   const allFits = limits.photos <= limits.maxPhotos
   const effectiveAll = choices.all && allFits
-  const [open, setOpen] = useState<BookSettingGroupId | null>('style')
+  const [open, setOpen] = useState<BookSettingGroupId | null>(folded ? null : 'style')
   const groupProps = (id: BookSettingGroupId) => ({
     open: open === id,
     onToggle: () => setOpen((now) => (now === id ? null : id)),

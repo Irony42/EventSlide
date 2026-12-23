@@ -219,18 +219,6 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
               {preview.pending && viewer !== null ? t.bookPage.refreshing : ''}
             </span>
           </p>
-          <div className={styles['action']}>
-            <BookActions
-              slug={slug}
-              book={book}
-              outdated={outdated}
-              ready={ready}
-              busy={request.busy}
-              onRebuild={make}
-              onEdit={openDraft}
-              onDelete={() => setDeleting(true)}
-            />
-          </div>
         </header>
 
         <div className={styles['grid']}>
@@ -242,6 +230,8 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
               fromWall={book.status === 'none'}
               onChange={change}
               preview={viewer}
+              // A book already made shows its five groups at once; choosing comes first otherwise.
+              folded={book.status === 'done'}
               texts={
                 <>
                   <p className={styles['hint']}>{t.bookPage.groupTextsHint}</p>
@@ -253,6 +243,20 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
                   />
                 </>
               }
+            />
+          </div>
+
+          {/* After the settings it submits, in the order read and tabbed; placed in the head on a wide page. */}
+          <div className={styles['action']}>
+            <BookActions
+              slug={slug}
+              book={book}
+              outdated={outdated}
+              ready={ready}
+              busy={request.busy}
+              onRebuild={make}
+              onEdit={openDraft}
+              onDelete={() => setDeleting(true)}
             />
           </div>
 

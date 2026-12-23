@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import styles from './BookSettingGroup.module.css'
 
 export interface BookSettingGroupProps {
@@ -26,17 +26,28 @@ export function BookSettingGroup({
 }: BookSettingGroupProps) {
   const id = useId()
   const Heading = headingLevel === 3 ? 'h3' : 'h2'
+  const toggle = useRef<HTMLButtonElement>(null)
+  const asked = useRef(false)
+  // The group open above folds as this one opens: without this, the header just touched leaves the screen.
+  useLayoutEffect(() => {
+    if (open && asked.current) toggle.current?.scrollIntoView?.({ block: 'nearest' })
+    asked.current = false
+  }, [open])
   return (
     <section className={styles['group']}>
       <Heading className={styles['heading']}>
         <button
+          ref={toggle}
           type="button"
           className={styles['toggle']}
           aria-expanded={open}
           aria-controls={`${id}-body`}
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-summary`}
-          onClick={onToggle}
+          onClick={() => {
+            asked.current = true
+            onToggle()
+          }}
         >
           <span className={styles['text']}>
             <span id={`${id}-title`} className={styles['title']}>

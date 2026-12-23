@@ -43,6 +43,8 @@
 }
 
 .summary {
+  /* Not the heading's tight leading: at it the glyphs stand out of the line's own box. */
+  line-height: var(--leading-snug);
   font-size: var(--text-sm);
   font-weight: 400;
   color: var(--text-secondary);

@@ -363,6 +363,87 @@ describe('BookSettings, the five groups (spec 53, P15)', () => {
     )
   })
 
+  const summaryOf = (name: string): string =>
+    document.getElementById(
+      screen.getByRole('button', { name }).getAttribute('aria-describedby') ?? '',
+    )?.textContent ?? ''
+
+  const signed = () => {
+    const book = aBookPreview()
+    return { ...book, cover: { ...book.cover, photo: { ...book.cover.photo, author: 'Zoé' } } }
+  }
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('names the cover photograph’s author only when first names are on (%s)', (on, named) => {
+    renderWithProviders(
+      <BookSettings
+        choices={{ ...CHOICES, showAuthors: on }}
+        limits={LIMITS}
+        fromWall={false}
+        preview={signed()}
+        onChange={vi.fn()}
+      />,
+    )
+    expect(summaryOf(GROUP_TITLES.cover).includes(fr.bookPage.groupCoverBy('Zoé'))).toBe(named)
+  })
+
+  it('does not say captions are shown where each photograph has its own state', () => {
+    renderWithProviders(
+      <BookSettings
+        choices={{ ...CHOICES, showCaptions: true }}
+        limits={LIMITS}
+        fromWall={false}
+        hideCaptions
+        onChange={vi.fn()}
+      />,
+    )
+    expect(summaryOf(GROUP_TITLES.content)).not.toContain(
+      fr.bookPage.groupContentWords.shownCaptions,
+    )
+  })
+
+  it.each([
+    [59, false],
+    [60, true],
+  ])(
+    'says the evening curve is in the book only where it is offered (%i photos)',
+    (photos, said) => {
+      draw({ limits: { photos }, choices: { timeline: true } })
+      expect(
+        summaryOf(GROUP_TITLES.content).includes(fr.bookPage.groupContentWords.shownTimeline),
+      ).toBe(said)
+    },
+  )
+
+  it('brings the header just opened back into view, and only then', () => {
+    const seen = vi.fn()
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: Element) {
+        seen(this)
+      },
+    })
+    try {
+      draw()
+      expect(seen).not.toHaveBeenCalled()
+      const content = screen.getByRole('button', { name: GROUP_TITLES.content })
+      fireEvent.click(content)
+      expect(seen.mock.calls).toEqual([[content]])
+      fireEvent.click(content)
+      expect(seen).toHaveBeenCalledTimes(1)
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+
+  it('names each style card by its style, and describes it with its hint', () => {
+    draw()
+    const card = screen.getByRole('radio', { name: fr.admin.bookStyleNames.magazine })
+    expect(card).toHaveAccessibleDescription(fr.admin.bookStyleHints.magazine)
+  })
+
   it('puts the host’s cover photograph in the window of each style, and none without a book', () => {
     draw()
     expect(document.querySelector('[data-cover-window]')).toBeNull()

@@ -85,6 +85,8 @@ export function BookStyleCards({ value, preview, onChange }: BookStyleCardsProps
               value={option}
               checked={value === option}
               onChange={() => onChange(option)}
+              // Named by the style alone: the hint inside the label is its description, read once.
+              aria-labelledby={`${group}-${option}-name`}
               aria-describedby={`${group}-${option}`}
             />
             <span className={styles['art']}>
@@ -112,7 +114,9 @@ export function BookStyleCards({ value, preview, onChange }: BookStyleCardsProps
                 </>
               )}
             </span>
-            <span className={styles['name']}>{t.admin.bookStyleNames[option]}</span>
+            <span id={`${group}-${option}-name`} className={styles['name']}>
+              {t.admin.bookStyleNames[option]}
+            </span>
             <span id={`${group}-${option}`} className="visually-hidden">
               {t.admin.bookStyleHints[option]}
             </span>

@@ -97,6 +97,12 @@ describe('BookEditor, the settings tab', () => {
     return made
   }
 
+  it('shows the cover photograph in the window of each style card (spec 53, P15)', async () => {
+    await openSettings()
+
+    await waitFor(() => expect(document.querySelectorAll('img[data-cover-window]')).toHaveLength(8))
+  })
+
   it('asks what a change of style would cost before changing anything, and shows it', async () => {
     const recomposeBookDraft = vi.fn(async (_s: string, _r: number, _o: unknown, dryRun: boolean) =>
       optionsAnswer(aBookDraft({ revision: 9 }), dryRun),

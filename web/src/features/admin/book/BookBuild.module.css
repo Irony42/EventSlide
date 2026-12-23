@@ -49,6 +49,13 @@
   white-space: normal;
 }
 
+/* In the head the button keeps its words on one row with « … »; it still wraps when the row is too narrow. */
+@container book (min-width: 44rem) {
+  .actions > :first-child {
+    flex: 0 1 auto;
+  }
+}
+
 .entry {
   display: flex;
   flex-direction: column;

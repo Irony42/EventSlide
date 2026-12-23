@@ -463,20 +463,51 @@ describe('BookPage, making the book', () => {
     expect(requestAlbumBook).not.toHaveBeenCalled()
   })
 
-  it('keeps one main button at the head, the rest in the « … » menu (spec 53, P15)', async () => {
+  it('keeps one main button, after the settings it submits, and the rest in the « … » menu (spec 53, P15)', async () => {
     const user = userEvent.setup()
     render(fakeApi())
     await screen.findByText(fr.bookPage.counts(8, 3))
 
-    const head = screen.getByRole('heading', { level: 1 }).parentElement!
-    expect(
-      within(head)
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
-    ).toEqual([fr.admin.bookCreate, fr.admin.bookMore])
+    const main = screen.getByRole('button', { name: fr.admin.bookCreate })
+    const lastGroup = screen.getByRole('button', { name: fr.bookPage.groupPrint })
+    const browse = screen.getByRole('button', { name: fr.bookPage.big })
+    // One DOM order for both layouts: the settings, the button, the preview.
+    expect(lastGroup.compareDocumentPosition(main)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(main.compareDocumentPosition(browse)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 
-    await user.click(within(head).getByRole('button', { name: fr.admin.bookMore }))
-    expect(within(head).getByRole('button', { name: fr.bookEditor.open })).toBeEnabled()
+    const more = screen.getByRole('button', { name: fr.admin.bookMore })
+    await user.click(more)
+    expect(
+      within(more.parentElement!).getByRole('button', { name: fr.bookEditor.open }),
+    ).toBeEnabled()
+  })
+
+  it('shows no « … » menu when nothing in it can be used', async () => {
+    const user = userEvent.setup()
+    render(fakeApi())
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.bookPage.coverLegend)
+
+    await user.clear(screen.getByLabelText(fr.admin.bookTitle))
+
+    expect(screen.queryByRole('button', { name: fr.admin.bookMore })).not.toBeInTheDocument()
+  })
+
+  it('folds every group over a book already made, and opens the style otherwise', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => aBook('done')) }))
+    await screen.findByText(fr.bookPage.counts(8, 3))
+
+    expect(screen.getByRole('button', { name: fr.admin.bookStyleLegend })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
+  it('gathers the miniatures of the strip under names (spec 53, P15)', async () => {
+    render(fakeApi())
+    await screen.findByText(fr.bookPage.counts(8, 3))
+
+    expect(await screen.findByText(fr.bookPage.stripStart)).toBeInTheDocument()
   })
 
   it('says a queued book is waiting and a running one is being laid out, without a percentage', async () => {
@@ -569,6 +600,7 @@ describe('BookPage, making the book', () => {
     render(fakeApi({ albumBook: vi.fn(async () => finished()) }))
     await screen.findByRole('link', { name: fr.admin.bookDownload })
 
+    openGroup(fr.admin.bookStyleLegend)
     await user.click(
       screen.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames.magazine) }),
     )

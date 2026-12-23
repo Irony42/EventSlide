@@ -100,7 +100,7 @@ export interface BookActionsProps {
 }
 
 /**
- * The head's one main button (a pinned bar on a phone): the main gesture (download an up-to-date book, otherwise ask for one) and
+ * The page's one main button (in the head on a wide page, a pinned bar on a phone): the main gesture (download an up-to-date book, otherwise ask for one) and
  * the « … » menu with the rest.
  */
 export function BookActions({
@@ -152,7 +152,8 @@ export function BookActions({
           {label}
         </Button>
       )}
-      <BookMoreMenu actions={more} />
+      {/* A menu of nothing but greyed entries says nothing: it is left out. */}
+      {more.some((action) => action.disabled !== true) ? <BookMoreMenu actions={more} /> : null}
     </div>
   )
 }
