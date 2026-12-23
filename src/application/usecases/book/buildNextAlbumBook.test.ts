@@ -1008,6 +1008,28 @@ describe('buildNextAlbumBook', () => {
         expect(anonymous).toEqual([null])
       })
 
+      it('gives a message alone on its page the photograph of the same guest, only with names', async () => {
+        world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+        await photosOf(3)
+        world.guestbook.seed(written('m1', 5))
+        await askForBook({ includeGuestbook: true, showAuthors: true })
+        await world.build()
+        const shown = world.renderer.books[0]?.texts.flatMap((t) =>
+          t.messagePhoto ? [t.messagePhoto] : [],
+        )
+
+        world.renderer.books.length = 0
+        await askForBook({ includeGuestbook: true, showAuthors: false }, atPlus(10_000_000))
+        await world.build()
+        const anonymous = world.renderer.books[0]?.texts.flatMap((t) =>
+          t.messagePhoto ? [t.messagePhoto] : [],
+        )
+
+        expect(shown).toHaveLength(1)
+        expect(shown?.[0]?.caption).toContain('Une photo de Zoë, ')
+        expect(anonymous).toEqual([])
+      })
+
       it('says how many messages are left in the album export when the book holds the first 60', async () => {
         await photosOf(3)
         for (let index = 0; index < 65; index += 1) {

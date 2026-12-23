@@ -8,6 +8,7 @@ import {
   type BookEdits,
 } from '../../../domain/book/bookDraft'
 import { COUNTS, makePhoto, OPTIONS } from '../../../domain/book/testing/bookFixtures'
+import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import { Caption } from '../../../domain/photos/caption'
 import {
@@ -32,6 +33,7 @@ const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits 
     startsAt: new Date(0),
     accentHue: 30,
     bookSeed: 'event-1',
+    autoFocals: new Map(),
     programme: new Map(),
   }
   const preview = presentBookPages(
@@ -176,7 +178,10 @@ describe('presentBookPages', () => {
     const { draft, rows } = album()
     const id = draft.plan.pages.flatMap((page) => page.slots)[0]!.photoId
     const long = 'très long '.repeat(Caption.maxLength).slice(0, Caption.maxLength).trim()
-    const m = { bodyWidth: () => 0, measure: () => ({ fit: 'overflow' as const, size: 7 }) }
+    const m = {
+      bodyWidth: () => 0,
+      measure: () => ({ fit: 'overflow' as const, size: 7, height: 0, lineHeight: 0 }),
+    }
     const preview = presentBookPages(
       draft.plan,
       {
@@ -471,6 +476,221 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
     const { preview } = present(draft, rows, { ...emptyEdits(), removedPhotos: [taken] })
     expect(preview.endpapers!.tiles).not.toContain(taken)
     expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
+  })
+})
+
+describe('presentBookPages, the plain guest book (spec 53, P7)', () => {
+  const guestbook = (style: 'classique' | 'gazette', choice?: 'cards') => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+    const ids = ['m1', 'm2'] as GuestbookEntryId[]
+    const plan = {
+      ...draft.plan,
+      pages: [
+        ...draft.plan.pages.filter((p) => p.messageIds === undefined),
+        { id: 'q', template: 'quote' as const, slots: [], messageIds: [ids[0]!] },
+        { id: 'm', template: 'messages' as const, slots: [], messageIds: ids },
+      ],
+    }
+    const options = choice === undefined ? draft.options : { ...draft.options, guestbook: choice }
+    const { facts } = present(draft, input.photos, null)
+    const messages = new Map(ids.map((id) => [id, { text: 'Santé !', guestId: null }]))
+    return presentBookPages(
+      plan,
+      { ...facts, options, messages },
+      { names: new Map(), prompts: new Map(), edits: null },
+      new FakeBookTextMeasurer(),
+    ).pages.slice(-2)
+  }
+
+  it('lays out the messages and the quote of a plain book', () => {
+    const [quote, messages] = guestbook('classique')
+
+    expect(quote!.guestbookPlain?.items).toHaveLength(1)
+    expect(messages!.guestbookPlain?.items).toHaveLength(2)
+    expect(messages!.guestbookPlain?.heading).not.toBeNull()
+  })
+
+  it('leaves La Gazette and the chosen objects as they were', () => {
+    for (const pages of [guestbook('gazette'), guestbook('classique', 'cards')]) {
+      expect(pages.map((page) => page.guestbookPlain)).toEqual([undefined, undefined])
+    }
+  })
+})
+
+describe('presentBookPages, the photograph of a message alone on its page (spec 53, P7)', () => {
+  const alone = (options: { showAuthors?: boolean; named?: boolean } = {}) => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false })
+    const rows = input.photos
+    const owner = rows.find((row) => row.guestId !== null)!.guestId!
+    const id = 'm1' as GuestbookEntryId
+    const plan = {
+      ...draft.plan,
+      pages: [
+        ...draft.plan.pages,
+        { id: 'm', template: 'messages' as const, slots: [], messageIds: [id] },
+      ],
+    }
+    const { facts } = present(draft, rows, null)
+    const page = presentBookPages(
+      plan,
+      {
+        ...facts,
+        options: { ...draft.options, showAuthors: options.showAuthors ?? true },
+        messages: new Map([[id, { text: 'Santé !', guestId: owner }]]),
+      },
+      {
+        names: new Map(options.named === false ? [] : [[owner, 'Mamie Jo']]),
+        prompts: new Map(),
+        edits: null,
+      },
+      new FakeBookTextMeasurer(),
+    ).pages.at(-1)!
+    return { page, rows, owner }
+  }
+
+  it('shows a photograph of the same guest and names it', () => {
+    const { page, rows, owner } = alone()
+
+    expect(rows.find((row) => row.id === page.messagePhoto!.id)!.guestId).toBe(owner)
+    expect(page.guestbookPlain!.photo!.captionText).toContain('Une photo de Mamie Jo, ')
+  })
+
+  it('shows none when the names are hidden or the guest has none', () => {
+    for (const { page } of [alone({ showAuthors: false }), alone({ named: false })]) {
+      expect(page.messagePhoto).toBeUndefined()
+      expect(page.guestbookPlain!.photo).toBeNull()
+    }
+  })
+})
+
+describe('presentBookPages, the number at the foot of a page (spec 53, P6)', () => {
+  it('gives each numbered page the number the contents page would print, with the hour on its line', () => {
+    const { draft, input } = draftCase(3, 'classique', {
+      includeGuestbook: false,
+      hourFooter: true,
+    })
+    const { preview } = present(draft, input.photos, emptyEdits())
+    let number = 1
+    let both = 0
+    for (const page of preview.pages) {
+      if (page.folio !== null) {
+        expect(page.folio.number).toBe(String(number))
+        if (page.hourFoot !== null) {
+          expect(page.hourFoot.box.y).toBe(page.folio.box.y)
+          // The name's box leaves the hour its end of the line.
+          const [name, hour] = [page.folio.box, page.hourFoot.box]
+          expect(Math.min(name.x + name.w, hour.x + hour.w)).toBeLessThanOrEqual(
+            Math.max(name.x, hour.x),
+          )
+          both += 1
+        }
+      }
+      number += page.span
+    }
+    expect(both).toBeGreaterThan(0)
+    expect(preview.pages.filter((page) => page.folio !== null).length).toBeGreaterThan(0)
+    expect(preview.pages.find((page) => page.template === 'title')!.folio).toBeNull()
+  })
+})
+
+describe('presentBookPages, what the preview shares with the PDF (spec 53, P3)', () => {
+  const presented = (style: 'souvenir' | 'classique' | 'gazette') => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+    const chapters = draft.plan.chapters.map((c) =>
+      c.index === 0 ? { ...c, programmeMomentId: 'aaaaaaaa' } : c,
+    )
+    const { facts } = present(draft, input.photos, null)
+    return presentBookPages(
+      { ...draft.plan, chapters },
+      { ...facts, programme: new Map([['aaaaaaaa', { label: 'Le dîner', place: 'La grange' }]]) },
+      { names: new Map(), prompts: new Map(), edits: null },
+      new FakeBookTextMeasurer(),
+    )
+  }
+
+  it('gives the Souvenir pages the tone of the kraft paper the PDF tiles, and no other style', () => {
+    expect(presented('souvenir').colours.paper).toBe('#c0a77f')
+    expect(presented('classique').colours.paper).not.toBe('#c0a77f')
+  })
+
+  it('says which pages write first names only: the favourites page', () => {
+    const pages = presented('classique').pages
+    expect(pages.filter((p) => p.namesOnly === true).map((p) => p.template)).toEqual(
+      pages.filter((p) => p.template === 'favourites').map((p) => p.template),
+    )
+    expect(pages.some((p) => p.namesOnly === true)).toBe(true)
+  })
+
+  it('leaves the place out of the line under a section of the Gazette front page', () => {
+    const chapter = presented('gazette').chapters[0]!
+    expect(chapter.subtitle).toContain('La grange')
+    expect(chapter.gridSubtitle).not.toContain('La grange')
+    expect(chapter.gridSubtitle).not.toBe('')
+  })
+})
+
+describe('presentBookPages: the point of a crop (spec 53, P2)', () => {
+  const RAW = { x: 0.9, y: 0.9 }
+  const TEMPERED = { x: 0.7, y: 0.5 }
+
+  const shown = (style: BookStyle, edits: BookEdits | null = null) => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false, endpapers: 'mosaic' })
+    const autoFocals = new Map(input.photos.map((row) => [row.id, RAW]))
+    const { facts } = present(draft, input.photos, null)
+    return presentBookPages(
+      draft.plan,
+      { ...facts, autoFocals },
+      { names: new Map(), prompts: new Map(), edits },
+      new FakeBookTextMeasurer(),
+    )
+  }
+  const slots = (preview: ReturnType<typeof shown>) => preview.pages.flatMap((page) => page.slots)
+
+  it('sends the automatic point apart from the host’s, tempered, to every slot that crops', () => {
+    const magazine = slots(shown('magazine'))
+    expect(magazine.length).toBeGreaterThan(0)
+    for (const slot of magazine) {
+      expect(slot.focal).toBeNull()
+      expect(slot.autoFocal).toEqual(slot.contain ? null : TEMPERED)
+    }
+    expect(magazine.some((slot) => !slot.contain)).toBe(true)
+  })
+
+  it('sends none to a mounted print, which is held whole', () => {
+    const souvenir = shown('souvenir')
+    expect(
+      souvenir.pages
+        .filter((page) => page.template !== 'wide' && page.template !== 'contactSheet')
+        .flatMap((page) => page.slots)
+        .every((slot) => slot.autoFocal === null),
+    ).toBe(true)
+  })
+
+  it('sends the cover both points, and each mosaic photograph the one it is cropped on', () => {
+    const plain = shown('classique')
+    const cover = plain.cover.photo.id
+    const hosted = shown('classique', { ...emptyEdits(), focal: { [cover]: { x: 0.1, y: 0.2 } } })
+
+    expect(plain.cover.focal).toBeNull()
+    expect(plain.cover.autoFocal).toEqual(TEMPERED)
+    expect(hosted.cover.focal).toEqual({ x: 0.1, y: 0.2 })
+    const tiles = hosted.endpapers!.tiles
+    expect(tiles.length).toBeGreaterThan(0)
+    expect(hosted.endpapers!.tileCrops).toHaveLength(tiles.length)
+    for (const [index, id] of tiles.entries()) {
+      expect(hosted.endpapers!.tileCrops[index]!.focal).toEqual(
+        id === cover ? { x: 0.1, y: 0.2 } : TEMPERED,
+      )
+      expect(hosted.endpapers!.tileCrops[index]!.width).toBeGreaterThan(0)
+    }
+  })
+
+  it('leaves every point out for photographs that have none', () => {
+    const { draft, input } = draftCase(3, 'magazine', { includeGuestbook: false })
+    const { preview } = present(draft, input.photos, null)
+
+    expect(slots(preview).every((slot) => slot.autoFocal === null)).toBe(true)
+    expect(preview.cover.autoFocal).toBeNull()
   })
 })
 

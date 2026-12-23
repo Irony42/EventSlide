@@ -9,6 +9,7 @@ import {
   framedStyle,
   ptPct,
   type SlotCaption,
+  aimFor,
 } from './bookGeometry'
 import { ThankedNames } from './BookEnding'
 import styles from './BookPageView.module.css'
@@ -177,7 +178,12 @@ export function RisoCover({
   return (
     <>
       <RisoFilters />
-      <ToneImage url={photoUrl} box={mm(0, 0, 210, 118)} fit={false} />
+      <ToneImage
+        url={photoUrl}
+        box={mm(0, 0, 210, 118)}
+        fit={false}
+        aim={aimStyle(preview.cover.photo, mm(0, 0, 210, 118), 1, aimFor(preview.cover))}
+      />
       <Disc box={mm(146, -14, 76, 76)} light={light} />
       <DoubledTitle text={preview.cover.title} box={mm(14, 124, 182, 56)} big={52} small={28} />
       <p

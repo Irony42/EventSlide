@@ -6,7 +6,8 @@ export interface BookInspectorProps {
   /** The panel the host reads and acts in. Shut, it takes no room and the book keeps the whole width. */
   readonly open: boolean
   /** Which tab it answers (the tabs' `aria-controls` point at it). */
-  readonly labelledBy: string
+  /** `null` when there are no tabs to answer (a validated book): a plain panel. */
+  readonly labelledBy: string | null
   readonly panelRef?: Ref<HTMLDivElement>
   readonly onFocusCapture?: (event: { target: EventTarget }) => void
   readonly className?: string | undefined
@@ -32,9 +33,9 @@ export function BookInspector({
       className={cx(styles['inspector'], open && styles['open'], className)}
       hidden={!open}
       onFocusCapture={onFocusCapture}
-      role="tabpanel"
       id="book-panel"
-      aria-labelledby={labelledBy}
+      data-book-side
+      {...(labelledBy === null ? {} : { role: 'tabpanel', 'aria-labelledby': labelledBy })}
     >
       {children}
     </div>

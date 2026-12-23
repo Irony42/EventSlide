@@ -1,9 +1,10 @@
+import type { AutoFocal } from '../photos/autoFocal'
 import type { BookFocal } from './bookDraft'
 
 /**
  * Spec 47, 4.10: the crop of a photograph the host aimed. The region a box takes is the largest one of the box's shape that
  * fits in the image, shrunk by the zoom (1 to 3, absent = 1), centred as near the focal point as the image allows (never past
- * its edge): the frame never leaves the photograph. Without a point the book keeps its own crop (`attention`). The PDF extracts
+ * its edge): the frame never leaves the photograph. Without a point of the host's the book crops around the photograph's automatic point (`usedFocal`). The PDF extracts
  * this region; the browser shows the same one (`focalObjectPosition` at zoom 1, a scale and clip of it zoomed, mirrored in
  * `web/src/features/admin/book/bookGeometry.ts` and held equal by a contract test).
  */
@@ -85,3 +86,28 @@ export const extractRect = (image: PixelSize, boxAspect: number, focal: BookFoca
     height,
   }
 }
+
+/** The centre: what a photograph with no point is cropped around. */
+export const CENTRE_FOCAL: BookFocal = { x: 0.5, y: 0.5 }
+
+/**
+ * The stored automatic point as the book uses it (spec 53, P2). The raw point is often the brightest patch (the floor
+ * under a dancer, the glasses under a bottle) and would cut heads off: it is followed only half way from the centre, and
+ * never **below** the middle of the photograph.
+ */
+export const temperedFocal = (auto: AutoFocal): BookFocal => ({
+  x: 0.5 + (auto.x - 0.5) / 2,
+  y: 0.5 + Math.min(0, auto.y - 0.5) / 2,
+})
+
+/**
+ * The point a photograph is cropped around, the same in the preview and the PDF: the host's, else the automatic one, else
+ * none (the centre). A photograph held whole (`contained`: a mount, a polaroid, a lone page) is never recropped by the
+ * automatic point, only by the host's.
+ */
+export const usedFocal = (
+  host: BookFocal | null | undefined,
+  auto: AutoFocal | null | undefined,
+  contained: boolean,
+): BookFocal | null =>
+  host ?? (contained || auto === null || auto === undefined ? null : temperedFocal(auto))

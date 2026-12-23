@@ -1,3 +1,4 @@
+import { folioLine, folioSize } from '../../../domain/book/bookFolio'
 import { describe, expect, it } from 'vitest'
 import { EVENT_LANGUAGES } from '../../../domain/events/eventLanguage'
 import { curveViewOf, } from '../../../domain/book/bookCurve'
@@ -104,7 +105,9 @@ describe.each(BOOK_STYLES)('%s: the hour in the foot', (style) => {
       options: { style, hourFooter: true, includeGuestbook: false },
     })
     const pages = await drawAll(input, { strict: true })
-    const footY = (HOUR_FOOT_BOX.y / 100) * TRIM_PT
+    // Spec 53, P6: on a numbered page the hour is on the folio's line, else where it always was.
+    const folioBox = folioLine(folioSize(BOOK_STYLE_DEFS[style]))
+    const boxes = [folioBox, HOUR_FOOT_BOX]
     let seen = 0
     for (const drawn of pages) {
       const foot = drawn.trace.filter((t) => t.text === '21:47')
@@ -112,11 +115,16 @@ describe.each(BOOK_STYLES)('%s: the hour in the foot', (style) => {
       seen += 1
       expect(foot).toHaveLength(1)
       expect(foot[0]!.size).toBeGreaterThanOrEqual(BOOK_STYLE_DEFS[style].minBodySize)
-      expect(foot[0]!.y).toBeCloseTo(footY, 0)
+      const box = boxes.find(
+        (b) => foot[0]!.y >= (b.y / 100) * TRIM_PT - 0.5 && foot[0]!.y + foot[0]!.h <= ((b.y + b.h) / 100) * TRIM_PT + 0.5,
+      )
+      expect(box, drawn.name).toBeDefined()
+      const footY = (box!.y / 100) * TRIM_PT
       // nothing else of the page runs down into it
       for (const other of drawn.trace) {
-        if (other === foot[0]) continue
-        expect(other.y + other.h, `${drawn.name}: ${other.text}`).toBeLessThanOrEqual(footY + 0.5)
+        // The number and the name of the page share the line.
+        if (other === foot[0] || (box === folioBox && other.y >= footY - 0.5)) continue
+        expect(other.y + other.h, `${drawn.name}: ${other.text}`).toBeLessThanOrEqual(foot[0]!.y + 0.5)
       }
       expect(drawn.name).not.toMatch(/:(wide|chapter|favourites|timeline|messages|title)/)
     }

@@ -37,9 +37,11 @@ import type {
   BookDraftDto,
   BookPreviewClosingDto,
   BookPreviewDto,
+  BookPreviewGuestbookPlainDto,
   BookPreviewGazetteDto,
   BookPreviewRisoDto,
   BookPreviewCurveDto,
+  BookPreviewFolioDto,
   BookPreviewHourFootDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
@@ -274,6 +276,8 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     selectedCount: book.selectedCount,
     version: book.version,
     fromDraftRevision: book.fromDraftRevision,
+    publishedSince: state.publishedSince,
+    messagesSince: state.messagesSince,
     ...(book.status === 'done' && book.byteSize !== null
       ? {
           files: {
@@ -331,6 +335,7 @@ export const toBookPreviewDto = (
           flat: preview.endpapers.flat,
           ink: preview.endpapers.ink,
           tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
+          tileCrops: preview.endpapers.tileCrops,
         },
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
   closing:
@@ -340,10 +345,17 @@ export const toBookPreviewDto = (
           ...preview.closing,
           photo: toBookPreviewPhotoDto(slug, preview.closing.photo, draft),
         } satisfies BookPreviewClosingDto),
-  pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
+  pages: preview.pages.map(({ id, messagePhoto, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,
+    ...(messagePhoto === undefined
+      ? {}
+      : { messagePhoto: toBookPreviewPhotoDto(slug, messagePhoto, draft) }),
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
+    folio: page.folio satisfies BookPreviewFolioDto | null,
+    ...(page.guestbookPlain === undefined
+      ? {}
+      : { guestbookPlain: page.guestbookPlain satisfies BookPreviewGuestbookPlainDto }),
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   })),
   ...(draft ? { fits, textOrigins } : {}),

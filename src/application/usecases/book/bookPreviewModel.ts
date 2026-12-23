@@ -1,10 +1,12 @@
 import type { BookFocal } from '../../../domain/book/bookDraft'
+import type { Folio } from '../../../domain/book/bookFolio'
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
 import type { Endpapers } from '../../../domain/book/bookEndpapers'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import type { ContentsEntry } from '../../../domain/book/bookContents'
 import type { GuestbookObject, GuestbookPlace } from '../../../domain/book/bookGuestbook'
+import type { GuestbookPlainLayout } from '../../../domain/book/bookGuestbookPlain'
 import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import type { BookFits } from '../../../domain/book/bookProof'
 import type { BookColours, BookStyleDef } from '../../../domain/book/bookStyles'
@@ -40,6 +42,15 @@ export interface BookPreviewPhoto {
   readonly selectionNumber: number
 }
 
+/** The endpapers, with the crop of each mosaic photograph (spec 53, P2), in the order of `tiles`. */
+export type PreviewEndpapers = Endpapers & {
+  readonly tileCrops: readonly {
+    readonly width: number
+    readonly height: number
+    readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  }[]
+}
+
 /** A box on the page, in percent of the cut page (of a double page for a `wide` photograph). */
 export interface PreviewBox {
   readonly x: number
@@ -56,16 +67,25 @@ export interface BookPreviewPage {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhoto[]
+  /** The page writes first names only under its photographs: no caption, mission or hearts. */
+  readonly namesOnly?: boolean
   /** Spec 49, PR 5: the hour in the foot of this page (the host asked for it, and the page is one that carries it), or `null`. */
   readonly hourFoot: HourFoot | null
+  /** Spec 53, P6: the number of the page and the name of its part of the book; `null` on a page that carries none. */
+  readonly folio: Folio | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly (PreviewBox & {
     readonly contain: boolean
     readonly hero: boolean
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
-    /** The centre of the crop the host chose (0 to 1), `null` for the book's own (`attention`). */
+    /** The centre of the crop the host chose (0 to 1); `null`: the photograph's `autoFocal`, then the centre. */
     readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    /**
+     * Spec 53, P2: the point to crop around when `focal` is `null`; `null`: the centre, or a slot that holds its
+     * photograph whole. Apart from `focal`, so the crop dialog never takes it for the host's choice.
+     */
+    readonly autoFocal: { readonly x: number; readonly y: number } | null
   })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
@@ -74,6 +94,10 @@ export interface BookPreviewPage {
   readonly firstMessages: boolean
   /** Spec 49: where each message of the page sits when the guest book is an object (postcards, cards...); absent for the plain and Gazette looks. */
   readonly guestbookPlaces?: readonly GuestbookPlace[]
+  /** Spec 53, P7: the layout of a `messages` or `quote` page of the plain look, which both drawings follow. */
+  readonly guestbookPlain?: GuestbookPlainLayout
+  /** The photograph `guestbookPlain.photo` places. */
+  readonly messagePhoto?: BookPreviewPhoto
   /** A `contactSheet`: the views circled in pencil (ids), and the words of its header. */
   readonly circled: readonly PhotoId[]
   readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
@@ -180,11 +204,15 @@ export interface BookPreview {
   }
   readonly language: EventLanguage
   /** Spec 49: the endpapers the book asked for, `null` when none. */
-  readonly endpapers: Endpapers | null
+  readonly endpapers: PreviewEndpapers | null
   readonly cover: {
     readonly title: string
     readonly subtitle: string
     readonly photo: BookPreviewPhoto
+    /** The host's crop of the cover photograph, `null` when they set none. */
+    readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    /** Spec 53, P2: the point a cover that crops its photograph uses when `focal` is `null`. */
+    readonly autoFocal: { readonly x: number; readonly y: number } | null
   }
   /** The plan's pages in order; the screen book adds the cover before and an inside cover. */
   readonly pages: readonly BookPreviewPage[]
@@ -203,6 +231,8 @@ export interface BookPreview {
     readonly firstPage: number
     /** La Gazette's brief of the section: its short paragraphs, which the page sets in three columns. */
     readonly brief: readonly string[]
+    /** La Gazette's front page: the section's hours and count, without a moment's place (`''` in other styles). */
+    readonly gridSubtitle?: string
     /** "Series 2" and "12 stickers stuck in this series" (Collection's opener). */
     readonly series: string
     readonly stickers: string

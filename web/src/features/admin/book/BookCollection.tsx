@@ -227,7 +227,14 @@ export function FlatCover({
       </p>
       <StickerPhoto
         photo={cover.photo}
-        slot={{ x: MM(78), y: MM(84), w: MM(112), h: MM(92), caption: NO_SLOT_CAPTION }}
+        slot={{
+          x: MM(78),
+          y: MM(84),
+          w: MM(112),
+          h: MM(92),
+          caption: NO_SLOT_CAPTION,
+          focal: cover.focal ?? null,
+        }}
         url={photoUrl}
         hero
         loved={false}

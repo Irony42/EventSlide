@@ -1,3 +1,4 @@
+import { aimFor, aimStyle } from './bookGeometry'
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto } from '../../../lib/api/dto'
@@ -62,7 +63,10 @@ export function TypeBigCover({
       <Hairline x={14} y={168} w={28} accent />
       <img
         className={cx(styles['photo'], styles['outlined'])}
-        style={boxVars(mm(140, 146, 56, 37.3))}
+        style={{
+          ...boxVars(mm(140, 146, 56, 37.3)),
+          ...aimStyle(cover.photo, mm(140, 146, 56, 37.3), 1, aimFor(cover)),
+        }}
         src={photoUrl}
         alt=""
         loading="lazy"

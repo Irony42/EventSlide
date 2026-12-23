@@ -268,15 +268,13 @@
     white-space: nowrap;
   }
 
+  /* Never cut: a row too short for them wraps them, none slides out of sight. */
   .tabs {
     order: 3;
     flex: 1;
-    flex-wrap: nowrap;
     align-self: stretch;
     align-items: flex-end;
     min-inline-size: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
     border-block-end: 0;
   }
 
@@ -397,6 +395,14 @@
 
   .body {
     grid-row: 4;
+  }
+}
+
+/* Under 100 rem of page the four tabs do not fit between the title and the two actions (German needs 34 rem of
+   them): they take a row of their own. */
+@container book (min-width: 40.0625rem) and (max-width: 100rem) {
+  .top {
+    flex-wrap: wrap;
   }
 
   .tabs {
@@ -569,6 +575,10 @@
   .tab {
     padding-inline: var(--space-2);
   }
+}
+
+.tabs[hidden] {
+  display: none;
 }
 
 /* The full-screen editor is up: the page's own editor stays mounted under it, out of sight. */

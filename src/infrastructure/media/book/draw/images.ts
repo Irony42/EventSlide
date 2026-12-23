@@ -1,5 +1,6 @@
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { pixelsFor, prepareContain, prepareCover, reduce, type Prepared } from '../bookImages'
+import { usedFocal } from '../../../../domain/book/bookFocal'
 import { printSourceFor } from '../../../../domain/book/bookPrint'
 import { type Finish, liftFor, NO_FINISH } from '../../../../domain/book/bookRetouch'
 import { MM, type DrawContext, type Rect } from './context'
@@ -33,10 +34,16 @@ export const imageFor = async (
   /** The aspect (width over height) of the whole slot, which the crop dialog frames; a contained print needs it to apply a crop. */
   slotAspect: number | null = null,
 ): Promise<Prepared> => {
-  // The crop the host aimed (spec 47, 4.10) is part of what was prepared: two crops of one photograph are two images.
-  // A contained print is cropped too (what the host framed is the print); without the slot's shape there is no frame to apply.
+  // The crop (spec 47, 4.10; spec 53, P2) is part of what was prepared: two crops of one photograph are two images.
+  // A contained print is never recropped by the automatic point; the host's crop applies to it (what they framed is the
+  // print), and without the slot's shape there is no frame to apply.
   const aimed = ctx.input.host?.focal[id] ?? null
-  const focal = fit === 'cover' || slotAspect !== null ? aimed : null
+  const focal =
+    fit === 'cover'
+      ? usedFocal(aimed, ctx.input.autoFocal?.[id], false)
+      : slotAspect !== null
+        ? aimed
+        : null
   const key =
     keyOf(id, rect, fit) +
     (focal === null
