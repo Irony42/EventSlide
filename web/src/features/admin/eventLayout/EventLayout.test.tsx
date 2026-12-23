@@ -386,10 +386,37 @@ describe('EventPage', () => {
 
   it('puts the evening date and how far it is in the header of the home page', async () => {
     const startsAt = new Date(Date.now() + 5 * 86_400_000).toISOString()
-    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ startsAt })) }))
+    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ startsAt, status: 'draft' })) }))
 
     expect(await screen.findByTestId('event-start')).toHaveTextContent(fr.preparation.daysUntil(5))
   })
+
+  it.each(['live', 'closed', 'archived'] as const)(
+    'counts no days down to an evening that is %s: the countdown is a draft’s',
+    async (status) => {
+      const startsAt = new Date(Date.now() + 5 * 86_400_000).toISOString()
+      renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ startsAt, status })) }))
+
+      await screen.findByRole('heading', { level: 1, name: 'Camille & Sacha' })
+      expect(screen.queryByTestId('event-start')).toBeNull()
+    },
+  )
+
+  it.each(['draft', 'closed', 'archived'] as const)(
+    'announces no end of the opening time for an evening that is %s',
+    async (status) => {
+      const liveWindowEnd = '2026-06-23T18:00:00.000Z'
+      for (const route of ['', '/album']) {
+        const view = renderPage(
+          fakeApi({ getEvent: vi.fn(async () => anEventDto({ liveWindowEnd, status })) }),
+          route,
+        )
+        await screen.findByRole('progressbar', { name: fr.admin.storageLabel })
+        expect(screen.queryByText(/L’évènement se termine/)).toBeNull()
+        view.unmount()
+      }
+    },
+  )
 
   it('says nothing of a date the event does not have', async () => {
     renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ startsAt: null })) }))

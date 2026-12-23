@@ -141,6 +141,16 @@ describe('ModerationPage, messages tab', () => {
     expect(title.parentElement).not.toHaveTextContent('automatiquement')
   })
 
+  it('keeps the empty list on screen when the selected filter is pressed again', async () => {
+    renderConsole(apiWith([]))
+    await openMessages()
+    await screen.findByRole('heading', { name: fr.moderation.messagesEmpty })
+
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.filterPending }))
+
+    expect(screen.getByRole('heading', { name: fr.moderation.messagesEmpty })).toBeVisible()
+  })
+
   it('shows the whole book of an archived event, read only (spec 54)', async () => {
     renderConsole(
       apiWith(
@@ -171,6 +181,55 @@ describe('ModerationPage, messages tab', () => {
     )
     expect(text).toHaveAttribute('translate', 'no')
     expect(text.querySelector('img')).toBeNull()
+  })
+
+  describe('the id the operator’s take-down asks for', () => {
+    const id = '8c15178b-99c3-4f9a-a799-1602f91850ef'
+    const cardWith = async (status: 'published' | 'pending') => {
+      const messages = apiWith([aMessage({ id, status })])
+      renderConsole(messages, '?vue=messages')
+      await screen.findByText(
+        status === 'pending' ? 'Bravo les mariés' : fr.moderation.messagesEmpty,
+      )
+      const filters = within(screen.getByRole('tabpanel'))
+      await userEvent.click(filters.getByRole('button', { name: fr.moderation.filterAll }))
+      const card = (await screen.findByText('Bravo les mariés')).closest('li') as HTMLElement
+      return within(card)
+    }
+    const copyName = new RegExp(fr.guestbookHost.copyId)
+
+    it('is copied from a published message, without being written on it', async () => {
+      const user = userEvent.setup()
+      const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      await user.click((await cardWith('published')).getByRole('button', { name: copyName }))
+      expect(write).toHaveBeenCalledWith(id)
+      expect(await screen.findByText(fr.guestbookHost.idCopied)).toBeVisible()
+      expect(document.body.textContent).not.toContain(id)
+    })
+
+    it('is spelled out when the browser refuses the copy', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('refused'))
+      await user.click((await cardWith('published')).getByRole('button', { name: copyName }))
+      expect(await screen.findByText(fr.guestbookHost.copyFailed(id))).toBeVisible()
+    })
+
+    it('is not offered on a message the room has not seen', async () => {
+      expect((await cardWith('pending')).queryByRole('button', { name: copyName })).toBeNull()
+    })
+  })
+
+  it('writes no technical id on a message card', async () => {
+    renderConsole(
+      apiWith([aMessage({ id: '8c15178b-99c3-4f9a-a799-1602f91850ef' })]),
+      '?vue=messages',
+    )
+
+    const card = (await screen.findByText('Bravo les mariés')).closest('li')
+    expect(card?.textContent).not.toContain('8c15178b')
+    for (const button of within(card as HTMLElement).getAllByRole('button')) {
+      expect(button.getAttribute('aria-label') ?? '').not.toContain('8c15178b')
+    }
   })
 
   it('offers the decisions the server allows and nothing else', async () => {

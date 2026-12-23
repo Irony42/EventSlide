@@ -22,6 +22,10 @@ export interface GuestbookMessagesProps {
   readonly selection: QueueSelection
   /** False when the event is archived: the messages are read, not decided on. */
   readonly canDecide: boolean
+  /** The event publishes on arrival: a new message never reaches the waiting list. */
+  readonly publishedOnArrival?: boolean
+  /** An archived event takes no message any more: an empty list then promises none. */
+  readonly archived?: boolean
   /** The reveal is on for this evening: a secret voice opens with it (spec 25 section 7). */
   readonly opensWithReveal?: boolean
   readonly onDecide: (entryId: string, decision: ModerationDecision) => void
@@ -37,6 +41,8 @@ export function GuestbookMessages({
   guestbook,
   selection,
   canDecide,
+  publishedOnArrival = false,
+  archived = false,
   opensWithReveal = false,
   onDecide,
 }: GuestbookMessagesProps) {
@@ -97,12 +103,16 @@ export function GuestbookMessages({
         <EmptyState
           as="h2"
           title={unfiltered ? t.moderation.messagesEmpty : t.moderation.emptyFiltered}
-          // An archived book gets no new message: nothing « arrives here » any more.
-          {...(unfiltered
-            ? canDecide
-              ? { description: t.moderation.messagesEmptyHint }
-              : {}
-            : { description: t.moderation.emptyFilteredHint })}
+          {...(!unfiltered
+            ? { description: t.moderation.emptyFilteredHint }
+            : archived
+              ? {}
+              : {
+                  description:
+                    publishedOnArrival && filter === 'pending'
+                      ? t.moderation.messagesEmptyHintAuto
+                      : t.moderation.messagesEmptyHint,
+                })}
         />
       </div>
     )
@@ -142,14 +152,17 @@ export function GuestbookMessages({
                 <span translate={item.authorName === null ? undefined : 'no'}>{author}</span>
                 <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                 <Badge tone={GUESTBOOK_STATUS_TONE[item.status]}>{statusLabel(item.status)}</Badge>
-                <button
-                  type="button"
-                  className={styles['id']}
-                  onClick={() => copyId(item.id)}
-                  aria-label={`${t.guestbookHost.copyId}: ${item.id}`}
-                >
-                  {item.id}
-                </button>
+                {/* What the operator's take-down asks for: only a message the room can see is reported. */}
+                {item.status === 'published' ? (
+                  <button
+                    type="button"
+                    className={styles['copyId']}
+                    onClick={() => copyId(item.id)}
+                    aria-label={`${t.guestbookHost.copyId}: ${author}`}
+                  >
+                    {t.guestbookHost.copyId}
+                  </button>
+                ) : null}
               </p>
               {canDecide ? (
                 <div className={styles['actions']}>

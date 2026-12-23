@@ -32,7 +32,7 @@ export const nl: UiText = {
   join: {
     title: 'Deelnemen aan het feest',
     codeLabel: 'Feestcode',
-    codeHint: 'Zes tekens, te vinden op het kaartje of bij de QR-code.',
+    codeHint: 'De code op het kaartje of op het scherm.',
     nameLabel: 'Je voornaam',
     nameHint: 'Je naam staat onder je foto’s. Je mag dit veld ook leeg laten.',
     submit: 'Deelnemen',
@@ -533,6 +533,13 @@ export const nl: UiText = {
       }),
     empty: 'Er is op dit moment niets goed te keuren.',
     emptyHint: 'Nieuwe foto’s komen hier vanzelf binnen.',
+    introAuto: 'Foto’s gaan rechtstreeks naar het scherm.',
+    introAutoHeld: 'Zonder goedkeuring: bij de onthulling in beeld.',
+    introAutoMessages: 'Berichten worden gepubliceerd zonder op je goedkeuring te wachten.',
+    modeSettingLink: 'Instellen',
+    modeSettingName: 'Moderatie instellen',
+    emptyHintAuto:
+      'Nieuwe foto’s worden zonder goedkeuring gepubliceerd: je vindt ze onder “Op het scherm”.',
     publish: 'Goedkeuren',
     reject: 'Afwijzen',
     hide: 'Van het scherm halen',
@@ -671,6 +678,8 @@ export const nl: UiText = {
       }),
     messagesEmpty: 'Er zijn op dit moment geen berichten goed te keuren.',
     messagesEmptyHint: 'De berichten van je gasten komen hier vanzelf binnen.',
+    messagesEmptyHintAuto:
+      'Nieuwe berichten worden zonder goedkeuring gepubliceerd: je vindt ze onder “Op het scherm”.',
     messagePublished: (author: string) => `Bericht van ${author} goedgekeurd.`,
     messageRejected: (author: string) => `Bericht van ${author} afgewezen.`,
     messageHidden: (author: string) => `Bericht van ${author} van het scherm gehaald.`,
@@ -1290,6 +1299,9 @@ export const nl: UiText = {
     templateNone: 'Geen sjabloon',
     templateNoneSummary:
       'Standaardinstellingen: elke foto wordt eerst goedgekeurd, onbeperkt bewaard.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Standaardinstellingen: elke foto wordt eerst goedgekeurd, automatisch verwijderd ${retention}, het maximum van je omgeving.`,
+    templateRetentionCapNote: 'het maximum van je omgeving',
     templateChanges: 'Dit sjabloon stelt in:',
     templatePreviewSample: 'Jouw evenement',
     templateClipsOn: 'Video’s toegestaan',
@@ -2265,7 +2277,7 @@ export const nl: UiText = {
     statusHidden: 'Van het scherm gehaald',
     copyId: 'Id kopiëren',
     idCopied: 'Id gekopieerd.',
-    copyFailed: 'Kopiëren lukt niet: selecteer de id met de hand.',
+    copyFailed: (id: string) => `Kopiëren lukt niet. Id: ${id}`,
   },
 
   guestbookVoiceHost: {
@@ -4508,8 +4520,18 @@ export const nl: UiText = {
     text: 'Tekst van de mededeling',
     textCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Ideeën',
-    ideas: ['Taart', 'Toespraken', 'Openingsdans', 'Buffet geopend', 'Laatste nummer'],
-    ideasDiscreet: ['Het buffet is open', 'De photobooth wacht op je', 'Laatste ronde aan de bar'],
+    ideas: [
+      { label: 'Taart', text: 'Het is tijd voor de taart!' },
+      { label: 'Toespraken', text: 'Tijd voor de toespraken!' },
+      { label: 'Openingsdans', text: 'Het is tijd voor de openingsdans!' },
+      { label: 'Buffet geopend', text: 'Het buffet gaat open, tast toe!' },
+      { label: 'Laatste nummer', text: 'Hier is het laatste nummer van de avond!' },
+    ],
+    ideasDiscreet: [
+      { label: 'Buffet', text: 'Het buffet is open' },
+      { label: 'Photobooth', text: 'De photobooth wacht op je' },
+      { label: 'Bar', text: 'Laatste ronde aan de bar' },
+    ],
     time: 'Tijdstip',
     timeHint: 'Laat leeg om “Nu starten” te gebruiken.',
     resolvedToday: (time: string, lead: string) => `Vandaag ${time}, over ${lead}`,
@@ -5739,6 +5761,7 @@ export const nl: UiText = {
       sending: 'Bezig met versturen…',
       sent: 'Foto verstuurd. Kijk naar het scherm van wie de test organiseert: je mag deze pagina sluiten.',
       joining: 'Test wordt geopend…',
+      noLink: 'Scan voor de test met deze telefoon de QR-code op de testpagina.',
       retry: 'Opnieuw proberen',
     },
   },

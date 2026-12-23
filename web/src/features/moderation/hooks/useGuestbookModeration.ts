@@ -326,7 +326,12 @@ export const useGuestbookModeration = (
     }
   }, [api, slug, toast, text, beginBusy, endBusy])
 
+  // A ref, so that `setFilter` keeps one identity whatever is selected.
+  const filterRef = useRef(filter)
   const setFilter = useCallback((next: GuestbookFilter) => {
+    // Pressing the filter already selected reads nothing again: it must not leave a spinner behind.
+    if (next === filterRef.current) return
+    filterRef.current = next
     undoRef.current = null
     setCanUndo(false)
     setLoading(true)

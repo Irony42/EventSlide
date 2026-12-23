@@ -12,16 +12,17 @@ import { useToast } from '../../design-system/components/useToast'
 import { messageForError, type UiText } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useEventStream, type StreamSignal } from '../../lib/realtime/useEventStream'
-import { useLoader } from '../../lib/useLoader'
-import { allowsModeration } from '../../lib/eventLifecycle'
+import { allowsModeration, isAfterEvening } from '../../lib/eventLifecycle'
 import { ConsoleTabs } from './components/ConsoleTabs'
 import { panelId, tabId, type ConsoleTab } from './components/consoleTabIds'
 import { GuestbookMessages } from './components/GuestbookMessages'
 import { ModerationGrid } from './components/ModerationGrid'
+import { ModerationModeLead } from './components/ModerationModeLead'
 import { ModerationToolbar } from './components/ModerationToolbar'
 import { DeletePhotoDialog } from './components/DeletePhotoDialog'
 import { PhotoLightbox } from './components/PhotoLightbox'
 import { useArrivals } from './hooks/useArrivals'
+import { useConsoleEvent } from './hooks/useConsoleEvent'
 import { useGuestbookModeration } from './hooks/useGuestbookModeration'
 import { useModerationQueue } from './hooks/useModerationQueue'
 import { useModerationShortcuts } from './hooks/useModerationShortcuts'
@@ -65,12 +66,7 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
 
   // The guestbook is only offered when the event has one; a failed read of the event means
   // no tab rather than a console that cannot open.
-  const loadEvent = useCallback(
-    (signal: AbortSignal) =>
-      slug === undefined ? Promise.resolve(null) : api.getEvent(slug, signal),
-    [api, slug],
-  )
-  const { data: event } = useLoader(loadEvent)
+  const { event, onSignal: onEventSignal, onReconnect: onEventReconnect } = useConsoleEvent(slug)
   const guestbookEnabled = event?.settings.allowGuestbook === true
   const autoModeration = event?.settings.moderation === 'auto'
   const canDecideMessages = event !== null && allowsModeration(event.status)
@@ -114,13 +110,15 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     (signal: StreamSignal) => {
       onQueueSignal(signal)
       onGuestbookSignal(signal)
+      onEventSignal(signal)
     },
-    [onQueueSignal, onGuestbookSignal],
+    [onQueueSignal, onGuestbookSignal, onEventSignal],
   )
   const onReconnect = useCallback(() => {
     onQueueReconnect()
     onGuestbookReconnect()
-  }, [onQueueReconnect, onGuestbookReconnect])
+    onEventReconnect()
+  }, [onQueueReconnect, onGuestbookReconnect, onEventReconnect])
   const streamUrl = useMemo(
     () => (slug === undefined ? null : api.moderationStreamUrl(slug)),
     [api, slug],
@@ -355,10 +353,16 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     queue.filter === 'pending' || queue.filter === 'all'
       ? t.moderation.empty
       : t.moderation.emptyFiltered
+  // Published on arrival, a new photo never reaches the waiting list: the hint says where it goes. Once
+  // the evening is over no photo arrives at all, and no hint may promise one.
   const emptyHint =
-    queue.filter === 'pending' || queue.filter === 'all'
-      ? t.moderation.emptyHint
-      : t.moderation.emptyFilteredHint
+    queue.filter !== 'pending' && queue.filter !== 'all'
+      ? t.moderation.emptyFilteredHint
+      : event !== null && isAfterEvening(event.status)
+        ? undefined
+        : queue.filter === 'pending' && autoModeration
+          ? t.moderation.emptyHintAuto
+          : t.moderation.emptyHint
 
   if (slug === undefined) {
     return <EmptyState as="h1" title={t.shell.notFoundTitle} description={t.shell.notFoundHint} />
@@ -371,7 +375,14 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
       <HostBreadcrumb slug={slug} page="moderation" />
       <header className={styles['intro']}>
         <h1 className={styles['title']}>{t.moderation.title}</h1>
-        <p className={styles['lead']}>{t.moderation.intro}</p>
+        {/* Nothing until the event is read: a sentence about the screen depends on its settings. */}
+        {event === null ? (
+          <p className={styles['lead']}>{'\u00a0'}</p>
+        ) : autoModeration ? (
+          <ModerationModeLead event={event} tab={tab} />
+        ) : (
+          <p className={styles['lead']}>{t.moderation.intro}</p>
+        )}
         {/* The same queue, one photograph at a time, for a device the detection took for a
             laptop: a tablet, a touch screen it did not recognise. The choice is remembered. */}
         <Button variant="ghost" className={styles['otherConsole']} onClick={onSwitchView}>
@@ -442,7 +453,11 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
           // Never a bare empty grid: 1.0 showed one before the first photo arrived, which
           // is indistinguishable from a screen that failed to load — and a host with a
           // projector waiting reloads, then reboots.
-          <EmptyState as="h2" title={emptyTitle} description={emptyHint} />
+          <EmptyState
+            as="h2"
+            title={emptyTitle}
+            {...(emptyHint === undefined ? {} : { description: emptyHint })}
+          />
         ) : (
           <ModerationGrid
             photos={queue.items}
@@ -466,6 +481,8 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
             guestbook={guestbook}
             selection={messageSelection}
             canDecide={canDecideMessages}
+            publishedOnArrival={autoModeration}
+            archived={event?.status === 'archived'}
             opensWithReveal={event?.settings.reveal?.enabled === true}
             onDecide={(entryId, decision) => decideMessage(entryId, decision, false)}
           />
