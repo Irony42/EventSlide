@@ -262,7 +262,7 @@ function EventList({
       {archived.length === 0 ? null : (
         <div className={styles['archived']}>
           <Button
-            variant="ghost"
+            variant="secondary"
             aria-expanded={open}
             aria-controls={listId}
             onClick={() => setOpen((was) => !was)}
