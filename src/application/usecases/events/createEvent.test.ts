@@ -579,14 +579,54 @@ describe('createEvent', () => {
 
   // ------------------------------------------------------------- start time --
 
+  it('refuses a zone nobody has, and creates nothing', async () => {
+    const result = await createEvent({
+      ownerId: OWNER,
+      name: 'Camille & Sacha',
+      startsAt: STARTS_AT,
+      timeZone: 'Not/AZone',
+    })
+
+    expect(result.ok || result.error.code).toBe('guestInvite.badTimeZone')
+    expect(await events.findBySlug(slug('camille-sacha'))).toBeNull()
+  })
+
   it('keeps the start time the host scheduled', async () => {
     const result = await createEvent({
       ownerId: OWNER,
       name: 'Camille & Sacha',
       startsAt: STARTS_AT,
+      startTimeKnown: true,
     })
 
     expect(unwrap(result).startsAt).toEqual(STARTS_AT)
+    expect(unwrap(result).date).toMatchObject({ startTimeKnown: true, timeZone: 'Europe/Paris' })
+  })
+
+  it('keeps only the day when nothing says the hour is known, at noon in the venue’s zone', async () => {
+    const result = await createEvent({
+      ownerId: OWNER,
+      name: 'Camille & Sacha',
+      startsAt: new Date('2026-06-20T23:30:00Z'),
+      timeZone: 'America/Toronto',
+    })
+
+    expect(unwrap(result).date).toEqual({
+      startsAt: new Date('2026-06-20T16:00:00Z'),
+      startTimeKnown: false,
+      timeZone: 'America/Toronto',
+      endsAt: null,
+    })
+  })
+
+  it('counts a date given at creation as saved then, so a mistyped year erases nothing at once', async () => {
+    const past = new Date('2025-06-20T16:00:00Z')
+
+    const dated = unwrap(await createEvent({ ownerId: OWNER, name: 'Daté', startsAt: past }))
+    const undated = unwrap(await createEvent({ ownerId: OWNER, name: 'Sans date' }))
+
+    expect(dated.dateSavedAt).toEqual(dated.createdAt)
+    expect(undated.dateSavedAt).toBeNull()
   })
 
   it('leaves the start time unset when the host has not scheduled one', async () => {

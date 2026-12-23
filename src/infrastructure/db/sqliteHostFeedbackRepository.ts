@@ -1,3 +1,4 @@
+import { restoreEveningDate } from '../../domain/events/eveningDate'
 import type {
   FeedbackCandidate,
   HostFeedbackRepository,
@@ -101,6 +102,7 @@ interface CandidateRow {
   readonly slug: string
   readonly name: string
   readonly starts_at: string | null
+  readonly time_zone: string | null
   readonly status: string
   readonly opened_at: string | null
   readonly closed_at: string | null
@@ -245,7 +247,7 @@ export class SqliteHostFeedbackRepository implements HostFeedbackRepository {
     const rows = this.db
       .prepare<(string | null)[], CandidateRow>(
         `SELECT m.user_id AS user_id, e.client_id AS client_id, e.id AS event_id, e.slug AS slug, e.name AS name,
-                e.starts_at AS starts_at, e.status AS status, e.opened_at AS opened_at, e.closed_at AS closed_at,
+                e.starts_at AS starts_at, e.time_zone AS time_zone, e.status AS status, e.opened_at AS opened_at, e.closed_at AS closed_at,
                 COUNT(p.id) AS photo_count, MAX(p.created_at) AS last_photo_at
            FROM events e
            JOIN clients c ON c.id = e.client_id AND c.suspended_at IS NULL AND c.purge_after IS NULL
@@ -271,6 +273,12 @@ export class SqliteHostFeedbackRepository implements HostFeedbackRepository {
         eventSlug: row.slug,
         eventName: row.name,
         startsAt: fromNullableIsoText(row.starts_at),
+        timeZone: restoreEveningDate({
+          startsAt: row.starts_at,
+          startTimeKnown: 0,
+          timeZone: row.time_zone,
+          endsAt: null,
+        }).timeZone,
         status: row.status,
         openedAt: fromNullableIsoText(row.opened_at),
         closedAt: fromNullableIsoText(row.closed_at),

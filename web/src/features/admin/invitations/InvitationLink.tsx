@@ -18,13 +18,7 @@ export interface InvitationLinkProps {
   readonly onChanged: (invite: GuestInviteDto) => void
   /** The switch-on button, for the page to press from the locked state's own step. */
   readonly activateRef?: RefObject<HTMLButtonElement | null>
-  /**
-   * The form holds a start the server does not have yet: the event's own date, put there for an
-   * invitation never written, or one typed a moment ago. Switching on then saves it first.
-   */
-  readonly typedStart?: boolean
-  /** Saves the form now; `true` once the server holds it. */
-  readonly onSaveStart?: () => Promise<boolean>
+  readonly onCancellationChanged?: () => void
 }
 
 /**
@@ -43,8 +37,7 @@ export function InvitationLink({
   disabled,
   onChanged,
   activateRef,
-  typedStart = false,
-  onSaveStart,
+  onCancellationChanged,
 }: InvitationLinkProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
@@ -93,29 +86,9 @@ export function InvitationLink({
   }
 
   const url = invite.url
-  // A saved start is what the server will accept: the form may hold one not saved yet, and
-  // switching on then sends it first (the event's date is already in the field: one click, not two).
+  // Only a saved date is one the server will accept.
   const dated = invite.startsAt !== null
-  const saveFirst = !dated && typedStart && onSaveStart !== undefined
-  const activate = async () => {
-    if (saveFirst) {
-      setBusy('enable')
-      setProblem(null)
-      let saved = false
-      try {
-        saved = await onSaveStart()
-      } finally {
-        if (!saved) setBusy(null)
-      }
-      // Refused or not valid: nothing is switched on. The form says why under its field, and the bar
-      // says so too, since the form may be out of sight behind an open panel.
-      if (!saved) {
-        setProblem(text.activateSaveFailed)
-        return
-      }
-    }
-    await act('enable', () => api.enableGuestInvite(slug), text.enabled)
-  }
+  const activate = () => act('enable', () => api.enableGuestInvite(slug), text.enabled)
 
   return (
     <section className={styles['bar']} aria-label={text.statusBarLabel} data-on={invite.enabled}>
@@ -140,7 +113,7 @@ export function InvitationLink({
           }}
         />
       ) : // Without a date the panel beside says what to do (LockedState): saying it twice read as two warnings.
-      dated || saveFirst ? (
+      dated ? (
         <p className={styles['reason']}>{text.linkIntro}</p>
       ) : null}
 
@@ -149,6 +122,7 @@ export function InvitationLink({
         disabled={disabled}
         cancellable={invite.configured && invite.url !== null}
         busy={busy === 'rotate' || busy === 'disable'}
+        onCancellationChanged={onCancellationChanged}
         linkItems={
           invite.enabled && url !== null
             ? [
@@ -173,7 +147,7 @@ export function InvitationLink({
             ref={activateButton}
             variant="primary"
             size="sm"
-            disabled={disabled || !(dated || saveFirst)}
+            disabled={disabled || !dated}
             loading={busy === 'enable'}
             onClick={() => void activate()}
           >

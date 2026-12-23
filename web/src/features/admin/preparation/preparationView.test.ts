@@ -301,3 +301,13 @@ describe('the maps of the eight lines', () => {
     expect(Object.keys(LINE_GLYPH).sort()).toEqual([...keys].sort())
   })
 })
+
+describe('daysUntil in the evening’s zone (spec 54)', () => {
+  it('counts the calendar days of the venue, whatever the reader’s clock', () => {
+    // 11:30 UTC on 10 December is already the 11th in Kiritimati (+14), the evening's own day.
+    const now = Date.parse('2027-12-10T11:30:00.000Z')
+
+    expect(daysUntil('2027-12-11T06:00:00.000Z', now, 'Pacific/Kiritimati')).toBe(0)
+    expect(daysUntil('2027-12-11T06:00:00.000Z', now, 'UTC')).toBe(1)
+  })
+})

@@ -1,3 +1,6 @@
+import { NO_EVENING_DATE } from '../../domain/events/eveningDate'
+import { makeSetEventDate } from '../usecases/events/setEventDate'
+import { RecordingEventBus } from './recordingEventBus'
 import { asEventId, asUserId } from '../../domain/shared/ids'
 import { makeDisableGuestInvite } from '../usecases/guestInvites/disableGuestInvite'
 import { makeEnableGuestInvite } from '../usecases/guestInvites/enableGuestInvite'
@@ -34,7 +37,7 @@ export const OWNER = asUserId('user-host')
 export const MODERATOR = asUserId('user-mod')
 export const STRANGER = asUserId('user-stranger')
 
-/** A start the invitation can be saved with, and the zone it is read in. */
+/** The date of every evening of the scene (spec 54): a save that repeats it is taken as an echo. */
 export const PARTY = { startsAt: '2026-12-13T18:00:00Z', timeZone: 'Europe/Paris' } as const
 
 export interface GuestInviteScene {
@@ -52,12 +55,18 @@ export interface GuestInviteScene {
   readonly getMenu: ReturnType<typeof makeGetEventMenu>
   readonly saveMenu: ReturnType<typeof makeSaveEventMenu>
   readonly view: ReturnType<typeof makeViewGuestInvite>
+  readonly setDate: ReturnType<typeof makeSetEventDate>
+  /**
+   * The wedding's date changes, through its own save; `startsAt: null` takes it from the invitation
+   * whatever its switch says, as a row that lost its date would read.
+   */
+  readonly move: (date: { startsAt?: string | null; timeZone?: string }) => Promise<void>
 }
 
 export const guestInviteScene = async (): Promise<GuestInviteScene> => {
   const clients = new FakeClientRepository().seed(aClient({ id: 'client-frozen', suspendedAt: AT }))
-  const events = new FakeEventRepository({ clients })
   const invites = new FakeGuestInviteRepository()
+  const events = new FakeEventRepository({ clients, invites })
   const menus = new FakeEventMenuRepository().withEvents(
     WEDDING,
     DRAFT,
@@ -70,12 +79,38 @@ export const guestInviteScene = async (): Promise<GuestInviteScene> => {
   const audit = new FakeAuditLog().withAccounts(OWNER, MODERATOR, STRANGER)
   const clock = new FakeClock(AT)
   const ids = new SequentialIdGenerator()
+  const dated = {
+    startsAt: new Date(PARTY.startsAt),
+    startTimeKnown: true,
+    timeZone: PARTY.timeZone,
+  }
 
   events.seed(
-    anEvent({ id: WEDDING, ownerId: OWNER, slug: 'camille-et-sacha', joinCode: 'H7K2QM' }),
-    anEvent({ id: DRAFT, ownerId: OWNER, slug: 'brouillon', joinCode: 'B4N9PT', status: 'draft' }),
-    anEvent({ id: CLOSED, ownerId: OWNER, slug: 'termine', joinCode: 'C5M8QR', status: 'closed' }),
     anEvent({
+      ...dated,
+      id: WEDDING,
+      ownerId: OWNER,
+      slug: 'camille-et-sacha',
+      joinCode: 'H7K2QM',
+    }),
+    anEvent({
+      ...dated,
+      id: DRAFT,
+      ownerId: OWNER,
+      slug: 'brouillon',
+      joinCode: 'B4N9PT',
+      status: 'draft',
+    }),
+    anEvent({
+      ...dated,
+      id: CLOSED,
+      ownerId: OWNER,
+      slug: 'termine',
+      joinCode: 'C5M8QR',
+      status: 'closed',
+    }),
+    anEvent({
+      ...dated,
       id: ARCHIVED,
       ownerId: OWNER,
       slug: 'archive',
@@ -83,19 +118,29 @@ export const guestInviteScene = async (): Promise<GuestInviteScene> => {
       status: 'archived',
     }),
     anEvent({
+      ...dated,
       id: FROZEN,
       ownerId: OWNER,
       slug: 'gele',
       joinCode: 'E7Q6ST',
       clientId: 'client-frozen',
     }),
-    anEvent({ id: GALA, ownerId: STRANGER, slug: 'gala-annuel', joinCode: 'Z3N9PT' }),
+    anEvent({ ...dated, id: GALA, ownerId: STRANGER, slug: 'gala-annuel', joinCode: 'Z3N9PT' }),
   )
   for (const eventId of [WEDDING, DRAFT, CLOSED, ARCHIVED, FROZEN]) {
     await memberships.grant({ eventId, userId: OWNER, role: 'owner', grantedAt: AT })
   }
   await memberships.grant({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
   await memberships.grant({ eventId: GALA, userId: STRANGER, role: 'owner', grantedAt: AT })
+
+  const setDate = makeSetEventDate({
+    events,
+    memberships,
+    invites,
+    audit,
+    bus: new RecordingEventBus(),
+    clock,
+  })
 
   return {
     events,
@@ -106,11 +151,28 @@ export const guestInviteScene = async (): Promise<GuestInviteScene> => {
     clock,
     get: makeGetGuestInvite({ events, memberships, invites }),
     save: makeSaveGuestInvite({ events, memberships, invites, audit, ids, clock }),
-    enable: makeEnableGuestInvite({ events, memberships, invites, audit, clock }),
+    enable: makeEnableGuestInvite({ events, memberships, invites, audit, ids, clock }),
     disable: makeDisableGuestInvite({ events, memberships, invites, audit, clock }),
     rotate: makeRotateGuestInviteToken({ events, memberships, invites, audit, ids, clock }),
     getMenu: makeGetEventMenu({ events, memberships, menus }),
     saveMenu: makeSaveEventMenu({ events, memberships, menus, audit, clock }),
+    setDate,
+    move: async (date) => {
+      if (date.startsAt === null) {
+        invites.applyEventDate(WEDDING, NO_EVENING_DATE)
+        return
+      }
+      const held = await events.findById(WEDDING)
+      const moved = await setDate({
+        eventId: WEDDING,
+        actorId: OWNER,
+        startsAt: date.startsAt ?? held?.startsAt?.toISOString() ?? PARTY.startsAt,
+        startTimeKnown: true,
+        timeZone: date.timeZone ?? held?.timeZone ?? PARTY.timeZone,
+        endsAt: null,
+      })
+      if (!moved.ok) throw new Error(`not moved: ${moved.error.code}`)
+    },
     view: makeViewGuestInvite({
       menus,
       events,

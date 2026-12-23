@@ -156,3 +156,9 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* The evening's date, apart from the opening and the end that are programmed below it. */
+.dateBlock {
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--border-subtle);
+}

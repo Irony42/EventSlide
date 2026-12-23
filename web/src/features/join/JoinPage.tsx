@@ -17,6 +17,7 @@ import { isEventLogoUrl } from '../../lib/brand'
 import { formatEventStart } from '../../lib/format'
 import { initialsOf } from '../../lib/initials'
 import { dayLabel } from '../../lib/invite/inviteTexts'
+import { eveningZone } from '../../lib/invite/timeZones'
 import { readRememberedGuestSession } from '../../lib/guestSession'
 import { isInstalled } from '../../lib/pwa/install'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
@@ -65,9 +66,6 @@ export function JoinPage() {
     <JoinScreen />
   )
 }
-
-/** The reader's own zone: the event's is not in what a guest may know, and a day is all that is shown. */
-const readerTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 function JoinScreen() {
   const t = useTranslations()
@@ -247,7 +245,7 @@ function JoinScreen() {
             {/* The date only when the host gave a start; never a venue, which is the invitation's alone. */}
             {event.startsAt === undefined ? null : (
               <p className={styles['date']}>
-                {dayLabel(new Date(event.startsAt), locale, readerTimeZone())}
+                {dayLabel(new Date(event.startsAt), locale, eveningZone(event.timeZone))}
               </p>
             )}
           </header>

@@ -1,3 +1,4 @@
+import type { EveningDate } from '../../domain/events/eveningDate'
 import { GuestInvite } from '../../domain/guestInvites/guestInvite'
 import type { GuestInviteToken } from '../../domain/guestInvites/guestInviteToken'
 import { DEFAULT_RSVP_SETTINGS, type RsvpSettings } from '../../domain/guestRsvps/rsvpSettings'
@@ -13,6 +14,9 @@ import type {
  * In-memory `GuestInviteRepository`: one row per event, a token that no two events share (the
  * SQLite adapter's unique index), and writes that each change one thing, as the adapter's
  * statements do. The shared contract suite holds both.
+ *
+ * The SQLite adapter joins the event's date on every read. Here a row reads the date it was seeded or created
+ * with, and `FakeEventRepository.saveDate` pushes a new one into it (`applyEventDate`).
  */
 export class FakeGuestInviteRepository implements GuestInviteRepository {
   private readonly rows = new Map<string, GuestInvite>()
@@ -25,6 +29,31 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
   seed(...invites: readonly GuestInvite[]): this {
     for (const invite of invites) this.rows.set(invite.eventId, invite)
     return this
+  }
+
+  /** The event's date changed: the row reads it, and `track` judges the trace in the same step. */
+  applyEventDate(
+    eventId: EventId,
+    date: EveningDate,
+    track?: (state: ChangeState) => ChangeTracking,
+  ): void {
+    const held = this.rows.get(eventId)
+    if (held === undefined) return
+    this.rows.set(
+      eventId,
+      GuestInvite.restore({ ...held.toProps(), content: { ...held.content, ...date } }),
+    )
+    if (track !== undefined) this.writeTracking(eventId, track)
+  }
+
+  private writeTracking(eventId: EventId, track: (state: ChangeState) => ChangeTracking): void {
+    const tracking = track(this.changeOf(eventId))
+    this.changes.set(eventId, {
+      ...this.changeOf(eventId),
+      mailedDetails: tracking.mailed,
+      detailsChangedAt: tracking.changedAt,
+    })
+    if (tracking.resetUnsent === true) this.unsent.set(eventId, 0)
   }
 
   private assertTokenFree(eventId: EventId, token: GuestInviteToken): void {
@@ -60,20 +89,14 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
   ): Promise<void> {
     const held = this.rows.get(invite.eventId)
     if (held === undefined) return
-    if (track !== undefined) {
-      const tracking = track(this.changeOf(invite.eventId))
-      this.changes.set(invite.eventId, {
-        ...this.changeOf(invite.eventId),
-        mailedDetails: tracking.mailed,
-        detailsChangedAt: tracking.changedAt,
-      })
-      if (tracking.resetUnsent === true) this.unsent.set(invite.eventId, 0)
-    }
+    if (track !== undefined) this.writeTracking(invite.eventId, track)
+    const { startsAt, startTimeKnown, endsAt, timeZone } = held.content
     this.rows.set(
       invite.eventId,
       GuestInvite.restore({
         ...held.toProps(),
-        content: invite.content,
+        // The date is not the text's: the stored one stays.
+        content: { ...invite.content, startsAt, startTimeKnown, endsAt, timeZone },
         updatedAt: invite.updatedAt,
       }),
     )

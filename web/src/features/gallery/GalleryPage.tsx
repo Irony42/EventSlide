@@ -18,6 +18,7 @@ import { filmLook } from '../../design-system/filmLook'
 import { themeSurfaceProps } from '../../design-system/eventTheme'
 import { RootGroundHue } from '../../design-system/useRootGroundHue'
 import { formatDateTime, formatDay } from '../../lib/format'
+import { eveningZone } from '../../lib/invite/timeZones'
 import { initialsOf } from '../../lib/initials'
 import { awaitsReveal } from '../../lib/revealGate'
 import { messageForError } from '../../lib/i18n/translations'
@@ -198,7 +199,10 @@ export function GalleryPage() {
   const { gallery, items } = state
   const until = formatDay(gallery.expiresAt, locale)
   // Only an album whose host printed a start (an open album: the protected one answers none of it).
-  const day = gallery.startsAt === undefined ? null : formatDay(gallery.startsAt, locale)
+  const day =
+    gallery.startsAt === undefined
+      ? null
+      : formatDay(gallery.startsAt, locale, eveningZone(gallery.timeZone))
   const film = gallery.reveal?.film === true
   const held = awaitsReveal(gallery.reveal)
   const revealOn =

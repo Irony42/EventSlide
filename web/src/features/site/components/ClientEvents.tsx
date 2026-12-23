@@ -3,7 +3,7 @@ import { useApi } from '../../../lib/useApi'
 import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
-import { formatBytes, formatDateTime } from '../../../lib/format'
+import { formatBytes, formatDay } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { usePagedList } from '../../../lib/usePagedList'
@@ -97,7 +97,8 @@ export function ClientEvents({
                   <td className={tables['muted']}>
                     {event.startsAt === null
                       ? '—'
-                      : (formatDateTime(event.startsAt, locale) ?? event.startsAt)}
+                      : // The day alone, in UTC: the operator is not told whether an hour was given (spec 54).
+                        (formatDay(event.startsAt, locale, 'UTC') ?? event.startsAt)}
                   </td>
                   <FigureCells figures={figures.get(event.id)} format={format} />
                 </tr>

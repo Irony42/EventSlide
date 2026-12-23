@@ -45,6 +45,8 @@ export interface GalleryDto {
   readonly eventName: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54); present with it. */
+  readonly timeZone?: string
   readonly theme: EventThemeDto
   readonly photoCount: number
   readonly expiresAt: string

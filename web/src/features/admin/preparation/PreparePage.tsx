@@ -4,8 +4,9 @@ import { cx } from '../../../design-system/classNames'
 import { Button } from '../../../design-system/components/Button'
 import { Notice } from '../../../design-system/components/Notice'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
-import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
+import type { EventDto, PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
 import { formatDayMonth, formatEventStart } from '../../../lib/format'
+import { eveningZone } from '../../../lib/invite/timeZones'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useServerNow } from '../../../lib/useServerNow'
 import { EventActionIcon } from '../components/EventActionIcon'
@@ -78,7 +79,7 @@ export function PreparePage() {
           </Link>
         </div>
       ) : (
-        <Progress data={data} startsAt={event.startsAt} offsetMs={offsetMs} />
+        <Progress data={data} event={event} offsetMs={offsetMs} />
       )}
 
       {controller.error === null ? null : (
@@ -97,6 +98,8 @@ export function PreparePage() {
           readOnly={live}
           facts={{
             startsAt: event.startsAt,
+            startTimeKnown: event.startTimeKnown,
+            timeZone: event.timeZone,
             moderation: event.settings.moderation,
             ambiance: event.settings.theme.ambiance,
           }}
@@ -134,18 +137,20 @@ export function PreparePage() {
 /** The bar, "3 sur 6", and the evening's date with how far it is when there is one. */
 function Progress({
   data,
-  startsAt,
+  event,
   offsetMs,
 }: {
   readonly data: PreparationDto
-  readonly startsAt: string | null
+  readonly event: Pick<EventDto, 'startsAt' | 'startTimeKnown' | 'timeZone'>
   readonly offsetMs: number
 }) {
   const t = useTranslations()
   const { locale } = useLocale()
   const nowMs = useServerNow(offsetMs)
-  const when = startsAt === null ? null : formatEventStart(startsAt, locale)
-  const days = startsAt === null ? null : daysUntil(startsAt, nowMs)
+  const { startsAt, startTimeKnown } = event
+  const zone = eveningZone(event.timeZone)
+  const when = startsAt === null ? null : formatEventStart(startsAt, locale, zone, startTimeKnown)
+  const days = startsAt === null ? null : daysUntil(startsAt, nowMs, zone)
   const where =
     when === null
       ? null

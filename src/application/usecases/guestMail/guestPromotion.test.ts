@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asGuestRsvpId } from '../../../domain/shared/ids'
 import type { PromotionTimer } from './promoteGuestMail'
-import { aGuestInvite } from '../../testing/builders'
 import { OWNER, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
 
 /**
@@ -179,9 +178,10 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
     scene.clock.advance(9 * HOUR)
     const held = await scene.invites.findByEvent(WEDDING)
     if (held === null) throw new Error('no invitation')
-    const moved = held.withContent({ startsAt: '2026-06-20T20:00:00Z' }, scene.clock.now())
-    if (!moved.ok) throw new Error('not moved')
-    await scene.invites.saveContent(moved.value)
+    scene.invites.applyEventDate(WEDDING, {
+      ...held.content,
+      startsAt: new Date('2026-06-20T20:00:00Z'),
+    })
 
     expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
     expect(placeMails()).toEqual([])
@@ -242,9 +242,10 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
       scene.clock.advance(9 * HOUR)
       const held = await scene.invites.findByEvent(WEDDING)
       if (held === null) throw new Error('no invitation')
-      const moved = held.withContent({ startsAt: '2026-06-20T20:00:00Z' }, scene.clock.now())
-      if (!moved.ok) throw new Error('not moved')
-      await scene.invites.saveContent(moved.value)
+      scene.invites.applyEventDate(WEDDING, {
+        ...held.content,
+        startsAt: new Date('2026-06-20T20:00:00Z'),
+      })
     }
     const unsent = async () => (await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails
 
@@ -272,7 +273,7 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
     it('is counted when the page lost its start date and the mails are on', async () => {
       scene.mailBudget.take = async () => false
       await promote()
-      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+      await scene.move({ startsAt: null })
 
       expect(await scene.sweepGuestMails()).toMatchObject({ stale: 1 })
 
@@ -283,7 +284,7 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
       scene.mailBudget.take = async () => false
       await promote()
       await scene.invites.setGuestMails(WEDDING, false)
-      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+      await scene.move({ startsAt: null })
 
       expect(await scene.sweepGuestMails()).toMatchObject({ stale: 1 })
 
@@ -542,7 +543,7 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
       Object.defineProperty(scene.mailer, 'canDeliver', { value: true })
 
       const second = await reply('Inès Bernard', 'ines@example.test')
-      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+      await scene.move({ startsAt: null })
       const noStart = await promote(second)
 
       expect(noStart.ok && noStart.value.guestMail).toBe('none')
@@ -589,7 +590,7 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
 
     it('does not mail a party that lost its start date: the page is not served any more', async () => {
       await hold()
-      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+      await scene.move({ startsAt: null })
 
       expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
       expect(placeMails()).toEqual([])
@@ -817,7 +818,7 @@ describe('what the button may promise (canAnnounce and the list)', () => {
   })
 
   it('is false for a party with no start date: the page is not served', async () => {
-    await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+    await scene.move({ startsAt: null })
     expect(await says()).toBe(false)
   })
 

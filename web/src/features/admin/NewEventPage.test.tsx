@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { NewEventPage } from './NewEventPage'
@@ -218,6 +218,37 @@ describe('NewEventPage', () => {
     await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
 
     expect(vi.mocked(api.createEvent).mock.calls[0]?.[0]).not.toHaveProperty('startsAt')
+  })
+
+  it('sends the typed hour in the browser’s zone, and names that zone once an hour is typed', async () => {
+    const api = fakeApi()
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
+    const time = screen.getByLabelText(new RegExp(`^${fr.eveningDate.timeLabel}`))
+    expect(time).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(fr.admin.startsAtLabel), '2026-12-21')
+    expect(screen.queryByText(fr.eveningDate.zone(zone).replace(/\u00a0/g, ' '))).toBeNull()
+    fireEvent.change(time, { target: { value: '19:30' } })
+    expect(screen.getByText(fr.eveningDate.zone(zone).replace(/\u00a0/g, ' '))).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    const sent = vi.mocked(api.createEvent).mock.calls[0]?.[0]
+    expect(sent).toMatchObject({ startTimeKnown: true, timeZone: zone })
+    expect(new Date(sent?.startsAt ?? '').getHours()).toBe(19)
+    expect(new Date(sent?.startsAt ?? '').getMinutes()).toBe(30)
+  })
+
+  it('says a day without an hour is one', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
+    await userEvent.type(screen.getByLabelText(fr.admin.startsAtLabel), '2026-12-21')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(vi.mocked(api.createEvent).mock.calls[0]?.[0]).toMatchObject({ startTimeKnown: false })
   })
 
   it('names the end of the link, not an address, and shows the whole link', async () => {
@@ -699,6 +730,8 @@ describe('NewEventPage, starting from one of the host’s own evenings', () => {
     expect(duplicateEvent).toHaveBeenCalledWith('camille-et-sacha', {
       name: 'Noces, la suite',
       startsAt: expect.any(String),
+      startTimeKnown: false,
+      timeZone: expect.any(String),
     })
     expect(api.createEvent).not.toHaveBeenCalled()
     expect(await screen.findByText(WELCOME_PAGE)).toBeVisible()
@@ -899,6 +932,8 @@ describe('NewEventPage, the date given at signup', () => {
     expect(api.createEvent).toHaveBeenCalledWith({
       name: 'Léa et Hugo',
       startsAt: new Date('2027-06-12T12:00:00').toISOString(),
+      startTimeKnown: false,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       wallLanguage: 'fr',
     })
   })

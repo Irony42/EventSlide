@@ -1647,7 +1647,7 @@ export const fr = {
       title: (name: string) => `«\u00a0${name}\u00a0» est créé`,
       lead: 'Rien n’est obligatoire : vous pourrez tout compléter depuis la page de la soirée.',
       dateTitle: 'Date de la soirée',
-      dateHint: 'Elle règle le moment des invitations, de l’ouverture et de la fin de soirée.',
+      dateHint: 'La même date sert au mur, à l’invitation et aux pages de vos invités.',
       dateLink: 'Choisir la date',
       later: 'Plus tard',
       continue: 'Continuer',
@@ -1871,7 +1871,7 @@ export const fr = {
     slugPreviewEmpty: 'Saisissez un nom pour voir le lien.',
     startsAtLabel: 'Date de la soirée',
     startsAtHint:
-      'Facultatif. Vos invités la voient sur la page de la soirée. L’ouverture automatique se règle ensuite dans les réglages.',
+      'Facultatif. La même date sert au mur, à l’invitation et aux pages de vos invités. Sans heure, aucune heure ne s’affiche.',
     templateModerationManual: 'Photos validées avant l’écran',
     templateModerationAuto: 'Photos directement à l’écran',
     slugRandomSuffixNote:
@@ -2154,6 +2154,8 @@ export const fr = {
       wall: 'Écran de la salle',
       schedule: 'Horaires et conservation',
       autosave: 'Chaque changement est enregistré tout de suite.',
+      autosaveExceptDate:
+        'Chaque changement est enregistré tout de suite, sauf la date de la soirée, qui a son bouton.',
       saving: 'Enregistrement…',
       saved: 'Modifications enregistrées',
       saveFailed: 'La dernière modification n’a pas été enregistrée.',
@@ -2299,7 +2301,7 @@ export const fr = {
      * instant travels to the server. See web/src/features/admin/eventSchedule.ts.
      * ---------------------------------------------------------------------- */
     scheduleHint:
-      'Laissez vide pour ouvrir et terminer la soirée vous-même. Les heures sont celles de votre ordinateur, donc celles du lieu de la fête.',
+      'Laissez vide pour ouvrir et terminer la soirée vous-même. Les heures sont celles de votre ordinateur.',
     scheduleOpenAt: 'Ouvrir aux invités le',
     scheduleCloseAt: 'Terminer la soirée le',
     scheduleCloseAtHint: 'Les photos et l’album sont conservés : terminer la soirée n’efface rien.',
@@ -3595,7 +3597,10 @@ export const fr = {
     'guestInvite.badTimeZone': 'Ce fuseau horaire n’est pas reconnu.',
     'guestInvite.timeZoneRequired': 'Choisissez le fuseau horaire de la fête.',
     'guestInvite.languageInvalid': 'Cette langue n’est pas proposée.',
-    'guestInvite.needsDate': 'Ajoutez la date de début avant d’activer l’invitation.',
+    'guestInvite.needsDate': 'Ajoutez la date de la soirée avant d’activer l’invitation.',
+    'guestInvite.dateBelongsToEvent':
+      'La date se change maintenant avec le bouton « Enregistrer la date ». Rechargez la page.',
+    'event.endNeedsTime': 'Une heure de fin demande une heure de début.',
     'guestInvite.eventArchived':
       'L’évènement est archivé\u00a0: l’invitation ne peut plus changer.',
     'guestInvite.eventClosed': 'L’évènement est terminé : la fête ne peut plus être annulée.',
@@ -3623,7 +3628,7 @@ export const fr = {
     'rsvp.messageTooManyLines': 'Ce mot tient sur quatre lignes au plus.',
     'rsvp.enabledInvalid': 'Ce réglage n’est pas valide.',
     'rsvp.deadlineInvalid': 'Cette date limite n’est pas valide.',
-    'rsvp.deadlineNeedsDate': 'Ajoutez d’abord la date de début de l’invitation.',
+    'rsvp.deadlineNeedsDate': 'Ajoutez d’abord la date de la soirée.',
     'rsvp.deadlineAfterStart': 'La date limite ne peut pas dépasser le jour de la fête.',
     'rsvp.formInvalid': 'Ce réglage du formulaire n’est pas valide.',
     'rsvp.partyMaxInvalid': 'Le nombre de personnes va de 1 à 10.',
@@ -5522,13 +5527,6 @@ export const fr = {
       formTitle: 'Le texte',
       titleLabel: 'Titre',
       titleHint: (name: string) => `défaut\u00a0: ${name}`,
-      startLabel: 'Début',
-      endLabel: 'Fin',
-      zoneLine: (zone: string) => `Fuseau\u00a0: ${zone}`,
-      zoneChange: 'changer de fuseau',
-      zoneLabel: 'Fuseau horaire',
-      zoneHint:
-        'Celui du lieu de la fête\u00a0: l’heure de l’invitation est lue dans ce fuseau, où que l’invité se trouve. Changer de fuseau garde les heures saisies telles quelles.',
       venueLabel: 'Lieu',
       addressLabel: 'Adresse',
       addressHint: '2 lignes',
@@ -5541,9 +5539,7 @@ export const fr = {
       languageHint: 'libellés fixes seulement',
       linkIntro: 'Une fois activée, l’invitation a un lien et un QR code.',
       activate: 'Activer l’invitation',
-      activateNeedsDate: 'Ajoutez la date de début pour pouvoir activer l’invitation.',
-      activateSaveFailed:
-        'La date n’a pas pu être enregistrée : l’invitation reste désactivée. Le formulaire dit pourquoi.',
+      activateNeedsDate: 'Ajoutez la date de la soirée pour pouvoir activer l’invitation.',
       linkLabel: 'Adresse du lien',
       copy: 'Copier',
       copied: 'Lien copié.',
@@ -5710,7 +5706,7 @@ export const fr = {
       leaveWarning:
         'Des modifications de l’invitation ne sont pas encore enregistrées. Quitter la page\u00a0?',
       lockedTitle: 'Votre invitation n’est pas encore prête',
-      lockedStepDate: 'Ajouter la date de début',
+      lockedStepDate: 'Ajouter la date de la soirée',
       lockedStepActivate: 'Activer l’invitation',
       lockedDateFocus: 'Saisir la date',
       tabGuest: 'Page de l’invité',
@@ -6460,6 +6456,52 @@ export const fr = {
     },
   },
 
+  /** The evening’s one date (spec 54): the form of the settings and of the invitation. */
+  eveningDate: {
+    dayLabel: 'Date de la soirée',
+    timeLabel: 'Heure',
+    endLabel: 'Fin',
+    zone: (zone: string) => `Fuseau\u00a0: ${zone}`,
+    zoneChange: 'changer de fuseau',
+    zoneLabel: 'Fuseau horaire',
+    zoneHint:
+      'Celui du lieu de la fête. Les heures saisies restent telles quelles quand vous en changez.',
+    save: 'Enregistrer la date',
+    saveAndTell: (n: number) =>
+      n === 1 ? 'Enregistrer et prévenir 1 invité' : `Enregistrer et prévenir ${n} invités`,
+    saved: 'La date a été enregistrée.',
+    willMail: (n: number) =>
+      n === 1
+        ? 'L’invité qui a répondu en laissant son e-mail recevra « L’invitation a changé », environ deux heures après l’enregistrement.'
+        : `Les ${n} invités qui ont répondu en laissant leur e-mail recevront «\u00a0L’invitation a changé\u00a0», environ deux heures après l’enregistrement.`,
+    capReached:
+      'Trois e-mails de changement sont déjà partis : vos invités ne seront pas prévenus. La page de l’invitation affichera la nouvelle date.',
+    nobodyPage:
+      'Personne ne sera prévenu par e-mail. La page de l’invitation affichera la nouvelle date.',
+    nobody: 'Personne ne sera prévenu par e-mail.',
+    pastDate: 'Cette date est déjà passée : personne ne sera prévenu par e-mail.',
+    willMailLater: (n: number, when: string) =>
+      n === 1
+        ? `L’invité qui a répondu en laissant son e-mail recevra «\u00a0L’invitation a changé\u00a0» à partir du ${when}.`
+        : `Les ${n} invités qui ont répondu en laissant leur e-mail recevront «\u00a0L’invitation a changé\u00a0» à partir du ${when}.`,
+    tooClose:
+      'La soirée est trop proche\u00a0: l’e-mail n’arriverait pas à temps, personne ne sera prévenu.',
+    noticeUnknown: 'Impossible de savoir si vos invités seront prévenus par e-mail.',
+    openStays: (when: string) =>
+      `L’ouverture reste programmée le ${when}. Elle ne suit pas la date de la soirée.`,
+    closeStays: (when: string) =>
+      `La fin reste programmée le ${when}. Elle ne suit pas la date de la soirée.`,
+    deadlineClosed: (day: string) =>
+      `Les réponses sont closes depuis la date limite, le ${day}. Changer la date de la soirée ne les rouvre pas.`,
+    deadlineAfter: (day: string) =>
+      `La date limite de réponse, le ${day}, ne bouge pas. Elle ne précède plus la soirée\u00a0: les réponses fermeront au début de la soirée.`,
+    deadlineStays: (day: string) => `La date limite de réponse reste le ${day}.`,
+    seeReplies: 'Voir les réponses',
+    removeWhileOn: 'L’invitation est activée : désactivez-la avant de retirer la date.',
+    leaveWarning: 'La date de la soirée n’est pas enregistrée. Quitter la page ?',
+    noDate: 'Pas de date',
+  },
+
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
     title: 'Préparer la soirée',
@@ -6494,7 +6536,7 @@ export const fr = {
     },
     count: (done: number, total: number) => `${done} sur ${total}`,
     lines: {
-      schedule: 'Date et heure',
+      schedule: 'Date de la soirée',
       appearance: 'Apparence',
       moderation: 'Qui voit les photos en premier',
       invitations: 'Invitations',

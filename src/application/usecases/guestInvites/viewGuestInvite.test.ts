@@ -64,6 +64,7 @@ describe('viewGuestInvite (spec 29)', () => {
     })
     expect(seen.ok && seen.value.schedule).toEqual({
       startsAt: new Date('2026-12-13T18:00:00Z'),
+      startTimeKnown: true,
       endsAt: new Date('2026-12-14T02:00:00Z'),
       timeZone: 'Europe/Paris',
     })

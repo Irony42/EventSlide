@@ -765,6 +765,7 @@ export function WallPage() {
         <WallEmptyState
           eventName={wall.event.name}
           startsAt={wall.event.startsAt ?? null}
+          timeZone={wall.event.timeZone ?? null}
           join={join}
           acceptsGuests={acceptsGuests}
           preparation={wall.preparation === true}

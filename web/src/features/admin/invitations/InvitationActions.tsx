@@ -22,6 +22,8 @@ export interface InvitationActionsProps {
   readonly busy: boolean
   /** An invitation that was written and has an address: there is a party to cancel or restore. */
   readonly cancellable: boolean
+  /** The party was cancelled or restored: what a change of date would mail is no longer the same. */
+  readonly onCancellationChanged?: (() => void) | undefined
 }
 
 /**
@@ -39,6 +41,7 @@ export function InvitationActions({
   linkItems,
   busy: linkBusy,
   cancellable,
+  onCancellationChanged,
 }: InvitationActionsProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
@@ -130,6 +133,7 @@ export function InvitationActions({
       toast.show(cancelled ? text.restoreDone : text.cancelDone, { tone: 'success' })
       setAsking(false)
       state.reload()
+      onCancellationChanged?.()
     } catch (cause) {
       setProblem(messageForError(cause, t))
       setAsking(false)

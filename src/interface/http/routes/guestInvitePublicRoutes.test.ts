@@ -179,6 +179,7 @@ describe('GET /api/i/:token', () => {
       title: 'Léa fête ses 40 ans',
       when: {
         startsAt: '2026-12-13T18:00:00.000Z',
+        startTimeKnown: true,
         endsAt: '2026-12-14T01:00:00.000Z',
         timeZone: 'Europe/Paris',
       },

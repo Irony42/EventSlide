@@ -99,6 +99,8 @@ import type {
 import type { PurgeEvent } from '../../application/usecases/events/purgeEvent'
 import type { ResolveJoinCode } from '../../application/usecases/events/resolveJoinCode'
 import type { RotateJoinCode } from '../../application/usecases/events/rotateJoinCode'
+import type { SetEventDate } from '../../application/usecases/events/setEventDate'
+import type { GetEventDateNotice } from '../../application/usecases/events/getEventDateNotice'
 import type { ScheduleEvent } from '../../application/usecases/events/scheduleEvent'
 import type { UpdateEventSettings } from '../../application/usecases/events/updateEventSettings'
 import type { AcknowledgePreparation } from '../../application/usecases/preparation/acknowledgePreparation'
@@ -379,6 +381,8 @@ export interface HttpUseCases {
   readonly rotateJoinCode: RotateJoinCode
   readonly changeEventStatus: ChangeEventStatus
   readonly scheduleEvent: ScheduleEvent
+  readonly setEventDate: SetEventDate
+  readonly getEventDateNotice: GetEventDateNotice
   readonly purgeEvent: PurgeEvent
   readonly renameEvent: RenameEvent
   // the host's own venue photograph (ADR 0010)

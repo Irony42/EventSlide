@@ -93,6 +93,7 @@ describe('the scope', () => {
         'channels',
         'clientSpace',
         'errors',
+        'eveningDate',
         'eventMenu',
         'exportPurge',
         'feed',

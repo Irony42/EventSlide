@@ -37,6 +37,7 @@ export type {
   CreateEventInput,
   DuplicateEventInput,
   EventScheduleInput,
+  EventDateInput,
   EventSettingsPatch,
   MissionInput,
   ModeratorInvitationInput,

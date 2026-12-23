@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/app'
+import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
  * The short card of a new draft (spec 41, PR 2): the next step is the date, its button leads to the page where
@@ -22,7 +23,10 @@ test('a new draft shows its next step and the other lines, leads to the step’s
   await expect(card.getByText('0 sur 6')).toBeVisible()
   // The next step's own title, beside its eyebrow (the line also appears among the rows).
   await expect(
-    card.getByText('Prochaine étape').locator('..').getByText('Date et heure', { exact: true }),
+    card
+      .getByText('Prochaine étape')
+      .locator('..')
+      .getByText(fr.preparation.lines.schedule, { exact: true }),
   ).toBeVisible()
   await expect(card.getByRole('link', { name: 'Invitations' })).toBeVisible()
   await expect(card.getByRole('link', { name: 'Voir toute la préparation' })).toHaveAttribute(

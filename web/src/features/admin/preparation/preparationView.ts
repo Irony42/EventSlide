@@ -1,3 +1,4 @@
+import { instantToLocalInput } from '../../../lib/invite/inviteTexts'
 import type { PreparationDto, PreparationItemDto, PreparationKey } from '../../../lib/api/dto'
 import type { EventSection } from '../eventLayout/eventSections'
 import type { UiText } from '../../../lib/i18n/translations'
@@ -110,10 +111,18 @@ const startOfDay = (ms: number): number => {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
-/** Calendar days from `nowMs` to the day of `iso` (negative once it has passed), or `null` when it cannot be read. */
-export const daysUntil = (iso: string, nowMs: number): number | null => {
+/**
+ * Calendar days from `nowMs` to the day of `iso` (negative once it has passed), or `null` when it
+ * cannot be read. With a zone, both days are the calendar days of that zone: the evening's (spec 54).
+ */
+export const daysUntil = (iso: string, nowMs: number, timeZone?: string): number | null => {
   const at = Date.parse(iso)
-  return Number.isNaN(at) ? null : Math.round((startOfDay(at) - startOfDay(nowMs)) / DAY_MS)
+  if (Number.isNaN(at)) return null
+  const day = (ms: number): number =>
+    timeZone === undefined
+      ? startOfDay(ms)
+      : Date.parse(instantToLocalInput(new Date(ms).toISOString(), timeZone).slice(0, 10))
+  return Math.round((day(at) - day(nowMs)) / DAY_MS)
 }
 
 /** What the "Maintenant" card says above the preparation: its small title and its title, by where the host stands. */

@@ -6478,3 +6478,165 @@ describe('migration 060: the event menus (spec 52)', () => {
     closeDatabase(db)
   })
 })
+
+describe('migration 063: one date per evening', () => {
+  const NOON = '2026-09-12T12:00:00.000Z'
+  const EVENING = '2026-09-13T18:30:00.000Z'
+  const ZONE = 'America/Montreal'
+  const trace = (startsAt: string, startsLocal: string): string =>
+    JSON.stringify({ startsAt, startsLocal, venueName: null, address: null })
+
+  interface Seed {
+    readonly id: string
+    readonly startsAt: string | null
+    readonly invite?: {
+      readonly startsAt: string | null
+      readonly endsAt?: string | null
+      readonly mailed?: string | null
+    }
+  }
+
+  const upgraded = (seeds: readonly Seed[]): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 63),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at)
+       VALUES ('u1', 'hote@example.test', 'x', '2026-01-01T00:00:00.000Z')`,
+    ).run()
+    for (const [index, seed] of seeds.entries()) {
+      db.prepare(
+        `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at,
+                             starts_at)
+         VALUES (@id, 'u1', 'Fête', @id, @code, 'live', '{}', 1000, '2026-01-01T00:00:00.000Z', @startsAt)`,
+      ).run({ id: seed.id, code: `AAAAA${index + 2}`, startsAt: seed.startsAt })
+      if (seed.invite === undefined) continue
+      db.prepare(
+        `INSERT INTO guest_invites (event_id, token, enabled, starts_at, ends_at, time_zone, language,
+                                    updated_at, mailed_details)
+         VALUES (@id, @token, 1, @startsAt, @endsAt, @zone, 'fr', '2026-01-01T00:00:00.000Z', @mailed)`,
+      ).run({
+        id: seed.id,
+        token: seed.id.padEnd(16, '0').toUpperCase(),
+        startsAt: seed.invite.startsAt,
+        endsAt: seed.invite.endsAt ?? null,
+        zone: seed.invite.startsAt === null ? null : ZONE,
+        mailed: seed.invite.mailed ?? null,
+      })
+    }
+    migrate(db, migrations)
+    return db
+  }
+
+  const dateOf = (db: Db, id: string): unknown =>
+    db
+      .prepare(
+        `SELECT starts_at, ends_at, time_zone, start_time_known, date_saved_at FROM events WHERE id = ?`,
+      )
+      .get(id)
+
+  const traceOf = (db: Db, id: string): unknown =>
+    db
+      .prepare(`SELECT mailed_details, details_changed_at FROM guest_invites WHERE event_id = ?`)
+      .get(id)
+
+  it('gives the invitation’s date the last word, and reads an hour in it', () => {
+    const db = upgraded([
+      { id: 'differs', startsAt: NOON, invite: { startsAt: EVENING } },
+      { id: 'only-invite', startsAt: null, invite: { startsAt: EVENING } },
+      {
+        id: 'with-end',
+        startsAt: NOON,
+        invite: { startsAt: NOON, endsAt: EVENING },
+      },
+    ])
+
+    for (const id of ['differs', 'only-invite']) {
+      expect(dateOf(db, id), id).toEqual({
+        starts_at: EVENING,
+        ends_at: null,
+        time_zone: ZONE,
+        start_time_known: 1,
+        date_saved_at: null,
+      })
+    }
+    expect(dateOf(db, 'with-end')).toMatchObject({ ends_at: EVENING, start_time_known: 1 })
+    closeDatabase(db)
+  })
+
+  it('knows no hour of a noon the invitation form copied back, and brings its trace to the day', () => {
+    const db = upgraded([
+      {
+        id: 'same',
+        startsAt: NOON,
+        invite: { startsAt: NOON, mailed: trace(NOON, '2026-09-12T08:00') },
+      },
+    ])
+
+    expect(dateOf(db, 'same')).toMatchObject({ time_zone: ZONE, start_time_known: 0 })
+    expect(traceOf(db, 'same')).toEqual({
+      mailed_details: trace('2026-09-12', '2026-09-12'),
+      details_changed_at: null,
+    })
+    closeDatabase(db)
+  })
+
+  it('leaves alone a trace of another date', () => {
+    const older = trace(EVENING, '2026-09-13T14:30')
+    const db = upgraded([
+      { id: 'moved', startsAt: NOON, invite: { startsAt: NOON, mailed: older } },
+    ])
+
+    expect(traceOf(db, 'moved')).toEqual({ mailed_details: older, details_changed_at: null })
+    closeDatabase(db)
+  })
+
+  it('leaves alone the trace of an invitation whose hour is known, differing or with an end', () => {
+    const differs = trace(EVENING, '2026-09-13T14:30')
+    const ended = trace(NOON, '2026-09-12T08:00')
+    const db = upgraded([
+      { id: 'differs', startsAt: NOON, invite: { startsAt: EVENING, mailed: differs } },
+      { id: 'ended', startsAt: NOON, invite: { startsAt: NOON, endsAt: EVENING, mailed: ended } },
+    ])
+
+    expect(traceOf(db, 'differs')).toEqual({ mailed_details: differs, details_changed_at: null })
+    expect(traceOf(db, 'ended')).toEqual({ mailed_details: ended, details_changed_at: null })
+    closeDatabase(db)
+  })
+
+  it('counts the sixty days from the upgrade wherever no invitation had dated the event', () => {
+    const before = Date.now()
+    const db = upgraded([
+      { id: 'inherits', startsAt: NOON, invite: { startsAt: null } },
+      { id: 'no-invite', startsAt: NOON },
+      { id: 'undated', startsAt: null, invite: { startsAt: null } },
+    ])
+
+    const saved = (dateOf(db, 'inherits') as { date_saved_at: string }).date_saved_at
+    expect(saved).toBe(new Date(saved).toISOString())
+    expect(Math.abs(Date.parse(saved) - before)).toBeLessThan(60_000)
+    expect(dateOf(db, 'no-invite')).toMatchObject({
+      starts_at: NOON,
+      time_zone: null,
+      date_saved_at: expect.any(String),
+    })
+    expect(dateOf(db, 'undated')).toMatchObject({ date_saved_at: null, start_time_known: 0 })
+    closeDatabase(db)
+  })
+
+  it('removes the invitation’s date columns and indexes the event’s', () => {
+    const db = upgraded([])
+
+    const columns = (db.pragma('table_info(guest_invites)') as { name: string }[]).map(
+      (column) => column.name,
+    )
+    expect(columns).not.toContain('starts_at')
+    expect(columns).not.toContain('ends_at')
+    expect(columns).not.toContain('time_zone')
+    expect(indexNames(db)).toContain('idx_events_starts_at')
+    expect(indexNames(db)).not.toContain('idx_guest_invites_starts_at')
+    closeDatabase(db)
+  })
+})

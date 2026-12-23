@@ -77,14 +77,17 @@ describe('WelcomePage', () => {
     expect(screen.getAllByText(/QR/)).toHaveLength(1)
   })
 
-  it.each([
-    ['a printed start', { startsAt: '2026-12-21T16:00:00.000Z', scheduledOpenAt: null }],
-    ['an automatic opening', { startsAt: null, scheduledOpenAt: '2026-12-21T16:00:00.000Z' }],
-  ] as const)('does not ask for a date the host already gave (%s)', async (_label, dates) => {
-    renderPage(apiFor(aDraft(dates)))
+  it('does not ask for a date the host already gave', async () => {
+    renderPage(apiFor(aDraft({ startsAt: '2026-12-21T16:00:00.000Z' })))
 
     expect(await screen.findByRole('button', { name: fr.admin.welcome.later })).toBeVisible()
     expect(screen.queryByRole('link', { name: fr.admin.welcome.dateLink })).toBeNull()
+  })
+
+  it('still asks for the date when only the opening is programmed', async () => {
+    renderPage(apiFor(aDraft({ startsAt: null, scheduledOpenAt: '2026-12-21T16:00:00.000Z' })))
+
+    expect(await screen.findByRole('link', { name: fr.admin.welcome.dateLink })).toBeVisible()
   })
 
   it('offers « Plus tard » as a secondary button while there is no logo, and leaves for the event', async () => {

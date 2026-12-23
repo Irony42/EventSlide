@@ -179,6 +179,8 @@ const MANAGE: readonly string[] = [
   'DELETE /api/events/:eventSlug/channels/:bindingId',
   'PATCH /api/events/:eventSlug',
   'PATCH /api/events/:eventSlug/settings',
+  'PATCH /api/events/:eventSlug/date',
+  'GET /api/events/:eventSlug/date/notice',
   'POST /api/events/:eventSlug/status',
   'PATCH /api/events/:eventSlug/schedule',
   'PUT /api/events/:eventSlug/venue-photo',

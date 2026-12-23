@@ -22,8 +22,6 @@ const CREATED = new Date('2026-12-01T09:00:00.000Z')
 const facts = (overrides: Partial<PreparationFacts> = {}): PreparationFacts => ({
   status: 'draft',
   startsAt: LATER,
-  scheduledOpenAt: null,
-  invitationStartsAt: null,
   createdAt: CREATED,
   now: NOW,
   moderation: 'manual',
@@ -89,45 +87,17 @@ describe('preparationView', () => {
     })
   })
 
-  // Revue UX 07/12, G3: the create form never sends `startsAt`, so the line never ticked.
-  it('ticks the schedule from the automatic opening or from the invitation start, when no start was printed', () => {
-    const none = { startsAt: null, scheduledOpenAt: null, invitationStartsAt: null }
-    expect(stateOf(preparationView(facts(none)), 'schedule')?.state).toBe('todo')
-    expect(
-      stateOf(preparationView(facts({ ...none, scheduledOpenAt: LATER })), 'schedule'),
-    ).toMatchObject({ state: 'done', doneAt: null })
-    expect(
-      stateOf(preparationView(facts({ ...none, invitationStartsAt: LATER })), 'schedule')?.state,
-    ).toBe('done')
+  it('keeps the schedule ticked once the evening is no longer a draft, whatever the date', () => {
+    const view = preparationView(facts({ startsAt: null, status: 'live' }))
+
+    expect(stateOf(view, 'schedule')?.state).toBe('done')
   })
 
-  it('keeps the schedule ticked once the evening is no longer a draft, whatever the dates became', () => {
-    const none = { startsAt: null, scheduledOpenAt: null, invitationStartsAt: null }
-    expect(stateOf(preparationView(facts({ ...none, status: 'live' })), 'schedule')?.state).toBe(
-      'done',
-    )
-  })
-
-  it('dates the groups and the start of the evening from the first date given, the printed start first', () => {
-    const none = { startsAt: null, scheduledOpenAt: null, invitationStartsAt: null }
-    const fromOpening = preparationView(facts({ ...none, scheduledOpenAt: LATER }))
-    expect(groupOf(fromOpening, 'invite')?.advisedFrom).toEqual(
+  it('dates the groups from the one date of the evening, and from nothing else', () => {
+    expect(groupOf(preparationView(facts()), 'invite')?.advisedFrom).toEqual(
       new Date(LATER.getTime() - INVITE_ADVISED_DAYS_BEFORE * DAY),
     )
-    const printedWins = preparationView(
-      facts({ startsAt: LATER, invitationStartsAt: EARLIER, scheduledOpenAt: EARLIER }),
-    )
-    expect(groupOf(printedWins, 'invite')?.advisedFrom).toEqual(
-      new Date(LATER.getTime() - INVITE_ADVISED_DAYS_BEFORE * DAY),
-    )
-    const invitationBeforeOpening = preparationView(
-      facts({ ...none, invitationStartsAt: LATER, scheduledOpenAt: EARLIER }),
-    )
-    expect(groupOf(invitationBeforeOpening, 'invite')?.advisedFrom).toEqual(
-      new Date(LATER.getTime() - INVITE_ADVISED_DAYS_BEFORE * DAY),
-    )
-    // A start already passed folds the list, whichever date it came from.
-    expect(preparationView(facts({ ...none, invitationStartsAt: EARLIER })).collapsed).toBe(true)
+    expect(groupOf(preparationView(facts({ startsAt: null })), 'invite')?.advisedFrom).toBeNull()
   })
 
   it('ticks the appearance from the host agreeing, with the date', () => {

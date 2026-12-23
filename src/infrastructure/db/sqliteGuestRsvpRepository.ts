@@ -474,17 +474,17 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
   async eventsWithExpiredNotes(now: Date): Promise<readonly EventId[]> {
     const { closedBy, startedBy } = rsvpCutoffs(now)
     return this.db
-      .prepare<[string, string], { readonly event_id: string }>(
+      .prepare<[string, string, string], { readonly event_id: string }>(
         `SELECT DISTINCT event_id FROM guest_rsvps
           WHERE absent_note_guest_id IS NOT NULL
             AND event_id IN (
               SELECT e.id FROM events e
-                LEFT JOIN guest_invites g ON g.event_id = e.id
-               WHERE (e.closed_at IS NOT NULL AND e.closed_at <= ?)
-                  OR (g.starts_at IS NOT NULL AND g.starts_at <= ?))
+                WHERE (e.closed_at IS NOT NULL AND e.closed_at <= ?)
+                  OR (e.starts_at IS NOT NULL AND e.starts_at <= ?
+                      AND (e.date_saved_at IS NULL OR e.date_saved_at <= ?)))
           ORDER BY event_id`,
       )
-      .all(toIsoText(closedBy), toIsoText(startedBy))
+      .all(toIsoText(closedBy), toIsoText(startedBy), toIsoText(startedBy))
       .map((row) => asEventId(row.event_id))
   }
 
@@ -492,16 +492,16 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
     // The same cutoffs as `deleteExpired`, moved to the horizon: expiry at or before it.
     const { closedBy, startedBy } = rsvpCutoffs(horizon)
     return this.db
-      .prepare<[string, string], { readonly event_id: string }>(
+      .prepare<[string, string, string], { readonly event_id: string }>(
         `SELECT DISTINCT event_id FROM guest_rsvps
           WHERE event_id IN (
               SELECT e.id FROM events e
-                LEFT JOIN guest_invites g ON g.event_id = e.id
-               WHERE (e.closed_at IS NOT NULL AND e.closed_at <= ?)
-                  OR (g.starts_at IS NOT NULL AND g.starts_at <= ?))
+                WHERE (e.closed_at IS NOT NULL AND e.closed_at <= ?)
+                  OR (e.starts_at IS NOT NULL AND e.starts_at <= ?
+                      AND (e.date_saved_at IS NULL OR e.date_saved_at <= ?)))
           ORDER BY event_id`,
       )
-      .all(toIsoText(closedBy), toIsoText(startedBy))
+      .all(toIsoText(closedBy), toIsoText(startedBy), toIsoText(startedBy))
       .map((row) => asEventId(row.event_id))
   }
 
@@ -548,28 +548,29 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
 
   async deleteExpired(now: Date): Promise<number> {
     // The two cutoffs come from the domain rule (`rsvpExpiry.ts`), so SQL cannot disagree with it.
-    // `closed_at` and `starts_at` are ISO `toISOString()` text, fixed-width UTC, so comparing them
-    // as TEXT orders them as instants. Do not store another format in either column.
+    // `closed_at`, `starts_at` and `date_saved_at` are ISO `toISOString()` text, fixed-width UTC, so comparing them
+    // as TEXT orders them as instants. Do not store another format in any of them.
     const { closedBy, startedBy } = rsvpCutoffs(now)
     const expired = `event_id IN (
             SELECT e.id FROM events e
-              LEFT JOIN guest_invites g ON g.event_id = e.id
-             WHERE (e.closed_at IS NOT NULL AND e.closed_at <= ?)
-                OR (g.starts_at IS NOT NULL AND g.starts_at <= ?))`
+              WHERE (e.closed_at IS NOT NULL AND e.closed_at <= ?)
+                OR (e.starts_at IS NOT NULL AND e.starts_at <= ?
+                    AND (e.date_saved_at IS NULL OR e.date_saved_at <= ?)))`
     // The notes of the expired replies go first (their `guests` rows, and the entries with them), in the
     // same transaction as the replies: the sweep erases what the guests left with their replies too.
-    const dropNotes = this.db.prepare<[string, string]>(
+    const dropNotes = this.db.prepare<[string, string, string]>(
       `DELETE FROM guests WHERE via_rsvp = 1 AND id IN (
          SELECT absent_note_guest_id FROM guest_rsvps
           WHERE absent_note_guest_id IS NOT NULL AND ${expired})`,
     )
-    const dropReplies = this.db.prepare<[string, string]>(
+    const dropReplies = this.db.prepare<[string, string, string]>(
       `DELETE FROM guest_rsvps WHERE ${expired}`,
     )
     return this.db
       .transaction((): number => {
-        dropNotes.run(toIsoText(closedBy), toIsoText(startedBy))
-        return dropReplies.run(toIsoText(closedBy), toIsoText(startedBy)).changes
+        dropNotes.run(toIsoText(closedBy), toIsoText(startedBy), toIsoText(startedBy))
+        return dropReplies.run(toIsoText(closedBy), toIsoText(startedBy), toIsoText(startedBy))
+          .changes
       })
       .immediate()
   }

@@ -18,6 +18,7 @@ const toAskDto = (ask: NonNullable<MyFeedbackState['ask']>): FeedbackAskDto => (
   eventName: ask.eventName,
   photoCount: ask.photoCount,
   startsAt: ask.startsAt === null ? null : ask.startsAt.toISOString(),
+  timeZone: ask.timeZone,
 })
 
 export const toMyFeedbackStateDto = (state: MyFeedbackState): MyFeedbackStateDto => ({

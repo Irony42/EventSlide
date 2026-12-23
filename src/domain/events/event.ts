@@ -1,9 +1,11 @@
 import type { ClientCeilings } from '../clients/clientCeilings'
+import { DEFAULT_NOTICE_TIME_ZONE } from '../notices/quietHours'
 import { DomainError } from '../shared/errors'
 import { err, ok, type Result } from '../shared/result'
 import type { ClientId, EventId, UserId } from '../shared/ids'
 import type { JoinCode } from '../shared/joinCode'
 import type { Slug } from '../shared/slug'
+import type { EveningDate } from './eveningDate'
 import type { EventName } from './eventName'
 import type { EventSettings } from './eventSettings'
 import { fitsInQuota, remainingQuota } from './quota'
@@ -35,8 +37,22 @@ export interface EventProps {
   readonly settings: EventSettings
   readonly quotaBytes: number
   readonly createdAt: Date
-  /** When the party starts, for the host's own dashboard. `null` when unscheduled. */
+  /**
+   * The evening's one date (spec 54), with the three fields below it: the wall, the invitation, the mails
+   * and the book all read it. `null` while the host gave none. Written at creation and by
+   * `EventRepository.saveDate` alone, **never by `save`**, so a copy read earlier cannot put an old date back.
+   */
   readonly startsAt: Date | null
+  /** `false`: `startsAt` is noon of the day in `timeZone`, to sort by and never to show. */
+  readonly startTimeKnown: boolean
+  /** The venue's zone, in which the day is read; `null` only while there is no date. */
+  readonly timeZone: string | null
+  readonly endsAt: Date | null
+  /**
+   * When the date was last saved, or `null`: the replies are kept 60 days after the party **or after
+   * this**, whichever is later, so a mistyped year erases nothing at once.
+   */
+  readonly dateSavedAt: Date | null
   /**
    * The client this event belongs to (roadmap §10.2), or `null` for an event with none —
    * every event on a box that has no clients, and the operator's own.
@@ -65,13 +81,10 @@ export interface EventProps {
   /**
    * When the doors should open by themselves, or `null` for "I will open them".
    *
-   * Deliberately **not** `startsAt`. That field is the printed start of the party and
-   * exists for the host's dashboard: it is set when the event is created, read by no
-   * rule, and every event already carrying one was given it by a host who was told it
-   * did nothing. Teaching it to move the lifecycle would reach back and open events
-   * nobody asked to be opened, and there would be no way to decline — `startsAt` cannot
-   * be edited after creation. So the trigger is its own field, empty by default, and
-   * turning it on is a choice.
+   * Deliberately **not** `startsAt`. That field is the date of the party: it announces,
+   * and changing it must never move the lifecycle, or a host correcting a day would open
+   * or close events nobody asked to be opened. So the trigger is its own field, empty by
+   * default, and turning it on is a choice.
    */
   readonly scheduledOpenAt: Date | null
   /** When the event should close by itself, or `null` for "I will close it". */
@@ -176,6 +189,10 @@ export interface NewEvent {
   readonly settings: EventSettings
   readonly quotaBytes: number
   readonly startsAt: Date | null
+  /** Absent is `false`: a date given without an hour. */
+  readonly startTimeKnown?: boolean
+  /** Absent with a date: {@link DEFAULT_NOTICE_TIME_ZONE}. */
+  readonly timeZone?: string | null
   /** See {@link EventProps.clientId}. Always stated: "no client" is a decision, not a default. */
   readonly clientId: ClientId | null
 }
@@ -213,6 +230,12 @@ export class Event {
         quotaBytes: input.quotaBytes,
         createdAt: now,
         startsAt: input.startsAt,
+        startTimeKnown: input.startsAt !== null && (input.startTimeKnown ?? false),
+        timeZone: input.startsAt === null ? null : (input.timeZone ?? DEFAULT_NOTICE_TIME_ZONE),
+        endsAt: null,
+        // A date given at creation counts as saved now (spec 54): a mistyped year erases no reply or
+        // household for sixty days.
+        dateSavedAt: input.startsAt === null ? null : now,
         clientId: input.clientId,
         closedAt: null,
         openedAt: null,
@@ -277,6 +300,28 @@ export class Event {
 
   get startsAt(): Date | null {
     return this.props.startsAt
+  }
+
+  get startTimeKnown(): boolean {
+    return this.props.startTimeKnown
+  }
+
+  get timeZone(): string | null {
+    return this.props.timeZone
+  }
+
+  get endsAt(): Date | null {
+    return this.props.endsAt
+  }
+
+  get dateSavedAt(): Date | null {
+    return this.props.dateSavedAt
+  }
+
+  /** The evening's date, as one value. */
+  get date(): EveningDate {
+    const { startsAt, startTimeKnown, timeZone, endsAt } = this.props
+    return { startsAt, startTimeKnown, timeZone, endsAt }
   }
 
   get closedAt(): Date | null {
@@ -629,6 +674,11 @@ export class Event {
 
   withSettings(settings: EventSettings): Result<Event, DomainError> {
     return this.whenMutable({ settings })
+  }
+
+  /** The evening's new date (spec 54), saved at `now`. A closed event may still be corrected. */
+  withDate(date: EveningDate, now: Date): Result<Event, DomainError> {
+    return this.whenMutable({ ...date, dateSavedAt: now })
   }
 
   /** For a host who finds the join link circulating outside the venue. */
