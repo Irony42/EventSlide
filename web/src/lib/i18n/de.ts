@@ -2131,7 +2131,7 @@ export const de: UiText = {
       'Der Code des Abends hat sich geändert: Das Blatt unten ist aktuell. Werfen Sie die alten weg.',
     printKitClosed:
       'Dieser Abend ist beendet: Gäste, die scannen, können nicht mehr beitreten. Wenn Sie ihn wieder öffnen, gilt derselbe Code wieder.',
-    printKitDraft: 'Gäste können erst beitreten, wenn der Abend eröffnet wird.',
+    printKitDraft: 'Für Gäste noch nicht geöffnet.',
     printKitArchived: 'Diese Veranstaltung ist archiviert: Ihr QR-Code führt nirgendwohin mehr.',
     printKitBack: 'Zurück zur Veranstaltung',
     printKitLongLink: 'Der Link ist lang, der QR-Code wird klein. Nehmen Sie lieber das Plakat.',
@@ -4903,6 +4903,8 @@ export const de: UiText = {
         'Der alte Link und bereits gedruckte QR-Codes funktionieren nicht mehr. Denken Sie daran, neu zu drucken und den neuen Link zu senden. Der Code der Feier ändert sich nicht.',
       rotateConfirm: 'Link ändern',
       rotated: 'Neuer Link. Der alte funktioniert nicht mehr.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Mehr',
       cancelParty: 'Feier absagen',
       cancelTitle: 'Die Feier absagen?',
       cancelBody:
@@ -5729,6 +5731,7 @@ export const de: UiText = {
       edit: 'Bearbeiten',
       remove: 'Löschen',
       rotate: 'Link ändern',
+      moreFor: (name: string) => `Weitere Aktionen für ${name}`,
       viewReply: 'Antwort ansehen',
       noneHere: 'Hier ist kein Haushalt.',
       emptyTitle: 'Noch kein Haushalt',
@@ -5772,6 +5775,7 @@ export const de: UiText = {
         'Der alte Link und eine damit gedruckte Karte funktionieren sofort nicht mehr. Die Antwort des Haushalts bleibt.',
       rotateYes: 'Link ändern',
       reminderTitle: 'Geführte Erinnerung',
+      reminderClose: 'Erinnerung schließen',
       reminderProgress: (i: number, n: number) => `${i} von ${n} ohne Antwort`,
       reminderMessageLabel: 'Nachricht',
       reminderEditable: 'änderbar',

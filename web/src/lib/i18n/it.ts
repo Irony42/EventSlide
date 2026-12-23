@@ -2078,7 +2078,7 @@ export const it: UiText = {
       'Il codice della serata è cambiato: il foglio qui sotto è aggiornato. Getti via i vecchi.',
     printKitClosed:
       'Questa serata è chiusa: gli ospiti che scansionano non possono più entrare. Se la riapre, lo stesso codice torna valido.',
-    printKitDraft: 'Gli ospiti potranno entrare solo all’apertura della serata.',
+    printKitDraft: 'Non ancora aperta agli ospiti.',
     printKitArchived:
       'Questo evento è archiviato: il suo codice QR non porta più da nessuna parte.',
     printKitBack: 'Torna all’evento',
@@ -4823,6 +4823,8 @@ export const it: UiText = {
         'Il vecchio link e i codici QR già stampati smetteranno di funzionare. Si ricordi di ristampare e di inviare il nuovo link. Il codice della festa non cambia.',
       rotateConfirm: 'Cambia il link',
       rotated: 'Nuovo link. Il vecchio non funziona più.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Altro',
       cancelParty: 'Annulla la festa',
       cancelTitle: 'Annullare la festa?',
       cancelBody:
@@ -5629,6 +5631,7 @@ export const it: UiText = {
       edit: 'Modifica',
       remove: 'Elimina',
       rotate: 'Cambia il link',
+      moreFor: (name: string) => `Altre azioni per ${name}`,
       viewReply: 'Vedi la risposta',
       noneHere: 'Nessun nucleo qui.',
       emptyTitle: 'Ancora nessun nucleo',
@@ -5671,6 +5674,7 @@ export const it: UiText = {
         'Il vecchio link, e un biglietto stampato con esso, smette subito di funzionare. La risposta del nucleo resta.',
       rotateYes: 'Cambia il link',
       reminderTitle: 'Sollecito guidato',
+      reminderClose: 'Chiudi il sollecito',
       reminderProgress: (i: number, n: number) => `${i} su ${n} senza risposta`,
       reminderMessageLabel: 'Messaggio',
       reminderEditable: 'modificabile',

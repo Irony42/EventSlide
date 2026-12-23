@@ -1534,7 +1534,7 @@ export const nl: UiText = {
       'De feestcode is gewijzigd: het drukwerk hieronder is bijgewerkt. Gooi de oude weg.',
     printKitClosed:
       'Dit feest is gesloten: gasten die scannen kunnen niet meer meedoen. Als je het heropent, is dezelfde code weer geldig.',
-    printKitDraft: 'Gasten kunnen pas meedoen zodra het feest opent.',
+    printKitDraft: 'Nog niet open voor gasten.',
     printKitArchived: 'Dit evenement is gearchiveerd: de QR-code leidt nergens meer heen.',
     printKitBack: 'Terug naar het evenement',
     printKitLongLink: 'De link is lang, dus de QR-code wordt klein. Kies liever de poster.',
@@ -4733,6 +4733,8 @@ export const nl: UiText = {
         'De oude link en de al afgedrukte QR-codes werken niet meer. Denk eraan opnieuw af te drukken en de nieuwe link opnieuw te versturen. De feestcode verandert niet.',
       rotateConfirm: 'Link wijzigen',
       rotated: 'Nieuwe link. De oude werkt niet meer.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Meer',
       cancelParty: 'Feest afgelasten',
       cancelTitle: 'Het feest afgelasten?',
       cancelBody:
@@ -5539,6 +5541,7 @@ export const nl: UiText = {
       edit: 'Wijzigen',
       remove: 'Verwijderen',
       rotate: 'Link wijzigen',
+      moreFor: (name: string) => `Meer acties voor ${name}`,
       viewReply: 'Het antwoord bekijken',
       noneHere: 'Hier staat geen huishouden.',
       emptyTitle: 'Nog geen huishoudens',
@@ -5583,6 +5586,7 @@ export const nl: UiText = {
         'De oude link en een erbij afgedrukte kaart werken meteen niet meer. Het antwoord van het huishouden blijft.',
       rotateYes: 'Link wijzigen',
       reminderTitle: 'Begeleide herinnering',
+      reminderClose: 'Herinnering sluiten',
       reminderProgress: (i: number, n: number) => `${i} van ${n} zonder antwoord`,
       reminderMessageLabel: 'Bericht',
       reminderEditable: 'aanpasbaar',
