@@ -1352,6 +1352,7 @@ export const fr = {
     statusLive: 'En cours',
     statusClosed: 'Terminée',
     statusArchived: 'Archivée',
+    archivedEvents: (count: number) => `Archivées (${t.number(count)})`,
     goLive: 'Ouvrir aux invités',
     closeEvent: 'Terminer la soirée',
     reopenEvent: 'Rouvrir',
@@ -1465,6 +1466,7 @@ export const fr = {
       'Les photos, les vidéos et les messages du livre d’or apparaîtront à l’écran sans validation. À réserver aux évènements entre proches.',
     allowCaptions: 'Autoriser les légendes',
     allowReactions: 'Autoriser les réactions',
+    learnMore: 'En savoir plus',
     /**
      * The host's switch over video (roadmap 1.4).
      *
@@ -1479,12 +1481,15 @@ export const fr = {
      * is written for any deliberately-off event, not only for the template's.
      */
     allowClips: 'Autoriser les vidéos',
-    allowClipsHint:
-      'Les invités peuvent envoyer de courtes vidéos, en plus des photos. Quand la case est décochée, les vidéos sont refusées : parce que vous l’avez décochée, parce que le modèle choisi à la création l’a réglé ainsi, ou parce que l’évènement est antérieur à cette fonctionnalité. Cochez-la pour les autoriser.',
+    allowClipsHint: 'Les invités peuvent envoyer de courtes vidéos, en plus des photos.',
+    allowClipsMore:
+      'Quand la case est décochée, les vidéos sont refusées : parce que vous l’avez décochée, parce que le modèle choisi à la création l’a réglé ainsi, ou parce que l’évènement est antérieur à cette fonctionnalité. Cochez-la pour les autoriser.',
     /** The host's switch over saving from the feed (spec 24). */
     allowGuestSave: 'Les invités peuvent enregistrer les photos de la soirée',
     allowGuestSaveHint:
-      'Chaque invité peut garder sur son téléphone une photo affichée à l’écran, en haute qualité, sans le lieu ni l’appareil de prise de vue. Vous gardez la main sur l’album : une photo que vous retirez ne peut plus être enregistrée, mais une photo déjà enregistrée reste sur le téléphone de la personne, et vous ne pouvez pas empêcher la copie d’une seule photo sans la retirer. Changer ce réglage pendant la soirée fait relire la notice aux invités avant leur prochaine photo. Une fois la soirée terminée, un invité dont l’accès a expiré ne peut plus enregistrer : envoyez-lui le lien de l’album, qui donne aussi la pleine résolution.',
+      'Chaque invité peut garder sur son téléphone une photo affichée à l’écran, en haute qualité, sans le lieu ni l’appareil de prise de vue. Changer ce réglage pendant la soirée fait relire la notice aux invités avant leur prochaine photo.',
+    allowGuestSaveMore:
+      'Vous gardez la main sur l’album : une photo que vous retirez ne peut plus être enregistrée, mais une photo déjà enregistrée reste sur le téléphone de la personne, et vous ne pouvez pas empêcher la copie d’une seule photo sans la retirer. Une fois la soirée terminée, un invité dont l’accès a expiré ne peut plus enregistrer : envoyez-lui le lien de l’album, qui donne aussi la pleine résolution.',
     allowGuestbook: 'Ouvrir le livre d’or',
     allowGuestbookHint:
       'Les invités laissent un court message. Décoché : le livre d’or est fermé, les messages déjà écrits sont conservés.',
@@ -1494,7 +1499,9 @@ export const fr = {
     /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
     guestSignupInvite: 'Proposer à vos invités de créer leur propre mur',
     guestSignupInviteHint:
-      'Une ligne discrète en bas de l’album partagé, de l’invitation et des photos de la soirée, avec un lien vers l’inscription de ce site. Jamais sur l’écran de la salle, jamais pendant l’envoi d’une photo. Le lien ne dit rien de votre évènement.',
+      'Une ligne discrète en bas de l’album partagé, de l’invitation et des photos de la soirée, avec un lien vers l’inscription de ce site.',
+    guestSignupInviteMore:
+      'Jamais sur l’écran de la salle, jamais pendant l’envoi d’une photo. Le lien ne dit rien de votre évènement.',
     allowGuestSelfDelete: 'Autoriser les invités à supprimer leurs photos',
 
     /* ---- The language the room's screen speaks (roadmap 1.5). ---- */
@@ -1509,7 +1516,9 @@ export const fr = {
      */
     wallLanguage: 'Langue de l’écran de la salle',
     wallLanguageHint:
-      'Les mots de l’écran de la salle : « Rejoignez la soirée », « Missions », les messages d’attente. Ce que vous et vos invités écrivez — le nom de l’évènement, les légendes, les consignes — s’affiche tel quel et n’est jamais traduit. Vos invités choisissent leur propre langue sur leur téléphone ; ce réglage ne les concerne pas.',
+      'Les mots de l’écran de la salle : « Rejoignez la soirée », « Missions », les messages d’attente.',
+    wallLanguageMore:
+      'Ce que vous et vos invités écrivez — le nom de l’évènement, les légendes, les consignes — s’affiche tel quel et n’est jamais traduit. Vos invités choisissent leur propre langue sur leur téléphone ; ce réglage ne les concerne pas.',
 
     /* ---- Wall display block of the settings page (spec 13). Keep additions to it inside this block. ---- */
     wallDisplay: {
@@ -2190,6 +2199,10 @@ export const fr = {
     dateUnknown: 'Date inconnue',
     guestRevokedBadge: 'Accès retiré',
     revokeGuest: 'Retirer l’accès',
+    searchGuest: 'Chercher un invité',
+    noGuestMatch: 'Aucun invité ne correspond.',
+    guestsWithoutPhotos: (count: number) => `Sans photo (${t.number(count)})`,
+    guestActions: (name: string) => `Actions pour ${name}`,
     revokeGuestTitle: 'Retirer l’accès de cet invité ?',
     revokeGuestHint:
       'Ses photos déjà publiées restent à l’écran, mais il ne pourra plus en envoyer.',
@@ -2894,7 +2907,8 @@ export const fr = {
     settingsSealedHint:
       'Vous ne pourrez pas les écouter avant. Vous pouvez quand même décider de les garder ou de les refuser.',
     settingsSealedRevealHint:
-      'Comme la révélation est activée, ils s’ouvrent quand vous révélez la soirée, ou à sa fin. Vous ne pourrez pas les écouter avant. Vous pouvez quand même décider de les garder ou de les refuser.',
+      'Comme la révélation est activée, ils s’ouvrent quand vous révélez la soirée, ou à sa fin. Vous ne pourrez pas les écouter avant.',
+    settingsSealedRevealMore: 'Vous pouvez quand même décider de les garder ou de les refuser.',
     openNow: 'Ouvrir maintenant',
     openConfirmTitle: 'Ouvrir les messages vocaux ?',
     openConfirmBody: 'Vous pourrez les écouter dès maintenant. Cette action est définitive.',
@@ -5152,7 +5166,8 @@ export const fr = {
     atLocked: 'La soirée est déjà révélée : l’heure ne peut plus être déplacée.',
     shots: 'Poses par invité',
     shotsHint:
-      'Une pose, c’est une photo envoyée. Sans limite, chaque invité envoie autant de photos qu’il le souhaite. Cette limite vaut aussi sans révélation.',
+      'Une pose, c’est une photo envoyée. Sans limite, chaque invité envoie autant de photos qu’il le souhaite.',
+    shotsMore: 'Cette limite vaut aussi sans révélation.',
     film: 'Rendu pellicule',
     filmHint:
       'Sur les écrans, les photos prennent l’aspect d’une pellicule. Vos originaux et les téléchargements restent intacts.',
@@ -6499,6 +6514,8 @@ export const fr = {
       photoSeen: 'Photo de test vue sur le mur',
       photoNotYet: 'Photo de test pas encore vue',
     },
+    byTemplate: 'réglé par le modèle, à vérifier si besoin',
+    byTemplateLead: 'Réglé par le modèle, à vérifier si besoin\u00a0:',
     undo: 'Annuler ce choix',
     liveNote: 'La soirée est ouverte : la liste reste à lire, elle ne se modifie plus ici.',
     barTodo: (count: string, line: string) => `${count} · ${line}\u00a0: à faire`,

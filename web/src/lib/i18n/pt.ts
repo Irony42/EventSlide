@@ -931,6 +931,7 @@ export const pt: UiText = {
     statusLive: 'Em andamento',
     statusClosed: 'Encerrada',
     statusArchived: 'Arquivada',
+    archivedEvents: (count: number) => `Arquivados (${t.number(count)})`,
     goLive: 'Abrir para os convidados',
     closeEvent: 'Encerrar a festa',
     reopenEvent: 'Reabrir',
@@ -1036,12 +1037,16 @@ export const pt: UiText = {
       'As fotos, os vídeos e as mensagens do livro de recados aparecerão no telão sem aprovação. Reserve para eventos entre pessoas próximas.',
     allowCaptions: 'Permitir legendas',
     allowReactions: 'Permitir reações',
+    learnMore: 'Saiba mais',
     allowClips: 'Permitir vídeos',
-    allowClipsHint:
-      'Os convidados podem enviar vídeos curtos, além das fotos. Quando a caixa está desmarcada, os vídeos são recusados: porque você a desmarcou, porque o modelo escolhido na criação a configurou assim, ou porque o evento é anterior a este recurso. Marque-a para permitir.',
+    allowClipsHint: 'Os convidados podem enviar vídeos curtos, além das fotos.',
+    allowClipsMore:
+      'Quando a caixa está desmarcada, os vídeos são recusados: porque você a desmarcou, porque o modelo escolhido na criação a configurou assim, ou porque o evento é anterior a este recurso. Marque-a para permitir.',
     allowGuestSave: 'Os convidados podem salvar as fotos da festa',
     allowGuestSaveHint:
-      'Cada convidado pode guardar no celular uma foto exibida no telão, em alta qualidade, sem o local nem o aparelho que a tirou. Você continua no controle do álbum: uma foto que você retira não pode mais ser salva, mas uma foto já salva continua no celular da pessoa, e você não consegue impedir a cópia de uma única foto sem retirá-la. Mudar esta configuração durante a festa faz os convidados relerem o aviso antes da próxima foto. Depois que a festa termina, um convidado cujo acesso expirou não pode mais salvar: envie a ele o link do álbum, que também dá a resolução máxima.',
+      'Cada convidado pode guardar no celular uma foto exibida no telão, em alta qualidade, sem o local nem o aparelho que a tirou. Mudar esta configuração durante a festa faz os convidados relerem o aviso antes da próxima foto.',
+    allowGuestSaveMore:
+      'Você continua no controle do álbum: uma foto que você retira não pode mais ser salva, mas uma foto já salva continua no celular da pessoa, e você não consegue impedir a cópia de uma única foto sem retirá-la. Depois que a festa termina, um convidado cujo acesso expirou não pode mais salvar: envie a ele o link do álbum, que também dá a resolução máxima.',
     allowGuestbook: 'Abrir o livro de recados',
     allowGuestbookHint:
       'Os convidados deixam uma mensagem curta. Desmarcado: o livro de recados fica fechado e as mensagens já escritas são mantidas.',
@@ -1051,12 +1056,16 @@ export const pt: UiText = {
     /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
     guestSignupInvite: 'Convidar os seus convidados a criar o próprio telão',
     guestSignupInviteHint:
-      'Uma linha discreta no fim do álbum compartilhado, do convite e das fotos da festa, com um link para o cadastro deste site. Nunca no telão da sala, nunca durante o envio de uma foto. O link não diz nada sobre o seu evento.',
+      'Uma linha discreta no fim do álbum compartilhado, do convite e das fotos da festa, com um link para o cadastro deste site.',
+    guestSignupInviteMore:
+      'Nunca no telão da sala, nunca durante o envio de uma foto. O link não diz nada sobre o seu evento.',
     allowGuestSelfDelete: 'Permitir que os convidados excluam as próprias fotos',
 
     wallLanguage: 'Idioma do telão do salão',
     wallLanguageHint:
-      'As palavras do telão do salão: “Entre na festa”, “Missões”, as mensagens de espera. O que você e seus convidados escrevem — o nome do evento, as legendas, as instruções — é exibido como está e nunca é traduzido. Seus convidados escolhem o próprio idioma no celular; esta configuração não vale para eles.',
+      'As palavras do telão do salão: “Entre na festa”, “Missões”, as mensagens de espera.',
+    wallLanguageMore:
+      'O que você e seus convidados escrevem — o nome do evento, as legendas, as instruções — é exibido como está e nunca é traduzido. Seus convidados escolhem o próprio idioma no celular; esta configuração não vale para eles.',
 
     wallDisplay: {
       title: 'Exibição do telão',
@@ -1671,6 +1680,10 @@ export const pt: UiText = {
     dateUnknown: 'Data desconhecida',
     guestRevokedBadge: 'Acesso retirado',
     revokeGuest: 'Retirar o acesso',
+    searchGuest: 'Procurar um convidado',
+    noGuestMatch: 'Nenhum convidado corresponde.',
+    guestsWithoutPhotos: (count: number) => `Sem foto (${t.number(count)})`,
+    guestActions: (name: string) => `Ações para ${name}`,
     revokeGuestTitle: 'Retirar o acesso deste convidado?',
     revokeGuestHint:
       'As fotos dele já publicadas continuam no telão, mas ele não poderá enviar mais nenhuma.',
@@ -2301,7 +2314,8 @@ export const pt: UiText = {
     settingsSealedHint:
       'Você não poderá ouvi-las antes. Mesmo assim, pode decidir guardá-las ou recusá-las.',
     settingsSealedRevealHint:
-      'Como a revelação está ativada, elas se abrem quando você revela a festa, ou no fim dela. Você não poderá ouvi-las antes. Mesmo assim, pode decidir guardá-las ou recusá-las.',
+      'Como a revelação está ativada, elas se abrem quando você revela a festa, ou no fim dela. Você não poderá ouvi-las antes.',
+    settingsSealedRevealMore: 'Mesmo assim, pode decidir guardá-las ou recusá-las.',
     openNow: 'Abrir agora',
     openConfirmTitle: 'Abrir as mensagens de voz?',
     openConfirmBody: 'Você poderá ouvi-las já. Esta ação é definitiva.',
@@ -4278,7 +4292,8 @@ export const pt: UiText = {
     atLocked: 'A festa já foi revelada: o horário não pode mais ser alterado.',
     shots: 'Poses por convidado',
     shotsHint:
-      'Uma pose é uma foto enviada. Sem limite, cada convidado envia quantas fotos quiser. Este limite vale também sem revelação.',
+      'Uma pose é uma foto enviada. Sem limite, cada convidado envia quantas fotos quiser.',
+    shotsMore: 'Este limite vale também sem revelação.',
     film: 'Efeito de filme',
     filmHint:
       'Nos telões, as fotos ganham o aspecto de um filme. Seus originais e os downloads continuam intactos.',
@@ -5566,6 +5581,8 @@ export const pt: UiText = {
       photoSeen: 'Foto de teste vista no telão',
       photoNotYet: 'Foto de teste ainda não vista',
     },
+    byTemplate: 'definido pelo modelo, confira se precisar',
+    byTemplateLead: 'Definido pelo modelo, confira se precisar:',
     undo: 'Desfazer esta escolha',
     liveNote: 'A festa está aberta: a lista fica só para leitura, não se altera mais aqui.',
     barTodo: (count: string, line: string) => `${count} · ${line}: a fazer`,

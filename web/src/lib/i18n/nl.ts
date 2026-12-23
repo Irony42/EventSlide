@@ -943,6 +943,7 @@ export const nl: UiText = {
     statusLive: 'Bezig',
     statusClosed: 'Afgelopen',
     statusArchived: 'Gearchiveerd',
+    archivedEvents: (count: number) => `Gearchiveerd (${t.number(count)})`,
     goLive: 'Openen voor gasten',
     closeEvent: 'Feest afsluiten',
     reopenEvent: 'Heropenen',
@@ -1042,12 +1043,16 @@ export const nl: UiText = {
       'Foto’s, video’s en gastenboekberichten verschijnen zonder goedkeuring op het scherm. Alleen aan te raden bij evenementen met naasten.',
     allowCaptions: 'Bijschriften toestaan',
     allowReactions: 'Reacties toestaan',
+    learnMore: 'Meer informatie',
     allowClips: 'Video’s toestaan',
-    allowClipsHint:
-      'Gasten kunnen naast foto’s ook korte video’s versturen. Als het vakje uit staat, worden video’s geweigerd: omdat jij het hebt uitgezet, omdat het sjabloon dat je bij het aanmaken koos het zo instelt, of omdat het evenement ouder is dan deze functie. Zet het aan om ze toe te staan.',
+    allowClipsHint: 'Gasten kunnen naast foto’s ook korte video’s versturen.',
+    allowClipsMore:
+      'Als het vakje uit staat, worden video’s geweigerd: omdat jij het hebt uitgezet, omdat het sjabloon dat je bij het aanmaken koos het zo instelt, of omdat het evenement ouder is dan deze functie. Zet het aan om ze toe te staan.',
     allowGuestSave: 'Gasten mogen de foto’s van het feest bewaren',
     allowGuestSaveHint:
-      'Elke gast kan een foto die op het scherm is getoond in hoge kwaliteit op de telefoon bewaren, zonder de plaats en het apparaat waarmee hij is genomen. Jij houdt de controle over het album: een foto die je weghaalt kan niet meer worden bewaard, maar een al bewaarde foto blijft op de telefoon van die persoon, en je kunt het kopiëren van één foto niet voorkomen zonder hem weg te halen. Deze instelling tijdens het feest wijzigen laat gasten de uitleg opnieuw lezen voor hun volgende foto. Is het feest afgelopen, dan kan een gast wiens toegang is verlopen niets meer bewaren: stuur die persoon de albumlink, die ook de volle resolutie geeft.',
+      'Elke gast kan een foto die op het scherm is getoond in hoge kwaliteit op de telefoon bewaren, zonder de plaats en het apparaat waarmee hij is genomen. Deze instelling tijdens het feest wijzigen laat gasten de uitleg opnieuw lezen voor hun volgende foto.',
+    allowGuestSaveMore:
+      'Jij houdt de controle over het album: een foto die je weghaalt kan niet meer worden bewaard, maar een al bewaarde foto blijft op de telefoon van die persoon, en je kunt het kopiëren van één foto niet voorkomen zonder hem weg te halen. Is het feest afgelopen, dan kan een gast wiens toegang is verlopen niets meer bewaren: stuur die persoon de albumlink, die ook de volle resolutie geeft.',
     allowGuestbook: 'Het gastenboek openen',
     allowGuestbookHint:
       'Gasten laten een kort bericht achter. Uit: het gastenboek is gesloten, de al geschreven berichten blijven bewaard.',
@@ -1057,12 +1062,16 @@ export const nl: UiText = {
     /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
     guestSignupInvite: 'Je gasten voorstellen hun eigen fotowand te maken',
     guestSignupInviteHint:
-      'Een discrete regel onderaan het gedeelde album, de uitnodiging en de foto’s van het feest, met een link naar de aanmelding van deze site. Nooit op het scherm in de zaal, nooit terwijl een foto wordt verstuurd. De link vertelt niets over je evenement.',
+      'Een discrete regel onderaan het gedeelde album, de uitnodiging en de foto’s van het feest, met een link naar de aanmelding van deze site.',
+    guestSignupInviteMore:
+      'Nooit op het scherm in de zaal, nooit terwijl een foto wordt verstuurd. De link vertelt niets over je evenement.',
     allowGuestSelfDelete: 'Gasten mogen hun eigen foto’s verwijderen',
 
     wallLanguage: 'Taal van het scherm in de zaal',
     wallLanguageHint:
-      'De woorden op het scherm in de zaal: “Doe mee met het feest”, “Opdrachten”, de wachtberichten. Wat jij en je gasten schrijven — de naam van het evenement, de bijschriften, de opdrachten — wordt getoond zoals het is en nooit vertaald. Je gasten kiezen hun eigen taal op hun telefoon; deze instelling gaat hen niet aan.',
+      'De woorden op het scherm in de zaal: “Doe mee met het feest”, “Opdrachten”, de wachtberichten.',
+    wallLanguageMore:
+      'Wat jij en je gasten schrijven — de naam van het evenement, de bijschriften, de opdrachten — wordt getoond zoals het is en nooit vertaald. Je gasten kiezen hun eigen taal op hun telefoon; deze instelling gaat hen niet aan.',
 
     wallDisplay: {
       title: 'Weergave van de wand',
@@ -1684,6 +1693,10 @@ export const nl: UiText = {
     dateUnknown: 'Datum onbekend',
     guestRevokedBadge: 'Toegang ingetrokken',
     revokeGuest: 'Toegang intrekken',
+    searchGuest: 'Zoek een gast',
+    noGuestMatch: 'Geen gast gevonden.',
+    guestsWithoutPhotos: (count: number) => `Zonder foto (${t.number(count)})`,
+    guestActions: (name: string) => `Acties voor ${name}`,
     revokeGuestTitle: 'De toegang van deze gast intrekken?',
     revokeGuestHint:
       'De al goedgekeurde foto’s van deze gast blijven op het scherm, maar er kunnen geen nieuwe meer worden verstuurd.',
@@ -2314,7 +2327,8 @@ export const nl: UiText = {
     settingsSealedHint:
       'Je kunt ze dan niet eerder beluisteren. Je kunt wel beslissen ze te bewaren of af te wijzen.',
     settingsSealedRevealHint:
-      'Omdat de onthulling aan staat, gaan ze open als je het feest onthult, of aan het einde ervan. Je kunt ze dan niet eerder beluisteren. Je kunt wel beslissen ze te bewaren of af te wijzen.',
+      'Omdat de onthulling aan staat, gaan ze open als je het feest onthult, of aan het einde ervan. Je kunt ze dan niet eerder beluisteren.',
+    settingsSealedRevealMore: 'Je kunt wel beslissen ze te bewaren of af te wijzen.',
     openNow: 'Nu openen',
     openConfirmTitle: 'De spraakberichten openen?',
     openConfirmBody: 'Je kunt ze meteen beluisteren. Dit kan niet ongedaan worden gemaakt.',
@@ -4354,7 +4368,8 @@ export const nl: UiText = {
     atLocked: 'Het feest is al onthuld: het tijdstip kan niet meer worden verplaatst.',
     shots: 'Opnamen per gast',
     shotsHint:
-      'Een opname is een verstuurde foto. Zonder limiet kan elke gast zoveel foto’s sturen als hij of zij wil. Deze limiet geldt ook zonder onthulling.',
+      'Een opname is een verstuurde foto. Zonder limiet kan elke gast zoveel foto’s sturen als hij of zij wil.',
+    shotsMore: 'Deze limiet geldt ook zonder onthulling.',
     film: 'Filmlook',
     filmHint:
       'Op de schermen krijgen de foto’s de look van een filmrol. Je originelen en de downloads blijven ongewijzigd.',
@@ -5660,6 +5675,8 @@ export const nl: UiText = {
       photoSeen: 'Testfoto gezien op het scherm',
       photoNotYet: 'Testfoto nog niet gezien',
     },
+    byTemplate: 'door het sjabloon ingesteld, controleer indien nodig',
+    byTemplateLead: 'Door het sjabloon ingesteld, controleer indien nodig:',
     undo: 'Deze keuze ongedaan maken',
     liveNote: 'Het feest is open: de lijst blijft leesbaar, maar wordt hier niet meer gewijzigd.',
     barTodo: (count: string, line: string) => `${count} · ${line}: te doen`,

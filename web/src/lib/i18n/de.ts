@@ -1527,6 +1527,7 @@ export const de: UiText = {
     statusLive: 'Läuft',
     statusClosed: 'Beendet',
     statusArchived: 'Archiviert',
+    archivedEvents: (count: number) => `Archiviert (${t.number(count)})`,
     goLive: 'Für Gäste öffnen',
     closeEvent: 'Veranstaltung beenden',
     reopenEvent: 'Erneut öffnen',
@@ -1623,13 +1624,17 @@ export const de: UiText = {
       'Fotos, Videos und Gästebuch-Nachrichten erscheinen ohne Freigabe auf dem Bildschirm. Nur für Veranstaltungen im engen Kreis.',
     allowCaptions: 'Bildunterschriften erlauben',
     allowReactions: 'Reaktionen erlauben',
+    learnMore: 'Mehr erfahren',
     allowClips: 'Videos erlauben',
-    allowClipsHint:
-      'Gäste können zusätzlich zu Fotos kurze Videos senden. Ohne Haken werden Videos abgelehnt: weil Sie den Haken entfernt haben, weil die bei der Erstellung gewählte Vorlage es so eingestellt hat, oder weil die Veranstaltung älter ist als diese Funktion. Setzen Sie den Haken, um Videos zu erlauben.',
+    allowClipsHint: 'Gäste können zusätzlich zu Fotos kurze Videos senden.',
+    allowClipsMore:
+      'Ohne Haken werden Videos abgelehnt: weil Sie den Haken entfernt haben, weil die bei der Erstellung gewählte Vorlage es so eingestellt hat, oder weil die Veranstaltung älter ist als diese Funktion. Setzen Sie den Haken, um Videos zu erlauben.',
     /** The host's switch over saving from the feed (spec 24). */
     allowGuestSave: 'Gäste dürfen die Fotos des Abends speichern',
     allowGuestSaveHint:
-      'Jeder Gast kann ein auf dem Bildschirm gezeigtes Foto in hoher Qualität auf dem eigenen Handy behalten, ohne Ort und ohne Angabe der Kamera. Sie behalten die Kontrolle über das Album: Ein Foto, das Sie entfernen, lässt sich nicht mehr speichern, aber ein bereits gespeichertes Foto bleibt auf dem Handy der Person, und das Kopieren eines einzelnen Fotos können Sie nur verhindern, indem Sie es entfernen. Wenn Sie diese Einstellung während des Abends ändern, müssen die Gäste die Angaben vor ihrem nächsten Foto erneut lesen. Nach dem Ende der Feier kann ein Gast, dessen Zugang abgelaufen ist, nicht mehr speichern: Schicken Sie ihm den Link zum Album, der auch die volle Auflösung liefert.',
+      'Jeder Gast kann ein auf dem Bildschirm gezeigtes Foto in hoher Qualität auf dem eigenen Handy behalten, ohne Ort und ohne Angabe der Kamera. Wenn Sie diese Einstellung während des Abends ändern, müssen die Gäste die Angaben vor ihrem nächsten Foto erneut lesen.',
+    allowGuestSaveMore:
+      'Sie behalten die Kontrolle über das Album: Ein Foto, das Sie entfernen, lässt sich nicht mehr speichern, aber ein bereits gespeichertes Foto bleibt auf dem Handy der Person, und das Kopieren eines einzelnen Fotos können Sie nur verhindern, indem Sie es entfernen. Nach dem Ende der Feier kann ein Gast, dessen Zugang abgelaufen ist, nicht mehr speichern: Schicken Sie ihm den Link zum Album, der auch die volle Auflösung liefert.',
     allowGuestbook: 'Gästebuch öffnen',
     allowGuestbookHint:
       'Gäste hinterlassen eine kurze Nachricht. Ohne Haken: das Gästebuch ist geschlossen, bereits geschriebene Nachrichten bleiben erhalten.',
@@ -1639,12 +1644,16 @@ export const de: UiText = {
     /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
     guestSignupInvite: 'Ihre Gäste einladen, eine eigene Fotowand zu erstellen',
     guestSignupInviteHint:
-      'Eine dezente Zeile am Ende des geteilten Albums, der Einladung und der Fotos des Abends, mit einem Link zur Registrierung dieser Seite. Nie auf dem Bildschirm im Saal, nie während ein Foto gesendet wird. Der Link verrät nichts über Ihre Veranstaltung.',
+      'Eine dezente Zeile am Ende des geteilten Albums, der Einladung und der Fotos des Abends, mit einem Link zur Registrierung dieser Seite.',
+    guestSignupInviteMore:
+      'Nie auf dem Bildschirm im Saal, nie während ein Foto gesendet wird. Der Link verrät nichts über Ihre Veranstaltung.',
     allowGuestSelfDelete: 'Gästen erlauben, ihre Fotos zu löschen',
 
     wallLanguage: 'Sprache der Leinwand im Saal',
     wallLanguageHint:
-      'Die Wörter auf der Leinwand im Saal: „Treten Sie der Feier bei“, „Missionen“, die Wartemeldungen. Was Sie und Ihre Gäste schreiben — der Name der Veranstaltung, die Bildunterschriften, die Aufgaben — erscheint unverändert und wird nie übersetzt. Ihre Gäste wählen ihre eigene Sprache auf ihrem Telefon; diese Einstellung betrifft sie nicht.',
+      'Die Wörter auf der Leinwand im Saal: „Treten Sie der Feier bei“, „Missionen“, die Wartemeldungen.',
+    wallLanguageMore:
+      'Was Sie und Ihre Gäste schreiben — der Name der Veranstaltung, die Bildunterschriften, die Aufgaben — erscheint unverändert und wird nie übersetzt. Ihre Gäste wählen ihre eigene Sprache auf ihrem Telefon; diese Einstellung betrifft sie nicht.',
 
     /* ---- Wall display block of the settings page (spec 13). Keep additions to it inside this block. ---- */
     wallDisplay: {
@@ -2280,6 +2289,10 @@ export const de: UiText = {
     dateUnknown: 'Datum unbekannt',
     guestRevokedBadge: 'Zugang entzogen',
     revokeGuest: 'Zugang entziehen',
+    searchGuest: 'Gast suchen',
+    noGuestMatch: 'Kein Gast passt zur Suche.',
+    guestsWithoutPhotos: (count: number) => `Ohne Foto (${t.number(count)})`,
+    guestActions: (name: string) => `Aktionen für ${name}`,
     revokeGuestTitle: 'Diesem Gast den Zugang entziehen?',
     revokeGuestHint:
       'Die bereits freigegebenen Fotos bleiben auf dem Bildschirm. Neue Fotos kann dieser Gast nicht mehr senden.',
@@ -2938,7 +2951,8 @@ export const de: UiText = {
     settingsSealedHint:
       'Sie können sie bis dahin nicht anhören. Sie können trotzdem entscheiden, sie zu behalten oder abzulehnen.',
     settingsSealedRevealHint:
-      'Bei einem Abend, der erst später entwickelt wird, öffnen sie sich, wenn Sie den Abend enthüllen, oder an seinem Ende. Vorher können Sie sie nicht anhören. Sie können trotzdem entscheiden, sie zu behalten oder abzulehnen.',
+      'Bei einem Abend, der erst später entwickelt wird, öffnen sie sich, wenn Sie den Abend enthüllen, oder an seinem Ende. Vorher können Sie sie nicht anhören.',
+    settingsSealedRevealMore: 'Sie können trotzdem entscheiden, sie zu behalten oder abzulehnen.',
     openNow: 'Jetzt öffnen',
     openConfirmTitle: 'Sprachnachrichten öffnen?',
     openConfirmBody: 'Sie können sie sofort anhören. Das lässt sich nicht rückgängig machen.',
@@ -4508,7 +4522,8 @@ export const de: UiText = {
     atLocked: 'Der Abend ist bereits enthüllt: die Uhrzeit lässt sich nicht mehr verschieben.',
     shots: 'Aufnahmen pro Gast',
     shotsHint:
-      'Eine Aufnahme ist ein gesendetes Foto. Ohne Limit schickt jeder Gast so viele Fotos, wie er möchte. Dieses Limit gilt auch ohne Enthüllung.',
+      'Eine Aufnahme ist ein gesendetes Foto. Ohne Limit schickt jeder Gast so viele Fotos, wie er möchte.',
+    shotsMore: 'Dieses Limit gilt auch ohne Enthüllung.',
     film: 'Filmlook',
     filmHint:
       'Auf den Bildschirmen sehen die Fotos aus wie von einem Film. Ihre Originale und Downloads bleiben unverändert.',
@@ -5857,6 +5872,8 @@ export const de: UiText = {
       photoSeen: 'Testfoto an der Wand gesehen',
       photoNotYet: 'Testfoto noch nicht gesehen',
     },
+    byTemplate: 'von der Vorlage eingestellt, bei Bedarf prüfen',
+    byTemplateLead: 'Von der Vorlage eingestellt, bei Bedarf prüfen:',
     undo: 'Auswahl rückgängig machen',
     liveNote:
       'Die Veranstaltung ist geöffnet: Die Liste ist nur zum Lesen und wird hier nicht mehr geändert.',
