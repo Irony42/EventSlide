@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Field } from '../../../design-system/components/Field'
+import { Icon } from '../../../design-system/components/Icon'
+import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
 import { Textarea } from '../../../design-system/components/Textarea'
 import { useToast } from '../../../design-system/components/useToast'
@@ -36,6 +38,7 @@ export interface HouseholdReminderProps {
   readonly archived: boolean
   /** Changes each time the host asks to remind them all: the panel starts again from the first. */
   readonly startSignal: number
+  readonly onClose: () => void
 }
 
 /**
@@ -57,6 +60,7 @@ export function HouseholdReminder({
   onReminded,
   archived,
   startSignal,
+  onClose,
 }: HouseholdReminderProps) {
   const t = useTranslations()
   const text = t.rsvp.households
@@ -76,7 +80,15 @@ export function HouseholdReminder({
 
   const panel = (body: ReactNode) => (
     <section className={styles['reminder']} aria-label={text.reminderTitle}>
-      <h2>{text.reminderTitle}</h2>
+      <div className={styles['reminderHead']}>
+        <h2>{text.reminderTitle}</h2>
+        <IconButton
+          aria-label={text.reminderClose}
+          title={text.reminderClose}
+          icon={<Icon name="close" />}
+          onClick={onClose}
+        />
+      </div>
       {body}
     </section>
   )

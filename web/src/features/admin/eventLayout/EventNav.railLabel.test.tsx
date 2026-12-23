@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
@@ -51,10 +51,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// The invitations page folds the menu to its glyphs at every width.
+// Below 64rem the menu folds to its glyphs: a tablet's rail.
+beforeEach(stubTablet)
+
 describe('the name beside a glyph of the folded menu', () => {
   it('shows the entry’s name and its badge’s sentence when a mouse rests on it', async () => {
-    renderAt('/invitations', { pendingCount: 3 })
+    renderAt('/guests', { pendingCount: 3 })
     const queue = within(await menu()).getByRole('link', {
       name: new RegExp(`^${fr.eventMenu.sections.moderation}`),
     })
@@ -68,7 +70,7 @@ describe('the name beside a glyph of the folded menu', () => {
   })
 
   it('hides the name when the mouse leaves the menu', async () => {
-    renderAt('/invitations')
+    renderAt('/guests')
     const home = within(await menu()).getByRole('link', { name: fr.eventMenu.home })
     await userEvent.hover(home)
     await screen.findByTestId('rail-label')
@@ -79,7 +81,7 @@ describe('the name beside a glyph of the folded menu', () => {
   })
 
   it('names the entry the keyboard reaches, and Escape hides it', async () => {
-    renderAt('/invitations')
+    renderAt('/guests')
     const home = within(await menu()).getByRole('link', { name: fr.eventMenu.home })
 
     act(() => home.focus())
@@ -102,7 +104,7 @@ describe('the name beside a glyph of the folded menu', () => {
           }),
         ),
       }),
-      route: '/admin/events/camille-et-sacha/invitations',
+      route: '/admin/events/camille-et-sacha/guests',
     })
     const nav = await menu()
     const list = await within(nav).findByRole('link', {
@@ -121,7 +123,7 @@ describe('the name beside a glyph of the folded menu', () => {
   })
 
   it('gives a finger nothing: a tap opens the page', async () => {
-    renderAt('/invitations')
+    renderAt('/guests')
     const home = within(await menu()).getByRole('link', { name: fr.eventMenu.home })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
@@ -132,7 +134,7 @@ describe('the name beside a glyph of the folded menu', () => {
   })
 
   it('leaves the browser’s own bubble out, so a glyph never gets two', async () => {
-    renderAt('/invitations')
+    renderAt('/guests')
 
     const links = within(await menu()).getAllByRole('link')
     expect(links.length).toBeGreaterThan(5)
@@ -150,6 +152,7 @@ describe('the name beside a glyph of the folded menu', () => {
   })
 
   it('shows nothing beside a menu whose names are showing', async () => {
+    vi.unstubAllGlobals()
     renderAt('/guests')
     const home = within(await menu()).getByRole('link', { name: fr.eventMenu.home })
 
@@ -166,7 +169,7 @@ describe('the name beside a glyph of the folded menu', () => {
 describe('the timing of the name under a mouse', () => {
   /** The folded menu's home and guests entries, with the fake clock started. */
   const twoEntries = async () => {
-    renderAt('/invitations')
+    renderAt('/guests')
     const nav = await menu()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     return {

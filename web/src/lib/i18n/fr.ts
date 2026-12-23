@@ -2039,7 +2039,7 @@ export const fr = {
       'Le code de la soirée a changé : le support ci-dessous est à jour. Jetez les anciens.',
     printKitClosed:
       'Cette soirée est fermée : les invités qui scannent ne peuvent plus rejoindre. Si vous la rouvrez, le même code redevient valable.',
-    printKitDraft: 'Les invités ne pourront rejoindre qu’à l’ouverture de la soirée.',
+    printKitDraft: 'Pas encore ouverte aux invités.',
     printKitArchived: 'Cet évènement est archivé : son QR code ne mène plus nulle part.',
     printKitBack: 'Retour à l’évènement',
     printKitLongLink: 'Le lien est long, le QR code sera petit. Préférez l’affiche.',
@@ -2897,14 +2897,7 @@ export const fr = {
   /** The guestbook, host side (spec 01). What guests write is never translated. */
   guestbookHost: {
     title: 'Livre d’or',
-    hint: 'Les mots laissés par vos invités. Ils s’affichent à l’écran selon vos réglages.',
-    empty: 'Aucun message pour l’instant.',
     anonymous: 'Invité sans nom',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 en attente',
-        other: `${t.number(count)} en attente`,
-      }),
     statusPending: 'En attente',
     statusPublished: 'À l’écran',
     statusRejected: 'Non retenu',
@@ -2912,8 +2905,6 @@ export const fr = {
     copyId: 'Copier l’identifiant',
     idCopied: 'Identifiant copié.',
     copyFailed: (id: string) => `Copie impossible. Identifiant\u00a0: ${id}`,
-    openMessages: 'Modérer les messages',
-    onWall: (count: number) => `${t.number(count)} à l’écran`,
   },
 
   /**
@@ -5599,6 +5590,8 @@ export const fr = {
         'L’ancien lien et les QR codes déjà imprimés cesseront de marcher. Pensez à réimprimer et à renvoyer le nouveau lien. Le code de la soirée ne change pas.',
       rotateConfirm: 'Changer le lien',
       rotated: 'Nouveau lien. L’ancien ne marche plus.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Plus',
       cancelParty: 'Annuler la fête',
       cancelTitle: 'Annuler la fête ?',
       cancelBody:
@@ -6428,6 +6421,7 @@ export const fr = {
       edit: 'Modifier',
       remove: 'Supprimer',
       rotate: 'Changer le lien',
+      moreFor: (name: string) => `Autres actions pour ${name}`,
       viewReply: 'Voir la réponse',
       noneHere: 'Aucun foyer ici.',
       emptyTitle: 'Aucun foyer pour le moment',
@@ -6470,6 +6464,7 @@ export const fr = {
         'L’ancien lien, et une carte imprimée avec lui, cesse de marcher tout de suite. La réponse du foyer reste.',
       rotateYes: 'Changer le lien',
       reminderTitle: 'Relance guidée',
+      reminderClose: 'Fermer la relance',
       reminderProgress: (i: number, n: number) => `${i} sur ${n} sans réponse`,
       reminderMessageLabel: 'Message',
       reminderEditable: 'modifiable',
@@ -6680,6 +6675,8 @@ export const fr = {
   eventMenu: {
     label: 'Menu de la soirée',
     tabBar: 'Navigation de la soirée',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menu',
     home: 'Accueil',
     /** Beside the moment the event is in. */
     current: 'maintenant',

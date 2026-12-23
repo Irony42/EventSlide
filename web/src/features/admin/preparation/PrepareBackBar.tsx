@@ -14,6 +14,9 @@ import styles from './PrepareBackBar.module.css'
  * The bar at the head of every page of the list (spec 41, B3; surface: the owner of a draft): the way back to
  * « Préparer », where this line stands in words, the line that comes next, and the host's agreement on this page
  * when it has one. It says what the server says: the tick comes from the fact, never from this bar.
+ *
+ * Above the cards' preview it is one line on a phone (spec 54, 5.15): the way back, the count and the next line,
+ * the sentence left to a screen reader.
  */
 export function PrepareBackBar({
   slug,
@@ -33,6 +36,7 @@ export function PrepareBackBar({
   const base = eventBase(slug)
   const count = t.preparation.count(data.doneCount, data.requiredCount)
   const label = t.preparation.lines[bar.current.key]
+  const compact = section === 'print'
   const words = {
     appearance: t.preparation.keepAppearance,
     moderation: t.preparation.keepModeration,
@@ -41,11 +45,21 @@ export function PrepareBackBar({
 
   return (
     <>
-      <nav className={styles['bar']} aria-label={t.preparation.barLabel} data-testid="prepare-bar">
+      <nav
+        className={styles['bar']}
+        aria-label={t.preparation.barLabel}
+        data-testid="prepare-bar"
+        data-compact={compact || undefined}
+      >
         <Link className={styles['back']} to={`${base}/before`}>
           <span aria-hidden="true">←</span>
           {t.eventMenu.moments.before}
         </Link>
+        {compact ? (
+          <span className={styles['short']} aria-hidden="true">
+            {count}
+          </span>
+        ) : null}
         <PreparationBar cells={cellsOf(data)} className={styles['cells']} />
         <span className={styles['here']}>
           {bar.done ? t.preparation.barDone(count, label) : t.preparation.barTodo(count, label)}
@@ -64,7 +78,7 @@ export function PrepareBackBar({
         ))}
         {bar.next === null ? null : (
           <span className={styles['next']}>
-            {t.preparation.barNext}
+            <span className={styles['nextWord']}>{t.preparation.barNext}</span>
             <Link to={`${base}/${LINE_PATH[bar.next.key]}`}>
               <EventActionIcon glyph={LINE_GLYPH[bar.next.key]} />
               {t.preparation.lines[bar.next.key]}

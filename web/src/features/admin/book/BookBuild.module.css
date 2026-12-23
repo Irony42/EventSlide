@@ -49,6 +49,11 @@
   white-space: normal;
 }
 
+/* Gone under, the « … » keeps to the right: its menu opens leftwards and would leave the screen from the left edge. */
+.actions > :last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+
 .entry {
   display: flex;
   flex-direction: column;

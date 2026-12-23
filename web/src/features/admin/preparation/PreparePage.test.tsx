@@ -372,6 +372,33 @@ describe('the bar at the head of a line page', () => {
     expect(within(bar).queryByRole('button')).toBeNull()
   })
 
+  it('takes one line on a phone above the cards, and there only (spec 54, 5.15)', async () => {
+    const lines = () =>
+      vi.fn(async () =>
+        aPreparation({
+          items: [line('appearance', 'todo'), line('print', 'todo')],
+          nextKey: 'print',
+          doneCount: 0,
+          requiredCount: 2,
+        }),
+      )
+    const cards = render('/print', draftApi({ preparation: lines() }))
+    const short = await screen.findByTestId('prepare-bar')
+    expect(short).toHaveAttribute('data-compact')
+    // The short form is for the eye: the whole sentence stays for a screen reader.
+    expect(within(short).getByText(fr.preparation.count(0, 2))).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+    expect(short.textContent).toContain(
+      fr.preparation.barTodo(fr.preparation.count(0, 2), fr.preparation.lines.print),
+    )
+    cards.unmount()
+
+    render('/appearance', draftApi({ preparation: lines() }))
+    expect(await screen.findByTestId('prepare-bar')).not.toHaveAttribute('data-compact')
+  })
+
   it('is not on a page that is no line, nor for a moderator, nor once the doors are open', async () => {
     const lines = () => vi.fn(async () => aPreparation())
     const first = render('/stats', draftApi({ preparation: lines() }))

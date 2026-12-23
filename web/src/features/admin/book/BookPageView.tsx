@@ -1176,7 +1176,7 @@ function PolaroidPhoto({
     photo: inner,
     bandPt,
     padPct,
-  } = polaroidFrame(slot, framedAspect(photo, slot.w / slot.h, focal))
+  } = polaroidFrame(slot, framedAspect(photo, slot.w / slot.h, focal), polaroidRotation(photo.id))
   const lines = polaroidBandLines(bandPt, caption !== null, mission !== null)
   // A line of the band, placed from the frame's foot (the photograph ends where the band begins).
   const line = (at: { top: number; h: number }): Vars => ({
