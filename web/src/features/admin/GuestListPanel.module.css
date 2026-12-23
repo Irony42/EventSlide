@@ -56,10 +56,12 @@
   font-style: italic;
 }
 
+/* The two figures wrap with the name, each on its own: on a phone the count stays on the name's line. */
 .meta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-3);
+  display: contents;
+}
+
+.meta > span {
   font-size: var(--text-sm);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;

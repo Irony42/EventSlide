@@ -23,7 +23,7 @@ export interface GuestListPanelProps {
 }
 
 /** From this many guests on, the list is searched rather than read through. */
-export const SEARCH_FROM = 9
+const SEARCH_FROM = 9
 
 /**
  * Who is in the room, and how to remove one of them.
