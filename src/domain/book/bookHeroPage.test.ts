@@ -6,6 +6,7 @@ import { heroFills, heroLayoutOf, takesFullPage, takesSpread } from './bookHeroP
 import type { BookInput, BookPhoto } from './bookInput'
 import { composeBook, type BookPlan, type PlanPage } from './bookPlan'
 import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
+import { captionSpec } from './bookTextBoxes'
 import { findCase } from './testing/draftFixtures'
 import { COUNTS, OPTIONS, generateAlbum } from './testing/bookFixtures'
 
@@ -267,5 +268,47 @@ describe('a double page after an edit (spec 53, P12)', () => {
       'blank',
       'bleedSpread',
     ])
+  })
+})
+
+describe('the words and the layout of a whole page (spec 53, P12)', () => {
+  it('measures its caption at the size it is written on the photograph', () => {
+    for (const style of ['classique', 'noir'] as const) {
+      expect(captionSpec(style, 'bleedPage', 0, { w: 60, h: 8 })).toMatchObject({
+        size: 14,
+        floor: 8,
+      })
+    }
+  })
+
+  it('takes any photograph from a lone page without forcing a crop on it', () => {
+    const { draft, facts } = findCase((x) => x.draft.plan.chapters.length >= 3, 'classique')
+    const page = draft.plan.pages.find((p) => p.template === 'single' && p.chapter === undefined)!
+    const id = page.slots[0]!.photoId
+    const pano = {
+      ...facts,
+      photos: new Map(facts.photos).set(id, {
+        ...facts.photos.get(id)!,
+        width: 8000,
+        height: 2000,
+      }),
+    }
+    const done = applyBookEdit(
+      draft,
+      { op: 'setTemplate', page: idOf(page), template: 'bleedPage' },
+      pano,
+    )
+    expect(done.ok && done.value.draft.edits.focal[id]).toBeUndefined()
+    expect(done.ok).toBe(true)
+  })
+})
+
+describe('the layouts offered beside the whole page (spec 53, P12)', () => {
+  it('offers the whole page for one photograph only, and only the grid for four stickers', () => {
+    const album = (style: 'classique' | 'collection') => findCase(() => true, style).draft
+    expect(templatesFor(album('classique'), 1)).toContain('bleedPage')
+    expect(templatesFor(album('collection'), 1)).toEqual(['full', 'single'])
+    expect(templatesFor(album('collection'), 4)).toEqual(['grid4'])
+    expect(templatesFor(album('classique'), 4)).toContain('grid4')
   })
 })
