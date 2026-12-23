@@ -4830,6 +4830,8 @@ export const es: UiText = {
         'El enlace anterior y los códigos QR ya impresos dejarán de funcionar. Recuerde volver a imprimir y enviar el nuevo enlace. El código de la fiesta no cambia.',
       rotateConfirm: 'Cambiar el enlace',
       rotated: 'Nuevo enlace. El anterior ya no funciona.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Más',
       cancelParty: 'Cancelar la fiesta',
       cancelTitle: '¿Cancelar la fiesta?',
       cancelBody:

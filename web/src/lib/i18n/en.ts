@@ -4740,6 +4740,8 @@ export const en: UiText = {
         'The old link and the QR codes already printed will stop working. Remember to reprint and to send the new link. The code of the party does not change.',
       rotateConfirm: 'Change the link',
       rotated: 'New link. The old one no longer works.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'More',
       cancelParty: 'Cancel the party',
       cancelTitle: 'Cancel the party?',
       cancelBody:

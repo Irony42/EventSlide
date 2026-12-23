@@ -4631,6 +4631,8 @@ export const pt: UiText = {
         'O link antigo e os QR codes já impressos vão parar de funcionar. Lembre-se de imprimir de novo e reenviar o novo link. O código da festa não muda.',
       rotateConfirm: 'Trocar o link',
       rotated: 'Novo link. O antigo não funciona mais.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Mais',
       cancelParty: 'Cancelar a festa',
       cancelTitle: 'Cancelar a festa?',
       cancelBody:

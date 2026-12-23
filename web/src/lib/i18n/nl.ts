@@ -4709,6 +4709,8 @@ export const nl: UiText = {
         'De oude link en de al afgedrukte QR-codes werken niet meer. Denk eraan opnieuw af te drukken en de nieuwe link opnieuw te versturen. De feestcode verandert niet.',
       rotateConfirm: 'Link wijzigen',
       rotated: 'Nieuwe link. De oude werkt niet meer.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Meer',
       cancelParty: 'Feest afgelasten',
       cancelTitle: 'Het feest afgelasten?',
       cancelBody:

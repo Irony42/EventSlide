@@ -5523,6 +5523,8 @@ export const fr = {
         'L’ancien lien et les QR codes déjà imprimés cesseront de marcher. Pensez à réimprimer et à renvoyer le nouveau lien. Le code de la soirée ne change pas.',
       rotateConfirm: 'Changer le lien',
       rotated: 'Nouveau lien. L’ancien ne marche plus.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Plus',
       cancelParty: 'Annuler la fête',
       cancelTitle: 'Annuler la fête ?',
       cancelBody:

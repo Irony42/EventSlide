@@ -4884,6 +4884,8 @@ export const de: UiText = {
         'Der alte Link und bereits gedruckte QR-Codes funktionieren nicht mehr. Denken Sie daran, neu zu drucken und den neuen Link zu senden. Der Code der Feier ändert sich nicht.',
       rotateConfirm: 'Link ändern',
       rotated: 'Neuer Link. Der alte funktioniert nicht mehr.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Mehr',
       cancelParty: 'Feier absagen',
       cancelTitle: 'Die Feier absagen?',
       cancelBody:
