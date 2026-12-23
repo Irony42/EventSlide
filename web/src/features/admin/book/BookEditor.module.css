@@ -124,9 +124,11 @@
 }
 
 /* With the text enlarged a button's label wraps instead of running off the screen. */
-.tools button {
+.tools button:not(.fsButton) {
   min-inline-size: 0;
   max-inline-size: 100%;
+  padding-block: var(--space-2);
+  line-height: 1.25;
   white-space: normal;
 }
 
@@ -577,6 +579,7 @@
 
   .fsButton {
     min-inline-size: var(--touch-min);
+    min-block-size: var(--touch-min);
     justify-content: center;
     padding: 0;
   }
