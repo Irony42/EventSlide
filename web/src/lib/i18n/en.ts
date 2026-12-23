@@ -1018,6 +1018,12 @@ export const en: UiText = {
       }),
     empty: 'Nothing to approve right now.',
     emptyHint: 'New photos arrive here automatically.',
+    introAuto: 'Photos go straight to the screen.',
+    introAutoHeld:
+      'Photos are published without approval: they will appear on the screen at the reveal.',
+    introAutoMessages: 'Messages are published without waiting for your approval.',
+    modeSettingLink: 'Change moderation',
+    emptyHintAuto: 'New photos are published without approval: find them under “On the screen”.',
     publish: 'Publish',
     reject: 'Reject',
     hide: 'Take off the screen',
@@ -1154,6 +1160,8 @@ export const en: UiText = {
       }),
     messagesEmpty: 'No message to review right now.',
     messagesEmptyHint: 'The notes your guests leave arrive here automatically.',
+    messagesEmptyHintAuto:
+      'New messages are published without approval: find them under “On the screen”.',
     messagePublished: (author: string) => `Message from ${author} published.`,
     messageRejected: (author: string) => `Message from ${author} rejected.`,
     messageHidden: (author: string) => `Message from ${author} taken off the screen.`,

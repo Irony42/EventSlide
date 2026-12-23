@@ -819,6 +819,13 @@ export const fr = {
       }),
     empty: 'Rien à valider pour l’instant.',
     emptyHint: 'Les nouvelles photos arrivent ici automatiquement.',
+    introAuto: 'Les photos vont directement à l’écran.',
+    introAutoHeld:
+      'Les photos sont publiées sans validation\u00a0: elles apparaîtront à l’écran à la révélation.',
+    introAutoMessages: 'Les messages sont publiés sans attendre votre validation.',
+    modeSettingLink: 'Régler la modération',
+    emptyHintAuto:
+      'Les nouvelles photos sont publiées sans validation\u00a0: retrouvez-les sous «\u00a0À l’écran\u00a0».',
     publish: 'Publier',
     reject: 'Refuser',
     hide: 'Retirer de l’écran',
@@ -1013,6 +1020,8 @@ export const fr = {
       }),
     messagesEmpty: 'Aucun message à valider pour l’instant.',
     messagesEmptyHint: 'Les mots laissés par vos invités arrivent ici automatiquement.',
+    messagesEmptyHintAuto:
+      'Les nouveaux messages sont publiés sans validation\u00a0: retrouvez-les sous «\u00a0À l’écran\u00a0».',
     messagePublished: (author: string) => `Message de ${author} publié.`,
     messageRejected: (author: string) => `Message de ${author} refusé.`,
     messageHidden: (author: string) => `Message de ${author} retiré de l’écran.`,

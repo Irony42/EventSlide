@@ -18,6 +18,7 @@ import { ConsoleTabs } from './components/ConsoleTabs'
 import { panelId, tabId, type ConsoleTab } from './components/consoleTabIds'
 import { GuestbookMessages } from './components/GuestbookMessages'
 import { ModerationGrid } from './components/ModerationGrid'
+import { ModerationModeLead } from './components/ModerationModeLead'
 import { ModerationToolbar } from './components/ModerationToolbar'
 import { DeletePhotoDialog } from './components/DeletePhotoDialog'
 import { PhotoLightbox } from './components/PhotoLightbox'
@@ -339,10 +340,13 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     queue.filter === 'pending' || queue.filter === 'all'
       ? t.moderation.empty
       : t.moderation.emptyFiltered
+  // Published on arrival, a new photo never reaches the waiting list: the hint says where it goes.
   const emptyHint =
-    queue.filter === 'pending' || queue.filter === 'all'
-      ? t.moderation.emptyHint
-      : t.moderation.emptyFilteredHint
+    queue.filter === 'pending' && autoModeration
+      ? t.moderation.emptyHintAuto
+      : queue.filter === 'pending' || queue.filter === 'all'
+        ? t.moderation.emptyHint
+        : t.moderation.emptyFilteredHint
 
   if (slug === undefined) {
     return <EmptyState as="h1" title={t.shell.notFoundTitle} description={t.shell.notFoundHint} />
@@ -355,7 +359,14 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
       <HostBreadcrumb slug={slug} page="moderation" />
       <header className={styles['intro']}>
         <h1 className={styles['title']}>{t.moderation.title}</h1>
-        <p className={styles['lead']}>{t.moderation.intro}</p>
+        {/* Nothing until the event is read: a sentence about the screen depends on its settings. */}
+        {event === null ? (
+          <p className={styles['lead']}>{'\u00a0'}</p>
+        ) : autoModeration ? (
+          <ModerationModeLead event={event} tab={tab} />
+        ) : (
+          <p className={styles['lead']}>{t.moderation.intro}</p>
+        )}
         {/* The same queue, one photograph at a time, for a device the detection took for a
             laptop: a tablet, a touch screen it did not recognise. The choice is remembered. */}
         <Button variant="ghost" className={styles['otherConsole']} onClick={onSwitchView}>
@@ -450,6 +461,7 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
             guestbook={guestbook}
             selection={messageSelection}
             canDecide={canDecideMessages}
+            publishedOnArrival={autoModeration}
             opensWithReveal={event?.settings.reveal?.enabled === true}
             onDecide={(entryId, decision) => decideMessage(entryId, decision, false)}
           />

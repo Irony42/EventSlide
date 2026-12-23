@@ -1050,6 +1050,12 @@ export const es: UiText = {
       }),
     empty: 'Nada que aprobar por ahora.',
     emptyHint: 'Las fotos nuevas llegan aquí automáticamente.',
+    introAuto: 'Las fotos van directamente a la pantalla.',
+    introAutoHeld:
+      'Las fotos se publican sin aprobación: aparecerán en la pantalla en la revelación.',
+    introAutoMessages: 'Los mensajes se publican sin esperar su aprobación.',
+    modeSettingLink: 'Ajustar la moderación',
+    emptyHintAuto: 'Las fotos nuevas se publican sin aprobación: las encontrará en «En pantalla».',
     publish: 'Publicar',
     reject: 'Rechazar',
     hide: 'Retirar de la pantalla',
@@ -1193,6 +1199,8 @@ export const es: UiText = {
       }),
     messagesEmpty: 'Nada que revisar por ahora.',
     messagesEmptyHint: 'Las notas de sus invitados llegan aquí automáticamente.',
+    messagesEmptyHintAuto:
+      'Los mensajes nuevos se publican sin aprobación: los encontrará en «En pantalla».',
     messagePublished: (author: string) => `Mensaje de ${author} publicado.`,
     messageRejected: (author: string) => `Mensaje de ${author} rechazado.`,
     messageHidden: (author: string) => `Mensaje de ${author} retirado de la pantalla.`,

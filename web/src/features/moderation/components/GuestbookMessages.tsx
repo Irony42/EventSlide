@@ -22,6 +22,8 @@ export interface GuestbookMessagesProps {
   readonly selection: QueueSelection
   /** False when the event is archived: the messages are read, not decided on. */
   readonly canDecide: boolean
+  /** The event publishes on arrival: a new message never reaches the waiting list. */
+  readonly publishedOnArrival?: boolean
   /** The reveal is on for this evening: a secret voice opens with it (spec 25 section 7). */
   readonly opensWithReveal?: boolean
   readonly onDecide: (entryId: string, decision: ModerationDecision) => void
@@ -37,6 +39,7 @@ export function GuestbookMessages({
   guestbook,
   selection,
   canDecide,
+  publishedOnArrival = false,
   opensWithReveal = false,
   onDecide,
 }: GuestbookMessagesProps) {
@@ -97,7 +100,13 @@ export function GuestbookMessages({
         <EmptyState
           as="h2"
           title={unfiltered ? t.moderation.messagesEmpty : t.moderation.emptyFiltered}
-          description={unfiltered ? t.moderation.messagesEmptyHint : t.moderation.emptyFilteredHint}
+          description={
+            !unfiltered
+              ? t.moderation.emptyFilteredHint
+              : publishedOnArrival && filter === 'pending'
+                ? t.moderation.messagesEmptyHintAuto
+                : t.moderation.messagesEmptyHint
+          }
         />
       </div>
     )

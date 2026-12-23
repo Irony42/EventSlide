@@ -1,0 +1,11 @@
+.lead {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* A target of its own for a thumb, without pushing the line apart more than it must. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+}

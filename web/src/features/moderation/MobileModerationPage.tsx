@@ -20,6 +20,7 @@ import { allowsModeration } from '../../lib/eventLifecycle'
 import { ConsoleTabs } from './components/ConsoleTabs'
 import type { ConsoleTab } from './components/consoleTabIds'
 import { MessageSwipeCard } from './components/MessageSwipeCard'
+import { ModerationModeLead } from './components/ModerationModeLead'
 import { OnScreenRemover } from '../../app/OnScreenRemover'
 import { OnScreenMessages } from './components/OnScreenMessages'
 import { DeletePhotoDialog } from './components/DeletePhotoDialog'
@@ -84,6 +85,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
   const { data: event } = useLoader(loadEvent)
   const guestbookEnabled = event?.settings.allowGuestbook === true
   const canDecideMessages = event !== null && allowsModeration(event.status)
+  const autoModeration = event?.settings.moderation === 'auto'
   const [searchParams, setSearchParams] = useSearchParams()
   const [requestedTab, setRequestedTab] = useState<ConsoleTab>(
     searchParams.get('vue') === 'messages' ? 'messages' : 'photos',
@@ -342,8 +344,17 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
             </Badge>
           </div>
         </div>
-        {/* The tabs take the line the intro had: the card, its caption and its author must fit a phone. */}
-        {guestbookEnabled ? (
+        {/* Published on arrival, what becomes of a new photo is said first; the gesture's hint stays for
+            whoever cannot see the card, when something still waits (spec 54, 1.2). */}
+        {event !== null && autoModeration ? (
+          <>
+            <ModerationModeLead event={event} tab={tab} />
+            {current !== null && !onMessages ? (
+              <VisuallyHidden as="div">{t.mobileModeration.intro}</VisuallyHidden>
+            ) : null}
+          </>
+        ) : /* The tabs take the line the intro had: the card, its caption and its author must fit a phone. */
+        guestbookEnabled ? (
           <VisuallyHidden as="div">{t.mobileModeration.intro}</VisuallyHidden>
         ) : (
           <p className={styles['intro']}>{t.mobileModeration.intro}</p>
@@ -412,7 +423,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
             <EmptyState
               as="h2"
               title={t.moderation.messagesEmpty}
-              description={t.moderation.messagesEmptyHint}
+              {...(autoModeration ? {} : { description: t.moderation.messagesEmptyHint })}
             />
           ) : (
             <MessageSwipeCard
@@ -439,7 +450,11 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
             secondaryAction={<HostEventsLink />}
           />
         ) : current === null ? (
-          <EmptyState as="h2" title={t.moderation.empty} description={t.moderation.emptyHint} />
+          <EmptyState
+            as="h2"
+            title={t.moderation.empty}
+            {...(autoModeration ? {} : { description: t.moderation.emptyHint })}
+          />
         ) : (
           // Keyed by the photo, so the next one arrives with the gesture reset instead
           // of inheriting the offset the last swipe left behind — and so a photo that

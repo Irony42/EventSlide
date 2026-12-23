@@ -1065,6 +1065,13 @@ export const it: UiText = {
       }),
     empty: 'Nulla da approvare al momento.',
     emptyHint: 'Le nuove foto arrivano qui automaticamente.',
+    introAuto: 'Le foto vanno direttamente sullo schermo.',
+    introAutoHeld:
+      'Le foto vengono pubblicate senza approvazione: compariranno sullo schermo al momento della rivelazione.',
+    introAutoMessages: 'I messaggi vengono pubblicati senza attendere la sua approvazione.',
+    modeSettingLink: 'Regola la moderazione',
+    emptyHintAuto:
+      'Le nuove foto vengono pubblicate senza approvazione: le trova in «Sullo schermo».',
     publish: 'Pubblica',
     reject: 'Rifiuta',
     hide: 'Rimuovi dallo schermo',
@@ -1200,6 +1207,8 @@ export const it: UiText = {
       }),
     messagesEmpty: 'Nessun messaggio da rivedere per ora.',
     messagesEmptyHint: 'I biglietti lasciati dai vostri ospiti arrivano qui automaticamente.',
+    messagesEmptyHintAuto:
+      'I nuovi messaggi vengono pubblicati senza approvazione: li trova in «Sullo schermo».',
     messagePublished: (author: string) => `Messaggio di ${author} pubblicato.`,
     messageRejected: (author: string) => `Messaggio di ${author} rifiutato.`,
     messageHidden: (author: string) => `Messaggio di ${author} tolto dallo schermo.`,

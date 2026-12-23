@@ -528,6 +528,12 @@ export const pt: UiText = {
       }),
     empty: 'Nada para aprovar por enquanto.',
     emptyHint: 'As novas fotos chegam aqui automaticamente.',
+    introAuto: 'As fotos vão direto para o telão.',
+    introAutoHeld:
+      'As fotos são publicadas sem aprovação: elas vão aparecer no telão na revelação.',
+    introAutoMessages: 'Os recados são publicados sem esperar a sua aprovação.',
+    modeSettingLink: 'Ajustar a moderação',
+    emptyHintAuto: 'As novas fotos são publicadas sem aprovação: você as encontra em “No telão”.',
     publish: 'Publicar',
     reject: 'Recusar',
     hide: 'Retirar do telão',
@@ -664,6 +670,8 @@ export const pt: UiText = {
       }),
     messagesEmpty: 'Nenhuma mensagem para aprovar por enquanto.',
     messagesEmptyHint: 'Os recados deixados pelos seus convidados chegam aqui automaticamente.',
+    messagesEmptyHintAuto:
+      'Os novos recados são publicados sem aprovação: você os encontra em “No telão”.',
     messagePublished: (author: string) => `Mensagem de ${author} publicada.`,
     messageRejected: (author: string) => `Mensagem de ${author} recusada.`,
     messageHidden: (author: string) => `Mensagem de ${author} retirada do telão.`,

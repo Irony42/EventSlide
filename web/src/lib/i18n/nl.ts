@@ -533,6 +533,13 @@ export const nl: UiText = {
       }),
     empty: 'Er is op dit moment niets goed te keuren.',
     emptyHint: 'Nieuwe foto’s komen hier vanzelf binnen.',
+    introAuto: 'Foto’s gaan rechtstreeks naar het scherm.',
+    introAutoHeld:
+      'Foto’s worden zonder goedkeuring gepubliceerd: ze verschijnen bij de onthulling op het scherm.',
+    introAutoMessages: 'Berichten worden gepubliceerd zonder op je goedkeuring te wachten.',
+    modeSettingLink: 'Moderatie instellen',
+    emptyHintAuto:
+      'Nieuwe foto’s worden zonder goedkeuring gepubliceerd: je vindt ze onder “Op het scherm”.',
     publish: 'Goedkeuren',
     reject: 'Afwijzen',
     hide: 'Van het scherm halen',
@@ -671,6 +678,8 @@ export const nl: UiText = {
       }),
     messagesEmpty: 'Er zijn op dit moment geen berichten goed te keuren.',
     messagesEmptyHint: 'De berichten van je gasten komen hier vanzelf binnen.',
+    messagesEmptyHintAuto:
+      'Nieuwe berichten worden zonder goedkeuring gepubliceerd: je vindt ze onder “Op het scherm”.',
     messagePublished: (author: string) => `Bericht van ${author} goedgekeurd.`,
     messageRejected: (author: string) => `Bericht van ${author} afgewezen.`,
     messageHidden: (author: string) => `Bericht van ${author} van het scherm gehaald.`,

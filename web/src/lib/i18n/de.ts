@@ -1101,6 +1101,13 @@ export const de: UiText = {
       }),
     empty: 'Im Moment gibt es nichts freizugeben.',
     emptyHint: 'Neue Fotos erscheinen hier automatisch.',
+    introAuto: 'Die Fotos erscheinen direkt auf dem Bildschirm.',
+    introAutoHeld:
+      'Die Fotos werden ohne Freigabe veröffentlicht: Sie erscheinen bei der Enthüllung auf dem Bildschirm.',
+    introAutoMessages: 'Nachrichten werden ohne Ihre Freigabe veröffentlicht.',
+    modeSettingLink: 'Moderation einstellen',
+    emptyHintAuto:
+      'Neue Fotos werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
     publish: 'Freigeben',
     reject: 'Ablehnen',
     hide: 'Vom Bildschirm nehmen',
@@ -1237,6 +1244,8 @@ export const de: UiText = {
       }),
     messagesEmpty: 'Im Moment ist nichts zu prüfen.',
     messagesEmptyHint: 'Die Zeilen Ihrer Gäste erscheinen hier automatisch.',
+    messagesEmptyHintAuto:
+      'Neue Nachrichten werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
     messagePublished: (author: string) => `Nachricht von ${author} veröffentlicht.`,
     messageRejected: (author: string) => `Nachricht von ${author} abgelehnt.`,
     messageHidden: (author: string) => `Nachricht von ${author} vom Bildschirm genommen.`,
