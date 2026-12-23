@@ -20,6 +20,7 @@ import {
   renderWithProviders,
 } from '../../testing/renderWithProviders'
 import { GuestRsvpBlock } from './GuestRsvpBlock'
+import BLOCK_CSS from './GuestRsvpBlock.module.css?raw'
 
 /**
  * A household's personal link on the guest's phone (spec 30, lot 3, `#f=<token>`): read once and gone
@@ -79,6 +80,16 @@ describe('the household link: one line per person (spec 54, 5.7)', () => {
     expect(screen.getByLabelText(t.mealFor('Ada'))).toBeInTheDocument()
   })
 
+  it('gives the sender no line of their own when no menu is asked', async () => {
+    arriveBy(`#f=${LINK}`)
+    render({}, aGuestRsvpPage({ form: { ...PAGE.form, meals: { enabled: false, options: [] } } }))
+    await userEvent.click(await screen.findByRole('button', { name: t.yes }))
+
+    const group = screen.getByRole('group', { name: t.companionsLabel })
+    expect(within(group).getAllByTestId('person')).toHaveLength(3)
+    expect(within(group).queryByText(t.you)).not.toBeInTheDocument()
+  })
+
   it('a family in a hurry types no name: the reply goes under the household’s', async () => {
     arriveBy(`#f=${LINK}`)
     const guestHouseholdRsvpCreate = vi.fn(async () => ({
@@ -123,6 +134,16 @@ describe('the household link: one line per person (spec 54, 5.7)', () => {
     await userEvent.click(await screen.findByRole('button', { name: t.edit }))
 
     expect(screen.getByLabelText(new RegExp(t.firstNameLabel))).toHaveValue('')
+  })
+})
+
+describe('the household link: the greeting', () => {
+  it('is centred like the rest of the block, the older reply’s notice apart', () => {
+    const rule = /\.household\s*\{([^}]*)\}/.exec(BLOCK_CSS)?.[1] ?? ''
+
+    expect(rule).toMatch(/align-items:\s*center/)
+    expect(rule).toMatch(/text-align:\s*center/)
+    expect(BLOCK_CSS).toMatch(/\.household > \[role='status'\]\s*\{[^}]*align-self:\s*stretch/)
   })
 })
 
@@ -253,6 +274,10 @@ describe('the household link: the form', () => {
     expect(screen.getByLabelText(new RegExp(t.firstNameLabel))).toHaveValue('')
     expect(screen.queryByLabelText(new RegExp(t.nameLabel))).not.toBeInTheDocument()
     expect(screen.getByText(plain(t.householdNameHint('Famille Martin')))).toBeInTheDocument()
+    // Said by the field itself, to who cannot see the line under it.
+    expect(screen.getByLabelText(new RegExp(t.firstNameLabel))).toHaveAccessibleDescription(
+      plain(t.householdNameHint('Famille Martin')),
+    )
   })
 
   it('says "one place" for a household of one', async () => {
@@ -431,6 +456,9 @@ describe('the household link: one reply for the household', () => {
     await waitFor(() => expect(guestHouseholdRsvpDelete).toHaveBeenCalledWith(TOKEN, LINK))
     expect(await screen.findByText(t.deleted)).toBeInTheDocument()
     expect(readStoredHouseholdToken(TOKEN)).toBe(LINK)
+    // The empty form is still the household's: all its places counted.
+    await user.click(screen.getByRole('button', { name: t.yes }))
+    expect(screen.getByLabelText(t.adults, { selector: 'output' })).toHaveTextContent('4')
   })
 
   it('reads the reply back from the memory on a later visit, with no fragment', async () => {

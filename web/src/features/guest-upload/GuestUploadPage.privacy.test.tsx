@@ -252,7 +252,7 @@ describe('the privacy notice', () => {
     expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })
 
-  it('reopens from the header once read, and gives focus back when closed', async () => {
+  it('reopens from the foot of the page once read, and gives focus back when closed', async () => {
     havingJoined()
     renderUpload(fakeApi())
     const link = screen.getByRole('button', { name: fr.upload.noticeLink })

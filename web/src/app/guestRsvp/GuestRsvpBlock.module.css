@@ -210,7 +210,6 @@ fieldset.field legend {
   overflow-wrap: anywhere;
 }
 
-/* The link to change from another device: a stub torn from the card (the Stub's own look, with a button in it). */
 /* One line and its button, quieter than the reply above it (spec 54, 5.16). */
 .link {
   display: flex;
@@ -239,13 +238,19 @@ fieldset.field legend {
 
 /* The household a personal link opens (spec 30, lot 3): who answers, and the places kept for them. */
 .household {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  text-align: center;
 }
 
-.household strong {
-  color: var(--text-primary);
-  font-size: var(--text-md);
+/* The older reply's notice keeps the card's width and reads like any other notice. */
+.household > [role='status'] {
+  align-self: stretch;
+  text-align: start;
 }
 
 /* "C'est complet": the places are taken, a yes goes on the waiting list. */

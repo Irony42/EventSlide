@@ -775,7 +775,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         <LeaveEventButton
           className={styles['noticeLink']}
           // Not while photos are on their way: leaving unmounts this screen, which cancels every
-          // send in flight (the reason `NewTabLink` exists), and a thumb brushes a header link.
+          // send in flight (the reason `NewTabLink` exists), and a thumb brushes a quiet link.
           disabled={sending}
           onConfirm={() => {
             leaveGuestEvent(slug)

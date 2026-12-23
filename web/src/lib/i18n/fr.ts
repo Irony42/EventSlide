@@ -522,9 +522,9 @@ export const fr = {
     noticeLink: 'Comment vos photos sont utilisées',
     noticeTitle: 'Avant votre première photo',
     /**
-     * The same card shown again, because the host changed a setting the notice states.
-     * It says *why* it is back: a notice that reappears unexplained reads as a bug, and a
-     * guest who thinks it is one stops reading it.
+     * The same card shown again, because what the notice states has changed since the guest
+     * agreed. It says that the rules changed, and that it cannot tell which (the client
+     * only knows the revision moved): a notice that reappears unexplained reads as a bug.
      */
     noticeEyebrow: 'Bon à savoir',
     noticeChangedTitle: 'Ces informations ont changé',

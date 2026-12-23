@@ -47,9 +47,9 @@
 /**
  * The composer stays reachable while the guest scrolls their own photos.
  *
- * Sticky rather than fixed: it is the last child, so it already paints over the
- * content above it without a z-index, and it stays inside the shell's bottom padding
- * — which is what keeps it clear of the iOS home indicator.
+ * Sticky rather than fixed: a positioned box, so it already paints over the content above it
+ * without a z-index. It lets go of the bottom edge at its place in the flow, above the two quiet
+ * links (`.foot`), which stay inside the shell's bottom padding, clear of the iOS home indicator.
  *
  * **It is the sheet** (`sheet.module.css`): everything a guest presses is in this box, over their own
  * photographs scrolling past. It was glass until 3.3 (docs/adr/0012-retire-glass.md) and is
@@ -259,12 +259,11 @@
 }
 
 /**
- * "Comment vos photos sont utilisées", under the signature line. A button rather than a
- * link, because it opens a dialog rather than going anywhere, and held to the touch
- * floor by the primitive. Its own width rather than the column's, so it reads as a line
- * of the header and not as a second primary action.
+ * The two ways out of the page's ordinary course, under the pane (spec 54, 5.11). Buttons
+ * rather than links, because each opens a dialog, and held to the touch floor by the
+ * primitive. Their own width rather than the column's, so neither reads as a second
+ * primary action.
  */
-/* The two ways out of the page's ordinary course, under the pane (spec 54, 5.11). */
 .foot {
   display: flex;
   flex-direction: column;

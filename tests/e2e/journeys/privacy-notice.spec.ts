@@ -86,7 +86,7 @@ test('a guest reads what happens to a photo before the first one, once, and agai
   await expect(newTab.getByTestId('privacy-notice')).toHaveCount(0)
   await newTab.close()
 
-  // --- Still reachable afterwards, from the header.
+  // --- Still reachable afterwards, from the foot of the page.
   await guest.getByRole('button', { name: fr.upload.noticeLink }).click()
   const reopened = guest.getByRole('dialog', { name: fr.upload.noticeLink })
   await expect(reopened.getByText(fr.upload.noticeRetentionDays(30))).toBeVisible()
