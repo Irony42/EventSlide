@@ -83,3 +83,19 @@ describe('the words of Planche-contact and Collection (spec 46)', () => {
     }
   })
 })
+
+describe('the line under the photograph of a message alone on its page (spec 53, P7)', () => {
+  it('is written in the language of the book', () => {
+    const lines = EVENT_LANGUAGES.map((l) => [l, BOOK_TEXTS[l].messagePhoto('Léa', 'T')])
+
+    expect(Object.fromEntries(lines)).toEqual({
+      fr: 'Une photo de Léa, T',
+      en: 'A photo by Léa, T',
+      de: 'Ein Foto von Léa, T',
+      es: 'Una foto de Léa, T',
+      it: 'Una foto di Léa, T',
+      nl: 'Een foto van Léa, T',
+      pt: 'Uma foto de Léa, T',
+    })
+  })
+})

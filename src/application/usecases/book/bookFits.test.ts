@@ -13,12 +13,15 @@ const recording = (): { measurer: BookTextMeasurer; asked: TextMeasureRequest[] 
   return {
     asked,
     measurer: {
+      bodyWidth: () => 0,
       measure(request) {
         asked.push(request)
         const long = request.text.length > 20
         return {
           fit: long ? 'overflow' : request.text.length > 10 ? 'smaller' : 'ok',
           size: request.size,
+          height: 0,
+          lineHeight: 0,
         }
       },
     },

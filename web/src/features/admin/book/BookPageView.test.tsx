@@ -13,6 +13,12 @@ const page = (preview: BookPreviewDto, template: string): Sheet => {
   return { kind: 'page', page: planned, index: found, half: null, number: found + 1 }
 }
 
+const plainText = (box: { x: number; y: number; w: number; h: number }, size: number) => ({
+  box,
+  size,
+  lineHeight: size * 1.2,
+})
+
 const draw = (preview: BookPreviewDto, sheet: Sheet, quality: 'thumb' | 'display' = 'display') =>
   render(<BookPageView preview={preview} sheet={sheet} quality={quality} />)
 
@@ -269,6 +275,20 @@ describe('BookPageView, the pages', () => {
               { text: 'Bravo', author: 'Zoé' },
               { text: 'Merci', author: null },
             ],
+            guestbookPlain: {
+              heading: plainText({ x: 9, y: 8, w: 82, h: 8 }, 32),
+              mark: null,
+              align: 'left',
+              photo: null,
+              items: [
+                {
+                  text: plainText({ x: 9, y: 20, w: 38, h: 6 }, 27),
+                  author: plainText({ x: 9, y: 27, w: 38, h: 3 }, 14),
+                  note: null,
+                },
+                { text: plainText({ x: 53, y: 20, w: 38, h: 6 }, 16), author: null, note: null },
+              ],
+            },
           },
         ),
       ],
@@ -276,9 +296,73 @@ describe('BookPageView, the pages', () => {
     draw(preview, page(preview, 'messages'))
 
     expect(screen.getByText(preview.texts.guestbook)).toBeVisible()
-    expect(screen.getByText('— Zoé')).toBeVisible()
+    expect(screen.getByText('Zoé')).toBeVisible()
     expect(screen.getByText('Merci')).toBeVisible()
-    expect(screen.queryByText('— null')).toBeNull()
+  })
+
+  it('sets each plain message at the size, line and place the layout gives it', () => {
+    const preview = aBookPreview({
+      pages: [
+        aPreviewPage('messages', [], [], [], {
+          messages: [{ text: 'Santé !', author: 'Hugo' }],
+          guestbookPlain: {
+            heading: null,
+            mark: null,
+            align: 'left',
+            photo: null,
+            items: [
+              {
+                text: plainText({ x: 9, y: 20, w: 38, h: 6 }, 27),
+                author: plainText({ x: 9, y: 27, w: 38, h: 3 }, 14),
+                note: {
+                  frame: { x: 6, y: 18, w: 44, h: 16 },
+                  tape: { x: 22, y: 17, w: 12, h: 2 },
+                  tilt: -1,
+                },
+              },
+            ],
+          },
+        }),
+      ],
+    })
+    draw(preview, page(preview, 'messages'))
+
+    const words = screen.getByText('Santé !')
+    expect(words.style.getPropertyValue('--fs')).toBe('27')
+    expect(words.style.getPropertyValue('--lh')).toBe('1.2')
+    // Placed within its note, which the browser turns around its centre as the PDF does.
+    expect(Number(words.style.getPropertyValue('--x'))).toBeCloseTo(((9 - 6) / 44) * 100)
+    expect(words.parentElement!.style.getPropertyValue('--tilt')).toBe('-1deg')
+    expect(screen.getByText('Hugo')).toBeVisible()
+  })
+
+  it('shows the guest photograph the layout places under a message alone on its page', () => {
+    const preview = aBookPreview({
+      pages: [
+        aPreviewPage('messages', [], [], [], {
+          messages: [{ text: 'Santé !', author: 'Hugo' }],
+          messagePhoto: aBookPreview().cover.photo,
+          guestbookPlain: {
+            heading: null,
+            mark: null,
+            align: 'left',
+            items: [],
+            photo: {
+              image: { x: 9, y: 60, w: 38, h: 26 },
+              caption: plainText({ x: 50, y: 82, w: 40, h: 4 }, 10),
+              captionText: 'Une photo de Hugo, 23 h 31',
+              print: null,
+            },
+          },
+        }),
+      ],
+    })
+    const { container } = draw(preview, page(preview, 'messages'))
+
+    expect(screen.getByText('Une photo de Hugo, 23 h 31')).toBeVisible()
+    const image = container.querySelector('img')!
+    expect(image.getAttribute('src')).toBe(aBookPreview().cover.photo.displayUrl)
+    expect(image.style.getPropertyValue('--w')).toBe('38')
   })
 
   it('keeps the heading of the guest book for its first page', () => {
@@ -312,7 +396,7 @@ describe('BookPageView, the pages', () => {
     const preview = aBookPreview({ closingNotes: ['2 vidéos ne figurent pas dans ce livre'] })
     draw(preview, page(preview, 'thanks'))
     expect(screen.getByText(preview.thanks.heading)).toBeVisible()
-    expect(screen.getByText('Léa (3)')).toBeVisible()
+    expect(screen.getByText('Léa')).toBeVisible()
 
     draw(preview, page(preview, 'end'))
     expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
@@ -436,7 +520,7 @@ describe('BookPageView, Album noir', () => {
               h: 66,
               contain: false,
               hero: false,
-              caption: { room: 0, box: null, credit: null },
+              caption: { room: 31, box: { x: 0, y: 360, w: 244, h: 25 }, credit: 'pen' },
             },
           ],
         ),
@@ -928,13 +1012,13 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
       style: 'gazette',
       look: gazetteLook,
       gazette: GAZETTE,
-      thanks: { heading: 'Merci à 2 photographes', names: [{ name: 'Léa', photoCount: 12 }] },
+      thanks: { ...aBookPreview().thanks, heading: 'Merci à 2 photographes' },
       pages: [thanks, end],
     })
     const first = draw(preview, sheetOf(thanks))
     expect(screen.getByText('L’ours')).toBeVisible()
     expect(screen.getByText('Merci à 2 photographes')).toBeVisible()
-    expect(screen.getByText('Léa (12)')).toBeVisible()
+    expect(screen.getByText('Léa')).toBeVisible()
     expect(screen.getByText('Fabrication : EventSlide')).toBeVisible()
     first.unmount()
 
@@ -1387,6 +1471,72 @@ describe('BookPageView, the host aimed crop in every style that crops (spec 47, 
     expect(positions(right.container)).toEqual(['50% 100%'])
   })
 
+  it('aims a double-page photograph around the automatic point, even on a mount that holds its prints whole', () => {
+    const wide = aPreviewPage(
+      'wide',
+      [photo],
+      [],
+      [
+        {
+          ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false),
+          contain: true,
+          autoFocal: { x: 0.5, y: 0 },
+        },
+      ],
+      { span: 2 },
+    )
+    const look = { ...base, mount: 'frame' as const }
+    const preview = aBookPreview({ style: 'planche', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'left',
+      number: 1,
+    })
+    expect(positions(container)).toEqual(['50% 0%'])
+  })
+
+  it("stops Riso's double page above its strip of paper, as the PDF does", () => {
+    const wide = aPreviewPage(
+      'wide',
+      [aPreviewPhoto('p1', { width: 3000, height: 2000, caption: 'Le toast' })],
+      [],
+      [{ ...slotOf({ x: 0, y: 0, w: 100, h: 100 }, false), autoFocal: { x: 0.5, y: 0.4 } }],
+      { span: 2 },
+    )
+    const look = { ...base, mount: 'duotone' as const }
+    const preview = aBookPreview({ style: 'riso', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'right',
+      number: 2,
+    })
+    const img = container.querySelector<HTMLImageElement>('img[class*="wideImage"]')!
+    expect(Number.parseFloat(img.style.blockSize)).toBeCloseTo((196 / 210) * 100, 3)
+    // Aimed in the 420 x 196 mm box that is left, not in the whole spread (which would give 10%).
+    expect(Number.parseFloat(img.style.objectPosition.split(' ')[1]!)).toBeCloseTo(100 / 6, 3)
+    expect(screen.getByText('Le toast').className).not.toMatch(/wideCaption/)
+  })
+
+  it("shrinks a long caption to stay inside Riso's strip at the foot of the page", () => {
+    const caption = 'Pluie de confettis à la sortie de la mairie '.repeat(5)
+    const wide = aPreviewPage('wide', [aPreviewPhoto('p1', { caption })], [], [], { span: 2 })
+    const look = { ...base, mount: 'duotone' as const }
+    const preview = aBookPreview({ style: 'riso', look, pages: [wide] })
+    const { container } = draw(preview, {
+      kind: 'page',
+      page: wide,
+      index: 0,
+      half: 'right',
+      number: 2,
+    })
+    const text = container.querySelector<HTMLElement>('p')!
+    expect(Number(text.style.getPropertyValue('--fs'))).toBeLessThan(10)
+  })
+
   it('aims the Riso photographs, on a shared page and on a full one', () => {
     const look = { ...base, mount: 'duotone' as const, captionStyle: 'plain' as const }
     const shared = aPreviewPage(
@@ -1738,5 +1888,77 @@ describe('BookPageView, a crop applies to mounted and contained prints too', () 
     expect(cropped.style.objectPosition).toBe('50% 50%')
     const whole = drawn('flat', null)
     expect(num(whole, '--w') / num(whole, '--h')).toBeCloseTo(40 / 60, 2)
+  })
+})
+
+describe('BookPageView, the automatic point of interest (spec 53, P2)', () => {
+  const photo = aPreviewPhoto('p1', { width: 2000, height: 3000 })
+  const slot = {
+    x: 8,
+    y: 8,
+    w: 84,
+    h: 84,
+    contain: false,
+    hero: true,
+    caption: { room: 0, box: null, credit: null },
+  }
+
+  it('aims a cropped photograph at it, and lets the host’s point win', () => {
+    const drawnWith = (extra: object) => {
+      const planned = aPreviewPage('twoStack', [photo], [], [{ ...slot, ...extra }])
+      const preview = aBookPreview({ pages: [planned] })
+      const { container } = draw(preview, page(preview, 'twoStack'))
+      return (container.querySelector('img') as HTMLElement).style.objectPosition
+    }
+
+    expect(drawnWith({ autoFocal: { x: 0.5, y: 0 } })).toBe('50% 0%')
+    expect(drawnWith({ autoFocal: { x: 0.5, y: 0 }, focal: { x: 0.5, y: 1 } })).toBe('50% 100%')
+    expect(drawnWith({})).toBe('')
+  })
+
+  const base = aBookPreview().look
+  const covers = [
+    ['full bleed', { ...base, cover: 'photoFull' as const }],
+    ['the default', base],
+    ['noir', { ...base, mount: 'corners' as const, cover: 'cloth' as const }],
+    ['planche', { ...base, mount: 'frame' as const, cover: 'roll' as const }],
+    ['riso', { ...base, mount: 'duotone' as const, cover: 'duotone' as const }],
+    ['type big', { ...base, cover: 'typeBig' as const }],
+  ] as const
+
+  it.each(covers)('aims the cover photograph of %s at it', (_name, look) => {
+    const tall = aPreviewPhoto('c1', { width: 1000, height: 4000 })
+    const shown = (autoFocal: { x: number; y: number } | null) => {
+      const preview = aBookPreview({
+        look,
+        cover: { ...aBookPreview().cover, title: 'T', subtitle: 'S', photo: tall, autoFocal },
+      })
+      const { container } = draw(preview, { kind: 'cover' })
+      return [...container.querySelectorAll('img')].map((img) => img.style.objectPosition)
+    }
+
+    expect(shown({ x: 0.5, y: 0 })).toContain('50% 0%')
+    expect(shown(null)).not.toContain('50% 0%')
+  })
+
+  it('crops each mosaic tile around its own point', () => {
+    const preview = aBookPreview({
+      endpapers: {
+        kind: 'mosaic',
+        variant: 0,
+        flat: { ground: '#dcd9d0', texture: 'folds', mark: '#c0bdb5' },
+        ink: '#000',
+        tileUrls: ['/a.jpg', '/b.jpg'],
+        tileCrops: [
+          { width: 3000, height: 2000, focal: { x: 0, y: 0.5 } },
+          { width: 3000, height: 2000, focal: null },
+        ],
+      },
+      pages: [aPreviewPage('endpaper', [], [], [], { endpaper: { leaf: 0, cells: [0, 1] } })],
+    })
+    const { container } = draw(preview, page(preview, 'endpaper'))
+
+    const tiles = [...container.querySelectorAll<HTMLElement>('[data-endpaper="mosaic"] img')]
+    expect(tiles.map((tile) => tile.style.objectPosition)).toEqual(['0% 50%', ''])
   })
 })

@@ -1,108 +1,176 @@
+import { Fragment } from 'react'
 import { Button } from '../../../design-system/components/Button'
-import { Notice } from '../../../design-system/components/Notice'
+import buttonStyles from '../../../design-system/components/Button.module.css'
+import { cx } from '../../../design-system/classNames'
 import type { AlbumBookDto } from '../../../lib/api/dto'
-import { BOOK_PRINT_MAX_PAGES } from '../../../lib/bookStyle'
-import { formatDateTime } from '../../../lib/format'
+import { formatDateTime, formatWhen } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
-import { Downloads } from '../AlbumBookPanel'
+import { useApi } from '../../../lib/useApi'
+import { BookFiles } from './BookFiles'
+import { BookMoreMenu, type BookMoreAction } from './BookMoreMenu'
 import type { StoredBook } from './bookOptions'
+import { BookOutdatedNote } from './BookOutdatedNote'
+import type { OutdatedReason } from './bookOutdated'
 import styles from './BookBuild.module.css'
 
-export interface BookBuildProps {
+const storedOf = (book: AlbumBookDto): StoredBook | null => (book.status === 'none' ? null : book)
+
+export interface BookStateProps {
   readonly slug: string
   /** The server's last word on the book, `none` when none was ever asked for. */
   readonly book: AlbumBookDto
-  /** Whether the settings describe a book that can be made (a title, something published). */
-  readonly ready: boolean
-  readonly busy: boolean
-  readonly onDelete: () => void
-  /** « Relire et modifier »: make the host's draft from the settings and open it. */
-  readonly onEdit: () => void
-  readonly editing: boolean
+  /** Why the finished PDF is not the book on screen; empty when it is. */
+  readonly outdated: readonly OutdatedReason[]
 }
 
 /**
- * What the server says about the book, and the button that asks for one: one block under the
- * settings. It says what the server knows and no more: queued, running, done, failed, stale. The
- * server counts no pages while it works, so there is no bar and no percentage, only a sentence and
- * the promise that the page can be left.
+ * What the server says about the book, at the top of the settings: queued, running, failed, stale, or the
+ * ready card with its style, its version, its hour and its files. The server counts no pages while it works,
+ * so there is no bar and no percentage, only a sentence and the promise that the page can be left.
  */
-export function BookBuild({ slug, book, ready, busy, onDelete, onEdit, editing }: BookBuildProps) {
+export function BookState({ slug, book, outdated }: BookStateProps) {
   const t = useTranslations()
   const { locale } = useLocale()
-  const asked: StoredBook | null = book.status === 'none' ? null : book
+  const asked = storedOf(book)
   const working = asked !== null && (asked.status === 'queued' || asked.status === 'running')
   const done = asked !== null && asked.status === 'done'
 
   let title = ''
-  let detail = ''
+  let detail: readonly string[] = []
   if (asked !== null && working) {
     title = asked.status === 'queued' ? t.bookPage.queued : t.bookPage.running
-    detail = t.bookPage.workingNote
+    detail = [t.bookPage.workingNote]
   } else if (asked !== null && asked.status === 'stale') {
     title = t.admin.bookStale
   } else if (asked !== null && asked.status === 'failed') {
     title = asked.failureCode === 'tooLarge' ? t.admin.bookFailedTooLarge : t.admin.bookFailed
   } else if (asked !== null && done) {
     const until = asked.expiresAt === null ? null : formatDateTime(asked.expiresAt, locale)
+    const when = formatWhen(asked.doneAt ?? asked.requestedAt, locale)
     const photos = asked.photoCount ?? 0
-    title = t.admin.bookDone(
-      photos,
-      asked.options.selection.kind === 'best' && asked.albumCounts.photos > photos
-        ? asked.albumCounts.photos
-        : null,
-      asked.pageCount ?? 0,
-      until,
-    )
+    title = t.admin.bookReadyTitle(t.admin.bookStyleNames[asked.options.style])
+    detail = [
+      when === null ? '' : t.admin.bookReadyMade(asked.version, when.kind, when.day, when.time),
+      t.admin.bookReadyContents(
+        asked.pageCount ?? 0,
+        photos,
+        asked.options.selection.kind === 'best' && asked.albumCounts.photos > photos
+          ? asked.albumCounts.photos
+          : null,
+      ),
+      until === null ? '' : t.admin.bookReadyUntil(until),
+    ].filter((sentence) => sentence !== '')
   }
+
+  return (
+    <div className={styles['state']}>
+      <div className={title === '' ? undefined : styles['card']}>
+        {/* Announced without moving focus: the book finishes while the host is elsewhere. */}
+        <div className={styles['status']} role="status" aria-live="polite">
+          {title === '' ? null : <span className={styles['statusTitle']}>{title}</span>}
+          {detail.length === 0 ? null : (
+            <span>
+              {detail.map((sentence) => (
+                <Fragment key={sentence}>{sentence} </Fragment>
+              ))}
+            </span>
+          )}
+        </div>
+        {asked !== null && done ? (
+          <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
+        ) : null}
+      </div>
+      <BookOutdatedNote reasons={outdated} />
+    </div>
+  )
+}
+
+export interface BookActionsProps {
+  readonly slug: string
+  readonly book: AlbumBookDto
+  readonly outdated: readonly OutdatedReason[]
+  /** Whether the settings describe a book that can be made (a title, something published). */
+  readonly ready: boolean
+  readonly busy: boolean
+  /** « Refaire le livre » from the « … » menu, when the main button is the download. */
+  readonly onRebuild: () => void
+  readonly onDelete: () => void
+}
+
+/**
+ * The one row that stays in reach: the main gesture (download an up-to-date book, otherwise ask for one) and
+ * the « … » menu with the rest.
+ */
+export function BookActions({
+  slug,
+  book,
+  outdated,
+  ready,
+  busy,
+  onRebuild,
+  onDelete,
+}: BookActionsProps) {
+  const t = useTranslations()
+  const api = useApi()
+  const asked = storedOf(book)
+  const working = asked !== null && (asked.status === 'queued' || asked.status === 'running')
+  const done = asked !== null && asked.status === 'done'
+  const current = done && outdated.length === 0
 
   let label = t.admin.bookCreate
   if (asked !== null && asked.status === 'stale') label = t.admin.bookRecreate
-  else if (asked !== null && done) label = t.admin.bookRebuild
+  else if (done) label = t.admin.bookRebuild
+
+  const more: readonly BookMoreAction[] = [
+    ...(current
+      ? [{ label: t.admin.bookRebuild, onSelect: onRebuild, disabled: !ready || busy }]
+      : []),
+    ...(done ? [{ label: t.admin.bookDelete, onSelect: onDelete }] : []),
+  ]
 
   return (
-    <div className={styles['build']}>
-      {/* Announced without moving focus: the book finishes while the host is elsewhere. */}
-      <div className={styles['status']} role="status" aria-live="polite">
-        {title === '' ? null : <span className={styles['statusTitle']}>{title}</span>}
-        {detail === '' ? null : <span>{detail}</span>}
-      </div>
-
-      {asked !== null && done ? <Downloads book={asked} slug={slug} /> : null}
-
-      {asked !== null && done && asked.printSkipped !== null ? (
-        <Notice tone="warning" variant="boxed">
-          {asked.printSkipped === 'tooManyPages'
-            ? t.admin.bookPrintSkippedTooManyPages(asked.pageCount ?? 0, BOOK_PRINT_MAX_PAGES)
-            : t.admin.bookPrintSkippedTooLarge}
-        </Notice>
-      ) : null}
-
-      {asked !== null && done && asked.options.printVersion && asked.files?.printInterior ? (
-        <details className={styles['help']}>
-          <summary>{t.admin.bookHelpLink}</summary>
-          <p>{t.admin.bookHelpIntro}</p>
-          <ol>
-            <li>{t.admin.bookHelpStep1}</li>
-            <li>{t.admin.bookHelpStep2}</li>
-            <li>{t.admin.bookHelpStep3}</li>
-          </ol>
-        </details>
-      ) : null}
-
-      <div className={styles['actions']}>
+    <div className={styles['actions']}>
+      {current ? (
+        <a
+          className={cx(
+            buttonStyles['button'],
+            buttonStyles['primary'],
+            buttonStyles['md'],
+            styles['main'],
+          )}
+          href={api.albumBookUrl(slug)}
+          download
+        >
+          {t.admin.bookDownload}
+        </a>
+      ) : (
         <Button type="submit" variant="primary" loading={busy} disabled={working || !ready}>
           {label}
         </Button>
-        <Button variant="secondary" loading={editing} disabled={working || !ready} onClick={onEdit}>
-          {t.bookEditor.open}
-        </Button>
-        {done ? (
-          <Button variant="secondary" onClick={onDelete}>
-            {t.admin.bookDelete}
-          </Button>
-        ) : null}
-      </div>
+      )}
+      {more.length === 0 ? null : <BookMoreMenu actions={more} />}
+    </div>
+  )
+}
+
+export interface BookEditEntryProps {
+  readonly book: AlbumBookDto
+  readonly ready: boolean
+  readonly editing: boolean
+  /** Make the host's draft from the settings and open it. */
+  readonly onEdit: () => void
+}
+
+/** The way into the page-by-page editor, at the end of the settings. */
+export function BookEditEntry({ book, ready, editing, onEdit }: BookEditEntryProps) {
+  const t = useTranslations()
+  const asked = storedOf(book)
+  const working = asked !== null && (asked.status === 'queued' || asked.status === 'running')
+  return (
+    <div className={styles['entry']}>
+      <Button variant="secondary" loading={editing} disabled={working || !ready} onClick={onEdit}>
+        {t.bookEditor.open}
+      </Button>
       {working || !ready ? null : <p className={styles['hint']}>{t.admin.bookFormNote}</p>}
     </div>
   )

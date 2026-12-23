@@ -215,3 +215,41 @@ describe('BookCropDialog', () => {
     expect(frame().style.left).toBe(before)
   })
 })
+
+describe('BookCropDialog, on a page cropped around the automatic point (spec 53, P2)', () => {
+  const open = () => {
+    const onSave = vi.fn()
+    renderWithProviders(
+      <BookCropDialog
+        open
+        imageUrl="/x.jpg"
+        photo={PHOTO}
+        aspect={1}
+        focal={null}
+        autoFocal={{ x: 0.7, y: 0.5 }}
+        busy={false}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    )
+    return { onSave, user: userEvent.setup() }
+  }
+
+  it('opens on the framing shown, and saves no point of the host’s when nothing moved', async () => {
+    const { onSave, user } = open()
+    await screen.findByText(e.cropHint)
+    // A 2000 px frame aimed at 0.7 of 3000 px: it rests against the right edge, a third from the left.
+    expect(num(frame().style.left)).toBeCloseTo(33.333, 2)
+    await user.click(screen.getByRole('button', { name: e.cropSave }))
+    expect(onSave).toHaveBeenCalledWith(null)
+  })
+
+  it('saves the host’s point once they move it', async () => {
+    const { onSave, user } = open()
+    await screen.findByText(e.cropHint)
+    stage().focus()
+    await user.keyboard('+')
+    await user.click(screen.getByRole('button', { name: e.cropSave }))
+    expect(onSave).toHaveBeenCalledWith({ x: 0.697, y: 0.5, zoom: 1.1 })
+  })
+})

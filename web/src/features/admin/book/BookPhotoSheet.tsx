@@ -69,7 +69,12 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
   const big = page.template === 'full'
 
   return (
-    <section className={styles['sheet']} aria-labelledby="book-photo-title">
+    <section
+      className={styles['sheet']}
+      aria-labelledby="book-photo-title"
+      tabIndex={-1}
+      data-book-sheet
+    >
       <div className={styles['top']}>
         <h2 className={styles['heading']}>{e.photoHeading}</h2>
         <IconButton
@@ -106,7 +111,11 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
 
       {mode === null ? null : (
         <p className={styles['mode']} role="status">
-          {mode === 'replace' ? e.replaceHint : e.moveHint}{' '}
+          {mode === 'replace'
+            ? e.replaceHint
+            : draft.tray.total === 0
+              ? e.replaceBySwap
+              : e.moveHint}{' '}
           <button type="button" className={styles['link']} onClick={props.onCancelMode}>
             {e.cancel}
           </button>

@@ -1,5 +1,6 @@
 import { COLLECTION_TOKENS, NOIR_TOKENS, PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import { backCoverLayoutOf, frontCoverLayoutOf } from '../../../../domain/book/bookCoverDesign'
+import { ROLL_HOLE, rollHoles } from '../../../../domain/book/bookFilm'
 import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { pixelsFor, prepareContain } from '../bookImages'
 import type { PhotoId } from '../../../../domain/shared/ids'
@@ -158,10 +159,12 @@ const drawRollCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void
     const strip = sheetBox(ctx, mm(21), mm(22 + row * 38), mm(168), mm(34))
     doc.save().rect(strip.x, strip.y, strip.w, strip.h).fill(PLANCHE_TOKENS.strip).restore()
     noteOrnament(ctx, 'strip', strip)
-    for (const y of [strip.y + 0.7 * MM, strip.y + 31.7 * MM]) {
-      for (let x = strip.x + 5 * MM; x < strip.x + strip.w - 5 * MM; x += 4.2 * MM) {
-        doc.save().roundedRect(x + MM, y, 2.2 * MM, 1.6 * MM, 0.4 * MM).fill(PLANCHE_TOKENS.hole).restore()
-      }
+    for (const hole of rollHoles()) {
+      doc
+        .save()
+        .roundedRect(strip.x + hole.x * MM, strip.y + hole.y * MM, ROLL_HOLE.w * MM, ROLL_HOLE.h * MM, ROLL_HOLE.radius * MM)
+        .fill(PLANCHE_TOKENS.hole)
+        .restore()
     }
     for (let column = 0; column < 4; column += 1) {
       const frame = sheetBox(ctx, mm(26 + column * 40), mm(22 + row * 38 + 5), mm(36), mm(24))

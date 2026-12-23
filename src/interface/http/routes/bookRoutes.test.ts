@@ -89,6 +89,7 @@ const draftUseCases = (input: {
     events: input.events,
     clients: input.clients,
     drafts: input.drafts,
+    invites: new FakeGuestInviteRepository(),
     readFacts: makeReadBookFacts({
       photos: input.photos,
       reactions: new FakeReactionRepository(),
@@ -117,7 +118,6 @@ const draftUseCases = (input: {
       ...draftDeps,
       guests: input.guests,
       missions: input.missions,
-      invites: new FakeGuestInviteRepository(),
     }),
   }
 }
@@ -366,6 +366,8 @@ describe('POST /api/events/:eventSlug/book', () => {
       version: 0,
       fromDraftRevision: null,
       printSkipped: null,
+      publishedSince: 0,
+      messagesSince: 0,
       expiresAt: null,
       failureCode: null,
       staleReason: null,

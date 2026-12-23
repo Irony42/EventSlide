@@ -26,6 +26,9 @@ export interface TextMeasure {
   readonly fit: TextFit
   /** The size it is drawn at. */
   readonly size: number
+  /** The height the text takes at that size, and the height of one of its lines (points). */
+  readonly height: number
+  readonly lineHeight: number
 }
 
 /**
@@ -34,4 +37,6 @@ export interface TextMeasure {
  */
 export interface BookTextMeasurer {
   measure(request: TextMeasureRequest): TextMeasure
+  /** The width, in points, of a line of body text in the style's face (spec 53, P8: the lines of the thanks page). */
+  bodyWidth(style: BookStyle, text: string, size: number): number
 }

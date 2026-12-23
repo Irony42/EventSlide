@@ -2,6 +2,8 @@ import { contentsEntries } from '../../../../domain/book/bookContents'
 import { dedicationRole, hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { MM, TRIM_PT, body, drawText, faceFor, inkAt, loud, thanksHeading, TextOverflowError, type DrawContext, type Rect } from './context'
 import { drawCompletion } from './collection'
+import { drawClosingPage, drawThankedNames } from './ending'
+import { THANKS_HEADING } from '../../../../domain/book/bookThanks'
 import { drawOurs, drawSignoff } from './gazette'
 import { rule, sheetBox, textBox } from './furniture'
 import { putImage } from './images'
@@ -181,35 +183,28 @@ export const drawStats = (ctx: DrawContext): void => {
   })
 }
 
-export const drawThanks = (ctx: DrawContext): void => {
-  const { input, texts } = ctx
+export const drawThanks = (ctx: DrawContext): void | Promise<void> => {
+  const { input } = ctx
   if (input.style.mount === 'duotone') return drawDuotoneThanks(ctx)
   if (input.style.completionPage) return drawCompletion(ctx)
   if (input.style.ours) return drawOurs(ctx)
-  const heading = textBox(ctx, 'thanks', 0)
-  const list = textBox(ctx, 'thanks', 1)
-  const named = texts.photographers
+  const { x, y, w, h } = THANKS_HEADING.box
+  const heading = sheetBox(ctx, x / 2.1, y / 2.1, w / 2.1, h / 2.1)
   drawText(ctx, thanksHeading(ctx), heading, {
     role: 'title',
-    size: 20,
+    size: THANKS_HEADING.size,
     fit: true,
-    minSize: 12,
+    minSize: THANKS_HEADING.floor,
     color: input.colours.ink,
-    align: 'center',
   })
-  drawText(ctx, named.map((p) => `${p.name} (${p.photoCount})`).join('  ·  '), list, {
-    role: 'body',
-    size: body(ctx, 12),
-    fit: true,
-    minSize: body(ctx, 7),
-    color: input.colours.ink,
-    align: 'center',
-    lineGap: 4,
-  })
+  drawThankedNames(ctx)
 }
 
-export const drawEnd = (ctx: DrawContext): void => {
+export const drawEnd = (ctx: DrawContext): void | Promise<void> => {
   const { input } = ctx
+  // Spec 53, P8: the last photograph of the evening takes the page, whatever the style, when there is one big enough.
+  const last = input.closing.lastPhoto
+  if (last !== undefined && last !== null) return drawClosingPage(ctx, last)
   if (input.style.mount === 'duotone') return drawDuotoneEnd(ctx)
   if (input.style.ours) drawSignoff(ctx)
   const notes = [input.closing.videosNote, input.closing.voicesNote, input.closing.extraMessagesNote]

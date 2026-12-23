@@ -12,6 +12,7 @@ import {
   type BookDraftDeps,
   type BookDraftState,
 } from './bookDraftAccess'
+import { readBookProgramme } from './readBookProgramme'
 
 /**
  * `PUT /book/draft/options` (spec 47, 4.6): new settings for the draft, at the revision the page saw. The style alone keeps the
@@ -55,7 +56,12 @@ export const makeRecomposeBookDraft =
       ),
     )
     const published = repairDraft(stored, read.facts)
-    const result = recompose(published, options.value, read.input)
+    // A plan composed again takes its chapter names from the programme as it stands now (spec 53, P1).
+    const programme = await readBookProgramme(deps.invites, eventId)
+    const result = recompose(published, options.value, {
+      ...read.input,
+      programme: programme.slots,
+    })
 
     let next = result.draft
     if (!dryRun) {

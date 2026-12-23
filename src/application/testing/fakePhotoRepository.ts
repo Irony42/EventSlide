@@ -1,3 +1,4 @@
+import type { AutoFocal } from '../../domain/photos/autoFocal'
 import { photoRefusalFor } from '../../domain/events/admission'
 import { Photo, type PhotoReview } from '../../domain/photos/photo'
 import type { PhotoStatus } from '../../domain/photos/photoStatus'
@@ -20,6 +21,7 @@ import type {
   PhotoLocation,
   PhotoPage,
   PhotoQuery,
+  AwaitingAutoFocal,
   PhotoRepository,
   PhotoStatusCounts,
 } from '../ports/photoRepository'
@@ -312,6 +314,16 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     return photo.author.kind === 'guest' && photo.author.guestId === guestId
   }
 
+  async countPublishedPhotosSince(eventId: EventId, since: Date): Promise<number> {
+    const after = (at: Date): boolean => at.getTime() > since.getTime()
+    return this.realOf(eventId).filter(
+      (photo) =>
+        photo.status === 'published' &&
+        photo.kind === 'photo' &&
+        (after(photo.createdAt) || (photo.review !== null && after(photo.review.at))),
+    ).length
+  }
+
   async countPublishedPhotos(eventId: EventId): Promise<number> {
     return this.realOf(eventId).filter(
       (photo) => photo.status === 'published' && photo.kind === 'photo',
@@ -452,7 +464,32 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     // and it does not outlive `published`.
     const stored = this.rows.get(key(photo.eventId, photo.id))
     const star = photo.status === 'published' ? (stored?.highlightedAt ?? null) : null
-    insertInto(this.rows, Photo.restore({ ...photo.toProps(), highlightedAt: star }))
+    // The point of interest is the stored row's too (spec 53, P2); only a new row brings its own.
+    const autoFocal = stored === undefined ? photo.autoFocal : stored.autoFocal
+    insertInto(this.rows, Photo.restore({ ...photo.toProps(), highlightedAt: star, autoFocal }))
+  }
+
+  async setAutoFocal(eventId: EventId, photoId: PhotoId, point: AutoFocal): Promise<void> {
+    const photo = this.rows.get(key(eventId, photoId))
+    if (photo === undefined) return
+    this.rows.set(key(eventId, photoId), Photo.restore({ ...photo.toProps(), autoFocal: point }))
+  }
+
+  async listAwaitingAutoFocal(eventId: EventId): Promise<readonly AwaitingAutoFocal[]> {
+    return this.forEvent(eventId)
+      .filter((photo) => photo.autoFocal === null && photo.kind === 'photo' && !photo.isTest)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : 1))
+      .map((photo) => ({ id: photo.id, contentHash: photo.contentHash }))
+  }
+
+  async listEventsAwaitingAutoFocal(): Promise<readonly EventId[]> {
+    return [
+      ...new Set(
+        [...this.rows.values()]
+          .filter((photo) => photo.autoFocal === null && photo.kind === 'photo' && !photo.isTest)
+          .map((photo) => photo.eventId),
+      ),
+    ]
   }
 
   async setHighlighted(eventId: EventId, photoId: PhotoId, at: Date | null): Promise<boolean> {

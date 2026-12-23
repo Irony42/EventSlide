@@ -7,6 +7,7 @@ import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import { folioEntriesOf } from '../../../../domain/book/bookFolio'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import { coverPhotosOf } from '../../../../domain/book/bookCoverPhotos'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
@@ -242,6 +243,7 @@ export const drawAll = async (
       : []
   let first = true
   let leaf = 0
+  const folios = folioEntriesOf(input.plan, input.language, input.host, input.programme)
   for (const [i, page] of input.plan.pages.entries()) {
     if (only !== undefined && !only(page)) continue
     const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
@@ -251,7 +253,7 @@ export const drawAll = async (
           input,
           `${i}:${page.template}${half ?? ''}`,
           (ctx) =>
-            drawPage(ctx, page, { firstMessages: first, leaf, ...(half !== undefined ? { half } : {}) }),
+            drawPage(ctx, page, { firstMessages: first, leaf, folio: folios[i], ...(half !== undefined ? { half } : {}) }),
           { ...drawing, page },
         ),
       )

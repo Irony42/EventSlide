@@ -9,7 +9,9 @@ import {
   framedStyle,
   ptPct,
   type SlotCaption,
+  aimFor,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
 import styles from './BookPageView.module.css'
 
 /**
@@ -176,7 +178,12 @@ export function RisoCover({
   return (
     <>
       <RisoFilters />
-      <ToneImage url={photoUrl} box={mm(0, 0, 210, 118)} fit={false} />
+      <ToneImage
+        url={photoUrl}
+        box={mm(0, 0, 210, 118)}
+        fit={false}
+        aim={aimStyle(preview.cover.photo, mm(0, 0, 210, 118), 1, aimFor(preview.cover))}
+      />
       <Disc box={mm(146, -14, 76, 76)} light={light} />
       <DoubledTitle text={preview.cover.title} box={mm(14, 124, 182, 56)} big={52} small={28} />
       <p
@@ -426,8 +433,6 @@ export function RisoThanks({
   readonly page: BookPreviewPageDto
 }) {
   void page
-  const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
-  const list = mm(14, 116, 182, 74)
   return (
     <>
       <DoubledTitle
@@ -442,12 +447,7 @@ export function RisoThanks({
       >
         {preview.thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['left'], styles['thanksList'])}
-        style={at(list, fitSize(joined, list, 11, 7))}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
     </>
   )
 }

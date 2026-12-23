@@ -1,4 +1,14 @@
+import { closingPageOf, closingPhotoOf } from '../../../domain/book/bookClosing'
+import {
+  layoutThanks,
+  THANKS_HEADING,
+  thankedItems,
+  thanksSpecOf,
+} from '../../../domain/book/bookThanks'
+import { folioEntriesOf, folioOf } from '../../../domain/book/bookFolio'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
+import { usedFocal } from '../../../domain/book/bookFocal'
+import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
   chapterSubtitleWith,
@@ -12,11 +22,13 @@ import {
 import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
+import { kraftTone } from '../../../domain/book/bookKraft'
 import {
   guestbookLayoutOf,
   guestbookObjectOf,
   guestbookPlacesFor,
 } from '../../../domain/book/bookGuestbook'
+import { layoutPlainMessages, layoutPlainQuote } from '../../../domain/book/bookGuestbookPlain'
 import { risoInks } from '../../../domain/book/bookRiso'
 import { curveViewOf } from '../../../domain/book/bookCurve'
 import {
@@ -29,6 +41,7 @@ import { chapterNumeral, contentsEntries } from '../../../domain/book/bookConten
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { backCoverLayoutOf, frontCoverLayoutOf } from '../../../domain/book/bookCoverDesign'
 import { coverPhotosOf } from '../../../domain/book/bookCoverPhotos'
+import { messagePhotoOf } from '../../../domain/book/bookMessagePhoto'
 import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
@@ -36,8 +49,8 @@ import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book
 import { yearOf, chapterHourOf } from '../../../domain/book/bookTypedTexts'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
-import { captionPlace, PAGE_PT } from '../../../domain/book/bookCaptionLayout'
-import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
+import { captionPlace, PAGE_PT, printsNamesOnly } from '../../../domain/book/bookCaptionLayout'
+import { holdsWhole, isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import {
   MISSION_OPEN,
   MISSION_SHEET,
@@ -54,8 +67,10 @@ import { Caption } from '../../../domain/photos/caption'
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../../../domain/shared/ids'
 import type { BookTextMeasurer } from '../../ports/bookTextMeasurer'
 import { measureBookFits } from './bookFits'
+import { plainMeasureOf } from './bookPlainMeasure'
 import type {
   BookPreview,
+  BookPreviewClosing,
   BookPreviewPage,
   BookPreviewPhoto,
   BookTextOrigin,
@@ -93,6 +108,8 @@ export interface BookPresentFacts {
   readonly bookSeed: string
   /** The invitation's programme (spec 47, PR 6): the labels a chapter's title and place come from. Empty when it has none. */
   readonly programme: ProgrammeLabels
+  /** Spec 53, P2: the stored point of interest of the photographs that have one. */
+  readonly autoFocals: ReadonlyMap<PhotoId, AutoFocal>
 }
 
 /**
@@ -138,6 +155,7 @@ export const presentBookPages = (
     base.mount === 'duotone' || style.cover === 'duotone' || style.chapterOpener === 'flat'
   const guestbookObject = guestbookObjectOf(options.style, options.guestbook)
   const guestbookLayout = guestbookLayoutOf(guestbookObject)
+  const plainMeasure = plainMeasureOf(measurer, options.style)
   // Nobody is asked for when names are off, so the table is empty and every answer is `null`.
   const nameOf = (guestId: GuestId | null): string | null =>
     guestId === null ? null : textOrNull(names.get(guestId) ?? null, DisplayName.maxLength)
@@ -191,7 +209,9 @@ export const presentBookPages = (
   )
   let leafSeen = 0
   let messagesSeen = false
-  const pages: BookPreviewPage[] = plan.pages.map((page) => {
+  // Spec 53, P6: the foot of each page, as the PDF prints it.
+  const folios = folioEntriesOf(plan, language, host, facts.programme)
+  const pages: BookPreviewPage[] = plan.pages.map((page, planAt) => {
     const isMessages = page.template === 'messages'
     const first = isMessages && !messagesSeen
     if (isMessages) messagesSeen = true
@@ -236,6 +256,42 @@ export const presentBookPages = (
           ? missionCells[index]!
           : slotForStyle(style, page.template, cellOf(index))
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
+    const messages = (page.messageIds ?? []).map((id) => {
+      const entry = entryById.get(id)!
+      return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
+    })
+    // Spec 53, P7: the guest's photograph under a message alone on its page.
+    const signer = messages.length === 1 ? messages[0]!.author : null
+    const messagePhoto =
+      isMessages && guestbookObject === 'plain' && signer !== null
+        ? messagePhotoOf(entryById.get(page.messageIds![0]!)!.guestId, {
+            plan,
+            photos: rows,
+            removed: removedByHost,
+            showAuthors: options.showAuthors,
+          })
+        : null
+    const wish =
+      messagePhoto === null
+        ? null
+        : {
+            aspect: messagePhoto.width / messagePhoto.height,
+            caption: texts.messagePhoto(signer!, previewPhoto(messagePhoto.id).time),
+          }
+    const guestbookPlain =
+      guestbookObject !== 'plain'
+        ? undefined
+        : isMessages
+          ? layoutPlainMessages(
+              options.style,
+              messages,
+              first ? texts.guestbook : null,
+              plainMeasure,
+              wish,
+            )
+          : page.template === 'quote' && messages[0] !== undefined
+            ? layoutPlainQuote(options.style, messages[0], plainMeasure)
+            : undefined
     const boxOf = (cell: number): PreviewBox => {
       const { x, y, w, h } = slotForStyle(style, page.template, cell)
       return { x, y, w, h }
@@ -246,6 +302,7 @@ export const presentBookPages = (
       span: BOOK_TEMPLATES[page.template].span,
       chapter: page.chapter ?? null,
       photos,
+      ...(printsNamesOnly(page.template) ? { namesOnly: true } : {}),
       hourFoot:
         options.hourFooter === true
           ? hourFootOf(
@@ -253,8 +310,16 @@ export const presentBookPages = (
               style,
               resolveBookColours(options.style, facts.accentHue),
               photos[firstSlotOf(page.slots, numbers.photoNumbers)]?.time,
+              folios[planAt]!.number,
             )
           : null,
+      folio: folioOf(
+        page,
+        folios[planAt]!,
+        style,
+        resolveBookColours(options.style, facts.accentHue),
+        options.hourFooter === true,
+      ),
       circled: page.circled ?? [],
       sheet:
         page.template === 'contactSheet' && chapter !== undefined
@@ -288,6 +353,11 @@ export const presentBookPages = (
           contain: isContained(style, page.template, slot),
           hero: slot.role === 'hero',
           focal: focalOf(host, page.slots[index]!.photoId),
+          autoFocal: usedFocal(
+            null,
+            facts.autoFocals.get(page.slots[index]!.photoId),
+            holdsWhole(style, page.template, slot),
+          ),
           caption: captionPlace(
             style.id,
             {
@@ -307,10 +377,11 @@ export const presentBookPages = (
             ? [MISSION_SHEET.kicker, MISSION_SHEET.prompt, MISSION_SHEET.others]
             : BOOK_TEMPLATES[page.template].texts.map(({ x, y, w, h }) => ({ x, y, w, h })),
       mission,
-      messages: (page.messageIds ?? []).map((id) => {
-        const entry = entryById.get(id)!
-        return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
-      }),
+      messages,
+      ...(guestbookPlain === undefined ? {} : { guestbookPlain }),
+      ...(messagePhoto === null || guestbookPlain?.photo == null
+        ? {}
+        : { messagePhoto: previewPhoto(messagePhoto.id) }),
       firstMessages: first,
       ...(guestbookLayout === null || !isMessages
         ? {}
@@ -340,13 +411,58 @@ export const presentBookPages = (
   const backLayout = backCoverLayoutOf(style)
   const thanked = plan.photographers.slice(0, MAX_THANKED).flatMap((p) => {
     const name = nameOf(p.guestId)
-    return name === null ? [] : [{ name, photoCount: p.photoCount }]
+    return name === null ? [] : [name]
   })
+  const thankedNames = thankedItems(
+    thanked,
+    Math.min(plan.photographers.length, MAX_THANKED),
+    language,
+  )
+  const thanksSpec = thanksSpecOf(style)
+  const thanksLayout = layoutThanks(thankedNames, language, thanksSpec, (text, size) =>
+    measurer.bodyWidth(options.style, text, size),
+  )
+
   const closingNotes = [
     videosNoteFor(videos, language),
     voices === 0 ? null : texts.voicesNotIncluded(voices),
     plan.extraMessages === 0 ? null : texts.extraMessages(plan.extraMessages),
   ].filter((note): note is string => note !== null)
+
+  // Spec 53, P8: the last page, from the same function and the same words as the PDF's.
+  const closingId = closingPhotoOf(plan, metaOf)
+  const closingOf = (id: PhotoId): BookPreviewClosing => {
+    const photo = previewPhoto(id)
+    const laid = closingPageOf(style, photo, {
+      goodbye: style.ours
+        ? texts.gazette.signoff
+        : style.mount === 'duotone'
+          ? texts.riso.bye
+          : null,
+      endNote: host.endNote,
+      endNoteRoom: hostBoxMm(options.style, 'endNote'),
+      notes: closingNotes.join('\n'),
+      credit: texts.ending.lastPhoto(photo.author, photo.time),
+      mention: texts.createdWith,
+    })
+    return {
+      photo,
+      contain: laid.contain,
+      focal: focalOf(host, id),
+      // Spec 53, P2: the point the PDF crops it on when the host gave none; a photograph shown whole has none.
+      autoFocal: usedFocal(null, facts.autoFocals.get(id), laid.contain),
+      box: percentOf(laid.photo),
+      foot: { kind: laid.foot.kind, top: (laid.foot.top / 210) * 100 },
+      rows: laid.rows.map((row) => ({
+        text: row.text,
+        box: percentOf(row),
+        role: row.role,
+        size: row.size,
+        floor: row.floor,
+        align: row.align,
+      })),
+    }
+  }
 
   const shownCaptions = new Map<PhotoId, string>()
   for (const page of plan.pages) {
@@ -368,7 +484,11 @@ export const presentBookPages = (
 
   return {
     style: options.style,
-    colours: resolveBookColours(options.style, facts.accentHue),
+    // Kraft is drawn flat on screen: the mean of the fibres the PDF tiles, not the style's lighter paper.
+    colours:
+      base.paperKind === 'kraft'
+        ? { ...resolveBookColours(options.style, facts.accentHue), paper: kraftTone() }
+        : resolveBookColours(options.style, facts.accentHue),
     look: {
       fullBleed: style.fullBleed,
       polaroid: style.mount === 'polaroid',
@@ -381,7 +501,20 @@ export const presentBookPages = (
       guestbook: guestbookObject,
     },
     language,
-    endpapers,
+    endpapers:
+      endpapers === null
+        ? null
+        : {
+            ...endpapers,
+            tileCrops: endpapers.tiles.map((id) => {
+              const row = metaOf.get(id)!
+              return {
+                width: row.width,
+                height: row.height,
+                focal: usedFocal(focalOf(host, id), facts.autoFocals.get(id), false),
+              }
+            }),
+          },
     cover: {
       title: pdfSafeText(cover.title, 80),
       subtitle:
@@ -395,6 +528,8 @@ export const presentBookPages = (
         backLayout === null || coverPhotos.back === null
           ? null
           : { photo: previewPhoto(coverPhotos.back), layout: backLayout },
+      focal: focalOf(host, coverId),
+      autoFocal: usedFocal(null, facts.autoFocals.get(coverId), false),
     },
     pages,
     pageCount: pageCountOf(plan.pages) + 2,
@@ -410,6 +545,8 @@ export const presentBookPages = (
       series: texts.series(chapter.index + 1),
       stickers: texts.stickersIn(chapter.photoCount),
       brief: wantsGazette ? chapterBrief(plan, chapter.index, timeZone, language) : [],
+      // Without the programme: the PDF's grid never prints a moment's place (`drawSectionGrid`).
+      gridSubtitle: wantsGazette ? chapterSubtitleWith(chapter, timeZone, language, host) : '',
     })),
     contents: contentsEntries(plan, language, host, facts.programme),
     stats: {
@@ -503,9 +640,14 @@ export const presentBookPages = (
         (thanked.length > 0
           ? texts.thanksTo(plan.photographers.length)
           : texts.thanksAnonymous(plan.photographers.length)),
-      names: thanked,
+      headingBox: percentOf(THANKS_HEADING.box),
+      names: thankedNames,
+      size: thanksLayout.size,
+      align: thanksSpec.align,
+      lines: thanksLayout.lines.map((line) => ({ text: line.text, box: percentOf(line) })),
     },
     closingNotes,
+    closing: closingId === null ? null : closingOf(closingId),
     endNote:
       host.endNote === null
         ? null

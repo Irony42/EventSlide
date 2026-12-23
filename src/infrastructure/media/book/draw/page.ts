@@ -1,9 +1,11 @@
 import { guestbookLayoutOf, guestbookObjectOf } from '../../../../domain/book/bookGuestbook'
+import type { FolioEntry } from '../../../../domain/book/bookFolio'
 import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { DrawContext } from './context'
 import { drawEndpaper } from './endpapers'
 import { drawChapter } from './chapters'
-import { drawMessages, drawQuote } from './guestbook'
+import { drawQuote } from './guestbook'
+import { drawPlainMessages, drawPlainQuote } from './guestbookPlain'
 import { drawGuestbookObject } from './guestbookObjects'
 import { drawLetters } from './gazette'
 import { drawHourFoot } from './furniture'
@@ -13,6 +15,7 @@ import { drawTimeline } from './timeline'
 import { drawContactSheet } from './planche'
 import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
+import { drawFolio } from './folio'
 import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawThanks, drawTitlePage } from './textPages'
 
 // ------------------------------------------------------------- one page --
@@ -21,13 +24,23 @@ import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawTha
 export const drawPage = async (
   ctx: DrawContext,
   page: PlanPage,
-  options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right'; readonly leaf?: number },
+  options: {
+    readonly firstMessages: boolean
+    readonly half?: 'left' | 'right'
+    readonly leaf?: number
+    /** Spec 53, P6: the page's number in the plan and the name of its part of the book. */
+    readonly folio?: FolioEntry | undefined
+  },
 ): Promise<void> => {
   await drawPaper(ctx)
   await drawBody(ctx, page, options)
   // Spec 49, PR 5: the hour of the page's first photograph, when the host asked for it.
-  drawHourFoot(ctx, page)
+  drawHourFoot(ctx, page, options.folio?.number)
+  if (options.folio !== undefined) drawFolio(ctx, page, options.folio)
 }
+
+const guestbookOf = ({ input }: DrawContext) =>
+  input.guestbook ?? guestbookObjectOf(input.style.id, undefined)
 
 const drawBody = async (
   ctx: DrawContext,
@@ -45,11 +58,11 @@ const drawBody = async (
     case 'chapter':
       return drawChapter(ctx, page, false)
     case 'quote':
-      return drawQuote(ctx)
+      return guestbookOf(ctx) === 'plain' ? drawPlainQuote(ctx) : drawQuote(ctx)
     case 'messages': {
-      const layout = guestbookLayoutOf(input.guestbook ?? guestbookObjectOf(input.style.id, undefined))
+      const layout = guestbookLayoutOf(guestbookOf(ctx))
       if (layout !== null) return drawGuestbookObject(ctx, layout, options.firstMessages)
-      return ctx.input.style.columns ? drawLetters(ctx, options.firstMessages) : drawMessages(ctx, options.firstMessages)
+      return ctx.input.style.columns ? drawLetters(ctx, options.firstMessages) : drawPlainMessages(ctx, options.firstMessages)
     }
     case 'thanks':
       return drawThanks(ctx)

@@ -1,3 +1,4 @@
+import { aimStyle } from './bookGeometry'
 import { useId, type CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto } from '../../../lib/api/dto'
@@ -80,16 +81,20 @@ export function Endpaper({
   }
   return (
     <div className={styles['mosaic']} data-endpaper="mosaic">
-      {face.cells.map((cell, at) => (
-        <img
-          key={at}
-          className={styles['tile']}
-          src={endpapers.tileUrls[cell]}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
-      ))}
+      {face.cells.map((cell, at) => {
+        const crop = endpapers.tileCrops?.[cell]
+        return (
+          <img
+            key={at}
+            className={styles['tile']}
+            style={crop === undefined ? undefined : aimStyle(crop, { w: 1, h: 1 }, 1, crop.focal)}
+            src={endpapers.tileUrls[cell]}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        )
+      })}
     </div>
   )
 }

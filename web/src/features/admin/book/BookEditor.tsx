@@ -2,24 +2,27 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import { Dialog } from '../../../design-system/components/Dialog'
 import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
 import type { ToastOptions } from '../../../design-system/components/toastContext'
 import { useToast } from '../../../design-system/components/useToast'
 import { cx } from '../../../design-system/classNames'
 import type { AlbumBookDto, BookEdit, BookProofItemDto } from '../../../lib/api/dto'
-import { formatWhen } from '../../../lib/format'
+import { formatDateTime, formatWhen } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useValidateBookDraft } from '../hooks/useAlbumBook'
-import { Downloads } from '../AlbumBookPanel'
+import { BookBigView } from './BookBigView'
 import { BookCropDialog } from './BookCropDialog'
+import { BookDraftPdf } from './BookDraftPdf'
 import { BookDraftSettings } from './BookDraftSettings'
+import { BookFiles } from './BookFiles'
 import { BookFullscreen } from './BookFullscreen'
 import { EnterIcon } from './BookFsIcons'
 import { BookInspector } from './BookInspector'
 import { RedoIcon, UndoIcon } from './BookHistoryIcons'
 import type { BookLimits } from './bookOptions'
+import { BookOutdatedNote } from './BookOutdatedNote'
+import { outdatedReasons, settingsAsMade } from './bookOutdated'
 import type { PageEdit } from './BookPageEdit'
 import { BookPhotoSheet, type BookPhotoSheetProps } from './BookPhotoSheet'
 import { BookProof, type ProofFix } from './BookProof'
@@ -30,8 +33,8 @@ import { BookValidateDialog } from './BookValidateDialog'
 import { BookViewer } from './BookViewer'
 import { faceOfPageId, faceOfText, marksOf, placeOf } from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
+import { revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
-import pageStyles from './BookPage.module.css'
 import styles from './BookEditor.module.css'
 
 type Tab = 'settings' | 'proof' | 'edit' | 'texts'
@@ -89,7 +92,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     const editor = stage?.closest('[data-book-editor]')
     if (stage === null || editor === null || editor === undefined || editor.clientWidth > 40 * 16)
       return
-    stage.scrollIntoView?.({ block: 'start' })
+    revealPage(stage, editor)
   }, [])
   const keepPageInView = useCallback(
     (event: { target: EventTarget }): void => {
@@ -129,6 +132,14 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   }, [tab])
 
   const { draft, preview } = d
+
+  // The editor is another screen than the settings it was opened from, at the end of their column: it opens at
+  // its top, or its pinned actions are left above the foot of the screen.
+  const opened = d.phase === 'ready' && draft !== null
+  useLayoutEffect(() => {
+    // At once, not the page's smooth scroll: whatever measures the screen as it opens sees it in place.
+    if (opened) document.documentElement.scrollTo?.({ top: 0, behavior: 'instant' })
+  }, [opened])
 
   // Said once for each time the draft was read again because it changed elsewhere.
   useEffect(() => {
@@ -268,19 +279,56 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     [run, e, place],
   )
 
+  // Chosen with the keyboard, a photograph hands the focus to its sheet; put down, the sheet hands it back.
+  const focusSheet = useRef(false)
+  const openedFrom = useRef<{ photo: string; page: string | null } | null>(null)
+  const sheetShown = place !== null
+  useEffect(() => {
+    if (selected !== null) {
+      openedFrom.current = { photo: selected, page: selectedPage }
+      // The full screen's tools take the focus themselves, once they have their place.
+      if (!focusSheet.current || !sheetShown || fsActive) return
+      focusSheet.current = false
+      sideRef.current?.querySelector<HTMLElement>('[data-book-sheet]')?.focus()
+      return
+    }
+    focusSheet.current = false
+    const from = openedFrom.current
+    openedFrom.current = null
+    // Only a focus the sheet took away with it: one that is somewhere else stays where the host put it.
+    if (from === null || document.activeElement !== document.body) return
+    const stage = fsActive
+      ? document.querySelector<HTMLElement>('[data-book-fullscreen]')
+      : stageRef.current
+    const back =
+      Array.from(stage?.querySelectorAll<HTMLElement>('button[data-photo]') ?? []).find(
+        (node) =>
+          node.dataset['photo'] === from.photo &&
+          (from.page === null || node.dataset['page'] === from.page),
+      ) ?? stage?.querySelector<HTMLElement>('[aria-roledescription="carousel"]')
+    back?.focus({ preventScroll: true })
+  }, [selected, selectedPage, sheetShown, fsActive])
+
+  const claimFocus = useCallback((): boolean => {
+    const wanted = focusSheet.current
+    focusSheet.current = false
+    return wanted
+  }, [])
+
   const edit: PageEdit | undefined = useMemo(() => {
     if (locked || marks === null) return undefined
     return {
       selected,
       moving: mode === 'move',
       marks: marks.photos,
-      onPick: (at, photoId) => {
+      onPick: (at, photoId, byKeyboard) => {
         if (mode === 'move' && place !== null) {
           setMode(null)
           void swap({ page: place.pageId, slot: place.slot }, at)
           return
         }
         // Touching the photograph that is open puts its sheet down.
+        focusSheet.current = byKeyboard === true
         select(photoId === selected && tab === 'edit' ? null : photoId, at.page)
       },
       onDrop: (from, to) => void swap(from, to),
@@ -384,6 +432,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   )
   const validatedWhen =
     asked === null || asked.doneAt === null ? null : formatWhen(asked.doneAt, locale)
+  const validUntil =
+    asked === null || asked.expiresAt === null ? null : formatDateTime(asked.expiresAt, locale)
   // A caption of the host's that does not fit its place blocks the validation, as a red point of the proof does.
   const tooLong = Object.entries(draft.edits.captions)
     .filter(
@@ -397,6 +447,19 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     maxPhotos: book.offer.maxPhotos,
     maxMessages: book.offer.maxMessages,
     printOffered: book.offer.printVersion,
+  }
+  // A validated book is the draft as it stands: only what joined the album since can be missing from it.
+  let missing: ReturnType<typeof outdatedReasons> = []
+  if (locked && asked?.status === 'done') {
+    const made = settingsAsMade(asked.options, limits)
+    const { publishedSince, messagesSince } = asked
+    missing = outdatedReasons({
+      made,
+      shown: made,
+      pagesEdited: false,
+      publishedSince,
+      messagesSince,
+    })
   }
   const summary =
     preview === null
@@ -420,6 +483,15 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           busy: d.saving,
           mode,
           onReplace: () => {
+            // Nothing left out to bring in: the replacement is an exchange with a photograph of the book (a
+            // mission's photograph cannot be exchanged, so there the sentence says why nothing happens).
+            if (draft.tray.total === 0) {
+              const { template } = place.page
+              if (template === 'missionOpen' || template === 'missionSheet')
+                toast.show(e.replaceNothing, { tone: 'warning' })
+              else setMode('move')
+              return
+            }
             setMode('replace')
             setTrayOpen(true)
           },
@@ -514,7 +586,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   return (
     <div className={styles['editor']} data-book-editor>
       <header className={styles['top']} hidden={fsActive}>
-        <div className={styles['headline']}>
+        <div className={styles['headline']} data-book-head>
           <h1 className={styles['title']}>{t.admin.book}</h1>
           <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
             {d.saving ? e.saving : e.saved}
@@ -553,7 +625,13 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             </div>
           )}
         </div>
-        <div className={styles['tabs']} role="tablist" aria-label={e.tabsLabel}>
+        <div
+          className={styles['tabs']}
+          role="tablist"
+          aria-label={e.tabsLabel}
+          // A validated book is only read: the tabs would all show the same card.
+          hidden={locked}
+        >
           {(['settings', 'proof', 'edit', 'texts'] as const).map((id) => (
             <button
               key={id}
@@ -605,18 +683,22 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             </button>
           </Notice>
         )}
+
+        {locked || asked?.status !== 'done' ? null : (
+          <BookDraftPdf slug={slug} book={asked} draft={draft} limits={limits} />
+        )}
       </div>
 
       <div
         className={styles['body']}
         hidden={fsActive}
-        data-tab={tab}
+        data-tab={locked ? 'proof' : tab}
         data-panel={tab === 'edit' && !locked ? 'inspector' : 'column'}
         data-sheet={tab === 'edit' && place !== null && !locked ? 'open' : 'closed'}
       >
         <BookInspector
           open={inspectorOpen}
-          labelledBy={`book-tab-${tab}`}
+          labelledBy={locked ? null : `book-tab-${tab}`}
           panelRef={sideRef}
           className={styles['side']}
           onFocusCapture={keepPageInView}
@@ -642,8 +724,18 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                           asked.version,
                         )}
                   </h2>
-                  <p className={styles['validatedBody']}>{e.validatedBody}</p>
-                  <Downloads book={asked} slug={slug} />
+                  <p className={styles['validatedBody']}>
+                    {t.admin.bookValidatedStyle(t.admin.bookStyleNames[asked.options.style])}
+                  </p>
+                  {/* « Le PDF est prêt » would contradict the line that says it is out of date. */}
+                  {missing.length === 0 ? (
+                    <p className={styles['validatedBody']}>{e.validatedBody}</p>
+                  ) : null}
+                  <BookOutdatedNote reasons={missing} />
+                  {validUntil === null ? null : (
+                    <p className={styles['validatedBody']}>{t.admin.bookReadyUntil(validUntil)}</p>
+                  )}
+                  <BookFiles slug={slug} book={asked} />
                 </>
               )}
             </section>
@@ -728,7 +820,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                 settled={d.settled}
                 strip
                 compact
-                foldOnPhone={tab === 'settings' || tab === 'texts'}
+                foldOnPhone={!locked && (tab === 'settings' || tab === 'texts')}
                 trailing={statusLine}
                 edit={edit}
                 pageMarks={marks.pages}
@@ -795,6 +887,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
           validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
           onValidate={() => setValidating(true)}
           sheet={sheetProps}
+          claimFocus={claimFocus}
           hiddenMissions={hiddenMissions}
           onRestoreMission={(missionId) =>
             void run({ op: 'restoreMission', missionId }, e.missionRestored)
@@ -814,6 +907,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             (place.page.slots[place.slot]!.w * place.page.span) / place.page.slots[place.slot]!.h
           }
           focal={draft.edits.focal[place.photo.id] ?? null}
+          autoFocal={place.page.slots[place.slot]!.autoFocal ?? null}
           busy={d.saving}
           onClose={() => setCropping(false)}
           onSave={(focal) =>
@@ -835,24 +929,11 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
         onClose={() => setValidating(false)}
       />
 
-      <Dialog
-        open={big}
-        title={t.bookPage.previewLabel}
-        onClose={() => setBig(false)}
-        className={pageStyles['bigDialog']}
-        footer={
-          // The cross at the top is small and pale on a phone: a labelled button at the foot closes it as well.
-          <Button variant="secondary" onClick={() => setBig(false)}>
-            {t.app.close}
-          </Button>
-        }
-      >
+      <BookBigView open={big} onClose={() => setBig(false)}>
         {preview === null ? null : (
-          <div className={pageStyles['bigViewer']}>
-            <BookViewer preview={preview} face={face} onFace={setFace} strip={false} />
-          </div>
+          <BookViewer preview={preview} face={face} onFace={setFace} strip={false} />
         )}
-      </Dialog>
+      </BookBigView>
 
       <ConfirmDialog
         open={reverting}

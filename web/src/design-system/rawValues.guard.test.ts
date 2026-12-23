@@ -144,6 +144,14 @@ const ALLOWED: Readonly<
       'lightened (cream on a dark page) and its shadow, tape and stamp are mixes of the book’s colours ' +
       'with white, black or tan, as draw/guestbookObjects.ts mixes them in the PDF; none is an interface colour',
   },
+  'features/admin/book/BookGuestbookPlain.module.css': {
+    kind: 'colour',
+    lines: 3,
+    reason:
+      'the taped notes of the plain guest book (spec 53, P7) are paper in the photo book: the note’s white, ' +
+      'its brown shadow and its tape mixed from the book’s accent, as draw/guestbookPlain.ts draws them ' +
+      'in the PDF; none is an interface colour',
+  },
   'design-system/components/Garland.module.css': {
     kind: 'duration',
     lines: 14,

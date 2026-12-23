@@ -21,6 +21,7 @@ import type { SecretTokens } from '../../ports/secretTokens'
 import { checkTestToken, TEST_TOKEN_INVALID } from '../preparation/testAccess'
 import { makeRemovePhotoRecord } from './removePhotoRecord'
 import type { ImageProcessor, RenderSpec, RenderedImage } from '../../ports/imageProcessor'
+import type { InterestPointFinder } from '../../ports/interestPointFinder'
 import type { Logger } from '../../ports/logger'
 import type { ChallengeRepository } from '../../ports/challengeRepository'
 import type { MissionRepository } from '../../ports/missionRepository'
@@ -136,6 +137,11 @@ export interface UploadPhotosDeps {
   readonly challenges: ChallengeRepository
   readonly media: MediaStore
   readonly imageProcessor: ImageProcessor
+  /**
+   * Finds where the eye goes in the thumbnail (spec 53, P2), so a book can crop around it. Absent, or failing: the
+   * photograph is stored without a point and the backfill looks again later. Never a reason to refuse an upload.
+   */
+  readonly interestPoints?: InterestPointFinder
   /**
    * The one gate of the process (`MAX_CONCURRENT_PHOTO_PROCESSING`): at most that many photographs
    * are read and rendered at once, first come first served, across every request and every door
@@ -564,6 +570,7 @@ const ingestFiles = async (
   files: readonly UploadFile[],
 ): Promise<Result<IngestedBatch, DomainError>> => {
   const { photos, media, imageProcessor, photoGate, hasher, ids, logger, limits, clock } = deps
+  const { interestPoints } = deps
   const { eventId, author, caption, tags, now, quota, isTest } = request
 
   const outcomes: UploadOutcome[] = []
@@ -601,7 +608,13 @@ const ingestFiles = async (
       } catch (cause) {
         return { readFailed: true as const, cause }
       }
-      return { readFailed: false as const, rendered: await examineFile(imageProcessor, limits.maxPixels, bytes) }
+      const rendered = await examineFile(imageProcessor, limits.maxPixels, bytes)
+      // Still inside the permit: it decodes the thumbnail, so it counts against the same ceiling.
+      const autoFocal =
+        rendered.ok && interestPoints !== undefined
+          ? await interestPoints.find(rendered.value.thumb.bytes).catch(() => null)
+          : null
+      return { readFailed: false as const, rendered, autoFocal }
     })
     if (examined.readFailed) {
       // A staged file that vanished or cannot be read is the server's fault, not the guest's: it
@@ -673,6 +686,7 @@ const ingestFiles = async (
         missionId: tags.mission,
         challengeId: tags.challenge,
         ...(isTest ? { isTest: true } : {}),
+        autoFocal: examined.autoFocal,
       },
       ids.photoId(),
       now,

@@ -14,8 +14,10 @@ import {
 } from '../../../../domain/book/bookRiso'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { duotone, pixelsFor, prepareContain, type Prepared } from '../bookImages'
+import { RISO_WIDE_STRIP_MM } from '../../../../domain/book/bookCaptionLayout'
 import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { multiplied } from './blend'
+import { drawThankedNames } from './ending'
 import {
   MM,
   TRIM_PT,
@@ -126,7 +128,9 @@ export const drawRegMark = (ctx: DrawContext, x: number, y: number, size: number
 
 /** The mark at the foot of a page: bottom right, 6 mm. */
 export const drawFootMark = (ctx: DrawContext): void => {
-  const at = mmBox(ctx, 190, 196, 6, 6)
+  // Right of the folio, which ends at 191 mm (spec 53, P6), and 11 mm from the cut edge.
+  const at = mmBox(ctx, 193, 196, 6, 6)
+  noteOrnament(ctx, 'regMark', at)
   drawRegMark(ctx, at.x, at.y, at.w)
 }
 
@@ -399,7 +403,7 @@ export const drawDuotonePhoto = async (
   const label = labelOf(extras)
   if (template === 'full') {
     const sheet = sheetOf(ctx)
-    const strip = 14 * MM
+    const strip = RISO_WIDE_STRIP_MM * MM
     await putDuotone(ctx, id, { x: 0, y: 0, w: sheet, h: sheet - origin(ctx) - strip }, 'cover', null)
     const at: Rect = { x: origin(ctx) + 14 * MM, y: sheet - origin(ctx) - strip + 3.5 * MM, w: 150 * MM, h: 8 * MM }
     drawText(ctx, label, at, { role: 'authors', size: 11, minSize: 7, noBreak: true, color: ink })
@@ -619,9 +623,8 @@ export const drawFlatOpener = (ctx: DrawContext, chapter: PlanChapter): void => 
 
 /** The thanks: a giant "Thank you" printed twice, then the photographers. */
 export const drawDuotoneThanks = (ctx: DrawContext): void => {
-  const { input, texts } = ctx
+  const { input } = ctx
   drawDoubledTitle(ctx, input.texts.riso.thanks, mmBox(ctx, 14, 18, 182, 60), { big: 78, small: 40 })
-  const named = texts.photographers
   drawText(ctx, thanksHeading(ctx), mmBox(ctx, 14, 96, 182, 14), {
     role: 'title',
     size: 20,
@@ -629,14 +632,7 @@ export const drawDuotoneThanks = (ctx: DrawContext): void => {
     minSize: 12,
     color: input.colours.ink,
   })
-  drawText(ctx, named.map((p) => `${p.name} (${p.photoCount})`).join('  ·  '), mmBox(ctx, 14, 116, 182, 74), {
-    role: 'body',
-    size: 13.5,
-    fit: true,
-    minSize: 9,
-    color: input.colours.ink,
-    lineGap: 4,
-  })
+  drawThankedNames(ctx)
   drawFootMark(ctx)
 }
 
