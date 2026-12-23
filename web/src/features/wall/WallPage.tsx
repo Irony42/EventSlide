@@ -891,7 +891,7 @@ export function WallPage() {
 
       {guestbookCardUp ? <WallMessage message={guestbookMessage} /> : null}
       {shownCarton !== null ? (
-        <WallMissionCarton carton={shownCarton} code={invitation?.code ?? null} />
+        <WallMissionCarton carton={shownCarton} join={showsOverlay ? invitation : null} />
       ) : null}
 
       {/* Spec 11: only a host-enabled signal ever produces a bubble. */}
