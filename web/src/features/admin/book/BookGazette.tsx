@@ -239,7 +239,7 @@ export function MastheadCover({
       </p>
       <WhiteFramePhoto
         photo={cover.photo}
-        slot={{ ...mm(15, 113, 180, 64), caption: NO_SLOT_CAPTION }}
+        slot={{ ...mm(15, 113, 180, 64), caption: NO_SLOT_CAPTION, focal: cover.focal ?? null }}
         url={photoUrl}
       />
       <i className={styles['gzHair']} style={boxVars(mm(15, 178, 180, 0.3))} />

@@ -1,6 +1,7 @@
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
+import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
 import { guestbookObjectOf } from '../../../domain/book/bookGuestbook'
@@ -189,6 +190,7 @@ interface PhotoMeta {
   readonly originalHash: ContentHash
   readonly guestId: GuestId | null
   readonly missionId: MissionId | null
+  readonly autoFocal: AutoFocal | null
 }
 
 /** A result that carries nothing: finishing a voided book with it is how the domain makes it `stale`. */
@@ -360,6 +362,7 @@ export const makeBuildNextAlbumBook = ({
           originalHash: photo.hashFor(ORIGINAL),
           guestId,
           missionId: photo.missionId,
+          autoFocal: photo.autoFocal,
         })
       }
     }
@@ -614,6 +617,12 @@ export const makeBuildNextAlbumBook = ({
         photoTime: coverTime,
       },
       ...(hostEdits === null ? {} : { host: hostTextsOf(hostEdits) }),
+      // Spec 53, P2: the same points the preview read, so both crop alike.
+      autoFocal: Object.fromEntries(
+        [...rowMeta].flatMap(([id, meta]) =>
+          meta.autoFocal === null ? [] : [[id, meta.autoFocal]],
+        ),
+      ),
       logo: logo === null ? null : await media.read(eventId, logo, EVENT_LOGO),
       thumb: async (id) => {
         if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')

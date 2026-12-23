@@ -1,5 +1,6 @@
 import { MOSAIC_SIDE, mosaicCells, type Endpapers } from '../../../../domain/book/bookEndpapers'
 import type { PhotoId } from '../../../../domain/shared/ids'
+import { usedFocal } from '../../../../domain/book/bookFocal'
 import { pixelsFor, prepareCover, type Prepared } from '../bookImages'
 import { MM, TRIM_PT, origin, type DrawContext } from './context'
 import { sharedImage } from './images'
@@ -94,7 +95,9 @@ const tileFor = async (ctx: DrawContext, assets: EndpaperAssets, id: PhotoId, ti
     const bytes = assets.thumbs.get(id)
     if (bytes === undefined) return null
     const side = pixelsFor(tileMm, spec.dpi)
-    tile = await prepareCover(bytes, side, side, spec.quality)
+    // The same point as the page it is printed on (spec 53, P2).
+    const focal = usedFocal(ctx.input.host?.focal[id], ctx.input.autoFocal?.[id], false)
+    tile = await prepareCover(bytes, side, side, spec.quality, focal)
     assets.tiles.set(key, tile)
   }
   return tile

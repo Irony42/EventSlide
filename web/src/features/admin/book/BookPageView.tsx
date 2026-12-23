@@ -13,6 +13,9 @@ import {
   FAVOURITE_MIN_HEARTS,
   fitSize,
   aimStyle,
+  aimFor,
+  RISO_WIDE_CAPTION,
+  RISO_WIDE_H,
   polaroidFrame,
   polaroidRotation,
   ptPct,
@@ -212,7 +215,13 @@ function Cover({ context }: { readonly context: Context }) {
     const used = usedPct(cover.title, box.w, size)
     return (
       <>
-        <img className={styles['bleed']} src={urlOf(context, photo)} alt="" loading="lazy" />
+        <img
+          className={styles['bleed']}
+          style={aimStyle(photo, { w: 100, h: 100 }, 1, aimFor(cover))}
+          src={urlOf(context, photo)}
+          alt=""
+          loading="lazy"
+        />
         <i className={styles['shade']} />
         <p className={cx(styles['text'], styles['title'], styles['left'])} style={at(box, size)}>
           {cover.title}
@@ -238,11 +247,15 @@ function Cover({ context }: { readonly context: Context }) {
           slot={{ x: 17, y: 8, w: 66, h: 62 }}
           caption={null}
           mission={null}
+          focal={cover.focal ?? null}
         />
       ) : (
         <img
           className={styles['photo']}
-          style={boxVars({ x: 14, y: 10, w: 72, h: 56 })}
+          style={{
+            ...boxVars({ x: 14, y: 10, w: 72, h: 56 }),
+            ...aimStyle(photo, { w: 72, h: 56 }, 1, aimFor(cover)),
+          }}
           src={urlOf(context, photo)}
           alt=""
           loading="lazy"
@@ -844,12 +857,19 @@ function Wide({
   const photo = page.photos[0]
   if (photo === undefined) return null
   const wideSlot = page.slots[0]
+  // Riso keeps a strip of paper under a double page, for its caption (`draw/riso.ts`).
+  const riso = context.preview.look.mount === 'duotone'
+  const box = { w: 100, h: riso ? RISO_WIDE_H : 100 }
   return (
     <>
       <div className={styles['wide']}>
         <img
           className={cx(styles['wideImage'], half === 'right' && styles['wideRight'])}
-          style={wideSlot === undefined ? undefined : aimOf(photo, wideSlot, page.span)}
+          // A double page always crops, whatever its mount: aimed even when the slot says "contain".
+          style={{
+            ...(riso ? { blockSize: `${RISO_WIDE_H}%` } : {}),
+            ...(wideSlot === undefined ? {} : aimStyle(photo, box, page.span, aimFor(wideSlot))),
+          }}
           src={urlOf(context, photo)}
           alt=""
           loading="lazy"
@@ -858,8 +878,13 @@ function Wide({
       {half === 'left' ? <Chapter context={context} page={page} overPhoto /> : null}
       {half === 'right' && photo.caption !== null ? (
         <p
-          className={cx(styles['text'], styles['body'], styles['wideCaption'])}
-          style={at({ x: 6, y: 90, w: 88, h: 4 }, 10)}
+          className={cx(styles['text'], styles['body'], !riso && styles['wideCaption'])}
+          style={
+            // The strip is the foot of the page: a long caption shrinks, as in the PDF, rather than run off it.
+            riso
+              ? at(RISO_WIDE_CAPTION, fitSize(photo.caption, RISO_WIDE_CAPTION, 10, 7))
+              : at({ x: 6, y: 90, w: 88, h: 4 }, 10)
+          }
         >
           {photo.caption}
         </p>
@@ -905,7 +930,7 @@ function Photos({
               hero={slot.hero}
               contain={slot.contain}
               quality={context.quality}
-              focal={slot.focal ?? null}
+              focal={aimFor(slot)}
               span={page.span}
             />
           )
@@ -959,7 +984,7 @@ const aimOf = (
   photo: BookPreviewPhotoDto,
   slot: BookPreviewPageDto['slots'][number],
   span: number,
-): CSSProperties => (slot.contain ? {} : aimStyle(photo, slot, span, slot.focal))
+): CSSProperties => (slot.contain ? {} : aimStyle(photo, slot, span, aimFor(slot)))
 
 function FlatPhoto({
   context,

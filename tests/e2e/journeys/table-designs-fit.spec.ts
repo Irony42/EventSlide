@@ -44,6 +44,30 @@ test('the realistic evening fits on every object', async ({ app, surfaces }) => 
   await measureAll(host)
 })
 
+test('the paper copy is measured at the size of the paper', async ({ app, surfaces }) => {
+  const { host } = surfaces
+  await signInAsHost(host, app)
+  const event = await seedTableEvent(host, app, 'table-fit-true-size')
+  await host.goto(app.url(`/admin/events/${event.slug}/print/table`))
+  await expect(host.getByRole('tablist', { name: fr.admin.tablePanelLabel })).toBeVisible()
+  // A landscape sheet laid out smaller on screen was fitted there, then wrapped one line more on paper.
+  const faceWidth = (sheet: string) =>
+    host.evaluate(
+      (name) =>
+        document.querySelector<HTMLElement>(
+          `[data-print="sheet"] [data-sheet="${name}"] [data-print-card]`,
+        )?.offsetWidth,
+      sheet,
+    )
+  for (const [object, label] of OBJECTS) {
+    await choose(host, label)
+    const printed = await faceWidth(object)
+    await host.emulateMedia({ media: 'screen' })
+    expect(printed, object).toBeGreaterThan(0)
+    expect(await faceWidth(object), object).toBe(printed)
+  }
+})
+
 test('the limits fit on every object, or say so', async ({ app, surfaces }) => {
   const { host } = surfaces
   await signInAsHost(host, app)

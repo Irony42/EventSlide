@@ -1,3 +1,4 @@
+import type { AutoFocal } from '../../domain/photos/autoFocal'
 import type { BookPrintPreset } from '../../domain/book/bookPrintPresets'
 import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { GuestbookObject } from '../../domain/book/bookGuestbook'
@@ -79,6 +80,11 @@ export interface BookRenderInput {
    * above are the effective ones: the caller has chosen the host's over the options'.
    */
   readonly host?: BookHostTexts
+  /**
+   * Spec 53, P2: the points of interest of the photographs that have one, as stored (the renderer turns them into a crop
+   * point with `usedFocal`). Absent or short of an id: that photograph is cropped around its centre.
+   */
+  readonly autoFocal?: Readonly<Record<string, AutoFocal>>
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
   /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */

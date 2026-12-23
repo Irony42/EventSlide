@@ -867,6 +867,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             (place.page.slots[place.slot]!.w * place.page.span) / place.page.slots[place.slot]!.h
           }
           focal={draft.edits.focal[place.photo.id] ?? null}
+          autoFocal={place.page.slots[place.slot]!.autoFocal ?? null}
           busy={d.saving}
           onClose={() => setCropping(false)}
           onSave={(focal) =>
