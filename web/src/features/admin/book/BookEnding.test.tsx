@@ -10,6 +10,7 @@ const closing = (over: Partial<NonNullable<BookPreviewDto['closing']>> = {}) => 
   photo: aBookPreview().cover.photo,
   contain: false,
   focal: null,
+  autoFocal: null,
   box: { x: 0, y: 0, w: 100, h: 100 },
   foot: { kind: 'shade' as const, top: 80 },
   rows: [
@@ -69,6 +70,39 @@ describe('ClosingPage', () => {
     )
 
     expect((container.querySelector('img') as HTMLElement).style.objectPosition).toBe('0% 50%')
+  })
+
+  it('aims it on the automatic point when the host gave none', () => {
+    const photo = { ...aBookPreview().cover.photo, width: 3000, height: 2000 }
+    const { container } = render(
+      <ClosingPage
+        closing={closing({ photo, autoFocal: { x: 0, y: 0.5 } })}
+        quality="display"
+        toned={false}
+      />,
+    )
+
+    expect((container.querySelector('img') as HTMLElement).style.objectPosition).toBe('0% 50%')
+  })
+
+  it('shrinks a line of the foot no further than the PDF does, and the names all alike', () => {
+    render(<ClosingPage closing={closing()} quality="display" toned={false} />)
+    render(
+      <ThankedNames
+        preview={aBookPreview({
+          thanks: {
+            ...aBookPreview().thanks,
+            lines: [{ text: 'Alice', box: { x: 9, y: 24, w: 82, h: 6 } }],
+          },
+        })}
+      />,
+    )
+
+    expect(screen.getByText('La dernière photo, par Zoé à 1 h 18')).toHaveAttribute(
+      'data-fit-min',
+      '7',
+    )
+    expect(screen.getByText('Alice')).toHaveAttribute('data-fit-group', 'thanks')
   })
 
   it('puts no shade where the words are on paper', () => {

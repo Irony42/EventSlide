@@ -174,6 +174,7 @@ export interface BookPreviewClosing {
   readonly photo: BookPreviewPhoto
   readonly contain: boolean
   readonly focal: BookFocal | null
+  readonly autoFocal: BookFocal | null
   readonly box: PreviewBox
   readonly foot: { readonly kind: 'shade' | 'paper'; readonly top: number }
   readonly rows: readonly {

@@ -726,6 +726,21 @@ describe('presentBookPages: the two last pages (spec 53, P8)', () => {
     expect(present(draft, big, edits).preview.closing!.focal).toEqual({ x: 0.2, y: 0.8 })
   })
 
+  it('crops the last page on the automatic point, tempered, when the host gave none', () => {
+    const { draft, rows } = album()
+    const big = rows.map((row) => ({ ...row, width: 3000, height: 2000 }))
+    const autoFocals = new Map(big.map((row) => [row.id, { x: 0.9, y: 0.9 }]))
+    const { closing } = presentBookPages(
+      draft.plan,
+      { ...present(draft, big, null).facts, autoFocals },
+      { names: new Map(), prompts: new Map(), edits: emptyEdits() },
+      new FakeBookTextMeasurer(),
+    )
+
+    expect(closing!.focal).toBeNull()
+    expect(closing!.autoFocal).toEqual({ x: 0.7, y: 0.5 })
+  })
+
   it('has no such page when no photograph is big enough', () => {
     expect(sized(640, 480).closing).toBeNull()
   })

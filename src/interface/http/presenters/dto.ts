@@ -2727,6 +2727,7 @@ export interface BookPreviewClosingDto {
   /** Shown whole on paper, rather than cropped to the edges. */
   readonly contain: boolean
   readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly autoFocal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
   readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   readonly foot: { readonly kind: 'shade' | 'paper'; readonly top: number }
   readonly rows: readonly {

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { BookPreviewDto } from '../../../lib/api/dto'
 import { cx } from '../../../design-system/classNames'
-import { aimStyle, fitSize } from './bookGeometry'
+import { aimFor, aimStyle, fitSize } from './bookGeometry'
 import { RisoFilters } from './BookRiso'
 import styles from './BookEnding.module.css'
 import page from './BookPageView.module.css'
@@ -31,6 +31,8 @@ export function ThankedNames({ preview }: { readonly preview: BookPreviewDto }) 
             thanks.align === 'center' && page['center'],
           )}
           style={at(line.box, thanks.size)}
+          // A face wider than the server's shrinks every line alike, never one name alone.
+          data-fit-group="thanks"
         >
           {line.text}
         </p>
@@ -60,7 +62,7 @@ export function ClosingPage({
         className={cx(page['photo'], closing.contain && page['contain'], toned && styles['toned'])}
         style={{
           ...at(box, 0),
-          ...(closing.contain ? {} : aimStyle(photo, box, 1, closing.focal)),
+          ...(closing.contain ? {} : aimStyle(photo, box, 1, aimFor(closing))),
         }}
         src={url}
         alt=""
@@ -83,6 +85,8 @@ export function ClosingPage({
             onPhoto && styles['onPhoto'],
           )}
           style={at(row.box, fitSize(row.text, row.box, row.size, row.floor))}
+          // Spec 53, P3: measured in the browser, it shrinks no further than in the PDF.
+          data-fit-min={row.floor}
         >
           {row.text}
         </p>

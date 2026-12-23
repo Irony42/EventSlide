@@ -445,6 +445,8 @@ export const presentBookPages = (
       photo,
       contain: laid.contain,
       focal: focalOf(host, id),
+      // Spec 53, P2: the point the PDF crops it on when the host gave none; a photograph shown whole has none.
+      autoFocal: usedFocal(null, facts.autoFocals.get(id), laid.contain),
       box: percentOf(laid.photo),
       foot: { kind: laid.foot.kind, top: (laid.foot.top / 210) * 100 },
       rows: laid.rows.map((row) => ({
