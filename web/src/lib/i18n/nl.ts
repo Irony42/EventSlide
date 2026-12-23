@@ -5978,6 +5978,8 @@ export const nl: UiText = {
     resolutionBlock: 'Te klein voor deze plek',
     replaceHint: 'Vervangen: kies hieronder een foto.',
     moveHint: 'Wisselen: tik op de foto om mee te wisselen.',
+    replaceBySwap: 'Al uw foto’s staan al in het boek: tik op de foto waarmee u deze wilt ruilen.',
+    replaceNothing: 'Al uw foto’s staan al in het boek: geen enkele kan deze plaats innemen.',
     cancel: 'Annuleren',
     actions: 'Acties',
     replace: 'Vervangen…',

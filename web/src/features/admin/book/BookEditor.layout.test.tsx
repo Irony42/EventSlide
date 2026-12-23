@@ -53,7 +53,11 @@ const open = (overrides: Partial<Api> = {}, draft: BookDraftDto = aBookDraft()) 
   return { api, user: userEvent.setup() }
 }
 
-const trayButton = () => screen.findByRole('button', { name: new RegExp(`^${e.trayTitle}`) })
+// The bar under the book is drawn again once the pages are in: a button taken before would be a dead one.
+const trayButton = async () => {
+  await screen.findByRole('group', { name: fr.bookPage.previewLabel })
+  return screen.findByRole('button', { name: new RegExp('^' + e.trayTitle) })
+}
 const trayHeading = () => screen.queryByRole('heading', { name: e.trayTitle })
 
 /** Page 3, the first photograph's page, with its sheet open. */

@@ -1,0 +1,44 @@
+/*
+ * The book in the whole window: the dialog's card becomes the screen (no margin, no frame), its body takes what
+ * the title and the foot leave, and the viewer sizes the book to that box.
+ */
+.big.big {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 100%;
+}
+
+.big > div {
+  block-size: 100%;
+  overflow-y: auto;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 0;
+}
+
+.big > div > div:has(> .book) {
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* A floor, so that enlarged text scrolls the window instead of squeezing the book to nothing. */
+.book {
+  flex: 1;
+  min-block-size: 16rem;
+  min-inline-size: 0;
+}
+
+/* The book holds the focus from the start, for the arrows: a quiet ring, not a red frame round the window. */
+.book [aria-roledescription='carousel']:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+/* The cross at the top is enough on a screen: the foot's height goes to the book. */
+@media (min-width: 40.0625rem) {
+  .big > div > div:has(> .close) {
+    display: none;
+  }
+}

@@ -180,7 +180,7 @@ export function BookFsToolbar({
       >
         {mode === 'move' ? (
           <p className={styles['hint']} role="status">
-            {e.fsSwapping}
+            {draft.tray.total === 0 ? e.replaceBySwap : e.fsSwapping}
           </p>
         ) : null}
         <div className={styles['row']}>
