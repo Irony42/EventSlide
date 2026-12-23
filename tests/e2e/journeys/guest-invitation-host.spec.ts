@@ -173,7 +173,9 @@ test('the zone is taken from the browser on the first save: a host in Auckland t
     await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
     const form = page.getByRole('form', { name: text.formTitle })
 
-    await form.getByLabel(/^Début/).fill('2027-12-11T19:00')
+    await form.getByLabel(fr.eveningDate.dayLabel).fill('2027-12-11')
+    await form.getByLabel(/^Heure/).fill('19:00')
+    await form.getByRole('button', { name: fr.eveningDate.save }).click()
     const guestInviteUrl = app.url(`/api/events/${event.slug}/guest-invite`)
     await expect
       .poll(async () => (await storedInvite(page, guestInviteUrl)).startsAt)
@@ -183,9 +185,9 @@ test('the zone is taken from the browser on the first save: a host in Auckland t
 
     // Opened again from the same laptop, it reads what was typed; the zone is the saved one.
     await page.reload()
-    await expect(page.getByRole('form', { name: text.formTitle }).getByLabel(/^Début/)).toHaveValue(
-      '2027-12-11T19:00',
-    )
+    const reopened = page.getByRole('form', { name: text.formTitle })
+    await expect(reopened.getByLabel(fr.eveningDate.dayLabel)).toHaveValue('2027-12-11')
+    await expect(reopened.getByLabel(/^Heure/)).toHaveValue('19:00')
   } finally {
     await context.close()
   }
