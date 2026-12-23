@@ -5,6 +5,7 @@ import {
   MM,
   TRIM_PT,
   drawText,
+  fitText,
   noteOrnament,
   origin,
   toRect,
@@ -83,8 +84,21 @@ export const drawCornerMount = async (
   const lines = large ? (parts.length === 0 ? [] : [parts.join('  ·  ')]) : parts
   const creditH = lines.length * (creditSize + 5)
   const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
-  const gap = captionH + creditH === 0 ? 0 : 6
-  const room = captionH + creditH + gap
+  const captionStyle = {
+    role: 'caption',
+    size: captionSize,
+    minSize: 7,
+    fit: true,
+    color: input.colours.ink,
+    align: 'center',
+  } as const
+  // A caption still too long at its floor runs past its box: the photograph gives the room it really takes.
+  const captionTakes =
+    extras.caption === null || captionH === 0
+      ? captionH
+      : Math.max(captionH, fitText(ctx, extras.caption, { w: slot.w, h: captionH }, captionStyle).height)
+  const gap = captionTakes + creditH === 0 ? 0 : 6
+  const room = captionTakes + creditH + gap
   const line = NOIR_TOKENS.mountLine * MM
   // A slot too small for its caption and credit still holds a photograph (at least 4 mm of it): never a negative box.
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - room, 2 * line + 4 * MM) }
@@ -104,15 +118,8 @@ export const drawCornerMount = async (
 
   let y = frame.y + frame.h + 1 * MM + gap
   if (extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: slot.x, y, w: slot.w, h: captionH }, {
-      role: 'caption',
-      size: captionSize,
-      minSize: 7,
-      fit: true,
-      color: input.colours.ink,
-      align: 'center',
-    })
-    y += captionH
+    drawText(ctx, extras.caption, { x: slot.x, y, w: slot.w, h: captionH }, captionStyle)
+    y += captionTakes
   }
   for (const credit of lines) {
     drawText(ctx, credit, { x: slot.x, y, w: slot.w, h: creditSize + 5 }, {

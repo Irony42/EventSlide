@@ -159,9 +159,8 @@ export class TextOverflowError extends Error {
 
 const EPSILON = 0.01
 
-/** Draws text in a box; answers the height it took. */
-export const drawText = (ctx: DrawContext, text: string, box: Rect, options: TextOptions): number => {
-  if (text === '') return 0
+/** The size a text is set at in a box, and what it takes there: what `drawText` draws, without drawing it. */
+export const fitText = (ctx: DrawContext, text: string, box: Pick<Rect, 'w' | 'h'>, options: TextOptions) => {
   const { doc } = ctx
   const shown = options.kicker === true ? text.toUpperCase() : text
   const spacing = options.kicker === true ? 1.4 : 0
@@ -190,9 +189,17 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
       height = measure()
     }
   }
-  const overflowed = height > box.h + EPSILON || tooWide()
+  return { shown, spacing, size, height, lineGap, noBreak, tooWide: tooWide() }
+}
+
+/** Draws text in a box; answers the height it took. */
+export const drawText = (ctx: DrawContext, text: string, box: Rect, options: TextOptions): number => {
+  if (text === '') return 0
+  const { doc } = ctx
+  const { shown, spacing, size, height, lineGap, noBreak, tooWide } = fitText(ctx, text, box, options)
+  const overflowed = height > box.h + EPSILON || tooWide
   if (overflowed && ctx.strict === true) {
-    throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
+    throw new TextOverflowError(shown, tooWide ? doc.widthOfString(shown) : height, tooWide ? box.w : box.h, size)
   }
   const spare = Math.max(0, box.h - height)
   const y = box.y + (options.valign === 'middle' ? spare / 2 : options.valign === 'bottom' ? spare : 0)

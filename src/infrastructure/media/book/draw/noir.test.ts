@@ -183,3 +183,29 @@ describe('the tilt and the corners', () => {
     expect(cornerSize({ x: 0, y: 0, w: 60, h: 40 })).toBeCloseTo(0.22 * 40, 6)
   })
 })
+
+describe('a caption still too long at its floor', () => {
+  it('gives the credit the room below it, and takes that room from the photograph', async () => {
+    const input = await renderInputOf({ photos: album(4), options: { style: 'noir' }, author: 'Karim' })
+    const page = input.plan.pages.find((p) => p.slots.length > 0)!
+    const mounted = async (caption: string) => {
+      const drawn = await drawOne(
+        input,
+        'long',
+        (ctx) =>
+          drawCornerMount(ctx, page.slots[0]!.photoId, { x: 40, y: 40, w: 140, h: 160 }, { caption, author: 'Karim', mission: null }),
+        { page },
+      )
+      return { trace: drawn.trace, mount: drawn.ornaments.find((o) => o.kind === 'mount')! }
+    }
+    const long = 'Toute la tablée debout pour chanter avec les mariés '.repeat(3).trim()
+    const [caption, credit] = (await mounted(long)).trace
+
+    expect(caption!.text).toBe(long)
+    expect(caption!.overflowed).toBe(true)
+    expect(credit!.text).toContain('Karim')
+    expect(credit!.y).toBeGreaterThanOrEqual(caption!.y + caption!.h)
+    expect(credit!.y + credit!.h).toBeLessThanOrEqual(200.5)
+    expect((await mounted(long)).mount.h).toBeLessThan((await mounted('Le bal')).mount.h)
+  })
+})
