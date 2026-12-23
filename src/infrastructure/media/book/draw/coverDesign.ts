@@ -1,10 +1,11 @@
 import type { FrontCoverLayout } from '../../../../domain/book/bookCoverDesign'
 import { NOIR_TOKENS, PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
-import { MM, body, drawText, toRect, type DrawContext } from './context'
+import { MM, TRIM_PT, body, drawText, noteOrnament, origin, toRect, type DrawContext, type Rect } from './context'
 import { rule } from './furniture'
 import { imageFor, putImage } from './images'
 import { drawCoverMount, giltRule } from './noir'
+import { drawPencil } from './planche'
 
 /** Spec 53, P11: the front covers that changed. The geometry is the domain's. */
 
@@ -36,12 +37,48 @@ const drawTitleBlock = (ctx: DrawContext, layout: FrontCoverLayout): void => {
   })
 }
 
+/** The film edge to edge: three strips with their sprocket holes, twelve frames, the cover photograph circled in pencil. */
+const drawRoll = async (ctx: DrawContext, layout: FrontCoverLayout): Promise<void> => {
+  const { doc, input } = ctx
+  const sheet = TRIM_PT + 2 * origin(ctx)
+  const strips = layout.strips.map((strip) => ({ ...toRect(ctx, strip), x: 0, w: sheet }))
+  for (const strip of strips) {
+    doc.save().rect(strip.x, strip.y, strip.w, strip.h).fill(PLANCHE_TOKENS.strip).restore()
+    noteOrnament(ctx, 'strip', strip)
+    for (const y of [strip.y + 1.7 * MM, strip.y + strip.h - 3.7 * MM]) {
+      for (let x = 1.6 * MM; x < sheet; x += 5.46 * MM) {
+        doc.save().roundedRect(x, y, 2.73 * MM, 2 * MM, 0.4 * MM).fill(PLANCHE_TOKENS.hole).restore()
+      }
+    }
+  }
+  const roll = input.cover.roll ?? []
+  let circled: { readonly id: PhotoId; readonly frame: Rect } | null = null
+  for (const [index, box] of layout.frames.entries()) {
+    const frame = toRect(ctx, box)
+    const id = roll[index]
+    if (id === undefined || !ctx.has(id)) {
+      doc.save().rect(frame.x, frame.y, frame.w, frame.h).fill('#2b2b2b').restore()
+      continue
+    }
+    putImage(ctx, await imageFor(ctx, id, frame, 'cover'), frame)
+    if (id === input.cover.photoId) circled = { id, frame }
+  }
+  if (circled === null) return
+  const { id, frame } = circled
+  const around = { x: frame.x - 2 * MM, y: frame.y - 3 * MM, w: frame.w + 4 * MM, h: frame.h + 6 * MM }
+  drawPencil(ctx, id, around, { color: input.colours.accentOnFilm, width: 2.2 })
+}
+
 export const drawDesignedCover = async (
   ctx: DrawContext,
   layout: FrontCoverLayout,
   id: PhotoId,
 ): Promise<void> => {
-  if (layout.photo !== null) {
+  const size = TRIM_PT + 2 * origin(ctx)
+  if (layout.kind === 'planche') {
+    ctx.doc.rect(0, 0, size, size).fill(PLANCHE_TOKENS.film)
+    await drawRoll(ctx, layout)
+  } else if (layout.photo !== null) {
     const frame = toRect(ctx, layout.photo)
     if (layout.kind === 'noir') await drawCoverMount(ctx, id, frame, 7.5 * MM)
     else putImage(ctx, await imageFor(ctx, id, frame, 'cover'), frame)

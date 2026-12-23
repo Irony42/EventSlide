@@ -3,18 +3,27 @@
  * the page, passed as --x --y --w --h; sizes are points of the PDF (--pt is set by the page).
  */
 .photo,
-.block {
+.block,
+.strip,
+.frame,
+.blank,
+.ring {
   position: absolute;
   inset-inline-start: calc(var(--x) * 1%);
   inset-block-start: calc(var(--y) * 1%);
   inline-size: calc(var(--w) * 1%);
 }
 
-.photo {
+.photo,
+.strip,
+.frame,
+.blank,
+.ring {
   block-size: calc(var(--h) * 1%);
 }
 
-.photo {
+.photo,
+.frame {
   object-fit: cover;
 }
 
@@ -54,4 +63,24 @@
 
 .block.onSheet > .date {
   margin-block-start: calc(8 * var(--pt));
+}
+
+/* The film runs edge to edge, its sprocket holes along both sides. */
+.strip {
+  --hole: linear-gradient(90deg, var(--bk-film-hole) 1.3cqw, transparent 1.3cqw);
+  background:
+    var(--hole) 0.76cqw 0.81cqw / 2.6cqw 0.95cqw repeat-x,
+    var(--hole) 0.76cqw calc(100% - 0.81cqw) / 2.6cqw 0.95cqw repeat-x,
+    color-mix(in oklch, var(--bk-film-hole) 6%, var(--bk-film));
+}
+
+.blank {
+  background: color-mix(in oklch, var(--bk-film-hole) 12%, var(--bk-film));
+}
+
+.ring {
+  box-sizing: border-box;
+  border: calc(2.2 * var(--pt)) solid var(--bk-accent-on-film);
+  border-radius: 50%;
+  rotate: var(--rot);
 }

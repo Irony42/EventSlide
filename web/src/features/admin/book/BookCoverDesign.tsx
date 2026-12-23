@@ -6,7 +6,7 @@ import type {
   BookPreviewFrontCoverDto,
   BookPreviewPhotoDto,
 } from '../../../lib/api/dto'
-import { fitSize, ptPct } from './bookGeometry'
+import { fitSize, polaroidRotation, ptPct } from './bookGeometry'
 import { Mount } from './BookNoir'
 import page from './BookPageView.module.css'
 import styles from './BookCoverDesign.module.css'
@@ -24,6 +24,8 @@ const boxVars = (box: BookPreviewCoverBoxDto): Vars => ({
   '--w': box.w,
   '--h': box.h,
 })
+
+const MM = (value: number): number => (value / 210) * 100
 
 function TitleBlock({
   preview,
@@ -74,6 +76,62 @@ function TitleBlock({
   )
 }
 
+/** Three strips of four frames, the cover photograph circled in pencil; a book of fewer photographs leaves blank film. */
+function Roll({
+  preview,
+  layout,
+  urlOf,
+}: {
+  readonly preview: BookPreviewDto
+  readonly layout: BookPreviewFrontCoverDto
+  readonly urlOf: (photo: BookPreviewPhotoDto) => string
+}) {
+  const { cover } = preview
+  return (
+    <>
+      <i className={page['film']} />
+      {layout.strips.map((strip) => (
+        <i key={strip.y} className={styles['strip']} style={boxVars(strip)} data-strip="" />
+      ))}
+      {layout.frames.map((frame, index) => {
+        const photo = cover.roll[index]
+        return photo === undefined ? (
+          <i key={`blank-${index}`} className={styles['blank']} style={boxVars(frame)} />
+        ) : (
+          <img
+            key={photo.id}
+            className={styles['frame']}
+            style={boxVars(frame)}
+            src={urlOf(photo)}
+            alt=""
+            loading="lazy"
+          />
+        )
+      })}
+      {layout.frames.map((frame, index) =>
+        cover.roll[index]?.id === cover.photo.id ? (
+          <i
+            key="ring"
+            className={styles['ring']}
+            data-ring=""
+            style={
+              {
+                ...boxVars({
+                  x: frame.x - MM(2),
+                  y: frame.y - MM(2),
+                  w: frame.w + MM(4),
+                  h: frame.h + MM(4),
+                }),
+                '--rot': `${polaroidRotation(cover.photo.id)}deg`,
+              } as Vars
+            }
+          />
+        ) : null,
+      )}
+    </>
+  )
+}
+
 export function DesignedCover({
   preview,
   layout,
@@ -86,7 +144,9 @@ export function DesignedCover({
   const { cover } = preview
   return (
     <>
-      {layout.kind === 'noir' ? (
+      {layout.kind === 'planche' ? (
+        <Roll preview={preview} layout={layout} urlOf={urlOf} />
+      ) : layout.kind === 'noir' ? (
         <>
           <i className={page['cloth']} />
           {layout.photo === null ? null : (

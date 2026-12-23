@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { BookPreviewDto, BookPreviewFrontCoverDto } from '../../../lib/api/dto'
-import { aBookPreview } from '../../../testing/renderWithProviders'
+import { aBookPreview, aPreviewPhoto } from '../../../testing/renderWithProviders'
 import { BookPageView } from './BookPageView'
 
 /** Spec 53, P11: the covers the preview draws from the server's geometry. */
@@ -23,15 +23,26 @@ const front = (kind: BookPreviewFrontCoverDto['kind']): BookPreviewFrontCoverDto
 const withCover = (cover: Partial<BookPreviewDto['cover']>): BookPreviewDto =>
   aBookPreview({ cover: { ...aBookPreview().cover, ...cover } })
 
-const draw = (preview: BookPreviewDto) =>
-  render(<BookPageView preview={preview} sheet={{ kind: 'cover' }} quality="display" />)
+const draw = (preview: BookPreviewDto, kind: 'cover' | 'back') =>
+  render(<BookPageView preview={preview} sheet={{ kind }} quality="display" />)
 
 describe('the front cover of the style (spec 53, P11)', () => {
   it('puts the title and the date in one block, so that a long title pushes the date down', () => {
-    draw(withCover({ front: front('classic') }))
+    draw(withCover({ front: front('classic') }), 'cover')
 
     expect(screen.getByText('Mariage').parentElement).toContainElement(
       screen.getByText('14 juin 2026'),
     )
+  })
+
+  it('shows the photographs of the roll in order, circles the cover’s one and leaves blank film', () => {
+    const roll = ['a', 'p1', 'c'].map((id) => aPreviewPhoto(id))
+    const { container } = draw(withCover({ front: front('planche'), roll }), 'cover')
+
+    expect([...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual(
+      roll.map((photo) => photo.displayUrl),
+    )
+    expect(container.querySelectorAll('[data-ring]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-strip]')).toHaveLength(3)
   })
 })

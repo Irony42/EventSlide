@@ -8,6 +8,7 @@ import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
+import { coverPhotosOf } from '../../../../domain/book/bookCoverPhotos'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
 import { autoRetouchOf, type BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
@@ -116,9 +117,16 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
           }))
         : [],
   })
+  const numbers = bookNumbers(plan, setup.photos)
+  const coverPhotos = coverPhotosOf(
+    plan,
+    resolveStyleDef(options.style, options),
+    pickCoverPhoto(plan),
+    numbers.selectionNumbers,
+  )
   return {
     plan,
-    numbers: bookNumbers(plan, setup.photos),
+    numbers,
     printPages: null,
     retouch: autoRetouchOf(options),
     style: resolveStyleDef(options.style, options),
@@ -133,6 +141,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       title: setup.title ?? 'Mariage de Léa',
       subtitle: setup.subtitle ?? '14 juin 2026',
       photoId: pickCoverPhoto(plan),
+      roll: coverPhotos.roll,
       photoAuthor: setup.author ?? 'Zoë',
       photoTime: '21:47',
     },
@@ -181,7 +190,9 @@ export const drawOne = async (
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
-  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
+  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...[input.cover.photoId, ...(input.cover.roll ?? [])].filter(
+    (id): id is PhotoId => id !== null && id !== undefined,
+  )]
   const ids = new Set<PhotoId>(wanted)
   const trace: TextTrace[] = []
   const ornaments: OrnamentTrace[] = []

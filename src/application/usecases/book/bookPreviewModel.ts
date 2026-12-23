@@ -157,6 +157,8 @@ export interface BookPreview {
     readonly photo: BookPreviewPhoto
     /** Spec 53, P11: the style's own front cover where it changed, `null` for the others. */
     readonly front: FrontCoverLayout | null
+    /** The frames of the roll of film, in order of arrival. */
+    readonly roll: readonly BookPreviewPhoto[]
   }
   /** The plan's pages in order; the screen book adds the cover before and an inside cover. */
   readonly pages: readonly BookPreviewPage[]

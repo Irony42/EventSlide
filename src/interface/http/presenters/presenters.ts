@@ -338,6 +338,7 @@ export const toBookPreviewDto = (
     photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft),
     front: preview.cover.front satisfies
       (BookPreviewFrontCoverDto & { readonly title: BookPreviewCoverBoxDto }) | null,
+    roll: preview.cover.roll.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   },
   pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),

@@ -28,6 +28,7 @@ import {
 import { chapterNumeral, contentsEntries } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { frontCoverLayoutOf } from '../../../domain/book/bookCoverDesign'
+import { coverPhotosOf } from '../../../domain/book/bookCoverPhotos'
 import { emptyEdits, type BookEdits } from '../../../domain/book/bookDraft'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
@@ -335,6 +336,7 @@ export const presentBookPages = (
   // A plan of a non-empty album always has a photograph, hence a cover.
   const cover = effectiveCoverTexts(options, edits)
   const coverId = pickCoverPhoto(plan)!
+  const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers)
   const thanked = plan.photographers.slice(0, MAX_THANKED).flatMap((p) => {
     const name = nameOf(p.guestId)
     return name === null ? [] : [{ name, photoCount: p.photoCount }]
@@ -387,6 +389,7 @@ export const presentBookPages = (
           : pdfSafeText(cover.subtitle, 80),
       photo: previewPhoto(coverId),
       front: frontCoverLayoutOf(style),
+      roll: coverPhotos.roll.map(previewPhoto),
     },
     pages,
     pageCount: pageCountOf(plan.pages) + 2,

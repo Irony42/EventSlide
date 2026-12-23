@@ -5,6 +5,7 @@ import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/alb
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
 import { guestbookObjectOf } from '../../../domain/book/bookGuestbook'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
+import { coverPhotosOf } from '../../../domain/book/bookCoverPhotos'
 import {
   BOOK_PRINT_DPI,
   BOOK_SCREEN_DPI,
@@ -583,14 +584,17 @@ export const makeBuildNextAlbumBook = ({
       eventId,
       coverId,
     )
+    const numbers = bookNumbers(plan, rows)
+    const style = resolveStyleDef(options.style, options)
+    const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers)
     const render = renderer.render({
       endpapers,
       plan,
-      numbers: bookNumbers(plan, rows),
+      numbers,
       printPages,
       ...(options.printPreset === undefined ? {} : { printPreset: options.printPreset }),
       retouch: autoRetouchOf(options),
-      style: resolveStyleDef(options.style, options),
+      style,
       guestbook: guestbookObjectOf(options.style, options.guestbook),
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       language: options.language,
@@ -610,6 +614,7 @@ export const makeBuildNextAlbumBook = ({
               )
             : pdfSafeText(coverSubtitle, 80),
         photoId: coverId,
+        roll: coverPhotos.roll,
         photoAuthor: coverAuthor,
         photoTime: coverTime,
       },

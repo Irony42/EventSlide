@@ -31,9 +31,41 @@ export interface FrontCoverLayout {
   readonly frames: readonly CoverBox[]
 }
 
+/** Millimetres of the 210 mm page, in percent. */
+const mm = (x: number, y: number, w: number, h: number): CoverBox => ({
+  x: (x / 210) * 100,
+  y: (y / 210) * 100,
+  w: (w / 210) * 100,
+  h: (h / 210) * 100,
+})
+
+export const FRAMES_PER_STRIP = 4
+const STRIPS = 3
+export const ROLL_FRAMES = STRIPS * FRAMES_PER_STRIP
+
+/** The strips run edge to edge (spec 53 mock-up): 43 mm high, frames of 47 x 32 mm, 6.3 mm from the cut. */
+const STRIP_TOP = [10.5, 58.8, 107.1] as const
+const STRIP_HEIGHT = 43
+const FRAME_SIDE = 6.3
+const FRAME_GAP = 2.94
+const FRAME_PAD = 5.45
+const FRAME_WIDTH = (210 - 2 * FRAME_SIDE - (FRAMES_PER_STRIP - 1) * FRAME_GAP) / FRAMES_PER_STRIP
+
+const ROLL_STRIPS: readonly CoverBox[] = STRIP_TOP.map((y) => mm(0, y, 210, STRIP_HEIGHT))
+const ROLL_BOXES: readonly CoverBox[] = STRIP_TOP.flatMap((y) =>
+  Array.from({ length: FRAMES_PER_STRIP }, (_, column) =>
+    mm(
+      FRAME_SIDE + column * (FRAME_WIDTH + FRAME_GAP),
+      y + FRAME_PAD,
+      FRAME_WIDTH,
+      STRIP_HEIGHT - 2 * FRAME_PAD,
+    ),
+  ),
+)
+
 const TITLE_SIZES = { titleSize: 51, titleMin: 14, subtitleSize: 16, subtitleMin: 9 } as const
 
-const FRONT: Readonly<Record<'classique' | 'noir', FrontCoverLayout>> = {
+const FRONT: Readonly<Record<'classique' | 'noir' | 'planche', FrontCoverLayout>> = {
   classique: {
     kind: 'classic',
     photo: { x: 9, y: 9, w: 82, h: 60 },
@@ -50,6 +82,15 @@ const FRONT: Readonly<Record<'classique' | 'noir', FrontCoverLayout>> = {
     strips: [],
     frames: [],
   },
+  planche: {
+    kind: 'planche',
+    photo: null,
+    title: { x: 5, y: 75, w: 90, h: 14 },
+    ...TITLE_SIZES,
+    titleSize: 54,
+    strips: ROLL_STRIPS,
+    frames: ROLL_BOXES,
+  },
 }
 
 type Style = Pick<BookStyleDef, 'id' | 'cover'>
@@ -58,4 +99,6 @@ type Style = Pick<BookStyleDef, 'id' | 'cover'>
 const isOwnCover = (style: Style): boolean => style.cover === BOOK_STYLE_DEFS[style.id].cover
 
 export const frontCoverLayoutOf = (style: Style): FrontCoverLayout | null =>
-  isOwnCover(style) && (style.id === 'classique' || style.id === 'noir') ? FRONT[style.id] : null
+  isOwnCover(style) && (style.id === 'classique' || style.id === 'noir' || style.id === 'planche')
+    ? FRONT[style.id]
+    : null

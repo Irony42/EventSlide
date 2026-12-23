@@ -43,7 +43,7 @@ type Field = 'title' | 'subtitle'
 
 /** The covers of spec 53, P11: their boxes are the layout's own (the date keeps 42 pt under the title). */
 const designedCover = (
-  style: 'classique' | 'noir',
+  style: 'classique' | 'noir' | 'planche',
   subtitle: TextSpec['role'],
 ): Readonly<Record<Field, TextSpec>> => {
   const layout = frontCoverLayoutOf(BOOK_STYLE_DEFS[style])!
@@ -80,10 +80,7 @@ const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>
     },
   },
   noir: designedCover('noir', 'authors'),
-  planche: {
-    title: { role: 'title', ...mm(168, 34), size: 36, floor: 14 },
-    subtitle: { role: 'authors', ...mm(168, 14), size: 12, floor: 9 },
-  },
+  planche: designedCover('planche', 'authors'),
   gazette: {
     // The headline on a cover with a lead photograph (the strictest); the strapline above it is one line of 9 pt.
     title: { role: 'title', ...mm(180, 31), size: 34, floor: 16 },

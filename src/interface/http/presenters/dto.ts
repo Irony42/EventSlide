@@ -2761,6 +2761,7 @@ export interface BookPreviewDto {
     readonly subtitle: string
     readonly photo: BookPreviewPhotoDto
     readonly front: BookPreviewFrontCoverDto | null
+    readonly roll: readonly BookPreviewPhotoDto[]
   }
   readonly pages: readonly BookPreviewPageDto[]
   readonly pageCount: number

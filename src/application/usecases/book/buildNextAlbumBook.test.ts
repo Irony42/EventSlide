@@ -230,6 +230,7 @@ describe('buildNextAlbumBook', () => {
         title: 'Fête de Léa',
         subtitle: '14 juin 2026',
         photoId: 'p1',
+        roll: [],
         photoAuthor: null,
         photoTime: '23 h 00',
       })
