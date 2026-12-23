@@ -382,7 +382,6 @@ function OwnerHouseholds({
                 <Button
                   ref={remindButton}
                   size="sm"
-                  aria-expanded={reminding}
                   aria-controls={reminderId}
                   onClick={startReminders}
                 >

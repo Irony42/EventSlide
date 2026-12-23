@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MoreMenu, type MoreMenuItem } from './MoreMenu'
@@ -26,6 +26,11 @@ const open = async (list = items()) => {
 }
 
 describe('MoreMenu', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
   it('is one named button, its actions out of the way until it is pressed', async () => {
     const { user } = await open()
 
@@ -119,6 +124,51 @@ describe('MoreMenu', () => {
     await user.keyboard('{ArrowUp}')
 
     expect(item('Supprimer')).toHaveFocus()
+  })
+
+  /** A window of 400 px, a list of 100 px, and a button whose bottom edge the test chooses. */
+  const layOut = () => {
+    let bottom = 0
+    vi.stubGlobal('innerHeight', 400)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.tagName === 'UL'
+        ? new DOMRect(0, 0, 160, 100)
+        : new DOMRect(200, bottom - 40, 40, 40)
+    })
+    return (next: number) => {
+      bottom = next
+    }
+  }
+
+  const listTop = () => screen.getByRole('list').style.top
+
+  it('lists under its button, and above it at the bottom of the window', async () => {
+    const moveButton = layOut()
+    const { user } = await open()
+
+    moveButton(100)
+    await user.click(toggle())
+    expect(listTop()).toBe('104px')
+
+    await user.click(toggle())
+    moveButton(390)
+    await user.click(toggle())
+    // The button's top, 350, less the gap and the list's own height.
+    expect(listTop()).toBe('246px')
+  })
+
+  it('follows its button when the page scrolls under it', async () => {
+    const moveButton = layOut()
+    const { user } = await open()
+
+    moveButton(200)
+    await user.click(toggle())
+    moveButton(150)
+    fireEvent.scroll(window)
+
+    expect(listTop()).toBe('154px')
   })
 
   it('says it is working, and cannot be opened meanwhile', () => {

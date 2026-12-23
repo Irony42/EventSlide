@@ -403,16 +403,44 @@ describe('the guest list: the guided reminder', () => {
     const ask = screen.getByRole('button', { name: text.remindAll(2) })
 
     expect(screen.queryByRole('region', { name: text.reminderTitle })).not.toBeInTheDocument()
-    expect(ask).toHaveAttribute('aria-expanded', 'false')
 
     await user.click(ask)
     const panel = screen.getByRole('region', { name: text.reminderTitle })
-    expect(ask).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('complementary')).toHaveFocus()
 
     await user.click(within(panel).getByRole('button', { name: text.reminderClose }))
     expect(screen.queryByRole('region', { name: text.reminderTitle })).not.toBeInTheDocument()
     expect(ask).toHaveFocus()
+  })
+
+  it('lays the open panel out beside the list, and only while it is open', async () => {
+    const user = userEvent.setup()
+    render(listing([martin]))
+    const table = await screen.findByRole('table')
+    const laidOut = () => table.closest('[data-reminding]')
+
+    expect(laidOut()).toBeNull()
+    const panel = await openReminder(user)
+    expect(laidOut()).toContainElement(panel)
+    await user.click(within(panel).getByRole('button', { name: text.reminderClose }))
+    expect(laidOut()).toBeNull()
+  })
+
+  it('says everyone has answered once, in the list or in the open panel', async () => {
+    const households = vi
+      .fn()
+      .mockResolvedValueOnce({ households: [martin] })
+      .mockResolvedValue({ households: [elodie] })
+    const user = userEvent.setup()
+    render(listing([], { households }))
+    await openReminder(user)
+
+    act(() => FakeEventSource.latest('the page').emitSignal('rsvp.changed'))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: text.remindAll(1) })).toBeNull(),
+    )
+    expect(screen.getAllByText(text.reminderAllDone)).toHaveLength(1)
   })
 
   it('keeps what the host typed when the panel is closed and asked for again', async () => {
