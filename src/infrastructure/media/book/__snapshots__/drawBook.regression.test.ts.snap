@@ -26,14 +26,14 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "bbdbd9471e2da2c0",
+    "digest": "48c31999feb2f11f",
     "images": 1,
     "page": "back",
     "texts": [
       [
         "Mariage de Léa",
         89.29,
-        266.46,
+        252.28,
         416.69,
         26.64,
         22,
@@ -41,7 +41,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "14 juin 2026",
         89.29,
-        311.1,
+        296.93,
         416.69,
         12.11,
         10,
@@ -1367,14 +1367,14 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "eb08ef6f13364598",
+    "digest": "97e22dc71291524d",
     "images": 1,
     "page": "back",
     "texts": [
       [
         "Mariage de Léa",
         89.29,
-        266.46,
+        252.28,
         416.69,
         27.13,
         22,
@@ -1382,7 +1382,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "14 juin 2026",
         89.29,
-        311.58,
+        297.41,
         416.69,
         12.1,
         10,
@@ -2524,14 +2524,14 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "ed3f311bffa183da",
+    "digest": "9ac318dc516e60ad",
     "images": 4,
     "page": "back",
     "texts": [
       [
         "Mariage de Léa",
         89.29,
-        266.46,
+        252.28,
         416.69,
         27.72,
         22,
@@ -2539,7 +2539,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "14 juin 2026",
         89.29,
-        312.18,
+        298,
         416.69,
         13.86,
         11,

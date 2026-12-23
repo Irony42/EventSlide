@@ -8,6 +8,26 @@ import { BookPageView } from './BookPageView'
 
 const box = (y: number) => ({ x: 10, y, w: 40, h: 10 })
 
+const GAZETTE: NonNullable<BookPreviewDto['gazette']> = {
+  name: 'La Soirée',
+  issue: 'N° 1',
+  edition: 'Édition du 14 juin',
+  photos: '42 photos',
+  guests: '9 invités',
+  editions: null,
+  front: 'À la une',
+  standfirst: '42 photos',
+  inIssue: 'Dans ce numéro',
+  letters: 'Courrier des lecteurs',
+  lettersCount: '6 mots',
+  classifieds: 'Petites annonces',
+  ads: ['Annonce un', 'Annonce deux', 'Annonce trois'],
+  ours: 'L’ours',
+  made: 'Fabrication : EventSlide',
+  circulation: 'Diffusion : un exemplaire',
+  signoff: 'À la prochaine !',
+}
+
 const front = (kind: BookPreviewFrontCoverDto['kind']): BookPreviewFrontCoverDto => ({
   kind,
   photo: kind === 'planche' ? null : box(9),
@@ -55,6 +75,36 @@ describe('the back cover (spec 53, P11)', () => {
     const { container } = draw(withCover({ back: { photo, layout } }), 'back')
 
     expect(container.querySelector('img')).toHaveAttribute('src', photo.displayUrl)
+  })
+
+  it('keeps a long title in capitals whole, small enough for three lines, the date after it', () => {
+    const title = 'DIE HOCHZEITSFEIER VON MAXIMILIANE UND FRIEDRICH-WILHELM IM SCHLOSSGARTEN 2026'
+    draw(
+      withCover({
+        title,
+        back: {
+          photo: aPreviewPhoto('last'),
+          layout: { ...layout, title: { x: 15, y: 42, w: 70, h: 11.43 } },
+        },
+      }),
+      'back',
+    )
+    const heading = screen.getByText(title)
+
+    expect(Number(heading.style.getPropertyValue('--fs'))).toBeLessThanOrEqual(19)
+    expect(heading.parentElement).toContainElement(screen.getByText('14 juin 2026'))
+  })
+
+  it('lists the Gazette contents across the whole of its box, as the PDF does', () => {
+    const base = aBookPreview()
+    const gazette = aBookPreview({
+      style: 'gazette',
+      look: { ...base.look, cover: 'masthead' },
+      gazette: GAZETTE,
+    })
+    const { container } = draw(gazette, 'back')
+
+    expect(container.querySelector('ol')!.style.paddingInline).toBe('0px')
   })
 
   it('shows none when the book has no other photograph', () => {

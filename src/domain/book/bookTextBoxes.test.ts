@@ -192,12 +192,26 @@ describe('the boxes of the covers and openers the host chose (spec 49, PR 2)', (
     expect(big.size).toBe(110)
     expect(big.height).toBeGreaterThan(plain.height)
     expect(
-      hostTextSpec('classique', 'title', { cover: 'cloth', chapterOpener: 'centered' }),
-    ).toEqual(hostTextSpec('noir', 'title'))
-    expect(
       hostTextSpec('noir', 'title', { cover: 'cahier', chapterOpener: 'glassine' })!.width,
     ).toBeCloseTo(95 * (72 / 25.4))
   })
+
+  // Spec 53, P11: the picked cover keeps its old drawing, so it keeps the old boxes, not those of the redesigned styles.
+  it.each([
+    ['plain', 32, 24, 12],
+    ['cloth', 40, 20 * (72 / 25.4), 13],
+    ['roll', 36, 14 * (72 / 25.4), 12],
+  ] as const)(
+    'measures a picked %s cover as it is still drawn',
+    (cover, size, height, dateSize) => {
+      const look = { cover, chapterOpener: 'bandeau' as const }
+
+      expect(hostTextSpec('magazine', 'title', look)).toMatchObject({ size, floor: 14 })
+      const date = hostTextSpec('magazine', 'subtitle', look)!
+      expect(date.size).toBe(dateSize)
+      expect(date.height).toBeCloseTo(height)
+    },
+  )
 
   it.each(['hour', 'tab'] as const)('measures a chapter in the box of the %s opener', (opener) => {
     const spec = hostTextSpec('planche', 'chapter:0:title', {

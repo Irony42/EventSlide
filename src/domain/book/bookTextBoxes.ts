@@ -155,10 +155,21 @@ const CHAPTER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null
 const COVER_OF_KIND: Readonly<
   Record<BookCover, BookStyle | Readonly<Record<Field, TextSpec | null>>>
 > = {
-  plain: 'classique',
+  // Spec 53, P11 redesigned a style's own cover only: a plain, cloth or film cover picked over another style keeps the old
+  // drawing of `draw/covers.ts`, so it keeps the old boxes too.
+  plain: {
+    title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
+    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 9 },
+  },
   photoFull: 'magazine',
-  cloth: 'noir',
-  roll: 'planche',
+  cloth: {
+    title: { role: 'title', ...mm(170, 36), size: 40, floor: 14 },
+    subtitle: { role: 'authors', ...mm(170, 20), size: 13, floor: 10 },
+  },
+  roll: {
+    title: { role: 'title', ...mm(168, 34), size: 36, floor: 14 },
+    subtitle: { role: 'authors', ...mm(168, 14), size: 12, floor: 9 },
+  },
   masthead: 'gazette',
   flatColour: 'collection',
   duotone: 'riso',

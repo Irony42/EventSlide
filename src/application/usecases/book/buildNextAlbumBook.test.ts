@@ -245,6 +245,23 @@ describe('buildNextAlbumBook', () => {
       expect(input?.plan.selectedCount).toBe(1)
     })
 
+    it('hands the renderer the roll of film and the back photograph, without what was removed (spec 53, P11)', async () => {
+      for (let index = 0; index < 14; index += 1) {
+        await seedPhoto({ id: `p-${index + 10}`, createdAt: atPlus(index * 120_000) })
+      }
+      await seedPhoto({ id: 'hidden', status: 'hidden', createdAt: atPlus(30 * 120_000) })
+      await askForBook({ style: 'planche' })
+
+      await world.build()
+
+      const cover = world.renderer.books[0]!.input.cover
+      expect(cover.roll).toHaveLength(12)
+      expect(cover.roll).toContain(cover.photoId)
+      expect(cover.roll).not.toContain('hidden')
+      const last = cover.photoId === 'p-23' ? 'p-22' : 'p-23'
+      expect(cover.backPhotoId).toBe(last)
+    })
+
     it('hands the renderer the cover and the opener the host chose, over the style’s own (spec 49, PR 2)', async () => {
       await seedPhoto({ id: 'p1' })
       await askForBook(

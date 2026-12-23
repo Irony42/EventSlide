@@ -42,7 +42,7 @@ import {
 } from './BookRiso'
 import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { Cloth, CornerPhoto, Glassine, Mount, NoirCover } from './BookNoir'
-import { DesignedCover } from './BookCoverDesign'
+import { BackTitle, DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
@@ -319,7 +319,7 @@ function BackCover({ context }: { readonly context: Context }) {
     )
   if (preview.look.cover === 'duotone')
     return <RisoBack preview={preview} url={back === null ? null : urlOf(context, back.photo)} />
-  const box = back?.layout.title ?? { x: 15, y: 36, w: 70, h: 14 }
+  const box = { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)
   const cloth = preview.look.cover === 'cloth'
@@ -331,29 +331,40 @@ function BackCover({ context }: { readonly context: Context }) {
       {roll ? <i className={styles['film']} /> : null}
       {flat ? <i className={styles['flatColour']} /> : null}
       {back === null ? null : <BackPhoto context={context} back={back} />}
-      <p
-        className={cx(
-          styles['text'],
-          styles['title'],
-          styles['center'],
-          cloth && styles['gilt'],
-          roll && styles['onFilm'],
-          flat && styles['onAccent'],
-        )}
-        style={at(box, size)}
-      >
-        {preview.cover.title}
-      </p>
-      <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
-      <p
-        className={cx(styles['text'], styles['body'], styles['center'], cloth && styles['soft'])}
-        style={at(
-          { ...box, y: box.y + used + ptPct(18), h: 8 },
-          Math.max(10, preview.look.minBodySize),
-        )}
-      >
-        {preview.cover.subtitle}
-      </p>
+      {back !== null && back.layout.title !== null ? (
+        <BackTitle preview={preview} box={back.layout.title} />
+      ) : (
+        <>
+          <p
+            className={cx(
+              styles['text'],
+              styles['title'],
+              styles['center'],
+              cloth && styles['gilt'],
+              roll && styles['onFilm'],
+              flat && styles['onAccent'],
+            )}
+            style={at(box, size)}
+          >
+            {preview.cover.title}
+          </p>
+          <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
+          <p
+            className={cx(
+              styles['text'],
+              styles['body'],
+              styles['center'],
+              cloth && styles['soft'],
+            )}
+            style={at(
+              { ...box, y: box.y + used + ptPct(18), h: 8 },
+              Math.max(10, preview.look.minBodySize),
+            )}
+          >
+            {preview.cover.subtitle}
+          </p>
+        </>
+      )}
       <p
         className={cx(
           styles['text'],
@@ -361,6 +372,7 @@ function BackCover({ context }: { readonly context: Context }) {
           styles['center'],
           styles['faint'],
           cloth && styles['soft'],
+          roll && styles['holeInk'],
         )}
         style={at({ x: 25, y: 86, w: 50, h: 4 }, Math.max(8, preview.look.minBodySize))}
       >

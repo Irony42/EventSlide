@@ -273,7 +273,8 @@ export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) 
       </p>
       <ol
         className={cx(styles['text'], styles['contents'])}
-        style={{ ...boxVars(list), '--step': step } as Vars}
+        // The back's list is as wide as its box, as the PDF draws it: no inner margin as on the contents page.
+        style={{ ...boxVars(list), '--step': step, paddingInline: 0 } as Vars}
       >
         {preview.contents.map((row) => (
           <li key={`${row.label}-${row.page}`} className={styles['row']}>

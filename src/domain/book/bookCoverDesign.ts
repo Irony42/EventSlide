@@ -113,8 +113,9 @@ export const frontCoverLayoutOf = (style: Style): FrontCoverLayout | null =>
     : null
 
 const PLAIN_BACK: BackCoverLayout = {
-  photo: mm(55, 18, 100, 70),
-  title: mm(31.5, 94, 147, 18),
+  photo: mm(55, 14, 100, 70),
+  // Three lines of an 80-character title in capitals, and the date still ends above the logo (130 mm).
+  title: mm(31.5, 89, 147, 24),
   aside: null,
 }
 

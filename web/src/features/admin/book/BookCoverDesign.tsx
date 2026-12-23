@@ -76,6 +76,54 @@ function TitleBlock({
   )
 }
 
+/**
+ * The preview estimates a line at half an em a character, too narrow for capitals: the back title is sized for this share
+ * of its box, so that what the PDF prints whole is whole here too.
+ */
+const BACK_FIT = 0.7
+
+/** Title, rule and date of a back cover with a photograph, in one block of natural height: nothing of the title is cut. */
+export function BackTitle({
+  preview,
+  box,
+}: {
+  readonly preview: BookPreviewDto
+  readonly box: BookPreviewCoverBoxDto
+}) {
+  const { cover, look } = preview
+  const gilt = look.cover === 'cloth'
+  const onFilm = look.cover === 'roll'
+  const size = fitSize(cover.title, { w: box.w * BACK_FIT, h: box.h }, 22, 12)
+  return (
+    <div className={styles['block']} style={boxVars(box)}>
+      <p
+        className={cx(
+          page['title'],
+          gilt && page['gilt'],
+          onFilm && page['onFilm'],
+          look.cover === 'flatColour' && page['onAccent'],
+        )}
+        style={{ '--fs': size } as Vars}
+      >
+        {cover.title}
+      </p>
+      <i className={cx(styles['rule'], gilt && styles['giltRule'])} />
+      <p
+        className={cx(
+          styles['date'],
+          page['body'],
+          gilt && page['soft'],
+          onFilm && page['holeInk'],
+          look.cover === 'flatColour' && page['onAccent'],
+        )}
+        style={{ '--fs': Math.max(10, look.minBodySize) } as Vars}
+      >
+        {cover.subtitle}
+      </p>
+    </div>
+  )
+}
+
 /** Three strips of four frames, the cover photograph circled in pencil; a book of fewer photographs leaves blank film. */
 function Roll({
   preview,
