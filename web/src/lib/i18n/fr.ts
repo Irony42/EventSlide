@@ -6856,8 +6856,8 @@ export const fr = {
     emojiDroppedTitle: 'Emoji non imprimés',
     emojiDroppedBody: (count: number) =>
       count === 1
-        ? 'Un texte perdra ses emoji : le livre ne les imprime pas.'
-        : `${count} textes perdront leurs emoji : le livre ne les imprime pas.`,
+        ? 'Un texte perdra ses emoji\u00a0: le livre ne les imprime pas.'
+        : `${count} textes perdront leurs emoji\u00a0: le livre ne les imprime pas.`,
     guestbookOutTitle: 'Mots du livre d’or non imprimés',
     guestbookOutBody: (count: number) =>
       t.count(count, {

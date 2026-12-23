@@ -72,7 +72,32 @@ const pct = (box: Box): Box => ({
  * The frame that hugs a photograph of this aspect inside a slot (percent of the page): the border is
  * the same on three sides, the band is under the photograph, and the whole is centred in the slot.
  */
-export const polaroidFrame = (slot: Box, aspect: number, nameRoom = 0): PolaroidFrame => {
+export const polaroidFrame = (
+  slot: Box,
+  aspect: number,
+  degrees = 0,
+  nameRoom = 0,
+): PolaroidFrame => {
+  const flat = flatFrame(slot, aspect, 0, nameRoom)
+  if (degrees === 0) return flat
+  const cut = slot.h - tiltedSlotHeight(slot, flat.frame, degrees)
+  return cut === 0 ? flat : flatFrame(slot, aspect, (cut / 100) * TRIM_PT, nameRoom)
+}
+
+/** The foot of a page's content, in percent: the folio's line is under it (`FOLIO_CLEAR_Y` of the server). */
+const FOLIO_CLEAR_Y = 92
+
+/** `tiltedSlotHeight` of the server: the height a slot keeps so that a tilted card's corner stays off the folio. */
+const tiltedSlotHeight = (slot: Box, frame: Box, degrees: number): number => {
+  const tilt = (Math.abs(degrees) * Math.PI) / 180
+  const corner = frame.y + (frame.h * (1 + Math.cos(tilt)) + frame.w * Math.sin(tilt)) / 2
+  const over = corner - FOLIO_CLEAR_Y
+  if (over <= 0) return slot.h
+  return slot.h - over - Math.min(over, Math.max(0, slot.h - frame.h) / 2)
+}
+
+/** `cut`, in points, comes off the slot's foot and from the photograph alone: the band keeps the caption's size. */
+const flatFrame = (slot: Box, aspect: number, cut: number, nameRoom: number): PolaroidFrame => {
   const s: Box = {
     x: (slot.x / 100) * TRIM_PT,
     y: (slot.y / 100) * TRIM_PT,
@@ -81,11 +106,11 @@ export const polaroidFrame = (slot: Box, aspect: number, nameRoom = 0): Polaroid
   }
   const pad = 0.04 * Math.min(s.w, s.h)
   const band = Math.max(22, 0.14 * s.h)
-  const avail: Box = { x: s.x, y: s.y, w: s.w - 2 * pad, h: s.h - pad - band - nameRoom }
+  const avail: Box = { x: s.x, y: s.y, w: s.w - 2 * pad, h: s.h - pad - band - nameRoom - cut }
   const size = containBox(avail, aspect)
   const w = size.w + 2 * pad
   const h = size.h + pad + band + nameRoom
-  const frame: Box = { x: s.x + (s.w - w) / 2, y: s.y + (s.h - h) / 2, w, h }
+  const frame: Box = { x: s.x + (s.w - w) / 2, y: s.y + (s.h - cut - h) / 2, w, h }
   const photo: Box = { x: frame.x + pad, y: frame.y + pad, w: size.w, h: size.h }
   return { frame: pct(frame), photo: pct(photo), bandPt: band, padPct: (pad / TRIM_PT) * 100 }
 }
