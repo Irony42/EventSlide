@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useRef, useState } from 'react'
 import { useFitText } from './useFitText'
 
@@ -238,13 +238,15 @@ describe('useFitText', () => {
 
   it('fits the texts that arrive after it ran: a print language whose table was still on its way', async () => {
     laidOut(() => 3)
-    let show = () => {}
     // Holds its text back and shows it by its own state, as `LocaleOverride` does: the hook's owner
     // does not render again, and its key does not change.
     function Late() {
       const [shown, setShown] = useState(false)
-      show = () => setShown(true)
-      return shown ? <h2 data-fit>Anniversaire surprise des quarante ans</h2> : null
+      return shown ? (
+        <h2 data-fit>Anniversaire surprise des quarante ans</h2>
+      ) : (
+        <button onClick={() => setShown(true)}>arrive</button>
+      )
     }
     function LateCard() {
       const root = useRef<HTMLDivElement>(null)
@@ -259,7 +261,9 @@ describe('useFitText', () => {
     }
     const { container } = render(<LateCard />)
 
-    await act(async () => show())
+    fireEvent.click(screen.getByText('arrive'))
+    // The observer answers in a microtask, before the browser paints.
+    await act(async () => {})
 
     expect((container.querySelector('h2') as HTMLElement).style.fontSize).toMatch(/cqw$/)
   })
