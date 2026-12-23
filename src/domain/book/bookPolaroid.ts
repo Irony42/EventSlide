@@ -34,7 +34,7 @@ const cutName = (chars: readonly string[], advances: readonly number[], room: nu
   let width = 0
   let cut = 0
   for (let i = 0; i < chars.length; i += 1) {
-    width += advances[i] ?? 0
+    width += advances[i]!
     if (width > room && i > start && chars[i] !== ' ') {
       const end = cut > start ? cut : i
       lines.push(chars.slice(start, end).join('').trim())

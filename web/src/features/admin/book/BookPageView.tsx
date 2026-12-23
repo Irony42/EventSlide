@@ -24,7 +24,6 @@ import {
 } from './bookGeometry'
 import {
   POLAROID_MISSION,
-  POLAROID_NAME,
   polaroidBandLines,
   polaroidNameLine,
   settlePolaroidName,
