@@ -39,6 +39,15 @@ export interface BookPreviewPhoto {
   readonly selectionNumber: number
 }
 
+/** The endpapers, with the crop of each mosaic photograph (spec 53, P2), in the order of `tiles`. */
+export type PreviewEndpapers = Endpapers & {
+  readonly tileCrops: readonly {
+    readonly width: number
+    readonly height: number
+    readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  }[]
+}
+
 /** A box on the page, in percent of the cut page (of a double page for a `wide` photograph). */
 export interface PreviewBox {
   readonly x: number
@@ -65,8 +74,13 @@ export interface BookPreviewPage {
     readonly hero: boolean
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
-    /** The centre of the crop the host chose (0 to 1), `null` for the book's own (`attention`). */
+    /** The centre of the crop the host chose (0 to 1); `null`: the photograph's `autoFocal`, then the centre. */
     readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    /**
+     * Spec 53, P2: the point to crop around when `focal` is `null`; `null`: the centre, or a slot that holds its
+     * photograph whole. Apart from `focal`, so the crop dialog never takes it for the host's choice.
+     */
+    readonly autoFocal: { readonly x: number; readonly y: number } | null
   })[]
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
@@ -151,11 +165,15 @@ export interface BookPreview {
   }
   readonly language: EventLanguage
   /** Spec 49: the endpapers the book asked for, `null` when none. */
-  readonly endpapers: Endpapers | null
+  readonly endpapers: PreviewEndpapers | null
   readonly cover: {
     readonly title: string
     readonly subtitle: string
     readonly photo: BookPreviewPhoto
+    /** The host's crop of the cover photograph, `null` when they set none. */
+    readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+    /** Spec 53, P2: the point a cover that crops its photograph uses when `focal` is `null`. */
+    readonly autoFocal: { readonly x: number; readonly y: number } | null
   }
   /** The plan's pages in order; the screen book adds the cover before and an inside cover. */
   readonly pages: readonly BookPreviewPage[]

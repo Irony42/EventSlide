@@ -17,6 +17,7 @@ import type { ReactionRepository } from '../application/ports/reactionRepository
 import type { MembershipRepository, UserRepository } from '../application/ports/userRepository'
 import type { MediaStore } from '../application/ports/mediaStore'
 import type { PhotoProcessingGate } from '../application/ports/photoProcessingGate'
+import type { InterestPointFinder } from '../application/ports/interestPointFinder'
 import type { ImageProcessor } from '../application/ports/imageProcessor'
 import type { ClipJobRepository } from '../application/ports/clipJobRepository'
 import type { AnnouncementRepository } from '../application/ports/announcementRepository'
@@ -182,6 +183,8 @@ export interface Adapters {
   readonly memberships: MembershipRepository
   readonly media: MediaStore
   readonly imageProcessor: ImageProcessor
+  /** Where the eye goes in a thumbnail (spec 53, P2): the upload and the backfill. */
+  readonly interestPoints: InterestPointFinder
   /**
    * The one gate every photograph goes through before the image processor (`MAX_CONCURRENT_PHOTO_PROCESSING`).
    * One instance per process: the HTTP route and the Telegram drain reach `uploadPhotos` through the

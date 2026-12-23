@@ -26,6 +26,9 @@ export interface CaptionLayout {
 
 /** Points of a 210 mm page: the unit the drawing code measures its captions in. */
 export const PAGE_PT = (210 * 72) / 25.4
+/** The strip of paper Riso leaves under a photograph spread over two pages, in mm. */
+export const RISO_WIDE_STRIP_MM = 14
+
 /** A slot this wide (half a page) or wider is "large" in every style that tells a large photograph from a small one. */
 const LARGE_PT = 0.5 * PAGE_PT
 

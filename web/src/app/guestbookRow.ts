@@ -9,7 +9,9 @@ import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
 /**
  * What a guestbook message row needs beyond its text, shared by the host's guestbook panel
  * (`admin/`) and the moderation console's messages tab (`moderation/`), which used to carry a
- * copy each: the badge tone and word of a status, the date format, and the copyable id.
+ * copy each: the badge tone and word of a status, the date format, and the copy of a message's id. The
+ * id itself is written on neither (spec 54, 1.12), it means nothing to a host; but the operator's
+ * take-down asks for it, and a host's screen is the only place it can be read from.
  *
  * It lives in `app/` because it joins the design system (badge tone, toast) to the DTO; nothing here
  * is a rule that `lib/` has to guard.
@@ -40,7 +42,7 @@ export const guestbookDateFormat = (locale: string): ((iso: string) => string) =
 export interface GuestbookRowFormat {
   readonly statusLabel: (status: Status) => string
   readonly formatDate: (iso: string) => string
-  /** Copies a message id and says whether it worked. */
+  /** Copies a message id and says whether it worked; the id is spelled out only when it did not. */
   readonly copyId: (id: string) => void
   /** The name shown for a message with no author. */
   readonly anonymous: string
@@ -57,7 +59,7 @@ export const useGuestbookRowFormat = (): GuestbookRowFormat => {
       void copyToClipboard(id).then((copied) =>
         copied
           ? toast.show(text.guestbookHost.idCopied, { tone: 'success' })
-          : toast.show(text.guestbookHost.copyFailed, { tone: 'danger' }),
+          : toast.show(text.guestbookHost.copyFailed(id), { tone: 'danger' }),
       )
     },
     [text, toast],

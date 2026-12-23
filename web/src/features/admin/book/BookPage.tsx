@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import { Dialog } from '../../../design-system/components/Dialog'
 import { Notice } from '../../../design-system/components/Notice'
 import { useToast } from '../../../design-system/components/useToast'
 import type { ThemeAmbiance } from '../../../lib/api/dto'
@@ -16,6 +15,7 @@ import {
   useRequestAlbumBook,
   type AlbumBookRead,
 } from '../hooks/useAlbumBook'
+import { BookBigView } from './BookBigView'
 import { BookBuild } from './BookBuild'
 import { BookEditor } from './BookEditor'
 import { BookSettings } from './BookSettings'
@@ -287,25 +287,18 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
         </section>
       </div>
 
-      <Dialog
-        open={big}
-        title={t.bookPage.previewLabel}
-        onClose={() => setBig(false)}
-        className={styles['bigDialog']}
-      >
+      <BookBigView open={big} onClose={() => setBig(false)}>
         {viewer === null ? null : (
-          <div className={styles['bigViewer']}>
-            <BookViewer
-              preview={viewer}
-              face={face}
-              onFace={setFace}
-              focus={focus}
-              settled={!preview.pending}
-              strip={false}
-            />
-          </div>
+          <BookViewer
+            preview={viewer}
+            face={face}
+            onFace={setFace}
+            focus={focus}
+            settled={!preview.pending}
+            strip={false}
+          />
         )}
-      </Dialog>
+      </BookBigView>
 
       <ConfirmDialog
         open={deleting}

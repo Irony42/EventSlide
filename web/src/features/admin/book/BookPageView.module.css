@@ -264,6 +264,8 @@ p.authors {
   inset-block: 0;
   inset-inline-start: 0;
   inline-size: 200%;
+  /* Past the reset's `max-width: 100%`, which held the spread to one face and left the other empty. */
+  max-inline-size: none;
   block-size: 100%;
   object-fit: cover;
   background: var(--surface-dim);

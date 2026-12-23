@@ -725,6 +725,70 @@ export const photoRepositoryContract = (
       await expect(repo.list(WEDDING, { limit })).rejects.toThrow()
     })
 
+    // ------------------------------------------------ the point of interest (spec 53, P2) --
+
+    describe('the automatic point of interest', () => {
+      const id = asPhotoId
+      const POINT = { x: 0.25, y: 0.75 }
+
+      it('keeps the one a photograph arrived with', async () => {
+        await saveAll([aPhoto({ id: 'p-a', eventId: WEDDING, autoFocal: POINT })])
+
+        expect((await repo.findById(WEDDING, id('p-a')))?.autoFocal).toEqual(POINT)
+        expect(await repo.listAwaitingAutoFocal(WEDDING)).toEqual([])
+      })
+
+      it('lists the stills without one, oldest first, and leaves the rehearsal’s and the clips out', async () => {
+        await saveAll([
+          aPhoto({ id: 'p-late', eventId: WEDDING, createdAt: atPlus(2_000) }),
+          aPhoto({ id: 'p-early', eventId: WEDDING, createdAt: atPlus(1_000) }),
+          aPhoto({ id: 'p-clip', eventId: WEDDING, clip: {} }),
+          aPhoto({ id: 'p-test', eventId: WEDDING, isTest: true }),
+          aPhoto({ id: 'p-gala', eventId: GALA }),
+        ])
+
+        expect((await repo.listAwaitingAutoFocal(WEDDING)).map((photo) => photo.id)).toEqual([
+          'p-early',
+          'p-late',
+        ])
+        expect([...(await repo.listEventsAwaitingAutoFocal())].sort()).toEqual(
+          [GALA, WEDDING].sort(),
+        )
+      })
+
+      it('answers each awaiting photograph’s digest', async () => {
+        const photo = aPhoto({ id: 'p-a', eventId: WEDDING })
+        await saveAll([photo])
+
+        const [awaiting] = await repo.listAwaitingAutoFocal(WEDDING)
+
+        expect(awaiting?.contentHash.value).toBe(photo.contentHash.value)
+      })
+
+      it('records a point within its event only, and nothing for a photograph that is not there', async () => {
+        await saveAll([aPhoto({ id: 'p-a', eventId: WEDDING })])
+
+        await repo.setAutoFocal(GALA, id('p-a'), POINT)
+        await repo.setAutoFocal(WEDDING, id('nope'), POINT)
+
+        expect((await repo.findById(WEDDING, id('p-a')))?.autoFocal).toBeNull()
+        await repo.setAutoFocal(WEDDING, id('p-a'), POINT)
+        expect((await repo.findById(WEDDING, id('p-a')))?.autoFocal).toEqual(POINT)
+        expect(await repo.listEventsAwaitingAutoFocal()).toEqual([])
+      })
+
+      it('survives a save of a photograph read before it was found', async () => {
+        await saveAll([aPhoto({ id: 'p-a', eventId: WEDDING })])
+        const stale = await repo.findById(WEDDING, id('p-a'))
+        await repo.setAutoFocal(WEDDING, id('p-a'), POINT)
+
+        if (stale === null) throw new Error('fixture missing')
+        await repo.save(stale.withCaption(null))
+
+        expect((await repo.findById(WEDDING, id('p-a')))?.autoFocal).toEqual(POINT)
+      })
+    })
+
     // ------------------------------------------------ the host's favourites (spec 08) --
 
     describe('the host favourites', () => {

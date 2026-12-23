@@ -29,4 +29,10 @@ describe('the white band of a Polaroid', () => {
     expect(geometry).toHaveLength(2)
     for (const line of geometry) expect(line).not.toContain('var(--pt)')
   })
+
+  it('lets a double-page photograph be two pages wide, past the reset that holds every image to its box', () => {
+    const rule = /^\.wideImage \{[^}]*\}/m.exec(css)![0]
+    expect(rule).toContain('inline-size: 200%;')
+    expect(rule).toContain('max-inline-size: none;')
+  })
 })

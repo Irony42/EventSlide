@@ -8,6 +8,7 @@ import {
   type BookEdits,
 } from '../../../domain/book/bookDraft'
 import { COUNTS, makePhoto, OPTIONS } from '../../../domain/book/testing/bookFixtures'
+import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import type { BookPhoto } from '../../../domain/book/bookInput'
 import { Caption } from '../../../domain/photos/caption'
 import {
@@ -31,6 +32,7 @@ const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits 
     startsAt: new Date(0),
     accentHue: 30,
     bookSeed: 'event-1',
+    autoFocals: new Map(),
     programme: new Map(),
   }
   const preview = presentBookPages(
@@ -506,5 +508,70 @@ describe('presentBookPages, what the preview shares with the PDF (spec 53, P3)',
     expect(chapter.subtitle).toContain('La grange')
     expect(chapter.gridSubtitle).not.toContain('La grange')
     expect(chapter.gridSubtitle).not.toBe('')
+  })
+})
+
+describe('presentBookPages: the point of a crop (spec 53, P2)', () => {
+  const RAW = { x: 0.9, y: 0.9 }
+  const TEMPERED = { x: 0.7, y: 0.5 }
+
+  const shown = (style: BookStyle, edits: BookEdits | null = null) => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false, endpapers: 'mosaic' })
+    const autoFocals = new Map(input.photos.map((row) => [row.id, RAW]))
+    const { facts } = present(draft, input.photos, null)
+    return presentBookPages(
+      draft.plan,
+      { ...facts, autoFocals },
+      { names: new Map(), prompts: new Map(), edits },
+      new FakeBookTextMeasurer(),
+    )
+  }
+  const slots = (preview: ReturnType<typeof shown>) => preview.pages.flatMap((page) => page.slots)
+
+  it('sends the automatic point apart from the host’s, tempered, to every slot that crops', () => {
+    const magazine = slots(shown('magazine'))
+    expect(magazine.length).toBeGreaterThan(0)
+    for (const slot of magazine) {
+      expect(slot.focal).toBeNull()
+      expect(slot.autoFocal).toEqual(slot.contain ? null : TEMPERED)
+    }
+    expect(magazine.some((slot) => !slot.contain)).toBe(true)
+  })
+
+  it('sends none to a mounted print, which is held whole', () => {
+    const souvenir = shown('souvenir')
+    expect(
+      souvenir.pages
+        .filter((page) => page.template !== 'wide' && page.template !== 'contactSheet')
+        .flatMap((page) => page.slots)
+        .every((slot) => slot.autoFocal === null),
+    ).toBe(true)
+  })
+
+  it('sends the cover both points, and each mosaic photograph the one it is cropped on', () => {
+    const plain = shown('classique')
+    const cover = plain.cover.photo.id
+    const hosted = shown('classique', { ...emptyEdits(), focal: { [cover]: { x: 0.1, y: 0.2 } } })
+
+    expect(plain.cover.focal).toBeNull()
+    expect(plain.cover.autoFocal).toEqual(TEMPERED)
+    expect(hosted.cover.focal).toEqual({ x: 0.1, y: 0.2 })
+    const tiles = hosted.endpapers!.tiles
+    expect(tiles.length).toBeGreaterThan(0)
+    expect(hosted.endpapers!.tileCrops).toHaveLength(tiles.length)
+    for (const [index, id] of tiles.entries()) {
+      expect(hosted.endpapers!.tileCrops[index]!.focal).toEqual(
+        id === cover ? { x: 0.1, y: 0.2 } : TEMPERED,
+      )
+      expect(hosted.endpapers!.tileCrops[index]!.width).toBeGreaterThan(0)
+    }
+  })
+
+  it('leaves every point out for photographs that have none', () => {
+    const { draft, input } = draftCase(3, 'magazine', { includeGuestbook: false })
+    const { preview } = present(draft, input.photos, null)
+
+    expect(slots(preview).every((slot) => slot.autoFocal === null)).toBe(true)
+    expect(preview.cover.autoFocal).toBeNull()
   })
 })
