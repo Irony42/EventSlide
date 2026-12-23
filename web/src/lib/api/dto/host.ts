@@ -646,6 +646,8 @@ export interface BookPreviewPageDto {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhotoDto[]
+  /** The page writes first names only under its photographs: no caption, mission or hearts. */
+  readonly namesOnly?: boolean
   readonly hourFoot: BookPreviewHourFootDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {

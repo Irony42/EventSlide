@@ -493,6 +493,14 @@ describe('presentBookPages, what the preview shares with the PDF (spec 53, P3)',
     expect(presented('classique').colours.paper).not.toBe('#c0a77f')
   })
 
+  it('says which pages write first names only: the favourites page', () => {
+    const pages = presented('classique').pages
+    expect(pages.filter((p) => p.namesOnly === true).map((p) => p.template)).toEqual(
+      pages.filter((p) => p.template === 'favourites').map((p) => p.template),
+    )
+    expect(pages.some((p) => p.namesOnly === true)).toBe(true)
+  })
+
   it('leaves the place out of the line under a section of the Gazette front page', () => {
     const chapter = presented('gazette').chapters[0]!
     expect(chapter.subtitle).toContain('La grange')

@@ -73,6 +73,9 @@ const footBox = (g: SlotGeometry, h: number, x = 0, w = g.w): CaptionBoxPt => ({
   h,
 })
 
+/** The favourites page writes first names under its photographs, and nothing else of them (`drawFavourites`). */
+export const printsNamesOnly = (template: TemplateId): boolean => template === 'favourites'
+
 /** The place of a caption in `style`, for a slot of this geometry, with or without a caption. */
 export const captionPlace = (
   style: BookStyle,
@@ -89,7 +92,7 @@ export const captionPlace = (
   })
 
   // The favourites page and Riso's full page print no caption (their drawings write the label alone).
-  if (g.template === 'favourites' || (g.template === 'full' && def.mount === 'duotone'))
+  if (printsNamesOnly(g.template) || (g.template === 'full' && def.mount === 'duotone'))
     return none(0, null)
   if (g.template === 'wide') {
     // A photograph over a double page: the caption goes on the right-hand page, at a fixed place of the spread.

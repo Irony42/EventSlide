@@ -35,7 +35,7 @@ import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book
 import { yearOf, chapterHourOf } from '../../../domain/book/bookTypedTexts'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
-import { captionPlace, PAGE_PT } from '../../../domain/book/bookCaptionLayout'
+import { captionPlace, PAGE_PT, printsNamesOnly } from '../../../domain/book/bookCaptionLayout'
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import {
   MISSION_OPEN,
@@ -245,6 +245,7 @@ export const presentBookPages = (
       span: BOOK_TEMPLATES[page.template].span,
       chapter: page.chapter ?? null,
       photos,
+      ...(printsNamesOnly(page.template) ? { namesOnly: true } : {}),
       hourFoot:
         options.hourFooter === true
           ? hourFootOf(

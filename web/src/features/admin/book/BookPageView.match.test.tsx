@@ -75,6 +75,7 @@ describe('the preview, as the PDF', () => {
           [aPreviewPhoto('p1', { caption: 'Le bal', missionLabel: MISSION, hearts: 9 })],
           [],
           [slot()],
+          { namesOnly: true },
         ),
       ],
     })
@@ -83,6 +84,43 @@ describe('the preview, as the PDF', () => {
     expect(screen.queryByText('Le bal')).toBeNull()
     expect(screen.queryByText(MISSION)).toBeNull()
     expect(screen.queryByText('♥ 9')).toBeNull()
+  })
+
+  it('prints no byline under La Gazette’s favourites, which its PDF leaves bare', () => {
+    const preview = aBookPreview({
+      style: 'gazette',
+      look: look({ mount: 'whiteFrame' }),
+      pages: [
+        aPreviewPage(
+          'favourites',
+          [aPreviewPhoto('p1', { byline: 'Photo : Léa, 21 h 47' })],
+          [],
+          [slot()],
+          { namesOnly: true },
+        ),
+      ],
+    })
+    draw(preview)
+
+    expect(screen.queryByText('Photo : Léa, 21 h 47')).toBeNull()
+  })
+
+  it('sets the line of a Planche-contact frame against its number, never centred over it', () => {
+    const preview = aBookPreview({
+      style: 'planche',
+      look: look({ mount: 'frame' }),
+      pages: [
+        aPreviewPage(
+          'twoSide',
+          [aPreviewPhoto('p1', { time: '20 h 25', author: 'Léa' })],
+          [],
+          [slot()],
+        ),
+      ],
+    })
+    draw(preview)
+
+    expect(screen.getByText(/20 h 25/).className).toMatch(/middleLeft/)
   })
 
   it('pins the hearts at the corner of the photograph, not of the page', () => {

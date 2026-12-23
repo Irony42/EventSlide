@@ -14,6 +14,7 @@ const box = (page: HTMLElement, sizePt: number, fitsAt: number): HTMLElement => 
   }
   Object.defineProperty(el, 'clientHeight', { value: 100 })
   Object.defineProperty(el, 'scrollHeight', {
+    configurable: true,
     get: () => (sizePt * factor() <= fitsAt + 1e-3 ? 100 : 200),
   })
   page.append(el)
@@ -68,5 +69,42 @@ describe('fitBookPage (the preview shrinks a text as the PDF does)', () => {
     short.dataset['fitGroup'] = 'grid'
     fitBookPage(page)
     expect(factorOf(short) * 10).toBeCloseTo(8, 2)
+  })
+
+  it('measures a centred box from its start, where a spill on both sides shows', () => {
+    const page = aPage()
+    const el = box(page, 20, 20)
+    // A flex box only reports what runs past its end: all of it once its content starts at the top.
+    Object.defineProperty(el, 'scrollHeight', {
+      get: () => (el.style.alignItems === 'flex-start' && factorOf(el) > 0.8 ? 200 : 100),
+    })
+    fitBookPage(page)
+    expect(factorOf(el)).toBeCloseTo(0.8, 2)
+    expect(el.style.alignItems).toBe('')
+  })
+
+  it('wraps a line still too wide at its floor, downwards, and starts over on the next fit', () => {
+    const page = aPage()
+    const el = box(page, 20, 20)
+    el.style.whiteSpace = 'nowrap'
+    let long = true
+    Object.defineProperty(el, 'clientWidth', { value: 100 })
+    Object.defineProperty(el, 'scrollWidth', {
+      get: () => (long && el.style.whiteSpace !== 'normal' ? 400 : 100),
+    })
+    fitBookPage(page)
+    expect(factorOf(el) * 20).toBeCloseTo(6, 2)
+    expect(el.style.whiteSpace).toBe('normal')
+
+    long = false
+    fitBookPage(page)
+    expect(el.style.whiteSpace).toBe('nowrap')
+  })
+
+  it('starts a wrapped text at the top of a box too low for it', () => {
+    const page = aPage()
+    const el = box(page, 20, 1)
+    fitBookPage(page)
+    expect(el.style.alignItems).toBe('flex-start')
   })
 })

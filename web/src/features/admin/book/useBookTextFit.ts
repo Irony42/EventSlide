@@ -5,7 +5,8 @@ import styles from './BookPageView.module.css'
 
 /**
  * The preview's answer to a text that does not fit, the PDF's own (`drawText`): it shrinks by half a point until it fits,
- * down to its floor (`data-fit-min`, else 6 pt), and is then shown whole, never cut. The sizes a page asks for are an
+ * down to its floor (`data-fit-min`, else 6 pt), and is then shown whole, never cut: a one-line text still too wide there
+ * wraps, as pdfkit wraps it. The sizes a page asks for are an
  * estimate (`fitSize`); this measures what the browser really laid out. Every size of a face is written in `--pt`, so
  * scaling that one property on a box shrinks its whole text. Boxes of one `data-fit-group` share the smallest size, as the
  * PDF sets one size for them all. Nothing is measured where nothing is laid out (jsdom).
@@ -27,7 +28,15 @@ const boxes = (): string =>
 /** Glyphs of a tall face reach past their line box by a little: that is ink, not text that does not fit. */
 const overflows = (box: HTMLElement, sizePx: number): boolean => {
   const slack = Math.max(1, sizePx * 0.15)
-  return box.scrollHeight > box.clientHeight + slack || box.scrollWidth > box.clientWidth + 1
+  // A centred (or foot-aligned) flex box spills past its start too, which no scroll size reports: measure from the start.
+  const { alignItems, justifyContent } = box.style
+  box.style.alignItems = 'flex-start'
+  box.style.justifyContent = 'flex-start'
+  const spills =
+    box.scrollHeight > box.clientHeight + slack || box.scrollWidth > box.clientWidth + 1
+  box.style.alignItems = alignItems
+  box.style.justifyContent = justifyContent
+  return spills
 }
 
 /** The largest size set in the box, in pixels: the one the shrinking counts down from. */
@@ -55,10 +64,26 @@ const fit = (box: HTMLElement, pointPx: number): number => {
     factor = current / size
     scale(box, factor)
   }
-  // The bar of a small photograph: past its floor the PDF wraps the line, it does not drop its end.
-  if (box.dataset['fitWrap'] !== undefined && overflows(box, sizePx * factor))
-    box.style.whiteSpace = 'normal'
   return factor
+}
+
+/** Past its floor the PDF wraps a line and runs it downwards from its box's top: it never prints over its neighbour. */
+const wrap = (box: HTMLElement): void => {
+  if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
+  box.dataset['fitWrapped'] = JSON.stringify([box.style.whiteSpace, box.style.alignItems])
+  box.style.whiteSpace = 'normal'
+  if (overflows(box, parseFloat(getComputedStyle(box).fontSize)))
+    box.style.alignItems = 'flex-start'
+}
+
+/** Gives a box back the two inline styles `wrap` took over. */
+const unwrap = (box: HTMLElement): void => {
+  const kept = box.dataset['fitWrapped']
+  if (kept === undefined) return
+  const [whiteSpace, alignItems] = JSON.parse(kept) as [string, string]
+  box.style.whiteSpace = whiteSpace
+  box.style.alignItems = alignItems
+  delete box.dataset['fitWrapped']
 }
 
 export const fitBookPage = (page: HTMLElement): void => {
@@ -67,7 +92,7 @@ export const fitBookPage = (page: HTMLElement): void => {
   const found = [...page.querySelectorAll<HTMLElement>(boxes())]
   for (const box of found) {
     box.style.removeProperty('--pt')
-    if (box.dataset['fitWrap'] !== undefined) box.style.whiteSpace = ''
+    unwrap(box)
   }
   const groups = new Map<string, { factor: number; members: HTMLElement[] }>()
   for (const box of found) {
@@ -81,6 +106,7 @@ export const fitBookPage = (page: HTMLElement): void => {
   }
   for (const { factor, members } of groups.values())
     if (factor < 1) for (const box of members) scale(box, factor)
+  for (const box of found) wrap(box)
 }
 
 /** Fits the texts of a page after every render, and again once its faces have arrived. `off` for the miniatures. */

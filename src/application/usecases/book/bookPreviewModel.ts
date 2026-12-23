@@ -55,6 +55,8 @@ export interface BookPreviewPage {
   readonly span: 1 | 2
   readonly chapter: number | null
   readonly photos: readonly BookPreviewPhoto[]
+  /** The page writes first names only under its photographs: no caption, mission or hearts. */
+  readonly namesOnly?: boolean
   /** Spec 49, PR 5: the hour in the foot of this page (the host asked for it, and the page is one that carries it), or `null`. */
   readonly hourFoot: HourFoot | null
   /** Where each photograph sits in this style, in the order of `photos`. */

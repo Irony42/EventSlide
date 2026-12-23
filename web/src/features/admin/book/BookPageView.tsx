@@ -895,11 +895,11 @@ function Photos({
   readonly page: BookPreviewPageDto
 }) {
   const { preview } = context
-  // The favourites page prints first names only (the PDF's `drawFavourites`): no caption, mission or hearts.
-  const printed =
-    page.template === 'favourites'
-      ? page.photos.map((p) => ({ ...p, caption: null, missionLabel: null, hearts: 0 }))
-      : page.photos
+  // A page of names only (the server's rule): no caption, mission or hearts. Nor La Gazette's byline: with no hour on
+  // such a page, its PDF prints none.
+  const printed = page.namesOnly
+    ? page.photos.map((p) => ({ ...p, caption: null, missionLabel: null, hearts: 0, byline: '' }))
+    : page.photos
   return (
     <>
       {printed.map((photo, index) => {
@@ -1046,9 +1046,7 @@ function FlatPhoto({
         className={cx(styles['text'], styles['bar'], styles['body'])}
         style={{ ...boxVars({ x: shown.x, y: shown.y, w: shown.w, h: shown.h }), ...pt(7) }}
       >
-        <span data-fit-min="5" data-fit-wrap="">
-          {photo.caption}
-        </span>
+        <span data-fit-min="5">{photo.caption}</span>
       </p>
     )
   }

@@ -164,7 +164,7 @@ export function FramePhoto({
         {label}
       </span>
       <p
-        className={cx(styles['text'], styles['authors'], styles['middle'], styles['nowrap'])}
+        className={cx(styles['text'], styles['authors'], styles['middleLeft'], styles['nowrap'])}
         style={at(
           {
             x: frame.x + ptPct(chipW + 6),

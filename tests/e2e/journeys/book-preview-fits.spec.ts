@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, signInAsHost, test } from '../fixtures/app'
-import { aGuestOf, bytesOfFile, uploadPhoto } from '../fixtures/clients'
+import { bytesOfFile, uploadPhoto } from '../fixtures/clients'
 import { aPhoto } from '../fixtures/media'
 import { sessionOn, succeeded } from '../fixtures/session'
 import { OWNER_SETTLED_PASSWORD } from '../fixtures/startTestApp'
@@ -8,21 +8,62 @@ import { fr } from '../../../web/src/lib/i18n/fr'
 import { BOOK_STYLES } from '../../../web/src/lib/bookStyle'
 
 /**
- * The preview of the photo book never cuts a text (spec 53, P3): in the eight styles, with the longest captions and a
- * mission's prompt, every line of every spread is inside its box and inside its page. Only a real layout measures text,
- * so this is a journey.
+ * The preview of the photo book never cuts a text, nor prints one over another (spec 53, P3): in the eight styles, with
+ * long captions, a long first name and a mission's prompt, every line of every spread is inside its box, its page and its
+ * Polaroid's frame, and clear of the other lines. Only a real layout measures text, so this is a journey.
  */
 
+const NAME = 'Maximiliane-Charlotte de Hohenzollern-Si'
 const LONG = 'Toute la famille réunie sur la piste, et personne ne voulait s’arrêter de danser !'
 const PROMPT = 'Le selfie le plus improbable avec quelqu’un de votre table'
 
-/** The texts of the open pages that are cut, or run off their page. */
-const cutTexts = (page: Page): Promise<string[]> =>
+/** The texts of the open pages that are cut, run off their page or their frame, or lie over another text. */
+const badTexts = (page: Page): Promise<string[]> =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('[data-spread] [data-book-page]')].flatMap(
       (face) => {
         const sheet = face.getBoundingClientRect()
-        return [...face.querySelectorAll<HTMLElement>('p, span, li')]
+        const report = (el: Element) =>
+          `${face.dataset['kind']}: ${el.textContent!.trim().slice(0, 40)}`
+        // Past its Polaroid: measured in the frame's own, unrotated, coordinates.
+        const outOfFrame = [
+          ...face.querySelectorAll<HTMLElement>(
+            '[class*="polaroidCaption"], [class*="polaroidMission"]',
+          ),
+        ]
+          .filter(
+            (el) =>
+              el.offsetTop + el.scrollHeight > (el.offsetParent as HTMLElement).clientHeight + 2,
+          )
+          .map((el) => `out of its frame, ${report(el)}`)
+        // The ink of each line, a fifth of its box shaved off top and bottom: line boxes may touch, letters may not.
+        // Riso prints its large outline numbers and its second ink over the words on purpose.
+        const lines: { el: Element; rect: DOMRect }[] = []
+        const walker = document.createTreeWalker(face, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          const el = node.parentElement!
+          if (node.textContent!.trim() === '' || el.closest('[class*="rsOutline"]') !== null)
+            continue
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          for (const r of range.getClientRects()) {
+            if (r.width < 1) continue
+            lines.push({
+              el,
+              rect: new DOMRect(r.x, r.y + r.height * 0.2, r.width, r.height * 0.6),
+            })
+          }
+        }
+        const overlaps: string[] = []
+        lines.forEach((a, i) => {
+          for (const b of lines.slice(i + 1)) {
+            if (a.el === b.el || a.el.textContent === b.el.textContent) continue
+            const w = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left)
+            const h = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top)
+            if (w > 1 && h > 1) overlaps.push(`${report(a.el)} OVER ${report(b.el)}`)
+          }
+        })
+        const cut = [...face.querySelectorAll<HTMLElement>('p, span, li')]
           .filter((el) => el.childElementCount === 0 && el.textContent!.trim() !== '')
           .filter((el) => {
             const style = getComputedStyle(el)
@@ -33,20 +74,27 @@ const cutTexts = (page: Page): Promise<string[]> =>
             const ink = range.getBoundingClientRect()
             return (
               (boxed && el.scrollWidth > el.clientWidth + 1) ||
-              (boxed && el.scrollHeight > el.clientHeight + slack) ||
+              // A line past its floor wraps below its box, as in the PDF: what it must not do is reach another text.
+              (boxed &&
+                el.dataset['fitWrapped'] === undefined &&
+                el.scrollHeight > el.clientHeight + slack) ||
               ink.left < sheet.left - 1 ||
               ink.right > sheet.right + 1 ||
               ink.bottom > sheet.bottom + 1
             )
           })
-          .map((el) => `${face.dataset['kind']}: ${el.textContent!.trim().slice(0, 40)}`)
+          .map(report)
+        return [...cut, ...outOfFrame, ...overlaps]
       },
     ),
   )
 
-test('the book preview cuts no text in any of its styles', async ({ app, surfaces }, testInfo) => {
+test('the book preview cuts and overprints no text in any of its styles', async ({
+  app,
+  surfaces,
+}, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', 'a measure of layout, run once')
-  test.setTimeout(180_000)
+  test.setTimeout(300_000)
   const { host } = surfaces
   const event = await app.seedEvent({ slug: 'livre-textes', name: 'Camille & Sacha' })
   const owner = await sessionOn(app.baseUrl)
@@ -56,12 +104,15 @@ test('the book preview cuts no text in any of its styles', async ({ app, surface
   await app.createMission(event.slug, { prompt: PROMPT, scope: 'guest' })
   const missions = await owner.get(`/api/events/${event.slug}/missions`)
   const missionId = (missions.body['items'] as { id: string }[])[0]!.id
-  const guest = await aGuestOf(app, event.joinCode)
-  for (let i = 0; i < 8; i += 1) {
+  const guest = await sessionOn(app.baseUrl)
+  const joined = await guest.post('/api/join', { joinCode: event.joinCode, displayName: NAME })
+  expect(succeeded(joined)).toBe(true)
+  // Enough for a mission sheet and for pages of small prints, where the lines are narrowest.
+  for (let i = 0; i < 24; i += 1) {
     const bytes = await bytesOfFile(await aPhoto(`textes-${i}`, i % 3 === 0 ? 900 : 1200, 900))
     const sent = await uploadPhoto(guest, event.slug, bytes, `p${i}.jpg`, {
       caption: LONG,
-      ...(i % 2 === 0 ? { missionId } : {}),
+      ...(i % 3 !== 2 ? { missionId } : {}),
     })
     expect(sent.status).toBe(201)
   }
@@ -82,7 +133,7 @@ test('the book preview cuts no text in any of its styles', async ({ app, surface
     for (let i = 0; i < spreads; i += 1) {
       await expect(host.locator('[data-spread]')).toHaveAttribute('data-spread', String(i))
       // The fit runs after the render and again when a face arrives: ask until it has settled.
-      await expect.poll(() => cutTexts(host), { message: `${style}, spread ${i}` }).toEqual([])
+      await expect.poll(() => badTexts(host), { message: `${style}, spread ${i}` }).toEqual([])
       await host.keyboard.press('ArrowRight')
     }
   }

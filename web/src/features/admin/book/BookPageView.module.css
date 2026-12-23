@@ -295,13 +295,14 @@ p.authors {
   background: var(--surface-dim);
 }
 
-/* The lines of the white band: `--top` points above the frame's foot, `--line` points high (`polaroidBandLines`). */
+/* The lines of the white band: `--top` points above the frame's foot, `--line` points high (`polaroidBandLines`).
+   Their box is measured in the face's own point, not in `--pt`: shrinking the text must not shrink the box it fits. */
 .polaroidCaption,
 .polaroidMission {
   position: absolute;
   inset-inline: calc(var(--pad) * 1%);
-  inset-block-end: calc(var(--top) * var(--pt));
-  block-size: calc(var(--line) * var(--pt));
+  inset-block-end: calc(var(--top) * 100cqw / 595.28);
+  block-size: calc(var(--line) * 100cqw / 595.28);
   display: flex;
   align-items: center;
   justify-content: center;
