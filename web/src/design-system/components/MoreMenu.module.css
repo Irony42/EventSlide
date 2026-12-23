@@ -1,40 +1,30 @@
 .root {
-  position: relative;
   flex: none;
 }
 
-.toggle {
-  min-width: var(--touch-min);
-  min-height: var(--touch-min);
+/* Over the button's own ghost look: an edge while the list is open. */
+.root .toggle {
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  cursor: pointer;
 }
 
-.toggle:hover,
-.toggle[aria-expanded='true'] {
+.root .toggle:hover:not(:disabled),
+.root .toggle[aria-expanded='true'] {
   border-color: var(--border-subtle);
-  color: var(--text-primary);
 }
 
-.toggle:focus-visible,
-.item:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.root .dots {
+  min-width: var(--touch-min);
 }
 
-/* Over the rows below, against the right edge of its button so it never leaves a phone. */
+/* Against the window, where the component puts it: no scrolling ancestor clips it. */
 .list {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: 100%;
-  inset-inline-end: 0;
+  position: fixed;
+  z-index: var(--z-nav);
+  inset: auto;
   margin: 0;
   padding: var(--space-1);
   list-style: none;
+  color: var(--text-primary);
   background: var(--surface-overlay);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -46,6 +36,7 @@
 }
 
 .item {
+  inline-size: 100%;
   min-height: var(--touch-min);
   padding-inline: var(--space-3);
   border: none;
@@ -53,10 +44,17 @@
   background: none;
   color: var(--text-primary);
   font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.item:hover {
+.item:hover:not(:disabled) {
   background: var(--surface-raised);
+}
+
+.item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
