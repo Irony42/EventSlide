@@ -32,7 +32,7 @@ export const nl: UiText = {
   join: {
     title: 'Deelnemen aan het feest',
     codeLabel: 'Feestcode',
-    codeHint: 'Zes tekens, te vinden op het kaartje of bij de QR-code.',
+    codeHint: 'De code op het kaartje of op het scherm.',
     nameLabel: 'Je voornaam',
     nameHint: 'Je naam staat onder je foto’s. Je mag dit veld ook leeg laten.',
     submit: 'Deelnemen',

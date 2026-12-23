@@ -36,7 +36,7 @@ export const en: UiText = {
   join: {
     title: 'Join the event',
     codeLabel: 'Event code',
-    codeHint: 'Six characters, printed on the card or the QR code.',
+    codeHint: 'The code printed on the card or shown on the screen.',
     nameLabel: 'Your first name',
     nameHint: 'It will appear under your photos. You can leave it empty.',
     submit: 'Join',

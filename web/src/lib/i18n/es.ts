@@ -44,7 +44,7 @@ export const es: UiText = {
   join: {
     title: 'Únase a la fiesta',
     codeLabel: 'Código de la fiesta',
-    codeHint: 'Seis caracteres, indicados en la tarjeta o en el código QR.',
+    codeHint: 'El código indicado en la tarjeta o en la pantalla.',
     nameLabel: 'Su nombre',
     nameHint: 'Aparecerá debajo de sus fotos. Puede dejarlo en blanco.',
     submit: 'Unirse',

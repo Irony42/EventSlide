@@ -37,7 +37,7 @@ export const de: UiText = {
   join: {
     title: 'Der Feier beitreten',
     codeLabel: 'Code der Feier',
-    codeHint: 'Sechs Zeichen, sie stehen auf der Karte oder beim QR-Code.',
+    codeHint: 'Der Code, der auf der Karte oder auf dem Bildschirm steht.',
     nameLabel: 'Ihr Vorname',
     nameHint: 'Er erscheint unter Ihren Fotos. Sie können das Feld auch leer lassen.',
     submit: 'Beitreten',

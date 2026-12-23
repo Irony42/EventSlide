@@ -96,7 +96,7 @@ export const fr = {
   join: {
     title: 'Rejoindre la soirée',
     codeLabel: 'Code de la soirée',
-    codeHint: 'Six caractères, indiqués sur le carton ou le QR code.',
+    codeHint: 'Le code indiqué sur le carton ou à l’écran.',
     nameLabel: 'Votre prénom',
     nameHint: 'Il apparaîtra sous vos photos. Vous pouvez le laisser vide.',
     submit: 'Rejoindre',

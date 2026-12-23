@@ -47,7 +47,7 @@ export const it: UiText = {
   join: {
     title: 'Entri nella serata',
     codeLabel: 'Codice della serata',
-    codeHint: 'Sei caratteri, indicati sul cartoncino o sul codice QR.',
+    codeHint: 'Il codice indicato sul cartoncino o sullo schermo.',
     nameLabel: 'Il suo nome',
     nameHint: 'Apparirà sotto le sue foto. Può lasciarlo vuoto.',
     submit: 'Entra',
