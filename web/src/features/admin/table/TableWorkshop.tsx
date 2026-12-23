@@ -24,6 +24,7 @@ import {
   type TableScreenObject,
 } from '../../../lib/print/tableDesigns'
 import { translationsFor } from '../../../lib/i18n/localeTables'
+import { useLocaleStatus } from '../../../lib/i18n/useLocaleStatus'
 import { useApi } from '../../../lib/useApi'
 import { useEvent } from '../hooks/useEventData'
 import { useRevalidateWhenVisible } from '../hooks/useRevalidateWhenVisible'
@@ -237,6 +238,11 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const tableText = preferences.table ?? ''
 
   const language = preferences.language ?? parseLocale(event?.settings.wallLanguage) ?? 'fr'
+  // The words this screen writes itself on the paper. French until the print language's table is in
+  // memory; `useLocaleStatus` renders again when it is, and `printKit` is then another object: what
+  // is computed from it depends on it, never on `language`, which does not change when the table lands.
+  useLocaleStatus(language)
+  const printKit = translationsFor(language).printKit
   const eventHue = event?.settings.theme.accentHue ?? 305
   const eventColour = `oklch(58% 0.14 ${eventHue})`
   const designColour = TABLE_COLLECTION_COLOURS[collection]
@@ -255,9 +261,9 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     (table: string): string | null => {
       const text = table.trim()
       if (text === '') return null
-      return /^\d{1,2}$/.test(text) ? translationsFor(language).printKit.table(text) : text
+      return /^\d{1,2}$/.test(text) ? printKit.table(text) : text
     },
-    [language],
+    [printKit],
   )
 
   const everyone = useMemo(
@@ -279,10 +285,10 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const exampleSeat = people.length === 0 && replies !== null && data.replies.error === null
   const screenPeople = useMemo((): readonly TablePerson[] => {
     if (!exampleSeat) return people
-    const { first, last } = translationsFor(language).printKit.tableKit.examplePerson
+    const { first, last } = printKit.tableKit.examplePerson
     const name = settings.nameForm === 'full' ? `${first} ${last}` : first
     return [{ key: 'example', name, first, meal: null, table: tableText, ofGuest: null }]
-  }, [exampleSeat, people, language, settings.nameForm, tableText])
+  }, [exampleSeat, people, printKit, settings.nameForm, tableText])
 
   const exampleOnly = missionPrompts.length === 0
   const courses = useMemo(() => (savedMenu === null ? [] : savedMenu.courses), [savedMenu])
@@ -298,18 +304,14 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     people: who,
   })
   const screenContent = useMemo(
-    () =>
-      content(
-        exampleOnly ? [translationsFor(language).printKit.tableKit.exampleMission] : missionPrompts,
-        screenPeople,
-      ),
+    () => content(exampleOnly ? [printKit.tableKit.exampleMission] : missionPrompts, screenPeople),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [eventName, tableText, missionPrompts, courses, screenPeople, exampleOnly, language],
+    [eventName, tableText, missionPrompts, courses, screenPeople, exampleOnly, printKit],
   )
   const printContent = useMemo(
     () => content(missionPrompts),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [eventName, tableText, missionPrompts, courses, people],
+    [eventName, tableText, missionPrompts, courses, people, printKit],
   )
 
   const counts = { missions: missionPrompts.length, people: people.length, defisFormat }

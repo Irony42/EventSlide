@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
-import { useRef } from 'react'
+import { act, render } from '@testing-library/react'
+import { useRef, useState } from 'react'
 import { useFitText } from './useFitText'
 
 /**
@@ -70,7 +70,17 @@ const laidOut = (
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(document, 'fonts')
+})
+
+/** jsdom has no `document.fonts`: this one says when a face has arrived, as a browser does. */
+const fakeFonts = () => {
+  const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() })
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
+  return { arrive: () => fonts.dispatchEvent(new Event('loadingdone')) }
+}
 
 describe('useFitText', () => {
   it('shrinks a text until it fits its box, and writes the size in cqw of the card', () => {
@@ -224,5 +234,49 @@ describe('useFitText', () => {
     // 3 lines must fit 60 px: at most 20 px = 10 cqw of 200 px (7.07 cqw if 283 were the width).
     expect(written * 2 * 3).toBeLessThanOrEqual(60 + 1)
     expect(written).toBeGreaterThan(8)
+  })
+
+  it('fits the texts that arrive after it ran: a print language whose table was still on its way', async () => {
+    laidOut(() => 3)
+    let show = () => {}
+    // Holds its text back and shows it by its own state, as `LocaleOverride` does: the hook's owner
+    // does not render again, and its key does not change.
+    function Late() {
+      const [shown, setShown] = useState(false)
+      show = () => setShown(true)
+      return shown ? <h2 data-fit>Anniversaire surprise des quarante ans</h2> : null
+    }
+    function LateCard() {
+      const root = useRef<HTMLDivElement>(null)
+      useFitText(root, 'same key')
+      return (
+        <div ref={root}>
+          <article data-print-card="essentiel">
+            <Late />
+          </article>
+        </div>
+      )
+    }
+    const { container } = render(<LateCard />)
+
+    await act(async () => show())
+
+    expect((container.querySelector('h2') as HTMLElement).style.fontSize).toMatch(/cqw$/)
+  })
+
+  it('measures again when a web font arrives after the first measure, made with a fallback face', async () => {
+    const fonts = fakeFonts()
+    // The fallback face is wide: three lines. The real one fits on one.
+    laidOut(() => 3)
+    const { container } = render(<Card text="Treuekarte" />)
+    const title = container.querySelector('h2') as HTMLElement
+    await act(async () => {})
+    expect(title.style.fontSize).toMatch(/cqw$/)
+
+    vi.restoreAllMocks()
+    laidOut(() => 1)
+    fonts.arrive()
+
+    expect(title.style.fontSize).toBe('')
   })
 })

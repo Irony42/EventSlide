@@ -26,8 +26,15 @@ const MAX_TOLERANCE_PX = 1.5
  * card's width is its layout width (`offsetWidth`): `getBoundingClientRect` of a card turned by
  * `rotate(90deg)` (the tent, spec 46 §8.1) is its height, and every `cqw` would be about 1.41 off.
  *
- * Measured, so it does nothing where nothing is laid out (jsdom), and runs again when the fonts
- * arrive (a fallback face measures differently) and when the sheet is resized.
+ * Measured, so it does nothing where nothing is laid out (jsdom), and runs again:
+ *
+ * - when `key` changes, and when the sheet is resized;
+ * - when texts are added to it. `LocaleOverride` draws nothing until its language's table is here and
+ *   then renders by its own state, so on a German card in a French console the texts come after this
+ *   ran, with the same key, and in a sheet of fixed size no resize tells of them;
+ * - when fonts arrive, each time (`loadingdone`): a fallback face measures differently, and a browser
+ *   asks for a face only once a text wears it. `document.fonts.ready` alone is not enough: read
+ *   before the texts exist, it is already resolved and says nothing of the faces they will load.
  */
 export function useFitText(root: RefObject<HTMLElement | null>, key: string): void {
   useLayoutEffect(() => {
@@ -39,10 +46,16 @@ export function useFitText(root: RefObject<HTMLElement | null>, key: string): vo
     void document.fonts?.ready.then(() => {
       if (!cancelled) run()
     })
+    document.fonts?.addEventListener('loadingdone', run)
+    // The fit writes styles and data attributes, never nodes: it cannot call itself back.
+    const added = new MutationObserver(run)
+    added.observe(element, { childList: true, subtree: true })
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(run)
     observer?.observe(element)
     return () => {
       cancelled = true
+      document.fonts?.removeEventListener('loadingdone', run)
+      added.disconnect()
       observer?.disconnect()
     }
   }, [root, key])
