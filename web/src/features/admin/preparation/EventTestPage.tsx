@@ -72,8 +72,11 @@ export function EventTestPage() {
         ) : null
       ) : rehearsal.ended === null ? (
         <>
-          {event.status === 'live' && event.settings.moderation === 'auto' ? (
-            // The doors are open and nothing holds the photograph back: say it before the host starts.
+          {event.status === 'live' &&
+          event.settings.moderation === 'auto' &&
+          (data.test.state === 'none' || data.test.state === 'waiting') ? (
+            // The doors are open and nothing holds the photograph back: say it before the host starts,
+            // and no longer once the photograph has arrived (spec 54, 1.3).
             <Notice tone="warning" variant="boxed" role="status">
               {t.preparation.test.liveAutoWarning}
             </Notice>
@@ -152,9 +155,14 @@ function Steps({
   if (data === null) return null
 
   const testState = data.test.state
-  const wallSeen = data.items.some(
-    (item) => item.key === 'rehearsal' && item.wallSeenAt !== undefined && item.wallSeenAt !== null,
-  )
+  // A wall that has shown the test photograph has been seen, even if it was closed before the server
+  // recorded it (spec 54, 1.4). The recorded fact itself is untouched (ADR 0022).
+  const wallSeen =
+    testState === 'onWall' ||
+    data.items.some(
+      (item) =>
+        item.key === 'rehearsal' && item.wallSeenAt !== undefined && item.wallSeenAt !== null,
+    )
   const wallUrl = `${window.location.origin}/e/${slug}/display`
   const running = testState !== 'none'
   const sent = testState !== 'none' && testState !== 'waiting'
@@ -230,7 +238,8 @@ function Steps({
 
         <Step index={2} title={t.preparation.test.sendTitle} done={sent}>
           {session === null ? (
-            running ? (
+            // Only while the photograph is still to come: once it is in, nobody needs the link.
+            testState === 'waiting' ? (
               <Notice tone="warning" variant="boxed">
                 {t.preparation.test.linkLost}
               </Notice>

@@ -1,0 +1,10 @@
+.lead {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* A thumb's target (44px) that costs the line nothing: the padding of an inline box is pressed, not laid
+   out. The phone's card, its caption and its author have to fit under this sentence. */
+.link {
+  padding: var(--space-3) var(--space-1);
+}

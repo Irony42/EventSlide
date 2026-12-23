@@ -91,7 +91,7 @@ export function EventAlbumSection() {
             </DownloadTile>
           </TileGroup>
           <StorageMeter usedBytes={event.usedBytes} quotaBytes={event.quotaBytes} />
-          {event.liveWindowEnd === undefined ? null : (
+          {event.liveWindowEnd === undefined || event.status !== 'live' ? null : (
             <p className={styles['note']}>
               {t.clientSpace.liveWindowEnd(
                 formatDateTime(event.liveWindowEnd, locale) ?? event.liveWindowEnd,
