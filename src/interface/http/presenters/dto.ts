@@ -3219,6 +3219,8 @@ export interface PreparationItemDto {
   readonly wallSeenAt?: string | null
   /** `invitations` only: when the host agreed "Pas d'invitation", whether or not the invitation is on. */
   readonly declinedAt?: string | null
+  /** `appearance` and `moderation`: present when the model chosen at the creation settled the line. */
+  readonly byTemplate?: true
 }
 
 export type PreparationGroupKey = 'essentials' | 'invite' | 'dayOf'

@@ -78,6 +78,7 @@ export const makeGetPreparation =
         startsAt: event.startsAt,
         scheduledOpenAt: event.scheduledOpenAt,
         invitationStartsAt: invite?.content.startsAt ?? null,
+        createdAt: event.createdAt,
         now: clock.now(),
         moderation: event.settings.moderation,
         theme: event.settings.theme,
