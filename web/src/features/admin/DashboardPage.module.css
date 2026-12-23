@@ -111,3 +111,19 @@
   line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
+
+/* What is put away, under what is not (spec 54, 5.3). */
+.archived {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.archived > .list {
+  align-self: stretch;
+}
+
+.archived > .list[hidden] {
+  display: none;
+}
