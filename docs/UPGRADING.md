@@ -1648,3 +1648,29 @@ DELETE FROM album_books WHERE from_draft_revision IS NOT NULL;
 
 then delete their PDF files from `<MEDIA_ROOT>/.books/` (`<event id>.pdf`, and the two printer files if any). The host asks for an
 automatic book again afterwards.
+
+## Upgrading to 3.28
+
+3.28.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **one migration**, 062 (`one_evening_date`), at start-up, and adds no setting. Back up before upgrading, as for
+any release.
+
+### One date per event
+
+The event and its invitation each had their own date; there is now one, the event's. The migration:
+
+- adds `ends_at`, `time_zone`, `start_time_known` and `date_saved_at` to `events`;
+- copies onto the event the start, end and zone of an invitation that had them. **Where the two dates differed, the
+  invitation's wins**: it is the one the guests were told;
+- **removes the `starts_at`, `ends_at` and `time_zone` columns of `guest_invites`**, and the index on the first;
+- sends no mail and erases nothing. Guest replies of an event whose invitation had no date of its own are kept for 60
+  days from the upgrade at least, so that a date already past does not erase them at the first sweep.
+
+Anything of yours that reads those three columns (a report, a script) has to read them from `events`. An event that had
+a date but none on its invitation is read in `Europe/Paris`, and its start names no hour until the host saves one.
+
+### Going back
+
+The old build refuses a database that has 062 applied ("downgrading is not supported"), and removed columns do not come
+back by themselves: **the only way back is the archive taken before the upgrade** ([Going back](#going-back)).
+Restoring it loses everything done since: events, photos, replies, settings and the dates saved on the new screen.

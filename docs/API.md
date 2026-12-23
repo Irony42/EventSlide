@@ -4136,6 +4136,8 @@ used to say `owner` for every host route; a client that read it now gets `cohost
 | `GET`    | `/api/events/:slug`                           | moderator | 200 | Full event including settings                   |
 | `PATCH`  | `/api/events/:slug`                           | owner     | 200 | Rename; answers the full event                  |
 | `PATCH`  | `/api/events/:slug/settings`                  | owner     | 200 | Settings; answers the full event                |
+| `PATCH`  | `/api/events/:slug/date`                      | owner     | 200 | The event's one date; answers the full event    |
+| `GET`    | `/api/events/:slug/date/notice`               | owner     | 200 | Who another date would mail                     |
 | `PUT`    | `/api/events/:slug/venue-photo`               | owner     | 200 | Own venue photograph; answers the full event    |
 | `DELETE` | `/api/events/:slug/venue-photo`               | owner     | 200 | Back to the bundled one; answers the full event |
 | `PUT`    | `/api/events/:slug/logo`                      | owner     | 200 | Own logo; answers the full event                |
@@ -4307,6 +4309,10 @@ previews with — a second implementation in the client is how "the slug I saw i
 slug I got" happens. `startsAt` is an ISO-8601 string or `null`; `quotaBytes` is a
 positive integer or `null`, and `null` or absent takes the configured default. **201**
 with the full event including its join code.
+
+Two optional fields go with `startsAt` (spec 54). `startTimeKnown` is a boolean, **absent meaning `false`**: only the day is
+kept, stored at noon where the party is. `timeZone` is the venue's `UTC` or `Area/Location` IANA identifier
+(`400 guestInvite.badTimeZone`), absent meaning `Europe/Paris`.
 
 An explicit `quotaBytes` is bounded by `MAX_EVENT_QUOTA_BYTES` (roadmap §10.5 / G3-02),
 the box-wide ceiling nobody's request may cross: above it, refused with
@@ -4487,7 +4493,8 @@ from the source's instead of a template's.
 }
 ```
 
-Only `name` is required; `slug` and `startsAt` mean what they mean on create. Anything else is **400 `request.invalid`**
+Only `name` is required; `slug`, `startsAt` and `startTimeKnown` mean what they mean on create, and `timeZone` absent takes
+the source's. Anything else is **400 `request.invalid`**
 (the body is strict: no `template`, `ambiance`, `clientId` or language, the copy takes the source's). **201** answers the new event as
 create does, with `role: "owner"`.
 
@@ -4506,6 +4513,37 @@ client (as any write), `409 client.ceilingReached`, `409 event.slugUnavailable`,
 the copy of a file or of a row failed: whatever was made is then removed (the event row and its media directory) and nothing
 is left, but the attempt has spent one creation of the hour. The removal is best effort: if it fails too (it is
 logged), a half-copied draft stays in the host's list and can be deleted like any event.
+
+### `PATCH /api/events/:slug/date` — the event's date (spec 54)
+
+**`owner`** or co-host (`manageEvent`), CSRF, strict body, **all four keys required**:
+
+```json
+{
+  "startsAt": "2027-06-12T18:00:00+02:00",
+  "startTimeKnown": true,
+  "timeZone": "Europe/Paris",
+  "endsAt": null
+}
+```
+
+`200` answers the full event. `startsAt: null` removes the date. With `startTimeKnown: false` only the day of `startsAt` in
+`timeZone` is kept (stored at noon there) and there is no end. The end is taken as written.
+
+**Errors**: `400 guestInvite.startsAtInvalid` / `endsAtInvalid` (ISO 8601 **with** an offset, years 2000 to 2100),
+`guestInvite.badTimeZone`, `guestInvite.timeZoneRequired` (a start needs a zone), `guestInvite.endNeedsStart`,
+`event.endNeedsTime` (an end needs a known hour), `guestInvite.endBeforeStart`, `guestInvite.tooLong` (7 days),
+`guestInvite.needsDate` (an invitation that is switched on cannot lose its date), `409 event.immutable` (archived),
+`403 client.suspended`, `404 event.notFound`.
+
+A save that changes nothing writes and audits nothing. Otherwise: audit `event.dateSaved` (no content), the invitation's
+change tracking (spec 45: guests who replied are told of another day or hour; **removing only the hour tells nobody**), and
+the signal `event.settingsChanged`. Nothing else moves: the scheduled opening, the reveal and the reply deadline stay.
+Guest replies and households are kept at least 60 days after the date was last saved.
+
+`GET /api/events/:slug/date/notice` (same roles, `no-store`) answers `{ "willMail": 12, "reason": null }`: how many guests
+saving another date would mail, or `0` and why: `noRelay`, `inviteOff`, `cancelled`, `mailsOff`, `noAddress`, `capReached`
+(three per event already sent). Never an address.
 
 ### `GET /api/events/:slug` — the event
 
@@ -4554,6 +4592,9 @@ The shape every route in the table that answers `200` returns.
     "wallLanguage": "fr"
   },
   "startsAt": null,
+  "endsAt": null,
+  "timeZone": null,
+  "startTimeKnown": false,
   "closedAt": null,
   "scheduledOpenAt": null,
   "scheduledCloseAt": null,
@@ -4580,12 +4621,12 @@ decision are `pendingCount`, which stay hidden after the reveal. Every answer th
 `publishedCount` is the photographs a shared gallery shows (status `published`, not taken down, no rehearsal photo): `photoCount`
 also counts the pending, rejected and hidden ones. The console's "send the album" card reads it.
 
-`startsAt` and `scheduledOpenAt` are **not** the same field and neither is derived from
-the other. `startsAt` is the printed start of the party, set when the event is created,
-shown on the dashboard, and read by no rule. `scheduledOpenAt` and `scheduledCloseAt`
-are the automatic lifecycle: the server opens and closes the event when they pass. An
-event with a `startsAt` and no `scheduledOpenAt` opens when the host presses the button,
-which is what every event created before this field existed still does.
+**One date per event** (spec 54): `startsAt`, `endsAt`, `timeZone` and `startTimeKnown`, saved by
+`PATCH /api/events/:slug/date` and read by the dashboard, the wall, the invitation and its mails. Every day is the day **in
+`timeZone`**, never the reader's; wherever another answer carries `startsAt` (the list, the wall, the gallery, the public
+page), `timeZone` comes beside it (`Europe/Paris` when none is stored). With `startTimeKnown: false`, `startsAt` only names
+the day: show no hour. `scheduledOpenAt` and `scheduledCloseAt` are the automatic lifecycle, a separate thing that does not
+follow the date: an event with a `startsAt` and no `scheduledOpenAt` opens when the host presses the button.
 
 `joinUrl` is built server-side from `PUBLIC_URL` so the QR code and the printed card
 cannot disagree — 1.0's central defect was exactly two client-side spellings of one link.
@@ -5698,7 +5739,7 @@ a `group` (`essentials`, `invite`, `dayOf`):
 
 | `key`         | `group`      | ticked when                                                                                                                                                                      | optional |
 | ------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `schedule`    | `essentials` | the event has a start (`startsAt`); `doneAt` is `null`                                                                                                                           | no       |
+| `schedule`    | `essentials` | the event has a date (`startsAt`); `doneAt` is `null`                                                                                                                            | no       |
 | `appearance`  | `essentials` | the host's agreement, or a theme or logo that differs from the default                                                                                                           | no       |
 | `moderation`  | `essentials` | the host's agreement, saving `moderation` or `reveal`, or choosing a model at the creation                                                                                       | no       |
 | `invitations` | `invite`     | the invitation is switched on (`doneAt` `null`), or the agreement "Pas d'invitation" (`doneAt` is its date)                                                                      | no       |
@@ -5773,19 +5814,21 @@ Every route answers `200 { "guestInvite": { … } }`:
     "defaultTitle": "Camille & Sacha", "defaultStartsAt": null } }
 ```
 
-Before anything is written, `GET` answers `configured: false`, `enabled: false`, `url: null`, every content field `null` and `language` the event's wall language; `defaultTitle` (the event's name) and `defaultStartsAt` (its `startsAt`) are what a form starts from. `url` is the absolute link (`PUBLIC_URL` + `/i/` + token) as soon as a row exists, switched on or not.
+The answer also carries `startTimeKnown`. `startsAt`, `endsAt`, `timeZone` and `startTimeKnown` are **the event's date** (spec 54),
+read here and saved by `PATCH /api/events/:slug/date`, row or no row. The public page's `when` carries `startTimeKnown` too.
 
-`PUT` takes a strict body, every field optional: `{ title, startsAt, endsAt, timeZone, venueName, address, message }` (strings or `null`) and `language`. **An absent field is left as it was, `null` clears it.** The switch and the token are never changed by a save. The first save creates the row **switched off**. **A save that changes nothing writes nothing**: no row, no new `updatedAt`, no audit line (an empty `PUT` before anything was written answers what `GET` does). The text is written on its own, so a save never puts back an older switch or token over what changed since it was read. Every bound is the domain's and answers its own `400` with the limits:
+Before anything is written, `GET` answers `configured: false`, `enabled: false`, `url: null`, every content field `null` (the date ones are the event's) and `language` the event's wall language; `defaultTitle` (the event's name) and `defaultStartsAt` (its `startsAt`) are what a form starts from. `url` is the absolute link (`PUBLIC_URL` + `/i/` + token) as soon as a row exists, switched on or not.
+
+`PUT` takes a strict body, every field optional: `{ title, venueName, address, message }` (strings or `null`) and `language`. **An absent field is left as it was, `null` clears it.** The switch and the token are never changed by a save. The first save creates the row **switched off**. **A save that changes nothing writes nothing**: no row, no new `updatedAt`, no audit line (an empty `PUT` before anything was written answers what `GET` does). The text is written on its own, so a save never puts back an older switch or token over what changed since it was read. Every bound is the domain's and answers its own `400` with the limits:
 
 - `title`: one line, 80 characters (empty: the event's name is shown); `venueName`: one line, 80; `address`: 160 characters, 2 lines; `message`: 500 characters, 8 lines. Plain text: control and invisible characters are removed, a link stays text. `guestInvite.{title,venue,address,message}{Invalid,TooLong,TooManyLines}`.
-- `startsAt` and `endsAt`: ISO 8601 **with** an offset (`Z` or `+02:00`; a local time without one, a date that does not exist such as 31 February or hour 24, or a year outside 2000 to 2100 is `guestInvite.startsAtInvalid` / `endsAtInvalid`). The end is after the start (`guestInvite.endBeforeStart`), within 7 days of it (`guestInvite.tooLong`), and needs a start (`guestInvite.endNeedsStart`).
-- `timeZone`: `UTC` or an `Area/Location` IANA identifier the platform knows, stored in its canonical spelling (`europe/paris` is kept as `Europe/Paris`); an offset (`+02:00`) or an abbreviation (`EST`, `GMT`) is `guestInvite.badTimeZone`; **required with a start** (`guestInvite.timeZoneRequired`). It is the zone the hour is read in, whoever opens the page.
+- `startsAt`, `endsAt`, `timeZone`: **not written here** (spec 54). A tab opened before the change still sends them: equal to the event's date to the minute, they are ignored; different, `409 guestInvite.dateBelongsToEvent` and **nothing** is written.
 - `language`: one of `fr`, `de`, `en`, `es`, `it`, `nl`, `pt` (`guestInvite.languageInvalid`); the first save without one takes the event's wall language. It sets the fixed labels of the page, card, image and e-mail, never the host's text.
 - `practicalInfo` (spec 33): the whole list, 0 to 6 blocks `{ kind, title?, text, url? }` in the host's order (`[]` clears it; the body takes at most 20 entries before the domain judges them). A kind appears once, except `other`; `other` needs a `title` (one line, 1 to 40 characters, `guestInvite.practicalTitleInvalid`) and the other kinds take none; `text` is 1 to 300 characters on at most 4 lines (`guestInvite.practicalTextInvalid`); `url` is empty, `null`, or an `https://` address of at most 300 characters with a host name ending in a letters-only top-level domain, no IP address and no credentials (`guestInvite.practicalUrlInvalid`). Anything else (more than six, a kind twice, an unknown kind or key) is `guestInvite.practicalInfoInvalid` (`details.max` 6).
 - `guestMails` (spec 45): a boolean, the switch for the mails to guests on this invitation (on by default). A body that holds only `guestMails` changes nothing else, writes no invitation text and is audited once per real change (`event.guestMailsSwitched`).
 - `addressAfterReply` (spec 33): a boolean (`guestInvite.addressAfterReplyInvalid`), off by default. It keeps the address off the public page while a guest may still answer; the e-mail, the printed card and the share text are the host's to send and are not changed by it.
 
-**An invitation that is switched on cannot lose its start** (`400 guestInvite.needsDate`: switch it off first). `POST …/enable` ("Activer l'invitation") needs a start (`400 guestInvite.needsDate`, also when nothing was ever saved, and nothing is created); on one already on it is `200` with nothing written. `POST …/disable` keeps the text and the token (switching on again gives the **same link**); `404 guestInvite.notFound` before anything was saved. `POST …/rotate` ("Changer le lien") mints a new token: **the old link stops at once**, the switch and the text are untouched, and **the join code is not changed** (nor does changing the join code change this link); `404 guestInvite.notFound` before anything was saved. The three take an empty strict body.
+**An invitation that is switched on cannot lose its start** (`PATCH /date` answers `400 guestInvite.needsDate`: switch it off first). `POST …/enable` ("Activer l'invitation") needs the event to have a date (`400 guestInvite.needsDate`, and nothing is created), and creates the row if nothing was ever saved; on one already on it is `200` with nothing written. `POST …/disable` keeps the text and the token (switching on again gives the **same link**); `404 guestInvite.notFound` before anything was saved. `POST …/rotate` ("Changer le lien") mints a new token: **the old link stops at once**, the switch and the text are untouched, and **the join code is not changed** (nor does changing the join code change this link); `404 guestInvite.notFound` before anything was saved. The three take an empty strict body.
 
 **Cancelling the party (spec 45, PR 7).** `POST /api/events/:slug/guest-invite/cancel` and `…/restore` (owner or co-host, `manageEvent`, CSRF, empty strict body, `204`, `no-store`). Cancel sets the cancelled state **and closes the replies** (a closing the host had already made is kept) and queues the e-mail "the party is cancelled" to every yes, maybe and waitlist reply that gave an address; restore clears the state, **leaves the replies closed** and queues "the party is on after all" to the guests who got the cancellation (and settles the cancellation of those who did not). Cancelling what is cancelled, or restoring what is not, is `204` with no write, no audit line and no mail; `404 guestInvite.notFound` before anything was saved. `GET /api/events/:slug/guest-invite/cancellation` (owner or co-host, `no-store`) answers `200 { "cancelled": boolean, "cancellable": boolean, "willMail": number, "reason": string | null }`: the number of guests the next act writes to by e-mail (the cancellation's recipients, or, once cancelled, those who got it); a number, never an address, and `0` when the box would write to nobody, in which case `reason` says why (`noAddress`, `mailsOff`, `inviteOff`, `noRelay`, `noStart`, `begun` for a restoration once the party has started, `noneTold`, `unknown`). `cancellable` is `false` for a closed event, and cancelling one is `409 guestInvite.eventClosed` (restoring is allowed).
 
@@ -5891,7 +5934,7 @@ Writes are refused on an archived event (`409 guestInvite.eventArchived`) and fo
 
 `GET …/rsvps/export?view=all|caterer` (default `all`) sends the replies as a spreadsheet: `Content-Type: text/csv; charset=utf-8` with a byte-order mark, `Content-Disposition: attachment; filename="<slug>-reponses.csv"` (`<slug>-traiteur.csv` for `caterer`, the people who come and no word), `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`. The headers are in the invitation's language. `all` is one line per reply: name, answer, adults, children, **companions, menus**, diet, **one column per question of the form** (then one for each removed question that still holds answers, headed by the label of the most recently updated reply that answered it; a question removed and added again is a new question, with its own column), message, origin, change instant; `caterer` is **only the replies of those who come** (`yes`: never a `maybe`, a `no`, a waiting-list entry, a companion or a word): name, adults, children, menus, diet, where a reply's menus are written each once with how many when more than one (`Poisson ×2, Végé`, blank entries counted for nobody), then **a last line `Total`** adding up the adults, the children and the menus of those lines. The diet is health data: the file is the owner's, audited like the other (`event.rsvpsExported`, never its content). It goes through the concurrency bound the ZIP exports share (two at a time per account, `429 rate.limited` beyond, and four on the box, `503 service.notReady` beyond), and a `HEAD` is answered without a slot or an export. Any other query key is `400 request.invalid`.
 
-**A host's own add or edit is not news to them**: if they had nothing unseen before it, `unseen` stays at 0; unread replies from guests are never hidden by it. Reads and writes are refused for a suspended client (`403 client.suspended`); every write but `DELETE …/rsvps/:rsvpId` is refused on an archived event (`409 guestInvite.eventArchived`); a closed event may still be read, corrected and exported. A reply that disappears between the read and the write (a concurrent delete) is `404 rsvp.notFound` with no audit line and no signal. **Audit**: one line per act, `event.rsvpFormSaved`, `event.rsvpsClosed`, `event.rsvpsReopened`, `event.rsvpHostAdded`, `event.rsvpHostEdited`, `event.rsvpHostDeleted`, `event.rsvpsExported`: the event and the account, **never a name, a diet or a word**. Each change also publishes a content-free `{ "type": "rsvp.changed" }` signal on the **moderation** stream only (never the wall's). The retention sweep erases replies 30 days after the event closed or 60 days after the invitation's start, whichever comes first, **whatever the purge hold says** (they are names and diets, not an album). **Errors** — `401`, `403 auth.forbidden`, `403 client.suspended`, `404 event.notFound`, `404 rsvp.notFound`, `409 rsvp.inviteRequired`, `409 rsvp.tooMany`, `400 request.invalid`, and the `400 rsvp.*` codes above.
+**A host's own add or edit is not news to them**: if they had nothing unseen before it, `unseen` stays at 0; unread replies from guests are never hidden by it. Reads and writes are refused for a suspended client (`403 client.suspended`); every write but `DELETE …/rsvps/:rsvpId` is refused on an archived event (`409 guestInvite.eventArchived`); a closed event may still be read, corrected and exported. A reply that disappears between the read and the write (a concurrent delete) is `404 rsvp.notFound` with no audit line and no signal. **Audit**: one line per act, `event.rsvpFormSaved`, `event.rsvpsClosed`, `event.rsvpsReopened`, `event.rsvpHostAdded`, `event.rsvpHostEdited`, `event.rsvpHostDeleted`, `event.rsvpsExported`: the event and the account, **never a name, a diet or a word**. Each change also publishes a content-free `{ "type": "rsvp.changed" }` signal on the **moderation** stream only (never the wall's). The retention sweep erases replies 30 days after the event closed or 60 days after the party's start (or after the date was last saved, if later), whichever comes first, **whatever the purge hold says** (they are names and diets, not an album). **Errors** — `401`, `403 auth.forbidden`, `403 client.suspended`, `404 event.notFound`, `404 rsvp.notFound`, `409 rsvp.inviteRequired`, `409 rsvp.tooMany`, `400 request.invalid`, and the `400 rsvp.*` codes above.
 
 `GET /api/events/:slug` carries `unseenRsvps` (an integer) **in the owner's answer only**: the badge of the replies entry, counted for the caller's own account. It is absent for a moderator.
 
