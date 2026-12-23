@@ -118,7 +118,7 @@ export type BookEdit =
       readonly edits: Partial<BookEdits>
       /** The chapters as they were, when the operation changed one: a chapter that lost its last photograph is not in the plan any more. */
       readonly chapters?: readonly PlanChapter[] | undefined
-      /** The page that opens each chapter, when `edits` names chapters by their number: the numbers are those of then. */
+      /** The page that opened each chapter, when `edits` holds pages of text: they name their chapter by its number of then. */
       readonly openings?: readonly string[] | undefined
       /** What the operation added to and took from `removedPhotos`. */
       readonly removed: { readonly added: readonly PhotoId[]; readonly dropped: readonly PhotoId[] }
@@ -974,9 +974,8 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
     ...(sameJson(before.plan.chapters, after.plan.chapters)
       ? {}
       : { chapters: before.plan.chapters }),
-    ...('chapters' in patch || 'textPages' in patch
-      ? { openings: openingsOf(before.plan.pages) }
-      : {}),
+    // Not for the titles: they change with the openings themselves, which are then in the region.
+    ...('textPages' in patch ? { openings: openingsOf(before.plan.pages) } : {}),
     removed: {
       added: now.filter((id) => !was.includes(id)),
       dropped: was.filter((id) => !now.includes(id)),
@@ -984,51 +983,45 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
   }
 }
 
-/** Are `chapters` the ones the openings of `pages` name, all of them and in order? A book with no opening has one at most. */
-const areChaptersOf = (pages: readonly PlanPage[], chapters: readonly PlanChapter[]): boolean => {
-  const named = new Set(pages.flatMap((page) => page.chapter ?? []))
-  return (
-    chapters.every((chapter, position) => chapter.index === position) &&
-    (named.size === 0
-      ? chapters.length <= 1
-      : named.size === chapters.length && chapters.every((chapter) => named.has(chapter.index)))
-  )
+/**
+ * How many chapters `pages` open, or `null` when the openings are not those of one book: each chapter opens once, in order
+ * from the first, and the page of its title comes before its photograph. Pages kept from two moments of a draft can break
+ * this, when a guest emptied a chapter in between and the ones after it moved up.
+ */
+const openedChapters = (pages: readonly PlanPage[]): number | null => {
+  let opened = 0
+  let awaitsPhoto = false
+  for (const page of pages) {
+    if (page.chapter === undefined) continue
+    if (page.chapter !== opened) return null
+    awaitsPhoto = page.slots.length === 0
+    if (!awaitsPhoto) opened += 1
+  }
+  return awaitsPhoto ? null : opened
 }
 
+/** Are `chapters` those of a book that opens `opened` of them? A book with no opening has one at most. */
+const areChaptersOf = (opened: number, chapters: readonly PlanChapter[]): boolean =>
+  chapters.every((chapter, position) => chapter.index === position) &&
+  (opened === 0 ? chapters.length <= 1 : chapters.length === opened)
+
 /**
- * The entries of a `restore` that name chapters by their number, told in the numbers of `pages`. The words of a chapter that
- * is gone go with it, and a page of text of its own goes before the thanks, as in `repairDraft`.
+ * The pages of text a `restore` brings back, each in its own chapter: `openings` are the pages that opened the chapters when
+ * the entries were written, `pages` the book now. An entry of a chapter that is gone goes before the thanks, as in
+ * `repairDraft`.
  */
-const renumbered = (
-  edits: Partial<BookEdits>,
+const inOwnChapters = (
+  entries: BookEdits['textPages'],
   openings: readonly string[],
   pages: readonly PlanPage[],
-): Partial<BookEdits> => {
+): BookEdits['textPages'] => {
   const numbers = new Map<string | undefined, number | undefined>(
     pages.map((page) => [idOf(page), page.chapter]),
   )
-  const now = (chapter: number): number | undefined => numbers.get(openings[chapter])
-  return {
-    ...edits,
-    ...(edits.chapters === undefined
-      ? {}
-      : {
-          chapters: Object.fromEntries(
-            Object.entries(edits.chapters).flatMap(([chapter, words]) => {
-              const number = now(Number(chapter))
-              return number === undefined ? [] : [[number, words]]
-            }),
-          ),
-        }),
-    ...(edits.textPages === undefined
-      ? {}
-      : {
-          textPages: edits.textPages.map((entry) => ({
-            ...entry,
-            chapter: entry.chapter === null ? null : (now(entry.chapter) ?? null),
-          })),
-        }),
-  }
+  return entries.map((entry) => ({
+    ...entry,
+    chapter: entry.chapter === null ? null : (numbers.get(openings[entry.chapter]) ?? null),
+  }))
 }
 
 /** Where the crop of a photograph the host has not framed is centred (the renderer's own default). */
@@ -1271,15 +1264,15 @@ export const applyBookEdit = (
       const at = edit.after === null ? 0 : rest.findIndex((page) => idOf(page) === edit.after) + 1
       const merged = [...rest.slice(0, at), ...edit.pages, ...rest.slice(at)]
       if (!isBookOfTheAlbum(merged, facts)) return invalid('pages')
-      // The chapters may have moved since (a guest took the last photograph of one): the draft's own are kept then, and an
-      // opening that names none of them makes the undo of another book.
+      // The chapters may have moved since (a guest took the last photograph of one). The draft's own are kept when they are
+      // the ones the pages open; otherwise the pages brought back were numbered for another book.
+      const opened = openedChapters(merged)
+      if (opened === null) return conflict()
       const chapters =
-        edit.chapters !== undefined && areChaptersOf(merged, edit.chapters)
+        edit.chapters !== undefined && areChaptersOf(opened, edit.chapters)
           ? edit.chapters
           : draft.plan.chapters
-      if (merged.some((page) => page.chapter !== undefined && page.chapter >= chapters.length)) {
-        return conflict()
-      }
+      if (!areChaptersOf(opened, chapters)) return conflict()
       // A photograph the host removed since the operation stays removed: `repairDraft` takes it off the restored pages.
       const removedPhotos = [
         ...edits.removedPhotos.filter((id) => !edit.removed.added.includes(id)),
@@ -1290,9 +1283,10 @@ export const applyBookEdit = (
         plan: { ...draft.plan, chapters, pages: merged },
         edits: {
           ...edits,
-          ...(edit.openings === undefined
-            ? edit.edits
-            : renumbered(edit.edits, edit.openings, merged)),
+          ...edit.edits,
+          ...(edit.edits.textPages === undefined || edit.openings === undefined
+            ? {}
+            : { textPages: inOwnChapters(edit.edits.textPages, edit.openings, merged) }),
           removedPhotos,
         },
       })

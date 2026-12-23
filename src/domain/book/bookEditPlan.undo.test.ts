@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PhotoId } from '../shared/ids'
 import type { PlanChapter } from './bookChapters'
+import type { PlanPage } from './bookPlan'
 import { idOf, type BookDraft, type BookFacts } from './bookDraft'
 import { applyBookEdit, canonicalJson, repairDraft, type BookEdit } from './bookEditPlan'
 import { BOOK_STYLES } from './bookOptionsV2'
@@ -264,6 +265,10 @@ describe('restore: the chapters it carries', () => {
     if (!result.ok) throw new Error(result.error.code)
     return result.value.draft.plan.chapters
   }
+  const codeOf = (edit: BookEdit): string | undefined => {
+    const result = applyBookEdit(c.draft, edit, c.facts)
+    return result.ok ? undefined : result.error.code
+  }
   const renamed = chapters.map((chapter) => ({
     ...chapter,
     title: { ...chapter.title, continued: !chapter.title.continued },
@@ -283,19 +288,14 @@ describe('restore: the chapters it carries', () => {
     expect(after(restore(carried))).toEqual(chapters)
   })
 
-  it('keeps the ones of the draft when the openings skip one of those it carries', () => {
-    // The chapter in the middle loses its openings to the restore: the first and the last are left, 0 and 2.
-    const middle = c.draft.plan.pages.filter((page) => page.chapter === 1)
-    const at = c.draft.plan.pages.indexOf(middle[0]!)
-    const own = after(
-      restore(renamed.slice(0, -1), {
-        after: idOf(c.draft.plan.pages[at - 1]!),
-        replace: middle.map(idOf),
-      }),
-    )
-    expect(own.map((chapter) => chapter.title)).toEqual(
-      chapters.filter((chapter) => chapter.index !== 1).map((chapter) => chapter.title),
-    )
+  it.each([
+    ['skip a chapter', 1],
+    ['lose the last one', chapters.length - 1],
+  ])('answers a conflict when the openings %s and the chapters do not say so', (_name, gone) => {
+    const openings = c.draft.plan.pages.filter((page) => page.chapter === gone)
+    const at = c.draft.plan.pages.indexOf(openings[0]!)
+    const place = { after: idOf(c.draft.plan.pages[at - 1]!), replace: openings.map(idOf) }
+    expect(codeOf(restore(undefined, place))).toBe('book.draftConflict')
   })
 
   it('gives a book with no opening one chapter at most', () => {
@@ -313,9 +313,13 @@ describe('restore: the chapters it carries', () => {
       replace: [idOf(opening)],
       pages: [{ ...opening, chapter: chapters.length }],
     })
-    const result = applyBookEdit(c.draft, edit, c.facts)
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.error.code).toBe('book.draftConflict')
+    expect(codeOf(edit)).toBe('book.draftConflict')
+  })
+
+  it('answers a conflict when a chapter keeps the page of its title and loses its photograph', () => {
+    const [title, lead] = c.draft.plan.pages.filter((page) => page.chapter === chapters.length - 1)
+    const edit = restore(renamed.slice(0, -1), { after: idOf(title!), replace: [idOf(lead!)] })
+    expect(codeOf(edit)).toBe('book.draftConflict')
   })
 
   it('does not name a chapter after another when a guest emptied one since', () => {
@@ -330,6 +334,50 @@ describe('restore: the chapters it carries', () => {
 
     history.undo()
     expect(history.draft.plan.chapters.map((chapter) => chapter.title)).toEqual(titles)
+  })
+})
+
+describe('undoing on an opening after a guest emptied a chapter before it', () => {
+  /** The pages that open the chapters, each with its number. */
+  const openings = (draft: BookDraft): string[] =>
+    draft.plan.pages.flatMap((page) =>
+      page.chapter === undefined ? [] : [`${page.chapter} ${idOf(page)}`],
+    )
+
+  it.each([
+    [
+      'the photograph',
+      (lead: PlanPage): BookEdit => ({
+        op: 'removePhoto',
+        photoId: lead.slots[0]!.photoId,
+      }),
+    ],
+    [
+      'the template',
+      (lead: PlanPage): BookEdit => ({
+        op: 'setTemplate',
+        page: idOf(lead),
+        template: lead.template === 'full' ? 'single' : 'full',
+      }),
+    ],
+  ])('is a conflict, not a chapter cut in two: %s', (_name, gesture) => {
+    let tried = 0
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const c = draftCase(seed, BOOK_STYLES[seed % BOOK_STYLES.length]!)
+      for (let chapter = 1; chapter < c.draft.plan.chapters.length; chapter += 1) {
+        const [title, lead] = c.draft.plan.pages.filter((page) => page.chapter === chapter)
+        if (title === undefined || lead === undefined) continue
+        const done = applyBookEdit(c.draft, gesture(lead), c.facts)
+        if (!done.ok) continue
+        const facts = withoutPhotos(c.facts, photosOfChapter(done.value.draft, 0))
+        const draft = repairDraft(done.value.draft, facts)
+        const undone = applyBookEdit(draft, done.value.inverse, facts)
+        tried += 1
+        if (undone.ok) expect(openings(undone.value.draft)).toEqual(openings(draft))
+        else expect(undone.error.code).toBe('book.draftConflict')
+      }
+    }
+    expect(tried).toBeGreaterThan(10)
   })
 })
 
@@ -448,8 +496,8 @@ describe('undoing the words of a chapter after a guest emptied another', () => {
     expect(chapterOfText(history.draft)).toEqual({ gone: null, one: first, two: second })
   })
 
-  it('gives the titles back to their chapters when the undo brings another chapter back', () => {
-    // The host empties the chapter 2, undoes it, and redoes it once a guest emptied the chapter 0.
+  it('refuses to bring a chapter back with the titles of then, and leaves them all alone', () => {
+    // The host empties the chapter 2 and undoes it; the redo comes once a guest emptied the chapter 0.
     const history = new History(c.draft, c.facts)
     history.does(title(1, 'Le dîner'))
     history.does(title(3, 'La nuit'))
@@ -457,7 +505,7 @@ describe('undoing the words of a chapter after a guest emptied another', () => {
     history.undo()
     guestEmpties(history, 0)
 
-    history.redo()
+    expect(() => history.redo()).toThrow('book.draftConflict')
     expect(titles(history.draft)).toEqual({ [first]: 'Le dîner', [third]: 'La nuit' })
   })
 
