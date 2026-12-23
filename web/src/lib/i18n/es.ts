@@ -6344,19 +6344,19 @@ export const es: UiText = {
     captionFitOk: 'Cabe en la página',
     captionFitSmaller: 'Cabe, en letra más pequeña',
     captionFitOver: 'Demasiado largo',
-    captionOverHint: 'Acórtalo: el libro no se puede validar con un pie de foto que no cabe.',
+    captionOverHint: 'Acórtalo: el libro no se puede crear con un pie de foto que no cabe.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Pie de foto guardado.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un pie de foto es demasiado largo: acórtalo para validar el libro.',
-        other: `${t.number(count)} pies de foto son demasiado largos: acórtalos para validar el libro.`,
+        one: 'Un pie de foto es demasiado largo: acórtalo para crear el libro.',
+        other: `${t.number(count)} pies de foto son demasiado largos: acórtalos para crear el libro.`,
       }),
     captionSee: 'Ver el pie de foto',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un punto rojo impide validar: corrígelo primero.',
-        other: `${t.number(count)} puntos rojos impiden validar: corrígelos primero.`,
+        one: 'Un punto rojo impide crear el libro: corrígelo primero.',
+        other: `${t.number(count)} puntos rojos impiden crear el libro: corrígelos primero.`,
       }),
     proofEditText: 'Editar este texto',
     captionNoBoxBodyOwn: 'Este diseño no tiene sitio para tu pie de foto.',
@@ -6406,8 +6406,8 @@ export const es: UiText = {
       left < 1
         ? 'Ha alcanzado el límite de libros de hoy.'
         : left === 1
-          ? 'Es el último libro que puede validar hoy.'
-          : `Le quedan ${t.number(left)} libros por validar hoy.`,
+          ? 'Es el último libro que puede crear hoy.'
+          : `Le quedan ${t.number(left)} libros por crear hoy.`,
     readBox: 'He leído los textos, los pies de foto y los nombres.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

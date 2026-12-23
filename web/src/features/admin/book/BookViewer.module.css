@@ -193,6 +193,12 @@
   min-inline-size: 9rem;
 }
 
+/* With nothing beside the arrows they stand at the two ends of the bar, as in the workshop. */
+.compact .nav:only-child {
+  flex: 1;
+  justify-content: space-between;
+}
+
 /* Its own width is the floor: a status too long for what the arrows leave takes the next line, never their place. */
 .compact .trailing {
   flex: 1;

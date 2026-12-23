@@ -6220,19 +6220,19 @@ export const nl: UiText = {
     captionFitSmaller: 'Past, in kleiner lettertype',
     captionFitOver: 'Te lang',
     captionOverHint:
-      'Kort het in: het boek kan niet worden bevestigd met een bijschrift dat niet past.',
+      'Kort het in: het boek kan niet worden gemaakt met een bijschrift dat niet past.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Bijschrift opgeslagen.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Eén bijschrift is te lang: kort het in om het boek te bevestigen.',
-        other: `${t.number(count)} bijschriften zijn te lang: kort ze in om het boek te bevestigen.`,
+        one: 'Eén bijschrift is te lang: kort het in om het boek te maken.',
+        other: `${t.number(count)} bijschriften zijn te lang: kort ze in om het boek te maken.`,
       }),
     captionSee: 'Bijschrift bekijken',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Een rood punt verhindert bevestigen: los het eerst op.',
-        other: `${t.number(count)} rode punten verhinderen bevestigen: los ze eerst op.`,
+        one: 'Een rood punt verhindert het maken: los het eerst op.',
+        other: `${t.number(count)} rode punten verhinderen het maken: los ze eerst op.`,
       }),
     proofEditText: 'Deze tekst aanpassen',
     captionNoBoxBodyOwn: 'Deze opmaak heeft geen plaats voor je bijschrift.',
@@ -6282,8 +6282,8 @@ export const nl: UiText = {
       left < 1
         ? 'Je hebt de limiet aan boeken voor vandaag bereikt.'
         : left === 1
-          ? 'Dit is het laatste boek dat je vandaag kunt goedkeuren.'
-          : `Je kunt vandaag nog ${t.number(left)} boeken goedkeuren.`,
+          ? 'Dit is het laatste boek dat je vandaag kunt maken.'
+          : `Je kunt vandaag nog ${t.number(left)} boeken maken.`,
     readBox: 'Ik heb de teksten, de onderschriften en de voornamen nagelezen.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

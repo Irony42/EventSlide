@@ -6235,19 +6235,19 @@ export const en: UiText = {
     captionFitOk: 'Fits on the page',
     captionFitSmaller: 'Fits, in smaller type',
     captionFitOver: 'Too long',
-    captionOverHint: 'Shorten it: the book cannot be validated with a caption that does not fit.',
+    captionOverHint: 'Shorten it: the book cannot be created with a caption that does not fit.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Caption saved.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'One caption is too long: shorten it to validate the book.',
-        other: `${t.number(count)} captions are too long: shorten them to validate the book.`,
+        one: 'One caption is too long: shorten it to create the book.',
+        other: `${t.number(count)} captions are too long: shorten them to create the book.`,
       }),
     captionSee: 'See the caption',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'A red point blocks validation: fix it first.',
-        other: `${t.number(count)} red points block validation: fix them first.`,
+        one: 'A red point stops the book: fix it first.',
+        other: `${t.number(count)} red points stop the book: fix them first.`,
       }),
     proofEditText: 'Edit this text',
     captionNoBoxBodyOwn: 'This layout has no room for your caption.',
@@ -6297,8 +6297,8 @@ export const en: UiText = {
       left < 1
         ? 'You have reached the limit of books for today.'
         : left === 1
-          ? 'This is the last book you can approve today.'
-          : `You can approve ${t.number(left)} more books today.`,
+          ? 'This is the last book you can create today.'
+          : `You can create ${t.number(left)} more books today.`,
     readBox: 'I have read the texts, the captions and the names.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

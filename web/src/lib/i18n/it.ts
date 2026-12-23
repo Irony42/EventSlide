@@ -6310,19 +6310,19 @@ export const it: UiText = {
     captionFitOk: 'Sta nella pagina',
     captionFitSmaller: 'Sta, in corpo più piccolo',
     captionFitOver: 'Troppo lunga',
-    captionOverHint: 'Accorciala: il libro non si può convalidare con una didascalia che non sta.',
+    captionOverHint: 'Accorciala: il libro non si può creare con una didascalia che non sta.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Didascalia salvata.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Una didascalia è troppo lunga: accorciala per convalidare il libro.',
-        other: `${t.number(count)} didascalie sono troppo lunghe: accorciale per convalidare il libro.`,
+        one: 'Una didascalia è troppo lunga: accorciala per creare il libro.',
+        other: `${t.number(count)} didascalie sono troppo lunghe: accorciale per creare il libro.`,
       }),
     captionSee: 'Vedi la didascalia',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un punto rosso impedisce di convalidare: correggilo prima.',
-        other: `${t.number(count)} punti rossi impediscono di convalidare: correggili prima.`,
+        one: 'Un punto rosso impedisce di creare il libro: correggilo prima.',
+        other: `${t.number(count)} punti rossi impediscono di creare il libro: correggili prima.`,
       }),
     proofEditText: 'Modifica questo testo',
     captionNoBoxBodyOwn: 'Questa impaginazione non ha spazio per la tua didascalia.',
@@ -6373,8 +6373,8 @@ export const it: UiText = {
       left < 1
         ? 'Ha raggiunto il limite di libri per oggi.'
         : left === 1
-          ? 'È l’ultimo libro che può convalidare oggi.'
-          : `Oggi può ancora convalidare ${t.number(left)} libri.`,
+          ? 'È l’ultimo libro che può creare oggi.'
+          : `Oggi può ancora creare ${t.number(left)} libri.`,
     readBox: 'Ho riletto i testi, le didascalie e i nomi.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

@@ -7075,14 +7075,14 @@ export const fr = {
     captionChanged: 'Légende enregistrée.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Une légende est trop longue\u00a0: raccourcissez-la pour valider le livre.',
-        other: `${t.number(count)} légendes sont trop longues\u00a0: raccourcissez-les pour valider le livre.`,
+        one: 'Une légende est trop longue\u00a0: raccourcissez-la pour créer le livre.',
+        other: `${t.number(count)} légendes sont trop longues\u00a0: raccourcissez-les pour créer le livre.`,
       }),
     captionSee: 'Voir la légende',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un point rouge empêche de valider\u00a0: corrigez-le d’abord.',
-        other: `${t.number(count)} points rouges empêchent de valider\u00a0: corrigez-les d’abord.`,
+        one: 'Un point rouge empêche de créer le livre\u00a0: corrigez-le d’abord.',
+        other: `${t.number(count)} points rouges empêchent de créer le livre\u00a0: corrigez-les d’abord.`,
       }),
     proofEditText: 'Modifier ce texte',
     captionNoBoxBodyOwn: 'Cette mise en page n’a pas de place pour votre légende.',
@@ -7133,8 +7133,8 @@ export const fr = {
       left < 1
         ? 'Vous avez atteint la limite de livres pour aujourd’hui.'
         : left === 1
-          ? 'C’est le dernier livre que vous pouvez valider aujourd’hui.'
-          : `Il vous reste ${t.number(left)} livres à valider aujourd’hui.`,
+          ? 'C’est le dernier livre que vous pouvez créer aujourd’hui.'
+          : `Il vous reste ${t.number(left)} livres à créer aujourd’hui.`,
     readBox: 'J’ai relu les textes, les légendes et les prénoms.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

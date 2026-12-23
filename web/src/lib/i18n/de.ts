@@ -6419,19 +6419,19 @@ export const de: UiText = {
     captionFitSmaller: 'Passt, in kleinerer Schrift',
     captionFitOver: 'Zu lang',
     captionOverHint:
-      'Kürzen Sie sie: Das Buch lässt sich mit einer zu langen Bildunterschrift nicht abschließen.',
+      'Kürzen Sie sie: Das Buch lässt sich mit einer zu langen Bildunterschrift nicht erstellen.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Bildunterschrift gespeichert.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Eine Bildunterschrift ist zu lang: Kürzen Sie sie, um das Buch abzuschließen.',
-        other: `${t.number(count)} Bildunterschriften sind zu lang: Kürzen Sie sie, um das Buch abzuschließen.`,
+        one: 'Eine Bildunterschrift ist zu lang: Kürzen Sie sie, um das Buch zu erstellen.',
+        other: `${t.number(count)} Bildunterschriften sind zu lang: Kürzen Sie sie, um das Buch zu erstellen.`,
       }),
     captionSee: 'Bildunterschrift ansehen',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Ein roter Punkt verhindert das Freigeben: Beheben Sie ihn zuerst.',
-        other: `${t.number(count)} rote Punkte verhindern das Freigeben: Beheben Sie sie zuerst.`,
+        one: 'Ein roter Punkt verhindert das Erstellen: Beheben Sie ihn zuerst.',
+        other: `${t.number(count)} rote Punkte verhindern das Erstellen: Beheben Sie sie zuerst.`,
       }),
     proofEditText: 'Diesen Text bearbeiten',
     captionNoBoxBodyOwn: 'In diesem Layout ist kein Platz für Ihre Bildunterschrift.',
@@ -6481,8 +6481,8 @@ export const de: UiText = {
       left < 1
         ? 'Sie haben die Grenze an Büchern für heute erreicht.'
         : left === 1
-          ? 'Das ist das letzte Buch, das Sie heute freigeben können.'
-          : `Sie können heute noch ${t.number(left)} Bücher freigeben.`,
+          ? 'Das ist das letzte Buch, das Sie heute erstellen können.'
+          : `Sie können heute noch ${t.number(left)} Bücher erstellen.`,
     readBox: 'Ich habe die Texte, die Bildunterschriften und die Vornamen gelesen.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

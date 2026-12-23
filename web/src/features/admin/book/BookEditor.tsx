@@ -612,7 +612,7 @@ export function BookEditor({
       summary={summary}
       validated={locked}
       busy={!d.settled && preview !== null ? t.bookPage.refreshing : ''}
-      hint={!locked && place === null ? e.editHint : null}
+      hint={null}
       tray={
         locked
           ? null
@@ -660,12 +660,14 @@ export function BookEditor({
         {arrival === null || locked ? null : (
           <Notice tone="warning" variant="inline" role="status">
             {e.arrivalNotice}{' '}
-            <button type="button" className={styles['link']} onClick={() => setReverting(true)}>
-              {e.revert}
-            </button>{' '}
-            <button type="button" className={styles['link']} onClick={onArrivalDone}>
-              {e.arrivalDismiss}
-            </button>
+            <span className={styles['noticeActions']}>
+              <button type="button" className={styles['link']} onClick={() => setReverting(true)}>
+                {e.revert}
+              </button>
+              <button type="button" className={styles['link']} onClick={onArrivalDone}>
+                {e.arrivalDismiss}
+              </button>
+            </span>
           </Notice>
         )}
 
@@ -771,6 +773,7 @@ export function BookEditor({
             </>
           ) : (
             <>
+              <p className={styles['editHint']}>{e.editHint}</p>
               {hiddenMissions.length === 0 ? null : (
                 <section className={styles['intro']}>
                   <h2 className={styles['introTitle']}>{e.missionsOut}</h2>
@@ -833,6 +836,7 @@ export function BookEditor({
         >
           {preview === null ? null : (
             <div className={styles['tools']}>
+              {statusLine}
               <Button variant="secondary" size="sm" onClick={() => setBig(true)}>
                 {e.browse}
               </Button>
@@ -866,7 +870,6 @@ export function BookEditor({
                 strip
                 compact
                 grouped
-                trailing={statusLine}
                 edit={edit}
                 pageMarks={marks.pages}
                 overflowKeys={overflowKeys}

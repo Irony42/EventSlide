@@ -6114,19 +6114,19 @@ export const pt: UiText = {
     captionFitOk: 'Cabe na página',
     captionFitSmaller: 'Cabe, em letra mais pequena',
     captionFitOver: 'Demasiado longa',
-    captionOverHint: 'Encurte-a: o livro não pode ser validado com uma legenda que não cabe.',
+    captionOverHint: 'Encurte-a: o livro não pode ser criado com uma legenda que não cabe.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Legenda guardada.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Uma legenda é demasiado longa: encurte-a para validar o livro.',
-        other: `${t.number(count)} legendas são demasiado longas: encurte-as para validar o livro.`,
+        one: 'Uma legenda é demasiado longa: encurte-a para criar o livro.',
+        other: `${t.number(count)} legendas são demasiado longas: encurte-as para criar o livro.`,
       }),
     captionSee: 'Ver a legenda',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Um ponto vermelho impede a validação: corrija-o primeiro.',
-        other: `${t.number(count)} pontos vermelhos impedem a validação: corrija-os primeiro.`,
+        one: 'Um ponto vermelho impede de criar o livro: corrija-o primeiro.',
+        other: `${t.number(count)} pontos vermelhos impedem de criar o livro: corrija-os primeiro.`,
       }),
     proofEditText: 'Editar este texto',
     captionNoBoxBodyOwn: 'Esta disposição não tem espaço para a sua legenda.',
@@ -6176,8 +6176,8 @@ export const pt: UiText = {
       left < 1
         ? 'Você atingiu o limite de fotolivros de hoje.'
         : left === 1
-          ? 'Este é o último fotolivro que você pode aprovar hoje.'
-          : `Você ainda pode aprovar ${t.number(left)} fotolivros hoje.`,
+          ? 'Este é o último fotolivro que você pode criar hoje.'
+          : `Você ainda pode criar ${t.number(left)} fotolivros hoje.`,
     readBox: 'Li os textos, as legendas e os nomes.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

@@ -109,11 +109,35 @@
   justify-content: flex-end;
 }
 
+/* The draft's state on the left, the gestures on the book on the right. */
 .tools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-3);
+}
+
+.tools > p {
+  order: -1;
+  margin-inline-end: auto;
+}
+
+.editHint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.noticeActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-inline-start: var(--space-3);
+}
+
+.noticeActions button {
+  min-block-size: var(--touch-min);
 }
 
 /* The same neutral, opaque ground behind the open book as in the workshop. */
@@ -213,13 +237,14 @@
 /* ------------------------------------------------------------------ the book first -- */
 
 /* The page (BookPage's `book` container) is where the editor learns its width: from 40 rem it fills the screen
-   under the site's header. `--book-chrome` is what sits above the page (the header, 3.25 rem), taken off the screen. */
+   under the site's header. `--book-chrome` is what sits above the page (header and event row, 8.5 rem), taken off the screen. */
 @container book (min-width: 40.0625rem) {
   .editor {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto minmax(0, 1fr);
     gap: 0;
-    block-size: calc(100dvh - var(--book-chrome, 3.25rem));
+    /* What stands above the editor: the site's header and the event's « Menu » row. */
+    block-size: calc(100dvh - var(--book-chrome, 8.5rem));
     min-block-size: 30rem;
     padding-block-end: 0;
   }
@@ -289,7 +314,7 @@
     min-block-size: 0;
     position: relative;
     display: grid;
-    grid-template-columns: minmax(15rem, 23rem) minmax(0, 1fr);
+    grid-template-columns: clamp(15rem, 36cqw, 23rem) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 0;
   }

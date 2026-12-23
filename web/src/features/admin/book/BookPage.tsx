@@ -352,7 +352,7 @@ function Workspace({ slug, event, book, reload, onDraft }: WorkspaceProps) {
                 </button>
               </Notice>
             ) : null}
-            {pageOpen === undefined ? null : (
+            {pageOpen === undefined || viewer === null || empty ? null : (
               <p className={styles['note']}>{t.bookPage.openHint}</p>
             )}
             <p className={styles['note']}>{t.bookPage.previewNote}</p>
