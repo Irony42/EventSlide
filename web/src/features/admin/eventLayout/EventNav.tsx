@@ -191,6 +191,9 @@ export function EventNav({
   const [choices, setChoices] = useState<GroupChoices>(() => readGroupChoices(event.slug))
   const here = momentOfPath(event.slug, pathname)
   const pageMoment = here === 'home' ? null : here
+  // The page on which the host closed its own moment: the next page shows its entry again.
+  const [closedOn, setClosedOn] = useState<string | null>(null)
+  if (closedOn !== null && closedOn !== pathname) setClosedOn(null)
   const waiting: Waiting = {
     photos: event.pendingCount,
     messages,
@@ -240,12 +243,15 @@ export function EventNav({
       {menu.map((group) => {
         const touringHere = touring && group.moment === 'during'
         const open =
-          !collapsible || touringHere || isGroupOpen(group, pageMoment, choices[group.moment])
+          !collapsible ||
+          touringHere ||
+          isGroupOpen(group, pageMoment, choices[group.moment], closedOn === pathname)
         const listId = `${id}-${group.moment}`
         const toggle = () => {
           const next = { ...choices, [group.moment]: !open }
           setChoices(next)
           writeGroupChoices(event.slug, next)
+          if (group.moment === pageMoment) setClosedOn(open ? pathname : null)
         }
         const toggleProps = {
           type: 'button' as const,

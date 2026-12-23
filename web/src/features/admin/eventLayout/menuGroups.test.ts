@@ -30,9 +30,14 @@ describe('which moments of the menu are unfolded', () => {
     expect(isGroupOpen(before, 'after', undefined)).toBe(false)
   })
 
-  it('keeps what the host chose, over both', () => {
-    expect(isGroupOpen(during, 'during', false)).toBe(false)
+  it('keeps what the host chose for the moments the page is not in', () => {
+    expect(isGroupOpen(during, 'after', false)).toBe(false)
     expect(isGroupOpen(before, null, true)).toBe(true)
+  })
+
+  it('shows the page’s own entry, unless the host closed its moment while there', () => {
+    expect(isGroupOpen(after, 'after', false)).toBe(true)
+    expect(isGroupOpen(during, 'during', false, true)).toBe(false)
   })
 })
 

@@ -6,7 +6,9 @@ import type { EventMoment, EventSection, MenuGroup } from './eventSections'
  * `eventSections.ts`'s.
  *
  * By default the moment the event is in and the moment of the page on screen are open. A group
- * the host opened or closed stays so for the rest of their visit (the browser tab's).
+ * the host opened or closed stays so for the rest of their visit (the browser tab's), except that
+ * arriving on a page always shows its entry: a moment closed earlier opens again for that page,
+ * and closes if the host closes it while there.
  */
 
 export type GroupChoices = Partial<Record<EventMoment, boolean>>
@@ -15,7 +17,8 @@ export const isGroupOpen = (
   group: MenuGroup,
   pageMoment: EventMoment | null,
   choice: boolean | undefined,
-): boolean => choice ?? (group.current || group.moment === pageMoment)
+  closedOnThisPage = false,
+): boolean => (group.moment === pageMoment ? !closedOnThisPage : (choice ?? group.current))
 
 /** What waits for a gesture, by the entry that carries its count. */
 export interface Waiting {
