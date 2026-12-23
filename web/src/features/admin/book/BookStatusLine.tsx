@@ -1,6 +1,7 @@
 import { Button } from '../../../design-system/components/Button'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { BookMoreMenu } from './BookMoreMenu'
 import styles from './BookStatusLine.module.css'
 
 export interface BookStatusLineProps {
@@ -61,15 +62,10 @@ export function BookStatusLine({
         <span className={styles['busy']} role="status">
           {busy}
         </span>
-        {onRevert === null ? null : (
-          <>
-            {' · '}
-            <button type="button" className={styles['link']} onClick={onRevert}>
-              {e.revert}
-            </button>
-          </>
-        )}
       </p>
+      {onRevert === null ? null : (
+        <BookMoreMenu actions={[{ label: e.revert, onSelect: onRevert }]} />
+      )}
     </>
   )
 }

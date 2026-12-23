@@ -522,7 +522,8 @@ describe('BookEditor, the other gestures of the sheet', () => {
   it('goes back to the automatic book once the host confirmed, and keeps the draft when they did not', async () => {
     const deleteBookDraft = vi.fn(async () => undefined)
     const { reloadBook, user } = open({ deleteBookDraft })
-    await user.click(await screen.findByRole('button', { name: e.revert }))
+    await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
+    await user.click(screen.getByRole('button', { name: e.revert }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
     )
@@ -536,7 +537,8 @@ describe('BookEditor, the other gestures of the sheet', () => {
         throw new ApiError(500, 'server.error')
       }),
     })
-    await user.click(await screen.findByRole('button', { name: e.revert }))
+    await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
+    await user.click(screen.getByRole('button', { name: e.revert }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
     )
@@ -783,10 +785,15 @@ describe('BookEditor, validating', () => {
     expect(screen.queryByRole('button', { name: e.undo })).toBeNull()
     // The drawer of the photographs left out and the way back to the automatic book are the draft's, not the validated book's.
     expect(screen.queryByRole('button', { name: new RegExp(`^${e.trayTitle}`) })).toBeNull()
-    expect(screen.queryByRole('button', { name: e.revert })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.bookMore })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: e.editAgain }))
     expect(await screen.findByRole('button', { name: e.validate })).toBeVisible()
+    // « Modifier à nouveau » keeps the validated PDF within reach, up to date until a page changes.
+    expect(
+      screen.getByRole('link', { name: new RegExp(fr.admin.bookVersionDownload(2)) }),
+    ).toBeVisible()
+    expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
     vi.useRealTimers()
   })
 
@@ -814,12 +821,20 @@ describe('BookEditor, validating', () => {
   it('reads a book made from an older revision as a draft that changed since, not as validated', async () => {
     const older = aBook('done', {
       fromDraftRevision: 2,
+      version: 2,
       draft: { revision: 3, updatedAt: '' },
       files: { screen: { byteSize: 31_000_000 } },
     })
     open({}, older, clean)
     expect(await validateButton()).toBeVisible()
     expect(screen.queryByText(/Livre validé le/)).toBeNull()
+    // The PDF of version 2 is still there, and says it does not have the pages changed since.
+    expect(
+      screen.getByRole('link', { name: new RegExp(fr.admin.bookVersionDownload(2)) }),
+    ).toHaveAttribute('href', `/api/events/${SLUG}/book.pdf`)
+    expect(screen.getByText(fr.admin.bookOutdated).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedPages,
+    )
   })
 
   it('does not take a book made from an earlier draft for this one, though the revision is the same', async () => {

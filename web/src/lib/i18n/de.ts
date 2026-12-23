@@ -2752,11 +2752,10 @@ export const de: UiText = {
     bookRetouch: 'Automatische Retusche',
     bookRetouchHint:
       'Hellt dunkle Fotos in den PDFs leicht auf und schärft die Druckerei-Version dezent nach. Die Vorschau neben dem Formular ist nicht retuschiert.',
-    bookFormNote:
-      'Nur veröffentlichte Fotos sind enthalten. Die Seitenzahl wird angegeben, sobald das Buch fertig ist.',
+    bookFormNote: 'Nur veröffentlichte Fotos sind enthalten.',
     bookCreate: 'Fotobuch erstellen',
     bookRebuild: 'Fotobuch neu erstellen',
-    bookRecreate: 'Fotobuch erneut erstellen',
+    bookRecreate: 'Fotobuch neu erstellen',
     bookWorking: 'Das Fotobuch wird vorbereitet …',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Stil ${style}, ${target === null ? 'alle Fotos' : `etwa ${t.number(target)} Fotos`}. Sie können diese Seite verlassen.`,
@@ -2764,8 +2763,8 @@ export const de: UiText = {
       `Fotobuch fertig: ${t.count(pages, { one: `${t.number(pages)} Seite`, other: `${t.number(pages)} Seiten` })}, ${t.count(photos, { one: `${t.number(photos)} Foto`, other: `${t.number(photos)} Fotos` })}${ofAlbum === null ? '' : ` (das Album enthält jetzt ${t.number(ofAlbum)})`}.${until === null ? '' : ` Verfügbar bis ${until}.`}`,
     bookDownload: 'Fotobuch herunterladen',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Druckversion: Innenteil',
-    bookDownloadPrintCover: 'Druckversion: Umschlag',
+    bookDownloadPrintInterior: 'Die Seiten für die Druckerei',
+    bookDownloadPrintCover: 'Der Umschlag für die Druckerei',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Druckversion nicht erstellt: Das Buch hat ${t.number(pages)} Seiten, Druckereien nehmen höchstens ${t.number(max)} an. Wählen Sie eine kürzere Auswahl und erstellen Sie das Buch erneut.`,
     bookPrintSkippedTooLarge:
@@ -2784,6 +2783,36 @@ export const de: UiText = {
       'Die Datei wird vom Server gelöscht. Sie können ein neues erstellen, höchstens drei pro Tag.',
     bookStale:
       'Das Fotobuch wurde zurückgezogen, weil ein Inhalt entfernt oder eine Bildunterschrift geändert wurde. Erstellen Sie es erneut: Ihre Auswahl bleibt erhalten.',
+    bookReadyTitle: (style: string) => `Buch fertig, im Stil ${style}`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `heute um ${time}`
+          : kind === 'yesterday'
+            ? `gestern um ${time}`
+            : `am ${day} um ${time}`
+      return version > 0 ? `Version ${t.number(version)}, erstellt ${when}.` : `Erstellt ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} Seite`, other: `${t.number(pages)} Seiten` })}, ${t.count(photos, { one: `${t.number(photos)} Foto`, other: `${t.number(photos)} Fotos` })}${ofAlbum === null ? '' : ` (das Album enthält jetzt ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Bitte bis ${until} herunterladen.`,
+    bookOutdated: 'Dieses PDF ist nicht mehr aktuell.',
+    bookOutdatedStyle: (style: string) => `Sie sind seitdem zum Stil ${style} gewechselt.`,
+    bookOutdatedSettings: 'Sie haben seitdem Einstellungen geändert.',
+    bookOutdatedPages: 'Sie haben seitdem Seiten geändert.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} Foto wurde seitdem veröffentlicht.`,
+        other: `${t.number(count)} Fotos wurden seitdem veröffentlicht.`,
+      }),
+    bookFileScreen: 'Das Buch zum Ansehen',
+    bookVersionDownload: (version: number) => `Version ${t.number(version)} herunterladen`,
+    bookMore: 'Weitere Aktionen',
     bookFailed: 'Das Fotobuch konnte nicht erstellt werden. Versuchen Sie es gleich noch einmal.',
     bookFailedTooLarge: 'Das Album ist zu groß für ein einzelnes Fotobuch.',
     // Spec 08, step 2: the highlight video.
@@ -6057,15 +6086,15 @@ export const de: UiText = {
     spreadPosition: (k: number, n: number) => `Doppelseite ${k} von ${n}`,
     stripLabel: 'Doppelseiten',
     stripItem: (label: string) => `Gehe zu: ${label}`,
-    big: 'Größer anzeigen',
+    big: 'Durchblättern',
     queued: 'Wartet auf seinen Platz…',
     running: 'Das Buch wird auf dem Server gesetzt…',
     workingNote:
-      'Der Server meldet keinen Fortschritt. Sie können die Seite verlassen: Das Buch ist danach hier fertig.',
+      'Ihr Buch wird vorbereitet. Sie können die Seite verlassen: Es wartet dann hier auf Sie.',
   },
 
   bookEditor: {
-    open: 'Ansehen und bearbeiten',
+    open: 'Seite für Seite bearbeiten',
     opening: 'Entwurf wird geöffnet…',
     gone: 'Der Entwurf existiert nicht mehr.',
     goneBack: 'Zurück zum Buch',
@@ -6075,12 +6104,12 @@ export const de: UiText = {
     redo: 'Wiederholen',
     undone: 'Änderung rückgängig gemacht.',
     redone: 'Änderung wiederholt.',
-    browse: 'Im Vollbild blättern',
+    browse: 'Durchblättern',
     validate: 'Buch freigeben',
     editAgain: 'Erneut bearbeiten',
     tabsLabel: 'Schritte des Buchs',
-    tabProof: 'Ansehen',
-    tabEdit: 'Bearbeiten',
+    tabProof: 'Prüfen',
+    tabEdit: 'Seiten',
     revert: 'Zurück zum automatischen Buch',
     revertTitle: 'Zum automatischen Buch zurückkehren?',
     revertHint:
@@ -6089,7 +6118,7 @@ export const de: UiText = {
       'Das Buch wurde an anderer Stelle geändert. Wir haben die neueste Version geladen.',
     badgeDraft: 'Entwurf',
     badgeValidated: 'Freigegeben · gedruckt wird, was Sie sehen',
-    proofTitle: 'Korrekturabzug',
+    proofTitle: 'Buchprüfung',
     proofIntro:
       'Lesen Sie das Buch so, wie es gedruckt wird. Rote Punkte verhindern die Freigabe, gelbe sind zu prüfen.',
     proofCounts: 'Ergebnis der Prüfungen',
@@ -6148,9 +6177,9 @@ export const de: UiText = {
       other: 'Ein Text',
     },
     editHint:
-      'Tippen Sie auf ein Foto im Buch. Ziehen Sie ein Foto auf einen anderen Platz, um beide zu tauschen.',
+      'Wählen Sie ein Foto im Buch. Ziehen Sie ein Foto auf einen anderen Platz, um beide zu tauschen.',
     photoHeading: 'Foto',
-    fsEnter: 'Im Vollbild bearbeiten',
+    fsEnter: 'Vollbild',
     fsExit: 'Vollbild beenden',
     fsModes: 'Modus',
     fsEdit: 'Bearbeiten',

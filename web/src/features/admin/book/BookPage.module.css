@@ -183,7 +183,8 @@
     max-block-size: calc(100dvh - var(--book-chrome, 10.5rem));
     overflow-y: auto;
     overscroll-behavior: contain;
-    gap: 0;
+    /* A control brought into view by the keyboard is not left under the pinned button. */
+    scroll-padding-block-end: 5rem;
     padding-inline-end: var(--space-2);
   }
 
@@ -193,7 +194,6 @@
 
   .action {
     inset-block-end: 0;
-    margin-block-start: var(--space-3);
   }
 
   .count {

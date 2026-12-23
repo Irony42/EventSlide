@@ -92,6 +92,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
             counts: { photos: 0, messages: 0 },
             offer: { maxPhotos: 0, maxMessages: 0, printVersion: false },
             printFiles: null,
+            publishedSince: 0,
             requestsLeftToday: 0,
             draft: null,
           },

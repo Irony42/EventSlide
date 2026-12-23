@@ -2643,11 +2643,10 @@ export const en: UiText = {
     bookRetouch: 'Automatic retouch',
     bookRetouchHint:
       'Lifts dark photos a little in the PDFs and lightly sharpens the printer version. The preview beside the form is not retouched.',
-    bookFormNote:
-      'Only published photos are included. The page count is given when the book is ready.',
+    bookFormNote: 'Only published photos are included.',
     bookCreate: 'Create the book',
     bookRebuild: 'Make the book again',
-    bookRecreate: 'Recreate the book',
+    bookRecreate: 'Make the book again',
     bookWorking: 'The book is being prepared…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Style ${style}, ${target === null ? 'every photo' : `about ${t.number(target)} photos`}. You can leave this page.`,
@@ -2655,8 +2654,8 @@ export const en: UiText = {
       `Book ready: ${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (the album now holds ${t.number(ofAlbum)})`}.${until === null ? '' : ` Available until ${until}.`}`,
     bookDownload: 'Download the book',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Printer version: interior',
-    bookDownloadPrintCover: 'Printer version: cover',
+    bookDownloadPrintInterior: 'The pages, for the printer',
+    bookDownloadPrintCover: 'The cover, for the printer',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Printer version not made: the book has ${t.number(pages)} pages and printers accept ${t.number(max)} at most. Choose a shorter selection and make the book again.`,
     bookPrintSkippedTooLarge:
@@ -2675,6 +2674,36 @@ export const en: UiText = {
       'The file is erased from the server. You can make another one, up to three a day.',
     bookStale:
       'The book was withdrawn because some content was removed or a caption changed. Recreate it: your choices are kept.',
+    bookReadyTitle: (style: string) => `Book ready, in the ${style} style`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `today at ${time}`
+          : kind === 'yesterday'
+            ? `yesterday at ${time}`
+            : `on ${day} at ${time}`
+      return version > 0 ? `Version ${t.number(version)}, made ${when}.` : `Made ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (the album now holds ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Download it before ${until}.`,
+    bookOutdated: 'This PDF is out of date.',
+    bookOutdatedStyle: (style: string) => `You have moved to the ${style} style since.`,
+    bookOutdatedSettings: 'You have changed settings since.',
+    bookOutdatedPages: 'You have changed pages since.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} photo has been published since.`,
+        other: `${t.number(count)} photos have been published since.`,
+      }),
+    bookFileScreen: 'The book to look at',
+    bookVersionDownload: (version: number) => `Download version ${t.number(version)}`,
+    bookMore: 'More actions',
     bookFailed: 'The book could not be made. Try again in a moment.',
     bookFailedTooLarge: 'The album is too large for a single book.',
     // Spec 08, step 2: the highlight video.
@@ -5876,15 +5905,14 @@ export const en: UiText = {
     spreadPosition: (k: number, n: number) => `Spread ${k} of ${n}`,
     stripLabel: 'Spreads',
     stripItem: (label: string) => `Go to: ${label}`,
-    big: 'View larger',
+    big: 'Leaf through',
     queued: 'Waiting for its turn…',
     running: 'Laying out the book on the server…',
-    workingNote:
-      'The server does not report progress. You can leave the page: the book will be ready here.',
+    workingNote: 'Your book is being prepared. You can leave the page: it will be waiting here.',
   },
 
   bookEditor: {
-    open: 'Review and edit',
+    open: 'Edit page by page',
     opening: 'Opening the draft…',
     gone: 'The draft no longer exists.',
     goneBack: 'Back to the book',
@@ -5894,12 +5922,12 @@ export const en: UiText = {
     redo: 'Redo',
     undone: 'Change undone.',
     redone: 'Change redone.',
-    browse: 'Browse full screen',
+    browse: 'Leaf through',
     validate: 'Approve the book',
     editAgain: 'Edit again',
     tabsLabel: 'Steps of the book',
-    tabProof: 'Review',
-    tabEdit: 'Edit',
+    tabProof: 'Check',
+    tabEdit: 'Pages',
     revert: 'Back to the automatic book',
     revertTitle: 'Go back to the automatic book?',
     revertHint:
@@ -5907,7 +5935,7 @@ export const en: UiText = {
     changedElsewhere: 'The book was changed elsewhere. We reloaded the latest version.',
     badgeDraft: 'Draft',
     badgeValidated: 'Approved · what you see is what gets printed',
-    proofTitle: 'Proof',
+    proofTitle: 'Book check',
     proofIntro:
       'Read the book as it will be printed. Red points prevent approval, yellow ones are worth a look.',
     proofCounts: 'Result of the checks',
@@ -5964,9 +5992,9 @@ export const en: UiText = {
       chapterSubtitle: (chapter: number) => `The subtitle of chapter ${chapter}`,
       other: 'A text',
     },
-    editHint: 'Touch a photo in the book. Drag a photo onto another spot to swap them.',
+    editHint: 'Choose a photo in the book. Drag a photo onto another spot to swap them.',
     photoHeading: 'Photo',
-    fsEnter: 'Edit full screen',
+    fsEnter: 'Full screen',
     fsExit: 'Leave full screen',
     fsModes: 'Mode',
     fsEdit: 'Edit',

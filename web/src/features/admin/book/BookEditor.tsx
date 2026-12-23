@@ -9,12 +9,13 @@ import type { ToastOptions } from '../../../design-system/components/toastContex
 import { useToast } from '../../../design-system/components/useToast'
 import { cx } from '../../../design-system/classNames'
 import type { AlbumBookDto, BookEdit, BookProofItemDto } from '../../../lib/api/dto'
-import { formatWhen } from '../../../lib/format'
+import { formatDateTime, formatWhen } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useValidateBookDraft } from '../hooks/useAlbumBook'
-import { Downloads } from '../AlbumBookPanel'
 import { BookCropDialog } from './BookCropDialog'
+import { BookDraftPdf } from './BookDraftPdf'
 import { BookDraftSettings } from './BookDraftSettings'
+import { BookFiles } from './BookFiles'
 import { BookFullscreen } from './BookFullscreen'
 import { EnterIcon } from './BookFsIcons'
 import { BookInspector } from './BookInspector'
@@ -384,6 +385,8 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
   )
   const validatedWhen =
     asked === null || asked.doneAt === null ? null : formatWhen(asked.doneAt, locale)
+  const validUntil =
+    asked === null || asked.expiresAt === null ? null : formatDateTime(asked.expiresAt, locale)
   // A caption of the host's that does not fit its place blocks the validation, as a red point of the proof does.
   const tooLong = Object.entries(draft.edits.captions)
     .filter(
@@ -605,6 +608,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             </button>
           </Notice>
         )}
+
+        {locked || asked?.status !== 'done' ? null : (
+          <BookDraftPdf slug={slug} book={asked} draft={draft} limits={limits} />
+        )}
       </div>
 
       <div
@@ -643,7 +650,10 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                         )}
                   </h2>
                   <p className={styles['validatedBody']}>{e.validatedBody}</p>
-                  <Downloads book={asked} slug={slug} />
+                  {validUntil === null ? null : (
+                    <p className={styles['validatedBody']}>{t.admin.bookReadyUntil(validUntil)}</p>
+                  )}
+                  <BookFiles slug={slug} book={asked} />
                 </>
               )}
             </section>

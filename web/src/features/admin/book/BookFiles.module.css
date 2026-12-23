@@ -1,0 +1,21 @@
+.help {
+  font-size: var(--text-sm);
+}
+
+.help summary {
+  min-block-size: var(--touch-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-weight: 650;
+  text-decoration: underline;
+}
+
+.help ol {
+  margin: 0;
+  padding-inline-start: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}

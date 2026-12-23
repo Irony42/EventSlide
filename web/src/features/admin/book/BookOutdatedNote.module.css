@@ -1,0 +1,13 @@
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.note:empty {
+  display: none;
+}
+
+.note strong {
+  color: var(--text-primary);
+}

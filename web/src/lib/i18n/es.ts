@@ -2715,11 +2715,10 @@ export const es: UiText = {
     bookRetouch: 'Retoque automático',
     bookRetouchHint:
       'Aclara un poco las fotos oscuras en los PDF y da algo de nitidez a la versión para la imprenta. La vista previa junto al formulario no está retocada.',
-    bookFormNote:
-      'Solo se incluyen las fotos publicadas. El número de páginas se indica cuando el libro está listo.',
+    bookFormNote: 'Solo se incluyen las fotos publicadas.',
     bookCreate: 'Crear el libro',
     bookRebuild: 'Volver a hacer el libro',
-    bookRecreate: 'Volver a crear el libro',
+    bookRecreate: 'Rehacer el libro',
     bookWorking: 'El libro se está preparando…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Estilo ${style}, ${target === null ? 'todas las fotos' : `unas ${t.number(target)} fotos`}. Puede salir de esta página.`,
@@ -2727,8 +2726,8 @@ export const es: UiText = {
       `Libro listo: ${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })}${ofAlbum === null ? '' : ` (el álbum tiene ahora ${t.number(ofAlbum)})`}.${until === null ? '' : ` Disponible hasta el ${until}.`}`,
     bookDownload: 'Descargar el libro',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Versión de imprenta: interior',
-    bookDownloadPrintCover: 'Versión de imprenta: cubierta',
+    bookDownloadPrintInterior: 'Las páginas, para la imprenta',
+    bookDownloadPrintCover: 'La cubierta, para la imprenta',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Versión de imprenta no generada: el libro tiene ${t.number(pages)} páginas y las imprentas aceptan ${t.number(max)} como máximo. Elija una selección más corta y vuelva a hacer el libro.`,
     bookPrintSkippedTooLarge:
@@ -2746,6 +2745,36 @@ export const es: UiText = {
     bookDeleteHint: 'El archivo se borra del servidor. Podrá hacer otro, hasta tres al día.',
     bookStale:
       'El libro se retiró porque se eliminó un contenido o cambió un pie de foto. Vuelva a crearlo: sus elecciones se conservan.',
+    bookReadyTitle: (style: string) => `Libro listo, en estilo ${style}`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `hoy a las ${time}`
+          : kind === 'yesterday'
+            ? `ayer a las ${time}`
+            : `el ${day} a las ${time}`
+      return version > 0 ? `Versión ${t.number(version)}, creada ${when}.` : `Creado ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })}${ofAlbum === null ? '' : ` (el álbum tiene ahora ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Descárguelo antes del ${until}.`,
+    bookOutdated: 'Este PDF ya no está al día.',
+    bookOutdatedStyle: (style: string) => `Desde entonces ha pasado al estilo ${style}.`,
+    bookOutdatedSettings: 'Desde entonces ha cambiado los ajustes.',
+    bookOutdatedPages: 'Desde entonces ha modificado páginas.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} foto se ha publicado desde entonces.`,
+        other: `${t.number(count)} fotos se han publicado desde entonces.`,
+      }),
+    bookFileScreen: 'El libro para mirar',
+    bookVersionDownload: (version: number) => `Descargar la versión ${t.number(version)}`,
+    bookMore: 'Más acciones',
     bookFailed: 'No se pudo hacer el libro. Vuelva a intentarlo dentro de un momento.',
     bookFailedTooLarge: 'El álbum es demasiado voluminoso para un solo libro.',
     // Spec 08, step 2: the highlight video.
@@ -5979,15 +6008,14 @@ export const es: UiText = {
     spreadPosition: (k: number, n: number) => `Doble página ${k} de ${n}`,
     stripLabel: 'Dobles páginas',
     stripItem: (label: string) => `Ir a: ${label}`,
-    big: 'Ver en grande',
+    big: 'Hojear',
     queued: 'Esperando su turno…',
     running: 'Maquetando el libro en el servidor…',
-    workingNote:
-      'El servidor no indica el avance. Puede salir de la página: el libro estará listo aquí.',
+    workingNote: 'Su libro se está preparando. Puede salir de la página: le esperará aquí.',
   },
 
   bookEditor: {
-    open: 'Revisar y editar',
+    open: 'Editar página por página',
     opening: 'Abriendo el borrador…',
     gone: 'El borrador ya no existe.',
     goneBack: 'Volver al libro',
@@ -5997,12 +6025,12 @@ export const es: UiText = {
     redo: 'Rehacer',
     undone: 'Cambio deshecho.',
     redone: 'Cambio rehecho.',
-    browse: 'Hojear a pantalla completa',
+    browse: 'Hojear',
     validate: 'Validar el libro',
     editAgain: 'Editar de nuevo',
     tabsLabel: 'Pasos del libro',
-    tabProof: 'Revisar',
-    tabEdit: 'Editar',
+    tabProof: 'Comprobar',
+    tabEdit: 'Páginas',
     revert: 'Volver al libro automático',
     revertTitle: '¿Volver al libro automático?',
     revertHint:
@@ -6010,7 +6038,7 @@ export const es: UiText = {
     changedElsewhere: 'El libro se modificó en otro lugar. Hemos cargado la última versión.',
     badgeDraft: 'Borrador',
     badgeValidated: 'Validado · se imprimirá lo que ve',
-    proofTitle: 'Prueba',
+    proofTitle: 'Revisión del libro',
     proofIntro:
       'Lea el libro tal como se imprimirá. Los puntos rojos impiden validar, los amarillos hay que revisarlos.',
     proofCounts: 'Resultado de los controles',
@@ -6068,9 +6096,9 @@ export const es: UiText = {
       chapterSubtitle: (chapter: number) => `El subtítulo del capítulo ${chapter}`,
       other: 'Un texto',
     },
-    editHint: 'Toque una foto del libro. Arrastre una foto sobre otro sitio para intercambiarlas.',
+    editHint: 'Elija una foto del libro. Arrastre una foto sobre otro sitio para intercambiarlas.',
     photoHeading: 'Foto',
-    fsEnter: 'Editar a pantalla completa',
+    fsEnter: 'Pantalla completa',
     fsExit: 'Salir de pantalla completa',
     fsModes: 'Modo',
     fsEdit: 'Editar',
