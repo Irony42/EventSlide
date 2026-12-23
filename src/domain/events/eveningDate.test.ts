@@ -33,6 +33,11 @@ const code = (over: Partial<RawEveningDate>): string | null => {
 }
 
 describe('parseEveningDate', () => {
+  it('refuses a start or a zone that is not a text', () => {
+    expect(code({ startsAt: 12 })).toBe('guestInvite.startsAtInvalid')
+    expect(code({ timeZone: 12 })).toBe('guestInvite.badTimeZone')
+  })
+
   it('reads an instant that carries its offset, and refuses a bare local time', () => {
     expect(parsed({ startsAt: '2026-12-13T19:00:00+01:00' }).startsAt?.toISOString()).toBe(
       '2026-12-13T18:00:00.000Z',

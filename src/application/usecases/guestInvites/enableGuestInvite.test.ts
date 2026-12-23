@@ -1,3 +1,4 @@
+import { SequentialIdGenerator } from '../../testing/sequentialIdGenerator'
 import { anEvent } from '../../testing/builders'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -8,6 +9,7 @@ import {
   guestInviteScene,
   type GuestInviteScene,
 } from '../../testing/guestInviteScene'
+import { makeEnableGuestInvite } from './enableGuestInvite'
 
 describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
   let scene: GuestInviteScene
@@ -35,6 +37,18 @@ describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
       anEvent({ id: WEDDING, ownerId: OWNER, slug: 'camille-et-sacha', joinCode: 'H7K2QM' }),
     )
   }
+
+  it('writes nothing when no token can be made for the new row', async () => {
+    const enable = makeEnableGuestInvite({
+      ...scene,
+      ids: Object.assign(new SequentialIdGenerator(), { bytes: () => new Uint8Array(1) }),
+    })
+
+    const enabled = await enable({ eventId: WEDDING, actorId: OWNER })
+
+    expect(enabled.ok).toBe(false)
+    expect(await scene.invites.findByEvent(WEDDING)).toBeNull()
+  })
 
   it('switches on straight from the date of the event, creating the row (spec 54)', async () => {
     const enabled = await scene.enable({ eventId: WEDDING, actorId: OWNER })

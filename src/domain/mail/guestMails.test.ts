@@ -428,6 +428,19 @@ describe('the dates', () => {
     },
   )
 
+  it.each(CLIENT_LOCALES)(
+    'writes the “when” line of a mail with the day alone, in %s (spec 54)',
+    (language) => {
+      const timed = guestMail(to, { ...base({ language }), kind: 'promoted' })
+      const day = guestMail(to, { ...base({ language, startTimeKnown: false }), kind: 'promoted' })
+      const when = base({ language }).when
+
+      expect(timed.text).toContain(when.time)
+      expect(day.text).toContain(`${when.day}.`)
+      expect(day.text).not.toContain(when.time)
+    },
+  )
+
   it('writes the day an instant falls on in the invitation’s zone, and in Paris when it has none', () => {
     const late = new Date('2027-01-17T22:30:00.000Z')
 

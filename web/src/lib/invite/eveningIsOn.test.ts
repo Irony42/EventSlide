@@ -9,6 +9,17 @@ const paris = (endsAt: string | null) => ({
   startTimeKnown: true,
 })
 
+describe('eveningHasCome, for a date it cannot read', () => {
+  const day = { ...paris(null), startTimeKnown: false }
+
+  it('never says the evening has come', () => {
+    expect(eveningHasCome({ ...day, startsAt: 'soon' }, at('2027-01-01T00:00:00Z'))).toBe(false)
+    expect(eveningHasCome({ ...day, timeZone: 'Not/AZone' }, at('2027-01-01T00:00:00Z'))).toBe(
+      false,
+    )
+  })
+})
+
 describe('eveningIsOn', () => {
   it('is off before the start and on from the start', () => {
     const when = paris('2026-12-07T02:00:00.000Z')

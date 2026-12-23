@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { asEventId } from '../../../domain/shared/ids'
 import {
   ARCHIVED,
   FROZEN,
   guestInviteScene,
   MODERATOR,
   OWNER,
+  PARTY,
   WEDDING,
   type GuestInviteScene,
 } from '../../testing/guestInviteScene'
@@ -38,6 +40,24 @@ describe('setEventDate (spec 54)', () => {
   const audited = async () =>
     (await scene.audit.list({ limit: 10 })).items.map((line) => line.action)
   const stored = async () => await scene.events.findById(WEDDING)
+
+  it('answers event.notFound for an event nobody has', async () => {
+    expect(await code({ eventId: asEventId('evt-nobody') })).toBe('event.notFound')
+  })
+
+  it('writes nothing when the audit line cannot be written', async () => {
+    const broken = makeSetEventDate({
+      ...scene,
+      bus,
+      clock: { now: () => new Date(Number.NaN) },
+    })
+
+    const saved = await broken(input())
+
+    expect(saved.ok).toBe(false)
+    expect((await stored())?.startsAt).toEqual(new Date(PARTY.startsAt))
+    expect(await audited()).toEqual([])
+  })
 
   it('saves the date, stamps when, audits it without content and tells the screens', async () => {
     const saved = await setDate(input())

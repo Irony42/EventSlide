@@ -171,6 +171,10 @@ describe('getEventDateNotice (spec 54)', () => {
     expect(await notice('2026-06-21T05:00:00Z')).toEqual(nobody('tooClose'))
   })
 
+  it('refuses a date it cannot read, with the code of the save', async () => {
+    expect(await notice('next week')).toBe('guestInvite.startsAtInvalid')
+  })
+
   it('is the host’s, not a moderator’s', async () => {
     expect(await notice(OTHER_DAY, { actorId: MODERATOR })).toBe('auth.forbidden')
   })
