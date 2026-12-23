@@ -43,11 +43,23 @@
   gap: var(--space-5);
 }
 
-/* The workshops (cards, invitations, book) want every pixel for their preview: the menu stays on
-   its glyphs at every width, and the host container widens to what a wide screen gives. */
+/* The workshops (cards, invitations, book) want every pixel for their preview: no column, the menu
+   is a button above the page, and the host container widens to what a wide screen gives. */
 .layout.workshop {
-  grid-template-columns: var(--event-nav-rail) minmax(0, 1fr);
-  gap: var(--space-4);
+  display: block;
+}
+
+.workshopHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The bar of the list beside the button takes what is left of the line. */
+.workshopHead > nav {
+  flex: 1 1 24rem;
+  margin: 0;
 }
 
 /* On screen only: on paper each workshop says for itself what `main` becomes. */
@@ -128,7 +140,9 @@
     display: block;
   }
 
-  .phoneHead {
+  /* The workshops print their sheets: an emptied « Menu » line would still add its gap, and a page. */
+  .phoneHead,
+  .workshopHead {
     display: none;
   }
 }

@@ -96,6 +96,7 @@ test('the host writes the invitation, switches it on, and a guest opens it at th
     await expect(guest.getByText('La Guinguette du Port')).toBeVisible()
 
     // --- Changing the link asks first, and kills the old one on the spot.
+    await host.getByRole('button', { name: text.more, exact: true }).click()
     await host.getByRole('button', { name: text.rotate }).click()
     await expect(host.getByRole('dialog', { name: text.rotateTitle })).toBeVisible()
     await host
@@ -114,6 +115,7 @@ test('the host writes the invitation, switches it on, and a guest opens it at th
     ).toBeVisible()
 
     // --- Switching off keeps the text and answers the same sentence.
+    await host.getByRole('button', { name: text.more, exact: true }).click()
     await host.getByRole('button', { name: text.disable }).click()
     await expect(bar.getByText(text.statusOff, { exact: true })).toBeVisible()
     await expect(host.getByLabel(/^Lieu/)).toHaveValue('La Guinguette du Port')

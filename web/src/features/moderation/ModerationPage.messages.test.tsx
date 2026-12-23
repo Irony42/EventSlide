@@ -110,6 +110,66 @@ describe('ModerationPage, messages tab', () => {
     expect(await screen.findByText('Bravo les mariés')).toBeInTheDocument()
   })
 
+  it('shows the published messages when the link finds nothing waiting (spec 54)', async () => {
+    renderConsole(
+      apiWith([aMessage({ status: 'published', allowedDecisions: ['hide'] })]),
+      '?vue=messages',
+    )
+
+    expect(await screen.findByText('Bravo les mariés')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: fr.moderation.filterAll })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('stays on the waiting messages when the link finds some (spec 54)', async () => {
+    renderConsole(apiWith([aMessage()]), '?vue=messages')
+
+    await screen.findByText('Bravo les mariés')
+    expect(screen.getByRole('button', { name: fr.moderation.filterPending })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('promises no new message on an archived event with an empty book', async () => {
+    renderConsole(apiWith([], eventWith({}, { status: 'archived' })), '?vue=messages')
+
+    const title = await screen.findByRole('heading', { name: fr.moderation.messagesEmpty })
+
+    expect(title.parentElement).not.toHaveTextContent('automatiquement')
+  })
+
+  it('keeps the empty list on screen when the selected filter is pressed again', async () => {
+    renderConsole(apiWith([]))
+    await openMessages()
+    await screen.findByRole('heading', { name: fr.moderation.messagesEmpty })
+
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.filterPending }))
+
+    expect(screen.getByRole('heading', { name: fr.moderation.messagesEmpty })).toBeVisible()
+  })
+
+  it('shows the whole book of an archived event, read only (spec 54)', async () => {
+    renderConsole(
+      apiWith(
+        [
+          aMessage({ id: 'waiting', text: 'En attente encore' }),
+          aMessage({ status: 'rejected', allowedDecisions: ['publish'] }),
+        ],
+        eventWith({}, { status: 'archived' }),
+      ),
+      '?vue=messages',
+    )
+
+    expect(await screen.findByText('Bravo les mariés')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: fr.moderation.filterAll })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
   it('reads a message in full as text: 500 characters, line breaks, no HTML, not translated', async () => {
     const long =
       Array.from({ length: 9 }, () => 'x'.repeat(50)).join('\n') + '<img src=x onerror=alert(1)>'
@@ -177,7 +237,7 @@ describe('ModerationPage, messages tab', () => {
       apiWith([aMessage({ status: 'rejected', allowedDecisions: ['publish'] })], eventWith(), {}),
       '?vue=messages',
     )
-    await screen.findByText(fr.moderation.messagesEmpty)
+    await screen.findByText('Bravo les mariés')
     const filters = screen.getByRole('tabpanel')
     await userEvent.click(within(filters).getByRole('button', { name: fr.moderation.filterAll }))
 

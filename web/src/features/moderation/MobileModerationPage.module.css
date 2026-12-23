@@ -65,6 +65,11 @@
   border-radius: var(--radius-sm);
 }
 
+/* Nothing to decide on (an archived book): no thumb zone. The attribute alone loses to `flex`. */
+.actions[hidden] {
+  display: none;
+}
+
 /**
  * The thumb zone.
  *

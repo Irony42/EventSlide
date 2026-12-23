@@ -270,6 +270,17 @@ describe.each(SURFACES)(
   },
 )
 
+/** The menu's link lands on « Toutes » when nothing waits (spec 54, 5.4): back to another list. */
+const pressFilter = async (name: string): Promise<void> => {
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: fr.moderation.filterAll })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    ),
+  )
+  await userEvent.click(screen.getByRole('button', { name }))
+}
+
 describe('the laptop, on an empty waiting list in automatic publication', () => {
   it('says where the new photos are, instead of promising they arrive here', async () => {
     renderWithProviders(<ModerationPage onSwitchView={vi.fn()} />, options(apiFor(auto()), ''))
@@ -283,6 +294,8 @@ describe('the laptop, on an empty waiting list in automatic publication', () => 
       options(apiFor(auto()), '?vue=messages'),
     )
 
+    await pressFilter(fr.moderation.filterPending)
+
     expect(await screen.findByText(fr.moderation.messagesEmptyHintAuto)).toBeInTheDocument()
   })
 
@@ -291,6 +304,7 @@ describe('the laptop, on an empty waiting list in automatic publication', () => 
       <ModerationPage onSwitchView={vi.fn()} />,
       options(apiFor(auto()), '?vue=messages'),
     )
+    await pressFilter(fr.moderation.filterPending)
     await screen.findByText(fr.moderation.messagesEmptyHintAuto)
 
     await userEvent.click(screen.getByRole('button', { name: fr.moderation.filterAll }))
