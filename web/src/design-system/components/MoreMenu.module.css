@@ -1,0 +1,60 @@
+.root {
+  flex: none;
+}
+
+/* Over the button's own ghost look: an edge while the list is open. */
+.root .toggle {
+  border: 1px solid transparent;
+}
+
+.root .toggle:hover:not(:disabled),
+.root .toggle[aria-expanded='true'] {
+  border-color: var(--border-subtle);
+}
+
+.root .dots {
+  min-width: var(--touch-min);
+}
+
+/* Against the window, where the component puts it: no scrolling ancestor clips it. */
+.list {
+  position: fixed;
+  z-index: var(--z-nav);
+  inset: auto;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  color: var(--text-primary);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.list[hidden] {
+  display: none;
+}
+
+.item {
+  inline-size: 100%;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.item:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
+.item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
