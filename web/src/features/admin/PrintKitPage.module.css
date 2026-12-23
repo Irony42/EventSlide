@@ -331,6 +331,12 @@
     inset-block-start: 0;
     z-index: 2;
     border-block-end: 1px solid var(--border-subtle);
+    /* The preview takes what the first screen has left under the head (spec 54, 5.15), then gives it
+       back as the page scrolls (print/useShrinkOnScroll), so the settings keep their room under the
+       pinned canvas. The margin holds the given height in the flow: nothing below moves. */
+    --fit-first: clamp(11rem, 44dvh, 26rem);
+    --fit-height: max(clamp(9rem, 30dvh, 16rem), calc(var(--fit-first) - var(--fit-scrolled, 0px)));
+    margin-block-end: calc(var(--fit-first) - var(--fit-height));
   }
 
   .toolbar {
@@ -346,10 +352,8 @@
     gap: var(--space-1);
   }
 
-  /* The preview takes what the first screen has left under the head (spec 54, 5.15), and leaves the
-     settings a band under it once the canvas is pinned. */
   .fit {
-    block-size: clamp(11rem, 44dvh, 26rem);
+    block-size: var(--fit-height);
     padding: var(--space-2);
   }
 
@@ -371,6 +375,7 @@
     inset: 0;
     z-index: var(--z-dialog);
     block-size: 100dvh;
+    margin: 0;
   }
 
   .workspace[data-big] .fit {
@@ -403,6 +408,7 @@
     inline-size: auto;
     block-size: auto;
     overflow: visible;
+    margin: 0;
     border: 0;
     border-radius: 0;
     background: none;
