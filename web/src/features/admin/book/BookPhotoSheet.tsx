@@ -7,6 +7,7 @@ import { BookCaptionField } from './BookCaptionField'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookLayoutTiles } from './BookLayoutTiles'
 import { layoutsFor, type PhotoPlace } from './bookEditorModel'
+import { CoverIcon, CropIcon, RemoveIcon, ReplaceIcon, SwapIcon } from './BookFsIcons'
 import styles from './BookPhotoSheet.module.css'
 
 export interface BookPhotoSheetProps {
@@ -65,8 +66,6 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
   const resolution = resolutionOf(draft, photo.id)
   const layouts = layoutsFor(page.photos.length, preview.look.mount)
   const isCover = draft.edits.coverPhoto === photo.id
-  const alone = page.photos.length === 1
-  const big = page.template === 'full'
 
   return (
     <section
@@ -75,16 +74,8 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
       tabIndex={-1}
       data-book-sheet
     >
-      <div className={styles['top']}>
-        <h2 className={styles['heading']}>{e.photoHeading}</h2>
-        <IconButton
-          aria-label={e.closeSheet}
-          icon={<CloseIcon />}
-          variant="solid"
-          onClick={props.onClose}
-        />
-      </div>
       <div className={styles['who']}>
+        <h2 className="visually-hidden">{e.photoHeading}</h2>
         <img className={styles['thumb']} src={photo.thumbUrl} alt="" />
         <div className={styles['name']}>
           <p id="book-photo-title" className={styles['title']}>
@@ -107,6 +98,12 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
             </span>
           )}
         </div>
+        <IconButton
+          aria-label={e.closeSheet}
+          icon={<CloseIcon />}
+          variant="solid"
+          onClick={props.onClose}
+        />
       </div>
 
       {mode === null ? null : (
@@ -122,6 +119,62 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
         </p>
       )}
 
+      <h3 className="visually-hidden">{e.actions}</h3>
+      <div className={styles['buttons']}>
+        <Button
+          variant="secondary"
+          className={styles['tile']}
+          icon={<CropIcon />}
+          disabled={busy}
+          onClick={props.onCrop}
+        >
+          {e.crop}
+        </Button>
+        <Button
+          variant="secondary"
+          className={styles['tile']}
+          icon={<ReplaceIcon />}
+          disabled={busy}
+          onClick={props.onReplace}
+        >
+          {e.replace}
+        </Button>
+        {mission ? null : (
+          <Button
+            variant="secondary"
+            className={styles['tile']}
+            icon={<SwapIcon />}
+            disabled={busy}
+            onClick={props.onMove}
+          >
+            {e.move}
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          className={styles['tile']}
+          icon={<CoverIcon />}
+          disabled={busy}
+          onClick={props.onCover}
+        >
+          {isCover ? e.uncover : e.cover}
+        </Button>
+        <Button
+          variant="danger"
+          className={styles['tile']}
+          icon={<RemoveIcon />}
+          disabled={busy}
+          onClick={props.onRemove}
+        >
+          {e.remove}
+        </Button>
+      </div>
+      {mission ? (
+        <Button variant="danger" disabled={busy} onClick={props.onRemoveMission}>
+          {e.removeMission}
+        </Button>
+      ) : null}
+
       <BookCaptionField
         key={photo.id}
         guestCaption={photo.guestCaption ?? null}
@@ -134,37 +187,6 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
         onCancel={props.onCaptionCancel}
         onFlush={props.onCaptionFlush}
       />
-
-      <h3 className={styles['group']}>{e.actions}</h3>
-      <div className={styles['buttons']}>
-        <Button variant="secondary" disabled={busy} onClick={props.onReplace}>
-          {e.replace}
-        </Button>
-        {mission ? null : (
-          <Button variant="secondary" disabled={busy} onClick={props.onMove}>
-            {e.move}
-          </Button>
-        )}
-        <Button variant="secondary" disabled={busy} onClick={props.onCrop}>
-          {e.crop}
-        </Button>
-        {alone && !mission ? (
-          <Button variant="secondary" disabled={busy} onClick={props.onResize}>
-            {big ? e.shrink : e.enlarge}
-          </Button>
-        ) : null}
-        <Button variant="secondary" disabled={busy} onClick={props.onCover}>
-          {isCover ? e.uncover : e.cover}
-        </Button>
-        <Button variant="danger" disabled={busy} onClick={props.onRemove}>
-          {e.remove}
-        </Button>
-        {mission ? (
-          <Button variant="danger" disabled={busy} onClick={props.onRemoveMission}>
-            {e.removeMission}
-          </Button>
-        ) : null}
-      </div>
 
       {layouts.length < 2 ? null : (
         <>

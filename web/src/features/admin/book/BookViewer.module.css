@@ -467,3 +467,12 @@
 .grouped .thumb[aria-current='true'] {
   overflow: visible;
 }
+
+/* The editor's bar keeps a slim strip elsewhere; gathered by chapter, the miniatures are the workshop's. */
+.compact .grouped .thumb {
+  inline-size: 5.5rem;
+}
+
+.compact .grouped .thumb:not(.pair) {
+  inline-size: 2.75rem;
+}

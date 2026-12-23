@@ -12,6 +12,7 @@ import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookPageView } from './BookPageView'
+import type { PageOpen } from './BookPageOpen'
 import type { PageEdit, ProofLevel } from './BookPageEdit'
 import { SINGLE_BELOW_PX, STRIP_WINDOW, spreadLabel, stripLabel } from './bookLabels'
 import {
@@ -75,6 +76,8 @@ export interface BookViewerProps {
   readonly single?: boolean
   /** The host's draft: touchable places over the open pages. */
   readonly edit?: PageEdit | undefined
+  /** The workshop: what a photograph or a text of the open pages opens. */
+  readonly open?: PageOpen | undefined
   /** The worst point of the proof on each page of the draft, by page id: a dot on the miniature. */
   readonly pageMarks?: ReadonlyMap<string, ProofLevel> | undefined
   /** The texts the measurer says do not fit (the proof's red `textKey`s): the face that draws one is framed in red. */
@@ -121,6 +124,7 @@ export function BookViewer({
   grouped = false,
   single,
   edit,
+  open,
   pageMarks,
   overflowKeys,
   compact = false,
@@ -290,6 +294,7 @@ export function BookViewer({
                 sheet={spread.left}
                 quality="display"
                 edit={edit}
+                open={open}
                 overflow={overflows(spread.left, overflowKeys)}
               />
             )}
@@ -303,6 +308,7 @@ export function BookViewer({
                   sheet={spread.right}
                   quality="display"
                   edit={edit}
+                  open={open}
                   overflow={overflows(spread.right, overflowKeys)}
                 />
               )}

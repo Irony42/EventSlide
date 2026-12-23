@@ -18,6 +18,8 @@ export interface BookValidateDialogProps {
   readonly busy: boolean
   readonly onConfirm: () => void
   readonly onClose: () => void
+  /** « Les voir »: the window closes on the list of the points. */
+  readonly onSee?: (() => void) | undefined
 }
 
 /**
@@ -72,7 +74,17 @@ export function BookValidateDialog(props: BookValidateDialogProps) {
         <dt>{e.factPrint}</dt>
         <dd>{draft.options.printVersion ? e.factPrintYes : e.factPrintNo}</dd>
         <dt>{e.factCheck}</dt>
-        <dd>{e.factCheckValue(draft.proof.acked.length, left)}</dd>
+        <dd>
+          {e.factCheckValue(draft.proof.acked.length, left)}
+          {props.onSee === undefined || blocked.length + left === 0 ? null : (
+            <>
+              {' '}
+              <button type="button" className={styles['see']} onClick={props.onSee}>
+                {e.factCheckSee}
+              </button>
+            </>
+          )}
+        </dd>
       </dl>
 
       {first === undefined ? null : (

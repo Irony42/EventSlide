@@ -59,7 +59,7 @@ describe('BookPage, the draft', () => {
         expect.objectContaining({ style: expect.any(String), selection: { kind: 'all' } }),
       ),
     )
-    expect(await screen.findByRole('heading', { name: fr.bookEditor.proofTitle })).toBeVisible()
+    expect(await screen.findByRole('button', { name: fr.bookEditor.validate })).toBeVisible()
   })
 
   it('opens the editor straight away when a draft exists, and asks for no preview of the settings', async () => {
@@ -77,7 +77,7 @@ describe('BookPage, the draft', () => {
       route: `/admin/events/${SLUG}/book`,
       path: '/admin/events/:slug/book',
     })
-    expect(await screen.findByRole('heading', { name: fr.bookEditor.proofTitle })).toBeVisible()
+    expect(await screen.findByRole('button', { name: fr.bookEditor.validate })).toBeVisible()
     expect(api.albumBookPreview).not.toHaveBeenCalled()
   })
 

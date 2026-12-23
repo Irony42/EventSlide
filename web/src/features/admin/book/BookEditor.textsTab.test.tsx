@@ -86,7 +86,7 @@ const open = async (
   }
   renderWithProviders(<BookEditor slug={SLUG} book={book} reloadBook={vi.fn()} />, { api })
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('tab', { name: e.tabTexts }))
+  await user.click(await screen.findByRole('button', { name: fr.bookPage.groupTexts }))
   return { api, user }
 }
 
@@ -99,6 +99,13 @@ beforeEach(() => {
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
 })
+
+/** The list of the points takes the column when the host asks for it (the « … » menu, or « N à vérifier »). */
+const showProof = async () => {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
+  await user.click(screen.getByRole('button', { name: e.proofTitle }))
+}
 
 describe('BookEditor, the texts and captions tab', () => {
   it('shows the automatic title grey in the empty field and writes the host’s own one when the typing pauses', async () => {
@@ -379,6 +386,7 @@ describe('BookEditor, what the book repaired by itself', () => {
       draft: { revision: 1, updatedAt: '2026-12-19T10:00:00.000Z' },
     }
     renderWithProviders(<BookEditor slug={SLUG} book={book} reloadBook={vi.fn()} />, { api })
+    await showProof()
     expect(await screen.findByText(e.noticePageRefreshedTitle)).toBeVisible()
     expect(screen.getByText(e.noticeCoverResetTitle)).toBeVisible()
     expect(screen.getByText(e.noticePhotoRemovedTitle)).toBeVisible()

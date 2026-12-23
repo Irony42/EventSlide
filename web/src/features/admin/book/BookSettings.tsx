@@ -51,6 +51,9 @@ export interface BookSettingsProps {
   readonly headingLevel?: 2 | 3 | undefined
   /** Every group folded at first, instead of the style's open. */
   readonly folded?: boolean | undefined
+  /** The open group, when the screen around decides it (spec 53, P16); with `onOpenGroup`. */
+  readonly openGroup?: BookSettingGroupId | null | undefined
+  readonly onOpenGroup?: ((group: BookSettingGroupId | null) => void) | undefined
 }
 
 /**
@@ -68,15 +71,22 @@ export function BookSettings({
   texts,
   headingLevel,
   folded = false,
+  openGroup,
+  onOpenGroup,
 }: BookSettingsProps) {
   const t = useTranslations()
   const group = useId()
   const allFits = limits.photos <= limits.maxPhotos
   const effectiveAll = choices.all && allFits
-  const [open, setOpen] = useState<BookSettingGroupId | null>(folded ? null : 'style')
+  const [own, setOwn] = useState<BookSettingGroupId | null>(folded ? null : 'style')
+  const open = openGroup === undefined ? own : openGroup
   const groupProps = (id: BookSettingGroupId) => ({
     open: open === id,
-    onToggle: () => setOpen((now) => (now === id ? null : id)),
+    onToggle: () => {
+      const next = open === id ? null : id
+      setOwn(next)
+      onOpenGroup?.(next)
+    },
     headingLevel,
   })
 

@@ -14,21 +14,6 @@ const rules = (css: string, selector: string): string =>
     .map((block) => block.split('{').at(-1))
     .join('\n')
 
-describe('the editor’s tabs', () => {
-  const css = sheet('BookEditor.module.css')
-
-  it('never slide out of sight on a screen: only the phone’s row scrolls', () => {
-    const screenRules = css.split('@container editor (max-width: 40rem)')[0]!
-    expect(rules(screenRules, '.tabs')).not.toMatch(/overflow-x|nowrap/)
-  })
-
-  it('take a row of their own up to 100 rem of page, where the German names do not fit beside the actions', () => {
-    const block = css.split('@container book (min-width: 40.0625rem) and (max-width: 100rem)')[1]
-    expect(block).toBeDefined()
-    expect(rules(block!, '.tabs')).toMatch(/flex-basis: 100%/)
-  })
-})
-
 describe('the tags beside a text of the book', () => {
   it('write on a surface, never on the veil of a dialog', () => {
     const tag = rules(sheet('BookTexts.module.css'), '.tag')

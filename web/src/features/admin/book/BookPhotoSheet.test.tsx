@@ -135,10 +135,10 @@ describe('BookPhotoSheet', () => {
     expect(onCancelMode).toHaveBeenCalled()
   })
 
-  it('offers to put a lone photograph back to a normal size when it fills the page', async () => {
-    const { onResize, user } = setup({ template: 'full' })
-    await user.click(screen.getByRole('button', { name: e.shrink }))
-    expect(onResize).toHaveBeenCalled()
+  it('puts a lone photograph back to a normal size with the layouts, not with a sixth action', async () => {
+    const { user, onLayout } = setup({ template: 'full' })
+    await user.click(screen.getByRole('button', { name: e.layouts.single }))
+    expect(onLayout).toHaveBeenCalledWith('single')
   })
 
   it.each(['missionOpen', 'missionSheet'])(
@@ -148,7 +148,6 @@ describe('BookPhotoSheet', () => {
       await user.click(screen.getByRole('button', { name: e.removeMission }))
       expect(onRemoveMission).toHaveBeenCalled()
       expect(screen.queryByRole('button', { name: e.move })).toBeNull()
-      expect(screen.queryByRole('button', { name: e.enlarge })).toBeNull()
       expect(screen.queryByRole('button', { name: e.resetPage })).toBeNull()
     },
   )
@@ -166,7 +165,6 @@ describe('BookPhotoSheet', () => {
 
   it('offers no enlarging on a page that holds several photographs, and shows their layouts', () => {
     setup({ pagePhotos: 2, template: 'twoStack' })
-    expect(screen.queryByRole('button', { name: e.enlarge })).toBeNull()
     expect(screen.getByRole('button', { name: e.layouts.twoSide })).toBeVisible()
   })
 

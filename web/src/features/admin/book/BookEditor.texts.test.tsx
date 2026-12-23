@@ -92,8 +92,7 @@ describe('BookEditor, the settings tab', () => {
 
   const openSettings = async (overrides: Partial<Api> = {}) => {
     const made = open(overrides, designed)
-    await screen.findByRole('tab', { name: e.tabSettings })
-    await made.user.click(screen.getByRole('tab', { name: e.tabSettings }))
+    await made.user.click(await screen.findByRole('button', { name: fr.admin.bookStyleLegend }))
     return made
   }
 
@@ -128,7 +127,6 @@ describe('BookEditor, the settings tab', () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: fr.app.cancel }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await user.click(screen.getByRole('tab', { name: e.tabEdit }))
     await selectFirstPhoto(user)
     await user.click(await screen.findByRole('button', { name: e.captionNone }))
     await waitFor(() => expect(api.editBookDraft).toHaveBeenCalled())

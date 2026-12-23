@@ -80,3 +80,8 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* The workshop's whole-face buttons (cover, printed text): under the photographs' own. */
+.whole {
+  z-index: 1;
+}

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import type {
@@ -8,7 +8,7 @@ import type {
   RecomposeReport,
 } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { BookSettings } from './BookSettings'
+import { BookSettings, type BookSettingGroupId } from './BookSettings'
 import {
   coverChoiceOf,
   endpapersChoiceOf,
@@ -77,6 +77,10 @@ export interface BookDraftSettingsProps {
   /** Said once the settings are applied (the toast and the way the editor goes on). */
   readonly onApplied: () => void
   readonly onError: (message: string) => void
+  /** The workshop's groups (spec 53, P16): which one is open, and what « Textes » holds. */
+  readonly openGroup: BookSettingGroupId | null
+  readonly onOpenGroup: (group: BookSettingGroupId | null) => void
+  readonly texts: ReactNode
 }
 
 /**
@@ -121,10 +125,9 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
   const cost = report?.cost
   return (
     <section className={styles['settings']} aria-labelledby="book-settings-title">
-      <h2 id="book-settings-title" className={styles['title']}>
+      <h2 id="book-settings-title" className="visually-hidden">
         {e.settingsHeading}
       </h2>
-      <p className={styles['hint']}>{e.settingsHint}</p>
       <BookSettings
         choices={choices}
         limits={limits}
@@ -132,8 +135,12 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
         preview={props.preview}
         headingLevel={3}
         hideCaptions
+        openGroup={props.openGroup}
+        onOpenGroup={props.onOpenGroup}
+        texts={props.texts}
         onChange={(patch) => setChoices((current) => ({ ...current, ...patch }))}
       />
+      <p className={styles['hint']}>{e.settingsHint}</p>
       <div className={styles['actions']}>
         <Button variant="primary" disabled={same || busy || asking} onClick={() => void ask()}>
           {asking ? e.settingsPending : e.settingsApply}

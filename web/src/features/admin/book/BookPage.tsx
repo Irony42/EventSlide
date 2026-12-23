@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { cx } from '../../../design-system/classNames'
@@ -18,8 +18,9 @@ import {
 } from '../hooks/useAlbumBook'
 import { BookBigView } from './BookBigView'
 import { BookActions, BookEditEntry, BookState } from './BookBuild'
-import { BookEditor } from './BookEditor'
-import { BookSettings } from './BookSettings'
+import { BookEditor, type EditorArrival } from './BookEditor'
+import { BookSettings, type BookSettingGroupId } from './BookSettings'
+import type { PageOpen } from './BookPageOpen'
 import { BookViewer, type BookViewerFocus } from './BookViewer'
 import {
   SHEET_WANTED,
@@ -31,6 +32,7 @@ import {
 } from './bookOptions'
 import { outdatedReasons, settingsAsMade } from './bookOutdated'
 import { useBookPreview } from './useBookPreview'
+import type { OpenTarget } from './bookOpenTarget'
 import styles from './BookPage.module.css'
 import { useInsideEventLayout } from '../../../app/eventChrome'
 
@@ -54,6 +56,8 @@ function BookLoader({ slug }: { readonly slug: string }) {
   const t = useTranslations()
   const event = useEvent(slug)
   const book = useAlbumBook(slug)
+  // Set when the draft was made on this screen: the editor says so once and opens on what was chosen.
+  const [arrival, setArrival] = useState<EditorArrival | null>(null)
 
   if (event.error !== null || book.error !== null) {
     return (
@@ -89,7 +93,13 @@ function BookLoader({ slug }: { readonly slug: string }) {
   if (book.data.draft !== null) {
     return (
       <div className={styles['page']}>
-        <BookEditor slug={slug} book={book.data} reloadBook={book.reload} />
+        <BookEditor
+          slug={slug}
+          book={book.data}
+          arrival={arrival}
+          onArrivalDone={() => setArrival(null)}
+          reloadBook={book.reload}
+        />
       </div>
     )
   }
@@ -99,6 +109,7 @@ function BookLoader({ slug }: { readonly slug: string }) {
       event={{ name: event.data.name, ambiance: event.data.settings.theme.ambiance }}
       book={book.data}
       reload={book.reload}
+      onDraft={(target) => setArrival({ target })}
     />
   )
 }
@@ -108,9 +119,11 @@ interface WorkspaceProps {
   readonly event: { readonly name: string; readonly ambiance: ThemeAmbiance }
   readonly book: Exclude<AlbumBookRead, 'unsupported'>
   readonly reload: () => void
+  /** The draft is being opened from here, on `target` when one was chosen. */
+  readonly onDraft: (target: OpenTarget | null) => void
 }
 
-function Workspace({ slug, event, book, reload }: WorkspaceProps) {
+function Workspace({ slug, event, book, reload, onDraft }: WorkspaceProps) {
   const t = useTranslations()
   const inside = useInsideEventLayout()
   const toast = useToast()
@@ -176,10 +189,15 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
     make()
   }
 
-  const openDraft = () => {
-    if (!ready) return
+  // A double click on a slow network must not ask for two drafts: the lock is a ref, set before any render.
+  const drafting = useRef(false)
+  const openDraft = (target: OpenTarget | null = null) => {
+    if (!ready || drafting.current) return
+    drafting.current = true
+    onDraft(target)
     void makeDraft.run('draft', slug, { ...asked, printVersion, autoRetouch }).then((result) => {
       if (!result.ok) {
+        drafting.current = false
         toast.show(result.message, { tone: 'danger' })
         // A draft that exists already (made in another tab) is opened all the same.
         reload()
@@ -201,6 +219,26 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
   }
 
   const viewer = preview.preview
+
+  const [openGroup, setOpenGroup] = useState<BookSettingGroupId | null>(
+    book.status === 'done' ? null : 'style',
+  )
+  // Choosing on the preview opens the editor: offered while the same « Modifier page par page » is.
+  const working = book.status === 'queued' || book.status === 'running'
+  const openOnBook = useRef(openDraft)
+  useEffect(() => {
+    openOnBook.current = openDraft
+  })
+  const pageOpen = useMemo(
+    (): PageOpen | undefined =>
+      working || !ready
+        ? undefined
+        : {
+            onOpen: (target) => openOnBook.current(target),
+            onOpenCover: () => setOpenGroup('cover'),
+          },
+    [working, ready],
+  )
 
   return (
     <div className={cx(styles['page'], styles['workspace'])}>
@@ -231,7 +269,8 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
               onChange={change}
               preview={viewer}
               // A book already made shows its five groups at once; choosing comes first otherwise.
-              folded={book.status === 'done'}
+              openGroup={openGroup}
+              onOpenGroup={setOpenGroup}
               texts={
                 <>
                   <p className={styles['hint']}>{t.bookPage.groupTextsHint}</p>
@@ -239,7 +278,7 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
                     book={book}
                     ready={ready}
                     editing={makeDraft.busy}
-                    onEdit={openDraft}
+                    onEdit={() => openDraft()}
                   />
                 </>
               }
@@ -255,7 +294,7 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
               ready={ready}
               busy={request.busy}
               onRebuild={make}
-              onEdit={openDraft}
+              onEdit={() => openDraft()}
               onDelete={() => setDeleting(true)}
             />
           </div>
@@ -283,6 +322,7 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
                   settled={!preview.pending}
                   strip
                   grouped
+                  open={pageOpen}
                 />
               ) : (
                 <div className={styles['placeholder']}>
@@ -312,6 +352,9 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
                 </button>
               </Notice>
             ) : null}
+            {pageOpen === undefined ? null : (
+              <p className={styles['note']}>{t.bookPage.openHint}</p>
+            )}
             <p className={styles['note']}>{t.bookPage.previewNote}</p>
           </section>
         </div>

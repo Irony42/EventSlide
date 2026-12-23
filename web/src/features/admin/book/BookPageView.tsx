@@ -47,6 +47,7 @@ import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
 import { Folio } from './BookFolio'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
+import { BookPageOpen, type PageOpen } from './BookPageOpen'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
 
@@ -71,6 +72,8 @@ export interface BookPageViewProps {
   readonly quality: 'thumb' | 'display'
   /** The host's draft: the places of the photographs, touchable. Absent in every read-only view. */
   readonly edit?: PageEdit | undefined
+  /** The workshop: a photograph or a text of the face opens the editor on it (spec 53, P16). */
+  readonly open?: PageOpen | undefined
   /** A text of this face does not fit its place: the face is framed in red (never clipped, never hidden). */
   readonly overflow?: boolean | undefined
 }
@@ -102,7 +105,7 @@ interface Context {
 const urlOf = (context: Context, photo: BookPreviewPhotoDto): string =>
   context.quality === 'thumb' ? photo.thumbUrl : photo.displayUrl
 
-export function BookPageView({ preview, sheet, quality, edit, overflow }: BookPageViewProps) {
+export function BookPageView({ preview, sheet, quality, edit, open, overflow }: BookPageViewProps) {
   const context: Context = { preview, quality }
   const face = useRef<HTMLDivElement>(null)
   useBookTextFit(face, quality === 'thumb')
@@ -132,6 +135,7 @@ export function BookPageView({ preview, sheet, quality, edit, overflow }: BookPa
         {edit !== undefined && sheet.kind === 'page' ? (
           <BookPageEdit page={sheet.page} half={sheet.half} edit={edit} />
         ) : null}
+        {open === undefined ? null : <BookPageOpen sheet={sheet} open={open} />}
       </div>
     </div>
   )

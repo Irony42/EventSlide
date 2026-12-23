@@ -97,6 +97,13 @@ beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource)
 })
 
+/** The list of the points takes the column when the host asks for it (the « … » menu, or « N à vérifier »). */
+const showProof = async () => {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
+  await user.click(screen.getByRole('button', { name: e.proofTitle }))
+}
+
 describe('BookEditor, reading the draft', () => {
   it('shows the proof beside the book, with the count of each kind of point', async () => {
     open(
@@ -112,6 +119,7 @@ describe('BookEditor, reading the draft', () => {
         },
       }),
     )
+    await showProof()
     expect(await screen.findByRole('heading', { name: e.proofTitle })).toBeVisible()
     const tiles = screen.getByRole('list', { name: e.proofCounts })
     expect(
@@ -132,6 +140,7 @@ describe('BookEditor, reading the draft', () => {
     })
     try {
       open()
+      await showProof()
       await screen.findByRole('heading', { name: e.proofTitle })
       expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'instant' })
     } finally {
@@ -141,6 +150,7 @@ describe('BookEditor, reading the draft', () => {
 
   it('says nothing is left to correct when the proof is clean', async () => {
     open()
+    await showProof()
     expect(await screen.findByText(e.proofClear)).toBeVisible()
   })
 
@@ -161,6 +171,7 @@ describe('BookEditor, reading the draft', () => {
     const { api } = open({
       bookDraft: vi.fn(async () => ({ ...draft, revision })),
     })
+    await showProof()
     await screen.findByRole('heading', { name: e.proofTitle })
     revision = 4
     act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
@@ -170,6 +181,7 @@ describe('BookEditor, reading the draft', () => {
 
   it('does not say the draft changed elsewhere when the signal is the echo of its own write', async () => {
     open()
+    await showProof()
     await screen.findByRole('heading', { name: e.proofTitle })
     act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
     await waitFor(() => expect(screen.queryByText(e.changedElsewhere)).toBeNull())
@@ -214,7 +226,6 @@ describe('BookEditor, touching a photograph', () => {
     await user.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { name: e.photoHeading })).toBeVisible()
     expect(screen.getByText(e.photoOf('Auteur p1'))).toBeVisible()
-    expect(screen.getByRole('tab', { name: e.tabEdit })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('puts the sheet down on Escape, and the data-sheet mark follows it', async () => {
@@ -576,6 +587,7 @@ describe('BookEditor, the other gestures of the sheet', () => {
       },
     })
     const { user } = open({}, withDraft(draft), draft)
+    await showProof()
     const see = await screen.findByRole('button', { name: /Voir page/ })
     await user.click(see)
     expect(await screen.findByRole('button', { name: /Auteur p1/ })).toBeVisible()
@@ -629,6 +641,7 @@ describe('BookEditor, the tray and the failures of a read', () => {
       }),
     })
     await user.click(await screen.findByRole('button', { name: fr.app.retry }))
+    await showProof()
     expect(await screen.findByRole('heading', { name: e.proofTitle })).toBeVisible()
   })
 
@@ -649,6 +662,7 @@ describe('BookEditor, the tray and the failures of a read', () => {
         return aBookDraft()
       }),
     })
+    await showProof()
     await screen.findByRole('heading', { name: e.proofTitle })
     gone = true
     act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
@@ -681,6 +695,7 @@ describe('BookEditor, the proof', () => {
       withDraft(),
       aBookDraft({ proof: { block: [], check: [check], acked: [], ok: [], info: [] } }),
     )
+    await showProof()
     await user.click(await screen.findByRole('button', { name: e.leaveAsIs }))
     await waitFor(() =>
       expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
@@ -705,6 +720,7 @@ describe('BookEditor, the proof', () => {
         },
       }),
     )
+    await showProof()
     await screen.findByText(e.dpiBlockTitle)
     expect(screen.queryByRole('button', { name: e.leaveAsIs })).toBeNull()
   })
@@ -723,6 +739,7 @@ describe('BookEditor, the proof', () => {
         },
       }),
     )
+    await showProof()
     await user.click(await screen.findByRole('button', { name: e.seePage(4) }))
     expect(await screen.findByRole('button', { name: /Auteur p3/ })).toBeVisible()
   })
@@ -946,7 +963,6 @@ describe('BookEditor, the missions the host took out (spec 49)', () => {
 
   it('lists them with their prompt, and puts one back with one operation', async () => {
     const { api, user } = open({ bookDraftPreview: vi.fn(async () => withHidden()) })
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
     expect(await screen.findByText(e.missionsOut)).toBeVisible()
     expect(screen.getByText(/Un selfie avec les mariés/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: e.restoreMission }))
@@ -960,7 +976,6 @@ describe('BookEditor, the missions the host took out (spec 49)', () => {
 
   it('says nothing of missions when none was taken out', async () => {
     const { user } = open()
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
     await screen.findByText(e.editHint)
     expect(screen.queryByText(e.missionsOut)).toBeNull()
   })
@@ -991,11 +1006,9 @@ describe('BookEditor, a photograph touched on a mission page (spec 49)', () => {
   it('opens the panel of the mission page it was touched on, with « take the mission out », not the body page’s', async () => {
     const { user } = open({ bookDraftPreview: vi.fn(async () => withMissionCopy()) })
     await turn(user, 2)
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
     await screen.findAllByRole('button', { name: /Auteur p1/ })
     // The same photograph twice on the spread: the body page's, then the mission page's.
     await user.click(screen.getAllByRole('button', { name: /Auteur p1/ }).at(-1)!)
     expect(await screen.findByRole('button', { name: e.removeMission })).toBeVisible()
-    expect(screen.queryByRole('button', { name: e.enlarge })).toBeNull()
   })
 })

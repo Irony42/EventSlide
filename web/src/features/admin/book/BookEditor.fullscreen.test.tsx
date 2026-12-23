@@ -91,10 +91,10 @@ describe('BookEditor, entering and leaving the full screen', () => {
     await user.click(button)
     expect(root()).toBeInTheDocument()
     // The page's own editor stays mounted under it, out of sight and out of the tree.
-    expect(screen.queryByRole('tab', { name: e.tabEdit })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.bookMore })).toBeNull()
     await user.click(inFs().getByRole('button', { name: e.fsExit }))
     expect(document.querySelector('[data-book-fullscreen]')).toBeNull()
-    expect(screen.getByRole('tab', { name: e.tabEdit })).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.admin.bookMore })).toBeVisible()
     expect(button).toHaveFocus()
   })
 
@@ -108,7 +108,7 @@ describe('BookEditor, entering and leaving the full screen', () => {
     expect(root()).toBeInTheDocument()
     await user.keyboard('F')
     expect(document.querySelector('[data-book-fullscreen]')).toBeNull()
-    await user.click(await screen.findByRole('tab', { name: e.tabTexts }))
+    await user.click(await screen.findByRole('button', { name: fr.bookPage.groupTexts }))
     const field = (await screen.findAllByRole('textbox'))[0]!
     await user.click(field)
     await user.keyboard('f')
