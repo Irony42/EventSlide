@@ -791,10 +791,6 @@ p.authors {
   white-space: nowrap;
 }
 
-.gzLeft {
-  text-align: start;
-}
-
 /* The heavy-over-light rule of a masthead and of a section band: 0.9 mm, a gap, 0.3 mm. */
 .gzDouble,
 .gzHair,
