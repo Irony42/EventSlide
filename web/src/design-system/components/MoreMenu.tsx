@@ -48,6 +48,8 @@ export function MoreMenu({ label, items, showLabel = false, busy = false }: More
   const list = useRef<HTMLUListElement>(null)
   /** Where the focus goes once the list is on screen, when the keyboard opened it. */
   const enter = useRef<'first' | 'last' | null>(null)
+  /** The last thing done here was a press on Tab, so a focus gone nowhere has left the page. */
+  const tabbing = useRef(false)
   const listId = useId()
 
   const actions = () => [...(list.current?.querySelectorAll('button:not(:disabled)') ?? [])]
@@ -105,6 +107,7 @@ export function MoreMenu({ label, items, showLabel = false, busy = false }: More
   }, [open, place])
 
   const onKeyDown = (event: KeyboardEvent) => {
+    tabbing.current = event.key === 'Tab'
     if (event.key === 'Escape') {
       if (!open) return
       event.stopPropagation()
@@ -133,10 +136,13 @@ export function MoreMenu({ label, items, showLabel = false, busy = false }: More
       ref={root}
       className={styles['root']}
       onKeyDown={onKeyDown}
+      onPointerDown={() => {
+        tabbing.current = false
+      }}
       onBlur={(event) => {
-        // No new target is not "elsewhere": Safari gives a pressed button no focus, and the press is ours.
+        // No new target is "elsewhere" after Tab only: Safari gives a pressed button no focus, and the press is ours.
         const next = event.relatedTarget
-        if (next !== null && !event.currentTarget.contains(next)) setOpen(false)
+        if (next === null ? tabbing.current : !event.currentTarget.contains(next)) setOpen(false)
       }}
     >
       <Button

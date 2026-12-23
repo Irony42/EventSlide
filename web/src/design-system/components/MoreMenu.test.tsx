@@ -80,6 +80,31 @@ describe('MoreMenu', () => {
     shut()
   })
 
+  it('closes when Tab leaves the page, with nothing after it to take the focus', async () => {
+    const user = userEvent.setup()
+    render(<MoreMenu label="Plus" showLabel items={[{ label: 'A', onSelect: vi.fn() }]} />)
+    await user.click(screen.getByRole('button', { name: 'Plus' }))
+
+    await user.tab()
+    await user.tab()
+
+    expect(screen.getByRole('button', { name: 'Plus' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('stays open on such a press after Tab too', async () => {
+    const user = userEvent.setup()
+    render(<MoreMenu label="Plus" showLabel items={[{ label: 'A', onSelect: vi.fn() }]} />)
+    await user.click(screen.getByRole('button', { name: 'Plus' }))
+    await user.tab()
+
+    const action = screen.getByRole('button', { name: 'A' })
+    fireEvent.pointerDown(action)
+    fireEvent.blur(action, { relatedTarget: null })
+
+    expect(action).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Plus' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('closes when the focus is taken elsewhere', async () => {
     const { user } = await open()
 
