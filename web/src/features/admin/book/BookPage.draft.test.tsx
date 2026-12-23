@@ -92,8 +92,10 @@ describe('BookPage, the draft', () => {
       route: `/admin/events/${SLUG}/book`,
       path: '/admin/events/:slug/book',
     })
-    await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
-    await user.click(screen.getByRole('button', { name: fr.bookEditor.revert }))
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(fr.bookEditor.revert))
     const buttons = await screen.findAllByRole('button', { name: fr.bookEditor.revert })
     await user.click(buttons[buttons.length - 1]!)
     await waitFor(() => expect(deleteBookDraft).toHaveBeenCalledWith(SLUG))

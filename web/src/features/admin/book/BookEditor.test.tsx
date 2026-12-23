@@ -522,8 +522,10 @@ describe('BookEditor, the other gestures of the sheet', () => {
   it('goes back to the automatic book once the host confirmed, and keeps the draft when they did not', async () => {
     const deleteBookDraft = vi.fn(async () => undefined)
     const { reloadBook, user } = open({ deleteBookDraft })
-    await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
-    await user.click(screen.getByRole('button', { name: e.revert }))
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(e.revert))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
     )
@@ -537,8 +539,10 @@ describe('BookEditor, the other gestures of the sheet', () => {
         throw new ApiError(500, 'server.error')
       }),
     })
-    await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
-    await user.click(screen.getByRole('button', { name: e.revert }))
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(e.revert))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
     )

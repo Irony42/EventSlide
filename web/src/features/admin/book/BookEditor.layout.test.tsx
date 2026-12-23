@@ -109,12 +109,14 @@ describe('BookEditor, the book first', () => {
 
   it('writes the state of the draft and its way back on the bar under the book', async () => {
     const { user } = open()
-    await screen.findByRole('button', { name: fr.admin.bookMore })
+    await screen.findByLabelText(fr.admin.bookMore)
     expect(screen.getByText(e.badgeDraft)).toBeVisible()
     expect(screen.getByRole('button', { name: e.browse })).toBeVisible()
     expect(screen.getByRole('tab', { name: e.tabTexts })).toBeVisible()
-    await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
-    await user.click(screen.getByRole('button', { name: e.revert }))
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(e.revert))
     expect(await screen.findByRole('dialog')).toBeVisible()
   })
 })
@@ -122,6 +124,8 @@ describe('BookEditor, the book first', () => {
 describe('BookEditor, the drawer of the photographs left out', () => {
   it('is shut at first, and opened or shut by its button under the book with the count of photographs', async () => {
     const { user } = open()
+    // The bar under the book is drawn again once the preview is in: the button is taken after that.
+    await screen.findByLabelText(fr.bookPage.next)
     const button = await trayButton()
     expect(trayHeading()).toBeNull()
     expect(button).toHaveTextContent('2')
