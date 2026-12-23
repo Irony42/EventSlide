@@ -133,6 +133,14 @@ describe('ModerationPage, messages tab', () => {
     )
   })
 
+  it('promises no new message on an archived event with an empty book', async () => {
+    renderConsole(apiWith([], eventWith({}, { status: 'archived' })), '?vue=messages')
+
+    const title = await screen.findByRole('heading', { name: fr.moderation.messagesEmpty })
+
+    expect(title.parentElement).not.toHaveTextContent('automatiquement')
+  })
+
   it('shows the whole book of an archived event, read only (spec 54)', async () => {
     renderConsole(
       apiWith(

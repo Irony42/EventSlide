@@ -97,7 +97,12 @@ export function GuestbookMessages({
         <EmptyState
           as="h2"
           title={unfiltered ? t.moderation.messagesEmpty : t.moderation.emptyFiltered}
-          description={unfiltered ? t.moderation.messagesEmptyHint : t.moderation.emptyFilteredHint}
+          // An archived book gets no new message: nothing « arrives here » any more.
+          {...(unfiltered
+            ? canDecide
+              ? { description: t.moderation.messagesEmptyHint }
+              : {}
+            : { description: t.moderation.emptyFilteredHint })}
         />
       </div>
     )

@@ -41,7 +41,10 @@ const apiWith = (
   return fakeApi({
     getEvent: vi.fn(async () => anEventDto({ settings: eventSettings(settings) })),
     guestbookQueue: vi.fn(async (_slug, _signal, query) => ({
-      items: query?.status === undefined ? book : book.filter((m) => m.status === query.status),
+      items:
+        query?.status === undefined || query.status === 'all'
+          ? book
+          : book.filter((m) => m.status === query.status),
       pendingCount: book.filter((m) => m.status === 'pending').length,
       ...QUIET_VOICE_BOOK,
     })),
@@ -77,6 +80,28 @@ const drag = (dx: number, dy: number): void => {
 }
 
 describe('MobileModerationPage, messages tab', () => {
+  it('lists the whole book of an archived event, with nothing to decide (spec 54)', async () => {
+    FakeEventSource.reset()
+    vi.stubGlobal('EventSource', FakeEventSource)
+    const book = [
+      aMessage({ id: 'm1', status: 'published', allowedDecisions: [] }),
+      aMessage({ id: 'm2', text: 'Trop tard', status: 'rejected', allowedDecisions: [] }),
+    ]
+    const api = apiWith(book)
+    vi.mocked(api.getEvent).mockResolvedValue(
+      anEventDto({ status: 'archived', settings: eventSettings({ allowGuestbook: true }) }),
+    )
+
+    renderPhone(api)
+
+    const list = await screen.findByRole('list', { name: fr.moderation.messagesListLabel })
+    expect(within(list).getByText('Trop tard')).toBeVisible()
+    expect(within(list).getByText('Bravo les mariés')).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.moderation.reject })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.moderation.publish })).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
   beforeEach(() => {
     FakeEventSource.reset()
     vi.stubGlobal('EventSource', FakeEventSource)
