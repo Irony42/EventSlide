@@ -13,6 +13,8 @@ import {
   guestInviteScene,
   type GuestInviteScene,
 } from '../../testing/guestInviteScene'
+import { SequentialIdGenerator } from '../../testing/sequentialIdGenerator'
+import { makeSaveGuestInvite } from './saveGuestInvite'
 
 describe('saveGuestInvite (spec 29)', () => {
   let scene: GuestInviteScene
@@ -22,6 +24,19 @@ describe('saveGuestInvite (spec 29)', () => {
   })
 
   const lines = async () => (await scene.audit.list({ limit: 10 })).items
+
+  it('writes nothing when the audit line cannot be written', async () => {
+    const broken = makeSaveGuestInvite({
+      ...scene,
+      ids: new SequentialIdGenerator(),
+      clock: { now: () => new Date(Number.NaN) },
+    })
+
+    const saved = await broken({ eventId: WEDDING, actorId: OWNER, title: 'Fête' })
+
+    expect(saved.ok).toBe(false)
+    expect(await scene.invites.findByEvent(WEDDING)).toBeNull()
+  })
 
   it('creates the invitation on the first save: switched off, with a token and the wall language', async () => {
     const saved = await scene.save({

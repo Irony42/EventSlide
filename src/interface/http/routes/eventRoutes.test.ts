@@ -2138,6 +2138,36 @@ describe('the host event routes', () => {
       expect(notice.body).toEqual({ willMail: 0, reason: 'inviteOff', sendsAt: null })
       expect((await owner.get(`/api/events/${SLUG}/date/notice`)).status).toBe(400)
     })
+
+    it('reads an absent day and zone in the question as none', async () => {
+      const owner = await signedIn(world, 'owner')
+
+      const notice = await owner
+        .get(`/api/events/${SLUG}/date/notice`)
+        .query({ startTimeKnown: 'false' })
+
+      expect(notice.status).toBe(200)
+      expect(notice.body.reason).toBe('inviteOff')
+    })
+
+    it('takes the hour switch and the zone on a creation and on a copy', async () => {
+      const owner = await signedIn(world, 'owner')
+      const dated = {
+        startsAt: '2027-06-12T16:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'America/Toronto',
+      }
+
+      const created = await owner.post('/api/events').send({ name: 'Une soirée', ...dated })
+      const copied = await owner
+        .post(`/api/events/${SLUG}/duplicate`)
+        .send({ name: 'La même', ...dated })
+
+      for (const response of [created, copied]) {
+        expect(response.status).toBe(201)
+        expect(response.body).toMatchObject(dated)
+      }
+    })
   })
 
   describe('PATCH /api/events/:slug/settings', () => {

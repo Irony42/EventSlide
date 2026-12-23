@@ -579,6 +579,18 @@ describe('createEvent', () => {
 
   // ------------------------------------------------------------- start time --
 
+  it('refuses a zone nobody has, and creates nothing', async () => {
+    const result = await createEvent({
+      ownerId: OWNER,
+      name: 'Camille & Sacha',
+      startsAt: STARTS_AT,
+      timeZone: 'Not/AZone',
+    })
+
+    expect(result.ok || result.error.code).toBe('guestInvite.badTimeZone')
+    expect(await events.findBySlug(slug('camille-sacha'))).toBeNull()
+  })
+
   it('keeps the start time the host scheduled', async () => {
     const result = await createEvent({
       ownerId: OWNER,
