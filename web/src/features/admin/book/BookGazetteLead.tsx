@@ -160,9 +160,7 @@ export function Bandeau({
                         </p>
                       ))}
                     {word.author === null ? null : (
-                      <p
-                        className={cx(styles['authors'], lead['signature'])}
-                      >{`— ${word.author}`}</p>
+                      <p className={cx(styles['authors'], lead['signature'])}>— {word.author}</p>
                     )}
                   </div>
                 ))}
