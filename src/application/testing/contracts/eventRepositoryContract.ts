@@ -165,6 +165,25 @@ export const eventRepositoryContract = (
       expect(stored?.openedAt?.toISOString()).toBe(atPlus(2_500).toISOString())
     })
 
+    it('saves the date with its own write, which a later save of an older copy keeps (spec 54)', async () => {
+      await repo.save(anEvent({ id: 'evt-1', startsAt: atPlus(2_000) }))
+      const older = await repo.findById(asEventId('evt-1'))
+      if (older === null) throw new Error('event missing')
+      const date = {
+        startsAt: atPlus(5_000),
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+        endsAt: atPlus(9_000),
+      }
+
+      await repo.saveDate(older.id, date, atPlus(4_000))
+      await repo.save(older)
+
+      const stored = await repo.findById(older.id)
+      expect(stored?.date).toEqual(date)
+      expect(stored?.dateSavedAt).toEqual(atPlus(4_000))
+    })
+
     it('round-trips every setting, so a host policy survives a restart', async () => {
       await repo.save(
         anEvent({
