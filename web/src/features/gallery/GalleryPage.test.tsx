@@ -52,7 +52,7 @@ describe('GalleryPage', () => {
 
   it('reads the day of the evening in its own zone, never the reader’s (spec 54)', async () => {
     const gallery = vi.fn(async () =>
-      aGallery({ startsAt: '2026-12-12T23:00:00.000Z', timeZone: 'Pacific/Auckland' }),
+      aGallery({ startsAt: '2026-12-12T13:00:00.000Z', timeZone: 'Pacific/Auckland' }),
     )
     render(fakeApi({ gallery }))
 

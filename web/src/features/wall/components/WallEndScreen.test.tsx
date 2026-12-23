@@ -39,7 +39,7 @@ describe('WallEndScreen', () => {
     render(
       <WallEndScreen
         eventName="Camille & Sacha"
-        startsAt="2026-12-12T23:00:00.000Z"
+        startsAt="2026-12-12T13:00:00.000Z"
         timeZone="Pacific/Auckland"
       />,
     )
