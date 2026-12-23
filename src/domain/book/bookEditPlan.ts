@@ -61,6 +61,8 @@ export type BookEdit =
       readonly chapter: number
       readonly field: 'title' | 'subtitle'
       readonly text: string | null
+      /** In an undo: the page that opens the chapter, which is then the one meant whatever its number has become. */
+      readonly opening?: string | undefined
     }
   | {
       readonly op: 'setDedication'
@@ -116,6 +118,8 @@ export type BookEdit =
       readonly edits: Partial<BookEdits>
       /** The chapters as they were, when the operation changed one: a chapter that lost its last photograph is not in the plan any more. */
       readonly chapters?: readonly PlanChapter[] | undefined
+      /** The page that opened each chapter, when `edits` holds pages of text: they name their chapter by its number of then. */
+      readonly openings?: readonly string[] | undefined
       /** What the operation added to and took from `removedPhotos`. */
       readonly removed: { readonly added: readonly PhotoId[]; readonly dropped: readonly PhotoId[] }
     }
@@ -261,6 +265,16 @@ const chapterMap = (pages: readonly PlanPage[]): (number | null)[] => {
     return current
   })
 }
+
+/**
+ * The page that opens each chapter, in order (the last one of an opening of two pages); none in a book of one chapter. A
+ * chapter's number is its place in the book and changes when a guest empties a chapter before it: its opening page does not.
+ */
+const openingsOf = (pages: readonly PlanPage[]): string[] => [
+  ...new Map(
+    pages.flatMap((page) => (page.chapter === undefined ? [] : [[page.chapter, idOf(page)]])),
+  ).values(),
+]
 
 /** The number of every page (1 for the title), in one pass: a double page counts for two. */
 const pageNumbers = (pages: readonly PlanPage[]): number[] => {
@@ -960,6 +974,8 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
     ...(sameJson(before.plan.chapters, after.plan.chapters)
       ? {}
       : { chapters: before.plan.chapters }),
+    // Not for the titles: they change with the openings themselves, which are then in the region.
+    ...('textPages' in patch ? { openings: openingsOf(before.plan.pages) } : {}),
     removed: {
       added: now.filter((id) => !was.includes(id)),
       dropped: was.filter((id) => !now.includes(id)),
@@ -988,6 +1004,25 @@ const openedChapters = (pages: readonly PlanPage[]): number | null => {
 const areChaptersOf = (opened: number, chapters: readonly PlanChapter[]): boolean =>
   chapters.every((chapter, position) => chapter.index === position) &&
   (opened === 0 ? chapters.length <= 1 : chapters.length === opened)
+
+/**
+ * The pages of text a `restore` brings back, each in its own chapter: `openings` are the pages that opened the chapters when
+ * the entries were written, `pages` the book now. An entry of a chapter that is gone goes before the thanks, as in
+ * `repairDraft`.
+ */
+const inOwnChapters = (
+  entries: BookEdits['textPages'],
+  openings: readonly string[],
+  pages: readonly PlanPage[],
+): BookEdits['textPages'] => {
+  const numbers = new Map<string | undefined, number | undefined>(
+    pages.map((page) => [idOf(page), page.chapter]),
+  )
+  return entries.map((entry) => ({
+    ...entry,
+    chapter: entry.chapter === null ? null : (numbers.get(openings[entry.chapter]) ?? null),
+  }))
+}
 
 /** Where the crop of a photograph the host has not framed is centred (the renderer's own default). */
 const CENTRE_FOCAL: BookFocal = { x: 0.5, y: 0.5 }
@@ -1073,22 +1108,31 @@ export const applyBookEdit = (
     case 'setChapterText': {
       const max =
         edit.field === 'title' ? BOOK_EDIT_LIMITS.chapterTitle : BOOK_EDIT_LIMITS.chapterSubtitle
-      if (!draft.plan.chapters.some((chapter) => chapter.index === edit.chapter)) {
+      const pages = draft.plan.pages
+      const number =
+        edit.opening === undefined
+          ? edit.chapter
+          : pages.find((page) => idOf(page) === edit.opening)?.chapter
+      if (
+        number === undefined ||
+        !draft.plan.chapters.some((chapter) => chapter.index === number)
+      ) {
         return invalid('chapter')
       }
       if (edit.text !== null && !textOk(edit.text, max)) return invalid('text')
-      const current: Record<string, string> = { ...edits.chapters[edit.chapter] }
+      const current: Record<string, string> = { ...edits.chapters[number] }
       const next = setOrDelete(current, edit.field, edit.text)
       const chapters = setOrDelete<Record<string, string>>(
         edits.chapters as Readonly<Record<string, Record<string, string>>>,
-        String(edit.chapter),
+        String(number),
         Object.keys(next).length === 0 ? null : next,
       )
       return done(withEdits({ chapters }), {
         op: 'setChapterText',
-        chapter: edit.chapter,
+        chapter: number,
         field: edit.field,
         text: current[edit.field] ?? null,
+        opening: openingsOf(pages)[number],
       })
     }
     case 'setDedication': {
@@ -1237,7 +1281,14 @@ export const applyBookEdit = (
       return done({
         ...draft,
         plan: { ...draft.plan, chapters, pages: merged },
-        edits: { ...edits, ...edit.edits, removedPhotos },
+        edits: {
+          ...edits,
+          ...edit.edits,
+          ...(edit.edits.textPages === undefined || edit.openings === undefined
+            ? {}
+            : { textPages: inOwnChapters(edit.edits.textPages, edit.openings, merged) }),
+          removedPhotos,
+        },
       })
     }
     default:

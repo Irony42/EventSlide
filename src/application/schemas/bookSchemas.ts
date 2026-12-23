@@ -252,6 +252,7 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
     chapter: count,
     field: z.enum(['title', 'subtitle']),
     text: z.string().max(2000).nullable(),
+    opening: pageRef.optional(),
   }),
   z.strictObject({
     op: z.literal('setDedication'),
@@ -332,6 +333,7 @@ export const bookEditSchema: z.ZodType<BookEdit, unknown> = z.discriminatedUnion
       .array(z.strictObject({ ...planChapterShape, startMs: instant, endMs: instant }))
       .max(MAX_CHAPTERS)
       .optional(),
+    openings: z.array(pageRef).max(MAX_CHAPTERS).optional(),
     removed: z.strictObject({
       added: z.array(photoId).max(5000),
       dropped: z.array(photoId).max(5000),
