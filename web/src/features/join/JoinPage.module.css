@@ -131,3 +131,17 @@
 .date::first-letter {
   text-transform: uppercase;
 }
+
+/* "Stay anonymous": a discreet link under "Rejoindre", with a button's touch height. */
+.anonymous {
+  align-self: center;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+}
