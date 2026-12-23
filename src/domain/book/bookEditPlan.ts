@@ -967,16 +967,27 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
   }
 }
 
-/** Are `chapters` the ones the openings of `pages` name, all of them and in order? A book with no opening has one at most. */
-const areChaptersOf = (pages: readonly PlanPage[], chapters: readonly PlanChapter[]): boolean => {
-  const named = new Set(pages.flatMap((page) => page.chapter ?? []))
-  return (
-    chapters.every((chapter, position) => chapter.index === position) &&
-    (named.size === 0
-      ? chapters.length <= 1
-      : named.size === chapters.length && chapters.every((chapter) => named.has(chapter.index)))
-  )
+/**
+ * How many chapters `pages` open, or `null` when the openings are not those of one book: each chapter opens once, in order
+ * from the first, and the page of its title comes before its photograph. Pages kept from two moments of a draft can break
+ * this, when a guest emptied a chapter in between and the ones after it moved up.
+ */
+const openedChapters = (pages: readonly PlanPage[]): number | null => {
+  let opened = 0
+  let awaitsPhoto = false
+  for (const page of pages) {
+    if (page.chapter === undefined) continue
+    if (page.chapter !== opened) return null
+    awaitsPhoto = page.slots.length === 0
+    if (!awaitsPhoto) opened += 1
+  }
+  return awaitsPhoto ? null : opened
 }
+
+/** Are `chapters` those of a book that opens `opened` of them? A book with no opening has one at most. */
+const areChaptersOf = (opened: number, chapters: readonly PlanChapter[]): boolean =>
+  chapters.every((chapter, position) => chapter.index === position) &&
+  (opened === 0 ? chapters.length <= 1 : chapters.length === opened)
 
 /** Where the crop of a photograph the host has not framed is centred (the renderer's own default). */
 const CENTRE_FOCAL: BookFocal = { x: 0.5, y: 0.5 }
@@ -1209,15 +1220,15 @@ export const applyBookEdit = (
       const at = edit.after === null ? 0 : rest.findIndex((page) => idOf(page) === edit.after) + 1
       const merged = [...rest.slice(0, at), ...edit.pages, ...rest.slice(at)]
       if (!isBookOfTheAlbum(merged, facts)) return invalid('pages')
-      // The chapters may have moved since (a guest took the last photograph of one): the draft's own are kept then, and an
-      // opening that names none of them makes the undo of another book.
+      // The chapters may have moved since (a guest took the last photograph of one). The draft's own are kept when they are
+      // the ones the pages open; otherwise the pages brought back were numbered for another book.
+      const opened = openedChapters(merged)
+      if (opened === null) return conflict()
       const chapters =
-        edit.chapters !== undefined && areChaptersOf(merged, edit.chapters)
+        edit.chapters !== undefined && areChaptersOf(opened, edit.chapters)
           ? edit.chapters
           : draft.plan.chapters
-      if (merged.some((page) => page.chapter !== undefined && page.chapter >= chapters.length)) {
-        return conflict()
-      }
+      if (!areChaptersOf(opened, chapters)) return conflict()
       // A photograph the host removed since the operation stays removed: `repairDraft` takes it off the restored pages.
       const removedPhotos = [
         ...edits.removedPhotos.filter((id) => !edit.removed.added.includes(id)),
