@@ -161,8 +161,8 @@ const heldOf = ({ plan, moments }: BookDayInput): Held[] => {
     .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
 }
 
-const byLove = (a: Held, b: Held): number =>
-  b.hearts - a.hearts || a.at - b.at || (a.id < b.id ? -1 : 1)
+/** Sorting is stable and `heldOf` is in order of arrival, then of id: a tie keeps that order. */
+const byLove = (a: Held, b: Held): number => b.hearts - a.hearts || a.at - b.at
 
 // -------------------------------------------------------------- the columns --
 
@@ -382,8 +382,7 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
     for (const chapter of chapters) {
       const name = role === 'title' ? titleCase(chapter.name, input) : chapter.name
       // A no-break space is not a place to break at.
-      for (const word of name.split(/[ \n-]+/)) {
-        if (word === '') continue
+      for (const word of name.split(/[ \n-]+/).filter(Boolean)) {
         const held = input.lineSize({ text: word, role, width: width * WORD_SLACK, size, floor })
         if (held === null) return null
         least = Math.min(least, held)
@@ -467,7 +466,7 @@ const halfPage = (
     [...column.photos]
       .sort(byLove)
       .slice(0, cap)
-      .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
+      .sort((a, b) => a.at - b.at)
       .map((photo, row): DayTile => ({
         photoId: photo.id,
         box: {

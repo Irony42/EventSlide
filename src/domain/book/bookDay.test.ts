@@ -11,6 +11,7 @@ import {
   type DayLine,
   type DayPage,
 } from './bookDay'
+import { BOOK_DAY_TEXTS } from './bookDayTexts'
 import { createDraft } from './bookDraft'
 import { hostTextsOf } from './bookHostTexts'
 import type { BookPhoto } from './bookInput'
@@ -283,6 +284,83 @@ describe('the pages of the day', () => {
     expect(long!.size).toBeLessThan(18)
   })
 
+  it('ignores a photograph of the plan that is gone from the album', () => {
+    const input = inputOf(album(2, 60))
+    const [gone, ...others] = Object.entries(input.moments)
+    const day = bookDayOf({ ...input, moments: Object.fromEntries(others) })!
+    const shown = [...day.contents.tiles, ...day.stats!.tiles].map((t) => t.photoId)
+    expect(shown.length).toBeGreaterThan(0)
+    expect(shown).not.toContain(gone![0])
+  })
+
+  it('keeps one order for photographs that came in at the same instant with as many hearts', () => {
+    const photos = album(2, 100, { every: 0 })
+    const forwards = dayOf(photos).contents.tiles.map((t) => t.photoId)
+    const backwards = dayOf([...photos].reverse()).contents.tiles.map((t) => t.photoId)
+    expect(backwards).toEqual(forwards)
+  })
+
+  it('names under the last column a chapter whose photographs have all left', () => {
+    const input = inputOf(album(2, 60))
+    const late = input.plan.chapters[1]!.startMs + 48 * 3_600_000
+    const chapters = input.plan.chapters.map((c, i) => (i === 1 ? { ...c, startMs: late } : c))
+    const day = bookDayOf({ ...input, plan: { ...input.plan, chapters } })!
+    expect(words(day.stats!).filter((w) => w.startsWith('page '))).not.toHaveLength(0)
+    expectInPage(day.stats!)
+  })
+
+  it('writes noon as twelve in English', () => {
+    // From noon in Paris.
+    const day = dayOf(album(2, 72, { from: -480, apart: 240, every: 4 }), { language: 'en' })
+    expect([...words(day.contents), ...words(day.stats!)]).toContain('12 PM')
+  })
+
+  it('starts the second page after a silence near the middle, never with a blank column', () => {
+    // A long first chapter, a silence, a shorter one.
+    const photos = [...album(1, 60, { every: 3 }), ...album(1, 20, { from: 420, every: 3 })]
+    const day = dayOf(photos)
+    const lefts = day.stats!.tiles.map((t) => t.box.x)
+    expect(Math.min(...lefts)).toBeLessThan(DAY_MARGIN + 3)
+  })
+
+  it('sends the page numbers lower when a name takes two lines', () => {
+    const input = inputOf(album(2, 60))
+    const host = {
+      ...hostTextsOf(EMPTY_EDITS),
+      chapters: { 0: { title: 'La très longue cérémonie à la mairie puis le vin d’honneur' } },
+    }
+    const numbers = (day: BookDay) => day.contents.texts.filter((t) => t.text.startsWith('page '))
+    expect(numbers(bookDayOf({ ...input, host })!)[0]!.box.y).toBeGreaterThan(
+      numbers(bookDayOf(input)!)[0]!.box.y,
+    )
+  })
+
+  it('takes the smallest size for a list whose longest word holds at none', () => {
+    const input = inputOf(album(2, 60))
+    const host = { ...hostTextsOf(EMPTY_EDITS), chapters: { 0: { title: 'W'.repeat(200) } } }
+    const day = bookDayOf({ ...input, host })!
+    const line = day.contents.texts.find((t) => t.text.startsWith('WWW'))!
+    expect(line.size).toBe(line.floor)
+  })
+
+  it('lists the guest book after the chapters of a small book, with no photograph of its own', () => {
+    const input = inputOf(album(2, 20))
+    const day = bookDayOf({ ...input, plan: { ...input.plan, guestbookPage: 30 } })!
+    expect(words(day.contents)).toContain('Le livre d’or')
+    expect(day.contents.tiles).toHaveLength(2)
+  })
+
+  it('lists a chapter of a small book without a photograph when it holds none', () => {
+    const input = inputOf(album(2, 20))
+    const late = input.plan.chapters[1]!.startMs + 48 * 3_600_000
+    const chapters = input.plan.chapters.map((c, i) =>
+      i === 1 ? { ...c, startMs: late, endMs: late } : c,
+    )
+    const day = bookDayOf({ ...input, plan: { ...input.plan, chapters } })!
+    expect(day.contents.tiles).toHaveLength(1)
+    expect(words(day.contents).filter((w) => w === '4' || /^\d+$/.test(w))).toHaveLength(2)
+  })
+
   it('sets the names as a list when a word would be broken even at the smallest size', () => {
     const day = bookDayOf(
       named([
@@ -412,5 +490,46 @@ describe('the pages of the day', () => {
     })!
     expect(isTimeline(day)).toBe(false)
     expect(day.stats).toBeNull()
+  })
+})
+
+describe('the words of the day', () => {
+  const at = (language: BookDayInput['language']) => {
+    // 20:00 to 02:24 in Paris, two chapters with a pause between them.
+    const day = dayOf(album(2, 72, { apart: 240, every: 4 }), { language })
+    return [...words(day.contents), ...words(day.stats!)]
+  }
+
+  it.each([
+    ['fr', 'La journée', ['20 h', 'minuit', '1 h'], '72 photos par 14 invités'],
+    ['en', 'The day', ['8 PM', 'midnight', '1 AM'], '72 photos by 14 guests'],
+    ['de', 'Der Tag', ['20 Uhr', '0 Uhr', '1 Uhr'], '72 Fotos von 14 Gästen'],
+    ['es', 'El día', ['20 h', '0 h', '1 h'], '72 fotos de 14 invitados'],
+    ['it', 'La giornata', ['20:00', '0:00', '1:00'], '72 foto di 14 invitati'],
+    ['nl', 'De dag', ['20 uur', '0 uur', '1 uur'], '72 foto’s van 14 gasten'],
+    ['pt', 'O dia', ['20h', '0h', '1h'], '72 fotos de 14 convidados'],
+  ] as const)('speaks %s', (language, title, hourWords, figures) => {
+    const all = at(language).map((word) => word.replaceAll('\u00a0', ' '))
+    expect(all).toContain(title)
+    for (const hour of hourWords) expect(all).toContain(hour)
+    expect(all.some((word) => word.startsWith(figures))).toBe(true)
+  })
+
+  it.each([
+    ['fr', '1 photo par 1 invité, 1 cœur et 1 mot.'],
+    ['en', '1 photo by 1 guest, 1 heart and 1 message.'],
+    ['de', '1 Foto von 1 Gast, 1 Herz und 1 Nachricht.'],
+    ['es', '1 foto de 1 invitado, 1 corazón y 1 mensaje.'],
+    ['it', '1 foto di 1 invitato, 1 cuore e 1 messaggio.'],
+    ['nl', '1 foto van 1 gast, 1 hartje en 1 berichtje.'],
+    ['pt', '1 foto de 1 convidado, 1 coração e 1 mensagem.'],
+  ] as const)('counts one in %s', (language, sentence) => {
+    const one = { photos: 1, guests: 1, hearts: 1, messages: 1 }
+    expect(BOOK_DAY_TEXTS[language].sentence(one).replaceAll('\u00a0', ' ')).toBe(sentence)
+  })
+
+  it('leaves out a figure of zero', () => {
+    const none = { photos: 2, guests: 0, hearts: 0, messages: 0 }
+    expect(BOOK_DAY_TEXTS.en.sentence(none)).toBe('2\u00a0photos.')
   })
 })

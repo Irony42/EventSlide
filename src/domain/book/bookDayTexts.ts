@@ -19,7 +19,7 @@ export interface DayTexts {
 /** "a, b and c." */
 const listed = (parts: readonly string[], and: string): string =>
   parts.length < 2
-    ? (parts[0] ?? '')
+    ? parts.join('')
     : `${parts.slice(0, -1).join(', ')} ${and} ${parts[parts.length - 1]!}`
 
 type Words = readonly [one: string, many: string]
