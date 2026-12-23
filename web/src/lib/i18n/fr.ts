@@ -96,7 +96,7 @@ export const fr = {
   join: {
     title: 'Rejoindre la soirée',
     codeLabel: 'Code de la soirée',
-    codeHint: 'Six caractères, indiqués sur le carton ou le QR code.',
+    codeHint: 'Le code indiqué sur le carton ou à l’écran.',
     nameLabel: 'Votre prénom',
     nameHint: 'Il apparaîtra sous vos photos. Vous pouvez le laisser vide.',
     submit: 'Rejoindre',
@@ -1766,6 +1766,9 @@ export const fr = {
      */
     templateNoneSummary:
       'Réglages par défaut : chaque photo validée avant l’écran, conservation illimitée.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Réglages par défaut\u00a0: chaque photo validée avant l’écran, suppression automatique ${retention}, le maximum de votre espace.`,
+    templateRetentionCapNote: 'le maximum de votre espace',
     templateChanges: 'Ce modèle règle :',
     /* The heading of the miniature beside each card. A sample rather than the event's name:
        nothing has been typed yet when a host chooses, and the real name is content, which no
