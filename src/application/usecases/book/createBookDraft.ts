@@ -11,6 +11,7 @@ import {
   type BookDraftDeps,
   type BookDraftState,
 } from './bookDraftAccess'
+import { readBookProgramme } from './readBookProgramme'
 
 /**
  * `POST /book/draft` (spec 47): the host starts editing. The draft is the plan `composeBook` makes from the settings sent
@@ -47,7 +48,9 @@ export const makeCreateBookDraft =
       const size = checkBookSize(read.input.photos.length, deps.policy.maxPhotos)
       if (!size.ok) return size
     }
-    const draft = createDraft(read.input, options.value, now)
+    // Composed with the programme, like the automatic book: its moments name the chapters (spec 53, P1).
+    const programme = await readBookProgramme(deps.invites, eventId)
+    const draft = createDraft({ ...read.input, programme: programme.slots }, options.value, now)
     if (!(await deps.drafts.create(eventId, draft, now))) {
       return err(DomainError.conflict('book.draftExists'))
     }

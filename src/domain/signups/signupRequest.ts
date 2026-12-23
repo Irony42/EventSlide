@@ -2,7 +2,8 @@ import type { AccountTokenId, ClientId, UserId } from '../shared/ids'
 import { DomainError } from '../shared/errors'
 import { characterCount, toSingleLine } from '../shared/plainText'
 import { err, ok, type Result } from '../shared/result'
-import { isCalendarDay } from '../shared/localDay'
+import { isCalendarDay, localDayOf } from '../shared/localDay'
+import { DEFAULT_NOTICE_TIME_ZONE } from '../notices/quietHours'
 import { addDays } from '../shared/time'
 import { SIGNUP_PENDING_EXPIRES_AFTER_DAYS } from './signupRetention'
 import { isSignupOrigin, type SignupOrigin } from './signupOrigin'
@@ -126,6 +127,14 @@ const parseEventDate = (raw: unknown, now: Date): Result<string | null, DomainEr
   }
   return ok(raw)
 }
+
+/**
+ * The day to offer for the first evening of a space, from the date given at signup (spec 54, point 2.3):
+ * that date while it is still to come, today included, as read where the party most likely is. A day
+ * that has passed is not offered.
+ */
+export const firstEveningDay = (eventDate: string | null, now: Date): string | null =>
+  eventDate !== null && eventDate >= localDayOf(now, DEFAULT_NOTICE_TIME_ZONE) ? eventDate : null
 
 /** A new request, `unconfirmed`, or the first field that is wrong. */
 export const createSignupRequest = (

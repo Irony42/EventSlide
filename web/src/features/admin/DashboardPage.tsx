@@ -1,4 +1,7 @@
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import type { EventSummaryDto } from '../../lib/api/dto'
+import { dashboardOrder } from './dashboardOrder'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
@@ -48,6 +51,126 @@ export function DashboardPage() {
   // carries, and a card showing stale figures next to a fresh status is worse than a second
   // request on a list this size.
   const transition = useLifecycleTransition(events.reload)
+
+  const card = (event: EventSummaryDto) => (
+    <li key={event.id}>
+      <Card
+        {...themeSurfaceProps(event.theme, 'guest', { preview: true })}
+        data-template-preview="guest"
+        className={styles['eventCard']}
+        role="region"
+        aria-labelledby={`event-name-${event.id}`}
+        footer={
+          <>
+            {/* A draft has nothing to moderate and no wall to open: its card offers only what works
+                          (the rehearsal, going live, archiving), revue UX 07/12, H14. */}
+            {allowsModeration(event.status) && event.status !== 'draft' ? (
+              <Link className={styles['actionLink']} to={`/admin/events/${event.slug}/moderation`}>
+                {t.admin.openModeration}
+              </Link>
+            ) : null}
+            {event.status === 'draft' ? (
+              /* The owner of a draft: its wall exists only while a rehearsal runs, so the way in
+                            is the rehearsal. */
+              canManageEvent(event.role) ? (
+                <Link className={styles['actionLink']} to={`/admin/events/${event.slug}/test`}>
+                  {t.preparation.testLink}
+                </Link>
+              ) : null
+            ) : linksToWall(event.status) ? (
+              <>
+                {/* A tab of its own, like the event page's tile: the wall has no way back to
+                              the console. The hint describes the link without joining its name. */}
+                <Link
+                  className={styles['actionLink']}
+                  to={`/e/${event.slug}/display`}
+                  target="_blank"
+                  rel="noopener"
+                  aria-describedby={`wall-hint-${event.id}`}
+                >
+                  {t.admin.openWall}
+                </Link>
+                <VisuallyHidden id={`wall-hint-${event.id}`}>
+                  {t.about.opensInNewTab}
+                </VisuallyHidden>
+              </>
+            ) : null}
+            {/* Starting the next evening from this one: the owner's, and not offered to a frozen
+                          account, whose new-event page would only tell it so. The server decides. */}
+            {canDuplicateEvent(event.role) && !suspended ? (
+              <Link
+                className={styles['actionLink']}
+                to={`${NEW_EVENT_PATH}?from=${encodeURIComponent(event.slug)}`}
+                aria-describedby={`event-name-${event.id}`}
+              >
+                {t.admin.duplicate.link}
+              </Link>
+            ) : null}
+            {/* Last, and after the ways in: the thumb that aims at "Moderate" must not land on
+                          a button that closes the evening (revue UX 30/10, NAV-1). The owner's: a
+                          moderator's request to change the lifecycle is answered 403, so the buttons
+                          are not offered to them. The server still decides. */}
+            {(canManageEvent(event.role) ? lifecycleActions(event.status, t, event.role) : []).map(
+              (action) => (
+                <Button
+                  key={action.to}
+                  variant={action.primary ? 'primary' : 'secondary'}
+                  size="sm"
+                  loading={transition.isPending(`${event.slug}:${action.to}`)}
+                  disabled={transition.busy}
+                  onClick={() =>
+                    transition.request({
+                      slug: event.slug,
+                      eventName: event.name,
+                      from: event.status,
+                      to: action.to,
+                      pendingCount: event.pendingCount,
+                    })
+                  }
+                >
+                  {action.label}
+                </Button>
+              ),
+            )}
+          </>
+        }
+      >
+        <div className={styles['identity']}>
+          <Medallion size="sm" initials={initialsOf(event.name)} />
+          {startOf(event.startsAt ?? event.scheduledOpenAt, locale) === null ? null : (
+            <Eyebrow id={`event-day-${event.id}`}>
+              {startOf(event.startsAt ?? event.scheduledOpenAt, locale)}
+            </Eyebrow>
+          )}
+          {/* The card itself is never clickable — 1.0's tile was a `div role="button"` with a
+                        nested button inside it. The name is the link, so it has an address and answers
+                        the keyboard. */}
+          <h2 id={`event-name-${event.id}`} className={styles['eventName']}>
+            <Link className={styles['eventLink']} to={`/admin/events/${event.slug}`}>
+              {event.name}
+            </Link>
+          </h2>
+        </div>
+        <div className={styles['facts']}>
+          <EventStatusBadge status={event.status} />
+          <span>{t.admin.photos(event.photoCount)}</span>
+          <span>{t.admin.guests(event.guestCount)}</span>
+          {event.pendingCount > 0 && allowsModeration(event.status) ? (
+            <Badge tone="warning">{t.moderation.pending(event.pendingCount)}</Badge>
+          ) : null}
+        </div>
+        {/*
+                  No bar here: `GET /api/events` answers with summaries that carry no
+                  quota, and a bar drawn against a ceiling the client invented would be
+                  a number a host makes decisions on. The event page has the quota.
+                */}
+        {/* Nothing stored yet: "0 o utilisés" says nothing a host needs (revue UX 07/12, H14). */}
+        {event.usedBytes > 0 ? (
+          <StorageMeter usedBytes={event.usedBytes} quotaBytes={null} />
+        ) : null}
+      </Card>
+    </li>
+  )
 
   return (
     <div className={styles['page']}>
@@ -107,134 +230,7 @@ export function DashboardPage() {
             {list.length === 1 && list[0] !== undefined ? (
               <SingleEventAmbiance slug={list[0].slug} />
             ) : null}
-            <ul className={styles['list']}>
-              {list.map((event) => (
-                <li key={event.id}>
-                  <Card
-                    {...themeSurfaceProps(event.theme, 'guest', { preview: true })}
-                    data-template-preview="guest"
-                    className={styles['eventCard']}
-                    role="region"
-                    aria-labelledby={`event-name-${event.id}`}
-                    footer={
-                      <>
-                        {/* A draft has nothing to moderate and no wall to open: its card offers only what works
-                          (the rehearsal, going live, archiving), revue UX 07/12, H14. */}
-                        {allowsModeration(event.status) && event.status !== 'draft' ? (
-                          <Link
-                            className={styles['actionLink']}
-                            to={`/admin/events/${event.slug}/moderation`}
-                          >
-                            {t.admin.openModeration}
-                          </Link>
-                        ) : null}
-                        {event.status === 'draft' ? (
-                          /* The owner of a draft: its wall exists only while a rehearsal runs, so the way in
-                            is the rehearsal. */
-                          canManageEvent(event.role) ? (
-                            <Link
-                              className={styles['actionLink']}
-                              to={`/admin/events/${event.slug}/test`}
-                            >
-                              {t.preparation.testLink}
-                            </Link>
-                          ) : null
-                        ) : linksToWall(event.status) ? (
-                          <>
-                            {/* A tab of its own, like the event page's tile: the wall has no way back to
-                              the console. The hint describes the link without joining its name. */}
-                            <Link
-                              className={styles['actionLink']}
-                              to={`/e/${event.slug}/display`}
-                              target="_blank"
-                              rel="noopener"
-                              aria-describedby={`wall-hint-${event.id}`}
-                            >
-                              {t.admin.openWall}
-                            </Link>
-                            <VisuallyHidden id={`wall-hint-${event.id}`}>
-                              {t.about.opensInNewTab}
-                            </VisuallyHidden>
-                          </>
-                        ) : null}
-                        {/* Starting the next evening from this one: the owner's, and not offered to a frozen
-                          account, whose new-event page would only tell it so. The server decides. */}
-                        {canDuplicateEvent(event.role) && !suspended ? (
-                          <Link
-                            className={styles['actionLink']}
-                            to={`${NEW_EVENT_PATH}?from=${encodeURIComponent(event.slug)}`}
-                            aria-describedby={`event-name-${event.id}`}
-                          >
-                            {t.admin.duplicate.link}
-                          </Link>
-                        ) : null}
-                        {/* Last, and after the ways in: the thumb that aims at "Moderate" must not land on
-                          a button that closes the evening (revue UX 30/10, NAV-1). The owner's: a
-                          moderator's request to change the lifecycle is answered 403, so the buttons
-                          are not offered to them. The server still decides. */}
-                        {(canManageEvent(event.role)
-                          ? lifecycleActions(event.status, t, event.role)
-                          : []
-                        ).map((action) => (
-                          <Button
-                            key={action.to}
-                            variant={action.primary ? 'primary' : 'secondary'}
-                            size="sm"
-                            loading={transition.isPending(`${event.slug}:${action.to}`)}
-                            disabled={transition.busy}
-                            onClick={() =>
-                              transition.request({
-                                slug: event.slug,
-                                eventName: event.name,
-                                from: event.status,
-                                to: action.to,
-                                pendingCount: event.pendingCount,
-                              })
-                            }
-                          >
-                            {action.label}
-                          </Button>
-                        ))}
-                      </>
-                    }
-                  >
-                    <div className={styles['identity']}>
-                      <Medallion size="sm" initials={initialsOf(event.name)} />
-                      {startOf(event.startsAt ?? event.scheduledOpenAt, locale) === null ? null : (
-                        <Eyebrow id={`event-day-${event.id}`}>
-                          {startOf(event.startsAt ?? event.scheduledOpenAt, locale)}
-                        </Eyebrow>
-                      )}
-                      {/* The card itself is never clickable — 1.0's tile was a `div role="button"` with a
-                        nested button inside it. The name is the link, so it has an address and answers
-                        the keyboard. */}
-                      <h2 id={`event-name-${event.id}`} className={styles['eventName']}>
-                        <Link className={styles['eventLink']} to={`/admin/events/${event.slug}`}>
-                          {event.name}
-                        </Link>
-                      </h2>
-                    </div>
-                    <div className={styles['facts']}>
-                      <EventStatusBadge status={event.status} />
-                      <span>{t.admin.photos(event.photoCount)}</span>
-                      <span>{t.admin.guests(event.guestCount)}</span>
-                      {event.pendingCount > 0 ? (
-                        <Badge tone="warning">{t.moderation.pending(event.pendingCount)}</Badge>
-                      ) : null}
-                    </div>
-                    {/*
-                  No bar here: `GET /api/events` answers with summaries that carry no
-                  quota, and a bar drawn against a ceiling the client invented would be
-                  a number a host makes decisions on. The event page has the quota.
-                */}
-                    {/* Nothing stored yet: "0 o utilisés" says nothing a host needs (revue UX 07/12, H14). */}
-                    {event.usedBytes > 0 ? (
-                      <StorageMeter usedBytes={event.usedBytes} quotaBytes={null} />
-                    ) : null}
-                  </Card>
-                </li>
-              ))}
-            </ul>
+            <EventList events={dashboardOrder(list)} card={card} />
             <LifecycleConfirmDialog
               request={transition.asking}
               busy={transition.busy}
@@ -245,6 +241,40 @@ export function DashboardPage() {
         )}
       </Async>
     </div>
+  )
+}
+
+/** The events under way or to come as cards, then the archived ones, folded (spec 54, 5.3). */
+function EventList({
+  events,
+  card,
+}: {
+  readonly events: ReturnType<typeof dashboardOrder>
+  readonly card: (event: EventSummaryDto) => ReactNode
+}) {
+  const t = useTranslations()
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const { current, archived } = events
+  return (
+    <>
+      {current.length === 0 ? null : <ul className={styles['list']}>{current.map(card)}</ul>}
+      {archived.length === 0 ? null : (
+        <div className={styles['archived']}>
+          <Button
+            variant="secondary"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen((was) => !was)}
+          >
+            {t.admin.archivedEvents(archived.length)}
+          </Button>
+          <ul id={listId} className={styles['list']} hidden={!open}>
+            {archived.map(card)}
+          </ul>
+        </div>
+      )}
+    </>
   )
 }
 

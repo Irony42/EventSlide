@@ -82,7 +82,15 @@ describe('the client space routes', () => {
     // The use cases are built over the harness's own accounts and clients, which exist only
     // once the harness does, so the routes are handed functions that read the real ones.
     const wire = () => ({
-      getClientLimits: makeGetClientLimits({ clients: subject.clients, photos }),
+      getClientLimits: makeGetClientLimits({
+        clients: subject.clients,
+        photos,
+        // The one approved request still held: the second client's, which has no evening.
+        signups: {
+          approvedEventDateFor: async (clientId) => (clientId === CLIENT_B ? '2027-06-12' : null),
+        },
+        clock: subject.clock,
+      }),
       listClientAudit: makeListClientAudit({ clients: subject.clients, audit }),
       listPendingInvitations: makeListPendingInvitations({
         clients: subject.clients,
@@ -289,6 +297,14 @@ describe('the client space routes', () => {
           expect(response.status).toBe(200)
           expect(response.body).toEqual({ clients: [] })
         }
+      })
+
+      it('offers the date given at signup to the owner of a space with no evening, and no other', async () => {
+        const mine = await read('proprio-a@example.test', '/api/me/limits')
+        const theirs = await read('proprio-b@example.test', '/api/me/limits')
+
+        expect(mine.body).toMatchObject({ clients: [{ firstEventDay: null }] })
+        expect(theirs.body).toMatchObject({ clients: [{ firstEventDay: '2027-06-12' }] })
       })
 
       it('is never kept by a cache', async () => {

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { asAccountTokenId, asClientId, asEventId, asUserId } from '../../../domain/shared/ids'
+import {
+  asAccountTokenId,
+  asClientId,
+  asEventId,
+  asUserId,
+  type ClientId,
+} from '../../../domain/shared/ids'
 import {
   AT,
   aClient,
@@ -44,6 +50,11 @@ describe('the client space', () => {
   let audit: FakeAuditLog
   let tokens: FakeAccountTokenRepository
   let clock: FakeClock
+  /** The event date of the approved signup request still held for each client. */
+  let signupDates: Map<ClientId, string>
+  const signups = {
+    approvedEventDateFor: async (clientId: ClientId) => signupDates.get(clientId) ?? null,
+  }
 
   beforeEach(async () => {
     clients = new FakeClientRepository().seed(
@@ -61,6 +72,7 @@ describe('the client space', () => {
       .withAccounts(OPERATOR, OWNER_A, OWNER_B)
       .withClients(A, B)
     clock = new FakeClock()
+    signupDates = new Map()
     for (const [clientId, userId, role] of [
       [A, OWNER_A, 'owner'],
       [A, MEMBER_A, 'member'],
@@ -73,7 +85,57 @@ describe('the client space', () => {
   })
 
   describe('getClientLimits', () => {
-    const limits = (userId: typeof OWNER_A) => makeGetClientLimits({ clients, photos })({ userId })
+    const limits = (userId: typeof OWNER_A) =>
+      makeGetClientLimits({ clients, photos, signups, clock })({ userId })
+
+    describe('the day given at signup, offered for the first evening', () => {
+      const firstDay = async (userId: typeof OWNER_A) => {
+        const result = await limits(userId)
+        return result.ok ? result.value.map((one) => one.firstEventDay) : null
+      }
+
+      it('offers it to the owner of a client that has no evening yet', async () => {
+        signupDates.set(A, '2027-06-12')
+
+        expect(await firstDay(OWNER_A)).toEqual(['2027-06-12'])
+      })
+
+      it('offers today’s date, the day being read where the party is', async () => {
+        // 23:30 UTC on 1 December 2026 is already 2 December in Paris.
+        clock.set(new Date('2026-12-01T23:30:00.000Z'))
+        signupDates.set(A, '2026-12-02')
+
+        expect(await firstDay(OWNER_A)).toEqual(['2026-12-02'])
+      })
+
+      it('offers no day that has passed', async () => {
+        clock.set(new Date('2026-12-01T23:30:00.000Z'))
+        signupDates.set(A, '2026-12-01')
+
+        expect(await firstDay(OWNER_A)).toEqual([null])
+      })
+
+      it('offers nothing once an evening exists', async () => {
+        signupDates.set(A, '2027-06-12')
+        clients.linkEvent(asEventId('e1'), A)
+
+        expect(await firstDay(OWNER_A)).toEqual([null])
+      })
+
+      it('offers nothing to an account whose other client has an evening', async () => {
+        signupDates.set(A, '2027-06-12')
+        clients.linkEvent(asEventId('e1'), B)
+
+        expect(await firstDay(BOTH)).toEqual([null, null])
+      })
+
+      it('offers nothing to a member who is not the owner, and nothing without a request left', async () => {
+        signupDates.set(A, '2027-06-12')
+
+        expect(await firstDay(MEMBER_A)).toEqual([null])
+        expect(await firstDay(OWNER_B)).toEqual([null])
+      })
+    })
 
     it('reports the caller’s client with what the operator allows and what it has used', async () => {
       clients.linkEvent(asEventId('e1'), A)

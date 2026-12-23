@@ -49,7 +49,7 @@ export interface UpdateEventSettingsDeps {
    * The preparation checklist (spec 38): saving `moderation` or `reveal` is the host's word on
    * "who sees the photographs first", and ticks that line. Absent in a composition with no checklist.
    */
-  readonly preparation?: Pick<PreparationRepository, 'acknowledge'>
+  readonly preparation?: Pick<PreparationRepository, 'acknowledge' | 'restate'>
   /**
    * The wall remote's state (spec 40): switching `wall.momentEnabled` off, or changing the ambiance
    * away from the playing moment's, **ends** the host's moment stored there, so switching back within
@@ -195,6 +195,8 @@ export const makeUpdateEventSettings =
       JSON.stringify(after.reveal) !== JSON.stringify(before.reveal)
     ) {
       await preparation?.acknowledge(eventId, 'moderation', clock.now())
+      // A real change makes the creation's own agreement the host's: no longer "set by the model" (spec 54, 5.14).
+      await preparation?.restate(eventId, 'moderation', current.createdAt, clock.now())
     }
     // Moments switched off or on, or another ambiance worn: the host's moment stored by the remote is
     // over, not merely hidden. The readers hide it meanwhile (`momentShownFor`); ending it keeps it

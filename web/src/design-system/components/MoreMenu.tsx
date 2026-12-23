@@ -32,7 +32,7 @@ export interface MoreMenuProps {
 const EDGE = 8
 
 /**
- * The rarer actions of a thing, behind one button with a name (spec 54, 5.5 and 5.9).
+ * The rarer actions of a thing, behind one button with a name (spec 54, 5.5, 5.9 and 5.10).
  *
  * A disclosure and not an ARIA menu: the actions are plain buttons, reached with Tab or walked with the
  * arrows, Home and End. Escape and a press elsewhere close it, and Escape gives the focus back to the button.

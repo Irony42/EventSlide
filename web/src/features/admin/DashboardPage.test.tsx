@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DashboardPage } from './DashboardPage'
+import { dashboardOrder } from './dashboardOrder'
 import { ApiError } from '../../lib/http'
 import { formatBytes } from '../../lib/format'
 import { fr } from '../../lib/i18n/fr'
@@ -340,7 +341,8 @@ describe('DashboardPage', () => {
 
     renderDashboard(api)
 
-    expect(await screen.findByText(fr.admin.statusArchived)).toBeVisible()
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.archivedEvents(1) }))
+    expect(screen.getByText(fr.admin.statusArchived)).toBeVisible()
     expect(screen.queryByRole('link', { name: fr.admin.openModeration })).toBeNull()
     expect(screen.queryByRole('link', { name: fr.admin.openWall })).toBeNull()
     expect(screen.queryByRole('button', { name: fr.admin.archiveEvent })).toBeNull()
@@ -603,5 +605,87 @@ describe('DashboardPage: a client’s limits', () => {
       await screen.findByText('Camille & Sacha')
       expect(screen.queryByRole('link', { name: fr.admin.duplicate.link })).toBeNull()
     })
+  })
+})
+
+describe('DashboardPage: the order of the list (spec 54, 5.3)', () => {
+  const evening = (name: string, overrides: Partial<EventSummaryDto>) =>
+    aSummary({ id: name, slug: name, name, ...overrides })
+  const list = [
+    evening('archived', { status: 'archived', pendingCount: 3 }),
+    evening('over-old', { status: 'closed', startsAt: '2026-05-01T12:00:00.000Z' }),
+    evening('draft-undated', { status: 'draft' }),
+    evening('draft-far', { status: 'draft', startsAt: '2027-09-01T12:00:00.000Z' }),
+    evening('over-recent', { status: 'closed', startsAt: '2026-11-01T12:00:00.000Z' }),
+    evening('draft-near', { status: 'draft', startsAt: '2027-01-01T12:00:00.000Z' }),
+    evening('under-way', { status: 'live' }),
+  ]
+  const render = () =>
+    renderDashboard(fakeApi({ listEvents: vi.fn(async () => ({ items: list })) }))
+  const names = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+
+  it('shows the evening under way, then the drafts by date, then the finished ones', async () => {
+    render()
+    await screen.findByRole('link', { name: 'under-way' })
+
+    expect(names()).toEqual([
+      'under-way',
+      'draft-near',
+      'draft-far',
+      'draft-undated',
+      'over-recent',
+      'over-old',
+    ])
+  })
+
+  it('folds the archived ones under their count, without what was waiting', async () => {
+    render()
+    const fold = await screen.findByRole('button', { name: fr.admin.archivedEvents(1) })
+    expect(fold).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('link', { name: 'archived' })).toBeNull()
+
+    await userEvent.click(fold)
+
+    expect(screen.getByRole('link', { name: 'archived' })).toBeVisible()
+    expect(screen.queryByText(fr.moderation.pending(3))).toBeNull()
+  })
+})
+
+describe('dashboardOrder (spec 54, 5.3)', () => {
+  const now = Date.parse('2026-12-23T18:00:00.000Z')
+  const draft = (id: string, dates: Partial<EventSummaryDto> = {}) =>
+    aSummary({ id, status: 'draft', ...dates })
+  const ids = (events: readonly EventSummaryDto[]) =>
+    dashboardOrder(events, now).current.map((event) => event.id)
+
+  it('sorts a draft on the date its card shows: the automatic opening when it has no start', () => {
+    expect(
+      ids([
+        draft('may', { startsAt: '2027-05-22T12:00:00.000Z' }),
+        draft('tomorrow', { scheduledOpenAt: '2026-12-24T16:00:00.000Z' }),
+      ]),
+    ).toEqual(['tomorrow', 'may'])
+  })
+
+  it('puts the drafts whose day is behind after those to come, the latest first, and keeps today', () => {
+    expect(
+      ids([
+        draft('undated'),
+        draft('june', { startsAt: '2026-06-01T12:00:00.000Z' }),
+        draft('november', { startsAt: '2026-11-01T12:00:00.000Z' }),
+        draft('next-week', { startsAt: '2026-12-30T12:00:00.000Z' }),
+        draft('today', { startsAt: '2026-12-23T12:00:00.000Z' }),
+      ]),
+    ).toEqual(['today', 'next-week', 'november', 'june', 'undated'])
+  })
+
+  it('shows the latest archived first', () => {
+    const over = (id: string, startsAt: string) => aSummary({ id, status: 'archived', startsAt })
+    expect(
+      dashboardOrder(
+        [over('older', '2025-05-01T12:00:00.000Z'), over('newer', '2026-05-01T12:00:00.000Z')],
+        now,
+      ).archived.map((event) => event.id),
+    ).toEqual(['newer', 'older'])
   })
 })

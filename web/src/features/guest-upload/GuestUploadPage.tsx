@@ -396,43 +396,6 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             </span>
           </div>
         )}
-        {/* The way out of an event that is not the guest's (navigation pass, A1/A10). */}
-        <LeaveEventButton
-          className={styles['noticeLink']}
-          // Not while photos are on their way: leaving unmounts this screen, which cancels every
-          // send in flight (the reason `NewTabLink` exists), and a thumb brushes a header link.
-          disabled={sending}
-          onConfirm={() => {
-            leaveGuestEvent(slug)
-            navigate('/join')
-          }}
-        />
-        {/* The way back to the notice once it has been read. Not rendered while the card
-            is on screen, where it would open the same text a second time. */}
-        {notice.state === null || gated ? null : (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={styles['noticeLink']}
-              onClick={() => setNoticeOpen(true)}
-            >
-              {t.upload.noticeLink}
-            </Button>
-            <PrivacyNoticeDialog
-              notice={notice.state.notice}
-              open={noticeOpen}
-              onClose={() => setNoticeOpen(false)}
-              // The way to take everything back for a guest whose list is not on the page yet
-              // (INV-12): the notice promises it, so it is offered where the notice is read.
-              extra={
-                mine.unavailable || hasPhotos || hasMessages ? undefined : (
-                  <EraseEverything state={erasure} guestbook={event.allowGuestbook === true} />
-                )
-              }
-            />
-          </>
-        )}
       </header>
 
       {showMine ? (
@@ -803,6 +766,48 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             </>
           )}
         </div>
+      </div>
+
+      {/* Rarely needed, so below everything (spec 54, 5.11): after the pane in the flow, which lets
+          go of the bottom edge there, so both are always a scroll away. */}
+      <div className={styles['foot']}>
+        {/* The way out of an event that is not the guest's (navigation pass, A1/A10). */}
+        <LeaveEventButton
+          className={styles['noticeLink']}
+          // Not while photos are on their way: leaving unmounts this screen, which cancels every
+          // send in flight (the reason `NewTabLink` exists), and a thumb brushes a quiet link.
+          disabled={sending}
+          onConfirm={() => {
+            leaveGuestEvent(slug)
+            navigate('/join')
+          }}
+        />
+        {/* The way back to the notice once it has been read. Not rendered while the card
+              is on screen, where it would open the same text a second time. */}
+        {notice.state === null || gated ? null : (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={styles['noticeLink']}
+              onClick={() => setNoticeOpen(true)}
+            >
+              {t.upload.noticeLink}
+            </Button>
+            <PrivacyNoticeDialog
+              notice={notice.state.notice}
+              open={noticeOpen}
+              onClose={() => setNoticeOpen(false)}
+              // The way to take everything back for a guest whose list is not on the page yet
+              // (INV-12): the notice promises it, so it is offered where the notice is read.
+              extra={
+                mine.unavailable || hasPhotos || hasMessages ? undefined : (
+                  <EraseEverything state={erasure} guestbook={event.allowGuestbook === true} />
+                )
+              }
+            />
+          </>
+        )}
       </div>
     </div>
   )
