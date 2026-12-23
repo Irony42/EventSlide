@@ -2832,14 +2832,7 @@ export const fr = {
   /** The guestbook, host side (spec 01). What guests write is never translated. */
   guestbookHost: {
     title: 'Livre d’or',
-    hint: 'Les mots laissés par vos invités. Ils s’affichent à l’écran selon vos réglages.',
-    empty: 'Aucun message pour l’instant.',
     anonymous: 'Invité sans nom',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 en attente',
-        other: `${t.number(count)} en attente`,
-      }),
     statusPending: 'En attente',
     statusPublished: 'À l’écran',
     statusRejected: 'Non retenu',
@@ -2847,8 +2840,6 @@ export const fr = {
     copyId: 'Copier l’identifiant',
     idCopied: 'Identifiant copié.',
     copyFailed: 'Copie impossible : sélectionnez l’identifiant à la main.',
-    openMessages: 'Modérer les messages',
-    onWall: (count: number) => `${t.number(count)} à l’écran`,
   },
 
   /**
@@ -6592,6 +6583,8 @@ export const fr = {
   eventMenu: {
     label: 'Menu de la soirée',
     tabBar: 'Navigation de la soirée',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menu',
     home: 'Accueil',
     /** Beside the moment the event is in. */
     current: 'maintenant',

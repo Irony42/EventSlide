@@ -2836,14 +2836,7 @@ export const es: UiText = {
   /** The guestbook, host side (spec 01). What guests write is never translated. */
   guestbookHost: {
     title: 'Libro de visitas',
-    hint: 'Los mensajes que dejan sus invitados. Llegan a la pantalla según sus ajustes.',
-    empty: 'Aún no hay mensajes.',
     anonymous: 'Invitado sin nombre',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 en espera',
-        other: `${t.number(count)} en espera`,
-      }),
     statusPending: 'En espera',
     statusPublished: 'En pantalla',
     statusRejected: 'No aceptado',
@@ -2851,8 +2844,6 @@ export const es: UiText = {
     copyId: 'Copiar el identificador',
     idCopied: 'Identificador copiado.',
     copyFailed: 'No se pudo copiar: seleccione el identificador a mano.',
-    openMessages: 'Moderar los mensajes',
-    onWall: (count: number) => `${t.number(count)} en pantalla`,
   },
 
   /**
@@ -5874,6 +5865,8 @@ export const es: UiText = {
   eventMenu: {
     label: 'Menú de la fiesta',
     tabBar: 'Navegación de la fiesta',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menú',
     home: 'Inicio',
     /** Beside the moment the event is in. */
     current: 'ahora',
