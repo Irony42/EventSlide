@@ -140,17 +140,10 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   // Read once per visit, so a form left open over midnight does not re-theme under the host's hand.
   const opened = useMemo(() => today ?? new Date(), [today])
   const seasonDay = seasonReferenceDate(startsAtOf(day), opened)
-  const changeDay = (next: string) => {
-    setDay(next)
-    // A choice that falls out of season with the new date is dropped, for good: it does not come
-    // back if the host types the first date again.
-    if (
-      ambiance !== null &&
-      !isAmbianceInSeason(ambiance, seasonReferenceDate(startsAtOf(next), opened))
-    ) {
-      setAmbiance(null)
-    }
-  }
+  // A choice that falls out of season with the date is dropped, for good: it does not come back if
+  // the first date returns. Judged on the day the form shows, which the date given at signup fills
+  // once the reads are in, possibly after the host picked.
+  if (ambiance !== null && !isAmbianceInSeason(ambiance, seasonDay)) setAmbiance(null)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -233,7 +226,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   name="startsAt"
                   type="date"
                   value={day}
-                  onChange={(event) => changeDay(event.target.value)}
+                  onChange={(event) => setDay(event.target.value)}
                 />
               )}
             </Field>

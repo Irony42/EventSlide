@@ -801,4 +801,73 @@ describe('NewEventPage, the date given at signup', () => {
 
     expect(dayBox()).toHaveValue('')
   })
+
+  const seasonal = () => screen.queryByTestId('seasonal-ambiances')
+
+  /** A signup read the test lets through when it chooses, as on a slow connection. */
+  const held = (firstEventDay: string) => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const api = boxed(firstEventDay)
+    const answer = api.myLimits
+    api.myLimits = vi.fn(async (signal?: AbortSignal) => {
+      await gate
+      return answer(signal)
+    })
+    return { api, release }
+  }
+
+  it('drops a season’s ambiance picked before the date of another season arrived', async () => {
+    const { api, release } = held('2027-06-12')
+    renderPage(api)
+    const winter = screen.getByRole('radio', { name: fr.admin.themeAmbianceNames.veillee })
+    await userEvent.click(winter)
+    expect(winter).toBeChecked()
+
+    release()
+    await waitFor(() => expect(dayBox()).toHaveValue('2027-06-12'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Léa et Hugo')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(api.createEvent).toHaveBeenCalledWith({
+      name: 'Léa et Hugo',
+      startsAt: new Date('2027-06-12T12:00:00').toISOString(),
+      wallLanguage: 'fr',
+    })
+  })
+
+  it('judges the season on the date it filled, not on today', async () => {
+    renderPage(boxed('2027-06-12'))
+    expect(seasonal()).toBeInTheDocument()
+
+    await waitFor(() => expect(dayBox()).toHaveValue('2027-06-12'))
+
+    expect(seasonal()).not.toBeInTheDocument()
+  })
+
+  it('fills nothing while the list of evenings is not in', async () => {
+    const api = boxed('2027-06-12')
+    api.listEvents = vi.fn(() => new Promise<never>(() => {}))
+    renderPage(api)
+
+    await flushPromises()
+
+    expect(api.myLimits).toHaveBeenCalled()
+    expect(dayBox()).toHaveValue('')
+  })
+
+  it('takes the date from whichever of the account’s clients carries one', async () => {
+    const api = boxed(null)
+    api.myLimits = vi.fn(async () => ({
+      clients: [
+        aClientLimits({ id: 'asso', meters: [], firstEventDay: null, role: 'member' }),
+        aClientLimits({ id: 'mine', meters: [], firstEventDay: '2027-06-12' }),
+      ],
+    }))
+    renderPage(api)
+
+    await waitFor(() => expect(dayBox()).toHaveValue('2027-06-12'))
+  })
 })
