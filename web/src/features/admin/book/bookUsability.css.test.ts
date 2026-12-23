@@ -133,3 +133,12 @@ describe('the editor’s bar', () => {
     expect(rules(screen, '.compact .trailing')).not.toMatch(/min-inline-size: 0/)
   })
 })
+
+describe('the ready card with enlarged text', () => {
+  it('lets a file’s size and the « … » go under their neighbour, never off the side of a phone', () => {
+    expect(rules(sheet('../AlbumBookPanel.module.css'), '.download')).toMatch(/flex-wrap: wrap/)
+    const bar = sheet('BookBuild.module.css')
+    expect(rules(bar, '.actions')).toMatch(/flex-wrap: wrap/)
+    expect(rules(bar, '.actions > :first-child')).toMatch(/white-space: normal/)
+  })
+})

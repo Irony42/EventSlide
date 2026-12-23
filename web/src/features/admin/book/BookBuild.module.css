@@ -34,12 +34,19 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
 
+/* With the text enlarged the label wraps and the « … » goes under it, rather than off the side of a phone. */
 .actions > :first-child {
-  flex: 1 1 auto;
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  padding-block: var(--space-2);
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
 }
 
 .entry {
