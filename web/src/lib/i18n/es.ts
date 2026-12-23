@@ -2909,12 +2909,11 @@ export const es: UiText = {
   /* ---- Added by spec 31: signing up for an account by oneself. ---- */
   signup: {
     title: 'Crear una cuenta',
-    intro:
-      'Una dirección, el nombre de su espacio, y un enlace de confirmación le espera en su correo.',
-    clientName: 'Nombre de su espacio',
+    intro: 'Una dirección, su nombre, y un enlace de confirmación le espera en su correo.',
+    clientName: 'Su nombre o el de su asociación',
     clientNameHint:
-      'Por ejemplo «Boda de Léa y Hugo» o «Asociación Pies Ágiles». 80 caracteres como máximo.',
-    clientNameMissing: 'Dé un nombre a su espacio.',
+      'Por ejemplo «Léa y Hugo» o «Asociación Pies Ágiles». 80 caracteres como máximo.',
+    clientNameMissing: 'Indique su nombre o el de su asociación.',
     note: '¿Para qué ocasión?',
     noteHint:
       'Unas palabras sobre su evento. 300 caracteres como máximo. No indique nada sensible (salud, religión…): este texto solo sirve para abrir su cuenta.',

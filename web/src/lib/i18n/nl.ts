@@ -2325,11 +2325,11 @@ export const nl: UiText = {
   signup: {
     title: 'Account aanmaken',
     intro:
-      'Vul een e-mailadres en de naam van je omgeving in: een bevestigingslink wacht daarna op je in je inbox.',
-    clientName: 'Naam van je omgeving',
+      'Vul een e-mailadres en je naam in: een bevestigingslink wacht daarna op je in je inbox.',
+    clientName: 'Je naam of die van je vereniging',
     clientNameHint:
-      'Bijvoorbeeld “Bruiloft van Lea en Hugo” of “Vereniging De Vlotte Voeten”. Maximaal 80 tekens.',
-    clientNameMissing: 'Geef je omgeving een naam.',
+      'Bijvoorbeeld “Lea en Hugo” of “Vereniging De Vlotte Voeten”. Maximaal 80 tekens.',
+    clientNameMissing: 'Vul je naam of die van je vereniging in.',
     note: 'Voor welke gelegenheid?',
     noteHint:
       'Een paar woorden over je evenement. Maximaal 300 tekens. Vermeld niets gevoeligs (gezondheid, geloof…): deze tekst dient alleen om je account te openen.',

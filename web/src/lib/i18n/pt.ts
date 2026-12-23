@@ -2312,11 +2312,10 @@ export const pt: UiText = {
   signup: {
     title: 'Criar conta',
     intro:
-      'Um e-mail, o nome do seu espaço, e um link de confirmação espera por você na sua caixa de entrada.',
-    clientName: 'Nome do seu espaço',
-    clientNameHint:
-      'Por exemplo “Casamento de Léa e Hugo” ou “Associação Pés Ágeis”. No máximo 80 caracteres.',
-    clientNameMissing: 'Dê um nome ao seu espaço.',
+      'Um e-mail, o seu nome, e um link de confirmação espera por você na sua caixa de entrada.',
+    clientName: 'Seu nome ou o da sua associação',
+    clientNameHint: 'Por exemplo “Léa e Hugo” ou “Associação Pés Ágeis”. No máximo 80 caracteres.',
+    clientNameMissing: 'Informe seu nome ou o da sua associação.',
     note: 'Para qual ocasião?',
     noteHint:
       'Algumas palavras sobre o seu evento. No máximo 300 caracteres. Não informe nada sensível (saúde, religião…): este texto serve só para abrir a sua conta.',
