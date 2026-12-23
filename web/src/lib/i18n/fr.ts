@@ -1340,7 +1340,10 @@ export const fr = {
       `Mission ${t.number(position)} sur ${t.number(total)}`,
     missionYours: 'À vous !',
     /** The mission carton's last line: where the room sends its photograph. */
-    missionCartonSend: (code: string) => `Envoyez la vôtre avec le code ${code}`,
+    missionCartonSend: (code: string, host: string | null) =>
+      host === null
+        ? `Envoyez la vôtre avec le code ${code}`
+        : `Envoyez la vôtre\u00a0: tapez le code ${code} sur ${host}`,
   },
 
   admin: {

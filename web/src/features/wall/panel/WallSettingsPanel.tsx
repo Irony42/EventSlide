@@ -110,6 +110,24 @@ export default function WallSettingsPanel({
           onClick={onClose}
         />
       </header>
+      {/* A refused save, of any section: above what scrolls, so it is seen wherever the drawer is
+          (spec 54, 1.7). */}
+      {state.kind === 'failed' ? (
+        <Notice tone="danger" role="alert" variant="boxed" className={styles['failure']}>
+          {state.sessionExpired ? (
+            <>
+              {text.sessionExpired}{' '}
+              <Link to="/login" state={{ from: `/e/${encodeURIComponent(slug)}/display` }}>
+                {text.signIn}
+              </Link>
+            </>
+          ) : state.code === undefined ? (
+            text.saveFailed
+          ) : (
+            `${text.saveFailed} (${messageForCode(state.code, t)})`
+          )}
+        </Notice>
+      ) : null}
       <nav className={styles['jump']} aria-label={text.sectionJump}>
         {WALL_PANEL_SECTIONS.map(({ id, title, icon }) => (
           <Tooltip key={id} text={title(t)} placement="below">
@@ -156,22 +174,6 @@ export default function WallSettingsPanel({
           )
         })}
         <ThisScreenBlock screen={screen} />
-        {state.kind === 'failed' ? (
-          <Notice tone="danger" role="alert" variant="boxed">
-            {state.sessionExpired ? (
-              <>
-                {text.sessionExpired}{' '}
-                <Link to="/login" state={{ from: `/e/${encodeURIComponent(slug)}/display` }}>
-                  {text.signIn}
-                </Link>
-              </>
-            ) : state.code === undefined ? (
-              text.saveFailed
-            ) : (
-              `${text.saveFailed} (${messageForCode(state.code, t)})`
-            )}
-          </Notice>
-        ) : null}
       </div>
     </div>
   )

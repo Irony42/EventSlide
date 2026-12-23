@@ -146,9 +146,11 @@ test.describe('the rehearsal @smoke', () => {
     expect(link).toContain('?test=')
     await expect(host.getByRole('img', { name: fr.preparation.test.qrLabel })).toBeVisible()
 
-    // --- The wall, in preparation mode, with no invitation on it.
+    // --- The wall, in preparation mode: the welcome wall with its code, and no thanks (spec 54, 1.1).
     await projector.goto(app.url(`/e/${slug}/display`))
     await expect(projector.getByTestId('wall-preparation-banner')).toBeVisible()
+    await expect(projector.getByTestId('wall-join')).toBeVisible()
+    await expect(projector.getByText(fr.wall.emptyClosed)).toHaveCount(0)
     // A screen is one that stays open: the server says so after its first heartbeat (15 s).
     await expect(host.locator('li[data-step="1"]')).toHaveAttribute('data-done', 'true', {
       timeout: 45_000,

@@ -32,8 +32,10 @@ day a reader forgets it.
    screen, not a missed click. No route lets a client claim it.
 4. **The wall of a draft is served in a preparation mode** (`servesWallPreparation`, a draft only): a fixed banner, no real
    photograph (a draft accepts none), and the rehearsal's photograph alone. It is served **only while a rehearsal is open**
-   (else the 404 of an unknown event: no enumeration of drafts) and carries **no join code or link**. It exposes the name and
-   the look, nothing more. The heartbeat asks the rule again, so an event that goes `live` switches
+   (else the 404 of an unknown event: no enumeration of drafts). It exposes the name, the look, and the join code and link:
+   _amended by spec 54 (1.1, 23/12/2026)_, which makes a draft's empty wall the welcome wall the host checks before the
+   party. It first carried no code. The code opens nothing while the event is a draft (no guest is taken), and is the one
+   the same address shows once the evening is live. The heartbeat asks the rule again, so an event that goes `live` switches
    without reconnecting and an archived one cuts.
 5. **The rehearsal's key is narrow.** A token of 128 random bits, valid 20 minutes, one per session; the server keeps only its
    SHA-256. It is valid for the event that issued it, one arrival and one photograph. It grants **no read access**. The

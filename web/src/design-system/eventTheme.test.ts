@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  accentHueLeavingCustom,
   accentNameFor,
   CURATED_ACCENT_HUES,
   CURATED_ACCENT_NAMES,
@@ -413,5 +414,17 @@ describe('the host’s own ambiance on a surface (ADR 0011)', () => {
 
   it('drops an object that arrives beside an ambiance that does not wear it', () => {
     expect(readEventTheme({ ...DEFAULT_EVENT_THEME, custom })).toEqual(DEFAULT_EVENT_THEME)
+  })
+})
+
+describe('the accent sent with an ambiance (spec 54, 1.7)', () => {
+  const theme = { accentHue: 100, fonts: 'sans', frame: 'soft' } as const
+
+  it('stays the host’s own unless the theme leaving is « Sur mesure »', () => {
+    expect(accentHueLeavingCustom({ ...theme, ambiance: 'champs' })).toBe(100)
+  })
+
+  it('is one of the four when it is', () => {
+    expect(accentHueLeavingCustom({ ...theme, ambiance: 'custom' })).toBe(195)
   })
 })

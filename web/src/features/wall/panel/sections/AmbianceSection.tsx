@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { MomentSetting } from '../../../../design-system/components/MomentSetting'
+import { accentHueLeavingCustom } from '../../../../design-system/eventTheme'
 import { AmbianceSwatches } from '../controls/AmbianceSwatches'
 import { useTranslations } from '../../../../lib/i18n/useTranslations'
 import type { WallPanelContext, WallPanelSection } from '../panelTypes'
@@ -21,10 +22,10 @@ function AmbianceSection({ slug, settings, seasonDay, save }: WallPanelContext) 
         onChange={(ambiance) => {
           // The theme is one decision and is replaced whole by the server: sent with its other
           // choices as they are, and without the custom object an ambiance other than `custom`
-          // would be refused beside.
+          // would be refused beside. The accent follows when it leaves « Sur mesure ».
           save({
             theme: {
-              accentHue: theme.accentHue,
+              accentHue: accentHueLeavingCustom(theme),
               fonts: theme.fonts,
               frame: theme.frame,
               ambiance,
