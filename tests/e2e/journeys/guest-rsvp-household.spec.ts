@@ -86,7 +86,7 @@ test('a household opens its link, answers once for everyone, and changes that on
     ).toContain(martin.token)
 
     await phone.getByRole('button', { name: text.yes }).click()
-    await expect(phone.getByLabel(new RegExp(text.nameLabel))).toHaveValue('Famille Martin')
+    await expect(phone.getByLabel(new RegExp(text.firstNameLabel))).toHaveValue('')
     const more = phone.getByRole('button', { name: new RegExp(`${text.more}.*${text.adults}`) })
     for (let i = 0; i < 6; i += 1) await more.click()
     await expect(phone.getByLabel(text.adults, { exact: true })).toHaveText('4')

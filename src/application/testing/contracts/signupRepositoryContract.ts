@@ -690,6 +690,33 @@ export const signupRepositoryContract = (
         expect(await repo.eraseForClient(asClientId('client-1'))).toBe(0)
       })
 
+      it('gives the event date of the approved request that opened a client, and nothing before that or once erased', async () => {
+        const dated = request('req-dated')
+        const made = createSignupRequest(
+          {
+            id: dated.id,
+            email: dated.email,
+            clientName: 'Léa et Hugo',
+            eventDate: '2027-06-12',
+            locale: 'fr',
+          },
+          T0,
+        )
+        if (!made.ok) throw new Error('invalid fixture')
+        const token = confirmationToken('tok-dated')
+        await repo.admit({ request: made.value, token, now: T0, maxPerDay: BIG })
+        await repo.confirm({ tokenDigest: token.tokenDigest, now: at(1), outcome: 'approving' })
+        const client = asClientId('client-1')
+        expect(await repo.approvedEventDateFor(client)).toBeNull()
+
+        await repo.finalize(dated.id, { ...finalization(), claimedAt: at(1) })
+
+        expect(await repo.approvedEventDateFor(client)).toBe('2027-06-12')
+        expect(await repo.approvedEventDateFor(asClientId('client-2'))).toBeNull()
+        await repo.eraseForClient(client)
+        expect(await repo.approvedEventDateFor(client)).toBeNull()
+      })
+
       it('lets the system finalize, with no operator', async () => {
         const id = await toPending()
         await repo.claim(id, at(HOUR))

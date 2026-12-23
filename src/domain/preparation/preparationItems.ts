@@ -1,3 +1,4 @@
+import { eventTemplateSettings, templateOfLook } from '../events/eventTemplate'
 import { DEFAULT_EVENT_THEME, type EventThemeProps } from '../events/eventTheme'
 import type { ModerationMode } from '../events/eventSettings'
 import type { EventStatus } from '../events/eventStatus'
@@ -11,6 +12,8 @@ import type { EventStatus } from '../events/eventStatus'
  * believes. Each line below says which fact ticks it. The exceptions are the host's own words
  * (`appearance`, `moderation` and `invitations`: "Garder celle-ci", "Garder ce réglage", "Pas
  * d'invitation"): a default can be the right choice, and the only way to know is to ask.
+ *
+ * A line a model settled at the creation says so (spec 54, 5.14): see {@link settledByTemplate}.
  *
  * The checklist never disturbs: it sends nothing, it folds itself away once the essentials are done
  * or the evening has started, and the host can hide it. `collapsed`, the groups' dates and the next
@@ -86,6 +89,8 @@ export interface PreparationFacts {
   readonly scheduledOpenAt: Date | null
   /** The start the host typed on the invitation, or `null`: also a date of the evening. */
   readonly invitationStartsAt: Date | null
+  /** When the event was created: what tells the creation's own agreement from the host's. */
+  readonly createdAt: Date
   readonly now: Date
   readonly moderation: ModerationMode
   readonly theme: EventThemeProps
@@ -118,6 +123,8 @@ export interface PreparationItem {
   readonly optional: boolean
   /** `rehearsal` only: when the public wall was first seen open, the half of the rehearsal alone. */
   readonly wallSeenAt?: Date | null
+  /** `appearance` and `moderation` only, and only when true: the model chosen at the creation settled the line. */
+  readonly byTemplate?: true
   /** `invitations` only: when the host agreed "Pas d'invitation", kept even if the invitation is on. */
   readonly declinedAt?: Date | null
 }
@@ -159,6 +166,32 @@ export const appearanceDiffersFromDefault = (theme: EventThemeProps, hasLogo: bo
   theme.frame !== DEFAULT_EVENT_THEME.frame ||
   theme.ambiance !== DEFAULT_EVENT_THEME.ambiance ||
   theme.custom !== undefined
+
+/**
+ * Which of the two lines the model settled, and nobody since (spec 54, 5.14). No column says which model an event
+ * came from, so two facts stand for it: the creation with a model writes the moderation agreement at the very
+ * instant of the event's creation (the host's own come later, and the first date stays), and the look still is
+ * one model's. A later change of the mode or of the reveal moves that date (`PreparationRepository.restate`),
+ * so a host who went away and came back is not told the model chose. A mode or an ambiance that is no longer that model's is the host's choice and is not marked. An
+ * event whose look was changed since is not marked at all: a line says nothing rather than something untrue.
+ */
+const settledByTemplate = (facts: PreparationFacts): ReadonlySet<PreparationKey> => {
+  const marked = new Set<PreparationKey>()
+  if (facts.moderationAckAt?.getTime() !== facts.createdAt.getTime()) return marked
+  const key = templateOfLook(facts.theme)
+  if (key === undefined) return marked
+  const model = eventTemplateSettings(key)
+  if (model.moderation === facts.moderation) marked.add('moderation')
+  // A model's look and ambiance always differ from the default ones, so such a line is done.
+  if (
+    facts.appearanceAckAt === null &&
+    !facts.hasLogo &&
+    facts.theme.ambiance === model.theme.ambiance
+  ) {
+    marked.add('appearance')
+  }
+  return marked
+}
 
 const doneWhen = (
   key: PreparationKey,
@@ -241,6 +274,7 @@ export const preparationView = (facts: PreparationFacts): PreparationView => {
       : doneWhen('moderator', facts.hasOtherModerator, null, true),
   ]
 
+  const byTemplate = settledByTemplate(facts)
   const required = items.filter((item) => !item.optional && item.state !== 'hidden')
   const doneCount = required.filter((item) => item.state === 'done').length
   const allDone = doneCount === required.length
@@ -257,7 +291,7 @@ export const preparationView = (facts: PreparationFacts): PreparationView => {
   const next = todo.find((item) => !item.optional) ?? todo[0]
 
   return {
-    items,
+    items: items.map((item) => (byTemplate.has(item.key) ? { ...item, byTemplate: true } : item)),
     groups,
     nextKey: next?.key ?? null,
     doneCount,

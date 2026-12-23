@@ -521,3 +521,23 @@ describe('GuestUploadPage', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '60')
   })
 })
+
+describe('the head of the upload page (spec 54, 5.11)', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  it('keeps the two rarely needed links under the send pane, not in the header', async () => {
+    havingJoined()
+    renderUpload(fakeApi())
+    const notice = await screen.findByRole('button', { name: fr.upload.noticeLink })
+    const leave = screen.getByRole('button', { name: fr.join.notYourEvening })
+    const pane = screen.getByTestId('upload-composer')
+
+    for (const link of [notice, leave]) {
+      expect(link.closest('header')).toBeNull()
+      expect(pane.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(pane.contains(link)).toBe(false)
+    }
+  })
+})

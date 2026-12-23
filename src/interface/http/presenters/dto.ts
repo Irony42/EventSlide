@@ -1849,6 +1849,8 @@ export interface ClientLimitsDto {
   readonly ceilings: CeilingsDto
   readonly usage: ClientUsageDto
   readonly meters: readonly CeilingMeterDto[]
+  /** `YYYY-MM-DD`: the date given at signup, offered to an owner who has no evening yet; else `null`. */
+  readonly firstEventDay: string | null
 }
 
 /** `GET /api/me/limits`: the caller's own clients and nobody else's. */
@@ -3219,6 +3221,8 @@ export interface PreparationItemDto {
   readonly wallSeenAt?: string | null
   /** `invitations` only: when the host agreed "Pas d'invitation", whether or not the invitation is on. */
   readonly declinedAt?: string | null
+  /** `appearance` and `moderation`: present when the model chosen at the creation settled the line. */
+  readonly byTemplate?: true
 }
 
 export type PreparationGroupKey = 'essentials' | 'invite' | 'dayOf'

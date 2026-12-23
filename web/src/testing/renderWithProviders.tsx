@@ -143,6 +143,7 @@ export const aClientLimits = (overrides: Partial<ClientLimitsDto> = {}): ClientL
     { kind: 'events', used: 1, max: 5, level: 'ok' },
     { kind: 'storage', used: 1_000_000, max: 5_000_000_000, level: 'ok' },
   ],
+  firstEventDay: null,
   ...overrides,
 })
 

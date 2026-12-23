@@ -5,11 +5,14 @@ import {
 } from '../../../domain/clients/ceilingUsage'
 import type { ClientCeilingsProps } from '../../../domain/clients/clientCeilings'
 import type { ClientRole } from '../../../domain/clients/clientRole'
+import { firstEveningDay } from '../../../domain/signups/signupRequest'
 import type { DomainError } from '../../../domain/shared/errors'
 import type { ClientId, UserId } from '../../../domain/shared/ids'
 import { ok, type Result } from '../../../domain/shared/result'
 import type { ClientRepository } from '../../ports/clientRepository'
+import type { Clock } from '../../ports/clock'
 import type { PhotoRepository } from '../../ports/photoRepository'
+import type { SignupRepository } from '../../ports/signupRepository'
 
 /**
  * What an account may read of its own clients' ceilings and use (`GET /api/me/limits`;
@@ -32,6 +35,12 @@ import type { PhotoRepository } from '../../ports/photoRepository'
  * client reading "4.2 of 5 GB" is reading what the box will refuse on.
  *
  * Nothing here reads an event, a photograph or a name other than the client's own.
+ *
+ * ## The date given at signup (spec 54, point 2.3)
+ *
+ * An owner whose account has no evening yet, in any of its clients, is offered the event date of the
+ * signup request that opened the client, so the first evening's form is not asked for it twice. The
+ * request is erased 30 days after the account is opened, and from then on there is nothing to offer.
  */
 
 export interface ClientLimits {
@@ -45,6 +54,8 @@ export interface ClientLimits {
   readonly ceilings: ClientCeilingsProps
   readonly usage: CeilingUsage
   readonly meters: readonly CeilingMeter[]
+  /** `YYYY-MM-DD` to prefill the first evening with, or `null`. */
+  readonly firstEventDay: string | null
 }
 
 export interface GetClientLimitsInput {
@@ -55,6 +66,8 @@ export interface GetClientLimitsInput {
 export interface GetClientLimitsDeps {
   readonly clients: Pick<ClientRepository, 'membershipsForUser' | 'findById' | 'countEvents'>
   readonly photos: Pick<PhotoRepository, 'clientTotalBytes'>
+  readonly signups: Pick<SignupRepository, 'approvedEventDateFor'>
+  readonly clock: Clock
 }
 
 export type GetClientLimits = (
@@ -62,7 +75,7 @@ export type GetClientLimits = (
 ) => Promise<Result<readonly ClientLimits[], DomainError>>
 
 export const makeGetClientLimits =
-  ({ clients, photos }: GetClientLimitsDeps): GetClientLimits =>
+  ({ clients, photos, signups, clock }: GetClientLimitsDeps): GetClientLimits =>
   async ({ userId }) => {
     const limits: ClientLimits[] = []
     for (const membership of await clients.membershipsForUser(userId)) {
@@ -84,7 +97,24 @@ export const makeGetClientLimits =
         ceilings: client.ceilings.toProps(),
         usage,
         meters: ceilingMeters(client.ceilings, usage),
+        firstEventDay: null,
       })
     }
-    return ok(limits)
+    if (limits.some((client) => client.usage.events > 0)) return ok(limits)
+
+    return ok(
+      await Promise.all(
+        limits.map(async (client) =>
+          client.role === 'owner'
+            ? {
+                ...client,
+                firstEventDay: firstEveningDay(
+                  await signups.approvedEventDateFor(client.clientId),
+                  clock.now(),
+                ),
+              }
+            : client,
+        ),
+      ),
+    )
   }

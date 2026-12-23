@@ -191,3 +191,17 @@ a.hint {
     justify-content: center;
   }
 }
+
+/* What the count above holds that the host never touched. */
+.byModel {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* Inside a sentence, and still a target a thumb finds: the padding grows it without moving the line. */
+.byModelLink {
+  display: inline-block;
+  padding-block: var(--space-3);
+  margin-block: calc(var(--space-3) * -1);
+}

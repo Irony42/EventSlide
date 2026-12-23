@@ -313,7 +313,8 @@ export const es: UiText = {
     noticeTitle: 'Antes de su primera foto',
     noticeEyebrow: 'Conviene saber',
     noticeChangedTitle: 'Esta información ha cambiado',
-    noticeChangedHint: 'El organizador ha cambiado un ajuste desde su última lectura.',
+    noticeChangedHint:
+      'Las reglas han cambiado desde que aceptó, sin que podamos decir cuáles. El detalle las recoge todas.',
     noticeAcknowledge: 'Entendido',
     noticeSummary:
       'En pocas palabras: el detalle explica quién ve lo que envía, cuánto tiempo se guarda y cómo pedir que se retire.',
@@ -1493,6 +1494,7 @@ export const es: UiText = {
     statusLive: 'En curso',
     statusClosed: 'Finalizado',
     statusArchived: 'Archivado',
+    archivedEvents: (count: number) => `Archivados (${t.number(count)})`,
     goLive: 'Abrir a los invitados',
     closeEvent: 'Finalizar el evento',
     reopenEvent: 'Reabrir',
@@ -1600,13 +1602,17 @@ export const es: UiText = {
       'Las fotos, los vídeos y los mensajes del libro de visitas aparecerán en la pantalla sin aprobación. Resérvelo para eventos entre personas de confianza.',
     allowCaptions: 'Permitir los pies de foto',
     allowReactions: 'Permitir las reacciones',
+    learnMore: 'Más información',
     allowClips: 'Permitir los vídeos',
-    allowClipsHint:
-      'Los invitados pueden enviar vídeos cortos, además de fotos. Cuando la casilla está desmarcada, los vídeos se rechazan: porque usted la ha desmarcado, porque la plantilla elegida al crear el evento lo dejó así, o porque el evento es anterior a esta función. Márquela para permitirlos.',
+    allowClipsHint: 'Los invitados pueden enviar vídeos cortos, además de fotos.',
+    allowClipsMore:
+      'Cuando la casilla está desmarcada, los vídeos se rechazan: porque usted la ha desmarcado, porque la plantilla elegida al crear el evento lo dejó así, o porque el evento es anterior a esta función. Márquela para permitirlos.',
     /** The host's switch over saving from the feed (spec 24). */
     allowGuestSave: 'Los invitados pueden guardar las fotos de la fiesta',
     allowGuestSaveHint:
-      'Cada invitado puede conservar en su teléfono una foto mostrada en la pantalla, en alta calidad, sin el lugar ni la cámara con la que se tomó. Usted mantiene el control del álbum: una foto que retire ya no se puede guardar, pero una foto ya guardada se queda en el teléfono de la persona, y no puede impedir que se copie una sola foto sin retirarla. Cambiar este ajuste durante la fiesta hace que los invitados vuelvan a leer el aviso antes de su próxima foto. Cuando la fiesta ha terminado, un invitado cuyo acceso ha caducado ya no puede guardar: envíele el enlace del álbum, que además da la resolución completa.',
+      'Cada invitado puede conservar en su teléfono una foto mostrada en la pantalla, en alta calidad, sin el lugar ni la cámara con la que se tomó. Cambiar este ajuste durante la fiesta hace que los invitados vuelvan a leer el aviso antes de su próxima foto.',
+    allowGuestSaveMore:
+      'Usted mantiene el control del álbum: una foto que retire ya no se puede guardar, pero una foto ya guardada se queda en el teléfono de la persona, y no puede impedir que se copie una sola foto sin retirarla. Cuando la fiesta ha terminado, un invitado cuyo acceso ha caducado ya no puede guardar: envíele el enlace del álbum, que además da la resolución completa.',
     allowGuestbook: 'Abrir el libro de visitas',
     allowGuestbookHint:
       'Los invitados dejan un mensaje corto. Desmarcado: el libro está cerrado y se conservan los mensajes ya escritos.',
@@ -1616,7 +1622,9 @@ export const es: UiText = {
     /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
     guestSignupInvite: 'Proponer a sus invitados que creen su propio muro',
     guestSignupInviteHint:
-      'Una línea discreta al pie del álbum compartido, de la invitación y de las fotos de la velada, con un enlace al registro de este sitio. Nunca en la pantalla de la sala, nunca mientras se envía una foto. El enlace no dice nada de su evento.',
+      'Una línea discreta al pie del álbum compartido, de la invitación y de las fotos de la velada, con un enlace al registro de este sitio.',
+    guestSignupInviteMore:
+      'Nunca en la pantalla de la sala, nunca mientras se envía una foto. El enlace no dice nada de su evento.',
     allowGuestSelfDelete: 'Permitir que los invitados eliminen sus fotos',
 
     /**
@@ -1626,7 +1634,9 @@ export const es: UiText = {
      */
     wallLanguage: 'Idioma de la pantalla de la sala',
     wallLanguageHint:
-      'Las palabras de la pantalla de la sala: «Únase a la fiesta», «Misiones», los mensajes de espera. Lo que usted y sus invitados escriben — el nombre del evento, los pies de foto, los textos de las misiones — se muestra tal cual y nunca se traduce. Sus invitados eligen su propio idioma en su teléfono; este ajuste no les afecta.',
+      'Las palabras de la pantalla de la sala: «Únase a la fiesta», «Misiones», los mensajes de espera.',
+    wallLanguageMore:
+      'Lo que usted y sus invitados escriben — el nombre del evento, los pies de foto, los textos de las misiones — se muestra tal cual y nunca se traduce. Sus invitados eligen su propio idioma en su teléfono; este ajuste no les afecta.',
 
     /* ---- Wall display block of the settings page (spec 13). Keep additions to it inside this block. ---- */
     wallDisplay: {
@@ -2258,6 +2268,10 @@ export const es: UiText = {
     dateUnknown: 'Fecha desconocida',
     guestRevokedBadge: 'Acceso retirado',
     revokeGuest: 'Retirar el acceso',
+    searchGuest: 'Buscar un invitado',
+    noGuestMatch: 'Ningún invitado coincide.',
+    guestsWithoutPhotos: (count: number) => `Sin foto (${t.number(count)})`,
+    guestActions: (name: string) => `Acciones para ${name}`,
     revokeGuestTitle: '¿Retirar el acceso a este invitado?',
     revokeGuestHint:
       'Sus fotos ya publicadas siguen en la pantalla, pero no podrá enviar ninguna más.',
@@ -2900,7 +2914,8 @@ export const es: UiText = {
     settingsSealedHint:
       'No podrá escucharlos antes. Aun así puede decidir conservarlos o rechazarlos.',
     settingsSealedRevealHint:
-      'En una velada que se revela más tarde, se abren cuando reveles la velada, o al terminar. No podrás escucharlos antes. Aun así puedes decidir conservarlos o rechazarlos.',
+      'En una velada que se revela más tarde, se abren cuando reveles la velada, o al terminar. No podrás escucharlos antes.',
+    settingsSealedRevealMore: 'Aun así puedes decidir conservarlos o rechazarlos.',
     openNow: 'Abrir ahora',
     openConfirmTitle: '¿Abrir los mensajes de voz?',
     openConfirmBody: 'Podrá escucharlos ahora mismo. Esta acción es definitiva.',
@@ -2911,12 +2926,11 @@ export const es: UiText = {
   /* ---- Added by spec 31: signing up for an account by oneself. ---- */
   signup: {
     title: 'Crear una cuenta',
-    intro:
-      'Una dirección, el nombre de su espacio, y un enlace de confirmación le espera en su correo.',
-    clientName: 'Nombre de su espacio',
+    intro: 'Una dirección, su nombre, y un enlace de confirmación le espera en su correo.',
+    clientName: 'Su nombre o el de su asociación',
     clientNameHint:
-      'Por ejemplo «Boda de Léa y Hugo» o «Asociación Pies Ágiles». 80 caracteres como máximo.',
-    clientNameMissing: 'Dé un nombre a su espacio.',
+      'Por ejemplo «Léa y Hugo» o «Asociación Pies Ágiles». 80 caracteres como máximo.',
+    clientNameMissing: 'Indique su nombre o el de su asociación.',
     note: '¿Para qué ocasión?',
     noteHint:
       'Unas palabras sobre su evento. 300 caracteres como máximo. No indique nada sensible (salud, religión…): este texto solo sirve para abrir su cuenta.',
@@ -4466,7 +4480,8 @@ export const es: UiText = {
     atLocked: 'La velada ya está revelada: la hora ya no se puede cambiar.',
     shots: 'Poses por invitado',
     shotsHint:
-      'Una pose es una foto enviada. Sin límite, cada invitado envía las fotos que quiera. Este límite también vale sin revelación.',
+      'Una pose es una foto enviada. Sin límite, cada invitado envía las fotos que quiera.',
+    shotsMore: 'Este límite también vale sin revelación.',
     film: 'Aspecto de carrete',
     filmHint:
       'En las pantallas, las fotos adoptan el aspecto de un carrete. Sus originales y las descargas quedan intactos.',
@@ -5207,8 +5222,7 @@ export const es: UiText = {
         'El anfitrión dejará de verla. Podrás responder de nuevo mientras las respuestas estén abiertas.',
       deleteYes: 'Sí, borrar',
       deleted: 'Tu respuesta se ha borrado.',
-      linkTitle: 'Tu enlace para cambiarla desde otro dispositivo',
-      linkHint: 'Guárdalo para cambiarla desde otro dispositivo. Este se acuerda solo.',
+      linkTitle: 'Para cambiarla desde otro dispositivo',
       copy: 'Copiar',
       copied: 'Enlace copiado',
       closedTitle: 'Las respuestas están cerradas',
@@ -5235,6 +5249,13 @@ export const es: UiText = {
       companionsLabel: 'Nombres de quienes vienen contigo',
       companionLabel: (n: number) => `Acompañante ${n}`,
       companionPlaceholder: 'Nombre',
+      you: 'Tú',
+      personLabel: (n: number) => `Persona ${n}`,
+      peopleLabel: 'Nombres y menús',
+      firstNameLabel: 'Tu nombre',
+      householdNameHint: (name: string) => `Sin nombre, la respuesta va a nombre de ${name}.`,
+      mealPick: 'Elegir un menú',
+      myMeal: 'Tu menú',
       mealsLabel: 'Menús',
       mealFor: (who: string) => `Menú de ${who}`,
       personFallback: (n: number) => `Persona ${n}`,
@@ -5793,6 +5814,8 @@ export const es: UiText = {
       photoSeen: 'Foto de prueba vista en el muro',
       photoNotYet: 'Foto de prueba aún sin ver',
     },
+    byTemplate: 'ajustado por la plantilla, revíselo si hace falta',
+    byTemplateLead: 'Ajustado por la plantilla, revíselo si hace falta:',
     undo: 'Deshacer esta elección',
     liveNote: 'El evento está abierto: la lista es de lectura y ya no se modifica aquí.',
     barTodo: (count: string, line: string) => `${count} · ${line}: por hacer`,

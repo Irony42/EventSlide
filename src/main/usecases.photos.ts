@@ -212,7 +212,6 @@ export const photosUseCases = (
     ...draftDepsOf(adapters, policy),
     guests: adapters.guests,
     missions: adapters.missions,
-    invites: adapters.guestInvites,
   }),
   downloadAlbumBook: makeDownloadAlbumBook({
     events: adapters.events,
@@ -305,6 +304,7 @@ const draftDepsOf = (adapters: Adapters, policy: UseCasePolicy): BookDraftDeps =
   events: adapters.events,
   clients: adapters.clients,
   drafts: adapters.bookDrafts,
+  invites: adapters.guestInvites,
   readFacts: makeReadBookFacts({
     photos: adapters.photos,
     reactions: adapters.reactions,
