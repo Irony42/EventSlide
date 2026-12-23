@@ -228,10 +228,12 @@ describe('JoinPage', () => {
     expect(screen.getByLabelText(fr.join.codeLabel)).toHaveFocus()
   })
 
-  it('draws the empty code field in the carton face, through a placeholder', () => {
+  it('suggests no length for the code: the empty field draws no placeholder', () => {
+    // JOIN_CODE_LENGTH is a setting (6 by default, 8 on the hosted instance): six dots would tell a guest
+    // holding an eight-character card that they are reading it wrong.
     renderJoin('/join', fakeApi())
 
-    expect(screen.getByLabelText(fr.join.codeLabel)).toHaveAttribute('placeholder', '······')
+    expect(screen.getByLabelText(fr.join.codeLabel)).not.toHaveAttribute('placeholder')
   })
 
   it("wears the event's own accent on the arrival, as the upload page does", async () => {

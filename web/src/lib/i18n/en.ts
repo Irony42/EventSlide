@@ -36,7 +36,7 @@ export const en: UiText = {
   join: {
     title: 'Join the event',
     codeLabel: 'Event code',
-    codeHint: 'Six characters, printed on the card or the QR code.',
+    codeHint: 'The code printed on the card or shown on the screen.',
     nameLabel: 'Your first name',
     nameHint: 'It will appear under your photos. You can leave it empty.',
     submit: 'Join',
@@ -1795,6 +1795,9 @@ export const en: UiText = {
     templateNone: 'No template',
     templateNoneSummary:
       'Default settings: every photo approved before it reaches the screen, kept indefinitely.',
+    templateNoneSummaryCapped: (retention: string) =>
+      `Default settings: every photo approved before it reaches the screen, deleted automatically ${retention}, the most your space allows.`,
+    templateRetentionCapNote: 'the most your space allows',
     templateChanges: 'This template sets:',
     templatePreviewSample: 'Your event',
     templateClipsOn: 'Videos allowed',
