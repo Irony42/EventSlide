@@ -1,3 +1,4 @@
+import type { GridCell } from '../../../domain/book/bookGridCaption'
 import type { BackCoverLayout, FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
 import type { BookFocal } from '../../../domain/book/bookDraft'
 import type { Folio } from '../../../domain/book/bookFolio'
@@ -87,6 +88,8 @@ export interface BookPreviewPage {
     readonly hero: boolean
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
+    /** Spec 53, P9: the photograph and its words on a page of several (Classique, Magazine), in percent of the page. */
+    readonly under?: GridCell
     /** The centre of the crop the host chose (0 to 1); `null`: the photograph's `autoFocal`, then the centre. */
     readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     /**

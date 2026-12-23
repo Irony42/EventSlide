@@ -6132,6 +6132,11 @@ export const es: UiText = {
     captionLongTitle: 'Pie de foto demasiado largo',
     captionLongBody: (author: string) =>
       `El pie de foto de ${author} se imprimirá más pequeño que los demás.`,
+    emojiDroppedTitle: 'Emojis sin imprimir',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un texto perderá sus emojis: el libro no los imprime.'
+        : `${count} textos perderán sus emojis: el libro no los imprime.`,
     guestbookOutTitle: 'Mensajes del libro de visitas sin imprimir',
     guestbookOutBody: (count: number) =>
       t.count(count, {

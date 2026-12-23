@@ -15,6 +15,25 @@ export interface BandLine {
 
 export const POLAROID_MISSION = { size: 9, floor: 5 } as const
 
+export const POLAROID_NAME = { size: 11, floor: 9, h: 14 } as const
+
+export const polaroidNameRoom = (hasName: boolean, bandIsUsed: boolean): number =>
+  hasName && bandIsUsed ? POLAROID_NAME.h : 0
+
+export const polaroidNameLine = (band: number, extra: number): BandLine => ({
+  top: extra > 0 ? band : (band - POLAROID_NAME.h) / 2,
+  h: POLAROID_NAME.h,
+})
+
+export const frameCaptionSpan = (
+  slot: { readonly x: number; readonly w: number },
+  photoX: number,
+  large: boolean,
+): { readonly x: number; readonly w: number } => {
+  const w = Math.max(slot.x + slot.w - photoX, (large ? 0.75 : 0.9) * slot.w)
+  return { x: slot.x + slot.w - w, w }
+}
+
 export const polaroidBandLines = (
   band: number,
   hasCaption: boolean,

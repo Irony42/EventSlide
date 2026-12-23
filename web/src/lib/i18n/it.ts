@@ -6099,6 +6099,11 @@ export const it: UiText = {
     captionLongTitle: 'Didascalia troppo lunga',
     captionLongBody: (author: string) =>
       `La didascalia di ${author} sarà stampata più piccola delle altre.`,
+    emojiDroppedTitle: 'Emoji non stampate',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un testo perderà le sue emoji: il libro non le stampa.'
+        : `${count} testi perderanno le loro emoji: il libro non le stampa.`,
     guestbookOutTitle: 'Messaggi del libro degli ospiti non stampati',
     guestbookOutBody: (count: number) =>
       t.count(count, {

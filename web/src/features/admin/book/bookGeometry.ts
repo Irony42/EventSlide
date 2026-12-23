@@ -72,7 +72,7 @@ const pct = (box: Box): Box => ({
  * The frame that hugs a photograph of this aspect inside a slot (percent of the page): the border is
  * the same on three sides, the band is under the photograph, and the whole is centred in the slot.
  */
-export const polaroidFrame = (slot: Box, aspect: number): PolaroidFrame => {
+export const polaroidFrame = (slot: Box, aspect: number, nameRoom = 0): PolaroidFrame => {
   const s: Box = {
     x: (slot.x / 100) * TRIM_PT,
     y: (slot.y / 100) * TRIM_PT,
@@ -81,10 +81,10 @@ export const polaroidFrame = (slot: Box, aspect: number): PolaroidFrame => {
   }
   const pad = 0.04 * Math.min(s.w, s.h)
   const band = Math.max(22, 0.14 * s.h)
-  const avail: Box = { x: s.x, y: s.y, w: s.w - 2 * pad, h: s.h - pad - band }
+  const avail: Box = { x: s.x, y: s.y, w: s.w - 2 * pad, h: s.h - pad - band - nameRoom }
   const size = containBox(avail, aspect)
   const w = size.w + 2 * pad
-  const h = size.h + pad + band
+  const h = size.h + pad + band + nameRoom
   const frame: Box = { x: s.x + (s.w - w) / 2, y: s.y + (s.h - h) / 2, w, h }
   const photo: Box = { x: frame.x + pad, y: frame.y + pad, w: size.w, h: size.h }
   return { frame: pct(frame), photo: pct(photo), bandPt: band, padPct: (pad / TRIM_PT) * 100 }

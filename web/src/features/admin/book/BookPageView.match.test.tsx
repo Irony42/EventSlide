@@ -43,7 +43,7 @@ describe('the preview, as the PDF', () => {
     expect(screen.getByText('Mariage').className).toMatch(/onPhoto/)
   })
 
-  it('writes the mission of a Magazine grid photograph without a caption on its foot', () => {
+  it('writes the mission of a Magazine grid photograph without a caption under it', () => {
     const preview = aBookPreview({
       style: 'magazine',
       pages: [
@@ -51,13 +51,22 @@ describe('the preview, as the PDF', () => {
           'grid4',
           [aPreviewPhoto('p1', { caption: null, missionLabel: MISSION })],
           [],
-          [slot()],
+          [
+            {
+              ...slot(),
+              under: {
+                photo: { x: 10, y: 10, w: 40, h: 36 },
+                caption: { text: MISSION, box: { x: 8, y: 47, w: 41, h: 2 }, size: 11 },
+                credit: null,
+              },
+            },
+          ],
         ),
       ],
     })
     draw(preview)
 
-    expect(screen.getByText(MISSION).parentElement?.className).toMatch(/bar/)
+    expect(screen.getByText(MISSION).className).toMatch(/under/)
   })
 
   it('writes the mission of a Souvenir print in its white band, not over the photograph', () => {
@@ -232,5 +241,28 @@ describe('the preview, as the PDF', () => {
 
     expect(screen.getByText('de 14 h à 16 h · 4 photos')).toBeVisible()
     expect(screen.queryByText('de 14 h à 16 h · Mairie · 4 photos')).toBeNull()
+  })
+})
+
+describe('the first name on a Souvenir print (spec 53, P9)', () => {
+  const print = (author: string | null) =>
+    aBookPreview({
+      style: 'souvenir',
+      look: look({ polaroid: true, mount: 'polaroid' }),
+      pages: [
+        aPreviewPage('twoSide', [aPreviewPhoto('p1', { caption: 'Le bal', author })], [], [slot()]),
+      ],
+    })
+
+  it('is written in the white margin of the frame', () => {
+    draw(print('Karim'))
+
+    expect(screen.getByText('Karim').className).toMatch(/polaroidName/)
+  })
+
+  it('is nowhere when the host hides the names', () => {
+    const { container } = draw(print(null))
+
+    expect(container.querySelector('[class*="polaroidName"]')).toBeNull()
   })
 })

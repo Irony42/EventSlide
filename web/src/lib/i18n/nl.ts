@@ -6008,6 +6008,11 @@ export const nl: UiText = {
     captionLongTitle: 'Onderschrift te lang',
     captionLongBody: (author: string) =>
       `Het onderschrift van ${author} wordt kleiner gedrukt dan de andere.`,
+    emojiDroppedTitle: 'Emoji niet gedrukt',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Eén tekst verliest zijn emoji: het boek drukt ze niet af.'
+        : `${count} teksten verliezen hun emoji: het boek drukt ze niet af.`,
     guestbookOutTitle: 'Gastenboekberichten niet gedrukt',
     guestbookOutBody: (count: number) =>
       t.count(count, {

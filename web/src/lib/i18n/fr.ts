@@ -6853,6 +6853,11 @@ export const fr = {
     captionLongTitle: 'Légende trop longue',
     captionLongBody: (author: string) =>
       `La légende de ${author} sera imprimée plus petit que les autres.`,
+    emojiDroppedTitle: 'Emoji non imprimés',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un texte perdra ses emoji : le livre ne les imprime pas.'
+        : `${count} textes perdront leurs emoji : le livre ne les imprime pas.`,
     guestbookOutTitle: 'Mots du livre d’or non imprimés',
     guestbookOutBody: (count: number) =>
       t.count(count, {

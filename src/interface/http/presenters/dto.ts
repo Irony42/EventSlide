@@ -2697,6 +2697,35 @@ export interface BookPreviewPageDto {
       } | null
       readonly credit: 'joined' | 'below' | 'pen' | null
     }
+    /** Spec 53, P9: the photograph and its words on a page of several (Classique, Magazine), in percent of the page. */
+    readonly under?: {
+      readonly photo: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly caption: {
+        readonly text: string
+        readonly box: {
+          readonly x: number
+          readonly y: number
+          readonly w: number
+          readonly h: number
+        }
+        readonly size: number
+      } | null
+      readonly credit: {
+        readonly text: string
+        readonly box: {
+          readonly x: number
+          readonly y: number
+          readonly w: number
+          readonly h: number
+        }
+        readonly size: number
+      } | null
+    }
   }[]
   /** The boxes the page's texts are drawn in. */
   readonly boxes: readonly {

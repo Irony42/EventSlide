@@ -5904,6 +5904,11 @@ export const pt: UiText = {
     captionLongTitle: 'Legenda longa demais',
     captionLongBody: (author: string) =>
       `A legenda de ${author} será impressa menor que as outras.`,
+    emojiDroppedTitle: 'Emojis não impressos',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Um texto vai perder os seus emojis: o livro não os imprime.'
+        : `${count} textos vão perder os seus emojis: o livro não os imprime.`,
     guestbookOutTitle: 'Mensagens do livro de visitas não impressas',
     guestbookOutBody: (count: number) =>
       t.count(count, {

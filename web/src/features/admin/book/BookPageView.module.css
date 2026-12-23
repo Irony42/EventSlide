@@ -226,19 +226,15 @@ p.authors {
   position: absolute;
 }
 
-.bar {
-  display: flex;
-  align-items: flex-end;
-  background: none;
-  color: var(--pd-on-photo);
-  pointer-events: none;
-}
-
-.bar > span {
-  inline-size: 100%;
-  padding: calc(3.5 * var(--pt)) calc(5 * var(--pt));
-  background: var(--bk-scrim);
-  white-space: nowrap;
+/* The words under a photograph of a grid (spec 53, P9), in the box the server laid out. */
+.under {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  text-align: center;
+  line-height: 1.2;
 }
 
 /* Pinned at the corner of the photograph (--x, --y), not of its slot or of the page. */
@@ -300,7 +296,8 @@ p.authors {
 /* The lines of the white band: `--top` points above the frame's foot, `--line` points high (`polaroidBandLines`).
    Their box is measured in the face's own point, not in `--pt`: shrinking the text must not shrink the box it fits. */
 .polaroidCaption,
-.polaroidMission {
+.polaroidMission,
+.polaroidName {
   position: absolute;
   inset-inline: calc(var(--pad) * 1%);
   inset-block-end: calc(var(--top) * 100cqw / 595.28);
@@ -319,6 +316,13 @@ p.authors {
 
 .polaroidMission {
   font-size: calc(9 * var(--pt));
+  white-space: nowrap;
+}
+
+.polaroidName {
+  justify-content: flex-end;
+  font-size: calc(11 * var(--pt));
+  color: var(--bk-ink);
   white-space: nowrap;
 }
 

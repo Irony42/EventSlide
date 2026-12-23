@@ -109,7 +109,7 @@ describe('BookPageView, the pages', () => {
     expect(container.querySelectorAll('p')).toHaveLength(0)
   })
 
-  it('puts the caption of a photograph among several on a bar at its foot', () => {
+  it('writes the caption and the name of a photograph among several under it, where the server laid them', () => {
     const preview = aBookPreview({
       pages: [
         aPreviewPage(
@@ -125,6 +125,11 @@ describe('BookPageView, the pages', () => {
               contain: false,
               hero: false,
               caption: { room: 0, box: null, credit: null },
+              under: {
+                photo: { x: 20, y: 8, w: 60, h: 37 },
+                caption: { text: 'Les mariés', box: { x: 17, y: 46, w: 66, h: 2 }, size: 11 },
+                credit: { text: 'Léa, 21:47', box: { x: 17, y: 48, w: 66, h: 2 }, size: 9 },
+              },
             },
             {
               x: 17,
@@ -139,9 +144,14 @@ describe('BookPageView, the pages', () => {
         ),
       ],
     })
-    draw(preview, page(preview, 'twoStack'))
+    const { container } = draw(preview, page(preview, 'twoStack'))
 
-    expect(screen.getByText('Les mariés').closest('p')?.className).toMatch(/bar/)
+    const caption = screen.getByText('Les mariés')
+    expect(caption.className).toMatch(/under/)
+    expect(caption.style.getPropertyValue('--y')).toBe('46')
+    expect(screen.getByText('Léa, 21:47').style.getPropertyValue('--y')).toBe('48')
+    // The photograph takes the box the words leave it.
+    expect(container.querySelector('img')!.style.getPropertyValue('--h')).toBe('37')
   })
 
   it('counts the hearts on the hero of a Magazine page only', () => {

@@ -6205,6 +6205,11 @@ export const de: UiText = {
     captionLongTitle: 'Bildunterschrift zu lang',
     captionLongBody: (author: string) =>
       `Die Bildunterschrift von ${author} wird kleiner gedruckt als die anderen.`,
+    emojiDroppedTitle: 'Emojis werden nicht gedruckt',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Ein Text verliert seine Emojis: Das Buch druckt sie nicht.'
+        : `${count} Texte verlieren ihre Emojis: Das Buch druckt sie nicht.`,
     guestbookOutTitle: 'Gästebuchtexte werden nicht gedruckt',
     guestbookOutBody: (count: number) =>
       t.count(count, {

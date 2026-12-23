@@ -15,6 +15,7 @@ import { drawTimeline } from './timeline'
 import { drawContactSheet } from './planche'
 import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
+import { underGridOf } from './gridCaption'
 import { drawFolio } from './folio'
 import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawThanks, drawTitlePage } from './textPages'
 
@@ -99,7 +100,8 @@ const drawBody = async (
       if (options.half !== 'right') await drawChapter(ctx, page, true)
       return
     }
-    default:
+    default: {
+      const under = underGridOf(ctx, page)
       for (const [i, slot] of page.slots.entries()) {
         await drawPhoto(ctx, slot.photoId, page.template, i, {
           caption: texts.captions[i] ?? null,
@@ -107,7 +109,9 @@ const drawBody = async (
           mission: texts.missions[i] ?? null,
           time: texts.times[i] ?? null,
           hearts: input.plan.hearts[slot.photoId] ?? 0,
+          ...(under === null ? {} : { under: under[i]! }),
         })
       }
+    }
   }
 }

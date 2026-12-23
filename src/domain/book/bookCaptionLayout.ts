@@ -35,8 +35,8 @@ const LARGE_PT = 0.5 * PAGE_PT
 /** The shade across the foot of a bleeding photograph, as a share of the page. */
 export const BLEED_BAND = 0.12
 
-/** The soft bar on the foot of a photograph on a page of several: its height, and where the line sits in it. */
-export const CAPTION_BAR = { height: 15, insetX: 5, insetY: 3.5, lineH: 10 } as const
+/** The share of a cell the proof gives a caption written under a photograph of a grid (`bookGridCaption`): generous, the photograph gives way. */
+const UNDER_PROOF_SHARE = 0.5
 
 /** A polaroid's band: the room under the photograph in the white frame of a slot `slotH` points high. */
 export const polaroidBand = (slotH: number): number => Math.max(22, 0.14 * slotH)
@@ -167,14 +167,34 @@ export const captionPlace = (
       credit: 'joined',
     }
   }
-  // Pages of several photographs have no room under a photograph: a bar of 15 pt on its foot.
-  const { height, insetX, insetY, lineH } = CAPTION_BAR
+  // Pages of several photographs: the words go under the photograph, which gives them their room (`layoutUnderGrid`).
+  // This box is what the proof measures in.
+  const h = UNDER_PROOF_SHARE * g.h
   return {
     room: 0,
-    box: hasCaption ? { x: insetX, y: g.h - height + insetY, w: g.w - 2 * insetX, h: lineH } : null,
-    credit: null,
+    box: hasCaption ? { x: 0, y: g.h - h, w: g.w, h } : null,
+    credit: 'below',
   }
 }
+
+/**
+ * Spec 53, P9: where the caption under an enlargement of Planche-contact starts: at the photograph's own left edge, not
+ * the slot's. It keeps most of the slot's width, so a very narrow photograph cannot squeeze it.
+ */
+export const frameCaptionSpan = (
+  slot: { readonly x: number; readonly w: number },
+  photoX: number,
+  large: boolean,
+): { readonly x: number; readonly w: number } => {
+  const w = Math.max(slot.x + slot.w - photoX, (large ? 0.75 : 0.9) * slot.w)
+  return { x: slot.x + slot.w - w, w }
+}
+
+/** The pen of Album noir under a photograph (spec 53, P9): its size and floor, on a large photograph and a small one. */
+export const GEL_PEN = {
+  large: { size: 15, floor: 13 },
+  small: { size: 13, floor: 10 },
+} as const
 
 const pct = (box: CaptionBoxPt, g: { w: number; h: number }): CaptionBox => ({
   x: (box.x / g.w) * 100,

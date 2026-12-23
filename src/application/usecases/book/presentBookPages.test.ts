@@ -927,3 +927,42 @@ describe('presentBookPages, the points the covers crop on (spec 53, P2 and P11)'
     expect(hosted.back!.photo.focal).toEqual({ x: 0.3, y: 0.4 })
   })
 })
+
+describe('presentBookPages, the words under the photographs of a grid (spec 53, P9)', () => {
+  const shown = (style: BookStyle, caption: string) => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+    const captions = draft.plan.pages.flatMap((page) =>
+      page.slots.map((slot) => [slot.photoId, { mode: 'own' as const, text: caption }] as const),
+    )
+    return present(draft, input.photos, {
+      ...emptyEdits(),
+      captions: Object.fromEntries(captions),
+    }).preview
+  }
+
+  it('sends the places of the photograph, the caption and the hour on a page of several', () => {
+    const page = shown('classique', 'La table 4').pages.find(
+      (p) => p.slots[0]?.under !== undefined,
+    )!
+    const [slot] = page.slots
+    expect(slot!.under!.caption!.text).toBe('La table 4')
+    expect(slot!.under!.credit!.text).toBe(page.photos[0]!.time)
+    expect(slot!.under!.photo.h).toBeLessThan(slot!.h)
+  })
+
+  it('sends none for a style that writes its words another way', () => {
+    const preview = shown('planche', 'La table 4')
+    expect(preview.pages.flatMap((p) => p.slots).every((s) => s.under === undefined)).toBe(true)
+  })
+
+  it('gives a long caption of Album noir the height the pen takes, and a short one its box', () => {
+    const heights = (caption: string) =>
+      shown('noir', caption)
+        .pages.filter((p) => p.template !== 'favourites')
+        .flatMap((p) => p.slots.flatMap((s) => (s.caption.box === null ? [] : [s.caption.box.h])))
+    const short = heights('Santé !')
+    const long = heights('Une très longue légende bavarde. '.repeat(20))
+    expect(Math.max(...long)).toBeGreaterThan(Math.max(...short))
+    expect(short.every((h) => h === 25 || h === 37.5)).toBe(true)
+  })
+})

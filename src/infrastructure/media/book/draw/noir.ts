@@ -1,3 +1,4 @@
+import { GEL_PEN } from '../../../../domain/book/bookCaptionLayout'
 import { polaroidRotation, NOIR_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { clothTexture } from '../bookImages'
@@ -77,7 +78,7 @@ export const drawCornerMount = async (
     extras.mission === null ? null : input.texts.mission(extras.mission),
   ].filter((line): line is string => line !== null)
   const large = slot.w >= 0.5 * TRIM_PT
-  const captionSize = large ? 15 : 10
+  const pen = large ? GEL_PEN.large : GEL_PEN.small
   const creditSize = large ? 12 : 8
   // One line on a large photograph; on a small one the author and the mission each take a line of their own,
   // rather than one line shrunk or cut at the slot's width.
@@ -86,8 +87,8 @@ export const drawCornerMount = async (
   const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
   const captionStyle = {
     role: 'caption',
-    size: captionSize,
-    minSize: 7,
+    size: pen.size,
+    minSize: pen.floor,
     fit: true,
     color: input.colours.ink,
     align: 'center',

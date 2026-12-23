@@ -6023,6 +6023,11 @@ export const en: UiText = {
     captionLongTitle: 'Caption too long',
     captionLongBody: (author: string) =>
       `${author}’s caption will be printed smaller than the others.`,
+    emojiDroppedTitle: 'Emoji not printed',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'One text will lose its emoji: the book does not print them.'
+        : `${count} texts will lose their emoji: the book does not print them.`,
     guestbookOutTitle: 'Guest book words not printed',
     guestbookOutBody: (count: number) =>
       t.count(count, {

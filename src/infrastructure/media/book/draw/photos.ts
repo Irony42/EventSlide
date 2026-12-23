@@ -1,6 +1,13 @@
 import type { PlanPage } from '../../../../domain/book/bookPlan'
-import { BLEED_BAND, CAPTION_BAR, polaroidBand } from '../../../../domain/book/bookCaptionLayout'
-import { POLAROID_MISSION, polaroidBandLines } from '../../../../domain/book/bookPolaroid'
+import { BLEED_BAND, polaroidBand } from '../../../../domain/book/bookCaptionLayout'
+import { type GridCell } from '../../../../domain/book/bookGridCaption'
+import {
+  POLAROID_MISSION,
+  POLAROID_NAME,
+  polaroidBandLines,
+  polaroidNameLine,
+  polaroidNameRoom,
+} from '../../../../domain/book/bookPolaroid'
 import { polaroidRotation } from '../../../../domain/book/bookStyles'
 import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from '../../../../domain/book/bookTemplates'
 import { isContained, slotForStyle } from '../../../../domain/book/bookSlots'
@@ -22,6 +29,8 @@ export interface PhotoExtras {
   readonly hearts: number
   /** The hour of the photograph, for the styles that print one (`PageTexts.times`). */
   readonly time?: string | null
+  /** Spec 53, P9: where the photograph and its words go on a page of several (Classique, Magazine). */
+  readonly under?: GridCell
 }
 
 export const heart = (doc: PDFKit.PDFDocument, x: number, y: number, size: number, color: string): void => {
@@ -44,10 +53,17 @@ export const slotFor = (ctx: DrawContext, template: TemplateId, index: number): 
  * slot and tilted about its own centre.
  */
 /** The border and the caption band of a polaroid in a slot, and the room left for the photograph. */
-export const polaroidRoom = (slot: Rect): { pad: number; band: number; avail: Rect } => {
+export const polaroidRoom = (
+  slot: Rect,
+  nameRoom = 0,
+): { pad: number; band: number; avail: Rect } => {
   const pad = 0.04 * Math.min(slot.w, slot.h)
   const band = polaroidBand(slot.h)
-  return { pad, band, avail: { x: slot.x, y: slot.y, w: slot.w - 2 * pad, h: slot.h - pad - band } }
+  return {
+    pad,
+    band,
+    avail: { x: slot.x, y: slot.y, w: slot.w - 2 * pad, h: slot.h - pad - band - nameRoom },
+  }
 }
 
 /**
@@ -58,11 +74,12 @@ export const polaroidRoom = (slot: Rect): { pad: number; band: number; avail: Re
 export const polaroidFrame = (
   slot: Rect,
   image: { readonly width: number; readonly height: number },
+  nameRoom = 0,
 ): { frame: Rect; photo: Rect } => {
-  const { pad, band, avail } = polaroidRoom(slot)
+  const { pad, band, avail } = polaroidRoom(slot, nameRoom)
   const size = imageBox(image as Prepared, avail)
   const w = size.w + 2 * pad
-  const h = size.h + pad + band
+  const h = size.h + pad + band + nameRoom
   const frame: Rect = { x: slot.x + (slot.w - w) / 2, y: slot.y + (slot.h - h) / 2, w, h }
   return { frame, photo: { x: frame.x + pad, y: frame.y + pad, w: size.w, h: size.h } }
 }
@@ -74,10 +91,12 @@ export const drawPolaroid = async (
   extras: PhotoExtras,
 ): Promise<void> => {
   const { doc, input } = ctx
-  const { band, avail } = polaroidRoom(slot)
+  const used = extras.caption !== null || extras.mission !== null
+  const nameRoom = polaroidNameRoom(extras.author !== null, used)
+  const { band, avail } = polaroidRoom(slot, nameRoom)
   const place = placeOf(ctx, slot, false, extras.caption !== null)
   const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
-  const { frame, photo } = polaroidFrame(slot, image)
+  const { frame, photo } = polaroidFrame(slot, image, nameRoom)
   const cx = frame.x + frame.w / 2
   const cy = frame.y + frame.h / 2
   doc.save()
@@ -125,6 +144,18 @@ export const drawPolaroid = async (
       },
     )
   }
+  if (extras.author !== null) {
+    const at = polaroidNameLine(band, nameRoom)
+    drawText(ctx, extras.author, { x: photo.x, y: under + at.top, w: photo.w, h: at.h }, {
+      role: 'authors',
+      size: POLAROID_NAME.size,
+      minSize: POLAROID_NAME.floor,
+      noBreak: true,
+      color: input.colours.ink,
+      align: 'right',
+      valign: 'middle',
+    })
+  }
   // The tape in the theme's colour on the top edge (it is not read, so the light tone stays).
   doc.save()
   doc.rotate(-4, { origin: [cx, frame.y] })
@@ -155,7 +186,8 @@ export const drawPhotoIn = async (
 ): Promise<void> => {
   const { doc, input } = ctx
   const style = input.style
-  const rect = toRect(ctx, slot, BOOK_TEMPLATES[template].span)
+  const under = extras.under
+  const rect = toRect(ctx, under?.photo ?? slot, BOOK_TEMPLATES[template].span)
   const contain = isContained(style, template, slot)
 
   if (style.mount === 'corners' && template !== 'wide') {
@@ -202,10 +234,6 @@ export const drawPhotoIn = async (
   noteOrnament(ctx, bleeds ? 'bleed' : 'print', bleeds ? rect : shown)
   const place = placeOf(ctx, rect, false, extras.caption !== null, template)
   const below: Rect = { x: rect.x, y: shown.y + shown.h + 4, w: rect.w, h: 0.07 * TRIM_PT }
-  // The line on a photograph's foot: its caption, else (Magazine) the mission it answers. Under the photograph, the
-  // next row of a grid would be drawn over it.
-  const foot = extras.caption ?? (style.missionOverlay ? extras.mission : null)
-  const footBox = placeOf(ctx, rect, false, foot !== null, template).box
   if (template === 'single' || (template === 'full' && style.fullTemplate === 'single')) {
     let y = shown.y + shown.h + 6
     if (extras.caption !== null && place.box !== null) {
@@ -213,7 +241,7 @@ export const drawPhotoIn = async (
         role: 'body',
         size: 11,
         fit: true,
-        minSize: 7,
+        minSize: 9,
         color: input.colours.ink,
         align: 'center',
       })
@@ -222,7 +250,7 @@ export const drawPhotoIn = async (
     if (extras.author !== null) {
       y += drawText(ctx, extras.author, { ...below, y, h: 14 }, {
         role: 'authors',
-        size: body(ctx, 8),
+        size: body(ctx, 9),
         color: input.colours.accentText,
         align: 'center',
       })
@@ -230,10 +258,9 @@ export const drawPhotoIn = async (
     if (extras.mission !== null) {
       drawText(ctx, input.texts.mission(extras.mission), { ...below, y: y + 3, h: 14 }, {
         role: 'body',
-        size: 8,
+        size: 9,
         color: input.colours.ink,
         align: 'center',
-        opacity: 0.7,
       })
     }
   } else if (bleeds && (extras.caption !== null || extras.author !== null)) {
@@ -251,27 +278,32 @@ export const drawPhotoIn = async (
     shade.stop(0, '#000000', 0).stop(1, '#000000', 0.65)
     doc.save().rect(target.x, band.y, target.w, foot - band.y).fill(shade).restore()
     noteOrnament(ctx, 'band', band)
-    drawText(ctx, [extras.caption, extras.author].filter(Boolean).join('  '), { x: rect.x + text.x, y: rect.y + text.y, w: text.w, h: text.h }, {
+    // The name on a line of its own, so it is not read as the end of the caption.
+    drawText(ctx, [extras.caption, extras.author].filter(Boolean).join('\n'), { x: rect.x + text.x, y: rect.y + text.y, w: text.w, h: text.h }, {
       role: 'body',
       size: 11,
       fit: true,
-      minSize: 7,
+      minSize: 9,
       color: '#ffffff',
       valign: 'bottom',
     })
-  } else if (foot !== null && footBox !== null) {
-    // Pages of several photographs have no room beneath a photograph: the line goes on a soft bar
-    // at its foot.
-    const bar: Rect = { x: shown.x, y: shown.y + shown.h - CAPTION_BAR.height, w: shown.w, h: CAPTION_BAR.height }
-    doc.save().opacity(0.5).rect(bar.x, bar.y, bar.w, bar.h).fill('#000000').restore()
-    noteOrnament(ctx, 'bar', bar)
-    drawText(ctx, foot, { x: bar.x + CAPTION_BAR.insetX, y: bar.y + CAPTION_BAR.insetY, w: bar.w - 2 * CAPTION_BAR.insetX, h: footBox.h }, {
-      role: 'body',
-      size: 7,
-      fit: true,
-      minSize: 5,
-      color: '#ffffff',
-    })
+  } else if (under !== undefined) {
+    if (under.caption !== null) {
+      drawText(ctx, under.caption.text, toRect(ctx, under.caption.box), {
+        role: 'body',
+        size: under.caption.size,
+        color: input.colours.ink,
+        align: 'center',
+      })
+    }
+    if (under.credit !== null) {
+      drawText(ctx, under.credit.text, toRect(ctx, under.credit.box), {
+        role: 'authors',
+        size: under.credit.size,
+        color: input.colours.accentText,
+        align: 'center',
+      })
+    }
   }
   if (style.heartsBadge && extras.hearts > 0 && slot.role === 'hero') {
     const badge: Rect = { x: corner.x + 8, y: corner.y + 8, w: 38, h: 16 }
