@@ -140,7 +140,9 @@
     display: block;
   }
 
-  .phoneHead {
+  /* The workshops print their sheets: an emptied « Menu » line would still add its gap, and a page. */
+  .phoneHead,
+  .workshopHead {
     display: none;
   }
 }
