@@ -140,6 +140,42 @@ describe('the layout of a page of plain guest-book messages', () => {
     expect(wide.height).toBeLessThanOrEqual(wide.lineHeight * 1.5)
   })
 
+  it('shrinks only the message that holds a long word', () => {
+    const others = [message(sentence(200)), message('Santé !')]
+    const sizes = (third: string): number[] =>
+      layoutPlainMessages('classique', [...others, message(third)], null, measure).items.map(
+        (i) => i.text.size,
+      )
+
+    const [first, second, third] = sizes('Donaudampfschifffahrtsgesellschaft')
+
+    expect([first, second]).toEqual([16, 27])
+    expect(third).toBeLessThan(22)
+  })
+
+  it('lets a link that no size can hold wrap, and shrinks nothing for it', () => {
+    const link = `https://photos.example.com/${'a'.repeat(60)}`
+
+    const layout = layoutPlainMessages(
+      'classique',
+      [message(link), message('Santé !')],
+      null,
+      measure,
+    )
+
+    expect(layout.items.map((i) => i.text.size)).toEqual([16, 27])
+  })
+
+  it('closes the gaps when the floor size is not enough', () => {
+    // 68 mm a message, whatever the size: two of them need 146.5 mm with the usual gap (145 mm of room), 142 mm close up.
+    const fixed: MeasurePlainText = () => ({ height: ((68 - 0.4) / 25.4) * 72, lineHeight: 500 })
+    const four = FOUR.map((m) => message(m.text, null))
+
+    const [first, second] = layoutPlainMessages('classique', four, 'Titre', fixed).items
+
+    expect(((second!.text.box.y - first!.text.box.y) / 100) * 210).toBeCloseTo(74, 1)
+  })
+
   it('tapes each message on its own note in Souvenir, the notes apart from one another', () => {
     const layout = layoutPlainMessages('souvenir', FOUR, 'Le livre d’or', measure)
 
@@ -169,6 +205,34 @@ describe('the plain quote page', () => {
     expect(layout.align).toBe('center')
     expectOnThePage(layout)
     expect(bottom(layout.mark!.box)).toBeCloseTo(layout.items[0]!.text.box.y, 1)
+  })
+})
+
+describe('a quote too tall for its page', () => {
+  it('is written smaller', () => {
+    const tall: MeasurePlainText = (role, text, width, size) => {
+      const m = measure(role, text, width, size)
+      return { height: m.height * 3, lineHeight: m.lineHeight * 3 }
+    }
+
+    const layout = layoutPlainQuote('classique', message(sentence(500)), tall)
+
+    expect(layout.items[0]!.text.size).toBeLessThan(20)
+    expectOnThePage(layout)
+  })
+})
+
+describe('a long word on the plain quote page', () => {
+  it('is written smaller until it holds on its line', () => {
+    const layout = layoutPlainQuote(
+      'classique',
+      message('Donaudampfschifffahrtsgesellschaft'),
+      measure,
+    )
+    const { text } = layout.items[0]!
+
+    expect(text.size).toBeLessThan(28)
+    expect((text.box.h / 100) * 210).toBeLessThan(((text.size * 1.2 * 1.5) / 72) * 25.4)
   })
 })
 

@@ -405,7 +405,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} mensagens de voz não podem fazer parte de um livro`,
     mission: (prompt) => `Missão: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
-    messagePhoto: (author, time) => `Een foto van ${author}, ${time}`,
+    messagePhoto: (author, time) => `Uma foto de ${author}, ${time}`,
     plate: (n) => `Folha de contactos ${n}`,
     views: (shown, total) => (shown === total ? `${total} vistas` : `${shown} vistas / ${total}`),
     circledNote: 'As vistas circuladas a lápis são ampliadas nas páginas seguintes.',

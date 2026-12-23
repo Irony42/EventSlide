@@ -140,8 +140,6 @@ interface Block {
   readonly authorLine: number
   /** The whole height, the note's padding included (mm). */
   readonly height: number
-  /** A word of the message is wider than its box and would be broken in two. */
-  readonly broken: boolean
 }
 
 interface Setting {
@@ -152,18 +150,36 @@ interface Setting {
   readonly noted: boolean
 }
 
+/**
+ * `asked`, or the size at which the longest word of the message holds on one line. It lowers **this message only**: one long
+ * German word does not shrink the rest of the page. A word no size can hold (a pasted link) wraps at the size asked.
+ */
+const wordSizeOf = (
+  text: string,
+  widthPt: number,
+  asked: number,
+  floor: number,
+  measure: MeasurePlainText,
+): number => {
+  const longest = text
+    .split(/\s+/)
+    .reduce((a, b) => (Array.from(b).length > Array.from(a).length ? b : a), '')
+  for (let size = asked; ; size = Math.max(floor, size - 0.5)) {
+    const word = measure('body', longest, widthPt, size)
+    if (word.height <= word.lineHeight * 1.5) return size
+    if (size <= floor) return asked
+  }
+}
+
 const blockOf = (message: PlainMessage, width: number, setting: Setting): Block => {
   const { style, measure, scale, solo, noted } = setting
   const floor = BOOK_STYLE_DEFS[style].minBodySize
   const face = FACE_SCALE[style]
-  const size = sizeAt(plainSizeOf(Array.from(message.text).length, solo) * face, scale, floor)
+  const asked = sizeAt(plainSizeOf(Array.from(message.text).length, solo) * face, scale, floor)
   const authorSize = sizeAt(AUTHOR_PT * face, scale, floor)
   const widthPt = (width / PT_MM) * MEASURE_WIDTH
+  const size = wordSizeOf(message.text, widthPt, asked, floor, measure)
   const text = measure('body', message.text, widthPt, size)
-  const longest = message.text
-    .split(/\s+/)
-    .reduce((a, b) => (Array.from(b).length > Array.from(a).length ? b : a), '')
-  const word = measure('body', longest, widthPt, size)
   const author =
     message.author === null ? null : measure('authors', message.author, widthPt, authorSize)
   const textHeight = text.height * PT_MM + SLACK
@@ -178,7 +194,6 @@ const blockOf = (message: PlainMessage, width: number, setting: Setting): Block 
     authorHeight,
     authorLine: author?.lineHeight ?? 0,
     height: textHeight + gap + authorHeight + pad,
-    broken: word.height > word.lineHeight * 1.5,
   }
 }
 
@@ -322,9 +337,7 @@ export const layoutPlainMessages = (
     const blocks = messages.map((message) => blockOf(message, inner, setting))
     const at = solo ? blocks.length : splitAt(blocks, gap)
     const fits =
-      stackHeight(blocks.slice(0, at), gap) <= room &&
-      stackHeight(blocks.slice(at), gap) <= room &&
-      blocks.every((b) => !b.broken)
+      stackHeight(blocks.slice(0, at), gap) <= room && stackHeight(blocks.slice(at), gap) <= room
     return { setting, blocks, at, gap, fits }
   }
   let chosen = set(1, ITEM_GAP)
@@ -366,7 +379,7 @@ export const layoutPlainQuote = (
     const setting: Setting = { style, measure, scale, solo: true, noted: false }
     const block = blockOf(message, QUOTE_WIDTH, setting)
     chosen = { block, setting }
-    if (block.height <= room && !block.broken) break
+    if (block.height <= room) break
   }
   const { block, setting } = chosen!
   const y = Math.max(QUOTE_TOP, QUOTE_MIDDLE - block.height / 2)
