@@ -20,6 +20,53 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.27.1] - 2026-12-23
+
+Everything merged to `main` after the tag `v3.27.0`: pull requests #870, #871, #872, #873, #874, #875, #876, #877 and
+#878. This is a patch release, mostly for the photo-book editor that came with 3.27.0: its drafts are kept to the size
+of their album, a host working alone no longer loses the "Undo" history, and an undo no longer touches the wrong
+chapter. **Upgrading is recommended for every installation on 3.27.0.** No migration, no new environment variable, no
+dependency change.
+
+### Guests
+
+- **The mails sent to the guests of an invitation no longer repeat a phone number typed in the event's name or the
+  venue** (#875). A name or a venue that reads as a number to call is replaced by the neutral wording, or left out, as
+  a web address already was; the mail that invites a moderator or a co-organiser already did this. Dates and years are
+  kept, but a name with nine digits in a row or more, such as "Gala 2026 12 06 18h", is taken for a number.
+
+### Hosts and moderators
+
+- **A book draft stays the size of its album** (#875). A draft holds at most two pages for each published photograph
+  plus 400, and 200 pages of text, which is above any book the editor makes. A draft that is already larger still opens
+  and can still be changed, as long as it does not grow.
+- **"Undo" and "Redo" no longer lose their history** (#877). After a few undos and redos, a host working alone could be
+  told that the book had changed elsewhere, and the history was gone. Undoing the removal of a chapter's last photograph
+  now brings the chapter back too. Two limits remain: a guest who takes back a whole chapter can still make an older
+  undo impossible, and past about 900 photographs (only where `BOOK_MAX_PHOTOS` was raised) some undos are too large to
+  be sent, and are dropped with a message.
+- **"Undo" changes the right chapter** (#878). When a guest had taken back every photograph of an earlier chapter,
+  undoing a chapter title or a page of text could write on the next chapter.
+- **The guided tour no longer covers the card it explains** (#874). On a small laptop window (1280×720 for instance),
+  the bubble of "What matters now" sat on top of its card; it now narrows to stand beside it.
+
+### Operators
+
+- **API: undoing `restorePhoto` on a book draft works** (#876). It always answered `400 book.editInvalid`. No screen
+  sends this operation today.
+
+### Under the hood
+
+- **The wall's frame budget knows its animated decor as soon as it is shown** (#875), so a slow machine gives the decor
+  up first, as designed, and never skips that step.
+- **CI** (#871, #872, #873): the unit tests run in shards, the browsers start with the run, the design-fit tests have
+  their own project, and every journey runs on Firefox each night.
+- **The guides for contributors and agents** are back in line with the repository (#870).
+
+### Behaviour changes to check before upgrading
+
+- None: no migration (the last is still 061), no new environment variable, nothing to change before upgrading.
+
 ## [3.27.0] - 2026-12-21
 
 Everything merged to `main` after the tag `v3.26.1`: pull requests #820, #821, #822, #823, #824, #825, #826, #827, #828,
