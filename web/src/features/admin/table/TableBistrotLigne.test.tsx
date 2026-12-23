@@ -89,11 +89,14 @@ const ringIn = (locale: Locale, tableLabel: string | null) => {
   )
   const path = container.querySelector('textPath') as SVGTextPathElement
   const raw = path.textContent
+  const drawn = container.querySelector('path[id^="ring-"]')?.getAttribute('d') ?? ''
   const ring = {
     raw,
     text: raw.replaceAll(NBSP, ' '),
     path,
     line: path.closest('text') as SVGTextElement,
+    /** The length of the circle drawn, from the radius of its arcs. */
+    circle: 2 * Math.PI * Number(/a(\d+)/.exec(drawn)?.[1]),
   }
   unmount()
   return ring
@@ -141,10 +144,21 @@ describe('the ring of the Bistrot stamp', () => {
     expect(new Set(turns)).toEqual(new Set([2]))
   })
 
-  it('turns a long table once, and capitals sooner than small letters', () => {
+  it('turns a long table once', () => {
     expect(turnsOf('fr', 'Table des mariés A')).toBe(1)
+  })
+
+  it('counts the room the letters take, not their number', () => {
+    // Seven letters each: two turns of the first fit the ring, two of the others would not.
     expect(turnsOf('fr', 'famille')).toBe(2)
     expect(turnsOf('fr', 'MAMMMMM')).toBe(1)
+    expect(turnsOf('fr', '%@&#%@#')).toBe(1)
+    expect(turnsOf('fr', 'テーブル一二三')).toBe(1)
+  })
+
+  it('counts an accent typed apart from its letter as no letter at all', () => {
+    const table = 'Été à Évian'
+    expect(turnsOf('pt', table.normalize('NFD'))).toBe(turnsOf('pt', table.normalize('NFC')))
   })
 
   it('still turns once when the phrase is more than twice as long as the ring', () => {
@@ -156,14 +170,14 @@ describe('the ring of the Bistrot stamp', () => {
       'lengthAdjust',
       'spacingAndGlyphs',
     )
-    // The widest Latin table still fits by its spacing alone: its letters keep their shape.
-    expect(ringIn('fr', 'W'.repeat(18)).path).toHaveAttribute('lengthAdjust', 'spacing')
+    // These fit by their spacing alone, so their letters keep their shape.
+    for (const table of ['W'.repeat(18), 'Стол молодожёнов 1'])
+      expect(ringIn('fr', table).path).toHaveAttribute('lengthAdjust', 'spacing')
   })
 
   it('closes on itself: as long as its circle, and its last space is not dropped by SVG', () => {
-    const { raw, path, line } = ringIn('fr', null)
+    const { raw, path, line, circle } = ringIn('fr', null)
     expect(raw.endsWith(`·${NBSP}`)).toBe(true)
-    const circle = 2 * Math.PI * 37
     // On both: Firefox reads the length on `text` only, WebKit on `textPath` only.
     expect(Number(path.getAttribute('textLength'))).toBeCloseTo(circle, 1)
     expect(line.getAttribute('textLength')).toBe(path.getAttribute('textLength'))

@@ -20,9 +20,10 @@ import styles from './TableBistrot.module.css'
  * ring of the stamp is drawing, an SVG path.
  */
 
-/** The circle the ring runs on, in the stamp's own units: a radius of 37 in a box of 100. */
-const RING_LENGTH = Math.round(2 * Math.PI * 37 * 100) / 100
-/** The ring's letters, as `.stampRing` sets them: their size and the space between two. */
+/** The circle the ring runs on, in the stamp's own units (a box of 100), and its length. */
+const RING_RADIUS = 37
+const RING_LENGTH = Math.round(2 * Math.PI * RING_RADIUS * 100) / 100
+/** The ring's letters: their size, and the space between two before `textLength` spreads them. */
 const RING_FONT = 10.5
 const RING_SPACING = 1
 
@@ -30,23 +31,25 @@ const RING_SPACING = 1
 const letterEm = (letter: string): number => {
   if (/[\sijl1I·.,:;!'’]/.test(letter)) return 0.21
   if (/[frt()-]/.test(letter)) return 0.3
-  if (/[mwMW]/.test(letter)) return 0.62
-  // Past the Latin letters the face has no glyph, and the fallback's are wider.
-  return letter <= '\u024f' ? 0.44 : 1
+  if (/[mwMW%@&#ŒœÆæ—…]/.test(letter)) return 0.62
+  if (letter <= '\u024f' || /[–€“”]/.test(letter)) return 0.44
+  // The face has no other letter. The fallback's fill a square in these scripts, and less in others.
+  return /[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Hang}\p{ExtPict}]/u.test(letter) ? 1 : 0.6
 }
 
 /**
  * The ring of the stamp: the words and the table, turned round the seal a whole number of times, never
- * cut. The number of turns is the one that sets the letters closest to their own spacing;
- * `textLength` spreads what is left. One turn wider than the circle has its letters narrowed,
- * so they never lie over each other.
+ * cut: the whole number nearest to what the circle holds at `RING_SPACING`; `textLength` spreads the
+ * rest between the letters. A single turn wider than the circle has its letters narrowed instead,
+ * or they would lie over each other.
  */
 const ringOf = (
   words: string,
   table: string | null,
 ): { readonly text: string; readonly adjust: 'spacing' | 'spacingAndGlyphs' } => {
   const phrase = `${table === null ? words : `${words} · ${table}`} · `
-  const letters = [...phrase]
+  // An accent on its own and an emoji's joiner take no room.
+  const letters = [...phrase].filter((letter) => !/[\p{M}\p{Cf}]/u.test(letter))
   const width = letters.reduce((sum, letter) => sum + letterEm(letter), 0) * RING_FONT
   const turns = Math.max(1, Math.round(RING_LENGTH / (width + letters.length * RING_SPACING)))
   return {
@@ -64,11 +67,20 @@ function Stamp({ words, table, mark }: { words: string; table: string | null; ma
   return (
     <svg className={styles['stamp']} viewBox="0 0 100 100" aria-hidden="true">
       <defs>
-        <path id={id} d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" />
+        <path
+          id={id}
+          d={`M${50 - RING_RADIUS} 50 a${RING_RADIUS} ${RING_RADIUS} 0 1 1 ${2 * RING_RADIUS} 0 a${RING_RADIUS} ${RING_RADIUS} 0 1 1 ${-2 * RING_RADIUS} 0`}
+        />
       </defs>
       <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" strokeWidth="3" />
       <circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <text className={styles['stampRing']} fill="currentColor" {...fit}>
+      <text
+        className={styles['stampRing']}
+        fill="currentColor"
+        fontSize={RING_FONT}
+        letterSpacing={RING_SPACING}
+        {...fit}
+      >
         <textPath href={`#${id}`} {...fit}>
           {ring.text}
         </textPath>
