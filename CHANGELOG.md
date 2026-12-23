@@ -24,16 +24,16 @@ In an entry:
 
 Everything merged to `main` after the tag `v3.27.0`: pull requests #870, #871, #872, #873, #874, #875, #876, #877 and
 #878. This is a patch release, mostly for the photo-book editor that came with 3.27.0: its drafts are kept to the size
-of their album, and "Undo" and "Redo" no longer fail or touch the wrong chapter. **Upgrading is recommended for every installation on 3.27.0.** No
-migration, no new environment variable, no dependency change.
+of their album, a host working alone no longer loses the "Undo" history, and an undo no longer touches the wrong
+chapter. **Upgrading is recommended for every installation on 3.27.0.** No migration, no new environment variable, no
+dependency change.
 
 ### Guests
 
 - **The mails sent to the guests of an invitation no longer repeat a phone number typed in the event's name or the
-  venue** (#875). A name or a
-  venue that reads as a number to call is replaced by the neutral wording, or left out, as a web address already was;
-  the mail that invites a moderator or a co-organiser already did this. Dates and years are kept, but a name with nine
-  digits in a row or more, such as "Gala 2026 12 06 18h", is taken for a number.
+  venue** (#875). A name or a venue that reads as a number to call is replaced by the neutral wording, or left out, as
+  a web address already was; the mail that invites a moderator or a co-organiser already did this. Dates and years are
+  kept, but a name with nine digits in a row or more, such as "Gala 2026 12 06 18h", is taken for a number.
 
 ### Hosts and moderators
 
@@ -42,7 +42,9 @@ migration, no new environment variable, no dependency change.
   and can still be changed, as long as it does not grow.
 - **"Undo" and "Redo" no longer lose their history** (#877). After a few undos and redos, a host working alone could be
   told that the book had changed elsewhere, and the history was gone. Undoing the removal of a chapter's last photograph
-  now brings the chapter back too.
+  now brings the chapter back too. Two limits remain: a guest who takes back a whole chapter can still make an older
+  undo impossible, and past about 900 photographs (only where `BOOK_MAX_PHOTOS` was raised) some undos are too large to
+  be sent, and are dropped with a message.
 - **"Undo" changes the right chapter** (#878). When a guest had taken back every photograph of an earlier chapter,
   undoing a chapter title or a page of text could write on the next chapter.
 - **The guided tour no longer covers the card it explains** (#874). On a small laptop window (1280×720 for instance),
