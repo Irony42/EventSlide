@@ -2534,6 +2534,8 @@ export interface BookPreviewPhotoDto {
   /** The mission as the book prints it, in the book's language. */
   readonly missionLabel: string | null
   readonly authorLabel: string | null
+  /** Spec 53, P9: Polaroid prints only: the widths of the author's letters at 1 pt, to lay the name in the margin. */
+  readonly nameAdvances?: readonly number[]
   readonly byline: string
   readonly hearts: number
   /** The hour in the book's zone, the real number among the evening's photographs, and the rank among the book's. */

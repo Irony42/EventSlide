@@ -26,8 +26,10 @@ describe('words under a photograph of a grid (spec 53, P9)', () => {
   })
 
   it('writes the name and the hour, or whichever the book prints', () => {
-    expect(creditLineOf('Inès', '18 h 12')).toBe('Inès, 18 h 12')
-    expect(creditLineOf(null, '18 h 12')).toBe('18 h 12')
+    // Unbreakable spaces inside the hour: a narrow line breaks after the comma only.
+    const hour = '18 h 12'.replaceAll(' ', String.fromCharCode(0xa0))
+    expect(creditLineOf('Inès', '18 h 12')).toBe(`Inès, ${hour}`)
+    expect(creditLineOf(null, '18 h 12')).toBe(hour)
     expect(creditLineOf('Inès', '')).toBe('Inès')
     expect(creditLineOf(null, null)).toBeNull()
   })

@@ -22,7 +22,12 @@ import {
 import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { presentBookPages, type BookPresentFacts } from './presentBookPages'
 
-const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits | null) => {
+const present = (
+  draft: BookDraft,
+  rows: readonly BookPhoto[],
+  edits: BookEdits | null,
+  names: ReadonlyMap<GuestId, string> = new Map(),
+) => {
   const measurer = new FakeBookTextMeasurer()
   const facts: BookPresentFacts = {
     options: draft.options,
@@ -40,7 +45,7 @@ const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits 
   const preview = presentBookPages(
     draft.plan,
     facts,
-    { names: new Map(), prompts: new Map(), edits },
+    { names, prompts: new Map(), edits },
     measurer,
   )
   return { preview, measurer, facts }
@@ -181,6 +186,7 @@ describe('presentBookPages', () => {
     const long = 'très long '.repeat(Caption.maxLength).slice(0, Caption.maxLength).trim()
     const m = {
       bodyWidth: () => 0,
+      authorAdvances: () => [],
       measure: () => ({ fit: 'overflow' as const, size: 7, height: 0, lineHeight: 0 }),
     }
     const preview = presentBookPages(
@@ -946,8 +952,26 @@ describe('presentBookPages, the words under the photographs of a grid (spec 53, 
     )!
     const [slot] = page.slots
     expect(slot!.under!.caption!.text).toBe('La table 4')
-    expect(slot!.under!.credit!.text).toBe(page.photos[0]!.time)
+    expect(slot!.under!.credit!.text).toBe(
+      page.photos[0]!.time.replaceAll(' ', String.fromCharCode(0xa0)),
+    )
     expect(slot!.under!.photo.h).toBeLessThan(slot!.h)
+  })
+
+  it('sends the widths of a name to the Polaroid prints only, to lay it in the margin', () => {
+    const named = (style: BookStyle) => {
+      const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+      const names = new Map(input.photos.map((photo) => [photo.guestId!, 'Karim']))
+      return present(draft, input.photos, emptyEdits(), names)
+        .preview.pages.flatMap((page) => page.photos)
+        .filter((photo) => photo.author !== null)
+    }
+
+    const prints = named('souvenir')
+    expect(prints.length).toBeGreaterThan(0)
+    for (const photo of prints)
+      expect(photo.nameAdvances).toHaveLength(Array.from(photo.author!).length)
+    expect(named('classique').every((photo) => photo.nameAdvances === undefined)).toBe(true)
   })
 
   it('sends none for a style that writes its words another way', () => {

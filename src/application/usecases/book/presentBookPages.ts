@@ -204,6 +204,9 @@ export const presentBookPages = (
       caption: captionOf(id),
       guestCaption: textOrNull(facts.captions.get(id) ?? null, Caption.maxLength),
       author,
+      ...(style.mount === 'polaroid' && author !== null
+        ? { nameAdvances: measurer.authorAdvances(options.style, author) }
+        : {}),
       mission,
       missionLabel: mission === null ? null : texts.mission(mission),
       authorLabel: author === null ? null : texts.photoBy(author),

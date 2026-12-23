@@ -41,6 +41,8 @@ export interface BookPreviewPhoto {
   readonly missionLabel: string | null
   /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
   readonly authorLabel: string | null
+  /** Spec 53, P9: the widths of the author's letters at 1 pt, to lay the name under a Polaroid print. */
+  readonly nameAdvances?: readonly number[]
   /** The credit line of La Gazette ("Photo: Léa, 21:47"), in the book's language. */
   readonly byline: string
   readonly hearts: number

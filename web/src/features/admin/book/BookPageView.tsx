@@ -27,7 +27,7 @@ import {
   POLAROID_NAME,
   polaroidBandLines,
   polaroidNameLine,
-  polaroidNameRoom,
+  settlePolaroidName,
 } from './bookPreviewMatch'
 import { useBookTextFit } from './useBookTextFit'
 import { Curve } from './BookCurve'
@@ -1192,18 +1192,23 @@ function PolaroidPhoto({
   readonly focal?: { readonly x: number; readonly y: number } | null
   readonly span?: number
 }) {
-  const nameRoom = polaroidNameRoom(signature !== null, caption !== null || mission !== null)
-  const {
-    frame,
-    photo: inner,
-    bandPt,
-    padPct,
-  } = polaroidFrame(
-    slot,
-    framedAspect(photo, slot.w / slot.h, focal),
-    polaroidRotation(photo.id),
-    nameRoom,
+  const used = caption !== null || mission !== null
+  const framed = (room: number) =>
+    polaroidFrame(
+      slot,
+      framedAspect(photo, slot.w / slot.h, focal),
+      polaroidRotation(photo.id),
+      room,
+    )
+  const name = settlePolaroidName(
+    signature,
+    photo.nameAdvances ?? [],
+    used,
+    framed(0).bandPt,
+    (room) => (framed(room).photo.w / 100) * TRIM_PT,
   )
+  const nameRoom = name.room
+  const { frame, photo: inner, bandPt, padPct } = framed(nameRoom)
   const lines = polaroidBandLines(bandPt, caption !== null, mission !== null)
   // A line of the band, placed from the frame's foot (the photograph ends where the band begins).
   const line = (at: { top: number; h: number }): Vars => ({
@@ -1247,13 +1252,17 @@ function PolaroidPhoto({
           {mission}
         </span>
       )}
-      {signature === null ? null : (
+      {name.name === null ? null : (
         <span
           className={cx(styles['polaroidName'], styles['authors'])}
-          style={line(polaroidNameLine(bandPt, nameRoom))}
-          data-fit-min={POLAROID_NAME.floor}
+          style={{
+            ...line(polaroidNameLine(bandPt, used, name.name.h)),
+            fontSize: `calc(${name.name.size} * var(--pt))`,
+          }}
         >
-          {signature}
+          {name.name.lines.length === 1
+            ? name.name.lines[0]
+            : name.name.lines.map((part, i) => <span key={i}>{part}</span>)}
         </span>
       )}
       <i className={styles['tape']} />

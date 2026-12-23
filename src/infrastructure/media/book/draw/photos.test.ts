@@ -6,6 +6,9 @@ import { drawPhoto } from './photos'
 
 const TRIM_PT = (210 * 72) / 25.4
 
+/** The hour as `creditLineOf` writes it: its spaces do not break. */
+const hour = (text: string): string => text.replaceAll(' ', String.fromCharCode(0xa0))
+
 interface Words {
   readonly caption?: string | null
   readonly author?: string | null
@@ -64,7 +67,7 @@ describe('the words of a photograph on a page of several, in Classique and Magaz
     })
     const photo = ornaments.find((o) => o.kind === 'print')!
     const caption = trace.find((t) => t.text === 'La table 4')!
-    const credit = trace.find((t) => t.text === 'Karim, 17 h 38')!
+    const credit = trace.find((t) => t.text === `Karim, ${hour('17 h 38')}`)!
 
     expect(ornaments.map((o) => o.kind)).not.toContain('bar')
     expect(caption.y).toBeGreaterThanOrEqual(photo.y + photo.h)
@@ -102,7 +105,7 @@ describe('the words of a photograph on a page of several, in Classique and Magaz
   it('writes the hour alone when the host hides the names', async () => {
     const { trace } = await drawCell('classique', { time: '18 h 12' })
 
-    expect(trace.map((t) => t.text)).toEqual(['18 h 12'])
+    expect(trace.map((t) => t.text)).toEqual([hour('18 h 12')])
   })
 
   it('writes the mission under a Magazine photograph that has no caption, and the caption before it', async () => {
@@ -133,6 +136,26 @@ describe('the first name on a Souvenir print (spec 53, P9)', () => {
     expect(name.y).toBeGreaterThanOrEqual(caption.y + caption.h - 0.5)
     expect(name.y + name.h).toBeLessThanOrEqual(frame.y + frame.h + 0.5)
     expect(name.y).toBeGreaterThan(photo.y + photo.h - 0.5)
+  })
+
+  it.each([
+    ['Marie-Wilhelmine Von Hohenzollern-Mayer '.repeat(2).trim(), 'La table 4'],
+    ['W'.repeat(40), 'La table 4'],
+    ['W'.repeat(40), null],
+  ])('keeps a long name inside the frame, whole and unshrunk under 9 pt: %s', async (author, caption) => {
+    const { trace, ornaments } = await drawCell('souvenir', { caption, author })
+    const frame = ornaments.find((o) => o.kind === 'polaroid')!
+    const photo = ornaments.find((o) => o.kind === 'print')!
+    const lines = trace.filter((t) => t.text !== caption)
+
+    expect(lines.length).toBeGreaterThan(1)
+    expect(lines.map((t) => t.text).join('').replaceAll(' ', '')).toBe(author.replaceAll(' ', ''))
+    for (const line of lines) {
+      expect(line.overflowed).toBe(false)
+      expect(line.size).toBeGreaterThanOrEqual(9)
+      expect(line.y).toBeGreaterThan(photo.y + photo.h - 0.5)
+      expect(line.y + line.h).toBeLessThanOrEqual(frame.y + frame.h + 0.5)
+    }
   })
 
   it('writes no name when the host hides them, and leaves the band as it was', async () => {

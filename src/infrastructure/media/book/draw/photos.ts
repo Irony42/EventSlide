@@ -6,7 +6,7 @@ import {
   POLAROID_NAME,
   polaroidBandLines,
   polaroidNameLine,
-  polaroidNameRoom,
+  settlePolaroidName,
 } from '../../../../domain/book/bookPolaroid'
 import { polaroidRotation, tiltedSlotHeight } from '../../../../domain/book/bookStyles'
 import { FOLIO_CLEAR_Y } from '../../../../domain/book/bookFolio'
@@ -14,7 +14,7 @@ import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from '../../../../
 import { isContained, slotForStyle } from '../../../../domain/book/bookSlots'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { shadowImage, type Prepared } from '../bookImages'
-import { TRIM_PT, body, drawText, loud, noteOrnament, origin, placeOf, toRect, type DrawContext, type Rect } from './context'
+import { TRIM_PT, body, drawText, faceFor, loud, noteOrnament, origin, placeOf, toRect, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor, putImage, sharedImage } from './images'
 import { sheetBox } from './furniture'
 import { drawCornerMount } from './noir'
@@ -47,6 +47,12 @@ export const heart = (doc: PDFKit.PDFDocument, x: number, y: number, size: numbe
 
 export const slotFor = (ctx: DrawContext, template: TemplateId, index: number): TemplateSlot =>
   slotForStyle(ctx.input.style, template, index)
+
+/** `BookTextMeasurer.authorAdvances`, on the document being drawn. */
+const authorAdvancesOf = (ctx: DrawContext, name: string): number[] => {
+  ctx.doc.font(faceFor(ctx, 'authors', name)).fontSize(100)
+  return Array.from(name, (char) => ctx.doc.widthOfString(char) / 100)
+}
 
 /**
  * A polaroid: the white frame **follows the photograph** (whole, never cropped), so there are no white
@@ -95,16 +101,24 @@ export const drawPolaroid = async (
 ): Promise<void> => {
   const { doc, input } = ctx
   const used = extras.caption !== null || extras.mission !== null
-  const nameRoom = polaroidNameRoom(extras.author !== null, used)
-  const { band, avail } = polaroidRoom(slot, nameRoom)
+  const { band, avail } = polaroidRoom(slot, used && extras.author !== null ? POLAROID_NAME.h : 0)
   const place = placeOf(ctx, slot, false, extras.caption !== null)
   const image = await imageFor(ctx, id, avail, 'contain', slot.w / slot.h)
   const degrees = polaroidRotation(id)
   // The tilted card stays off the folio's line.
   const floor = origin(ctx) + (FOLIO_CLEAR_Y / 100) * TRIM_PT
-  const flat = polaroidFrame(slot, image, 0, nameRoom).frame
-  const cut = slot.h - tiltedSlotHeight(slot, flat, degrees, floor)
-  const { frame, photo } = polaroidFrame(slot, image, cut, nameRoom)
+  const framed = (room: number) => {
+    const flat = polaroidFrame(slot, image, 0, room).frame
+    return polaroidFrame(slot, image, slot.h - tiltedSlotHeight(slot, flat, degrees, floor), room)
+  }
+  const signature = settlePolaroidName(
+    extras.author,
+    extras.author === null ? [] : authorAdvancesOf(ctx, extras.author),
+    used,
+    band,
+    (room) => framed(room).photo.w,
+  )
+  const { frame, photo } = framed(signature.room)
   const cx = frame.x + frame.w / 2
   const cy = frame.y + frame.h / 2
   doc.save()
@@ -152,17 +166,21 @@ export const drawPolaroid = async (
       },
     )
   }
-  if (extras.author !== null) {
-    const at = polaroidNameLine(band, nameRoom)
-    drawText(ctx, extras.author, { x: photo.x, y: under + at.top, w: photo.w, h: at.h }, {
-      role: 'authors',
-      size: POLAROID_NAME.size,
-      minSize: POLAROID_NAME.floor,
-      noBreak: true,
-      color: input.colours.ink,
-      align: 'right',
-      valign: 'middle',
-    })
+  if (signature.name !== null) {
+    const { lines: names, size, h } = signature.name
+    const at = polaroidNameLine(band, used, h)
+    const pitch = at.h / names.length
+    for (const [i, name] of names.entries()) {
+      drawText(ctx, name, { x: photo.x, y: under + at.top + i * pitch, w: photo.w, h: pitch }, {
+        role: 'authors',
+        size,
+        minSize: POLAROID_NAME.floor,
+        noBreak: true,
+        color: input.colours.ink,
+        align: 'right',
+        valign: 'middle',
+      })
+    }
   }
   // The tape in the theme's colour on the top edge (it is not read, so the light tone stays).
   doc.save()

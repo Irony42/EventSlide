@@ -319,9 +319,11 @@ p.authors {
   white-space: nowrap;
 }
 
+/* Its size is the one `layoutPolaroidName` chose; a long name is already cut into lines. */
 .polaroidName {
-  justify-content: flex-end;
-  font-size: calc(11 * var(--pt));
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.3;
   color: var(--bk-ink);
   white-space: nowrap;
 }

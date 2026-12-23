@@ -14,6 +14,7 @@ const recording = (): { measurer: BookTextMeasurer; asked: TextMeasureRequest[] 
     asked,
     measurer: {
       bodyWidth: () => 0,
+      authorAdvances: () => [],
       measure(request) {
         asked.push(request)
         const long = request.text.length > 20

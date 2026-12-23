@@ -244,6 +244,32 @@ describe('the preview, as the PDF', () => {
   })
 })
 
+describe('the gel pen of Album noir in the preview (spec 53, P9)', () => {
+  it.each([
+    [40, '13', '10'],
+    [60, '15', '13'],
+  ])('writes a print %s %% wide at the pen size of the PDF', (w, size, floor) => {
+    draw(
+      aBookPreview({
+        style: 'noir',
+        look: look({ mount: 'corners' }),
+        pages: [
+          aPreviewPage(
+            'twoSide',
+            [aPreviewPhoto('p1', { caption: 'Le bal' })],
+            [],
+            [slot({ w, caption: { room: 0, box: { x: 10, y: 70, w, h: 6 }, credit: 'pen' } })],
+          ),
+        ],
+      }),
+    )
+    const caption = screen.getByText('Le bal')
+
+    expect(caption).toHaveAttribute('data-fit-min', floor)
+    expect(caption.style.getPropertyValue('--fs')).toBe(size)
+  })
+})
+
 describe('the first name on a Souvenir print (spec 53, P9)', () => {
   const print = (author: string | null) =>
     aBookPreview({
@@ -258,6 +284,27 @@ describe('the first name on a Souvenir print (spec 53, P9)', () => {
     draw(print('Karim'))
 
     expect(screen.getByText('Karim').className).toMatch(/polaroidName/)
+  })
+
+  it('takes several lines in the frame when it is too long for the print', () => {
+    const author = 'W'.repeat(40)
+    const preview = print(author)
+    Object.assign(preview.pages[0]!.photos[0]!, {
+      nameAdvances: Array.from(author, () => 0.9),
+    })
+    const { container } = draw(preview)
+    const name = container.querySelector<HTMLElement>('[class*="polaroidName"]')!
+    const lines = [...name.querySelectorAll('span')].map((line) => line.textContent)
+
+    expect(lines.length).toBeGreaterThan(1)
+    expect(lines.join('')).toBe(author)
+    expect(name.style.fontSize).toBe('calc(9 * var(--pt))')
+    // The white margin holds the caption's band and every line under it.
+    const frame = container.querySelector<HTMLElement>('[class*="polaroid"]')!
+    const band = Number(frame.style.getPropertyValue('--band'))
+    expect(Number(name.style.getPropertyValue('--line'))).toBeCloseTo(lines.length * 9 * 1.3, 6)
+    expect(Number(name.style.getPropertyValue('--top'))).toBeCloseTo(0, 6)
+    expect(band).toBeGreaterThan(0)
   })
 
   it('is nowhere when the host hides the names', () => {

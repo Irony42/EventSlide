@@ -18,9 +18,14 @@ const GRID_TEMPLATES: ReadonlySet<TemplateId> = new Set(Object.values(PHOTO_PAGE
 export const writesUnderGrid = (style: BookStyle, template: TemplateId): boolean =>
   BOOK_STYLE_DEFS[style].mount === 'none' && GRID_TEMPLATES.has(template)
 
+/** So that a narrow line breaks after the comma, never inside the hour ("17 h" / "38"). */
+const NO_BREAK_SPACE = String.fromCharCode(0xa0)
+
 /** "Inès, 18 h 12": whichever of the two the book prints (the host may hide the names). */
 export const creditLineOf = (author: string | null, time: string | null): string | null =>
-  [author, time].filter((part): part is string => part !== null && part !== '').join(', ') || null
+  [author, time?.replaceAll(' ', NO_BREAK_SPACE)]
+    .filter((part): part is string => part !== undefined && part !== null && part !== '')
+    .join(', ') || null
 
 /** A box in percent of the cut page. */
 export interface GridBox {
