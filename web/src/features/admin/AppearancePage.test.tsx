@@ -204,6 +204,25 @@ describe('AppearancePage', () => {
       expect(sent?.theme).not.toHaveProperty('custom')
     })
 
+    it.each([
+      ['the nearest of the four to a hue of its own', 40, 345],
+      ['the nearest across the top of the circle', 355, 345],
+      ['a hue that is already one of the four', 195, 195],
+    ])(
+      'leaves « Sur mesure » with a colour every ambiance accepts: %s (spec 54, 1.7)',
+      async (_what, accentHue, sentHue) => {
+        const custom = { ground: 'dark' as const, groundHue: 40, faces: 'noces' as const }
+        const api = neverAnswers(eventWith({ ambiance: 'custom', custom, accentHue }))
+        renderPage(api)
+        await page()
+
+        await userEvent.click(radio(fr.admin.themeAmbianceNames.guinguette))
+
+        const sent = await firstSave(api)
+        expect(sent?.theme).toMatchObject({ ambiance: 'guinguette', accentHue: sentHue })
+      },
+    )
+
     it('leads « Sur mesure » to its own page and shows it chosen while it is the event’s', async () => {
       renderPage(apiFor(eventWith({ ambiance: 'eventslide' })))
       await page()
