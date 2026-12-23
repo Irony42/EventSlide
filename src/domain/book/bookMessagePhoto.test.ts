@@ -33,6 +33,22 @@ describe('the photograph under a message that has its page', () => {
     expect(messagePhotoOf(guest(1), book({ lovedHearts: 0 }))?.id).toBe(mine.id)
   })
 
+  it('takes the first by identifier of two taken at the same moment, whatever their order', () => {
+    const [first, second] = [makePhoto({ guestId: guest(1) }), makePhoto({ guestId: guest(1) })]
+      .map((photo) => ({ ...photo, createdAt: mine.createdAt }))
+      .sort((a, b) => a.id.localeCompare(b.id))
+    const given = book()
+    const slots = [first!, second!].map((photo) => ({ photoId: photo.id }))
+
+    const chosen = messagePhotoOf(guest(1), {
+      ...given,
+      plan: { pages: [{ template: 'grid4', slots }], hearts: {} },
+      photos: [second!, first!],
+    })
+
+    expect(chosen?.id).toBe(first!.id)
+  })
+
   it('leaves out the photograph the host took out', () => {
     expect(messagePhotoOf(guest(1), book({ removed: [loved.id] }))?.id).toBe(mine.id)
   })

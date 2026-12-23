@@ -166,6 +166,18 @@ describe('the layout of a page of plain guest-book messages', () => {
     expect(layout.items.map((i) => i.text.size)).toEqual([16, 27])
   })
 
+  it('writes a heading too long for one line smaller, so that it holds on one', () => {
+    const { heading } = layoutPlainMessages(
+      'classique',
+      FOUR,
+      'Le livre d’or de toute la famille réunie',
+      measure,
+    )
+
+    expect(heading!.size).toBeLessThan(32)
+    expect((heading!.box.h / 100) * 210).toBeLessThan(((heading!.size * 1.8) / 72) * 25.4)
+  })
+
   it('closes the gaps when the floor size is not enough', () => {
     // 68 mm a message, whatever the size: two of them need 146.5 mm with the usual gap (145 mm of room), 142 mm close up.
     const fixed: MeasurePlainText = () => ({ height: ((68 - 0.4) / 25.4) * 72, lineHeight: 500 })
