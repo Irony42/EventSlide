@@ -2810,6 +2810,13 @@ export const de: UiText = {
         one: `${t.number(count)} Foto wurde seitdem veröffentlicht.`,
         other: `${t.number(count)} Fotos wurden seitdem veröffentlicht.`,
       }),
+    bookOutdatedHandPages: 'Es enthält die Seiten, die Sie von Hand geändert hatten.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} Gästebucheintrag ist seitdem hinzugekommen.`,
+        other: `${t.number(count)} Gästebucheinträge sind seitdem hinzugekommen.`,
+      }),
+    bookValidatedStyle: (style: string) => `Im Stil ${style}.`,
     bookFileScreen: 'Das Buch zum Ansehen',
     bookVersionDownload: (version: number) => `Version ${t.number(version)} herunterladen`,
     bookMore: 'Weitere Aktionen',

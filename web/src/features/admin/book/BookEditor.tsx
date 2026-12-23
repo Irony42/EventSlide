@@ -21,6 +21,8 @@ import { EnterIcon } from './BookFsIcons'
 import { BookInspector } from './BookInspector'
 import { RedoIcon, UndoIcon } from './BookHistoryIcons'
 import type { BookLimits } from './bookOptions'
+import { BookOutdatedNote } from './BookOutdatedNote'
+import { outdatedReasons, settingsAsMade } from './bookOutdated'
 import type { PageEdit } from './BookPageEdit'
 import { BookPhotoSheet, type BookPhotoSheetProps } from './BookPhotoSheet'
 import { BookProof, type ProofFix } from './BookProof'
@@ -401,6 +403,19 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
     maxMessages: book.offer.maxMessages,
     printOffered: book.offer.printVersion,
   }
+  // A validated book is the draft as it stands: only what joined the album since can be missing from it.
+  let missing: ReturnType<typeof outdatedReasons> = []
+  if (locked && asked?.status === 'done') {
+    const made = settingsAsMade(asked.options, limits)
+    const { publishedSince, messagesSince } = asked
+    missing = outdatedReasons({
+      made,
+      shown: made,
+      pagesEdited: false,
+      publishedSince,
+      messagesSince,
+    })
+  }
   const summary =
     preview === null
       ? ''
@@ -649,7 +664,14 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
                           asked.version,
                         )}
                   </h2>
-                  <p className={styles['validatedBody']}>{e.validatedBody}</p>
+                  <p className={styles['validatedBody']}>
+                    {t.admin.bookValidatedStyle(t.admin.bookStyleNames[asked.options.style])}
+                  </p>
+                  {/* « Le PDF est prêt » would contradict the line that says it is out of date. */}
+                  {missing.length === 0 ? (
+                    <p className={styles['validatedBody']}>{e.validatedBody}</p>
+                  ) : null}
+                  <BookOutdatedNote reasons={missing} />
                   {validUntil === null ? null : (
                     <p className={styles['validatedBody']}>{t.admin.bookReadyUntil(validUntil)}</p>
                   )}

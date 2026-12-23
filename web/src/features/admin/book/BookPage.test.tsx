@@ -499,6 +499,22 @@ describe('BookPage, making the book', () => {
     expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
   })
 
+  it('says the PDF holds the hand-edited pages once the host went back to the automatic book', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ fromDraftRevision: 7 })) }))
+
+    expect((await screen.findByText(fr.admin.bookOutdated)).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedHandPages,
+    )
+    expect(screen.getByRole('button', { name: fr.admin.bookRebuild })).toBeVisible()
+  })
+
+  it('takes a book validated from an untouched draft for the automatic one', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ fromDraftRevision: 1 })) }))
+
+    expect(await screen.findByRole('link', { name: fr.admin.bookDownload })).toBeVisible()
+    expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
+  })
+
   it('says the PDF is out of date and why once the settings leave it, then offers to make it again', async () => {
     const user = userEvent.setup()
     render(fakeApi({ albumBook: vi.fn(async () => finished()) }))

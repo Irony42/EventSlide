@@ -1,3 +1,4 @@
+import { toSingleLine } from '../../../../../src/domain/shared/plainText'
 import type { AlbumBookStyle, BookOptionsV2 } from '../../../lib/api/dto'
 import { initialChoices, optionsOf, type BookLimits, type StoredBook } from './bookOptions'
 
@@ -9,7 +10,9 @@ export type OutdatedReason =
   | { readonly kind: 'style'; readonly style: AlbumBookStyle }
   | { readonly kind: 'settings' }
   | { readonly kind: 'pages' }
+  | { readonly kind: 'handPages' }
   | { readonly kind: 'photos'; readonly count: number }
+  | { readonly kind: 'messages'; readonly count: number }
 
 /**
  * The options of a stored book or draft as the form would send them today. Both sides of a comparison go
@@ -32,8 +35,9 @@ const comparable = (settings: MadeSettings): string =>
   JSON.stringify(
     Object.entries({
       ...settings,
-      title: settings.title.trim(),
-      subtitle: settings.subtitle?.trim() ?? '',
+      // As the server stores them: one line, its spaces collapsed.
+      title: toSingleLine(settings.title),
+      subtitle: toSingleLine(settings.subtitle ?? ''),
     })
       .filter(([key, value]) => key !== 'style' && key !== 'timeZone' && value !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
@@ -59,7 +63,10 @@ export interface OutdatedFacts {
   readonly made: MadeSettings
   readonly shown: MadeSettings
   readonly pagesEdited: boolean
+  /** The PDF holds pages edited by hand, and the screen shows the automatic book. */
+  readonly handPages?: boolean
   readonly publishedSince: number
+  readonly messagesSince: number
 }
 
 /** The reasons, the most visible first; none when the PDF is up to date. */
@@ -67,10 +74,14 @@ export const outdatedReasons = ({
   made,
   shown,
   pagesEdited,
+  handPages = false,
   publishedSince,
+  messagesSince,
 }: OutdatedFacts): readonly OutdatedReason[] => [
   ...(made.style === shown.style ? [] : [{ kind: 'style', style: shown.style } as const]),
   ...(comparable(made) === comparable(shown) ? [] : [{ kind: 'settings' } as const]),
   ...(pagesEdited ? [{ kind: 'pages' } as const] : []),
+  ...(handPages ? [{ kind: 'handPages' } as const] : []),
   ...(publishedSince > 0 ? [{ kind: 'photos', count: publishedSince } as const] : []),
+  ...(messagesSince > 0 ? [{ kind: 'messages', count: messagesSince } as const] : []),
 ]

@@ -1036,6 +1036,7 @@ export const aBook = (
   draft: null,
   fromDraftRevision: null,
   publishedSince: 0,
+  messagesSince: 0,
   printSkipped: null,
   expiresAt: null,
   failureCode: null,

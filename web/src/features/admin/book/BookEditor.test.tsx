@@ -801,6 +801,43 @@ describe('BookEditor, validating', () => {
     vi.useRealTimers()
   })
 
+  it('names the style of a validated book, and says what joined the album since', async () => {
+    const done = aBook('done', {
+      requestedAt: '2026-12-19T11:00:00.000Z',
+      fromDraftRevision: 3,
+      version: 2,
+      publishedSince: 3,
+      messagesSince: 1,
+      draft: { revision: 3, updatedAt: '' },
+      files: { screen: { byteSize: 31_000_000 } },
+    })
+    open({}, done, clean)
+
+    const note = (await screen.findByText(fr.admin.bookOutdated)).closest('p')
+    expect(note).toHaveTextContent(fr.admin.bookOutdatedPhotos(3))
+    expect(note).toHaveTextContent(fr.admin.bookOutdatedMessages(1))
+    expect(
+      screen.getByText(fr.admin.bookValidatedStyle(fr.admin.bookStyleNames[done.options.style])),
+    ).toBeVisible()
+    expect(screen.queryByText(e.validatedBody)).toBeNull()
+  })
+
+  it('counts the photos published since beside the PDF of an open draft', async () => {
+    const older = aBook('done', {
+      fromDraftRevision: 2,
+      version: 2,
+      publishedSince: 2,
+      draft: { revision: 3, updatedAt: '' },
+      files: { screen: { byteSize: 31_000_000 } },
+    })
+    open({}, older, clean)
+    await validateButton()
+
+    expect(screen.getByText(fr.admin.bookOutdated).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedPhotos(2),
+    )
+  })
+
   it('says « aujourd’hui à 10 h 14 » when the book was validated today', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 19, 15, 0))

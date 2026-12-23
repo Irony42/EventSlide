@@ -152,7 +152,10 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
           made: settingsAsMade(book.options, limits),
           shown: optionsOf(choices, limits),
           pagesEdited: false,
+          // « Revenir au livre automatique » leaves the PDF of the pages edited by hand on the server.
+          handPages: book.fromDraftRevision !== null && book.fromDraftRevision > 1,
           publishedSince: book.publishedSince,
+          messagesSince: book.messagesSince,
         })
       : []
 

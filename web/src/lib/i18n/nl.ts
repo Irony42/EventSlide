@@ -2199,6 +2199,13 @@ export const nl: UiText = {
         one: `${t.number(count)} foto is sindsdien gepubliceerd.`,
         other: `${t.number(count)} foto’s zijn sindsdien gepubliceerd.`,
       }),
+    bookOutdatedHandPages: 'Het bevat de pagina’s die je met de hand had aangepast.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} bericht in het gastenboek is sindsdien binnengekomen.`,
+        other: `${t.number(count)} berichten in het gastenboek zijn sindsdien binnengekomen.`,
+      }),
+    bookValidatedStyle: (style: string) => `In de stijl ${style}.`,
     bookFileScreen: 'Het boek om te bekijken',
     bookVersionDownload: (version: number) => `Versie ${t.number(version)} downloaden`,
     bookMore: 'Meer acties',

@@ -22,6 +22,7 @@ export function BookDraftPdf({ slug, book, draft, limits }: BookDraftPdfProps) {
     shown: settingsAsMade(draft.options, limits),
     pagesEdited: pagesEditedSince(book, draft),
     publishedSince: book.publishedSince,
+    messagesSince: book.messagesSince,
   })
   const label = book.version > 0 ? t.admin.bookVersionDownload(book.version) : t.admin.bookDownload
   return (

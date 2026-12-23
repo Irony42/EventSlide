@@ -168,6 +168,7 @@ export type AlbumBookDto =
       readonly fromDraftRevision: number | null
       /** Photographs published since the finished book was made (spec 53, P4); `0` for any other state. */
       readonly publishedSince: number
+      readonly messagesSince: number
       /** A finished book: the screen file, and the printer version's two when it was made. */
       readonly files?: {
         readonly screen: { readonly byteSize: number }

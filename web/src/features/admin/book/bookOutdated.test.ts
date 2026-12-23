@@ -23,6 +23,7 @@ const facts = (over: Partial<OutdatedFacts> = {}): OutdatedFacts => ({
   shown: made,
   pagesEdited: false,
   publishedSince: 0,
+  messagesSince: 0,
   ...over,
 })
 
@@ -51,6 +52,18 @@ describe('why a PDF is no longer up to date (spec 53, P4)', () => {
     expect(outdatedReasons(facts({ made: old, shown }))).toEqual([])
   })
 
+  it('reads a title as the server stores it, on one line with its spaces collapsed', () => {
+    const stored = settingsAsMade(
+      { ...options, title: 'Camille & Sacha', subtitle: 'En juin' },
+      limits,
+    )
+    const typed = settingsAsMade(
+      { ...options, title: 'Camille  & Sacha ', subtitle: 'En   juin' },
+      limits,
+    )
+    expect(outdatedReasons(facts({ made: stored, shown: typed }))).toEqual([])
+  })
+
   it('does not count the browser time zone as a choice of the host', () => {
     expect(outdatedReasons(facts({ shown: { ...made, timeZone: 'Asia/Tokyo' } }))).toEqual([])
   })
@@ -72,6 +85,13 @@ describe('why a PDF is no longer up to date (spec 53, P4)', () => {
   ])('says the settings changed for the %s', (_, patch) => {
     const shown = settingsAsMade({ ...options, ...patch }, limits)
     expect(outdatedReasons(facts({ shown }))).toEqual([{ kind: 'settings' }])
+  })
+
+  it('says the PDF holds pages edited by hand, and counts the messages since', () => {
+    expect(outdatedReasons(facts({ handPages: true, messagesSince: 2 }))).toEqual([
+      { kind: 'handPages' },
+      { kind: 'messages', count: 2 },
+    ])
   })
 
   it('counts the photos published since, and the pages edited', () => {

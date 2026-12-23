@@ -367,6 +367,7 @@ describe('POST /api/events/:eventSlug/book', () => {
       fromDraftRevision: null,
       printSkipped: null,
       publishedSince: 0,
+      messagesSince: 0,
       expiresAt: null,
       failureCode: null,
       staleReason: null,

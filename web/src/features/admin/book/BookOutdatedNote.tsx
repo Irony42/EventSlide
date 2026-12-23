@@ -14,8 +14,12 @@ export function BookOutdatedNote({ reasons }: { readonly reasons: readonly Outda
         return reasons.some((other) => other.kind === 'style') ? null : t.admin.bookOutdatedSettings
       case 'pages':
         return t.admin.bookOutdatedPages
+      case 'handPages':
+        return t.admin.bookOutdatedHandPages
       case 'photos':
         return t.admin.bookOutdatedPhotos(reason.count)
+      case 'messages':
+        return t.admin.bookOutdatedMessages(reason.count)
     }
   })
   return (

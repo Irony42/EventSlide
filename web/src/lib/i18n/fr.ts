@@ -2767,6 +2767,13 @@ export const fr = {
         one: `${t.number(count)} photo a été publiée depuis.`,
         other: `${t.number(count)} photos ont été publiées depuis.`,
       }),
+    bookOutdatedHandPages: 'Il contient les pages que vous aviez retouchées à la main.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} message du livre d’or est arrivé depuis.`,
+        other: `${t.number(count)} messages du livre d’or sont arrivés depuis.`,
+      }),
+    bookValidatedStyle: (style: string) => `En style ${style}.`,
     bookFileScreen: 'Le livre à regarder',
     bookVersionDownload: (version: number) => `Télécharger la version ${t.number(version)}`,
     bookMore: 'Autres actions',

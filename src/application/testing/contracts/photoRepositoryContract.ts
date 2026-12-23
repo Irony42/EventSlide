@@ -1002,9 +1002,19 @@ export const photoRepositoryContract = (
           review: approved(3_000),
         }),
         aPhoto({ id: 'waiting', eventId: WEDDING, status: 'pending', createdAt: atPlus(2_000) }),
+        aPhoto({
+          id: 'rehearsal',
+          eventId: WEDDING,
+          status: 'published',
+          createdAt: atPlus(2_000),
+          isTest: true,
+        }),
+        aPhoto({ id: 'removed', eventId: WEDDING, status: 'published', createdAt: atPlus(2_000) }),
         aClip({ id: 'clip', eventId: WEDDING, status: 'published', createdAt: atPlus(2_000) }),
         aPhoto({ id: 'other', eventId: GALA, status: 'published', createdAt: atPlus(2_000) }),
       ])
+
+      await repo.setTakenDown(WEDDING, asPhotoId('removed'), atPlus(2_500))
 
       expect(await repo.countPublishedPhotosSince(WEDDING, atPlus(1_000))).toBe(2)
     })

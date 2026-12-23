@@ -59,6 +59,8 @@ export interface AlbumBookState {
   readonly counts: AlbumCounts
   /** Photographs published after the finished book was frozen (spec 53, P4), `0` for any other state. */
   readonly publishedSince: number
+  /** Written messages the finished book would print today and does not have, `0` for any other state. */
+  readonly messagesSince: number
   readonly offer: BookOffer
   /** The sizes of the two printer files of a finished book that has them, else `null`. */
   readonly printFiles: { readonly interior: number; readonly cover: number } | null
@@ -111,11 +113,22 @@ export const makeGetAlbumBook =
       book !== null && hasFile(book.status)
         ? await photos.countPublishedPhotosSince(eventId, book.snapshotAt)
         : 0
+    // A message approved after the book was frozen was waiting then: it counts as one sent after it.
+    let messagesSince = 0
+    if (book !== null && hasFile(book.status) && book.options.includeGuestbook) {
+      const since = book.snapshotAt
+      const joined = messages.filter(
+        (entry) => entry.createdAt > since || (entry.review !== null && entry.review.at > since),
+      ).length
+      // A book that was already full would print none of them.
+      messagesSince = Math.min(joined, Math.max(0, maxMessages - (messages.length - joined)))
+    }
     const { counted } = await countedRequests(books, eventId, bookWindowStart(clock.now()))
     return ok({
       book,
       counts: { photos: published, messages: messages.length },
       publishedSince,
+      messagesSince,
       offer: { maxPhotos, maxMessages, printVersion: printEnabled },
       printFiles,
       requestsLeftToday: Math.max(0, maxPerEventPerDay - counted),

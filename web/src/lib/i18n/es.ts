@@ -2772,6 +2772,13 @@ export const es: UiText = {
         one: `${t.number(count)} foto se ha publicado desde entonces.`,
         other: `${t.number(count)} fotos se han publicado desde entonces.`,
       }),
+    bookOutdatedHandPages: 'Contiene las páginas que usted había modificado a mano.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} mensaje del libro de visitas ha llegado desde entonces.`,
+        other: `${t.number(count)} mensajes del libro de visitas han llegado desde entonces.`,
+      }),
+    bookValidatedStyle: (style: string) => `En estilo ${style}.`,
     bookFileScreen: 'El libro para mirar',
     bookVersionDownload: (version: number) => `Descargar la versión ${t.number(version)}`,
     bookMore: 'Más acciones',
