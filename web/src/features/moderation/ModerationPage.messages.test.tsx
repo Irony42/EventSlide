@@ -123,6 +123,42 @@ describe('ModerationPage, messages tab', () => {
     expect(text.querySelector('img')).toBeNull()
   })
 
+  describe('the id the operator’s take-down asks for', () => {
+    const id = '8c15178b-99c3-4f9a-a799-1602f91850ef'
+    const cardWith = async (status: 'published' | 'pending') => {
+      const messages = apiWith([aMessage({ id, status })])
+      renderConsole(messages, '?vue=messages')
+      await screen.findByText(
+        status === 'pending' ? 'Bravo les mariés' : fr.moderation.messagesEmpty,
+      )
+      const filters = within(screen.getByRole('tabpanel'))
+      await userEvent.click(filters.getByRole('button', { name: fr.moderation.filterAll }))
+      const card = (await screen.findByText('Bravo les mariés')).closest('li') as HTMLElement
+      return within(card)
+    }
+    const copyName = new RegExp(fr.guestbookHost.copyId)
+
+    it('is copied from a published message, without being written on it', async () => {
+      const user = userEvent.setup()
+      const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      await user.click((await cardWith('published')).getByRole('button', { name: copyName }))
+      expect(write).toHaveBeenCalledWith(id)
+      expect(await screen.findByText(fr.guestbookHost.idCopied)).toBeVisible()
+      expect(document.body.textContent).not.toContain(id)
+    })
+
+    it('is spelled out when the browser refuses the copy', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('refused'))
+      await user.click((await cardWith('published')).getByRole('button', { name: copyName }))
+      expect(await screen.findByText(fr.guestbookHost.copyFailed(id))).toBeVisible()
+    })
+
+    it('is not offered on a message the room has not seen', async () => {
+      expect((await cardWith('pending')).queryByRole('button', { name: copyName })).toBeNull()
+    })
+  })
+
   it('writes no technical id on a message card', async () => {
     renderConsole(
       apiWith([aMessage({ id: '8c15178b-99c3-4f9a-a799-1602f91850ef' })]),

@@ -47,7 +47,7 @@ export function GuestbookMessages({
   onDecide,
 }: GuestbookMessagesProps) {
   const t = useTranslations()
-  const { statusLabel, formatDate, anonymous } = useGuestbookRowFormat()
+  const { statusLabel, formatDate, copyId, anonymous } = useGuestbookRowFormat()
   const toast = useToast()
   // The count shown when the dialog opened: a re-read behind it must not change the question.
   const [confirmingKeep, setConfirmingKeep] = useState<number | null>(null)
@@ -152,6 +152,17 @@ export function GuestbookMessages({
                 <span translate={item.authorName === null ? undefined : 'no'}>{author}</span>
                 <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                 <Badge tone={GUESTBOOK_STATUS_TONE[item.status]}>{statusLabel(item.status)}</Badge>
+                {/* What the operator's take-down asks for: only a message the room can see is reported. */}
+                {item.status === 'published' ? (
+                  <button
+                    type="button"
+                    className={styles['copyId']}
+                    onClick={() => copyId(item.id)}
+                    aria-label={`${t.guestbookHost.copyId}: ${author}`}
+                  >
+                    {t.guestbookHost.copyId}
+                  </button>
+                ) : null}
               </p>
               {canDecide ? (
                 <div className={styles['actions']}>
