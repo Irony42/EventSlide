@@ -79,10 +79,19 @@ describe.each(BOOK_STYLES)('%s: the number at the foot of a page (spec 53, P6)',
         photos: album(6),
         messages: [1, 2, 3, 4, 5, 6].map((n) => makeMessage({ n, length: n === 1 ? 500 : 90 })),
         options: { style, includeGuestbook: true, guestbook, hourFooter: true },
+        // A name that takes two lines on a postcard, under its stamp.
+        author: 'Jean-Baptiste de La Rochefoucauld',
       })
       const pages = await drawAll(input, { only: (p) => p.template === 'messages' })
       expect(pages.length).toBeGreaterThan(0)
       for (const drawn of pages) {
+        const stamps = drawn.ornaments.filter((o) => o.kind === 'stamp' || o.kind === 'postmark')
+        for (const text of drawn.trace) {
+          expect(
+            stamps.filter((o) => overlap(text, o)),
+            `${drawn.name}: ${text.text}`,
+          ).toEqual([])
+        }
         const line = footOf(drawn).filter((t) => t.text === input.texts.guestbook)
         expect(line, drawn.name).toHaveLength(1)
         for (const text of line) {

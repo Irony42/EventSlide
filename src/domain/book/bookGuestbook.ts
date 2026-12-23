@@ -83,7 +83,7 @@ const postcards = (): GuestbookLayout => ({
   flow: false,
   small: [0, 1].map((i) => {
     const y = 26 + i * 86
-    return place([12, y, 186, 80], [18, y + 7, 114, 66], [140, y + 34, 50, 14])
+    return place([12, y, 186, 80], [18, y + 7, 114, 66], [140, y + 36, 50, 14])
   }),
   solo: place([12, 26, 186, 166], [22, 36, 118, 146], [148, 100, 42, 16]),
 })

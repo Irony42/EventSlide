@@ -23,7 +23,13 @@ export const slotForStyle = (
   const slot = BOOK_TEMPLATES[template].slots[index]!
   if (style.fullBleed && BOOK_TEMPLATES[template].slots.length > 1 && template !== 'favourites') {
     const lowest = slot.y + slot.h + 0.7 > FOLIO_CLEAR_Y
-    return { ...slot, x: slot.x - 0.7, y: slot.y - 0.7, w: slot.w + 1.4, h: slot.h + (lowest ? 0.7 : 1.4) }
+    return {
+      ...slot,
+      x: slot.x - 0.7,
+      y: slot.y - 0.7,
+      w: slot.w + 1.4,
+      h: slot.h + (lowest ? 0.7 : 1.4),
+    }
   }
   return slot
 }
