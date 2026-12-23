@@ -5989,6 +5989,61 @@ describe('migration 061: which page of the showcase site a signup came from', ()
   })
 })
 
+describe('migration 062: the point of interest of a photograph (spec 53, P2)', () => {
+  const insert = (db: Db, id: string, x: number | null, y: number | null): void => {
+    db.prepare('UPDATE photos SET auto_focal_x = ?, auto_focal_y = ? WHERE id = ?').run(x, y, id)
+  }
+
+  const seeded = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 62),
+    )
+    db.exec(`
+      PRAGMA foreign_keys = OFF;
+      INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+        VALUES ('e1', 'u1', 'Noces', 'noces', 'JOINCODE', 'draft', '{}', 1, '2026-12-23T10:00:00.000Z');
+      INSERT INTO photos (id, event_id, author_guest_id, status, content_hash, width, height, byte_size, created_at)
+        VALUES ('p1', 'e1', 'g1', 'pending', '${'a'.repeat(64)}', 100, 100, 10, '2026-12-23T10:00:00.000Z');
+    `)
+    migrate(db, migrations)
+    return db
+  }
+
+  it('leaves the photographs that existed without a point', () => {
+    const db = seeded()
+
+    expect(db.prepare('SELECT auto_focal_x, auto_focal_y FROM photos').all()).toEqual([
+      { auto_focal_x: null, auto_focal_y: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('keeps a share of the picture and refuses anything outside 0 to 1', () => {
+    const db = seeded()
+
+    expect(() => insert(db, 'p1', 0, 1)).not.toThrow()
+    expect(() => insert(db, 'p1', 1.01, 0.5)).toThrow(/CHECK constraint failed/)
+    expect(() => insert(db, 'p1', 0.5, -0.01)).toThrow(/CHECK constraint failed/)
+    closeDatabase(db)
+  })
+
+  it('answers what is left to find from a partial index', () => {
+    const db = seeded()
+
+    const plan = db
+      .prepare(
+        `EXPLAIN QUERY PLAN SELECT DISTINCT event_id FROM photos
+          WHERE auto_focal_x IS NULL AND media_kind = 'photo' AND is_test = 0`,
+      )
+      .all() as { detail: string }[]
+
+    expect(plan.map((row) => row.detail).join(' ')).toContain('idx_photos_awaiting_auto_focal')
+    closeDatabase(db)
+  })
+})
+
 describe('migration 056: the co-host role', () => {
   const AT = '2026-12-17T12:00:00.000Z'
   const LATER = '2027-01-01T00:00:00.000Z'
@@ -6424,7 +6479,7 @@ describe('migration 060: the event menus (spec 52)', () => {
   })
 })
 
-describe('migration 062: one date per evening', () => {
+describe('migration 063: one date per evening', () => {
   const NOON = '2026-09-12T12:00:00.000Z'
   const EVENING = '2026-09-13T18:30:00.000Z'
   const ZONE = 'America/Montreal'
@@ -6445,7 +6500,7 @@ describe('migration 062: one date per evening', () => {
     const db = freshDb()
     migrate(
       db,
-      migrations.filter((migration) => migration.id < 62),
+      migrations.filter((migration) => migration.id < 63),
     )
     db.prepare(
       `INSERT INTO users (id, email, password_hash, created_at)

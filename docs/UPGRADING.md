@@ -1652,8 +1652,8 @@ automatic book again afterwards.
 ## Upgrading to 3.28
 
 3.28.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
-applies **one migration**, 062 (`one_evening_date`), at start-up, and adds no setting. Back up before upgrading, as for
-any release.
+applies **two migrations** at start-up, 062 (`photo_auto_focal`, two empty columns on `photos`) and 063 (`one_evening_date`,
+below), and adds no setting. Back up before upgrading, as for any release.
 
 ### One date per event
 
@@ -1671,6 +1671,6 @@ a date but none on its invitation is read in `Europe/Paris`, and its start names
 
 ### Going back
 
-The old build refuses a database that has 062 applied ("downgrading is not supported"), and removed columns do not come
+The old build refuses a database that has 063 applied ("downgrading is not supported"), and removed columns do not come
 back by themselves: **the only way back is the archive taken before the upgrade** ([Going back](#going-back)).
 Restoring it loses everything done since: events, photos, replies, settings and the dates saved on the new screen.

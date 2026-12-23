@@ -3,6 +3,7 @@ import { canModerate, type EventRole } from '../events/eventRole'
 import { DomainError } from '../shared/errors'
 import { err, ok, type Result } from '../shared/result'
 import type { ChallengeId, EventId, GuestId, MissionId, PhotoId, UserId } from '../shared/ids'
+import type { AutoFocal } from './autoFocal'
 import type { Caption } from './caption'
 import type { ContentHash } from './contentHash'
 import type { Dimensions } from './dimensions'
@@ -129,6 +130,11 @@ export interface PhotoProps {
    * default. Set once, at the upload; never changed. Absent means `false`.
    */
   readonly isTest?: boolean
+  /**
+   * The point of interest of the picture (spec 53, P2), or `null`/absent while it is not computed. Written at the
+   * insert and by the dedicated setter only: `save` never writes it (a stale read would erase a backfill).
+   */
+  readonly autoFocal?: AutoFocal | null
 }
 
 export interface NewPhoto {
@@ -152,6 +158,8 @@ export interface NewPhoto {
   readonly challengeId?: ChallengeId | null
   /** The rehearsal's photograph (spec 38). Omitted for every other. */
   readonly isTest?: boolean
+  /** The point of interest found in its thumbnail (spec 53, P2). Omitted: the backfill finds it later. */
+  readonly autoFocal?: AutoFocal | null
 }
 
 /**
@@ -189,6 +197,7 @@ export class Photo {
         missionId: input.missionId ?? null,
         challengeId: input.challengeId ?? null,
         isTest: input.isTest === true,
+        autoFocal: input.autoFocal ?? null,
       }),
     )
   }
@@ -260,6 +269,11 @@ export class Photo {
   /** The rehearsal's photograph: excluded from every reader but the closed list (ADR 0022). */
   get isTest(): boolean {
     return this.props.isTest === true
+  }
+
+  /** See {@link PhotoProps.autoFocal}. */
+  get autoFocal(): AutoFocal | null {
+    return this.props.autoFocal ?? null
   }
 
   get highlightedAt(): Date | null {

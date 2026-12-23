@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { Button } from '../../../design-system/components/Button'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { aimStyle, focalRegion, MAX_ZOOM, MIN_ZOOM, type Aim } from './bookGeometry'
+import { aimFor, aimStyle, focalRegion, MAX_ZOOM, MIN_ZOOM, type Aim } from './bookGeometry'
 import styles from './BookCropDialog.module.css'
 
 export interface BookCropDialogProps {
@@ -14,6 +14,8 @@ export interface BookCropDialogProps {
   readonly aspect: number
   /** The crop the host chose, `null` when the book crops it itself. */
   readonly focal: Aim | null
+  /** Where the page shows it without one (spec 53, P2): the dialog opens on that framing. `null`: the centre. */
+  readonly autoFocal?: Aim | null
   readonly busy: boolean
   readonly onSave: (focal: Aim | null) => void
   readonly onClose: () => void
@@ -36,17 +38,19 @@ export function BookCropDialog({
   photo,
   aspect,
   focal,
+  autoFocal = null,
   busy,
   onSave,
   onClose,
 }: BookCropDialogProps) {
   const t = useTranslations()
   const e = t.bookEditor
-  const [aim, setAim] = useState<Required<Aim>>({
-    x: focal?.x ?? 0.5,
-    y: focal?.y ?? 0.5,
-    zoom: focal?.zoom ?? 1,
+  // Opens on the framing the page shows.
+  const [shown] = useState<Required<Aim>>(() => {
+    const at = aimFor({ focal, autoFocal })
+    return { x: at?.x ?? 0.5, y: at?.y ?? 0.5, zoom: at?.zoom ?? 1 }
   })
+  const [aim, setAim] = useState<Required<Aim>>(shown)
   const stage = useRef<HTMLDivElement>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{
@@ -177,7 +181,8 @@ export function BookCropDialog({
   }, [open])
 
   // Saved without a move while the book chose the crop: it stays the book's.
-  const untouched = focal === null && aim.x === 0.5 && aim.y === 0.5 && aim.zoom === 1
+  const untouched =
+    focal === null && aim.x === shown.x && aim.y === shown.y && aim.zoom === shown.zoom
   const saved: Aim = aim.zoom > MIN_ZOOM ? aim : { x: aim.x, y: aim.y }
 
   return (

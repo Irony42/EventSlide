@@ -1,3 +1,6 @@
+import type { AutoFocal } from '../../../domain/photos/autoFocal'
+import type { Photo } from '../../../domain/photos/photo'
+import { autoFocalsOf } from './autoFocalsOf'
 import type { BookFacts, MessageFact, PhotoFact } from '../../../domain/book/bookDraft'
 import type { BookInput, BookMessage, BookPhoto } from '../../../domain/book/bookInput'
 import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits'
@@ -27,6 +30,8 @@ export interface PublishedBookFacts {
   readonly facts: BookFacts
   /** The same album as `composeBook` takes it (ids and numbers, counts of the evening): for a draft made or recomposed now. */
   readonly input: BookInput
+  /** Spec 53, P2: the stored point of interest of the photographs that have one. */
+  readonly autoFocals: ReadonlyMap<PhotoId, AutoFocal>
   /** The caption text of each photograph that has one, drawable (never stored, only measured). */
   readonly captions: ReadonlyMap<PhotoId, string>
   /** The words of each message the plan can place, as written: shown to the host in the preview, never stored. */
@@ -50,6 +55,7 @@ export const makeReadBookFacts =
     const photoFacts = new Map<PhotoId, PhotoFact>()
     const captions = new Map<PhotoId, string>()
     const rows: BookPhoto[] = []
+    const published: Photo[] = []
     let videos = 0
     let heartsTotal = 0
     let cursor: string | null = null
@@ -66,6 +72,7 @@ export const makeReadBookFacts =
           videos += 1
           continue
         }
+        published.push(photo)
         const counts = hearts.get(photo.id)
         const photoHearts = counts === undefined ? 0 : totalReactions(counts)
         heartsTotal += photoHearts
@@ -143,5 +150,6 @@ export const makeReadBookFacts =
       captions,
       input,
       messageTexts,
+      autoFocals: autoFocalsOf(published),
     }
   }

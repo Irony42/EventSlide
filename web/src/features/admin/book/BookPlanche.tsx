@@ -11,6 +11,7 @@ import {
   polaroidRotation,
   ptPct,
   type SlotCaption,
+  aimFor,
 } from './bookGeometry'
 import styles from './BookPageView.module.css'
 
@@ -85,7 +86,7 @@ export function ContactSheet({
           <span key={photo.id}>
             <img
               className={styles['frame']}
-              style={{ ...boxVars(slot), ...aimStyle(photo, slot, page.span, slot.focal) }}
+              style={{ ...boxVars(slot), ...aimStyle(photo, slot, page.span, aimFor(slot)) }}
               src={urlOf(quality, photo)}
               alt=""
               loading="lazy"
@@ -221,7 +222,7 @@ export function RollCover({
               <img
                 key={column}
                 className={styles['frame']}
-                style={boxVars(box)}
+                style={{ ...boxVars(box), ...aimStyle(cover.photo, box, 1, aimFor(cover)) }}
                 src={photoUrl}
                 alt=""
               />

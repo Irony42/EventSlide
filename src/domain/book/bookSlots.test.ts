@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isContained, slotForStyle } from './bookSlots'
+import { holdsWhole, isContained, slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import { BANDEAU_SLOT, BOOK_TEMPLATES } from './bookTemplates'
 
@@ -49,5 +49,36 @@ describe('isContained', () => {
       expect(isContained({ ...magazine, mount }, 'grid4', slot), mount).toBe(true)
     for (const mount of ['none', 'corners', 'polaroid'] as const)
       expect(isContained({ ...magazine, mount }, 'grid4', slot), mount).toBe(false)
+  })
+})
+
+describe('a print held whole (spec 53, P2)', () => {
+  const { noir, planche, gazette, collection, riso } = BOOK_STYLE_DEFS
+  const cell = (style: typeof classique, template: 'grid4' | 'full' | 'single') =>
+    holdsWhole(style, template, slotForStyle(style, template, 0))
+
+  it.each([souvenir, noir, planche, gazette, collection])(
+    'is every print of $id, whatever its slot says',
+    (style) => {
+      expect(cell(style, 'grid4')).toBe(true)
+    },
+  )
+
+  it('is a lone print of Classique, never a cell of a grid', () => {
+    expect(cell(classique, 'single')).toBe(true)
+    expect(cell(classique, 'grid4')).toBe(false)
+    expect(cell(magazine, 'grid4')).toBe(false)
+  })
+
+  it('is never a double page nor a contact sheet’s frame', () => {
+    for (const style of [classique, souvenir, noir, planche]) {
+      expect(holdsWhole(style, 'wide', BOOK_TEMPLATES.wide.slots[0]!)).toBe(false)
+      expect(holdsWhole(style, 'contactSheet', BOOK_TEMPLATES.contactSheet.slots[0]!)).toBe(false)
+    }
+  })
+
+  it('follows the slot in Riso, but its full page runs to the cut', () => {
+    expect(cell(riso, 'full')).toBe(false)
+    expect(cell(riso, 'grid4')).toBe(isContained(riso, 'grid4', slotForStyle(riso, 'grid4', 0)))
   })
 })

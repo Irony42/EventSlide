@@ -34,8 +34,8 @@
 
 .mosaic {
   display: grid;
-  grid-template-columns: repeat(21, 1fr);
-  grid-template-rows: repeat(21, 1fr);
+  grid-template-columns: repeat(21, minmax(0, 1fr));
+  grid-template-rows: repeat(21, minmax(0, 1fr));
   gap: 0.143cqw;
   background: var(--bk-paper);
 }
@@ -44,5 +44,7 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  min-block-size: 0;
+  min-inline-size: 0;
   display: block;
 }

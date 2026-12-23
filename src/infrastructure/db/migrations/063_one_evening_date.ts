@@ -18,8 +18,8 @@ import type { Migration } from '../migrator'
  * **It writes no `details_changed_at`: the upgrade alone mails no guest.** Columns are dropped: going back is
  * restoring a backup.
  */
-export const migration062: Migration = {
-  id: 62,
+export const migration063: Migration = {
+  id: 63,
   name: 'one_evening_date',
   sql: `
       ALTER TABLE events ADD COLUMN ends_at TEXT;

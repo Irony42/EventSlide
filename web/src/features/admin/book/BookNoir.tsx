@@ -11,6 +11,8 @@ import {
   fitSize,
   ptPct,
   type SlotCaption,
+  aimFor,
+  aimStyle,
 } from './bookGeometry'
 import styles from './BookPageView.module.css'
 
@@ -86,6 +88,7 @@ export function NoirCover({
         id={cover.photo.id}
         url={photoUrl}
         box={{ x: MM(60), y: MM(40), w: MM(90), h: MM(60) }}
+        aim={aimStyle(cover.photo, { w: MM(90), h: MM(60) }, 1, aimFor(cover))}
       />
       <p
         className={cx(
