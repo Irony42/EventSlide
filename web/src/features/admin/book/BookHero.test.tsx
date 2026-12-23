@@ -51,7 +51,7 @@ describe('the layouts the editor offers for a lone photograph (spec 53, P12)', (
     expect(layoutsFor(1, '', true)).toEqual(['bleedPage', 'single'])
     expect(layoutsFor(1, '', false)).not.toContain('bleedPage')
     expect(layoutsFor(1, '', true)).not.toContain('bleedSpread')
-    expect(LAYOUT_SLOTS.bleedPage).toHaveLength(1)
+    expect(LAYOUT_SLOTS['bleedPage']).toHaveLength(1)
     expect(layoutShown('full', true)).toBe('single')
   })
 })

@@ -65,7 +65,7 @@ const album = (seed: number, over: Partial<BookPhoto> = {}): BookInput => {
 const options = {
   ...OPTIONS,
   style: 'classique' as const,
-  selection: { kind: 'best' as const, target: 60 },
+  selection: { kind: 'best' as const, target: 60 as const },
 }
 const numberOf = (plan: BookPlan, page: PlanPage): number =>
   pageCountOf(plan.pages.slice(0, plan.pages.indexOf(page))) + 1
