@@ -970,9 +970,13 @@ function Photos({
   const { preview } = context
   // A page of names only (the server's rule): no caption, mission or hearts. Nor La Gazette's byline: with no hour on
   // such a page, its PDF prints none.
+  // A mission page prints no hearts either (spec 53, P13): the PDF draws none on either of the two.
+  const missionPage = page.template === 'missionOpen' || page.template === 'missionSheet'
   const printed = page.namesOnly
     ? page.photos.map((p) => ({ ...p, caption: null, missionLabel: null, hearts: 0, byline: '' }))
-    : page.photos
+    : missionPage
+      ? page.photos.map((p) => ({ ...p, hearts: 0 }))
+      : page.photos
   return (
     <>
       {printed.map((photo, index) => {

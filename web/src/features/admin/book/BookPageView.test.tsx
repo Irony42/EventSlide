@@ -1755,6 +1755,31 @@ describe('BookPageView, the mission pages (spec 49)', () => {
     expect(screen.getByText('Un selfie').className).toMatch(/left/)
   })
 
+  it.each(['missionOpen', 'missionSheet'])(
+    'shows no heart badge on a %s page, as the PDF prints none (spec 53, P13)',
+    (template) => {
+      const slot = {
+        x: 12,
+        y: 40,
+        w: 76,
+        h: 51,
+        contain: false,
+        hero: true,
+        caption: { room: 0, box: null, credit: null },
+      }
+      const base = aBookPreview()
+      const preview = {
+        ...base,
+        style: 'magazine' as const,
+        look: { ...base.look, fullBleed: true, mount: 'none' as const },
+        pages: [aPreviewPage(template, [aPreviewPhoto('p1', { hearts: 9 })], boxes, [slot])],
+      }
+      const { container } = draw(preview, page(preview, template))
+      expect(container.querySelector('img')).not.toBeNull()
+      expect(screen.queryByText('♥ 9')).toBeNull()
+    },
+  )
+
   it('draws only the photographs when the plan carries no words for the mission', () => {
     const { preview, sheet } = withPage('missionOpen', {})
     draw(preview, sheet)

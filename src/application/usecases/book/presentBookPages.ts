@@ -306,7 +306,7 @@ export const presentBookPages = (
         ? (promptOfMission.get(page.missionId) ?? null)
         : null
     const missionWords = MISSION_TEXTS[language]
-    const counts = missionCountsOf(plan, page.missionId, page.slots.length)
+    const counts = missionCountsOf(plan, page.missionId)
     const mission =
       isMission && page.missionId !== undefined
         ? {
@@ -321,7 +321,7 @@ export const presentBookPages = (
         : null
     const slotAt = (index: number) =>
       page.template === 'missionOpen'
-        ? missionHeadSlot()
+        ? missionHeadSlot(leadAspect(page, metaOf))
         : page.template === 'missionSheet'
           ? missionCells[index]!
           : slotForStyle(style, page.template, cellOf(index))

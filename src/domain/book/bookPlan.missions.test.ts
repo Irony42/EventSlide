@@ -49,7 +49,8 @@ describe('the missions chapter of a plan (spec 49, D3)', () => {
       'missionSheet:b',
     ])
     expect(pairs[0]!.slots).toHaveLength(1)
-    expect(pairs[1]!.slots).toHaveLength(4)
+    // Four answers: one on the opening, three on the sheet that faces it (spec 53, P13).
+    expect(pairs[1]!.slots).toHaveLength(3)
     expect(plan.missionChapters!.map((chapter) => chapter.answers)).toEqual([4, 5])
   })
 
