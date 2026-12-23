@@ -66,6 +66,20 @@ describe('the preview, as the PDF', () => {
     expect(top(mission)).toBeLessThan(top(screen.getByText('Le bal')))
   })
 
+  it('shrinks the caption of a Riso double page no further than its PDF strip does', () => {
+    const page = aPreviewPage('wide', [aPreviewPhoto('p1', { caption: 'Le bal' })], [], [slot()], {
+      span: 2,
+    })
+    const preview = aBookPreview({
+      style: 'riso',
+      look: look({ mount: 'duotone' }),
+      pages: [page],
+    })
+    draw(preview, { kind: 'page', page, index: 0, half: 'right', number: 2 })
+
+    expect(screen.getByText('Le bal')).toHaveAttribute('data-fit-min', '7')
+  })
+
   it('prints neither caption, mission nor hearts on the favourites page', () => {
     const preview = aBookPreview({
       style: 'magazine',

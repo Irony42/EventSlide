@@ -902,6 +902,8 @@ function Wide({
               ? at(RISO_WIDE_CAPTION, fitSize(photo.caption, RISO_WIDE_CAPTION, 10, 7))
               : at({ x: 6, y: 90, w: 88, h: 4 }, 10)
           }
+          // The floor of the PDF's strip (`draw/riso.ts`).
+          data-fit-min={riso ? 7 : undefined}
         >
           {photo.caption}
         </p>
