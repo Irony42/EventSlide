@@ -38,6 +38,92 @@ const lastRevokeButton = (): HTMLElement => {
   return last
 }
 
+/** The action sits in the row's "…" menu: open it, then choose. */
+const chooseRevoke = async (name = 'Léa') => {
+  await userEvent.click(await screen.findByRole('button', { name: fr.admin.guestActions(name) }))
+  await userEvent.click(screen.getByRole('button', { name: fr.admin.revokeGuest }))
+}
+
+/** A hundred and twenty guests, of whom the first ten sent something. */
+const aCrowd = (): GuestListResponse => ({
+  items: Array.from({ length: 120 }, (_, index) =>
+    aGuest({
+      id: `guest-${index}`,
+      displayName: index === 111 ? 'Zoé Lévêque' : `Invité ${index}`,
+      photoCount: index < 10 ? 3 : 0,
+    }),
+  ),
+  activeCount: 0,
+})
+
+const renderCrowd = () => renderPanel(fakeApi({ listGuests: vi.fn(async () => aCrowd()) }))
+
+describe('GuestListPanel: who sent something first (spec 54, 5.10)', () => {
+  it('lists those who sent, and folds the others under their count', async () => {
+    renderCrowd()
+
+    const fold = await screen.findByRole('button', { name: fr.admin.guestsWithoutPhotos(110) })
+    expect(fold).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('Invité 3')).toBeVisible()
+    expect(screen.getByText('Invité 40')).not.toBeVisible()
+
+    await userEvent.click(fold)
+
+    expect(screen.getByText('Invité 40')).toBeVisible()
+  })
+
+  it('finds a guest inside the folded group, whatever the accents typed', async () => {
+    renderCrowd()
+
+    await userEvent.type(await screen.findByLabelText(fr.admin.searchGuest), 'zoe leve')
+
+    expect(screen.getByText('Zoé Lévêque')).toBeVisible()
+    expect(screen.queryByText('Invité 3')).toBeNull()
+  })
+
+  it('says so when no guest matches', async () => {
+    renderCrowd()
+
+    await userEvent.type(await screen.findByLabelText(fr.admin.searchGuest), 'personne')
+
+    expect(screen.getByText(fr.admin.noGuestMatch)).toBeVisible()
+  })
+
+  it('offers no search over a handful of guests', async () => {
+    renderPanel(fakeApi({ listGuests: vi.fn(async () => ({ items: [aGuest()], activeCount: 0 })) }))
+
+    await screen.findByText('Léa')
+
+    expect(screen.queryByLabelText(fr.admin.searchGuest)).toBeNull()
+  })
+
+  it('keeps "Retirer l’accès" for a guest who sent nothing', async () => {
+    const api = fakeApi({
+      listGuests: vi.fn(async () => ({ items: [aGuest({ photoCount: 0 })], activeCount: 0 })),
+    })
+    renderPanel(api)
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: fr.admin.guestsWithoutPhotos(1) }),
+    )
+    await chooseRevoke()
+
+    expect(screen.getByText(fr.admin.revokeGuestTitle)).toBeVisible()
+  })
+
+  it('closes the menu on Escape and gives the focus back to its button', async () => {
+    renderPanel(fakeApi({ listGuests: vi.fn(async () => ({ items: [aGuest()], activeCount: 0 })) }))
+    const toggle = await screen.findByRole('button', { name: fr.admin.guestActions('Léa') })
+
+    await userEvent.click(toggle)
+    await userEvent.tab()
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('button', { name: fr.admin.revokeGuest })).toBeNull()
+    expect(toggle).toHaveFocus()
+  })
+})
+
 describe('GuestListPanel', () => {
   it('says it is working while the guests load', () => {
     const api = fakeApi({ listGuests: vi.fn(() => new Promise<GuestListResponse>(() => {})) })
@@ -135,7 +221,7 @@ describe('GuestListPanel', () => {
     })
 
     renderPanel(api)
-    await userEvent.click(await screen.findByRole('button', { name: fr.admin.revokeGuest }))
+    await chooseRevoke()
 
     expect(screen.getByText(fr.admin.revokeGuestTitle)).toBeVisible()
     expect(screen.getByText(fr.admin.revokeGuestHint)).toBeVisible()
@@ -154,7 +240,7 @@ describe('GuestListPanel', () => {
     })
 
     renderPanel(api)
-    await userEvent.click(await screen.findByRole('button', { name: fr.admin.revokeGuest }))
+    await chooseRevoke()
     await userEvent.click(screen.getByRole('button', { name: fr.app.cancel }))
 
     expect(api.revokeGuest).not.toHaveBeenCalled()
@@ -193,7 +279,7 @@ describe('GuestListPanel', () => {
     })
 
     renderPanel(api)
-    await userEvent.click(await screen.findByRole('button', { name: fr.admin.revokeGuest }))
+    await chooseRevoke()
     await userEvent.click(lastRevokeButton())
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['auth.forbidden'])

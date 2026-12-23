@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
+import { Field } from '../../design-system/components/Field'
+import { MoreMenu } from '../../design-system/components/MoreMenu'
+import { TextInput } from '../../design-system/components/TextInput'
 import { Card } from '../../design-system/components/Card'
 import { ConfirmDialog } from '../../design-system/components/ConfirmDialog'
 import { EmptyState } from '../../design-system/components/EmptyState'
@@ -19,12 +22,18 @@ export interface GuestListPanelProps {
   readonly canRevoke: boolean
 }
 
+/** From this many guests on, the list is searched rather than read through. */
+export const SEARCH_FROM = 9
+
 /**
  * Who is in the room, and how to remove one of them.
  *
  * The one control here that matters on the night: a guest sending things nobody wants
  * on a screen. Revoking is behind a confirmation because it is not reversible from
- * this screen — the guest has to scan again.
+ * this screen — the guest has to scan again. It sits in each row's "…" menu (spec 54, 5.10).
+ *
+ * Those who sent something come first; the others are folded under "Sans photo (n)", and a search looks
+ * in both.
  */
 export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
   const t = useTranslations()
@@ -37,6 +46,9 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
   const revoke = useRevokeGuest()
   const toast = useToast()
   const [selected, setSelected] = useState<GuestDto | null>(null)
+  const [query, setQuery] = useState('')
+  const [unfolded, setUnfolded] = useState(false)
+  const quietId = useId()
 
   /**
    * The total of the list below it. `activeCount` is only the guests seen in the last five
@@ -64,6 +76,42 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
     })
   }
 
+  const row = (guest: GuestDto) => {
+    const lastSeen = formatDateTime(guest.lastSeenAt, locale)
+    const name = guest.displayName ?? t.moderation.byAnonymous
+    return (
+      <li key={guest.id} className={styles['row']}>
+        <div className={styles['identity']}>
+          <span className={styles['name']}>
+            {guest.displayName === null ? (
+              <em className={styles['anonymous']}>{t.moderation.byAnonymous}</em>
+            ) : (
+              guest.displayName
+            )}
+          </span>
+          <span className={styles['meta']}>
+            <span>{t.admin.photos(guest.photoCount)}</span>
+            <span>{t.admin.lastSeen(lastSeen ?? t.admin.dateUnknown)}</span>
+          </span>
+        </div>
+        {guest.revoked ? (
+          <Badge tone="danger">{t.admin.guestRevokedBadge}</Badge>
+        ) : canRevoke ? (
+          <MoreMenu
+            label={t.admin.guestActions(name)}
+            items={[
+              {
+                label: t.admin.revokeGuest,
+                disabled: revoke.busy,
+                onSelect: () => setSelected(guest),
+              },
+            ]}
+          />
+        ) : null}
+      </li>
+    )
+  }
+
   return (
     <Card
       as="h2"
@@ -77,43 +125,56 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
           <EmptyState as="h3" title={t.admin.guestsEmpty} description={t.admin.guestsEmptyHint} />
         }
       >
-        {(rows) => (
-          <ul className={styles['list']}>
-            {rows.map((guest) => {
-              const lastSeen = formatDateTime(guest.lastSeenAt, locale)
-              return (
-                <li key={guest.id} className={styles['row']}>
-                  <div className={styles['identity']}>
-                    <span className={styles['name']}>
-                      {guest.displayName === null ? (
-                        <em className={styles['anonymous']}>{t.moderation.byAnonymous}</em>
-                      ) : (
-                        guest.displayName
-                      )}
-                    </span>
-                    <span className={styles['meta']}>
-                      <span>{t.admin.photos(guest.photoCount)}</span>
-                      <span>{t.admin.lastSeen(lastSeen ?? t.admin.dateUnknown)}</span>
-                    </span>
-                  </div>
-                  {guest.revoked ? (
-                    <Badge tone="danger">{t.admin.guestRevokedBadge}</Badge>
-                  ) : canRevoke ? (
+        {(rows) => {
+          const sought = folded(query.trim())
+          const searching = sought !== ''
+          const matches = rows.filter((guest) =>
+            folded(guest.displayName ?? t.moderation.byAnonymous).includes(sought),
+          )
+          const senders = matches.filter((guest) => guest.photoCount > 0)
+          const quiet = matches.filter((guest) => guest.photoCount === 0)
+          return (
+            <div className={styles['roster']}>
+              {rows.length < SEARCH_FROM ? null : (
+                <Field label={t.admin.searchGuest}>
+                  {(control) => (
+                    <TextInput
+                      {...control}
+                      type="search"
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                    />
+                  )}
+                </Field>
+              )}
+              {matches.length === 0 ? (
+                <p className={styles['noMatch']} role="status">
+                  {t.admin.noGuestMatch}
+                </p>
+              ) : null}
+              {senders.length === 0 ? null : <ul className={styles['list']}>{senders.map(row)}</ul>}
+              {quiet.length === 0 ? null : (
+                <>
+                  {/* While searching, what is found is shown: nothing to unfold, nothing to fold. */}
+                  {searching ? null : (
                     <Button
                       variant="ghost"
-                      size="sm"
-                      loading={revoke.isPending(guest.id)}
-                      disabled={revoke.busy}
-                      onClick={() => setSelected(guest)}
+                      className={styles['fold']}
+                      aria-expanded={unfolded}
+                      aria-controls={quietId}
+                      onClick={() => setUnfolded((was) => !was)}
                     >
-                      {t.admin.revokeGuest}
+                      {t.admin.guestsWithoutPhotos(quiet.length)}
                     </Button>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        )}
+                  )}
+                  <ul id={quietId} className={styles['list']} hidden={!searching && !unfolded}>
+                    {quiet.map(row)}
+                  </ul>
+                </>
+              )}
+            </div>
+          )
+        }}
       </Async>
 
       <ConfirmDialog
@@ -128,3 +189,10 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
     </Card>
   )
 }
+
+/** For comparing names as typed on a phone: without case or accents. */
+const folded = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase()

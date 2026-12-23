@@ -1,3 +1,21 @@
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.list[hidden] {
+  display: none;
+}
+
+.fold {
+  align-self: flex-start;
+}
+
+.noMatch {
+  color: var(--text-secondary);
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -8,10 +26,9 @@
 
 .row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding-block: var(--space-2);
+  padding-block: var(--space-1);
   border-block-end: 1px solid var(--border-subtle);
 }
 
@@ -21,8 +38,9 @@
 
 .identity {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
   /* Takes the slack so the action stays flush right whatever the name's length. */
   flex: 1;
   min-width: 0;
@@ -30,6 +48,7 @@
 
 .name {
   line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
 }
 
 .anonymous {
@@ -40,7 +59,7 @@
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
   font-size: var(--text-sm);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
