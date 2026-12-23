@@ -5321,10 +5321,23 @@ export const fr = {
     /** The text box's counter: how much of the eighty characters is used. */
     textCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Idées',
-    /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Gâteau', 'Discours', 'Première danse', 'Ouverture du buffet', 'Dernière chanson'],
-    /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
-    ideasDiscreet: ['Le buffet est ouvert', 'Le photobooth vous attend', 'Dernier service au bar'],
+    /**
+     * Ready-made announcements (spec 54, 1.11): `label` is the word on the button, `text` the sentence
+     * the room reads, at most 80 characters. A word alone on the wall ("Gâteau") says nothing.
+     */
+    ideas: [
+      { label: 'Gâteau', text: 'C’est l’heure du gâteau\u00a0!' },
+      { label: 'Discours', text: 'Place aux discours\u00a0!' },
+      { label: 'Première danse', text: 'C’est l’heure de la première danse\u00a0!' },
+      { label: 'Ouverture du buffet', text: 'Le buffet ouvre, servez-vous\u00a0!' },
+      { label: 'Dernière chanson', text: 'Voici la dernière chanson de la soirée\u00a0!' },
+    ],
+    /** The same for a discreet one, which says something that stays true for a while. */
+    ideasDiscreet: [
+      { label: 'Buffet', text: 'Le buffet est ouvert' },
+      { label: 'Photobooth', text: 'Le photobooth vous attend' },
+      { label: 'Bar', text: 'Dernier service au bar' },
+    ],
     time: 'Heure',
     timeHint: 'Laissez vide pour utiliser « Lancer maintenant ».',
     /** The line that says which moment the typed time is: the day, the time, and how far away it is. */

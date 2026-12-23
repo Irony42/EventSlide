@@ -4676,12 +4676,18 @@ export const de: UiText = {
     textCount: (used, max) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Ideen',
     /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Torte', 'Reden', 'Eröffnungstanz', 'Buffet eröffnet', 'Letztes Lied'],
+    ideas: [
+      { label: 'Torte', text: 'Jetzt kommt die Torte!' },
+      { label: 'Reden', text: 'Jetzt sind die Reden dran!' },
+      { label: 'Eröffnungstanz', text: 'Es ist Zeit für den Eröffnungstanz!' },
+      { label: 'Buffet eröffnet', text: 'Das Buffet ist eröffnet, greifen Sie zu!' },
+      { label: 'Letztes Lied', text: 'Und jetzt das letzte Lied des Abends!' },
+    ],
     /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
     ideasDiscreet: [
-      'Das Buffet ist eröffnet',
-      'Der Fotobooth wartet auf Sie',
-      'Letzte Runde an der Bar',
+      { label: 'Buffet', text: 'Das Buffet ist eröffnet' },
+      { label: 'Fotobooth', text: 'Der Fotobooth wartet auf Sie' },
+      { label: 'Bar', text: 'Letzte Runde an der Bar' },
     ],
     time: 'Uhrzeit',
     timeHint: 'Leer lassen, um „Jetzt starten“ zu nutzen.',

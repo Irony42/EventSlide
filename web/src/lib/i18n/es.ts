@@ -4631,9 +4631,19 @@ export const es: UiText = {
     textCount: (used, max) => `${t.number(used)} / ${t.number(max)}`,
     ideasTitle: 'Ideas',
     /** Ready-made texts for a full-screen card; each is at most 80 characters. */
-    ideas: ['Tarta', 'Discursos', 'Primer baile', 'Abre el buffet', 'Última canción'],
+    ideas: [
+      { label: 'Tarta', text: '¡Es la hora de la tarta!' },
+      { label: 'Discursos', text: '¡Llega el turno de los discursos!' },
+      { label: 'Primer baile', text: '¡Es la hora del primer baile!' },
+      { label: 'Abre el buffet', text: 'El buffet ya está abierto, ¡sírvanse!' },
+      { label: 'Última canción', text: '¡Aquí llega la última canción de la noche!' },
+    ],
     /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
-    ideasDiscreet: ['El buffet está abierto', 'El fotomatón le espera', 'Última ronda en el bar'],
+    ideasDiscreet: [
+      { label: 'Buffet', text: 'El buffet está abierto' },
+      { label: 'Fotomatón', text: 'El fotomatón le espera' },
+      { label: 'Bar', text: 'Última ronda en el bar' },
+    ],
     time: 'Hora',
     timeHint: 'Déjelo vacío para usar «Lanzar ahora».',
     /** The line that says which moment the typed time is: the day, the time, and how far away it is. */
