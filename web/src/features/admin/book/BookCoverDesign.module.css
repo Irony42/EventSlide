@@ -46,6 +46,11 @@
   text-align: start;
 }
 
+/* Archivo Narrow's ink is taller than 1.2 em: the journey reads the line box as cutting it. */
+.block.onSheet > p {
+  line-height: 1.3;
+}
+
 .rule {
   align-self: center;
   inline-size: 20%;
