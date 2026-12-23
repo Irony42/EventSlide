@@ -9,6 +9,7 @@ import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
@@ -51,6 +52,7 @@ const deps = (): BookDraftDeps => ({
   events,
   clients,
   drafts: store,
+  invites: new FakeGuestInviteRepository(),
   readFacts: makeReadBookFacts({
     photos,
     reactions,
