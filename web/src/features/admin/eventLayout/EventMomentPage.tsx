@@ -13,7 +13,7 @@ import styles from './EventMomentPage.module.css'
  */
 export function EventMomentPage({ moment }: { readonly moment: EventMoment }) {
   const t = useTranslations()
-  const { event } = useEventPage()
+  const { event, waitingMessages } = useEventPage()
   const group = eventMenu(sectionFactsOf(event)).find((candidate) => candidate.moment === moment)
   const sections = [
     ...(group?.sections ?? []),
@@ -38,6 +38,7 @@ export function EventMomentPage({ moment }: { readonly moment: EventMoment }) {
               event={event}
               section={section}
               hint={t.eventMenu.hints[section]}
+              messages={waitingMessages}
               className={styles['row']}
             />
           </li>

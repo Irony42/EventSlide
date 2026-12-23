@@ -101,6 +101,34 @@ describe('BookPageView, the pages', () => {
     expect(screen.getByText('Léa')).toBeVisible()
   })
 
+  it('writes the caption and the name on two lines of the band of a full page', () => {
+    const preview = aBookPreview({
+      style: 'magazine',
+      look: { ...aBookPreview().look, fullBleed: true },
+      pages: [
+        aPreviewPage(
+          'full',
+          [aPreviewPhoto('p1', { caption: 'Le bal', author: 'Léa' })],
+          [],
+          [
+            {
+              x: 0,
+              y: 0,
+              w: 100,
+              h: 100,
+              contain: false,
+              hero: true,
+              caption: { room: 0, box: null, credit: 'pen' },
+            },
+          ],
+        ),
+      ],
+    })
+    draw(preview, page(preview, 'full'))
+
+    expect(screen.getByText(/Le bal/).textContent).toBe('Le bal\nLéa')
+  })
+
   it('draws no line for a photograph that has none', () => {
     const preview = aBookPreview()
     const { container } = draw(preview, page(preview, 'twoStack'))
@@ -109,7 +137,7 @@ describe('BookPageView, the pages', () => {
     expect(container.querySelectorAll('p')).toHaveLength(0)
   })
 
-  it('puts the caption of a photograph among several on a bar at its foot', () => {
+  it('writes the caption and the name of a photograph among several under it, where the server laid them', () => {
     const preview = aBookPreview({
       pages: [
         aPreviewPage(
@@ -125,6 +153,11 @@ describe('BookPageView, the pages', () => {
               contain: false,
               hero: false,
               caption: { room: 0, box: null, credit: null },
+              under: {
+                photo: { x: 20, y: 8, w: 60, h: 37 },
+                caption: { text: 'Les mariés', box: { x: 17, y: 46, w: 66, h: 2 }, size: 11 },
+                credit: { text: 'Léa, 21:47', box: { x: 17, y: 48, w: 66, h: 2 }, size: 9 },
+              },
             },
             {
               x: 17,
@@ -139,9 +172,14 @@ describe('BookPageView, the pages', () => {
         ),
       ],
     })
-    draw(preview, page(preview, 'twoStack'))
+    const { container } = draw(preview, page(preview, 'twoStack'))
 
-    expect(screen.getByText('Les mariés').closest('p')?.className).toMatch(/bar/)
+    const caption = screen.getByText('Les mariés')
+    expect(caption.className).toMatch(/under/)
+    expect(caption.style.getPropertyValue('--y')).toBe('46')
+    expect(screen.getByText('Léa, 21:47').style.getPropertyValue('--y')).toBe('48')
+    // The photograph takes the box the words leave it.
+    expect(container.querySelector('img')!.style.getPropertyValue('--h')).toBe('37')
   })
 
   it('counts the hearts on the hero of a Magazine page only', () => {
@@ -1748,6 +1786,31 @@ describe('BookPageView, the mission pages (spec 49)', () => {
     draw(magazine, page(magazine, 'missionOpen'))
     expect(screen.getByText('Un selfie').className).toMatch(/left/)
   })
+
+  it.each(['missionOpen', 'missionSheet'])(
+    'shows no heart badge on a %s page, as the PDF prints none (spec 53, P13)',
+    (template) => {
+      const slot = {
+        x: 12,
+        y: 40,
+        w: 76,
+        h: 51,
+        contain: false,
+        hero: true,
+        caption: { room: 0, box: null, credit: null },
+      }
+      const base = aBookPreview()
+      const preview = {
+        ...base,
+        style: 'magazine' as const,
+        look: { ...base.look, fullBleed: true, mount: 'none' as const },
+        pages: [aPreviewPage(template, [aPreviewPhoto('p1', { hearts: 9 })], boxes, [slot])],
+      }
+      const { container } = draw(preview, page(preview, template))
+      expect(container.querySelector('img')).not.toBeNull()
+      expect(screen.queryByText('♥ 9')).toBeNull()
+    },
+  )
 
   it('draws only the photographs when the plan carries no words for the mission', () => {
     const { preview, sheet } = withPage('missionOpen', {})

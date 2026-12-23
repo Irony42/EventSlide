@@ -1,4 +1,5 @@
-import { CAPTION_BAR } from './bookCaptionLayout'
+import { GEL_PEN } from './bookCaptionLayout'
+import { GRID_CAPTION, writesUnderGrid } from './bookGridCaption'
 import { frontCoverLayoutOf } from './bookCoverDesign'
 import type { BookStyle } from './bookOptionsV2'
 import { slotForStyle } from './bookSlots'
@@ -403,7 +404,14 @@ export const captionSpec = (
   const large = slotW >= 0.5 * PAGE_PT
   switch (def.captionStyle) {
     case 'gel':
-      return { role: 'caption', width, height, size: large ? 15 : 10, floor: 7 }
+      // The floor stays 7 here: the print gives a longer caption the room it takes, so no draft starts to block.
+      return {
+        role: 'caption',
+        width,
+        height,
+        size: (large ? GEL_PEN.large : GEL_PEN.small).size,
+        floor: 7,
+      }
     case 'byline':
       return { role: 'caption', width, height, size: 12.5, floor: 8 }
     case 'frameNo':
@@ -414,8 +422,9 @@ export const captionSpec = (
       break
   }
   if (def.mount === 'duotone') return { role: 'title', width, height, size: 18, floor: 9 }
-  // A bar of 15 pt on the foot of a photograph on a page of several: 7 pt, 5 at the least.
-  if (height <= CAPTION_BAR.lineH + 0.01) return { role: 'body', width, height, size: 7, floor: 5 }
+  // Under a photograph on a page of several.
+  if (writesUnderGrid(style, template))
+    return { role: 'body', width, height, size: GRID_CAPTION.size, floor: GRID_CAPTION.floor }
   if (def.mount === 'polaroid' && template !== 'wide')
     return { role: 'body', width, height, size: 16, floor: 6 }
   return { role: 'body', width, height, size: 11, floor: 7 }

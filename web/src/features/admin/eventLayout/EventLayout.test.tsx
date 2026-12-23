@@ -176,6 +176,7 @@ describe('EventPage', () => {
     expect(
       within(menu).getByRole('link', { name: fr.eventMenu.sections.settings }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings')
+    await unfold(menu)
     await userEvent.click(within(menu).getByRole('link', { name: fr.eventMenu.sections.album }))
     // Built by the API client, so the ZIP link and the endpoint cannot drift apart.
     // The page's own tile; the menu entry of the same name is the way in.
@@ -717,6 +718,7 @@ describe('EventPage', () => {
     expect(await screen.findByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
     const menu = screen.getByRole('navigation', { name: fr.eventMenu.label })
     // The people, the replies and the settings are theirs too.
+    await unfold(menu)
     expect(within(menu).getByRole('link', { name: fr.eventMenu.sections.moderators })).toBeVisible()
     // Archiving, deleting and changing the join code are not.
     expect(screen.queryByRole('button', { name: fr.admin.archiveEvent })).toBeNull()
@@ -738,6 +740,12 @@ describe('EventPage', () => {
       '/admin/events/camille-et-sacha',
     )
     expect(api.shareLink).not.toHaveBeenCalled()
+  })
+
+  it('sends the old guestbook address to the messages of the console (spec 54)', async () => {
+    renderPage(fakeApi(), '/guestbook')
+
+    expect(await screen.findByText('moderation console')).toBeVisible()
   })
 
   it('still says a page does not exist when not even an owner would have it', async () => {
@@ -859,6 +867,7 @@ describe('EventPage', () => {
     renderPage(api)
 
     const menu = await screen.findByRole('navigation', { name: fr.eventMenu.label })
+    await unfold(menu)
     const wall = within(menu).getByRole('link', { name: new RegExp(fr.eventMenu.sections.wall) })
     expect(wall).toHaveAttribute('href', '/e/camille-et-sacha/display')
     expect(wall).toHaveAttribute('target', '_blank')
@@ -1704,6 +1713,13 @@ describe('the reveal band, at the hour and at the closing (spec 23)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
+
+/** Opens every folded moment of the menu, as a host does with its titles (spec 54). */
+async function unfold(menu: HTMLElement): Promise<void> {
+  for (const button of within(menu).queryAllByRole('button', { expanded: false })) {
+    await userEvent.click(button)
+  }
+}
 
 describe('the width of the page', () => {
   /** The layout that holds the menu and the page: it says how wide `main` may grow. */

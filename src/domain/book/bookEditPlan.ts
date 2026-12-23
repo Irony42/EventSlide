@@ -529,9 +529,10 @@ const reflowMessages = (
 }
 
 /**
- * Spec 49: a mission pair stays while its mission is published with enough answers and the host has not taken it out. The
- * sheet keeps the photographs that still answer the mission; an opening whose photograph left takes the sheet's best one;
- * a page without its partner goes (never an error: a pair either is whole or is not there).
+ * Spec 49: a mission pair stays while its mission is published with enough answers on it and the host has not taken it out.
+ * The sheet keeps the photographs that still answer the mission; an opening whose photograph left takes the sheet's best
+ * one; a page without its partner goes (never an error: a pair either is whole or is not there). Spec 53, P13: the new
+ * head leaves the sheet, and a sheet left with too few takes the head back.
  */
 const repairMissionPairs = (
   pages: readonly PlanPage[],
@@ -544,49 +545,51 @@ const repairMissionPairs = (
     new Set(
       (facts.missions.get(id)?.answers ?? []).filter((a) => facts.photos.has(a) && !dropped(a)),
     )
-  const sheets = new Map<MissionId, PlanPage>()
+  const arrival = (id: PhotoId) => ({ createdAt: facts.photos.get(id)!.createdAt, id })
+  const byLove = (a: PhotoId, b: PhotoId): number =>
+    facts.photos.get(b)!.hearts - facts.photos.get(a)!.hearts || byArrival(arrival(a), arrival(b))
+  const openings = new Map<MissionId, PhotoId | undefined>()
   for (const page of pages) {
-    if (page.template === 'missionSheet' && page.missionId !== undefined) {
-      const answers = answersOf(page.missionId)
-      const slots = [...new Map(page.slots.map((slot) => [slot.photoId, slot])).values()].filter(
-        (slot) => answers.has(slot.photoId),
-      )
-      if (
-        !hiddenSet.has(page.missionId) &&
-        slots.length >= MISSION_MIN_ANSWERS &&
-        !sheets.has(page.missionId)
-      ) {
-        sheets.set(page.missionId, { ...page, slots: slots.slice(0, MISSION_MAX_SHEET) })
-      }
+    if (page.template === 'missionOpen' && page.missionId !== undefined) {
+      if (!openings.has(page.missionId)) openings.set(page.missionId, page.slots[0]?.photoId)
     }
+  }
+  const pairs = new Map<MissionId, { head: PhotoId; sheet: PlanPage }>()
+  for (const page of pages) {
+    const id = page.missionId
+    if (page.template !== 'missionSheet' || id === undefined) continue
+    if (hiddenSet.has(id) || pairs.has(id) || !openings.has(id)) continue
+    const answers = answersOf(id)
+    const kept = [...new Set(page.slots.map((slot) => slot.photoId))].filter((a) => answers.has(a))
+    const old = openings.get(id)
+    const head = old !== undefined && answers.has(old) ? old : [...kept].sort(byLove)[0]
+    if (head === undefined || new Set([head, ...kept]).size < MISSION_MIN_ANSWERS) continue
+    let sheet = kept
+    if (head !== old) {
+      const others = kept.filter((a) => a !== head)
+      if (others.length >= MISSION_MIN_ANSWERS) sheet = others
+    } else if (kept.length < MISSION_MIN_ANSWERS) {
+      sheet = [...kept, head].sort((a, b) => byArrival(arrival(a), arrival(b)))
+    }
+    pairs.set(id, {
+      head,
+      sheet: { ...page, slots: sheet.slice(0, MISSION_MAX_SHEET).map((photoId) => ({ photoId })) },
+    })
   }
   const opened = new Set<MissionId>()
   return pages.flatMap((page) => {
+    const id = page.missionId
     if (page.template === 'missionSheet') {
-      return page.missionId !== undefined &&
-        opened.has(page.missionId) &&
-        sheets.get(page.missionId)?.id === page.id
-        ? [sheets.get(page.missionId)!]
-        : []
+      const pair = id === undefined || !opened.has(id) ? undefined : pairs.get(id)
+      return pair?.sheet.id === page.id ? [pair!.sheet] : []
     }
     if (page.template !== 'missionOpen') return [page]
-    const id = page.missionId
-    const sheet = id === undefined ? undefined : sheets.get(id)
-    if (id === undefined || sheet === undefined || opened.has(id)) return []
+    const pair = id === undefined ? undefined : pairs.get(id)
+    if (id === undefined || pair === undefined || opened.has(id)) return []
     opened.add(id)
-    const head = page.slots[0]?.photoId
-    if (head !== undefined && sheet.slots.some((slot) => slot.photoId === head)) return [page]
-    const best = [...sheet.slots]
-      .map((slot) => ({ id: slot.photoId, fact: facts.photos.get(slot.photoId)! }))
-      .sort(
-        (a, b) =>
-          b.fact.hearts - a.fact.hearts ||
-          byArrival(
-            { createdAt: a.fact.createdAt, id: a.id },
-            { createdAt: b.fact.createdAt, id: b.id },
-          ),
-      )[0]!
-    return [{ ...page, slots: [{ photoId: best.id }] }]
+    return [
+      page.slots[0]?.photoId === pair.head ? page : { ...page, slots: [{ photoId: pair.head }] },
+    ]
   })
 }
 
@@ -1354,14 +1357,36 @@ const shape = (
                   photoIdsOf(p).includes(edit.photoId),
               )
             : true
+        // Spec 53, P13: the sheet does not take the photograph of the opening that faces it.
+        const isHead = pages.some(
+          (p) =>
+            p.template === 'missionOpen' &&
+            p.missionId === target.missionId &&
+            photoIdsOf(p).includes(edit.photoId),
+        )
         if (
           !onSheet ||
+          (target.template === 'missionSheet' && isHead) ||
           !answers.has(edit.photoId) ||
           !facts.photos.has(edit.photoId) ||
           edits.removedPhotos.includes(edit.photoId) ||
           photoIdsOf(target).includes(edit.photoId)
         ) {
           return invalid('photo')
+        }
+        // A new photograph for the opening leaves the sheet, and the one it replaces takes its place there.
+        const before = photoAt(edit)!
+        const facing = next.findIndex(
+          (p) => p.template === 'missionSheet' && p.missionId === target.missionId,
+        )
+        if (target.template === 'missionOpen' && !photoIdsOf(next[facing]!).includes(before)) {
+          next = replaceSlots(
+            next,
+            facing,
+            next[facing]!.slots.map((slot) =>
+              slot.photoId === edit.photoId ? { photoId: before } : slot,
+            ),
+          )
         }
         next = replaceSlots(
           next,

@@ -23,7 +23,12 @@ import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { presentBookPages, type BookPresentFacts } from './presentBookPages'
 
-const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits | null) => {
+const present = (
+  draft: BookDraft,
+  rows: readonly BookPhoto[],
+  edits: BookEdits | null,
+  names: ReadonlyMap<GuestId, string> = new Map(),
+) => {
   const measurer = new FakeBookTextMeasurer()
   const facts: BookPresentFacts = {
     options: draft.options,
@@ -41,7 +46,7 @@ const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits 
   const preview = presentBookPages(
     draft.plan,
     facts,
-    { names: new Map(), prompts: new Map(), edits },
+    { names, prompts: new Map(), edits },
     measurer,
   )
   return { preview, measurer, facts }
@@ -182,6 +187,7 @@ describe('presentBookPages', () => {
     const long = 'très long '.repeat(Caption.maxLength).slice(0, Caption.maxLength).trim()
     const m = {
       bodyWidth: () => 0,
+      authorAdvances: () => [],
       measure: () => ({ fit: 'overflow' as const, size: 7, height: 0, lineHeight: 0 }),
     }
     const preview = presentBookPages(
@@ -409,6 +415,25 @@ describe('the mission pages (spec 49)', () => {
     )
     return { preview, A }
   }
+
+  it('gives the opening’s box the shape of its photograph, portrait or landscape (spec 53, P13)', () => {
+    for (const [width, height] of [
+      [1200, 1600],
+      [1600, 1200],
+    ] as const) {
+      const { draft, rows } = missionAlbum()
+      const shaped = rows.map((row) => ({ ...row, width, height }))
+      const { facts } = present(draft, shaped, null)
+      const preview = presentBookPages(
+        draft.plan,
+        facts,
+        { names: new Map(), prompts: new Map(), edits: emptyEdits() },
+        new FakeBookTextMeasurer(),
+      )
+      const box = preview.pages.find((p) => p.template === 'missionOpen')!.slots[0]!
+      expect(box.w / box.h).toBeCloseTo(width / height, 6)
+    }
+  })
 
   it('gives the opening one photograph, the sheet one cell per answer, and no caption line on either', () => {
     const { preview, A } = show(new Map([[asMissionId('a'), 'Un selfie']]))
@@ -942,5 +967,62 @@ describe('presentBookPages: the day', () => {
     expect(plan.pages.some((page) => page.slots.some((slot) => slot.photoId === cover))).toBe(true)
     const page = preview.pages.find((p) => p.template === 'stats')!
     expect(page.day!.photo!.id).not.toBe(cover)
+  })
+})
+
+describe('presentBookPages, the words under the photographs of a grid (spec 53, P9)', () => {
+  const shown = (style: BookStyle, caption: string) => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+    const captions = draft.plan.pages.flatMap((page) =>
+      page.slots.map((slot) => [slot.photoId, { mode: 'own' as const, text: caption }] as const),
+    )
+    return present(draft, input.photos, {
+      ...emptyEdits(),
+      captions: Object.fromEntries(captions),
+    }).preview
+  }
+
+  it('sends the places of the photograph, the caption and the hour on a page of several', () => {
+    const page = shown('classique', 'La table 4').pages.find(
+      (p) => p.slots[0]?.under !== undefined,
+    )!
+    const [slot] = page.slots
+    expect(slot!.under!.caption!.text).toBe('La table 4')
+    expect(slot!.under!.credit!.text).toBe(
+      page.photos[0]!.time.replaceAll(' ', String.fromCharCode(0xa0)),
+    )
+    expect(slot!.under!.photo.h).toBeLessThan(slot!.h)
+  })
+
+  it('sends the widths of a name to the Polaroid prints only, to lay it in the margin', () => {
+    const named = (style: BookStyle) => {
+      const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+      const names = new Map(input.photos.map((photo) => [photo.guestId!, 'Karim']))
+      return present(draft, input.photos, emptyEdits(), names)
+        .preview.pages.flatMap((page) => page.photos)
+        .filter((photo) => photo.author !== null)
+    }
+
+    const prints = named('souvenir')
+    expect(prints.length).toBeGreaterThan(0)
+    for (const photo of prints)
+      expect(photo.nameAdvances).toHaveLength(Array.from(photo.author!).length)
+    expect(named('classique').every((photo) => photo.nameAdvances === undefined)).toBe(true)
+  })
+
+  it('sends none for a style that writes its words another way', () => {
+    const preview = shown('planche', 'La table 4')
+    expect(preview.pages.flatMap((p) => p.slots).every((s) => s.under === undefined)).toBe(true)
+  })
+
+  it('gives a long caption of Album noir the height the pen takes, and a short one its box', () => {
+    const heights = (caption: string) =>
+      shown('noir', caption)
+        .pages.filter((p) => p.template !== 'favourites')
+        .flatMap((p) => p.slots.flatMap((s) => (s.caption.box === null ? [] : [s.caption.box.h])))
+    const short = heights('Santé !')
+    const long = heights('Une très longue légende bavarde. '.repeat(20))
+    expect(Math.max(...long)).toBeGreaterThan(Math.max(...short))
+    expect(short.every((h) => h === 25 || h === 37.5)).toBe(true)
   })
 })

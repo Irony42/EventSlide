@@ -57,7 +57,18 @@ import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book
 import { yearOf, chapterHourOf } from '../../../domain/book/bookTypedTexts'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
-import { captionPlace, PAGE_PT, printsNamesOnly } from '../../../domain/book/bookCaptionLayout'
+import {
+  captionPlace,
+  GEL_PEN,
+  PAGE_PT,
+  printsNamesOnly,
+} from '../../../domain/book/bookCaptionLayout'
+import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
+import {
+  creditLineOf,
+  layoutUnderGrid,
+  writesUnderGrid,
+} from '../../../domain/book/bookGridCaption'
 import { holdsWhole, isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import {
   MISSION_OPEN,
@@ -195,6 +206,9 @@ export const presentBookPages = (
       caption: captionOf(id),
       guestCaption: textOrNull(facts.captions.get(id) ?? null, Caption.maxLength),
       author,
+      ...(style.mount === 'polaroid' && author !== null
+        ? { nameAdvances: measurer.authorAdvances(options.style, author) }
+        : {}),
       mission,
       missionLabel: mission === null ? null : texts.mission(mission),
       authorLabel: author === null ? null : texts.photoBy(author),
@@ -249,6 +263,21 @@ export const presentBookPages = (
           floor: request.size,
         }).height,
     )
+  }
+  // Spec 53, P9: a caption of Album noir longer than its box takes the room it needs, as the print gives it.
+  const penRoom = (text: string | null, width: number, place: CaptionPlace): CaptionPlace => {
+    if (text === null || place.credit !== 'pen' || place.box === null) return place
+    const pen = width >= 0.5 * PAGE_PT ? GEL_PEN.large : GEL_PEN.small
+    const { height } = measurer.measure({
+      style: options.style,
+      role: 'caption',
+      text,
+      width,
+      height: place.box.h,
+      size: pen.size,
+      floor: pen.floor,
+    })
+    return { ...place, box: { ...place.box, h: Math.max(place.box.h, height) } }
   }
   let leafSeen = 0
   let messagesSeen = false
@@ -328,7 +357,7 @@ export const presentBookPages = (
         ? (promptOfMission.get(page.missionId) ?? null)
         : null
     const missionWords = MISSION_TEXTS[language]
-    const counts = missionCountsOf(plan, page.missionId, page.slots.length)
+    const counts = missionCountsOf(plan, page.missionId)
     const mission =
       isMission && page.missionId !== undefined
         ? {
@@ -343,7 +372,7 @@ export const presentBookPages = (
         : null
     const slotAt = (index: number) =>
       page.template === 'missionOpen'
-        ? missionHeadSlot()
+        ? missionHeadSlot(leadAspect(page, metaOf))
         : page.template === 'missionSheet'
           ? missionCells[index]!
           : slotForStyle(style, page.template, cellOf(index))
@@ -399,6 +428,16 @@ export const presentBookPages = (
       const { x, y, w, h } = slotForStyle(style, page.template, cell)
       return { x, y, w, h }
     }
+    const under = writesUnderGrid(style.id, page.template)
+      ? layoutUnderGrid(
+          page.slots.map((_, index) => slotAt(index)),
+          photos.map((photo) => ({
+            caption: photo.caption ?? (style.missionOverlay ? photo.missionLabel : null),
+            credit: creditLineOf(photo.author, photo.time),
+          })),
+          plainMeasure,
+        )
+      : null
     return {
       id: page.id ?? null,
       template: page.template,
@@ -467,16 +506,21 @@ export const presentBookPages = (
             // The front page of La Gazette crops its print, whatever its mount.
             leadSlot === null && holdsWhole(style, page.template, slot),
           ),
-          caption: captionPlace(
-            style.id,
-            {
-              template: page.template,
-              w: (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
-              h: (h / 100) * PAGE_PT,
-              hero: slot.role === 'hero',
-            },
-            photos[index]!.caption !== null,
+          caption: penRoom(
+            photos[index]!.caption,
+            (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
+            captionPlace(
+              style.id,
+              {
+                template: page.template,
+                w: (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
+                h: (h / 100) * PAGE_PT,
+                hero: slot.role === 'hero',
+              },
+              photos[index]!.caption !== null,
+            ),
           ),
+          ...(under === null ? {} : { under: under[index]! }),
         }
       }),
       boxes:

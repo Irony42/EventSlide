@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EventChromeContext } from '../../../app/eventChrome'
 import { HostBreadcrumb } from '../../../app/HostBreadcrumb'
@@ -13,9 +13,14 @@ import {
 import type { Api } from '../../../lib/api/client'
 import type { EventDto } from '../../../lib/api/dto'
 import { EventRoutes } from '../testing/eventRoutes'
+import { unseenLabel } from '../../../lib/rsvp/rsvpList'
+import { QUIET_VOICE_BOOK } from '../../../testing/guestbookVoiceFixtures'
+import { RAIL_QUERY } from './railLabelProps'
 import { deferred } from '../../../testing/deferred'
 import { classesOf, cls } from '../../../testing/classesOf'
 import styles from './EventNav.module.css'
+
+afterEach(() => window.sessionStorage.clear())
 
 const renderAt = (page: string, event: Partial<EventDto> = {}, api?: Api) =>
   renderWithProviders(<EventRoutes />, {
@@ -155,22 +160,199 @@ describe('the event menu', () => {
 describe('beside a page that composes something to print or send', () => {
   const tabBarOf = () =>
     document.querySelector<HTMLElement>(`nav[aria-label="${fr.eventMenu.tabBar}"]`)
+  const openButton = () =>
+    screen.findByRole('button', { name: new RegExp(`^${fr.eventMenu.open}`) })
 
   it.each(['/print', '/invitations', '/book'])(
-    'folds the menu to its glyphs and lets the page’s own bar replace the tab bar on %s',
+    'has a written « Menu » button instead of the column, and lets the page’s own bar replace the tab bar on %s',
     async (page) => {
       renderAt(page)
 
-      expect(classesOf(await menu())).toContain(cls(styles, 'folded'))
+      expect(await openButton()).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByRole('navigation', { name: fr.eventMenu.label })).toBeNull()
       expect(classesOf(tabBarOf())).toContain(cls(styles, 'besideTools'))
     },
   )
 
+  it('opens the whole menu over the page, names and all, and gives the focus back on Escape', async () => {
+    renderAt('/print')
+
+    const button = await openButton()
+    await userEvent.click(button)
+
+    const panel = screen.getByRole('dialog', { name: fr.eventMenu.label })
+    const nav = within(panel).getByRole('navigation', { name: fr.eventMenu.label })
+    expect(within(nav).getByRole('link', { name: fr.eventMenu.sections.invitations })).toBeVisible()
+    expect(within(nav).getByRole('link', { name: fr.admin.events })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(button).toHaveFocus()
+  })
+
+  it('closes the panel on a click outside it', async () => {
+    renderAt('/print')
+
+    await userEvent.click(await openButton())
+    fireEvent.click(screen.getByRole('dialog'))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('closes the panel when the host follows an entry, the page’s own included', async () => {
+    renderAt('/print')
+
+    await userEvent.click(await openButton())
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('link', { name: fr.eventMenu.sections.print }),
+    )
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says on the button what waits, since no column does', async () => {
+    renderAt('/print', { pendingCount: 3, unseenRsvps: 1 })
+
+    expect(
+      await screen.findByRole('button', {
+        name: spoken(fr.eventMenu.open, fr.moderation.pending(3), unseenLabel(1, fr.rsvp.list)),
+      }),
+    ).toBeVisible()
+  })
+
   it('keeps the whole menu and the tab bar everywhere else', async () => {
     renderAt('/guests')
 
-    expect(classesOf(await menu())).not.toContain(cls(styles, 'folded'))
+    await menu()
+    expect(screen.queryByRole('button', { name: new RegExp(`^${fr.eventMenu.open}`) })).toBeNull()
     expect(classesOf(tabBarOf())).not.toContain(cls(styles, 'besideTools'))
+  })
+})
+
+describe('the moments of the menu, folded to what matters now (spec 54)', () => {
+  const title = (nav: HTMLElement, moment: 'before' | 'during' | 'after') =>
+    within(nav).getByRole('button', { name: new RegExp(`^${fr.eventMenu.moments[moment]}`) })
+  const link = (nav: HTMLElement, section: keyof typeof fr.eventMenu.sections) =>
+    within(nav).queryByRole('link', {
+      name: new RegExp(`^${fr.eventMenu.sections[section]}`),
+    })
+
+  it('opens the moment the event is in and folds the two others', async () => {
+    renderAt('', { status: 'live' })
+
+    const nav = await menu()
+    expect(title(nav, 'during')).toHaveAttribute('aria-expanded', 'true')
+    expect(title(nav, 'before')).toHaveAttribute('aria-expanded', 'false')
+    expect(title(nav, 'after')).toHaveAttribute('aria-expanded', 'false')
+    expect(link(nav, 'moderation')).toBeVisible()
+    expect(link(nav, 'appearance')).toBeNull()
+    expect(link(nav, 'album')).toBeNull()
+  })
+
+  it('opens the moment of the page on screen too', async () => {
+    renderAt('/best-of', { status: 'live' })
+
+    const nav = await menu()
+    expect(title(nav, 'after')).toHaveAttribute('aria-expanded', 'true')
+    expect(title(nav, 'before')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps what the host opened or folded for the rest of the visit', async () => {
+    const view = renderAt('', { status: 'live' })
+    let nav = await menu()
+    await userEvent.click(title(nav, 'after'))
+    await userEvent.click(title(nav, 'during'))
+    expect(link(nav, 'album')).toBeVisible()
+    expect(link(nav, 'guests')).toBeNull()
+    view.unmount()
+
+    renderAt('/best-of', { status: 'live' })
+    nav = await menu()
+    expect(title(nav, 'after')).toHaveAttribute('aria-expanded', 'true')
+    expect(title(nav, 'during')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('says on a folded title what waits behind it, and no longer once it is open', async () => {
+    renderAt(
+      '/best-of',
+      { status: 'closed', pendingCount: 3, unseenRsvps: 2 },
+      fakeApi({
+        getEvent: vi.fn(async () =>
+          anEventDto({ status: 'closed', pendingCount: 3, unseenRsvps: 2 }),
+        ),
+        guestbookQueue: vi.fn(async () => ({
+          items: [],
+          pendingCount: 4,
+          ...QUIET_VOICE_BOOK,
+        })),
+      }),
+    )
+
+    const nav = await menu()
+    await waitFor(() =>
+      expect(title(nav, 'during')).toHaveAccessibleName(
+        spoken(
+          fr.eventMenu.moments.during,
+          fr.moderation.pending(3),
+          fr.moderation.messagesPendingAnnounce(4),
+        ),
+      ),
+    )
+    expect(title(nav, 'during')).toHaveTextContent('7')
+    await userEvent.click(title(nav, 'during'))
+    expect(title(nav, 'during')).not.toHaveTextContent('7')
+    expect(
+      within(nav).getByRole('link', {
+        name: spoken(fr.eventMenu.sections.guestbook, fr.moderation.messagesPendingAnnounce(4)),
+      }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/moderation?vue=messages')
+  })
+
+  it('reads no guestbook for an event that has none', async () => {
+    const guestbookQueue = vi.fn()
+    renderAt(
+      '',
+      {},
+      fakeApi({
+        getEvent: vi.fn(async () =>
+          anEventDto({ settings: eventSettings({ allowGuestbook: false }) }),
+        ),
+        guestbookQueue,
+      }),
+    )
+
+    await menu()
+    expect(guestbookQueue).not.toHaveBeenCalled()
+  })
+
+  it('unfolds the evening while the guided tour lights its two gestures, and folds it after', async () => {
+    renderAt('', { status: 'draft' })
+
+    const nav = await menu()
+    expect(link(nav, 'moderation')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.tourButton }))
+    await screen.findByRole('dialog')
+    expect(nav.querySelector('[data-tour="moderate"]')).toBeVisible()
+    expect(nav.querySelector('[data-tour="wall"]')).toBeVisible()
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(link(nav, 'moderation')).toBeNull())
+  })
+
+  it('folds nothing on a tablet’s rail, which has no title to press', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === RAIL_QUERY,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    renderAt('', { status: 'live' })
+
+    const nav = await menu()
+    expect(within(nav).queryByRole('button')).toBeNull()
+    expect(link(nav, 'appearance')).toBeVisible()
+    expect(link(nav, 'album')).toBeVisible()
+    vi.unstubAllGlobals()
   })
 })
 
@@ -278,7 +460,7 @@ describe('the trail under the layout', () => {
 
 describe('the replies’ entry', () => {
   it('reads out the replies the host has not seen with the entry, not as a lone number', async () => {
-    renderAt('', { unseenRsvps: 3 })
+    renderAt('', { status: 'draft', unseenRsvps: 3 })
 
     const nav = await menu()
     expect(
@@ -289,7 +471,7 @@ describe('the replies’ entry', () => {
   })
 
   it('carries no number when nothing is new', async () => {
-    renderAt('', { unseenRsvps: 0 })
+    renderAt('', { status: 'draft', unseenRsvps: 0 })
 
     const nav = await menu()
     expect(within(nav).getByRole('link', { name: fr.eventMenu.sections.rsvps })).toBeInTheDocument()

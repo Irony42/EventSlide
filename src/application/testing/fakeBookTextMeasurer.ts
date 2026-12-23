@@ -11,6 +11,10 @@ export class FakeBookTextMeasurer implements BookTextMeasurer {
     return text.length * size * 0.5
   }
 
+  authorAdvances(_style: TextMeasureRequest['style'], name: string): readonly number[] {
+    return Array.from(name, () => 0.5)
+  }
+
   measure(request: TextMeasureRequest): TextMeasure {
     this.requests.push(request)
     // One line: it shrinks by half points until its width holds.

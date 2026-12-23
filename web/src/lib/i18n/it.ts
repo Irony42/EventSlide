@@ -2075,7 +2075,7 @@ export const it: UiText = {
       'Il codice della serata è cambiato: il foglio qui sotto è aggiornato. Getti via i vecchi.',
     printKitClosed:
       'Questa serata è chiusa: gli ospiti che scansionano non possono più entrare. Se la riapre, lo stesso codice torna valido.',
-    printKitDraft: 'Gli ospiti potranno entrare solo all’apertura della serata.',
+    printKitDraft: 'Non ancora aperta agli ospiti.',
     printKitArchived:
       'Questo evento è archiviato: il suo codice QR non porta più da nessuna parte.',
     printKitBack: 'Torna all’evento',
@@ -2880,14 +2880,7 @@ export const it: UiText = {
   /** The guestbook, host side (spec 01). What guests write is never translated. */
   guestbookHost: {
     title: 'Libro degli ospiti',
-    hint: 'I messaggi lasciati dai suoi invitati. Arrivano sullo schermo secondo le sue impostazioni.',
-    empty: 'Ancora nessun messaggio.',
     anonymous: 'Invitato senza nome',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 in attesa',
-        other: `${t.number(count)} in attesa`,
-      }),
     statusPending: 'In attesa',
     statusPublished: 'Sullo schermo',
     statusRejected: 'Non accettato',
@@ -2895,8 +2888,6 @@ export const it: UiText = {
     copyId: 'Copia l’identificativo',
     idCopied: 'Identificativo copiato.',
     copyFailed: (id: string) => `Copia impossibile. Identificativo: ${id}`,
-    openMessages: 'Modera i messaggi',
-    onWall: (count: number) => `${t.number(count)} sullo schermo`,
   },
 
   /**
@@ -4872,6 +4863,8 @@ export const it: UiText = {
         'Il vecchio link e i codici QR già stampati smetteranno di funzionare. Si ricordi di ristampare e di inviare il nuovo link. Il codice della festa non cambia.',
       rotateConfirm: 'Cambia il link',
       rotated: 'Nuovo link. Il vecchio non funziona più.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Altro',
       cancelParty: 'Annulla la festa',
       cancelTitle: 'Annullare la festa?',
       cancelBody:
@@ -5678,6 +5671,7 @@ export const it: UiText = {
       edit: 'Modifica',
       remove: 'Elimina',
       rotate: 'Cambia il link',
+      moreFor: (name: string) => `Altre azioni per ${name}`,
       viewReply: 'Vedi la risposta',
       noneHere: 'Nessun nucleo qui.',
       emptyTitle: 'Ancora nessun nucleo',
@@ -5720,6 +5714,7 @@ export const it: UiText = {
         'Il vecchio link, e un biglietto stampato con esso, smette subito di funzionare. La risposta del nucleo resta.',
       rotateYes: 'Cambia il link',
       reminderTitle: 'Sollecito guidato',
+      reminderClose: 'Chiudi il sollecito',
       reminderProgress: (i: number, n: number) => `${i} su ${n} senza risposta`,
       reminderMessageLabel: 'Messaggio',
       reminderEditable: 'modificabile',
@@ -5926,6 +5921,8 @@ export const it: UiText = {
   eventMenu: {
     label: 'Menu della festa',
     tabBar: 'Navigazione della festa',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menu',
     home: 'Home',
     /** Beside the moment the event is in. */
     current: 'adesso',
@@ -6099,6 +6096,11 @@ export const it: UiText = {
     captionLongTitle: 'Didascalia troppo lunga',
     captionLongBody: (author: string) =>
       `La didascalia di ${author} sarà stampata più piccola delle altre.`,
+    emojiDroppedTitle: 'Emoji non stampate',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un testo perderà le sue emoji: il libro non le stampa.'
+        : `${count} testi perderanno le loro emoji: il libro non le stampa.`,
     guestbookOutTitle: 'Messaggi del libro degli ospiti non stampati',
     guestbookOutBody: (count: number) =>
       t.count(count, {

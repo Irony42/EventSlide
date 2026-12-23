@@ -1,3 +1,4 @@
+import type { GridCell } from '../../../domain/book/bookGridCaption'
 import type { BackCoverLayout, FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
 import type { BookFocal } from '../../../domain/book/bookDraft'
 import type { DayRule, DayText } from '../../../domain/book/bookDay'
@@ -41,6 +42,8 @@ export interface BookPreviewPhoto {
   readonly missionLabel: string | null
   /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
   readonly authorLabel: string | null
+  /** Spec 53, P9: the widths of the author's letters at 1 pt, to lay the name under a Polaroid print. */
+  readonly nameAdvances?: readonly number[]
   /** The credit line of La Gazette ("Photo: Léa, 21:47"), in the book's language. */
   readonly byline: string
   readonly hearts: number
@@ -106,6 +109,8 @@ export interface BookPreviewPage {
     readonly hero: boolean
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
+    /** Spec 53, P9: the photograph and its words on a page of several (Classique, Magazine), in percent of the page. */
+    readonly under?: GridCell
     /** The centre of the crop the host chose (0 to 1); `null`: the photograph's `autoFocal`, then the centre. */
     readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     /**

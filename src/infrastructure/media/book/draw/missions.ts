@@ -9,6 +9,7 @@ import { MISSION_TEXTS, missionCountsOf } from '../../../../domain/book/bookMiss
 import { body, drawText, noteOrnament, toRect, MM, type DrawContext, type Rect } from './context'
 import { pastille } from './collection'
 import { doubleRule, sectionBand } from './gazette'
+import { NOIR_TOKENS } from '../../../../domain/book/bookStyles'
 import { giltRule } from './noir'
 import { drawDoubledTitle } from './riso'
 import { drawPhotoIn } from './photos'
@@ -30,7 +31,7 @@ interface Words {
 
 const wordsOf = (ctx: DrawContext, page: PlanPage): Words => {
   const texts = MISSION_TEXTS[ctx.input.language]
-  const counts = missionCountsOf(ctx.input.plan, page.missionId, page.slots.length)
+  const counts = missionCountsOf(ctx.input.plan, page.missionId)
   return {
     kicker: texts.kicker,
     prompt: ctx.texts.missions.find((prompt) => prompt !== null) ?? null,
@@ -59,7 +60,7 @@ const heading = (
     drawText(ctx, words.kicker, at, {
       role: 'authors',
       kicker: true,
-      size: 8.5,
+      size: 10,
       color,
       align,
       noBreak: true,
@@ -96,13 +97,15 @@ const heading = (
     }
     case 'riso': {
       label(colours.accentText)
-      if (words.prompt !== null) {
-        drawDoubledTitle(ctx, words.prompt, boxes.prompt, { big: size, small: big ? 24 : 14 })
-      }
+      // The double print blurs a small title: only from 18 pt on, the sheet's small heading is printed once.
+      if (big && words.prompt !== null) {
+        drawDoubledTitle(ctx, words.prompt, boxes.prompt, { big: size, small: 24 })
+      } else prompt(colours.ink)
       return
     }
     case 'noir': {
-      label(colours.accentText)
+      // The accent is too pale in thin letters on black.
+      label(NOIR_TOKENS.soft)
       giltRule(ctx, centre, boxes.kicker.y + boxes.kicker.h + 2 * MM, boxes.kicker.w * 0.18)
       prompt(colours.ink, { ...boxes.prompt, y: boxes.prompt.y + 2 * MM, h: boxes.prompt.h - 2 * MM })
       return
@@ -153,13 +156,12 @@ export const drawMissionOpen = async (ctx: DrawContext, page: PlanPage): Promise
       fit: true,
       minSize: 7,
       color: ctx.input.colours.ink,
-      opacity: 0.75,
       align: ctx.input.style.loud ? 'left' : 'center',
     })
   }
   const head = page.slots[0]
   if (head === undefined) return
-  await drawPhotoIn(ctx, head.photoId, 'grid4', missionHeadSlot(), {
+  await drawPhotoIn(ctx, head.photoId, 'grid4', missionHeadSlot(ctx.texts.headAspect ?? null), {
     caption: null,
     author: ctx.texts.authors[0] ?? null,
     mission: null,
@@ -184,7 +186,6 @@ export const drawMissionSheet = async (ctx: DrawContext, page: PlanPage): Promis
       fit: true,
       minSize: 7,
       color: ctx.input.colours.ink,
-      opacity: 0.75,
       align: ctx.input.style.loud ? 'left' : 'center',
       noBreak: true,
     })

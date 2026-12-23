@@ -29,6 +29,8 @@ export interface PageTexts {
     readonly aspect: number | null
     readonly words: readonly { readonly text: string; readonly author: string | null }[]
   }
+  /** Spec 53, P13: the shape (width over height) of a mission opening's photograph, which its box follows. */
+  readonly headAspect?: number | null
   /** Spec 53, P7: the photograph of the guest under a message alone on its page; absent or `null`: none. */
   readonly messagePhoto?: {
     readonly photoId: PhotoId

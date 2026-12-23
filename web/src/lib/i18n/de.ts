@@ -2128,7 +2128,7 @@ export const de: UiText = {
       'Der Code des Abends hat sich geändert: Das Blatt unten ist aktuell. Werfen Sie die alten weg.',
     printKitClosed:
       'Dieser Abend ist beendet: Gäste, die scannen, können nicht mehr beitreten. Wenn Sie ihn wieder öffnen, gilt derselbe Code wieder.',
-    printKitDraft: 'Gäste können erst beitreten, wenn der Abend eröffnet wird.',
+    printKitDraft: 'Für Gäste noch nicht geöffnet.',
     printKitArchived: 'Diese Veranstaltung ist archiviert: Ihr QR-Code führt nirgendwohin mehr.',
     printKitBack: 'Zurück zur Veranstaltung',
     printKitLongLink: 'Der Link ist lang, der QR-Code wird klein. Nehmen Sie lieber das Plakat.',
@@ -2940,14 +2940,7 @@ export const de: UiText = {
   /** The guestbook, host side (spec 01). What guests write is never translated. */
   guestbookHost: {
     title: 'Gästebuch',
-    hint: 'Die Nachrichten Ihrer Gäste. Sie erscheinen je nach Einstellung auf dem Bildschirm.',
-    empty: 'Noch keine Nachrichten.',
     anonymous: 'Gast ohne Namen',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 wartet',
-        other: `${t.number(count)} warten`,
-      }),
     statusPending: 'Wartet',
     statusPublished: 'Auf dem Bildschirm',
     statusRejected: 'Nicht übernommen',
@@ -2955,8 +2948,6 @@ export const de: UiText = {
     copyId: 'Kennung kopieren',
     idCopied: 'Kennung kopiert.',
     copyFailed: (id: string) => `Kopieren nicht möglich. Kennung: ${id}`,
-    openMessages: 'Nachrichten moderieren',
-    onWall: (count: number) => `${t.number(count)} auf dem Bildschirm`,
   },
 
   /**
@@ -4951,6 +4942,8 @@ export const de: UiText = {
         'Der alte Link und bereits gedruckte QR-Codes funktionieren nicht mehr. Denken Sie daran, neu zu drucken und den neuen Link zu senden. Der Code der Feier ändert sich nicht.',
       rotateConfirm: 'Link ändern',
       rotated: 'Neuer Link. Der alte funktioniert nicht mehr.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Mehr',
       cancelParty: 'Feier absagen',
       cancelTitle: 'Die Feier absagen?',
       cancelBody:
@@ -5777,6 +5770,7 @@ export const de: UiText = {
       edit: 'Bearbeiten',
       remove: 'Löschen',
       rotate: 'Link ändern',
+      moreFor: (name: string) => `Weitere Aktionen für ${name}`,
       viewReply: 'Antwort ansehen',
       noneHere: 'Hier ist kein Haushalt.',
       emptyTitle: 'Noch kein Haushalt',
@@ -5820,6 +5814,7 @@ export const de: UiText = {
         'Der alte Link und eine damit gedruckte Karte funktionieren sofort nicht mehr. Die Antwort des Haushalts bleibt.',
       rotateYes: 'Link ändern',
       reminderTitle: 'Geführte Erinnerung',
+      reminderClose: 'Erinnerung schließen',
       reminderProgress: (i: number, n: number) => `${i} von ${n} ohne Antwort`,
       reminderMessageLabel: 'Nachricht',
       reminderEditable: 'änderbar',
@@ -6030,6 +6025,8 @@ export const de: UiText = {
   eventMenu: {
     label: 'Menü der Feier',
     tabBar: 'Navigation der Feier',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menü',
     home: 'Start',
     /** Beside the moment the event is in. */
     current: 'jetzt',
@@ -6205,6 +6202,11 @@ export const de: UiText = {
     captionLongTitle: 'Bildunterschrift zu lang',
     captionLongBody: (author: string) =>
       `Die Bildunterschrift von ${author} wird kleiner gedruckt als die anderen.`,
+    emojiDroppedTitle: 'Emojis werden nicht gedruckt',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Ein Text verliert seine Emojis: Das Buch druckt sie nicht.'
+        : `${count} Texte verlieren ihre Emojis: Das Buch druckt sie nicht.`,
     guestbookOutTitle: 'Gästebuchtexte werden nicht gedruckt',
     guestbookOutBody: (count: number) =>
       t.count(count, {

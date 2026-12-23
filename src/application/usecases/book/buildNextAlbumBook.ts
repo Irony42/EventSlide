@@ -593,6 +593,7 @@ export const makeBuildNextAlbumBook = ({
               },
             }
           : {}),
+        ...(page.template === 'missionOpen' ? { headAspect: leadAspect(page, rowAt) } : {}),
         authors: metas.map((meta) => nameOf(meta.guestId)),
         times: page.slots.map((slot) => {
           const parts = localParts(rowAt.get(slot.photoId)!.createdAt.getTime(), options.timeZone)

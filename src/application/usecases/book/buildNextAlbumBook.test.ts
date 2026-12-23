@@ -1375,6 +1375,21 @@ describe('buildNextAlbumBook', () => {
       )
     })
 
+    it('hands the renderer the shape of the photograph that opens a mission (spec 53, P13)', async () => {
+      world.missions.seed(aMission({ id: 'mission-3', eventId: 'event-1', prompt: 'Un selfie' }))
+      for (const id of ['p-000', 'p-001', 'p-002']) {
+        await seedPhoto({ id, missionId: 'mission-3' })
+      }
+      await askForBook({ missions: true })
+      await world.build()
+
+      const shapes = world.renderer.books[0]!.texts.flatMap((t) =>
+        t.headAspect === undefined ? [] : [t.headAspect],
+      )
+      // The seeded photographs are 4:3.
+      expect(shapes).toEqual([4 / 3])
+    })
+
     it('draws no mission line for a prompt that is only emoji', async () => {
       world.missions.seed(aMission({ id: 'mission-2', eventId: 'event-1', prompt: '🎉🎉' }))
       await seedPhoto({ id: 'p-000', missionId: 'mission-2' })
