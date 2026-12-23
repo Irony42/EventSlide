@@ -20,6 +20,7 @@ import {
   type PhotoId,
 } from '../../../domain/shared/ids'
 import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
+import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { presentBookPages, type BookPresentFacts } from './presentBookPages'
 
 const present = (draft: BookDraft, rows: readonly BookPhoto[], edits: BookEdits | null) => {
@@ -925,5 +926,21 @@ describe('presentBookPages, the points the covers crop on (spec 53, P2 and P11)'
 
     expect(hosted.roll[0]!.focal).toEqual({ x: 0.1, y: 0.2 })
     expect(hosted.back!.photo.focal).toEqual({ x: 0.3, y: 0.4 })
+  })
+})
+
+describe('presentBookPages: the day', () => {
+  it('leaves the cover’s photograph to the cover on La Magazine’s full page, as the PDF does', () => {
+    const { draft, input } = draftCase(60, 'magazine', { includeGuestbook: false })
+    // Square and large enough, every one.
+    const rows = input.photos.map((photo) => ({ ...photo, width: 3000, height: 3000 }))
+    const cover = pickCoverPhoto(draft.plan)!
+    // The cover's is also the most loved of the evening.
+    const plan = { ...draft.plan, hearts: { [cover]: 9 } }
+    expect(pickCoverPhoto(plan)).toBe(cover)
+    const { preview } = present({ ...draft, plan }, rows, emptyEdits())
+    expect(plan.pages.some((page) => page.slots.some((slot) => slot.photoId === cover))).toBe(true)
+    const page = preview.pages.find((p) => p.template === 'stats')!
+    expect(page.day!.photo!.id).not.toBe(cover)
   })
 })
