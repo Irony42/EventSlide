@@ -472,3 +472,31 @@ describe('presentBookPages: the endpapers (spec 49)', () => {
     expect(preview.endpapers!.tiles).toHaveLength(rows.length - 1)
   })
 })
+
+describe('presentBookPages, what the preview shares with the PDF (spec 53, P3)', () => {
+  const presented = (style: 'souvenir' | 'classique' | 'gazette') => {
+    const { draft, input } = draftCase(3, style, { includeGuestbook: false })
+    const chapters = draft.plan.chapters.map((c) =>
+      c.index === 0 ? { ...c, programmeMomentId: 'aaaaaaaa' } : c,
+    )
+    const { facts } = present(draft, input.photos, null)
+    return presentBookPages(
+      { ...draft.plan, chapters },
+      { ...facts, programme: new Map([['aaaaaaaa', { label: 'Le dîner', place: 'La grange' }]]) },
+      { names: new Map(), prompts: new Map(), edits: null },
+      new FakeBookTextMeasurer(),
+    )
+  }
+
+  it('gives the Souvenir pages the tone of the kraft paper the PDF tiles, and no other style', () => {
+    expect(presented('souvenir').colours.paper).toBe('#c0a77f')
+    expect(presented('classique').colours.paper).not.toBe('#c0a77f')
+  })
+
+  it('leaves the place out of the line under a section of the Gazette front page', () => {
+    const chapter = presented('gazette').chapters[0]!
+    expect(chapter.subtitle).toContain('La grange')
+    expect(chapter.gridSubtitle).not.toContain('La grange')
+    expect(chapter.gridSubtitle).not.toBe('')
+  })
+})
