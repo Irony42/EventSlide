@@ -101,6 +101,19 @@ describe('the names of the thanks page (spec 53, P8)', () => {
     }
   })
 
+  it('shrinks for a name too wide for its line, rather than breaking it', () => {
+    const items = ['x'.repeat(60)]
+
+    const laid = layoutThanks(items, 'fr', plain, widthAt)
+
+    expect(laid.lines.map((line) => line.text)).toEqual(items)
+    expect(laid.size).toBeLessThan(plain.max)
+  })
+
+  it('sets no line at all rather than a cut one, for a name no size can hold', () => {
+    expect(layoutThanks(['x'.repeat(5000)], 'fr', plain, widthAt).lines).toEqual([])
+  })
+
   it("keeps La Gazette's one name per line, without the sentence", () => {
     const laid = layoutThanks(['Alice', 'Bob', 'Zoé'], 'fr', gazette, widthAt)
 
