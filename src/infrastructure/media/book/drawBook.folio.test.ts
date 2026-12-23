@@ -43,6 +43,7 @@ describe.each(BOOK_STYLES)('%s: the number at the foot of a page (spec 53, P6)',
       const pages = await drawAll(input, { strict: true, only: () => true })
       const def = BOOK_STYLE_DEFS[style]
       let at = 0
+      let hours = 0
       for (const [i, planned] of input.plan.pages.entries()) {
         const faces = planned.template === 'wide' ? 2 : 1
         for (const drawn of pages.slice(at, at + faces)) {
@@ -56,6 +57,12 @@ describe.each(BOOK_STYLES)('%s: the number at the foot of a page (spec 53, P6)',
           const centre = foot[0]!.x + foot[0]!.w / 2
           expect(centre > TRIM_PT / 2, drawn.name).toBe(entries[i]!.number % 2 === 1)
           const line = footOf(drawn)
+          // The hour (21:47 in these fixtures) stands on the binding side, away from the number.
+          for (const hour of line.filter((t) => /21\D{1,3}47/.test(t.text))) {
+            hours += 1
+            const middle = hour.x + hour.w / 2
+            expect(middle < TRIM_PT / 2, `${drawn.name} ${hour.text}`).toBe(entries[i]!.number % 2 === 1)
+          }
           for (const text of line) {
             for (const other of drawn.trace) {
               if (other !== text) expect(overlap(text, other), `${drawn.name}: ${text.text} / ${other.text}`).toBe(false)
@@ -69,6 +76,7 @@ describe.each(BOOK_STYLES)('%s: the number at the foot of a page (spec 53, P6)',
         }
         at += faces
       }
+      expect(hours).toBeGreaterThan(0)
     }
   })
 
