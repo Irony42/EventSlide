@@ -17,6 +17,12 @@ import {
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
 import { BookPage } from './BookPage'
+import { followReveal } from './bookReveal'
+
+vi.mock('./bookReveal', async (original) => ({
+  ...(await original<typeof import('./bookReveal')>()),
+  followReveal: vi.fn(() => () => {}),
+}))
 
 const SLUG = 'camille-et-sacha'
 const e = fr.bookEditor
@@ -229,6 +235,16 @@ describe('BookPage, a choice on the book opens the editor', () => {
     )
     await screen.findByText(e.saved)
     expect(sheet()).toBeNull()
+  })
+
+  it('keeps the chosen photograph in sight while the screen it opens on settles', async () => {
+    vi.mocked(followReveal).mockClear()
+    const { user } = await arrive()
+    expect(followReveal).toHaveBeenCalledTimes(1)
+    await user.keyboard('{Escape}')
+    await user.click(await screen.findByRole('button', { name: e.photoOf('Léa') }))
+    expect(sheet()).not.toBeNull()
+    expect(followReveal).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the focus in the editor once the notice is dismissed', async () => {

@@ -45,7 +45,7 @@ import { findTarget, type OpenTarget } from './bookOpenTarget'
 import { CloseIcon } from '../../../design-system/components/CloseIcon'
 import { faceOfPageId, faceOfText, marksOf, openPoints, placeOf } from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
-import { revealPage } from './bookReveal'
+import { followReveal, revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
 import styles from './BookEditor.module.css'
 
@@ -115,15 +115,21 @@ export function BookEditor({
   const sideRef = useRef<HTMLDivElement>(null)
   // On a phone the photo panel is a sheet over the lower half and the keyboard covers the rest: the page being
   // written on is brought back to the top, so the caption shows live above the keyboard.
-  const showPage = useCallback((): void => {
+  const phoneScreen = useCallback((): { stage: HTMLElement; editor: Element } | null => {
     // The CSS is a container query on the editor's width (40 rem): the stage is that wide, give or take its padding.
     const stage = stageRef.current
     // The editor's width, not the stage's: beside the inspector the stage is narrower than a phone's screen on a laptop.
     const editor = stage?.closest('[data-book-editor]')
     if (stage === null || editor === null || editor === undefined || editor.clientWidth > 40 * 16)
-      return
-    revealPage(stage, editor)
+      return null
+    return { stage, editor }
   }, [])
+  const showPage = useCallback((): void => {
+    const phone = phoneScreen()
+    if (phone !== null) revealPage(phone.stage, phone.editor)
+  }, [phoneScreen])
+  // The next photograph to open is the one chosen on the workshop: the screen it opens on is still settling.
+  const arriving = useRef(false)
   const keepPageInView = useCallback(
     (event: { target: EventTarget }): void => {
       const field = event.target
@@ -200,8 +206,13 @@ export function BookEditor({
       : (placeOf(preview, selected, selectedPage) ?? placeOf(preview, selected))
   // A photo touched opens the sheet over the lower half: the page it is on goes back in view above it.
   useEffect(() => {
-    if (selected !== null) showPage()
-  }, [selected, showPage])
+    if (selected === null) return undefined
+    const phone = arriving.current ? phoneScreen() : null
+    arriving.current = false
+    if (phone !== null) return followReveal(phone.stage, phone.editor)
+    showPage()
+    return undefined
+  }, [selected, showPage, phoneScreen])
   const asked = book.status === 'none' ? null : book
   const madeFromThis =
     asked !== null &&
@@ -432,6 +443,7 @@ export function BookEditor({
     setFace(found.face)
     if (found.place !== null) {
       focusSheet.current = true
+      arriving.current = true
       select(found.place.photo.id, found.place.pageId)
     } else if (target.kind === 'text') {
       setTextFocus(target.textKey)
