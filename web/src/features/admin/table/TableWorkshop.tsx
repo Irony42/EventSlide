@@ -377,7 +377,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
 
   const clipped = useClippedNotice(
     printCopy,
-    `${fitKey(printContent)}|${measuredPlan.length}|${defisFormat}|${exampleSeat ? (screenPeople[0]?.name ?? '') : ''}`,
+    `${object}|${fitKey(printContent)}|${measuredPlan.length}|${defisFormat}|${exampleSeat ? (screenPeople[0]?.name ?? '') : ''}`,
   )
 
   if (event === null && loading) return <Pending label={t.admin.eventLoading} />
