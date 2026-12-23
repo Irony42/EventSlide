@@ -809,6 +809,9 @@ export const it: UiText = {
     'guestInvite.timeZoneRequired': 'Scelga il fuso orario della festa.',
     'guestInvite.languageInvalid': 'Questa lingua non è disponibile.',
     'guestInvite.needsDate': 'Aggiunga la data di inizio prima di attivare l’invito.',
+    'guestInvite.dateBelongsToEvent':
+      'La data ora si cambia con il pulsante «Salva la data». Ricarichi la pagina.',
+    'event.endNeedsTime': 'Un’ora di fine richiede un’ora di inizio.',
     'guestInvite.eventArchived': 'L’evento è archiviato: l’invito non può più cambiare.',
     'guestInvite.eventClosed': 'L’evento è terminato: la festa non può più essere annullata.',
     'rsvp.notFound': 'Questa risposta non esiste più.',

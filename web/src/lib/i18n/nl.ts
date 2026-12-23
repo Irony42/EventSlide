@@ -2926,6 +2926,9 @@ export const nl: UiText = {
     'guestInvite.timeZoneRequired': 'Kies de tijdzone van het feest.',
     'guestInvite.languageInvalid': 'Deze taal wordt niet aangeboden.',
     'guestInvite.needsDate': 'Voeg de begindatum toe voordat je de uitnodiging activeert.',
+    'guestInvite.dateBelongsToEvent':
+      'De datum wijzig je nu met de knop ‘Datum opslaan’. Laad de pagina opnieuw.',
+    'event.endNeedsTime': 'Een eindtijd heeft een begintijd nodig.',
     'guestInvite.eventArchived':
       'Het evenement is gearchiveerd: de uitnodiging kan niet meer veranderen.',
     'guestInvite.eventClosed':

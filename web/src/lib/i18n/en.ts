@@ -766,6 +766,9 @@ export const en: UiText = {
     'guestInvite.timeZoneRequired': 'Choose the time zone of the party.',
     'guestInvite.languageInvalid': 'This language is not offered.',
     'guestInvite.needsDate': 'Add the start date before switching the invitation on.',
+    'guestInvite.dateBelongsToEvent':
+      'The date is now changed with the “Save the date” button. Reload the page.',
+    'event.endNeedsTime': 'An end time needs a start time.',
     'guestInvite.eventArchived': 'The event is archived: the invitation can no longer change.',
     'guestInvite.eventClosed': 'The event is over: the party can no longer be cancelled.',
     'rsvp.notFound': 'This reply no longer exists.',

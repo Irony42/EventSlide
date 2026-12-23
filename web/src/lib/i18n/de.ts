@@ -837,6 +837,9 @@ export const de: UiText = {
     'guestInvite.timeZoneRequired': 'Wählen Sie die Zeitzone der Feier.',
     'guestInvite.languageInvalid': 'Diese Sprache wird nicht angeboten.',
     'guestInvite.needsDate': 'Fügen Sie das Startdatum hinzu, bevor Sie die Einladung aktivieren.',
+    'guestInvite.dateBelongsToEvent':
+      'Das Datum wird jetzt über die Schaltfläche „Datum speichern“ geändert. Laden Sie die Seite neu.',
+    'event.endNeedsTime': 'Eine Endzeit braucht eine Startzeit.',
     'guestInvite.eventArchived':
       'Die Veranstaltung ist archiviert: Die Einladung kann sich nicht mehr ändern.',
     'guestInvite.eventClosed':

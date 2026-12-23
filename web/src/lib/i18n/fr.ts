@@ -3576,6 +3576,9 @@ export const fr = {
     'guestInvite.timeZoneRequired': 'Choisissez le fuseau horaire de la fête.',
     'guestInvite.languageInvalid': 'Cette langue n’est pas proposée.',
     'guestInvite.needsDate': 'Ajoutez la date de début avant d’activer l’invitation.',
+    'guestInvite.dateBelongsToEvent':
+      'La date se change maintenant avec le bouton « Enregistrer la date ». Rechargez la page.',
+    'event.endNeedsTime': 'Une heure de fin demande une heure de début.',
     'guestInvite.eventArchived':
       'L’évènement est archivé\u00a0: l’invitation ne peut plus changer.',
     'guestInvite.eventClosed': 'L’évènement est terminé : la fête ne peut plus être annulée.',
