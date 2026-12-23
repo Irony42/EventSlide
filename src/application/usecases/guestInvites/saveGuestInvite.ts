@@ -1,10 +1,11 @@
+import { eveningDateEchoed } from '../../../domain/events/eveningDate'
 import type { Event } from '../../../domain/events/event'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import type { GuestInviteContentPatch } from '../../../domain/guestInvites/guestInviteContent'
 import { trackDetailsChange, trackedDetails } from '../../../domain/guestMail/trackedDetails'
-import type { DomainError } from '../../../domain/shared/errors'
+import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
-import { ok, type Result } from '../../../domain/shared/result'
+import { err, ok, type Result } from '../../../domain/shared/result'
 import type { AuditRecorder } from '../../ports/auditLog'
 import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
@@ -15,8 +16,13 @@ import { mintGuestInviteToken, openGuestInvite, recordGuestInviteAct } from './g
 import type { HostGuestInvite } from './getGuestInvite'
 
 /**
- * The owner writes the invitation (spec 29): title, moment, place, word, language. **An absent
+ * The owner writes the invitation (spec 29): title, place, word, language. **An absent
  * field is left as it was, `null` clears it**; the domain parses every field, one code each.
+ *
+ * **The date is not written here** (spec 54): it is the event's, saved by `setEventDate`. A tab opened
+ * before that still sends `startsAt`, `endsAt` and `timeZone`: saying what the evening already says, to
+ * the minute, they are ignored; anything else is `409 guestInvite.dateBelongsToEvent` and **nothing** is
+ * written.
  *
  * The first save creates the row, switched **off**, with a fresh token and the event's wall language
  * unless the save names another: a link exists from then on but answers nothing until the host
@@ -27,12 +33,16 @@ import type { HostGuestInvite } from './getGuestInvite'
  * What is written is the **content only** (`saveContent`): an invitation read a moment ago cannot put
  * back an older switch or token over what somebody changed since.
  *
- * **Spec 45 (G4)**: a save that moves the day or hour of the start, the venue's name or the postal address leaves a trace for
- * the sweep: the details last mailed (the content this save replaces, the first time) and the moment of this change.
+ * **Spec 45 (G4)**: a save that moves the venue's name or the postal address leaves a trace for
+ * the sweep (a save of the date does the same): the details last mailed (the content this save replaces, the first time) and the moment of this change.
  * Putting the details back where they were clears the trace, so nothing is mailed for a correction reverted in time.
  */
 
 export interface SaveGuestInviteInput extends GuestInviteContentPatch {
+  /** Only from a tab older than spec 54: compared with the event's date, never written. */
+  readonly startsAt?: unknown
+  readonly endsAt?: unknown
+  readonly timeZone?: unknown
   /** Spec 45: the invitation's own switch for the mails to guests. Absent leaves it as it was. */
   readonly guestMails?: boolean
   readonly eventId: EventId
@@ -54,18 +64,27 @@ export type SaveGuestInvite = (
 
 export const makeSaveGuestInvite =
   ({ events, memberships, invites, audit, ids, clock }: SaveGuestInviteDeps): SaveGuestInvite =>
-  async ({ eventId, actorId, guestMails, ...patch }) => {
+  async ({ eventId, actorId, guestMails, startsAt, endsAt, timeZone, ...patch }) => {
     const opened = await openGuestInvite({ events, memberships }, eventId, actorId, 'write')
     if (!opened.ok) return opened
     const event = opened.value
     const now = clock.now()
+    if (!eveningDateEchoed(event.date, { startsAt, endsAt, timeZone })) {
+      return err(DomainError.conflict('guestInvite.dateBelongsToEvent'))
+    }
 
     const held = await invites.findByEvent(eventId)
     let current = held
     if (current === null) {
       const token = mintGuestInviteToken(ids)
       if (!token.ok) return token
-      current = GuestInvite.blank(eventId, token.value, event.settings.wallLanguage, now)
+      current = GuestInvite.blank(
+        eventId,
+        token.value,
+        event.settings.wallLanguage,
+        now,
+        event.date,
+      )
     }
 
     const saved = current.withContent(patch, now)

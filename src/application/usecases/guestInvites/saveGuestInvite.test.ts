@@ -78,23 +78,50 @@ describe('saveGuestInvite (spec 29)', () => {
     expect(await lines()).toEqual([])
   })
 
-  it('refuses to take the date away from an invitation that is switched on, and writes nothing', async () => {
-    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
-    await scene.enable({ eventId: WEDDING, actorId: OWNER })
+  it.each([
+    { startsAt: '2026-12-13T19:00:00Z' },
+    { startsAt: null, timeZone: null },
+    { endsAt: '2026-12-14T02:00:00Z' },
+    { timeZone: 'Europe/London' },
+  ])(
+    'refuses a tab older than spec 54 that says another date (%o), and writes nothing at all',
+    async (date) => {
+      await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête' })
+      const before = await scene.invites.findByEvent(WEDDING)
 
+      const saved = await scene.save({
+        eventId: WEDDING,
+        actorId: OWNER,
+        title: 'Autre',
+        guestMails: false,
+        ...date,
+      })
+
+      expect(!saved.ok && saved.error.code).toBe('guestInvite.dateBelongsToEvent')
+      expect(await scene.invites.findByEvent(WEDDING)).toBe(before)
+      expect((await scene.invites.findMailSettings(WEDDING))?.guestMails).toBe(true)
+      expect(await lines()).toHaveLength(1)
+    },
+  )
+
+  it('ignores the date such a tab repeats to the minute, and writes the rest', async () => {
     const saved = await scene.save({
       eventId: WEDDING,
       actorId: OWNER,
-      startsAt: null,
-      timeZone: null,
+      title: 'Fête',
+      startsAt: '2026-12-13T19:00:30+01:00',
+      endsAt: null,
+      timeZone: 'europe/paris',
     })
 
-    expect(!saved.ok && saved.error.code).toBe('guestInvite.needsDate')
-    expect((await scene.invites.findByEvent(WEDDING))?.content.startsAt).not.toBeNull()
+    expect(saved.ok && saved.value.invite?.content).toMatchObject({
+      title: 'Fête',
+      startsAt: new Date('2026-12-13T18:00:00Z'),
+    })
   })
 
   it('never puts an older switch or token back over what changed since it was read', async () => {
-    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
+    await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête', ...PARTY })
     const racing = await scene.invites.findByEvent(WEDDING)
     await scene.enable({ eventId: WEDDING, actorId: OWNER })
     await scene.rotate({ eventId: WEDDING, actorId: OWNER })
@@ -201,6 +228,18 @@ describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
 
   const edit = (patch: Record<string, unknown>) =>
     scene.save({ eventId: WEDDING, actorId: OWNER, ...patch })
+  /** The date is the event’s (spec 54): its own save moves the trace too. */
+  const move = async (date: { startsAt?: string; timeZone?: string }) => {
+    const moved = await scene.setDate({
+      eventId: WEDDING,
+      actorId: OWNER,
+      startTimeKnown: true,
+      endsAt: null,
+      ...PARTY,
+      ...date,
+    })
+    expect(moved.ok).toBe(true)
+  }
   const state = async () => await scene.invites.findChangeState(WEDDING)
 
   it('seeds the baseline from the content it replaces, and dates the change, on the first edit', async () => {
@@ -231,7 +270,7 @@ describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
     scene.clock.advance(HOUR)
     await edit({ venueName: 'Moulin' })
     scene.clock.advance(HOUR)
-    await edit({ startsAt: '2026-12-13T19:00:00Z' })
+    await move({ startsAt: '2026-12-13T19:00:00Z' })
 
     expect((await state())?.detailsChangedAt).toEqual(scene.clock.now())
   })
@@ -256,10 +295,10 @@ describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
   })
 
   it('does not take a zone change that shows the same hour for a change, and takes one that does not', async () => {
-    await edit({ timeZone: 'Europe/Berlin' })
+    await move({ timeZone: 'Europe/Berlin' })
     expect((await state())?.detailsChangedAt).toBeNull()
 
-    await edit({ timeZone: 'Europe/London' })
+    await move({ timeZone: 'Europe/London' })
     expect((await state())?.detailsChangedAt).not.toBeNull()
   })
 
@@ -304,11 +343,11 @@ describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
     await edit({ venueName: 'Moulin' })
     expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(4)
 
-    await edit({ startsAt: '2026-12-13T19:00:00Z' })
+    await move({ startsAt: '2026-12-13T19:00:00Z' })
     expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
 
     await scene.invites.addUnsentGuestMails(WEDDING, 2)
-    await edit({ timeZone: 'Asia/Tokyo' })
+    await move({ timeZone: 'Asia/Tokyo' })
     expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
   })
 

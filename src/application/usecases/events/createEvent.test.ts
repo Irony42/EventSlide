@@ -584,9 +584,27 @@ describe('createEvent', () => {
       ownerId: OWNER,
       name: 'Camille & Sacha',
       startsAt: STARTS_AT,
+      startTimeKnown: true,
     })
 
     expect(unwrap(result).startsAt).toEqual(STARTS_AT)
+    expect(unwrap(result).date).toMatchObject({ startTimeKnown: true, timeZone: 'Europe/Paris' })
+  })
+
+  it('keeps only the day when nothing says the hour is known, at noon in the venue’s zone', async () => {
+    const result = await createEvent({
+      ownerId: OWNER,
+      name: 'Camille & Sacha',
+      startsAt: new Date('2026-06-20T23:30:00Z'),
+      timeZone: 'America/Toronto',
+    })
+
+    expect(unwrap(result).date).toEqual({
+      startsAt: new Date('2026-06-20T16:00:00Z'),
+      startTimeKnown: false,
+      timeZone: 'America/Toronto',
+      endsAt: null,
+    })
   })
 
   it('leaves the start time unset when the host has not scheduled one', async () => {

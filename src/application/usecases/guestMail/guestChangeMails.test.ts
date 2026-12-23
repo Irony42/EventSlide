@@ -62,8 +62,26 @@ describe('G4, the invitation changed (spec 45)', () => {
     await scene.guestMail.idle()
     return sent.value.rsvp.id
   }
-  const edit = (patch: Record<string, unknown>) =>
-    scene.save({ eventId: WEDDING, actorId: OWNER, ...patch })
+  /** The date has its own save (spec 54); the rest is the invitation's. */
+  const edit = async (patch: {
+    startsAt?: string | null
+    timeZone?: string
+    venueName?: string | null
+    address?: string | null
+    addressAfterReply?: boolean
+    message?: string
+    title?: string
+  }): Promise<void> => {
+    const { startsAt, timeZone, ...content } = patch
+    if (startsAt !== undefined || timeZone !== undefined) {
+      await scene.move({
+        ...(startsAt === undefined ? {} : { startsAt }),
+        ...(timeZone === undefined ? {} : { timeZone }),
+      })
+    }
+    const saved = await scene.save({ eventId: WEDDING, actorId: OWNER, ...content })
+    if (!saved.ok) throw new Error(saved.error.code)
+  }
   const changeMails = () =>
     scene.mailer.sent.filter((mail) => mail.subject.startsWith('L’invitation'))
   const state = async () => await scene.invites.findChangeState(WEDDING)
