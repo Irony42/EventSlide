@@ -54,6 +54,8 @@ export interface GuestbookModeration {
   /** Messages published since `watchPublishedSince`; 0 when it is not set. */
   readonly freshPublishedCount: number
   readonly loading: boolean
+  /** A read has answered: before it, `pendingCount` is not a count of anything. */
+  readonly answered: boolean
   /** The failed loud read; a failed silent read keeps the list on screen and sets nothing. */
   readonly error: Error | null
   readonly filter: GuestbookFilter
@@ -108,6 +110,7 @@ export const useGuestbookModeration = (
   const [loading, setLoading] = useState(live)
   const [error, setError] = useState<Error | null>(null)
   const [canUndo, setCanUndo] = useState(false)
+  const [answered, setAnswered] = useState(false)
   const [voiceProcessing, setVoiceProcessing] = useState(0)
   const [voiceSealed, setVoiceSealed] = useState(false)
   const [voiceOpensAtMs, setVoiceOpensAtMs] = useState<number | null>(null)
@@ -172,6 +175,7 @@ export const useGuestbookModeration = (
           const { rows, pendingDelta } = overlay(answer.items, index)
           const pending = answer.pendingCount + pendingDelta
           loadedRef.current = true
+          setAnswered(true)
           setPendingCount(Math.max(0, pending))
           setVoiceProcessing(answer.voiceProcessing)
           setVoiceSealed(answer.voiceSealed)
@@ -340,6 +344,7 @@ export const useGuestbookModeration = (
       pendingCount,
       freshPublishedCount,
       loading: loading && live,
+      answered,
       error,
       filter,
       canUndo,
@@ -360,6 +365,7 @@ export const useGuestbookModeration = (
       pendingCount,
       freshPublishedCount,
       loading,
+      answered,
       live,
       error,
       filter,

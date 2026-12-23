@@ -89,6 +89,22 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     watchPublishedSince: autoModeration && !onMessages ? seenAt : null,
   })
   const messageSelection = useQueueSelection(guestbook.items)
+
+  /**
+   * Arriving by the menu’s « Livre d’or » (`?vue=messages`, spec 54): with nothing waiting, or a
+   * book that can no longer be decided on, the list shows everything it holds rather than an empty
+   * queue. « Toutes » and not « À l’écran »: a message that arrives next must appear in it. Decided
+   * once, on the first answer: after that the filter is the host’s.
+   */
+  const arrivedOnMessages = useRef(searchParams.get('vue') === 'messages')
+  const { answered: bookRead, filter: bookFilter, setFilter: setBookFilter } = guestbook
+  const bookPending = guestbook.pendingCount
+  useEffect(() => {
+    if (!arrivedOnMessages.current || !bookRead || event === null) return
+    arrivedOnMessages.current = false
+    if (bookFilter !== 'pending') return
+    if (bookPending === 0 || !canDecideMessages) setBookFilter('all')
+  }, [bookRead, bookFilter, bookPending, canDecideMessages, event, setBookFilter])
   /** What the last decision on a message said, for the live region. */
   const [decisionNote, setDecisionNote] = useState('')
 
