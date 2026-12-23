@@ -123,6 +123,19 @@ describe('ModerationPage, messages tab', () => {
     expect(text.querySelector('img')).toBeNull()
   })
 
+  it('writes no technical id on a message card', async () => {
+    renderConsole(
+      apiWith([aMessage({ id: '8c15178b-99c3-4f9a-a799-1602f91850ef' })]),
+      '?vue=messages',
+    )
+
+    const card = (await screen.findByText('Bravo les mariés')).closest('li')
+    expect(card?.textContent).not.toContain('8c15178b')
+    for (const button of within(card as HTMLElement).getAllByRole('button')) {
+      expect(button.getAttribute('aria-label') ?? '').not.toContain('8c15178b')
+    }
+  })
+
   it('offers the decisions the server allows and nothing else', async () => {
     renderConsole(
       apiWith([aMessage({ status: 'rejected', allowedDecisions: ['publish'] })], eventWith(), {}),

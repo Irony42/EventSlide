@@ -71,19 +71,6 @@
   color: var(--text-secondary);
 }
 
-.id {
-  min-height: var(--touch-min);
-  padding: 0 var(--space-2);
-  background: none;
-  border: 0;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: var(--text-xs);
-  cursor: pointer;
-  overflow-wrap: anywhere;
-  text-align: start;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
