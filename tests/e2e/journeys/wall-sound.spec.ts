@@ -13,6 +13,7 @@ import { aPhoto } from '../fixtures/media'
 test('the wall rings for a published photo only, and only on a screen that was activated', async ({
   app,
   surfaces,
+  browserName,
 }) => {
   const { host, guest, projector } = surfaces
   await projector.addInitScript(() => {
@@ -54,6 +55,18 @@ test('the wall rings for a published photo only, and only on a screen that was a
 
   // The click is the gesture: the screen is allowed, and a test sound retentit once.
   await activate.click()
+  // Firefox never settles `resume()` on a machine without a sound card, which a CI runner is: the wall
+  // stays silent there, as it should. Asked of a context of the test's own, after the same gesture, and
+  // of Firefox alone: the other engines play into nothing.
+  if (browserName === 'firefox') {
+    const plays = await projector.evaluate(async () => {
+      const context = new AudioContext()
+      const late = new Promise((resolve) => setTimeout(resolve, 5_000))
+      await Promise.race([context.resume().catch(() => undefined), late])
+      return context.state === 'running'
+    })
+    test.skip(!plays, 'this machine has no sound output for Firefox')
+  }
   await expect(activate).toHaveCount(0)
   await expect.poll(starts).toBe(1)
 

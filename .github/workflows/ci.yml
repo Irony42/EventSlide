@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Every night on `main`, merge or no merge: a suite that only runs when the code changes does not
+  # see what changes without it (a date a test took for granted, a flake that needs twenty runs to
+  # show). GitHub mails a red scheduled run to the maintainer. Firefox in full is in nightly.yml.
+  schedule:
+    - cron: '13 1 * * *'
   workflow_dispatch:
 
 # Read-only by default (SEC-03). A job that needs more names it at job level: `e2e` reads the run's

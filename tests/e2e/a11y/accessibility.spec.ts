@@ -77,6 +77,7 @@ test.describe('the guest surface', () => {
   test('the privacy notice has no serious violation, and is passed from the keyboard alone', async ({
     app,
     surfaces,
+    browserName,
   }) => {
     // Roadmap 5.1. The notice stands between a guest and their first photo, so a guest
     // who cannot read it with a screen reader, or cannot get past it without a mouse,
@@ -87,8 +88,13 @@ test.describe('the guest surface', () => {
     const notice = surfaces.guest.getByRole('region', { name: fr.upload.noticeTitle })
     await expect(notice).toBeVisible()
 
-    const { violations } = await scan(surfaces.guest)
-    expect(seriousOnly(violations)).toEqual([])
+    // Playwright's Firefox crashes ("Page crashed") while axe reads this page, three times out of
+    // three (nightly.yml, 2026-12-22). The rules read the same DOM in the other engines; the keyboard
+    // half below is what an engine can change, and it runs everywhere.
+    if (browserName !== 'firefox') {
+      const { violations } = await scan(surfaces.guest)
+      expect(seriousOnly(violations)).toEqual([])
+    }
 
     await tabTo(surfaces.guest, notice.getByRole('button', { name: fr.upload.noticeAcknowledge }))
     await surfaces.guest.keyboard.press('Enter')

@@ -53,6 +53,12 @@ const NOT_A_JOURNEY = [OFFLINE_JOURNEYS, PERF_SPECS, DESIGNS_FIT]
 const QUARANTINE = /@quarantine/
 const QUARANTINE_ONLY = process.env['E2E_QUARANTINE'] === 'only'
 
+/**
+ * `E2E_FIREFOX=full` (nightly.yml) runs every journey on Firefox instead of the `@smoke` subset a pull
+ * request runs.
+ */
+const FIREFOX_FILTER = process.env['E2E_FIREFOX'] === 'full' ? undefined : /@smoke/
+
 /** A project's test selection: its own `required` filter (`@smoke`), and the quarantine rule. */
 function selection(required?: RegExp): { grep?: RegExp; grepInvert?: RegExp } {
   if (QUARANTINE_ONLY) {
@@ -238,10 +244,12 @@ export default defineConfig<object, { eventCreation: EventCreation }>({
     },
     {
       name: 'firefox-desktop',
-      ...selection(/@smoke/),
+      ...selection(FIREFOX_FILTER),
       testIgnore: NOT_A_JOURNEY,
-      use: { ...devices['Desktop Firefox'] },
+      // The window of chromium-desktop, not the 1280x720 of the preset: what differs is the engine.
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } },
       // Cross-browser confidence without tripling every run: the `@smoke` subset, via selection().
+      // Every journey runs once a night (FIREFOX_FILTER).
     },
     {
       /**

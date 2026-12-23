@@ -607,6 +607,10 @@ tests/e2e/
   names, `End-to-end (<check>)`: that is the `e2e` job, which waits for every shard of the projects it
   `expects` and fails (never skips) unless all of them passed. `End-to-end (chromium-desktop)` answers for
   `chromium-designs-fit` too. `failOnFlaky` runs inside each shard.
+- **At night, on `main`.** `ci.yml` has a schedule, so the whole suite runs every night whether or not
+  something merged, and `nightly.yml` runs every journey on Firefox, of which a pull request runs the
+  `@smoke` subset (locally: `E2E_FIREFOX=full npx playwright test --project=firefox-desktop`). Neither gates
+  anything; a red scheduled run is mailed to the maintainer by GitHub.
 - **The `perf` project is the frame-rate check, alone.** `tests/e2e/perf/` holds the specs that read a
   frame rate off a running wall (`frame-budget.spec.ts`). They run in the `perf` project (Chromium,
   desktop viewport, `workers: 1`) and are ignored by every other project, so each runs exactly once and
@@ -662,7 +666,7 @@ tests/e2e/
   `/github/home`, where Firefox will not start as root) and `--ipc=host` (Chromium's shared memory). `git` is in
   the image, which the full-history checkouts need; `setup-node` still pins Node 24 and `npm ci` still brings
   `ffmpeg-static`. `scripts/ciContainer.test.ts` fails when a job's tag is not the lockfile's version, so a
-  Playwright bump in `package.json` is a red unit test until the four tags follow, not a red browser launch on
+  Playwright bump in `package.json` is a red unit test until the five tags follow (four in `ci.yml`, one in `nightly.yml`), not a red browser launch on
   every shard. The `quality`, `image` and aggregate `e2e` jobs stay on the runner. The `visual` job keeps its own
   method (it renders both sides itself and never compares `tests/e2e/__screenshots__`, which stay the local
   loop's baselines, generated on the maintainer's machine), so the container changing font rendering cannot
