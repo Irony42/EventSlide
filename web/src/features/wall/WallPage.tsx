@@ -767,6 +767,7 @@ export function WallPage() {
           startsAt={wall.event.startsAt ?? null}
           join={join}
           acceptsGuests={acceptsGuests}
+          preparation={wall.preparation === true}
           welcomeMessage={wall.brand?.welcomeMessage ?? null}
           logoUrl={wall.brand?.logoUrl ?? null}
           reveal={

@@ -1916,7 +1916,8 @@ whole time — which is §9 trap 1 of CLAUDE.md with a different mismatch. A cli
 receives `joinCode` without `joinUrl` shows no QR rather than inventing one.
 
 `acceptsGuests` says whether the room may still be **invited**: `true` while the event is `live`, `false`
-once it is `closed` (a draft or an archived event is not served at all, so the wall never sees those).
+once it is `closed`, and on a draft served in preparation mode (`preparation: true`), which the projector greets rather
+than thanks: the end screen is the closed evening's only (an archived event is not served at all).
 It is the domain's `acceptsGuests(status)`, the rule `POST /api/join` applies, so the screen and the
 join cannot disagree. A closed event keeps its wall, but a QR on it leads to "not open": when this is
 `false` the projector draws **neither the join card and its code, nor the host's missions** (they ask
@@ -5748,7 +5749,8 @@ saying what it does with `is_test`.
 The wall of a **draft** is served in **preparation mode** (`preparation: true` in `GET …/wall?audience=room`, its stream, its media)
 **only while a rehearsal is open** (a session that has not expired); otherwise it is the same `404 event.notFound` as an event
 that does not exist, so the slug of a draft cannot be told from an unknown one. It carries the rehearsal's photograph alone,
-none of the evening's other content, and **neither `joinCode` nor `joinUrl`** (the rehearsal's link is on the host's page).
+none of the evening's other content, and, like every wall, `joinCode` and `joinUrl` (spec 54, 1.1): its empty state is the
+welcome wall the host checks before the party. The code opens nothing yet, since a draft takes no guest.
 The rehearsal's published photograph is also the one photograph that bypasses the reveal gate of a disposable-camera evening,
 on the wall and in its media.
 

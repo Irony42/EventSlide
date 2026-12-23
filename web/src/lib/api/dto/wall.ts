@@ -65,7 +65,8 @@ export interface WallResponse {
   }
   /**
    * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a draft,
-   * and the room shows a banner and the rehearsal's photograph alone.
+   * and the room shows a banner and the rehearsal's photograph alone. `acceptsGuests` is `false` then too,
+   * without the evening being over.
    */
   readonly preparation?: true
   /**
