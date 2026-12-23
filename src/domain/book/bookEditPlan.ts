@@ -19,7 +19,7 @@ import { endpaperLeaves } from './bookEndpapers'
 import { byArrival } from './bookInput'
 import { guestbookLayoutOf, guestbookObjectOf, messagePagesFor } from './bookGuestbook'
 import { BOOK_MAX_MESSAGES, BOOK_MAX_TEXT_PAGES, maxDraftPages } from './bookLimits'
-import { MAX_CHAPTERS } from './bookChapters'
+import { MAX_CHAPTERS, type PlanChapter } from './bookChapters'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import {
   MISSION_MAX_CHAPTERS,
@@ -65,6 +65,8 @@ export type BookEdit =
   | {
       readonly op: 'setDedication'
       readonly value: { readonly text: string; readonly signature: string } | null
+      /** In an undo: the blank pages of the book, each with the page it came before. The page of the dedication moves them all. */
+      readonly blanks?: readonly { readonly id: string; readonly before: string }[] | undefined
     }
   | {
       readonly op: 'setTextPage'
@@ -112,6 +114,8 @@ export type BookEdit =
       /** The pages as they were, in order. */
       readonly pages: readonly PlanPage[]
       readonly edits: Partial<BookEdits>
+      /** The chapters as they were, when the operation changed one: a chapter that lost its last photograph is not in the plan any more. */
+      readonly chapters?: readonly PlanChapter[] | undefined
       /** What the operation added to and took from `removedPhotos`. */
       readonly removed: { readonly added: readonly PhotoId[]; readonly dropped: readonly PhotoId[] }
     }
@@ -268,6 +272,15 @@ const pageNumbers = (pages: readonly PlanPage[]): number[] => {
   })
 }
 
+/** A page the parity of the openings asks for. */
+const isBlank = (page: PlanPage): boolean => page.template === 'blank'
+/** Each blank with the page it comes before. A repaired draft ends on another page than a blank. */
+const blanksOf = (pages: readonly PlanPage[]): { readonly id: string; readonly before: string }[] =>
+  pages.flatMap((page, at) => {
+    const next = pages[at + 1]
+    return isBlank(page) && next !== undefined ? [{ id: idOf(page), before: idOf(next) }] : []
+  })
+
 const photoIdsOf = (page: PlanPage): PhotoId[] => page.slots.map((slot) => slot.photoId)
 
 /** Mints ids for the pages an operation creates. */
@@ -291,8 +304,16 @@ const reid =
  * Even pages for the openings and an even total, with blank pages put back where they are needed (4.4): every blank is
  * taken out and one is put back before an opening that would fall on an odd page, and before `thanks` when the pages
  * before it are odd (a book of a single chapter has no opening to place). On a plan `composeBook` made it changes nothing. Counts in `span`, so `wide` counts for two.
+ *
+ * A blank keeps its id as long as it stands before the same page (`was`: the pages before the change). An undo may put its
+ * pages after a blank: an id that passed to another opening would send them to another chapter.
  */
-export const repaginate = (pages: readonly PlanPage[], seq: Seq, openings: boolean): PlanPage[] => {
+export const repaginate = (
+  pages: readonly PlanPage[],
+  seq: Seq,
+  openings: boolean,
+  was: readonly PlanPage[] = pages,
+): PlanPage[] => {
   const out: PlanPage[] = []
   let count = 0
   let previousChapter: number | null = null
@@ -301,16 +322,15 @@ export const repaginate = (pages: readonly PlanPage[], seq: Seq, openings: boole
     count += BOOK_TEMPLATES[page.template].span
   }
   const odd = (): boolean => count % 2 === 1
-  // A blank that is still needed keeps the id it had.
-  const spare = pages.filter((page) => page.template === 'blank').map(idOf)
+  const kept = new Map(blanksOf(was).map(({ id, before }) => [before, id]))
   for (const page of pages) {
-    if (page.template === 'blank') continue
+    if (isBlank(page)) continue
     // A mission pair opens on a left page like a chapter, whatever the number of chapters.
     const opens =
       page.template === 'missionOpen' ||
       (openings && page.chapter !== undefined && page.chapter !== previousChapter)
     if ((opens && !odd()) || (page.template === 'thanks' && odd())) {
-      add({ id: spare.shift() ?? mint(seq), template: 'blank', slots: [] })
+      add({ id: kept.get(idOf(page)) ?? mint(seq), template: 'blank', slots: [] })
     }
     if (page.chapter !== undefined) previousChapter = page.chapter
     add(page)
@@ -745,7 +765,11 @@ export const repairDraft = (
   )
 
   const plan = recomputePlanSummary(
-    { ...draft.plan, chapters, pages: repaginate(pages, seq, chapters.length >= 2) },
+    {
+      ...draft.plan,
+      chapters,
+      pages: repaginate(pages, seq, chapters.length >= 2, draft.plan.pages),
+    },
     facts,
     draft.options.includeGuestbook,
     edits.removedPhotos,
@@ -911,7 +935,12 @@ const regionOf = (before: readonly PlanPage[], after: readonly PlanPage[]) => {
   }
 }
 
-/** The operation that takes `after` back to `before`. */
+/**
+ * The operation that takes `after` back to `before`, page ids included. The undos of the operations made earlier name those
+ * ids: an operation that can move a page or a blank answers with this and not with its own name, or the book it gives
+ * back would hold a blank under a new id and the next undo would be refused. `setDedication` alone does otherwise: it moves
+ * every blank of the book, the region would be all its pages, so its undo names the blanks.
+ */
 const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
   const region = regionOf(before.plan.pages, after.plan.pages)
   const patch: Record<string, unknown> = {}
@@ -928,12 +957,37 @@ const regionInverse = (before: BookDraft, after: BookDraft): BookEdit => {
     replace: region.after.map(idOf),
     pages: region.before,
     edits: patch as Partial<BookEdits>,
+    ...(sameJson(before.plan.chapters, after.plan.chapters)
+      ? {}
+      : { chapters: before.plan.chapters }),
     removed: {
       added: now.filter((id) => !was.includes(id)),
       dropped: was.filter((id) => !now.includes(id)),
     },
   }
 }
+
+/**
+ * How many chapters `pages` open, or `null` when the openings are not those of one book: each chapter opens once, in order
+ * from the first, and the page of its title comes before its photograph. Pages kept from two moments of a draft can break
+ * this, when a guest emptied a chapter in between and the ones after it moved up.
+ */
+const openedChapters = (pages: readonly PlanPage[]): number | null => {
+  let opened = 0
+  let awaitsPhoto = false
+  for (const page of pages) {
+    if (page.chapter === undefined) continue
+    if (page.chapter !== opened) return null
+    awaitsPhoto = page.slots.length === 0
+    if (!awaitsPhoto) opened += 1
+  }
+  return awaitsPhoto ? null : opened
+}
+
+/** Are `chapters` those of a book that opens `opened` of them? A book with no opening has one at most. */
+const areChaptersOf = (opened: number, chapters: readonly PlanChapter[]): boolean =>
+  chapters.every((chapter, position) => chapter.index === position) &&
+  (opened === 0 ? chapters.length <= 1 : chapters.length === opened)
 
 /** Where the crop of a photograph the host has not framed is centred (the renderer's own default). */
 const CENTRE_FOCAL: BookFocal = { x: 0.5, y: 0.5 }
@@ -1046,10 +1100,29 @@ export const applyBookEdit = (
       ) {
         return invalid('text')
       }
-      return done(withEdits({ dedication: value }), {
+      const pages = draft.plan.pages
+      const inverse: BookEdit = {
         op: 'setDedication',
         value: edits.dedication,
+        blanks: blanksOf(pages),
+      }
+      const next = withEdits({ dedication: value })
+      if (edit.blanks === undefined) return done(next, inverse)
+      const others = pages.filter((page) => !isBlank(page))
+      const taken = new Set(others.map(idOf))
+      if (
+        new Set(edit.blanks.map(({ id }) => id)).size !== edit.blanks.length ||
+        edit.blanks.some(({ id }) => taken.has(id) || !isMintedId(id, draft.pageSeq))
+      ) {
+        return conflict()
+      }
+      // Each goes back before its page, for `repaginate` to keep if it is needed there. A page that went has none.
+      const back = new Map(edit.blanks.map(({ id, before }) => [before, id]))
+      const placed = others.flatMap((page): PlanPage[] => {
+        const id = back.get(idOf(page))
+        return id === undefined ? [page] : [{ id, template: 'blank', slots: [] }, page]
       })
+      return done({ ...next, plan: { ...next.plan, pages: placed } }, inverse)
     }
     case 'setTextPage': {
       const entry = edits.textPages.find((candidate) => candidate.id === edit.id)
@@ -1116,7 +1189,10 @@ export const applyBookEdit = (
     case 'ackProof': {
       const acked = edit.acked !== false
       const acks = [...draft.acks.filter((key) => key !== edit.key), ...(acked ? [edit.key] : [])]
-      return done({ ...draft, acks }, { op: 'ackProof', key: edit.key, acked: !acked })
+      return done(
+        { ...draft, acks },
+        { op: 'ackProof', key: edit.key, acked: draft.acks.includes(edit.key) },
+      )
     }
     case 'restorePhoto': {
       if (!edits.removedPhotos.includes(edit.photoId)) return invalid('photo')
@@ -1144,6 +1220,15 @@ export const applyBookEdit = (
       const at = edit.after === null ? 0 : rest.findIndex((page) => idOf(page) === edit.after) + 1
       const merged = [...rest.slice(0, at), ...edit.pages, ...rest.slice(at)]
       if (!isBookOfTheAlbum(merged, facts)) return invalid('pages')
+      // The chapters may have moved since (a guest took the last photograph of one). The draft's own are kept when they are
+      // the ones the pages open; otherwise the pages brought back were numbered for another book.
+      const opened = openedChapters(merged)
+      if (opened === null) return conflict()
+      const chapters =
+        edit.chapters !== undefined && areChaptersOf(opened, edit.chapters)
+          ? edit.chapters
+          : draft.plan.chapters
+      if (!areChaptersOf(opened, chapters)) return conflict()
       // A photograph the host removed since the operation stays removed: `repairDraft` takes it off the restored pages.
       const removedPhotos = [
         ...edits.removedPhotos.filter((id) => !edit.removed.added.includes(id)),
@@ -1151,7 +1236,7 @@ export const applyBookEdit = (
       ]
       return done({
         ...draft,
-        plan: { ...draft.plan, pages: merged },
+        plan: { ...draft.plan, chapters, pages: merged },
         edits: { ...edits, ...edit.edits, removedPhotos },
       })
     }

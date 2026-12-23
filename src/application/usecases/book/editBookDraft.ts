@@ -16,7 +16,8 @@ import {
  *
  * `book.draftConflict` (409) when the revision moved, whoever moved it, or when an operation to restore no longer fits;
  * `book.editInvalid` (400) when the operation breaks an invariant or names an id outside the event, without saying whether that
- * id exists elsewhere. The answer carries the `inverse`: undo sends it, redo sends the operation again.
+ * id exists elsewhere. The answer carries the `inverse`: undo sends it, and redo sends the `inverse` that undo was answered.
+ * Sending the operation itself again would name its new pages otherwise, and a later step may name them.
  *
  * Logged: the operation's name, the new revision, the time taken and the count of red points. Never a text, a caption, a name
  * or an id of a message.

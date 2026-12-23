@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../../lib/http'
 import { fr } from '../../../lib/i18n/fr'
 import type { Api } from '../../../lib/api/client'
-import type { AlbumBookDto, BookDraftDto, BookDraftEditDto } from '../../../lib/api/dto'
+import type { AlbumBookDto, BookDraftDto, BookDraftEditDto, BookEdit } from '../../../lib/api/dto'
 import { deferred } from '../../../testing/deferred'
 import { flushPromises } from '../../../testing/flushPromises'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
@@ -289,7 +289,14 @@ describe('BookEditor, touching a photograph', () => {
   })
 
   it('undoes and redoes from the bar, and disables both while there is nothing to do', async () => {
-    const { api, user } = open()
+    const again: BookEdit = { op: 'restore', after: 'p1' }
+    const { api, user } = open({
+      editBookDraft: vi.fn(async (_slug, at, edit): Promise<BookDraftEditDto> => ({
+        ...aBookDraft(),
+        revision: at + 1,
+        inverse: edit.op === 'removePhoto' ? { op: 'restorePhoto', photoId: 'p1' } : again,
+      })),
+    })
     const undo = await screen.findByRole('button', { name: e.undo })
     const redo = screen.getByRole('button', { name: e.redo })
     expect(undo).toBeDisabled()
@@ -304,12 +311,8 @@ describe('BookEditor, touching a photograph', () => {
     await user.click(undo)
     await waitFor(() => expect(redo).toBeEnabled())
     await user.click(redo)
-    await waitFor(() =>
-      expect(api.editBookDraft).toHaveBeenLastCalledWith(SLUG, 3, {
-        op: 'removePhoto',
-        photoId: 'p1',
-      }),
-    )
+    // What the server answered to the undo, not the host's first operation.
+    await waitFor(() => expect(api.editBookDraft).toHaveBeenLastCalledWith(SLUG, 3, again))
   })
 
   it('replaces a photograph with one of the tray, at the same place', async () => {
