@@ -27,6 +27,18 @@ export const lineSentence = (
   text: UiText,
   locale: Locale,
 ): string => {
+  const sentence = chosenSentence(item, data, facts, text, locale)
+  // Spec 54, 5.14: a line the host never touched says who settled it.
+  return item.byTemplate === true ? `${sentence} · ${text.preparation.byTemplate}` : sentence
+}
+
+const chosenSentence = (
+  item: PreparationItemDto,
+  data: PreparationDto,
+  facts: LineFacts,
+  text: UiText,
+  locale: Locale,
+): string => {
   if (item.state !== 'done') return text.preparation.why[item.key]
   const when = item.doneAt === null ? null : (formatDateTime(item.doneAt, locale) ?? item.doneAt)
   const stamp = when === null ? text.preparation.done : text.preparation.chosen.doneOn(when)
