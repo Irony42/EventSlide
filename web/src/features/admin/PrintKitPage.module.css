@@ -28,11 +28,6 @@
   row-gap: var(--space-1);
 }
 
-.title {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
 .intro {
   margin: 0;
   font-size: var(--text-sm);
@@ -238,24 +233,24 @@
 }
 
 /*
- * Laptop and tablet: the navigation is the folder tabs above the workspace (print/PrintNav), so
- * they name the page and the title stays for screen readers only; the intro goes to the right of
- * the tabs while there is room for it on one line.
+ * The navigation (print/PrintNav) names the page at every width, so the title stays for screen
+ * readers only (spec 54, 5.15): writing it again under the tabs cost the preview a line.
  */
+.title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Laptop and tablet: the intro goes to the right of the tabs while there is room for it on one line. */
 @media (min-width: 48rem) {
   .head {
     align-items: flex-end;
     flex-wrap: nowrap;
-  }
-
-  .title {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .intro {
@@ -343,24 +338,18 @@
     gap: var(--space-1);
   }
 
-  /* Two rows, always: the language, the big view and Print; then the view toggle. */
+  /* Two rows, always: the view and Print; then the language and the big view. */
   .toolEnd,
   .toolRow {
     flex: 1 1 100%;
-  }
-
-  .toolEnd {
-    flex-wrap: nowrap;
+    justify-content: space-between;
     gap: var(--space-1);
   }
 
-  /* The language at the start, the big view and Print together at the end. */
-  .toolEnd > :first-child {
-    margin-inline-end: auto;
-  }
-
+  /* The preview takes what the first screen has left under the head (spec 54, 5.15), and leaves the
+     settings a band under it once the canvas is pinned. */
   .fit {
-    block-size: clamp(9rem, 30dvh, 16rem);
+    block-size: clamp(11rem, 44dvh, 26rem);
     padding: var(--space-2);
   }
 

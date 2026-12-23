@@ -2017,7 +2017,7 @@ export const fr = {
       'Le code de la soirée a changé : le support ci-dessous est à jour. Jetez les anciens.',
     printKitClosed:
       'Cette soirée est fermée : les invités qui scannent ne peuvent plus rejoindre. Si vous la rouvrez, le même code redevient valable.',
-    printKitDraft: 'Les invités ne pourront rejoindre qu’à l’ouverture de la soirée.',
+    printKitDraft: 'Pas encore ouvert aux invités.',
     printKitArchived: 'Cet évènement est archivé : son QR code ne mène plus nulle part.',
     printKitBack: 'Retour à l’évènement',
     printKitLongLink: 'Le lien est long, le QR code sera petit. Préférez l’affiche.',

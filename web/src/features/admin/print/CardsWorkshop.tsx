@@ -5,7 +5,6 @@ import { HostEventsLink } from '../../../app/HostEventsLink'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { Icon } from '../../../design-system/components/Icon'
-import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
 import { cx } from '../../../design-system/classNames'
 import { LOCALE_NAMES, parseLocale } from '../../../lib/i18n/locale'
@@ -500,37 +499,25 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
                   {formatControls}
                 </div>
               )}
+              {/* A phone has no room for them all on one line: the view and Print, then the language and the
+                  big view, written out (spec 54, 5.15). */}
               <div className={cx(styles['toolGroup'], styles['toolEnd'])}>
-                {phone ? languageControl : <ViewToggle view={view} onView={setView} />}
-                {phone ? (
-                  showingBig ? (
-                    <IconButton
-                      ref={closeBigButton}
-                      variant="solid"
-                      aria-label={t.admin.printCloseBig}
-                      title={t.admin.printCloseBig}
-                      icon={<Icon name="close" />}
-                      onClick={() => setBig(false)}
-                    />
-                  ) : (
-                    <IconButton
-                      ref={bigButton}
-                      variant="solid"
-                      aria-label={t.admin.printSeeBig}
-                      title={t.admin.printSeeBig}
-                      icon={<Icon name="fullscreen" />}
-                      onClick={() => setBig(true)}
-                    />
-                  )
-                ) : null}
+                <ViewToggle view={view} onView={setView} />
                 <Button variant="primary" onClick={handlePrint} disabled={loading}>
                   {loading ? t.admin.printKitPrinting : t.admin.printKitPrint}
                 </Button>
               </div>
-              {/* A phone has no room for the four on one line: the view goes on a row of its own. */}
               {phone ? (
                 <div className={cx(styles['toolGroup'], styles['toolRow'])}>
-                  <ViewToggle view={view} onView={setView} />
+                  {languageControl}
+                  <Button
+                    ref={showingBig ? closeBigButton : bigButton}
+                    size="sm"
+                    icon={<Icon name={showingBig ? 'close' : 'fullscreen'} />}
+                    onClick={() => setBig(!showingBig)}
+                  >
+                    {showingBig ? t.admin.printCloseBig : t.admin.printSeeBig}
+                  </Button>
                 </div>
               ) : null}
             </div>

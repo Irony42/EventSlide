@@ -2107,7 +2107,7 @@ export const de: UiText = {
       'Der Code des Abends hat sich geändert: Das Blatt unten ist aktuell. Werfen Sie die alten weg.',
     printKitClosed:
       'Dieser Abend ist beendet: Gäste, die scannen, können nicht mehr beitreten. Wenn Sie ihn wieder öffnen, gilt derselbe Code wieder.',
-    printKitDraft: 'Gäste können erst beitreten, wenn der Abend eröffnet wird.',
+    printKitDraft: 'Für Gäste noch nicht geöffnet.',
     printKitArchived: 'Diese Veranstaltung ist archiviert: Ihr QR-Code führt nirgendwohin mehr.',
     printKitBack: 'Zurück zur Veranstaltung',
     printKitLongLink: 'Der Link ist lang, der QR-Code wird klein. Nehmen Sie lieber das Plakat.',

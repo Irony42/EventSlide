@@ -2053,7 +2053,7 @@ export const it: UiText = {
       'Il codice della serata è cambiato: il foglio qui sotto è aggiornato. Getti via i vecchi.',
     printKitClosed:
       'Questa serata è chiusa: gli ospiti che scansionano non possono più entrare. Se la riapre, lo stesso codice torna valido.',
-    printKitDraft: 'Gli ospiti potranno entrare solo all’apertura della serata.',
+    printKitDraft: 'Non ancora aperta agli ospiti.',
     printKitArchived:
       'Questo evento è archiviato: il suo codice QR non porta più da nessuna parte.',
     printKitBack: 'Torna all’evento',

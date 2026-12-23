@@ -2007,7 +2007,7 @@ export const en: UiText = {
       'The code for the evening has changed: the sheet below is up to date. Throw the old ones away.',
     printKitClosed:
       'This evening is closed: guests who scan can no longer join. If you reopen it, the same code works again.',
-    printKitDraft: 'Guests will only be able to join once the evening opens.',
+    printKitDraft: 'Not yet open to guests.',
     printKitArchived: 'This event is archived: its QR code no longer leads anywhere.',
     printKitBack: 'Back to the event',
     printKitLongLink: 'The link is long, so the QR code will be small. Prefer the poster.',

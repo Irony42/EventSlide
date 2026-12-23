@@ -860,8 +860,15 @@ describe('PrintKitPage', () => {
       expect(panel.queryByRole('combobox')).toBeNull()
       expect(panel.getByText(fr.admin.printKitLanguageHint)).toBeInTheDocument()
 
+      // Both ways through the big view are written, not left to a glyph (spec 54, 5.15).
+      expect(screen.getByRole('button', { name: fr.admin.printSeeBig })).toHaveTextContent(
+        fr.admin.printSeeBig,
+      )
       await user.click(screen.getByRole('button', { name: fr.admin.printSeeBig }))
       expect(screen.getByRole('dialog', { name: fr.admin.printKitPreview })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: fr.admin.printCloseBig })).toHaveTextContent(
+        fr.admin.printCloseBig,
+      )
       await user.keyboard('{Escape}')
       expect(screen.queryByRole('dialog')).toBeNull()
       // Focus goes back to the button that opened the big view.

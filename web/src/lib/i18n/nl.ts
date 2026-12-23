@@ -1513,7 +1513,7 @@ export const nl: UiText = {
       'De feestcode is gewijzigd: het drukwerk hieronder is bijgewerkt. Gooi de oude weg.',
     printKitClosed:
       'Dit feest is gesloten: gasten die scannen kunnen niet meer meedoen. Als je het heropent, is dezelfde code weer geldig.',
-    printKitDraft: 'Gasten kunnen pas meedoen zodra het feest opent.',
+    printKitDraft: 'Nog niet open voor gasten.',
     printKitArchived: 'Dit evenement is gearchiveerd: de QR-code leidt nergens meer heen.',
     printKitBack: 'Terug naar het evenement',
     printKitLongLink: 'De link is lang, dus de QR-code wordt klein. Kies liever de poster.',

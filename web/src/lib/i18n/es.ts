@@ -2076,7 +2076,7 @@ export const es: UiText = {
       'El código de la velada ha cambiado: la hoja de abajo está al día. Tire las anteriores.',
     printKitClosed:
       'Esta velada está cerrada: los invitados que escaneen ya no pueden unirse. Si la reabre, el mismo código vuelve a valer.',
-    printKitDraft: 'Los invitados solo podrán unirse cuando se abra la velada.',
+    printKitDraft: 'Aún cerrado a los invitados.',
     printKitArchived: 'Este evento está archivado: su código QR ya no lleva a ninguna parte.',
     printKitBack: 'Volver al evento',
     printKitLongLink: 'El enlace es largo y el código QR será pequeño. Prefiera el cartel.',

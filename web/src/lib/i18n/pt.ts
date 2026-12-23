@@ -1501,7 +1501,7 @@ export const pt: UiText = {
       'O código da festa mudou: o material abaixo está atualizado. Jogue fora os antigos.',
     printKitClosed:
       'Esta festa está encerrada: os convidados que escaneiam não conseguem mais entrar. Se você a reabrir, o mesmo código volta a valer.',
-    printKitDraft: 'Os convidados só poderão entrar quando a festa for aberta.',
+    printKitDraft: 'Ainda fechada aos convidados.',
     printKitArchived: 'Este evento está arquivado: o QR code dele não leva mais a lugar nenhum.',
     printKitBack: 'Voltar ao evento',
     printKitLongLink: 'O link é longo, o QR code ficará pequeno. Prefira o cartaz.',

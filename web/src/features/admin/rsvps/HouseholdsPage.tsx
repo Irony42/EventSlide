@@ -43,7 +43,8 @@ import styles from './HouseholdsPage.module.css'
  * The host's guest list (spec 30, lot 3), a sub-page of "Réponses": the households the host listed
  * (a name and the places kept for it, **never a contact**), each one's personal link to copy or change,
  * who has not answered, and the guided reminder that prepares a message the host sends from their own
- * applications. Optional: an event with no list works as before.
+ * applications, opened when the host asks to remind (spec 54, 5.5). Each household shows « Copier le lien »;
+ * the other acts are in its « … » menu. Optional: an event with no list works as before.
  *
  * Surface: the host, **the owner only**. Keyed by the event, so a move between two events starts afresh.
  */
