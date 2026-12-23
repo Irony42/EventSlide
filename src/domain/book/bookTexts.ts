@@ -1,4 +1,5 @@
 import { EVENT_LANGUAGES, type EventLanguage } from '../events/eventLanguage'
+import { ENDING_TEXTS, type EndingTexts } from './bookEndingTexts'
 import { GAZETTE_TEXTS, type GazetteTexts } from './bookGazetteTexts'
 import { RISO_TEXTS, type RisoTexts } from './bookRisoTexts'
 import { TYPED_TEXTS, type TypedTexts } from './bookTypedTexts'
@@ -56,10 +57,12 @@ export interface BookTexts {
   readonly riso: RisoTexts
   /** The covers and openers the host may choose (spec 49): the cahier's labels and the suffix of the giant hour. */
   readonly typed: TypedTexts
+  /** Spec 53, P8: the two last pages. */
+  readonly ending: EndingTexts
 }
 
 /** The table below, before the words of La Gazette (kept in their own file) are joined to it. */
-type BaseTexts = Omit<BookTexts, 'gazette' | 'riso' | 'typed'>
+type BaseTexts = Omit<BookTexts, 'gazette' | 'riso' | 'typed' | 'ending'>
 
 const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
   fr: {
@@ -416,6 +419,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = Object.fro
       gazette: GAZETTE_TEXTS[language],
       riso: RISO_TEXTS[language],
       typed: TYPED_TEXTS[language],
+      ending: ENDING_TEXTS[language],
     },
   ]),
 ) as Record<EventLanguage, BookTexts>
