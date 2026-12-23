@@ -11,6 +11,8 @@ import {
   type PlainAmbiance,
 } from '../../design-system/ambianceSeasons'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
+import { localInputToInstant } from '../../lib/invite/inviteTexts'
+import { browserTimeZone, eveningZone } from '../../lib/invite/timeZones'
 import { SLUG_MAX_LENGTH, SLUG_SUFFIX_WIDTH, slugify } from '../../lib/slugify'
 import { eventCreationBlocked } from '../../lib/ceilingLevels'
 import { canDuplicateEvent } from '../../lib/eventLifecycle'
@@ -26,11 +28,7 @@ import { useCreateEvent, useDuplicateEvent } from './hooks/useEventActions'
 import styles from './NewEventPage.module.css'
 import type { EventTemplateKey } from '../../lib/api/dto'
 
-/**
- * The printed start the API takes (`startsAt`, an instant in UTC) for the day the host picked: noon
- * on that day where the host is, so the same calendar day reads back in any zone near theirs. `null`
- * while the field is empty.
- */
+/** Noon of the typed day, only to judge the season of the ambiances: `null` while the field is empty. */
 const startsAtOf = (day: string): string | null => {
   if (day === '') return null
   const noon = new Date(`${day}T12:00:00`)
@@ -72,6 +70,8 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   const [typedName, setTypedName] = useState<string | null>(null)
   const [slug, setSlug] = useState('')
   const [day, setDay] = useState('')
+  const [time, setTime] = useState('')
+  const [timeProblem, setTimeProblem] = useState<string | null>(null)
   /** `null` is "Sans modèle", which is what a host who does not choose one gets. */
   const [template, setTemplate] = useState<EventTemplateKey | null>(null)
   /** The in-season ambiance picked under the templates; `null` keeps the template's own. */
@@ -100,6 +100,8 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
    */
   const awaitingSource =
     choice === undefined && requested !== null && mine.data === null && mine.error === null
+  // The venue's zone: a copy keeps its source's, a new evening takes the one the host is in.
+  const zone = source?.timeZone ? eveningZone(source.timeZone) : browserTimeZone()
   /** Either write is running: the one form stays still for both. */
   const busy = create.busy || duplicate.busy
   const name =
@@ -151,7 +153,16 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
     event.preventDefault()
     setFailure(null)
 
-    const startsAt = startsAtOf(day)
+    // Without an hour the day is sent at noon in the venue's zone, and no hour is ever shown (spec 54).
+    const start = day === '' ? null : localInputToInstant(`${day}T${time || '12:00'}`, zone)
+    if (start !== null && !start.ok) {
+      setTimeProblem(
+        start.reason === 'nonexistent'
+          ? t.guestInvite.host.nonexistentHour
+          : t.errors['guestInvite.startsAtInvalid'],
+      )
+      return
+    }
 
     // The three things only the host can say, for a new event and for a copy alike. Absent, not
     // empty: the server derives the slug from the name when the field is omitted (an empty string
@@ -159,7 +170,9 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
     const typed = {
       name: name.trim(),
       ...(ownSlug ? { slug: slugify(slug) } : {}),
-      ...(startsAt === null ? {} : { startsAt }),
+      ...(start === null
+        ? {}
+        : { startsAt: start.instant, startTimeKnown: time !== '', timeZone: zone }),
     }
 
     // A copy takes its look, language and rules from the evening it starts from: no template, season
@@ -228,10 +241,36 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   name="startsAt"
                   type="date"
                   value={day}
-                  onChange={(event) => changeDay(event.target.value)}
+                  onChange={(event) => {
+                    changeDay(event.target.value)
+                    setTimeProblem(null)
+                  }}
                 />
               )}
             </Field>
+
+            <Field
+              label={t.eveningDate.timeLabel}
+              optional
+              {...(timeProblem === null ? {} : { error: timeProblem })}
+            >
+              {(control) => (
+                <TextInput
+                  {...control}
+                  name="startTime"
+                  type="time"
+                  value={time}
+                  disabled={day === ''}
+                  onChange={(event) => {
+                    setTime(event.target.value)
+                    setTimeProblem(null)
+                  }}
+                />
+              )}
+            </Field>
+            {day !== '' && time !== '' ? (
+              <p className={styles['noSource']}>{t.eveningDate.zone(zone)}</p>
+            ) : null}
 
             {/* The hint already opens with "Facultatif", so `Field`'s own optional marker
             would say it twice in the same breath. */}

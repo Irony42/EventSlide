@@ -1734,7 +1734,8 @@ export const es: UiText = {
       title: (name: string) => `«${name}» está creado`,
       lead: 'Nada es obligatorio: puede completarlo todo desde la página del evento.',
       dateTitle: 'Fecha del evento',
-      dateHint: 'Marca cuándo salen las invitaciones y cuándo se abre y termina el evento.',
+      dateHint:
+        'La misma fecha se usa en la pantalla, la invitación y las páginas de sus invitados.',
       dateLink: 'Elegir la fecha',
       later: 'Más tarde',
       continue: 'Continuar',

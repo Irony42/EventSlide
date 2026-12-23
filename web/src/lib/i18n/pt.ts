@@ -1163,7 +1163,7 @@ export const pt: UiText = {
       title: (name: string) => `“${name}” foi criado`,
       lead: 'Nada é obrigatório: você pode completar tudo na página da festa.',
       dateTitle: 'Data da festa',
-      dateHint: 'Ela define quando saem os convites e quando a festa abre e termina.',
+      dateHint: 'A mesma data vale para o telão, o convite e as páginas dos seus convidados.',
       dateLink: 'Escolher a data',
       later: 'Mais tarde',
       continue: 'Continuar',

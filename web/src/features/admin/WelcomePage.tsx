@@ -54,8 +54,8 @@ export function WelcomePage() {
 
   const copy = t.admin.welcome
   const hasLogo = isEventLogoUrl(event.settings.brand?.logoUrl)
-  // Any date the host gave: the printed start (never sent by the create form) or the automatic opening.
-  const hasDate = event.startsAt !== null || event.scheduledOpenAt !== null
+  // The evening's date: a programmed opening is not one (spec 54).
+  const hasDate = event.startsAt !== null
 
   return (
     <div className={styles['page']}>

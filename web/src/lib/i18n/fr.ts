@@ -1625,7 +1625,7 @@ export const fr = {
       title: (name: string) => `«\u00a0${name}\u00a0» est créé`,
       lead: 'Rien n’est obligatoire : vous pourrez tout compléter depuis la page de la soirée.',
       dateTitle: 'Date de la soirée',
-      dateHint: 'Elle règle le moment des invitations, de l’ouverture et de la fin de soirée.',
+      dateHint: 'La même date sert au mur, à l’invitation et aux pages de vos invités.',
       dateLink: 'Choisir la date',
       later: 'Plus tard',
       continue: 'Continuer',

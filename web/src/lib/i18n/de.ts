@@ -1761,8 +1761,7 @@ export const de: UiText = {
       title: (name: string) => `„${name}“ ist angelegt`,
       lead: 'Nichts ist Pflicht: Sie können alles später auf der Seite der Veranstaltung ergänzen.',
       dateTitle: 'Datum der Veranstaltung',
-      dateHint:
-        'Es bestimmt, wann Einladungen verschickt werden und wann die Veranstaltung beginnt und endet.',
+      dateHint: 'Dasselbe Datum gilt für die Leinwand, die Einladung und die Seiten Ihrer Gäste.',
       dateLink: 'Datum wählen',
       later: 'Später',
       continue: 'Weiter',

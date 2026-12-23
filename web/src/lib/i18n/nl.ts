@@ -1174,7 +1174,7 @@ export const nl: UiText = {
       lead: 'Niets is verplicht: je kunt alles aanvullen vanaf de pagina van het feest.',
       dateTitle: 'Datum van het feest',
       dateHint:
-        'Hiermee bepaal je wanneer de uitnodigingen worden verstuurd en wanneer het feest begint en eindigt.',
+        'Dezelfde datum geldt voor het scherm, de uitnodiging en de pagina’s van je gasten.',
       dateLink: 'Datum kiezen',
       later: 'Later',
       continue: 'Doorgaan',
