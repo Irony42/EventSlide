@@ -273,6 +273,7 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     selectedCount: book.selectedCount,
     version: book.version,
     fromDraftRevision: book.fromDraftRevision,
+    publishedSince: state.publishedSince,
     ...(book.status === 'done' && book.byteSize !== null
       ? {
           files: {

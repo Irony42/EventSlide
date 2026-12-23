@@ -507,6 +507,33 @@ describe('getAlbumBook', () => {
   })
 })
 
+describe('getAlbumBook, what was published since the book', () => {
+  const read = async () => {
+    const result = await get()({ eventId: EVENT })
+    return result.ok ? result.value.publishedSince : null
+  }
+  const later = () =>
+    photos.seed(
+      aPhoto({ id: 'late', eventId: 'event-1', status: 'published', createdAt: atPlus(5_000) }),
+    )
+
+  it('counts only what joined the album after a finished book was frozen', async () => {
+    await seedDoneBook()
+    expect(await read()).toBe(0)
+
+    later()
+    expect(await read()).toBe(1)
+  })
+
+  it('counts nothing while no finished book exists', async () => {
+    later()
+    expect(await read()).toBe(0)
+
+    await request()
+    expect(await read()).toBe(0)
+  })
+})
+
 describe('downloadAlbumBook', () => {
   it('serves a done book, whole or by range, with its size', async () => {
     await seedDoneBook()

@@ -229,6 +229,12 @@ export interface PhotoRepository {
    */
   countPublishedPhotos(eventId: EventId): Promise<number>
 
+  /**
+   * The same photographs, only those that joined the album **after** `since`: sent after it, or approved after it.
+   * It is what a book frozen at `since` does not hold (spec 53, P4).
+   */
+  countPublishedPhotosSince(eventId: EventId, since: Date): Promise<number>
+
   /** Drives the event byte quota. */
   totalBytes(eventId: EventId): Promise<number>
 

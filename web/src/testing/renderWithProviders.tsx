@@ -1035,6 +1035,7 @@ export const aBook = (
   requestsLeftToday: 3,
   draft: null,
   fromDraftRevision: null,
+  publishedSince: 0,
   printSkipped: null,
   expiresAt: null,
   failureCode: null,

@@ -625,6 +625,18 @@ export class SqlitePhotoRepository implements PhotoRepository {
     return row?.count ?? 0
   }
 
+  async countPublishedPhotosSince(eventId: EventId, since: Date): Promise<number> {
+    const at = since.toISOString()
+    const row = this.db
+      .prepare<[string, string, string], { readonly count: number }>(
+        `SELECT COUNT(*) AS count FROM photos
+          WHERE event_id = ? AND taken_down_at IS NULL AND status = 'published' AND media_kind = 'photo'
+            AND is_test = 0 AND (created_at > ? OR reviewed_at > ?)`,
+      )
+      .get(eventId, at, at)
+    return row?.count ?? 0
+  }
+
   async countsByStatus(eventId: EventId): Promise<PhotoStatusCounts> {
     const counts: Record<PhotoStatus, number> = { ...ZERO_COUNTS }
 

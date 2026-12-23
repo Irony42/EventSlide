@@ -312,6 +312,16 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     return photo.author.kind === 'guest' && photo.author.guestId === guestId
   }
 
+  async countPublishedPhotosSince(eventId: EventId, since: Date): Promise<number> {
+    const after = (at: Date): boolean => at.getTime() > since.getTime()
+    return this.realOf(eventId).filter(
+      (photo) =>
+        photo.status === 'published' &&
+        photo.kind === 'photo' &&
+        (after(photo.createdAt) || (photo.review !== null && after(photo.review.at))),
+    ).length
+  }
+
   async countPublishedPhotos(eventId: EventId): Promise<number> {
     return this.realOf(eventId).filter(
       (photo) => photo.status === 'published' && photo.kind === 'photo',
