@@ -110,17 +110,26 @@ describe('the pages of the day', () => {
     expect(words(day.stats!)[0]).toBe('90\u00a0photos par 14\u00a0invités.')
   })
 
+  it('names on the second page the chapter that runs on from the first', () => {
+    // Four hours of one chapter, then a short one.
+    const photos = [...album(1, 80, { every: 3 }), ...album(1, 8, { from: 330, every: 1 })]
+    const day = dayOf(photos)
+    expect(words(day.contents)).toContain('page 4')
+    expect(words(day.stats!).filter((w) => w.startsWith('page '))).toHaveLength(2)
+    expect(words(day.stats!)).toContain('page 4')
+  })
+
   it('holds one thumbnail per photograph, six in a column at most, the most loved first to stay', () => {
     // Fifty in the same five minutes: one column.
     const photos = album(2, 100, { every: 0 }).map((p, i) => ({
       ...p,
-      reactions: i < 6 ? 9 : 0,
+      reactions: (i >= 20 && i < 26) || (i >= 70 && i < 76) ? 9 : 0,
     }))
     const day = dayOf(photos)
     expect(columns(day.contents)).toBe(1)
     expect(day.contents.tiles).toHaveLength(DAY_ROWS)
     expect(new Set(day.contents.tiles.map((t) => t.photoId))).toEqual(
-      new Set(photos.slice(0, 6).map((p) => p.id)),
+      new Set(photos.slice(20, 26).map((p) => p.id)),
     )
     expect(day.stats!.tiles).toHaveLength(DAY_ROWS)
   })
