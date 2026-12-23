@@ -313,7 +313,7 @@ export const de: UiText = {
     noticeEyebrow: 'Gut zu wissen',
     noticeChangedTitle: 'Diese Angaben haben sich geändert',
     noticeChangedHint:
-      'Der Veranstalter hat eine Einstellung geändert, seit Sie diese Angaben zuletzt gelesen haben.',
+      'Die Regeln haben sich seit Ihrer Zustimmung geändert, welche, können wir nicht sagen. Die Details nennen sie alle.',
     noticeAcknowledge: 'Verstanden',
     noticeSummary:
       'Kurz gesagt: Die Details nennen, wer sieht, was Sie senden, wie lange es aufbewahrt wird und wie Sie es entfernen lassen können.',
@@ -5288,9 +5288,7 @@ export const de: UiText = {
         'Die Gastgeber sehen sie dann nicht mehr. Sie können erneut antworten, solange Antworten möglich sind.',
       deleteYes: 'Ja, löschen',
       deleted: 'Ihre Antwort ist gelöscht.',
-      linkTitle: 'Ihr Link, um von einem anderen Gerät zu ändern',
-      linkHint:
-        'Bewahren Sie ihn auf, um von einem anderen Gerät zu ändern. Dieses Gerät merkt ihn sich selbst.',
+      linkTitle: 'Um von einem anderen Gerät zu ändern',
       copy: 'Kopieren',
       copied: 'Link kopiert',
       closedTitle: 'Die Antworten sind geschlossen',
@@ -5319,6 +5317,13 @@ export const de: UiText = {
       companionsLabel: 'Vornamen derer, die mit Ihnen kommen',
       companionLabel: (n: number) => `Begleitung ${n}`,
       companionPlaceholder: 'Vorname',
+      you: 'Sie',
+      personLabel: (n: number) => `Person ${n}`,
+      peopleLabel: 'Vornamen und Menüs',
+      firstNameLabel: 'Ihr Vorname',
+      householdNameHint: (name: string) => `Ohne Vorname läuft die Antwort unter „${name}“.`,
+      mealPick: 'Menü wählen',
+      myMeal: 'Ihr Menü',
       mealsLabel: 'Menüs',
       mealFor: (who: string) => `Menü für ${who}`,
       personFallback: (n: number) => `Person ${n}`,

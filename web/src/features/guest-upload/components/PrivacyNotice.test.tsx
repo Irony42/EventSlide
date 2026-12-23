@@ -55,6 +55,37 @@ describe('the privacy notice, drawn as a carton (spec 42, place c)', () => {
   })
 })
 
+describe('the privacy notice, back because the rules changed (spec 54, 5.13)', () => {
+  const changedCard = (revision: string) => (
+    <PrivacyNoticeCard
+      state={aPrivacyNoticeState({
+        acknowledgement: 'outdated',
+        notice: aPrivacyNotice({ revision }),
+      })}
+      onAcknowledge={() => undefined}
+    />
+  )
+
+  it('says the rules changed, with the detail folded and the agreement still asked', () => {
+    renderWithProviders(changedCard('a'), { api: serving() })
+
+    expect(screen.getByRole('heading', { name: fr.upload.noticeChangedTitle })).toBeVisible()
+    expect(screen.getByText(fr.upload.noticeChangedHint)).toBeVisible()
+    expect(document.querySelector('details')).not.toHaveAttribute('open')
+    expect(screen.getByRole('button', { name: fr.upload.noticeAcknowledge })).toBeVisible()
+  })
+
+  it('folds the detail again when yet another change arrives while it is being read', async () => {
+    const { rerender } = renderWithProviders(changedCard('a'), { api: serving() })
+    await openNoticeDetail()
+    expect(document.querySelector('details')).toHaveAttribute('open')
+
+    rerender(changedCard('b'))
+
+    expect(document.querySelector('details')).not.toHaveAttribute('open')
+  })
+})
+
 describe('the privacy notice, naming the operator', () => {
   it('says "Hébergé par" with the operator’s name when the notice carries one', async () => {
     renderWithProviders(card(OPERATOR), { api: serving() })

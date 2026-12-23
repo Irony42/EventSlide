@@ -61,11 +61,13 @@ describe('the privacy notice', () => {
     expect(region.getByRole('button', { name: fr.upload.noticeAcknowledge })).toBeVisible()
   })
 
-  it('opens the four answers at once when the notice is back because a setting changed', async () => {
+  it('folds the four answers when the notice is back because the rules changed (spec 54, 5.13)', async () => {
     havingJoined({}, unread)
     renderUpload(answering(aPrivacyNoticeState({ acknowledgement: 'outdated' })))
 
     const region = within(await screen.findByRole('region', { name: fr.upload.noticeChangedTitle }))
+    expect(region.getByText(fr.upload.noticeMetadataStripped)).not.toBeVisible()
+    await openNoticeDetail()
     expect(region.getByText(fr.upload.noticeMetadataStripped)).toBeVisible()
   })
 
@@ -209,6 +211,20 @@ describe('the privacy notice', () => {
     expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })
 
+  it('brings the guest to the notice that comes back while the page is open (spec 54, 5.13)', async () => {
+    const scrolled: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this)
+    }
+    havingJoined()
+    renderUpload(answering(aPrivacyNoticeState({ acknowledgement: 'outdated' })))
+
+    const region = await screen.findByRole('region', { name: fr.upload.noticeChangedTitle })
+    await waitFor(() => expect(scrolled).toContain(region))
+    expect(region).toHaveFocus()
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
   it('shows the new notice when the host changed it while the guest was reading', async () => {
     const changed = aPrivacyNoticeState({
       notice: aPrivacyNotice({ revision: 'r2', retentionDays: 7 }),
@@ -236,7 +252,7 @@ describe('the privacy notice', () => {
     expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })
 
-  it('reopens from the header once read, and gives focus back when closed', async () => {
+  it('reopens from the foot of the page once read, and gives focus back when closed', async () => {
     havingJoined()
     renderUpload(fakeApi())
     const link = screen.getByRole('button', { name: fr.upload.noticeLink })

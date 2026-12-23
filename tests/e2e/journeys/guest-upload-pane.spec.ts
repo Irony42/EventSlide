@@ -409,7 +409,7 @@ for (const ambiance of ['eventslide', 'guinguette', 'cabaret'] as const)
 
     await expectNoSidewaysScroll('empty')
 
-    // Every control of the header, in its own box and inside the screen.
+    // Every control of the header and of the foot, in its own box and inside the screen.
     const headerControls = [
       page.getByLabel(fr.app.language),
       page.getByRole('link', { name: fr.feed.link }),

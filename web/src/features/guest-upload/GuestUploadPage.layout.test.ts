@@ -49,9 +49,9 @@ describe('a guest on the narrowest phone, or with large text', () => {
     expect(declarationsOf(QUEUE_CSS, '.doneLine')).toMatch(/hyphens:\s*auto/)
   })
 
-  it('lets the header buttons wrap instead of forcing one line wider than the screen', () => {
+  it('lets the two links under the pane wrap instead of forcing one line wider than the screen', () => {
     // The ghost buttons' own rule is `white-space: nowrap`; the page's has to beat it.
-    const rule = declarationsOf(PAGE_CSS, '.header > .noticeLink')
+    const rule = declarationsOf(PAGE_CSS, '.foot > .noticeLink')
 
     expect(rule).toMatch(/white-space:\s*normal/)
     expect(rule).toMatch(/max-inline-size:\s*100%/)

@@ -522,13 +522,14 @@ export const fr = {
     noticeLink: 'Comment vos photos sont utilisées',
     noticeTitle: 'Avant votre première photo',
     /**
-     * The same card shown again, because the host changed a setting the notice states.
-     * It says *why* it is back: a notice that reappears unexplained reads as a bug, and a
-     * guest who thinks it is one stops reading it.
+     * The same card shown again, because what the notice states has changed since the guest
+     * agreed. It says that the rules changed, and that it cannot tell which (the client
+     * only knows the revision moved): a notice that reappears unexplained reads as a bug.
      */
     noticeEyebrow: 'Bon à savoir',
     noticeChangedTitle: 'Ces informations ont changé',
-    noticeChangedHint: 'L’organisateur a modifié un réglage depuis votre dernière lecture.',
+    noticeChangedHint:
+      'Les règles ont changé depuis votre accord, sans que nous puissions dire lesquelles. Le détail les donne toutes.',
     noticeAcknowledge: 'J’ai compris',
     noticeSummary:
       'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',
@@ -5936,9 +5937,7 @@ export const fr = {
         'L’organisateur ne la verra plus. Vous pourrez répondre à nouveau tant que les réponses sont ouvertes.',
       deleteYes: 'Oui, supprimer',
       deleted: 'Votre réponse est supprimée.',
-      linkTitle: 'Votre lien pour modifier depuis un autre appareil',
-      linkHint:
-        'Gardez-le pour modifier depuis un autre appareil. Celui-ci s’en souvient tout seul.',
+      linkTitle: 'Pour modifier depuis un autre appareil',
       copy: 'Copier',
       copied: 'Lien copié',
       closedTitle: 'Les réponses sont closes',
@@ -5966,6 +5965,13 @@ export const fr = {
       companionsLabel: 'Prénoms de ceux qui viennent avec vous',
       companionLabel: (n: number) => `Accompagnant ${n}`,
       companionPlaceholder: 'Prénom',
+      you: 'Vous',
+      personLabel: (n: number) => `Personne ${n}`,
+      peopleLabel: 'Prénoms et menus',
+      firstNameLabel: 'Votre prénom',
+      householdNameHint: (name: string) => `Sans prénom, la réponse est au nom de ${name}.`,
+      mealPick: 'Choisir un menu',
+      myMeal: 'Votre menu',
       mealsLabel: 'Menus',
       mealFor: (who: string) => `Menu de ${who}`,
       personFallback: (n: number) => `personne ${n}`,
