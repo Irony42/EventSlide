@@ -1,4 +1,5 @@
 import { guestbookLayoutOf, guestbookObjectOf } from '../../../../domain/book/bookGuestbook'
+import type { FolioEntry } from '../../../../domain/book/bookFolio'
 import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { DrawContext } from './context'
 import { drawEndpaper } from './endpapers'
@@ -13,6 +14,7 @@ import { drawTimeline } from './timeline'
 import { drawContactSheet } from './planche'
 import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
+import { drawFolio } from './folio'
 import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawThanks, drawTitlePage } from './textPages'
 
 // ------------------------------------------------------------- one page --
@@ -21,12 +23,19 @@ import { drawContents, drawDedication, drawEnd, drawStats, drawTextPage, drawTha
 export const drawPage = async (
   ctx: DrawContext,
   page: PlanPage,
-  options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right'; readonly leaf?: number },
+  options: {
+    readonly firstMessages: boolean
+    readonly half?: 'left' | 'right'
+    readonly leaf?: number
+    /** Spec 53, P6: the page's number in the plan and the name of its part of the book. */
+    readonly folio?: FolioEntry | undefined
+  },
 ): Promise<void> => {
   await drawPaper(ctx)
   await drawBody(ctx, page, options)
   // Spec 49, PR 5: the hour of the page's first photograph, when the host asked for it.
-  drawHourFoot(ctx, page)
+  drawHourFoot(ctx, page, options.folio?.number)
+  if (options.folio !== undefined) drawFolio(ctx, page, options.folio)
 }
 
 const drawBody = async (

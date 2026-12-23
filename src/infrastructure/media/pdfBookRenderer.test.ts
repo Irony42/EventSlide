@@ -7,6 +7,7 @@ import { resolveEndpapers } from '../../domain/book/bookEndpapers'
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { autoRetouchOf, BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
+import { chapterTitleWith } from '../../domain/book/bookHostTexts'
 import { bookNumbers, composeBook, type PlanPage } from '../../domain/book/bookPlan'
 import { planForPrint } from '../../domain/book/bookPrint'
 import { PRINT_PRESETS, printPresetOf, spineMm, SPINE_TITLE_MIN_MM } from '../../domain/book/bookPrintPresets'
@@ -562,6 +563,17 @@ describe('createPdfBookRenderer', () => {
     expect(pdf.match(/\/Subtype \/Image/g)).toHaveLength(1)
     expect(prepared.size).toBe(1)
   })
+
+  it('names the chapter at the foot of its pages, in the printer file as on screen (spec 53, P6)', async () => {
+    const input = await inputOf({ photos: album(30), options: { printVersion: true } })
+    const title = chapterTitleWith(input.plan.chapters[0]!, 'fr', undefined)
+    const times = (pdf: Buffer): number => textsOf(pdf).filter((text) => text === title).length
+
+    const { screen, interior } = await render(input, false)
+
+    expect(times(screen)).toBeGreaterThan(0)
+    expect(times(interior as Buffer)).toBe(times(screen))
+  }, 60_000)
 
   it('reads the title of the cover, accents included, back out of the file', async () => {
     const { screen } = await render(await inputOf({ photos: album(3) }), false)
