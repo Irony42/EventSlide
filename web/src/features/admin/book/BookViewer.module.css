@@ -429,3 +429,41 @@
     flex-basis: 100%;
   }
 }
+
+/* The strip gathered by chapter: each group under its name, thumbnails of 88 × 44 px. */
+.grouped {
+  gap: var(--space-4);
+}
+
+.group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+/* The name takes no more width than its thumbnails: a long chapter name ends with an ellipsis. */
+.groupName {
+  inline-size: 0;
+  min-inline-size: 100%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groupThumbs {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.grouped .thumb {
+  block-size: 2.75rem;
+  overflow: hidden;
+}
+
+.grouped .thumb[aria-current='true'] {
+  overflow: visible;
+}

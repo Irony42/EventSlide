@@ -2703,9 +2703,6 @@ export const de: UiText = {
       long: 'Lang',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} Fotos`,
-    bookLookLegend: 'Umschlag und Kapitelanfänge',
-    bookLookHint:
-      'Jeder Stil bringt seinen Umschlag und seine Kapitelanfänge mit; hier ersetzen Sie sie durch andere.',
     bookCoverKindLegend: 'Umschlagmodell',
     bookCoverKinds: {
       auto: 'Der des Stils',
@@ -6107,6 +6104,28 @@ export const de: UiText = {
   /* The photo book's own page (spec 26): the live preview beside the settings. */
   bookPage: {
     back: 'Zurück zur Veranstaltung',
+    groupTexts: 'Texte',
+    groupPrint: 'Druck',
+    groupNoTitle: 'Ohne Titel',
+    groupCoverBy: (name: string) => `Foto von ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'Vornamen',
+      shownCaptions: 'Bildunterschriften',
+      shownGuestbook: 'Gästebuch',
+      shownMissions: 'Missionen',
+      shownTimeline: 'Verlauf des Abends',
+      shownHourFooter: 'Uhrzeit am Seitenfuß',
+    },
+    groupTextsSummary: (chapters: number, captions: number) =>
+      `Keine Widmung, ${t.number(chapters)} Kapitel, ${t.number(captions)} ${captions === 1 ? 'Bildunterschrift' : 'Bildunterschriften'}`,
+    groupTextsHint: 'Widmung, Kapitelnamen und Bildunterschriften schreiben Sie Seite für Seite.',
+    groupPrintScreen: 'PDF zum Ansehen und Verschicken',
+    groupPrintBoth: (preset: string) => `PDF zum Verschicken und Druckerversion (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} Seiten, ${t.number(photos)} ${photos === 1 ? 'Foto' : 'Fotos'}`,
+    stripStart: 'Anfang',
+    stripEnd: 'Ende',
     coverLegend: 'Umschlag',
     previewLabel: 'Vorschau des Buchs',
     previewNote: 'Vorschau: Das endgültige Layout entsteht bei der Erstellung.',

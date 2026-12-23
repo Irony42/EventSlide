@@ -2593,9 +2593,6 @@ export const en: UiText = {
       long: 'Long',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} photos`,
-    bookLookLegend: 'Cover and chapter openers',
-    bookLookHint:
-      'Each style has its own cover and chapter openers; here you can replace them with others.',
     bookCoverKindLegend: 'Cover design',
     bookCoverKinds: {
       auto: 'The style’s own',
@@ -5928,6 +5925,28 @@ export const en: UiText = {
   /* The photo book's own page (spec 26): the live preview beside the settings. */
   bookPage: {
     back: 'Back to the event',
+    groupTexts: 'Texts',
+    groupPrint: 'Print',
+    groupNoTitle: 'No title',
+    groupCoverBy: (name: string) => `photo by ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'first names',
+      shownCaptions: 'captions',
+      shownGuestbook: 'guest book',
+      shownMissions: 'missions',
+      shownTimeline: 'the evening’s curve',
+      shownHourFooter: 'time at the foot of pages',
+    },
+    groupTextsSummary: (chapters: number, captions: number) =>
+      `No dedication, ${t.number(chapters)} ${chapters === 1 ? 'chapter' : 'chapters'}, ${t.number(captions)} ${captions === 1 ? 'caption' : 'captions'}`,
+    groupTextsHint: 'The dedication, chapter names and captions are written page by page.',
+    groupPrintScreen: 'PDF to read and to send',
+    groupPrintBoth: (preset: string) => `PDF to send and printer version (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} pages, ${t.number(photos)} ${photos === 1 ? 'photo' : 'photos'}`,
+    stripStart: 'Opening',
+    stripEnd: 'End',
     coverLegend: 'Cover',
     previewLabel: 'Book preview',
     previewNote: 'Preview: the final layout is made when the book is created.',

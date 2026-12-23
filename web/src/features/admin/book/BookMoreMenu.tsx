@@ -13,7 +13,7 @@ export interface BookMoreAction {
 /**
  * The « … » button of the book's bars (spec 53, P4): the rarer gestures, out of the way of the main one. A
  * disclosure of plain buttons, so the keyboard reaches them with Tab; Escape and a touch outside close it.
- * It opens upwards: it sits in a bar at the bottom.
+ * It opens upwards, over a bar at the bottom; the page's head turns it downwards.
  */
 export function BookMoreMenu({
   actions,
@@ -66,7 +66,7 @@ export function BookMoreMenu({
         <span aria-hidden="true">…</span>
       </Button>
       {open ? (
-        <span id={id} className={styles['menu']}>
+        <span id={id} className={styles['menu']} data-part="menu">
           {actions.map((action) => (
             <button
               key={action.label}

@@ -2657,9 +2657,6 @@ export const fr = {
       long: 'Longue',
     } satisfies Record<BookLength, string>,
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} photos`,
-    bookLookLegend: 'Couverture et ouvertures',
-    bookLookHint:
-      'Le style propose sa couverture et l’ouverture de ses chapitres\u00a0; ici, vous les remplacez par d’autres.',
     bookCoverKindLegend: 'Modèle de couverture',
     bookCoverKinds: {
       auto: 'Celle du style',
@@ -6757,6 +6754,28 @@ export const fr = {
   /* The photo book's own page (spec 26): the live preview beside the settings. */
   bookPage: {
     back: 'Retour à l’évènement',
+    groupTexts: 'Textes',
+    groupPrint: 'Impression',
+    groupNoTitle: 'Sans titre',
+    groupCoverBy: (name: string) => `photo de ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'prénoms',
+      shownCaptions: 'légendes',
+      shownGuestbook: 'livre d’or',
+      shownMissions: 'missions',
+      shownTimeline: 'courbe de la soirée',
+      shownHourFooter: 'heure en bas des pages',
+    },
+    groupTextsSummary: (chapters: number, captions: number) =>
+      `Pas de dédicace, ${t.number(chapters)} ${chapters > 1 ? 'chapitres' : 'chapitre'}, ${t.number(captions)} ${captions > 1 ? 'légendes' : 'légende'}`,
+    groupTextsHint: 'La dédicace, les noms des chapitres et les légendes s’écrivent page par page.',
+    groupPrintScreen: 'PDF à regarder et à envoyer',
+    groupPrintBoth: (preset: string) => `PDF à envoyer et version imprimeur (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} pages, ${t.number(photos)} ${photos > 1 ? 'photos' : 'photo'}`,
+    stripStart: 'Début',
+    stripEnd: 'Fin',
     coverLegend: 'Couverture',
     previewLabel: 'Aperçu du livre',
     previewNote: 'Aperçu\u00a0: la mise en page finale est faite à la création.',

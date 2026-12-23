@@ -2092,9 +2092,6 @@ export const nl: UiText = {
       long: 'Lang',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} foto’s`,
-    bookLookLegend: 'Omslag en hoofdstukopeningen',
-    bookLookHint:
-      'Elke stijl heeft zijn eigen omslag en hoofdstukopeningen; hier vervangt u ze door andere.',
     bookCoverKindLegend: 'Omslagmodel',
     bookCoverKinds: {
       auto: 'Die van de stijl',
@@ -5912,6 +5909,29 @@ export const nl: UiText = {
   },
   bookPage: {
     back: 'Terug naar het evenement',
+    groupTexts: 'Teksten',
+    groupPrint: 'Afdrukken',
+    groupNoTitle: 'Zonder titel',
+    groupCoverBy: (name: string) => `foto van ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'voornamen',
+      shownCaptions: 'bijschriften',
+      shownGuestbook: 'gastenboek',
+      shownMissions: 'missies',
+      shownTimeline: 'verloop van de avond',
+      shownHourFooter: 'tijd onderaan de pagina’s',
+    },
+    groupTextsSummary: (chapters: number, captions: number) =>
+      `Geen opdracht, ${t.number(chapters)} ${chapters === 1 ? 'hoofdstuk' : 'hoofdstukken'}, ${t.number(captions)} ${captions === 1 ? 'bijschrift' : 'bijschriften'}`,
+    groupTextsHint:
+      'De opdracht, de namen van de hoofdstukken en de bijschriften schrijft u pagina per pagina.',
+    groupPrintScreen: 'PDF om te bekijken en te versturen',
+    groupPrintBoth: (preset: string) => `PDF om te versturen en drukkersversie (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} pagina’s, ${t.number(photos)} ${photos === 1 ? 'foto' : 'foto’s'}`,
+    stripStart: 'Begin',
+    stripEnd: 'Einde',
     coverLegend: 'Omslag',
     previewLabel: 'Voorbeeld van het boek',
     previewNote: 'Voorbeeld: de definitieve opmaak gebeurt bij het maken.',

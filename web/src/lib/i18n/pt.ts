@@ -2079,9 +2079,6 @@ export const pt: UiText = {
       long: 'Longa',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} fotos`,
-    bookLookLegend: 'Capa e aberturas de capítulo',
-    bookLookHint:
-      'Cada estilo traz a sua capa e a abertura dos seus capítulos; aqui pode substituí-las por outras.',
     bookCoverKindLegend: 'Modelo de capa',
     bookCoverKinds: {
       auto: 'A do estilo',
@@ -5809,6 +5806,29 @@ export const pt: UiText = {
   },
   bookPage: {
     back: 'Voltar ao evento',
+    groupTexts: 'Textos',
+    groupPrint: 'Impressão',
+    groupNoTitle: 'Sem título',
+    groupCoverBy: (name: string) => `foto de ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'nomes',
+      shownCaptions: 'legendas',
+      shownGuestbook: 'livro de visitas',
+      shownMissions: 'missões',
+      shownTimeline: 'curva da noite',
+      shownHourFooter: 'hora no rodapé',
+    },
+    groupTextsSummary: (chapters: number, captions: number) =>
+      `Sem dedicatória, ${t.number(chapters)} ${chapters === 1 ? 'capítulo' : 'capítulos'}, ${t.number(captions)} ${captions === 1 ? 'legenda' : 'legendas'}`,
+    groupTextsHint:
+      'A dedicatória, os nomes dos capítulos e as legendas escrevem-se página a página.',
+    groupPrintScreen: 'PDF para ver e enviar',
+    groupPrintBoth: (preset: string) => `PDF para enviar e versão para gráfica (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} páginas, ${t.number(photos)} ${photos === 1 ? 'foto' : 'fotos'}`,
+    stripStart: 'Início',
+    stripEnd: 'Fim',
     coverLegend: 'Capa',
     previewLabel: 'Pré-visualização do fotolivro',
     previewNote: 'Pré-visualização: o layout final é feito na criação.',

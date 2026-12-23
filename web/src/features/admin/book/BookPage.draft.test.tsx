@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
 import type { AlbumBookDto } from '../../../lib/api/dto'
@@ -20,6 +20,13 @@ beforeEach(() => {
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
 })
+
+/** « Modifier page par page » is in the head's « … » menu (and in the « Textes » group). */
+const openPageByPage = async () => {
+  const more = await screen.findByRole('button', { name: fr.admin.bookMore })
+  if (more.getAttribute('aria-expanded') !== 'true') fireEvent.click(more)
+  return screen.findByRole('button', { name: fr.bookEditor.open })
+}
 
 describe('BookPage, the draft', () => {
   it('makes the draft from the settings and opens the editor on « Relire et modifier »', async () => {
@@ -42,7 +49,7 @@ describe('BookPage, the draft', () => {
       path: '/admin/events/:slug/book',
     })
 
-    const open = await screen.findByRole('button', { name: fr.bookEditor.open })
+    const open = await openPageByPage()
     await waitFor(() => expect(open).toBeEnabled())
     await user.click(open)
 
@@ -99,6 +106,6 @@ describe('BookPage, the draft', () => {
     const buttons = await screen.findAllByRole('button', { name: fr.bookEditor.revert })
     await user.click(buttons[buttons.length - 1]!)
     await waitFor(() => expect(deleteBookDraft).toHaveBeenCalledWith(SLUG))
-    expect(await screen.findByRole('button', { name: fr.bookEditor.open })).toBeVisible()
+    expect(await openPageByPage()).toBeVisible()
   })
 })

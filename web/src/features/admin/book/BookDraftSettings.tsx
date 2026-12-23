@@ -1,7 +1,12 @@
 import { useCallback, useState } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import type { BookDraftDto, BookOptionsV2, RecomposeReport } from '../../../lib/api/dto'
+import type {
+  BookDraftDto,
+  BookOptionsV2,
+  BookPreviewDto,
+  RecomposeReport,
+} from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookSettings } from './BookSettings'
 import {
@@ -65,6 +70,7 @@ export const optionsBody = (
 
 export interface BookDraftSettingsProps {
   readonly draft: BookDraftDto
+  readonly preview: BookPreviewDto | null
   readonly limits: BookLimits
   readonly busy: boolean
   readonly onRecompose: (options: BookOptionsV2, dryRun: boolean) => Promise<RecomposeResult>
@@ -123,6 +129,8 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
         choices={choices}
         limits={limits}
         fromWall={false}
+        preview={props.preview}
+        headingLevel={3}
         hideCaptions
         onChange={(patch) => setChoices((current) => ({ ...current, ...patch }))}
       />

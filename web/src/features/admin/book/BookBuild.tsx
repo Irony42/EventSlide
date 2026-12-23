@@ -94,11 +94,13 @@ export interface BookActionsProps {
   readonly busy: boolean
   /** « Refaire le livre » from the « … » menu, when the main button is the download. */
   readonly onRebuild: () => void
+  /** « Modifier page par page » from the « … » menu too. */
+  readonly onEdit: () => void
   readonly onDelete: () => void
 }
 
 /**
- * The one row that stays in reach: the main gesture (download an up-to-date book, otherwise ask for one) and
+ * The head's one main button (a pinned bar on a phone): the main gesture (download an up-to-date book, otherwise ask for one) and
  * the « … » menu with the rest.
  */
 export function BookActions({
@@ -108,6 +110,7 @@ export function BookActions({
   ready,
   busy,
   onRebuild,
+  onEdit,
   onDelete,
 }: BookActionsProps) {
   const t = useTranslations()
@@ -122,6 +125,7 @@ export function BookActions({
   else if (done) label = t.admin.bookRebuild
 
   const more: readonly BookMoreAction[] = [
+    { label: t.bookEditor.open, onSelect: onEdit, disabled: !ready || working },
     ...(current
       ? [{ label: t.admin.bookRebuild, onSelect: onRebuild, disabled: !ready || busy }]
       : []),
@@ -148,7 +152,7 @@ export function BookActions({
           {label}
         </Button>
       )}
-      {more.length === 0 ? null : <BookMoreMenu actions={more} />}
+      <BookMoreMenu actions={more} />
     </div>
   )
 }
@@ -161,7 +165,7 @@ export interface BookEditEntryProps {
   readonly onEdit: () => void
 }
 
-/** The way into the page-by-page editor, at the end of the settings. */
+/** The way into the page-by-page editor, in the « Textes » group. */
 export function BookEditEntry({ book, ready, editing, onEdit }: BookEditEntryProps) {
   const t = useTranslations()
   const asked = storedOf(book)

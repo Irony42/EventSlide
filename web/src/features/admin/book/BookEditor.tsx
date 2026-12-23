@@ -743,6 +743,7 @@ export function BookEditor({ slug, book, reloadBook }: BookEditorProps) {
             <BookDraftSettings
               key={JSON.stringify(draft.options)}
               draft={draft}
+              preview={preview}
               limits={limits}
               busy={d.saving}
               onRecompose={d.recompose}

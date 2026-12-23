@@ -1,0 +1,61 @@
+import type { BookPreviewDto } from '../../../lib/api/dto'
+import type { UiText } from '../../../lib/i18n/translations'
+import { CURVE_OFFERED_FROM, type BookChoices, type BookLimits } from './bookOptions'
+
+/** The folded line of each group of settings (spec 53, P15): what is chosen, in the words of the page. */
+export const styleSummary = (t: UiText, choices: BookChoices): string =>
+  t.bookPage.groupStyleSummary(
+    t.admin.bookStyleNames[choices.style],
+    t.admin.bookStyleHints[choices.style],
+  )
+
+export const coverSummary = (
+  t: UiText,
+  choices: BookChoices,
+  preview: BookPreviewDto | null | undefined,
+): string => {
+  const author = choices.showAuthors ? (preview?.cover.photo.author ?? null) : null
+  return [
+    choices.title.trim() === '' ? t.bookPage.groupNoTitle : choices.title,
+    choices.cover === 'auto' ? '' : t.admin.bookCoverKinds[choices.cover],
+    author === null ? '' : t.bookPage.groupCoverBy(author),
+  ]
+    .filter((part) => part !== '')
+    .join(', ')
+}
+
+export const contentSummary = (
+  t: UiText,
+  choices: BookChoices,
+  limits: BookLimits,
+  hideCaptions: boolean,
+): string => {
+  const all = choices.all && limits.photos <= limits.maxPhotos
+  const words = t.bookPage.groupContentWords
+  return [
+    all ? t.admin.bookSelectionAll(limits.photos) : t.admin.bookSelectionBest,
+    choices.showAuthors ? words.shownAuthors : '',
+    !hideCaptions && choices.showCaptions ? words.shownCaptions : '',
+    limits.messages > 0 && choices.guestbook ? words.shownGuestbook : '',
+    choices.missions ? words.shownMissions : '',
+    choices.timeline && limits.photos >= CURVE_OFFERED_FROM ? words.shownTimeline : '',
+    choices.hourFooter ? words.shownHourFooter : '',
+  ]
+    .filter((part) => part !== '')
+    .join(', ')
+}
+
+/** What the book writes: the dedication (none before a draft), the chapters and the captions the plan holds. */
+export const textsSummary = (t: UiText, preview: BookPreviewDto | null | undefined): string => {
+  if (preview === null || preview === undefined) return ''
+  const captions = preview.pages.reduce(
+    (sum, page) => sum + page.photos.filter((photo) => photo.caption !== null).length,
+    0,
+  )
+  return t.bookPage.groupTextsSummary(preview.chapters.length, captions)
+}
+
+export const printSummary = (t: UiText, choices: BookChoices, limits: BookLimits): string =>
+  limits.printOffered && choices.print
+    ? t.bookPage.groupPrintBoth(t.admin.bookPrintPresets[choices.printPreset])
+    : t.bookPage.groupPrintScreen

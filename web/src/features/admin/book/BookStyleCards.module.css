@@ -1,0 +1,78 @@
+/* As many cards per row as the column holds, never narrower than 4.5 rem: four beside the preview. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: var(--space-2);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  cursor: pointer;
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.art {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+}
+
+.card:has(.radio:checked) .art {
+  outline-color: var(--accent);
+}
+
+.card:focus-within .art {
+  box-shadow: var(--focus-ring);
+}
+
+.drawing,
+.over,
+.turned {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.photo {
+  position: absolute;
+  display: block;
+  object-fit: cover;
+}
+
+/* Riso prints its photograph in one ink over the paper. */
+.duotone {
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+}
+
+/* A style's name is never hyphenated; a long one ("Planche-contact") breaks at its own hyphen or anywhere. */
+.name {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+
+.card:has(.radio:checked) .name {
+  color: var(--accent-strong);
+  font-weight: 650;
+}

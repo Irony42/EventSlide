@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
+import { cx } from '../../../design-system/classNames'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { Notice } from '../../../design-system/components/Notice'
@@ -200,32 +201,24 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
   }
 
   const viewer = preview.preview
-  const style = viewer === null ? '' : t.admin.bookStyleNames[viewer.style]
 
   return (
-    <div className={styles['page']}>
-      <header className={styles['head']}>
-        {/* Under the event's menu the way back is the menu's. */}
-        {inside ? null : (
-          <Link to={`/admin/events/${encodeURIComponent(slug)}`} className={styles['back']}>
-            {t.bookPage.back}
-          </Link>
-        )}
-        <h1 className={styles['title']}>{t.admin.book}</h1>
-      </header>
-
-      <div className={styles['grid']}>
-        <form className={styles['settings']} onSubmit={submit} noValidate>
-          <BookState slug={slug} book={book} outdated={outdated} />
-          <div className={styles['fields']}>
-            <BookSettings
-              choices={choices}
-              limits={limits}
-              fromWall={book.status === 'none'}
-              onChange={change}
-            />
-          </div>
-          <BookEditEntry book={book} ready={ready} editing={makeDraft.busy} onEdit={openDraft} />
+    <div className={cx(styles['page'], styles['workspace'])}>
+      <form className={styles['form']} onSubmit={submit} noValidate>
+        <header className={styles['head']}>
+          {/* Under the event's menu the way back is the menu's. */}
+          {inside ? null : (
+            <Link to={`/admin/events/${encodeURIComponent(slug)}`} className={styles['back']}>
+              {t.bookPage.back}
+            </Link>
+          )}
+          <h1 className={styles['title']}>{t.admin.book}</h1>
+          <p className={styles['count']}>
+            {viewer === null ? '' : t.bookPage.counts(viewer.pageCount, viewer.photoCount)}
+            <span className={styles['busy']} role="status" aria-live="polite">
+              {preview.pending && viewer !== null ? t.bookPage.refreshing : ''}
+            </span>
+          </p>
           <div className={styles['action']}>
             <BookActions
               slug={slug}
@@ -234,78 +227,91 @@ function Workspace({ slug, event, book, reload }: WorkspaceProps) {
               ready={ready}
               busy={request.busy}
               onRebuild={make}
+              onEdit={openDraft}
               onDelete={() => setDeleting(true)}
             />
           </div>
-        </form>
+        </header>
 
-        <section
-          className={styles['preview']}
-          aria-label={t.bookPage.previewLabel}
-          aria-busy={preview.pending}
-        >
-          <div className={styles['summary']}>
-            <span className={styles['count']}>
-              {viewer === null
-                ? ''
-                : t.bookPage.summary(viewer.pageCount, viewer.photoCount, style)}
-            </span>
-            <span className={styles['busy']} role="status" aria-live="polite">
-              {preview.pending && viewer !== null ? t.bookPage.refreshing : ''}
-            </span>
-            {viewer === null ? null : (
-              <Button
-                variant="secondary"
-                size="sm"
-                className={styles['bigButton']}
-                onClick={() => setBig(true)}
-              >
-                {t.bookPage.big}
-              </Button>
-            )}
+        <div className={styles['grid']}>
+          <div className={styles['settings']}>
+            <BookState slug={slug} book={book} outdated={outdated} />
+            <BookSettings
+              choices={choices}
+              limits={limits}
+              fromWall={book.status === 'none'}
+              onChange={change}
+              preview={viewer}
+              texts={
+                <>
+                  <p className={styles['hint']}>{t.bookPage.groupTextsHint}</p>
+                  <BookEditEntry
+                    book={book}
+                    ready={ready}
+                    editing={makeDraft.busy}
+                    onEdit={openDraft}
+                  />
+                </>
+              }
+            />
           </div>
 
-          <div className={styles['stage']}>
-            {viewer !== null && !empty ? (
-              <BookViewer
-                preview={viewer}
-                face={face}
-                onFace={setFace}
-                focus={focus}
-                settled={!preview.pending}
-                strip
-              />
-            ) : (
-              <div className={styles['placeholder']}>
-                {empty ? (
-                  <p>{t.bookPage.empty}</p>
-                ) : preview.error !== null ? (
-                  <>
-                    <Notice tone="danger" variant="boxed" role="alert">
-                      {t.bookPage.failed} {preview.error}
-                    </Notice>
-                    <Button variant="secondary" onClick={preview.retry}>
-                      {t.bookPage.retry}
-                    </Button>
-                  </>
-                ) : (
-                  <p role="status">{t.bookPage.refreshing}</p>
-                )}
+          <section
+            className={styles['preview']}
+            aria-label={t.bookPage.previewLabel}
+            aria-busy={preview.pending}
+          >
+            {viewer === null ? null : (
+              <div className={styles['tools']}>
+                <Button variant="secondary" size="sm" onClick={() => setBig(true)}>
+                  {t.bookPage.big}
+                </Button>
               </div>
             )}
-          </div>
 
-          {viewer !== null && !empty && preview.error !== null ? (
-            <Notice tone="warning" variant="inline" role="alert">
-              {t.bookPage.failed}{' '}
-              <button type="button" className={styles['link']} onClick={preview.retry}>
-                {t.bookPage.retry}
-              </button>
-            </Notice>
-          ) : null}
-          <p className={styles['note']}>{t.bookPage.previewNote}</p>
-        </section>
-      </div>
+            <div className={styles['stage']}>
+              {viewer !== null && !empty ? (
+                <BookViewer
+                  preview={viewer}
+                  face={face}
+                  onFace={setFace}
+                  focus={focus}
+                  settled={!preview.pending}
+                  strip
+                  grouped
+                />
+              ) : (
+                <div className={styles['placeholder']}>
+                  {empty ? (
+                    <p>{t.bookPage.empty}</p>
+                  ) : preview.error !== null ? (
+                    <>
+                      <Notice tone="danger" variant="boxed" role="alert">
+                        {t.bookPage.failed} {preview.error}
+                      </Notice>
+                      <Button variant="secondary" onClick={preview.retry}>
+                        {t.bookPage.retry}
+                      </Button>
+                    </>
+                  ) : (
+                    <p role="status">{t.bookPage.refreshing}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {viewer !== null && !empty && preview.error !== null ? (
+              <Notice tone="warning" variant="inline" role="alert">
+                {t.bookPage.failed}{' '}
+                <button type="button" className={styles['link']} onClick={preview.retry}>
+                  {t.bookPage.retry}
+                </button>
+              </Notice>
+            ) : null}
+            <p className={styles['note']}>{t.bookPage.previewNote}</p>
+          </section>
+        </div>
+      </form>
 
       <BookBigView open={big} onClose={() => setBig(false)}>
         {viewer === null ? null : (

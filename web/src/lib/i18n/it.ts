@@ -2641,9 +2641,6 @@ export const it: UiText = {
       long: 'Lunga',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} foto`,
-    bookLookLegend: 'Copertina e aperture dei capitoli',
-    bookLookHint:
-      'Ogni stile ha la sua copertina e le sue aperture dei capitoli; qui può sostituirle con altre.',
     bookCoverKindLegend: 'Modello di copertina',
     bookCoverKinds: {
       auto: 'Quella dello stile',
@@ -6003,6 +6000,28 @@ export const it: UiText = {
   /* The photo book's own page (spec 26): the live preview beside the settings. */
   bookPage: {
     back: 'Torna all’evento',
+    groupTexts: 'Testi',
+    groupPrint: 'Stampa',
+    groupNoTitle: 'Senza titolo',
+    groupCoverBy: (name: string) => `foto di ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'nomi',
+      shownCaptions: 'didascalie',
+      shownGuestbook: 'libro degli ospiti',
+      shownMissions: 'missioni',
+      shownTimeline: 'curva della serata',
+      shownHourFooter: 'ora in fondo alle pagine',
+    },
+    groupTextsSummary: (chapters: number, captions: number) =>
+      `Nessuna dedica, ${t.number(chapters)} ${chapters === 1 ? 'capitolo' : 'capitoli'}, ${t.number(captions)} ${captions === 1 ? 'didascalia' : 'didascalie'}`,
+    groupTextsHint: 'La dedica, i nomi dei capitoli e le didascalie si scrivono pagina per pagina.',
+    groupPrintScreen: 'PDF da guardare e inviare',
+    groupPrintBoth: (preset: string) => `PDF da inviare e versione per la stampa (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} pagine, ${t.number(photos)} ${photos === 1 ? 'foto' : 'foto'}`,
+    stripStart: 'Inizio',
+    stripEnd: 'Fine',
     coverLegend: 'Copertina',
     previewLabel: 'Anteprima del libro',
     previewNote: 'Anteprima: l’impaginazione finale si fa alla creazione.',
