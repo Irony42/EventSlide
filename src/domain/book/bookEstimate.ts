@@ -34,7 +34,7 @@ export const estimatePlanPixels = (
       page.template === 'missionSheet'
         ? missionCells(page.slots.length)
         : page.template === 'missionOpen'
-          ? [missionHeadSlot()]
+          ? [missionHeadSlot(null)]
           : BOOK_TEMPLATES[page.template].slots
     for (const slot of slots.slice(0, page.slots.length)) {
       total += pixels(slot.w, slot.h, span, dpi)

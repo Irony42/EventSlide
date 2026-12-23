@@ -30,7 +30,7 @@ interface Words {
 
 const wordsOf = (ctx: DrawContext, page: PlanPage): Words => {
   const texts = MISSION_TEXTS[ctx.input.language]
-  const counts = missionCountsOf(ctx.input.plan, page.missionId, page.slots.length)
+  const counts = missionCountsOf(ctx.input.plan, page.missionId)
   return {
     kicker: texts.kicker,
     prompt: ctx.texts.missions.find((prompt) => prompt !== null) ?? null,
@@ -159,7 +159,7 @@ export const drawMissionOpen = async (ctx: DrawContext, page: PlanPage): Promise
   }
   const head = page.slots[0]
   if (head === undefined) return
-  await drawPhotoIn(ctx, head.photoId, 'grid4', missionHeadSlot(), {
+  await drawPhotoIn(ctx, head.photoId, 'grid4', missionHeadSlot(ctx.texts.headAspect ?? null), {
     caption: null,
     author: ctx.texts.authors[0] ?? null,
     mission: null,

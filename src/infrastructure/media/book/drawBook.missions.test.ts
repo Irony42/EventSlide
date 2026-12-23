@@ -38,8 +38,8 @@ describe.each(BOOK_STYLES)('the mission pages in %s', (style) => {
     const traces = pages.flatMap((page) => page.trace)
     expect(traces.some((t) => t.text === LONG)).toBe(true)
     expect(traces.every((t) => !t.overflowed && t.h <= t.boxH + 0.5)).toBe(true)
-    // « et 2 autres »: 14 answers, 12 on the sheet.
-    expect(traces.some((t) => t.text === 'et 2 autres')).toBe(true)
+    // « et 1 autre »: 14 answers, one on the opening and 12 on the sheet.
+    expect(traces.some((t) => t.text === 'et 1 autre')).toBe(true)
   })
 
   it.each(EVENT_LANGUAGES)('says its words in %s', async (language) => {

@@ -134,8 +134,65 @@ describe('the mission pages of a draft', () => {
     ).toBe('book.editInvalid')
   })
 
+  it('never show the photograph of the opening on the sheet by an exchange', () => {
+    const { draft, facts } = setup()
+    const head = openOf(draft, A).slots[0]!.photoId
+    expect(
+      refused(
+        draft,
+        { op: 'replacePhoto', page: idOf(sheetOf(draft, A)), slot: 0, photoId: head },
+        facts,
+      ),
+    ).toBe('book.editInvalid')
+  })
+
+  it('swap the two photographs when the opening takes one of the sheet, and undo it', () => {
+    const { draft, facts } = setup()
+    const head = openOf(draft, A).slots[0]!.photoId
+    const taken = sheetOf(draft, A).slots[1]!.photoId
+    const done = must(
+      draft,
+      { op: 'replacePhoto', page: idOf(openOf(draft, A)), slot: 0, photoId: taken },
+      facts,
+    )
+    expect(openOf(done.draft, A).slots[0]!.photoId).toBe(taken)
+    expect(sheetOf(done.draft, A).slots[1]!.photoId).toBe(head)
+    const undone = must(done.draft, done.inverse, facts)
+    expect(undone.draft.plan.pages).toEqual(draft.plan.pages)
+  })
+
+  it('leave a stored sheet that repeats its opening as it was', () => {
+    const { draft, facts } = setup()
+    const head = openOf(draft, A).slots[0]!
+    const old: BookDraft = {
+      ...draft,
+      plan: {
+        ...draft.plan,
+        pages: draft.plan.pages.map((p) =>
+          p === sheetOf(draft, A) ? { ...p, slots: [head, ...p.slots] } : p,
+        ),
+      },
+    }
+    expect(draftViolations(old, facts)).toEqual([])
+    expect(repairDraft(old, facts).plan.pages).toEqual(old.plan.pages)
+  })
+
+  it('keep the pair of three answers or more when the sheet alone would hold two', () => {
+    const { draft, facts } = setup()
+    const head = openOf(draft, B).slots[0]!.photoId
+    const [first] = sheetOf(draft, B).slots
+    const out = must(draft, { op: 'removePhoto', photoId: first!.photoId }, facts)
+    expect(openOf(out.draft, B).slots[0]!.photoId).toBe(head)
+    const sheet = sheetOf(out.draft, B).slots.map((slot) => slot.photoId)
+    expect(sheet).toHaveLength(3)
+    expect(sheet).toContain(head)
+    const stamps = sheet.map((id) => facts.photos.get(id)!.createdAt.getTime())
+    expect(stamps).toEqual([...stamps].sort((a, b) => a - b))
+    expect(out.draft.plan.missionChapters!.find((c) => c.missionId === B)!.answers).toBe(3)
+  })
+
   it('take an answer the sheet left out in place of one it shows', () => {
-    const photos = Array.from({ length: 14 }, (_, i) =>
+    const photos = Array.from({ length: 15 }, (_, i) =>
       makePhoto({ minute: 10 + i, missionId: A, reactions: i < 2 ? 0 : 1 }),
     )
     const input: BookInput = {
@@ -180,13 +237,15 @@ describe('the mission pages of a draft', () => {
     expect(two.draft.edits.hiddenMissions).toEqual([])
   })
 
-  it('give the opening the sheet’s best answer when its own photograph leaves', () => {
+  it('give the opening the sheet’s best answer when its own photograph leaves, and take it off the sheet', () => {
     const { draft, facts } = setup()
     const head = openOf(draft, A).slots[0]!.photoId
     const out = must(draft, { op: 'removePhoto', photoId: head }, facts)
     const next = openOf(out.draft, A).slots[0]!.photoId
     expect(next).not.toBe(head)
-    expect(sheetOf(out.draft, A).slots.map((slot) => slot.photoId)).toContain(next)
+    expect(sheetOf(draft, A).slots.map((slot) => slot.photoId)).toContain(next)
+    expect(sheetOf(out.draft, A).slots).toHaveLength(3)
+    expect(sheetOf(out.draft, A).slots.map((slot) => slot.photoId)).not.toContain(next)
   })
 
   it('count the answers the sheet does not show, and none the host took out', () => {
