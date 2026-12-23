@@ -121,6 +121,23 @@ describe('the guest invitation, through the real container', () => {
     })
   })
 
+  it('traces a date moved on an invitation that is on, so the changed mail can tell (spec 54)', async () => {
+    const { db, agent, csrf } = await boot()
+    const patch = (date: object) =>
+      agent.patch(`/api/events/${SLUG}/date`).set(CSRF_HEADER, csrf()).send(date).expect(200)
+    await patch(DATE)
+    await agent.put(BASE).set(CSRF_HEADER, csrf()).send(PARTY).expect(200)
+    await agent.post(`${BASE}/enable`).set(CSRF_HEADER, csrf()).send({}).expect(200)
+
+    await patch({ ...DATE, startsAt: '2026-12-20T18:00:00Z' })
+
+    const row = db
+      .prepare('SELECT mailed_details, details_changed_at FROM guest_invites')
+      .get() as { mailed_details: string; details_changed_at: string | null }
+    expect(row.details_changed_at).not.toBeNull()
+    expect(row.mailed_details).toContain('2026-12-13')
+  })
+
   it('writes the four acts to the audit log with no content in them', async () => {
     const { db, agent, csrf } = await boot()
     await agent.patch(`/api/events/${SLUG}/date`).set(CSRF_HEADER, csrf()).send(DATE)

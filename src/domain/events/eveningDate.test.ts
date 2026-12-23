@@ -8,6 +8,7 @@ import {
   sameEveningDate,
   type EveningDate,
   type RawEveningDate,
+  noonOfLocalDay,
 } from './eveningDate'
 
 const START = '2026-12-13T18:00:00Z'
@@ -195,5 +196,14 @@ describe('eveningDateEchoed (a tab older than spec 54)', () => {
     { timeZone: 'Europe/London' },
   ])('refuses %o', (sent) => {
     expect(eveningDateEchoed(current, sent)).toBe(false)
+  })
+})
+
+describe('noonOfLocalDay, on a day the clocks change (spec 54)', () => {
+  it.each([
+    ['spring forward', '2027-03-28T08:00:00.000Z', '2027-03-28T10:00:00.000Z'],
+    ['fall back', '2026-10-25T08:00:00.000Z', '2026-10-25T11:00:00.000Z'],
+  ])('keeps noon on the wall clock: %s', (_name, at, noon) => {
+    expect(noonOfLocalDay(new Date(at), 'Europe/Paris').toISOString()).toBe(noon)
   })
 })

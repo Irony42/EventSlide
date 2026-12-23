@@ -62,6 +62,19 @@ describe('getEventDateNotice (spec 54)', () => {
     expect(await notice()).toEqual(nobody('capReached'))
   })
 
+  it('finishes a round already half sent, whatever the count', async () => {
+    await ready()
+    const change = await scene.invites.findChangeState(WEDDING)
+    if (change === null) throw new Error('no state')
+    scene.invites.findChangeState = async () => ({
+      ...change,
+      changeMailsSent: 3,
+      changeRoundAt: new Date('2026-12-01T09:00:00Z'),
+    })
+
+    expect(await notice()).toEqual({ willMail: 1, reason: null })
+  })
+
   it('is the host’s, not a moderator’s', async () => {
     expect(await notice(MODERATOR)).toBe('auth.forbidden')
   })

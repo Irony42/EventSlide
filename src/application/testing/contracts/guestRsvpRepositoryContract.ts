@@ -1006,6 +1006,23 @@ export const guestRsvpRepositoryContract = (
         expect(await repo.deleteExpired(day(saved, 60))).toBe(1)
       })
 
+      it('counts the last save of the date for the warning and for the notes too', async () => {
+        const starts = new Date('2026-06-13T18:00:00.000Z')
+        const saved = new Date('2026-12-01T09:00:00.000Z')
+        await add({ id: 'rsvp-1', answer: 'no' })
+        await repo.claimAbsentNote(WEDDING, asGuestRsvpId('rsvp-1'), 'guest-note')
+        await subject.setEventDates(WEDDING, {
+          closedAt: null,
+          startsAt: starts,
+          dateSavedAt: saved,
+        })
+
+        expect(await repo.eventsWithExpiredNotes(day(saved, 60, -1))).toEqual([])
+        expect(await repo.eventsWithExpiredNotes(day(saved, 60))).toEqual([WEDDING])
+        expect(await repo.eventsWithRepliesExpiringBefore(day(saved, 60, -1))).toEqual([])
+        expect(await repo.eventsWithRepliesExpiringBefore(day(saved, 60))).toEqual([WEDDING])
+      })
+
       it('erases at the earlier of the two dates', async () => {
         const starts = new Date('2026-12-13T18:00:00.000Z')
         await add({ id: 'rsvp-1' })

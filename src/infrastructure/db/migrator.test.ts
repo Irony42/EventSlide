@@ -6538,7 +6538,20 @@ describe('migration 062: one date per evening', () => {
     closeDatabase(db)
   })
 
-  it('counts the sixty days from the upgrade only where an invitation inherits a date', () => {
+  it('leaves alone the trace of an invitation whose hour is known, differing or with an end', () => {
+    const differs = trace(EVENING, '2026-09-13T14:30')
+    const ended = trace(NOON, '2026-09-12T08:00')
+    const db = upgraded([
+      { id: 'differs', startsAt: NOON, invite: { startsAt: EVENING, mailed: differs } },
+      { id: 'ended', startsAt: NOON, invite: { startsAt: NOON, endsAt: EVENING, mailed: ended } },
+    ])
+
+    expect(traceOf(db, 'differs')).toEqual({ mailed_details: differs, details_changed_at: null })
+    expect(traceOf(db, 'ended')).toEqual({ mailed_details: ended, details_changed_at: null })
+    closeDatabase(db)
+  })
+
+  it('counts the sixty days from the upgrade wherever no invitation had dated the event', () => {
     const before = Date.now()
     const db = upgraded([
       { id: 'inherits', startsAt: NOON, invite: { startsAt: null } },
@@ -6549,10 +6562,12 @@ describe('migration 062: one date per evening', () => {
     const saved = (dateOf(db, 'inherits') as { date_saved_at: string }).date_saved_at
     expect(saved).toBe(new Date(saved).toISOString())
     expect(Math.abs(Date.parse(saved) - before)).toBeLessThan(60_000)
-    for (const id of ['no-invite', 'undated']) {
-      expect(dateOf(db, id), id).toMatchObject({ date_saved_at: null, start_time_known: 0 })
-    }
-    expect(dateOf(db, 'no-invite')).toMatchObject({ starts_at: NOON, time_zone: null })
+    expect(dateOf(db, 'no-invite')).toMatchObject({
+      starts_at: NOON,
+      time_zone: null,
+      date_saved_at: expect.any(String),
+    })
+    expect(dateOf(db, 'undated')).toMatchObject({ date_saved_at: null, start_time_known: 0 })
     closeDatabase(db)
   })
 

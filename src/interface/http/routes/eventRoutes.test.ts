@@ -1341,6 +1341,7 @@ describe('the host event routes', () => {
       const response = await agent.post('/api/events').send({
         name: 'Un mariage en juin',
         startsAt: '2026-06-20T19:00:00.000Z',
+        startTimeKnown: true,
         quotaBytes: 1_500_000_000,
       })
 
@@ -1586,6 +1587,7 @@ describe('the host event routes', () => {
       const response = await duplicate(agent, {
         name: 'La suite',
         startsAt: '2027-06-20T19:00:00.000Z',
+        startTimeKnown: true,
       })
 
       expect(response.status).toBe(201)

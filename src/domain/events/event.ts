@@ -233,7 +233,9 @@ export class Event {
         startTimeKnown: input.startsAt !== null && (input.startTimeKnown ?? false),
         timeZone: input.startsAt === null ? null : (input.timeZone ?? DEFAULT_NOTICE_TIME_ZONE),
         endsAt: null,
-        dateSavedAt: null,
+        // A date given at creation counts as saved now (spec 54): a mistyped year erases no reply or
+        // household for sixty days.
+        dateSavedAt: input.startsAt === null ? null : now,
         clientId: input.clientId,
         closedAt: null,
         openedAt: null,

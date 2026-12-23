@@ -62,7 +62,7 @@ export interface WallResponse {
     readonly name: string
     /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
     readonly startsAt?: string
-    /** The zone the day of `startsAt` is read in (spec 54); present with it. */
+    /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
     readonly timeZone?: string
   }
   /**

@@ -161,6 +161,9 @@ const buildWorld = (): World => {
       joinCode: 'H7K2QM',
       name: 'Léa fête ses 40 ans',
       startsAt: new Date('2026-12-13T18:00:00Z'),
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+      endsAt: new Date('2026-12-14T01:00:00Z'),
       settings: { wallLanguage: 'de' },
     }),
     anEvent({ id: GALA, ownerId: GALA_OWNER, slug: 'gala-annuel', joinCode: 'Z3N9PT' }),
@@ -177,6 +180,9 @@ const buildWorld = (): World => {
       slug: 'termine',
       joinCode: 'C5M8QR',
       status: 'closed',
+      startsAt: new Date('2026-12-13T18:00:00Z'),
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
     }),
   )
   memberships.seed(
@@ -199,11 +205,15 @@ const signedIn = async (world: World, who: Who): Promise<Agent> => {
   return agent
 }
 
-const PARTY = {
-  title: 'Léa fête ses 40 ans',
+/** The date the wedding's event holds: the invitation reads it (spec 54). */
+const DATE = {
   startsAt: '2026-12-13T18:00:00Z',
   endsAt: '2026-12-14T01:00:00Z',
   timeZone: 'Europe/Paris',
+}
+
+const PARTY = {
+  title: 'Léa fête ses 40 ans',
   venueName: 'Salle des fêtes de Plouër',
   address: '1 rue de la Gare\n22100 Plouër',
   message: 'Venez comme vous êtes.',
@@ -227,9 +237,10 @@ describe('GET /api/events/:eventSlug/guest-invite', () => {
         enabled: false,
         url: null,
         title: null,
-        startsAt: null,
-        endsAt: null,
-        timeZone: null,
+        startsAt: '2026-12-13T18:00:00.000Z',
+        startTimeKnown: true,
+        endsAt: '2026-12-14T01:00:00.000Z',
+        timeZone: 'Europe/Paris',
         venueName: null,
         address: null,
         message: null,
@@ -255,7 +266,9 @@ describe('GET /api/events/:eventSlug/guest-invite', () => {
       enabled: false,
       ...PARTY,
       startsAt: '2026-12-13T18:00:00.000Z',
+      startTimeKnown: true,
       endsAt: '2026-12-14T01:00:00.000Z',
+      timeZone: 'Europe/Paris',
     })
     const stored = await world.invites.findByEvent(WEDDING)
     expect(response.body.guestInvite.url).toBe(`${PUBLIC_URL}/i/${stored?.token.value}`)
@@ -351,18 +364,6 @@ describe('PUT /api/events/:eventSlug/guest-invite', () => {
       'guestInvite.practicalInfoInvalid',
     ],
     ['a title of 81 characters', { title: 'x'.repeat(81) }, 'guestInvite.titleTooLong'],
-    [
-      'an end before the start',
-      { ...PARTY, endsAt: '2026-12-13T17:00:00Z' },
-      'guestInvite.endBeforeStart',
-    ],
-    ['a zone nobody knows', { ...PARTY, timeZone: 'Mars/Olympus' }, 'guestInvite.badTimeZone'],
-    ['a start with no zone', { startsAt: '2026-12-13T18:00:00Z' }, 'guestInvite.timeZoneRequired'],
-    [
-      'a bare local start',
-      { startsAt: '2026-12-13T19:00', timeZone: 'UTC' },
-      'guestInvite.startsAtInvalid',
-    ],
     ['a word of 501 characters', { message: 'x'.repeat(501) }, 'guestInvite.messageTooLong'],
     ['an address of three lines', { address: 'a\nb\nc' }, 'guestInvite.addressTooManyLines'],
     ['a language we do not speak', { language: 'pl' }, 'guestInvite.languageInvalid'],
@@ -371,6 +372,32 @@ describe('PUT /api/events/:eventSlug/guest-invite', () => {
 
     expect(response.status).toBe(400)
     expect(response.body.error.code).toBe(code)
+    expect(await world.invites.findByEvent(WEDDING)).toBeNull()
+  })
+
+  it('ignores the date a tab older than spec 54 echoes back, and writes the rest', async () => {
+    const response = await (await signedIn(world, 'owner')).put(BASE).send({ ...PARTY, ...DATE })
+
+    expect(response.status).toBe(200)
+    expect(response.body.guestInvite.venueName).toBe(PARTY.venueName)
+  })
+
+  it.each([
+    ['another start', { startsAt: '2026-12-14T18:00:00Z' }],
+    ['another end', { endsAt: '2026-12-14T02:00:00Z' }],
+    ['another zone', { timeZone: 'UTC' }],
+    ['a start nobody can read', { startsAt: '2026-12-13T19:00' }],
+  ])('answers 409 guestInvite.dateBelongsToEvent for %s, and writes nothing', async (_n, date) => {
+    const response = await (
+      await signedIn(world, 'owner')
+    )
+      .put(BASE)
+      .send({ ...PARTY, ...DATE, ...date })
+
+    expect([response.status, response.body.error.code]).toEqual([
+      409,
+      'guestInvite.dateBelongsToEvent',
+    ])
     expect(await world.invites.findByEvent(WEDDING)).toBeNull()
   })
 
@@ -451,10 +478,11 @@ describe('POST /api/events/:eventSlug/guest-invite/{enable,disable,rotate}', () 
   })
 
   it('refuses to switch on an invitation with no date: 400 guestInvite.needsDate', async () => {
-    const agent = await signedIn(world, 'owner')
-    await agent.put(BASE).send({ title: 'Fête' })
+    const agent = await signedIn(world, 'gala-owner')
+    const gala = '/api/events/gala-annuel/guest-invite'
+    await agent.put(gala).send({ title: 'Fête' })
 
-    const response = await agent.post(`${BASE}/enable`).send({})
+    const response = await agent.post(`${gala}/enable`).send({})
 
     expect(response.status).toBe(400)
     expect(response.body.error.code).toBe('guestInvite.needsDate')

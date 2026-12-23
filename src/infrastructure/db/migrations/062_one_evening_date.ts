@@ -11,8 +11,8 @@ import type { Migration } from '../migrator'
  *    moved. Only when the trace is that of the current date.
  * 3. Where the invitation has a start (and its zone), **it wins**: it is what the guests were told, and the only
  *    date the host could correct.
- * 4. An invitation that had no date now reads its event's: its replies and households are kept 60 days from the
- *    upgrade at least (`date_saved_at`).
+ * 4. A dated event whose invitation gave no date (or that has none) now rules that date: its replies and
+ *    households are kept 60 days from the upgrade at least (`date_saved_at`).
  * 5. The invitation's three date columns and their index go; an index on `events.starts_at` replaces it.
  *
  * **It writes no `details_changed_at`: the upgrade alone mails no guest.** Columns are dropped: going back is
@@ -50,7 +50,8 @@ export const migration062: Migration = {
       UPDATE events
          SET date_saved_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE starts_at IS NOT NULL
-         AND id IN (SELECT event_id FROM guest_invites WHERE starts_at IS NULL OR time_zone IS NULL);
+         AND id NOT IN (SELECT event_id FROM guest_invites
+                         WHERE starts_at IS NOT NULL AND time_zone IS NOT NULL);
 
       DROP INDEX IF EXISTS idx_guest_invites_starts_at;
       ALTER TABLE guest_invites DROP COLUMN starts_at;

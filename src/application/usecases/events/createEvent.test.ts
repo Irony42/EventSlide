@@ -607,6 +607,16 @@ describe('createEvent', () => {
     })
   })
 
+  it('counts a date given at creation as saved then, so a mistyped year erases nothing at once', async () => {
+    const past = new Date('2025-06-20T16:00:00Z')
+
+    const dated = unwrap(await createEvent({ ownerId: OWNER, name: 'Daté', startsAt: past }))
+    const undated = unwrap(await createEvent({ ownerId: OWNER, name: 'Sans date' }))
+
+    expect(dated.dateSavedAt).toEqual(dated.createdAt)
+    expect(undated.dateSavedAt).toBeNull()
+  })
+
   it('leaves the start time unset when the host has not scheduled one', async () => {
     const result = await createEvent({ ownerId: OWNER, name: 'Camille & Sacha' })
 

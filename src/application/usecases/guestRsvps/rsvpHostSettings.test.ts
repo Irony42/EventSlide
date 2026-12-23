@@ -89,6 +89,23 @@ describe('replies settings (spec 30)', () => {
       expect(after.ok && after.value.erasedAt?.toISOString()).toBe('2027-02-11T18:00:00.000Z')
     })
 
+    it('counts the sixty days from the last save of a date that is past', async () => {
+      await scene.move({ startsAt: '2026-06-13T18:00:00Z' })
+      await scene.hostAdd({
+        eventId: WEDDING,
+        actorId: OWNER,
+        name: 'Léa',
+        answer: 'yes',
+        adults: 1,
+      })
+
+      const view = await scene.getForm({ eventId: WEDDING, actorId: OWNER })
+
+      expect(view.ok && view.value.erasedAt?.getTime()).toBe(
+        scene.clock.now().getTime() + 60 * 86_400_000,
+      )
+    })
+
     it('names no date of erasure while no clock runs: an undated invitation, an event never closed', async () => {
       const undated = await rsvpScene({ invited: false })
       undated.events.seed(

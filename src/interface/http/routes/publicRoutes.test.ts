@@ -2143,6 +2143,7 @@ describe('the printed start on the public surfaces (spec 42)', () => {
       slug: 'mariage',
       name: 'Camille & Sacha',
       startsAt: '2026-12-12T18:30:00.000Z',
+      timeZone: 'Europe/Paris',
     })
     expect(unset.body.event).toEqual({ slug: 'mariage', name: 'Camille & Sacha' })
   })

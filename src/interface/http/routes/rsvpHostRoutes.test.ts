@@ -246,6 +246,9 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
       slug: SLUG,
       joinCode: 'H7K2QM',
       name: 'Léa fête ses 40 ans',
+      startsAt: new Date('2026-12-13T18:00:00Z'),
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
     }),
     anEvent({ id: GALA, ownerId: GALA_OWNER, slug: 'gala-annuel', joinCode: 'Z3N9PT' }),
     anEvent({
@@ -279,8 +282,6 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
     eventId: WEDDING,
     actorId: asUserId(OWNER),
     title: 'Fête',
-    startsAt: '2026-12-13T18:00:00Z',
-    timeZone: 'Europe/Paris',
   })
   if (!saved.ok) throw new Error('the world could not save its invitation')
   const enabled = await makeEnableGuestInvite({
