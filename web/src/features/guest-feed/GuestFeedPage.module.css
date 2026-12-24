@@ -214,6 +214,6 @@
 /* Under the empty state’s own sentence, in its voice (spec 55, 4.6). */
 .albumHint {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: var(--text-sm);
 }

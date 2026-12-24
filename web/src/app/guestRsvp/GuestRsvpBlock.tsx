@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { AbsentNote } from './AbsentNote'
+import { cx } from '../../design-system/classNames'
 import { Button } from '../../design-system/components/Button'
 import { Icon, type IconName } from '../../design-system/components/Icon'
 import { Notice } from '../../design-system/components/Notice'
@@ -621,12 +622,8 @@ export function GuestRsvpBlock({
               placeholder={household === null ? t.namePlaceholder : t.companionPlaceholder}
               aria-invalid={faulty === 'name' ? true : undefined}
               aria-describedby={
-                [
-                  household === null ? null : householdHintId,
-                  faulty === 'name' ? fieldErrorId : null,
-                ]
-                  .filter((id) => id !== null)
-                  .join(' ') || undefined
+                cx(household !== null && householdHintId, faulty === 'name' && fieldErrorId) ||
+                undefined
               }
               value={draft.name}
               onChange={(event) => set({ name: event.target.value })}
