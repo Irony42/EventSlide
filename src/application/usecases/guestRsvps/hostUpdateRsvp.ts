@@ -129,6 +129,9 @@ export const makeHostUpdateRsvp =
     const momentsOptional = !form.moments.some((moment) => held.details.moments.includes(moment.id))
     const judged = parseRsvpInput(form, keepsWaitlist ? { ...raw, answer: 'yes' } : raw, {
       momentsOptional,
+      // The household's own name, and the name the reply already holds: a household since renamed or
+      // deleted must not stop the host from correcting the rest.
+      householdName: raw.name === held.name ? held.name : (household?.name ?? null),
     })
     if (!judged.ok) return judged
     const reply = keepingWhatIsNotAsked(form, held, judged.value)

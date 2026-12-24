@@ -41,6 +41,25 @@ describe('parseRsvpInput: the name', () => {
   })
 })
 
+describe('parseRsvpInput: the household’s own name', () => {
+  const householdName = `Famille ${'M'.repeat(72)}`
+  const named = (name: string, own: string | null = householdName) =>
+    parseRsvpInput(DEFAULT_RSVP_FORM, { ...yes, name }, { householdName: own })
+
+  it('accepts it whole, up to a household’s 80 characters', () => {
+    const result = named(householdName)
+
+    expect(householdName).toHaveLength(80)
+    expect(result.ok && result.value.name).toBe(householdName)
+  })
+
+  it('still refuses every other name over 60, and a longer one than a household may hold', () => {
+    expect(code(named('x'.repeat(61)))).toBe('rsvp.nameTooLong')
+    expect(code(named(`${householdName}x`, `${householdName}x`))).toBe('rsvp.nameTooLong')
+    expect(code(named(householdName, null))).toBe('rsvp.nameTooLong')
+  })
+})
+
 describe('parseRsvpInput: the answer', () => {
   it('accepts yes, maybe and no', () => {
     for (const answer of ['yes', 'maybe', 'no']) {

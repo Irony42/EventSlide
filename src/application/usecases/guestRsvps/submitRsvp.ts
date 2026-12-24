@@ -135,7 +135,7 @@ export const makeSubmitRsvp =
     // trap by a status code. The window, the form, then the two ceilings.
     const writable = requireWritable(await stateOfOpened(opened.value, deps.rsvps, now))
     if (!writable.ok) return writable
-    const judged = parseRsvpInput(form, raw)
+    const judged = parseRsvpInput(form, raw, { householdName: kept?.name ?? null })
     if (!judged.ok) return judged
     // A household has one reply: when it already answered, this is a change of that reply, which
     // keeps what the form no longer asks (as a guest's own change does).
