@@ -12,6 +12,9 @@ import type { PhotoStatus } from '../photos/photoStatus'
  */
 export const isHighlightable = (status: PhotoStatus): boolean => status === 'published'
 
+/** How many favourites the best-of page shows at once: the count and the ZIP hold them all. */
+export const FAVOURITES_SHOWN = 24
+
 /** The most the host may ask to pre-select at once. */
 export const MAX_PRESELECT_LIMIT = 120
 

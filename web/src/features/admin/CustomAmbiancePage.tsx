@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
 import { useSharedReplace } from '../../app/eventChrome'
@@ -19,6 +19,7 @@ import { VenuePhotoField } from './components/VenuePhotoField'
 import { draftIdentity, draftTheme, HUE_MAX, HUE_MIN, initialCustom } from './customAmbianceDraft'
 import { canManageEvent, isMutable } from '../../lib/eventLifecycle'
 import { useSaveSettings } from './hooks/useEventActions'
+import { useLeaveWarning } from './hooks/useLeaveWarning'
 import { useEvent } from './hooks/useEventData'
 import { toSettingsPatch } from './settingsPayload'
 import styles from './CustomAmbiancePage.module.css'
@@ -36,7 +37,9 @@ interface Draft {
  * Surface: **the host's laptop**, before the event. It serves the guest's phone and the room,
  * which are what the previews draw.
  *
- * Nothing is stored until Enregistrer, which is the existing `PATCH /settings`. A draft the
+ * Nothing is stored until Enregistrer, which is the existing `PATCH /settings`. Since the previews
+ * change at once, a draft that differs from what is stored keeps Enregistrer at the foot of the
+ * screen and leaving the page asks first (spec 55, 3.7). A draft the
  * server refuses is **shown refused, not corrected**: the sliders keep the host's angle, the
  * previews keep wearing it, and the sentence beside the button says why it was not saved. The
  * page itself keeps wearing the event's *saved* look (the breadcrumb's marker), because the
@@ -55,6 +58,7 @@ export function CustomAmbiancePage() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [syncedFrom, setSyncedFrom] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const formId = useId()
 
   // Reset when the server's answer genuinely changed, adjusted during render as the settings
   // page does; a refetch with the same values keeps what the host is moving.
@@ -65,6 +69,33 @@ export function CustomAmbiancePage() {
       accentHue: event.settings.theme.accentHue,
     })
   }
+
+  // Told apart from what the page started from, not from what was touched: moved back, it is clean.
+  const dirty =
+    event !== null &&
+    draft !== null &&
+    draftIdentity(draftTheme(event.settings.theme, draft.custom, draft.accentHue)) !==
+      draftIdentity(
+        draftTheme(
+          event.settings.theme,
+          initialCustom(event.settings.theme),
+          event.settings.theme.accentHue,
+        ),
+      )
+  useLeaveWarning(dirty, t.admin.customLeaveWarning)
+
+  // The stuck bar grows with a refusal, by as much as its sentence wraps: what the keyboard brings into
+  // view keeps the room the bar really takes (`CustomAmbiancePage.module.css`).
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const page = bar?.parentElement
+    if (!bar || !page || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(() =>
+      page.style.setProperty('--save-bar-height', `${bar.offsetHeight}px`),
+    )
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [bar])
 
   if (event === null || draft === null) {
     if (loading) return <Pending label={t.admin.eventLoading} />
@@ -94,6 +125,14 @@ export function CustomAmbiancePage() {
     setDraft({ ...draft, custom: { ...draft.custom, ...patch } })
   }
 
+  // A dirty page holds a spare history entry for the Back button (`useLeaveWarning`): replaced,
+  // not stacked on.
+  const leave = () => navigate(appearancePath, { replace: dirty })
+  const cancel = () => {
+    if (dirty && !window.confirm(t.admin.customLeaveWarning)) return
+    leave()
+  }
+
   const handleSubmit = (submitEvent: FormEvent<HTMLFormElement>) => {
     submitEvent.preventDefault()
     if (readOnly || save.busy) return
@@ -106,7 +145,7 @@ export function CustomAmbiancePage() {
       }
       replace(result.value)
       toast.show(t.admin.customSaved, { tone: 'success' })
-      navigate(appearancePath)
+      leave()
     })
   }
 
@@ -132,7 +171,7 @@ export function CustomAmbiancePage() {
       ) : null}
 
       <div className={styles['layout']}>
-        <form className={styles['controls']} onSubmit={handleSubmit} noValidate>
+        <form id={formId} className={styles['controls']} onSubmit={handleSubmit} noValidate>
           <fieldset className={styles['group']}>
             <legend className={styles['legend']}>{t.admin.customGround}</legend>
             {THEME_GROUNDS.map((ground) => (
@@ -231,21 +270,6 @@ export function CustomAmbiancePage() {
             disabled={readOnly}
             onChanged={replace}
           />
-
-          {failure === null ? null : (
-            <Notice tone="danger" role="alert" variant="boxed">
-              {failure} {t.admin.customKept}
-            </Notice>
-          )}
-
-          <div className={styles['actions']}>
-            <Button type="submit" variant="primary" loading={save.busy} disabled={readOnly}>
-              {t.app.save}
-            </Button>
-            <Button variant="ghost" onClick={() => navigate(appearancePath)}>
-              {t.app.cancel}
-            </Button>
-          </div>
         </form>
 
         <section className={styles['preview']} aria-labelledby="custom-preview-title">
@@ -261,6 +285,28 @@ export function CustomAmbiancePage() {
             join={{ code: event.joinCode, url: event.joinUrl }}
           />
         </section>
+      </div>
+
+      {/* Outside the form and after the previews, so it can stay at the foot of the screen for the
+          whole page. The refusal travels with it: it is the answer to that button. */}
+      <div ref={setBar} className={styles['actions']} data-dirty={dirty || undefined}>
+        {failure === null ? null : (
+          <Notice tone="danger" role="alert" variant="boxed" className={styles['refusal']}>
+            {failure} {t.admin.customKept}
+          </Notice>
+        )}
+        <Button
+          type="submit"
+          form={formId}
+          variant="primary"
+          loading={save.busy}
+          disabled={readOnly}
+        >
+          {t.app.save}
+        </Button>
+        <Button variant="ghost" onClick={cancel}>
+          {t.app.cancel}
+        </Button>
       </div>
     </div>
   )

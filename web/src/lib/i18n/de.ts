@@ -1952,6 +1952,7 @@ export const de: UiText = {
       `Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; automatische Löschung ${retention}, das Maximum Ihres Bereichs.`,
     templateRetentionCapNote: 'das Maximum Ihres Bereichs',
     templateChanges: 'Diese Vorlage stellt ein:',
+    moreOptions: 'Weitere Optionen',
     templatePreviewSample: 'Ihre Veranstaltung',
     templateClipsOn: 'Videos erlaubt',
     templateClipsOff: 'Videos deaktiviert',
@@ -2464,7 +2465,6 @@ export const de: UiText = {
     wallDraftHint: 'Schaltet sich von selbst ein, sobald die Veranstaltung für Gäste öffnet',
     wallDraftHintOwner: 'Um die Wand vor der Öffnung zu sehen, starten Sie „Meine Feier testen“',
     codeRotatedAction: 'Neue Karten drucken',
-    afterShare: 'Album teilen',
     nowDraftEyebrow: 'Vor dem Abend',
     nowDraftTitle: 'Alles bereit?',
     nowDraftSettings: 'Stimmung und Zeiten wählen',
@@ -2488,7 +2488,6 @@ export const de: UiText = {
     moderationNothingWaiting: 'Nichts wartet auf Ihre Freigabe',
     wallTileHint: 'In einem neuen Tab, für den Beamer',
     downloadHint: 'Das ganze Album als eine ZIP-Datei',
-    shareHint: 'Ein Link für alle, die nicht dabei waren',
     accessTitle: 'Zum Abend dazukommen',
     qrDraftNotice:
       'Dieser Link und dieser QR-Code funktionieren erst, wenn der Abend für Gäste geöffnet ist.',
@@ -2667,6 +2666,9 @@ export const de: UiText = {
     shareLinkCreate: 'Link erstellen',
     shareLinkReplace: 'Durch einen neuen Link ersetzen',
     shareLinkReplaceHint: 'Der aktuelle Link funktioniert dann sofort nicht mehr.',
+    shareLinkStillWorks:
+      'Der bereits verschickte Link funktioniert weiterhin. Aus Sicherheitsgründen kann er nicht noch einmal angezeigt werden.',
+    shareLinkNewFold: 'Neuen Link erstellen (der alte wird ungültig)',
     shareLinkCreated:
       'Hier ist der Link. Kopieren Sie ihn jetzt: Er wird nicht noch einmal angezeigt.',
     bestOf: 'Best-of',
@@ -2679,8 +2681,16 @@ export const de: UiText = {
     bestOfNone:
       'Noch keine Favoriten. Markieren Sie Ihre Lieblingsfotos in der Moderation mit einem Stern.',
     bestOfPreselect: 'Beliebteste Fotos vorauswählen',
-    bestOfPreselected: (limit: number) =>
-      `Die ${t.number(limit)} beliebtesten Fotos sind jetzt Favoriten. Sie können welche entfernen oder hinzufügen.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} der beliebtesten Fotos wurde zu den Favoriten hinzugefügt. Sie können welche entfernen oder ergänzen.`,
+        other: `${t.number(added)} der beliebtesten Fotos wurden zu den Favoriten hinzugefügt. Sie können welche entfernen oder ergänzen.`,
+      }),
+    bestOfPhoto: (n: number) => `Lieblingsfoto ${n}`,
+    bestOfRemove: (name: string) => `Aus den Favoriten entfernen: ${name}`,
+    bestOfRemoved: 'Aus den Favoriten entfernt.',
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} von ${t.number(total)} Favoriten werden angezeigt; im ZIP sind alle enthalten.`,
     bestOfPreselectNothing:
       'Nichts hinzuzufügen: Die beliebtesten Fotos sind bereits Favoriten, oder noch niemand hat reagiert.',
     bestOfDownload: 'Favoriten herunterladen (ZIP)',
@@ -2982,6 +2992,7 @@ export const de: UiText = {
     customKept:
       'Ihre Auswahl bleibt so, wie Sie sie verlassen haben: ändern Sie sie und speichern Sie erneut.',
     customSaved: 'Ihre Stimmung ist gespeichert.',
+    customLeaveWarning: 'Ihre Stimmung ist nicht gespeichert. Seite verlassen?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */
@@ -4843,7 +4854,7 @@ export const de: UiText = {
     },
   },
   exportPurge: {
-    title: 'Löschung des Albums',
+    advanced: 'Erweiterte Prüfung',
     deletesOn: (date: string, days: number) =>
       `Dieses Album wird am ${date} gelöscht (${t.count(days, { one: 'in 1 Tag', other: `in ${t.number(days)} Tagen` })}).`,
     deletesToday: (date: string) => `Dieses Album wird heute gelöscht, am ${date}.`,

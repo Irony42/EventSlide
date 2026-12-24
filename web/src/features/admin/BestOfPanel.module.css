@@ -14,6 +14,14 @@
   align-items: center;
 }
 
+/* A long label (French, on a small phone) takes two lines rather than run past the card's padding. */
+.actions > button {
+  max-width: 100%;
+  padding-block: var(--space-2);
+  line-height: var(--leading-snug);
+  white-space: normal;
+}
+
 /* A link to a streamed file, with a target a thumb can hit; full width on a phone. */
 .download {
   display: inline-flex;
@@ -52,4 +60,46 @@
   max-height: 24rem;
   border-radius: var(--radius-sm);
   background: var(--player-ground);
+}
+
+/* The favourites: square thumbnails, as many a row as fit, three at least on a phone. */
+.favourites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(30%, calc(var(--touch-min) * 2.5)), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.favourite {
+  position: relative;
+  min-width: 0;
+}
+
+.thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+}
+
+/* The star on the photograph's corner, on a ground of its own so that it reads on any picture. */
+.star {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+  display: grid;
+  place-items: center;
+  inline-size: var(--touch-min);
+  block-size: var(--touch-min);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-base);
+  color: var(--accent);
+  font-size: var(--text-lg);
+  cursor: pointer;
 }

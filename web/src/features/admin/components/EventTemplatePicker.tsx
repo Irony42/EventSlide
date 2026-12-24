@@ -20,7 +20,15 @@ import type { EventTemplateKey } from '../../../lib/api/dto'
  * Surface: the host's laptop, usually the day before the event, on the one screen that
  * until now asked for a name and nothing else.
  *
- * ## Why every option shows what it does
+ * ## One line each, the contents of the chosen one underneath (spec 55, 3.5)
+ *
+ * Five full cards stood between the date and the create button, on a page of 4000 px, and a host could
+ * create a wedding without having seen that templates existed. Each option is now one line: its name, and
+ * whether photographs are approved before the screen, which is what a host compares. What the chosen one
+ * changes is shown under the list, so choosing never moves the line that was pressed. The others' details
+ * stay in the page, hidden, as their radios' accessible descriptions.
+ *
+ * ## Why the chosen option shows what it does
  *
  * A preset that a host cannot see the contents of is a box they tick and then discover
  * the consequences of at 21:00. So each option lists the settings it changes, rendered
@@ -95,105 +103,115 @@ export function EventTemplatePicker({
       ? t.admin.templateNoneSummary
       : t.admin.templateNoneSummaryCapped(t.admin.retentionDays(cap))
 
+  const options = [
+    {
+      key: null,
+      name: t.admin.templateNone,
+      fact: t.admin.templateModerationManual,
+    },
+    ...EVENT_TEMPLATE_KEYS.map((key) => ({
+      key,
+      name: t.admin.templateNames[key],
+      fact: templateModerationLine(EVENT_TEMPLATE_PATCHES[key], t),
+    })),
+  ]
+
+  const changesOf = (key: EventTemplateKey) => {
+    const warning = templateWarning(EVENT_TEMPLATE_PATCHES[key], t)
+    // The moderation line is said once, first, for every template: it is the line a host compares.
+    const { moderation: _moderation, ...otherChanges } = EVENT_TEMPLATE_PATCHES[key]
+    const { retentionDays } = otherChanges
+    const retention =
+      retentionDays === undefined ? null : templateRetentionLine(retentionDays, t, cap)
+
+    return (
+      <div className={styles['body']} id={describedBy(key)}>
+        {/*
+          A list rather than a sentence: these are independent facts about separate
+          settings, and a screen reader announcing "liste de trois éléments" is the
+          honest shape — which it only is now that the list is not folded into the
+          radio's name. The heading before it is what stops the lines reading as
+          promises about the whole product rather than as what this option changes.
+        */}
+        <p className={styles['summary']}>{t.admin.templateChanges}</p>
+        <ul className={styles['changes']}>
+          <li className={styles['moderation']}>
+            {templateModerationLine(EVENT_TEMPLATE_PATCHES[key], t)}
+          </li>
+          {templateSummary(otherChanges, t, cap).map((line) => (
+            <li key={line}>
+              {/* Every template deletes, whatever the ceiling: only the duration waits. */}
+              {pending && line === retention ? (
+                <Held claim={line} meanwhile={t.admin.retention} />
+              ) : (
+                line
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {warning === null ? null : (
+          /*
+            Same component and same string as the settings page shows when a host
+            selects `auto` there. It is inside the described-by region on purpose:
+            a host reaching this option hears what it does before they choose it,
+            which is stronger than the settings page's `aria-live`, where the
+            warning arrives after the choice.
+          */
+          <Notice tone="warning" variant="boxed">
+            {warning}
+          </Notice>
+        )}
+      </div>
+    )
+  }
+
   return (
     <fieldset className={styles['group']}>
       <legend className={styles['legend']}>{t.admin.template}</legend>
-      <p className={styles['hint']}>{t.admin.templateHint}</p>
 
-      <div className={styles['choice']}>
-        <label className={styles['control']}>
-          <input
-            type="radio"
-            className={styles['radio']}
-            name="template"
-            value={NONE}
-            checked={value === null}
-            disabled={disabled}
-            aria-describedby={describedBy(NONE)}
-            onChange={() => onChange(null)}
-          />
-          <span className={styles['name']}>{t.admin.templateNone}</span>
-        </label>
-        <div className={styles['details']}>
-          <p className={styles['summary']} id={describedBy(NONE)}>
-            {pending ? (
-              <Held claim={noneSummary} meanwhile={t.admin.templateModerationManual} />
-            ) : (
-              noneSummary
-            )}
-          </p>
-          <TemplateThemePreview template={null} />
-        </div>
-      </div>
-
-      {EVENT_TEMPLATE_KEYS.map((key) => {
-        const warning = templateWarning(EVENT_TEMPLATE_PATCHES[key], t)
-        // The moderation line is said once, first, for every template: it is the line a host compares.
-        const { moderation: _moderation, ...otherChanges } = EVENT_TEMPLATE_PATCHES[key]
-        const { retentionDays } = otherChanges
-        const retention =
-          retentionDays === undefined ? null : templateRetentionLine(retentionDays, t, cap)
-
-        return (
-          <div key={key} className={styles['choice']}>
+      <div className={styles['choices']}>
+        {options.map((option) => (
+          <div key={option.key ?? NONE} className={styles['choice']}>
             <label className={styles['control']}>
               <input
                 type="radio"
                 className={styles['radio']}
                 name="template"
-                value={key}
-                checked={value === key}
+                value={option.key ?? NONE}
+                checked={value === option.key}
                 disabled={disabled}
-                aria-describedby={describedBy(key)}
-                onChange={() => onChange(key)}
+                aria-describedby={describedBy(option.key ?? NONE)}
+                onChange={() => onChange(option.key)}
               />
-              <span className={styles['name']}>{t.admin.templateNames[key]}</span>
+              <span className={styles['name']}>{option.name}</span>
             </label>
-
-            <div className={styles['details']}>
-              <div className={styles['body']} id={describedBy(key)}>
-                {/*
-                  A list rather than a sentence: these are independent facts about separate
-                  settings, and a screen reader announcing "liste de trois éléments" is the
-                  honest shape — which it only is now that the list is not folded into the
-                  radio's name. The heading before it is what stops the lines reading as
-                  promises about the whole product rather than as what this option changes.
-                */}
-                <p className={styles['summary']}>{t.admin.templateChanges}</p>
-                <ul className={styles['changes']}>
-                  <li className={styles['moderation']}>
-                    {templateModerationLine(EVENT_TEMPLATE_PATCHES[key], t)}
-                  </li>
-                  {templateSummary(otherChanges, t, cap).map((line) => (
-                    <li key={line}>
-                      {/* Every template deletes, whatever the ceiling: only the duration waits. */}
-                      {pending && line === retention ? (
-                        <Held claim={line} meanwhile={t.admin.retention} />
-                      ) : (
-                        line
-                      )}
-                    </li>
-                  ))}
-                </ul>
-
-                {warning === null ? null : (
-                  /*
-                    Same component and same string as the settings page shows when a host
-                    selects `auto` there. It is inside the described-by region on purpose:
-                    a host reaching this option hears what it does before they choose it,
-                    which is stronger than the settings page's `aria-live`, where the
-                    warning arrives after the choice.
-                  */
-                  <Notice tone="warning" variant="boxed">
-                    {warning}
-                  </Notice>
-                )}
-              </div>
-              <TemplateThemePreview template={key} />
-            </div>
+            {/* Already in the option's description: shown here to the eye, so lines compare. */}
+            <span className={styles['fact']} aria-hidden="true">
+              {option.fact}
+            </span>
           </div>
-        )
-      })}
+        ))}
+      </div>
+
+      <p className={styles['hint']}>{t.admin.templateHint}</p>
+
+      <div className={styles['details']} hidden={value !== null}>
+        <p className={styles['summary']} id={describedBy(NONE)}>
+          {pending ? (
+            <Held claim={noneSummary} meanwhile={t.admin.templateModerationManual} />
+          ) : (
+            noneSummary
+          )}
+        </p>
+        <TemplateThemePreview template={null} />
+      </div>
+      {EVENT_TEMPLATE_KEYS.map((key) => (
+        <div key={key} className={styles['details']} hidden={value !== key}>
+          {changesOf(key)}
+          <TemplateThemePreview template={key} />
+        </div>
+      ))}
     </fieldset>
   )
 }

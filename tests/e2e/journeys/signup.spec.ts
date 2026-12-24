@@ -251,6 +251,7 @@ test('hosted profile: a host who has just signed up creates their first event th
     // The form offers no address the box would refuse, and says the box ends the one it derives.
     await page.goto(app.url('/admin/events/new'))
     await page.getByLabel(fr.admin.eventName).fill(name)
+    await page.getByText(fr.admin.moreOptions).click()
     await expect(page.getByText('/e/les-noces-de-margaux-')).toBeVisible()
     await expect(page.getByText(fr.admin.slugRandomSuffixNote)).toBeVisible()
     await expect(page.getByLabel(fr.admin.slug, { exact: true })).toHaveCount(0)

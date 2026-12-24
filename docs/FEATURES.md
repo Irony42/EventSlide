@@ -26,7 +26,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   They cannot delete the event, archive it, change how long photos are kept, change the join code or make other
   co-organisers. The owner can take the role back at any time. A moderator still only validates photos and drives the screen.
 - **The next evening starts from the last.** On the dashboard card and on the event page, the owner's **Duplicate** link opens
-  the new-event form with that evening chosen (or pick it under "Start from one of your events"). The copy is a new draft with
+  the new-event form with that evening chosen (or pick it under "More options", "Start from one of your events"). The copy is a new draft with
   its own address and join code and carries the look, the moderation and retention, the missions, the guestbook and voice
   settings, the disposable camera (not its reveal time), the welcome message, the logo, the venue photo, and the invitation's
   practical information and reply questions, and the menu (spec 52). It carries no photograph, guest, reply, share link, moderator or Telegram

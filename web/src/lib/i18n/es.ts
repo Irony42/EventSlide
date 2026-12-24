@@ -1925,6 +1925,7 @@ export const es: UiText = {
       `Ajustes por defecto: cada foto se aprueba antes de llegar a la pantalla, eliminación automática ${retention}, el máximo de su espacio.`,
     templateRetentionCapNote: 'el máximo de su espacio',
     templateChanges: 'Esta plantilla ajusta:',
+    moreOptions: 'Más opciones',
     templatePreviewSample: 'Su evento',
     templateClipsOn: 'Vídeos permitidos',
     templateClipsOff: 'Vídeos desactivados',
@@ -2427,7 +2428,6 @@ export const es: UiText = {
     wallDraftHint: 'Se encenderá sola en cuanto el evento se abra a los invitados',
     wallDraftHintOwner: 'Para ver la pantalla antes de la apertura, inicie «Probar mi evento»',
     codeRotatedAction: 'Imprimir tarjetas nuevas',
-    afterShare: 'Compartir el álbum',
     nowDraftEyebrow: 'Antes de la fiesta',
     nowDraftTitle: '¿Todo listo?',
     nowDraftSettings: 'Elegir el ambiente y los horarios',
@@ -2452,7 +2452,6 @@ export const es: UiText = {
     moderationNothingWaiting: 'Nada espera su aprobación',
     wallTileHint: 'En una pestaña nueva, para el proyector',
     downloadHint: 'El álbum completo, en un archivo ZIP',
-    shareHint: 'Un enlace para quienes no estuvieron',
     accessTitle: 'Para unirse a la fiesta',
     qrDraftNotice:
       'Este enlace y este código QR solo funcionarán cuando la fiesta esté abierta a los invitados.',
@@ -2631,6 +2630,9 @@ export const es: UiText = {
     shareLinkCreate: 'Crear el enlace',
     shareLinkReplace: 'Sustituir por un enlace nuevo',
     shareLinkReplaceHint: 'El enlace actual dejará de funcionar de inmediato.',
+    shareLinkStillWorks:
+      'El enlace que ya envió sigue funcionando. Por seguridad, no se puede volver a mostrar.',
+    shareLinkNewFold: 'Crear un enlace nuevo (el anterior dejará de funcionar)',
     shareLinkCreated: 'Aquí tiene el enlace. Cópielo ahora: no se volverá a mostrar.',
     bestOf: 'Best-of',
     bestOfHint: 'Sus fotos favoritas, para llevárselas después de la fiesta.',
@@ -2642,8 +2644,16 @@ export const es: UiText = {
     bestOfNone:
       'Todavía no hay favoritas. Marque con una estrella sus fotos preferidas en la moderación.',
     bestOfPreselect: 'Preseleccionar las más queridas',
-    bestOfPreselected: (limit: number) =>
-      `Las ${t.number(limit)} fotos más queridas son ahora favoritas. Puede quitar algunas o añadir otras.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `Se ha añadido ${t.number(added)} foto a las favoritas, de las más queridas. Puede quitar o añadir otras.`,
+        other: `Se han añadido ${t.number(added)} fotos a las favoritas, de las más queridas. Puede quitar o añadir otras.`,
+      }),
+    bestOfPhoto: (n: number) => `Foto favorita ${n}`,
+    bestOfRemove: (name: string) => `Quitar de favoritas: ${name}`,
+    bestOfRemoved: 'Quitada de favoritas.',
+    bestOfShown: (shown: number, total: number) =>
+      `Se muestran ${t.number(shown)} de ${t.number(total)} favoritas; el ZIP las incluye todas.`,
     bestOfPreselectNothing:
       'Nada que añadir: las más queridas ya son favoritas, o todavía nadie ha reaccionado.',
     bestOfDownload: 'Descargar las favoritas (ZIP)',
@@ -2943,6 +2953,7 @@ export const es: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Su elección se conserva tal como la dejó: modifíquela y guarde de nuevo.',
     customSaved: 'Su ambiente está guardado.',
+    customLeaveWarning: 'Su ambiente no está guardado. ¿Salir de la página?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */
@@ -4800,7 +4811,7 @@ export const es: UiText = {
     },
   },
   exportPurge: {
-    title: 'Eliminación del álbum',
+    advanced: 'Verificación avanzada',
     deletesOn: (date: string, days: number) =>
       `Este álbum se eliminará el ${date} (${t.count(days, { one: 'en 1 día', other: `en ${t.number(days)} días` })}).`,
     deletesToday: (date: string) => `Este álbum se eliminará hoy, ${date}.`,

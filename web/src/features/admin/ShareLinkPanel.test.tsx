@@ -312,6 +312,8 @@ describe('ShareLinkPanel', () => {
         )
         await screen.findByText(fr.admin.shareLinkCreated)
       }
+      // With a link already open, the form is folded until asked for.
+      await userEvent.click(await screen.findByText(fr.admin.shareLinkNewFold))
       await replace()
       await userEvent.click(screen.getByRole('button', { name: fr.admin.shareLinkCopy }))
       await screen.findByText(fr.admin.shareLinkCopied)
@@ -325,7 +327,7 @@ describe('ShareLinkPanel', () => {
 
     it('says nothing about leaving when no link has been made on this page', async () => {
       render(fakeApi(withLink()))
-      await screen.findByText(fr.admin.shareLinkReplaceHint)
+      await screen.findByText(fr.admin.shareLinkStillWorks)
 
       expect(leave()).toBe(false)
     })
@@ -355,8 +357,63 @@ describe('ShareLinkPanel', () => {
     const until = formatDateTime(aShareLink().expiresAt, 'fr') ?? ''
     expect(await screen.findByText(fr.admin.shareLinkActive(until))).toBeVisible()
     expect(screen.getByText(fr.admin.shareLinkProtected)).toBeVisible()
-    expect(screen.getByRole('button', { name: fr.admin.shareLinkReplace })).toBeVisible()
-    expect(screen.getByText(fr.admin.shareLinkReplaceHint)).toBeVisible()
+  })
+
+  describe('on a later visit, when the address can no longer be shown (spec 55, 4.2)', () => {
+    const fold = () => screen.getByText(fr.admin.shareLinkNewFold).closest('details')
+
+    it('says the link already sent still works, and folds the making of a new one', async () => {
+      render(fakeApi(withLink()))
+
+      expect(await screen.findByText(fr.admin.shareLinkStillWorks)).toBeVisible()
+      expect(fold()).not.toHaveAttribute('open')
+      expect(screen.getByLabelText(new RegExp(fr.admin.shareLinkPassword))).not.toBeVisible()
+      // Switching it off is not part of making another: it stays in sight.
+      expect(screen.getByRole('button', { name: fr.admin.shareLinkRevoke })).toBeVisible()
+    })
+
+    it('unfolds the whole form, which replaces the link as before', async () => {
+      const api = fakeApi(withLink())
+      render(api)
+
+      await userEvent.click(await screen.findByText(fr.admin.shareLinkNewFold))
+      await userEvent.click(screen.getByRole('button', { name: fr.admin.shareLinkReplace }))
+
+      await waitFor(() => expect(api.createShareLink).toHaveBeenCalled())
+    })
+
+    it('never says a link that no longer opens still works, and shows the form', async () => {
+      render(fakeApi(withLink({ available: false })))
+
+      expect(await screen.findByText(fr.admin.shareLinkUnavailable)).toBeVisible()
+      expect(screen.queryByText(fr.admin.shareLinkStillWorks)).toBeNull()
+      expect(screen.queryByText(fr.admin.shareLinkNewFold)).toBeNull()
+      expect(screen.queryByText(fr.admin.shareLinkReplaceHint)).toBeNull()
+      expect(screen.getByRole('button', { name: fr.admin.shareLinkReplace })).toBeVisible()
+    })
+
+    it('leaves the first visit as it was: the form in sight, no fold', async () => {
+      render(fakeApi())
+
+      await screen.findByText(fr.admin.shareLinkNone)
+      expect(screen.getByRole('button', { name: fr.admin.shareLinkCreate })).toBeVisible()
+      expect(screen.queryByText(fr.admin.shareLinkNewFold)).toBeNull()
+    })
+
+    it('leaves the screen right after the creation as it was: no fold, and no "still works"', async () => {
+      const shareLink = vi
+        .fn<Api['shareLink']>()
+        .mockResolvedValueOnce({ link: null })
+        .mockResolvedValue({ link: aShareLink() })
+      render(fakeApi({ shareLink }))
+
+      await userEvent.click(await screen.findByRole('button', { name: fr.admin.shareLinkCreate }))
+
+      expect(await screen.findByText(fr.admin.shareLinkReplaceHint)).toBeVisible()
+      expect(screen.getByRole('button', { name: fr.admin.shareLinkReplace })).toBeVisible()
+      expect(screen.queryByText(fr.admin.shareLinkStillWorks)).toBeNull()
+      expect(screen.queryByText(fr.admin.shareLinkNewFold)).toBeNull()
+    })
   })
 
   it('says a link that no longer opens no longer opens, in words', async () => {
@@ -420,7 +477,7 @@ describe('ShareLinkPanel', () => {
 
     it('is offered only once a link has just been made', async () => {
       render(fakeApi(withLink()))
-      await screen.findByText(fr.admin.shareLinkReplaceHint)
+      await screen.findByText(fr.admin.shareLinkStillWorks)
 
       expect(screen.queryByText(fr.admin.siteSnippet.albumFold)).toBeNull()
     })

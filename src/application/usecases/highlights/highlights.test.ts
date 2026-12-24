@@ -19,6 +19,7 @@ import { InMemoryMediaStore } from '../../testing/inMemoryMediaStore'
 import { MEDIA_VARIANTS } from '../../../domain/photos/mediaVariant'
 import { makeExportHighlights } from './exportHighlights'
 import { makeGetHighlights } from './getHighlights'
+import { FAVOURITES_SHOWN } from '../../../domain/highlights/highlightEligibility'
 import { makePreselectHighlights } from './preselectHighlights'
 import { makeSetPhotoHighlight } from './setPhotoHighlight'
 
@@ -242,6 +243,35 @@ describe('the host favourites use cases', () => {
       const result = await get()
 
       expect(result.ok && result.value.count).toBe(1)
+    })
+
+    it('shows the favourites oldest first, and nothing that is no longer one', async () => {
+      seed('p1', 'published', 2)
+      seed('p2', 'published', 1)
+      seed('p3', 'published', 0)
+      seed('p4', 'published', 3)
+      seed('elsewhere', 'published', 0, 'event-2')
+      await star('p1')
+      await star('p2')
+      await star('p3')
+      await star('elsewhere', true, OTHER)
+      await hide('p3')
+
+      const result = await get()
+
+      expect(result.ok && result.value.photos.map((photo) => photo.id)).toEqual(['p2', 'p1'])
+    })
+
+    it('shows at most FAVOURITES_SHOWN of them, and still counts them all', async () => {
+      for (let index = 0; index < FAVOURITES_SHOWN + 3; index += 1) {
+        seed(`p${index}`, 'published', index)
+        await star(`p${index}`)
+      }
+
+      const result = await get()
+
+      expect(result.ok && result.value.photos).toHaveLength(FAVOURITES_SHOWN)
+      expect(result.ok && result.value.count).toBe(FAVOURITES_SHOWN + 3)
     })
 
     describe('the montage it reports', () => {
