@@ -349,7 +349,7 @@ describe('the finished book on a phone (spec 53)', () => {
   })
 
   it('announces the end of the making in the live region that was saying it was on its way', async () => {
-    const albumBook = vi.fn(async () => aBook('running'))
+    const albumBook = vi.fn(async (): Promise<AlbumBookDto> => aBook('running') as AlbumBookDto)
     render(false, { albumBook })
     const state = (await screen.findByText(fr.bookPage.running)).closest('[role="status"]')!
 

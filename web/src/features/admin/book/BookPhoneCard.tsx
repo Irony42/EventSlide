@@ -16,7 +16,10 @@ export interface BookPhoneCardProps {
 }
 
 /** The one button of the finished book's line on a phone, and the sheet it opens: the files and the printing help. */
-export function BookPhoneFiles({ title, children }: Pick<BookPhoneCardProps, 'title' | 'children'>) {
+export function BookPhoneFiles({
+  title,
+  children,
+}: Pick<BookPhoneCardProps, 'title' | 'children'>) {
   const t = useTranslations()
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
@@ -34,7 +37,10 @@ export function BookPhoneFiles({ title, children }: Pick<BookPhoneCardProps, 'ti
 }
 
 /** The line's state, and what a screen reader hears after it: the children of a live region the caller owns. */
-export function BookPhoneState({ title, announced }: Pick<BookPhoneCardProps, 'title' | 'announced'>) {
+export function BookPhoneState({
+  title,
+  announced,
+}: Pick<BookPhoneCardProps, 'title' | 'announced'>) {
   return (
     <>
       <span>{title}</span>
