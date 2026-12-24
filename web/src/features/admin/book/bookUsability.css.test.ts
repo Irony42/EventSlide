@@ -139,3 +139,13 @@ describe('the ready card with enlarged text', () => {
     )
   })
 })
+
+describe('the « Menu » line above the book editor', () => {
+  it('keeps the page’s margin: the editor takes main’s padding away', () => {
+    const layout = readFileSync(join(__dirname, '../eventLayout/EventLayout.module.css'), 'utf8')
+
+    expect(layout).toMatch(
+      /\.content:has\(:global\(\[data-book-editor\]\)\) > \.workshopHead \{\s*padding-inline: var\(--space-4\);/,
+    )
+  })
+})
