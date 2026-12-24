@@ -6116,7 +6116,7 @@ export const it: UiText = {
     stripEnd: 'Fine',
     coverLegend: 'Copertina',
     previewLabel: 'Anteprima del libro',
-    openHint: 'Scegli una foto o un testo per modificarlo.',
+    openHint: 'Scelga una foto o un testo per modificarlo.',
     previewNote: 'Anteprima: l’impaginazione finale si fa alla creazione.',
     summary: (pages: number, photos: number, style: string) =>
       `${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagine` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto` })} · stile ${style}`,
@@ -6168,12 +6168,12 @@ export const it: UiText = {
     badgeValidated: 'Convalidato · si stampa ciò che vede',
     proofTitle: 'Revisione del libro',
     proofIntro:
-      'Rileggi il libro come sarà stampato. I punti rossi impediscono di crearlo, quelli gialli sono da controllare.',
+      'Rilegga il libro come sarà stampato. I punti rossi impediscono di crearlo, quelli gialli sono da controllare.',
     proofCounts: 'Esito dei controlli',
     tileRed: 'da correggere',
     tileYellow: 'da controllare',
     tileGreen: 'controlli riusciti',
-    proofClear: 'Niente da correggere: puoi creare il libro.',
+    proofClear: 'Niente da correggere: può creare il libro.',
     groupRed: 'Da correggere prima di creare il libro',
     groupYellow: 'Da controllare',
     groupAcked: 'Lasciati così',
@@ -6234,7 +6234,7 @@ export const it: UiText = {
     proofClose: 'Chiudi la rilettura',
     factCheckSee: 'Vedili',
     arrivalNotice:
-      'Ora stai modificando questo libro. Le foto pubblicate in seguito non vi entrano da sole.',
+      'Ora sta modificando questo libro. Le foto pubblicate in seguito non vi entrano da sole.',
     arrivalDismiss: 'Ho capito',
     openCover: 'Modifica la copertina',
     openText: 'Modifica questo testo',
@@ -6260,7 +6260,7 @@ export const it: UiText = {
     fsRemoveMission: 'Rimuovi missione',
     fsClose: 'Chiudi',
     fsMissions: 'Missioni rimosse',
-    fsSwapping: 'Tocca la foto con cui scambiarla.',
+    fsSwapping: 'Tocchi la foto con cui scambiarla.',
     closeSheet: 'Chiudi il pannello della foto',
     photoOf: (name: string) => `Foto di ${name}`,
     photoPage: (page: number) => `pagina ${page}`,
@@ -6272,8 +6272,8 @@ export const it: UiText = {
     resolutionBlock: 'Troppo piccola per questo posto',
     replaceHint: 'Sostituisci: scelga una foto qui sotto.',
     moveHint: 'Scambia: tocchi la foto con cui scambiarla.',
-    replaceBySwap: 'Tutte le vostre foto sono già nel libro: toccate quella con cui scambiarla.',
-    replaceNothing: 'Tutte le vostre foto sono già nel libro: nessuna può prendere questo posto.',
+    replaceBySwap: 'Tutte le sue foto sono già nel libro: tocchi quella con cui scambiarla.',
+    replaceNothing: 'Tutte le sue foto sono già nel libro: nessuna può prendere questo posto.',
     cancel: 'Annulla',
     actions: 'Azioni',
     replace: 'Sostituisci…',
@@ -6323,7 +6323,7 @@ export const it: UiText = {
     settingsHeading: 'Impostazioni del libro',
     coverTitles: 'Modifica titolo e sottotitolo',
     settingsHint:
-      'Stile, foto, nomi, libro degli ospiti, versione per la stampa. Nulla cambia finché non confermi.',
+      'Stile, foto, nomi, libro degli ospiti, versione per la stampa. Nulla cambia finché non conferma.',
     settingsUnapplied: 'Impostazioni non ancora applicate.',
     settingsUnappliedSee: 'Vedile',
     settingsUnappliedValidate:
@@ -6332,20 +6332,20 @@ export const it: UiText = {
     settingsPending: 'Calcolo di ciò che cambia…',
     settingsConfirmTitle: 'Applicare queste impostazioni?',
     settingsConfirm: 'Applica',
-    settingsKept: 'I tuoi testi, le tue didascalie e le foto che hai tolto restano.',
+    settingsKept: 'I suoi testi, le sue didascalie e le foto che ha tolto restano.',
     settingsPlanKept: 'L’impaginazione resta: cambia solo il disegno.',
     settingsRearranged: (pages: number) =>
       t.count(pages, {
-        one: 'La pagina che hai sistemato a mano viene rifatta.',
-        other: `${t.number(pages)} pagine che hai sistemato a mano vengono rifatte.`,
+        one: 'La pagina che ha sistemato a mano viene rifatta.',
+        other: `${t.number(pages)} pagine che ha sistemato a mano vengono rifatte.`,
       }),
     settingsLostTitles: (chapters: string) =>
-      `I titoli di capitolo che hai scritto vanno persi (capitoli ${chapters}).`,
-    settingsNoUndo: 'I tuoi gesti precedenti non potranno più essere annullati.',
+      `I titoli di capitolo che ha scritto vanno persi (capitoli ${chapters}).`,
+    settingsNoUndo: 'I suoi gesti precedenti non potranno più essere annullati.',
     settingsApplied: 'Impostazioni applicate.',
     textsSaved: 'Modifica salvata.',
     txIntro:
-      'Tutte le parole stampate nel libro, in un unico posto. Quello che è scritto in grigio è il testo automatico: scrivi sopra per sostituirlo.',
+      'Tutte le parole stampate nel libro, in un unico posto. Quello che è scritto in grigio è il testo automatico: scriva sopra per sostituirlo.',
     txCover: 'Copertina e titolo',
     txCount: (count: number) =>
       t.count(count, { one: 'un testo', other: `${t.number(count)} testi` }),
@@ -6391,7 +6391,7 @@ export const it: UiText = {
     txGuestbookLoading: 'Caricamento delle parole…',
     txGuestbookEmpty: 'Nessuna parola pubblicata nel libro degli ospiti.',
     txGuestbookNote:
-      'Le parole degli ospiti sono stampate come le hanno scritte. Scegli quali entrano e quale diventa la citazione grande, non il loro testo.',
+      'Le parole degli ospiti sono stampate come le hanno scritte. Scelga quali entrano e quale diventa la citazione grande, non il loro testo.',
     txGuestbookCount: (inBook: number, total: number) =>
       `${t.number(inBook)} parole su ${t.number(total)} nel libro`,
     txGuestbookQuote: 'Come citazione',
@@ -6403,7 +6403,7 @@ export const it: UiText = {
       'Una foto di questa pagina non è più nell’album: il libro ha rifatto la pagina per colmare il vuoto.',
     noticePhotoRemovedTitle: 'Foto rimossa dall’album',
     noticePhotoRemovedBody:
-      'Una foto ha lasciato l’album e quindi il libro. Il PDF già convalidato non è più aggiornato: convalidalo di nuovo per rifarlo.',
+      'Una foto ha lasciato l’album e quindi il libro. Il PDF già convalidato non è più aggiornato: lo convalidi di nuovo per rifarlo.',
     noticeCoverResetTitle: 'Copertina sostituita',
     noticeCoverResetBody:
       'La foto di copertina non è più nell’album: il libro ne ha scelta un’altra.',
@@ -6411,27 +6411,27 @@ export const it: UiText = {
     captionGuest: (name: string) => `Quella di ${name}`,
     captionNone: 'Nessuna',
     captionOwn: 'La mia',
-    captionYours: 'La tua didascalia',
+    captionYours: 'La sua didascalia',
     captionFitOk: 'Sta nella pagina',
     captionFitSmaller: 'Sta, in corpo più piccolo',
     captionFitOver: 'Troppo lunga',
-    captionOverHint: 'Accorciala: il libro non si può creare con una didascalia che non sta.',
+    captionOverHint: 'La accorci: il libro non si può creare con una didascalia che non sta.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Didascalia salvata.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Una didascalia è troppo lunga: accorciala per creare il libro.',
-        other: `${t.number(count)} didascalie sono troppo lunghe: accorciale per creare il libro.`,
+        one: 'Una didascalia è troppo lunga: la accorci per creare il libro.',
+        other: `${t.number(count)} didascalie sono troppo lunghe: le accorci per creare il libro.`,
       }),
     captionSee: 'Vedi la didascalia',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un punto rosso impedisce di creare il libro: correggilo prima.',
-        other: `${t.number(count)} punti rossi impediscono di creare il libro: correggili prima.`,
+        one: 'Un punto rosso impedisce di creare il libro: lo corregga prima.',
+        other: `${t.number(count)} punti rossi impediscono di creare il libro: li corregga prima.`,
       }),
     proofEditText: 'Modifica questo testo',
-    captionNoBoxBodyOwn: 'Questa impaginazione non ha spazio per la tua didascalia.',
-    captionLongBodyOwn: 'La tua didascalia sarà stampata più piccola delle altre.',
+    captionNoBoxBodyOwn: 'Questa impaginazione non ha spazio per la sua didascalia.',
+    captionLongBodyOwn: 'La sua didascalia sarà stampata più piccola delle altre.',
     removed: 'Foto tolta dal libro.',
     replaced: 'Foto sostituita.',
     swapped: 'Foto scambiate.',
