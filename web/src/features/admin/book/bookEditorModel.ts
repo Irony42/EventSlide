@@ -193,13 +193,35 @@ export const layoutsFor = (
   }
 }
 
+/**
+ * The layouts this page may really wear, as the server judges a change (`setTemplate`): none on a mission's page or a
+ * section opening, and on a double page only the one page it can fall back to.
+ */
+export const layoutsOfPage = (
+  page: Pick<BookPreviewPageDto, 'template' | 'photos'>,
+  mount: string,
+  heroPages = false,
+): readonly string[] => {
+  if (NO_LAYOUT.has(page.template)) return []
+  if (page.template === 'wide') return heroPages ? [] : ['full', 'single']
+  return layoutsFor(page.photos.length, mount, heroPages)
+}
+
+/** Pages whose photographs no template places (`chapter`: La Gazette's section opening). */
+const NO_LAYOUT: ReadonlySet<string> = new Set(['missionOpen', 'missionSheet', 'chapter'])
+
+/** May « Make bigger » or « Make smaller » be asked of this page? */
+export const resizable = (template: string, heroPages = false): boolean =>
+  !NO_LAYOUT.has(template) && !(heroPages && template === 'wide')
+
 /** The layout a page shows as chosen: a style with whole pages draws `full` as `single`. */
 export const layoutShown = (template: string, heroPages = false): string =>
   heroPages && template === 'full' ? 'single' : template
 
 /** Does the photograph have a page to itself, which « Make smaller » takes back? */
 export const isBig = (template: string, heroPages = false): boolean =>
-  heroPages ? template === 'bleedPage' || template === 'bleedSpread' : template === 'full'
+  template === 'wide' ||
+  (heroPages ? template === 'bleedPage' || template === 'bleedSpread' : template === 'full')
 
 /** What « Make bigger » and « Make smaller » ask for. */
 export const resizedLayout = (template: string, heroPages = false): string =>
