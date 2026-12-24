@@ -108,6 +108,8 @@ export const fr = {
     notYourEvening: 'Ce n’est pas votre soirée ?',
     notOpenHint:
       'Si vous avez scanné un QR code, la soirée n’est peut-être pas encore ouverte, ou elle est déjà terminée. Réessayez dans un moment, ou demandez à l’organisateur.',
+    /* Spec 55, 4.6: said to everyone a code or a page does not let in; it never says whether the event exists. */
+    albumHint: 'La fête est passée\u00a0? Demandez à l’organisateur le lien de l’album.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Quitter cette soirée sur ce téléphone ?',
     leaveBody:

@@ -49,6 +49,7 @@ export const de: UiText = {
     notYourEvening: 'Das ist nicht Ihre Feier?',
     notOpenHint:
       'Falls Sie einen QR-Code gescannt haben: Die Feier ist vielleicht noch nicht geöffnet oder schon vorbei. Versuchen Sie es gleich noch einmal oder fragen Sie die Veranstalter.',
+    albumHint: 'Die Feier ist vorbei? Fragen Sie den Veranstalter nach dem Albumlink.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Diese Feier auf diesem Handy verlassen?',
     leaveBody:

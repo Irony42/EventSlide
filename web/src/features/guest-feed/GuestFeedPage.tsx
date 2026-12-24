@@ -72,7 +72,9 @@ function NotJoined() {
           {t.upload.notJoinedAction}
         </Link>
       }
-    />
+    >
+      <p className={styles['albumHint']}>{t.join.albumHint}</p>
+    </EmptyState>
   )
 }
 

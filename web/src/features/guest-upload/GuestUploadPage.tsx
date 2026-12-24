@@ -133,6 +133,7 @@ function NotJoined() {
       <h1 className={styles['deadEndTitle']}>{t.upload.notJoinedTitle}</h1>
       <Ornament />
       <p className={styles['deadEndHint']}>{t.upload.notJoinedHint}</p>
+      <p className={styles['deadEndHint']}>{t.join.albumHint}</p>
       {/* Where the guest was heading, so the code entry returns here. */}
       <Link className={styles['rejoin']} to="/join" state={{ from: pathname }}>
         {t.upload.notJoinedAction}

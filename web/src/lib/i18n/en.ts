@@ -48,6 +48,7 @@ export const en: UiText = {
     notYourEvening: 'Not your event?',
     notOpenHint:
       'If you scanned a QR code, the event may not be open yet, or it may be over. Try again in a moment, or ask the organiser.',
+    albumHint: 'Party already over? Ask the organiser for the album link.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Leave this event on this phone?',
     leaveBody:

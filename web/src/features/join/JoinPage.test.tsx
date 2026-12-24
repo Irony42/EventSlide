@@ -473,6 +473,8 @@ describe('JoinPage: a code that opens nothing (A9)', () => {
     renderJoin('/join/H7K2QM', api)
 
     const hint = await screen.findByText(fr.join.notOpenHint)
+    // Spec 55, 4.6: said whatever the code is, so it tells nothing about it.
+    expect(screen.getByText(fr.join.albumHint)).toBeVisible()
     expect(hint).toBeVisible()
     // The dead album's carton in small: the moon and the rule sit with the line.
     expect(hint.parentElement?.querySelector('[data-ornament]')).not.toBeNull()

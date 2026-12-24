@@ -43,6 +43,7 @@ export const nl: UiText = {
     notYourEvening: 'Is dit niet jouw feest?',
     notOpenHint:
       'Heb je een QR-code gescand? Dan is het feest misschien nog niet geopend, of al afgelopen. Probeer het zo nog eens, of vraag het aan de organisator.',
+    albumHint: 'Is het feest al voorbij? Vraag de organisator om de albumlink.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Dit feest verlaten op deze telefoon?',
     leaveBody:

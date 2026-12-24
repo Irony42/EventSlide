@@ -56,6 +56,7 @@ export const es: UiText = {
     notYourEvening: '¿No es su fiesta?',
     notOpenHint:
       'Si ha escaneado un código QR, puede que la fiesta aún no esté abierta o que ya haya terminado. Inténtelo de nuevo en un momento o pregunte a la organización.',
+    albumHint: '¿La fiesta ya pasó? Pida al organizador el enlace del álbum.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: '¿Salir de esta fiesta en este teléfono?',
     leaveBody:
