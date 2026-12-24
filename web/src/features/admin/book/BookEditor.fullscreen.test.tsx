@@ -372,6 +372,33 @@ describe('BookEditor, the tools of the touched photograph', () => {
     )
   })
 
+  it('leaves the keys and the finger to the caption being written: the page does not turn', async () => {
+    const { user } = open()
+    await enter(user)
+    const bar = await touch(user)
+    await user.click(bar.getByRole('button', { name: e.fsCaption }))
+    const pop = within(screen.getByRole('dialog', { name: e.fsCaption }))
+    await user.click(pop.getByRole('button', { name: e.captionOwn }))
+    const field = pop.getByRole<HTMLTextAreaElement>('textbox', { name: e.captionYours })
+    await user.clear(field)
+    const spread = () => root().querySelector('[data-spread]')?.getAttribute('data-spread')
+    const page = spread()
+
+    await user.type(field, 'jardin{Home}Au {End} !{ArrowLeft}{ArrowRight}')
+    expect(field).toHaveValue('Au jardin !')
+    expect(spread()).toBe(page)
+
+    fireEvent.touchStart(field, { touches: [{ clientX: 300, clientY: 500 }] })
+    fireEvent.touchEnd(field, { changedTouches: [{ clientX: 100, clientY: 500 }] })
+    expect(spread()).toBe(page)
+
+    // On the book itself they still turn it.
+    const stage = screen.getByRole('group', { name: fr.bookPage.previewLabel })
+    fireEvent.touchStart(stage, { touches: [{ clientX: 300, clientY: 500 }] })
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 100, clientY: 500 }] })
+    await waitFor(() => expect(spread()).not.toBe(page))
+  })
+
   it('opens the crop dialog, and replaces and swaps like the sheet does', async () => {
     const { api, user } = open()
     await enter(user)

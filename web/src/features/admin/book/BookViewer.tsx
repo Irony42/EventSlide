@@ -111,6 +111,10 @@ function BackNote() {
   return <p className={styles['backNote']}>{t.bookPage.backCoverPrintOnly}</p>
 }
 
+/** The full screen lays a photograph's tools over the book: the keys and the finger in a field move its cursor, not the page. */
+const inField = (target: EventTarget): boolean =>
+  target instanceof Element && target.closest('input, textarea, select') !== null
+
 /**
  * The book lying open, with the controls to turn it: previous and next, the arrow keys, and a strip of
  * miniatures. The faces come from the server's plan (`sheetsOf`); two at a time on a wide stage, one on
@@ -219,6 +223,7 @@ export function BookViewer({
   }
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (inField(event.target)) return
     if (event.key === 'ArrowLeft') go(index - 1)
     else if (event.key === 'ArrowRight') go(index + 1)
     else if (event.key === 'Home') go(0)
@@ -289,7 +294,7 @@ export function BookViewer({
         onTouchStart={(event) => {
           const start = event.touches[0]
           touch.current =
-            event.touches.length === 1 && start !== undefined
+            event.touches.length === 1 && start !== undefined && !inField(event.target)
               ? { x: start.clientX, y: start.clientY }
               : null
         }}
