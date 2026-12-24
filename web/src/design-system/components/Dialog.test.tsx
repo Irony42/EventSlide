@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -366,5 +368,17 @@ describe('Dialog, one opened from inside another', () => {
     render(<Nested onOuter={() => {}} />)
     expect(screen.getByRole('dialog', { name: 'Feuille' })).toBeVisible()
     expect(screen.getAllByRole('button', { name: fr.ui.dialogClose })).toHaveLength(1)
+  })
+})
+
+describe('the corners of a modal (spec 53)', () => {
+  it('are the panel’s own: the dialog that clips its shadow is as round as the panel', () => {
+    const css = readFileSync(join(__dirname, 'Dialog.module.css'), 'utf8')
+    const rule = (selector: string): string =>
+      new RegExp(`^\\${selector} \\{([^}]*)\\}`, 'm').exec(css)![1]!
+
+    for (const selector of ['.dialog', '.panel']) {
+      expect(rule(selector)).toContain('border-radius: var(--radius-lg);')
+    }
   })
 })

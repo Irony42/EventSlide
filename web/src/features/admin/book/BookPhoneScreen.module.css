@@ -202,6 +202,7 @@
   margin: auto auto var(--book-kb, 0px);
   max-inline-size: 100%;
   max-block-size: min(62dvh, calc(var(--book-vv, 100dvh) * 0.68));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .sheet::backdrop {

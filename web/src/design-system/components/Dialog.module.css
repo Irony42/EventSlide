@@ -10,6 +10,9 @@
   color: var(--text-primary);
   width: 100%;
   max-inline-size: min(var(--container-guest), calc(100% - var(--space-6)));
+  /* A modal clips what overflows it, the panel's shadow included: square, it left that shadow as four dark
+     corners behind the panel's rounded ones. */
+  border-radius: var(--radius-lg);
   z-index: var(--z-dialog);
 }
 
