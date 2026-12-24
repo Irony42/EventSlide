@@ -23,6 +23,7 @@ import type {
 import { formatDay } from '../../../lib/format'
 import { initialsOf } from '../../../lib/initials'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
+import { eveningZone } from '../../../lib/invite/timeZones'
 import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
 import { useAction } from '../hooks/useAction'
@@ -107,7 +108,10 @@ function FeedbackForm({ ask, site, onSent }: FeedbackFormProps) {
     setDraft((current) => ({ ...current, ...patch }))
 
   const problem = draftProblem(draft)
-  const startDay = ask.startsAt === null ? null : (formatDay(ask.startsAt, locale) ?? null)
+  const startDay =
+    ask.startsAt === null
+      ? null
+      : (formatDay(ask.startsAt, locale, eveningZone(ask.timeZone)) ?? null)
 
   const send = (event: FormEvent) => {
     event.preventDefault()

@@ -340,6 +340,8 @@ export interface EventSummaryDto {
   readonly createdAt: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54); present with it. */
+  readonly timeZone?: string
   /** When the doors open by themselves, an ISO-8601 instant; absent when the host set none. */
   readonly scheduledOpenAt?: string
   /**
@@ -371,7 +373,10 @@ export interface PurgeVoicesDto {
   readonly secret: number
   readonly pending: number
 }
-export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledOpenAt' | 'theme'> {
+export interface EventDto extends Omit<
+  EventSummaryDto,
+  'startsAt' | 'timeZone' | 'scheduledOpenAt' | 'theme'
+> {
   readonly joinCode: string
   readonly joinUrl: string
   /**
@@ -391,6 +396,10 @@ export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledO
   readonly purge?: EventPurgeDto
   readonly settings: EventSettingsDto
   readonly startsAt: string | null
+  /** Spec 54: the end, the venue's zone, and whether `startsAt` names an hour (`false`: only its day). */
+  readonly endsAt: string | null
+  readonly timeZone: string | null
+  readonly startTimeKnown: boolean
   readonly closedAt: string | null
   /**
    * When the event opens and closes by itself, as ISO-8601 instants, or `null` for
@@ -1493,4 +1502,24 @@ export type RecomposeReport = {
 export interface BookDraftOptionsDto extends BookDraftDto {
   readonly dryRun: boolean
   readonly report: RecomposeReport
+}
+
+/** `GET /api/events/:slug/date/notice` (spec 54): what saving this date would mail. */
+export interface EventDateNoticeDto {
+  readonly willMail: number
+  /** `null` when `willMail` is above 0. */
+  readonly reason:
+    | 'needsDate'
+    | 'noRelay'
+    | 'inviteOff'
+    | 'cancelled'
+    | 'mailsOff'
+    | 'unchanged'
+    | 'noAddress'
+    | 'capReached'
+    | 'past'
+    | 'tooClose'
+    | null
+  /** When the mail leaves, if later than two hours after the save; `null` otherwise. */
+  readonly sendsAt: string | null
 }

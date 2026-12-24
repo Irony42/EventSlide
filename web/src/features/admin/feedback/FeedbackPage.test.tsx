@@ -16,7 +16,13 @@ const plain = (text: string) => text.replaceAll(NBSP, ' ')
 const asked: MyFeedbackState = {
   enabled: true,
   site: 'eventslide.fr',
-  ask: { eventSlug: 'mariage', eventName: 'Mariage de Léa', photoCount: 214, startsAt: null },
+  ask: {
+    eventSlug: 'mariage',
+    eventName: 'Mariage de Léa',
+    photoCount: 214,
+    startsAt: null,
+    timeZone: null,
+  },
   feedback: null,
 }
 

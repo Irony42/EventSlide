@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { asGuestRsvpId } from '../../../domain/shared/ids'
 import { asEventId } from '../../../domain/shared/ids'
 import { AT, aGuestInvite, anEvent } from '../../testing/builders'
@@ -696,12 +695,7 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       await reply('Léa', 'yes')
       const held = await scene.invites.findByEvent(WEDDING)
       if (held === null) throw new Error('no invitation')
-      await scene.invites.saveContent(
-        GuestInvite.restore({
-          ...held.toProps(),
-          content: { ...held.content, startsAt: null },
-        }),
-      )
+      scene.invites.applyEventDate(WEDDING, { ...held.content, startsAt: null })
 
       expect(await reasonOf()).toEqual({ willMail: 0, reason: 'noStart' })
     })

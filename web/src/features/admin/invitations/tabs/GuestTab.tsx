@@ -49,6 +49,7 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
     title: invite.title ?? event.name,
     when: {
       startsAt: invite.startsAt,
+      startTimeKnown: invite.startTimeKnown,
       endsAt: invite.endsAt,
       timeZone: invite.timeZone ?? 'UTC',
     },

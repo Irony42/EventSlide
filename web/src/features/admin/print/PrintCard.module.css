@@ -1077,6 +1077,11 @@
   border-block-start: 0.25cqw solid var(--pd-a-dark);
 }
 
+/* No hour given (spec 54): the date and the place share the row. */
+.tiInfoNoHour {
+  grid-template-columns: 1fr 1.4fr;
+}
+
 .tiInfo div {
   min-inline-size: 0;
   font-family: var(--pd-font-mono);
@@ -1209,6 +1214,7 @@
 .bpTop {
   flex: 1 1 0;
   display: flex;
+  justify-content: center;
   gap: 3cqw;
   min-block-size: 0;
 }

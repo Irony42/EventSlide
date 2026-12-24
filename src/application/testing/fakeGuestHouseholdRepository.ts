@@ -35,7 +35,7 @@ export class FakeGuestHouseholdRepository implements GuestHouseholdRepository {
     return this
   }
 
-  /** What `events.closed_at` and the invitation's start say, for {@link deleteExpired}. */
+  /** What `events.closed_at`, `starts_at` and `date_saved_at` say, for {@link deleteExpired}. */
   setEventDates(eventId: EventId, dates: EventDates): this {
     this.dates.set(eventId, dates)
     return this

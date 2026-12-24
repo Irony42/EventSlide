@@ -2,11 +2,14 @@ import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
 import { formatDateTime, formatEventStart } from '../../../lib/format'
 import type { Locale } from '../../../lib/i18n/locale'
 import type { UiText } from '../../../lib/i18n/translations'
+import { eveningZone } from '../../../lib/invite/timeZones'
 import { canUndoDecline } from './preparationView'
 
 /** What the page knows of the event, to say what was chosen. */
 export interface LineFacts {
   readonly startsAt: string | null
+  readonly startTimeKnown: boolean
+  readonly timeZone: string | null
   readonly moderation: 'manual' | 'auto'
   readonly ambiance: string
 }
@@ -45,8 +48,14 @@ const chosenSentence = (
   switch (item.key) {
     case 'schedule':
       return (
-        (facts.startsAt === null ? null : formatEventStart(facts.startsAt, locale)) ??
-        text.preparation.done
+        (facts.startsAt === null
+          ? null
+          : formatEventStart(
+              facts.startsAt,
+              locale,
+              eveningZone(facts.timeZone),
+              facts.startTimeKnown,
+            )) ?? text.preparation.done
       )
     case 'appearance': {
       const name = text.preparation.chosen.appearance(ambianceName(text, facts.ambiance))

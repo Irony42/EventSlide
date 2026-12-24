@@ -19,6 +19,7 @@ import {
 } from '../middleware/rateLimit'
 import {
   toEventDto,
+  toEventDateNoticeDto,
   toEventSummaryDto,
   toEventStatsDto,
   toGuestDto,
@@ -31,6 +32,8 @@ import { sendError, sendJson, sendResult, sendResultNoContent } from '../present
 import {
   createEventBody,
   duplicateEventBody,
+  eventDateBody,
+  eventDateNoticeQuery,
   eventScheduleBody,
   eventSlugParams,
   eventStatusBody,
@@ -195,6 +198,8 @@ export const eventRoutes = ({
         ...(body.startsAt === undefined
           ? {}
           : { startsAt: body.startsAt === null ? null : new Date(body.startsAt) }),
+        ...(body.startTimeKnown === undefined ? {} : { startTimeKnown: body.startTimeKnown }),
+        ...(body.timeZone === undefined ? {} : { timeZone: body.timeZone }),
         ...(body.quotaBytes === undefined || body.quotaBytes === null
           ? {}
           : { quotaBytes: body.quotaBytes }),
@@ -243,6 +248,8 @@ export const eventRoutes = ({
         ...(body.startsAt === undefined
           ? {}
           : { startsAt: body.startsAt === null ? null : new Date(body.startsAt) }),
+        ...(body.startTimeKnown === undefined ? {} : { startTimeKnown: body.startTimeKnown }),
+        ...(body.timeZone === undefined ? {} : { timeZone: body.timeZone }),
       })
 
       // The caller owns the copy: `createEvent` granted that membership.
@@ -277,6 +284,50 @@ export const eventRoutes = ({
       })
 
       await sendEvent(res, result, { role: scope.role, userId: scope.user.userId })
+    }),
+  )
+
+  /**
+   * The evening's one date (spec 54): the wall, the invitation and the mails read it. The host's and the
+   * co-host's, like the settings.
+   */
+  router.patch(
+    '/events/:eventSlug/date',
+    requireCapability('manageEvent', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const body = eventDateBody.parse(req.body)
+
+      const result = await usecases.setEventDate({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        ...body,
+      })
+
+      await sendEvent(res, result, { role: scope.role, userId: scope.user.userId })
+    }),
+  )
+
+  /** What saving this date would mail: a number, from when, and at 0 why. Never an address. */
+  router.get(
+    '/events/:eventSlug/date/notice',
+    requireCapability('manageEvent', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const query = eventDateNoticeQuery.parse(req.query)
+
+      const result = await usecases.getEventDateNotice({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        startsAt: query.startsAt ?? null,
+        startTimeKnown: query.startTimeKnown === 'true',
+        timeZone: query.timeZone ?? null,
+      })
+
+      sendResult(res, result, (response, notice) => {
+        response.setHeader('Cache-Control', 'no-store')
+        sendJson(response, toEventDateNoticeDto(notice))
+      })
     }),
   )
 

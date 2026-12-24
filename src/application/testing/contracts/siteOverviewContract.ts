@@ -850,7 +850,8 @@ export const siteOverviewContract = (
           id: SITE_EVENTS.wedding,
           status: 'live',
           createdAt: atPlus(10_000),
-          startsAt: atPlus(11_000),
+          // The day, never the hour (spec 54): noon UTC of the day it falls on where the party is.
+          startsAt: new Date(`${atPlus(11_000).toISOString().slice(0, 10)}T12:00:00.000Z`),
           openedAt: atPlus(12_000),
           closedAt: null,
           quotaBytes: THIRTY_MEGA,

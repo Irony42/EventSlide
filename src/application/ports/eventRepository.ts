@@ -1,5 +1,8 @@
 import type { ClientCeilings } from '../../domain/clients/clientCeilings'
+import type { EveningDate } from '../../domain/events/eveningDate'
 import type { Event } from '../../domain/events/event'
+import type { ChangeTracking } from '../../domain/guestMail/trackedDetails'
+import type { ChangeState } from './guestInviteRepository'
 import type { EventThemeProps } from '../../domain/events/eventTheme'
 import type { EventStatus } from '../../domain/events/eventStatus'
 import type { DomainError } from '../../domain/shared/errors'
@@ -36,13 +39,11 @@ export interface EventSummary extends EventCounts {
   readonly name: string
   readonly status: EventStatus
   readonly createdAt: Date
-  /** The printed start of the party (`events.starts_at`), or `null` when the host gave none. */
+  /** The evening's date (`events.starts_at`), or `null` when the host gave none. */
   readonly startsAt: Date | null
-  /**
-   * When the doors open by themselves (`events.scheduled_open_at`), or `null`. The date a host
-   * gives in practice, since the create form never sends `startsAt`: the card dates itself with it
-   * when there is no printed start (revue UX 07/12, G3).
-   */
+  /** The zone its day is read in; `null` only without a date. */
+  readonly timeZone: string | null
+  /** When the doors open by themselves (`events.scheduled_open_at`), or `null`. Not a date of the party. */
   readonly scheduledOpenAt: Date | null
   /**
    * The event's look (spec 42), so the dashboard can show each card in its own ambiance. Only the
@@ -107,7 +108,9 @@ export interface EventRepository {
    *
    * **Last write wins, over the whole row — except `client_id`**, which is written when the
    * row is created and by nothing else: which client an event answers to decides which
-   * ceilings bind it, so a `save` of a copy read before a handover must not undo it. And a
+   * ceilings bind it, so a `save` of a copy read before a handover must not undo it. **The
+   * date is left out the same way** (`starts_at`, `ends_at`, `time_zone`, `start_time_known`,
+   * `date_saved_at`): {@link EventRepository.saveDate} alone changes it. And a
    * `save` that **creates** a row inserts the `client_id` it is given with no ceiling check, no
    * counting and no owner: creating an event is {@link EventRepository.createWithOwner},
    * and `save` is for the aggregate's later changes (and for fixtures).
@@ -119,6 +122,19 @@ export interface EventRepository {
    * optimistic concurrency and revisit that use case — the reasoning is written out there.
    */
   save(event: Event): Promise<void>
+
+  /**
+   * Writes the event's date and `date_saved_at`, and nothing else of the event (spec 54). With `track`, the
+   * change tracking of the event's invitation is written **in the same transaction**, from the state read in
+   * it, exactly as `GuestInviteRepository.saveContent` does it. An event with no invitation row ignores it;
+   * an unknown event is a no-op.
+   */
+  saveDate(
+    id: EventId,
+    date: EveningDate,
+    savedAt: Date,
+    track?: (state: ChangeState) => ChangeTracking,
+  ): Promise<void>
 
   /**
    * Creates an event: the event row, its creator's owner membership and — for an event

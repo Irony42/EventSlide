@@ -1,3 +1,5 @@
+import { parseEveningDate } from '../../../domain/events/eveningDate'
+import { DEFAULT_NOTICE_TIME_ZONE } from '../../../domain/notices/quietHours'
 import { ClientCeilings } from '../../../domain/clients/clientCeilings'
 import { Event } from '../../../domain/events/event'
 import { EventName } from '../../../domain/events/eventName'
@@ -49,6 +51,10 @@ export interface CreateEventInput {
   /** Absent means "derive it from the name", which is what the host-facing form does. */
   readonly slug?: string
   readonly startsAt?: Date | null
+  /** Whether `startsAt` names an hour (spec 54); absent is `false`, and only its day is kept. */
+  readonly startTimeKnown?: boolean
+  /** The venue's zone; absent with a date, `Europe/Paris`. */
+  readonly timeZone?: string | null
   readonly quotaBytes?: number
   /**
    * Which of the four presets to start this event's settings from (roadmap 3.5).
@@ -379,6 +385,14 @@ export const makeCreateEvent =
     // the config already keeps at or under it, so a box with no clients is unchanged.
     const quotaBytes = resolved.value.ceilings.clampQuota(input.quotaBytes ?? defaultQuotaBytes)
 
+    const date = parseEveningDate({
+      startsAt: input.startsAt?.toISOString() ?? null,
+      startTimeKnown: input.startTimeKnown ?? false,
+      timeZone: input.timeZone ?? (input.startsAt ? DEFAULT_NOTICE_TIME_ZONE : null),
+      endsAt: null,
+    })
+    if (!date.ok) return date
+
     const now = clock.now()
     const created = Event.create(
       {
@@ -388,7 +402,9 @@ export const makeCreateEvent =
         joinCode: joinCode.value,
         settings: settings.value,
         quotaBytes,
-        startsAt: input.startsAt ?? null,
+        startsAt: date.value.startsAt,
+        startTimeKnown: date.value.startTimeKnown,
+        timeZone: date.value.timeZone,
         clientId: resolved.value.clientId,
       },
       ids.eventId(),

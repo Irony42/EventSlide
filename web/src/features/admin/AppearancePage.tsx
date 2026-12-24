@@ -257,6 +257,7 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
             theme={theme}
             eventName={event.name}
             startsAt={event.startsAt}
+            timeZone={event.timeZone}
             join={join}
             brand={brand}
             layout={narrow ? 'strip' : 'stack'}
@@ -283,6 +284,7 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
               theme={theme}
               eventName={event.name}
               startsAt={event.startsAt}
+              timeZone={event.timeZone}
               join={join}
               brand={brand}
               layout="stack"

@@ -1,3 +1,4 @@
+import { NO_EVENING_DATE } from '../events/eveningDate'
 import { describe, expect, it } from 'vitest'
 import { Event } from '../events/event'
 import { EventName } from '../events/eventName'
@@ -33,6 +34,10 @@ const eventIn = (
     createdAt: NOW,
     startsAt: null,
     clientId: null,
+    endsAt: null,
+    timeZone: null,
+    startTimeKnown: false,
+    dateSavedAt: null,
     closedAt: null,
     openedAt: null,
     scheduledOpenAt: null,
@@ -43,11 +48,14 @@ const eventIn = (
 
 const inviteWith = (options: { enabled: boolean; dated: boolean }): GuestInvite => {
   const token = unwrap(GuestInviteToken.fromBytes(new Uint8Array(16).fill(3)))
-  let invite = GuestInvite.blank(asEventId('evt-1'), token, 'fr', NOW)
+  let invite = GuestInvite.blank(asEventId('evt-1'), token, 'fr', NOW, NO_EVENING_DATE)
   if (options.dated) {
-    invite = unwrap(
-      invite.withContent({ startsAt: '2026-12-13T18:00:00Z', timeZone: 'Europe/Paris' }, NOW),
-    )
+    invite = GuestInvite.blank(asEventId('evt-1'), token, 'fr', NOW, {
+      startsAt: new Date('2026-12-13T18:00:00Z'),
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+      endsAt: null,
+    })
   }
   return options.enabled ? GuestInvite.restore({ ...invite.toProps(), enabled: true }) : invite
 }
@@ -119,7 +127,10 @@ describe('inviteStateOf', () => {
   })
 
   it('does not look at the hour of the party: a draft whose date has passed is still upcoming', () => {
-    const past = unwrap(ON.withContent({ startsAt: '2020-01-01T10:00:00Z', timeZone: 'UTC' }, NOW))
+    const past = GuestInvite.restore({
+      ...ON.toProps(),
+      content: { ...ON.content, startsAt: new Date('2020-01-01T10:00:00Z'), timeZone: 'UTC' },
+    })
 
     expect(
       inviteStateOf(eventIn('draft'), GuestInvite.restore({ ...past.toProps(), enabled: true })),
@@ -134,6 +145,7 @@ describe('servedInviteOf', () => {
     expect(served?.state).toBe('joinable')
     expect(served?.schedule).toEqual({
       startsAt: new Date('2026-12-13T18:00:00Z'),
+      startTimeKnown: true,
       endsAt: null,
       timeZone: 'Europe/Paris',
     })

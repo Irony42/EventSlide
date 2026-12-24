@@ -545,7 +545,7 @@ describe('DashboardPage: a client’s limits', () => {
       expect(within(dated).getByRole('heading', { level: 2 })).toHaveTextContent('Camille & Sacha')
     })
 
-    it('dates a card from the automatic opening when no start was printed (revue UX 07/12, G3)', async () => {
+    it('dates a card from the evening’s date only, read in the venue’s zone (spec 54)', async () => {
       const api = fakeApi({
         listEvents: vi.fn(async () => ({
           items: [
@@ -554,8 +554,9 @@ describe('DashboardPage: a client’s limits', () => {
               id: 'event-2',
               slug: 'gala',
               name: 'Gala annuel',
-              startsAt: '2026-07-04T18:00:00.000Z',
-              scheduledOpenAt: '2026-12-21T16:00:00.000Z',
+              // 13:00 UTC on 4 July is the 4th in Paris and already the 5th in Auckland.
+              startsAt: '2026-07-04T13:00:00.000Z',
+              timeZone: 'Pacific/Auckland',
             }),
           ],
         })),
@@ -564,11 +565,9 @@ describe('DashboardPage: a client’s limits', () => {
       renderDashboard(api)
 
       const opening = await screen.findByRole('region', { name: 'Camille & Sacha' })
-      const printed = screen.getByRole('region', { name: 'Gala annuel' })
-      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/2026/)
-      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/déc/i)
-      // The printed start wins when both exist.
-      expect(printed.querySelector('#event-day-event-2')).toHaveTextContent(/juil/i)
+      const dated = screen.getByRole('region', { name: 'Gala annuel' })
+      expect(opening.querySelector('#event-day-event-1')).toBeNull()
+      expect(dated.querySelector('#event-day-event-2')).toHaveTextContent('5 juillet 2026')
     })
 
     it('keeps the page in the ambiance of the only evening, and its card agrees', async () => {
@@ -658,13 +657,13 @@ describe('dashboardOrder (spec 54, 5.3)', () => {
   const ids = (events: readonly EventSummaryDto[]) =>
     dashboardOrder(events, now).current.map((event) => event.id)
 
-  it('sorts a draft on the date its card shows: the automatic opening when it has no start', () => {
+  it('sorts a draft on the evening’s date only: an automatic opening is not one', () => {
     expect(
       ids([
         draft('may', { startsAt: '2027-05-22T12:00:00.000Z' }),
         draft('tomorrow', { scheduledOpenAt: '2026-12-24T16:00:00.000Z' }),
       ]),
-    ).toEqual(['tomorrow', 'may'])
+    ).toEqual(['may', 'tomorrow'])
   })
 
   it('puts the drafts whose day is behind after those to come, the latest first, and keeps today', () => {

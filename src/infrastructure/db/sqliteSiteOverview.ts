@@ -1,3 +1,5 @@
+import { restoreEveningDate } from '../../domain/events/eveningDate'
+import { localDayOf } from '../../domain/shared/localDay'
 import type Database from 'better-sqlite3'
 import type {
   SiteAccountPage,
@@ -84,7 +86,7 @@ const CLIENT_SELECT = `SELECT c.id, c.name, c.created_at, c.suspended_at, c.purg
          ORDER BY sr.decided_at DESC, sr.id DESC LIMIT 1)                        AS signup_note
   FROM clients c`
 
-const EVENT_SELECT = `SELECT e.id, e.status, e.created_at, e.starts_at, e.opened_at, e.closed_at,
+const EVENT_SELECT = `SELECT e.id, e.status, e.created_at, e.starts_at, e.time_zone, e.opened_at, e.closed_at,
        e.quota_bytes,
        (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id AND p.is_test = 0)  AS photo_count,
        ${eventHoldingBytesSum('e.id')}                                           AS used_bytes
@@ -155,6 +157,7 @@ const EVENT_READS = [
   'events.status',
   'events.created_at',
   'events.starts_at',
+  'events.time_zone',
   'events.opened_at',
   'events.closed_at',
   'events.quota_bytes',
@@ -294,6 +297,7 @@ interface EventSqlRow {
   readonly status: string
   readonly created_at: string
   readonly starts_at: string | null
+  readonly time_zone: string | null
   readonly opened_at: string | null
   readonly closed_at: string | null
   readonly quota_bytes: number
@@ -358,13 +362,24 @@ const toClientRow = (row: ClientSqlRow): SiteClientRow => ({
   },
 })
 
+/**
+ * The day of an evening, never its hour (spec 54): noon UTC of the day the date falls on in the event's own
+ * zone, so a reader who formats it in UTC reads that day.
+ */
+const dayOnly = (startsAt: string | null, timeZone: string | null): Date | null => {
+  const date = restoreEveningDate({ startsAt, startTimeKnown: 0, timeZone, endsAt: null })
+  return date.startsAt === null
+    ? null
+    : new Date(`${localDayOf(date.startsAt, date.timeZone as string)}T12:00:00.000Z`)
+}
+
 const toEventRow = (row: EventSqlRow): SiteEventRow => {
   if (!isEventStatus(row.status)) throw corrupt('events.status', row.status)
   return {
     id: asEventId(row.id),
     status: row.status,
     createdAt: fromIsoText(row.created_at),
-    startsAt: fromNullableIsoText(row.starts_at),
+    startsAt: dayOnly(row.starts_at, row.time_zone),
     openedAt: fromNullableIsoText(row.opened_at),
     closedAt: fromNullableIsoText(row.closed_at),
     quotaBytes: row.quota_bytes,

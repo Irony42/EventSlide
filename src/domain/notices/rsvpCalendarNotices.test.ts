@@ -8,6 +8,7 @@ const at = (iso: string): Date => new Date(iso)
 /** A party on 13 December at 19:00 in Paris, replies asked until 5 December. */
 const SCHEDULE: InviteSchedule = {
   startsAt: at('2026-12-13T18:00:00.000Z'),
+  startTimeKnown: true,
   endsAt: null,
   timeZone: 'Europe/Paris',
 }

@@ -139,6 +139,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   rotateJoinCode: notWired('rotateJoinCode'),
   changeEventStatus: notWired('changeEventStatus'),
   scheduleEvent: notWired('scheduleEvent'),
+  setEventDate: notWired('setEventDate'),
+  getEventDateNotice: notWired('getEventDateNotice'),
   purgeEvent: notWired('purgeEvent'),
   renameEvent: notWired('renameEvent'),
   setVenuePhoto: notWired('setVenuePhoto'),

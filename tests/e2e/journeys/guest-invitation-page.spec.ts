@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import type { TestApp } from '../fixtures/startTestApp'
+import { saveInvitation } from '../fixtures/invitation'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
@@ -38,7 +39,7 @@ interface Host {
 
 const call = async (
   host: Host,
-  method: 'post' | 'put',
+  method: 'post',
   path: string,
   data: unknown,
 ): Promise<{ readonly status: number; readonly body: Record<string, unknown> }> => {
@@ -74,8 +75,8 @@ const draftEvent = async (host: Host, slug: string) => {
 }
 
 const invite = async (host: Host, slug: string): Promise<string> => {
-  const saved = await call(host, 'put', `/api/events/${slug}/guest-invite`, PARTY)
-  expect(saved.status).toBe(200)
+  const saved = await saveInvitation(host.api, host.app, slug, PARTY)
+  expect(saved.status()).toBe(200)
   const enabled = await call(host, 'post', `/api/events/${slug}/guest-invite/enable`, {})
   expect(enabled.status).toBe(200)
   return linkOf(enabled.body)

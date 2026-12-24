@@ -20,6 +20,8 @@ export interface PublicEventDto {
    * invitation's alone.
    */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54); present with it. */
+  readonly timeZone?: string
   readonly allowCaptions: boolean
   readonly allowReactions: boolean
   readonly maxUploadBytes: number

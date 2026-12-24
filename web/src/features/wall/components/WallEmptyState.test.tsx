@@ -113,6 +113,23 @@ describe('WallEmptyState', () => {
       expect(screen.queryByText(fr.carton.eyebrowShare)).toBeNull()
     })
 
+    it.each([true, false])(
+      'reads the day in the evening’s zone, never the screen’s, open or closed: %s (spec 54)',
+      (acceptsGuests) => {
+        render(
+          <WallEmptyState
+            eventName="Camille & Sacha"
+            join={JOIN}
+            acceptsGuests={acceptsGuests}
+            startsAt="2026-12-12T13:00:00.000Z"
+            timeZone="Pacific/Auckland"
+          />,
+        )
+
+        expect(screen.getByTestId('wall-empty-date')).toHaveTextContent('13 décembre 2026')
+      },
+    )
+
     it('prints the day when the host gave a start, and nothing in its place when not', () => {
       const { rerender } = render(
         <WallEmptyState

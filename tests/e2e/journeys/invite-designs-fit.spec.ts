@@ -1,7 +1,7 @@
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { fitViolations } from '../fixtures/textFit'
 import { orangePhoto } from '../fixtures/invitationImage'
-import { invitedHost } from '../fixtures/invitation'
+import { invitedHost, saveInvitation } from '../fixtures/invitation'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
@@ -167,22 +167,16 @@ for (const design of DESIGNS) {
             )
 
             for (const vector of VECTORS) {
-              const saved = await page.request.put(
-                app.url(`/api/events/${event.slug}/guest-invite`),
-                {
-                  headers,
-                  data: {
-                    title: vector.title,
-                    startsAt: '2027-12-11T18:00:00Z',
-                    endsAt: '2027-12-12T01:00:00Z',
-                    timeZone: 'Europe/Paris',
-                    venueName: vector.venueName === '' ? null : vector.venueName,
-                    address: vector.address === '' ? null : vector.address,
-                    message: vector.message === '' ? null : vector.message,
-                    language,
-                  },
-                },
-              )
+              const saved = await saveInvitation(page.request, app, event.slug, {
+                title: vector.title,
+                startsAt: '2027-12-11T18:00:00Z',
+                endsAt: '2027-12-12T01:00:00Z',
+                timeZone: 'Europe/Paris',
+                venueName: vector.venueName === '' ? null : vector.venueName,
+                address: vector.address === '' ? null : vector.address,
+                message: vector.message === '' ? null : vector.message,
+                language,
+              })
               expect(saved.status()).toBe(200)
               await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
                 headers,
@@ -230,6 +224,80 @@ for (const design of DESIGNS) {
       }
     }
   }
+}
+
+/**
+ * A party given as a day only (spec 54): the date line loses its hour, so every design is measured
+ * again without one, in German (the longest words), with an ordinary, a full and a long-named vector.
+ */
+for (const design of DESIGNS) {
+  test(`${design}: with no hour, in German, no text is cut and no hour is printed`, async ({
+    app,
+    surfaces,
+  }) => {
+    test.setTimeout(180_000)
+    const { host: page } = surfaces
+    const event = await app.seedEvent({ slug: `no-hour-${design}`, name: 'Léa fête ses 40 ans' })
+    const headers = await csrfHeaders(page.request, app)
+    const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+    const failures: string[] = []
+    for (const surface of SURFACES) {
+      for (const vector of [VECTORS[0], VECTORS[1], VECTORS[3]] as Vector[]) {
+        const saved = await saveInvitation(page.request, app, event.slug, {
+          title: vector.title,
+          startsAt: '2027-12-11T18:00:00Z',
+          startTimeKnown: false,
+          venueName: vector.venueName,
+          address: vector.address,
+          message: vector.message,
+          language: 'de',
+        })
+        expect(saved.status()).toBe(200)
+        await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+          headers,
+          data: {},
+        })
+        await page.goto(url)
+        await page.evaluate(
+          ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+          [
+            event.slug,
+            JSON.stringify({
+              design,
+              showAddress: true,
+              shot: surface === 'story' ? 'story' : 'square',
+              ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
+            }),
+          ] as const,
+        )
+        await page.goto(url)
+        if (surface === 'square' || surface === 'story') {
+          await page.getByRole('tab', { name: host.tabImage }).click()
+        }
+        const card = page.locator(`[data-print-card="${design}"]`).first()
+        await expect(card).toContainText('11')
+        // The hour it would read in German; the host’s own word names hours of its own.
+        await expect(card).not.toContainText(/19 Uhr|19:00/)
+        await page.evaluate(() => document.fonts.ready)
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 300),
+            ),
+        )
+        const violations = await fitViolations(page)
+        if (violations.length === 0) continue
+        if (vector.noRoom === true && (await page.getByText(host.degradedTooLong).count()) > 0)
+          continue
+        for (const violation of violations) {
+          failures.push(
+            `${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+          )
+        }
+      }
+    }
+    expect(failures).toEqual([])
+  })
 }
 
 for (const design of ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const) {
@@ -384,18 +452,15 @@ for (const design of ['bocal', 'cuvee'] as const)
       const { host: page } = surfaces
       const event = await app.seedEvent({ slug: `floor-${design}-${withPhoto}`, name: 'Chez Inès' })
       const headers = await csrfHeaders(page.request, app)
-      await page.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
-        headers,
-        data: {
-          title: design === 'bocal' ? 'Crémaillère chez Inès et Malo' : 'Cuvée des 40 ans de Léa',
-          startsAt: '2027-04-17T17:00:00Z',
-          endsAt: null,
-          timeZone: 'Europe/Paris',
-          venueName: 'Maison de Saint-Jean-de-Luz',
-          address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
-          message: 'Venez avec un sourire.',
-          language: 'fr',
-        },
+      await saveInvitation(page.request, app, event.slug, {
+        title: design === 'bocal' ? 'Crémaillère chez Inès et Malo' : 'Cuvée des 40 ans de Léa',
+        startsAt: '2027-04-17T17:00:00Z',
+        endsAt: null,
+        timeZone: 'Europe/Paris',
+        venueName: 'Maison de Saint-Jean-de-Luz',
+        address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
+        message: 'Venez avec un sourire.',
+        language: 'fr',
       })
       await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
         headers,

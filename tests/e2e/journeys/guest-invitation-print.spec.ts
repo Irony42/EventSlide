@@ -1,4 +1,5 @@
 import { csrfHeaders, expect, test } from '../fixtures/app'
+import { saveInvitation } from '../fixtures/invitation'
 import type { Locator, Page } from '@playwright/test'
 import { jpegWithLocation } from '../fixtures/media'
 import { decodeQr } from '../fixtures/qrDecode'
@@ -35,19 +36,16 @@ test('the printed card carries the invitation link as a QR, the address, and not
   const { host } = surfaces
   const event = await app.seedEvent({ slug: 'carte-invitation', name: 'Léa fête ses 40 ans' })
   const headers = await csrfHeaders(host.request, app)
-  const saved = await host.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
-    headers,
-    data: {
-      title: 'Léa fête ses 40 ans',
-      startsAt: '2027-12-11T18:00:00Z',
-      endsAt: '2027-12-12T01:00:00Z',
-      // Far from Paris and from UTC: the hours on the card are those of THIS zone, or of nobody's.
-      timeZone: 'Asia/Tokyo',
-      venueName: 'La Guinguette du Port',
-      address: '12 quai de la Loire\n44000 Nantes',
-      message: 'Venez comme vous êtes.',
-      language: 'fr',
-    },
+  const saved = await saveInvitation(host.request, app, event.slug, {
+    title: 'Léa fête ses 40 ans',
+    startsAt: '2027-12-11T18:00:00Z',
+    endsAt: '2027-12-12T01:00:00Z',
+    // Far from Paris and from UTC: the hours on the card are those of THIS zone, or of nobody's.
+    timeZone: 'Asia/Tokyo',
+    venueName: 'La Guinguette du Port',
+    address: '12 quai de la Loire\n44000 Nantes',
+    message: 'Venez comme vous êtes.',
+    language: 'fr',
   })
   expect(saved.status()).toBe(200)
   const enabled = await host.request.post(
@@ -109,18 +107,15 @@ test('every design of the first lot reads back the invitation link, prints its a
   const { host } = surfaces
   const event = await app.seedEvent({ slug: 'carte-designs', name: 'Léa fête ses 40 ans' })
   const headers = await csrfHeaders(host.request, app)
-  await host.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
-    headers,
-    data: {
-      title: 'Léa fête ses 40 ans',
-      startsAt: '2027-12-11T18:00:00Z',
-      endsAt: '2027-12-12T01:00:00Z',
-      timeZone: 'Europe/Paris',
-      venueName: 'La Guinguette du Port',
-      address: '12 quai de la Loire\n44000 Nantes',
-      message: 'Venez comme vous êtes, avec une photo de vous petit pour le mur.',
-      language: 'fr',
-    },
+  await saveInvitation(host.request, app, event.slug, {
+    title: 'Léa fête ses 40 ans',
+    startsAt: '2027-12-11T18:00:00Z',
+    endsAt: '2027-12-12T01:00:00Z',
+    timeZone: 'Europe/Paris',
+    venueName: 'La Guinguette du Port',
+    address: '12 quai de la Loire\n44000 Nantes',
+    message: 'Venez comme vous êtes, avec une photo de vous petit pour le mur.',
+    language: 'fr',
   })
   const enabled = await host.request.post(
     app.url(`/api/events/${event.slug}/guest-invite/enable`),
@@ -192,10 +187,7 @@ for (const language of ['fr', 'en'] as const) {
       const { host } = surfaces
       const event = await app.seedEvent({ slug: 'carte-longue', name: LONG.title })
       const headers = await csrfHeaders(host.request, app)
-      await host.request.put(app.url('/api/events/' + event.slug + '/guest-invite'), {
-        headers,
-        data: { ...LONG, language },
-      })
+      await saveInvitation(host.request, app, event.slug, { ...LONG, language })
       await host.request.post(app.url('/api/events/' + event.slug + '/guest-invite/enable'), {
         headers,
         data: {},
@@ -343,9 +335,10 @@ test('on another tab, or while locked, Ctrl+P prints the page as it is, not a he
   // The image tab of a switched-on invitation.
   await host.emulateMedia({ media: 'screen' })
   const headers = await csrfHeaders(host.request, app)
-  const saved = await host.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
-    headers,
-    data: { startsAt: '2027-12-11T18:00:00Z', timeZone: 'Europe/Paris', language: 'fr' },
+  const saved = await saveInvitation(host.request, app, event.slug, {
+    startsAt: '2027-12-11T18:00:00Z',
+    timeZone: 'Europe/Paris',
+    language: 'fr',
   })
   expect(saved.status()).toBe(200)
   const enabled = await host.request.post(

@@ -108,13 +108,20 @@ export const formatTime = (iso: string | number, locale: Locale): string | null 
 /**
  * A calendar day written out, "12 décembre 2026": for a date a host must not misread (the day an
  * album is deleted), where the short form's `12/12/26` is read as a month in the wrong language.
+ * `timeZone`: the zone the day is read in (the evening's own, spec 54), the reader's when absent.
  * `null` when the instant cannot be read, like {@link formatDateTime}.
  */
-export const formatDay = (iso: string, locale: Locale): string | null => {
+export const formatDay = (iso: string, locale: Locale, timeZone?: string): string | null => {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
 
-  return withFrenchFirst(date.toLocaleDateString(locale, { dateStyle: 'long' }), locale)
+  return withFrenchFirst(
+    date.toLocaleDateString(locale, {
+      dateStyle: 'long',
+      ...(timeZone === undefined ? {} : { timeZone }),
+    }),
+    locale,
+  )
 }
 
 /** `0:07`, `1:00`: a recording's length, from its milliseconds. Never from `audio.duration` (a WebM recording reports `Infinity`). */
@@ -123,8 +130,16 @@ export const formatClock = (ms: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-/** The day and the time of an evening for a heading: "sam. 14 juin, 18:00". `null` when the instant cannot be read. */
-export const formatEventStart = (iso: string, locale: Locale): string | null => {
+/**
+ * The day and the time of an evening for a heading: "sam. 14 juin, 18:00", in the evening's own zone;
+ * the day alone while no hour is known (spec 54). `null` when the instant cannot be read.
+ */
+export const formatEventStart = (
+  iso: string,
+  locale: Locale,
+  timeZone?: string,
+  timeKnown = true,
+): string | null => {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
 
@@ -133,8 +148,8 @@ export const formatEventStart = (iso: string, locale: Locale): string | null => 
       weekday: 'short',
       day: 'numeric',
       month: 'long',
-      hour: '2-digit',
-      minute: '2-digit',
+      ...(timeKnown ? { hour: '2-digit', minute: '2-digit' } : {}),
+      ...(timeZone === undefined ? {} : { timeZone }),
     }),
     locale,
   )

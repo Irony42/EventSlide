@@ -1,3 +1,4 @@
+import type { EveningDate } from '../events/eveningDate'
 import type { EventLanguage } from '../events/eventLanguage'
 import { DomainError } from '../shared/errors'
 import type { EventId } from '../shared/ids'
@@ -33,12 +34,16 @@ export interface GuestInviteProps {
 export class GuestInvite {
   private constructor(private readonly props: GuestInviteProps) {}
 
-  /** A blank, disabled invitation: what the first save or the first activation starts from. */
+  /**
+   * A blank, disabled invitation: what the first save or the first activation starts from. It carries the
+   * evening's date (spec 54), which is not the invitation's to write.
+   */
   static blank(
     eventId: EventId,
     token: GuestInviteToken,
     language: EventLanguage,
     now: Date,
+    date: EveningDate,
   ): GuestInvite {
     return new GuestInvite({
       eventId,
@@ -46,9 +51,10 @@ export class GuestInvite {
       enabled: false,
       content: {
         title: null,
-        startsAt: null,
-        endsAt: null,
-        timeZone: null,
+        startsAt: date.startsAt,
+        startTimeKnown: date.startTimeKnown,
+        endsAt: date.endsAt,
+        timeZone: date.timeZone,
         venueName: null,
         address: null,
         message: null,
@@ -91,15 +97,11 @@ export class GuestInvite {
 
   /**
    * Applies a save. An absent field is left as it was; `null` clears it. **A save that changes
-   * nothing returns this very invitation** (same `updatedAt`: it is not an edit), and an
-   * invitation that is switched on cannot lose its date, which would leave a link that answers
-   * "not available" while the host sees it as on (`guestInvite.needsDate`: switch it off first).
+   * nothing returns this very invitation** (same `updatedAt`: it is not an edit). The date is not part
+   * of a save: `setEventDate` writes it, and refuses to take it away from an invitation that is on.
    */
   withContent(patch: GuestInviteContentPatch, now: Date): Result<GuestInvite, DomainError> {
     return flatMap(applyContentPatch(this.props.content, patch), (content) => {
-      if (this.props.enabled && content.startsAt === null) {
-        return err(DomainError.invalid('guestInvite.needsDate'))
-      }
       if (contentEquals(content, this.props.content)) return ok(this)
       return ok(new GuestInvite({ ...this.props, content, updatedAt: now }))
     })

@@ -76,8 +76,6 @@ export const makeGetPreparation =
       ...preparationView({
         status: event.status,
         startsAt: event.startsAt,
-        scheduledOpenAt: event.scheduledOpenAt,
-        invitationStartsAt: invite?.content.startsAt ?? null,
         createdAt: event.createdAt,
         now: clock.now(),
         moderation: event.settings.moderation,

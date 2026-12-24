@@ -95,7 +95,11 @@ export const statsAndSituation = (
       erasedAt:
         rsvps.length === 0
           ? null
-          : rsvpExpiryOf({ closedAt: event.closedAt, startsAt: schedule?.startsAt ?? null }),
+          : rsvpExpiryOf({
+              closedAt: event.closedAt,
+              startsAt: schedule?.startsAt ?? null,
+              dateSavedAt: event.dateSavedAt,
+            }),
     },
   }
 }

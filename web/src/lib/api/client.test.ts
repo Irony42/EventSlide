@@ -444,6 +444,30 @@ const ENDPOINTS: readonly EndpointCase[] = [
       }),
   },
   {
+    name: 'setEventDate',
+    verb: 'patch',
+    path: `/api/events/${SLUG}/date`,
+    invoke: (client) =>
+      client.setEventDate(SLUG, {
+        startsAt: '2026-06-20T16:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+        endsAt: null,
+      }),
+  },
+  {
+    name: 'eventDateNotice',
+    verb: 'get',
+    path: `/api/events/${SLUG}/date/notice`,
+    invoke: (client) =>
+      client.eventDateNotice(SLUG, {
+        startsAt: '2026-06-20T16:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+        endsAt: null,
+      }),
+  },
+  {
     name: 'revealEvent',
     verb: 'post',
     path: `/api/events/${SLUG}/reveal`,
@@ -1716,6 +1740,23 @@ describe('the preparation checklist’s requests (spec 38)', () => {
       verb: 'post',
       path: `/api/events/${SLUG}/preparation/ack`,
       body: { key: 'moderation' },
+    })
+  })
+})
+
+describe('the question about a date not saved yet (spec 54)', () => {
+  it('sends the date in the query, leaving out what there is not', async () => {
+    await subject().eventDateNotice(SLUG, {
+      startsAt: null,
+      startTimeKnown: false,
+      timeZone: null,
+      endsAt: null,
+    })
+
+    expect(only().query).toEqual({
+      startsAt: undefined,
+      startTimeKnown: 'false',
+      timeZone: undefined,
     })
   })
 })

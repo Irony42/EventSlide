@@ -50,6 +50,15 @@ describe('GalleryPage', () => {
     expect(api.gallery).toHaveBeenCalledWith(TOKEN, expect.anything())
   })
 
+  it('reads the day of the evening in its own zone, never the reader’s (spec 54)', async () => {
+    const gallery = vi.fn(async () =>
+      aGallery({ startsAt: '2026-12-12T13:00:00.000Z', timeZone: 'Pacific/Auckland' }),
+    )
+    render(fakeApi({ gallery }))
+
+    expect(await screen.findByText(/^13 décembre 2026 ·/)).toBeVisible()
+  })
+
   it('writes the expiry as a long date with no time, in the reader’s language', async () => {
     const gallery = vi.fn(async () => aGallery({ expiresAt: '2027-01-02T12:00:00.000Z' }))
     const { unmount } = render(fakeApi({ gallery }))

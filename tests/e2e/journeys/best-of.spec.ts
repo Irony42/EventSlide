@@ -126,6 +126,10 @@ test('a host makes the highlight video from three favourites, and loses it when 
     .first()
     .getByRole('button', { name: /Retirer de l.écran/i })
     .click()
-  const gone = await host.request.get(app.url(`/api/events/${event.slug}/highlights/reel.mp4`))
-  expect(gone.status()).toBe(404)
+  // Asked until it says so: the click returns before the server has recorded the withdrawal.
+  await expect
+    .poll(async () =>
+      (await host.request.get(app.url(`/api/events/${event.slug}/highlights/reel.mp4`))).status(),
+    )
+    .toBe(404)
 })

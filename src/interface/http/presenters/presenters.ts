@@ -1,3 +1,5 @@
+import { DEFAULT_NOTICE_TIME_ZONE } from '../../../domain/notices/quietHours'
+import type { EventDateNotice } from '../../../application/usecases/events/getEventDateNotice'
 import type { BookDraftState } from '../../../application/usecases/book/bookDraftAccess'
 import { allowedDecisionsFrom } from '../../../domain/moderation/moderationDecision'
 import type { Challenge } from '../../../domain/challenges/challenge'
@@ -69,6 +71,7 @@ import type {
   ClipJobDto,
   CurrentUserDto,
   ReelDto,
+  EventDateNoticeDto,
   EventDto,
   EventPurgeDto,
   PurgeVoicesDto,
@@ -521,8 +524,16 @@ export const joinUrl = (publicUrl: string, joinCode: string): string =>
  * The printed start as the guest surfaces read it (spec 42): the key is **left out** when the host
  * gave none, so a client cannot render an empty date.
  */
-const startsAtField = (startsAt: Date | null): { readonly startsAt?: string } =>
-  startsAt === null ? {} : { startsAt: startsAt.toISOString() }
+const startsAtField = ({
+  startsAt,
+  timeZone,
+}: {
+  readonly startsAt: Date | null
+  readonly timeZone: string | null
+}): { readonly startsAt?: string; readonly timeZone?: string } =>
+  startsAt === null
+    ? {}
+    : { startsAt: startsAt.toISOString(), timeZone: timeZone ?? DEFAULT_NOTICE_TIME_ZONE }
 
 const toThemeCustomDto = (custom: ThemeCustom): ThemeCustomDto => ({
   ground: custom.ground,
@@ -665,7 +676,7 @@ export const toPublicEventDto = (
 ): PublicEventDto => ({
   slug: event.slug.value,
   name: event.name.value,
-  ...startsAtField(event.startsAt),
+  ...startsAtField(event),
   allowCaptions: event.settings.allowCaptions,
   allowReactions: event.settings.allowReactions,
   maxUploadBytes: context.uploadLimits.maxBytes,
@@ -737,7 +748,7 @@ export const toEventSummaryDto = (summary: HostEventSummary): EventSummaryDto =>
   guestCount: summary.guestCount,
   usedBytes: summary.usedBytes,
   createdAt: iso(summary.createdAt),
-  ...startsAtField(summary.startsAt),
+  ...startsAtField(summary),
   ...(summary.scheduledOpenAt === null ? {} : { scheduledOpenAt: iso(summary.scheduledOpenAt) }),
   // A card paints no photograph: the ground is always the ambiance's own.
   theme: { ...toThemeFieldsDto(summary.theme), groundUrl: null },
@@ -794,6 +805,9 @@ export const toEventDto = (
   purge: toEventPurgeDto(purge, now.getTime()),
   settings: toEventSettingsDto(event.settings, event.slug.value),
   startsAt: isoOrNull(event.startsAt),
+  endsAt: isoOrNull(event.endsAt),
+  timeZone: event.timeZone,
+  startTimeKnown: event.startTimeKnown,
   closedAt: isoOrNull(event.closedAt),
   scheduledOpenAt: isoOrNull(event.scheduledOpenAt),
   scheduledCloseAt: isoOrNull(event.scheduledCloseAt),
@@ -1200,7 +1214,7 @@ export const toWallResponseDto = (
   const byId = new Map(view.photos.map((photo): readonly [PhotoId, Photo] => [photo.id, photo]))
 
   return {
-    event: { slug, name: view.event.name.value, ...startsAtField(view.event.startsAt) },
+    event: { slug, name: view.event.name.value, ...startsAtField(view.event) },
     ...(view.preparation ? { preparation: true as const } : {}),
     // The wall doubles as the invitation: its empty state exists to tell the room how
     // to join, and someone arriving at 23:00 has only the screen to read. The cost —
@@ -1515,9 +1529,10 @@ export const toGuestInviteDto = (
       enabled: false,
       url: null,
       title: null,
-      startsAt: null,
-      endsAt: null,
-      timeZone: null,
+      startsAt: isoOrNull(event.startsAt),
+      startTimeKnown: event.startTimeKnown,
+      endsAt: isoOrNull(event.endsAt),
+      timeZone: event.timeZone,
       venueName: null,
       address: null,
       message: null,
@@ -1534,6 +1549,7 @@ export const toGuestInviteDto = (
     url: guestInviteUrl(context.publicUrl, invite.token.value),
     title: content.title,
     startsAt: content.startsAt === null ? null : content.startsAt.toISOString(),
+    startTimeKnown: content.startTimeKnown,
     endsAt: content.endsAt === null ? null : content.endsAt.toISOString(),
     timeZone: content.timeZone,
     venueName: content.venueName,
@@ -1580,6 +1596,7 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
   title: view.title,
   when: {
     startsAt: view.schedule.startsAt.toISOString(),
+    startTimeKnown: view.schedule.startTimeKnown,
     endsAt: view.schedule.endsAt === null ? null : view.schedule.endsAt.toISOString(),
     timeZone: view.schedule.timeZone,
   },
@@ -1707,7 +1724,7 @@ export const toShareLinkCreatedDto = (
 
 export const toGalleryDto = (view: GalleryView): GalleryDto => ({
   eventName: view.event.name.value,
-  ...startsAtField(view.event.startsAt),
+  ...startsAtField(view.event),
   theme: toEventThemeDto(view.event.settings, null),
   photoCount: view.photoCount,
   expiresAt: view.link.expiresAt.toISOString(),
@@ -1995,4 +2012,15 @@ export const toBookDraftDto = (slug: string, state: BookDraftState): BookDraftDt
     })),
     total: state.tray.total,
   },
+})
+
+/** Copied field by field, like every presenter here. */
+export const toEventDateNoticeDto = ({
+  willMail,
+  reason,
+  sendsAt,
+}: EventDateNotice): EventDateNoticeDto => ({
+  willMail,
+  reason,
+  sendsAt: sendsAt === null ? null : sendsAt.toISOString(),
 })

@@ -62,8 +62,25 @@ describe('G5, the eve of the party (spec 45)', () => {
   }
   const eveMails = () => scene.mailer.sent.filter((mail) => mail.subject.startsWith('C’est demain'))
   const unsent = async () => (await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails
-  const edit = (patch: Record<string, unknown>) =>
-    scene.save({ eventId: WEDDING, actorId: OWNER, ...patch })
+  /** The date has its own save (spec 54); the rest is the invitation's. */
+  const edit = async (patch: {
+    startsAt?: string | null
+    timeZone?: string
+    venueName?: string
+    address?: string
+    message?: string
+    title?: string
+  }): Promise<void> => {
+    const { startsAt, timeZone, ...content } = patch
+    if (startsAt !== undefined || timeZone !== undefined) {
+      await scene.move({
+        ...(startsAt === undefined ? {} : { startsAt }),
+        ...(timeZone === undefined ? {} : { timeZone }),
+      })
+    }
+    const saved = await scene.save({ eventId: WEDDING, actorId: OWNER, ...content })
+    if (!saved.ok) throw new Error(saved.error.code)
+  }
 
   it('writes to the yes who gave an address, once, and says tomorrow evening, the hour, the venue and the page', async () => {
     await reply('Lea', 'yes')
