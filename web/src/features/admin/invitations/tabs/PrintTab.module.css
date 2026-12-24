@@ -62,7 +62,12 @@
   min-width: 0;
 }
 
-/* The format's action stays in reach while its options scroll (the page's `.options` column). */
+/* What the cards gave up, in the panel's footer with the print button. Several sentences can add up: past a fifth of
+   the screen they scroll, so there is room left for the options above. */
+.told {
+  max-block-size: 20svh;
+  overflow-y: auto;
+}
 
 @media print {
   .controls,

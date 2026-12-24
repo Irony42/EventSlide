@@ -134,11 +134,6 @@ export function PrintTab({
 
   const options = (
     <div className={styles['controls']}>
-      <DegradeNotice
-        dropped={degraded.dropped}
-        stuck={degraded.stuck}
-        longName={degraded.longName}
-      />
       {invitationInkLoadOf(design, view.invitation) === 'high' ? (
         <Notice tone="neutral" role="status" variant="boxed">
           {t.admin.printKitInkHeavy}
@@ -260,8 +255,16 @@ export function PrintTab({
     }
   }
 
+  // Said right above the button, in the panel's footer that never scrolls: what a card gave up is read
+  // before it is printed, wherever the host is in the options.
   const actions = (
     <>
+      <DegradeNotice
+        dropped={degraded.dropped}
+        stuck={degraded.stuck}
+        longName={degraded.longName}
+        className={styles['told']}
+      />
       {stale ? (
         <Notice tone="danger" role="alert" variant="boxed">
           {text.printPerHouseholdStale}

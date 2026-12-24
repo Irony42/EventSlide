@@ -26,10 +26,6 @@
   gap: var(--space-2);
 }
 
-.title {
-  font-size: var(--text-xl);
-}
-
 .badges {
   display: flex;
   flex-wrap: wrap;
@@ -119,29 +115,43 @@
   font-size: var(--text-sm);
 }
 
-/* The tabs and the link to the screen's remote on one line, wrapping when the phone is too narrow for both. */
+/* The tabs (or the status, without a guestbook) and the link to the screen's remote, on one line: the
+   link's words wrap first, and the link takes a line of its own only when its longest word does not fit
+   beside the tabs (spec 55, 3.3). */
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2);
   border-block-end: 1px solid var(--border-subtle);
 }
 
 /* The rule under the tabs moves to the bar, so it spans the line whatever the tabs' width. */
 .bar > [role='tablist'] {
+  flex: none;
+  gap: 0;
   border-block-end: 0;
+}
+
+.bar [role='tab'] {
+  padding-inline: var(--space-2);
 }
 
 /* 56 px, never under the 48 px floor: --touch-min is 44 px, plus a step of space. */
 .remoteLink {
   display: inline-flex;
   align-items: center;
+  justify-content: end;
+  /* Sized from its longest word, never less: narrower, it would be drawn over the tabs. */
+  flex: 1 1 0;
+  min-inline-size: min-content;
   min-block-size: calc(var(--touch-min) + var(--space-3));
   margin-inline-start: auto;
   color: var(--accent);
   font-size: var(--text-sm);
+  line-height: var(--leading-snug);
   font-weight: 600;
+  text-align: end;
   text-decoration: underline;
 }

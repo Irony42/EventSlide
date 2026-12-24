@@ -5,6 +5,7 @@ import { ApiError } from '../lib/http'
 import { fr } from '../lib/i18n/fr'
 import { anAnnouncement, fakeApi, renderWithProviders } from '../testing/renderWithProviders'
 import { AnnouncementControls } from './AnnouncementControls'
+import buttonStyles from '../design-system/components/Button.module.css'
 import type { Api } from '../lib/api/client'
 import type { AnnouncementDto } from '../lib/api/dto'
 
@@ -56,6 +57,72 @@ const typeText = async (user: ReturnType<typeof userEvent.setup>, text: string) 
 const setTime = (value: string) => fireEvent.change(timeBox(), { target: { value } })
 const radio = (name: string | RegExp) => screen.getByRole('radio', { name })
 const button = (name: string) => screen.getByRole('button', { name })
+
+describe('AnnouncementControls: the focused field and the buttons at the foot', () => {
+  /** The buttons start at y = 600; every other control is where `bottom` says. jsdom lays nothing out. */
+  const layOut = (bottom: number) => {
+    const scroll = vi.fn()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const actions = this.querySelector(':scope > button') !== null && this.tagName === 'DIV'
+      return new DOMRect(0, actions ? 600 : bottom - 44, 100, 44)
+    })
+    HTMLElement.prototype.scrollIntoView = scroll
+    return scroll
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+  })
+
+  it('brings a field the keyboard reaches behind the buttons to the middle of the window', async () => {
+    const scroll = layOut(660)
+    render(apiWith())
+    await textBox()
+
+    act(() => timeBox().focus())
+
+    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
+    expect(scroll.mock.contexts).toContain(timeBox())
+  })
+
+  it('does it at the end of the Tab press too, when the field said nothing of its focus', async () => {
+    const scroll = layOut(660)
+    render(apiWith())
+    await textBox()
+
+    fireEvent.keyUp(timeBox(), { key: 'a' })
+    expect(scroll).not.toHaveBeenCalled()
+    fireEvent.keyUp(timeBox(), { key: 'Tab' })
+
+    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
+    expect(scroll.mock.contexts).toContain(timeBox())
+  })
+
+  it('leaves the page where it is for a field above the buttons', async () => {
+    const scroll = layOut(500)
+    render(apiWith())
+    await textBox()
+
+    act(() => timeBox().focus())
+
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
+  it('never moves the page under a pointer, and does again once the keyboard takes over', async () => {
+    const scroll = layOut(660)
+    const user = userEvent.setup()
+    render(apiWith())
+
+    await user.click(await textBox())
+    expect(scroll).not.toHaveBeenCalled()
+
+    await user.tab()
+    expect(scroll).toHaveBeenCalled()
+  })
+})
 
 describe('AnnouncementControls', () => {
   beforeEach(() => {
@@ -172,6 +239,60 @@ describe('AnnouncementControls', () => {
       expect(await screen.findByText(copy.notLive)).toBeInTheDocument()
       await typeText(user, 'Le gâteau arrive')
       expect(button(copy.launchNow)).toBeEnabled()
+    })
+  })
+
+  describe('which button is in sight (spec 55, 3.1)', () => {
+    const primary = buttonStyles['primary'] ?? 'missing'
+
+    it('puts "Lancer maintenant" first and forward, and keeps "Programmer" behind it', async () => {
+      render(apiWith())
+      await textBox()
+
+      expect(button(copy.launchNow)).toHaveClass(primary)
+      expect(button(copy.schedule)).not.toHaveClass(primary)
+      expect(
+        button(copy.launchNow).compareDocumentPosition(button(copy.schedule)) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
+    it('brings "Programmer" forward only once a time is typed', async () => {
+      render(apiWith())
+      await textBox()
+
+      setTime('23:00')
+
+      expect(button(copy.schedule)).toHaveClass(primary)
+      expect(button(copy.launchNow)).not.toHaveClass(primary)
+
+      setTime('')
+
+      expect(button(copy.launchNow)).toHaveClass(primary)
+      expect(button(copy.schedule)).not.toHaveClass(primary)
+    })
+
+    it('holds both behind while the screen is not open, until a time is typed', async () => {
+      render(apiWith(), { live: false })
+      await textBox()
+
+      expect(button(copy.launchNow)).not.toHaveClass(primary)
+      expect(button(copy.schedule)).not.toHaveClass(primary)
+
+      setTime('23:00')
+
+      expect(button(copy.schedule)).toHaveClass(primary)
+      expect(button(copy.launchNow)).not.toHaveClass(primary)
+    })
+
+    it('takes the host back to the form when a row is corrected', async () => {
+      const user = userEvent.setup()
+      render(apiWith([planned(3600, { text: 'Le gâteau arrive' })]))
+
+      await user.click(await screen.findByRole('button', { name: copy.edit }))
+
+      expect(await textBox()).toHaveFocus()
+      expect(button(copy.save)).toHaveClass(primary)
     })
   })
 

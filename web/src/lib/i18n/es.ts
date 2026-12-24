@@ -1126,11 +1126,8 @@ export const es: UiText = {
     by: (name: string) => `por ${name}`,
     byAnonymous: 'Invitado anónimo',
     shortcuts: 'Atajos',
-    shortcutsHint:
-      'J / K para navegar, P para publicar, R para rechazar, Z para deshacer la última decisión, salvo un rechazo.',
-
-    shortcutsMore:
-      'H para retirar de la pantalla, Espacio para seleccionar, Esc para deseleccionar todo.',
+    shortcutsLine:
+      'J/K navegar · P publicar · R rechazar · H retirar de la pantalla · Z deshacer (salvo rechazo) · Espacio seleccionar · Esc deseleccionar · F favorita',
     queueLabel: 'Fotos por moderar',
     filterLabel: 'Filtrar por estado',
     emptyFiltered: 'Ninguna foto en esta categoría.',
@@ -1185,7 +1182,6 @@ export const es: UiText = {
     highlight: 'Favorita',
     highlightAddHint: 'Marcar como favorita',
     highlightRemoveHint: 'Quitar de favoritas',
-    shortcutsFavourite: 'F para marcar como favorita.',
     decisionFailed: 'No se ha podido guardar la decisión. Inténtelo de nuevo.',
     undoFailed: 'No se ha podido deshacer la decisión. Inténtelo de nuevo.',
     deletePhoto: 'Eliminar',
@@ -4543,6 +4539,8 @@ export const es: UiText = {
       'Un brindis a la cámara',
       'Una mueca, todos juntos',
     ],
+    moreIdeas: 'Ver más ideas',
+    fewerIdeas: 'Ver menos ideas',
     fromMission: 'Una de mis misiones',
     duration: 'Duración',
     minutes: (count: number) =>
@@ -6646,18 +6644,18 @@ export const es: UiText = {
     pauseHint: 'El muro sigue en pausa hasta que lo reanudes. Los anuncios se muestran igualmente.',
     resumeHint:
       'Toca el botón para que el muro vuelva a avanzar. Los anuncios se muestran igualmente.',
-    featuredTitle: 'Destacar una foto',
-    featuredHint: 'Las últimas fotos mostradas en el muro. Toca una y elige la duración.',
-    featuredEmpty: 'Todavía no hay fotos en el muro.',
-    featurePhoto: (author: string) => `Poner la foto de ${author} en pantalla`,
-    sheetTitle: 'Poner esta foto en pantalla',
-    sheetBy: (author: string) => `Foto de ${author}`,
+    gridHint: 'Toca una foto para retirarla de la pantalla o destacarla.',
+    gridHintBeforeReveal:
+      'Estas fotos se guardan para la revelación. Toca la que no quieras mostrar.',
+    photoGone: 'Esta foto ya no está en la pantalla.',
+    photoGoneBeforeReveal: 'Esta foto ya se había apartado.',
+    openPhoto: (author: string, time: string) => `Foto de ${author}, enviada a las ${time}`,
     durationLegend: 'Durante cuánto tiempo',
     duration15: '15 s',
     duration30: '30 s',
     duration60: '1 min',
     durationUntilRemoved: 'hasta que la quite',
-    putOnScreen: 'Poner en pantalla',
+    putOnScreen: 'Destacar',
     cancel: 'Cancelar',
     clearFeatured: 'Quitar de lo destacado',
     /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */

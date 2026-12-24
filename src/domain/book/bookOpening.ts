@@ -1,5 +1,6 @@
 import type { EventLanguage } from '../events/eventLanguage'
 import type { PlanPage } from './bookPlan'
+import { ofInFrench } from './bookTexts'
 import type { BookStyleDef } from './bookStyles'
 import { pageCountOf } from './bookTemplates'
 
@@ -89,11 +90,8 @@ export const creditedPairs = (
   return pairs
 }
 
-/** French elides before a vowel: "Photo d’Inès". Before an h it is left as written ("de Hugo"). */
-const ELIDES = /^[aàâeéèêëiîïoôuùûAÀÂEÉÈÊËIÎÏOÔUÙÛ]/
-
 const CREDITS: Readonly<Record<EventLanguage, (author: string) => string>> = {
-  fr: (author) => (ELIDES.test(author) ? `Photo d’${author}` : `Photo de ${author}`),
+  fr: (author) => `Photo ${ofInFrench(author)}`,
   en: (author) => `Photo by ${author}`,
   de: (author) => `Foto von ${author}`,
   es: (author) => `Foto de ${author}`,

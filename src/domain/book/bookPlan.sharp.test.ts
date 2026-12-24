@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { takesFullPage, takesSpread } from './bookHeroPage'
 import { closingPhotoOf } from './bookClosing'
 import { createDraft, factsOf } from './bookDraft'
-import { applyBookEdit, repairDraft } from './bookEditPlan'
+import { applyBookEdit, draftViolations, repairDraft, type BookEdit } from './bookEditPlan'
 import type { BookInput, BookPhoto } from './bookInput'
 import type { BookOptionsV2, BookStyle } from './bookOptionsV2'
 import { composeBook, type BookPlan } from './bookPlan'
 import { proofBook } from './bookProof'
+import { recompose } from './bookRecompose'
 import { withoutPhotos } from './testing/draftFixtures'
 import { COUNTS, OPTIONS, guest, makePhoto } from './testing/bookFixtures'
 
@@ -361,4 +362,55 @@ describe('the book asks as much of the photograph a repair brings to an opening 
       expect([...proof.block, ...proof.check].filter((p) => p.kind.startsWith('dpi'))).toEqual([])
     },
   )
+})
+
+describe('a draft with a composed double page (review of 24/12/2026)', () => {
+  /** The only photograph fit for two pages: a chapter's lead (`lead`), or another one of the chapter. */
+  const album = (lead: boolean) =>
+    evening((i) => ({
+      autoFocal: i === (lead ? 0 : 12) ? off : null,
+      reactions: i === 0 || i === 8 ? 9 : i === 12 ? 5 : 0,
+    }))
+  const drafted = (style: BookStyle, lead: boolean) => {
+    const input = inputOf(album(lead))
+    const draft = createDraft(input, optionsFor(style, false), new Date(0))
+    const spread = draft.plan.pages.find((p) => p.template === 'bleedSpread')!
+    expect(spread.chapter).toBe(lead ? 0 : undefined)
+    return { input, draft, spread, facts: factsOf(input) }
+  }
+
+  it.each([
+    ['classique', 'noir', false],
+    ['noir', 'classique', false],
+    ['classique', 'noir', true],
+  ] as const)('keeps its pages from %s to %s (a lead: %s)', (from, to, lead) => {
+    const { input, draft } = drafted(from, lead)
+    const { draft: after, report } = recompose(draft, { ...draft.options, style: to }, input)
+    expect(report.planKept).toBe(true)
+    expect(after.plan).toBe(draft.plan)
+  })
+
+  it('is still composed again for a style without double pages of that kind', () => {
+    const { input, draft } = drafted('classique', false)
+    const next = { ...draft.options, style: 'magazine' as const }
+    expect(recompose(draft, next, input).report.planKept).toBe(false)
+  })
+
+  it('stays open to edits once pages stand before a lead that loses its double page', () => {
+    const { draft, spread, facts } = drafted('classique', true)
+    const must = (from: typeof draft, edit: BookEdit) => {
+      const done = applyBookEdit(from, edit, facts)
+      if (!done.ok) throw new Error(JSON.stringify(done.error))
+      return done.value.draft
+    }
+    const opening = draft.plan.pages.find((p) => p.template === 'chapter' && p.chapter === 0)!
+    const spare = draft.plan.pages.flatMap((p) => p.slots.map((s) => s.photoId)).slice(-4)
+    let d = draft
+    for (const photoId of spare) d = must(d, { op: 'removePhoto', photoId })
+    for (const photoId of spare.slice(0, 2))
+      d = must(d, { op: 'addPhotoPage', after: opening.id!, photoIds: [photoId] })
+    d = must(d, { op: 'removePhoto', photoId: spread.slots[0]!.photoId })
+    expect(draftViolations(d, facts)).toEqual([])
+    expect(must(d, { op: 'setText', key: 'title', text: 'Nos 30 ans' }).edits).toBeDefined()
+  })
 })

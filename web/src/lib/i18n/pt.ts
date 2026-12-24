@@ -601,10 +601,8 @@ export const pt: UiText = {
     by: (name: string) => `por ${name}`,
     byAnonymous: 'Convidado anônimo',
     shortcuts: 'Atalhos',
-    shortcutsHint:
-      'J / K para navegar, P para publicar, R para recusar, Z para desfazer a última decisão, exceto uma recusa.',
-
-    shortcutsMore: 'H para retirar do telão, Espaço para selecionar, Esc para desmarcar tudo.',
+    shortcutsLine:
+      'J/K navegar · P publicar · R recusar · H retirar do telão · Z desfazer (exceto recusa) · Espaço selecionar · Esc limpar · F favorita',
     queueLabel: 'Fotos para moderar',
     filterLabel: 'Filtrar por estado',
     emptyFiltered: 'Nenhuma foto nesta categoria.',
@@ -652,7 +650,6 @@ export const pt: UiText = {
     highlight: 'Favorita',
     highlightAddHint: 'Marcar como favorita',
     highlightRemoveHint: 'Tirar dos favoritos',
-    shortcutsFavourite: 'F para marcar como favorita.',
     decisionFailed: 'Não foi possível registrar a decisão. Tente de novo.',
     undoFailed: 'Não foi possível registrar o cancelamento. Tente de novo.',
     deletePhoto: 'Excluir',
@@ -4360,6 +4357,8 @@ export const pt: UiText = {
       'Um brinde para a câmera',
       'Uma careta, todo mundo junto',
     ],
+    moreIdeas: 'Ver mais ideias',
+    fewerIdeas: 'Ver menos ideias',
     fromMission: 'Uma das minhas missões',
     duration: 'Duração',
     minutes: (count: number) =>
@@ -6409,19 +6408,18 @@ export const pt: UiText = {
     resume: 'Retomar todos os telões',
     pauseHint: 'O telão fica pausado até você retomá-lo. Os avisos continuam sendo exibidos.',
     resumeHint: 'Toque no botão para o telão voltar a passar. Os avisos continuam sendo exibidos.',
-    featuredTitle: 'Destacar uma foto',
-    featuredHint:
-      'As últimas fotos mostradas no telão. Um toque a abre, e depois você escolhe a duração.',
-    featuredEmpty: 'Nenhuma foto está no telão ainda.',
-    featurePhoto: (author: string) => `Colocar a foto de ${author} no telão`,
-    sheetTitle: 'Colocar esta foto no telão',
-    sheetBy: (author: string) => `Foto de ${author}`,
+    gridHint: 'Toque numa foto para tirá-la da tela ou destacá-la.',
+    gridHintBeforeReveal:
+      'Estas fotos estão guardadas para a revelação. Toque na que você não quer mostrar.',
+    photoGone: 'Esta foto não está mais na tela.',
+    photoGoneBeforeReveal: 'Esta foto já foi separada.',
+    openPhoto: (author: string, time: string) => `Foto de ${author}, enviada às ${time}`,
     durationLegend: 'Por quanto tempo',
     duration15: '15 s',
     duration30: '30 s',
     duration60: '1 min',
     durationUntilRemoved: 'até eu retirá-la',
-    putOnScreen: 'Colocar no telão',
+    putOnScreen: 'Destacar',
     cancel: 'Cancelar',
     clearFeatured: 'Tirar do destaque',
     /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */

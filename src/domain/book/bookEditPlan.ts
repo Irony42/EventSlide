@@ -964,11 +964,12 @@ export const draftViolations = (draft: BookDraft, facts: BookFacts): string[] =>
   const entryIds = draft.edits.textPages.map((entry) => entry.id)
   const pageIds = pages.filter((page) => page.template === 'textPage').map(idOf)
   if (!sameJson(entryIds, pageIds)) out.push('textPage.pages')
+  // An opening is what `repaginate` takes for one: the first page of a chapter, whatever pages without one stand between.
+  let previousChapter: number | null = null
   pages.forEach((page, index) => {
-    const opens =
-      chapters.length >= 2 &&
-      page.chapter !== undefined &&
-      pages[index - 1]?.chapter !== page.chapter
+    if (page.chapter === undefined) return
+    const opens = chapters.length >= 2 && page.chapter !== previousChapter
+    previousChapter = page.chapter
     if (opens && numbers[index]! % 2 === 1) out.push('parity.opening')
   })
   return out

@@ -5,6 +5,10 @@ import { RISO_TEXTS, type RisoTexts } from './bookRisoTexts'
 import { TYPED_TEXTS, type TypedTexts } from './bookTypedTexts'
 import type { DayMoment } from './bookTime'
 
+/** French elides before a vowel: "Photo d’Inès". Before an h it is left as written ("de Hugo"). */
+export const ofInFrench = (author: string): string =>
+  /^[aàâeéèêëiîïoôuùûAÀÂEÉÈÊËIÎÏOÔUÙÛ]/.test(author) ? `d’${author}` : `de ${author}`
+
 /**
  * The words of the book itself (closing page), by language.
  *
@@ -105,7 +109,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} messages vocaux ne peuvent pas figurer dans un livre`,
     mission: (prompt) => `Mission\u00a0: ${prompt}`,
     photoBy: (author) => `photo ${author}`,
-    messagePhoto: (author, time) => `Une photo de ${author}, ${time}`,
+    messagePhoto: (author, time) => `Une photo ${ofInFrench(author)}, ${time}`,
     plate: (n) => `Planche ${n}`,
     views: (shown, total) => (shown === total ? `${total} vues` : `${shown} vues / ${total}`),
     circledNote: 'Les vues cerclées au crayon sont agrandies sur les pages suivantes.',

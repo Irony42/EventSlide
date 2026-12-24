@@ -127,7 +127,7 @@
 .sheetPhoto {
   display: block;
   inline-size: 100%;
-  max-block-size: 50dvh;
+  max-block-size: 35dvh;
   object-fit: contain;
   border-radius: var(--radius-sm);
   background: var(--surface-base);
