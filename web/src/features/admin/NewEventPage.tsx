@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Field } from '../../design-system/components/Field'
@@ -39,6 +39,10 @@ const startsAtOf = (day: string): string | null => {
 
 /** `EventName.maxLength`: a prefilled copy name is cut here, so the first press cannot be refused for length. */
 const NAME_MAX_LENGTH = 80
+
+/** Whether a refusal is about the address, the one the host typed or the one derived from the name. */
+const isAboutAddress = (code: string | undefined): boolean =>
+  code === 'event.slugUnavailable' || code?.startsWith('slug.') === true
 
 /** The select's value for "start from nothing". An address cannot be empty, so the two cannot meet. */
 const FROM_SCRATCH = ''
@@ -89,7 +93,10 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   const [template, setTemplate] = useState<EventTemplateKey | null>(null)
   /** The in-season ambiance picked under the templates; `null` keeps the template's own. */
   const [ambiance, setAmbiance] = useState<PlainAmbiance | null>(null)
-  const [failure, setFailure] = useState<string | null>(null)
+  const [failure, setFailure] = useState<{
+    readonly message: string
+    readonly aboutAddress: boolean
+  } | null>(null)
 
   // Starting from one of the host's own evenings ("Repartir d'une de vos soirées"). The list is the
   // dashboard's: only the evenings they own are offered, since a copy is the owner's act.
@@ -154,8 +161,25 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   // « Plus d'options » never hides a value or a refusal (spec 55, 3.5): it opens on what it holds, and
   // stays open while it does.
   const [moreOpen, setMoreOpen] = useState(false)
-  const holdsSomething = slug.trim().length > 0 || source !== undefined || unknownSource
+  // A refusal about the address is said under the field that mends it, where there is one.
+  const addressRefusal = customSlugs && failure?.aboutAddress === true ? failure : null
+  const holdsSomething =
+    slug.trim().length > 0 || source !== undefined || unknownSource || addressRefusal !== null
   if (holdsSomething && !moreOpen) setMoreOpen(true)
+
+  const addressRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const field = addressRef.current
+    if (addressRefusal === null || field === null) return
+    field.focus({ preventScroll: true })
+    // To the middle: the sentence under it must not end up behind the stuck « Créer ».
+    field.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }, [addressRefusal])
+
+  /** The refusal was about that address: once it changes, it says nothing any more. */
+  const forgetAddressRefusal = () => {
+    if (failure?.aboutAddress === true) setFailure(null)
+  }
 
   // Picking an evening to start from swaps the templates above the list for a summary of another height:
   // the page is scrolled by the difference, so the list stays where the host pressed it.
@@ -226,7 +250,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
 
     void answer.then((result) => {
       if (!result.ok) {
-        setFailure(result.message)
+        setFailure({ message: result.message, aboutAddress: isAboutAddress(result.code) })
         return
       }
       // Not the event's page: the logo is asked for first, once, while it is still easy to say.
@@ -258,7 +282,10 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   autoComplete="off"
                   required
                   value={name}
-                  onChange={(event) => setTypedName(event.target.value)}
+                  onChange={(event) => {
+                    setTypedName(event.target.value)
+                    forgetAddressRefusal()
+                  }}
                 />
               )}
             </Field>
@@ -301,6 +328,13 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
               <p className={styles['noSource']}>{t.eveningDate.zone(zone)}</p>
             ) : null}
 
+            {/* A stale « Dupliquer » link: said where the host looks, not under the folded block. */}
+            {unknownSource ? (
+              <Notice tone="warning" role="status" variant="boxed">
+                {t.admin.duplicate.unknownSource}
+              </Notice>
+            ) : null}
+
             {source === undefined ? (
               <>
                 <EventTemplatePicker
@@ -341,16 +375,24 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                 {/* The hint already opens with "Facultatif", so `Field`'s own optional marker
                 would say it twice in the same breath. */}
                 {customSlugs ? (
-                  <Field label={t.admin.slug} hint={t.admin.slugHint}>
+                  <Field
+                    label={t.admin.slug}
+                    hint={t.admin.slugHint}
+                    {...(addressRefusal === null ? {} : { error: addressRefusal.message })}
+                  >
                     {(control) => (
                       <TextInput
                         {...control}
+                        ref={addressRef}
                         name="slug"
                         autoComplete="off"
                         autoCapitalize="off"
                         spellCheck={false}
                         value={slug}
-                        onChange={(event) => setSlug(event.target.value)}
+                        onChange={(event) => {
+                          setSlug(event.target.value)
+                          forgetAddressRefusal()
+                        }}
                       />
                     )}
                   </Field>
@@ -416,18 +458,12 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   // Evenings on the list, none of them theirs: a moderator's account.
                   <p className={styles['noSource']}>{t.admin.duplicate.none}</p>
                 ) : null}
-
-                {unknownSource ? (
-                  <Notice tone="warning" role="status" variant="boxed">
-                    {t.admin.duplicate.unknownSource}
-                  </Notice>
-                ) : null}
               </div>
             </details>
 
-            {failure === null ? null : (
+            {failure === null || addressRefusal !== null ? null : (
               <Notice tone="danger" role="alert" variant="boxed">
-                {failure}
+                {failure.message}
               </Notice>
             )}
 

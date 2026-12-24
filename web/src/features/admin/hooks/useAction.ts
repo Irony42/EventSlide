@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { ApiError } from '../../../lib/http'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { messageForError } from '../../../lib/i18n/translations'
 
@@ -10,7 +11,9 @@ import { messageForError } from '../../../lib/i18n/translations'
  * a refusal, and a purge that silently "succeeded" is the worst version of that bug.
  */
 export type ActionResult<R> =
-  { readonly ok: true; readonly value: R } | { readonly ok: false; readonly message: string }
+  | { readonly ok: true; readonly value: R }
+  /** `code` is the server's, for a page that must do more than print the sentence. */
+  | { readonly ok: false; readonly message: string; readonly code?: string }
 
 export interface ActionState<A extends readonly unknown[], R> {
   /**
@@ -49,7 +52,11 @@ export const useAction = <A extends readonly unknown[], R>(
       try {
         return { ok: true, value: await action(...args) }
       } catch (cause) {
-        return { ok: false, message: messageForError(cause, t) }
+        return {
+          ok: false,
+          message: messageForError(cause, t),
+          ...(cause instanceof ApiError ? { code: cause.code } : {}),
+        }
       } finally {
         setPending((current) => withoutOne(current, key))
       }

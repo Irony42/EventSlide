@@ -1036,3 +1036,86 @@ describe('NewEventPage, the date given at signup', () => {
     await waitFor(() => expect(dayBox()).toHaveValue('2027-06-12'))
   })
 })
+
+describe('NewEventPage, a refusal and a stale link are on screen (spec 55, 3.5)', () => {
+  const more = () => screen.getByText(fr.admin.moreOptions).closest('details') as HTMLElement
+  const submit = () => userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+  const refusing = (status: number, code: string) =>
+    fakeApi({ createEvent: vi.fn(() => Promise.reject(new ApiError(status, code))) })
+
+  it.each([
+    [409, 'event.slugUnavailable'],
+    [400, 'slug.reserved'],
+  ] as const)(
+    'opens « Plus d’options » and focuses the address on a refusal about it (%i %s)',
+    async (status, code) => {
+      renderPage(refusing(status, code))
+      await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+      expect(more()).not.toHaveAttribute('open')
+
+      await submit()
+
+      const address = await screen.findByLabelText(fr.admin.slug)
+      await waitFor(() => expect(address).toHaveFocus())
+      expect(more()).toHaveAttribute('open')
+      expect(address).toHaveAccessibleDescription(expect.stringContaining(fr.errors[code]))
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      // It cannot be folded back over the refusal.
+      await userEvent.click(screen.getByText(fr.admin.moreOptions))
+      expect(more()).toHaveAttribute('open')
+    },
+  )
+
+  it('lets go of the refusal once the address or the name is changed', async () => {
+    renderPage(refusing(409, 'event.slugUnavailable'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+    await submit()
+    await screen.findByRole('alert')
+
+    await userEvent.type(screen.getByLabelText(fr.admin.slug), 'x')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await submit()
+    await screen.findByRole('alert')
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'x')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('brings the address back into focus on a second identical refusal', async () => {
+    renderPage(refusing(409, 'event.slugUnavailable'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+    await submit()
+    await waitFor(() => expect(screen.getByLabelText(fr.admin.slug)).toHaveFocus())
+
+    await submit()
+
+    await waitFor(() => expect(screen.getByLabelText(fr.admin.slug)).toHaveFocus())
+  })
+
+  it('leaves another refusal by the button, with the block folded', async () => {
+    renderPage(refusing(409, 'client.ceilingReached'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+
+    await submit()
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(more()).not.toHaveAttribute('open')
+  })
+
+  it('says an unknown evening to start from above the kinds, outside the folded block', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin/events/new" element={<NewEventPage today={DECEMBER} />} />
+      </Routes>,
+      { api: fakeApi(), route: '/admin/events/new?from=inconnue' },
+    )
+
+    const warning = await screen.findByText(fr.admin.duplicate.unknownSource)
+    expect(more()).not.toContainElement(warning)
+    const kinds = screen.getByRole('group', { name: fr.admin.template })
+    expect(warning.compareDocumentPosition(kinds) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(more()).toHaveAttribute('open')
+  })
+})
