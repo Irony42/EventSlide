@@ -47,16 +47,22 @@ describe('the fits of a draft, measured with pdfkit in the 8 styles (spec 47, 4.
     }
   })
 
-  it('reaches the proof: a caption of 140 characters on a thin place is flagged, a short one is not', () => {
+  it('reaches the proof: the longest caption under a photograph of a grid is never a point, the photograph gives way', () => {
     const { draft, facts } = draftCase(3, 'classique')
     const multi = draft.plan.pages.find((p) => p.template === 'grid4')
     const id = (multi ?? draft.plan.pages.find((p) => p.slots.length > 1)!).slots[0]!.photoId
-    const long = 'Une légende vraiment très longue qui ne tient pas dans une barre de quinze points. '.repeat(12)
-    const withCaption = { ...facts, photos: new Map(facts.photos).set(id, { ...facts.photos.get(id)!, hasCaption: true }) }
-    const flagged = proofBook(draft, withCaption, measureBookFits(draft, new Map<PhotoId, string>([[id, long]]), measurer))
-    const fine = proofBook(draft, withCaption, measureBookFits(draft, new Map<PhotoId, string>([[id, 'Joli']]), measurer))
-    expect(flagged.check.map((c) => c.kind)).toContain('captionTooLong')
-    expect(fine.check.map((c) => c.kind)).not.toContain('captionTooLong')
+    const long = 'Une légende très longue. '.repeat(6).slice(0, 140)
+    const withCaption = {
+      ...facts,
+      photos: new Map(facts.photos).set(id, { ...facts.photos.get(id)!, hasCaption: true }),
+    }
+    const proof = proofBook(
+      draft,
+      withCaption,
+      measureBookFits(draft, new Map<PhotoId, string>([[id, long]]), measurer),
+    )
+    expect(proof.check.map((c) => c.kind)).not.toContain('captionTooLong')
+    expect(proof.block).toEqual([])
   })
 
   it('measures a whole book of captions well under the 500 ms of the preview', () => {

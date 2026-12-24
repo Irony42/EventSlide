@@ -8,9 +8,17 @@ import {
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
 import { BookPageEdit } from './BookPageEdit'
+import type { BookPreviewPageDto } from '../../../lib/api/dto'
+
+const on = (page: BookPreviewPageDto) => ({
+  preview: aBookDraftPreview(),
+  sheet: { kind: 'page' as const, page, index: 0, half: null, number: 1 },
+})
 
 describe('BookPageEdit, the buttons over a page', () => {
   const page = aBookDraftPreview().pages.find((p) => p.template === 'single')!
+  // Nothing written under it: the words' room is `bookTargets.test.ts`'s own case.
+  const bare = { ...page.photos[0]!, caption: null, author: null, missionLabel: null }
   const edit = {
     selected: 'p1',
     moving: false,
@@ -21,8 +29,8 @@ describe('BookPageEdit, the buttons over a page', () => {
 
   it('wraps a contained photograph as drawn, not its whole slot', () => {
     const slot = page.slots[0]!
-    const tall = { ...page, photos: [{ ...page.photos[0]!, width: 100, height: 100 }] }
-    renderWithProviders(<BookPageEdit page={tall} half={null} edit={edit} />)
+    const tall = { ...page, photos: [{ ...bare, width: 100, height: 100 }] }
+    renderWithProviders(<BookPageEdit {...on(tall)} edit={edit} />)
     const button = screen.getByRole('button')
     const side = Math.min(slot.w, slot.h)
     expect(button.style.getPropertyValue('--w')).toBe(String(side))
@@ -33,7 +41,9 @@ describe('BookPageEdit, the buttons over a page', () => {
 
   it('keeps the slot of a photograph that covers it', () => {
     const slot = { ...page.slots[0]!, contain: false }
-    renderWithProviders(<BookPageEdit page={{ ...page, slots: [slot] }} half={null} edit={edit} />)
+    renderWithProviders(
+      <BookPageEdit {...on({ ...page, slots: [slot], photos: [bare] })} edit={edit} />,
+    )
     const button = screen.getByRole('button')
     expect(button.style.getPropertyValue('--w')).toBe(String(slot.w))
     expect(button.style.getPropertyValue('--h')).toBe(String(slot.h))
@@ -45,8 +55,7 @@ describe('BookPageEdit, a page the book’s options made', () => {
     const page = aPreviewPage('timeline', [], [], [], { id: 'pg1' })
     renderWithProviders(
       <BookPageEdit
-        page={page}
-        half={null}
+        {...on(page)}
         edit={{ selected: null, moving: false, marks: new Map(), onPick: vi.fn(), onDrop: vi.fn() }}
       />,
     )
@@ -58,8 +67,7 @@ describe('BookPageEdit, a page the book’s options made', () => {
     const page = aPreviewPage('timeline', [], [], [], { id: 'pg1' })
     renderWithProviders(
       <BookPageEdit
-        page={page}
-        half={null}
+        {...on(page)}
         edit={{
           selected: null,
           moving: false,

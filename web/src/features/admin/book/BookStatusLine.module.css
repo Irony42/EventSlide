@@ -41,18 +41,7 @@
   display: none;
 }
 
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-strong);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* At the end of the bar, wherever it wraps: its list opens towards the start. */
+.more {
+  margin-inline-start: auto;
 }

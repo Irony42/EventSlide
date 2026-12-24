@@ -37,11 +37,22 @@ import type {
   PreparationItemDto,
   TestSessionDto,
   BookDraftDto,
+  BookPreviewClosingDto,
+  BookPreviewCoverPhotoDto,
+  BookPreviewDayDto,
+  BookPreviewDayPhotoDto,
   BookPreviewDto,
+  BookPreviewGuestbookPlainDto,
   BookPreviewGazetteDto,
   BookPreviewRisoDto,
   BookPreviewCurveDto,
+  BookPreviewFolioDto,
   BookPreviewHourFootDto,
+  BookPreviewLeadBoxDto,
+  BookPreviewLeadDto,
+  BookPreviewBackCoverDto,
+  BookPreviewCoverBoxDto,
+  BookPreviewFrontCoverDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
   AlbumExportDto,
@@ -191,9 +202,11 @@ import type {
 } from '../../../application/usecases/gallery/listGalleryPhotos'
 import type { GalleryView } from '../../../application/usecases/gallery/openGallery'
 import type { EventStats } from '../../../application/usecases/stats/getEventStats'
+import { insidePagesOf } from '../../../domain/book/albumBook'
 import type { AlbumBookState } from '../../../application/usecases/book/getAlbumBook'
 import type {
   BookPreview,
+  BookPreviewCoverPhoto,
   BookPreviewPhoto,
 } from '../../../application/usecases/book/previewAlbumBook'
 import { canDeleteWithoutConfirmation, type AlbumExport } from '../../../domain/exports/albumExport'
@@ -279,11 +292,13 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     doneAt: isoOrNull(book.doneAt),
     photoCount: book.photoCount,
     skippedCount: book.skippedCount,
-    pageCount: book.pageCount,
+    pageCount: insidePagesOf(book),
     byteSize: book.byteSize,
     selectedCount: book.selectedCount,
     version: book.version,
     fromDraftRevision: book.fromDraftRevision,
+    publishedSince: state.publishedSince,
+    messagesSince: state.messagesSince,
     ...(book.status === 'done' && book.byteSize !== null
       ? {
           files: {
@@ -319,6 +334,63 @@ const toBookPreviewPhotoDto = (
   displayUrl: mediaUrl(slug, photo.id, DISPLAY_VARIANT.photo),
 })
 
+const toDayPhotoDto = (
+  slug: string,
+  photo: NonNullable<BookPreview['pages'][number]['day']>['tiles'][number]['photo'],
+  variant: typeof THUMB_VARIANT.photo | typeof DISPLAY_VARIANT.photo,
+): BookPreviewDayPhotoDto => ({
+  id: photo.id,
+  url: mediaUrl(slug, photo.id, variant),
+  width: photo.width,
+  height: photo.height,
+  focal: photo.focal,
+  autoFocal: photo.autoFocal,
+})
+
+/** Spec 53, P10: the day's page, field by field; a photograph becomes the address of its file. */
+const toBookPreviewDayDto = (
+  slug: string,
+  day: BookPreview['pages'][number]['day'],
+): BookPreviewDayDto | null =>
+  day === null
+    ? null
+    : {
+        texts: day.texts.map((text) => ({ ...text })),
+        rules: day.rules.map((rule) => ({ ...rule })),
+        tiles: day.tiles.map((tile) => ({
+          box: tile.box,
+          photo: toDayPhotoDto(slug, tile.photo, THUMB_VARIANT.photo),
+        })),
+        photo: day.photo === null ? null : toDayPhotoDto(slug, day.photo, DISPLAY_VARIANT.photo),
+      }
+
+const toLeadBoxDto = (box: BookPreviewLeadBoxDto | null): BookPreviewLeadBoxDto | null =>
+  box === null ? null : { x: box.x, y: box.y, w: box.w, h: box.h }
+
+/** La Gazette's section opening (spec 53, P14), field by field: the domain's shape never reaches the wire as it is. */
+const toBookPreviewLeadDto = (
+  lead: BookPreview['pages'][number]['lead'],
+): BookPreviewLeadDto | null =>
+  lead === null
+    ? null
+    : {
+        headline: lead.headline,
+        dek: lead.dek,
+        frame: lead.frame,
+        photo: toLeadBoxDto(lead.photo),
+        area: lead.area,
+        byline: toLeadBoxDto(lead.byline),
+        caption: toLeadBoxDto(lead.caption),
+        captionSize: lead.captionSize,
+        columns: lead.columns,
+        words: lead.words,
+      }
+const toCoverPhotoDto = (
+  slug: string,
+  { focal, autoFocal, ...photo }: BookPreviewCoverPhoto,
+  draft: boolean,
+): BookPreviewCoverPhotoDto => ({ ...toBookPreviewPhotoDto(slug, photo, draft), focal, autoFocal })
+
 /**
  * `fits`, `textOrigins` and the page ids belong to a draft (spec 47): the automatic preview does not send them, the draft
  * preview (`draft: true`) does.
@@ -343,11 +415,44 @@ export const toBookPreviewDto = (
           tileUrls: preview.endpapers.tiles.map((id) => mediaUrl(slug, id, THUMB_VARIANT.photo)),
           tileCrops: preview.endpapers.tileCrops,
         },
-  cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft) },
-  pages: preview.pages.map(({ id, ...page }): BookPreviewPageDto => ({
+  cover: {
+    ...preview.cover,
+    photo: toBookPreviewPhotoDto(slug, preview.cover.photo, draft),
+    front: preview.cover.front satisfies BookPreviewFrontCoverDto | null,
+    roll: preview.cover.roll.map((photo) => toCoverPhotoDto(slug, photo, draft)),
+    back:
+      preview.cover.back === null
+        ? null
+        : ({
+            photo: toCoverPhotoDto(slug, preview.cover.back.photo, draft),
+            layout: {
+              ...preview.cover.back.layout,
+              photo: preview.cover.back.layout.photo satisfies BookPreviewCoverBoxDto,
+            },
+          } satisfies BookPreviewBackCoverDto),
+  },
+  closing:
+    preview.closing === null
+      ? null
+      : ({
+          ...preview.closing,
+          photo: toBookPreviewPhotoDto(slug, preview.closing.photo, draft),
+        } satisfies BookPreviewClosingDto),
+  pages: preview.pages.map(({ id, messagePhoto, ...page }): BookPreviewPageDto => ({
     ...(draft ? { id } : {}),
     ...page,
+    ...(messagePhoto === undefined
+      ? {}
+      : { messagePhoto: toBookPreviewPhotoDto(slug, messagePhoto, draft) }),
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
+    lead: toBookPreviewLeadDto(page.lead),
+    ...(page.hero === undefined ? {} : { hero: page.hero }),
+    ...(page.opening === undefined ? {} : { opening: page.opening }),
+    day: toBookPreviewDayDto(slug, page.day),
+    folio: page.folio satisfies BookPreviewFolioDto | null,
+    ...(page.guestbookPlain === undefined
+      ? {}
+      : { guestbookPlain: page.guestbookPlain satisfies BookPreviewGuestbookPlainDto }),
     photos: page.photos.map((photo) => toBookPreviewPhotoDto(slug, photo, draft)),
   })),
   ...(draft ? { fits, textOrigins } : {}),

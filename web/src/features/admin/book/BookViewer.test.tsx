@@ -65,3 +65,45 @@ describe('BookViewer, swipe on a phone', () => {
     expect(screen.getByText(fr.bookPage.cover)).toBeVisible()
   })
 })
+
+describe('BookViewer, the back cover', () => {
+  it('says it is in the print-shop version only, on the face that shows it and nowhere else', () => {
+    const last = 999
+    const { rerender } = renderWithProviders(
+      <BookViewer preview={plan} face={0} onFace={() => {}} strip={false} />,
+    )
+    expect(screen.queryByText(fr.bookPage.backCoverPrintOnly)).toBeNull()
+
+    rerender(<BookViewer preview={plan} face={last} onFace={() => {}} strip={false} />)
+    const note = screen.getByText(fr.bookPage.backCoverPrintOnly)
+    expect(note).toBeVisible()
+    // Outside the open book: the note hides nothing of the page.
+    const book = screen.getByRole('group', { name: fr.bookPage.previewLabel })
+    expect(book.contains(note)).toBe(false)
+  })
+})
+
+describe('BookViewer, the strip of miniatures', () => {
+  it('slides only itself to the open spread: the page stays where the host is reading', async () => {
+    const scrolled: Element[] = []
+    const intoView: Element[] = []
+    const set = (name: string, seen: Element[]): void => {
+      Object.defineProperty(Element.prototype, name, {
+        configurable: true,
+        value(this: Element) {
+          seen.push(this)
+        },
+      })
+    }
+    set('scrollTo', scrolled)
+    set('scrollIntoView', intoView)
+    try {
+      renderWithProviders(<BookViewer preview={plan} face={0} onFace={() => {}} strip />)
+      expect(scrolled.at(-1)).toContainElement(screen.getByRole('button', { current: true }))
+      expect(intoView).toEqual([])
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollTo')
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+})

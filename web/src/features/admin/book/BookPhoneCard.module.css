@@ -1,0 +1,37 @@
+/* One line on a phone: the state, and the way to the files beside it. With large text the button goes under. */
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--accent) var(--selected-tint), var(--surface-raised));
+}
+
+/* The label wraps rather than leaving the screen at 200 % text. */
+.card > button {
+  max-inline-size: 100%;
+  block-size: auto;
+  padding-block: var(--space-2);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.state {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-block-size: 70dvh;
+  overflow-y: auto;
+}

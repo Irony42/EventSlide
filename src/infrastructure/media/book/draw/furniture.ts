@@ -21,10 +21,10 @@ export const sheetBox = (ctx: DrawContext, x: number, y: number, w: number, h: n
   toRect(ctx, { x, y, w, h })
 
 /** Spec 49, PR 5: the hour of the page's first photograph, small, at the foot, when the host asked for it. Vector text: no cost at the printer. */
-export const drawHourFoot = (ctx: DrawContext, page: PlanPage): void => {
+export const drawHourFoot = (ctx: DrawContext, page: PlanPage, number?: number): void => {
   if (ctx.input.hourFooter !== true) return
   const first = firstSlotOf(page.slots, ctx.input.numbers.photoNumbers)
-  const foot = hourFootOf(page, ctx.input.style, ctx.input.colours, ctx.texts.times[first])
+  const foot = hourFootOf(page, ctx.input.style, ctx.input.colours, ctx.texts.times[first], number)
   if (foot === null) return
   drawText(ctx, foot.text, toRect(ctx, foot.box), {
     role: 'body',
@@ -33,6 +33,8 @@ export const drawHourFoot = (ctx: DrawContext, page: PlanPage): void => {
     minSize: foot.size,
     color: foot.color,
     align: foot.align,
+    // The folio's line is centred in the same box (spec 53, P6).
+    valign: 'middle',
     noBreak: true,
     kicker: foot.kicker,
   })

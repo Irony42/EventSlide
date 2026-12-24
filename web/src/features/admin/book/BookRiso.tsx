@@ -11,6 +11,8 @@ import {
   type SlotCaption,
   aimFor,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -105,15 +107,18 @@ export function Outline({
   box,
   size,
   align,
+  middle = false,
 }: {
   readonly text: string
   readonly box: Box
   readonly size: number
   readonly align: 'center' | 'right'
+  /** Centred in the height of its box, as the PDF places a figure. */
+  readonly middle?: boolean
 }) {
   return (
     <p
-      className={cx(styles['text'], styles['rsOutline'], styles[align])}
+      className={cx(styles['text'], styles['rsOutline'], styles[align], middle && styles['middle'])}
       style={at(box, size)}
       aria-hidden="true"
     >
@@ -196,8 +201,19 @@ export function RisoCover({
   )
 }
 
-export function RisoBack({ preview }: { readonly preview: BookPreviewDto }) {
+export function RisoBack({
+  preview,
+  url = null,
+  aim = {},
+}: {
+  readonly preview: BookPreviewDto
+  /** The photograph of the back cover, when it has one, and where it is cropped. */
+  readonly url?: string | null
+  readonly aim?: CSSProperties
+}) {
   const riso = preview.riso
+  const back = preview.cover.back?.layout
+  const date = back?.aside ?? mm(14, 84, 182, 20)
   return (
     <>
       <i className={styles['rsBlue']} />
@@ -209,10 +225,18 @@ export function RisoBack({ preview }: { readonly preview: BookPreviewDto }) {
       </p>
       <p
         className={cx(styles['text'], styles['body'], styles['left'], styles['onPaper'])}
-        style={at(mm(14, 84, 182, 20), 11)}
+        style={at(date, 11)}
       >
         {preview.cover.subtitle}
       </p>
+      {url === null || back === undefined ? null : (
+        <>
+          <RisoFilters />
+          {/* The paper slip the PDF prints the photograph on. */}
+          <i className={styles['rsSlip']} style={boxVars(back.photo)} />
+          <ToneImage url={url} box={back.photo} fit={false} aim={aim} />
+        </>
+      )}
       {riso === null || riso.light ? null : (
         <>
           <div
@@ -266,9 +290,11 @@ export function FlatOpener({
       <i className={styles['rsFlat']} data-ornament="flat" />
       <Outline
         text={String(chapter.index + 1)}
-        box={mm(-6, 12, 230, 160)}
+        // The PDF's own box (`drawFlatOpener`): the figure ends above the title.
+        box={mm(-6, 2, 230, 122)}
         size={430}
         align="center"
+        middle
       />
       <DoubledTitle
         text={chapter.title}
@@ -377,7 +403,7 @@ export function RisoPhoto({
             fitSize(photo.caption, { w: shown.w, h: ptPct(captionBox.h) }, 18, 9),
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
       <p
@@ -415,8 +441,6 @@ export function RisoThanks({
   readonly page: BookPreviewPageDto
 }) {
   void page
-  const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
-  const list = mm(14, 116, 182, 74)
   return (
     <>
       <DoubledTitle
@@ -431,12 +455,7 @@ export function RisoThanks({
       >
         {preview.thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['left'], styles['thanksList'])}
-        style={at(list, fitSize(joined, list, 11, 7))}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
     </>
   )
 }

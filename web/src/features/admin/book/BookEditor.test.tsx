@@ -97,6 +97,13 @@ beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource)
 })
 
+/** The list of the points takes the column when the host asks for it (the « … » menu, or « N à vérifier »). */
+const showProof = async () => {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
+  await user.click(screen.getByRole('button', { name: e.proofTitle }))
+}
+
 describe('BookEditor, reading the draft', () => {
   it('shows the proof beside the book, with the count of each kind of point', async () => {
     open(
@@ -112,6 +119,7 @@ describe('BookEditor, reading the draft', () => {
         },
       }),
     )
+    await showProof()
     expect(await screen.findByRole('heading', { name: e.proofTitle })).toBeVisible()
     const tiles = screen.getByRole('list', { name: e.proofCounts })
     expect(
@@ -124,8 +132,25 @@ describe('BookEditor, reading the draft', () => {
     expect(await screen.findByRole('group', { name: fr.bookPage.previewLabel })).toBeVisible()
   })
 
+  it('opens at the top of the page, wherever the settings it came from had been scrolled to', async () => {
+    const scrollTo = vi.fn()
+    Object.defineProperty(document.documentElement, 'scrollTo', {
+      configurable: true,
+      value: scrollTo,
+    })
+    try {
+      open()
+      await showProof()
+      await screen.findByRole('heading', { name: e.proofTitle })
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'instant' })
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'scrollTo')
+    }
+  })
+
   it('says nothing is left to correct when the proof is clean', async () => {
     open()
+    await showProof()
     expect(await screen.findByText(e.proofClear)).toBeVisible()
   })
 
@@ -146,6 +171,7 @@ describe('BookEditor, reading the draft', () => {
     const { api } = open({
       bookDraft: vi.fn(async () => ({ ...draft, revision })),
     })
+    await showProof()
     await screen.findByRole('heading', { name: e.proofTitle })
     revision = 4
     act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
@@ -155,6 +181,7 @@ describe('BookEditor, reading the draft', () => {
 
   it('does not say the draft changed elsewhere when the signal is the echo of its own write', async () => {
     open()
+    await showProof()
     await screen.findByRole('heading', { name: e.proofTitle })
     act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
     await waitFor(() => expect(screen.queryByText(e.changedElsewhere)).toBeNull())
@@ -199,7 +226,6 @@ describe('BookEditor, touching a photograph', () => {
     await user.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { name: e.photoHeading })).toBeVisible()
     expect(screen.getByText(e.photoOf('Auteur p1'))).toBeVisible()
-    expect(screen.getByRole('tab', { name: e.tabEdit })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('puts the sheet down on Escape, and the data-sheet mark follows it', async () => {
@@ -522,7 +548,10 @@ describe('BookEditor, the other gestures of the sheet', () => {
   it('goes back to the automatic book once the host confirmed, and keeps the draft when they did not', async () => {
     const deleteBookDraft = vi.fn(async () => undefined)
     const { reloadBook, user } = open({ deleteBookDraft })
-    await user.click(await screen.findByRole('button', { name: e.revert }))
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(e.revert))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
     )
@@ -536,7 +565,10 @@ describe('BookEditor, the other gestures of the sheet', () => {
         throw new ApiError(500, 'server.error')
       }),
     })
-    await user.click(await screen.findByRole('button', { name: e.revert }))
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(e.revert))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: e.revert }),
     )
@@ -555,6 +587,7 @@ describe('BookEditor, the other gestures of the sheet', () => {
       },
     })
     const { user } = open({}, withDraft(draft), draft)
+    await showProof()
     const see = await screen.findByRole('button', { name: /Voir page/ })
     await user.click(see)
     expect(await screen.findByRole('button', { name: /Auteur p1/ })).toBeVisible()
@@ -608,6 +641,7 @@ describe('BookEditor, the tray and the failures of a read', () => {
       }),
     })
     await user.click(await screen.findByRole('button', { name: fr.app.retry }))
+    await showProof()
     expect(await screen.findByRole('heading', { name: e.proofTitle })).toBeVisible()
   })
 
@@ -628,6 +662,7 @@ describe('BookEditor, the tray and the failures of a read', () => {
         return aBookDraft()
       }),
     })
+    await showProof()
     await screen.findByRole('heading', { name: e.proofTitle })
     gone = true
     act(() => FakeEventSource.latest('the editor').emitSignal('book.draftChanged'))
@@ -660,6 +695,7 @@ describe('BookEditor, the proof', () => {
       withDraft(),
       aBookDraft({ proof: { block: [], check: [check], acked: [], ok: [], info: [] } }),
     )
+    await showProof()
     await user.click(await screen.findByRole('button', { name: e.leaveAsIs }))
     await waitFor(() =>
       expect(api.editBookDraft).toHaveBeenCalledWith(SLUG, 1, {
@@ -684,6 +720,7 @@ describe('BookEditor, the proof', () => {
         },
       }),
     )
+    await showProof()
     await screen.findByText(e.dpiBlockTitle)
     expect(screen.queryByRole('button', { name: e.leaveAsIs })).toBeNull()
   })
@@ -702,6 +739,7 @@ describe('BookEditor, the proof', () => {
         },
       }),
     )
+    await showProof()
     await user.click(await screen.findByRole('button', { name: e.seePage(4) }))
     expect(await screen.findByRole('button', { name: /Auteur p3/ })).toBeVisible()
   })
@@ -783,11 +821,53 @@ describe('BookEditor, validating', () => {
     expect(screen.queryByRole('button', { name: e.undo })).toBeNull()
     // The drawer of the photographs left out and the way back to the automatic book are the draft's, not the validated book's.
     expect(screen.queryByRole('button', { name: new RegExp(`^${e.trayTitle}`) })).toBeNull()
-    expect(screen.queryByRole('button', { name: e.revert })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.bookMore })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: e.editAgain }))
     expect(await screen.findByRole('button', { name: e.validate })).toBeVisible()
+    // « Modifier à nouveau » keeps the validated PDF within reach, up to date until a page changes.
+    expect(
+      screen.getByRole('link', { name: new RegExp(fr.admin.bookVersionDownload(2)) }),
+    ).toBeVisible()
+    expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
     vi.useRealTimers()
+  })
+
+  it('names the style of a validated book, and says what joined the album since', async () => {
+    const done = aBook('done', {
+      requestedAt: '2026-12-19T11:00:00.000Z',
+      fromDraftRevision: 3,
+      version: 2,
+      publishedSince: 3,
+      messagesSince: 1,
+      draft: { revision: 3, updatedAt: '' },
+      files: { screen: { byteSize: 31_000_000 } },
+    })
+    open({}, done, clean)
+
+    const note = (await screen.findByText(fr.admin.bookOutdated)).closest('p')
+    expect(note).toHaveTextContent(fr.admin.bookOutdatedPhotos(3))
+    expect(note).toHaveTextContent(fr.admin.bookOutdatedMessages(1))
+    expect(
+      screen.getByText(fr.admin.bookValidatedStyle(fr.admin.bookStyleNames[done.options.style])),
+    ).toBeVisible()
+    expect(screen.queryByText(e.validatedBody)).toBeNull()
+  })
+
+  it('counts the photos published since beside the PDF of an open draft', async () => {
+    const older = aBook('done', {
+      fromDraftRevision: 2,
+      version: 2,
+      publishedSince: 2,
+      draft: { revision: 3, updatedAt: '' },
+      files: { screen: { byteSize: 31_000_000 } },
+    })
+    open({}, older, clean)
+    await validateButton()
+
+    expect(screen.getByText(fr.admin.bookOutdated).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedPhotos(2),
+    )
   })
 
   it('says « aujourd’hui à 10 h 14 » when the book was validated today', async () => {
@@ -814,12 +894,41 @@ describe('BookEditor, validating', () => {
   it('reads a book made from an older revision as a draft that changed since, not as validated', async () => {
     const older = aBook('done', {
       fromDraftRevision: 2,
+      version: 2,
       draft: { revision: 3, updatedAt: '' },
       files: { screen: { byteSize: 31_000_000 } },
     })
     open({}, older, clean)
     expect(await validateButton()).toBeVisible()
     expect(screen.queryByText(/Livre validé le/)).toBeNull()
+    // The PDF of version 2 is still there, and says it does not have the pages changed since.
+    expect(
+      screen.getByRole('link', { name: new RegExp(fr.admin.bookVersionDownload(2)) }),
+    ).toHaveAttribute('href', `/api/events/${SLUG}/book.pdf`)
+    expect(screen.getByText(fr.admin.bookOutdated).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedPages,
+    )
+  })
+
+  it('folds the printer files under one line while the draft is open', async () => {
+    const older = aBook('done', {
+      fromDraftRevision: 2,
+      version: 2,
+      draft: { revision: 3, updatedAt: '' },
+      files: {
+        screen: { byteSize: 31_000_000 },
+        printInterior: { byteSize: 40_000_000 },
+        printCover: { byteSize: 1_000_000 },
+      },
+    })
+    const { user } = open({}, older, clean)
+    await validateButton()
+    const line = screen.getByText(fr.admin.bookVersionDownload(2))
+    expect(line.closest('details')).not.toHaveAttribute('open')
+    await user.click(line)
+    expect(
+      screen.getByRole('link', { name: new RegExp(fr.admin.bookDownloadPrintCover) }),
+    ).toBeVisible()
   })
 
   it('does not take a book made from an earlier draft for this one, though the revision is the same', async () => {
@@ -854,7 +963,6 @@ describe('BookEditor, the missions the host took out (spec 49)', () => {
 
   it('lists them with their prompt, and puts one back with one operation', async () => {
     const { api, user } = open({ bookDraftPreview: vi.fn(async () => withHidden()) })
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
     expect(await screen.findByText(e.missionsOut)).toBeVisible()
     expect(screen.getByText(/Un selfie avec les mariés/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: e.restoreMission }))
@@ -867,8 +975,7 @@ describe('BookEditor, the missions the host took out (spec 49)', () => {
   })
 
   it('says nothing of missions when none was taken out', async () => {
-    const { user } = open()
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    open()
     await screen.findByText(e.editHint)
     expect(screen.queryByText(e.missionsOut)).toBeNull()
   })
@@ -899,11 +1006,9 @@ describe('BookEditor, a photograph touched on a mission page (spec 49)', () => {
   it('opens the panel of the mission page it was touched on, with « take the mission out », not the body page’s', async () => {
     const { user } = open({ bookDraftPreview: vi.fn(async () => withMissionCopy()) })
     await turn(user, 2)
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
     await screen.findAllByRole('button', { name: /Auteur p1/ })
     // The same photograph twice on the spread: the body page's, then the mission page's.
     await user.click(screen.getAllByRole('button', { name: /Auteur p1/ }).at(-1)!)
     expect(await screen.findByRole('button', { name: e.removeMission })).toBeVisible()
-    expect(screen.queryByRole('button', { name: e.enlarge })).toBeNull()
   })
 })

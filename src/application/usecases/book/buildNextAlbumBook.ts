@@ -1,11 +1,18 @@
+import { closingPhotoOf } from '../../../domain/book/bookClosing'
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
+import { leadAspect, leadSources } from '../../../domain/book/bookGazetteLead'
+import { creditedPairs, openingCredit } from '../../../domain/book/bookOpening'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
+import { isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
 import { checkBookBytes, checkBookSize } from '../../../domain/book/bookCaps'
 import { guestbookObjectOf } from '../../../domain/book/bookGuestbook'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
+import { coverPhotosOf } from '../../../domain/book/bookCoverPhotos'
+import { messagePhotoOf } from '../../../domain/book/bookMessagePhoto'
 import {
   BOOK_PRINT_DPI,
   BOOK_SCREEN_DPI,
@@ -29,7 +36,7 @@ import { resolveBookColours } from '../../../domain/book/bookStyles'
 import { resolveEndpapers } from '../../../domain/book/bookEndpapers'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
-import { formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
+import { bookZoneOf, formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
 import { purgeDeadline } from '../../../domain/clients/purgeDeadline'
 import type { Event } from '../../../domain/events/event'
@@ -45,7 +52,7 @@ import type { EventId, GuestId, MissionId, PhotoId } from '../../../domain/share
 import type { JobFinishedHook } from '../notices/notifyJobDone'
 import type { AlbumBookRepository } from '../../ports/albumBookRepository'
 import type { BookChunk, BookFileSetResult, BookFileStore } from '../../ports/bookFileStore'
-import type { BookRenderer, PageTexts } from '../../ports/bookRenderer'
+import type { BookRenderer, ClosingPhoto, PageTexts } from '../../ports/bookRenderer'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { ClipJobRepository } from '../../ports/clipJobRepository'
 import type { Clock } from '../../ports/clock'
@@ -170,9 +177,6 @@ const failureCodeOf = (error: unknown): BookFailureCode => {
 }
 
 const bookUnavailable = (): DomainError => DomainError.unexpected('book.unavailable')
-
-/** The screen book opens with its cover and the inside of it: two pages before the plan's first. */
-const SCREEN_EXTRA_PAGES = 2
 
 /** The next free page id number of a draft's plan (`p<n>`): the repair may mint pages, never reusing one. */
 const nextPageSeq = (plan: BookPlan): number =>
@@ -321,7 +325,11 @@ export const makeBuildNextAlbumBook = ({
     // it is. The hearts are read **once** here and frozen in the plan (spec 26): everything later
     // (the score, the favourites, the badge, the evening in numbers) depends on them, never on the
     // values the next read would give.
-    const { options } = claimed
+    // The evening may have had its date set, or moved, since the book was asked for.
+    const options = {
+      ...claimed.options,
+      timeZone: bookZoneOf(context.event.timeZone, claimed.options.timeZone),
+    }
     const heartsByPhoto = await reactions.countsForEvent(eventId)
     const rows: BookPhoto[] = []
     const rowMeta = new Map<PhotoId, PhotoMeta>()
@@ -355,6 +363,7 @@ export const makeBuildNextAlbumBook = ({
           missionId: photo.missionId,
           challengeId: photo.challengeId ?? null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
         })
         rowMeta.set(photo.id, {
           hash: photo.hashFor(DISPLAY),
@@ -496,6 +505,27 @@ export const makeBuildNextAlbumBook = ({
     }
 
     const rowAt = new Map(rows.map((row) => [row.id, row]))
+    // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
+    const captionFor = (id: PhotoId, guest: Caption | string | null): string | null => {
+      const text = chosenCaption(id, guest)
+      return text === null ? null : keepPunctuationWithWord(text)
+    }
+    const chosenCaption = (id: PhotoId, guest: Caption | string | null): string | null => {
+      const edit = hostEdits?.captions[id]
+      if (edit !== undefined) {
+        return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)
+      }
+      return options.showCaptions ? textOrNull(guest, Caption.maxLength) : null
+    }
+    const clockOf = (at: Date): string => {
+      const parts = localParts(at.getTime(), options.timeZone)
+      return formatClock(parts.hour, parts.minute, options.language)
+    }
+    // A photograph the host took out is not one the book shows.
+    const takenOut = new Set<PhotoId>(hostEdits?.removedPhotos ?? [])
+    // Spec 53, P18: each large opening with the whole page it faces.
+    const credited = creditedPairs(plan.pages, resolveStyleDef(options.style, options))
+    const facedPages = new Set(credited.values())
     const pageTexts = async (page: PlanPage): Promise<PageTexts> => {
       if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
       const metas = page.slots.map((slot) => rowMeta.get(slot.photoId) as PhotoMeta)
@@ -513,23 +543,96 @@ export const makeBuildNextAlbumBook = ({
       const entries = found.map((entry) =>
         entry !== null && entry.status === 'published' ? entry : null,
       )
+      // Spec 53, P14: La Gazette's opening page prints words the book shows elsewhere.
+      const planAt = plan.pages.indexOf(page)
+      const facedAt = credited.get(planAt)
+      const facedId = facedAt === undefined ? null : plan.pages[facedAt]!.slots[0]!.photoId
+      const faced = facedId === null ? null : await photos.findById(eventId, facedId)
+      // A caption of its own keeps the name on the photograph, where it signs it.
+      const credits = faced !== null && captionFor(faced.id, faced.caption) === null
+      const opensGazette =
+        page.template === 'chapter' &&
+        resolveStyleDef(options.style, options).chapterOpener === 'bandeau'
+      const sources = opensGazette ? leadSources(plan, options.style, page.chapter!) : []
+      const leadFound = await Promise.all(
+        sources.map(async (source) => {
+          if (source.kind === 'message') {
+            const entry = await guestbook.findById(eventId, source.messageId)
+            // A message of the plan is a written one.
+            const text = entry?.status === 'published' ? entry.text!.value : undefined
+            return text === undefined
+              ? null
+              : { text: pdfSafeText(text, 500), guestId: entry!.guestId }
+          }
+          const photo = await photos.findById(eventId, source.photoId)
+          const text = captionFor(source.photoId, photo?.caption ?? null)
+          return text === null
+            ? null
+            : { text, guestId: rowMeta.get(source.photoId)?.guestId, photoId: source.photoId }
+        }),
+      )
       const names = await namesOf([
+        ...leadFound.map((word) => word?.guestId),
         ...metas.map((meta) => meta.guestId),
+        ...(credits ? [rowMeta.get(faced!.id)?.guestId] : []),
         ...entries.map((entry) => entry?.guestId),
         ...(page.template === 'thanks' ? plan.photographers.map((p) => p.guestId) : []),
       ])
       // A guest the book has no name for (none, or removed) simply has no line.
       const nameOf = (guestId: GuestId | null | undefined): string | null =>
         textOrNull(names.get(guestId as GuestId) ?? null, DisplayName.maxLength)
+      // Spec 53, P7: the guest's photograph under a message alone on its page.
+      const alone = page.template === 'messages' && entries.length === 1 ? entries[0] : null
+      const photo = messagePhotoOf(alone?.guestId ?? null, {
+        plan,
+        photos: rows,
+        removed: takenOut,
+        showAuthors: options.showAuthors,
+      })
+      const signer = alone == null ? null : nameOf(alone.guestId)
+      const facedName = credits ? nameOf(rowMeta.get(faced!.id)?.guestId) : null
       return {
+        openingCredit:
+          facedName === null
+            ? null
+            : openingCredit(options.language, facedName, clockOf(rowAt.get(faced!.id)!.createdAt)),
+        creditMoved:
+          facedPages.has(planAt) &&
+          captionFor(page.slots[0]!.photoId, current[0]?.caption ?? null) === null,
+        messagePhoto:
+          photo === null || signer === null
+            ? null
+            : {
+                photoId: photo.id,
+                width: photo.width,
+                height: photo.height,
+                caption: texts.messagePhoto(signer, clockOf(photo.createdAt)),
+              },
         // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
-        captions: current.map((photo, index) => {
-          const edit = hostEdits?.captions[page.slots[index]!.photoId]
-          if (edit !== undefined) {
-            return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)
-          }
-          return options.showCaptions ? textOrNull(photo?.caption ?? null, Caption.maxLength) : null
-        }),
+        captions: current.map((photo, index) =>
+          captionFor(page.slots[index]!.photoId, photo?.caption ?? null),
+        ),
+        // Spec 53, P12: a whole page's box follows the photograph's shape.
+        ...(isHeroTemplate(page.template) ? { heroPhoto: rowAt.get(page.slots[0]!.photoId)! } : {}),
+        ...(opensGazette
+          ? {
+              lead: {
+                aspect: leadAspect(page, rowAt),
+                words: leadFound.flatMap((word) =>
+                  word === null
+                    ? []
+                    : [
+                        {
+                          text: word.text,
+                          author: nameOf(word.guestId),
+                          ...('photoId' in word ? { photoId: word.photoId } : {}),
+                        },
+                      ],
+                ),
+              },
+            }
+          : {}),
+        ...(page.template === 'missionOpen' ? { headAspect: leadAspect(page, rowAt) } : {}),
         authors: metas.map((meta) => nameOf(meta.guestId)),
         times: page.slots.map((slot) => {
           const parts = localParts(rowAt.get(slot.photoId)!.createdAt.getTime(), options.timeZone)
@@ -576,8 +679,7 @@ export const makeBuildNextAlbumBook = ({
         ? hostTexts.title
         : options.title
     const coverSubtitle = hostTexts?.subtitle ?? options.subtitle
-    // Spec 49: the endpapers, from the published photographs the book may show (a photograph the host took out is not one).
-    const takenOut = new Set<PhotoId>(hostEdits?.removedPhotos ?? [])
+    // Spec 49: the endpapers, from the published photographs the book may show.
     const endpapers = resolveEndpapers(
       options.endpapers,
       options.style,
@@ -586,14 +688,35 @@ export const makeBuildNextAlbumBook = ({
       eventId,
       coverId,
     )
+    const numbers = bookNumbers(plan, rows)
+    const style = resolveStyleDef(options.style, options)
+    // Spec 53, P8: the last photograph of the evening, read from the plan being drawn (nothing of it is stored).
+    const lastId = closingPhotoOf(plan, rowAt)
+    const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers, lastId)
+    const lastRow = lastId === null ? undefined : rowAt.get(lastId)
+    let lastPhoto: ClosingPhoto | null = null
+    if (lastRow !== undefined) {
+      const lastNames = await namesOf([lastRow.guestId])
+      const parts = localParts(lastRow.createdAt.getTime(), options.timeZone)
+      lastPhoto = {
+        id: lastRow.id,
+        width: lastRow.width,
+        height: lastRow.height,
+        author: textOrNull(
+          lastRow.guestId === null ? null : (lastNames.get(lastRow.guestId) ?? null),
+          DisplayName.maxLength,
+        ),
+        time: formatClock(parts.hour, parts.minute, options.language),
+      }
+    }
     const render = renderer.render({
       endpapers,
       plan,
-      numbers: bookNumbers(plan, rows),
+      numbers,
       printPages,
       ...(options.printPreset === undefined ? {} : { printPreset: options.printPreset }),
       retouch: autoRetouchOf(options),
-      style: resolveStyleDef(options.style, options),
+      style,
       guestbook: guestbookObjectOf(options.style, options.guestbook),
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       language: options.language,
@@ -613,10 +736,19 @@ export const makeBuildNextAlbumBook = ({
               )
             : pdfSafeText(coverSubtitle, 80),
         photoId: coverId,
+        roll: coverPhotos.roll,
+        backPhotoId: coverPhotos.back,
         photoAuthor: coverAuthor,
         photoTime: coverTime,
       },
       ...(hostEdits === null ? {} : { host: hostTextsOf(hostEdits) }),
+      // Spec 53, P10: what the day's timeline is made of.
+      moments: Object.fromEntries(
+        rows.map((row) => [
+          row.id,
+          { at: row.createdAt.getTime(), width: row.width, height: row.height },
+        ]),
+      ),
       // Spec 53, P2: the same points the preview read, so both crop alike.
       autoFocal: Object.fromEntries(
         [...rowMeta].flatMap(([id, meta]) =>
@@ -647,6 +779,7 @@ export const makeBuildNextAlbumBook = ({
       printStopped: () => printDropped,
       closing: {
         videosNote: videosNoteFor(videos, options.language),
+        lastPhoto,
         voicesNote: voices === 0 ? null : texts.voicesNotIncluded(voices),
         extraMessagesNote:
           plan.extraMessages === 0 ? null : texts.extraMessages(plan.extraMessages),
@@ -692,8 +825,8 @@ export const makeBuildNextAlbumBook = ({
     const result: BookResult = {
       photoCount: rendered,
       skippedCount: skipped,
-      // What the host reads is what the file has: the cover and its inside count as pages.
-      pageCount: pageCountOf(plan.pages) + SCREEN_EXTRA_PAGES,
+      // The inside pages, the ones the folios, the reader and the printer count: the cover is apart, on every screen.
+      pageCount: pageCountOf(plan.pages),
       byteSize,
       selectedCount: plan.selectedCount,
       printByteSize: printBytes,

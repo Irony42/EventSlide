@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../lib/useApi'
 import { Badge } from '../../design-system/components/Badge'
@@ -9,7 +9,16 @@ import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { InvitationOutcome } from './components/InvitationOutcome'
 import { NewClientForm, type ClientOpened } from './components/NewClientForm'
+import { SortableHeader } from './components/SortableHeader'
 import { usePagedList } from '../../lib/usePagedList'
+import {
+  isServerOrder,
+  SERVER_ORDER,
+  sortAfterPress,
+  sortClients,
+  type ClientColumn,
+  type ClientSort,
+} from './clientOrder'
 import { standingLabel, standingOf, standingTone } from './siteLabels'
 import tables from './components/Table.module.css'
 import styles from './ClientsPage.module.css'
@@ -23,6 +32,11 @@ import type { SiteClientDto } from '../../lib/api/dto'
  * client made**: a row is a name the operator gave, two counts, a byte sum and an instant, and there is no
  * event name, slug, photograph or guest on the screen because there is none in the answer. The
  * four states every screen owes (a wait, a refusal with a retry, nothing yet, rows) are all here.
+ *
+ * Every column sorts the table. The listing is paged and the server knows one order, newest first, so
+ * **any other order reads the listing to its end, and is shown once it is there**: "the latest photo" of
+ * the first fifty clients would be a wrong answer, and nothing on the screen would say so. A page that
+ * cannot be read stops there, in the order of the server, with its refusal and the button that goes on.
  */
 export function ClientsPage() {
   const t = useTranslations()
@@ -33,6 +47,14 @@ export function ClientsPage() {
     [api],
   )
   const list = usePagedList(fetchPage)
+  const [sort, setSort] = useState<ClientSort>(SERVER_ORDER)
+  const { hasMore, loading, loadingMore, more, moreError } = list
+  // What the table may claim: the order asked for is true of the whole listing or of nothing.
+  const shownSort = hasMore ? SERVER_ORDER : sort
+  const readsOn = !isServerOrder(sort) && hasMore && !loading && !loadingMore && moreError === null
+  useEffect(() => {
+    if (readsOn) more()
+  }, [readsOn, more])
   const [creating, setCreating] = useState(false)
   const [opened, setOpened] = useState<ClientOpened | null>(null)
 
@@ -90,7 +112,13 @@ export function ClientsPage() {
         <EmptyState as="h2" title={t.site.clientsEmpty} description={t.site.clientsEmptyHint} />
       ) : null}
 
-      {list.items.length > 0 ? <ClientsTable clients={list.items} /> : null}
+      {list.items.length > 0 ? (
+        <ClientsTable
+          clients={list.items}
+          sort={shownSort}
+          onSort={(column) => setSort(sortAfterPress(shownSort, column))}
+        />
+      ) : null}
 
       {list.moreError === null ? null : <p role="alert">{list.moreError}</p>}
       {list.hasMore ? (
@@ -102,9 +130,25 @@ export function ClientsPage() {
   )
 }
 
-function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] }) {
+interface ClientsTableProps {
+  readonly clients: readonly SiteClientDto[]
+  readonly sort: ClientSort
+  readonly onSort: (column: ClientColumn) => void
+}
+
+function ClientsTable({ clients, sort, onSort }: ClientsTableProps) {
   const t = useTranslations()
   const { locale } = useLocale()
+  const columns: readonly (readonly [ClientColumn, string])[] = [
+    ['name', t.site.clientColumn],
+    ['occasion', t.site.occasionColumn],
+    ['status', t.site.statusColumn],
+    ['events', t.site.eventsColumn],
+    ['members', t.site.membersColumn],
+    ['storage', t.site.storageColumn],
+    ['lastPhoto', t.site.lastPhotoColumn],
+    ['created', t.site.createdColumn],
+  ]
 
   return (
     <div className={tables['wrap']}>
@@ -112,18 +156,18 @@ function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] 
         <caption className="visually-hidden">{t.site.clientsTableLabel}</caption>
         <thead>
           <tr>
-            <th scope="col">{t.site.clientColumn}</th>
-            <th scope="col">{t.site.occasionColumn}</th>
-            <th scope="col">{t.site.statusColumn}</th>
-            <th scope="col">{t.site.eventsColumn}</th>
-            <th scope="col">{t.site.membersColumn}</th>
-            <th scope="col">{t.site.storageColumn}</th>
-            <th scope="col">{t.site.lastPhotoColumn}</th>
-            <th scope="col">{t.site.createdColumn}</th>
+            {columns.map(([column, label]) => (
+              <SortableHeader
+                key={column}
+                label={label}
+                sorted={sort.column === column ? sort.direction : null}
+                onSort={() => onSort(column)}
+              />
+            ))}
           </tr>
         </thead>
         <tbody>
-          {clients.map((client) => {
+          {sortClients(clients, sort, locale).map((client) => {
             const standing = standingOf(client)
             const { maxTotalBytes } = client.ceilings
             const used = formatBytes(client.usage.usedBytes, locale)

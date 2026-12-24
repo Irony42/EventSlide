@@ -1,3 +1,4 @@
+import { bookZoneOf } from '../../../domain/book/bookTime'
 import { repairDraft } from '../../../domain/book/bookEditPlan'
 import { recompose, type RecomposeReport } from '../../../domain/book/bookRecompose'
 import { DomainError } from '../../../domain/shared/errors'
@@ -40,7 +41,7 @@ export const makeRecomposeBookDraft =
     if (stored === null) return err(DomainError.notFound('book.notFound'))
     if (stored.revision !== revision) return err(DomainError.conflict('book.draftConflict'))
     const options = bookOptionsOfSettings(
-      settings,
+      { ...settings, timeZone: bookZoneOf(opened.value.timeZone, settings.timeZone) },
       opened.value.settings.wallLanguage,
       deps.policy.printEnabled,
     )
