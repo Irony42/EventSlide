@@ -217,15 +217,14 @@
 }
 
 /*
- * The paper always prints the sheet, even while the preview shows one card: that copy is laid out
- * (the text fitting measures it) but invisible on screen.
+ * What the paper takes, on the cards, the invitations and the table: a copy of the sheet laid out at its
+ * real size (each sheet's own stylesheet sets its millimetres), so the text fitting measures what is
+ * printed, but invisible on screen. The width of this box sizes nothing.
  */
 .printCopy {
   position: fixed;
   inset-block-start: 0;
   inset-inline-start: 0;
-  /* About a portrait A4 at screen resolution: what the text fitting measures. A landscape sheet comes out
-     at about 71 % of its printed size; the table sheets set theirs in millimetres (TableSheet.module.css). */
   inline-size: 50rem;
   block-size: 0;
   overflow: hidden;
@@ -415,28 +414,12 @@
     background: none;
   }
 
+  /* The preview is never what is printed. */
   .fit {
-    display: block;
-    /* Block layout honours justify-items too: the centring of the screen would shrink the sheet. */
-    place-items: normal;
-    container-type: normal;
-    padding: 0;
-    block-size: auto;
-  }
-
-  .fit[data-print='off'] {
     display: none;
   }
 
-  .frame,
-  .frame[data-landscape] {
-    inline-size: auto;
-    aspect-ratio: auto;
-    box-shadow: none;
-  }
-
-  .page,
-  .workspace[data-big] .fit {
+  .page {
     padding: 0;
   }
 
