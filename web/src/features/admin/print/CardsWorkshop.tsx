@@ -531,7 +531,7 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
             <section
               className={cx(styles['fit'], styles['preview'])}
               aria-label={t.admin.printKitPreview}
-              data-print={view === 'sheet' ? 'sheet' : 'off'}
+              data-print="off"
               {...framing}
             >
               <div
@@ -543,13 +543,12 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
               </div>
             </section>
 
-            {view === 'card' ? (
-              // The paper always carries the sheet, whatever the preview shows. It is laid out, so
-              // the text fitting can measure it, but invisible on screen.
-              <div className={cx(styles['printCopy'], styles['preview'])} data-print="sheet">
-                {sheet(false)}
-              </div>
-            ) : null}
+            {/* The paper always carries the sheet, whatever the preview shows, and never the preview itself: this
+                copy is laid out at the size of the paper, so the text fitting measures what is printed, but it is
+                invisible on screen. */}
+            <div className={cx(styles['printCopy'], styles['preview'])} data-print="sheet">
+              {sheet(false)}
+            </div>
           </div>
         </div>
       )}

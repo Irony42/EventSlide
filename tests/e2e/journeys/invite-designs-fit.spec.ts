@@ -1,4 +1,5 @@
 import { csrfHeaders, expect, test } from '../fixtures/app'
+import { fittedCopy } from '../fixtures/paperCopy'
 import { fitViolations } from '../fixtures/textFit'
 import { orangePhoto } from '../fixtures/invitationImage'
 import { invitedHost, saveInvitation } from '../fixtures/invitation'
@@ -435,6 +436,63 @@ for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
       })
     }
   }
+
+// The preview of the share panel shows a whole sheet, at about 40 % of its size (A6) or 57 % (A5): the
+// texts fitted there are not those of the paper, which has a copy of its own.
+test('the paper copy of the invitations is measured at the size of the paper, in both formats', async ({
+  app,
+  surfaces,
+}) => {
+  const { host: page } = surfaces
+  const { event } = await invitedHost(page, app, 'fit-invite-true-size')
+  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+  for (const format of [host.printFormatCard, host.printFormatA5]) {
+    await page.getByRole('radio', { name: format }).check()
+    const preview = await fittedCopy(page, 'preview')
+    const onScreen = await fittedCopy(page, 'paper')
+    await page.emulateMedia({ media: 'print' })
+    const printed = await fittedCopy(page, 'paper')
+    await page.emulateMedia({ media: 'screen' })
+
+    expect(printed.sizes.length, format).toBeGreaterThan(0)
+    expect(onScreen.card, format).toBe(printed.card)
+    expect(onScreen.sizes, format).toEqual(printed.sizes)
+    expect(preview.sheet, format).toBeGreaterThan(0)
+    expect(preview.sheet, format).toBeLessThanOrEqual(preview.room + 1)
+  }
+})
+
+// The ink of the hour and of the plane beside it is taller than their line: read as a text that overflows, it
+// shrank the hour to 0.7 % of the card's width, one millimetre on an A5.
+test('the start hour of a boarding pass keeps its size on paper, in both formats', async ({
+  app,
+  surfaces,
+}) => {
+  const { host: page } = surfaces
+  const { event } = await invitedHost(page, app, 'fit-invite-hour')
+  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+  for (const format of ['card', 'a5'] as const) {
+    await page.evaluate(
+      ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+      [event.slug, JSON.stringify({ design: 'embarquement', format })] as const,
+    )
+    await page.reload()
+    await expect(page.locator('[data-print-card="embarquement"]').first()).toBeVisible()
+    await page.emulateMedia({ media: 'print' })
+    await fittedCopy(page, 'paper')
+    const share = await page
+      .locator('[data-print-card="embarquement"]:visible')
+      .first()
+      .getByText('19 h', { exact: true })
+      .evaluate((element) => {
+        const card = element.closest<HTMLElement>('[data-print-card]')
+        return parseFloat(getComputedStyle(element).fontSize) / (card?.offsetWidth ?? Infinity)
+      })
+    await page.emulateMedia({ media: 'screen' })
+    // Drawn at 8.4 % of the card's width; a long hour may take less, « 19 h » has all its room.
+    expect(share, format).toBeGreaterThan(0.08)
+  }
+})
 
 /**
  * A short text is not shrunk to the fit floor (spec 46 P10 review). The strict-fit audit passes a line

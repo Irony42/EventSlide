@@ -12,7 +12,10 @@ const MAX_TOLERANCE_PX = 1.5
  * A host's title can be "Camille & Sacha" or seventy characters; the designs give each text a
  * box (`max-block-size`, a width) and this brings the type down until it stays inside, so a long
  * name never pushes the QR off the card. The size found is written in `cqw` of the card, so it
- * holds when the preview is resized and when the browser lays the sheet out again for paper.
+ * follows the card when the preview is resized. It is not the size the paper needs: a browser prints with
+ * the sizes found on screen, without fitting again, and the tolerance below is in pixels, so a card fitted
+ * smaller than the paper may be cut there. What is printed is therefore a copy laid out at the size of the
+ * paper on screen too (`data-print="sheet"`, `PrintSheet.module.css`), and it is that copy this fits.
  *
  * A text written on one line (`white-space: nowrap`) that would fall under `data-fit-min` (in
  * `cqw`) is allowed to wrap instead, and fitted again: a masthead stays one line when it can.
