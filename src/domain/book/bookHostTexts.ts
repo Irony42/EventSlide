@@ -14,7 +14,7 @@ import { pdfSafeText } from './pdfSafeText'
 export interface BookHostTexts {
   /** The fourth of the printer cover. */
   readonly back: string | null
-  /** Replaces "Merci à nos N photographes"; the names and the counts stay automatic. */
+  /** Replaces "Merci à nos N photographes"; the names stay automatic, without counts (spec 53, P8). */
   readonly thanksTitle: string | null
   /** The line of the last page, above the mention. */
   readonly endNote: string | null

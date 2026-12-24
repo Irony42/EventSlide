@@ -7,6 +7,7 @@
   max-inline-size: 100%;
   block-size: 100%;
   max-block-size: 100%;
+  border-radius: 0;
 }
 
 .big > div {

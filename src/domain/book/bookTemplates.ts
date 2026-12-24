@@ -37,6 +37,9 @@ export const TEMPLATE_IDS = [
   'letters',
   'missionOpen',
   'missionSheet',
+  // Spec 53, P12: a chapter's star photograph to the edge, and the book's one double page (`bookHeroPage`).
+  'bleedPage',
+  'bleedSpread',
 ] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
@@ -117,14 +120,15 @@ const contactSlots = (): TemplateSlot[] =>
   })
 
 /**
- * The photograph of a section's opening page in La Gazette (spec 46, 7.3): below the band and the headline, whole inside its
- * white frame. Only a style whose `chapterOpener` is `bandeau` puts a photograph on a `chapter` page.
+ * The most room the photograph of a section's opening page in La Gazette takes (spec 53, P14): the page places the print
+ * from the photograph's own shape (`composeLead`), within this box, which the proof reads to judge its sharpness. Only a
+ * style whose `chapterOpener` is `bandeau` puts a photograph on a `chapter` page.
  */
 export const BANDEAU_SLOT: TemplateSlot = {
-  x: mm(15),
-  y: mm(62),
-  w: mm(180),
-  h: mm(84),
+  x: mm(14.2),
+  y: mm(53.6),
+  w: mm(181.6),
+  h: mm(137),
   role: 'hero',
   contain: true,
 }
@@ -321,6 +325,8 @@ export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
   letters: { id: 'letters', span: 1, slots: [], texts: [] },
   missionOpen: { id: 'missionOpen', span: 1, slots: [], texts: [] },
   missionSheet: { id: 'missionSheet', span: 1, slots: [], texts: [] },
+  bleedPage: { id: 'bleedPage', span: 1, slots: [hero(0, 0, 100, 100)], texts: [] },
+  bleedSpread: { id: 'bleedSpread', span: 2, slots: [hero(0, 0, 100, 100)], texts: [] },
 }
 
 /** Pages that carry the chapters' photographs, by how many photographs they hold. */

@@ -99,7 +99,7 @@ describe('composeBook: chapter openings', () => {
   })
 
   it('opens on a double-page photograph for a style that allows it, when the lead is wide enough', () => {
-    const wide = { width: 1920, height: 1080 }
+    const wide = { width: 3840, height: 2160 }
     const plan = compose(
       threeChapters(() => wide),
       { style: 'magazine' },
@@ -303,7 +303,7 @@ describe('composeBook: the parity of the next opening', () => {
 })
 
 describe('composeBook: phone portraits', () => {
-  const phone = { width: 1500, height: 2000 }
+  const phone = { width: 3000, height: 4000 }
 
   it('lays three portraits on a hero page and its mirror in turn, and a burst of four on a grid of 3:4 cells', () => {
     expect(templates(compose(run(3, 0, () => phone)).pages)).toContain('portraitHero')
@@ -345,7 +345,7 @@ describe('composeBook: phone portraits', () => {
 })
 
 describe('composeBook: Magazine bleeds', () => {
-  const phone = { width: 1500, height: 2000 }
+  const phone = { width: 3000, height: 4000 }
   const strong = () => run(8, 0, (i) => ({ ...phone, highlighted: i % 2 === 0 }))
 
   it('gives a strong portrait a full page in Magazine, where Classique contains it on a single page', () => {

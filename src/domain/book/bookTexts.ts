@@ -1,4 +1,5 @@
 import { EVENT_LANGUAGES, type EventLanguage } from '../events/eventLanguage'
+import { ENDING_TEXTS, type EndingTexts } from './bookEndingTexts'
 import { GAZETTE_TEXTS, type GazetteTexts } from './bookGazetteTexts'
 import { RISO_TEXTS, type RisoTexts } from './bookRisoTexts'
 import { TYPED_TEXTS, type TypedTexts } from './bookTypedTexts'
@@ -40,6 +41,8 @@ export interface BookTexts {
   readonly mission: (prompt: string) => string
   /** The credit line of a photograph in Album noir: "photo Léa". */
   readonly photoBy: (author: string) => string
+  /** Spec 53, P7: under a guest-book message alone on its page, the photograph of the same guest. */
+  readonly messagePhoto: (author: string, time: string) => string
   /** Planche-contact: "Plate 2" and its tally of views. */
   readonly plate: (n: number) => string
   readonly views: (shown: number, total: number) => string
@@ -56,10 +59,12 @@ export interface BookTexts {
   readonly riso: RisoTexts
   /** The covers and openers the host may choose (spec 49): the cahier's labels and the suffix of the giant hour. */
   readonly typed: TypedTexts
+  /** Spec 53, P8: the two last pages. */
+  readonly ending: EndingTexts
 }
 
 /** The table below, before the words of La Gazette (kept in their own file) are joined to it. */
-type BaseTexts = Omit<BookTexts, 'gazette' | 'riso' | 'typed'>
+type BaseTexts = Omit<BookTexts, 'gazette' | 'riso' | 'typed' | 'ending'>
 
 const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
   fr: {
@@ -100,6 +105,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} messages vocaux ne peuvent pas figurer dans un livre`,
     mission: (prompt) => `Mission\u00a0: ${prompt}`,
     photoBy: (author) => `photo ${author}`,
+    messagePhoto: (author, time) => `Une photo de ${author}, ${time}`,
     plate: (n) => `Planche ${n}`,
     views: (shown, total) => (shown === total ? `${total} vues` : `${shown} vues / ${total}`),
     circledNote: 'Les vues cerclées au crayon sont agrandies sur les pages suivantes.',
@@ -148,6 +154,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} Sprachnachrichten können nicht in einem Buch stehen`,
     mission: (prompt) => `Mission: ${prompt}`,
     photoBy: (author) => `Foto ${author}`,
+    messagePhoto: (author, time) => `Ein Foto von ${author}, ${time}`,
     plate: (n) => `Kontaktbogen ${n}`,
     views: (shown, total) =>
       shown === total ? `${total} Aufnahmen` : `${shown} Aufnahmen / ${total}`,
@@ -197,6 +204,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} voice messages cannot be part of a book`,
     mission: (prompt) => `Mission: ${prompt}`,
     photoBy: (author) => `photo ${author}`,
+    messagePhoto: (author, time) => `A photo by ${author}, ${time}`,
     plate: (n) => `Contact sheet ${n}`,
     views: (shown, total) => (shown === total ? `${total} views` : `${shown} views / ${total}`),
     circledNote: 'The views circled in pencil are enlarged on the following pages.',
@@ -245,6 +253,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} mensajes de voz no pueden figurar en un libro`,
     mission: (prompt) => `Misión: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    messagePhoto: (author, time) => `Una foto de ${author}, ${time}`,
     plate: (n) => `Hoja de contactos ${n}`,
     views: (shown, total) => (shown === total ? `${total} vistas` : `${shown} vistas / ${total}`),
     circledNote: 'Las vistas rodeadas a lápiz se amplían en las páginas siguientes.',
@@ -293,6 +302,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} messaggi vocali non possono far parte di un libro`,
     mission: (prompt) => `Missione: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    messagePhoto: (author, time) => `Una foto di ${author}, ${time}`,
     plate: (n) => `Provino ${n}`,
     views: (shown, total) => (shown === total ? `${total} scatti` : `${shown} scatti / ${total}`),
     circledNote: 'Gli scatti cerchiati a matita sono ingranditi nelle pagine seguenti.',
@@ -341,6 +351,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} spraakberichten kunnen niet in een boek staan`,
     mission: (prompt) => `Opdracht: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    messagePhoto: (author, time) => `Een foto van ${author}, ${time}`,
     plate: (n) => `Contactblad ${n}`,
     views: (shown, total) => (shown === total ? `${total} opnamen` : `${shown} opnamen / ${total}`),
     circledNote: "De met potlood omcirkelde opnamen staan vergroot op de volgende pagina's.",
@@ -397,6 +408,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
         : `${n} mensagens de voz não podem fazer parte de um livro`,
     mission: (prompt) => `Missão: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    messagePhoto: (author, time) => `Uma foto de ${author}, ${time}`,
     plate: (n) => `Folha de contactos ${n}`,
     views: (shown, total) => (shown === total ? `${total} vistas` : `${shown} vistas / ${total}`),
     circledNote: 'As vistas circuladas a lápis são ampliadas nas páginas seguintes.',
@@ -416,6 +428,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = Object.fro
       gazette: GAZETTE_TEXTS[language],
       riso: RISO_TEXTS[language],
       typed: TYPED_TEXTS[language],
+      ending: ENDING_TEXTS[language],
     },
   ]),
 ) as Record<EventLanguage, BookTexts>

@@ -80,7 +80,7 @@ const makeWorld = () => {
     policy,
   }
   const automatic = makePreviewAlbumBook({ ...deps, photos, reactions, guestbook })
-  return { deps, invites, automatic }
+  return { deps, events, invites, automatic }
 }
 
 let world: ReturnType<typeof makeWorld>
@@ -165,5 +165,38 @@ describe('the draft names its chapters from the programme, like the automatic bo
     await recomposeWith(2, RECOMPOSED)
 
     expect((await draftTitles())[1]).toBe('Le repas')
+  })
+})
+
+describe('a draft of an evening in another zone (spec 54)', () => {
+  const inAuckland = () =>
+    world.events.seed(anEvent({ id: 'event-1', startsAt: AT, timeZone: 'Pacific/Auckland' }))
+  const storedZone = async () => (await world.deps.drafts.find(EVENT))?.options.timeZone
+
+  it('keeps the zone of the venue when it is made, and when its plan is composed again', async () => {
+    inAuckland()
+
+    await create()
+    expect(await storedZone()).toBe('Pacific/Auckland')
+
+    await recomposeWith(1, RECOMPOSED)
+    expect(await storedZone()).toBe('Pacific/Auckland')
+  })
+
+  it('draws a draft made before the evening had its date on the clock of the venue', async () => {
+    await create()
+    const before = await makePreviewBookDraft(world.deps)({ eventId: EVENT })
+    inAuckland()
+
+    const after = await makePreviewBookDraft(world.deps)({ eventId: EVENT })
+
+    const hours = (result: typeof after) =>
+      result.ok ? result.value.chapters.map((chapter) => chapter.hour) : []
+    expect(hours(after)).not.toEqual(hours(before))
+    expect(hours(after)[0]).toBe(
+      new Intl.DateTimeFormat('en-GB', { hour: '2-digit', timeZone: 'Pacific/Auckland' }).format(
+        AT,
+      ),
+    )
   })
 })

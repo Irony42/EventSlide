@@ -96,7 +96,7 @@ describe('previewBookDraft', () => {
     expect(preview?.pages.find((p) => p.template === 'messages')).toMatchObject({
       messages: [{ text: 'Bravo', author: 'Zoë' }],
     })
-    expect(preview?.thanks.names).toEqual([{ name: 'Zoë', photoCount: 3 }])
+    expect(preview?.thanks.names).toEqual(['Zoë'])
   })
 })
 

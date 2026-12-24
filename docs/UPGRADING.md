@@ -1674,3 +1674,13 @@ a date but none on its invitation is read in `Europe/Paris`, and its start names
 The old build refuses a database that has 063 applied ("downgrading is not supported"), and removed columns do not come
 back by themselves: **the only way back is the archive taken before the upgrade** ([Going back](#going-back)).
 Restoring it loses everything done since: events, photos, replies, settings and the dates saved on the new screen.
+
+A photo book or draft made on 3.28 may hold pages 3.27 does not know (`bleedPage`, `bleedSpread`, in the Classique
+and Black album styles). A 3.27 build run over such a database answers 500 on the book page, the draft and the download
+of the PDF, and a queued book of that kind stops the queue for every event. Restoring the archive avoids it. If someone
+has taken the guard off instead (unsupported), delete those rows first, with the server stopped:
+
+```sql
+DELETE FROM album_books WHERE plan_json LIKE '%"bleed%' OR validated_plan_json LIKE '%"bleed%';
+DELETE FROM album_book_drafts WHERE plan_json LIKE '%"bleed%';
+```

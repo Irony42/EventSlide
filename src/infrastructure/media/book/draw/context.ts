@@ -1,7 +1,9 @@
 import type { BookRenderInput, PageTexts, PhotoSource } from '../../../../application/ports/bookRenderer'
 import { captionPlace, type CaptionPlace } from '../../../../domain/book/bookCaptionLayout'
 import type { TemplateId } from '../../../../domain/book/bookTemplates'
+import { TEXT_FIT_FLOOR_PT, TEXT_FIT_STEP_PT } from '../../../../domain/book/bookTextFit'
 import { mixHex } from '../../../../domain/book/bookRiso'
+import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import type { Prepared } from '../bookImages'
 import type { EndpaperAssets } from './endpapers'
@@ -23,6 +25,8 @@ export type Mode = 'screen' | 'print'
 export interface DrawContext {
   readonly doc: PDFKit.PDFDocument
   readonly mode: Mode
+  /** Spec 53, P19: the side Riso's foot mark takes, away from the page's number; the right when the page has none. */
+  readonly footMarkSide?: 'left' | 'right' | undefined
   /** The bleed of a printer page, in points (0 when the printer adds its own); absent: the standard 3 mm. Never read on screen. */
   readonly bleedPt?: number | undefined
   /** Whether a printer version is made too: a prepared photograph is then kept at printer size. */
@@ -40,6 +44,8 @@ export interface DrawContext {
   /** What was prepared from them, by box. */
   readonly prepared: Map<string, Prepared>
   readonly texts: PageTexts
+  /** Spec 53: by facing page, the photographs whose caption La Gazette's opening already quoted; one per document. */
+  readonly quoted?: Map<PlanPage, ReadonlySet<PhotoId>> | undefined
   /** Spec 49: the thumbnails and the cut tiles of a mosaic endpaper, shared by every page of the document. */
   readonly endpaper?: EndpaperAssets
   /** Test seam: every text drawn is recorded here, with the box it really took. */
@@ -135,7 +141,7 @@ export interface TextOptions {
   /** Shrink to fit the box height (down to `minSize`). */
   readonly fit?: boolean
   readonly minSize?: number
-  readonly valign?: 'top' | 'middle'
+  readonly valign?: 'top' | 'middle' | 'bottom'
   readonly lineGap?: number
   readonly opacity?: number
   /** A kicker: upper case, letter-spaced (Magazine). */
@@ -158,9 +164,8 @@ export class TextOverflowError extends Error {
 
 const EPSILON = 0.01
 
-/** Draws text in a box; answers the height it took. */
-export const drawText = (ctx: DrawContext, text: string, box: Rect, options: TextOptions): number => {
-  if (text === '') return 0
+/** The size a text is set at in a box, and what it takes there: what `drawText` draws, without drawing it. */
+export const fitText = (ctx: DrawContext, text: string, box: Pick<Rect, 'w' | 'h'>, options: TextOptions) => {
   const { doc } = ctx
   const shown = options.kicker === true ? text.toUpperCase() : text
   const spacing = options.kicker === true ? 1.4 : 0
@@ -183,17 +188,26 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
   }
   let height = measure()
   if (options.fit === true || noBreak) {
-    const floor = options.minSize ?? 6
+    const floor = options.minSize ?? TEXT_FIT_FLOOR_PT
     while ((height > box.h + EPSILON || tooWide()) && size > floor) {
-      size -= 0.5
+      size -= TEXT_FIT_STEP_PT
       height = measure()
     }
   }
-  const overflowed = height > box.h + EPSILON || tooWide()
+  return { shown, spacing, size, height, lineGap, noBreak, tooWide: tooWide() }
+}
+
+/** Draws text in a box; answers the height it took. */
+export const drawText = (ctx: DrawContext, text: string, box: Rect, options: TextOptions): number => {
+  if (text === '') return 0
+  const { doc } = ctx
+  const { shown, spacing, size, height, lineGap, noBreak, tooWide } = fitText(ctx, text, box, options)
+  const overflowed = height > box.h + EPSILON || tooWide
   if (overflowed && ctx.strict === true) {
-    throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
+    throw new TextOverflowError(shown, tooWide ? doc.widthOfString(shown) : height, tooWide ? box.w : box.h, size)
   }
-  const y = options.valign === 'middle' ? box.y + Math.max(0, (box.h - height) / 2) : box.y
+  const spare = Math.max(0, box.h - height)
+  const y = box.y + (options.valign === 'middle' ? spare / 2 : options.valign === 'bottom' ? spare : 0)
   const ink = inkAt(ctx, options.color, options.opacity ?? 1)
   doc.save()
   doc.fillColor(ink.color)

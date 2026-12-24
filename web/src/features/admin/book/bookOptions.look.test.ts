@@ -87,4 +87,30 @@ describe('the draft’s settings (spec 49, PR 2)', () => {
     expect(SHEET_WANTED.opener(page('messages'))).toBe(false)
     expect(SHEET_WANTED.opener({ kind: 'cover' })).toBe(false)
   })
+
+  it('turns to a page that shows what was just changed, never to a cover', async () => {
+    const { SHEET_WANTED } = await import('./bookOptions')
+    const page = (over: object) =>
+      ({ kind: 'page', page: { template: 'single', photos: [], ...over } }) as never
+    const shown = page({
+      photos: [{ caption: 'Le bal', author: 'Léa' }],
+      hourFoot: '21 h',
+    })
+    const bare = page({ photos: [{ caption: null, author: null }], hourFoot: null })
+    for (const wanted of ['captions', 'authors', 'hourFooter'] as const) {
+      expect(SHEET_WANTED[wanted](shown)).toBe(true)
+      expect(SHEET_WANTED[wanted](bare)).toBe(false)
+      expect(SHEET_WANTED[wanted]({ kind: 'cover' })).toBe(false)
+    }
+    for (const [wanted, template] of [
+      ['messages', 'messages'],
+      ['timeline', 'timeline'],
+      ['missions', 'missionOpen'],
+    ] as const) {
+      expect(SHEET_WANTED[wanted](page({ template }))).toBe(true)
+      expect(SHEET_WANTED[wanted](bare)).toBe(false)
+      expect(SHEET_WANTED[wanted]({ kind: 'cover' })).toBe(false)
+    }
+    expect(SHEET_WANTED.cover({ kind: 'cover' })).toBe(true)
+  })
 })

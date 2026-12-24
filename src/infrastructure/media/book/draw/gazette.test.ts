@@ -1,3 +1,4 @@
+import { LEAD_PAGE } from '../../../../domain/book/bookGazetteLead'
 import { describe, expect, it } from 'vitest'
 import { contentsEntries } from '../../../../domain/book/bookContents'
 import { chapterBrief } from '../../../../domain/book/bookGazette'
@@ -324,16 +325,101 @@ describe('columnsNeeded, the wrapper\'s rule', () => {
 })
 
 describe('La Gazette, page by page', () => {
-  it('opens each section with a band, a headline, its lead photograph in a frame and a brief in three columns', async () => {
+  it('opens each section with a band, a headline, the facts, the framed lead photograph and columns of words', async () => {
     const input = await SETUP()
     const pages = await drawAll(input, { strict: true })
     const opening = pages.find((p) => p.name.endsWith(':chapter'))!
-    const brief = chapterBrief(input.plan, 0, input.timeZone, input.language)
+    const brief = chapterBrief(input.plan, 0, input.timeZone, input.language).join(' ')
 
     expect(opening.ornaments.map((o) => o.kind)).toEqual(expect.arrayContaining(['band', 'frame']))
-    expect(opening.trace.some((t) => t.text === brief.join('\n'))).toBe(true)
-    expect(opening.trace.find((t) => t.text === brief.join('\n'))!.overflowed).toBe(false)
-    expect(opening.trace.some((t) => t.text === 'Photo : Léa, 21:47')).toBe(true)
+    expect(opening.trace.find((t) => t.text === brief)!.overflowed).toBe(false)
+    expect(opening.trace.some((t) => t.text === 'Photo\u00a0: Léa, 21:47')).toBe(true)
+    for (const text of ['Merci', '— Léa']) {
+      expect(opening.trace.find((t) => t.text === text)!.overflowed).toBe(false)
+    }
+  })
+
+  it('writes a caption its columns quote once on the double page: not under the photograph opposite too', async () => {
+    const input = await renderInputOf({
+      photos: album(28),
+      options: { style: 'gazette', includeGuestbook: false },
+      captions: () => 'Bonne soirée',
+    })
+    const pages = await drawAll(input, { strict: true })
+    const at = pages.findIndex((p) => p.name.endsWith(':chapter'))
+    const count = (i: number) => pages[i]!.trace.filter((t) => t.text === 'Bonne soirée').length
+    const facing = input.plan.pages.find((_, n) => input.plan.pages[n - 1]?.template === 'chapter')!
+    const lead = await input.pageTexts(input.plan.pages[input.plan.pages.indexOf(facing) - 1]!)
+    const quoted = facing.slots.filter((s) => lead.lead!.words.some((w) => w.photoId === s.photoId))
+
+    expect(quoted.length).toBeGreaterThan(0)
+    // The columns quote every caption the facing page has room for, so none is left under its photographs.
+    expect(count(at + 1)).toBe(0)
+    expect(count(at)).toBeGreaterThan(0)
+    // Elsewhere the captions stay under their photographs.
+    expect(pages.slice(at + 2).some((_, n) => count(at + 2 + n) > 0)).toBe(true)
+  })
+
+  it.each(['fr', 'de'] as const)(
+    '%s: sets long messages and captions whole in the columns of every section, in strict mode',
+    async (language) => {
+      for (const words of [1, 12, 30, 60]) {
+        const text = 'Unvergesslicher Hochzeitsabend '.repeat(words).trim().slice(0, 500)
+        const input = await renderInputOf({
+          photos: album(28),
+          messages: Array.from({ length: 12 }, (_, i) => makeMessage({ n: i + 1, length: text.length })),
+          messageTexts: Object.fromEntries(
+            Array.from({ length: 12 }, (_, i) => [`m${String(i + 1).padStart(5, '0')}`, text]),
+          ),
+          options: { style: 'gazette', includeGuestbook: true, language },
+          captions: () => text.slice(0, 140),
+          author: 'Jean-Baptiste de La Rochefoucauld',
+        })
+
+        await expect(
+          drawAll(input, { strict: true, only: (page) => page.template === 'chapter' }),
+        ).resolves.not.toHaveLength(0)
+      }
+    },
+  )
+
+  // Spec 53, P14: the columns are placed from the faces' own measure, so capitals and wide letters stay on the page.
+  it.each([
+    ['capitals, upright', 'UNVERGESSLICHER HOCHZEITSABEND ', 'upright'],
+    ['capitals, landscape', 'UNVERGESSLICHER HOCHZEITSABEND ', 'landscape'],
+    ['wide letters, upright', 'WWMMW MMWWMMWWMMWW ', 'upright'],
+    ['wide letters, landscape', 'WWMMW MMWWMMWWMMWW ', 'landscape'],
+  ])('%s: every word ends above the bottom margin, on one page', async (_, seed, shape) => {
+    const bottom = (LEAD_PAGE.bottom / 25.4) * 72
+    let drawn = 0
+    for (const length of [8, 20, 60, 120, 180, 250, 350, 500]) {
+      const text = seed.repeat(40).slice(0, length).trim()
+      const photos = album(28).map((photo) =>
+        shape === 'upright' ? { ...photo, width: 1500, height: 2000 } : photo,
+      )
+      const input = await renderInputOf({
+        photos,
+        messages: Array.from({ length: 12 }, (_, i) => makeMessage({ n: i + 1, length })),
+        messageTexts: Object.fromEntries(
+          Array.from({ length: 12 }, (_, i) => [`m${String(i + 1).padStart(5, '0')}`, text]),
+        ),
+        options: { style: 'gazette', includeGuestbook: true, language: 'de' },
+        captions: () => text.slice(0, 140),
+        author: 'Camille',
+      })
+      const pages = await drawAll(input, {
+        strict: true,
+        only: (page) => page.template === 'chapter',
+      })
+      for (const page of pages) {
+        expect((page.pdf.toString('latin1').match(/\/Type \/Page(?![s\w])/g) ?? []).length).toBe(1)
+        for (const trace of page.trace) {
+          expect(trace.y + trace.h, `${length}: ${trace.text}`).toBeLessThanOrEqual(bottom + 0.5)
+          if (trace.text === '— Camille') drawn += 1
+        }
+      }
+    }
+    expect(drawn).toBeGreaterThan(0)
   })
 
   it('writes the front page as a masthead: the nameplate, the two ears, the standfirst and the sections', async () => {
@@ -390,7 +476,7 @@ describe('La Gazette, page by page', () => {
     expect(credits.every((t) => t.text === 'Photo : Zoë, 21:47')).toBe(true)
   })
 
-  it('lists the photographers one to a line of a column: a name never leaves its count, nor breaks at a hyphen or a space', async () => {
+  it('lists the photographers one to a line of a column: a name never breaks at a hyphen or a space, and carries no count', async () => {
     const names = ['Mamie Jo', 'Jean-Michel Okafor-Lefèvre', 'Noor', 'Anne-Sophie de la Tour', 'Zoë']
     const input = await renderInputOf({
       photos: album(40),
@@ -408,13 +494,12 @@ describe('La Gazette, page by page', () => {
       },
       { strict: true, page },
     )
-    const items = lines.filter((line) => /\(\d+\)$/.test(line.text))
-
-    expect(items.length).toBeGreaterThanOrEqual(input.plan.photographers.length)
     for (const name of names) {
       const named = lines.filter((line) => line.text.includes(name.split(' ')[0]!.split('-')[0]!))
-      expect(named.every((line) => line.text.startsWith(name) && /\(\d+\)$/.test(line.text))).toBe(true)
+      expect(named.length).toBeGreaterThan(0)
+      expect(named.every((line) => line.text === name)).toBe(true)
     }
+    expect(lines.filter((line) => /\(\d+\)/.test(line.text))).toEqual([])
   })
 
   it.each(['fr', 'de', 'nl'] as const)('%s: the dotted leader of the contents starts after the label, never under it', async (language) => {

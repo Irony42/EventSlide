@@ -7,6 +7,8 @@ import { resolveEndpapers } from '../../domain/book/bookEndpapers'
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { autoRetouchOf, BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
+import { folioEntriesOf } from '../../domain/book/bookFolio'
+import { chapterTitleWith } from '../../domain/book/bookHostTexts'
 import { bookNumbers, composeBook, type PlanPage } from '../../domain/book/bookPlan'
 import { planForPrint } from '../../domain/book/bookPrint'
 import { PRINT_PRESETS, printPresetOf, spineMm, SPINE_TITLE_MIN_MM } from '../../domain/book/bookPrintPresets'
@@ -187,7 +189,7 @@ const pageCount = (pdf: Buffer): number =>
  * mapped back through the font's own `ToUnicode` table. It is what proves the embedded fonts cover
  * the text, since a glyph the font lacks has no entry and decodes to nothing.
  */
-const textsOf = (pdf: Buffer): string[] => {
+const textsOf = (pdf: Buffer, shownIn: string = pdf.toString('latin1')): string[] => {
   const source = pdf.toString('latin1')
   const maps: Map<number, string>[] = []
   for (const block of source.matchAll(/begincmap([\s\S]*?)endcmap/g)) {
@@ -204,9 +206,11 @@ const textsOf = (pdf: Buffer): string[] => {
       const arrays = /<([0-9a-fA-F]+)>\s*<[0-9a-fA-F]+>\s*\[([^\]]*)\]/g
       for (const row of body.matchAll(arrays)) {
         const from = parseInt(String(row[1]), 16)
-        const targets = [...String(row[2]).matchAll(/<([0-9a-fA-F]+)>/g)]
+        // A ligature's entry holds several code points (<0066 0066>): skipping it would shift every one after it.
+        const targets = [...String(row[2]).matchAll(/<([0-9a-fA-F ]+)>/g)]
         targets.forEach((target, offset) => {
-          map.set(from + offset, String.fromCodePoint(parseInt(String(target[1]), 16)))
+          const points = String(target[1]).split(' ')
+          map.set(from + offset, String.fromCodePoint(...points.map((hex) => parseInt(hex, 16))))
         })
       }
       for (const row of body.replace(arrays, '').matchAll(
@@ -226,7 +230,7 @@ const textsOf = (pdf: Buffer): string[] => {
   }
   const decoded: string[] = []
   // Two linear passes: a nested quantifier here backtracks catastrophically on a long stream.
-  for (const shown of source.matchAll(/\[([^\]]*)\]\s*TJ|(<[0-9a-fA-F]+>)\s*Tj/g)) {
+  for (const shown of shownIn.matchAll(/\[([^\]]*)\]\s*TJ|(<[0-9a-fA-F]+>)\s*Tj/g)) {
     const inside = String(shown[1] ?? shown[2])
     const codes = [...inside.matchAll(/<([0-9a-fA-F]+)>/g)].flatMap((hex) =>
       (String(hex[1]).match(/.{4}/g) ?? []).map((code) => parseInt(code, 16)),
@@ -235,6 +239,13 @@ const textsOf = (pdf: Buffer): string[] => {
   }
   return decoded
 }
+
+/** The same, page by page: pdfkit writes one content stream per page, in order. */
+const textsByPageOf = (pdf: Buffer): string[][] =>
+  [...pdf.toString('latin1').matchAll(/\nstream\n([\s\S]*?)\nendstream/g)]
+    .map((match) => String(match[1]))
+    .filter((stream) => /T[Jj]\s/.test(stream) && !stream.includes('begincmap'))
+    .map((stream) => textsOf(pdf, stream))
 
 const MM = 72 / 25.4
 
@@ -338,6 +349,27 @@ describe('createPdfBookRenderer', () => {
     expect(pageCount(files.screen)).toBe(pageCount(full.screen))
   })
 
+  it('asks for the words of a chapter opening, which holds no photograph of its own (spec 53, P18)', async () => {
+    // Two sittings an hour apart: two chapters.
+    const photos = album(30).map((photo, i) =>
+      i < 15 ? photo : { ...photo, createdAt: new Date(photo.createdAt.getTime() + 3_600_000) },
+    )
+    const input = await inputOf({ photos, options: { style: 'classique' } })
+    const asked: string[] = []
+
+    await render({
+      ...input,
+      pageTexts: async (page) => {
+        asked.push(page.template)
+        return input.pageTexts(page)
+      },
+    })
+
+    const openings = input.plan.pages.filter((page) => page.template === 'chapter')
+    expect(openings.length).toBeGreaterThan(0)
+    expect(asked.filter((template) => template === 'chapter')).toHaveLength(openings.length)
+  })
+
   it('gives every printer page a TrimBox of 210 mm inside a BleedBox of 216 mm, and no screen page one', async () => {
     const input = await inputOf({ photos: album(14), options: { printVersion: true } })
 
@@ -393,7 +425,7 @@ describe('createPdfBookRenderer', () => {
 
   it('draws a book with a double-page opening in two halves, the printer version in a chapter page and a photograph', async () => {
     const wide = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const input = await inputOf({ photos: wide, options: { style: 'magazine', printVersion: true } })
     expect(input.plan.pages.some((p) => p.template === 'wide')).toBe(true)
@@ -405,13 +437,27 @@ describe('createPdfBookRenderer', () => {
     expect(input.printPages?.some((p) => p.template === 'wide')).toBe(false)
   })
 
+  it('draws the double page of Classique in two halves, on screen and for the printer (spec 53, P12)', async () => {
+    const photos = Array.from({ length: 30 }, (_, i) => ({
+      ...makePhoto({ minute: i < 15 ? i : 200 + i, width: 4000, height: 3000, guestId: guest(i) }),
+      autoFocal: { x: 0.25, y: 0.5 },
+    }))
+    const input = await inputOf({ photos, options: { style: 'classique', printVersion: true } })
+    expect(input.plan.pages.filter((p) => p.template === 'bleedSpread')).toHaveLength(1)
+
+    const files = await render(input)
+
+    expect(pageCount(files.screen)).toBe(2 + pageCountOf(input.plan.pages))
+    expect(pageCount(files.interior as Buffer)).toBe(pageCountOf(input.printPages ?? []))
+  }, 60_000)
+
   it('draws a caption, a name, a mission and the hearts on every kind of page of every style', async () => {
     const photos = Array.from({ length: 40 }, (_, i) => {
       const shape = [
         [1600, 1200],
         [1200, 1600],
         [1200, 1200],
-        [1920, 1080],
+        [3840, 2160],
       ][i % 4] as [number, number]
       return makePhoto({
         minute: i < 20 ? i : 400 + i,
@@ -445,7 +491,7 @@ describe('createPdfBookRenderer', () => {
 
   it('writes a caption on the right half of a double-page photograph and a mission where only that is left to say', async () => {
     const wide = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const captions = Object.fromEntries(wide.map((p) => [p.id, 'Toute la salle']))
     const withCaptions = await inputOf({
@@ -528,7 +574,7 @@ describe('createPdfBookRenderer', () => {
 
   it('embeds a double-page photograph once for its two halves', async () => {
     const photos = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const input = await inputOf({ photos, options: { style: 'magazine' } })
     const wide = input.plan.pages.find((p) => p.template === 'wide')
@@ -562,6 +608,40 @@ describe('createPdfBookRenderer', () => {
     expect(pdf.match(/\/Subtype \/Image/g)).toHaveLength(1)
     expect(prepared.size).toBe(1)
   })
+
+  it('names the chapter at the foot of its pages, in the printer file as on screen (spec 53, P6)', async () => {
+    // Three moments of the evening: a book of one part names no chapter at its feet.
+    const photos = Array.from({ length: 30 }, (_, i) =>
+      makePhoto({ minute: i + Math.floor(i / 10) * 200, guestId: guest(i % 5) }),
+    )
+    const input = await inputOf({ photos, options: { printVersion: true } })
+    expect(input.plan.chapters.length).toBeGreaterThan(1)
+    const title = chapterTitleWith(input.plan.chapters[0]!, 'fr', undefined)
+    const times = (pdf: Buffer): number => textsOf(pdf).filter((text) => text === title).length
+
+    const { screen, interior } = await render(input, false)
+
+    expect(times(screen)).toBeGreaterThan(0)
+    expect(times(interior as Buffer)).toBe(times(screen))
+  }, 60_000)
+
+  it('numbers the printer pages with the plan’s numbers, the second page of a double one included (spec 53, P6)', async () => {
+    const photos = Array.from({ length: 30 }, (_, i) =>
+      makePhoto({ minute: i + Math.floor(i / 10) * 200, width: 3840, height: 2160, guestId: guest(i % 5) }),
+    )
+    const input = await inputOf({ photos, options: { style: 'magazine', printVersion: true } })
+    const wideAt = input.plan.pages.findIndex((page) => page.template === 'wide')
+    expect(wideAt).toBeGreaterThanOrEqual(0)
+    const folios = folioEntriesOf(input.plan, 'fr')
+
+    const { interior } = await render(input, false)
+    const pages = textsByPageOf(interior as Buffer)
+
+    // A double page is two printer pages, so up to the padding blanks the nth printer page is the plan's page n.
+    // Page `wide` + 1 is its second half, on its own on paper.
+    const second = folios[wideAt]!.number + 1
+    expect(pages[second - 1]).toContain(String(second))
+  }, 60_000)
 
   it('reads the title of the cover, accents included, back out of the file', async () => {
     const { screen } = await render(await inputOf({ photos: album(3) }), false)
@@ -765,7 +845,7 @@ describe('createPdfBookRenderer', () => {
     it('reads each photograph once for the screen and the printer files together, one at a time, double page included', async () => {
       const reads = new Map<string, number>()
       const photos = Array.from({ length: 12 }, (_, i) =>
-        makePhoto({ minute: i, width: 1600, height: 900, guestId: guest(i), highlighted: i === 0 }),
+        makePhoto({ minute: i, width: 3840, height: 2160, guestId: guest(i), highlighted: i === 0 }),
       )
       const input = await inputOf({
         photos: [...photos, ...album(10)],
@@ -1060,7 +1140,7 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
 
   it('keeps a double page whole in a layflat book, and splits it in the others', async () => {
     const photos = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const wideOf = async (preset: 'layflat' | 'glued'): Promise<number> => {
       const input = await inputOf({

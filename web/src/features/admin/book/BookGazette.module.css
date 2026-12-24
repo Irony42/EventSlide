@@ -1,0 +1,32 @@
+/*
+ * La Gazette's "In this issue" on its back cover, as `draw/gazette.ts` sets it: a title, a dotted leader and the page
+ * number to a row. Its own module: the frieze of the other styles' contents (spec 53, P10) does not share it.
+ */
+
+.contents {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: last baseline;
+  gap: calc(6 * var(--pt));
+  min-block-size: calc(var(--step) * var(--pt));
+}
+
+/* A long title wraps; the leader and the number stay on its last line. */
+.row > span:first-child {
+  min-inline-size: 0;
+}
+
+.leader {
+  flex: 1;
+  align-self: end;
+  margin-block-end: calc(4 * var(--pt));
+  border-block-end: calc(0.7 * var(--pt)) dotted var(--bk-ink);
+  opacity: 0.45;
+}

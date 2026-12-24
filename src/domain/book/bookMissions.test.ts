@@ -4,10 +4,14 @@ import {
   MISSION_MAX_CHAPTERS,
   MISSION_MAX_SHEET,
   MISSION_MIN_ANSWERS,
+  MISSION_HEAD_SHAPES,
+  MISSION_OPEN,
   missionCells,
+  missionHeadSlot,
   pairOf,
   selectMissionPairs,
 } from './bookMissions'
+import { FOLIO_CLEAR_Y } from './bookFolio'
 import { makePhoto } from './testing/bookFixtures'
 
 const A = asMissionId('a')
@@ -44,20 +48,65 @@ describe('which missions have a pair of pages', () => {
     expect(selectMissionPairs(photos, [made(B, 2)], new Set())).toHaveLength(1)
   })
 
-  it('opens on the most loved answer, then the oldest, and shows the sheet in arrival order', () => {
+  it('opens on the most loved answer, then the oldest, and shows the others in arrival order', () => {
     const photos = answers(A, 5, (i) => (i === 3 ? 4 : i === 1 ? 4 : 0))
     const [pair] = selectMissionPairs(photos, [made(A, 1)], new Set())
     expect(pair!.head).toBe(photos[1]!.id)
-    expect(pair!.answers).toEqual(photos.map((photo) => photo.id))
+    expect(pair!.answers).toEqual([0, 2, 3, 4].map((i) => photos[i]!.id))
+    expect(pair!.total).toBe(5)
   })
 
-  it('keeps the twelve most loved of thirteen answers and counts all of them', () => {
-    const photos = answers(A, MISSION_MAX_SHEET + 1, (i) => (i === 0 ? 0 : 1))
+  it('does not print the opening’s photograph again on the sheet that faces it, from four answers', () => {
+    const pair = pairOf(A, answers(A, 4))!
+    expect(pair.answers).toHaveLength(3)
+    expect(pair.answers).not.toContain(pair.head)
+  })
+
+  it('keeps the opening’s photograph on the sheet when only two would be left', () => {
+    const pair = pairOf(A, answers(A, 3))!
+    expect(pair.answers).toHaveLength(3)
+    expect(pair.answers).toContain(pair.head)
+  })
+
+  it('shows the twelve most loved of the other answers and counts all of them', () => {
+    const photos = answers(A, MISSION_MAX_SHEET + 2, (i) => (i === 0 ? 0 : 1))
     const pair = pairOf(A, photos)!
-    expect(pair.total).toBe(MISSION_MAX_SHEET + 1)
+    expect(pair.total).toBe(MISSION_MAX_SHEET + 2)
     expect(pair.answers).toHaveLength(MISSION_MAX_SHEET)
     // The one nobody loved is the one left out.
     expect(pair.answers).not.toContain(photos[0]!.id)
+  })
+})
+
+describe('the box of the photograph that opens a mission', () => {
+  const shapeOf = (aspect: number): number => {
+    const box = missionHeadSlot(aspect)
+    return box.w / box.h
+  }
+
+  it.each([2 / 3, 3 / 4, 1, 4 / 3, 3 / 2])('has the photograph’s own shape (%f)', (aspect) => {
+    expect(shapeOf(aspect)).toBeCloseTo(aspect, 6)
+  })
+
+  it('stops at the tallest and the widest shapes', () => {
+    expect(shapeOf(0.3)).toBeCloseTo(MISSION_HEAD_SHAPES.tallest, 6)
+    expect(shapeOf(3)).toBeCloseTo(MISSION_HEAD_SHAPES.widest, 6)
+  })
+
+  it.each([0.3, 2 / 3, 1, 3 / 2, 3])(
+    'fills the room one way, centred, under the count and above the page number (%f)',
+    (aspect) => {
+      const room = MISSION_OPEN.photo
+      const box = missionHeadSlot(aspect)
+      expect(Math.max(box.w / room.w, box.h / room.h)).toBeCloseTo(1, 6)
+      expect(box.x + box.w / 2).toBeCloseTo(50, 6)
+      expect(box.y).toBeGreaterThanOrEqual(MISSION_OPEN.count.y + MISSION_OPEN.count.h)
+      expect(box.y + box.h).toBeLessThanOrEqual(FOLIO_CLEAR_Y)
+    },
+  )
+
+  it('is the whole room when no photograph is known', () => {
+    expect(missionHeadSlot(null)).toEqual({ ...MISSION_OPEN.photo, role: 'hero' })
   })
 })
 
