@@ -5958,6 +5958,7 @@ export const pt: UiText = {
     goneBack: 'Voltar ao fotolivro',
     saved: 'Alterações salvas',
     saving: 'Salvando…',
+    textUnsaved: 'Texto não salvo',
     undo: 'Desfazer',
     redo: 'Refazer',
     undone: 'Alteração desfeita.',

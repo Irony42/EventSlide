@@ -62,6 +62,18 @@
   color: var(--text-secondary);
 }
 
+.unsaved {
+  color: var(--danger);
+}
+
+/* In a phone's sheet the text not saved stays in sight, however far down the field is. */
+.pinned {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--surface-overlay);
+}
+
 .history {
   display: flex;
   flex-wrap: wrap;

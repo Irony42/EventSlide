@@ -6258,6 +6258,7 @@ export const de: UiText = {
     goneBack: 'Zurück zum Buch',
     saved: 'Änderungen gespeichert',
     saving: 'Wird gespeichert…',
+    textUnsaved: 'Text nicht gespeichert',
     undo: 'Rückgängig',
     redo: 'Wiederholen',
     undone: 'Änderung rückgängig gemacht.',

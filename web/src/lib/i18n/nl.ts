@@ -6062,6 +6062,7 @@ export const nl: UiText = {
     goneBack: 'Terug naar het boek',
     saved: 'Wijzigingen opgeslagen',
     saving: 'Opslaan…',
+    textUnsaved: 'Tekst niet opgeslagen',
     undo: 'Ongedaan maken',
     redo: 'Opnieuw',
     undone: 'Wijziging ongedaan gemaakt.',

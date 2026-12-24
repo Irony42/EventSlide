@@ -6187,6 +6187,7 @@ export const es: UiText = {
     goneBack: 'Volver al libro',
     saved: 'Cambios guardados',
     saving: 'Guardando…',
+    textUnsaved: 'Texto sin guardar',
     undo: 'Deshacer',
     redo: 'Rehacer',
     undone: 'Cambio deshecho.',

@@ -6152,6 +6152,7 @@ export const it: UiText = {
     goneBack: 'Torna al libro',
     saved: 'Modifiche salvate',
     saving: 'Salvataggio…',
+    textUnsaved: 'Testo non salvato',
     undo: 'Annulla',
     redo: 'Ripeti',
     undone: 'Modifica annullata.',

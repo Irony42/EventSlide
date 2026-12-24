@@ -6076,6 +6076,7 @@ export const en: UiText = {
     goneBack: 'Back to the book',
     saved: 'Changes saved',
     saving: 'Saving…',
+    textUnsaved: 'Text not saved',
     undo: 'Undo',
     redo: 'Redo',
     undone: 'Change undone.',

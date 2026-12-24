@@ -116,3 +116,56 @@ describe('useBookDraft: the stacks of undo and redo', () => {
     expect(result.current.canRedo).toBe(true)
   })
 })
+
+describe('useBookDraft: a typed text that is not saved', () => {
+  const offline = new ApiError(503, 'network.offline')
+  const typed = async (book: Awaited<ReturnType<typeof open>>, value: string) => {
+    await act(async () => {
+      book.result.current.type('text:title', text(value))
+      book.result.current.flushTyping()
+    })
+  }
+
+  it('says nothing of an older writing the host has typed over', async () => {
+    const book = await open()
+    book.failing.set('A', offline)
+
+    await act(async () => {
+      book.result.current.type('text:title', text('A'))
+      book.result.current.flushTyping()
+      book.result.current.type('text:title', text('AB'))
+    })
+
+    expect(book.result.current.unsaved).toBeNull()
+    act(() => book.result.current.cancelTyping('text:title'))
+  })
+
+  it('follows the keys while it is in failure, and sends the last ones', async () => {
+    const book = await open()
+    book.failing.set('A', offline)
+    await typed(book, 'A')
+
+    act(() => book.result.current.type('text:title', text('AB')))
+
+    expect(book.result.current.unsaved?.edits).toEqual([text('AB')])
+    await act(async () => {
+      book.result.current.flushTyping()
+    })
+    expect(book.result.current.unsaved).toBeNull()
+  })
+
+  it('forgets the text of a page that is gone', async () => {
+    const book = await open()
+    const page: BookEdit = { op: 'setTextPage', id: 'gone', title: 'A', text: 'B' }
+    // The fake names an operation by its `text`.
+    book.failing.set('B', offline)
+
+    await act(async () => {
+      book.result.current.type('textPage:gone', page)
+      book.result.current.flushTyping()
+    })
+
+    expect(book.sent).toHaveLength(1)
+    expect(book.result.current.unsaved).toBeNull()
+  })
+})

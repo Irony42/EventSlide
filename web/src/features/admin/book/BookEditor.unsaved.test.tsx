@@ -1,0 +1,300 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fr } from '../../../lib/i18n/fr'
+import type { BookDraftEditDto, BookEdit } from '../../../lib/api/dto'
+import { ApiError } from '../../../lib/http'
+import { deferred } from '../../../testing/deferred'
+import { installDialogStub } from '../../../testing/dialogStub'
+import { FakeEventSource } from '../../../testing/fakeEventSource'
+import {
+  aBookDraft,
+  aBookDraftPreview,
+  aBookPreview,
+  aNoBook,
+  aPreviewPage,
+  aPreviewPhoto,
+  fakeApi,
+  renderWithProviders,
+} from '../../../testing/renderWithProviders'
+import { BookEditor } from './BookEditor'
+import { BOOK_PHONE_QUERY } from './useBookPhone'
+
+installDialogStub()
+
+/*
+ * What the editor says of the host's last gestures: a text that is not saved stays said where the host is, the line
+ * « Annuler » names what it takes back, and a refusal is not carried from one photograph to the next.
+ */
+const SLUG = 'camille-et-sacha'
+const e = fr.bookEditor
+
+let original: typeof window.matchMedia
+let onPhone = true
+beforeAll(() => {
+  original = window.matchMedia
+})
+beforeEach(() => {
+  onPhone = true
+  FakeEventSource.reset()
+  vi.stubGlobal('EventSource', FakeEventSource)
+  window.matchMedia = ((query: string) => ({
+    matches: onPhone && query === BOOK_PHONE_QUERY,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia
+})
+afterEach(async () => {
+  cleanup()
+  window.matchMedia = original
+  await new Promise((resolve) => setTimeout(resolve, 150))
+})
+
+const slot = {
+  x: 10,
+  y: 10,
+  w: 80,
+  h: 40,
+  hero: false,
+  contain: false,
+  caption: { room: 0, box: null, credit: null },
+}
+
+const plan = () => {
+  const base = aBookPreview()
+  return {
+    ...aBookDraftPreview(),
+    pages: [
+      aPreviewPage(
+        'twoStack',
+        [aPreviewPhoto('p1', { author: 'Léa' }), aPreviewPhoto('p2', { author: 'Noah' })],
+        [],
+        [slot, { ...slot, y: 55 }],
+        { id: 'a' },
+      ),
+      { ...base.pages.at(-1)!, id: 'c' },
+    ],
+  }
+}
+
+const open = () => {
+  let revision = 1
+  /** The operations the server cannot take for now. */
+  const failing = new Set<BookEdit['op']>()
+  const held = new Map<BookEdit['op'], Promise<void>>()
+  /** Keeps the answer to an operation back until the returned function is called. */
+  const hold = (op: BookEdit['op']) => {
+    const gate = deferred<void>()
+    held.set(op, gate.promise)
+    return () => gate.resolve()
+  }
+  const api = fakeApi({
+    bookDraft: vi.fn(async () => ({ ...aBookDraft(), revision })),
+    bookDraftPreview: vi.fn(async () => plan()),
+    editBookDraft: vi.fn(async (_slug, _at, edit: BookEdit): Promise<BookDraftEditDto> => {
+      await held.get(edit.op)
+      if (failing.has(edit.op)) throw new ApiError(503, 'network.offline')
+      revision += 1
+      const saved = aBookDraft()
+      const captions =
+        edit.op === 'setCaption' && edit.caption !== null
+          ? { [edit.photoId]: edit.caption }
+          : saved.edits.captions
+      return {
+        ...saved,
+        revision,
+        edits: { ...saved.edits, captions },
+        inverse: { op: 'restorePhoto', photoId: `p${revision}` },
+      }
+    }),
+  })
+  const book = { ...aNoBook(), draft: { revision: 1, updatedAt: '2026-12-19T10:00:00.000Z' } }
+  renderWithProviders(<BookEditor slug={SLUG} book={book} reloadBook={vi.fn()} />, { api })
+  return { api, failing, hold, user: userEvent.setup() }
+}
+
+type User = ReturnType<typeof userEvent.setup>
+
+const touch = async (user: User, name: 'Léa' | 'Noah') => {
+  await user.click(await screen.findByRole('button', { name: new RegExp(name) }))
+  return screen.findByRole('dialog', { name: e.photoOf(name) })
+}
+const closeSheet = async (user: User, sheet: HTMLElement) => {
+  await user.click(within(sheet).getByRole('button', { name: e.closeSheet }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+}
+/** A caption of the host's, typed and left. */
+const caption = async (user: User, sheet: HTMLElement, words: string) => {
+  await user.click(within(sheet).getByRole('button', { name: e.captionOwn }))
+  const field = within(sheet).getByRole('textbox', { name: e.captionYours })
+  await user.clear(field)
+  await user.type(field, words)
+  await user.tab()
+}
+const unsaved = (within_: HTMLElement) =>
+  within(within_)
+    .queryAllByRole('alert')
+    .find((alert) => alert.textContent.startsWith(e.textUnsaved)) ?? null
+const savedLine = () => screen.queryByText(e.saved)
+
+describe('BookEditor on a phone, a text that could not be saved', () => {
+  it('is said in the open sheet, keeps what was typed, and takes the saved line off', async () => {
+    const { user, failing } = open()
+    failing.add('setCaption')
+    const sheet = await touch(user, 'Léa')
+
+    await caption(user, sheet, 'Au jardin')
+
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+    expect(within(sheet).getByRole('textbox', { name: e.captionYours })).toHaveValue('Au jardin')
+    expect(savedLine()).toBeNull()
+  })
+
+  it('stays when another operation succeeds, and goes once that text is saved', async () => {
+    const { user, failing } = open()
+    failing.add('setCaption')
+    const sheet = await touch(user, 'Léa')
+    await caption(user, sheet, 'Au jardin')
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+
+    await user.click(within(sheet).getByRole('button', { name: e.cover }))
+    await within(sheet).findByText(e.coverSet, { exact: false, selector: 'p, p *' })
+    expect(unsaved(sheet)).not.toBeNull()
+    expect(savedLine()).toBeNull()
+
+    failing.clear()
+    await caption(user, sheet, 'Au jardin, le soir')
+    await waitFor(() => expect(unsaved(sheet)).toBeNull())
+    expect(savedLine()).not.toBeNull()
+  })
+
+  it('is still in the field of a sheet opened again, and « Réessayer » saves it', async () => {
+    const { api, user, failing } = open()
+    failing.add('setCaption')
+    const sheet = await touch(user, 'Léa')
+    await caption(user, sheet, 'Au jardin')
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+    await closeSheet(user, sheet)
+
+    const again = await touch(user, 'Léa')
+    expect(within(again).getByRole('textbox', { name: e.captionYours })).toHaveValue('Au jardin')
+
+    failing.clear()
+    await user.click(within(unsaved(again)!).getByRole('button', { name: fr.bookPage.retry }))
+    await waitFor(() => expect(unsaved(again)).toBeNull())
+    expect(api.editBookDraft).toHaveBeenLastCalledWith(SLUG, expect.any(Number), {
+      op: 'setCaption',
+      photoId: 'p1',
+      caption: { mode: 'own', text: 'Au jardin' },
+    })
+  })
+
+  it('is given up with the text: another choice takes the notice away', async () => {
+    const { user, failing } = open()
+    failing.add('setCaption')
+    const sheet = await touch(user, 'Léa')
+    await caption(user, sheet, 'Au jardin')
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+
+    await user.click(within(sheet).getByRole('button', { name: e.captionNone }))
+
+    await waitFor(() => expect(unsaved(sheet)).toBeNull())
+  })
+
+  it('stays said on a computer too, whatever succeeds after it', async () => {
+    onPhone = false
+    const { user, failing } = open()
+    failing.add('setCaption')
+    await user.click(await screen.findByRole('button', { name: /Léa/ }))
+    await caption(user, document.body, 'Au jardin')
+    await waitFor(() => expect(unsaved(document.body)).not.toBeNull())
+
+    await user.click(screen.getByRole('button', { name: e.cover }))
+    await waitFor(() => expect(screen.getByRole('button', { name: e.undo })).toBeEnabled())
+
+    expect(unsaved(document.body)).not.toBeNull()
+    expect(savedLine()).toBeNull()
+  })
+})
+
+describe('BookEditor on a phone, the line « Annuler »', () => {
+  const line = (sheet: HTMLElement) => within(sheet).queryByRole('button', { name: e.undo })
+  const cover = async (user: User) => {
+    const sheet = await touch(user, 'Léa')
+    await user.click(within(sheet).getByRole('button', { name: e.cover }))
+    await waitFor(() => expect(line(sheet)).not.toBeNull())
+    return sheet
+  }
+
+  it('goes with the first key of a text, before anything is written', async () => {
+    const { api, user } = open()
+    const sheet = await cover(user)
+    await user.click(within(sheet).getByRole('button', { name: e.captionOwn }))
+
+    await user.type(within(sheet).getByRole('textbox', { name: e.captionYours }), 'A')
+
+    expect(line(sheet)).toBeNull()
+    expect(api.editBookDraft).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not come back for an operation answered after a text was typed', async () => {
+    const { user, hold } = open()
+    const sheet = await touch(user, 'Léa')
+    await user.click(within(sheet).getByRole('button', { name: e.captionOwn }))
+    const answer = hold('setCover')
+    await user.click(within(sheet).getByRole('button', { name: e.cover }))
+
+    await user.type(within(sheet).getByRole('textbox', { name: e.captionYours }), 'A')
+    await act(async () => answer())
+
+    await waitFor(() => expect(screen.getByText(e.saved)).toBeInTheDocument())
+    expect(line(sheet)).toBeNull()
+  })
+
+  it('goes once something else is the step to take back: a text saved by « Réessayer »', async () => {
+    const { user, failing } = open()
+    failing.add('setCaption')
+    const sheet = await touch(user, 'Léa')
+    await caption(user, sheet, 'Au jardin')
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+    await user.click(within(sheet).getByRole('button', { name: e.cover }))
+    await waitFor(() => expect(line(sheet)).not.toBeNull())
+
+    failing.clear()
+    await user.click(within(unsaved(sheet)!).getByRole('button', { name: fr.bookPage.retry }))
+
+    await waitFor(() => expect(unsaved(sheet)).toBeNull())
+    expect(line(sheet)).toBeNull()
+  })
+})
+
+describe('BookEditor on a phone, a refusal', () => {
+  const refuse = async (user: User, failing: Set<BookEdit['op']>) => {
+    failing.add('removePhoto')
+    const sheet = await touch(user, 'Léa')
+    await user.click(within(sheet).getByRole('button', { name: e.remove }))
+    await within(sheet).findByRole('alert')
+    return sheet
+  }
+
+  it('is not said of the next photograph', async () => {
+    const { user, failing } = open()
+    await closeSheet(user, await refuse(user, failing))
+
+    const next = await touch(user, 'Noah')
+
+    expect(within(next).queryByRole('alert')).toBeNull()
+  })
+
+  it('is not carried to the points to check', async () => {
+    const { user, failing } = open()
+    await refuse(user, failing)
+
+    await user.click(screen.getByRole('button', { name: fr.admin.bookMore, hidden: true }))
+    await user.click(screen.getByRole('button', { name: e.proofTitle, hidden: true }))
+
+    const proof = await screen.findByRole('dialog', { name: e.proofTitle })
+    expect(within(proof).queryByRole('alert')).toBeNull()
+  })
+})

@@ -6912,6 +6912,7 @@ export const fr = {
     goneBack: 'Revenir au livre',
     saved: 'Modifications enregistrées',
     saving: 'Enregistrement…',
+    textUnsaved: 'Texte non enregistré',
     undo: 'Annuler',
     redo: 'Rétablir',
     undone: 'Modification annulée.',
