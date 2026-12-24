@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
 import { useSharedReplace } from '../../app/eventChrome'
@@ -83,6 +83,19 @@ export function CustomAmbiancePage() {
         ),
       )
   useLeaveWarning(dirty, t.admin.customLeaveWarning)
+
+  // The stuck bar grows with a refusal, by as much as its sentence wraps: what the keyboard brings into
+  // view keeps the room the bar really takes (`CustomAmbiancePage.module.css`).
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const page = bar?.parentElement
+    if (!bar || !page || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(() =>
+      page.style.setProperty('--save-bar-height', `${bar.offsetHeight}px`),
+    )
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [bar])
 
   if (event === null || draft === null) {
     if (loading) return <Pending label={t.admin.eventLoading} />
@@ -276,7 +289,7 @@ export function CustomAmbiancePage() {
 
       {/* Outside the form and after the previews, so it can stay at the foot of the screen for the
           whole page. The refusal travels with it: it is the answer to that button. */}
-      <div className={styles['actions']} data-dirty={dirty || undefined}>
+      <div ref={setBar} className={styles['actions']} data-dirty={dirty || undefined}>
         {failure === null ? null : (
           <Notice tone="danger" role="alert" variant="boxed" className={styles['refusal']}>
             {failure} {t.admin.customKept}

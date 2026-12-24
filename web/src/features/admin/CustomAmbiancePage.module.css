@@ -175,16 +175,19 @@
   }
 }
 
-/* What the keyboard brings into view must not stop under the stuck bar. */
+/* What the keyboard brings into view must not stop under the stuck bar, whose height the page measures
+   (`--save-bar-height`); the fallback is the bar without a refusal. */
 .page:has(.actions[data-dirty]) .layout :is(input, button, a) {
-  scroll-margin-block-end: calc(var(--touch-min) + 3 * var(--space-3));
+  scroll-margin-block-end: calc(
+    var(--save-bar-height, calc(var(--touch-min) + 2 * var(--space-3))) + var(--space-3)
+  );
 }
 
 @media (max-width: 48rem) {
   .page:has(.actions[data-dirty]) .layout :is(input, button, a) {
     scroll-margin-block-end: calc(
-      var(--touch-min) + 3 * var(--space-3) + var(--event-tabbar-height) +
-        env(safe-area-inset-bottom)
+      var(--save-bar-height, calc(var(--touch-min) + 2 * var(--space-3))) + var(--space-3) +
+        var(--event-tabbar-height) + env(safe-area-inset-bottom)
     );
   }
 }
