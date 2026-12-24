@@ -48,6 +48,23 @@ describe('a whole page in the preview (spec 53, P12)', () => {
   })
 })
 
+describe('a caption’s punctuation on a whole page (spec 53, P18)', () => {
+  it('stays on the line of its word', () => {
+    const page = pageOf(false)
+    const { container } = render(
+      <HeroPage
+        preview={preview}
+        page={{ ...page, photos: [{ ...page.photos[0]!, caption: 'Vive les mariés !' }] }}
+        half="right"
+        quality="display"
+      />,
+    )
+    expect(container.querySelector('p')?.textContent).toBe(
+      `Vive les mariés${String.fromCharCode(0xa0)}!`,
+    )
+  })
+})
+
 describe('the layouts the editor offers for a lone photograph (spec 53, P12)', () => {
   it('offers the whole page in the styles that have it, and never a second double page', () => {
     expect(layoutsFor(1, '', true)).toEqual(['bleedPage', 'single'])
