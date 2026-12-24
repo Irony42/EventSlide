@@ -2236,7 +2236,7 @@ export const nl: UiText = {
     bookHelpStep2:
       'Stuur het binnenwerk en de omslag. Het omslagbestand heeft twee pagina’s (de achterkant, dan de voorkant) of, met de voorinstellingen « Gelijmde band » en « Layflat », één vel met de rug.',
     bookHelpStep3:
-      'Bij de voorinstellingen « EventSlide-standaard » en « Afloop toegevoegd door de drukker » stelt u de rug samen met het hulpmiddel van de drukker. Bestel in elk geval eerst een proefexemplaar.',
+      'Bij de voorinstellingen « EventSlide-standaard » en « Afloop toegevoegd door de drukker » stel je de rug samen met het hulpmiddel van de drukker. Bestel in elk geval eerst een proefexemplaar.',
     bookDelete: 'Boek verwijderen',
     bookDeleteTitle: 'Het boek verwijderen?',
     bookDeleteHint:

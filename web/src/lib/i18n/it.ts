@@ -2663,9 +2663,9 @@ export const it: UiText = {
       gazette: 'Un giornale della serata, in colonne',
       riso: 'Due inchiostri, foto in un solo tono',
     },
-    bookStyleFromWall: 'Scelto in base all’atmosfera del tuo schermo.',
+    bookStyleFromWall: 'Scelto in base all’atmosfera del suo schermo.',
     bookNoirInkNote:
-      'Inchiostro abbondante: pagine nere piene, chiedi alla tipografia il nero intenso. La copertina è in tela nera.',
+      'Inchiostro abbondante: pagine nere piene, chieda alla tipografia il nero intenso. La copertina è in tela nera.',
     bookPlancheInkNote:
       'Inchiostro medio-abbondante: carta baritata chiara, strisce di pellicola nere piene. La copertina è un rullino.',
     bookCollectionInkNote:
@@ -2679,7 +2679,7 @@ export const it: UiText = {
     bookSubtitleHint: 'Vuoto: la data della serata.',
     bookPhotosLegend: 'Foto',
     bookSelectionAll: (count: number) => `Tutte le foto (${t.number(count)})`,
-    bookSelectionAllTooMany: (max: number) => `Più di ${t.number(max)} foto: scegli una selezione.`,
+    bookSelectionAllTooMany: (max: number) => `Più di ${t.number(max)} foto: scelga una selezione.`,
     bookSelectionBest: 'Una selezione',
     bookSelectionBestHint:
       'Le foto con la stella, almeno una per fotografo, poi le più apprezzate, distribuite su tutta la serata.',
@@ -2736,7 +2736,7 @@ export const it: UiText = {
       mosaic: 'Mosaico della serata',
     },
     bookEndpapersHint:
-      'Due pagine all’inizio e due alla fine del libro, come il foglio incollato all’interno della copertina. La carta marmorizzata è generata per la vostra serata; il mosaico riunisce le foto del libro.',
+      'Due pagine all’inizio e due alla fine del libro, come il foglio incollato all’interno della copertina. La carta marmorizzata è generata per la sua serata; il mosaico riunisce le foto del libro.',
     bookGuestbookObjectLegend: 'Aspetto delle parole',
     bookGuestbookObjects: {
       auto: 'Secondo lo stile',
@@ -2773,7 +2773,7 @@ export const it: UiText = {
     bookRecreate: 'Rifai il libro',
     bookWorking: 'Il libro è in preparazione…',
     bookWorkingDetail: (style: string, target: number | null) =>
-      `Stile ${style}, ${target === null ? 'tutte le foto' : `circa ${t.number(target)} foto`}. Puoi lasciare questa pagina.`,
+      `Stile ${style}, ${target === null ? 'tutte le foto' : `circa ${t.number(target)} foto`}. Può lasciare questa pagina.`,
     bookDone: (photos: number, ofAlbum: number | null, pages: number, until: string | null) =>
       `Libro pronto: ${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagine` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto` })}${ofAlbum === null ? '' : ` (l’album ne contiene ora ${t.number(ofAlbum)})`}.${until === null ? '' : ` Disponibile fino al ${until}.`}`,
     bookDownload: 'Scarica il libro',
@@ -2781,23 +2781,23 @@ export const it: UiText = {
     bookDownloadPrintInterior: 'Le pagine, per la tipografia',
     bookDownloadPrintCover: 'La copertina, per la tipografia',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
-      `Versione tipografia non prodotta: il libro ha ${t.number(pages)} pagine e le tipografie ne accettano ${t.number(max)} al massimo. Scegli una selezione più breve e rifai il libro.`,
+      `Versione tipografia non prodotta: il libro ha ${t.number(pages)} pagine e le tipografie ne accettano ${t.number(max)} al massimo. Scelga una selezione più breve e rifaccia il libro.`,
     bookPrintSkippedTooLarge:
-      'Versione tipografia non prodotta: i suoi file sono troppo pesanti. Scegli una selezione più breve e rifai il libro.',
+      'Versione tipografia non prodotta: i suoi file sono troppo pesanti. Scelga una selezione più breve e rifaccia il libro.',
     bookHelpLink: 'Come farlo stampare?',
     bookHelpIntro: 'La versione tipografia sono due file ricavati dallo stesso libro.',
     bookHelpStep1:
-      'Scegli una tipografia online che accetti un PDF per un libro quadrato di 21 × 21 cm con copertina rigida.',
+      'Scelga una tipografia online che accetti un PDF per un libro quadrato di 21 × 21 cm con copertina rigida.',
     bookHelpStep2:
       'Inviate l’interno e la copertina. Il file della copertina ha due pagine (il retro, poi il fronte) oppure, con le preimpostazioni « Rilegatura incollata » e « Layflat », un solo foglio con il dorso.',
     bookHelpStep3:
-      'Con le preimpostazioni « Standard EventSlide » e « Abbondanza aggiunta dalla tipografia », componete il dorso con lo strumento della tipografia. In ogni caso, ordinate prima una copia di prova.',
+      'Con le preimpostazioni « Standard EventSlide » e « Abbondanza aggiunta dalla tipografia », componga il dorso con lo strumento della tipografia. In ogni caso, ordini prima una copia di prova.',
     bookDelete: 'Elimina il libro',
     bookDeleteTitle: 'Eliminare il libro?',
     bookDeleteHint:
-      'Il file viene cancellato dal server. Potrai farne un altro, fino a tre al giorno.',
+      'Il file viene cancellato dal server. Potrà farne un altro, fino a tre al giorno.',
     bookStale:
-      'Il libro è stato ritirato perché un contenuto è stato rimosso o una didascalia è cambiata. Ricrealo: le tue scelte sono conservate.',
+      'Il libro è stato ritirato perché un contenuto è stato rimosso o una didascalia è cambiata. Lo ricrei: le sue scelte sono conservate.',
     bookReadyTitle: (style: string) => `Libro pronto, in stile ${style}`,
     bookReadyMade: (
       version: number,
