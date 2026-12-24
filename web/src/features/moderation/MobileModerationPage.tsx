@@ -327,6 +327,24 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
     } else if (current !== null) decide(decision, current.id)
   }
 
+  // One live region per concern. The count moves on its own as guests upload, and a host holding
+  // the phone at their side still needs to be told: where there are tabs, their badge says it.
+  const status = (
+    <div className={styles['badges']}>
+      {/* Where there are tabs their badge shows the count: this one is then only heard. */}
+      <div aria-live="polite" className={guestbookEnabled ? 'visually-hidden' : undefined}>
+        <Badge tone={queue.pendingCount > 0 ? 'warning' : 'neutral'}>
+          {t.moderation.pending(queue.pendingCount)}
+        </Badge>
+      </div>
+      <div aria-live="polite">
+        <Badge tone={connected ? 'success' : 'warning'}>
+          {connected ? t.moderation.live : t.moderation.liveLost}
+        </Badge>
+      </div>
+    </div>
+  )
+
   if (slug === undefined) {
     return <EmptyState as="h1" title={t.shell.notFoundTitle} description={t.shell.notFoundHint} />
   }
@@ -336,24 +354,13 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
     <div className={styles['page']} data-ornament-free="">
       {/* Compact: this screen spends every line, and its own heading is right below. */}
       <HostBreadcrumb slug={slug} page="mobileModeration" compact />
+      {/* No visible title and, where the tabs count what waits, no second counter: this screen
+          spends every line on the photo (spec 55, 3.3). The heading stays for a screen reader. */}
       <header className={styles['head']}>
-        <h1 ref={headingRef} tabIndex={-1} className={styles['title']}>
+        <h1 ref={headingRef} tabIndex={-1} className="visually-hidden">
           {t.mobileModeration.title}
         </h1>
-        <div className={styles['badges']}>
-          {/* One live region per concern. The count moves on its own as guests upload,
-              and a host holding the phone at their side still needs to be told. */}
-          <div aria-live="polite">
-            <Badge tone={queue.pendingCount > 0 ? 'warning' : 'neutral'}>
-              {t.moderation.pending(queue.pendingCount)}
-            </Badge>
-          </div>
-          <div aria-live="polite">
-            <Badge tone={connected ? 'success' : 'warning'}>
-              {connected ? t.moderation.live : t.moderation.liveLost}
-            </Badge>
-          </div>
-        </div>
+        {guestbookEnabled ? status : null}
         {/* Published on arrival, what becomes of a new photo is said first; the gesture's hint stays for
             whoever cannot see the card, when something still waits (spec 54, 1.2). */}
         {event !== null && autoModeration ? (
@@ -371,28 +378,28 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
         )}
       </header>
 
-      {/* The remote of the screen (spec 40) is a page of its own, so a link beside the tabs and never a third
-          tab: it takes the host away from the queue, and a tab would keep them in it. Live only, the one
-          status when there is a wall to command; the page itself needs the moderator's role, which this
-          console already asks. */}
-      {guestbookEnabled || event?.status === 'live' ? (
-        <div className={styles['bar']}>
-          {guestbookEnabled ? (
-            <ConsoleTabs
-              tab={tab}
-              onChange={switchTab}
-              photosPending={queue.pendingCount}
-              messagesPending={messages.pendingCount}
-              messagesAreFresh={false}
-            />
-          ) : null}
-          {event?.status === 'live' ? (
-            <Link className={styles['remoteLink']} to={`/admin/events/${slug}/remote`}>
-              {t.wallRemote.title}
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      {/* The remote of the screen (spec 40) is a page of its own, so a link on the tabs' line and never a
+          third tab: it takes the host away from the queue, and a tab would keep them in it. Live only,
+          the one status when there is a wall to command; the page itself needs the moderator's role,
+          which this console already asks. */}
+      <div className={styles['bar']}>
+        {guestbookEnabled ? (
+          <ConsoleTabs
+            tab={tab}
+            onChange={switchTab}
+            photosPending={queue.pendingCount}
+            messagesPending={messages.pendingCount}
+            messagesAreFresh={false}
+          />
+        ) : (
+          status
+        )}
+        {event?.status === 'live' ? (
+          <Link className={styles['remoteLink']} to={`/admin/events/${slug}/remote`}>
+            {t.wallRemote.title}
+          </Link>
+        ) : null}
+      </div>
 
       {/*
         What is in hand, said out loud.

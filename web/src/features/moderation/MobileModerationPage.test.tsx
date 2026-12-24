@@ -190,6 +190,41 @@ describe('MobileModerationPage', () => {
     expect(screen.queryByRole('tab', { name: new RegExp(fr.wallRemote.title) })).toBeNull()
   })
 
+  /** Whether a node is left to be heard only: hidden from the eye, not from a screen reader. */
+  const heardOnly = (node: Element) => node.closest('.visually-hidden') !== null
+
+  it('spends no line on its title, nor on a count the tabs already show (spec 55, 3.3)', async () => {
+    renderPhone(
+      fakeApi({
+        getEvent: vi.fn(async () =>
+          anEventDto({ settings: eventSettings({ allowGuestbook: true }), status: 'live' }),
+        ),
+        moderationQueue: vi.fn(async () => queueOf([lea()])),
+      }),
+    )
+    await screen.findByRole('tablist')
+
+    expect(heardOnly(screen.getByRole('heading', { level: 1 }))).toBe(true)
+    expect(heardOnly(screen.getByText(fr.moderation.pending(1)))).toBe(true)
+    expect(heardOnly(screen.getByText(fr.moderation.liveLost))).toBe(false)
+  })
+
+  it('shows the count where no tab carries it', async () => {
+    renderPhone(
+      fakeApi({
+        getEvent: vi.fn(async () =>
+          anEventDto({ settings: eventSettings({ allowGuestbook: false }), status: 'live' }),
+        ),
+        moderationQueue: vi.fn(async () => queueOf([lea()])),
+      }),
+    )
+    const link = await screen.findByRole('link', { name: fr.wallRemote.title })
+
+    const count = await screen.findByText(fr.moderation.pending(1))
+    expect(heardOnly(count)).toBe(false)
+    expect(link.parentElement).toContainElement(count)
+  })
+
   it('keeps the tabs and the remote link side by side when the event has a guestbook, and the tabs alone once it is closed', async () => {
     const guestbook = { settings: eventSettings({ allowGuestbook: true }) }
     const live = fakeApi({
