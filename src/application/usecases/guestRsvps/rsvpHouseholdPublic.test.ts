@@ -115,6 +115,27 @@ describe('a household’s own link, on the guest’s side (spec 30, lot 3)', () 
       expect(code(await submit({ name: 'x'.repeat(61) }))).toBe('rsvp.nameTooLong')
     })
 
+    it('lets the guest change that reply, even once the household is renamed', async () => {
+      const sent = await submit({ name: LONG })
+      if (!sent.ok) throw new Error(sent.error.code)
+      await scene.households.update(
+        aHousehold({ id: 'h-1', eventId: WEDDING, token: LINK, name: 'Les Martin', places: 4 }),
+      )
+
+      const changed = await scene.updateOwn({
+        token,
+        editToken: undefined,
+        householdToken: LINK,
+        ...ANSWER,
+        name: LONG,
+        adults: 1,
+      })
+      const resent = await submit({ name: LONG })
+
+      expect(changed.ok && changed.value.name).toBe(LONG)
+      expect(resent.ok && resent.value.rsvp.name).toBe(LONG)
+    })
+
     it('lets the host correct that reply, even once the household is renamed', async () => {
       const sent = await submit({ name: LONG })
       if (!sent.ok) throw new Error(sent.error.code)
