@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/book/albumBook'
 import { GuestbookEntry } from '../../../domain/guestbook/guestbookEntry'
 import { asGuestbookEntryId } from '../../../domain/shared/ids'
+import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
+import { PRINT_MIN_PAGES } from '../../../domain/book/bookPrint'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { DomainError } from '../../../domain/shared/errors'
 import { DEFAULT_RSVP_FORM, type RsvpMoment } from '../../../domain/guestRsvps/rsvpForm'
@@ -178,6 +180,32 @@ describe('buildNextAlbumBook', () => {
     expect(await world.build()).toEqual({ kind: 'idle' })
   })
 
+  describe('one page count everywhere (spec 53)', () => {
+    it.each(
+      BOOK_STYLES.flatMap((style) => [false, true].map((printer) => [style, printer] as const)),
+    )(
+      'is the inside pages, the same on the screens and on the ready book: %s, printer %s',
+      async (style, printVersion) => {
+        for (let index = 0; index < 30; index += 1) {
+          await seedPhoto({
+            id: `p-${String(index).padStart(3, '0')}`,
+            createdAt: atPlus((index < 15 ? index : 200 + index) * 60_000),
+          })
+        }
+        await askForBook({ style, printVersion }, atPlus(1_000_000_000))
+        const outcome = await world.build()
+        const book = await world.books.find(EVENT)
+        const inside = pageCountOf(book?.plan?.pages ?? [])
+        expect(outcome).toMatchObject({ kind: 'built', pageCount: inside })
+        expect(book?.pageCount).toBe(inside)
+        // Folios count from the first inside page to the last one.
+        expect(inside % 2).toBe(0)
+        const printed = world.renderer.books.at(-1)!.input.printPages
+        if (printVersion && inside >= PRINT_MIN_PAGES) expect(pageCountOf(printed!)).toBe(inside)
+      },
+    )
+  })
+
   describe('a book that goes well', () => {
     /** The words the renderer pulled, page after page. */
     const pulled = (): { captions: (string | null)[]; authors: (string | null)[] } => {
@@ -204,8 +232,8 @@ describe('buildNextAlbumBook', () => {
         skippedCount: 0,
       })
       expect(book?.plan?.selectedCount).toBe(2)
-      // the cover and its inside count: the host reads the page count of the file
-      expect(book?.pageCount).toBe(pageCountOf(book?.plan?.pages ?? []) + 2)
+      // the inside pages: the cover is counted apart
+      expect(book?.pageCount).toBe(pageCountOf(book?.plan?.pages ?? []))
       expect((book?.pageCount ?? 1) % 2).toBe(0)
       expect(pulled().captions).toContain('Le gâteau')
       const order = world.renderer.books[0]?.photos.filter((id, i, all) => all.indexOf(id) === i)

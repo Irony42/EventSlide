@@ -277,11 +277,11 @@ describe('previewAlbumBook', () => {
       expect(book.photoCount).toBe(plan.selectedCount)
     })
 
-    it('counts the cover and its inside in the pages, like the file', async () => {
+    it('counts the inside pages only, the cover apart, as the folios and the ready book do', async () => {
       seedMany(3)
       const book = await preview()
       const planned = book.pages.reduce((sum, p) => sum + p.span, 0)
-      expect(book.pageCount).toBe(planned + 2)
+      expect(book.pageCount).toBe(planned)
       expect(book.pageCount % 2).toBe(0)
     })
 

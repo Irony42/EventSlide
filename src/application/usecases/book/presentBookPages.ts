@@ -742,7 +742,7 @@ export const presentBookPages = (
       autoFocal: usedFocal(null, facts.autoFocals.get(coverId), false),
     },
     pages,
-    pageCount: pageCountOf(plan.pages) + 2,
+    pageCount: pageCountOf(plan.pages),
     photoCount: plan.selectedCount,
     albumPhotos: rows.length,
     chapters: plan.chapters.map((chapter) => ({

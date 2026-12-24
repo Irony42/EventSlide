@@ -178,9 +178,6 @@ const failureCodeOf = (error: unknown): BookFailureCode => {
 
 const bookUnavailable = (): DomainError => DomainError.unexpected('book.unavailable')
 
-/** The screen book opens with its cover and the inside of it: two pages before the plan's first. */
-const SCREEN_EXTRA_PAGES = 2
-
 /** The next free page id number of a draft's plan (`p<n>`): the repair may mint pages, never reusing one. */
 const nextPageSeq = (plan: BookPlan): number =>
   plan.pages.reduce((next, page) => {
@@ -818,8 +815,8 @@ export const makeBuildNextAlbumBook = ({
     const result: BookResult = {
       photoCount: rendered,
       skippedCount: skipped,
-      // What the host reads is what the file has: the cover and its inside count as pages.
-      pageCount: pageCountOf(plan.pages) + SCREEN_EXTRA_PAGES,
+      // The inside pages, the ones the folios, the reader and the printer count: the cover is apart, on every screen.
+      pageCount: pageCountOf(plan.pages),
       byteSize,
       selectedCount: plan.selectedCount,
       printByteSize: printBytes,
