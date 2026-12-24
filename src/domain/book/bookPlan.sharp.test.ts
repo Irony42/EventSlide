@@ -5,13 +5,14 @@ import { createDraft, factsOf } from './bookDraft'
 import { applyBookEdit, repairDraft } from './bookEditPlan'
 import type { BookInput, BookPhoto } from './bookInput'
 import type { BookOptionsV2, BookStyle } from './bookOptionsV2'
-import { composeBook } from './bookPlan'
+import { composeBook, type BookPlan } from './bookPlan'
 import { proofBook } from './bookProof'
 import { withoutPhotos } from './testing/draftFixtures'
 import { COUNTS, OPTIONS, guest, makePhoto } from './testing/bookFixtures'
 
 /**
- * Spec 53: the book never chooses by itself, for a whole page or a double page, a photograph the proof then warns about.
+ * Spec 53: the book never chooses by itself, for a whole page or a double page, a photograph the proof then warns about,
+ * and a chapter opens opposite a photograph that fills the page when it has one.
  */
 
 const off = { x: 0.25, y: 0.5 }
@@ -38,6 +39,67 @@ const optionsFor = (style: BookStyle, printVersion = true): BookOptionsV2 => ({
 })
 const compose = (photos: BookPhoto[], style: BookStyle) =>
   composeBook(inputOf(photos), optionsFor(style))
+/** The page that carries a chapter's lead: the only one with photographs that names the chapter. */
+const leadOfChapter = (plan: BookPlan, chapter: number) =>
+  plan.pages.find((p) => p.chapter === chapter && p.slots.length > 0)!
+
+describe('the photograph opposite an opening, in the styles with whole pages (spec 53)', () => {
+  // Chapter 0: the most loved is far too vertical to fill the page; the next best fills it.
+  const photos = () =>
+    evening((i) =>
+      i === 2
+        ? { width: 1800, height: 4000, reactions: 9 }
+        : i === 5
+          ? { reactions: 4 }
+          : i === 6
+            ? { reactions: 3 }
+            : {},
+    )
+
+  it.each(['classique', 'noir'] as const)('is the best one that fills the page: %s', (style) => {
+    const album = photos()
+    const lead = leadOfChapter(compose(album, style), 0)
+    expect(lead.template).not.toBe('single')
+    expect(lead.slots[0]!.photoId).toBe(album[5]!.id)
+  })
+
+  it('stays the best one when none can fill the page', () => {
+    const album = evening((i) => ({
+      width: 1800,
+      height: 4000,
+      reactions: i === 2 ? 9 : 0,
+    }))
+    const lead = leadOfChapter(compose(album, 'classique'), 0)
+    expect(lead.template).toBe('single')
+    expect(lead.slots[0]!.photoId).toBe(album[2]!.id)
+  })
+
+  it('does not change in a style without whole pages', () => {
+    const album = photos()
+    expect(leadOfChapter(compose(album, 'magazine'), 0).slots[0]!.photoId).toBe(album[2]!.id)
+  })
+
+  it('takes a filling one again when the lead leaves the book', () => {
+    // No point of interest: no double page, so the lead keeps its single whole page.
+    const album = evening((i) => ({
+      autoFocal: null,
+      ...(i === 0
+        ? { reactions: 9 }
+        : i === 1
+          ? { width: 1800, height: 4000, reactions: 8 }
+          : i === 2
+            ? { reactions: 1 }
+            : {}),
+    }))
+    const draft = createDraft(inputOf(album), optionsFor('classique'), new Date(0))
+    const repaired = repairDraft(draft, withoutPhotos(factsOf(inputOf(album)), [album[0]!.id])).plan
+    expect(leadOfChapter(repaired, 0)).toMatchObject({
+      template: 'bleedPage',
+      slots: [{ photoId: album[2]!.id }],
+    })
+  })
+})
+
 describe('what the book puts on a whole page by itself is never warned about (spec 53)', () => {
   // 2600 x 1950: 157 dpi across a double page, 236 on a single one. 1700 x 1300: 157 dpi on a single one.
   const soft = (i: number): Partial<BookPhoto> =>

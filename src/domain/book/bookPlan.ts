@@ -662,12 +662,16 @@ export const composeBook = (
    * (spec 53, P14). */
   const leadOf = (group: readonly BookPhoto[]): BookPhoto => {
     const prominent = [...group].sort(byProminence)
+    // With whole pages facing the openings, the best one that fills such a page leads, when there is one.
+    const filling = style.heroPages ? prominent.find(takesFullPage) : undefined
     return (
+      filling ??
       (style.chapterOpener === 'bandeau'
         ? prominent.find(
             (p) => p.highlighted === prominent[0]!.highlighted && orientationOf(p) === 'landscape',
           )
-        : undefined) ?? prominent[0]!
+        : undefined) ??
+      prominent[0]!
     )
   }
 
