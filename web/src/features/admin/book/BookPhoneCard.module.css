@@ -11,6 +11,15 @@
   background: color-mix(in oklch, var(--accent) var(--selected-tint), var(--surface-raised));
 }
 
+/* The label wraps rather than leaving the screen at 200 % text. */
+.card > button {
+  max-inline-size: 100%;
+  block-size: auto;
+  padding-block: var(--space-2);
+  line-height: 1.25;
+  white-space: normal;
+}
+
 .state {
   flex: 1 1 8rem;
   min-inline-size: 0;

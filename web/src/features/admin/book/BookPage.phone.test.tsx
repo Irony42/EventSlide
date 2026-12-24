@@ -347,4 +347,19 @@ describe('the finished book on a phone (spec 53)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(open).toHaveFocus()
   })
+
+  it('announces the end of the making in the live region that was saying it was on its way', async () => {
+    const albumBook = vi.fn(async () => aBook('running'))
+    render(false, { albumBook })
+    const state = (await screen.findByText(fr.bookPage.running)).closest('[role="status"]')!
+
+    albumBook.mockImplementation(async () => done())
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+    const open = await screen.findByRole('button', { name: fr.admin.bookFilesOpen })
+    expect(open.previousElementSibling).toBe(state)
+    expect(state).toHaveTextContent('Version 2')
+    // The poll and the preview may still answer: unmount while the phone's media query is still stubbed.
+    cleanup()
+  })
 })

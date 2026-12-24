@@ -15,28 +15,46 @@ export interface BookPhoneCardProps {
   readonly children: ReactNode
 }
 
-/**
- * The finished book on a phone, in one line, so the page, the tabs and the main button keep the first screen
- * (spec 53): its state, and one button that opens the files and the printing help.
- */
-export function BookPhoneCard({ title, announced, children }: BookPhoneCardProps) {
+/** The one button of the finished book's line on a phone, and the sheet it opens: the files and the printing help. */
+export function BookPhoneFiles({ title, children }: Pick<BookPhoneCardProps, 'title' | 'children'>) {
   const t = useTranslations()
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   useBackHold(open, close)
   return (
-    <div className={styles['card']}>
-      {/* Announced without moving focus: the book finishes while the host is elsewhere. */}
-      <div className={styles['state']} role="status" aria-live="polite">
-        <span>{title}</span>
-        <VisuallyHidden as="div">{announced}</VisuallyHidden>
-      </div>
+    <>
       <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {t.admin.bookFilesOpen}
       </Button>
       <Dialog open={open} title={title} onClose={close}>
         <div className={styles['content']}>{children}</div>
       </Dialog>
+    </>
+  )
+}
+
+/** The line's state, and what a screen reader hears after it: the children of a live region the caller owns. */
+export function BookPhoneState({ title, announced }: Pick<BookPhoneCardProps, 'title' | 'announced'>) {
+  return (
+    <>
+      <span>{title}</span>
+      <VisuallyHidden as="div">{announced}</VisuallyHidden>
+    </>
+  )
+}
+
+/**
+ * The finished book on a phone, in one line, so the page, the tabs and the main button keep the first screen
+ * (spec 53): its state, and one button that opens the files and the printing help.
+ */
+export function BookPhoneCard({ title, announced, children }: BookPhoneCardProps) {
+  return (
+    <div className={styles['card']}>
+      {/* Announced without moving focus: the book finishes while the host is elsewhere. */}
+      <div className={styles['state']} role="status" aria-live="polite">
+        <BookPhoneState title={title} announced={announced} />
+      </div>
+      <BookPhoneFiles title={title}>{children}</BookPhoneFiles>
     </div>
   )
 }

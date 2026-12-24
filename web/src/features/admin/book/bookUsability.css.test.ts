@@ -167,3 +167,11 @@ describe('the phone’s tabs and main button', () => {
     )
   })
 })
+
+describe('the finished book in one line on a phone', () => {
+  it('lets the button of the files wrap, so that enlarged text never pushes it off the screen', () => {
+    const button = rules(sheet('BookPhoneCard.module.css'), '.card > button')
+    expect(button).toMatch(/white-space: normal/)
+    expect(button).toMatch(/max-inline-size: 100%/)
+  })
+})

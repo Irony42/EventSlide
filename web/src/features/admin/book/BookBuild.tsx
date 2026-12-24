@@ -10,7 +10,8 @@ import { BookFiles } from './BookFiles'
 import { BookMoreMenu, type BookMoreAction } from './BookMoreMenu'
 import type { StoredBook } from './bookOptions'
 import { BookOutdatedNote } from './BookOutdatedNote'
-import { BookPhoneCard } from './BookPhoneCard'
+import { BookPhoneFiles, BookPhoneState } from './BookPhoneCard'
+import phoneStyles from './BookPhoneCard.module.css'
 import type { OutdatedReason } from './bookOutdated'
 import styles from './BookBuild.module.css'
 
@@ -67,37 +68,53 @@ export function BookState({ slug, book, outdated, compact = false }: BookStatePr
 
   const sentences = detail.map((sentence) => <Fragment key={sentence}>{sentence} </Fragment>)
 
-  if (compact && asked !== null && done) {
-    return (
-      <BookPhoneCard
-        title={outdated.length === 0 ? title : t.admin.bookOutdated}
-        announced={
-          <>
-            {sentences}
-            <BookOutdatedNote reasons={outdated} />
-          </>
-        }
-      >
-        {detail.length === 0 ? null : <p>{sentences}</p>}
-        <BookOutdatedNote reasons={outdated} />
-        <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
-      </BookPhoneCard>
-    )
-  }
+  // A phone says a finished book in one line. It is the same live region as before: one mounted with its words in it
+  // is not announced, and the book finishes while the host is elsewhere.
+  const oneLine = compact && asked !== null && done
+  const lineTitle = outdated.length === 0 ? title : t.admin.bookOutdated
+  const files =
+    asked !== null && done ? (
+      <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
+    ) : null
+  const card = title === '' ? undefined : styles['card']
 
   return (
-    <div className={styles['state']}>
-      <div className={title === '' ? undefined : styles['card']}>
+    <div className={oneLine ? undefined : styles['state']}>
+      <div className={oneLine ? phoneStyles['card'] : card}>
         {/* Announced without moving focus: the book finishes while the host is elsewhere. */}
-        <div className={styles['status']} role="status" aria-live="polite">
-          {title === '' ? null : <span className={styles['statusTitle']}>{title}</span>}
-          {detail.length === 0 ? null : <span>{sentences}</span>}
+        <div
+          className={oneLine ? phoneStyles['state'] : styles['status']}
+          role="status"
+          aria-live="polite"
+        >
+          {oneLine ? (
+            <BookPhoneState
+              title={lineTitle}
+              announced={
+                <>
+                  {sentences}
+                  <BookOutdatedNote reasons={outdated} />
+                </>
+              }
+            />
+          ) : (
+            <>
+              {title === '' ? null : <span className={styles['statusTitle']}>{title}</span>}
+              {detail.length === 0 ? null : <span>{sentences}</span>}
+            </>
+          )}
         </div>
-        {asked !== null && done ? (
-          <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
-        ) : null}
+        {oneLine ? (
+          <BookPhoneFiles title={lineTitle}>
+            {detail.length === 0 ? null : <p>{sentences}</p>}
+            <BookOutdatedNote reasons={outdated} />
+            {files}
+          </BookPhoneFiles>
+        ) : (
+          files
+        )}
       </div>
-      <BookOutdatedNote reasons={outdated} />
+      {oneLine ? null : <BookOutdatedNote reasons={outdated} />}
     </div>
   )
 }
