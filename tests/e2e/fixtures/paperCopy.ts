@@ -1,3 +1,4 @@
+import { cardsSettled } from './cardsSettled'
 import type { Page } from '@playwright/test'
 
 /** One copy of a printed sheet, as the browser lays it out: pixels, and each fitted text's size. */
@@ -13,10 +14,11 @@ export interface FittedCopy {
 
 /**
  * Reads the copy the paper takes, or the preview the host sees, of a page that prints cards, once the
- * fonts are in and the fitting has left every size alone for a few frames.
+ * cards are settled (`cardsSettled`) and the fitting has left every size alone for a few frames.
  */
-export const fittedCopy = (page: Page, copy: 'paper' | 'preview'): Promise<FittedCopy> =>
-  page.evaluate(async (name) => {
+export const fittedCopy = async (page: Page, copy: 'paper' | 'preview'): Promise<FittedCopy> => {
+  await cardsSettled(page)
+  return page.evaluate(async (name) => {
     const read = () => {
       const sheet = [...document.querySelectorAll<HTMLElement>('[data-format]')].find(
         (each) => (each.closest('[data-print="sheet"]') !== null) === (name === 'paper'),
@@ -42,3 +44,4 @@ export const fittedCopy = (page: Page, copy: 'paper' | 'preview'): Promise<Fitte
     }
     return read()
   }, copy)
+}

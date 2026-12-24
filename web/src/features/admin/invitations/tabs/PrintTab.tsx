@@ -21,6 +21,7 @@ import { DegradeNotice } from './DegradeNotice'
 import { PreviewBox } from './PreviewBox'
 import { useDegradedInvitation } from './useDegradedInvitation'
 import { duotonePending, whenDuotoneReady } from '../../../../lib/print/duotoneReady'
+import { openPrintDialog } from '../../../../lib/print/openPrintDialog'
 import type { OutputProps } from './tabProps'
 import printStyles from '../../PrintKitPage.module.css'
 import styles from './PrintTab.module.css'
@@ -226,10 +227,10 @@ export function PrintTab({
    * answer, then the browser's dialog opens; a list that cannot be read is said, and nothing is printed:
    * a card missing for a household is worse than no print.
    */
-  /** The dialog, once a Ronéo photograph in the sheet is made; at once when none is pending. */
+  /** The dialog, once a Ronéo photograph in the sheet is made and the faces are in; at once when nothing is pending. */
   const printNow = async (): Promise<void> => {
     if (duotonePending()) await whenDuotoneReady()
-    window.print()
+    openPrintDialog()
   }
 
   const print = async (): Promise<void> => {
