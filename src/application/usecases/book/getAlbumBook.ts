@@ -1,4 +1,4 @@
-import type { AlbumBook } from '../../../domain/book/albumBook'
+import { heldUntil, type AlbumBook } from '../../../domain/book/albumBook'
 import { hasFile } from '../../../domain/book/albumBookStatus'
 import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits'
 import { DomainError } from '../../../domain/shared/errors'
@@ -109,16 +109,18 @@ export const makeGetAlbumBook =
       if (interior !== null && cover !== null)
         printFiles = { interior: interior.size, cover: cover.size }
     }
+    const since = book === null ? null : heldUntil(book)
     const publishedSince =
-      book !== null && hasFile(book.status)
-        ? await photos.countPublishedPhotosSince(eventId, book.snapshotAt)
+      book !== null && since !== null && hasFile(book.status)
+        ? await photos.countPublishedPhotosSince(eventId, since)
         : 0
-    // A message approved after the book was frozen was waiting then: it counts as one sent after it.
+    // A message approved after the book was made was waiting then: it counts as one sent after it.
     let messagesSince = 0
-    if (book !== null && hasFile(book.status) && book.options.includeGuestbook) {
-      const since = book.snapshotAt
+    if (book !== null && since !== null && hasFile(book.status) && book.options.includeGuestbook) {
       const joined = messages.filter(
-        (entry) => entry.createdAt > since || (entry.review !== null && entry.review.at > since),
+        (entry) =>
+          entry.createdAt > since.sent ||
+          (entry.review !== null && entry.review.at > since.approved),
       ).length
       // A book that was already full would print none of them.
       messagesSince = Math.min(joined, Math.max(0, maxMessages - (messages.length - joined)))

@@ -1080,7 +1080,15 @@ export const photoRepositoryContract = (
 
       await repo.setTakenDown(WEDDING, asPhotoId('removed'), atPlus(2_500))
 
-      expect(await repo.countPublishedPhotosSince(WEDDING, atPlus(1_000))).toBe(2)
+      const since = (sent: number, approvedAfter: number) =>
+        repo.countPublishedPhotosSince(WEDDING, {
+          sent: atPlus(sent),
+          approved: atPlus(approvedAfter),
+        })
+      expect(await since(1_000, 1_000)).toBe(2)
+      // Approved by the second instant: the book took it. Sent after the first one: still counted.
+      expect(await since(1_000, 3_000)).toBe(1)
+      expect(await since(2_000, 2_000)).toBe(1)
     })
 
     it('reports a zero for every status of an event with no photos', async () => {

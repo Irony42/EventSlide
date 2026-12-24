@@ -92,6 +92,8 @@ const staysValid = (draft: BookDraft, next: BookOptionsV2, input: BookInput): bo
     if (page.chapter !== undefined || ids.length === 0) return true
     if (
       page.template === 'contactSheet' ||
+      // The composed double page: never offered by `templatesFor`, and both styles have it (`heroPages` is the same).
+      page.template === 'bleedSpread' ||
       page.template === 'sticker6' ||
       page.template === 'favourites' ||
       page.template === 'missionOpen' ||

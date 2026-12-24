@@ -6865,7 +6865,7 @@ export const fr = {
     groupTexts: 'Textes',
     groupPrint: 'Impression',
     groupNoTitle: 'Sans titre',
-    groupCoverBy: (name: string) => `photo de ${name}`,
+    groupCoverBy: (name: string) => `photo ${deBefore(name)}`,
     groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
     groupContentWords: {
       shownAuthors: 'prénoms',
@@ -7009,7 +7009,7 @@ export const fr = {
     arrivalDismiss: 'J’ai compris',
     openCover: 'Modifier la couverture',
     openText: 'Modifier ce texte',
-    openPhoto: (name: string) => `Modifier la photo de ${name}`,
+    openPhoto: (name: string) => `Modifier la photo ${deBefore(name)}`,
     photoHeading: 'Photo',
     fsEnter: 'Plein écran',
     fsExit: 'Quitter le plein écran',

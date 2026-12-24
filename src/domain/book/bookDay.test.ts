@@ -629,6 +629,29 @@ describe('the words of the day', () => {
 })
 
 /** Spec 53, P16: the preview opens a chapter's title from where the day writes it. */
+describe('an event spread over more days than the two pages have columns', () => {
+  /** `days` days of eight photographs, one day out of `every`. */
+  const spread = (days: number, every: number): BookPhoto[] =>
+    Array.from({ length: days * 8 }, (_, i) =>
+      makePhoto({ minute: Math.floor(i / 8) * every * 1440 + (i % 8), width: 1600, height: 1600 }),
+    )
+
+  it.each([
+    ['44 days in a row', 44, 1, true],
+    ['45 days in a row', 45, 1, false],
+    ['22 weekly evenings', 22, 7, true],
+    ['23 weekly evenings', 23, 7, false],
+    ['a year of weekly evenings', 52, 7, false],
+  ])('%s: draws the band while it fits, then the plain list', (_, days, every, band) => {
+    const day = dayOf(spread(days, every))
+    expect(isTimeline(day)).toBe(band)
+    expect(day.stats).not.toBeNull()
+    expect(day.stats!.photo).toBeNull()
+    expectInPage(day.contents)
+    expectInPage(day.stats!)
+  })
+})
+
 describe('the chapter a line of the day stands for', () => {
   const namedOf = (page: DayPage): [string, number][] =>
     page.texts.flatMap((t) => (t.chapter === undefined ? [] : [[t.text, t.chapter]]))
