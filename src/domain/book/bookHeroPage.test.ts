@@ -24,7 +24,7 @@ describe('which photograph takes a whole page (spec 53, P12)', () => {
     expect(heroFills('bleedSpread', { width: 2000, height: 3000 })).toBe(false)
   })
 
-  it('composes a whole page only with what the proof says nothing about: 200 dpi', () => {
+  it('composes a whole page only with what the proof says nothing about: 200 dpi on one page', () => {
     for (const [px, level] of [
       [1654, 'sharp'],
       [1653, 'warn'],
