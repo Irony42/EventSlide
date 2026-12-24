@@ -43,7 +43,7 @@ export const placeOf = (
         page: sheet.page,
         photo: sheet.page.photos[slot]!,
         number: sheet.number,
-        face,
+        face: faceShowing(sheet.page, face),
       }
     }
   }
@@ -108,6 +108,13 @@ export const faceOfText = (
   return null
 }
 
+/**
+ * A double page that shows its photograph whole draws it on the right-hand face alone (spec 53, P12): that is the
+ * face to turn to, where one face is shown at a time.
+ */
+const faceShowing = (page: BookPreviewPageDto, face: number): number =>
+  page.span === 2 && page.hero?.contain === true ? face + 1 : face
+
 /** Every photograph the preview draws, in reading order, with its place. */
 export const placementsOf = (preview: BookPreviewDto): readonly PhotoPlace[] => {
   const sheets = sheetsOf(preview)
@@ -119,7 +126,14 @@ export const placementsOf = (preview: BookPreviewDto): readonly PhotoPlace[] => 
     if (id === undefined || id === null) continue
     sheet.page.photos.forEach((photo, slot) => {
       if (sheet.page.slots[slot] === undefined) return
-      places.push({ pageId: id, slot, page: sheet.page, photo, number: sheet.number, face })
+      places.push({
+        pageId: id,
+        slot,
+        page: sheet.page,
+        photo,
+        number: sheet.number,
+        face: faceShowing(sheet.page, face),
+      })
     })
   }
   return places

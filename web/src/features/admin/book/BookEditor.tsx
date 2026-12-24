@@ -432,15 +432,16 @@ export function BookEditor({
 
   const see = (item: BookProofItemDto): void => {
     if (preview === null) return
-    const pageId =
-      item.pageId ??
-      (item.photoIds?.[0] === undefined ? undefined : placeOf(preview, item.photoIds[0])?.pageId)
+    // A photograph says its own face: a double page shown whole draws it on the right-hand one only.
+    const photoId = item.photoIds?.[0]
+    const at = photoId === undefined ? null : placeOf(preview, photoId, item.pageId ?? null)
     const found =
-      pageId !== undefined
-        ? faceOfPageId(preview, pageId)
+      at ??
+      (item.pageId !== undefined
+        ? faceOfPageId(preview, item.pageId)
         : item.textKey === undefined
           ? null
-          : faceOfText(preview, item.textKey)
+          : faceOfText(preview, item.textKey))
     if (found !== null) setFace(found.face)
   }
 
