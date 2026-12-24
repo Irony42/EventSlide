@@ -610,7 +610,12 @@ describe('createPdfBookRenderer', () => {
   })
 
   it('names the chapter at the foot of its pages, in the printer file as on screen (spec 53, P6)', async () => {
-    const input = await inputOf({ photos: album(30), options: { printVersion: true } })
+    // Three moments of the evening: a book of one part names no chapter at its feet.
+    const photos = Array.from({ length: 30 }, (_, i) =>
+      makePhoto({ minute: i + Math.floor(i / 10) * 200, guestId: guest(i % 5) }),
+    )
+    const input = await inputOf({ photos, options: { printVersion: true } })
+    expect(input.plan.chapters.length).toBeGreaterThan(1)
     const title = chapterTitleWith(input.plan.chapters[0]!, 'fr', undefined)
     const times = (pdf: Buffer): number => textsOf(pdf).filter((text) => text === title).length
 
