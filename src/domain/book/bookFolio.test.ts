@@ -136,6 +136,17 @@ describe('the name of the part of the book', () => {
   })
 })
 
+describe('a book of one part (spec 53, P6)', () => {
+  it('numbers its pages without footing them with the one chapter name', () => {
+    const { plan } = bookOf('classique', 40)
+    const first = plan.chapters[0]!
+    const at = (chapters: typeof plan.chapters) =>
+      folioEntriesOf({ ...plan, chapters }, 'fr').find((entry) => entry.number === first.firstPage)!
+    expect(at(plan.chapters.slice(0, 2)).title).not.toBeNull()
+    expect(at([first]).title).toBeNull()
+  })
+})
+
 describe('the numbers against the contents page (spec 53, P6)', () => {
   it('numbers the second page a double page becomes on paper after the first', () => {
     const { plan, sizes } = bookOf('magazine', 60)

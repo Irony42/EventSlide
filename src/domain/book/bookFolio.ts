@@ -94,11 +94,14 @@ export const folioEntriesOf = (
   const texts = BOOK_TEXTS[language]
   let next = 1
   let section: string | null = null
+  // A book of one part has no chapter to name: its single title would foot the photographs of the whole evening.
+  const named = plan.chapters.length > 1
   return plan.pages.map((page) => {
     const number = next
     next += BOOK_TEMPLATES[page.template].span
     const chapter = plan.chapters.find((c) => c.firstPage === number)
-    if (chapter !== undefined) section = chapterTitleWith(chapter, language, host, programme)
+    if (chapter !== undefined && named)
+      section = chapterTitleWith(chapter, language, host, programme)
     else if (page.template === 'favourites') section = texts.favourites
     else if (page.template === 'messages') section = texts.guestbook
     else if (ENDS_SECTION.includes(page.template)) section = null
