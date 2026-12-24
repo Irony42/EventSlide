@@ -149,3 +149,11 @@ describe('the « Menu » line above the book editor', () => {
     )
   })
 })
+
+describe('a notice of the editor with its actions', () => {
+  it('sets its glyph on the line of its words, not above them', () => {
+    expect(rules(sheet('BookEditor.module.css'), 'p:has(> span > .noticeActions)')).toContain(
+      'align-items: baseline;',
+    )
+  })
+})

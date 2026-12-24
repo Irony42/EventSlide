@@ -608,3 +608,9 @@
     }
   }
 }
+
+/* A notice with its actions: their touch height makes the sentence's first line tall, and the words sit at
+   its baseline. The glyph does too, or the « ! » floats above them. */
+p:has(> span > .noticeActions) {
+  align-items: baseline;
+}
