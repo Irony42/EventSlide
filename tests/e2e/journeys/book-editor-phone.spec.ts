@@ -147,9 +147,11 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     await expect(confirm).toBeDisabled()
     await dialog.getByRole('checkbox', { name: e.readBox }).check()
     await confirm.tap()
-    await expect(phone.getByRole('link', { name: fr.admin.bookDownload })).toBeVisible({
-      timeout: 60_000,
-    })
+    // The finished book is one line (spec 53): its button opens the files.
+    await phone.getByRole('button', { name: fr.admin.bookFilesOpen }).tap({ timeout: 60_000 })
+    await expect(
+      phone.getByRole('dialog').getByRole('link', { name: fr.admin.bookDownload }),
+    ).toBeVisible()
     expect(await noSideScroll()).toBe(true)
   } finally {
     await context.close()
