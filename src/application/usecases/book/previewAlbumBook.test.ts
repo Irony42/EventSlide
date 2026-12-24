@@ -21,6 +21,7 @@ import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteReposito
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
 import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
@@ -110,6 +111,46 @@ beforeEach(() => {
 })
 
 describe('previewAlbumBook', () => {
+  /** Spec 54: one date per evening, read in the venue's zone, whoever makes the book and wherever they are. */
+  describe('an evening in its own zone, with a day and no hour', () => {
+    // 20 June in Auckland: its noon is midnight UTC, still 19 June for a host in Los Angeles.
+    const NOON_IN_AUCKLAND = new Date('2026-06-20T00:00:00Z')
+    const HOST = 'America/Los_Angeles'
+
+    const seedEvening = () => {
+      world.events.seed(
+        anEvent({ id: 'event-1', startsAt: NOON_IN_AUCKLAND, timeZone: 'Pacific/Auckland' }),
+      )
+      // Two chapters of twenty-five photographs: at 20:00 and at 23:00 in Auckland.
+      for (let i = 0; i < 50; i += 1) {
+        const from = Date.parse(i < 25 ? '2026-06-20T08:00:00Z' : '2026-06-20T11:00:00Z')
+        seed({
+          id: `p-${String(i).padStart(3, '0')}`,
+          createdAt: new Date(from + (i % 25) * 1000),
+        })
+      }
+    }
+
+    it('dates the cover with the day of the evening there', async () => {
+      seedEvening()
+
+      const book = await preview({ subtitle: '', timeZone: HOST })
+
+      expect(book.cover.subtitle).toBe('20 juin 2026')
+    })
+
+    it('reads the chapters and the day timeline on the clock of the venue', async () => {
+      seedEvening()
+
+      const book = await preview({ timeZone: HOST })
+
+      expect(book.chapters.map((chapter) => chapter.hour)).toEqual(['20', '23'])
+      const timeline = book.pages.flatMap((page) => page.day?.texts.map((t) => t.text) ?? [])
+      expect(timeline.join(' | ')).toMatch(/23 h/)
+      expect(timeline.join(' | ')).not.toMatch(/\b0?[14] h/)
+    })
+  })
+
   describe('what it refuses', () => {
     it('answers event.notFound for an event that does not exist', async () => {
       const result = await world.preview({ ...INPUT, eventId: OTHER })
@@ -236,11 +277,11 @@ describe('previewAlbumBook', () => {
       expect(book.photoCount).toBe(plan.selectedCount)
     })
 
-    it('counts the cover and its inside in the pages, like the file', async () => {
+    it('counts the inside pages only, the cover apart, as the folios and the ready book do', async () => {
       seedMany(3)
       const book = await preview()
       const planned = book.pages.reduce((sum, p) => sum + p.span, 0)
-      expect(book.pageCount).toBe(planned + 2)
+      expect(book.pageCount).toBe(planned)
       expect(book.pageCount % 2).toBe(0)
     })
 
@@ -331,9 +372,9 @@ describe('previewAlbumBook', () => {
     it('thanks the photographers by name, and anonymously when names are off', async () => {
       world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
       seed({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
-      expect((await preview()).thanks).toEqual({
+      expect((await preview()).thanks).toMatchObject({
         heading: 'Merci à nos 1 photographes',
-        names: [{ name: 'Zoë', photoCount: 1 }],
+        names: ['Zoë'],
       })
       expect((await preview({ showAuthors: false })).thanks.heading).toBe(
         'Merci aux 1 photographes de la soirée',
@@ -502,6 +543,21 @@ describe('where things sit on the page', () => {
     expect(bare.slots[0]!.caption).toEqual({ room: 0, box: null, credit: 'pen' })
   })
 
+  it('measures a caption of Album noir with its punctuation held to its word, as it is drawn', async () => {
+    seed({ id: 'p1', caption: 'Santé !' })
+    const measurer = new FakeBookTextMeasurer()
+    const measured = makePreviewAlbumBook({
+      ...world,
+      clock: new FakeClock(atPlus(24 * 3_600_000)),
+      measurer,
+      policy: { enabled: true, maxPhotos: 500, maxMessages: 60 },
+    })
+    await measured({ ...INPUT, style: 'noir' })
+    const texts = measurer.requests.filter((r) => r.role === 'caption').map((r) => r.text)
+    expect(texts).toContain(keepPunctuationWithWord('Santé !'))
+    expect(texts).not.toContain('Santé !')
+  })
+
   it('gives each photograph the slot its style gives it, and says whether it is contained', async () => {
     seed({ id: 'p1' })
     const classique = await preview({ style: 'classique' })
@@ -516,6 +572,7 @@ describe('where things sit on the page', () => {
       captionStyle: 'plain',
       chapterOpener: 'centered',
       completionPage: false,
+      heroPages: true,
       minBodySize: 9,
       guestbook: 'plain',
     })
@@ -536,6 +593,7 @@ describe('where things sit on the page', () => {
       captionStyle: 'gel',
       chapterOpener: 'glassine',
       completionPage: false,
+      heroPages: true,
       minBodySize: 10.5,
       guestbook: 'plain',
     })
@@ -663,5 +721,67 @@ describe('previewAlbumBook: the automatic points (spec 53, P2)', () => {
     const book = await preview({ style: 'magazine' })
 
     expect(book.cover.autoFocal).toEqual({ x: 0.3, y: 0.3 })
+  })
+})
+
+describe('the whole pages of the preview (spec 53, P12)', () => {
+  it('has the double page the built book will have: the subject of each photograph is read', async () => {
+    for (let i = 0; i < 16; i += 1) {
+      seed({
+        id: `w${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 8 ? 2 : 5) * 3_600_000 + i * 1_000),
+        width: 4000,
+        height: 3000,
+        autoFocal: { x: 0.2, y: 0.5 },
+      })
+    }
+
+    const result = await world.preview(INPUT)
+
+    expect(
+      result.ok && result.value.pages.filter((p) => p.template === 'bleedSpread'),
+    ).toHaveLength(1)
+  })
+})
+
+describe('the large chapter openings (spec 53, P18)', () => {
+  const twoChapters = (caption: (i: number) => string | null): void => {
+    world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+    for (let i = 0; i < 28; i += 1) {
+      seed({
+        id: `p-${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 14 ? 0 : 5) * 3_600_000 + i * 60_000),
+        width: 4000,
+        height: 3000,
+        author: { kind: 'guest', id: 'guest-1' },
+        caption: caption(i),
+      })
+    }
+  }
+
+  it('credit the facing photograph at their foot, and take the name off it', async () => {
+    twoChapters(() => null)
+    const book = await preview()
+    const openings = book.pages.flatMap((p, at) => (p.opening === undefined ? [] : [{ p, at }]))
+    expect(openings).toHaveLength(2)
+    for (const { p, at } of openings) {
+      expect(p.opening!.credit).toMatch(/^Photo de Zoë, \d+ h \d\d$/)
+      expect(p.opening!.meta.at(-1)).toMatch(/photos$/)
+      expect(book.pages[at + 1]!.hero?.credited).toBe(true)
+    }
+  })
+
+  it('leave the name with the caption that it signs', async () => {
+    twoChapters(() => 'Une danse')
+    const book = await preview()
+    const openings = book.pages.flatMap((p) => (p.opening === undefined ? [] : [p.opening]))
+    expect(openings.map((o) => o.credit)).toEqual([null, null])
+    expect(book.pages.some((p) => p.hero?.credited === true)).toBe(false)
+  })
+
+  it('are not those of a style with no whole page', async () => {
+    twoChapters(() => null)
+    const book = await preview({ style: 'magazine' })
+    expect(book.pages.some((p) => p.opening !== undefined)).toBe(false)
   })
 })

@@ -141,3 +141,21 @@ button.photo:focus-visible {
   flex: none;
   inline-size: 6rem;
 }
+
+/* A phone's sheet holds it: no drawer of its own. */
+.tray.inSheet {
+  position: static;
+  inline-size: auto;
+  max-block-size: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tray.inSheet {
+    animation: none;
+  }
+}

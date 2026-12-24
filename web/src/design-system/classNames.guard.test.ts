@@ -72,6 +72,8 @@ const ID_LISTS: ReadonlyMap<string, number> = new Map([
   ['features/auth/components/TermsAgreement.tsx', 1],
   // The address field's `aria-describedby` (spec 45): the hint's id and the error region's.
   ['app/guestRsvp/GuestRsvpBlock.tsx', 1],
+  // La Gazette's facts (spec 53, P14): the sentences of one line of prose, not classes.
+  ['features/admin/book/BookGazetteLead.tsx', 1],
 ])
 
 describe('the old spellings of "join class names" are not accepted', () => {

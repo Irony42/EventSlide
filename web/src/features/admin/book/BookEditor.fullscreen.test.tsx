@@ -91,10 +91,10 @@ describe('BookEditor, entering and leaving the full screen', () => {
     await user.click(button)
     expect(root()).toBeInTheDocument()
     // The page's own editor stays mounted under it, out of sight and out of the tree.
-    expect(screen.queryByRole('tab', { name: e.tabEdit })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.bookMore })).toBeNull()
     await user.click(inFs().getByRole('button', { name: e.fsExit }))
     expect(document.querySelector('[data-book-fullscreen]')).toBeNull()
-    expect(screen.getByRole('tab', { name: e.tabEdit })).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.admin.bookMore })).toBeVisible()
     expect(button).toHaveFocus()
   })
 
@@ -108,7 +108,7 @@ describe('BookEditor, entering and leaving the full screen', () => {
     expect(root()).toBeInTheDocument()
     await user.keyboard('F')
     expect(document.querySelector('[data-book-fullscreen]')).toBeNull()
-    await user.click(await screen.findByRole('tab', { name: e.tabTexts }))
+    await user.click(await screen.findByRole('button', { name: fr.bookPage.groupTexts }))
     const field = (await screen.findAllByRole('textbox'))[0]!
     await user.click(field)
     await user.keyboard('f')
@@ -238,6 +238,8 @@ describe('BookEditor, entering and leaving the full screen', () => {
     const { user } = open()
     const entry = await screen.findByRole('button', { name: e.fsEnter })
     await waitFor(() => expect(entry).toBeEnabled())
+    // The key listener is bound in an effect: let it run before the key is pressed (a loaded machine loses it).
+    await act(async () => undefined)
     fireEvent.keyDown(document.body, { key: 'f' })
     expect(root()).toBeInTheDocument()
     fireEvent.keyDown(document.body, { key: 'f', repeat: true })

@@ -18,13 +18,35 @@
   padding-block-end: var(--space-8);
 }
 
-.head {
+/* The settings page stands on one opaque surface: the event's photograph would falsify the book's colours. */
+.workspace {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+}
+
+.form {
   display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+/* On a phone the head is no box: its title and count are lines of the page. */
+.head {
+  display: contents;
+}
+
+.count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.busy {
+  margin-inline-start: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
 .back {
@@ -36,14 +58,15 @@
   font-weight: 650;
 }
 
-/* At the start of the line even when it is alone there (no way back under the event menu). */
 .title {
   margin: 0;
-  margin-inline-end: auto;
   font-size: var(--text-xl);
 }
 
 .grid {
+  /* The height of the preview pinned on a phone, which what takes the focus is scrolled clear of. */
+  --book-pinned: min(40dvh, 23rem);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -61,7 +84,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  block-size: min(40dvh, 23rem);
+  block-size: var(--book-pinned);
   min-inline-size: 0;
   padding-block: var(--space-2);
   background: var(--surface-base);
@@ -78,49 +101,49 @@
   min-inline-size: 0;
 }
 
-.fields {
-  min-inline-size: 0;
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .action {
+  order: 1;
   position: sticky;
   inset-block-end: var(--book-sticky-bottom, 0px);
-  z-index: 1;
+  z-index: 3;
   padding-block: var(--space-3);
   border-block-start: 1px solid var(--border-subtle);
   background: var(--surface-base);
 }
 
-.summary {
+/* Both pinned bars reach past the column, to cover the outline of a chosen card passing under them. */
+.preview,
+.action {
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+}
+
+@container book (max-width: 43.99rem) {
+  .settings :is(a, button, input, select, textarea) {
+    scroll-margin-block: calc(var(--book-sticky-top, 0px) + var(--book-pinned) + var(--space-2))
+      calc(var(--book-sticky-bottom, 0px) + var(--touch-min) + 2 * var(--space-3) + var(--space-2));
+  }
+}
+
+.tools {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  min-block-size: var(--touch-min);
-  font-size: var(--text-sm);
-}
-
-.count {
-  flex: 1 1 10rem;
-  min-inline-size: 0;
-  font-weight: 650;
-  font-size: var(--text-xs);
-}
-
-.bigButton {
-  flex: none;
-}
-
-.busy {
-  flex: 1 1 0;
-  min-inline-size: 0;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
+  justify-content: flex-end;
 }
 
 .stage {
   flex: 1;
   min-block-size: 0;
+}
+
+/* A neutral, opaque ground behind the open book, whatever the event's ambiance. */
+.stage [role='group'][aria-roledescription='carousel'] {
+  background: color-mix(in oklch, var(--text-primary) 9%, var(--surface-base));
 }
 
 .placeholder {
@@ -174,46 +197,72 @@
     .action {
       position: static;
     }
+
+    .settings :is(a, button, input, select, textarea) {
+      scroll-margin-block: 0;
+    }
   }
 }
 
 /* ------------------------------------------------- tablet and laptop -- */
 
 @container book (min-width: 44rem) {
-  .grid {
+  .form {
     display: grid;
-    grid-template-columns: minmax(15rem, 21.25rem) minmax(0, 1fr);
-    gap: var(--space-5);
+    grid-template-columns: minmax(15rem, 23rem) minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
     align-items: start;
   }
 
-  .settings {
-    max-block-size: calc(100dvh - var(--book-chrome, 10.5rem));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    gap: 0;
-    padding-inline-end: var(--space-2);
-  }
-
-  .fields {
-    flex: 1 0 auto;
-  }
-
-  .action {
-    inset-block-end: 0;
-    margin-block-start: var(--space-3);
+  .head {
+    grid-area: 1 / 1 / 2 / 3;
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
   }
 
   .count {
-    font-size: var(--text-sm);
+    flex: 1;
+  }
+
+  .action {
+    grid-area: 1 / 3;
+    align-self: center;
+    order: 0;
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  /* In the head the « … » menu opens downwards. */
+  .action [data-part='menu'] {
+    inset-block: 100% auto;
+  }
+
+  .grid {
+    display: contents;
+  }
+
+  .settings {
+    grid-area: 2 / 1;
+    max-block-size: calc(100dvh - var(--book-chrome, 15.5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline-end: var(--space-2);
   }
 
   .preview {
+    grid-area: 2 / 2 / 3 / 4;
     order: 0;
+    margin: 0;
     inset-block-start: var(--space-2);
-    block-size: calc(100dvh - var(--book-chrome, 10.5rem));
+    block-size: calc(100dvh - var(--book-chrome, 15.5rem));
     min-block-size: 22rem;
-    padding-block: 0;
+    padding: 0;
     background: none;
   }
 

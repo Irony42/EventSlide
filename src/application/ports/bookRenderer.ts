@@ -1,8 +1,10 @@
+import type { LeadWord } from '../../domain/book/bookGazetteLead'
 import type { AutoFocal } from '../../domain/photos/autoFocal'
 import type { BookPrintPreset } from '../../domain/book/bookPrintPresets'
 import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { GuestbookObject } from '../../domain/book/bookGuestbook'
 import type { BookHostTexts } from '../../domain/book/bookHostTexts'
+import type { DayMoment } from '../../domain/book/bookDay'
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
 import type { BookColours, BookStyleDef } from '../../domain/book/bookStyles'
 import type { ProgrammeLabels } from '../../domain/book/bookProgramme'
@@ -23,12 +25,43 @@ export interface PageTexts {
   readonly times: readonly string[]
   /** The messages of a `quote` or `messages` page, in the order of `messageIds`. */
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
+  /** La Gazette's section opening (spec 53, P14): its lead photograph's shape (width over height) and the words its columns may carry, in order (`leadSources`). */
+  readonly lead?: {
+    readonly aspect: number | null
+    readonly words: readonly LeadWord[]
+  }
+  /** Spec 53, P12: the pixel size of the photograph of a whole page (`bleedPage`, `bleedSpread`), which its box follows. */
+  readonly heroPhoto?: { readonly width: number; readonly height: number }
+  /** Spec 53, P18, on a chapter opening: the credit of the photograph it faces, at its foot; absent or `null`: none. */
+  readonly openingCredit?: string | null
+  /** Spec 53, P18, on a `bleedPage`: its first name is at the foot of the opening it faces, not on the photograph. */
+  readonly creditMoved?: boolean
+  /** Spec 53, P13: the shape (width over height) of a mission opening's photograph, which its box follows. */
+  readonly headAspect?: number | null
+  /** Spec 53, P7: the photograph of the guest under a message alone on its page; absent or `null`: none. */
+  readonly messagePhoto?: {
+    readonly photoId: PhotoId
+    readonly width: number
+    readonly height: number
+    readonly caption: string
+  } | null
   /** The `thanks` page: who took how many photographs of the book; empty when authors are off. */
   readonly photographers: readonly { readonly name: string; readonly photoCount: number }[]
 }
 
 /** Which rendition the renderer draws from: the printer version wants the original's pixels where a box is big. */
 export type PhotoSource = 'display' | 'original'
+
+/** The photograph that closes the book (`closingPhotoOf`), with the words its line is made of. */
+export interface ClosingPhoto {
+  readonly id: PhotoId
+  readonly width: number
+  readonly height: number
+  /** `null` when names are off or the guest has none. */
+  readonly author: string | null
+  /** The hour it arrived, in the book's zone. */
+  readonly time: string
+}
 
 /**
  * Everything the renderer needs to draw a book and nothing else: **it decides nothing**. The plan
@@ -70,6 +103,9 @@ export interface BookRenderInput {
     readonly title: string
     readonly subtitle: string
     readonly photoId: PhotoId | null
+    /** Spec 53, P11: the frames of the roll-of-film cover and the photograph of the back, from `coverPhotosOf`. */
+    readonly roll?: readonly PhotoId[]
+    readonly backPhotoId?: PhotoId | null
     /** The cover photograph's first name (`null` when names are off) and hour, for the Collection cover sticker. */
     readonly photoAuthor?: string | null
     readonly photoTime?: string | null
@@ -85,6 +121,11 @@ export interface BookRenderInput {
    * point with `usedFocal`). Absent or short of an id: that photograph is cropped around its centre.
    */
   readonly autoFocal?: Readonly<Record<string, AutoFocal>>
+  /**
+   * Spec 53, P10: when each photograph came in and its shape, by id: what the day's timeline is made of (`bookDayOf`). Absent:
+   * the contents are a plain list without photographs.
+   */
+  readonly moments?: Readonly<Record<string, DayMoment>>
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
   /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */
@@ -106,6 +147,8 @@ export interface BookRenderInput {
     readonly videosNote: string | null
     readonly voicesNote: string | null
     readonly extraMessagesNote: string | null
+    /** Spec 53, P8: absent or `null`, the last page holds no photograph. */
+    readonly lastPhoto?: ClosingPhoto | null
   }
 }
 

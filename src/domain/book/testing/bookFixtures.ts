@@ -76,14 +76,15 @@ export const seeded = (seed: number): (() => number) => {
   }
 }
 
+/** Big enough to print at any size, so that shape alone decides (the resolution rules have their own tests). */
 const SIZES: readonly (readonly [number, number])[] = [
-  [1500, 1000],
-  [1000, 1500],
-  [1600, 900],
-  [1200, 1600],
-  [1000, 1000],
-  [1920, 1080],
-  [900, 1600],
+  [3750, 2500],
+  [2500, 3750],
+  [4000, 2250],
+  [3000, 4000],
+  [2500, 2500],
+  [4800, 2700],
+  [2250, 4000],
 ]
 
 /** A random album: moments separated by long silences, bursts, hearts, stars, captions, messages. */

@@ -39,6 +39,8 @@ export interface DialogProps {
   readonly dismissible?: boolean
   /** Where focus lands on open. Defaults to the first focusable element. */
   readonly initialFocusRef?: ReadableRef
+  /** No title row or close button: the content draws its own; `title` stays the accessible name. */
+  readonly hideHeader?: boolean
   readonly footer?: ReactNode
   readonly children?: ReactNode
   readonly className?: string | undefined
@@ -63,6 +65,7 @@ export function Dialog({
   description,
   onClose,
   dismissible = true,
+  hideHeader = false,
   initialFocusRef,
   footer,
   children,
@@ -133,6 +136,8 @@ export function Dialog({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // A dialog opened from inside this one has handled the key already.
+      if (event.defaultPrevented) return
       if (event.key === 'Escape') {
         event.preventDefault()
         onClose()
@@ -181,7 +186,7 @@ export function Dialog({
     <dialog
       ref={dialogRef}
       className={classes}
-      aria-labelledby={titleId}
+      {...(hideHeader ? { 'aria-label': title } : { 'aria-labelledby': titleId })}
       {...(description === undefined ? {} : { 'aria-describedby': descriptionId })}
       onClick={handleClick}
     >
@@ -192,19 +197,21 @@ export function Dialog({
       */}
       {open ? (
         <div className={styles['panel']}>
-          <div className={styles['header']}>
-            <h2 className={styles['title']} id={titleId}>
-              {title}
-            </h2>
-            {dismissible ? (
-              <IconButton
-                aria-label={t.ui.dialogClose}
-                icon={<CloseIcon />}
-                variant="ghost"
-                onClick={onClose}
-              />
-            ) : null}
-          </div>
+          {hideHeader ? null : (
+            <div className={styles['header']}>
+              <h2 className={styles['title']} id={titleId}>
+                {title}
+              </h2>
+              {dismissible ? (
+                <IconButton
+                  aria-label={t.ui.dialogClose}
+                  icon={<CloseIcon />}
+                  variant="ghost"
+                  onClick={onClose}
+                />
+              ) : null}
+            </div>
+          )}
           {description === undefined ? null : (
             <p className={styles['description']} id={descriptionId}>
               {description}

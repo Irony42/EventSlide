@@ -4,6 +4,7 @@ import { COLLECTION_TOKENS, polaroidRotation } from '../../../../domain/book/boo
 import { BOOK_TEMPLATES } from '../../../../domain/book/bookTemplates'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { MM, TRIM_PT, origin, drawText, noteOrnament, placeOf, thanksHeading, toRect, type DrawContext, type Rect } from './context'
+import { drawThankedNames } from './ending'
 import { imageBox, imageFor } from './images'
 import { sheetBox, textBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -194,7 +195,7 @@ export const COMPLETION_TRACK = { w: 66 } as const
 
 /** The closing tally: "Collection complete", a bar of what is stuck, then the thanks. */
 export const drawCompletion = (ctx: DrawContext): void => {
-  const { doc, input, texts } = ctx
+  const { doc, input } = ctx
   const kept = input.plan.selectedCount
   // What the book shows: the stickers it holds and the empty cases it draws (a capped run of holes is not counted).
   const outOf = kept + input.plan.pages.reduce((sum, page) => sum + (page.empties?.length ?? 0), 0)
@@ -218,7 +219,6 @@ export const drawCompletion = (ctx: DrawContext): void => {
     noBreak: true,
     minSize: 12,
   })
-  const named = texts.photographers
   drawText(ctx, thanksHeading(ctx), sheetBox(ctx, 15, 36, 70, 6), {
     role: 'title',
     size: 18,
@@ -227,14 +227,6 @@ export const drawCompletion = (ctx: DrawContext): void => {
     color: input.colours.ink,
     align: 'center',
   })
-  drawText(ctx, named.map((p) => `${p.name} (${p.photoCount})`).join('  ·  '), sheetBox(ctx, 13, 45, 74, 44), {
-    role: 'body',
-    size: 12,
-    fit: true,
-    minSize: 9,
-    color: input.colours.ink,
-    align: 'center',
-    lineGap: 4,
-  })
+  drawThankedNames(ctx)
 }
 

@@ -1,6 +1,7 @@
 import { CURVE_CHART, CURVE_AXIS, type CurveView } from './bookCurve'
 import { RISO_TOKENS, risoInks } from './bookRiso'
-import { BOOK_TEMPLATES } from './bookTemplates'
+import { BOOK_TEMPLATES, type TemplateId } from './bookTemplates'
+import { folioSideOf, folioSize, footInk, hasFolio, hourBesideFolio } from './bookFolio'
 import {
   COLLECTION_TOKENS,
   GAZETTE_TOKENS,
@@ -510,34 +511,46 @@ export interface HourFoot {
 /**
  * Spec 49, PR 5: the foot of a page of photographs, with the hour of its first photograph (`time`, already read in the book's
  * zone: "21:47"). A page that runs a photograph to the edge, a two-page spread, an opening, a mission's pages and the favourites have none.
- * Each style sets it its own way: centred, flush left like a catalogue, flush right like a newspaper.
+ * On a numbered page (spec 53, P6: `number` given) it shares the line of the folio, at the binding side; on the other pages
+ * each style sets it its own way: centred, flush left like a catalogue, flush right like a newspaper.
  */
 export const hourFootOf = (
   page: { readonly template: string; readonly slots: readonly unknown[] },
   style: BookStyleDef,
   colours: BookColours,
   time: string | undefined,
+  number?: number,
 ): HourFoot | null => {
   if (page.slots.length === 0 || time === undefined || time === '') return null
-  if (['wide', 'chapter', 'favourites', 'missionOpen', 'missionSheet'].includes(page.template))
+  if (
+    [
+      'wide',
+      'chapter',
+      'favourites',
+      'missionOpen',
+      'missionSheet',
+      'bleedPage',
+      'bleedSpread',
+    ].includes(page.template)
+  )
     return null
   if (page.template === 'full' && style.fullTemplate === 'page') return null
-  const soft =
-    style.id === 'noir'
-      ? NOIR_TOKENS.soft
-      : style.id === 'planche'
-        ? PLANCHE_TOKENS.soft
-        : colours.ink
+  const beside =
+    number !== undefined && hasFolio(page.template as TemplateId, style)
+      ? hourBesideFolio(folioSideOf(number), folioSize(style))
+      : null
   return {
     text: time,
-    box: HOUR_FOOT_BOX,
-    size: Math.max(9, style.minBodySize),
-    color: soft,
-    align: style.columns
-      ? 'right'
-      : style.id === 'magazine' || style.id === 'planche'
-        ? 'left'
-        : 'center',
+    box: beside?.box ?? HOUR_FOOT_BOX,
+    size: beside === null ? Math.max(9, style.minBodySize) : folioSize(style),
+    color: footInk(style, colours),
+    align:
+      beside?.align ??
+      (style.columns
+        ? 'right'
+        : style.id === 'magazine' || style.id === 'planche'
+          ? 'left'
+          : 'center'),
     kicker: style.loud,
   }
 }

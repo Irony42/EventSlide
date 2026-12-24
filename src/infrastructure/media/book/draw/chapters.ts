@@ -3,7 +3,9 @@ import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/b
 import { chapterNumeral } from '../../../../domain/book/bookContents'
 import { body, drawText, loud, type DrawContext } from './context'
 import { rule, textBox } from './furniture'
-import { drawGlassine } from './noir'
+import { opensLarge } from '../../../../domain/book/bookOpening'
+import { drawGlassine, drawGlassineSheet } from './noir'
+import { drawOpening } from './opening'
 import { drawSeries } from './collection'
 import { drawBandeau } from './gazette'
 import { drawFlatOpener } from './riso'
@@ -13,6 +15,11 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
   const { input } = ctx
   const chapter = input.plan.chapters[page.chapter ?? 0]
   if (chapter === undefined) return
+  if (!overPhoto && opensLarge(input.style)) {
+    if (input.style.chapterOpener === 'glassine') drawGlassineSheet(ctx)
+    drawOpening(ctx, chapter)
+    return
+  }
   if (input.style.chapterOpener === 'glassine' && !overPhoto) {
     drawGlassine(
       ctx,

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -338,5 +340,48 @@ describe('Dialog', () => {
     // open and the keypress is the browser's to answer.
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByText(TITLE)).toBeVisible()
+  })
+})
+
+describe('Dialog, one opened from inside another', () => {
+  const Nested = ({ onOuter }: { readonly onOuter: () => void }) => {
+    const [inner, setInner] = useState(true)
+    return (
+      <Dialog open title="Feuille" onClose={onOuter} hideHeader>
+        <Button>Sous la confirmation</Button>
+        <Dialog open={inner} title={TITLE} onClose={() => setInner(false)}>
+          <Button>Confirmer</Button>
+        </Dialog>
+      </Dialog>
+    )
+  }
+
+  it('leaves the outer one open when Escape closes the inner', () => {
+    const onOuter = vi.fn()
+    render(<Nested onOuter={onOuter} />)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Confirmer' }), { key: 'Escape' })
+    expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull()
+    expect(onOuter).not.toHaveBeenCalled()
+  })
+
+  it('is named by its title when it draws no header', () => {
+    render(<Nested onOuter={() => {}} />)
+    expect(screen.getByRole('dialog', { name: 'Feuille' })).toBeVisible()
+    expect(screen.getAllByRole('button', { name: fr.ui.dialogClose })).toHaveLength(1)
+  })
+})
+
+describe('the corners of a modal (spec 53)', () => {
+  it('are the panel’s own: the dialog that clips its shadow is as round as the panel', () => {
+    const css = readFileSync(join(__dirname, 'Dialog.module.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    )
+    const rule = (selector: string): string =>
+      new RegExp(`^\\${selector} \\{([^}]*)\\}`, 'm').exec(css)![1]!
+
+    for (const selector of ['.dialog', '.panel']) {
+      expect(rule(selector)).toContain('border-radius: var(--radius-lg);')
+    }
   })
 })

@@ -161,11 +161,17 @@
 
   .bar {
     justify-content: space-between;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
   }
 
+  /* The main button stays whole on the narrowest phones: tighter gaps, and a second row rather than a cut. */
   .actions {
     flex: 1;
+    flex-wrap: wrap;
     justify-content: flex-end;
+    min-inline-size: 0;
+    gap: var(--space-1);
   }
 
   .icon,

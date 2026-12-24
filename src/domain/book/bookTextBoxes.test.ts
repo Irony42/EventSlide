@@ -76,8 +76,8 @@ describe('the box of a caption', () => {
     expect(spec.floor).toBeLessThanOrEqual(spec.size)
   })
 
-  it('draws the bar of a page of several photographs smaller than the line under a single one', () => {
-    const bar = captionSpec(
+  it('writes a caption of a page of several photographs at 9 pt at the least', () => {
+    const grid = captionSpec(
       'classique',
       'grid4',
       0,
@@ -89,8 +89,7 @@ describe('the box of a caption', () => {
       0,
       captionLayout('classique', 'single', 0, true).caption!,
     )
-    expect(bar).toMatchObject({ size: 7, floor: 5 })
-    expect(bar.height).toBeCloseTo(10, 9)
+    expect(grid).toMatchObject({ size: 11, floor: 9 })
     expect(under).toMatchObject({ size: 11, floor: 7 })
   })
 
@@ -99,7 +98,7 @@ describe('the box of a caption', () => {
       captionSpec('noir', template, 0, captionLayout('noir', template, 0, true).caption!)
     expect(at('single').role).toBe('caption')
     expect(at('single').size).toBe(15)
-    expect(at('grid4').size).toBe(10)
+    expect(at('grid4').size).toBe(13)
   })
 
   it('gives a caption only the room the drawing leaves it under the byline, the chip or the sticker', () => {
@@ -192,11 +191,31 @@ describe('the boxes of the covers and openers the host chose (spec 49, PR 2)', (
     expect(big.size).toBe(110)
     expect(big.height).toBeGreaterThan(plain.height)
     expect(
-      hostTextSpec('classique', 'title', { cover: 'cloth', chapterOpener: 'centered' }),
-    ).toEqual(hostTextSpec('noir', 'title'))
-    expect(
       hostTextSpec('noir', 'title', { cover: 'cahier', chapterOpener: 'glassine' })!.width,
     ).toBeCloseTo(95 * (72 / 25.4))
+  })
+
+  // Spec 53, P11: the picked cover keeps its old drawing, so it keeps the old boxes, not those of the redesigned styles.
+  it.each([
+    ['plain', 32, 24, 12],
+    ['cloth', 40, 20 * (72 / 25.4), 13],
+    ['roll', 36, 14 * (72 / 25.4), 12],
+  ] as const)(
+    'measures a picked %s cover as it is still drawn',
+    (cover, size, height, dateSize) => {
+      const look = { cover, chapterOpener: 'bandeau' as const }
+
+      expect(hostTextSpec('magazine', 'title', look)).toMatchObject({ size, floor: 14 })
+      const date = hostTextSpec('magazine', 'subtitle', look)!
+      expect(date.size).toBe(dateSize)
+      expect(date.height).toBeCloseTo(height)
+    },
+  )
+
+  it('borrows the whole box of another style for a cover that style still draws the same', () => {
+    expect(hostTextSpec('noir', 'title', { cover: 'masthead', chapterOpener: 'glassine' })).toEqual(
+      hostTextSpec('gazette', 'title'),
+    )
   })
 
   it.each(['hour', 'tab'] as const)('measures a chapter in the box of the %s opener', (opener) => {

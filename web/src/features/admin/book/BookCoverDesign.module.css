@@ -1,0 +1,91 @@
+/*
+ * The front covers of spec 53, P11 (`draw/coverDesign.ts` in the PDF). Boxes are the server's, in percent of
+ * the page, passed as --x --y --w --h; sizes are points of the PDF (--pt is set by the page).
+ */
+.photo,
+.block,
+.strip,
+.frame,
+.blank,
+.ring {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+}
+
+.photo,
+.strip,
+.frame,
+.blank,
+.ring {
+  block-size: calc(var(--h) * 1%);
+}
+
+.photo,
+.frame {
+  object-fit: cover;
+}
+
+/* The title, its rule and the date follow each other: a long title pushes the date down. */
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+
+.block > p {
+  margin: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.onSheet {
+  text-align: start;
+}
+
+/* Archivo Narrow's ink is taller than 1.2 em: the journey reads the line box as cutting it. */
+.block.onSheet > p {
+  line-height: 1.3;
+}
+
+.rule {
+  align-self: center;
+  inline-size: 20%;
+  margin-block-start: calc(9 * var(--pt));
+  border-block-start: calc(0.8 * var(--pt)) solid var(--bk-accent);
+}
+
+.giltRule {
+  border-block-start-color: var(--bk-noir-gilt);
+}
+
+.block > .date {
+  margin-block-start: calc(9 * var(--pt));
+}
+
+.block.onSheet > .date {
+  margin-block-start: calc(8 * var(--pt));
+}
+
+/* The film runs edge to edge, its sprocket holes along both sides. */
+.strip {
+  --hole: linear-gradient(90deg, var(--bk-film-hole) 1.3cqw, transparent 1.3cqw);
+  background:
+    var(--hole) 0.76cqw 0.81cqw / 2.6cqw 0.95cqw repeat-x,
+    var(--hole) 0.76cqw calc(100% - 0.81cqw) / 2.6cqw 0.95cqw repeat-x,
+    color-mix(in oklch, var(--bk-film-hole) 6%, var(--bk-film));
+}
+
+.blank {
+  background: color-mix(in oklch, var(--bk-film-hole) 12%, var(--bk-film));
+}
+
+.ring {
+  box-sizing: border-box;
+  border: calc(2.2 * var(--pt)) solid var(--bk-accent-on-film);
+  border-radius: 50%;
+  rotate: var(--rot);
+}

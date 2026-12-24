@@ -1,3 +1,4 @@
+import { bookZoneOf } from '../../../domain/book/bookTime'
 import { checkBookSize } from '../../../domain/book/bookCaps'
 import { createDraft } from '../../../domain/book/bookDraft'
 import { DomainError } from '../../../domain/shared/errors'
@@ -31,7 +32,7 @@ export const makeCreateBookDraft =
       return err(DomainError.conflict('book.draftExists'))
     }
     const options = bookOptionsOfSettings(
-      settings,
+      { ...settings, timeZone: bookZoneOf(opened.value.timeZone, settings.timeZone) },
       opened.value.settings.wallLanguage,
       deps.policy.printEnabled,
     )

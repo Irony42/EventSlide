@@ -1052,6 +1052,37 @@ export const photoRepositoryContract = (
       expect(await repo.countPublishedPhotos(asEventId('nobody'))).toBe(0)
     })
 
+    it('counts as published since an instant what was sent or approved after it, and nothing else', async () => {
+      const approved = (at: number): PhotoReview => ({ kind: 'automatic', at: atPlus(at) })
+      await saveAll([
+        aPhoto({ id: 'before', eventId: WEDDING, status: 'published', createdAt: atPlus(0) }),
+        aPhoto({ id: 'at', eventId: WEDDING, status: 'published', createdAt: atPlus(1_000) }),
+        aPhoto({ id: 'sent', eventId: WEDDING, status: 'published', createdAt: atPlus(2_000) }),
+        aPhoto({
+          id: 'approved',
+          eventId: WEDDING,
+          status: 'published',
+          createdAt: atPlus(0),
+          review: approved(3_000),
+        }),
+        aPhoto({ id: 'waiting', eventId: WEDDING, status: 'pending', createdAt: atPlus(2_000) }),
+        aPhoto({
+          id: 'rehearsal',
+          eventId: WEDDING,
+          status: 'published',
+          createdAt: atPlus(2_000),
+          isTest: true,
+        }),
+        aPhoto({ id: 'removed', eventId: WEDDING, status: 'published', createdAt: atPlus(2_000) }),
+        aClip({ id: 'clip', eventId: WEDDING, status: 'published', createdAt: atPlus(2_000) }),
+        aPhoto({ id: 'other', eventId: GALA, status: 'published', createdAt: atPlus(2_000) }),
+      ])
+
+      await repo.setTakenDown(WEDDING, asPhotoId('removed'), atPlus(2_500))
+
+      expect(await repo.countPublishedPhotosSince(WEDDING, atPlus(1_000))).toBe(2)
+    })
+
     it('reports a zero for every status of an event with no photos', async () => {
       expect(await repo.countsByStatus(WEDDING)).toEqual({
         pending: 0,

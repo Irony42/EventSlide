@@ -35,3 +35,22 @@
     flex: 1 1 9rem;
   }
 }
+
+.see {
+  min-block-size: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A phone with its text doubled (some 13 rem wide): the names and their values go under one another. */
+@media (max-width: 20rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

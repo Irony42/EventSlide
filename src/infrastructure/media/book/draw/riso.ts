@@ -1,3 +1,4 @@
+import type { CoverBox } from '../../../../domain/book/bookCoverDesign'
 import { openSync, type Font } from 'fontkit'
 import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import type { PlanChapter } from '../../../../domain/book/bookPlan'
@@ -16,18 +17,21 @@ import { duotone, pixelsFor, prepareContain, type Prepared } from '../bookImages
 import { RISO_WIDE_STRIP_MM } from '../../../../domain/book/bookCaptionLayout'
 import { hostBoxMm } from '../../../../domain/book/bookTextBoxes'
 import { multiplied } from './blend'
+import { drawThankedNames } from './ending'
 import {
   MM,
   TRIM_PT,
   TextOverflowError,
   drawText,
   faceFor,
+  fitText,
   noteOrnament,
   origin,
   placeOf,
   thanksHeading,
   type DrawContext,
   type Rect,
+  toRect,
 } from './context'
 import { imageBox, imageFor, keyOf, putImage, sharedImage } from './images'
 import type { PhotoExtras } from './photos'
@@ -123,9 +127,13 @@ export const drawRegMark = (ctx: DrawContext, x: number, y: number, size: number
   }
 }
 
-/** The mark at the foot of a page: bottom right, 6 mm. */
+/**
+ * The mark at the foot of a page, 6 mm. The page's number sits at its outer edge (spec 53, P6): the mark takes the other
+ * side, so that the two never read as one; the hour of the page, which starts 21 mm in, keeps clear of it too.
+ */
 export const drawFootMark = (ctx: DrawContext): void => {
-  const at = mmBox(ctx, 190, 196, 6, 6)
+  const at = mmBox(ctx, ctx.footMarkSide === 'left' ? 10 : 194, 196, 6, 6)
+  noteOrnament(ctx, 'regMark', at)
   drawRegMark(ctx, at.x, at.y, at.w)
 }
 
@@ -408,12 +416,26 @@ export const drawDuotonePhoto = async (
   const size = hero ? 11 : 7.5
   const band = size * 1.25 + 5
   const place = placeOf(ctx, rect, hero, extras.caption !== null)
-  const caption = place.room
-  const area: Rect = { x: rect.x, y: rect.y, w: rect.w, h: Math.max(rect.h - band - caption, 6 * MM) }
+  let caption = place.room
+  const areaAbove = (room: number): Rect => ({ x: rect.x, y: rect.y, w: rect.w, h: Math.max(rect.h - band - room, 6 * MM) })
+  let area = areaAbove(caption)
   // A lone photograph has the page to itself: the outlined rank behind it, a disc past its corner. Two or more share it with each other's labels.
   const big = hero && template === 'single'
   const rank = input.numbers.photoNumbers[id]
-  const placed = imageBox(await imageFor(ctx, id, area, contain ? 'contain' : 'cover', rect.w / rect.h), area)
+  const imageIn = async (at: Rect): Promise<Rect> =>
+    imageBox(await imageFor(ctx, id, at, contain ? 'contain' : 'cover', rect.w / rect.h), at)
+  let placed = await imageIn(area)
+  const captionStyle = { role: 'title', size: 18, fit: true, minSize: 9, color: ink } as const
+  if (place.box !== null && extras.caption !== null) {
+    // A caption still too long at its floor runs past its box: the photograph gives the room it really takes.
+    const width = big ? placed.w - 1.2 * discOf(placed).r : placed.w
+    const takes = fitText(ctx, extras.caption, { w: width, h: place.box.h }, captionStyle).height
+    if (takes > caption) {
+      caption = takes
+      area = areaAbove(caption)
+      placed = await imageIn(area)
+    }
+  }
   let figure: Rect | null = null
   if (big && rank !== undefined) {
     const at = numeralBelow(placed.y + placed.h, origin(ctx) + 180 * MM)
@@ -426,14 +448,8 @@ export const drawDuotonePhoto = async (
   const room = figure === null ? wide : Math.max(20 * MM, Math.min(wide, figure.x - placed.x - 3 * MM))
   let y = placed.y + placed.h + 4
   if (place.box !== null && extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: placed.x, y, w: room, h: place.box.h }, {
-      role: 'title',
-      size: 18,
-      fit: true,
-      minSize: 9,
-      color: ink,
-    })
-    y += caption
+    // The name stands under the caption as it was set, however narrow the figure left it.
+    y += Math.max(caption, drawText(ctx, extras.caption, { x: placed.x, y, w: room, h: place.box.h }, captionStyle))
   }
   drawText(ctx, label, { x: placed.x, y, w: room, h: size * 1.25 + 1 }, {
     role: 'authors',
@@ -519,7 +535,7 @@ export const drawDuotoneCover = async (ctx: DrawContext, id: PhotoId | null): Pr
  * The back cover, in one colour: the blue to the edges, the title knocked out of it. On a dark theme the control strip
  * shows the two inks and their overlap, in full and in tints; a light theme is one ink only, so there is nothing to compare.
  */
-export const drawDuotoneBack = async (ctx: DrawContext): Promise<void> => {
+export const drawDuotoneBack = async (ctx: DrawContext, dateAt: CoverBox | null = null): Promise<void> => {
   const { doc, input } = ctx
   const inks = inksOf(ctx)
   const sheet = sheetOf(ctx)
@@ -532,7 +548,9 @@ export const drawDuotoneBack = async (ctx: DrawContext): Promise<void> => {
     minSize: 14,
     color: paper,
   })
-  drawText(ctx, input.cover.subtitle, mmBox(ctx, 14, 84, 182, 20), { role: 'body', size: 11, fit: true, minSize: 8, color: paper })
+  // Spec 53, P11: with a photograph on the back, the date keeps to the left of it.
+  const date = dateAt === null ? mmBox(ctx, 14, 84, 182, 20) : toRect(ctx, dateAt)
+  drawText(ctx, input.cover.subtitle, date, { role: 'body', size: 11, fit: true, minSize: 8, color: paper })
   const back = input.host?.back ?? null
   if (back !== null) {
     const room = hostBoxMm('riso', 'back')
@@ -616,9 +634,8 @@ export const drawFlatOpener = (ctx: DrawContext, chapter: PlanChapter): void => 
 
 /** The thanks: a giant "Thank you" printed twice, then the photographers. */
 export const drawDuotoneThanks = (ctx: DrawContext): void => {
-  const { input, texts } = ctx
+  const { input } = ctx
   drawDoubledTitle(ctx, input.texts.riso.thanks, mmBox(ctx, 14, 18, 182, 60), { big: 78, small: 40 })
-  const named = texts.photographers
   drawText(ctx, thanksHeading(ctx), mmBox(ctx, 14, 96, 182, 14), {
     role: 'title',
     size: 20,
@@ -626,14 +643,7 @@ export const drawDuotoneThanks = (ctx: DrawContext): void => {
     minSize: 12,
     color: input.colours.ink,
   })
-  drawText(ctx, named.map((p) => `${p.name} (${p.photoCount})`).join('  ·  '), mmBox(ctx, 14, 116, 182, 74), {
-    role: 'body',
-    size: 13.5,
-    fit: true,
-    minSize: 9,
-    color: input.colours.ink,
-    lineGap: 4,
-  })
+  drawThankedNames(ctx)
   drawFootMark(ctx)
 }
 
