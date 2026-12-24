@@ -6163,8 +6163,8 @@ export const de: UiText = {
       shownTimeline: 'Verlauf des Abends',
       shownHourFooter: 'Uhrzeit am Seitenfuß',
     },
-    groupTextsSummary: (chapters: number, captions: number) =>
-      `Keine Widmung, ${t.number(chapters)} Kapitel, ${t.number(captions)} ${captions === 1 ? 'Bildunterschrift' : 'Bildunterschriften'}`,
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Eine Widmung' : 'Keine Widmung'}, ${t.number(chapters)} Kapitel, ${t.number(captions)} ${captions === 1 ? 'Bildunterschrift' : 'Bildunterschriften'}`,
     groupTextsHint: 'Widmung, Kapitelnamen und Bildunterschriften schreiben Sie Seite für Seite.',
     groupPrintScreen: 'PDF zum Ansehen und Verschicken',
     groupPrintBoth: (preset: string) => `PDF zum Verschicken und Druckerversion (${preset})`,

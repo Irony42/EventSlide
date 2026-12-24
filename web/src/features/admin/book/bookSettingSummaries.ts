@@ -45,14 +45,17 @@ export const contentSummary = (
     .join(', ')
 }
 
-/** What the book writes: the dedication (none before a draft), the chapters and the captions the plan holds. */
+/** What the book writes: the dedication (none before a draft), the chapters and the captioned photographs. */
 export const textsSummary = (t: UiText, preview: BookPreviewDto | null | undefined): string => {
   if (preview === null || preview === undefined) return ''
-  const captions = preview.pages.reduce(
-    (sum, page) => sum + page.photos.filter((photo) => photo.caption !== null).length,
-    0,
+  // A photograph repeated (the favourites) has one caption.
+  const captioned = new Set(
+    preview.pages.flatMap((page) =>
+      page.photos.filter((photo) => photo.caption !== null).map((photo) => photo.id),
+    ),
   )
-  return t.bookPage.groupTextsSummary(preview.chapters.length, captions)
+  const dedication = preview.pages.some((page) => page.template === 'dedication')
+  return t.bookPage.groupTextsSummary(preview.chapters.length, captioned.size, dedication)
 }
 
 export const printSummary = (t: UiText, choices: BookChoices, limits: BookLimits): string =>

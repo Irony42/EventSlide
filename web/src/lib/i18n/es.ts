@@ -6092,8 +6092,8 @@ export const es: UiText = {
       shownTimeline: 'curva de la velada',
       shownHourFooter: 'hora al pie de las páginas',
     },
-    groupTextsSummary: (chapters: number, captions: number) =>
-      `Sin dedicatoria, ${t.number(chapters)} ${chapters === 1 ? 'capítulo' : 'capítulos'}, ${t.number(captions)} ${captions === 1 ? 'pie de foto' : 'pies de foto'}`,
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Una dedicatoria' : 'Sin dedicatoria'}, ${t.number(chapters)} ${chapters === 1 ? 'capítulo' : 'capítulos'}, ${t.number(captions)} ${captions === 1 ? 'pie de foto' : 'pies de foto'}`,
     groupTextsHint:
       'La dedicatoria, los nombres de los capítulos y los pies de foto se escriben página a página.',
     groupPrintScreen: 'PDF para ver y enviar',

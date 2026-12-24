@@ -5863,8 +5863,8 @@ export const pt: UiText = {
       shownTimeline: 'curva da noite',
       shownHourFooter: 'hora no rodapé',
     },
-    groupTextsSummary: (chapters: number, captions: number) =>
-      `Sem dedicatória, ${t.number(chapters)} ${chapters === 1 ? 'capítulo' : 'capítulos'}, ${t.number(captions)} ${captions === 1 ? 'legenda' : 'legendas'}`,
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Uma dedicatória' : 'Sem dedicatória'}, ${t.number(chapters)} ${chapters === 1 ? 'capítulo' : 'capítulos'}, ${t.number(captions)} ${captions === 1 ? 'legenda' : 'legendas'}`,
     groupTextsHint:
       'A dedicatória, os nomes dos capítulos e as legendas escrevem-se página a página.',
     groupPrintScreen: 'PDF para ver e enviar',

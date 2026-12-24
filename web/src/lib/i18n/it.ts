@@ -6058,8 +6058,8 @@ export const it: UiText = {
       shownTimeline: 'curva della serata',
       shownHourFooter: 'ora in fondo alle pagine',
     },
-    groupTextsSummary: (chapters: number, captions: number) =>
-      `Nessuna dedica, ${t.number(chapters)} ${chapters === 1 ? 'capitolo' : 'capitoli'}, ${t.number(captions)} ${captions === 1 ? 'didascalia' : 'didascalie'}`,
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Una dedica' : 'Nessuna dedica'}, ${t.number(chapters)} ${chapters === 1 ? 'capitolo' : 'capitoli'}, ${t.number(captions)} ${captions === 1 ? 'didascalia' : 'didascalie'}`,
     groupTextsHint: 'La dedica, i nomi dei capitoli e le didascalie si scrivono pagina per pagina.',
     groupPrintScreen: 'PDF da guardare e inviare',
     groupPrintBoth: (preset: string) => `PDF da inviare e versione per la stampa (${preset})`,

@@ -6813,8 +6813,8 @@ export const fr = {
       shownTimeline: 'courbe de la soirée',
       shownHourFooter: 'heure en bas des pages',
     },
-    groupTextsSummary: (chapters: number, captions: number) =>
-      `Pas de dédicace, ${t.number(chapters)} ${chapters > 1 ? 'chapitres' : 'chapitre'}, ${t.number(captions)} ${captions > 1 ? 'légendes' : 'légende'}`,
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Une dédicace' : 'Pas de dédicace'}, ${t.number(chapters)} ${chapters > 1 ? 'chapitres' : 'chapitre'}, ${t.number(captions)} ${captions > 1 ? 'légendes' : 'légende'}`,
     groupTextsHint: 'La dédicace, les noms des chapitres et les légendes s’écrivent page par page.',
     groupPrintScreen: 'PDF à regarder et à envoyer',
     groupPrintBoth: (preset: string) => `PDF à envoyer et version imprimeur (${preset})`,

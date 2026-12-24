@@ -5967,8 +5967,8 @@ export const nl: UiText = {
       shownTimeline: 'verloop van de avond',
       shownHourFooter: 'tijd onderaan de pagina’s',
     },
-    groupTextsSummary: (chapters: number, captions: number) =>
-      `Geen opdracht, ${t.number(chapters)} ${chapters === 1 ? 'hoofdstuk' : 'hoofdstukken'}, ${t.number(captions)} ${captions === 1 ? 'bijschrift' : 'bijschriften'}`,
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Een opdracht' : 'Geen opdracht'}, ${t.number(chapters)} ${chapters === 1 ? 'hoofdstuk' : 'hoofdstukken'}, ${t.number(captions)} ${captions === 1 ? 'bijschrift' : 'bijschriften'}`,
     groupTextsHint:
       'De opdracht, de namen van de hoofdstukken en de bijschriften schrijft u pagina per pagina.',
     groupPrintScreen: 'PDF om te bekijken en te versturen',

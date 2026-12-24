@@ -5982,8 +5982,8 @@ export const en: UiText = {
       shownTimeline: 'the evening’s curve',
       shownHourFooter: 'time at the foot of pages',
     },
-    groupTextsSummary: (chapters: number, captions: number) =>
-      `No dedication, ${t.number(chapters)} ${chapters === 1 ? 'chapter' : 'chapters'}, ${t.number(captions)} ${captions === 1 ? 'caption' : 'captions'}`,
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'A dedication' : 'No dedication'}, ${t.number(chapters)} ${chapters === 1 ? 'chapter' : 'chapters'}, ${t.number(captions)} ${captions === 1 ? 'caption' : 'captions'}`,
     groupTextsHint: 'The dedication, chapter names and captions are written page by page.',
     groupPrintScreen: 'PDF to read and to send',
     groupPrintBoth: (preset: string) => `PDF to send and printer version (${preset})`,
