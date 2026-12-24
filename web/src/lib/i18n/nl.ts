@@ -1359,6 +1359,7 @@ export const nl: UiText = {
       `Standaardinstellingen: elke foto wordt eerst goedgekeurd, automatisch verwijderd ${retention}, het maximum van je omgeving.`,
     templateRetentionCapNote: 'het maximum van je omgeving',
     templateChanges: 'Dit sjabloon stelt in:',
+    moreOptions: 'Meer opties',
     templatePreviewSample: 'Jouw evenement',
     templateClipsOn: 'Video’s toegestaan',
     templateClipsOff: 'Video’s uitgeschakeld',
@@ -2362,6 +2363,7 @@ export const nl: UiText = {
     customKept:
       'Je keuze blijft bewaard zoals je hem hebt achtergelaten: wijzig hem en sla opnieuw op.',
     customSaved: 'Je sfeer is opgeslagen.',
+    customLeaveWarning: 'Je sfeer is nog niet opgeslagen. De pagina verlaten?',
   },
 
   guestbookHost: {

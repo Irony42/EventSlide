@@ -140,12 +140,7 @@
     align-items: stretch;
   }
 
-  .settings {
-    order: 2;
-  }
-
   .preview {
-    order: 1;
     z-index: var(--z-nav);
     inset-block-start: 0;
     max-block-size: none;

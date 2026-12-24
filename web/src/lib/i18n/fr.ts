@@ -1841,6 +1841,7 @@ export const fr = {
       `Réglages par défaut\u00a0: chaque photo validée avant l’écran, suppression automatique ${retention}, le maximum de votre espace.`,
     templateRetentionCapNote: 'le maximum de votre espace',
     templateChanges: 'Ce modèle règle :',
+    moreOptions: 'Plus d’options',
     /* The heading of the miniature beside each card. A sample rather than the event's name:
        nothing has been typed yet when a host chooses, and the real name is content, which no
        table translates. It is set in the template's own face, so the face is what shows. */
@@ -2941,6 +2942,7 @@ export const fr = {
     customKept:
       'Votre choix est conservé tel que vous l’avez laissé : modifiez-le, puis enregistrez à nouveau.',
     customSaved: 'Votre ambiance est enregistrée.',
+    customLeaveWarning: 'Votre ambiance n’est pas enregistrée. Quitter la page\u00a0?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */

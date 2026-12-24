@@ -25,6 +25,32 @@ const onSpareEntry = (): boolean => {
   return true
 }
 
+/** How the browser restored the scroll before the first spare entry, or `null` once put back. */
+let restorationBefore: ScrollRestoration | null = null
+
+/**
+ * Taking the spare entry off must not move the page: the browser would restore the scroll saved
+ * when it was pushed. So it restores nothing while the entry exists (the mode is the page's entry's,
+ * which the spare one inherits), and gets its former mode back once the browser is off it for good.
+ */
+const holdScroll = (): void => {
+  restorationBefore ??= window.history.scrollRestoration
+  window.history.scrollRestoration = 'manual'
+  window.addEventListener(
+    'popstate',
+    () => {
+      // Deferred: changed during the event, the browser would still restore; and a hold that
+      // puts the spare entry back must be seen to have done it.
+      window.setTimeout(() => {
+        if (restorationBefore === null || onSpareEntry()) return
+        window.history.scrollRestoration = restorationBefore
+        restorationBefore = null
+      }, 0)
+    },
+    { once: true },
+  )
+}
+
 /** Puts the spare entry on top, with the router's bookkeeping (`idx`) moved on by one. */
 const addSpareEntry = (owner: string): void => {
   if (onSpareEntry()) return
@@ -32,6 +58,7 @@ const addSpareEntry = (owner: string): void => {
   const known: Record<string, unknown> =
     typeof current === 'object' && current !== null ? { ...current } : {}
   const idx = known['idx']
+  holdScroll()
   window.history.pushState(
     { ...known, ...(typeof idx === 'number' ? { idx: idx + 1 } : {}), [SPARE_ENTRY]: owner },
     '',

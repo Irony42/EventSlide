@@ -1952,6 +1952,7 @@ export const de: UiText = {
       `Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; automatische Löschung ${retention}, das Maximum Ihres Bereichs.`,
     templateRetentionCapNote: 'das Maximum Ihres Bereichs',
     templateChanges: 'Diese Vorlage stellt ein:',
+    moreOptions: 'Weitere Optionen',
     templatePreviewSample: 'Ihre Veranstaltung',
     templateClipsOn: 'Videos erlaubt',
     templateClipsOff: 'Videos deaktiviert',
@@ -2982,6 +2983,7 @@ export const de: UiText = {
     customKept:
       'Ihre Auswahl bleibt so, wie Sie sie verlassen haben: ändern Sie sie und speichern Sie erneut.',
     customSaved: 'Ihre Stimmung ist gespeichert.',
+    customLeaveWarning: 'Ihre Stimmung ist nicht gespeichert. Seite verlassen?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */

@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures/app'
 import type { Locator } from '@playwright/test'
+import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
  * The create form's template miniatures, in a real browser.
@@ -33,6 +34,8 @@ test('each template card shows its own colour, typography and photo corners', as
   const photo = (key: string): Locator => preview(key).locator('[data-preview-photo]')
   const heading = (key: string): Locator => preview(key).locator('span').first()
 
+  // One card's details are on screen at a time, the chosen one's (spec 55, 3.5).
+  await host.getByRole('radio', { name: fr.admin.templateNames.wedding, exact: true }).check()
   await expect(preview('wedding')).toBeVisible()
   await expect(photo('wedding')).toHaveCount(3)
 

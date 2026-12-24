@@ -1346,6 +1346,7 @@ export const pt: UiText = {
       `Configurações padrão: cada foto aprovada antes do telão, exclusão automática ${retention}, o máximo do seu espaço.`,
     templateRetentionCapNote: 'o máximo do seu espaço',
     templateChanges: 'Este modelo configura:',
+    moreOptions: 'Mais opções',
     templatePreviewSample: 'Seu evento',
     templateClipsOn: 'Vídeos permitidos',
     templateClipsOff: 'Vídeos desativados',
@@ -2349,6 +2350,7 @@ export const pt: UiText = {
     customPreviewAuthor: 'Léa',
     customKept: 'Sua escolha é mantida como você a deixou: altere-a e salve de novo.',
     customSaved: 'Seu ambiente foi salvo.',
+    customLeaveWarning: 'Seu ambiente não foi salvo. Sair da página?',
   },
 
   guestbookHost: {

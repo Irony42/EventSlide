@@ -1925,6 +1925,7 @@ export const es: UiText = {
       `Ajustes por defecto: cada foto se aprueba antes de llegar a la pantalla, eliminación automática ${retention}, el máximo de su espacio.`,
     templateRetentionCapNote: 'el máximo de su espacio',
     templateChanges: 'Esta plantilla ajusta:',
+    moreOptions: 'Más opciones',
     templatePreviewSample: 'Su evento',
     templateClipsOn: 'Vídeos permitidos',
     templateClipsOff: 'Vídeos desactivados',
@@ -2943,6 +2944,7 @@ export const es: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Su elección se conserva tal como la dejó: modifíquela y guarde de nuevo.',
     customSaved: 'Su ambiente está guardado.',
+    customLeaveWarning: 'Su ambiente no está guardado. ¿Salir de la página?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */

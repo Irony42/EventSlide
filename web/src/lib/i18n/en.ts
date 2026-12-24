@@ -1858,6 +1858,7 @@ export const en: UiText = {
       `Default settings: every photo approved before it reaches the screen, deleted automatically ${retention}, the most your space allows.`,
     templateRetentionCapNote: 'the most your space allows',
     templateChanges: 'This template sets:',
+    moreOptions: 'More options',
     templatePreviewSample: 'Your event',
     templateClipsOn: 'Videos allowed',
     templateClipsOff: 'Videos turned off',
@@ -2870,6 +2871,7 @@ export const en: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Your choice is kept as you left it: change it, then save again.',
     customSaved: 'Your ambiance is saved.',
+    customLeaveWarning: 'Your ambiance is not saved. Leave the page?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */
