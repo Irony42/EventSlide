@@ -2420,7 +2420,6 @@ export const de: UiText = {
     wallDraftHint: 'Schaltet sich von selbst ein, sobald die Veranstaltung für Gäste öffnet',
     wallDraftHintOwner: 'Um die Wand vor der Öffnung zu sehen, starten Sie „Meine Feier testen“',
     codeRotatedAction: 'Neue Karten drucken',
-    afterShare: 'Album teilen',
     nowDraftEyebrow: 'Vor dem Abend',
     nowDraftTitle: 'Alles bereit?',
     nowDraftSettings: 'Stimmung und Zeiten wählen',
@@ -2444,7 +2443,6 @@ export const de: UiText = {
     moderationNothingWaiting: 'Nichts wartet auf Ihre Freigabe',
     wallTileHint: 'In einem neuen Tab, für den Beamer',
     downloadHint: 'Das ganze Album als eine ZIP-Datei',
-    shareHint: 'Ein Link für alle, die nicht dabei waren',
     accessTitle: 'Zum Abend dazukommen',
     qrDraftNotice:
       'Dieser Link und dieser QR-Code funktionieren erst, wenn der Abend für Gäste geöffnet ist.',

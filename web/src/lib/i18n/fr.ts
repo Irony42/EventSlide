@@ -2354,7 +2354,6 @@ export const fr = {
     /** After the toast of a new code: the printed QR is now out of date (HOT-2). */
     codeRotatedAction: 'Imprimer de nouvelles cartes',
     /** The album's tile in the "Maintenant" card once the evening is over (HOT-5, APR-6). */
-    afterShare: 'Partager l’album',
     /* The event page's "Maintenant" card, one heading per status (the page D layout). */
     nowDraftEyebrow: 'Avant la soirée',
     nowDraftTitle: 'Tout est prêt ?',
@@ -2380,7 +2379,6 @@ export const fr = {
     moderationNothingWaiting: 'Rien n’attend votre accord',
     wallTileHint: 'Dans un nouvel onglet, pour le vidéoprojecteur',
     downloadHint: 'L’album complet, en un fichier ZIP',
-    shareHint: 'Un lien pour ceux qui n’étaient pas là',
     accessTitle: 'Pour rejoindre la soirée',
     qrDraftNotice:
       'Ce lien et ce QR code ne fonctionneront qu’une fois la soirée ouverte aux invités.',

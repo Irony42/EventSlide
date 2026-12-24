@@ -49,7 +49,6 @@ import styles from './EventHomePage.module.css'
 
 /** Where each tile of the "Maintenant" card that used to scroll to a panel now leads. */
 const PANEL_SECTION = {
-  share: 'share',
   guestbook: 'guestbook',
   challenge: 'challenge',
   missions: 'missions',
@@ -270,7 +269,6 @@ export function EventHomePage() {
           <div className={styles['screenOnly']}>
             <EventNowCard
               event={event}
-              albumUrl={albumUrl}
               onOpenPanel={openPanel}
               tourNow={!isAfterEvening(event.status) && moment === null}
               {...(isOwner && event.status === 'draft' ? { preparation } : {})}

@@ -2312,7 +2312,6 @@ export const en: UiText = {
     wallDraftHint: 'Will light up by itself as soon as the event opens to guests',
     wallDraftHintOwner: 'To see the wall before opening, run “Test my event”',
     codeRotatedAction: 'Print new cards',
-    afterShare: 'Share the album',
     nowDraftEyebrow: 'Before the evening',
     nowDraftTitle: 'All set?',
     nowDraftSettings: 'Choose the ambiance and the times',
@@ -2339,7 +2338,6 @@ export const en: UiText = {
     moderationNothingWaiting: 'Nothing is waiting for your approval',
     wallTileHint: 'In a new tab, for the projector',
     downloadHint: 'The whole album, as one ZIP file',
-    shareHint: 'A link for those who were not there',
     accessTitle: 'To join the evening',
     qrDraftNotice: 'This link and QR code will only work once the evening is open to guests.',
     qrDraftNoticeOn: (dateTime: string) =>

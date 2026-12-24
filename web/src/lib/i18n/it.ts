@@ -2360,7 +2360,6 @@ export const it: UiText = {
     wallDraftHint: 'Si accenderà da solo non appena l’evento si apre agli invitati',
     wallDraftHintOwner: 'Per vedere lo schermo prima dell’apertura, avvia «Prova il mio evento»',
     codeRotatedAction: 'Stampa nuovi segnaposto',
-    afterShare: 'Condividi l’album',
     nowDraftEyebrow: 'Prima della serata',
     nowDraftTitle: 'Tutto pronto?',
     nowDraftSettings: 'Scegliere l’atmosfera e gli orari',
@@ -2387,7 +2386,6 @@ export const it: UiText = {
     moderationNothingWaiting: 'Nulla attende la sua approvazione',
     wallTileHint: 'In una nuova scheda, per il proiettore',
     downloadHint: 'L’album completo, in un file ZIP',
-    shareHint: 'Un link per chi non c’era',
     accessTitle: 'Per unirsi alla serata',
     qrDraftNotice:
       'Questo link e questo codice QR funzioneranno solo quando la serata sarà aperta agli ospiti.',

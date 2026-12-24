@@ -6,9 +6,9 @@ import { de } from '../../lib/i18n/de'
 import { en } from '../../lib/i18n/en'
 import { es } from '../../lib/i18n/es'
 import { it as itLocale } from '../../lib/i18n/it'
-import { anEventDto, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
+import { fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import { BestOfPanel } from './BestOfPanel'
-import { EventDestinationTile } from './components/EventDestinationTile'
+import { DownloadTile } from './components/EventTiles'
 
 const SLUG = 'camille-et-sacha'
 const ZIP = `/api/events/${SLUG}/best-of.zip`
@@ -66,13 +66,9 @@ describe('the host export links, when the server refuses the archive', () => {
   it('refuses the same way from the album tile of the event page', async () => {
     answers(429, { 'Retry-After': '30' })
     renderWithProviders(
-      <EventDestinationTile
-        destination="download"
-        size="small"
-        event={anEventDto()}
-        albumUrl={`/api/events/${SLUG}/album.zip`}
-        onOpenPanel={vi.fn()}
-      />,
+      <DownloadTile size="small" glyph="album" href={`/api/events/${SLUG}/album.zip`}>
+        {fr.admin.download}
+      </DownloadTile>,
     )
 
     await userEvent.click(screen.getByRole('link', { name: new RegExp(fr.admin.download) }))

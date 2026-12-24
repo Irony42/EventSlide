@@ -1816,7 +1816,6 @@ export const nl: UiText = {
     wallDraftHint: 'Gaat vanzelf aan zodra het feest voor gasten opent',
     wallDraftHintOwner: 'Om de wand voor de opening te zien, start je “Mijn evenement testen”',
     codeRotatedAction: 'Nieuwe kaarten printen',
-    afterShare: 'Album delen',
     nowDraftEyebrow: 'Voor het feest',
     nowDraftTitle: 'Is alles klaar?',
     nowDraftSettings: 'De sfeer en de tijden kiezen',
@@ -1841,7 +1840,6 @@ export const nl: UiText = {
     moderationNothingWaiting: 'Niets wacht op je akkoord',
     wallTileHint: 'In een nieuw tabblad, voor de beamer',
     downloadHint: 'Het hele album, in één ZIP-bestand',
-    shareHint: 'Een link voor wie er niet bij was',
     accessTitle: 'Meedoen aan het feest',
     qrDraftNotice: 'Deze link en QR-code werken pas zodra het feest voor gasten is geopend.',
     qrDraftNoticeOn: (dateTime: string) =>

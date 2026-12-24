@@ -19,7 +19,6 @@ export interface EventNowCardProps {
     EventDto,
     'slug' | 'status' | 'role' | 'pendingCount' | 'guestCount' | 'settings'
   >
-  readonly albumUrl: string
   readonly onOpenPanel: (panel: PanelDestination) => void
   /**
    * The owner's list of a draft (spec 38, shown as the short card of spec 41): what the server has seen, line by line. Absent for a
@@ -58,7 +57,6 @@ const HEADINGS: Readonly<
  */
 export function EventNowCard({
   event,
-  albumUrl,
   onOpenPanel,
   preparation,
   schedule,
@@ -135,7 +133,6 @@ export function EventNowCard({
               destination={destination}
               size="large"
               event={event}
-              albumUrl={albumUrl}
               onOpenPanel={onOpenPanel}
             />
           ))}

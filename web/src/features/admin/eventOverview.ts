@@ -19,13 +19,11 @@ import { allowsModeration, canManageEvent, linksToWall } from '../../lib/eventLi
  * (`canManageEvent`), and the settings say whether there is a guestbook.
  */
 
-/** A destination from the "Maintenant" card: a route, a download, or another page of the event. */
+/** A destination from the "Maintenant" card: a route, or another page of the event. */
 export type EventDestination =
   | 'moderate'
   | 'wall'
   | 'remote'
-  | 'download'
-  | 'share'
   | 'guestbook'
   | 'challenge'
   | 'missions'
@@ -59,10 +57,8 @@ const available = ({ status, role, allowGuestbook }: EventPageFacts): EventDesti
     ['moderators', owner],
     ['bestOf', true],
     ['book', true],
-    ['share', owner],
     ['stats', true],
     ['settings', owner],
-    ['download', true],
   ]
   return all.filter(([, offered]) => offered).map(([destination]) => destination)
 }
