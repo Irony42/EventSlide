@@ -201,6 +201,119 @@ describe('the console’s clients', () => {
   })
 })
 
+describe('sorting the clients', () => {
+  const THIRD_CLIENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  const lastSentAt = (lastPhotoAt: string | null) => ({ ...aSiteClient().usage, lastPhotoAt })
+  const alpha = aSiteClient({ usage: lastSentAt('2026-07-04T22:15:00.000Z') })
+  const beta = aSiteClient({
+    id: OTHER_CLIENT_ID,
+    name: 'Bureau Beta',
+    usage: lastSentAt(null),
+  })
+  const gamma = aSiteClient({
+    id: THIRD_CLIENT_ID,
+    name: 'Cabinet Gamma',
+    usage: lastSentAt('2026-12-20T22:15:00.000Z'),
+  })
+
+  const header = (name: string) => screen.getByRole('columnheader', { name })
+  const press = (name: string) =>
+    userEvent.click(within(header(name)).getByRole('button', { name }))
+  const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent)
+
+  it('puts the client that sent a photo last on top, then the other way round, and the ones with none last', async () => {
+    openConsole('/admin/site', withClients(alpha, beta, gamma))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+
+    await press(fr.site.lastPhotoColumn)
+    expect(names()).toEqual(['Cabinet Gamma', 'Atelier Alpha', 'Bureau Beta'])
+    expect(header(fr.site.lastPhotoColumn)).toHaveAttribute('aria-sort', 'descending')
+
+    await press(fr.site.lastPhotoColumn)
+    expect(names()).toEqual(['Atelier Alpha', 'Cabinet Gamma', 'Bureau Beta'])
+    expect(header(fr.site.lastPhotoColumn)).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it('sorts by any of its columns, and says so on that one alone', async () => {
+    openConsole('/admin/site', withClients(alpha, beta, gamma))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+    const columns = [
+      fr.site.clientColumn,
+      fr.site.occasionColumn,
+      fr.site.statusColumn,
+      fr.site.eventsColumn,
+      fr.site.membersColumn,
+      fr.site.storageColumn,
+      fr.site.lastPhotoColumn,
+      fr.site.createdColumn,
+    ]
+    const sorted = () =>
+      screen
+        .getAllByRole('columnheader')
+        .filter((cell) => cell.hasAttribute('aria-sort'))
+        .map((cell) => cell.textContent)
+
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(columns)
+    // As it opens: the order the server lists them in.
+    expect(sorted()).toEqual([fr.site.createdColumn])
+
+    for (const column of columns) {
+      await press(column)
+      expect(sorted()).toEqual([column])
+    }
+  })
+
+  it('reads the listing to its end before another order, so the last photo is the last of every client', async () => {
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValueOnce({ items: [alpha], next: CLIENT_ID })
+      .mockResolvedValueOnce({ items: [beta], next: OTHER_CLIENT_ID })
+      .mockResolvedValueOnce({ items: [gamma], next: null })
+    openConsole('/admin/site', consoleApi({ siteClients }))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+    expect(siteClients).toHaveBeenCalledTimes(1)
+
+    await press(fr.site.lastPhotoColumn)
+
+    await waitFor(() => expect(names()).toEqual(['Cabinet Gamma', 'Atelier Alpha', 'Bureau Beta']))
+    expect(siteClients).toHaveBeenCalledTimes(3)
+    expect(siteClients).toHaveBeenLastCalledWith({ after: OTHER_CLIENT_ID }, undefined)
+    expect(screen.queryByRole('button', { name: fr.site.more })).toBeNull()
+  })
+
+  it('reads no further page for the order the server already gives', async () => {
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValue({ items: [alpha], next: CLIENT_ID })
+    openConsole('/admin/site', consoleApi({ siteClients }))
+
+    expect(await screen.findByRole('button', { name: fr.site.more })).toBeEnabled()
+    expect(siteClients).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops at a page it could not read, says so, and goes on to the end when asked', async () => {
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValueOnce({ items: [alpha], next: CLIENT_ID })
+      .mockRejectedValueOnce(new ApiError(0, 'network'))
+      .mockResolvedValueOnce({ items: [beta], next: OTHER_CLIENT_ID })
+      .mockResolvedValueOnce({ items: [gamma], next: null })
+    openConsole('/admin/site', consoleApi({ siteClients }))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+
+    await press(fr.site.lastPhotoColumn)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors.network)
+    await waitFor(() => expect(screen.getByRole('button', { name: fr.site.more })).toBeEnabled())
+    expect(siteClients).toHaveBeenCalledTimes(2)
+
+    await userEvent.click(screen.getByRole('button', { name: fr.site.more }))
+
+    await waitFor(() => expect(names()).toEqual(['Cabinet Gamma', 'Atelier Alpha', 'Bureau Beta']))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
 describe('what the console prints', () => {
   it('prints only the fields it declares, whatever else an answer carries', async () => {
     // The server sends none of these (docs/SECURITY.md §18, and its contract sweep holds it to
