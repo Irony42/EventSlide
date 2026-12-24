@@ -2586,6 +2586,8 @@ export interface BookPreviewLeadDto {
     readonly text: string
     readonly author: string | null
     readonly column: number
+    /** The photograph whose caption these words are; absent for a message of the guest book. */
+    readonly photoId?: string
   }[]
 }
 

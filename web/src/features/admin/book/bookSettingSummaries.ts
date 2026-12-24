@@ -48,11 +48,13 @@ export const contentSummary = (
 /** What the book writes: the dedication (none before a draft), the chapters and the captioned photographs. */
 export const textsSummary = (t: UiText, preview: BookPreviewDto | null | undefined): string => {
   if (preview === null || preview === undefined) return ''
-  // A photograph repeated (the favourites) has one caption.
+  // A photograph repeated (the favourites) has one caption. One La Gazette's columns quote is printed there and not under
+  // its photograph: it counts too.
   const captioned = new Set(
-    preview.pages.flatMap((page) =>
-      page.photos.filter((photo) => photo.caption !== null).map((photo) => photo.id),
-    ),
+    preview.pages.flatMap((page) => [
+      ...page.photos.filter((photo) => photo.caption !== null).map((photo) => photo.id),
+      ...(page.lead?.words.flatMap((word) => word.photoId ?? []) ?? []),
+    ]),
   )
   const dedication = preview.pages.some((page) => page.template === 'dedication')
   return t.bookPage.groupTextsSummary(preview.chapters.length, captioned.size, dedication)
