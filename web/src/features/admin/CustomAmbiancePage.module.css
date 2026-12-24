@@ -174,3 +174,17 @@
     inset-block-end: calc(var(--event-tabbar-height) + env(safe-area-inset-bottom));
   }
 }
+
+/* What the keyboard brings into view must not stop under the stuck bar. */
+.page:has(.actions[data-dirty]) .layout :is(input, button, a) {
+  scroll-margin-block-end: calc(var(--touch-min) + 3 * var(--space-3));
+}
+
+@media (max-width: 48rem) {
+  .page:has(.actions[data-dirty]) .layout :is(input, button, a) {
+    scroll-margin-block-end: calc(
+      var(--touch-min) + 3 * var(--space-3) + var(--event-tabbar-height) +
+        env(safe-area-inset-bottom)
+    );
+  }
+}
