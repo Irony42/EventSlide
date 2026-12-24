@@ -1908,6 +1908,7 @@ export const de: UiText = {
       `Standardeinstellungen: jedes Foto wird freigegeben, bevor es auf den Bildschirm kommt; automatische Löschung ${retention}, das Maximum Ihres Bereichs.`,
     templateRetentionCapNote: 'das Maximum Ihres Bereichs',
     templateChanges: 'Diese Vorlage stellt ein:',
+    moreOptions: 'Weitere Optionen',
     templatePreviewSample: 'Ihre Veranstaltung',
     templateClipsOn: 'Videos erlaubt',
     templateClipsOff: 'Videos deaktiviert',

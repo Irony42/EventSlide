@@ -17,21 +17,35 @@
   color: var(--text-secondary);
 }
 
-/**
- * One option: the control, then what it does.
- *
- * A `div` rather than the `label` it used to be, because the description below holds a
- * list and a warning — invalid inside a label, and worse than invalid, since everything
- * inside one is folded into the radio's accessible name.
- */
-.choice {
+.choices {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  /* A legend takes no part in the fieldset’s gap. */
+  margin-block-start: var(--space-2);
+}
+
+/**
+ * One option, one line: the radio and its name, then the line a host compares. It wraps under the name
+ * where the two do not fit (a narrow phone, a long language) rather than being cut.
+ */
+.choice {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  min-block-size: var(--touch-min);
+  padding: var(--space-1) var(--space-4);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
 }
 
 /** The label proper: the radio and the name of the evening, and nothing else. */
@@ -43,7 +57,17 @@
   cursor: pointer;
 }
 
+/* The whole line is the target, the compared fact included. */
+.control::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .radio {
+  /* Above the line-wide target, so the radio itself stays what is pressed there. */
+  position: relative;
+  z-index: 1;
   accent-color: var(--accent);
   inline-size: var(--space-4);
   block-size: var(--space-4);
@@ -55,26 +79,22 @@
   font-weight: 650;
 }
 
-/**
- * The description, indented past the radio so it reads as belonging to the option rather
- * than to the card. The inline size of the radio plus the control's gap.
- */
+.fact {
+  /* At the end of its line, wrapped or not. */
+  margin-inline-start: auto;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
 .body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-inline-start: calc(var(--space-4) + var(--space-3));
 }
 
 .summary {
   font-size: var(--text-sm);
   color: var(--text-secondary);
-  padding-inline-start: calc(var(--space-4) + var(--space-3));
-}
-
-/* Inside the description block, which already carries the indent. */
-.body .summary {
-  padding-inline-start: 0;
 }
 
 /**
@@ -95,7 +115,7 @@
 }
 
 /**
- * The description and the miniature of the theme, side by side while there is room and
+ * The chosen option's description and the miniature of the theme, side by side while there is room and
  * stacked when there is not. The miniature is decorative and last, so on a narrow window it
  * drops below the list instead of squeezing it.
  */
@@ -104,6 +124,10 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4);
+}
+
+.details[hidden] {
+  display: none;
 }
 
 .details > .body,

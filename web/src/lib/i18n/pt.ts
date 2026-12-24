@@ -1302,6 +1302,7 @@ export const pt: UiText = {
       `Configurações padrão: cada foto aprovada antes do telão, exclusão automática ${retention}, o máximo do seu espaço.`,
     templateRetentionCapNote: 'o máximo do seu espaço',
     templateChanges: 'Este modelo configura:',
+    moreOptions: 'Mais opções',
     templatePreviewSample: 'Seu evento',
     templateClipsOn: 'Vídeos permitidos',
     templateClipsOff: 'Vídeos desativados',

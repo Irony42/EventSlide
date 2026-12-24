@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Field } from '../../design-system/components/Field'
@@ -151,6 +151,24 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
     ? slugify(slug)
     : slugify(name, randomEnding ? SLUG_MAX_LENGTH - SLUG_SUFFIX_WIDTH : SLUG_MAX_LENGTH)
 
+  // « Plus d'options » never hides a value or a refusal (spec 55, 3.5): it opens on what it holds, and
+  // stays open while it does.
+  const [moreOpen, setMoreOpen] = useState(false)
+  const holdsSomething = slug.trim().length > 0 || source !== undefined || unknownSource
+  if (holdsSomething && !moreOpen) setMoreOpen(true)
+
+  // Picking an evening to start from swaps the templates above the list for a summary of another height:
+  // the page is scrolled by the difference, so the list stays where the host pressed it.
+  const fromRef = useRef<HTMLDivElement>(null)
+  const fromTop = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const before = fromTop.current
+    fromTop.current = null
+    if (before === null || fromRef.current === null) return
+    const moved = fromRef.current.getBoundingClientRect().top - before
+    if (moved !== 0) window.scrollBy(0, moved)
+  }, [choice])
+
   // Read once per visit, so a form left open over midnight does not re-theme under the host's hand.
   const opened = useMemo(() => today ?? new Date(), [today])
   const seasonDay = seasonReferenceDate(startsAtOf(day), opened)
@@ -282,91 +300,6 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
               <p className={styles['noSource']}>{t.eveningDate.zone(zone)}</p>
             ) : null}
 
-            {/* The hint already opens with "Facultatif", so `Field`'s own optional marker
-            would say it twice in the same breath. */}
-            {customSlugs ? (
-              <Field label={t.admin.slug} hint={t.admin.slugHint}>
-                {(control) => (
-                  <TextInput
-                    {...control}
-                    name="slug"
-                    autoComplete="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    value={slug}
-                    onChange={(event) => setSlug(event.target.value)}
-                  />
-                )}
-              </Field>
-            ) : null}
-
-            {/*
-          The region is mounted from the start, empty or not: a live region announces
-          changes to content it already had, and one created at the same moment as its
-          text is silent.
-        */}
-            <div className={styles['preview']}>
-              <div className={styles['previewLive']} aria-live="polite">
-                <span className={styles['previewLabel']}>{t.admin.slugPreviewLabel}</span>
-                {preview.length === 0 ? (
-                  <span className={styles['previewEmpty']}>{t.admin.slugPreviewEmpty}</span>
-                ) : (
-                  <span className={styles['previewValue']}>
-                    {/* The whole link a guest would be given, not only its end. */}
-                    {randomEnding
-                      ? `${window.location.origin}/e/${preview}-`
-                      : `${window.location.origin}/e/${preview}`}
-                    {/* Six dots for the six characters the server draws: a shape, not text to read
-                        out, since the note below says it in words. */}
-                    {randomEnding ? (
-                      <span className={styles['previewSuffix']} aria-hidden="true">
-                        ······
-                      </span>
-                    ) : null}
-                  </span>
-                )}
-              </div>
-              {/* Outside the live region, so a keystroke re-announces the address and not this
-                  sentence with it; and only once there is an address for it to be about. */}
-              {randomEnding && preview.length > 0 ? (
-                <span className={styles['previewNote']}>{t.admin.slugRandomSuffixNote}</span>
-              ) : null}
-            </div>
-
-            {/*
-          After the address rather than before it: the name is what the form is for and
-          the address is derived from it, so the two stay together at the top and the
-          policy decision — which is optional, and which the host may not have an opinion
-          about — comes last.
-        */}
-            {/* "Repartir d'une de vos soirées", next to the templates it stands in for: offered once the
-                host's list is in and holds an evening of theirs to start from. */}
-            {owned.length > 0 ? (
-              <SelectField
-                label={t.admin.duplicate.fromLabel}
-                value={source === undefined ? FROM_SCRATCH : source.slug}
-                disabled={busy}
-                options={[
-                  { value: FROM_SCRATCH, label: t.admin.duplicate.fromScratch },
-                  ...owned.map((candidate) => ({ value: candidate.slug, label: candidate.name })),
-                ]}
-                onChange={(next) => {
-                  // The refusal belonged to the source it came from, not to the one picked now.
-                  setFailure(null)
-                  setChoice(next)
-                }}
-              />
-            ) : mine.data !== null && mine.data.length > 0 ? (
-              // Evenings on the list, none of them theirs: a moderator's account.
-              <p className={styles['noSource']}>{t.admin.duplicate.none}</p>
-            ) : null}
-
-            {unknownSource ? (
-              <Notice tone="warning" role="status" variant="boxed">
-                {t.admin.duplicate.unknownSource}
-              </Notice>
-            ) : null}
-
             {source === undefined ? (
               <>
                 <EventTemplatePicker
@@ -388,6 +321,108 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
               // A copy has the look of its source: what is and is not carried is said, not asked.
               <DuplicateSummary sourceName={source.name} />
             )}
+
+            {/* The end of the link and « Repartir d'une soirée », which few hosts touch (spec 55, 3.5). */}
+            <details
+              className={styles['more']}
+              open={moreOpen}
+              onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+            >
+              <summary
+                className={styles['moreSummary']}
+                onClick={(event) => {
+                  if (holdsSomething) event.preventDefault()
+                }}
+              >
+                {t.admin.moreOptions}
+              </summary>
+              <div className={styles['moreBody']}>
+                {/* The hint already opens with "Facultatif", so `Field`'s own optional marker
+                would say it twice in the same breath. */}
+                {customSlugs ? (
+                  <Field label={t.admin.slug} hint={t.admin.slugHint}>
+                    {(control) => (
+                      <TextInput
+                        {...control}
+                        name="slug"
+                        autoComplete="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
+                        value={slug}
+                        onChange={(event) => setSlug(event.target.value)}
+                      />
+                    )}
+                  </Field>
+                ) : null}
+
+                {/*
+              The region is mounted from the start, empty or not: a live region announces
+              changes to content it already had, and one created at the same moment as its
+              text is silent.
+            */}
+                <div className={styles['preview']}>
+                  <div className={styles['previewLive']} aria-live="polite">
+                    <span className={styles['previewLabel']}>{t.admin.slugPreviewLabel}</span>
+                    {preview.length === 0 ? (
+                      <span className={styles['previewEmpty']}>{t.admin.slugPreviewEmpty}</span>
+                    ) : (
+                      <span className={styles['previewValue']}>
+                        {/* The whole link a guest would be given, not only its end. */}
+                        {randomEnding
+                          ? `${window.location.origin}/e/${preview}-`
+                          : `${window.location.origin}/e/${preview}`}
+                        {/* Six dots for the six characters the server draws: a shape, not text to read
+                            out, since the note below says it in words. */}
+                        {randomEnding ? (
+                          <span className={styles['previewSuffix']} aria-hidden="true">
+                            ······
+                          </span>
+                        ) : null}
+                      </span>
+                    )}
+                  </div>
+                  {/* Outside the live region, so a keystroke re-announces the address and not this
+                      sentence with it; and only once there is an address for it to be about. */}
+                  {randomEnding && preview.length > 0 ? (
+                    <span className={styles['previewNote']}>{t.admin.slugRandomSuffixNote}</span>
+                  ) : null}
+                </div>
+
+                {/* "Repartir d'une de vos soirées": offered once the host's list is in and holds an evening of
+                    theirs to start from. */}
+                {owned.length > 0 ? (
+                  <div ref={fromRef}>
+                    <SelectField
+                      label={t.admin.duplicate.fromLabel}
+                      value={source === undefined ? FROM_SCRATCH : source.slug}
+                      disabled={busy}
+                      options={[
+                        { value: FROM_SCRATCH, label: t.admin.duplicate.fromScratch },
+                        ...owned.map((candidate) => ({
+                          value: candidate.slug,
+                          label: candidate.name,
+                        })),
+                      ]}
+                      onChange={(next) => {
+                        // The refusal belonged to the source it came from, not to the one picked now.
+                        setFailure(null)
+                        fromTop.current = fromRef.current?.getBoundingClientRect().top ?? null
+                        setChoice(next)
+                      }}
+                    />
+                  </div>
+                ) : mine.data !== null && mine.data.length > 0 ? (
+                  // Evenings on the list, none of them theirs: a moderator's account.
+                  <p className={styles['noSource']}>{t.admin.duplicate.none}</p>
+                ) : null}
+
+                {unknownSource ? (
+                  <Notice tone="warning" role="status" variant="boxed">
+                    {t.admin.duplicate.unknownSource}
+                  </Notice>
+                ) : null}
+              </div>
+            </details>
 
             {failure === null ? null : (
               <Notice tone="danger" role="alert" variant="boxed">

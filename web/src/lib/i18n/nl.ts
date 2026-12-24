@@ -1315,6 +1315,7 @@ export const nl: UiText = {
       `Standaardinstellingen: elke foto wordt eerst goedgekeurd, automatisch verwijderd ${retention}, het maximum van je omgeving.`,
     templateRetentionCapNote: 'het maximum van je omgeving',
     templateChanges: 'Dit sjabloon stelt in:',
+    moreOptions: 'Meer opties',
     templatePreviewSample: 'Jouw evenement',
     templateClipsOn: 'Video’s toegestaan',
     templateClipsOff: 'Video’s uitgeschakeld',
