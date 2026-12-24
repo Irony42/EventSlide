@@ -33,7 +33,12 @@ describe('the captions the PDF writes are the boxes captionLayout says', () => {
       const name = plan.template === 'wide' ? `${i}:wideright` : `${i}:${plan.template}`
       const drawn = pages.find((p) => p.name === name)!.trace.filter((t) => t.text.startsWith(CAPTION))
       const texts = await input.pageTexts(plan)
-      const expected = plan.slots.flatMap((_slot, index) => {
+      // La Gazette's columns quote some captions of the page facing an opening: those are not written again.
+      const before = input.plan.pages[i - 1]
+      const lead = before?.template === 'chapter' ? (await input.pageTexts(before)).lead : undefined
+      const quoted = new Set(lead?.words.map((word) => word.photoId))
+      const expected = plan.slots.flatMap((slot_, index) => {
+        if (quoted.has(slot_.photoId)) return []
         const layout = captionLayout(style, plan.template, index, texts.captions[index] != null)
         if (layout.caption === null) return []
         const slot = slotForStyle(def, plan.template, index)

@@ -1,0 +1,59 @@
+/* La Gazette's section opening (spec 53, P14): the framed lead print and the columns under or beside it. */
+
+.frame,
+.columns {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  box-sizing: border-box;
+}
+
+.frame {
+  padding: calc(var(--pad) * 1cqw);
+  background: var(--bk-gazette-frame);
+  border: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+}
+
+.frame img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* The columns under a hairline, a rule between two, each word whole (the server says which column). */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(var(--count), 1fr);
+  column-gap: calc(4 * 2.835 * var(--pt));
+  border-block-start: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+  padding-block-start: calc(2 * 2.835 * var(--pt));
+  overflow: hidden;
+}
+
+.column {
+  min-inline-size: 0;
+}
+
+.word + .word {
+  border-block-start: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+  padding-block-start: calc(1.7 * 2.835 * var(--pt));
+}
+
+.word {
+  padding-block-end: calc(1.7 * 2.835 * var(--pt));
+}
+
+.word p {
+  margin: 0;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1.22;
+  overflow-wrap: break-word;
+}
+
+.word .signature {
+  margin-block-start: calc(0.6 * 2.835 * var(--pt));
+  font-size: calc(var(--signature-fs) * var(--pt));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../../lib/http'
 import { fr } from '../../../lib/i18n/fr'
@@ -66,6 +66,19 @@ const withGuestbook = (): BookPreviewDto =>
         [],
         {
           messages: [{ text: 'Merci pour cette belle soirée', author: 'Zoé' }],
+          guestbookPlain: {
+            heading: null,
+            mark: null,
+            align: 'left',
+            photo: null,
+            items: [
+              {
+                text: { box: { x: 9, y: 20, w: 82, h: 6 }, size: 28, lineHeight: 33 },
+                author: { box: { x: 9, y: 28, w: 82, h: 3 }, size: 14, lineHeight: 17 },
+                note: null,
+              },
+            ],
+          },
           firstMessages: true,
         },
       ),
@@ -88,6 +101,10 @@ const withGuestbook = (): BookPreviewDto =>
     ],
   })
 
+const openGroup = (title: string) => {
+  fireEvent.click(screen.getByRole('button', { name: title }))
+}
+
 const lastPreviewCall = (api: Api) => {
   const calls = vi.mocked(api.albumBookPreview).mock.calls
   return calls[calls.length - 1]![1]
@@ -97,7 +114,7 @@ describe('BookPage, the preview', () => {
   it('draws the cover of the book the server planned, beside the settings, with the totals', async () => {
     render(fakeApi())
 
-    expect(await screen.findByText('8 pages · 3 photos · style Classique')).toBeVisible()
+    expect(await screen.findByText(fr.bookPage.counts(8, 3))).toBeVisible()
     const cover = within(screen.getByRole('group', { name: fr.bookPage.previewLabel }))
     expect(cover.getByText('Mariage')).toBeVisible()
     expect(cover.getByText('14 juin 2026')).toBeVisible()
@@ -109,7 +126,7 @@ describe('BookPage, the preview', () => {
     const api = fakeApi()
     render(api)
 
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
 
     expect(lastPreviewCall(api)).toMatchObject({
       title: 'Camille & Sacha',
@@ -130,7 +147,8 @@ describe('BookPage, the preview', () => {
       ),
     })
     render(api)
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.bookPage.coverLegend)
 
     const title = screen.getByLabelText(fr.admin.bookTitle)
     await user.clear(title)
@@ -148,7 +166,8 @@ describe('BookPage, the preview', () => {
     const user = userEvent.setup()
     const api = fakeApi()
     render(api)
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.bookPage.coverLegend)
     const before = vi.mocked(api.albumBookPreview).mock.calls.length
 
     await user.type(screen.getByLabelText(new RegExp(fr.admin.bookSubtitle)), 'Un été')
@@ -169,8 +188,10 @@ describe('BookPage, the preview', () => {
       ),
     })
     render(api)
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.admin.bookOptionsLegend)
     const box = await screen.findByRole('checkbox', { name: new RegExp(fr.admin.bookGuestbook) })
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
 
     // On by default for an album that has messages: turn it off, then on again.
     await user.click(box)
@@ -190,8 +211,9 @@ describe('BookPage, the preview', () => {
     const user = userEvent.setup()
     const api = fakeApi({ albumBook: vi.fn(async () => aNoBook({ photos: 412, messages: 0 })) })
     render(api)
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
 
+    openGroup(fr.admin.bookOptionsLegend)
     expect(
       screen.getByRole('radio', { name: (name) => name.startsWith('Toutes les photos') }),
     ).toBeDisabled()
@@ -225,13 +247,14 @@ describe('BookPage, the preview', () => {
       }),
     })
     render(api)
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.bookPage.coverLegend)
 
     failing = true
     await user.type(screen.getByLabelText(new RegExp(fr.admin.bookSubtitle)), 'x')
 
     const retry = await screen.findByRole('button', { name: fr.bookPage.retry })
-    expect(screen.getByText('8 pages · 3 photos · style Classique')).toBeVisible()
+    expect(screen.getByText(fr.bookPage.counts(8, 3))).toBeVisible()
     failing = false
     await user.click(retry)
     await waitFor(() =>
@@ -239,17 +262,24 @@ describe('BookPage, the preview', () => {
     )
   })
 
-  it('names the style the preview shows, in the totals', async () => {
+  it('names the style the preview shows, in the folded line of the style group', async () => {
     const user = userEvent.setup()
     const api = fakeApi({
       albumBookPreview: vi.fn(async (_slug: string, input) => aBookPreview({ style: input.style })),
     })
     render(api)
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
 
     await user.click(screen.getByRole('radio', { name: /Souvenir/ }))
 
-    expect(await screen.findByText('8 pages · 3 photos · style Souvenir')).toBeVisible()
+    expect(
+      await screen.findByText(
+        fr.bookPage.groupStyleSummary(
+          fr.admin.bookStyleNames.souvenir,
+          fr.admin.bookStyleHints.souvenir,
+        ),
+      ),
+    ).toBeVisible()
   })
 })
 
@@ -259,7 +289,7 @@ describe('BookPage, turning the pages', () => {
   it('turns with the buttons: the cover alone, then two pages at a time, then the back cover alone', async () => {
     const user = userEvent.setup()
     render(fakeApi())
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
     const previous = screen.getByRole('button', { name: fr.bookPage.prev })
     const next = screen.getByRole('button', { name: fr.bookPage.next })
 
@@ -285,7 +315,7 @@ describe('BookPage, turning the pages', () => {
   it('turns with the arrow keys, and goes to the ends with Home and End', async () => {
     const user = userEvent.setup()
     render(fakeApi())
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
 
     stage().focus()
     await user.keyboard('{ArrowRight}{ArrowRight}')
@@ -301,7 +331,7 @@ describe('BookPage, turning the pages', () => {
   it('goes to a spread from the strip, which marks the one that is open', async () => {
     const user = userEvent.setup()
     render(fakeApi())
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
     // The strip is for a laptop: under 44 rem of column the page hides it, and the test has the
     // stylesheet but no container query, hence the look through the label.
     const strip = within(screen.getByLabelText(fr.bookPage.stripLabel))
@@ -337,7 +367,7 @@ describe('BookPage, turning the pages', () => {
   it('opens the book large in a dialog that follows the same page', async () => {
     const user = userEvent.setup()
     render(fakeApi())
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
     await user.click(screen.getByRole('button', { name: fr.bookPage.next }))
 
     await user.click(screen.getByRole('button', { name: fr.bookPage.big }))
@@ -356,7 +386,7 @@ describe('BookPage, making the book', () => {
     const albumBook = vi.fn(async () => aNoBook({ photos: 10, messages: 0 }))
     const api = fakeApi({ requestAlbumBook, albumBook })
     render(api)
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
 
     await user.click(screen.getByRole('button', { name: fr.admin.bookCreate }))
 
@@ -378,8 +408,9 @@ describe('BookPage, making the book', () => {
     const user = userEvent.setup()
     const requestAlbumBook = vi.fn(async () => aBook('queued'))
     render(fakeApi({ requestAlbumBook }))
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
 
+    openGroup(fr.bookPage.groupPrint)
     await user.click(screen.getByRole('checkbox', { name: new RegExp(fr.admin.bookPrintVersion) }))
     await user.click(screen.getByRole('button', { name: fr.admin.bookCreate }))
 
@@ -396,7 +427,8 @@ describe('BookPage, making the book', () => {
     const requestAlbumBook = vi.fn(async () => aBook('queued'))
     const albumBookPreview = vi.fn(async () => aBookPreview())
     render(fakeApi({ requestAlbumBook, albumBookPreview }))
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.bookPage.groupPrint)
     const retouch = screen.getByRole('checkbox', { name: new RegExp(fr.admin.bookRetouch) })
     expect(retouch).toBeChecked()
     await user.click(screen.getByRole('button', { name: fr.admin.bookCreate }))
@@ -422,12 +454,60 @@ describe('BookPage, making the book', () => {
     const user = userEvent.setup()
     const requestAlbumBook = vi.fn(async () => aBook('queued'))
     render(fakeApi({ requestAlbumBook }))
-    await screen.findByText('8 pages · 3 photos · style Classique')
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.bookPage.coverLegend)
 
     await user.clear(screen.getByLabelText(fr.admin.bookTitle))
 
     expect(screen.getByRole('button', { name: fr.admin.bookCreate })).toBeDisabled()
     expect(requestAlbumBook).not.toHaveBeenCalled()
+  })
+
+  it('keeps one main button, after the settings it submits, and the rest in the « … » menu (spec 53, P15)', async () => {
+    const user = userEvent.setup()
+    render(fakeApi())
+    await screen.findByText(fr.bookPage.counts(8, 3))
+
+    const main = screen.getByRole('button', { name: fr.admin.bookCreate })
+    const lastGroup = screen.getByRole('button', { name: fr.bookPage.groupPrint })
+    const browse = screen.getByRole('button', { name: fr.bookPage.big })
+    // One DOM order for both layouts: the settings, the button, the preview.
+    expect(lastGroup.compareDocumentPosition(main)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(main.compareDocumentPosition(browse)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    const more = screen.getByRole('button', { name: fr.admin.bookMore })
+    await user.click(more)
+    expect(
+      within(more.parentElement!).getByRole('button', { name: fr.bookEditor.open }),
+    ).toBeEnabled()
+  })
+
+  it('shows no « … » menu when nothing in it can be used', async () => {
+    const user = userEvent.setup()
+    render(fakeApi())
+    await screen.findByText(fr.bookPage.counts(8, 3))
+    openGroup(fr.bookPage.coverLegend)
+
+    await user.clear(screen.getByLabelText(fr.admin.bookTitle))
+
+    expect(screen.queryByRole('button', { name: fr.admin.bookMore })).not.toBeInTheDocument()
+  })
+
+  it('folds every group over a book already made, and opens the style otherwise', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => aBook('done')) }))
+    await screen.findByText(fr.bookPage.counts(8, 3))
+
+    expect(screen.getByRole('button', { name: fr.admin.bookStyleLegend })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
+  it('gathers the miniatures of the strip under names (spec 53, P15)', async () => {
+    render(fakeApi())
+    await screen.findByText(fr.bookPage.counts(8, 3))
+
+    expect(await screen.findByText(fr.bookPage.stripStart)).toBeInTheDocument()
   })
 
   it('says a queued book is waiting and a running one is being laid out, without a percentage', async () => {
@@ -445,6 +525,7 @@ describe('BookPage, making the book', () => {
   })
 
   it('offers the downloads of a finished book, to rebuild it or to delete it', async () => {
+    const requestAlbumBook = vi.fn(async () => aBook('queued'))
     const user = userEvent.setup()
     const deleteAlbumBook = vi.fn(async () => undefined)
     const done = aBook('done', {
@@ -454,19 +535,104 @@ describe('BookPage, making the book', () => {
       files: { screen: { byteSize: 1_000_000 } },
       expiresAt: '2026-06-21T20:00:00.000Z',
     })
-    render(fakeApi({ albumBook: vi.fn(async () => done), deleteAlbumBook }))
+    render(fakeApi({ albumBook: vi.fn(async () => done), deleteAlbumBook, requestAlbumBook }))
 
     expect(
       await screen.findByRole('link', { name: new RegExp(fr.admin.bookDownload) }),
     ).toHaveAttribute('href', `/api/events/${SLUG}/book.pdf`)
-    expect(screen.getByRole('button', { name: fr.admin.bookRebuild })).toBeEnabled()
+    // The book is up to date: the main button downloads it, and rebuilding sits with deleting behind « … ».
+    expect(screen.queryByRole('button', { name: fr.admin.bookRebuild })).toBeNull()
+    await user.click(screen.getByRole('button', { name: fr.admin.bookMore }))
+    await user.click(screen.getByRole('button', { name: fr.admin.bookRebuild }))
+    await waitFor(() => expect(requestAlbumBook).toHaveBeenCalledTimes(1))
 
+    await user.click(screen.getByRole('button', { name: fr.admin.bookMore }))
     await user.click(screen.getByRole('button', { name: fr.admin.bookDelete }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: fr.admin.bookDelete }),
     )
 
     await waitFor(() => expect(deleteAlbumBook).toHaveBeenCalledWith(SLUG))
+  })
+
+  const finished = (overrides: Parameters<typeof aBook>[1] = {}) =>
+    aBook('done', {
+      photoCount: 3,
+      pageCount: 8,
+      byteSize: 1_000_000,
+      version: 2,
+      doneAt: new Date(2026, 11, 23, 14, 22).toISOString(),
+      files: { screen: { byteSize: 1_000_000 } },
+      albumCounts: { photos: 3, messages: 0 },
+      ...overrides,
+    })
+
+  it('says which book is ready: its style, its version, its hour', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished()) }))
+
+    expect(
+      await screen.findByText(fr.admin.bookReadyTitle(fr.admin.bookStyleNames.classique)),
+    ).toBeVisible()
+    expect(
+      screen.getByText(/Version 2, créée (le 23 décembre 2026|aujourd’hui|hier) à 14 h 22\./),
+    ).toBeVisible()
+    expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
+  })
+
+  it('says the PDF holds the hand-edited pages once the host went back to the automatic book', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ fromDraftRevision: 7 })) }))
+
+    expect((await screen.findByText(fr.admin.bookOutdated)).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedHandPages,
+    )
+    expect(screen.getByRole('button', { name: fr.admin.bookRebuild })).toBeVisible()
+  })
+
+  it('takes a book validated from an untouched draft for the automatic one', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ fromDraftRevision: 1 })) }))
+
+    expect(await screen.findByRole('link', { name: fr.admin.bookDownload })).toBeVisible()
+    expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
+  })
+
+  it('says the PDF is out of date and why once the settings leave it, then offers to make it again', async () => {
+    const user = userEvent.setup()
+    render(fakeApi({ albumBook: vi.fn(async () => finished()) }))
+    await screen.findByRole('link', { name: fr.admin.bookDownload })
+
+    openGroup(fr.admin.bookStyleLegend)
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames.magazine) }),
+    )
+
+    expect(screen.getByText(fr.admin.bookOutdated).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedStyle(fr.admin.bookStyleNames.magazine),
+    )
+    expect(screen.queryByRole('link', { name: fr.admin.bookDownload })).toBeNull()
+    expect(screen.getByRole('button', { name: fr.admin.bookRebuild })).toBeEnabled()
+    // The PDF that exists is still there to take.
+    expect(screen.getByRole('link', { name: new RegExp(fr.admin.bookFileScreen) })).toBeVisible()
+  })
+
+  it('says how many photos were published since the PDF was made', async () => {
+    render(fakeApi({ albumBook: vi.fn(async () => finished({ publishedSince: 2 })) }))
+
+    expect((await screen.findByText(fr.admin.bookOutdated)).closest('p')).toHaveTextContent(
+      fr.admin.bookOutdatedPhotos(2),
+    )
+  })
+
+  it('offers how to have it printed beside the printer files only', async () => {
+    const printed = finished({
+      options: { ...aBook('done').options, printVersion: true },
+      files: {
+        screen: { byteSize: 1_000_000 },
+        printInterior: { byteSize: 2_000_000 },
+        printCover: { byteSize: 500_000 },
+      },
+    })
+    render(fakeApi({ albumBook: vi.fn(async () => printed) }))
+    expect(await screen.findByText(fr.admin.bookHelpLink)).toBeVisible()
   })
 
   it.each([

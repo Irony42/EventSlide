@@ -9,7 +9,7 @@ import { createPdfBookRenderer } from '../../pdfBookRenderer'
 import { duotone, grainTexture } from '../bookImages'
 import { album, drawOne, renderInputOf } from '../testing/renderFixtures'
 import { drawBackCover } from '../drawBook'
-import { fontAt, NUMERAL_HIDDEN, numeralBelow, wrapAtSpaces } from './riso'
+import { drawDuotonePhoto, fontAt, NUMERAL_HIDDEN, numeralBelow, wrapAtSpaces } from './riso'
 import { faceFor, type DrawContext } from './context'
 import { facesOf } from '../bookFonts'
 import { BOOK_STYLE_DEFS } from '../../../../domain/book/bookStyles'
@@ -211,5 +211,31 @@ describe('numeralBelow, the rank behind a lone photograph', () => {
   it('draws the figure full size when there is room and gives it up when there is none', () => {
     expect(numeralBelow(100, 510)?.size).toBe(250)
     expect(numeralBelow(480, 510)).toBeNull()
+  })
+})
+
+describe('a caption still too long under a lone portrait', () => {
+  it('stands the first name under the caption as it was set, never over its last line', async () => {
+    const input = await setupOf()
+    const page = input.plan.pages.find((p) => p.slots.length > 0)!
+    const caption = 'Toute la tablée debout pour chanter avec les mariés '.repeat(6).trim()
+    const drawn = await drawOne(
+      input,
+      'long',
+      (ctx) =>
+        drawDuotonePhoto(ctx, page.slots[0]!.photoId, { x: 60, y: 50, w: 330, h: 420 }, 'single', true, false, {
+          caption,
+          author: 'Hugo',
+          mission: null,
+          hearts: 0,
+        }),
+      { page },
+    )
+    const written = drawn.trace.find((t) => t.text === caption)!
+    const name = drawn.trace.find((t) => t.text === 'Hugo')!
+
+    expect(written.overflowed).toBe(true)
+    expect(name.y).toBeGreaterThanOrEqual(written.y + written.h)
+    expect(name.y + name.h).toBeLessThanOrEqual(470.5)
   })
 })

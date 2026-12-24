@@ -1,0 +1,40 @@
+/* The header's own words, pressable: no box around them, so the row still reads as a header. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover,
+.sorted {
+  color: var(--text-primary);
+}
+
+/* Its place is always kept: a column that is sorted must not push the others aside. Under the pointer
+   it is only an offer, and dimmer than the arrow of the column that is sorted. */
+.arrow {
+  visibility: hidden;
+  color: var(--text-muted);
+}
+
+.sorted .arrow {
+  color: inherit;
+}
+
+.button:hover .arrow,
+.button:focus-visible .arrow,
+.sorted .arrow {
+  visibility: visible;
+}
+
+.up {
+  transform: rotate(180deg);
+}

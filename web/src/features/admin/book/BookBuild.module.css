@@ -1,16 +1,23 @@
-.build {
+.state {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--accent) var(--selected-tint), var(--surface-raised));
 }
 
 .status {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface-overlay);
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
@@ -22,6 +29,7 @@
 .statusTitle {
   color: var(--text-primary);
   font-weight: 650;
+  font-size: var(--text-base);
 }
 
 .actions {
@@ -31,8 +39,33 @@
   align-items: center;
 }
 
+/* With the text enlarged the label wraps and the « … » goes under it, rather than off the side of a phone. */
 .actions > :first-child {
-  flex: 1 1 auto;
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  padding-block: var(--space-2);
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+
+/* Gone under, the « … » keeps to the right: its menu opens leftwards and would leave the screen from the left edge. */
+.actions > :last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+
+/* In the head the button keeps its words on one row with « … »; it still wraps when the row is too narrow. */
+@container book (min-width: 44rem) {
+  .actions > :first-child {
+    flex: 0 1 auto;
+  }
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
 }
 
 .hint {
@@ -41,23 +74,7 @@
   color: var(--text-muted);
 }
 
-.help {
-  font-size: var(--text-sm);
-}
-
-.help summary {
-  min-block-size: var(--touch-min);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  color: var(--accent-strong);
-  font-weight: 650;
-}
-
-.help ol {
-  margin: 0;
-  padding-inline-start: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+/* The main button when it is a link: it reads like the button it replaces. */
+.main {
+  text-decoration: none;
 }

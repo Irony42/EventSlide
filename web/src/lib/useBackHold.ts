@@ -72,6 +72,30 @@ const addSpareEntry = (owner: string): void => {
  */
 const armedHolds: string[] = []
 
+/**
+ * Whether the browser was asked to take the spare entry off and has not answered yet. `history.back()` answers
+ * later, and a slow device takes its time: a hold taken again meanwhile (one sheet put away, the next opened at once)
+ * still finds the spare entry in place, then loses it.
+ */
+let takingOff = false
+
+/** Takes the spare entry off, and puts it back if a hold was taken again before the browser answered. */
+const takeSpareEntryOff = (): void => {
+  // Asked twice, the browser would go back past the page itself.
+  if (takingOff) return
+  takingOff = true
+  const settle = () => {
+    window.removeEventListener('popstate', settle, true)
+    window.clearTimeout(unanswered)
+    takingOff = false
+    const armed = armedHolds[0]
+    if (armed !== undefined) addSpareEntry(armed)
+  }
+  const unanswered = window.setTimeout(settle, 1000)
+  window.addEventListener('popstate', settle, true)
+  window.history.back()
+}
+
 export interface BackHold {
   /** The person chose to leave after pressing Back: past the spare entry and the page's own. */
   readonly leaveBack: () => void
@@ -88,8 +112,8 @@ export interface BackHold {
  * person chooses to leave.
  */
 export function useBackHold(when: boolean, onBack: (leave: () => void) => void): BackHold {
-  // The hold's own history moves (taking the spare entry off, going back past the page), which its
-  // `popstate` listener must not take for the person's.
+  // The hold's own history moves (leaving by a link, going back past the page), which its `popstate`
+  // listener must not take for the person's.
   const moving = useRef(false)
   const give = useRef<number | null>(null)
   // This hold's name in `armedHolds`.
@@ -116,7 +140,7 @@ export function useBackHold(when: boolean, onBack: (leave: () => void) => void):
     addSpareEntry(owner)
 
     const onPopState = () => {
-      if (moving.current || onSpareEntry()) return
+      if (moving.current || takingOff || onSpareEntry()) return
       // Another address: a jump of several entries, already past the page.
       if (`${window.location.pathname}${window.location.search}` !== page) return
       addSpareEntry(owner)
@@ -130,13 +154,7 @@ export function useBackHold(when: boolean, onBack: (leave: () => void) => void):
       // Nothing left to lose: take the spare entry off, or Back would need a second press to
       // leave. Deferred, so a remount that arms the hold again (StrictMode) keeps it.
       window.setTimeout(() => {
-        if (armedHolds.length === 0 && onSpareEntry()) {
-          moving.current = true
-          window.history.back()
-          window.setTimeout(() => {
-            moving.current = false
-          }, 100)
-        }
+        if (armedHolds.length === 0 && onSpareEntry()) takeSpareEntryOff()
       }, 0)
     }
   }, [when, owner, leaveBack])

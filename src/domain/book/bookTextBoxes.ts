@@ -1,5 +1,8 @@
-import { CAPTION_BAR } from './bookCaptionLayout'
+import { GEL_PEN } from './bookCaptionLayout'
+import { GRID_CAPTION, writesUnderGrid } from './bookGridCaption'
+import { frontCoverLayoutOf } from './bookCoverDesign'
 import type { BookStyle } from './bookOptionsV2'
+import { isHeroTemplate } from './bookHeroPage'
 import { slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS, type BookChapterOpener, type BookCover } from './bookStyles'
 import { BOOK_TEMPLATES, type TemplateId } from './bookTemplates'
@@ -40,13 +43,29 @@ const pct = (width: number, height: number) => ({
 
 type Field = 'title' | 'subtitle'
 
+/** The covers of spec 53, P11: their boxes are the layout's own (the date keeps 42 pt under the title). */
+const designedCover = (
+  style: 'classique' | 'noir' | 'planche',
+  subtitle: TextSpec['role'],
+): Readonly<Record<Field, TextSpec>> => {
+  const layout = frontCoverLayoutOf(BOOK_STYLE_DEFS[style])!
+  const box = pct(layout.title.w, layout.title.h)
+  return {
+    title: { role: 'title', ...box, size: layout.titleSize, floor: layout.titleMin },
+    subtitle: {
+      role: subtitle,
+      width: box.width,
+      height: 42,
+      size: layout.subtitleSize,
+      floor: layout.subtitleMin,
+    },
+  }
+}
+
 const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>>> = {
   // `plain`: the title in a 76 % x 14 % box, the cover photograph or not. The magazine is measured in its own photographic
   // layout (84 % x 22 %), the one a book with a cover photograph draws; the plain one is its fallback.
-  classique: {
-    title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
-    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 9 },
-  },
+  classique: designedCover('classique', 'body'),
   souvenir: {
     title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
     subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 11 },
@@ -62,14 +81,8 @@ const COVER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null>>
       kicker: true,
     },
   },
-  noir: {
-    title: { role: 'title', ...mm(170, 36), size: 40, floor: 14 },
-    subtitle: { role: 'authors', ...mm(170, 20), size: 13, floor: 10 },
-  },
-  planche: {
-    title: { role: 'title', ...mm(168, 34), size: 36, floor: 14 },
-    subtitle: { role: 'authors', ...mm(168, 14), size: 12, floor: 9 },
-  },
+  noir: designedCover('noir', 'authors'),
+  planche: designedCover('planche', 'authors'),
   gazette: {
     // The headline on a cover with a lead photograph (the strictest); the strapline above it is one line of 9 pt.
     title: { role: 'title', ...mm(180, 31), size: 34, floor: 16 },
@@ -144,10 +157,21 @@ const CHAPTER: Readonly<Record<BookStyle, Readonly<Record<Field, TextSpec | null
 const COVER_OF_KIND: Readonly<
   Record<BookCover, BookStyle | Readonly<Record<Field, TextSpec | null>>>
 > = {
-  plain: 'classique',
+  // Spec 53, P11 redesigned a style's own cover only: a plain, cloth or film cover picked over another style keeps the old
+  // drawing of `draw/covers.ts`, so it keeps the old boxes too.
+  plain: {
+    title: { role: 'title', ...pct(76, 14), size: 32, floor: 14 },
+    subtitle: { role: 'body', width: pct(76, 0).width, height: 24, size: 12, floor: 9 },
+  },
   photoFull: 'magazine',
-  cloth: 'noir',
-  roll: 'planche',
+  cloth: {
+    title: { role: 'title', ...mm(170, 36), size: 40, floor: 14 },
+    subtitle: { role: 'authors', ...mm(170, 20), size: 13, floor: 10 },
+  },
+  roll: {
+    title: { role: 'title', ...mm(168, 34), size: 36, floor: 14 },
+    subtitle: { role: 'authors', ...mm(168, 14), size: 12, floor: 9 },
+  },
   masthead: 'gazette',
   flatColour: 'collection',
   duotone: 'riso',
@@ -229,7 +253,8 @@ const thanksTitle = (style: BookStyle): TextSpec => {
     case 'collection':
       return { role: 'title', ...pct(70, 6), size: 18, floor: 12 }
     default:
-      return { role: 'title', ...textTemplateBox('thanks', 0), size: 20, floor: 12 }
+      // THANKS_HEADING of `bookThanks`.
+      return { role: 'title', ...mm(172, 26), size: 28, floor: 12 }
   }
 }
 
@@ -378,9 +403,17 @@ export const captionSpec = (
   const width = (box.w / 100) * slotW
   const height = (box.h / 100) * slotH
   const large = slotW >= 0.5 * PAGE_PT
+  if (isHeroTemplate(template)) return { role: 'body', width, height, size: 14, floor: 8 }
   switch (def.captionStyle) {
     case 'gel':
-      return { role: 'caption', width, height, size: large ? 15 : 10, floor: 7 }
+      // The floor stays 7 here: the print gives a longer caption the room it takes, so no draft starts to block.
+      return {
+        role: 'caption',
+        width,
+        height,
+        size: (large ? GEL_PEN.large : GEL_PEN.small).size,
+        floor: 7,
+      }
     case 'byline':
       return { role: 'caption', width, height, size: 12.5, floor: 8 }
     case 'frameNo':
@@ -391,8 +424,9 @@ export const captionSpec = (
       break
   }
   if (def.mount === 'duotone') return { role: 'title', width, height, size: 18, floor: 9 }
-  // A bar of 15 pt on the foot of a photograph on a page of several: 7 pt, 5 at the least.
-  if (height <= CAPTION_BAR.lineH + 0.01) return { role: 'body', width, height, size: 7, floor: 5 }
+  // Under a photograph on a page of several.
+  if (writesUnderGrid(style, template))
+    return { role: 'body', width, height, size: GRID_CAPTION.size, floor: GRID_CAPTION.floor }
   if (def.mount === 'polaroid' && template !== 'wide')
     return { role: 'body', width, height, size: 16, floor: 6 }
   return { role: 'body', width, height, size: 11, floor: 7 }

@@ -1,0 +1,25 @@
+/* The foot of a page (spec 53, P6): the number at the outer edge, the name towards the binding. */
+.folio {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--folio-gap) * 1cqw);
+  margin: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* A right-hand page reads inwards from its outer edge. */
+.right {
+  flex-direction: row-reverse;
+}
+
+/* Never cut: a name longer than the estimate runs on rather than being hidden. */
+.number,
+.name {
+  flex: none;
+}

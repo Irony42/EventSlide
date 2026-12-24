@@ -92,10 +92,15 @@ describe('BookEditor, the settings tab', () => {
 
   const openSettings = async (overrides: Partial<Api> = {}) => {
     const made = open(overrides, designed)
-    await screen.findByRole('tab', { name: e.tabSettings })
-    await made.user.click(screen.getByRole('tab', { name: e.tabSettings }))
+    await made.user.click(await screen.findByRole('button', { name: fr.admin.bookStyleLegend }))
     return made
   }
+
+  it('shows the cover photograph in the window of each style card (spec 53, P15)', async () => {
+    await openSettings()
+
+    await waitFor(() => expect(document.querySelectorAll('img[data-cover-window]')).toHaveLength(8))
+  })
 
   it('asks what a change of style would cost before changing anything, and shows it', async () => {
     const recomposeBookDraft = vi.fn(async (_s: string, _r: number, _o: unknown, dryRun: boolean) =>
@@ -122,7 +127,6 @@ describe('BookEditor, the settings tab', () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: fr.app.cancel }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await user.click(screen.getByRole('tab', { name: e.tabEdit }))
     await selectFirstPhoto(user)
     await user.click(await screen.findByRole('button', { name: e.captionNone }))
     await waitFor(() => expect(api.editBookDraft).toHaveBeenCalled())

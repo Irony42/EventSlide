@@ -5,6 +5,8 @@ import { BOOK_STYLES, type BookOptionsV2, type BookSelection } from './bookOptio
 import { composeBook, type BookPlan, type PlanPage } from './bookPlan'
 import { PRINT_MAX_PAGES, PRINT_MIN_PAGES, planForPrint } from './bookPrint'
 import { findBursts } from './bookSelection'
+import { CLOSING_MAX_CROP } from './bookClosing'
+import { isHeroTemplate } from './bookHeroPage'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import {
   BOOK_TEMPLATES,
@@ -62,6 +64,10 @@ const leadIndexes = (pages: readonly PlanPage[]): Set<number> => {
   })
   return leads
 }
+
+/** A whole page of spec 53 has its own ceiling. */
+const ceilingOf = (template: TemplateId, bleeds: boolean): number =>
+  isHeroTemplate(template) ? CLOSING_MAX_CROP : cropCeilingFor(template, bleeds)
 
 describe('composeBook properties (160 generated albums)', () => {
   it('generates albums worth testing', () => {
@@ -152,7 +158,7 @@ describe('composeBook properties (160 generated albums)', () => {
         page.slots.forEach((slot, i) => {
           const loss = cropLoss(known.get(slot.photoId)!, slots[i]!, span)
           expect(
-            withinCropCeiling(loss, cropCeilingFor(page.template, bleeds)),
+            withinCropCeiling(loss, ceilingOf(page.template, bleeds)),
             `seed ${seed} ${page.template} slot ${i}: ${loss}`,
           ).toBe(true)
         })
@@ -289,7 +295,7 @@ describe('the printer version of every generated plan', () => {
         page.slots.forEach((slot, i) => {
           const loss = cropLoss(known.get(slot.photoId)!, slots[i]!, span)
           expect(
-            withinCropCeiling(loss, cropCeilingFor(page.template, bleeds)),
+            withinCropCeiling(loss, ceilingOf(page.template, bleeds)),
             `seed ${seed} ${page.template}: ${loss}`,
           ).toBe(true)
         })

@@ -1,0 +1,17 @@
+.pdf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.files summary {
+  min-block-size: var(--touch-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration: underline;
+}

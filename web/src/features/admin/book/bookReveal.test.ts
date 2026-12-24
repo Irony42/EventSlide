@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { revealPage } from './bookReveal'
+import { followReveal, revealPage } from './bookReveal'
 
 /** A title pinned over the top, a page under it, a sheet over the foot of the screen from `sheetTop`. */
 const screenWith = (photo: { top: number; bottom: number }, position = 'sticky') => {
@@ -37,18 +37,55 @@ describe('revealPage', () => {
   it('brings a photograph hidden by the sheet above it', () => {
     const { editor, stage, scrollBy } = screenWith({ top: 250, bottom: 430 })
     revealPage(stage, editor)
-    expect(scrollBy).toHaveBeenCalledWith(0, 40)
+    expect(scrollBy).toHaveBeenCalledWith({ top: 40, behavior: 'instant' })
   })
 
   it('never pushes the photograph under the title to do it', () => {
     const { editor, stage, scrollBy } = screenWith({ top: 100, bottom: 500 })
     revealPage(stage, editor)
-    expect(scrollBy).toHaveBeenCalledWith(0, 14)
+    expect(scrollBy).toHaveBeenCalledWith({ top: 14, behavior: 'instant' })
   })
 
   it('scrolls no further when the photograph is already in sight', () => {
     const { editor, stage, scrollBy } = screenWith({ top: 100, bottom: 300 })
     revealPage(stage, editor)
     expect(scrollBy).not.toHaveBeenCalled()
+  })
+})
+
+describe('followReveal, on a screen still settling', () => {
+  const settling = () => {
+    vi.useFakeTimers()
+    const view = screenWith({ top: 250, bottom: 430 })
+    return { ...view, stop: followReveal(view.stage, view.editor) }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the photograph again while the layout may still move', () => {
+    const { scrollBy, stop } = settling()
+    vi.advanceTimersByTime(300)
+    expect(scrollBy).toHaveBeenCalledTimes(3)
+    stop()
+  })
+
+  it.each(['pointerdown', 'wheel', 'keydown'])(
+    'leaves the page to the host after a %s',
+    (gesture) => {
+      const { scrollBy } = settling()
+      window.dispatchEvent(new Event(gesture))
+      vi.advanceTimersByTime(600)
+      expect(scrollBy).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('stops by itself once the screen has settled', () => {
+    const { scrollBy } = settling()
+    vi.advanceTimersByTime(1_500)
+    const settled = scrollBy.mock.calls.length
+    vi.advanceTimersByTime(1_500)
+    expect(scrollBy).toHaveBeenCalledTimes(settled)
   })
 })

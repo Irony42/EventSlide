@@ -1,5 +1,7 @@
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import { histogramOf } from './bookCurve'
+import { sharpAt } from './bookClosing'
+import { takesFullPage, takesSpread } from './bookHeroPage'
 import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
 import {
@@ -16,6 +18,7 @@ import { BOOK_MAX_MESSAGES } from './bookLimits'
 import { selectMissionPairs } from './bookMissions'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
+import { isContained, slotBoxMm, slotForStyle } from './bookSlots'
 import { resolveStyleDef } from './bookStyleResolve'
 import { COLLECTION_TOKENS, PLANCHE_TOKENS, type BookStyleDef } from './bookStyles'
 import {
@@ -234,9 +237,52 @@ const bestMultiPage = (
   return best
 }
 
-/** A page for one photograph: `single` (never cropped) or `full` when it fits and the page wants one. */
-const singlePage = (photo: BookPhoto, previous: TemplateId | null, fullCeiling: number): Placed => {
-  const fits = withinCropCeiling(cropLoss(photo, BOOK_TEMPLATES.full.slots[0]!, 1), fullCeiling)
+/** Would the proof say nothing of this photograph on this template's first place, in this style? */
+const printsSharpOn = (style: BookStyleDef, template: TemplateId, photo: BookPhoto): boolean => {
+  const slot = slotForStyle(style, template, 0)
+  const contained = isContained(style, template, slot)
+  return sharpAt(photo, slotBoxMm(template, slot), contained, BOOK_TEMPLATES[template].span)
+}
+
+/** May the book itself give this photograph a `full` page: under the style's crop ceiling, and sharp there. */
+type TakesFull = (photo: BookPhoto) => boolean
+
+const takesFullOf =
+  (style: BookStyleDef): TakesFull =>
+  (photo) =>
+    withinCropCeiling(
+      cropLoss(photo, BOOK_TEMPLATES.full.slots[0]!, 1),
+      cropCeilingFor('full', style.fullBleed),
+    ) &&
+    // Classique's `full` is drawn as a `single`: not a whole page, so nothing more is asked of it.
+    (style.fullTemplate === 'single' || printsSharpOn(style, 'full', photo))
+
+/** May the book itself lead a chapter with this photograph on a page of this template? A repair asks what the composition asks. */
+export const takesLead = (style: BookStyleDef, template: TemplateId): TakesFull => {
+  switch (template) {
+    case 'bleedPage':
+      return takesFullPage
+    case 'bleedSpread':
+      return takesSpread
+    case 'full':
+      return takesFullOf(style)
+    case 'wide':
+      return (photo) =>
+        orientationOf(photo) === 'landscape' &&
+        withinCropCeiling(cropLoss(photo, BOOK_TEMPLATES.wide.slots[0]!, 2)) &&
+        printsSharpOn(style, 'wide', photo)
+    default:
+      return () => true
+  }
+}
+
+/** A page for one photograph: `single` (never cropped) or `full` when it may and the page wants one. */
+const singlePage = (
+  photo: BookPhoto,
+  previous: TemplateId | null,
+  takesFull: TakesFull,
+): Placed => {
+  const fits = takesFull(photo)
   const strong = photo.highlighted || photoScore(photo) > 0
   const useFull = fits && previous !== 'full' && (strong || previous === 'single')
   return { template: useFull ? 'full' : 'single', photos: [photo] }
@@ -248,7 +294,7 @@ const pickPage = (
   previous: TemplateId | null,
   bigRun: number,
   alone: boolean,
-  fullCeiling: number,
+  takesFull: TakesFull,
   rules: PageRules,
 ): Placed => {
   const head = run[0]!
@@ -258,7 +304,7 @@ const pickPage = (
     const placed = bestMultiPage(run.slice(0, size), previous, rules)
     if (placed !== null) return placed
   }
-  return singlePage(head, previous, fullCeiling)
+  return singlePage(head, previous, takesFull)
 }
 
 /**
@@ -272,7 +318,7 @@ const layoutPages = (
   units: readonly Unit[],
   previousTemplate: TemplateId | null,
   firstAlone: boolean,
-  fullCeiling: number,
+  takesFull: TakesFull,
   rules: PageRules = DEFAULT_RULES,
 ): PlanPage[] => {
   const out: PlanPage[] = []
@@ -301,7 +347,7 @@ const layoutPages = (
         run.push(unit.photos[0]!)
       }
       const remaining = queue.reduce((sum, unit) => sum + unit.photos.length, 0)
-      placed = pickPage(run, remaining, previous, bigRun, alone, fullCeiling, rules)
+      placed = pickPage(run, remaining, previous, bigRun, alone, takesFull, rules)
       consumed = placed.photos.length
     }
     alone = false
@@ -327,7 +373,7 @@ export const pagesForPhotos = (
   style: BookStyleDef,
 ): PlanPage[] => {
   const rules = rulesOf(style)
-  const fullCeiling = cropCeilingFor('full', style.fullBleed)
+  const takesFull = takesFullOf(style)
   const slotsOf = (placed: readonly BookPhoto[]): PlanSlot[] =>
     placed.map((photo) => ({ photoId: photo.id }))
   const chunks: BookPhoto[][] = []
@@ -343,7 +389,7 @@ export const pagesForPhotos = (
     const pages =
       placed === null
         ? chunk.map((photo): PlanPage => {
-            const single = singlePage(photo, before, fullCeiling)
+            const single = singlePage(photo, before, takesFull)
             before = single.template
             return { template: single.template, slots: slotsOf([photo]) }
           })
@@ -466,7 +512,7 @@ export const composeBook = (
   )
   const style = resolveStyleDef(options.style, options)
   // A style that bleeds may crop a photograph a little more for a full page.
-  const fullCeiling = cropCeilingFor('full', style.fullBleed)
+  const takesFull = takesFullOf(style)
   const messages = options.includeGuestbook
     ? guestbookOf(input.messages, excludedMessages, overrides?.quote)
     : []
@@ -539,7 +585,7 @@ export const composeBook = (
         photos.map((photo) => ({ photos: [photo] })),
         pages[pages.length - 2]!.template,
         true,
-        fullCeiling,
+        takesFull,
         rules,
       )
       // One page became `split.length`: the parity flips only when that is even.
@@ -568,7 +614,7 @@ export const composeBook = (
       chapter: index,
     })
     const start = pages.length
-    const enlarged = layoutPages(makeUnits(circled), 'contactSheet', false, fullCeiling, rules)
+    const enlarged = layoutPages(makeUnits(circled), 'contactSheet', false, takesFull, rules)
     pages.push(...enlarged)
     const rest = group.filter((photo) => !taken.has(photo.id) && !circledIds.has(photo.id))
     pages.push(
@@ -576,7 +622,7 @@ export const composeBook = (
         makeUnits(rest),
         enlarged.at(-1)?.template ?? 'contactSheet',
         false,
-        fullCeiling,
+        takesFull,
         rules,
       ),
     )
@@ -631,6 +677,78 @@ export const composeBook = (
   const placedNumbers = new Set(selected.map((photo) => numbers[photo.id]!))
   let lastNumber = 0
 
+  /** Does the opening run to the edges of what faces it (a whole page of P12, or a style that bleeds)? La Gazette's
+   * stands on the opening page itself, and a mounted one keeps its margins. */
+  const filledOpening = style.heroPages || (style.fullBleed && style.chapterOpener !== 'bandeau')
+  const runsWide = takesLead(style, 'wide')
+  /** May this photograph fill the page, or the two pages, that face an opening? */
+  const fillsOpening = (photo: BookPhoto): boolean =>
+    style.heroPages ? takesFullPage(photo) : (style.wide && runsWide(photo)) || takesFull(photo)
+
+  /** The photograph a chapter opens on: the most prominent one. La Gazette's front page runs its photograph across, so
+   * it takes the most prominent landscape one, but never past a photograph the host highlighted for one they did not
+   * (spec 53, P14). */
+  const leadOf = (group: readonly BookPhoto[]): BookPhoto => {
+    const prominent = [...group].sort(byProminence)
+    // Where the opening is filled, the best one that fills it leads, when there is one.
+    const filling = filledOpening ? prominent.find(fillsOpening) : undefined
+    return (
+      filling ??
+      (style.chapterOpener === 'bandeau'
+        ? prominent.find(
+            (p) => p.highlighted === prominent[0]!.highlighted && orientationOf(p) === 'landscape',
+          )
+        : undefined) ??
+      prominent[0]!
+    )
+  }
+
+  // Spec 53, P18: the one double page of the book goes to the most loved photograph of the whole selection that may take
+  // it. On a tie, one that is not a chapter's lead: the lead already has its whole page.
+  const spreadPhoto =
+    style.heroPages && hasOpenings
+      ? ranges
+          .map((range) => selected.slice(range.start, range.end))
+          // A chapter of one photograph has no page to put before the double one.
+          .filter((group) => group.length > 1)
+          .flatMap((group) => {
+            const lead = leadOf(group)
+            return group.filter(takesSpread).map((photo) => ({ photo, isLead: photo === lead }))
+          })
+          .sort(
+            (a, b) =>
+              b.photo.reactions - a.photo.reactions ||
+              Number(a.isLead) - Number(b.isLead) ||
+              byQuality(a.photo, b.photo),
+          )[0]?.photo
+      : undefined
+
+  /** Where the double page goes among a chapter's pages: a left (even) page, then the closest to the photograph's hour. */
+  const spreadPlace = (
+    content: readonly PlanPage[],
+    photo: BookPhoto,
+    firstPage: number,
+  ): number => {
+    let best = 0
+    let score = Number.POSITIVE_INFINITY
+    for (let at = 0; at <= content.length; at += 1) {
+      const before = content.slice(0, at)
+      if ((firstPage + pageCountOf(before)) % 2 !== 0) continue
+      const later = before
+        .flatMap((page) => page.slots)
+        .filter((slot) => byArrival(byId.get(slot.photoId)!, photo) > 0).length
+      const earlier = content
+        .slice(at)
+        .flatMap((page) => page.slots)
+        .filter((slot) => byArrival(byId.get(slot.photoId)!, photo) < 0).length
+      if (later + earlier < score) {
+        score = later + earlier
+        best = at
+      }
+    }
+    return best
+  }
+
   ranges.forEach((range, index) => {
     const group = selected.slice(range.start, range.end)
     chapters.push({
@@ -652,7 +770,7 @@ export const composeBook = (
       previous: TemplateId | null,
       alone: boolean,
     ): PlanPage[] => {
-      if (!wantsEmpties) return layoutPages(units, previous, alone, fullCeiling, rules)
+      if (!wantsEmpties) return layoutPages(units, previous, alone, takesFull, rules)
       const photos = units.flatMap((unit) => unit.photos)
       holeBudget.left = photos.length
       const pagesOf = emptyCasePages(photos, lastNumber)
@@ -663,7 +781,7 @@ export const composeBook = (
       pages.push(...layout(makeUnits(group), null, false))
       return
     }
-    const lead = [...group].sort(byProminence)[0]!
+    const lead = leadOf(group)
     const slots = [{ photoId: lead.id }]
     if (style.chapterOpener === 'bandeau') {
       // La Gazette: the section's lead photograph is on its opening page, under the headline.
@@ -677,23 +795,42 @@ export const composeBook = (
       )
       return
     }
-    const wideFits =
-      style.wide &&
-      orientationOf(lead) === 'landscape' &&
-      withinCropCeiling(cropLoss(lead, BOOK_TEMPLATES.wide.slots[0]!, 2))
+    const rest = group.filter((photo) => photo !== lead)
+    if (lead === spreadPhoto) {
+      // It starts on a left page: after the opening (left) comes one page of the chapter (right), then the double page.
+      pages.push({ template: 'chapter', slots: [], chapter: index })
+      const content = layout(makeUnits(rest), 'chapter', false)
+      content.splice(1, 0, { template: 'bleedSpread', slots, chapter: index })
+      pages.push(...content)
+      closeChapter(index, content, rest)
+      return
+    }
+    const wideFits = style.wide && runsWide(lead)
     let leadTemplate: TemplateId
     if (wideFits) {
       leadTemplate = 'wide'
       pages.push({ template: 'wide', slots, chapter: index })
     } else {
-      leadTemplate = singlePage(lead, 'chapter', fullCeiling).template
+      // Spec 53, P12: facing the opening, to the edge; past 34 % of crop it stays whole, as it always was.
+      // A style that bleeds gives the opening its whole page whether the photograph is loved or not.
+      if (filledOpening && fillsOpening(lead)) leadTemplate = style.heroPages ? 'bleedPage' : 'full'
+      else leadTemplate = singlePage(lead, 'chapter', takesFull).template
       pages.push({ template: 'chapter', slots: [], chapter: index })
       pages.push({ template: leadTemplate, slots, chapter: index })
     }
-    const rest = group.filter((photo) => photo !== lead)
-    const content = layout(makeUnits(rest), leadTemplate, false)
+    // A loved photograph that is not the lead takes the double page in its own chapter, on a left page, as near the
+    // moment it was taken as the pages allow.
+    const spread = spreadPhoto !== undefined && rest.includes(spreadPhoto) ? spreadPhoto : undefined
+    const others = spread === undefined ? rest : rest.filter((photo) => photo !== spread)
+    const content = layout(makeUnits(others), leadTemplate, false)
+    if (spread !== undefined) {
+      content.splice(spreadPlace(content, spread, nextPage()), 0, {
+        template: 'bleedSpread',
+        slots: [{ photoId: spread.id }],
+      })
+    }
     pages.push(...content)
-    closeChapter(index, content, rest)
+    closeChapter(index, content, others)
   })
 
   const hearts: Record<string, number> = {}

@@ -7,7 +7,12 @@ import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import { leadSources } from '../../../../domain/book/bookGazetteLead'
+import { isHeroTemplate } from '../../../../domain/book/bookHeroPage'
+import { BOOK_TEMPLATES } from '../../../../domain/book/bookTemplates'
+import { folioEntriesOf } from '../../../../domain/book/bookFolio'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
+import { coverPhotosOf } from '../../../../domain/book/bookCoverPhotos'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { ProgrammeLabels, ProgrammeSlot } from '../../../../domain/book/bookProgramme'
 import { autoRetouchOf, type BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
@@ -47,9 +52,9 @@ export const album = (
 ): BookPhoto[] =>
   Array.from({ length: count }, (_, i) => {
     const shape = [
-      [1600, 1200],
-      [1200, 1600],
-      [1200, 1200],
+      [4000, 3000],
+      [3000, 4000],
+      [3000, 3000],
     ][i % 3] as [number, number]
     return makePhoto({
       minute: i < 14 ? i : 300 + i,
@@ -97,9 +102,36 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   )
   const bytes = new Map<string, Uint8Array>()
   for (const photo of setup.photos)
-    bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
+    bytes.set(photo.id, await jpeg(photo.width / 10, photo.height / 10))
   const texts = BOOK_TEXTS[options.language]
+  const style = resolveStyleDef(options.style, options)
+  const headAspectOf = (page: PlanPage): number | null => {
+    const head = setup.photos.find((p) => p.id === page.slots[0]?.photoId)
+    return head === undefined ? null : head.width / head.height
+  }
+  const leadOf = (page: PlanPage): PageTexts['lead'] => {
+    if (page.template !== 'chapter' || style.chapterOpener !== 'bandeau') return undefined
+    const lead = setup.photos.find((p) => p.id === page.slots[0]?.photoId)
+    const author = setup.author ?? 'Zoë'
+    return {
+      aspect: lead === undefined ? null : lead.width / lead.height,
+      words: leadSources(plan, options.style, page.chapter ?? 0).flatMap((source) => {
+        const text =
+          source.kind === 'message'
+            ? (setup.messageTexts?.[source.messageId] ?? 'Merci')
+            : setup.captions?.(setup.photos.findIndex((p) => p.id === source.photoId))
+        return text == null
+          ? []
+          : [{ text, author, ...(source.kind === 'caption' ? { photoId: source.photoId } : {}) }]
+      }),
+    }
+  }
   const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
+    ...(leadOf(page) === undefined ? {} : { lead: leadOf(page)! }),
+    ...(isHeroTemplate(page.template)
+      ? { heroPhoto: setup.photos.find((p) => p.id === page.slots[0]!.photoId)! }
+      : {}),
+    ...(page.template === 'missionOpen' ? { headAspect: headAspectOf(page) } : {}),
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
     authors: page.slots.map(() => setup.author ?? 'Zoë'),
     missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),
@@ -116,9 +148,17 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
           }))
         : [],
   })
+  const numbers = bookNumbers(plan, setup.photos)
+  const coverPhotos = coverPhotosOf(
+    plan,
+    resolveStyleDef(options.style, options),
+    pickCoverPhoto(plan),
+    numbers.selectionNumbers,
+    null,
+  )
   return {
     plan,
-    numbers: bookNumbers(plan, setup.photos),
+    numbers,
     printPages: null,
     retouch: autoRetouchOf(options),
     style: resolveStyleDef(options.style, options),
@@ -133,9 +173,17 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       title: setup.title ?? 'Mariage de Léa',
       subtitle: setup.subtitle ?? '14 juin 2026',
       photoId: pickCoverPhoto(plan),
+      roll: coverPhotos.roll,
+      backPhotoId: coverPhotos.back,
       photoAuthor: setup.author ?? 'Zoë',
       photoTime: '21:47',
     },
+    moments: Object.fromEntries(
+      setup.photos.map((p) => [
+        p.id,
+        { at: p.createdAt.getTime(), width: p.width, height: p.height },
+      ]),
+    ),
     logo: null,
     endpapers: resolveEndpapers(
       options.endpapers,
@@ -170,6 +218,7 @@ export const drawOne = async (
     readonly page?: PlanPage
     readonly ornaments?: OrnamentTrace[][]
     readonly leaf?: number
+    readonly quoted?: DrawContext['quoted']
   } = {},
 ): Promise<DrawnPage> => {
   const doc = new PDFDocument({
@@ -181,7 +230,9 @@ export const drawOne = async (
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
-  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
+  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...[input.cover.photoId, ...(input.cover.roll ?? []), input.cover.backPhotoId].filter(
+    (id): id is PhotoId => id !== null && id !== undefined,
+  )]
   const ids = new Set<PhotoId>(wanted)
   const trace: TextTrace[] = []
   const ornaments: OrnamentTrace[] = []
@@ -197,6 +248,7 @@ export const drawOne = async (
     has: (id) => ids.has(id),
     source: (id) => input.photo(id, 'display'),
     prepared: new Map(),
+    quoted: options.quoted,
     texts:
       options.page !== undefined
         ? await input.pageTexts(options.page)
@@ -220,7 +272,8 @@ export const drawAll = async (
     readonly only?: (page: PlanPage) => boolean
   } = {},
 ): Promise<DrawnPage[]> => {
-  const { only, ...drawing } = options
+  const { only, ...rest } = options
+  const drawing = { ...rest, quoted: new Map() }
   const out: DrawnPage[] =
     only === undefined
       ? [
@@ -230,16 +283,17 @@ export const drawAll = async (
       : []
   let first = true
   let leaf = 0
+  const folios = folioEntriesOf(input.plan, input.language, input.host, input.programme)
   for (const [i, page] of input.plan.pages.entries()) {
     if (only !== undefined && !only(page)) continue
-    const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
+    const halves = BOOK_TEMPLATES[page.template].span === 2 ? (['left', 'right'] as const) : ([undefined] as const)
     for (const half of halves) {
       out.push(
         await drawOne(
           input,
           `${i}:${page.template}${half ?? ''}`,
           (ctx) =>
-            drawPage(ctx, page, { firstMessages: first, leaf, ...(half !== undefined ? { half } : {}) }),
+            drawPage(ctx, page, { firstMessages: first, leaf, folio: folios[i], ...(half !== undefined ? { half } : {}) }),
           { ...drawing, page },
         ),
       )
