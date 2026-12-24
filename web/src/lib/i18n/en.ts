@@ -5336,7 +5336,7 @@ export const en: UiText = {
         'EventSlide sends no e-mail or text message. Guests keep their private link; you follow up from your own apps.',
       erasedTitle: 'Erased after the party',
       erased:
-        'Replies disappear 30 days after the evening closes, or 60 days after it starts. Export them before.',
+        'Replies disappear 30 days after the evening closes, or 60 days after it starts (or after the last change of its date, if later). Export them before.',
       previewName: 'Camille',
       archived: 'The event is archived: the settings can no longer change.',
       openUntil: (day: string) => `Replies are open until ${day}, included.`,

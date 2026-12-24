@@ -5438,7 +5438,7 @@ export const es: UiText = {
         'EventSlide no envía correos ni SMS. El invitado guarda su enlace privado; tú lo recuerdas desde tus propias aplicaciones.',
       erasedTitle: 'Borradas tras la fiesta',
       erased:
-        'Las respuestas desaparecen 30 días después de cerrar la velada, o 60 días después de su inicio. Expórtalas antes.',
+        'Las respuestas desaparecen 30 días después de cerrar la velada, o 60 días después de su inicio (o después del último cambio de su fecha, si es posterior). Expórtalas antes.',
       previewName: 'Camille',
       archived: 'El evento está archivado: los ajustes ya no pueden cambiar.',
       openUntil: (day: string) => `Respuestas abiertas hasta el ${day}, incluido.`,

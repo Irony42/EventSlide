@@ -6153,7 +6153,7 @@ export const fr = {
         'EventSlide n’envoie ni e-mail ni SMS. L’invité garde son lien privé\u00a0; vous relancez depuis vos propres applications.',
       erasedTitle: 'Effacées après la fête',
       erased:
-        'Les réponses disparaissent 30 jours après que la soirée est fermée, ou 60 jours après son début. Exportez-les avant.',
+        'Les réponses disparaissent 30 jours après que la soirée est fermée, ou 60 jours après son début (ou après le dernier changement de sa date, s’il est plus tard). Exportez-les avant.',
       previewName: 'Camille',
       archived: 'L’évènement est archivé\u00a0: les réglages ne peuvent plus changer.',
       openUntil: (day: string) => `Réponses ouvertes jusqu’au ${day} inclus.`,

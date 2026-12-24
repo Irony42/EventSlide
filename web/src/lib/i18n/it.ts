@@ -5409,7 +5409,7 @@ export const it: UiText = {
         'EventSlide non invia e-mail né SMS. L’invitato tiene il suo link privato; tu fai il sollecito dalle tue app.',
       erasedTitle: 'Cancellate dopo la festa',
       erased:
-        'Le risposte spariscono 30 giorni dopo la chiusura della serata, o 60 giorni dopo il suo inizio. Esportale prima.',
+        'Le risposte spariscono 30 giorni dopo la chiusura della serata, o 60 giorni dopo il suo inizio (o dopo l’ultima modifica della sua data, se successiva). Esportale prima.',
       previewName: 'Camille',
       archived: 'L’evento è archiviato: le impostazioni non possono più cambiare.',
       openUntil: (day: string) => `Risposte aperte fino al ${day} incluso.`,

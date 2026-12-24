@@ -5312,7 +5312,7 @@ export const nl: UiText = {
         'EventSlide verstuurt geen e-mails of sms’jes. Elke gast houdt een eigen privélink; jij herinnert via je eigen apps.',
       erasedTitle: 'Gewist na het feest',
       erased:
-        'De antwoorden verdwijnen 30 dagen nadat het feest is gesloten, of 60 dagen na het begin. Exporteer ze eerst.',
+        'De antwoorden verdwijnen 30 dagen nadat het feest is gesloten, of 60 dagen na het begin (of na de laatste wijziging van de datum, als die later valt). Exporteer ze eerst.',
       previewName: 'Camille',
       archived: 'Het evenement is gearchiveerd: de instellingen kunnen niet meer veranderen.',
       openUntil: (day: string) => `Antwoorden open tot en met ${day}.`,
