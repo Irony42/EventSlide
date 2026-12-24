@@ -296,7 +296,10 @@ describe('the book on a phone (spec 53, P17)', () => {
     await user.keyboard('{Escape}')
 
     expect(await screen.findByText(e.settingsUnapplied)).toBeVisible()
-    await user.click(screen.getByRole('button', { name: e.validate }))
+    // The pages of a draft are read a moment after it: until they are there, the book cannot be made.
+    const make = screen.getByRole('button', { name: e.validate })
+    await waitFor(() => expect(make).toBeEnabled())
+    await user.click(make)
     const dialog = await screen.findByRole('dialog', { name: e.validateTitle })
     expect(within(dialog).getByText(e.settingsUnappliedValidate)).toBeVisible()
     await user.click(within(dialog).getByRole('button', { name: e.keepReading }))
