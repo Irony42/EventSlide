@@ -104,7 +104,7 @@ const GROWN_PT = 36
 const GROWN_AUTHOR_PT = 15
 /** Where the block of words stands in the room left over: a little above the middle, higher under the heading. */
 const BALANCE = 0.42
-const HEADED_BALANCE = 0.3
+const HEADED_BALANCE = 0.38
 
 const SHORT_LENGTH = 18
 const MEDIUM_LENGTH = 40

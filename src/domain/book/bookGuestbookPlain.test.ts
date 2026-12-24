@@ -212,7 +212,7 @@ describe('the layout of a page of plain guest-book messages', () => {
     const below = 187 - mm(bottom(first!.author!.box))
 
     expect(above).toBeGreaterThan(10)
-    expect(above).toBeLessThan(below / 2)
+    expect(above).toBeLessThan(below)
   })
 
   it('grows a message alone only above its guest’s photograph, and stays clear of it', () => {

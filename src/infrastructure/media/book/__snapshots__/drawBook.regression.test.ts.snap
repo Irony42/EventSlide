@@ -1670,7 +1670,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "d51382212d1bc129",
+    "digest": "45bca8fcbd9b139e",
     "images": 0,
     "page": "35:messages",
     "texts": [
@@ -1685,7 +1685,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         53.86,
-        191.63,
+        210.98,
         225.92,
         43.6,
         36,
@@ -1693,7 +1693,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         53.86,
-        242.02,
+        261.37,
         225.92,
         18.15,
         15,
@@ -1701,7 +1701,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         53.86,
-        291.07,
+        310.42,
         225.92,
         43.6,
         36,
@@ -1709,7 +1709,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         53.86,
-        341.47,
+        360.82,
         225.92,
         18.15,
         15,
@@ -1717,7 +1717,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         315.5,
-        191.63,
+        210.98,
         225.92,
         43.6,
         36,
@@ -1725,7 +1725,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         315.5,
-        242.02,
+        261.37,
         225.92,
         18.15,
         15,
@@ -1733,7 +1733,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         315.5,
-        291.07,
+        310.42,
         225.92,
         43.6,
         36,
@@ -1741,7 +1741,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         315.5,
-        341.47,
+        360.82,
         225.92,
         18.15,
         15,
@@ -3105,7 +3105,7 @@ Zoë",
     ],
   },
   {
-    "digest": "336cd8fa2aa517e1",
+    "digest": "97c4f17e70535b91",
     "images": 0,
     "page": "35:messages",
     "texts": [
@@ -3120,7 +3120,7 @@ Zoë",
       [
         "Merci",
         53.86,
-        198.91,
+        220.2,
         225.92,
         35.09,
         29,
@@ -3128,7 +3128,7 @@ Zoë",
       [
         "Zoë",
         53.86,
-        240.79,
+        262.09,
         225.92,
         14.52,
         12,
@@ -3136,7 +3136,7 @@ Zoë",
       [
         "Merci",
         53.86,
-        286.21,
+        307.51,
         225.92,
         35.09,
         29,
@@ -3144,7 +3144,7 @@ Zoë",
       [
         "Zoë",
         53.86,
-        328.11,
+        349.4,
         225.92,
         14.52,
         12,
@@ -3152,7 +3152,7 @@ Zoë",
       [
         "Merci",
         315.5,
-        198.91,
+        220.2,
         225.92,
         35.09,
         29,
@@ -3160,7 +3160,7 @@ Zoë",
       [
         "Zoë",
         315.5,
-        240.79,
+        262.09,
         225.92,
         14.52,
         12,
@@ -3168,7 +3168,7 @@ Zoë",
       [
         "Merci",
         315.5,
-        286.21,
+        307.51,
         225.92,
         35.09,
         29,
@@ -3176,7 +3176,7 @@ Zoë",
       [
         "Zoë",
         315.5,
-        328.11,
+        349.4,
         225.92,
         14.52,
         12,
@@ -4974,7 +4974,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
     ],
   },
   {
-    "digest": "47c907bf95da03fa",
+    "digest": "3c0d38ca3b0245fe",
     "images": 1,
     "page": "35:messages",
     "texts": [
@@ -4989,7 +4989,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         70.87,
-        175.28,
+        186.11,
         191.9,
         59.22,
         47,
@@ -4997,7 +4997,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         70.87,
-        241.3,
+        252.13,
         191.9,
         24.57,
         19.5,
@@ -5005,7 +5005,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         70.87,
-        327.95,
+        338.78,
         191.9,
         59.22,
         47,
@@ -5013,7 +5013,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         70.87,
-        393.97,
+        404.81,
         191.9,
         24.57,
         19.5,
@@ -5021,7 +5021,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         332.5,
-        175.28,
+        186.11,
         191.9,
         59.22,
         47,
@@ -5029,7 +5029,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         332.5,
-        241.3,
+        252.13,
         191.9,
         24.57,
         19.5,
@@ -5037,7 +5037,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Merci",
         332.5,
-        327.95,
+        338.78,
         191.9,
         59.22,
         47,
@@ -5045,7 +5045,7 @@ exports[`the three first styles draw what they drew before the seam (spec 46, B1
       [
         "Zoë",
         332.5,
-        393.97,
+        404.81,
         191.9,
         24.57,
         19.5,

@@ -59,9 +59,11 @@ const TILE_FLAT = 1.2
 /** Under this width a chapter's name is not set under its column: the names become a list. */
 const NAME_WIDTH = 19
 /** The size of a chapter's name under its column. */
-const NAME_SIZE = 18
+const NAME_SIZE = 22
 /** A word is measured in a little less than its box: the browser's measure is not pdfkit's to the point. */
 const WORD_SLACK = 0.97
+/** The size of the hours under the timeline. */
+const TICK_SIZE = 12
 /** The box an hour's label needs, in percent of page width, per letter at 10 pt. */
 const TICK_LETTER = 1.05
 /** The widest box of an hour's label. */
@@ -345,7 +347,7 @@ const ticksOf = (
   language: EventLanguage,
   floor: number,
 ): DayText[] => {
-  const size = Math.max(10, floor)
+  const size = Math.max(TICK_SIZE, floor)
   const ticks: { readonly x: number; readonly label: string }[] = []
   let free = -Infinity
   let lastDay = -1
@@ -367,7 +369,7 @@ const ticksOf = (
   return ticks.map(({ x, label }, i) => {
     const next = ticks[i + 1]?.x ?? 100 - DAY_MARGIN
     const w = Math.min(TICK_MAX, next - x, 100 - DAY_MARGIN - x)
-    return text(label, { x, y: 63.8, w, h: 3.6 }, 'body', 10, floor)
+    return text(label, { x, y: 63.8, w, h: 3.6 }, 'body', TICK_SIZE, floor)
   })
 }
 
@@ -447,7 +449,7 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
     const x = left[i]!
     return [
       text(chapter.name, { x, y: 68.5, w, h: 10.5 }, 'title', size, body),
-      text(words.page(chapter.page), { x, y: oneLine ? 75 : 79.8, w, h: 4 }, 'authors', 12, small, {
+      text(words.page(chapter.page), { x, y: oneLine ? 75 : 79.8, w, h: 4 }, 'authors', 14, small, {
         ink: 'accent',
       }),
     ].map((line) => ({ ...line, chapter: chapter.index }))
@@ -492,7 +494,7 @@ const halfPage = (
           `${entry.label}, ${words.page(entry.page)}`,
           { x: DAY_MARGIN, y: 84.6 + i * 3.6, w: WIDTH, h: 3.5 },
           'body',
-          11,
+          13,
           small,
           { align: 'right' },
         ),
@@ -626,7 +628,7 @@ const timeline = (held: readonly Held[], severalDays: boolean, input: BookDayInp
         severalDays ? words.days : words.title,
         { x: DAY_MARGIN, y: 9, w: WIDTH, h: 12 },
         'title',
-        34,
+        44,
         18,
       ),
       [],
@@ -638,7 +640,7 @@ const timeline = (held: readonly Held[], severalDays: boolean, input: BookDayInp
       cap,
       severalDays,
       input,
-      text(figuresOf(input), { x: DAY_MARGIN, y: 10.5, w: WIDTH, h: 15 }, 'title', 20, body),
+      text(figuresOf(input), { x: DAY_MARGIN, y: 10.5, w: WIDTH, h: 15 }, 'title', 24, body),
       contentsEntries(plan, language, input.host, input.programme).slice(plan.chapters.length),
     ),
   }
