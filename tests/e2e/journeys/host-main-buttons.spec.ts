@@ -102,12 +102,12 @@ test('a refused address opens the fold on its field, and a stale link is said on
   surfaces,
 }) => {
   const { host } = surfaces
-  await app.seedEvent({ slug: 'noces-de-lin', name: 'Noces de Lin' })
+  await app.seedEvent({ slug: 'noces-de-nacre', name: 'Noces de Nacre' })
   await host.goto(app.url('/admin/events/new?from=inconnue'))
   await inSight(host.getByText(fr.admin.duplicate.unknownSource))
 
   await host.goto(app.url('/admin/events/new'))
-  await host.getByLabel(fr.admin.eventName).fill('Noces de Lin')
+  await host.getByLabel(fr.admin.eventName).fill('Noces de Nacre')
   await host.getByRole('button', { name: fr.admin.create }).click()
 
   const address = host.getByLabel(fr.admin.slug, { exact: true })
