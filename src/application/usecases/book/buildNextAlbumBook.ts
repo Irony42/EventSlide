@@ -2,6 +2,7 @@ import { closingPhotoOf } from '../../../domain/book/bookClosing'
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { leadAspect, leadSources } from '../../../domain/book/bookGazetteLead'
+import { creditedPairs, openingCredit } from '../../../domain/book/bookOpening'
 import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
 import { isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
@@ -525,6 +526,9 @@ export const makeBuildNextAlbumBook = ({
     }
     // A photograph the host took out is not one the book shows.
     const takenOut = new Set<PhotoId>(hostEdits?.removedPhotos ?? [])
+    // Spec 53, P18: each large opening with the whole page it faces.
+    const credited = creditedPairs(plan.pages, resolveStyleDef(options.style, options))
+    const facedPages = new Set(credited.values())
     const pageTexts = async (page: PlanPage): Promise<PageTexts> => {
       if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
       const metas = page.slots.map((slot) => rowMeta.get(slot.photoId) as PhotoMeta)
@@ -543,6 +547,12 @@ export const makeBuildNextAlbumBook = ({
         entry !== null && entry.status === 'published' ? entry : null,
       )
       // Spec 53, P14: La Gazette's opening page prints words the book shows elsewhere.
+      const planAt = plan.pages.indexOf(page)
+      const facedAt = credited.get(planAt)
+      const facedId = facedAt === undefined ? null : plan.pages[facedAt]!.slots[0]!.photoId
+      const faced = facedId === null ? null : await photos.findById(eventId, facedId)
+      // A caption of its own keeps the name on the photograph, where it signs it.
+      const credits = faced !== null && captionFor(faced.id, faced.caption) === null
       const opensGazette =
         page.template === 'chapter' &&
         resolveStyleDef(options.style, options).chapterOpener === 'bandeau'
@@ -565,6 +575,7 @@ export const makeBuildNextAlbumBook = ({
       const names = await namesOf([
         ...leadFound.map((word) => word?.guestId),
         ...metas.map((meta) => meta.guestId),
+        ...(credits ? [rowMeta.get(faced!.id)?.guestId] : []),
         ...entries.map((entry) => entry?.guestId),
         ...(page.template === 'thanks' ? plan.photographers.map((p) => p.guestId) : []),
       ])
@@ -580,7 +591,15 @@ export const makeBuildNextAlbumBook = ({
         showAuthors: options.showAuthors,
       })
       const signer = alone == null ? null : nameOf(alone.guestId)
+      const facedName = credits ? nameOf(rowMeta.get(faced!.id)?.guestId) : null
       return {
+        openingCredit:
+          facedName === null
+            ? null
+            : openingCredit(options.language, facedName, clockOf(rowAt.get(faced!.id)!.createdAt)),
+        creditMoved:
+          facedPages.has(planAt) &&
+          captionFor(page.slots[0]!.photoId, current[0]?.caption ?? null) === null,
         messagePhoto:
           photo === null || signer === null
             ? null

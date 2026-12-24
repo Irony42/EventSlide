@@ -21,7 +21,8 @@ export const drawHeroPage = async (
   const id = page.slots[0]!.photoId
   const span = BOOK_TEMPLATES[page.template].span
   const caption = texts.captions[0] ?? null
-  const author = texts.authors[0] ?? null
+  // Spec 53, P18: a name the opening credits is not written twice.
+  const author = texts.creditMoved === true ? null : (texts.authors[0] ?? null)
   const hasWords = caption !== null || author !== null
   // Every caller gives the size; without one the photograph is taken to have the page's own shape.
   const shape = texts.heroPhoto ?? { width: span, height: 1 }

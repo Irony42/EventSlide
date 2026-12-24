@@ -438,6 +438,7 @@ export const toBookPreviewDto = (
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
     lead: toBookPreviewLeadDto(page.lead),
     ...(page.hero === undefined ? {} : { hero: page.hero }),
+    ...(page.opening === undefined ? {} : { opening: page.opening }),
     day: toBookPreviewDayDto(slug, page.day),
     folio: page.folio satisfies BookPreviewFolioDto | null,
     ...(page.guestbookPlain === undefined

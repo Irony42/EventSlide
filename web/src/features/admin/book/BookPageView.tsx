@@ -48,6 +48,7 @@ import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { ClosingPage, ThankedNames } from './BookEnding'
 import { HeroPage } from './BookHero'
 import { Cloth, CornerPhoto, Glassine, Mount, NoirCover } from './BookNoir'
+import { ChapterOpening } from './BookOpening'
 import { BackTitle, DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
@@ -830,6 +831,16 @@ function Chapter({
   }
   if (preview.look.chapterOpener === 'series' && !overPhoto) {
     return <Series preview={preview} index={page.chapter ?? 0} />
+  }
+  if (page.opening !== undefined && !overPhoto) {
+    return (
+      <ChapterOpening
+        opening={page.opening}
+        numeral={chapter.numeral}
+        title={chapter.title}
+        glass={preview.look.chapterOpener === 'glassine'}
+      />
+    )
   }
   if (preview.look.chapterOpener === 'glassine' && !overPhoto) {
     return <Glassine numeral={chapter.numeral} title={chapter.title} subtitle={chapter.subtitle} />

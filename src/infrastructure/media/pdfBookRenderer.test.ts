@@ -347,6 +347,27 @@ describe('createPdfBookRenderer', () => {
     expect(pageCount(files.screen)).toBe(pageCount(full.screen))
   })
 
+  it('asks for the words of a chapter opening, which holds no photograph of its own (spec 53, P18)', async () => {
+    // Two sittings an hour apart: two chapters.
+    const photos = album(30).map((photo, i) =>
+      i < 15 ? photo : { ...photo, createdAt: new Date(photo.createdAt.getTime() + 3_600_000) },
+    )
+    const input = await inputOf({ photos, options: { style: 'classique' } })
+    const asked: string[] = []
+
+    await render({
+      ...input,
+      pageTexts: async (page) => {
+        asked.push(page.template)
+        return input.pageTexts(page)
+      },
+    })
+
+    const openings = input.plan.pages.filter((page) => page.template === 'chapter')
+    expect(openings.length).toBeGreaterThan(0)
+    expect(asked.filter((template) => template === 'chapter')).toHaveLength(openings.length)
+  })
+
   it('gives every printer page a TrimBox of 210 mm inside a BleedBox of 216 mm, and no screen page one', async () => {
     const input = await inputOf({ photos: album(14), options: { printVersion: true } })
 

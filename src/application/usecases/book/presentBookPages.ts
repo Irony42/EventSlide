@@ -66,6 +66,13 @@ import {
 } from '../../../domain/book/bookCaptionLayout'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
 import {
+  creditedPairs,
+  openingCredit,
+  openingLayout,
+  openingMetaLines,
+  opensLarge,
+} from '../../../domain/book/bookOpening'
+import {
   creditLineOf,
   layoutUnderGrid,
   writesUnderGrid,
@@ -332,6 +339,11 @@ export const presentBookPages = (
           tiles: laid.tiles.map((tile) => ({ box: tile.box, photo: dayPhotoOf(tile.photoId) })),
           photo: laid.photo === null ? null : dayPhotoOf(laid.photo),
         }
+  // Spec 53, P18: each large opening with the whole page it faces, whose name may then be written at the opening's foot.
+  const credited = creditedPairs(plan.pages, style)
+  const facedPages = new Set(credited.values())
+  const creditedName = (planAt: number): boolean =>
+    facedPages.has(planAt) && captionOf(plan.pages[planAt]!.slots[0]!.photoId) === null
   const pages: BookPreviewPage[] = plan.pages.map((page, planAt) => {
     const dayView =
       day === null || (page.template !== 'contents' && page.template !== 'stats')
@@ -380,14 +392,22 @@ export const presentBookPages = (
         : page.template === 'missionSheet'
           ? missionCells[index]!
           : isHeroTemplate(page.template)
-            ? heroSlotOf(page.template, photos[index]!, hasWords(photos[index]!))
+            ? heroSlotOf(
+                page.template,
+                photos[index]!,
+                !creditedName(planAt) && hasWords(photos[index]!),
+              )
             : slotForStyle(style, page.template, cellOf(index))
     // Spec 53, P12: the whole page's words and whether its photograph is whole, as the PDF lays them out.
     const heroOf = (): BookPreviewPage['hero'] => {
       const photo = photos[0]
       if (!isHeroTemplate(page.template) || photo === undefined) return undefined
-      const { contain, caption, author } = heroLayoutOf(page.template, photo, hasWords(photo))
-      return { contain, caption, author }
+      const { contain, caption, author } = heroLayoutOf(
+        page.template,
+        photo,
+        !creditedName(planAt) && hasWords(photo),
+      )
+      return { contain, caption, author, ...(creditedName(planAt) ? { credited: true } : {}) }
     }
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
     const lead = leadOf(page)
@@ -442,6 +462,23 @@ export const presentBookPages = (
       return { x, y, w, h }
     }
     const hero = heroOf()
+    const openingOf = (): BookPreviewPage['opening'] => {
+      if (page.template !== 'chapter' || chapter === undefined || !opensLarge(style))
+        return undefined
+      const facing = credited.get(planAt)
+      const faced =
+        facing === undefined || !creditedName(facing)
+          ? null
+          : previewPhoto(plan.pages[facing]!.slots[0]!.photoId)
+      return {
+        layout: openingLayout(style),
+        meta: openingMetaLines(
+          chapterSubtitleWith(chapter, timeZone, language, host, facts.programme),
+        ),
+        credit: faced?.author == null ? null : openingCredit(language, faced.author, faced.time),
+      }
+    }
+    const opening = openingOf()
     const under = writesUnderGrid(style.id, page.template)
       ? layoutUnderGrid(
           page.slots.map((_, index) => slotAt(index)),
@@ -454,6 +491,7 @@ export const presentBookPages = (
       : null
     return {
       ...(hero === undefined ? {} : { hero }),
+      ...(opening === undefined ? {} : { opening }),
       id: page.id ?? null,
       template: page.template,
       span: BOOK_TEMPLATES[page.template].span,

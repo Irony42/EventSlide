@@ -2793,8 +2793,22 @@ export interface BookPreviewPageDto {
   }[]
   /** La Gazette's section opening; `null` on every other page. */
   readonly lead: BookPreviewLeadDto | null
+  /** Spec 53, P18, on a large chapter opening: its boxes (percent of the page), the hours a line each and the credit. */
+  readonly opening?: {
+    readonly layout: {
+      readonly numeral: BookPreviewCoverBoxDto | null
+      readonly title: BookPreviewCoverBoxDto
+      readonly metaEnd: number
+      readonly credit: BookPreviewCoverBoxDto
+      readonly italic: 'body' | 'authors'
+    }
+    readonly meta: readonly string[]
+    readonly credit: string | null
+  }
   /** Spec 53, P12, on a `bleedPage` and a `bleedSpread`: shown whole or not, and where its words go. */
   readonly hero?: {
+    /** Spec 53, P18: the first name is at the foot of the opening this page faces. */
+    readonly credited?: boolean
     readonly contain: boolean
     readonly caption: {
       readonly x: number

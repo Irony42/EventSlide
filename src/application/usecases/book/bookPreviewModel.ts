@@ -1,4 +1,5 @@
 import type { GridCell } from '../../../domain/book/bookGridCaption'
+import type { OpeningLayout } from '../../../domain/book/bookOpening'
 import type { BackCoverLayout, FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
 import type { BookFocal } from '../../../domain/book/bookDraft'
 import type { DayRule, DayText } from '../../../domain/book/bookDay'
@@ -130,9 +131,18 @@ export interface BookPreviewPage {
    * name go (percent of the template's width, a double page being one box).
    */
   readonly hero?: {
+    /** Spec 53, P18: the first name is at the foot of the opening this page faces, not on the photograph. */
+    readonly credited?: boolean
     readonly contain: boolean
     readonly caption: PreviewBox
     readonly author: PreviewBox
+  }
+  /** Spec 53, P18, on a large chapter opening: where its parts go and what its foot credits. */
+  readonly opening?: {
+    readonly layout: OpeningLayout
+    /** The chapter's subtitle, a line at a time. */
+    readonly meta: readonly string[]
+    readonly credit: string | null
   }
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   /** The first `messages` page carries the guest book's heading. */
