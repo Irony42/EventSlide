@@ -425,7 +425,7 @@ describe('createPdfBookRenderer', () => {
 
   it('draws a book with a double-page opening in two halves, the printer version in a chapter page and a photograph', async () => {
     const wide = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const input = await inputOf({ photos: wide, options: { style: 'magazine', printVersion: true } })
     expect(input.plan.pages.some((p) => p.template === 'wide')).toBe(true)
@@ -439,7 +439,7 @@ describe('createPdfBookRenderer', () => {
 
   it('draws the double page of Classique in two halves, on screen and for the printer (spec 53, P12)', async () => {
     const photos = Array.from({ length: 30 }, (_, i) => ({
-      ...makePhoto({ minute: i < 15 ? i : 200 + i, width: 3200, height: 2400, guestId: guest(i) }),
+      ...makePhoto({ minute: i < 15 ? i : 200 + i, width: 4000, height: 3000, guestId: guest(i) }),
       autoFocal: { x: 0.25, y: 0.5 },
     }))
     const input = await inputOf({ photos, options: { style: 'classique', printVersion: true } })
@@ -457,7 +457,7 @@ describe('createPdfBookRenderer', () => {
         [1600, 1200],
         [1200, 1600],
         [1200, 1200],
-        [1920, 1080],
+        [3840, 2160],
       ][i % 4] as [number, number]
       return makePhoto({
         minute: i < 20 ? i : 400 + i,
@@ -491,7 +491,7 @@ describe('createPdfBookRenderer', () => {
 
   it('writes a caption on the right half of a double-page photograph and a mission where only that is left to say', async () => {
     const wide = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const captions = Object.fromEntries(wide.map((p) => [p.id, 'Toute la salle']))
     const withCaptions = await inputOf({
@@ -574,7 +574,7 @@ describe('createPdfBookRenderer', () => {
 
   it('embeds a double-page photograph once for its two halves', async () => {
     const photos = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const input = await inputOf({ photos, options: { style: 'magazine' } })
     const wide = input.plan.pages.find((p) => p.template === 'wide')
@@ -627,7 +627,7 @@ describe('createPdfBookRenderer', () => {
 
   it('numbers the printer pages with the plan’s numbers, the second page of a double one included (spec 53, P6)', async () => {
     const photos = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i + Math.floor(i / 10) * 200, width: 1600, height: 900, guestId: guest(i % 5) }),
+      makePhoto({ minute: i + Math.floor(i / 10) * 200, width: 3840, height: 2160, guestId: guest(i % 5) }),
     )
     const input = await inputOf({ photos, options: { style: 'magazine', printVersion: true } })
     const wideAt = input.plan.pages.findIndex((page) => page.template === 'wide')
@@ -845,7 +845,7 @@ describe('createPdfBookRenderer', () => {
     it('reads each photograph once for the screen and the printer files together, one at a time, double page included', async () => {
       const reads = new Map<string, number>()
       const photos = Array.from({ length: 12 }, (_, i) =>
-        makePhoto({ minute: i, width: 1600, height: 900, guestId: guest(i), highlighted: i === 0 }),
+        makePhoto({ minute: i, width: 3840, height: 2160, guestId: guest(i), highlighted: i === 0 }),
       )
       const input = await inputOf({
         photos: [...photos, ...album(10)],
@@ -1140,7 +1140,7 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
 
   it('keeps a double page whole in a layflat book, and splits it in the others', async () => {
     const photos = Array.from({ length: 30 }, (_, i) =>
-      makePhoto({ minute: i < 15 ? i : 200 + i, width: 1920, height: 1080, guestId: guest(i) }),
+      makePhoto({ minute: i < 15 ? i : 200 + i, width: 3840, height: 2160, guestId: guest(i) }),
     )
     const wideOf = async (preset: 'layflat' | 'glued'): Promise<number> => {
       const input = await inputOf({
