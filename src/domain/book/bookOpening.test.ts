@@ -33,6 +33,10 @@ describe('the large chapter opening (spec 53, P18)', () => {
     expect(OPENING.meta.floor).toBeGreaterThanOrEqual(13)
   })
 
+  it('never takes more than three lines, whatever the host’s subtitle holds', () => {
+    expect(openingMetaLines('a · b · c · d · e')).toEqual(['a', 'b', 'c · d · e'])
+  })
+
   it('keeps the numeral and the frame’s margins on Album noir’s tracing paper only', () => {
     expect(openingLayout(classique).numeral).toBeNull()
     expect(openingLayout(classique).italic).toBe('body')

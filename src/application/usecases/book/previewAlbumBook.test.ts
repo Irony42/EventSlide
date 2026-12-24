@@ -21,6 +21,7 @@ import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteReposito
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
 import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
@@ -540,6 +541,21 @@ describe('where things sit on the page', () => {
       (p) => p.photos.length > 0,
     )!
     expect(bare.slots[0]!.caption).toEqual({ room: 0, box: null, credit: 'pen' })
+  })
+
+  it('measures a caption of Album noir with its punctuation held to its word, as it is drawn', async () => {
+    seed({ id: 'p1', caption: 'Santé !' })
+    const measurer = new FakeBookTextMeasurer()
+    const measured = makePreviewAlbumBook({
+      ...world,
+      clock: new FakeClock(atPlus(24 * 3_600_000)),
+      measurer,
+      policy: { enabled: true, maxPhotos: 500, maxMessages: 60 },
+    })
+    await measured({ ...INPUT, style: 'noir' })
+    const texts = measurer.requests.filter((r) => r.role === 'caption').map((r) => r.text)
+    expect(texts).toContain(keepPunctuationWithWord('Santé !'))
+    expect(texts).not.toContain('Santé !')
   })
 
   it('gives each photograph the slot its style gives it, and says whether it is contained', async () => {

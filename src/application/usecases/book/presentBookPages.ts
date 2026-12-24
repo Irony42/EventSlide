@@ -65,6 +65,7 @@ import {
   printsNamesOnly,
 } from '../../../domain/book/bookCaptionLayout'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
 import {
   creditedPairs,
   openingCredit,
@@ -276,8 +277,10 @@ export const presentBookPages = (
   const hasWords = (photo: BookPreviewPhoto): boolean =>
     photo.caption !== null || photo.author !== null
   // Spec 53, P9: a caption of Album noir longer than its box takes the room it needs, as the print gives it.
-  const penRoom = (text: string | null, width: number, place: CaptionPlace): CaptionPlace => {
-    if (text === null || place.credit !== 'pen' || place.box === null) return place
+  const penRoom = (typed: string | null, width: number, place: CaptionPlace): CaptionPlace => {
+    if (typed === null || place.credit !== 'pen' || place.box === null) return place
+    // The lines of the text as it is drawn, as the PDF measures them.
+    const text = keepPunctuationWithWord(typed)
     const pen = width >= 0.5 * PAGE_PT ? GEL_PEN.large : GEL_PEN.small
     const { height } = measurer.measure({
       style: options.style,

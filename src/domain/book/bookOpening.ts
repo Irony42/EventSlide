@@ -60,8 +60,14 @@ export const openingLayout = (style: Pick<BookStyleDef, 'chapterOpener'>): Openi
         italic: 'body',
       }
 
-/** The hours, the place and the count, each on a line of its own (the host's own subtitle is cut at the same « · »). */
-export const openingMetaLines = (subtitle: string): readonly string[] => subtitle.split(' · ')
+/**
+ * The hours, the place and the count, each on a line of its own (the host's own subtitle is cut at the same « · »). Never
+ * more than three lines: what is left stays on the third, so that a subtitle of many dots does not run down the page.
+ */
+export const openingMetaLines = (subtitle: string): readonly string[] => {
+  const parts = subtitle.split(' · ')
+  return parts.length <= 3 ? parts : [...parts.slice(0, 2), parts.slice(2).join(' · ')]
+}
 
 /**
  * The openings and the whole page each of them faces, by their places in `pages`: the whole page's first name and hour are
