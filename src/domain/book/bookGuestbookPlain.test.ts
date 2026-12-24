@@ -201,6 +201,21 @@ describe('the layout of a page of plain guest-book messages', () => {
     expectOnThePage(layout)
   })
 
+  it('grows a signature only while it holds on its line', () => {
+    const name = 'Jean-Baptiste de La Rochefoucauld'
+    const layout = layoutPlainMessages(
+      'classique',
+      [message('Santé !', name), message('Oui')],
+      null,
+      measure,
+    )
+    const [long, short] = layout.items.map((item) => item.author!)
+
+    expect((long!.box.h / 100) * 210).toBeLessThan(((long!.size * 1.2 * 1.5) / 72) * 25.4)
+    expect(long!.size).toBeGreaterThanOrEqual(11)
+    expect(short!.size).toBe(15)
+  })
+
   it('stays nearer the heading than the foot under one', () => {
     const [first] = layoutPlainMessages(
       'classique',

@@ -181,6 +181,29 @@ const wordSizeOf = (
   }
 }
 
+/**
+ * The signature's size. It grows with the words only while it holds on one line: a long name then stays at the size it had,
+ * where the PDF and the preview break it (or not) as before.
+ */
+const signatureOf = (
+  author: string | null,
+  widthPt: number,
+  face: number,
+  floor: number,
+  { measure, scale }: Setting,
+): { size: number; measured: PlainTextHeight | null } => {
+  const at = (points: number): number => sizeAt(points * face, 1, floor)
+  let size = at(Math.min(AUTHOR_PT * scale, Math.max(AUTHOR_PT, GROWN_AUTHOR_PT)))
+  if (author === null) return { size, measured: null }
+  const unGrown = at(AUTHOR_PT * Math.min(1, scale))
+  let measured = measure('authors', author, widthPt, size)
+  while (size > unGrown && measured.height > measured.lineHeight * 1.5) {
+    size = Math.max(unGrown, size - 0.5)
+    measured = measure('authors', author, widthPt, size)
+  }
+  return { size, measured }
+}
+
 const blockOf = (message: PlainMessage, width: number, setting: Setting): Block => {
   const { style, measure, scale, solo, noted } = setting
   const floor = BOOK_STYLE_DEFS[style].minBodySize
@@ -188,16 +211,11 @@ const blockOf = (message: PlainMessage, width: number, setting: Setting): Block 
   const plain = plainSizeOf(Array.from(message.text).length, solo)
   // Growing stops at a size; shrinking has only the floor.
   const asked = sizeAt(Math.min(plain * scale, Math.max(plain, GROWN_PT)) * face, 1, floor)
-  const authorSize = sizeAt(
-    Math.min(AUTHOR_PT * scale, Math.max(AUTHOR_PT, GROWN_AUTHOR_PT)) * face,
-    1,
-    floor,
-  )
   const widthPt = (width / PT_MM) * MEASURE_WIDTH
   const size = wordSizeOf(message.text, widthPt, asked, floor, measure)
   const text = measure('body', message.text, widthPt, size)
-  const author =
-    message.author === null ? null : measure('authors', message.author, widthPt, authorSize)
+  const signature = signatureOf(message.author, widthPt, face, floor, setting)
+  const { size: authorSize, measured: author } = signature
   const textHeight = text.height * PT_MM + SLACK
   const authorHeight = author === null ? 0 : author.height * PT_MM + SLACK
   const gap = author === null ? 0 : solo ? SOLO_AUTHOR_GAP : AUTHOR_GAP

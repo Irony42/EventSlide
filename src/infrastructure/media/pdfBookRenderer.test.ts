@@ -206,9 +206,11 @@ const textsOf = (pdf: Buffer, shownIn: string = pdf.toString('latin1')): string[
       const arrays = /<([0-9a-fA-F]+)>\s*<[0-9a-fA-F]+>\s*\[([^\]]*)\]/g
       for (const row of body.matchAll(arrays)) {
         const from = parseInt(String(row[1]), 16)
-        const targets = [...String(row[2]).matchAll(/<([0-9a-fA-F]+)>/g)]
+        // A ligature's entry holds several code points (<0066 0066>): skipping it would shift every one after it.
+        const targets = [...String(row[2]).matchAll(/<([0-9a-fA-F ]+)>/g)]
         targets.forEach((target, offset) => {
-          map.set(from + offset, String.fromCodePoint(parseInt(String(target[1]), 16)))
+          const points = String(target[1]).split(' ')
+          map.set(from + offset, String.fromCodePoint(...points.map((hex) => parseInt(hex, 16))))
         })
       }
       for (const row of body.replace(arrays, '').matchAll(
