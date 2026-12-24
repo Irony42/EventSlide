@@ -74,9 +74,61 @@ describe('the photograph opposite an opening, in the styles with whole pages (sp
     expect(lead.slots[0]!.photoId).toBe(album[2]!.id)
   })
 
-  it('does not change in a style without whole pages', () => {
-    const album = photos()
-    expect(leadOfChapter(compose(album, 'magazine'), 0).slots[0]!.photoId).toBe(album[2]!.id)
+  // Chapter 0: the most loved fills neither a page nor two; the next best, upright, fills a page.
+  const upright = () =>
+    evening((i) =>
+      i === 2
+        ? { width: 1800, height: 4000, reactions: 9 }
+        : i === 5
+          ? { width: 3000, height: 4000 }
+          : { width: 1800, height: 4000 },
+    )
+
+  it.each(['magazine', 'riso'] as const)(
+    'is the best one that fills the opening, loved or not: %s',
+    (style) => {
+      const album = upright()
+      const lead = leadOfChapter(compose(album, style), 0)
+      expect(lead).toMatchObject({ template: 'full', slots: [{ photoId: album[5]!.id }] })
+    },
+  )
+
+  it.each(['magazine', 'riso'] as const)(
+    'runs across two pages when the best one that fills can: %s',
+    (style) => {
+      const album = evening((i) =>
+        i === 2 ? { width: 1800, height: 4000, reactions: 9 } : { width: 4000, height: 2250 },
+      )
+      const lead = leadOfChapter(compose(album, style), 0)
+      expect(lead.template).toBe('wide')
+    },
+  )
+
+  it.each(['magazine', 'riso'] as const)(
+    'stays the best one when none can fill the opening: %s',
+    (style) => {
+      const album = evening((i) => ({ width: 1800, height: 4000, reactions: i === 2 ? 9 : 0 }))
+      const lead = leadOfChapter(compose(album, style), 0)
+      expect(lead).toMatchObject({ template: 'single', slots: [{ photoId: album[2]!.id }] })
+    },
+  )
+
+  it('keeps La Gazette’s rule when the host asks for its opening in a style that bleeds', () => {
+    const album = upright()
+    const plan = composeBook(inputOf(album), { ...optionsFor('magazine'), opener: 'bandeau' })
+    expect(leadOfChapter(plan, 0).slots[0]!.photoId).toBe(album[2]!.id)
+  })
+
+  it('does not change in a style whose opening is mounted', () => {
+    // A square one fills any page: Souvenir still opens on the most loved, held in its mount.
+    const album = evening((i) =>
+      i === 2
+        ? { width: 1800, height: 4000, reactions: 9 }
+        : i === 5
+          ? { width: 3000, height: 3000, reactions: 4 }
+          : {},
+    )
+    expect(leadOfChapter(compose(album, 'souvenir'), 0).slots[0]!.photoId).toBe(album[2]!.id)
   })
 
   it('takes a filling one again when the lead leaves the book', () => {

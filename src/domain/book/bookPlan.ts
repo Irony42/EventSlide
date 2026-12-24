@@ -677,13 +677,21 @@ export const composeBook = (
   const placedNumbers = new Set(selected.map((photo) => numbers[photo.id]!))
   let lastNumber = 0
 
+  /** Does the opening run to the edges of what faces it (a whole page of P12, or a style that bleeds)? La Gazette's
+   * stands on the opening page itself, and a mounted one keeps its margins. */
+  const filledOpening = style.heroPages || (style.fullBleed && style.chapterOpener !== 'bandeau')
+  const runsWide = takesLead(style, 'wide')
+  /** May this photograph fill the page, or the two pages, that face an opening? */
+  const fillsOpening = (photo: BookPhoto): boolean =>
+    style.heroPages ? takesFullPage(photo) : (style.wide && runsWide(photo)) || takesFull(photo)
+
   /** The photograph a chapter opens on: the most prominent one. La Gazette's front page runs its photograph across, so
    * it takes the most prominent landscape one, but never past a photograph the host highlighted for one they did not
    * (spec 53, P14). */
   const leadOf = (group: readonly BookPhoto[]): BookPhoto => {
     const prominent = [...group].sort(byProminence)
-    // With whole pages facing the openings, the best one that fills such a page leads, when there is one.
-    const filling = style.heroPages ? prominent.find(takesFullPage) : undefined
+    // Where the opening is filled, the best one that fills it leads, when there is one.
+    const filling = filledOpening ? prominent.find(fillsOpening) : undefined
     return (
       filling ??
       (style.chapterOpener === 'bandeau'
@@ -797,21 +805,16 @@ export const composeBook = (
       closeChapter(index, content, rest)
       return
     }
-    const wideFits =
-      style.wide &&
-      orientationOf(lead) === 'landscape' &&
-      withinCropCeiling(cropLoss(lead, BOOK_TEMPLATES.wide.slots[0]!, 2)) &&
-      printsSharpOn(style, 'wide', lead)
+    const wideFits = style.wide && runsWide(lead)
     let leadTemplate: TemplateId
     if (wideFits) {
       leadTemplate = 'wide'
       pages.push({ template: 'wide', slots, chapter: index })
     } else {
       // Spec 53, P12: facing the opening, to the edge; past 34 % of crop it stays whole, as it always was.
-      leadTemplate =
-        style.heroPages && takesFullPage(lead)
-          ? 'bleedPage'
-          : singlePage(lead, 'chapter', takesFull).template
+      // A style that bleeds gives the opening its whole page whether the photograph is loved or not.
+      if (filledOpening && fillsOpening(lead)) leadTemplate = style.heroPages ? 'bleedPage' : 'full'
+      else leadTemplate = singlePage(lead, 'chapter', takesFull).template
       pages.push({ template: 'chapter', slots: [], chapter: index })
       pages.push({ template: leadTemplate, slots, chapter: index })
     }
