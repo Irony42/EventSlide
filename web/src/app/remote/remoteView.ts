@@ -22,7 +22,7 @@ export const FEATURE_SECONDS = [15, 30, 60, 600] as const
 export type FeatureSeconds = (typeof FEATURE_SECONDS)[number]
 export const DEFAULT_FEATURE_SECONDS: FeatureSeconds = 30
 
-/** How many photographs the grid offers. */
+/** How many photographs the grid offers, to take off the screen or to put in front. */
 export const FEATURED_GRID_COUNT = 12
 
 /** What the status banner says: every state that holds, in the order a host most needs it. */

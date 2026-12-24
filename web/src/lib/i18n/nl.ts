@@ -6382,19 +6382,16 @@ export const nl: UiText = {
     pauseHint: 'Het scherm blijft op pauze tot je het hervat. Mededelingen worden toch getoond.',
     resumeHint:
       'Tik op de knop om het scherm weer te laten lopen. Mededelingen worden toch getoond.',
-    featuredTitle: 'Een foto uitlichten',
-    featuredHint:
-      'De laatste foto’s die op het scherm zijn getoond. Een tik opent hem, daarna kies je de duur.',
-    featuredEmpty: 'Er staat nog geen foto op het scherm.',
-    featurePhoto: (author: string) => `De foto van ${author} op het scherm zetten`,
-    sheetTitle: 'Deze foto op het scherm zetten',
-    sheetBy: (author: string) => `Foto van ${author}`,
+    gridHint: 'Tik op een foto om die van het scherm te halen of uit te lichten.',
+    gridHintBeforeReveal:
+      'Deze foto’s worden bewaard voor de onthulling. Tik op een foto die je niet wilt tonen.',
+    openPhoto: (author: string, time: string) => `Foto van ${author}, verstuurd om ${time}`,
     durationLegend: 'Hoe lang',
     duration15: '15 s',
     duration30: '30 s',
     duration60: '1 min',
     durationUntilRemoved: 'tot ik hem weghaal',
-    putOnScreen: 'Op het scherm zetten',
+    putOnScreen: 'Uitlichten',
     cancel: 'Annuleren',
     clearFeatured: 'Niet meer uitlichten',
     /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */

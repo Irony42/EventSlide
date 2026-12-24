@@ -6588,18 +6588,16 @@ export const de: UiText = {
       'Die Wand bleibt angehalten, bis Sie sie fortsetzen. Durchsagen erscheinen trotzdem.',
     resumeHint:
       'Tippen Sie auf die Schaltfläche, damit die Wand weiterläuft. Durchsagen erscheinen trotzdem.',
-    featuredTitle: 'Ein Foto hervorheben',
-    featuredHint: 'Die zuletzt gezeigten Fotos der Wand. Antippen, dann die Dauer wählen.',
-    featuredEmpty: 'Noch ist kein Foto auf der Wand.',
-    featurePhoto: (author: string) => `Foto von ${author} auf die Leinwand bringen`,
-    sheetTitle: 'Dieses Foto auf die Leinwand bringen',
-    sheetBy: (author: string) => `Foto von ${author}`,
+    gridHint: 'Tippen Sie auf ein Foto, um es vom Bildschirm zu nehmen oder hervorzuheben.',
+    gridHintBeforeReveal:
+      'Diese Fotos werden für die Enthüllung aufbewahrt. Tippen Sie auf eines, das Sie nicht zeigen möchten.',
+    openPhoto: (author: string, time: string) => `Foto von ${author}, gesendet um ${time}`,
     durationLegend: 'Wie lange',
     duration15: '15 s',
     duration30: '30 s',
     duration60: '1 min',
     durationUntilRemoved: 'bis ich es entferne',
-    putOnScreen: 'Auf die Leinwand',
+    putOnScreen: 'Hervorheben',
     cancel: 'Abbrechen',
     clearFeatured: 'Nicht mehr hervorheben',
     /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */

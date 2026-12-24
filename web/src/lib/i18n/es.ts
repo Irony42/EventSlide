@@ -6511,18 +6511,16 @@ export const es: UiText = {
     pauseHint: 'El muro sigue en pausa hasta que lo reanudes. Los anuncios se muestran igualmente.',
     resumeHint:
       'Toca el botón para que el muro vuelva a avanzar. Los anuncios se muestran igualmente.',
-    featuredTitle: 'Destacar una foto',
-    featuredHint: 'Las últimas fotos mostradas en el muro. Toca una y elige la duración.',
-    featuredEmpty: 'Todavía no hay fotos en el muro.',
-    featurePhoto: (author: string) => `Poner la foto de ${author} en pantalla`,
-    sheetTitle: 'Poner esta foto en pantalla',
-    sheetBy: (author: string) => `Foto de ${author}`,
+    gridHint: 'Toca una foto para retirarla de la pantalla o destacarla.',
+    gridHintBeforeReveal:
+      'Estas fotos se guardan para la revelación. Toca la que no quieras mostrar.',
+    openPhoto: (author: string, time: string) => `Foto de ${author}, enviada a las ${time}`,
     durationLegend: 'Durante cuánto tiempo',
     duration15: '15 s',
     duration30: '30 s',
     duration60: '1 min',
     durationUntilRemoved: 'hasta que la quite',
-    putOnScreen: 'Poner en pantalla',
+    putOnScreen: 'Destacar',
     cancel: 'Cancelar',
     clearFeatured: 'Quitar de lo destacado',
     /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */

@@ -58,6 +58,8 @@ export const useRemoveFromScreen = (
   slug: string,
   enabled: boolean,
   beforeReveal = false,
+  /** How many photos to read: the screen's remote offers more than the event page (spec 55, 3.4). */
+  limit: number = REMOVER_COUNT,
 ): RemoveFromScreen => {
   const api = useApi()
   const text = useTranslations()
@@ -78,7 +80,7 @@ export const useRemoveFromScreen = (
     try {
       const response = await api.moderationQueue(slug, {
         status: 'published',
-        limit: REMOVER_COUNT,
+        limit,
         by: 'published',
       })
       loaded.current = true
@@ -99,7 +101,7 @@ export const useRemoveFromScreen = (
       if (loaded.current && !refused) return
       setError(asError(cause))
     }
-  }, [api, slug])
+  }, [api, slug, limit])
 
   const reads = useReadScheduler(read, { debounceMs: REMOVER_READ_DEBOUNCE_MS })
 

@@ -172,11 +172,14 @@ test('the phone pauses, features, takes off and cuts for two walls at once', asy
     }
 
     // --- Feature the newest photograph: both walls put it in front.
-    await phone
-      .getByRole('button', { name: /Mettre la photo de .* à l’écran/u })
-      .first()
-      .click()
-    const sheet = phone.getByRole('dialog', { name: copy.sheetTitle })
+    // The grid is the first thing under the pause: in sight with no scroll (spec 55, 3.4).
+    const thumbs = phone.getByRole('button', { name: /^Photo de .*, envoyée à /u })
+    await expect(thumbs.first()).toBeInViewport({ ratio: 1 })
+    await thumbs.first().click()
+    const sheet = phone.getByRole('dialog', { name: /^Photo de /u })
+    await expect(sheet.getByRole('button', { name: fr.removeFromScreen.title })).toBeInViewport({
+      ratio: 1,
+    })
     await expect(sheet.getByRole('radio', { name: copy.duration30 })).toBeChecked()
     await sheet.getByRole('button', { name: copy.putOnScreen }).click()
     for (const wall of walls) await expect(wall.locator(FEATURED)).toBeVisible({ timeout: 10_000 })

@@ -283,3 +283,27 @@ test('the host sees the pending count, and it drops as they work', async ({ app,
 
   await expect(host.getByText(/Rien à valider/i)).toBeVisible()
 })
+
+test('on a laptop the first decisions are in sight, and ticking a photo moves nothing', async ({
+  app,
+  surfaces,
+}) => {
+  // Spec 55, 3.2: 1366x768 is the screen held to it.
+  const { guest, host } = surfaces
+  const event = await app.seedEvent({ slug: 'portable' })
+  await joinAndUpload(guest, app, event.joinCode, { displayName: 'Léa', caption: 'Les confettis' })
+  await host.setViewportSize({ width: 1366, height: 768 })
+  await signInAsHost(host, app)
+  await host.goto(app.url(`/admin/events/${event.slug}/moderation`))
+  const card = host.getByTestId('moderation-card').first()
+
+  await expect(card.getByRole('button', { name: /Publier/u })).toBeInViewport({ ratio: 1 })
+  await expect(card.getByRole('button', { name: /Refuser/u })).toBeInViewport({ ratio: 1 })
+
+  const before = await card.boundingBox()
+  await card.getByRole('checkbox').check()
+  await expect(host.getByRole('button', { name: fr.moderation.bulkPublish(1) })).toBeInViewport({
+    ratio: 1,
+  })
+  expect(await card.boundingBox()).toEqual(before)
+})

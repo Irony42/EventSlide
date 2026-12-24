@@ -216,8 +216,13 @@ test.describe('the announcements console', () => {
     const launch = host.getByRole('button', { name: copy.launchNow })
     await expect(launch).toBeVisible()
     const launchBox = await box(launch, 'the launch button')
-    expect(launchBox.y + launchBox.height).toBeLessThanOrEqual(812)
     expect(launchBox.width).toBeGreaterThan(375 / 2)
+    // In the window is not enough: the phone's tab bar lies over its foot (spec 55, 3.1).
+    const tabBar = await box(
+      host.getByRole('navigation', { name: fr.eventMenu.tabBar }),
+      'the tab bar',
+    )
+    expect(launchBox.y + launchBox.height).toBeLessThanOrEqual(tabBar.y)
 
     // Thumb targets: every control of the form is at least 44 px tall.
     const form = host.locator('form').filter({ has: text })
@@ -247,4 +252,24 @@ test.describe('the announcements console', () => {
       ),
     ).toBeLessThanOrEqual(0)
   })
+})
+
+test('on a phone the timed challenge is launched without going down the page', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  // Spec 55, 3.12: the duration and the button come right under the text, above the ideas.
+  const { slug } = await arrange(app, 'challenge-mobile')
+  await host.setViewportSize({ width: 390, height: 844 })
+  await host.goto(app.url(`/admin/events/${slug}/challenge`))
+
+  const launch = host.getByRole('button', { name: fr.challenge.launch })
+  await expect(launch).toBeInViewport({ ratio: 1 })
+  const launchBox = await box(launch, 'the launch button')
+  const tabBar = await box(
+    host.getByRole('navigation', { name: fr.eventMenu.tabBar }),
+    'the tab bar',
+  )
+  expect(launchBox.y + launchBox.height).toBeLessThanOrEqual(tabBar.y)
 })

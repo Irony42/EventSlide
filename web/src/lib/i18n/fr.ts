@@ -7242,20 +7242,16 @@ export const fr = {
       'Le mur reste en pause jusqu’à ce que vous le repreniez. Les annonces s’affichent quand même.',
     resumeHint:
       'Touchez le bouton pour relancer le défilement. Les annonces s’affichent quand même.',
-    featuredTitle: 'Mettre une photo en avant',
-    featuredHint:
-      'Les dernières photos montrées sur le mur. Un toucher l’ouvre, puis vous choisissez la durée.',
-    featuredEmpty: 'Aucune photo n’est encore sur le mur.',
-    /** `author` is a guest's name, said as written. */
-    featurePhoto: (author: string) => `Mettre la photo de ${author} à l’écran`,
-    sheetTitle: 'Mettre cette photo à l’écran',
-    sheetBy: (author: string) => `Photo de ${author}`,
+    gridHint: 'Touchez une photo pour la retirer de l’écran ou la mettre en avant.',
+    gridHintBeforeReveal:
+      'Ces photos sont gardées pour le dévoilement. Touchez celle que vous ne voulez pas montrer.',
+    openPhoto: (author: string, time: string) => `Photo de ${author}, envoyée à ${time}`,
     durationLegend: 'Pendant combien de temps',
     duration15: '15 s',
     duration30: '30 s',
     duration60: '1 min',
     durationUntilRemoved: 'jusqu’à ce que je la retire',
-    putOnScreen: 'Mettre à l’écran',
+    putOnScreen: 'Mettre en avant',
     cancel: 'Annuler',
     clearFeatured: 'Retirer de l’avant',
     /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */
