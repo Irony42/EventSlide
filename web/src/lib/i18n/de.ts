@@ -5018,6 +5018,8 @@ export const de: UiText = {
       degradedWord:
         'Damit alles mit mindestens 7 pt auf dieses Design passt, wird die Kurznachricht gekürzt.',
       degradedTooLong: 'Dieses Design hat keinen Platz: Kürzen Sie Titel, Ort oder Adresse.',
+      degradedHousehold: (name: string) =>
+        `Der Haushaltsname „${name}“ ist zu lang für dieses Design: Kürzen Sie ihn oder wählen Sie ein anderes Design.`,
       shortHint: 'Die ganze Nachricht steht auf der Einladungsseite.',
       shortReset: 'Zurück zum automatischen Text',
       printA5Help:

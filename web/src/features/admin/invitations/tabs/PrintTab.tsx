@@ -69,14 +69,22 @@ export function PrintTab({
   const { texts } = view
 
   // The card gives up its optional blocks, in order, before any text is cut or shrunk under 7 pt
-  // (spec 46 §4.2.3): what it gave up is said to the host, and shared by every card of the sheet.
+  // (spec 46 §4.2.3): what it gave up is said to the host, and shared by every card printed.
   // Measured on the copy the paper takes, at its real size; on the card's own screen, on the card shown.
   const sheetRef = useRef<HTMLDivElement>(null)
+  // One card per household: the list is part of what is measured (a name, the moments it is invited to).
+  const cardsKey = useMemo(
+    () =>
+      perHousehold && !cardOnly
+        ? JSON.stringify(households.map(({ id, name, moments }) => [id, name, moments]))
+        : '',
+    [perHousehold, cardOnly, households],
+  )
   const degraded = useDegradedInvitation(
     sheetRef,
     view.invitation,
-    `${format}|${design}|${cardOnly}|${photoUrl === null}|${perHousehold}`,
-    { keepProgramme: design === 'carnet' },
+    `${format}|${design}|${cardOnly}|${photoUrl === null}|${perHousehold}|${texts.title}`,
+    { keepProgramme: design === 'carnet', cardsKey },
   )
   const invitation = degraded.invitation
 
@@ -126,7 +134,11 @@ export function PrintTab({
 
   const options = (
     <div className={styles['controls']}>
-      <DegradeNotice dropped={degraded.dropped} stuck={degraded.stuck} />
+      <DegradeNotice
+        dropped={degraded.dropped}
+        stuck={degraded.stuck}
+        longName={degraded.longName}
+      />
       {invitationInkLoadOf(design, view.invitation) === 'high' ? (
         <Notice tone="neutral" role="status" variant="boxed">
           {t.admin.printKitInkHeavy}

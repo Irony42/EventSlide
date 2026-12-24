@@ -61,7 +61,7 @@ export function ShotCard({
   const degraded = useDegradedInvitation(
     nodeRef,
     view.invitation,
-    `${shot}|${view.design}|${photoUrl === null}`,
+    `${shot}|${view.design}|${photoUrl === null}|${view.texts.title}`,
     { keepProgramme: view.design === 'carnet' },
   )
   const { dropped, stuck } = degraded

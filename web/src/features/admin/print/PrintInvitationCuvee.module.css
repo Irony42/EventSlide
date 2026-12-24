@@ -205,6 +205,14 @@ article[data-print-card='cuvee'] {
   margin-block-end: 0.8cqw;
 }
 
+/* A household's name has a box of its own, one line at full size or two at the floor, whatever its length: a box
+   that grew with it would take its lines from the programme under it, on the card of every household. */
+.forHousehold {
+  block-size: 5.28cqw;
+  margin-block-end: 0;
+  line-height: 1.12;
+}
+
 .jokes {
   flex: 1 1 0;
   min-block-size: 0;

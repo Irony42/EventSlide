@@ -4936,6 +4936,8 @@ export const it: UiText = {
         'Perché tutto stia a 7 pt almeno in questo disegno, il messaggio viene accorciato.',
       degradedTooLong:
         'Questo disegno non ha spazio: accorciate il titolo, il luogo o l’indirizzo.',
+      degradedHousehold: (name: string) =>
+        `Il nome del nucleo «${name}» è troppo lungo per questo disegno: accorciatelo o scegliete un altro disegno.`,
       shortHint: 'Il messaggio completo è nella pagina dell’invito.',
       shortReset: 'Torna al testo automatico',
       printA5Help: 'Per l’A5, stampa da Chrome, Edge o Firefox: Safari non sa ruotare il foglio.',
