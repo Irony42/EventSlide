@@ -6333,6 +6333,10 @@ export const de: UiText = {
     coverTitles: 'Titel und Untertitel ändern',
     settingsHint:
       'Stil, Fotos, Vornamen, Gästebuch, Druckversion. Nichts ändert sich, bevor Sie bestätigen.',
+    settingsUnapplied: 'Einstellungen noch nicht angewendet.',
+    settingsUnappliedSee: 'Ansehen',
+    settingsUnappliedValidate:
+      'Die gewählten Einstellungen sind nicht angewendet: Das Buch wird ohne sie erstellt.',
     settingsApply: 'Einstellungen anwenden',
     settingsPending: 'Wir berechnen, was sich ändert …',
     settingsConfirmTitle: 'Diese Einstellungen anwenden?',

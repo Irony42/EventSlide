@@ -24,9 +24,9 @@
   overflow: hidden;
 }
 
-/* Toasts stand above the tabs and the main button. */
+/* Toasts stand above the pages' arrows, the tabs and the main button. */
 :global(body):has(.screen) {
-  --toast-lift: 7rem;
+  --toast-lift: 11rem;
 }
 
 .head {
@@ -295,6 +295,11 @@
   display: none;
 }
 
+/* The sheet is modal: arrows and a list of pages that answer nothing are not shown. */
+.sheeted .book [aria-roledescription='carousel'] ~ div {
+  display: none;
+}
+
 .sheeted .book [aria-roledescription='carousel'] {
   min-block-size: 0;
 }
@@ -315,16 +320,6 @@
 /* A short screen (a phone on its side, text enlarged): the sheet keeps its room for what it holds. */
 @media (max-height: 30rem) {
   .content .dock {
-    display: none;
-  }
-}
-
-/* A short screen with the keyboard up: the page keeps the room of its own arrows. */
-@media (max-height: 40rem) {
-  .screen:has(.sheet textarea:focus, .sheet input[type='text']:focus)
-    .book
-    [aria-roledescription='carousel']
-    ~ div {
     display: none;
   }
 }
@@ -394,10 +389,39 @@
   }
 }
 
-/* « Appliquer » stays in reach at the foot of a sheet of settings. */
-.scroll [data-settings-actions] {
-  position: sticky;
-  inset-block-end: calc(-1 * var(--space-4));
-  padding-block: var(--space-2);
-  background: var(--surface-overlay);
+/* A label too long for the sheet wraps, it is never cut. */
+.scroll button {
+  block-size: auto;
+  min-block-size: var(--touch-min);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* « Appliquer » stays in reach at the foot of a sheet of settings, where there is room to hold it there. */
+@media (min-width: 18rem) and (min-height: 22rem) {
+  .scroll [data-settings-actions] {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--space-4));
+    padding-block: var(--space-2);
+    background: var(--surface-overlay);
+  }
+}
+
+/*
+ * Text enlarged by the browser (a phone is then under 18 rem wide): the sheet takes nearly the whole screen, and
+ * what only repeats itself (the head behind it, the tabs under it) makes way.
+ */
+@media (max-width: 18rem) {
+  .sheet {
+    max-block-size: calc(var(--book-vv, 100dvh) * 0.88);
+  }
+
+  .sheeted > .head,
+  .content .dock {
+    display: none;
+  }
+
+  .scroll {
+    padding-inline: var(--space-2);
+  }
 }

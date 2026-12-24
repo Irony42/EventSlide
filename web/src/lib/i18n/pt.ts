@@ -6031,6 +6031,10 @@ export const pt: UiText = {
     coverTitles: 'Alterar o título e o subtítulo',
     settingsHint:
       'Estilo, fotografias, nomes, livro de honra, versão para gráfica. Nada muda até confirmar.',
+    settingsUnapplied: 'Definições ainda não aplicadas.',
+    settingsUnappliedSee: 'Ver',
+    settingsUnappliedValidate:
+      'As definições escolhidas não estão aplicadas: o livro será feito sem elas.',
     settingsApply: 'Aplicar as definições',
     settingsPending: 'A calcular o que muda…',
     settingsConfirmTitle: 'Aplicar estas definições?',

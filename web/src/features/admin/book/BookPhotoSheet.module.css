@@ -7,6 +7,7 @@
 
 .who {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
 }
@@ -18,14 +19,16 @@
 
 .thumb {
   flex: none;
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
+  inline-size: min(4.5rem, 24vw);
+  aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
 }
 
+/* Text enlarged: the name goes under the picture rather than down to a column of letters. */
 .name {
+  flex: 1 1 8rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -167,4 +170,12 @@
   white-space: normal;
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+
+/* Text enlarged: the close button stays beside the picture, the name takes the row under them. */
+@media (max-width: 18rem) {
+  .name {
+    order: 1;
+    flex-basis: 100%;
+  }
 }

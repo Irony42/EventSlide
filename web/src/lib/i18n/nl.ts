@@ -6135,6 +6135,10 @@ export const nl: UiText = {
     coverTitles: 'Titel en ondertitel wijzigen',
     settingsHint:
       'Stijl, foto’s, voornamen, gastenboek, drukversie. Er verandert niets voordat u bevestigt.',
+    settingsUnapplied: 'Instellingen nog niet toegepast.',
+    settingsUnappliedSee: 'Bekijken',
+    settingsUnappliedValidate:
+      'De gekozen instellingen zijn niet toegepast: het boek wordt zonder gemaakt.',
     settingsApply: 'Instellingen toepassen',
     settingsPending: 'We berekenen wat er verandert…',
     settingsConfirmTitle: 'Deze instellingen toepassen?',

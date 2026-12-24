@@ -6149,6 +6149,10 @@ export const en: UiText = {
     coverTitles: 'Edit the title and subtitle',
     settingsHint:
       'Style, photos, first names, guest book, printer version. Nothing changes until you confirm.',
+    settingsUnapplied: 'Settings not applied yet.',
+    settingsUnappliedSee: 'See them',
+    settingsUnappliedValidate:
+      'The settings you chose are not applied: the book will be made without them.',
     settingsApply: 'Apply the settings',
     settingsPending: 'Working out what changes…',
     settingsConfirmTitle: 'Apply these settings?',

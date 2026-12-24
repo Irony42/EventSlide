@@ -6225,6 +6225,10 @@ export const it: UiText = {
     coverTitles: 'Modifica titolo e sottotitolo',
     settingsHint:
       'Stile, foto, nomi, libro degli ospiti, versione per la stampa. Nulla cambia finché non confermi.',
+    settingsUnapplied: 'Impostazioni non ancora applicate.',
+    settingsUnappliedSee: 'Vedile',
+    settingsUnappliedValidate:
+      'Le impostazioni scelte non sono applicate: il libro sarà creato senza.',
     settingsApply: 'Applica le impostazioni',
     settingsPending: 'Calcolo di ciò che cambia…',
     settingsConfirmTitle: 'Applicare queste impostazioni?',

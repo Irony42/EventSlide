@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
 import type { Api } from '../../../lib/api/client'
@@ -20,6 +20,12 @@ import { BookPage } from './BookPage'
 import { BOOK_PHONE_QUERY } from './useBookPhone'
 
 installDialogStub()
+
+// A hold let go takes its history entry off a moment later: not during the next test.
+afterEach(async () => {
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+})
 
 const SLUG = 'camille-et-sacha'
 const e = fr.bookEditor
@@ -200,5 +206,61 @@ describe('the book on a phone (spec 53, P17)', () => {
     const sheet = await screen.findByRole('dialog', { name: e.photoOf('Léa') })
     await user.click(within(sheet).getByRole('button', { name: e.remove }))
     expect(await within(sheet).findByRole('alert')).toBeVisible()
+  })
+
+  const back = () =>
+    act(async () => {
+      window.history.back()
+      await new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))
+    })
+
+  const touchPhoto = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /Léa/ }))
+    return screen.findByRole('dialog', { name: e.photoOf('Léa') })
+  }
+
+  it('puts away the crop dialog on the back gesture, and leaves the photograph’s sheet', async () => {
+    const { user } = render(true)
+    await tabs()
+    await user.click(within(await touchPhoto(user)).getByRole('button', { name: e.crop }))
+    await screen.findByRole('dialog', { name: e.cropTitle })
+
+    await back()
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: e.cropTitle })).toBeNull())
+    expect(screen.getByRole('dialog', { name: e.photoOf('Léa') })).toBeVisible()
+  })
+
+  it('cancels the swap on the back gesture, and stays in the book', async () => {
+    const { user } = render(true)
+    await tabs()
+    await user.click(within(await touchPhoto(user)).getByRole('button', { name: e.move }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText(e.moveHint, { exact: false })).toBeVisible()
+    const before = window.location.pathname
+
+    await back()
+
+    expect(await screen.findByRole('dialog', { name: e.photoOf('Léa') })).toBeVisible()
+    expect(screen.queryByText(e.moveHint, { exact: false })).toBeNull()
+    expect(window.location.pathname).toBe(before)
+  })
+
+  it('says that chosen settings are not applied, under the tabs and when the book is validated', async () => {
+    const { user } = render(true)
+    await tabs()
+    expect(screen.queryByText(e.settingsUnapplied)).toBeNull()
+    const sheet = await openTab(user, fr.admin.bookStyleLegend)
+    await user.click(within(sheet).getByRole('radio', { name: fr.admin.bookStyleNames.magazine }))
+    await user.keyboard('{Escape}')
+
+    expect(await screen.findByText(e.settingsUnapplied)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: e.validate }))
+    const dialog = await screen.findByRole('dialog', { name: e.validateTitle })
+    expect(within(dialog).getByText(e.settingsUnappliedValidate)).toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: e.keepReading }))
+
+    await user.click(screen.getByRole('button', { name: e.settingsUnappliedSee }))
+    expect(await screen.findByRole('dialog', { name: fr.admin.bookStyleLegend })).toBeVisible()
   })
 })

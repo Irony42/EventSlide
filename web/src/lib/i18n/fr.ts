@@ -6982,6 +6982,10 @@ export const fr = {
     coverTitles: 'Modifier le titre et le sous-titre',
     settingsHint:
       'Style, photos, prénoms, livre d’or, version imprimeur. Rien n’est changé avant que vous confirmiez.',
+    settingsUnapplied: 'Réglages pas encore appliqués.',
+    settingsUnappliedSee: 'Les voir',
+    settingsUnappliedValidate:
+      'Les réglages choisis ne sont pas appliqués\u00a0: le livre sera fait sans eux.',
     settingsApply: 'Appliquer les réglages',
     settingsPending: 'Calcul de ce qui change…',
     settingsConfirmTitle: 'Appliquer ces réglages\u00a0?',

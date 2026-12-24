@@ -22,7 +22,7 @@ import { useValidateBookDraft } from '../hooks/useAlbumBook'
 import { BookBigView } from './BookBigView'
 import { BookCropDialog } from './BookCropDialog'
 import { BookDraftPdf } from './BookDraftPdf'
-import { BookDraftSettings } from './BookDraftSettings'
+import { BookDraftSettings, choicesOfDraft } from './BookDraftSettings'
 import { BookFiles } from './BookFiles'
 import { BookFullscreen } from './BookFullscreen'
 import { EnterIcon } from './BookFsIcons'
@@ -113,9 +113,11 @@ export function BookEditor({
   const d = useBookDraft(slug)
   const phone = useBookPhone()
   // The settings chosen and not applied yet: a sheet that closes must not lose them.
-  const [held, setHeld] = useState<{ readonly of: string; readonly choices: BookChoices } | null>(
-    null,
-  )
+  const [held, setHeld] = useState<{
+    readonly of: string
+    readonly choices: BookChoices
+    readonly tab: BookSettingGroupId | undefined
+  } | null>(null)
   const request = useValidateBookDraft()
 
   // The column holds the settings groups; the proof takes their place when asked, a photograph's sheet over either.
@@ -331,6 +333,7 @@ export function BookEditor({
     setSelectedPage(pageId)
     setMode(null)
     setTrayOpen(false)
+    setCropping(false)
   }, [])
 
   const swap = useCallback(
@@ -824,7 +827,7 @@ export function BookEditor({
       key={optionsKey}
       only={only}
       held={held?.of === optionsKey ? held.choices : null}
-      onHold={(choices) => setHeld({ of: optionsKey, choices })}
+      onHold={(choices) => setHeld({ of: optionsKey, choices, tab: only })}
       draft={draft}
       preview={preview}
       limits={limits}
@@ -851,6 +854,11 @@ export function BookEditor({
       }
     />
   )
+  // Chosen on the phone and left in a sheet that was closed: the book would be made without them.
+  const unapplied =
+    held !== null &&
+    held.of === optionsKey &&
+    JSON.stringify(held.choices) !== JSON.stringify(choicesOfDraft(draft.options, limits))
   const overlays = (
     <>
       {fsActive && preview !== null ? (
@@ -914,6 +922,7 @@ export function BookEditor({
         open={validating}
         draft={draft}
         preview={preview}
+        unapplied={phone && unapplied}
         requestsLeft={book.requestsLeftToday}
         busy={request.busy}
         onConfirm={() => void validate()}
@@ -986,7 +995,12 @@ export function BookEditor({
     }
     const closeSheet = (): void => {
       setFailed(null)
-      if (trayOpen) closeTray()
+      // What lies on top goes first: a dialog over the sheet, then the swap under way, then the sheet.
+      if (cropping) setCropping(false)
+      else if (validating) setValidating(false)
+      else if (reverting) setReverting(false)
+      else if (trayOpen) closeTray()
+      else if (mode !== null) setMode(null)
       else if (selected !== null) select(null)
       else if (panel === 'proof') setPanel('settings')
       else setGroup(null)
@@ -1101,6 +1115,7 @@ export function BookEditor({
           }}
           sheet={sheet}
           onCloseSheet={closeSheet}
+          holdBack={mode === 'move' || cropping || validating || reverting}
           primary={
             locked ? (
               <Button variant="primary" onClick={() => setReopened(draft.revision)}>
@@ -1109,6 +1124,18 @@ export function BookEditor({
             ) : (
               <>
                 {redCount > 0 ? <p id="book-validate-why">{e.validateBlocked(redCount)}</p> : null}
+                {unapplied && sheet === null ? (
+                  <p>
+                    {e.settingsUnapplied}{' '}
+                    <button
+                      type="button"
+                      className={styles['link']}
+                      onClick={() => openTab(held?.tab ?? 'style')}
+                    >
+                      {e.settingsUnappliedSee}
+                    </button>
+                  </p>
+                ) : null}
                 <Button
                   variant="primary"
                   onClick={() => setValidating(true)}

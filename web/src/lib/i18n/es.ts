@@ -6260,6 +6260,10 @@ export const es: UiText = {
     coverTitles: 'Cambiar el título y el subtítulo',
     settingsHint:
       'Estilo, fotos, nombres, libro de visitas, versión para imprenta. Nada cambia hasta que confirmes.',
+    settingsUnapplied: 'Ajustes sin aplicar.',
+    settingsUnappliedSee: 'Verlos',
+    settingsUnappliedValidate:
+      'Los ajustes elegidos no están aplicados: el libro se hará sin ellos.',
     settingsApply: 'Aplicar los ajustes',
     settingsPending: 'Calculando qué cambia…',
     settingsConfirmTitle: '¿Aplicar estos ajustes?',

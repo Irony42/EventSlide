@@ -39,6 +39,8 @@ export interface BookPhoneScreenProps {
   readonly onTab: (id: string) => void
   readonly sheet: BookPhoneSheet | null
   readonly onCloseSheet: () => void
+  /** Something with no sheet of its own that the back gesture puts away too (it calls `onCloseSheet`). */
+  readonly holdBack?: boolean
   /** The main gesture, under the tabs. */
   readonly primary: ReactNode
   /** Put out of sight while the full-screen editor covers it. */
@@ -61,7 +63,7 @@ export function BookPhoneScreen(props: BookPhoneScreenProps) {
   const screen = useRef<HTMLDivElement>(null)
   const open = sheet !== null && props.hidden !== true
   useKeyboardInset(open)
-  useBackHold(open, onCloseSheet)
+  useBackHold(open || (props.holdBack === true && props.hidden !== true), onCloseSheet)
 
   // What the screen covers (the site's header and footer) leaves the keyboard and the screen reader with it.
   useEffect(() => {
@@ -121,8 +123,19 @@ export function BookPhoneScreen(props: BookPhoneScreenProps) {
   // Another content in an open sheet: the focus stays in it, not on the control that went with the last one.
   const content = useRef<HTMLDivElement | null>(null)
   const shown = open ? sheet.id : null
+  const last = useRef<string | null>(null)
   useEffect(() => {
-    if (shown === null) return
+    const before = last.current
+    last.current = shown
+    if (shown === null) {
+      // The dialog gave the focus back to what opened it: after a change of tab that is another tab.
+      const tab = Array.from(
+        screen.current?.querySelectorAll<HTMLElement>('button[data-tab]') ?? [],
+      ).find((button) => button.dataset['tab'] === before)
+      const at = document.activeElement
+      if (at === document.body || at?.hasAttribute('data-tab') === true) tab?.focus()
+      return
+    }
     // The style in use is shown, wherever it stands in the row (once the dialog is laid out).
     content.current
       ?.querySelector('[data-style-cards] input:checked')
@@ -147,6 +160,7 @@ export function BookPhoneScreen(props: BookPhoneScreenProps) {
               key={tab.id}
               type="button"
               className={styles['tab']}
+              data-tab={tab.id}
               aria-haspopup="dialog"
               aria-expanded={sheet?.id === tab.id}
               // A second touch on the open tab puts the sheet down.

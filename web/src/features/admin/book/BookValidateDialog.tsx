@@ -14,6 +14,8 @@ export interface BookValidateDialogProps {
   readonly draft: BookDraftDto
   readonly preview: BookPreviewDto | null
   /** Books the host may still ask for in the rolling day. */
+  /** Settings chosen and not applied: the book is made without them, and the dialog says so. */
+  readonly unapplied?: boolean
   readonly requestsLeft: number
   readonly busy: boolean
   readonly onConfirm: () => void
@@ -86,6 +88,12 @@ export function BookValidateDialog(props: BookValidateDialogProps) {
           )}
         </dd>
       </dl>
+
+      {props.unapplied === true ? (
+        <Notice tone="warning" variant="boxed">
+          {e.settingsUnappliedValidate}
+        </Notice>
+      ) : null}
 
       {first === undefined ? null : (
         <Notice tone="warning" variant="boxed">
