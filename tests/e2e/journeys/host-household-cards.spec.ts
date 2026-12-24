@@ -173,6 +173,45 @@ const cutOnPaper = async (page: Page): Promise<readonly (readonly string[])[]> =
     )
 }
 
+test('on Cuvée, a household whose name takes two lines does not cost every card its programme', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const { event } = await invitedHost(host, app, 'cartes-foyers-nom-long')
+  const headers = await csrfHeaders(host.request, app)
+  const moments = ['Cérémonie', 'Vin d’honneur', 'Dîner', 'Bal'].map((label, i) => ({
+    label,
+    time: `${15 + 2 * i}:00`,
+  }))
+  const form = await host.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
+    headers,
+    data: { enabled: true, form: { moments, diet: false } },
+  })
+  expect(form.status()).toBe(200)
+  const name = 'Christophe et Emmanuelle Lemoine-Roy'
+  const created = await host.request.post(app.url(`/api/events/${event.slug}/households`), {
+    headers,
+    data: { name, places: 2, moments: null },
+  })
+  expect(created.status()).toBe(201)
+
+  const share = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+  await host.goto(share)
+  await host.evaluate(
+    ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+    [event.slug, JSON.stringify({ design: 'cuvee', programme: true })] as const,
+  )
+  await host.goto(share)
+  await host.getByLabel(text.printPerHousehold).check()
+  await host.emulateMedia({ media: 'print' })
+
+  expect(await cutOnPaper(host)).toEqual([[]])
+  const card = host.locator('[data-print="sheet"] [data-print-card]').first()
+  await expect(card.locator('[data-household-name]')).toContainText('Christophe et Emmanuelle')
+  for (const { label } of moments) await expect(card).toContainText(label)
+})
+
 test('a household of the second sheet has no text cut on paper: the host is told what every card gave up, or whose name is too long', async ({
   app,
   surfaces,
