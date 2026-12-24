@@ -2403,8 +2403,6 @@ export const fr = {
       'Pour voir le mur avant l’ouverture, lancez «\u00a0Tester mon évènement\u00a0»',
     /** After the toast of a new code: the printed QR is now out of date (HOT-2). */
     codeRotatedAction: 'Imprimer de nouvelles cartes',
-    /** The album's tile in the "Maintenant" card once the evening is over (HOT-5, APR-6). */
-    afterShare: 'Partager l’album',
     /* The event page's "Maintenant" card, one heading per status (the page D layout). */
     nowDraftEyebrow: 'Avant la soirée',
     nowDraftTitle: 'Tout est prêt ?',
@@ -2430,7 +2428,6 @@ export const fr = {
     moderationNothingWaiting: 'Rien n’attend votre accord',
     wallTileHint: 'Dans un nouvel onglet, pour le vidéoprojecteur',
     downloadHint: 'L’album complet, en un fichier ZIP',
-    shareHint: 'Un lien pour ceux qui n’étaient pas là',
     accessTitle: 'Pour rejoindre la soirée',
     qrDraftNotice:
       'Ce lien et ce QR code ne fonctionneront qu’une fois la soirée ouverte aux invités.',
@@ -2625,6 +2622,9 @@ export const fr = {
     shareLinkCreate: 'Créer le lien',
     shareLinkReplace: 'Remplacer par un nouveau lien',
     shareLinkReplaceHint: 'Le lien actuel cessera immédiatement de fonctionner.',
+    shareLinkStillWorks:
+      'Le lien déjà envoyé fonctionne toujours. Par sécurité, il ne peut pas être réaffiché.',
+    shareLinkNewFold: 'Créer un nouveau lien (l’ancien sera coupé)',
     /** Only its digest is stored, so this is the one moment the address exists. */
     shareLinkCreated: 'Voici le lien. Copiez-le maintenant : il ne sera plus affiché.',
     // Spec 08: the best-of panel on the event page.
@@ -2637,8 +2637,16 @@ export const fr = {
       }),
     bestOfNone: 'Aucun favori pour l’instant. Étoilez vos photos préférées dans la modération.',
     bestOfPreselect: 'Pré-sélectionner les plus aimées',
-    bestOfPreselected: (limit: number) =>
-      `Les ${t.number(limit)} photos les plus aimées sont maintenant en favori. Vous pouvez en retirer ou en ajouter.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} photo ajoutée aux favoris, parmi les plus aimées. Vous pouvez en retirer ou en ajouter.`,
+        other: `${t.number(added)} photos ajoutées aux favoris, parmi les plus aimées. Vous pouvez en retirer ou en ajouter.`,
+      }),
+    bestOfPhoto: (n: number) => `Photo favorite ${n}`,
+    bestOfRemove: (name: string) => `Retirer des favoris\u00a0: ${name}`,
+    bestOfRemoved: 'Retirée des favoris.',
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} favoris affichés sur ${t.number(total)}\u00a0; le ZIP les contient tous.`,
     bestOfPreselectNothing:
       'Aucune photo à ajouter : les plus aimées sont déjà en favori, ou personne n’a encore réagi.',
     bestOfDownload: 'Télécharger les favoris (ZIP)',
@@ -5502,7 +5510,7 @@ export const fr = {
   },
   /** The deletion of the album and its verified archive, on the host's event page (spec 22). The date is the server's, never the machine's; no sentence here says why a date has passed. */
   exportPurge: {
-    title: 'Suppression de l’album',
+    advanced: 'Vérification avancée',
     deletesOn: (date: string, days: number) =>
       `Cet album sera supprimé le ${date} (${t.count(days, { one: 'dans 1 jour', other: `dans ${t.number(days)} jours` })}).`,
     deletesToday: (date: string) => `Cet album sera supprimé aujourd’hui, le ${date}.`,

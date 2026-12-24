@@ -3354,8 +3354,10 @@ client.
   moderation decision). A photo that leaves `published` loses its star.
 - `POST /api/events/:slug/highlights/preselect` with `{ "limit": 1..120 }`: stars the most
   reacted-to published photos, never removes a star, answers `{ "added": n }`.
-- `GET /api/events/:slug/highlights`: `{ "count": n, "reel": ReelDto | null }`, the same predicate
-  as the ZIP. Readable on an archived event.
+- `GET /api/events/:slug/highlights`: `{ "count": n, "photos": [{ "id", "thumbUrl", "caption" }],
+"reel": ReelDto | null }`, the same predicate as the ZIP. `photos` is the first 24 favourites in the
+  ZIP's order (oldest first); `count` counts them all. No author and no file name travels. Readable on
+  an archived event.
 - `POST /api/events/:slug/highlights/reel`: no body; asks for the montage of the favourites as they
   are now. `202` with `ReelDto`. `409 reel.alreadyRunning`, `409 reel.notEnoughPhotos` (details
   `count`, `min`), `409 reel.tooManyPhotos` (`count`, `max`), `403 reel.notAllowed`, `429
@@ -4173,7 +4175,7 @@ used to say `owner` for every host route; a client that read it now gets `cohost
 | `PUT`    | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Star a published photo (best-of); idempotent    |
 | `DELETE` | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Take the star off; idempotent                   |
 | `POST`   | `/api/events/:slug/highlights/preselect`      | moderator | 200 | Star the `limit` most liked; `{ added }`        |
-| `GET`    | `/api/events/:slug/highlights`                | moderator | 200 | `{ count, reel }`: favourites and the montage   |
+| `GET`    | `/api/events/:slug/highlights`                | moderator | 200 | `{ count, photos, reel }`: the favourites       |
 | `POST`   | `/api/events/:slug/highlights/reel`           | moderator | 202 | Ask for the highlight video; `ReelDto`          |
 | `GET`    | `/api/events/:slug/highlights/reel.mp4`       | moderator | 200 | The highlight video (Range)                     |
 | `GET`    | `/api/events/:slug/best-of.zip`               | moderator | 200 | The favourites as a ZIP                         |

@@ -8,7 +8,7 @@ import { usePollWhile } from './usePollWhile'
 import { useRevalidateWhenVisible } from './useRevalidateWhenVisible'
 
 /**
- * The best-of panel's state (spec 08): how many favourites there are, and the pre-selection.
+ * The best-of panel's state (spec 08): the favourites and how many there are, and the pre-selection.
  *
  * View-state only, no rule. The count is the server's, and the same predicate decides the
  * ZIP, so "12 favourites" never opens an empty archive. It is read again when the tab regains
@@ -65,5 +65,13 @@ export const usePreselectHighlights = (): ActionState<
   const api = useApi()
   return useAction(
     useCallback((slug: string, limit: number) => api.preselectHighlights(slug, limit), [api]),
+  )
+}
+
+/** Takes a favourite's star off from the best-of page: the same route the moderation console uses. */
+export const useRemoveHighlight = (): ActionState<[string, string], void> => {
+  const api = useApi()
+  return useAction(
+    useCallback((slug: string, photoId: string) => api.unhighlightPhoto(slug, photoId), [api]),
   )
 }

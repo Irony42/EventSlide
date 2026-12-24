@@ -1299,7 +1299,23 @@ describe('the host favourites routes (spec 08)', () => {
     expect((await agent.get('/api/events/mariage/highlights')).body).toEqual({
       count: 0,
       reel: null,
+      photos: [],
     })
+  })
+
+  it('lists the favourites with their thumbnail, and nothing a file or an author could be read from', async () => {
+    await star(P.published)
+    const agent = await signedIn(subject, 'moderator')
+
+    const response = await agent.get('/api/events/mariage/highlights')
+
+    expect(response.body.photos).toEqual([
+      {
+        id: P.published,
+        thumbUrl: `/api/events/mariage/photos/${P.published}/thumb`,
+        caption: null,
+      },
+    ])
   })
 
   it('shows the star on the queue rows too', async () => {
@@ -1411,10 +1427,9 @@ describe('the host favourites routes (spec 08)', () => {
     const agent = await signedIn(subject, 'moderator')
 
     expect((await agent.put(starUrl(P.publishedTwo))).status).toBe(409)
-    expect((await agent.get('/api/events/mariage/highlights')).body).toEqual({
-      count: 1,
-      reel: null,
-    })
+    const read = await agent.get('/api/events/mariage/highlights')
+    expect(read.body).toMatchObject({ count: 1, reel: null })
+    expect(read.body.photos).toHaveLength(1)
     expect((await agent.get('/api/events/mariage/best-of.zip')).status).toBe(200)
   })
 
@@ -1501,9 +1516,11 @@ describe('the highlight reel routes (spec 08)', () => {
     const read = await agent.get('/api/events/mariage/highlights')
     expect(read.body).toEqual({
       count: 3,
+      photos: expect.any(Array),
       reel: { status: 'queued', photoCount: 3, updatedAt: expect.any(String) },
     })
-    expect(JSON.stringify(read.body)).not.toContain(P.published)
+    // The montage names no photograph; the favourites beside it do, to be unstarred.
+    expect(JSON.stringify(read.body.reel)).not.toContain(P.published)
     expect(JSON.stringify(read.body)).not.toMatch(/[0-9a-f]{64}/)
   })
 

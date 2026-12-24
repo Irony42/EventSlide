@@ -70,6 +70,7 @@ import type {
   ClientUsageDto,
   ClipJobDto,
   CurrentUserDto,
+  FavouritePhotoDto,
   ReelDto,
   EventDateNoticeDto,
   EventDto,
@@ -257,6 +258,13 @@ export interface PresenterContext {
  * The montage as the host's panel reads it (spec 08). Optional fields are left out rather than
  * sent as `null`, and nothing here can carry an id: the view has none.
  */
+/** A favourite as the best-of page draws it: its thumbnail and its words, no author, no file. */
+export const toFavouritePhotoDto = (photo: Photo, slug: string): FavouritePhotoDto => ({
+  id: photo.id,
+  thumbUrl: mediaUrl(slug, photo.id, THUMB_VARIANT[photo.kind]),
+  caption: photo.caption?.value ?? null,
+})
+
 export const toReelDto = (view: ReelView): ReelDto => ({
   status: view.status,
   photoCount: view.photoCount,

@@ -20,21 +20,14 @@ describe('the "Maintenant" card', () => {
     }
   })
 
-  it('leads with the memories once the evening is over: album, best-of, photo book, then the share', () => {
-    // Revue UX 07/12, H9: the photo book was only in the menu, under « Après la soirée ».
-    expect(nowTiles(facts({ status: 'closed' }))).toEqual(['download', 'bestOf', 'book', 'share'])
+  it('holds the best-of and the photo book once the evening is over, the album being on the card above', () => {
+    // Spec 55, 4.1: one "Télécharger l'album" a screen, so the download and the share left these tiles.
+    expect(nowTiles(facts({ status: 'closed' }))).toEqual(['bestOf', 'book'])
+    expect(nowTiles(facts({ status: 'closed', role: 'moderator' }))).toEqual(['bestOf', 'book'])
   })
 
-  it('holds no share for a moderator after the evening: sharing is the owner’s', () => {
-    expect(nowTiles(facts({ status: 'closed', role: 'moderator' }))).toEqual([
-      'download',
-      'bestOf',
-      'book',
-    ])
-  })
-
-  it('holds the download of an archived event, the one thing left to do with it', () => {
-    expect(nowTiles(facts({ status: 'archived' }))).toEqual(['download'])
+  it('holds no tile for an archived event, whose album is on the card above', () => {
+    expect(nowTiles(facts({ status: 'archived' }))).toEqual([])
   })
 
   it('holds no tile before the evening, where it is a list of things to get ready', () => {
