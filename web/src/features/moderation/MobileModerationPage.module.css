@@ -116,9 +116,11 @@
 }
 
 /* The tabs (or the status, without a guestbook) and the link to the screen's remote, on one line: the
-   link's words wrap before the line does (spec 55, 3.3). */
+   link's words wrap first, and the link takes a line of its own only when its longest word does not fit
+   beside the tabs (spec 55, 3.3). */
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -141,7 +143,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: end;
-  min-inline-size: 0;
+  /* Sized from its longest word, never less: narrower, it would be drawn over the tabs. */
+  flex: 1 1 0;
+  min-inline-size: min-content;
   min-block-size: calc(var(--touch-min) + var(--space-3));
   margin-inline-start: auto;
   color: var(--accent);
