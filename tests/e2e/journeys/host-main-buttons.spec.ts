@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures/app'
 import { fr } from '../../../web/src/lib/i18n/fr'
-import type { Locator, Page } from '@playwright/test'
+import type { Locator } from '@playwright/test'
 
 /**
  * Where the preparation's main gestures sit on arrival (spec 55): only a real layout can say that a
@@ -8,7 +8,7 @@ import type { Locator, Page } from '@playwright/test'
  */
 
 /** The whole element in the window, and nothing fixed or stuck over its middle. */
-const inSight = async (page: Page, target: Locator) => {
+const inSight = async (target: Locator) => {
   await expect(target).toBeInViewport({ ratio: 1 })
   expect(
     await target.evaluate((element) => {
@@ -26,8 +26,8 @@ test('the kinds of evening show on arrival on the create form, the end of the li
   const { host } = surfaces
   await host.goto(app.url('/admin/events/new'))
 
-  await inSight(host, host.getByRole('radio', { name: fr.admin.templateNone, exact: true }))
-  await inSight(host, host.getByRole('button', { name: fr.admin.create }))
+  await inSight(host.getByRole('radio', { name: fr.admin.templateNone, exact: true }))
+  await inSight(host.getByRole('button', { name: fr.admin.create }))
   const slug = host.getByLabel(fr.admin.slug, { exact: true })
   await expect(slug).toBeHidden()
 
@@ -79,10 +79,10 @@ test('an unsaved custom ambiance holds Save in sight and asks before leaving (3.
   await expect(save).not.toBeInViewport()
 
   await light.check()
-  await inSight(host, save)
+  await inSight(save)
   // Still there with the whole page read through.
   await host.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2))
-  await inSight(host, save)
+  await inSight(save)
 
   const asked: string[] = []
   host.once('dialog', (dialog) => {
