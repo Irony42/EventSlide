@@ -13,8 +13,12 @@ import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTempla
 export const isHeroTemplate = (template: TemplateId): boolean =>
   template === 'bleedPage' || template === 'bleedSpread'
 
-/** How far from the fold the subject of a double page must be, as a share of its width. */
-export const SPREAD_OFF_FOLD = 0.08
+/**
+ * How far from the fold the point of interest of a double page's photograph must be, as a share of its width. The point is
+ * one spot and the subject around it has a width: this much clears a subject up to 40 % wide centred on it. (The spec's
+ * 8 % let a wedding cake standing in the middle be cut, its point resting on a fruit beside it.)
+ */
+export const SPREAD_OFF_FOLD = 0.2
 
 /** The lines facing pages share (percent of the page): a photograph that reaches them starts and ends there. */
 export const SHARED_TOP = 9
@@ -39,7 +43,7 @@ export const takesFullPage = (photo: Size): boolean =>
 
 /**
  * May it take the book's double page: a landscape one that fills it, sharp enough across 420 mm, whose subject (its point
- * of interest) is more than 8 % away from the middle of what the two pages show, so that it does not fall in the fold.
+ * of interest) is more than 20 % away from the middle of what the two pages show, so that it does not fall in the fold.
  * No point: unknown, so no.
  */
 // Landscape follows from the crop: a 2:1 page keeps at most 34 % off nothing narrower than 1.32:1.

@@ -10,7 +10,7 @@ import { captionSpec } from './bookTextBoxes'
 import { findCase } from './testing/draftFixtures'
 import { COUNTS, OPTIONS, generateAlbum } from './testing/bookFixtures'
 
-const off = { x: 0.3, y: 0.5 }
+const off = { x: 0.25, y: 0.5 }
 const landscape = { width: 4000, height: 3000, autoFocal: off }
 
 describe('which photograph takes a whole page (spec 53, P12)', () => {
@@ -29,10 +29,14 @@ describe('which photograph takes a whole page (spec 53, P12)', () => {
 
   it('gives the double page to a landscape photograph, sharp, with its subject off the fold', () => {
     expect(takesSpread(landscape)).toBe(true)
-    expect(takesSpread({ ...landscape, autoFocal: { x: 0.7, y: 0.5 } })).toBe(true)
-    // 8 % from the middle is still in the fold; so is an unknown subject.
-    expect(takesSpread({ ...landscape, autoFocal: { x: 0.57, y: 0.5 } })).toBe(false)
-    expect(takesSpread({ ...landscape, autoFocal: { x: 0.43, y: 0.5 } })).toBe(false)
+    expect(takesSpread({ ...landscape, autoFocal: { x: 0.75, y: 0.5 } })).toBe(true)
+    // 20 % from the middle is still in the fold; so is an unknown subject.
+    expect(takesSpread({ ...landscape, autoFocal: { x: 0.69, y: 0.5 } })).toBe(false)
+    expect(takesSpread({ ...landscape, autoFocal: { x: 0.31, y: 0.5 } })).toBe(false)
+    // The demo's wedding cake: the point rests on a fruit beside it, the cake itself stands on the fold.
+    expect(takesSpread({ width: 2560, height: 1920, autoFocal: { x: 0.654, y: 0.969 } })).toBe(
+      false,
+    )
     expect(takesSpread({ ...landscape, autoFocal: null })).toBe(false)
     expect(takesSpread({ width: 3000, height: 3000, autoFocal: off })).toBe(false)
     expect(takesSpread({ width: 4000, height: 2500, autoFocal: off })).toBe(true)
@@ -41,10 +45,11 @@ describe('which photograph takes a whole page (spec 53, P12)', () => {
   })
 
   it('looks for the subject in what the two pages show of a photograph wider than them', () => {
-    // Cut at the sides around the tempered point, 0.6 lands at 56 % of the pages: in the fold.
+    // Cut at the sides around the tempered point, 0.74 is 24 % from the middle of the photograph but only 67 % across
+    // what is shown: in the fold.
     const wide = { width: 4800, height: 2000 }
-    expect(takesSpread({ ...wide, autoFocal: { x: 0.6, y: 0.5 } })).toBe(false)
-    expect(takesSpread({ ...wide, autoFocal: { x: 0.75, y: 0.5 } })).toBe(true)
+    expect(takesSpread({ ...wide, autoFocal: { x: 0.74, y: 0.5 } })).toBe(false)
+    expect(takesSpread({ ...wide, autoFocal: { x: 0.85, y: 0.5 } })).toBe(true)
   })
 
   it('lays a photograph it would crop too much whole, on the right-hand page of a double one', () => {
