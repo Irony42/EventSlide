@@ -85,6 +85,32 @@ export interface GuestRsvpBlockProps {
   readonly onHouseholdMoments?: (ids: readonly string[] | null | undefined) => void
 }
 
+/** The question a refusal is about. A refusal that is about none stays by the send button (spec 55, 3.11). */
+type Field = 'name' | 'party' | 'moments' | 'people' | 'diet' | 'questions' | 'message'
+
+const FIELD_OF: Readonly<Record<string, Field>> = {
+  'rsvp.nameEmpty': 'name',
+  'rsvp.nameInvalid': 'name',
+  'rsvp.nameTooLong': 'name',
+  'rsvp.adultsRequired': 'party',
+  'rsvp.partyTooBig': 'party',
+  'rsvp.countInvalid': 'party',
+  'rsvp.momentsRequired': 'moments',
+  'rsvp.momentsInvalid': 'moments',
+  'rsvp.companionsInvalid': 'people',
+  'rsvp.companionTooLong': 'people',
+  'rsvp.companionsTooMany': 'people',
+  'rsvp.mealsInvalid': 'people',
+  'rsvp.mealsTooMany': 'people',
+  'rsvp.dietInvalid': 'diet',
+  'rsvp.dietTooLong': 'diet',
+  'rsvp.answersInvalid': 'questions',
+  'rsvp.answerTooLong': 'questions',
+  'rsvp.messageInvalid': 'message',
+  'rsvp.messageTooLong': 'message',
+  'rsvp.messageTooManyLines': 'message',
+}
+
 const CHOICES: readonly RsvpAnswer[] = ['yes', 'maybe', 'no']
 
 /** The glyph over each answer's word: the word is the tile's name, the glyph is decoration. */
@@ -231,10 +257,25 @@ export function GuestRsvpBlock({
     onStale?.()
     if (hasHousehold) refreshHousehold()
   }, [momentsStale, onStale, hasHousehold, refreshHousehold])
+  const formRef = useRef<HTMLFormElement>(null)
+  // Counts the sends, so a refusal the form repeats without asking the server takes the guest back too.
+  const [sends, setSends] = useState(0)
+  const fieldErrorId = useId()
   const momentsHintId = useId()
   const householdHintId = useId()
-  const momentsErrorId = useId()
   const momentsGoneId = useId()
+  // A refusal drawn under a question takes the screen and the focus to it (spec 55, 3.11).
+  useEffect(() => {
+    if (failureCode === null) return
+    const field = formRef.current
+      ?.querySelector(`[id="${fieldErrorId}"]`)
+      ?.closest<HTMLElement>('[data-field]')
+    if (!field) return
+    field
+      .querySelector<HTMLElement>('input, select, textarea, button')
+      ?.focus({ preventScroll: true })
+    field.scrollIntoView?.({ block: 'center' })
+  }, [failureCode, sends, fieldErrorId])
   const open = rsvp.state === 'open' || rsvp.state === 'full'
   const own = state.own
   // A reply that vanished while it was being changed (a deletion elsewhere) ends the change.
@@ -315,6 +356,7 @@ export function GuestRsvpBlock({
   /** The form only exists once an answer is chosen, so the answer is the one it is built for. */
   const send = (answer: RsvpAnswer) => async (event: FormEvent) => {
     event.preventDefault()
+    setSends((count) => count + 1)
     // An empty name is the form's to refuse: no round trip to be told what the screen already knows.
     const name = nameToSend(draft.name, householdName)
     if (name === '') {
@@ -457,6 +499,26 @@ export function GuestRsvpBlock({
   )
   /** Nothing ticked after the server asked for one. */
   const momentsMissing = failureCode === 'rsvp.momentsRequired' && draft.moments.length === 0
+  /** Which of the questions on the screen the refusal is about, or `null`: then it stays by the button. */
+  const shown: Readonly<Record<Field, boolean>> = {
+    name: true,
+    party: draft.answer !== 'no' && form.partySize.enabled,
+    moments: draft.answer !== 'no' && form.moments.length > 0 && !momentsStale,
+    people: peopleRows.length > 0,
+    diet: draft.answer !== 'no' && form.diet,
+    questions: draft.answer !== 'no' && form.questions.length > 0,
+    message: true,
+  }
+  const asked = failureCode === null ? undefined : FIELD_OF[failureCode]
+  const faulty = asked !== undefined && shown[asked] ? asked : null
+  const flaw = (field: Field) =>
+    faulty === field ? (
+      <span id={fieldErrorId} role="alert" className={styles['fieldError']}>
+        {failure}
+      </span>
+    ) : null
+  const invalid = (field: Field) =>
+    faulty === field ? { 'aria-invalid': true, 'aria-describedby': fieldErrorId } : {}
   /** Changing a reply whose own moments no longer exist (removed, or the household was narrowed). */
   const momentsGone =
     editing &&
@@ -541,33 +603,44 @@ export function GuestRsvpBlock({
 
   const formFields =
     draft.answer === null ? null : (
-      <form className={styles['form']} onSubmit={send(draft.answer)} noValidate>
-        <label className={styles['field']}>
-          {household === null ? (
-            <span>{t.nameLabel}</span>
-          ) : (
-            <span>
-              {t.firstNameLabel} <small>{t.optional}</small>
-            </span>
-          )}
-          <input
-            type="text"
-            name="name"
-            autoComplete={household === null ? 'name' : 'given-name'}
-            maxLength={60}
-            placeholder={household === null ? t.namePlaceholder : t.companionPlaceholder}
-            aria-describedby={household === null ? undefined : householdHintId}
-            value={draft.name}
-            onChange={(event) => set({ name: event.target.value })}
-          />
-        </label>
+      <form ref={formRef} className={styles['form']} onSubmit={send(draft.answer)} noValidate>
+        <div className={styles['field']} data-field="name">
+          <label className={styles['field']}>
+            {household === null ? (
+              <span>{t.nameLabel}</span>
+            ) : (
+              <span>
+                {t.firstNameLabel} <small>{t.optional}</small>
+              </span>
+            )}
+            <input
+              type="text"
+              name="name"
+              autoComplete={household === null ? 'name' : 'given-name'}
+              maxLength={60}
+              placeholder={household === null ? t.namePlaceholder : t.companionPlaceholder}
+              aria-invalid={faulty === 'name' ? true : undefined}
+              aria-describedby={
+                [
+                  household === null ? null : householdHintId,
+                  faulty === 'name' ? fieldErrorId : null,
+                ]
+                  .filter((id) => id !== null)
+                  .join(' ') || undefined
+              }
+              value={draft.name}
+              onChange={(event) => set({ name: event.target.value })}
+            />
+          </label>
+          {flaw('name')}
+        </div>
         {household === null ? null : (
           <small id={householdHintId} className={styles['nameHint']}>
             {t.householdNameHint(household.name)}
           </small>
         )}
         {draft.answer !== 'no' && form.partySize.enabled ? (
-          <div className={styles['field']}>
+          <div className={styles['field']} data-field="party">
             <span>
               {t.howManyLabel} <small>{t.howManyHint(maxPeople(form))}</small>
             </span>
@@ -590,12 +663,14 @@ export function GuestRsvpBlock({
                 onMore={() => setDraft((d) => bump(d, form, 'kids', 1))}
               />
             ) : null}
+            {flaw('party')}
           </div>
         ) : null}
         {draft.answer !== 'no' && form.moments.length > 0 ? (
           <fieldset
             className={styles['field']}
-            aria-describedby={`${momentsHintId}${momentsGone ? ` ${momentsGoneId}` : ''}${momentsMissing ? ` ${momentsErrorId}` : ''}`}
+            data-field="moments"
+            aria-describedby={`${momentsHintId}${momentsGone ? ` ${momentsGoneId}` : ''}${faulty === 'moments' ? ` ${fieldErrorId}` : ''}`}
           >
             <legend>{t.momentsLabel}</legend>
             <small id={momentsHintId}>{t.momentsHint}</small>
@@ -616,10 +691,15 @@ export function GuestRsvpBlock({
                 <span>{moment.label}</span>
               </label>
             ))}
+            {flaw('moments')}
           </fieldset>
         ) : null}
         {peopleRows.length === 0 ? null : (
-          <fieldset className={styles['field']}>
+          <fieldset
+            className={styles['field']}
+            data-field="people"
+            aria-describedby={faulty === 'people' ? fieldErrorId : undefined}
+          >
             <legend>
               {asksNames && asksMeals
                 ? t.peopleLabel
@@ -679,25 +759,31 @@ export function GuestRsvpBlock({
                 </div>
               )
             })}
+            {flaw('people')}
           </fieldset>
         )}
         {draft.answer !== 'no' && form.diet ? (
-          <label className={styles['field']}>
-            <span>
-              {t.dietLabel} <small>{t.dietHint}</small>
-            </span>
-            <input
-              type="text"
-              name="diet"
-              maxLength={120}
-              placeholder={t.dietPlaceholder}
-              value={draft.diet}
-              onChange={(event) => set({ diet: event.target.value })}
-            />
-          </label>
+          <div className={styles['field']} data-field="diet">
+            <label className={styles['field']}>
+              <span>
+                {t.dietLabel} <small>{t.dietHint}</small>
+              </span>
+              <input
+                type="text"
+                name="diet"
+                maxLength={120}
+                placeholder={t.dietPlaceholder}
+                value={draft.diet}
+                onChange={(event) => set({ diet: event.target.value })}
+                {...invalid('diet')}
+              />
+            </label>
+            {flaw('diet')}
+          </div>
         ) : null}
-        {draft.answer !== 'no'
-          ? form.questions.map((question) => (
+        {shown.questions ? (
+          <div className={styles['questions']} data-field="questions">
+            {form.questions.map((question) => (
               <label key={question.id} className={styles['field']}>
                 <span>
                   {question.label} <small>{t.optional}</small>
@@ -729,8 +815,10 @@ export function GuestRsvpBlock({
                   />
                 )}
               </label>
-            ))
-          : null}
+            ))}
+            {flaw('questions')}
+          </div>
+        ) : null}
         {/* A reply named as its household has no first name to show: the box is not offered (and the
             server would not publish it). */}
         {draft.answer === 'yes' &&
@@ -754,18 +842,22 @@ export function GuestRsvpBlock({
             )}
           </div>
         ) : null}
-        <label className={styles['field']}>
-          <span>
-            {t.messageLabel} <small>{t.optional}</small>
-          </span>
-          <textarea
-            name="message"
-            rows={2}
-            maxLength={280}
-            value={draft.message}
-            onChange={(event) => set({ message: event.target.value })}
-          />
-        </label>
+        <div className={styles['field']} data-field="message">
+          <label className={styles['field']}>
+            <span>
+              {t.messageLabel} <small>{t.optional}</small>
+            </span>
+            <textarea
+              name="message"
+              rows={2}
+              maxLength={280}
+              value={draft.message}
+              onChange={(event) => set({ message: event.target.value })}
+              {...invalid('message')}
+            />
+          </label>
+          {flaw('message')}
+        </div>
         {interactive && (mailOffered || heldMail !== null) ? mailFields : null}
         {/* The honeypot: a person never sees it, a script fills every field it finds. */}
         {editing ? null : (
@@ -781,8 +873,8 @@ export function GuestRsvpBlock({
             />
           </label>
         )}
-        {failure === null || emailInvalid ? null : (
-          <Notice tone="danger" variant="boxed" role="alert" id={momentsErrorId}>
+        {failure === null || emailInvalid || faulty !== null ? null : (
+          <Notice tone="danger" variant="boxed" role="alert">
             {failure}
           </Notice>
         )}
