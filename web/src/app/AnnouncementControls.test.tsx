@@ -5,6 +5,7 @@ import { ApiError } from '../lib/http'
 import { fr } from '../lib/i18n/fr'
 import { anAnnouncement, fakeApi, renderWithProviders } from '../testing/renderWithProviders'
 import { AnnouncementControls } from './AnnouncementControls'
+import buttonStyles from '../design-system/components/Button.module.css'
 import type { Api } from '../lib/api/client'
 import type { AnnouncementDto } from '../lib/api/dto'
 
@@ -172,6 +173,47 @@ describe('AnnouncementControls', () => {
       expect(await screen.findByText(copy.notLive)).toBeInTheDocument()
       await typeText(user, 'Le gâteau arrive')
       expect(button(copy.launchNow)).toBeEnabled()
+    })
+  })
+
+  describe('which button is in sight (spec 55, 3.1)', () => {
+    const primary = buttonStyles['primary'] ?? 'missing'
+
+    it('puts "Lancer maintenant" first and forward, and keeps "Programmer" behind it', async () => {
+      render(apiWith())
+      await textBox()
+
+      expect(button(copy.launchNow)).toHaveClass(primary)
+      expect(button(copy.schedule)).not.toHaveClass(primary)
+      expect(
+        button(copy.launchNow).compareDocumentPosition(button(copy.schedule)) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
+    it('brings "Programmer" forward only once a time is typed', async () => {
+      render(apiWith())
+      await textBox()
+
+      setTime('23:00')
+
+      expect(button(copy.schedule)).toHaveClass(primary)
+      expect(button(copy.launchNow)).not.toHaveClass(primary)
+
+      setTime('')
+
+      expect(button(copy.launchNow)).toHaveClass(primary)
+      expect(button(copy.schedule)).not.toHaveClass(primary)
+    })
+
+    it('takes the host back to the form when a row is corrected', async () => {
+      const user = userEvent.setup()
+      render(apiWith([planned(3600, { text: 'Le gâteau arrive' })]))
+
+      await user.click(await screen.findByRole('button', { name: copy.edit }))
+
+      expect(await textBox()).toHaveFocus()
+      expect(button(copy.save)).toHaveClass(primary)
     })
   })
 

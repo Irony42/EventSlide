@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Badge, type BadgeTone } from '../design-system/components/Badge'
 import { Button } from '../design-system/components/Button'
+import { cx } from '../design-system/classNames'
 import { ChoiceChips } from '../design-system/components/ChoiceChips'
 import { Field } from '../design-system/components/Field'
 import { Notice } from '../design-system/components/Notice'
@@ -42,6 +43,8 @@ export interface AnnouncementControlsProps {
   readonly opensAt?: string | null
   /** Where a refusal is said: a toast on the event page, a line in the wall's drawer (which has no toaster). */
   readonly onFailure: (message: string | null) => void
+  /** The page around has the phone's bottom tab bar: the buttons stop above it. */
+  readonly aboveTabBar?: boolean
 }
 
 /** The longest the clock waits before it looks again: the line that resolves the typed time stays honest. */
@@ -141,6 +144,7 @@ export function AnnouncementControls({
   live,
   opensAt = null,
   onFailure,
+  aboveTabBar = false,
 }: AnnouncementControlsProps) {
   const { text: t, locale } = useLocale()
   const copy = t.announcement
@@ -157,6 +161,7 @@ export function AnnouncementControls({
   // Bumped by a press that found the line stale: it only asks for a render on a fresh clock.
   const [, setPresses] = useState(0)
   const [editing, setEditing] = useState<{ id: string; textOnly: boolean } | null>(null)
+  const textRef = useRef<HTMLInputElement>(null)
 
   const items = useMemo(
     () =>
@@ -270,6 +275,9 @@ export function AnnouncementControls({
     // Read at the press, on the server's clock: what the screen drew may be a tick behind.
     const state = phaseOf(row, serverNowFrom(localNow(), announcements.offsetMs))
     setEditing({ id: row.id, textOnly: state === 'showing' })
+    // The list is under the form: without this, "Enregistrer" is nowhere on screen.
+    textRef.current?.focus({ preventScroll: true })
+    textRef.current?.form?.scrollIntoView?.({ block: 'start' })
   }
 
   const cancelEditing = () => {
@@ -320,6 +328,7 @@ export function AnnouncementControls({
           {(control) => (
             <TextInput
               {...control}
+              ref={textRef}
               autoComplete="off"
               value={draft.text}
               onChange={(event) =>
@@ -405,23 +414,26 @@ export function AnnouncementControls({
           onChange={(value) => setDraft({ ...draft, durationSeconds: Number(value) })}
         />
 
-        <div className={styles['actions']}>
+        {/* "Lancer maintenant" is the gesture of the evening; "Programmer" comes forward only once
+            a time is typed. Their order does not change, so neither moves under a thumb. */}
+        <div className={cx(styles['actions'], aboveTabBar && styles['aboveTabBar'])}>
           {editing === null ? (
             <>
               <Button
-                type="submit"
-                variant="primary"
-                loading={create.isPending('create')}
-                disabled={!hasText(draft) || resolved === null || busy}
-              >
-                {copy.schedule}
-              </Button>
-              <Button
+                variant={draft.time === '' ? 'primary' : 'secondary'}
                 loading={create.isPending('launch')}
                 disabled={!hasText(draft) || busy}
                 onClick={launchNow}
               >
                 {copy.launchNow}
+              </Button>
+              <Button
+                type="submit"
+                variant={draft.time === '' ? 'secondary' : 'primary'}
+                loading={create.isPending('create')}
+                disabled={!hasText(draft) || resolved === null || busy}
+              >
+                {copy.schedule}
               </Button>
             </>
           ) : (
