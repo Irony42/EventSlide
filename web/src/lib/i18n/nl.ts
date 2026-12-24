@@ -562,11 +562,8 @@ export const nl: UiText = {
     by: (name: string) => `door ${name}`,
     byAnonymous: 'Anonieme gast',
     shortcuts: 'Sneltoetsen',
-    shortcutsHint:
-      'J / K om te navigeren, P om goed te keuren, R om af te wijzen, Z om de laatste beslissing ongedaan te maken, behalve een afwijzing.',
-
-    shortcutsMore:
-      'H om van het scherm te halen, spatie om te selecteren, Esc om de selectie te wissen.',
+    shortcutsLine:
+      'J/K bladeren · P publiceren · R weigeren · H verwijderen · Z ongedaan (geen weigering) · Spatie selecteren · Esc wissen · F favoriet',
     queueLabel: 'Te modereren foto’s',
     filterLabel: 'Filteren op status',
     emptyFiltered: 'Geen foto’s in deze categorie.',
@@ -614,7 +611,6 @@ export const nl: UiText = {
     highlight: 'Favoriet',
     highlightAddHint: 'Als favoriet markeren',
     highlightRemoveHint: 'Uit favorieten halen',
-    shortcutsFavourite: 'F om als favoriet te markeren.',
     decisionFailed: 'De beslissing kon niet worden opgeslagen. Probeer het opnieuw.',
     undoFailed: 'Het ongedaan maken kon niet worden opgeslagen. Probeer het opnieuw.',
     deletePhoto: 'Verwijderen',

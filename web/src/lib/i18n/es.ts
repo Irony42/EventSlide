@@ -1082,11 +1082,8 @@ export const es: UiText = {
     by: (name: string) => `por ${name}`,
     byAnonymous: 'Invitado anónimo',
     shortcuts: 'Atajos',
-    shortcutsHint:
-      'J / K para navegar, P para publicar, R para rechazar, Z para deshacer la última decisión, salvo un rechazo.',
-
-    shortcutsMore:
-      'H para retirar de la pantalla, Espacio para seleccionar, Esc para deseleccionar todo.',
+    shortcutsLine:
+      'J/K navegar · P publicar · R rechazar · H retirar · Z deshacer (salvo rechazo) · Espacio seleccionar · Esc deseleccionar · F favorita',
     queueLabel: 'Fotos por moderar',
     filterLabel: 'Filtrar por estado',
     emptyFiltered: 'Ninguna foto en esta categoría.',
@@ -1141,7 +1138,6 @@ export const es: UiText = {
     highlight: 'Favorita',
     highlightAddHint: 'Marcar como favorita',
     highlightRemoveHint: 'Quitar de favoritas',
-    shortcutsFavourite: 'F para marcar como favorita.',
     decisionFailed: 'No se ha podido guardar la decisión. Inténtelo de nuevo.',
     undoFailed: 'No se ha podido deshacer la decisión. Inténtelo de nuevo.',
     deletePhoto: 'Eliminar',

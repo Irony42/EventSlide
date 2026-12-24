@@ -849,12 +849,9 @@ export const fr = {
     by: (name: string) => `par ${name}`,
     byAnonymous: 'Invité anonyme',
     shortcuts: 'Raccourcis',
-    shortcutsHint:
-      'J / K pour naviguer, P pour publier, R pour refuser, Z pour annuler la dernière décision, sauf un refus.',
-
+    shortcutsLine:
+      'J/K naviguer · P publier · R refuser · H retirer · Z annuler (sauf un refus) · Espace sélectionner · Échap désélectionner · F favori',
     /* ---- Added by features/moderation. Keep additions inside this block. ---- */
-    shortcutsMore:
-      'H pour retirer de l’écran, Espace pour sélectionner, Échap pour tout désélectionner.',
     queueLabel: 'Photos à modérer',
     filterLabel: 'Filtrer par état',
     emptyFiltered: 'Aucune photo dans cette catégorie.',
@@ -909,7 +906,6 @@ export const fr = {
     highlight: 'Favori',
     highlightAddHint: 'Mettre en favori',
     highlightRemoveHint: 'Retirer des favoris',
-    shortcutsFavourite: 'F pour mettre en favori.',
     decisionFailed: 'La décision n’a pas pu être enregistrée. Réessayez.',
     undoFailed: 'L’annulation n’a pas pu être enregistrée. Réessayez.',
     /**

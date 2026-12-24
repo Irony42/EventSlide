@@ -1,14 +1,17 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-3);
   min-width: 0;
 }
 
+/* One line where it fits: the title, what the screen does with a photo, and the way to the phone's
+   console. Every line saved here is a line of the first photos (spec 55, 3.2). */
 .intro {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
 }
 
 .title {
@@ -43,7 +46,7 @@
 .otherConsole {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
+  margin-inline-start: auto;
   min-height: var(--touch-min);
   font-size: var(--text-sm);
 }

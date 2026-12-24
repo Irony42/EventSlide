@@ -1050,10 +1050,8 @@ export const en: UiText = {
     by: (name: string) => `by ${name}`,
     byAnonymous: 'Anonymous guest',
     shortcuts: 'Shortcuts',
-    shortcutsHint:
-      'J / K to move, P to publish, R to reject, Z to undo the last decision, except a refusal.',
-
-    shortcutsMore: 'H to take off the screen, Space to select, Esc to clear the selection.',
+    shortcutsLine:
+      'J/K browse · P publish · R refuse · H take off · Z undo (not a refusal) · Space select · Esc clear · F favourite',
     queueLabel: 'Photos to moderate',
     filterLabel: 'Filter by state',
     emptyFiltered: 'No photos in this category.',
@@ -1103,7 +1101,6 @@ export const en: UiText = {
     highlight: 'Favourite',
     highlightAddHint: 'Add to favourites',
     highlightRemoveHint: 'Remove from favourites',
-    shortcutsFavourite: 'F to add to favourites.',
     decisionFailed: 'The decision could not be saved. Try again.',
     undoFailed: 'The decision could not be undone. Try again.',
     deletePhoto: 'Delete',

@@ -1098,10 +1098,8 @@ export const it: UiText = {
     by: (name: string) => `di ${name}`,
     byAnonymous: 'Invitato anonimo',
     shortcuts: 'Scorciatoie',
-    shortcutsHint:
-      'J / K per navigare, P per pubblicare, R per rifiutare, Z per annullare l’ultima decisione, tranne un rifiuto.',
-    shortcutsMore:
-      'H per rimuovere dallo schermo, Spazio per selezionare, Esc per deselezionare tutto.',
+    shortcutsLine:
+      'J/K scorrere · P pubblica · R rifiuta · H togli · Z annulla (non un rifiuto) · Spazio seleziona · Esc deseleziona · F preferita',
     queueLabel: 'Foto da moderare',
     filterLabel: 'Filtra per stato',
     emptyFiltered: 'Nessuna foto in questa categoria.',
@@ -1149,7 +1147,6 @@ export const it: UiText = {
     highlight: 'Preferita',
     highlightAddHint: 'Aggiungi ai preferiti',
     highlightRemoveHint: 'Rimuovi dai preferiti',
-    shortcutsFavourite: 'F per aggiungere ai preferiti.',
     decisionFailed: 'Non è stato possibile registrare la decisione. Riprovi.',
     undoFailed: 'Non è stato possibile registrare l’annullamento. Riprovi.',
     deletePhoto: 'Elimina',

@@ -9,13 +9,13 @@
   composes: sheet from '../../../design-system/sheet.module.css';
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   /* The count and the bulk actions stay reachable while a hundred tiles scroll under
      them (DESIGN-SYSTEM.md section 6, host surface). */
   position: sticky;
   inset-block-start: 0;
   z-index: var(--z-wall-caption);
-  padding: var(--space-4);
+  padding: var(--space-3);
   border-radius: var(--radius-md);
 }
 
@@ -27,12 +27,18 @@
   gap: var(--space-3);
 }
 
+.aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
 .status {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* Reserved, so a count appearing in a live region does not nudge the buttons. */
-  min-height: var(--space-6);
 }
 
 .selection {
@@ -47,6 +53,17 @@
   gap: var(--space-2);
 }
 
+/* Both tenants share one cell: the line is as tall as the taller of them, always. */
+.slot {
+  display: grid;
+  align-items: center;
+  min-block-size: var(--touch-min);
+}
+
+.slot > * {
+  grid-area: 1 / 1;
+}
+
 .bulk {
   display: flex;
   flex-wrap: wrap;
@@ -57,6 +74,10 @@
 .shortcuts {
   font-size: var(--text-xs);
   color: var(--text-muted);
+}
+
+.covered {
+  visibility: hidden;
 }
 
 .shortcutsLabel {

@@ -1134,11 +1134,8 @@ export const de: UiText = {
     by: (name: string) => `von ${name}`,
     byAnonymous: 'Anonymer Gast',
     shortcuts: 'Tastenkürzel',
-    shortcutsHint:
-      'J / K zum Blättern, P zum Freigeben, R zum Ablehnen, Z zum Rückgängigmachen der letzten Entscheidung, außer einer Ablehnung.',
-
-    shortcutsMore:
-      'H zum Entfernen vom Bildschirm, Leertaste zum Auswählen, Esc zum Aufheben der Auswahl.',
+    shortcutsLine:
+      'J/K blättern · P freigeben · R ablehnen · H entfernen · Z rückgängig (außer Ablehnen) · Leertaste wählen · Esc aufheben · F Favorit',
     queueLabel: 'Fotos zur Moderation',
     filterLabel: 'Nach Status filtern',
     emptyFiltered: 'Keine Fotos in dieser Kategorie.',
@@ -1186,7 +1183,6 @@ export const de: UiText = {
     highlight: 'Favorit',
     highlightAddHint: 'Als Favorit markieren',
     highlightRemoveHint: 'Aus den Favoriten entfernen',
-    shortcutsFavourite: 'F, um als Favorit zu markieren.',
     decisionFailed: 'Die Entscheidung konnte nicht gespeichert werden. Versuchen Sie es erneut.',
     undoFailed: 'Das Rückgängigmachen konnte nicht gespeichert werden. Versuchen Sie es erneut.',
     deletePhoto: 'Löschen',
