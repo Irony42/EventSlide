@@ -10,8 +10,8 @@ import styles from './EventTiles.module.css'
  * The event page's tiles, in two sizes.
  *
  * Surface: the host and the moderator, on the laptop and on the phone they are holding by the
- * end of the evening. A **large** tile is one of the two things the moment turns on (the queue
- * and the screen during the evening, the album after it) and lives in the "Maintenant" card; a
+ * end of the evening. A **large** tile is one of the things the moment turns on (the queue and the
+ * screen during the evening, the best-of and the book after it) and lives in the "Maintenant" card; a
  * **small** one is everything else, in the overview grid under it. Each tile is what it does: a
  * route stays a real `<a href>` (a new tab, a copied address), the ZIP stays a download, and the
  * one kind that is a button is the one that moves within the page, to a panel further down.
@@ -176,12 +176,15 @@ export function PanelTile({
 export function TileGroup({
   size,
   children,
+  stacked = false,
 }: {
   readonly size: TileSize
   readonly children: ReactNode
+  /** One tile a line on a phone, where two side by side cut long words (spec 55, 4.4). */
+  readonly stacked?: boolean
 }) {
   return (
-    <div className={styles['group']} data-size={size}>
+    <div className={styles['group']} data-size={size} data-stacked={stacked ? '' : undefined}>
       {children}
     </div>
   )

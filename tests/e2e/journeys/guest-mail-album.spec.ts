@@ -95,6 +95,8 @@ test('the link made with the box ticked reaches the guest who asked, and the pan
 
     // ---- a new link reaches the guest again, whatever the old one was ----------------------------------
     await admin.reload()
+    // The link is open: the form for a new one is folded under its own name (spec 55).
+    await admin.getByText(fr.admin.shareLinkNewFold).click()
     await admin.getByRole('checkbox', { name: fr.albumCard.mailTick(1) }).check()
     await admin.getByRole('button', { name: fr.admin.shareLinkReplace }).click()
     const second = await admin.getByLabel(fr.admin.shareLinkUrl).inputValue()

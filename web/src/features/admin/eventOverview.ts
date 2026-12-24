@@ -7,7 +7,8 @@ import { allowsModeration, canManageEvent, linksToWall } from '../../lib/eventLi
  *
  * The **"Maintenant" card** of the event's home page holds the one or two things the moment turns
  * on, and it changes with the status: before the evening, getting ready and opening the doors;
- * during it, the queue and the screen; after it, the album. Everything else the event has is in
+ * during it, the queue and the screen; after it, what is made of the album, the album's own card
+ * standing above (spec 55). Everything else the event has is in
  * the menu beside the page (`eventLayout/eventSections.ts`), one page each. Before the evening the
  * card is a list of steps instead of tiles, and a step may lead where the menu also leads (the
  * settings, the screen, the moderators): it says why to go there ("Tester l'écran sur le
@@ -18,13 +19,11 @@ import { allowsModeration, canManageEvent, linksToWall } from '../../lib/eventLi
  * (`canManageEvent`), and the settings say whether there is a guestbook.
  */
 
-/** A destination from the "Maintenant" card: a route, a download, or another page of the event. */
+/** A destination from the "Maintenant" card: a route, or another page of the event. */
 export type EventDestination =
   | 'moderate'
   | 'wall'
   | 'remote'
-  | 'download'
-  | 'share'
   | 'guestbook'
   | 'challenge'
   | 'missions'
@@ -58,10 +57,8 @@ const available = ({ status, role, allowGuestbook }: EventPageFacts): EventDesti
     ['moderators', owner],
     ['bestOf', true],
     ['book', true],
-    ['share', owner],
     ['stats', true],
     ['settings', owner],
-    ['download', true],
   ]
   return all.filter(([, offered]) => offered).map(([destination]) => destination)
 }
@@ -74,8 +71,8 @@ export const nowTiles = (facts: EventPageFacts): readonly EventDestination[] => 
   const wanted: Readonly<Record<EventStatus, readonly EventDestination[]>> = {
     draft: [],
     live: ['moderate', 'wall', 'remote'],
-    closed: ['download', 'bestOf', 'book', 'share'],
-    archived: ['download'],
+    closed: ['bestOf', 'book'],
+    archived: [],
   }
   const offered = available(facts)
   return wanted[facts.status].filter((destination) => offered.includes(destination))
