@@ -380,6 +380,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 starts. It opens a page of its own in this tab, and leaving unmounts this screen, which
                 cancels the sends in flight: so pressing it does nothing until they are over (the same
                 rule as the button below), and `aria-disabled` says so to the technologies that read
+            compact={noticeStands}
                 it. The reason is said in the status line under it, not by swapping the link for text. */}
             <Link
               className={cx(styles['feedLink'], sending && styles['feedLinkWaiting'])}
