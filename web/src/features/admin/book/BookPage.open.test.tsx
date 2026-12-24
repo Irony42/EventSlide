@@ -17,10 +17,11 @@ import {
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
 import { BookPage } from './BookPage'
+import type * as BookReveal from './bookReveal'
 import { followReveal } from './bookReveal'
 
 vi.mock('./bookReveal', async (original) => ({
-  ...(await original<typeof import('./bookReveal')>()),
+  ...(await original<typeof BookReveal>()),
   followReveal: vi.fn(() => () => {}),
 }))
 
