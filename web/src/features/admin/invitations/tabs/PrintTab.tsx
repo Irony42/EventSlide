@@ -107,10 +107,8 @@ export function PrintTab({
   )
 
   // The preview is one sheet, on paper too: the others are the copy's.
-  const firstCards = useMemo(
-    () => cards.slice(0, PRINT_FORMAT_SPECS[format].perSheet),
-    [cards, format],
-  )
+  const { perSheet } = PRINT_FORMAT_SPECS[format]
+  const firstCards = useMemo(() => cards.slice(0, perSheet), [cards, perSheet])
   const oneEach = !cardOnly && perHousehold && cards.length > 0
 
   const setShort = (value: string) => {
