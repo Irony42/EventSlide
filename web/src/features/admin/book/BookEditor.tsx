@@ -59,6 +59,7 @@ import {
 import { useBookDraft } from './useBookDraft'
 import { followReveal, revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
+import { useKeptFocus } from './useKeptFocus'
 import styles from './BookEditor.module.css'
 
 type Mode = 'replace' | 'move' | null
@@ -194,6 +195,8 @@ export function BookEditor({
   }, [panel, selected])
 
   const { draft, preview } = d
+  // A keyboard host keeps their place while a change is saved and the buttons are off.
+  useKeptFocus(d.saving)
 
   // The list goes with the button that shut it: the focus goes back to what opens it, the chip or else « … ».
   const closeProof = useCallback((): void => {
