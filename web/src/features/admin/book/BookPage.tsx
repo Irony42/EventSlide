@@ -95,17 +95,20 @@ function BookLoader({ slug }: { readonly slug: string }) {
   // A draft takes the page: the settings are the book's automatic plan, the draft is the host's own (and the
   // settings' preview, a read of its own, is not asked for while the editor is open).
   if (book.data.draft !== null) {
-    const editor = (
-      <BookEditor
-        slug={slug}
-        book={book.data}
-        arrival={arrival}
-        onArrivalDone={() => setArrival(null)}
-        reloadBook={book.reload}
-      />
+    // One shape of tree for both: a screen that crosses the width (a device turned, a window narrowed) must not mount
+    // another editor, or what was done can no longer be undone. A phone's screen is its own surface, fixed to the
+    // window, so its wrapper takes no class: no container of the page around it.
+    return (
+      <div className={phone ? undefined : styles['page']}>
+        <BookEditor
+          slug={slug}
+          book={book.data}
+          arrival={arrival}
+          onArrivalDone={() => setArrival(null)}
+          reloadBook={book.reload}
+        />
+      </div>
     )
-    // A phone's screen is its own surface, fixed to the window: no container of the page around it.
-    return phone ? editor : <div className={styles['page']}>{editor}</div>
   }
   return (
     <Workspace

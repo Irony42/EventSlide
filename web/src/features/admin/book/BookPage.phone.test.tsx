@@ -371,3 +371,42 @@ describe('the finished book on a phone (spec 53)', () => {
     cleanup()
   })
 })
+
+describe('the book’s editor when the screen changes shape (a device turned, a window narrowed)', () => {
+  it.each([
+    ['a phone’s shape to a computer’s', true],
+    ['a computer’s shape to a phone’s', false],
+  ])('keeps the history of what was done from %s', async (_name, fromPhone) => {
+    let narrow = fromPhone
+    const listeners = new Set<() => void>()
+    window.matchMedia = ((query: string) => ({
+      get matches() {
+        return narrow && query === BOOK_PHONE_QUERY
+      },
+      media: query,
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+    })) as unknown as typeof window.matchMedia
+    const { api, user } = render(true, {
+      editBookDraft: vi.fn(async () => ({
+        ...aBookDraft(),
+        revision: 2,
+        inverse: { op: 'restorePhoto' as const, photoId: 'p1' },
+      })),
+    })
+    await user.click(await screen.findByRole('button', { name: /Léa/ }))
+    await user.click(await screen.findByRole('button', { name: e.cover }))
+    await waitFor(() => expect(api.editBookDraft).toHaveBeenCalled())
+
+    act(() => {
+      narrow = !fromPhone
+      for (const listener of [...listeners]) listener()
+    })
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: e.undo, hidden: true })[0]).toBeEnabled(),
+    )
+    // The draft was read once: the editor is the one that was there.
+    expect(api.bookDraft).toHaveBeenCalledTimes(1)
+  })
+})
