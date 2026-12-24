@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { BookPreviewDto, BookPreviewPageDto } from '../../../lib/api/dto'
 import { cx } from '../../../design-system/classNames'
 import { aimFor, aimStyle, containBox, framedAspect, framedStyle } from './bookGeometry'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookHero.module.css'
 import page from './BookPageView.module.css'
 
@@ -38,7 +39,9 @@ export function HeroPage({
   const shown = containBox(room, framedAspect(photo, room.w / room.h, slot.focal ?? null))
   const whole = { ...shown, x: shown.x / span, w: shown.w / span }
   const author = Math.max(9, preview.look.minBodySize)
-  const hasWords = photo.caption !== null || photo.author !== null
+  // Spec 53, P18: a name the facing opening credits is not written twice.
+  const name = hero.credited === true ? null : photo.author
+  const hasWords = photo.caption !== null || name !== null
   return (
     <div
       className={cx(styles['spread'], span === 2 && half === 'right' && styles['right'])}
@@ -63,10 +66,10 @@ export function HeroPage({
           style={at(hero.caption, over ? 14 : 11)}
           data-fit-min={over ? 8 : 7}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       )}
-      {photo.author === null ? null : (
+      {name === null ? null : (
         <p
           className={cx(
             page['text'],
@@ -78,7 +81,7 @@ export function HeroPage({
           style={at(hero.author, author)}
           data-fit-min="7"
         >
-          {photo.author}
+          {name}
         </p>
       )}
     </div>

@@ -565,6 +565,22 @@ describe('the automatic points of the photographs (spec 53, P2)', () => {
   })
 })
 
+describe('punctuation in the captions the renderer gets (spec 53, P18)', () => {
+  it('keeps a mark typed after a space on the line of its word', async () => {
+    await seed('p9', 9_000, 'published', true, 'Vive les mariés !')
+    await books.saveRequest(requestBook(EVENT, OPTIONS, atPlus(3_600_000)))
+
+    await build()
+
+    const captions = renderer.books[0]!.texts.flatMap((t) => t.captions)
+    expect(captions).toContain(`Vive les mariés${String.fromCharCode(0xa0)}!`)
+    // The stored caption is the guest's own.
+    expect((await photos.findById(EVENT, 'p9' as never))!.caption!.toString()).not.toContain(
+      String.fromCharCode(0xa0),
+    )
+  })
+})
+
 describe('the whole pages reach every path with the same photographs (spec 53, P12)', () => {
   const HOUR = 3_600_000
   /** Two chapters of eight big landscape photographs, the subject of each well off the fold. */
@@ -593,11 +609,12 @@ describe('the whole pages reach every path with the same photographs (spec 53, P
     await build()
 
     expect(templates().filter((t) => t === 'bleedSpread')).toHaveLength(1)
-    expect(templates()).toContain('bleedPage')
+    // Each chapter's lead keeps its own whole page: the double page is another loved photograph (spec 53, P18).
+    expect(templates().filter((t) => t === 'bleedPage')).toHaveLength(2)
     const shapes = renderer.books[0]!.texts.flatMap((t) =>
       t.heroPhoto === undefined ? [] : [t.heroPhoto],
     )
-    expect(shapes).toHaveLength(2)
+    expect(shapes).toHaveLength(3)
     for (const shape of shapes) expect(shape.width).toBeGreaterThanOrEqual(4000)
   })
 

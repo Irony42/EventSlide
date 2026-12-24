@@ -632,17 +632,65 @@ export const composeBook = (
   const placedNumbers = new Set(selected.map((photo) => numbers[photo.id]!))
   let lastNumber = 0
 
-  // Spec 53, P12: the one double page of the book goes to the most loved of the chapters' star photographs that may take it.
-  const spreadLead =
+  /** The photograph a chapter opens on: the most prominent one. La Gazette's front page runs its photograph across, so
+   * it takes the most prominent landscape one, but never past a photograph the host highlighted for one they did not
+   * (spec 53, P14). */
+  const leadOf = (group: readonly BookPhoto[]): BookPhoto => {
+    const prominent = [...group].sort(byProminence)
+    return (
+      (style.chapterOpener === 'bandeau'
+        ? prominent.find(
+            (p) => p.highlighted === prominent[0]!.highlighted && orientationOf(p) === 'landscape',
+          )
+        : undefined) ?? prominent[0]!
+    )
+  }
+
+  // Spec 53, P18: the one double page of the book goes to the most loved photograph of the whole selection that may take
+  // it. On a tie, one that is not a chapter's lead: the lead already has its whole page.
+  const spreadPhoto =
     style.heroPages && hasOpenings
       ? ranges
           .map((range) => selected.slice(range.start, range.end))
           // A chapter of one photograph has no page to put before the double one.
           .filter((group) => group.length > 1)
-          .map((group) => [...group].sort(byProminence)[0]!)
-          .filter(takesSpread)
-          .sort((a, b) => b.reactions - a.reactions || byQuality(a, b))[0]
+          .flatMap((group) => {
+            const lead = leadOf(group)
+            return group.filter(takesSpread).map((photo) => ({ photo, isLead: photo === lead }))
+          })
+          .sort(
+            (a, b) =>
+              b.photo.reactions - a.photo.reactions ||
+              Number(a.isLead) - Number(b.isLead) ||
+              byQuality(a.photo, b.photo),
+          )[0]?.photo
       : undefined
+
+  /** Where the double page goes among a chapter's pages: a left (even) page, then the closest to the photograph's hour. */
+  const spreadPlace = (
+    content: readonly PlanPage[],
+    photo: BookPhoto,
+    firstPage: number,
+  ): number => {
+    let best = 0
+    let score = Number.POSITIVE_INFINITY
+    for (let at = 0; at <= content.length; at += 1) {
+      const before = content.slice(0, at)
+      if ((firstPage + pageCountOf(before)) % 2 !== 0) continue
+      const later = before
+        .flatMap((page) => page.slots)
+        .filter((slot) => byArrival(byId.get(slot.photoId)!, photo) > 0).length
+      const earlier = content
+        .slice(at)
+        .flatMap((page) => page.slots)
+        .filter((slot) => byArrival(byId.get(slot.photoId)!, photo) < 0).length
+      if (later + earlier < score) {
+        score = later + earlier
+        best = at
+      }
+    }
+    return best
+  }
 
   ranges.forEach((range, index) => {
     const group = selected.slice(range.start, range.end)
@@ -676,15 +724,7 @@ export const composeBook = (
       pages.push(...layout(makeUnits(group), null, false))
       return
     }
-    const prominent = [...group].sort(byProminence)
-    // La Gazette's front page runs its photograph across: the most prominent landscape one, but never past a
-    // photograph the host highlighted for one they did not (spec 53, P14).
-    const lead =
-      (style.chapterOpener === 'bandeau'
-        ? prominent.find(
-            (p) => p.highlighted === prominent[0]!.highlighted && orientationOf(p) === 'landscape',
-          )
-        : undefined) ?? prominent[0]!
+    const lead = leadOf(group)
     const slots = [{ photoId: lead.id }]
     if (style.chapterOpener === 'bandeau') {
       // La Gazette: the section's lead photograph is on its opening page, under the headline.
@@ -699,7 +739,7 @@ export const composeBook = (
       return
     }
     const rest = group.filter((photo) => photo !== lead)
-    if (lead === spreadLead) {
+    if (lead === spreadPhoto) {
       // It starts on a left page: after the opening (left) comes one page of the chapter (right), then the double page.
       pages.push({ template: 'chapter', slots: [], chapter: index })
       const content = layout(makeUnits(rest), 'chapter', false)
@@ -725,9 +765,19 @@ export const composeBook = (
       pages.push({ template: 'chapter', slots: [], chapter: index })
       pages.push({ template: leadTemplate, slots, chapter: index })
     }
-    const content = layout(makeUnits(rest), leadTemplate, false)
+    // A loved photograph that is not the lead takes the double page in its own chapter, on a left page, as near the
+    // moment it was taken as the pages allow.
+    const spread = spreadPhoto !== undefined && rest.includes(spreadPhoto) ? spreadPhoto : undefined
+    const others = spread === undefined ? rest : rest.filter((photo) => photo !== spread)
+    const content = layout(makeUnits(others), leadTemplate, false)
+    if (spread !== undefined) {
+      content.splice(spreadPlace(content, spread, nextPage()), 0, {
+        template: 'bleedSpread',
+        slots: [{ photoId: spread.id }],
+      })
+    }
     pages.push(...content)
-    closeChapter(index, content, rest)
+    closeChapter(index, content, others)
   })
 
   const hearts: Record<string, number> = {}

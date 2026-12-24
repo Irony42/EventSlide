@@ -12,6 +12,7 @@ import {
   aimFor,
 } from './bookGeometry'
 import { ThankedNames } from './BookEnding'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -397,7 +398,7 @@ export function RisoPhoto({
             fitSize(photo.caption, { w: shown.w, h: ptPct(captionBox.h) }, 18, 9),
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
       <p

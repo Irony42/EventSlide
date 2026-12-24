@@ -31,6 +31,10 @@ export interface PageTexts {
   }
   /** Spec 53, P12: the pixel size of the photograph of a whole page (`bleedPage`, `bleedSpread`), which its box follows. */
   readonly heroPhoto?: { readonly width: number; readonly height: number }
+  /** Spec 53, P18, on a chapter opening: the credit of the photograph it faces, at its foot; absent or `null`: none. */
+  readonly openingCredit?: string | null
+  /** Spec 53, P18, on a `bleedPage`: its first name is at the foot of the opening it faces, not on the photograph. */
+  readonly creditMoved?: boolean
   /** Spec 53, P13: the shape (width over height) of a mission opening's photograph, which its box follows. */
   readonly headAspect?: number | null
   /** Spec 53, P7: the photograph of the guest under a message alone on its page; absent or `null`: none. */

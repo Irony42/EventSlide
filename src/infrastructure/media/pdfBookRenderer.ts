@@ -259,7 +259,11 @@ export const createPdfBookRenderer = ({
       for (const [planAt, page] of input.plan.pages.entries()) {
         const folio = folios[planAt]!
         const texts =
-          page.slots.length > 0 || page.messageIds !== undefined || page.template === 'thanks'
+          page.slots.length > 0 ||
+          page.messageIds !== undefined ||
+          page.template === 'thanks' ||
+          // Spec 53, P18: an opening has no photograph of its own, and still credits the one it faces.
+          page.template === 'chapter'
             ? await input.pageTexts(page)
             : EMPTY_TEXTS
         const ids = new Set<PhotoId>(page.slots.map((slot) => slot.photoId))

@@ -72,13 +72,16 @@ const fit = (box: HTMLElement, pointPx: number): number => {
 }
 
 /** The inline styles `wrap` may take over. */
-const WRAPPED = ['whiteSpace', 'alignItems', 'justifyContent'] as const
+const WRAPPED = ['whiteSpace', 'overflowWrap', 'alignItems', 'justifyContent'] as const
 
 /** Past its floor the PDF wraps a line and runs it downwards from its box's top: it never prints over its neighbour. */
 const wrap = (box: HTMLElement): void => {
   if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
   box.dataset['fitWrapped'] = JSON.stringify(WRAPPED.map((name) => box.style[name]))
   box.style.whiteSpace = 'normal'
+  if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
+  // A word wider than its box even at the floor is broken, as pdfkit breaks it, never left to run off the page.
+  box.style.overflowWrap = 'anywhere'
   if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
   // The top of a column is its justification: there, `align-items` would push its lines to the left edge.
   if (getComputedStyle(box).flexDirection === 'column') box.style.justifyContent = 'flex-start'

@@ -235,8 +235,11 @@ const holdsWhatItsTemplateHolds = (page: PlanPage): boolean => {
  */
 const isBookOfTheAlbum = (pages: readonly PlanPage[], facts: BookFacts): boolean => {
   // Spec 53, P12: a book has one double page at most, a third page of its chapter.
-  const spreads = pages.filter((page) => page.template === 'bleedSpread').length
-  const openings = pages.filter((page) => page.chapter !== undefined).length - spreads
+  const spreads = pages.filter((page) => page.template === 'bleedSpread')
+  // A double page on a chapter's lead carries its chapter; one inside the chapter does not.
+  const openings =
+    pages.filter((page) => page.chapter !== undefined).length -
+    spreads.filter((page) => page.chapter !== undefined).length
   const missions = pages.filter(isMissionPage).length
   const words = pages.filter((page) => page.template === 'quote' || page.template === 'messages')
   const messages = words
@@ -250,7 +253,7 @@ const isBookOfTheAlbum = (pages: readonly PlanPage[], facts: BookFacts): boolean
     0,
   )
   return (
-    spreads <= 1 &&
+    spreads.length <= 1 &&
     openings <= 2 * MAX_CHAPTERS &&
     missions <= 2 * MISSION_MAX_CHAPTERS &&
     words.every((page) => (page.messageIds?.length ?? 0) > 0) &&

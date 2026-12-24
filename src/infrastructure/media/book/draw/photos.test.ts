@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { keepPunctuationWithWord } from '../../../../domain/book/bookPunctuation'
 import type { PlanPage } from '../../../../domain/book/bookPlan'
 import { album, drawOne, renderInputOf } from '../testing/renderFixtures'
 import { underGridOf } from './gridCaption'
@@ -116,7 +117,7 @@ describe('the words of a photograph on a page of several, in Classique and Magaz
     })
 
     expect(without.trace.some((t) => t.text.includes('Un toast avec votre table'))).toBe(true)
-    expect(captioned.trace.map((t) => t.text)).toContain('Santé !')
+    expect(captioned.trace.map((t) => t.text)).toContain(keepPunctuationWithWord('Santé !'))
     expect(captioned.trace.some((t) => t.text.includes('toast'))).toBe(false)
   })
 })

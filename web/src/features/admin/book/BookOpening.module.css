@@ -1,0 +1,56 @@
+/* The large chapter opening (spec 53, P18). Boxes are percent of the page, which is square: a percent is one cqw. */
+
+.opening {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  display: flex;
+  flex-direction: column;
+  /* `OPENING.gap`, percent of the page. */
+  gap: calc(4.5 * 1cqw);
+}
+
+/* The title and the hours follow one another: not the absolute box of a page's text. */
+.opening > .line {
+  position: static;
+  inline-size: 100%;
+  block-size: auto;
+  text-align: start;
+  /* A long word shrinks the title rather than breaking. */
+  overflow-wrap: normal;
+}
+
+.opening > .title {
+  line-height: 0.98;
+  /* Three lines at most, and never past its box: past either, the fit shrinks it. */
+  max-block-size: min(calc(var(--h) * 1cqw), 2.95em);
+}
+
+.opening > .meta {
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.metaLine {
+  display: block;
+}
+
+.numeral {
+  text-align: start;
+  color: var(--bk-accent-on-glass);
+}
+
+.credit {
+  display: flex;
+  align-items: flex-end;
+  font-style: italic;
+}
+
+.glassInk {
+  color: var(--bk-noir-glass-ink);
+}
+
+.glassSoft {
+  color: var(--bk-noir-glass-soft);
+}

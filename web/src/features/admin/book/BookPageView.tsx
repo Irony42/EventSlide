@@ -48,6 +48,7 @@ import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
 import { ClosingPage, ThankedNames } from './BookEnding'
 import { HeroPage } from './BookHero'
 import { Cloth, CornerPhoto, Glassine, Mount, NoirCover } from './BookNoir'
+import { ChapterOpening } from './BookOpening'
 import { BackTitle, DesignedCover } from './BookCoverDesign'
 import { CahierCover, HourOpener, TabOpener, TypeBigCover } from './BookTyped'
 import { Endpaper } from './BookEndpapers'
@@ -56,6 +57,7 @@ import { DayPage } from './BookDayPage'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import { BookPageOpen, type PageOpen } from './BookPageOpen'
 import type { Sheet } from './bookSpreads'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -830,6 +832,16 @@ function Chapter({
   if (preview.look.chapterOpener === 'series' && !overPhoto) {
     return <Series preview={preview} index={page.chapter ?? 0} />
   }
+  if (page.opening !== undefined && !overPhoto) {
+    return (
+      <ChapterOpening
+        opening={page.opening}
+        numeral={chapter.numeral}
+        title={chapter.title}
+        glass={preview.look.chapterOpener === 'glassine'}
+      />
+    )
+  }
   if (preview.look.chapterOpener === 'glassine' && !overPhoto) {
     return <Glassine numeral={chapter.numeral} title={chapter.title} subtitle={chapter.subtitle} />
   }
@@ -904,7 +916,7 @@ function Wide({
           // The floor of the PDF's strip (`draw/riso.ts`).
           data-fit-min={riso ? 7 : undefined}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
     </>
@@ -991,7 +1003,7 @@ function Photos({
               context={context}
               photo={photo}
               slot={slot}
-              caption={photo.caption}
+              caption={photo.caption === null ? null : keepPunctuationWithWord(photo.caption)}
               mission={photo.missionLabel}
               signature={photo.author}
               focal={slot.focal ?? null}
@@ -1049,7 +1061,7 @@ function FlatPhoto({
       >
         {photo.caption === null ? null : (
           <span className={styles['body']} style={pt(11)}>
-            {photo.caption}
+            {keepPunctuationWithWord(photo.caption)}
           </span>
         )}
         {photo.author === null ? null : (
@@ -1072,7 +1084,9 @@ function FlatPhoto({
         data-fit-min="9"
       >
         <span className={styles['pre']}>
-          {[photo.caption, photo.author].filter(Boolean).join('\n')}
+          {[photo.caption && keepPunctuationWithWord(photo.caption), photo.author]
+            .filter(Boolean)
+            .join('\n')}
         </span>
       </p>
     )

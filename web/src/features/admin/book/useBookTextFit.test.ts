@@ -101,6 +101,17 @@ describe('fitBookPage (the preview shrinks a text as the PDF does)', () => {
     expect(el.style.whiteSpace).toBe('nowrap')
   })
 
+  it('breaks a word still wider than its box at the floor, as the PDF does', () => {
+    const page = aPage()
+    const el = box(page, 20, 20)
+    Object.defineProperty(el, 'clientWidth', { value: 100 })
+    Object.defineProperty(el, 'scrollWidth', {
+      get: () => (el.style.overflowWrap === 'anywhere' ? 100 : 400),
+    })
+    fitBookPage(page)
+    expect(el.style.overflowWrap).toBe('anywhere')
+  })
+
   it('starts a wrapped text at the top of a box too low for it', () => {
     const page = aPage()
     const el = box(page, 20, 1)

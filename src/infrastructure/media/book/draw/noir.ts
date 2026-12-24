@@ -185,14 +185,21 @@ export const drawCoverMount = async (ctx: DrawContext, id: PhotoId | null, frame
  * frame, the Roman numeral large in black, the chapter's name, a rule in the theme's accent darkened to
  * read on the paper, and its hours and count. Painted over the whole page, bleed included.
  */
-export const drawGlassine = (ctx: DrawContext, numeral: string, title: string, subtitle: string): void => {
-  const { doc, input } = ctx
+/** The sheet and its frame. */
+export const drawGlassineSheet = (ctx: DrawContext): void => {
+  const { doc } = ctx
   const size = TRIM_PT + 2 * origin(ctx)
   doc.rect(0, 0, size, size).fill(NOIR_TOKENS.glass)
   const mm = (value: number): number => (value / 210) * 100
   const frame = toRect(ctx, { x: mm(12), y: mm(12), w: mm(186), h: mm(186) })
   doc.save().rect(frame.x, frame.y, frame.w, frame.h).lineWidth(0.25 * MM).strokeColor(NOIR_TOKENS.glassInk).stroke().restore()
   noteOrnament(ctx, 'glassine', frame)
+}
+
+export const drawGlassine = (ctx: DrawContext, numeral: string, title: string, subtitle: string): void => {
+  const { doc, input } = ctx
+  drawGlassineSheet(ctx)
+  const mm = (value: number): number => (value / 210) * 100
   const at = (x: number, y: number, w: number, h: number): Rect => toRect(ctx, { x: mm(x), y: mm(y), w: mm(w), h: mm(h) })
   drawText(ctx, numeral, at(30, 28, 150, 60), {
     role: 'title',

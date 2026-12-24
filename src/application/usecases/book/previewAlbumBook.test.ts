@@ -21,6 +21,7 @@ import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteReposito
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
 import { FakeBookTextMeasurer } from '../../testing/fakeBookTextMeasurer'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
@@ -542,6 +543,21 @@ describe('where things sit on the page', () => {
     expect(bare.slots[0]!.caption).toEqual({ room: 0, box: null, credit: 'pen' })
   })
 
+  it('measures a caption of Album noir with its punctuation held to its word, as it is drawn', async () => {
+    seed({ id: 'p1', caption: 'Santé !' })
+    const measurer = new FakeBookTextMeasurer()
+    const measured = makePreviewAlbumBook({
+      ...world,
+      clock: new FakeClock(atPlus(24 * 3_600_000)),
+      measurer,
+      policy: { enabled: true, maxPhotos: 500, maxMessages: 60 },
+    })
+    await measured({ ...INPUT, style: 'noir' })
+    const texts = measurer.requests.filter((r) => r.role === 'caption').map((r) => r.text)
+    expect(texts).toContain(keepPunctuationWithWord('Santé !'))
+    expect(texts).not.toContain('Santé !')
+  })
+
   it('gives each photograph the slot its style gives it, and says whether it is contained', async () => {
     seed({ id: 'p1' })
     const classique = await preview({ style: 'classique' })
@@ -725,5 +741,47 @@ describe('the whole pages of the preview (spec 53, P12)', () => {
     expect(
       result.ok && result.value.pages.filter((p) => p.template === 'bleedSpread'),
     ).toHaveLength(1)
+  })
+})
+
+describe('the large chapter openings (spec 53, P18)', () => {
+  const twoChapters = (caption: (i: number) => string | null): void => {
+    world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+    for (let i = 0; i < 28; i += 1) {
+      seed({
+        id: `p-${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 14 ? 0 : 5) * 3_600_000 + i * 60_000),
+        width: 4000,
+        height: 3000,
+        author: { kind: 'guest', id: 'guest-1' },
+        caption: caption(i),
+      })
+    }
+  }
+
+  it('credit the facing photograph at their foot, and take the name off it', async () => {
+    twoChapters(() => null)
+    const book = await preview()
+    const openings = book.pages.flatMap((p, at) => (p.opening === undefined ? [] : [{ p, at }]))
+    expect(openings).toHaveLength(2)
+    for (const { p, at } of openings) {
+      expect(p.opening!.credit).toMatch(/^Photo de Zoë, \d+ h \d\d$/)
+      expect(p.opening!.meta.at(-1)).toMatch(/photos$/)
+      expect(book.pages[at + 1]!.hero?.credited).toBe(true)
+    }
+  })
+
+  it('leave the name with the caption that it signs', async () => {
+    twoChapters(() => 'Une danse')
+    const book = await preview()
+    const openings = book.pages.flatMap((p) => (p.opening === undefined ? [] : [p.opening]))
+    expect(openings.map((o) => o.credit)).toEqual([null, null])
+    expect(book.pages.some((p) => p.hero?.credited === true)).toBe(false)
+  })
+
+  it('are not those of a style with no whole page', async () => {
+    twoChapters(() => null)
+    const book = await preview({ style: 'magazine' })
+    expect(book.pages.some((p) => p.opening !== undefined)).toBe(false)
   })
 })
