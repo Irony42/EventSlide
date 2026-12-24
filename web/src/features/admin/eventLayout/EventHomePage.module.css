@@ -115,3 +115,8 @@
     display: block;
   }
 }
+
+/* A block that drew nothing (no reveal, no card to offer) takes no gap above the album's card. */
+.screenOnly:empty {
+  display: none;
+}

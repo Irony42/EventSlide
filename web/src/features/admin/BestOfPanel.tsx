@@ -143,6 +143,29 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
         )}
       </Async>
 
+      {/* The downloads stay above the thumbnails: two dozen of them would push them off a phone. */}
+      <div className={styles['actions']}>
+        {canStar ? (
+          <Button variant="secondary" loading={preselect.busy} onClick={runPreselect}>
+            {t.admin.bestOfPreselect}
+          </Button>
+        ) : null}
+        {count === 0 ? (
+          <Button variant="primary" disabled>
+            {t.admin.bestOfDownload}
+          </Button>
+        ) : (
+          <a
+            className={styles['download']}
+            href={api.bestOfUrl(slug)}
+            download
+            onClick={downloadArchive}
+          >
+            {t.admin.bestOfDownload}
+          </a>
+        )}
+      </div>
+
       {photos.length === 0 ? null : (
         <ul className={styles['favourites']} ref={grid}>
           {photos.map((photo, index) => {
@@ -170,28 +193,6 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
       {photos.length === 0 || count <= photos.length ? null : (
         <p className={styles['none']}>{t.admin.bestOfMore(count - photos.length)}</p>
       )}
-
-      <div className={styles['actions']}>
-        {canStar ? (
-          <Button variant="secondary" loading={preselect.busy} onClick={runPreselect}>
-            {t.admin.bestOfPreselect}
-          </Button>
-        ) : null}
-        {count === 0 ? (
-          <Button variant="primary" disabled>
-            {t.admin.bestOfDownload}
-          </Button>
-        ) : (
-          <a
-            className={styles['download']}
-            href={api.bestOfUrl(slug)}
-            download
-            onClick={downloadArchive}
-          >
-            {t.admin.bestOfDownload}
-          </a>
-        )}
-      </div>
 
       {/* A montage that is out of date keeps saying so, even with the last star off. */}
       {noTranscoder ||

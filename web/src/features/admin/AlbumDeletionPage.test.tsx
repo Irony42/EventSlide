@@ -860,12 +860,15 @@ describe('the day after: two ways first, the verified archive folded (spec 55, 4
     renderPage(apiWith(closedEvent(atInDays(10)), null))
     const details = await fold()
 
+    // The button comes with the archive's read, inside the fold.
+    const prepare = await within(details).findByRole('button', {
+      name: fr.exportPurge.prepare,
+      hidden: true,
+    })
     expect(details.open).toBe(false)
     expect(within(details).getByText(fr.exportPurge.directNote)).toBeInTheDocument()
 
-    await userEvent.click(
-      within(details).getByRole('button', { name: fr.exportPurge.prepare, hidden: true }),
-    )
+    await userEvent.click(prepare)
 
     await waitFor(() => expect(details.open).toBe(true))
   })
