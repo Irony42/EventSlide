@@ -174,3 +174,86 @@ describe('what the book puts on a whole page by itself is never warned about (sp
     expect(closingPhotoOf(plan, photos)).toBe('a')
   })
 })
+
+describe('the book asks as much of the photograph a repair brings to an opening (spec 53)', () => {
+  /** The chapter's two most loved are sharp everywhere; what is left after the first one varies. */
+  const album = (second: Partial<BookPhoto>, third: Partial<BookPhoto> = {}) =>
+    evening((i) => ({
+      autoFocal: null,
+      ...(i === 0
+        ? { reactions: 9 }
+        : i === 1
+          ? { reactions: 8, ...second }
+          : i === 2
+            ? { reactions: 1, ...third }
+            : {}),
+    }))
+  const soft = { width: 1700, height: 1300 }
+  const without = (photos: BookPhoto[], style: BookStyle, template: string) => {
+    const draft = createDraft(inputOf(photos), optionsFor(style), new Date(0))
+    const lead = leadOfChapter(draft.plan, 0)
+    expect(lead.template).toBe(template)
+    const facts = withoutPhotos(factsOf(inputOf(photos)), [lead.slots[0]!.photoId])
+    const after = repairDraft(draft, facts).plan.pages.find((p) => p.id === lead.id)!
+    const proof = proofBook(draft, facts, { texts: {}, captions: {} })
+    const warned = [...proof.block, ...proof.check].filter(
+      (p) => p.kind.startsWith('dpi') && p.pageId === lead.id,
+    )
+    return { after, warned }
+  }
+
+  it.each([
+    ['magazine', 'full'],
+    ['classique', 'bleedPage'],
+  ] as const)('passes over a soft one for a sharp one: %s', (style, template) => {
+    const photos = album(soft)
+    const { after, warned } = without(photos, style, template)
+    expect(after).toMatchObject({ template, slots: [{ photoId: photos[2]!.id }] })
+    expect(warned).toEqual([])
+  })
+
+  it.each([
+    ['magazine', 'full'],
+    ['classique', 'bleedPage'],
+  ] as const)('gives the whole page up when none is sharp: %s', (style, template) => {
+    const photos = evening((i) => ({ autoFocal: null, ...(i === 0 ? { reactions: 9 } : soft) }))
+    const { after, warned } = without(photos, style, template)
+    expect(after.template).toBe('single')
+    expect(warned).toEqual([])
+  })
+
+  it.each([
+    ['a whole page', { width: 2600, height: 1950 }, 'bleedPage'],
+    ['a single one', soft, 'single'],
+  ] as const)('steps a double page down to %s', (_, rest, template) => {
+    // Only the first may take the double page: it has a point of interest off the fold.
+    const photos = evening((i) =>
+      i === 0 ? { reactions: 9 } : { ...rest, autoFocal: null, reactions: 0 },
+    )
+    const draft = createDraft(inputOf(photos), optionsFor('classique'), new Date(0))
+    const spread = draft.plan.pages.find((p) => p.template === 'bleedSpread')!
+    const facts = withoutPhotos(factsOf(inputOf(photos)), [spread.slots[0]!.photoId])
+    expect(spread.chapter).toBe(0)
+    const after = repairDraft(draft, facts).plan.pages.find((p) => p.id === spread.id)!
+    expect(after.template).toBe(template)
+  })
+
+  it('keeps a wide opening, on a sharp photograph when there is one', () => {
+    const wide = { width: 3840, height: 2160 }
+    const photos = evening((i) => ({
+      ...wide,
+      ...(i === 0
+        ? { reactions: 9 }
+        : i === 1
+          ? { width: 2560, height: 1440, reactions: 8 }
+          : i === 2
+            ? { reactions: 1 }
+            : {}),
+    }))
+    const sharp = without(photos, 'magazine', 'wide')
+    expect(sharp.after).toMatchObject({ template: 'wide', slots: [{ photoId: photos[2]!.id }] })
+    expect(sharp.warned).toEqual([])
+    const none = evening((i) => (i === 0 ? { ...wide, reactions: 9 } : soft))
+    expect(without(none, 'magazine', 'wide').after.template).toBe('wide')
+  })
+})

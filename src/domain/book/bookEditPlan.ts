@@ -30,6 +30,7 @@ import {
 import {
   messagePages,
   pagesForPhotos,
+  takesLead,
   QUOTE_MAX_LENGTH,
   QUOTE_MIN_LENGTH,
   type BookPlan,
@@ -46,7 +47,7 @@ import {
   withinCropCeiling,
   type TemplateId,
 } from './bookTemplates'
-import { holdsFullPage, holdsSpread, isHeroTemplate, takesFullPage } from './bookHeroPage'
+import { holdsFullPage, holdsSpread, isHeroTemplate } from './bookHeroPage'
 
 /** Spec 47, 4.4: the arrangement of the pages of a draft. Pure: the album comes in as `BookFacts`. */
 
@@ -690,10 +691,20 @@ export const repairDraft = (
       owner[at] === lead.chapter && isPhotoPage(page) ? photoIdsOf(page) : [],
     )
     const ranked = pool.map((id) => bookPhotoOf(id, facts.photos.get(id)!)).sort(byProminence)
-    // A whole page takes one that fills it, when the chapter has one (as the composition does).
-    const best = (
-      (isHeroTemplate(lead.template) ? ranked.find(takesFullPage) : undefined) ?? ranked[0]
-    )?.id
+    // The book chooses here by itself: a whole or a double page takes one the proof says nothing about, as the composition
+    // does, else the lead steps down a rung. A `wide` one, two pages with no opening of its own, stays as it is.
+    const rungs: readonly TemplateId[] =
+      lead.template === 'bleedSpread'
+        ? ['bleedSpread', 'bleedPage', 'single']
+        : lead.template === 'wide'
+          ? ['wide']
+          : [lead.template, 'single']
+    const suited = rungs.flatMap((rung) => {
+      const photo = ranked.find(takesLead(style, rung))
+      return photo === undefined ? [] : [{ template: rung, id: photo.id }]
+    })[0]
+    const best = suited?.id ?? ranked[0]?.id
+    const template = suited?.template ?? lead.template
     if (best === undefined) {
       pages = pages.filter((page) => page.chapter !== lead.chapter)
       continue
@@ -708,7 +719,7 @@ export const repairDraft = (
       style,
     ).map(reid(idOf(source), seq))
     pages = pages.flatMap((page) => {
-      if (idOf(page) === leadId) return [{ ...page, slots: [{ photoId: best }] }]
+      if (idOf(page) === leadId) return [{ ...page, template, slots: [{ photoId: best }] }]
       return idOf(page) === idOf(source) ? rebuilt : [page]
     })
   }

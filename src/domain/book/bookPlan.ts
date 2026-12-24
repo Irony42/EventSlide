@@ -256,6 +256,25 @@ const takesFullOf =
     // Classique's `full` is drawn as a `single`: not a whole page, so nothing more is asked of it.
     (style.fullTemplate === 'single' || printsSharpOn(style, 'full', photo))
 
+/** May the book itself lead a chapter with this photograph on a page of this template? A repair asks what the composition asks. */
+export const takesLead = (style: BookStyleDef, template: TemplateId): TakesFull => {
+  switch (template) {
+    case 'bleedPage':
+      return takesFullPage
+    case 'bleedSpread':
+      return takesSpread
+    case 'full':
+      return takesFullOf(style)
+    case 'wide':
+      return (photo) =>
+        orientationOf(photo) === 'landscape' &&
+        withinCropCeiling(cropLoss(photo, BOOK_TEMPLATES.wide.slots[0]!, 2)) &&
+        printsSharpOn(style, 'wide', photo)
+    default:
+      return () => true
+  }
+}
+
 /** A page for one photograph: `single` (never cropped) or `full` when it may and the page wants one. */
 const singlePage = (
   photo: BookPhoto,
