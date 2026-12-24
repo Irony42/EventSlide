@@ -59,7 +59,7 @@ const closedAlbumWithOnePhoto = async (
   await host.getByRole('dialog').getByRole('button', { name: fr.admin.closeEvent }).click()
 
   const band = host.locator('section', {
-    has: host.getByRole('heading', { name: fr.eventMenu.albumTitle }),
+    has: host.getByRole('heading', { name: fr.eventMenu.albumTitle, exact: true }),
   })
   await expect(band).toBeVisible()
   // Two ways first: one download on the screen, and the share beside it (spec 55).
