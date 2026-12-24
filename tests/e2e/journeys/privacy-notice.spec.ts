@@ -135,5 +135,24 @@ test('a guest of an event that publishes on arrival is told so, and not offered 
   await openNoticeDetail(guest)
   await expect(notice.getByText(fr.upload.noticePublication.immediate)).toBeVisible()
   await expect(notice.getByText(fr.upload.noticeRemovalAskHost)).toBeVisible()
+  // The header keeps to what the notice does not say until the notice is read (spec 55, 3.10).
+  await notice.getByRole('button', { name: fr.upload.noticeAcknowledge }).click()
   await expect(guest.getByText(fr.upload.introImmediate)).toBeVisible()
+})
+
+test('the button of the first notice is on a small phone’s first screen (spec 55, 3.10)', async ({
+  app,
+  surfaces,
+}) => {
+  const { guest } = surfaces
+  const event = await app.seedEvent({ slug: 'notice-petit', name: 'Petit écran' })
+  await guest.setViewportSize({ width: 360, height: 640 })
+
+  await join(guest, event.joinCode)
+
+  const notice = guest.getByRole('region', { name: fr.upload.noticeTitle })
+  await expect(notice.getByRole('button', { name: fr.upload.noticeAcknowledge })).toBeInViewport({
+    ratio: 1,
+  })
+  expect(await guest.evaluate(() => window.scrollY)).toBe(0)
 })
