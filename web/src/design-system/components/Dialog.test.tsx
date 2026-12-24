@@ -373,7 +373,10 @@ describe('Dialog, one opened from inside another', () => {
 
 describe('the corners of a modal (spec 53)', () => {
   it('are the panel’s own: the dialog that clips its shadow is as round as the panel', () => {
-    const css = readFileSync(join(__dirname, 'Dialog.module.css'), 'utf8')
+    const css = readFileSync(join(__dirname, 'Dialog.module.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    )
     const rule = (selector: string): string =>
       new RegExp(`^\\${selector} \\{([^}]*)\\}`, 'm').exec(css)![1]!
 
