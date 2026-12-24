@@ -11,6 +11,7 @@ import {
   type LeadColumns,
   type LeadMeasure,
   type LeadWord,
+  quotedOnFacing,
 } from './bookGazetteLead'
 import { composeBook } from './bookPlan'
 import { slotForStyle } from './bookSlots'
@@ -323,5 +324,23 @@ describe('the lead of a Gazette section', () => {
     ])
 
     expect(lead).toBe('upright-highlighted')
+  })
+})
+
+describe('a caption the columns quote from the facing page (spec 53)', () => {
+  const [a, b] = ['a', 'b'].map(asPhotoId)
+  const facing = { template: 'twoStack' as const, slots: [{ photoId: a! }, { photoId: b! }] }
+  const words = [
+    { text: 'Santé !', author: 'Léa', photoId: b! },
+    { text: 'Merci', author: null },
+  ]
+
+  it('is not printed under its photograph: only those the columns carry', () => {
+    expect(quotedOnFacing(facing, words)).toEqual(new Set([b]))
+    expect(quotedOnFacing(facing, [])).toEqual(new Set())
+  })
+
+  it('has nothing to leave out when the opening faces no page', () => {
+    expect(quotedOnFacing(undefined, words)).toEqual(new Set())
   })
 })

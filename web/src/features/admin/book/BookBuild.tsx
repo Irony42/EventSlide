@@ -65,18 +65,20 @@ export function BookState({ slug, book, outdated, compact = false }: BookStatePr
     ].filter((sentence) => sentence !== '')
   }
 
+  const sentences = detail.map((sentence) => <Fragment key={sentence}>{sentence} </Fragment>)
+
   if (compact && asked !== null && done) {
     return (
       <BookPhoneCard
         title={outdated.length === 0 ? title : t.admin.bookOutdated}
         announced={
           <>
-            {detail.join(' ')}
+            {sentences}
             <BookOutdatedNote reasons={outdated} />
           </>
         }
       >
-        {detail.length === 0 ? null : <p>{detail.join(' ')}</p>}
+        {detail.length === 0 ? null : <p>{sentences}</p>}
         <BookOutdatedNote reasons={outdated} />
         <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
       </BookPhoneCard>
@@ -89,13 +91,7 @@ export function BookState({ slug, book, outdated, compact = false }: BookStatePr
         {/* Announced without moving focus: the book finishes while the host is elsewhere. */}
         <div className={styles['status']} role="status" aria-live="polite">
           {title === '' ? null : <span className={styles['statusTitle']}>{title}</span>}
-          {detail.length === 0 ? null : (
-            <span>
-              {detail.map((sentence) => (
-                <Fragment key={sentence}>{sentence} </Fragment>
-              ))}
-            </span>
-          )}
+          {detail.length === 0 ? null : <span>{sentences}</span>}
         </div>
         {asked !== null && done ? (
           <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
