@@ -52,6 +52,47 @@ export const voiceRemovalSentence = (seconds: number, text: UiText): string => {
 }
 
 /**
+ * What the live reveal says on top of the notice, which only states the mode: it has passed, or it is
+ * to come at an hour (tonight) or on a day. `null` while the organiser reveals by hand.
+ */
+export type RevealHold =
+  { readonly revealed: true } | { readonly time: string } | { readonly day: string } | null
+
+const whoSeesIt = (notice: PrivacyNoticeDto, text: UiText, hold: RevealHold): string => {
+  const gist = text.upload.noticeGist
+  if (notice.reveal !== true || (hold !== null && 'revealed' in hold)) {
+    return gist.seen[notice.publication]
+  }
+  if (hold === null) return gist.held
+  return 'time' in hold ? gist.heldAt(hold.time) : gist.heldOn(hold.day)
+}
+
+/**
+ * The gist said above the folded detail (spec 55, 3.10): who sees a photo, how long it stays and how one
+ * is taken down, each from what the server sent and nothing else. A disposable-camera evening's answer
+ * replaces the publication's until the reveal has passed, and the removal window is the photograph's (rounded down, as below).
+ */
+export const noticeGist = (
+  notice: PrivacyNoticeDto,
+  text: UiText,
+  hold: RevealHold = null,
+): readonly string[] => {
+  const gist = text.upload.noticeGist
+  const seconds = notice.selfRemovalSeconds
+  return [
+    whoSeesIt(notice, text, hold),
+    notice.retentionDays === null ? gist.keptUntilErased : gist.keptDays(notice.retentionDays),
+    seconds === null
+      ? gist.askHost
+      : seconds < SECONDS_PER_MINUTE
+        ? gist.selfRemovalSeconds(seconds)
+        : seconds % SECONDS_PER_HOUR === 0
+          ? gist.selfRemovalHours(seconds / SECONDS_PER_HOUR)
+          : gist.selfRemovalMinutes(Math.floor(seconds / SECONDS_PER_MINUTE)),
+  ]
+}
+
+/**
  * The four answers, in the order the roadmap asks them: what happens to a photo, who sees
  * it, how long it is kept, and how to have it removed.
  *

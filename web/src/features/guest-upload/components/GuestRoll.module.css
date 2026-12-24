@@ -50,3 +50,26 @@
 .box[data-taken] {
   background: var(--accent);
 }
+
+/* The roll in one line, above the first privacy notice (spec 55, 3.10): words alone, no frame. */
+.compact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+}
+
+.compactPart {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* The countdown in the line's own face: two faces and two sizes side by side read as a mistake. */
+.compact .line {
+  font: inherit;
+}

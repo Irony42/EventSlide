@@ -33,6 +33,8 @@ export interface OfflineNoticeProps {
   readonly voiceWaiting?: number
   /** One line, for the folded bar: the icon and the count, without the hint and the button. */
   readonly compact?: boolean
+  /** Said without "Réessayer maintenant", while a guestbook message is written (spec 55, 3.9). */
+  readonly quiet?: boolean
 }
 
 export function OfflineNotice({
@@ -42,6 +44,7 @@ export function OfflineNotice({
   canCloseSafely,
   voiceWaiting = 0,
   compact = false,
+  quiet = false,
 }: OfflineNoticeProps) {
   const t = useTranslations()
   // Rendered only when there is something to say. An empty reassurance sitting above
@@ -79,7 +82,7 @@ export function OfflineNotice({
 
       {/* A guest who can see a bar of signal should not have to wait for the browser to
           agree. The drain is idempotent, so pressing it while offline costs nothing. */}
-      {compact ? null : (
+      {compact || quiet ? null : (
         <Button size="sm" variant="secondary" loading={draining} onClick={onSendNow}>
           {t.upload.offlineRetry}
         </Button>

@@ -6,7 +6,8 @@ import { fr } from '../../../web/src/lib/i18n/fr'
 /**
  * The host's Invitations page, card first: the card's column on the left, and two doors that open
  * a panel **in place of that column**. What no cheaper ring can answer is what a real layout does:
- * the preview stays in view while the left column scrolls, the page itself does not scroll, the
+ * the preview stays in view while the left column scrolls, the page itself does not scroll in a
+ * window 900px high and more (it does below, spec 55, 3.6), the
  * address says which panel is open (a reload and Back return to it), and the preview follows the
  * panel.
  */
@@ -88,7 +89,7 @@ test('the preview stays in view while the column or a panel scrolls, and the pag
   laptopOnly(testInfo.project.name)
   const { host } = surfaces
   const { event } = await invitedHost(host, app, 'panneaux-defilement')
-  await host.setViewportSize({ width: 1440, height: 760 })
+  await host.setViewportSize({ width: 1440, height: 900 })
   const preview = host.getByTestId('invite-preview')
 
   /** Scrolls the nearest scrolling ancestor of the element, as far as it goes. */
@@ -183,6 +184,41 @@ test('closing a panel the host opened is one step back: Back does not reopen it'
   await expect(repliesPanel(host)).toHaveCount(0)
 })
 
+test('on a 1366×768 laptop the page scrolls, the column is no slit, and the preview and the doors stay', async ({
+  app,
+  surfaces,
+}, testInfo) => {
+  laptopOnly(testInfo.project.name)
+  const { host } = surfaces
+  const { event } = await invitedHost(host, app, 'panneaux-portable')
+  await host.setViewportSize({ width: 1366, height: 768 })
+  await host.goto(app.url(`/admin/events/${event.slug}/invitations`))
+  const form = host.getByRole('form', { name: text.formTitle })
+  const preview = host.getByTestId('invite-preview')
+  const door = host.getByRole('button', { name: new RegExp(`^${text.sharePanelTitle}`) })
+  await expect(preview.locator('[data-format]')).toBeVisible()
+
+  // On arrival: the preview whole, at the right of the text, and the door in the window.
+  await expect(preview).toBeInViewport({ ratio: 1 })
+  await expect(door).toBeInViewport({ ratio: 1 })
+  const [formBox, previewBox] = [await form.boundingBox(), await preview.boundingBox()]
+  expect(previewBox?.x ?? 0).toBeGreaterThan((formBox?.x ?? 0) + (formBox?.width ?? 0))
+
+  // No box scrolls inside the page: it is the page that does, and both stay.
+  const inner = await form.evaluate((element) => {
+    for (let box = element.parentElement; box !== null; box = box.parentElement) {
+      if (box === document.body) break
+      if (getComputedStyle(box).overflowY !== 'visible') return true
+    }
+    return false
+  })
+  expect(inner).toBe(false)
+  await host.evaluate(() => window.scrollBy(0, 500))
+  expect(await host.evaluate(() => window.scrollY)).toBe(500)
+  await expect(preview).toBeInViewport({ ratio: 1 })
+  await expect(door).toBeInViewport({ ratio: 1 })
+})
+
 test('on a phone the preview stays pinned while the panel scrolls, and the footer stays in reach', async ({
   app,
   surfaces,
@@ -212,7 +248,7 @@ test('on a phone the preview stays pinned while the panel scrolls, and the foote
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
-test('the colour popover is brought into view in the scrolling column of a 1280×720 laptop', async ({
+test('the colour popover is brought into view on a 1280×720 laptop', async ({
   app,
   surfaces,
 }, testInfo) => {

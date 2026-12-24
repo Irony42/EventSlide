@@ -91,11 +91,26 @@ describe('EventTemplatePicker', () => {
     }
   })
 
+  // Spec 55, 3.5: one line a kind of evening; what it changes is read for the one chosen.
+  it('shows each kind on one line, with what tells them apart, and the details of the chosen one', () => {
+    renderPicker('birthday')
+
+    const facts = [fr.admin.templateModerationManual, fr.admin.templateModerationAuto].flatMap(
+      (fact) => screen.getAllByText(fact).filter((element) => element.closest('[hidden]') === null),
+    )
+    // Five cards, and the line of the chosen one's own list.
+    expect(facts).toHaveLength(TEMPLATE_KEYS.length + 2)
+    expect(
+      screen.getAllByRole('list', { hidden: true }).filter((list) => !list.closest('[hidden]')),
+    ).toHaveLength(1)
+    expect(screen.getByText(fr.admin.moderationAutoWarning, { ignore: '[hidden] *' })).toBeVisible()
+  })
+
   it('keeps the changes a list, which is what a screen reader should hear', () => {
     renderPicker()
 
     // Four cards, four lists. Inside a label they were not reachable as lists at all.
-    expect(within(screen.getByRole('group')).getAllByRole('list')).toHaveLength(
+    expect(within(screen.getByRole('group')).getAllByRole('list', { hidden: true })).toHaveLength(
       TEMPLATE_KEYS.length,
     )
   })
@@ -103,7 +118,9 @@ describe('EventTemplatePicker', () => {
   it('describes a template in the words the settings page will use for the same values', () => {
     renderPicker()
 
-    expect(screen.getByText(`${fr.admin.retention} : ${fr.admin.retentionDays(365)}`)).toBeVisible()
+    expect(
+      screen.getByText(`${fr.admin.retention} : ${fr.admin.retentionDays(365)}`),
+    ).toBeInTheDocument()
     // Two cards turn video off: the conference and the disposable camera.
     expect(screen.getAllByText(fr.admin.templateClipsOff)).toHaveLength(2)
   })
@@ -282,7 +299,7 @@ describe('EventTemplatePicker theme previews', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(TEMPLATE_KEYS.length + 1)
     expect(screen.queryAllByRole('button')).toHaveLength(0)
     // Hidden from the tree altogether: not a list, not an image, not a heading.
-    expect(within(screen.getByRole('group')).getAllByRole('list')).toHaveLength(
+    expect(within(screen.getByRole('group')).getAllByRole('list', { hidden: true })).toHaveLength(
       TEMPLATE_KEYS.length,
     )
   })
