@@ -5671,6 +5671,8 @@ export const fr = {
         'Pour que tout tienne en 7 pt au moins sur ce dessin, le petit mot est raccourci.',
       degradedTooLong:
         'Ce dessin n’a pas la place\u00a0: raccourcissez le titre, le lieu ou l’adresse.',
+      degradedHousehold: (name: string) =>
+        `Le nom de foyer «\u00a0${name}\u00a0» est trop long pour ce dessin\u00a0: raccourcissez-le, ou choisissez un autre dessin.`,
       shortHint: 'Le mot complet est sur la page de l’invitation.',
       shortReset: 'Revenir au mot automatique',
       printA5Help:

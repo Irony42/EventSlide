@@ -4849,6 +4849,8 @@ export const nl: UiText = {
       degradedProgramme: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt het programma.',
       degradedWord: 'Zodat alles minstens 7 pt past op dit ontwerp, wordt het berichtje ingekort.',
       degradedTooLong: 'Dit ontwerp heeft geen ruimte: kort de titel, de plaats of het adres in.',
+      degradedHousehold: (name: string) =>
+        `De naam van het huishouden “${name}” is te lang voor dit ontwerp: kort hem in of kies een ander ontwerp.`,
       shortHint: 'Het volledige bericht staat op de pagina van de uitnodiging.',
       shortReset: 'Terug naar het automatische bericht',
       printA5Help: 'Druk A5 af vanuit Chrome, Edge of Firefox: Safari kan het vel niet draaien.',
