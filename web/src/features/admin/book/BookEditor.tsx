@@ -1087,7 +1087,9 @@ export function BookEditor({
             </span>
           </Notice>
         )
-      if (sheet !== null && (failure !== null || undoable !== null || unsaved !== null)) {
+      // Always the same shape, whether anything is said or not: a line that comes or goes above a field being written
+      // in must not mount the sheet's content again, which would take the focus and the keyboard.
+      if (sheet !== null) {
         sheet = {
           ...sheet,
           content: (

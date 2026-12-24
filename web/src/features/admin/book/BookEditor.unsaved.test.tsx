@@ -269,6 +269,52 @@ describe('BookEditor on a phone, the line « Annuler »', () => {
   })
 })
 
+describe('BookEditor on a phone, a line that comes or goes over a field being written in', () => {
+  const field = (sheet: HTMLElement) => within(sheet).getByRole('textbox', { name: e.captionYours })
+
+  it('keeps the field, its focus and every key when the line « Annuler » goes', async () => {
+    const { api, user } = open()
+    const sheet = await touch(user, 'Léa')
+    await user.click(within(sheet).getByRole('button', { name: e.cover }))
+    await within(sheet).findByRole('button', { name: e.undo })
+    await user.click(within(sheet).getByRole('button', { name: e.captionOwn }))
+    const before = field(sheet)
+    await user.clear(before)
+
+    await user.type(before, 'Bonjour')
+
+    expect(within(sheet).queryByRole('button', { name: e.undo })).toBeNull()
+    expect(field(sheet)).toBe(before)
+    expect(before).toHaveFocus()
+    await user.tab()
+    await waitFor(() =>
+      expect(api.editBookDraft).toHaveBeenLastCalledWith(SLUG, expect.any(Number), {
+        op: 'setCaption',
+        photoId: 'p1',
+        caption: { mode: 'own', text: 'Bonjour' },
+      }),
+    )
+  })
+
+  it('keeps them when a failure arrives', async () => {
+    const { user, failing, hold } = open()
+    failing.add('setCover')
+    const sheet = await touch(user, 'Léa')
+    await user.click(within(sheet).getByRole('button', { name: e.captionOwn }))
+    const before = field(sheet)
+    await user.clear(before)
+    const answer = hold('setCover')
+    await user.click(within(sheet).getByRole('button', { name: e.cover }))
+    await user.type(before, 'Bon')
+
+    await act(async () => answer())
+    await within(sheet).findByRole('alert')
+
+    expect(field(sheet)).toBe(before)
+    expect(before).toHaveFocus()
+  })
+})
+
 describe('BookEditor on a phone, a refusal', () => {
   const refuse = async (user: User, failing: Set<BookEdit['op']>) => {
     failing.add('removePhoto')
