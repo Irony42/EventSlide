@@ -174,6 +174,23 @@ describe('GuestUploadPage, the guestbook', () => {
       expect(screen.getByTestId('folded-bar')).toBeVisible()
     })
 
+    it('gives focus to the end of the roll when the line leads back to no control to press', async () => {
+      havingJoined()
+      renderUpload(
+        fakeApi({
+          ...mineWith(),
+          myPhotos: vi.fn(async () => ({ items: [], shots: { max: 1, taken: 1 } })),
+        }),
+      )
+      await screen.findByText(fr.reveal.rollEmpty)
+      await openCard()
+
+      await userEvent.click(screen.getByRole('button', { name: fr.upload.writingBack }))
+
+      await waitFor(() => expect(document.activeElement).toHaveTextContent(fr.reveal.rollEmpty))
+      expect(document.activeElement).not.toBe(document.body)
+    })
+
     it('keeps a photo that waits for the network said while the guest writes', async () => {
       havingJoined()
       renderUpload(

@@ -212,11 +212,14 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   const [closeRequest, setCloseRequest] = useState(0)
   // Set by the line that ends the writing, so that focus follows the guest to the pane.
   const returning = useRef(false)
+  // With the roll used up the picker is gone and the send may be off: this is what is left to focus.
+  const rollEnd = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     if (writing || !returning.current) return
     returning.current = false
     if (isFolded) openButton.current?.focus({ preventScroll: true })
-    else (sendButton.current?.disabled === false ? sendButton : libraryInput).current?.focus()
+    else if (sendButton.current?.disabled === false) sendButton.current.focus()
+    else (libraryInput.current ?? rollEnd.current)?.focus()
   }, [writing, isFolded, openButton, sendButton, libraryInput])
   const bookShown =
     !messages.unavailable &&
@@ -733,9 +736,11 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               ) : null}
               {roll.empty ? (
                 /* The roll is used up (spec 23): the picker leaves, what was sent stays listed above. */
-                <Notice tone="neutral" variant="boxed" role="status">
-                  <strong>{t.reveal.rollEmpty}</strong>
-                </Notice>
+                <div ref={rollEnd} tabIndex={-1}>
+                  <Notice tone="neutral" variant="boxed" role="status">
+                    <strong>{t.reveal.rollEmpty}</strong>
+                  </Notice>
+                </div>
               ) : (
                 <>
                   <PhotoPicker
