@@ -48,8 +48,9 @@ test('each household’s card carries its own link as a QR, four to a sheet, the
   }
 
   await host.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-  const sheets = host.locator('[data-household-sheet]')
-  const common = host.locator('[data-format]:not([data-household-sheet])')
+  // On screen the preview, on paper the copy: one of the two is visible at a time.
+  const sheets = host.locator('[data-household-sheet]:visible')
+  const common = host.locator('[data-format]:not([data-household-sheet]):visible')
   await expect(common.getByRole('img', { name: /QR/ })).toHaveCount(4)
 
   // --- Ticking the option lays one card per household: five cards, two sheets.
@@ -115,7 +116,7 @@ test('a long title is fitted on the sheets after the first like on the first, an
   await host.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
   await host.getByLabel(text.printPerHousehold).check()
   await host.emulateMedia({ media: 'print' })
-  const sheets = host.locator('[data-household-sheet]')
+  const sheets = host.locator('[data-household-sheet]:visible')
   await expect(sheets).toHaveCount(2)
 
   // Page 1 and page 2 carry the same card text: fitted alike, nothing overflowing.
