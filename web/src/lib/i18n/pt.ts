@@ -4271,6 +4271,8 @@ export const pt: UiText = {
       'Um brinde para a câmera',
       'Uma careta, todo mundo junto',
     ],
+    moreIdeas: 'Ver mais ideias',
+    fewerIdeas: 'Ver menos ideias',
     fromMission: 'Uma das minhas missões',
     duration: 'Duração',
     minutes: (count: number) =>

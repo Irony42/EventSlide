@@ -4347,6 +4347,8 @@ export const nl: UiText = {
       'Een toast voor de lens',
       'Een gek gezicht, allemaal samen',
     ],
+    moreIdeas: 'Meer ideeën',
+    fewerIdeas: 'Minder ideeën',
     fromMission: 'Een van mijn opdrachten',
     duration: 'Duur',
     minutes: (count: number) =>

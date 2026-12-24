@@ -5142,6 +5142,8 @@ export const fr = {
       'Un toast à l’objectif',
       'Une grimace, tous ensemble',
     ],
+    moreIdeas: 'Voir plus d’idées',
+    fewerIdeas: 'Voir moins d’idées',
     fromMission: 'Une de mes missions',
     duration: 'Durée',
     minutes: (count: number) =>

@@ -4423,6 +4423,8 @@ export const it: UiText = {
       'Un brindisi all’obiettivo',
       'Una smorfia, tutti insieme',
     ],
+    moreIdeas: 'Altre idee',
+    fewerIdeas: 'Meno idee',
     fromMission: 'Una delle mie missioni',
     duration: 'Durata',
     minutes: (count: number) =>

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
 import { aMission, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import { ChallengePanel } from './ChallengePanel'
+import buttonStyles from '../../design-system/components/Button.module.css'
 import type { Api } from '../../lib/api/client'
 import type { HostChallengeResponse } from '../../lib/api/dto'
 
@@ -90,6 +91,38 @@ describe('ChallengePanel', () => {
       prompt: fr.challenge.ideas[0],
       durationSeconds: 120,
     })
+  })
+
+  it('puts the duration and the launch right under the text, before any suggestion (spec 55, 3.12)', async () => {
+    render(apiWith())
+    const box = await screen.findByLabelText(fr.challenge.prompt)
+    const launch = screen.getByRole('button', { name: fr.challenge.launch })
+    const duration = screen.getByLabelText(fr.challenge.duration)
+    const ideas = screen.getByRole('group', { name: fr.challenge.ideasTitle })
+    const after = (first: Node, then: Node) =>
+      Boolean(first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    expect(after(box, duration)).toBe(true)
+    expect(after(duration, launch)).toBe(true)
+    expect(after(launch, ideas)).toBe(true)
+    expect(launch).toHaveClass(buttonStyles['primary'] ?? 'missing')
+  })
+
+  it('shows four ideas and keeps the others one touch away', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(apiWith())
+    const group = await screen.findByRole('group', { name: fr.challenge.ideasTitle })
+    const shown = () => fr.challenge.ideas.filter((idea) => screen.queryByRole('button', { name: idea }))
+
+    expect(shown()).toEqual(fr.challenge.ideas.slice(0, 4))
+    const more = within(group).getByRole('button', { name: fr.challenge.moreIdeas })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(more)
+    expect(shown()).toEqual(fr.challenge.ideas)
+
+    await user.click(within(group).getByRole('button', { name: fr.challenge.fewerIdeas }))
+    expect(shown()).toEqual(fr.challenge.ideas.slice(0, 4))
   })
 
   it('offers the last texts of the event and fills the box from one', async () => {

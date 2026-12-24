@@ -4454,6 +4454,8 @@ export const es: UiText = {
       'Un brindis a la cámara',
       'Una mueca, todos juntos',
     ],
+    moreIdeas: 'Ver más ideas',
+    fewerIdeas: 'Ver menos ideas',
     fromMission: 'Una de mis misiones',
     duration: 'Duración',
     minutes: (count: number) =>

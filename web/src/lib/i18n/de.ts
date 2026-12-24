@@ -4496,6 +4496,8 @@ export const de: UiText = {
       'Ein Prosit in die Kamera',
       'Alle zusammen eine Grimasse',
     ],
+    moreIdeas: 'Mehr Ideen',
+    fewerIdeas: 'Weniger Ideen',
     fromMission: 'Eine meiner Missionen',
     duration: 'Dauer',
     minutes: (count: number) =>

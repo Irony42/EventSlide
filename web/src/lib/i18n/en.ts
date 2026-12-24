@@ -4364,6 +4364,8 @@ export const en: UiText = {
       'A toast to the camera',
       'A silly face, all together',
     ],
+    moreIdeas: 'More ideas',
+    fewerIdeas: 'Fewer ideas',
     fromMission: 'One of my missions',
     duration: 'Duration',
     minutes: (count: number) =>
