@@ -201,6 +201,7 @@ import type {
 } from '../../../application/usecases/gallery/listGalleryPhotos'
 import type { GalleryView } from '../../../application/usecases/gallery/openGallery'
 import type { EventStats } from '../../../application/usecases/stats/getEventStats'
+import { insidePagesOf } from '../../../domain/book/albumBook'
 import type { AlbumBookState } from '../../../application/usecases/book/getAlbumBook'
 import type {
   BookPreview,
@@ -283,7 +284,7 @@ export const toAlbumBookDto = (state: AlbumBookState): AlbumBookDto => {
     doneAt: isoOrNull(book.doneAt),
     photoCount: book.photoCount,
     skippedCount: book.skippedCount,
-    pageCount: book.pageCount,
+    pageCount: insidePagesOf(book),
     byteSize: book.byteSize,
     selectedCount: book.selectedCount,
     version: book.version,

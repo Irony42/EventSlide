@@ -9,6 +9,7 @@ import {
   invalidateBook,
   requestBook,
   settleBook,
+  insidePagesOf,
   recordPlan,
   startBook,
   type AlbumBook,
@@ -149,6 +150,26 @@ describe('the plan of a book', () => {
       finishBook(running, { ...RESULT, printByteSize: 70, printSkipped: 'tooLarge' }, T2),
     )
     expect(done).toMatchObject({ selectedCount: 3, printByteSize: 70, printSkipped: 'tooLarge' })
+  })
+})
+
+describe('the pages a book is said to have (spec 53)', () => {
+  const plan: BookPlan = {
+    ...PLAN,
+    pages: [
+      { template: 'single', slots: [] },
+      { template: 'wide', slots: [] },
+      { template: 'single', slots: [] },
+    ],
+  }
+
+  it('are the inside pages of its plan, whatever an older version stored', () => {
+    expect(insidePagesOf({ ...running, pageCount: 6, plan })).toBe(4)
+  })
+
+  it('are the stored figure without a plan, and none before the book is made', () => {
+    expect(insidePagesOf({ ...running, pageCount: 6, plan: null })).toBe(6)
+    expect(insidePagesOf({ ...running, plan })).toBeNull()
   })
 })
 
