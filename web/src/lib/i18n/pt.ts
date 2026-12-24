@@ -5047,7 +5047,7 @@ export const pt: UiText = {
       save: 'Salvar minhas alterações',
       cancel: 'Cancelar',
       notice:
-        'Sua resposta só é vista pelo anfitrião. Ela é apagada, no máximo, dois meses depois da festa. Você pode alterá-la ou excluí-la com o seu link.',
+        'Sua resposta só é vista pelo anfitrião. Ela é apagada, no máximo, dois meses depois da festa (ou depois da última mudança da data, se for mais tarde). Você pode alterá-la ou excluí-la com o seu link.',
       showNameLabel: 'Mostrar meu primeiro nome aos outros convidados',
       mailLabel: 'Receber meu link e as novidades da festa por e-mail',
       mailAddressLabel: 'Seu endereço de e-mail',
@@ -5068,9 +5068,9 @@ export const pt: UiText = {
       recoverEmpty: 'Digite o endereço informado com a sua resposta.',
       mailSent: (masked: string) => `Um e-mail com o seu link está a caminho de ${masked}.`,
       noticeNames:
-        'Sua resposta é vista pelo anfitrião. Apenas o seu primeiro nome pode ser mostrado a qualquer pessoa que tenha o link do convite, se você marcar a caixa. Ela é apagada, no máximo, dois meses depois da festa. Você pode alterá-la ou excluí-la com o seu link.',
+        'Sua resposta é vista pelo anfitrião. Apenas o seu primeiro nome pode ser mostrado a qualquer pessoa que tenha o link do convite, se você marcar a caixa. Ela é apagada, no máximo, dois meses depois da festa (ou depois da última mudança da data, se for mais tarde). Você pode alterá-la ou excluí-la com o seu link.',
       noticeCount:
-        'Sua resposta é vista pelo anfitrião. O número de pessoas que vão é mostrado a qualquer pessoa que tenha o link do convite. Ela é apagada, no máximo, dois meses depois da festa. Você pode alterá-la ou excluí-la com o seu link.',
+        'Sua resposta é vista pelo anfitrião. O número de pessoas que vão é mostrado a qualquer pessoa que tenha o link do convite. Ela é apagada, no máximo, dois meses depois da festa (ou depois da última mudança da data, se for mais tarde). Você pode alterá-la ou excluí-la com o seu link.',
       showNameShown: (first: string) =>
         `Será mostrado: “${first}” (a primeira palavra do seu nome)`,
       recapShowName: 'Seu primeiro nome é mostrado aos outros convidados',

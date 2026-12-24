@@ -5262,7 +5262,7 @@ export const es: UiText = {
       save: 'Guardar mis cambios',
       cancel: 'Cancelar',
       notice:
-        'Tu respuesta solo la ve el anfitrión. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',
+        'Tu respuesta solo la ve el anfitrión. Se borra como máximo dos meses después de la fiesta (o después del último cambio de su fecha, si es posterior). Puedes cambiarla o borrarla con tu enlace.',
       showNameLabel: 'Mostrar mi nombre de pila a los demás invitados',
       mailLabel: 'Recibir mi enlace y las novedades de la fiesta por correo',
       mailAddressLabel: 'Tu dirección de correo',
@@ -5283,9 +5283,9 @@ export const es: UiText = {
       recoverEmpty: 'Escribe la dirección que diste con tu respuesta.',
       mailSent: (masked: string) => `Un correo con tu enlace va de camino a ${masked}.`,
       noticeNames:
-        'Tu respuesta la ve el anfitrión. Solo tu nombre de pila (la primera palabra de tu nombre) puede mostrarse a cualquiera que tenga el enlace de la invitación, si marcas la casilla. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',
+        'Tu respuesta la ve el anfitrión. Solo tu nombre de pila (la primera palabra de tu nombre) puede mostrarse a cualquiera que tenga el enlace de la invitación, si marcas la casilla. Se borra como máximo dos meses después de la fiesta (o después del último cambio de su fecha, si es posterior). Puedes cambiarla o borrarla con tu enlace.',
       noticeCount:
-        'Tu respuesta la ve el anfitrión. El número de personas que vienen se muestra a cualquiera que tenga el enlace de la invitación. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',
+        'Tu respuesta la ve el anfitrión. El número de personas que vienen se muestra a cualquiera que tenga el enlace de la invitación. Se borra como máximo dos meses después de la fiesta (o después del último cambio de su fecha, si es posterior). Puedes cambiarla o borrarla con tu enlace.',
       showNameShown: (first: string) => `Se mostrará: «${first}» (la primera palabra de tu nombre)`,
       recapShowName: 'Tu nombre se muestra a los demás invitados',
       doneYes: (first: string) => `Anotado, ${first}`,
