@@ -17,7 +17,7 @@ export const cardsSettled = async (page: Page): Promise<void> => {
       // Laying the texts out is what makes the browser ask for their faces.
       document.body.getBoundingClientRect()
       await document.fonts.ready
-      // The texts are fitted again when the faces arrive, and an invitation then gives up what has no room.
+      // The texts are fitted again when the faces arrive.
       await frame()
       await frame()
     } while (document.fonts.status === 'loading')
