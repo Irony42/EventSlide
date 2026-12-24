@@ -107,15 +107,18 @@ export function Outline({
   box,
   size,
   align,
+  middle = false,
 }: {
   readonly text: string
   readonly box: Box
   readonly size: number
   readonly align: 'center' | 'right'
+  /** Centred in the height of its box, as the PDF places a figure. */
+  readonly middle?: boolean
 }) {
   return (
     <p
-      className={cx(styles['text'], styles['rsOutline'], styles[align])}
+      className={cx(styles['text'], styles['rsOutline'], styles[align], middle && styles['middle'])}
       style={at(box, size)}
       aria-hidden="true"
     >
@@ -287,9 +290,11 @@ export function FlatOpener({
       <i className={styles['rsFlat']} data-ornament="flat" />
       <Outline
         text={String(chapter.index + 1)}
-        box={mm(-6, 12, 230, 160)}
+        // The PDF's own box (`drawFlatOpener`): the figure ends above the title.
+        box={mm(-6, 2, 230, 122)}
         size={430}
         align="center"
+        middle
       />
       <DoubledTitle
         text={chapter.title}

@@ -313,3 +313,31 @@ describe('the first name on a Souvenir print (spec 53, P9)', () => {
     expect(container.querySelector('[class*="polaroidName"]')).toBeNull()
   })
 })
+
+describe('the chapter openings of Riso and Collection, as the PDF (spec 53)', () => {
+  const chapter = { ...aBookPreview().chapters[0]!, index: 0, title: 'Dîner', series: 'Série 1' }
+  const opening = (opener: 'flat' | 'series') =>
+    draw(
+      aBookPreview({
+        look: look({ chapterOpener: opener }),
+        chapters: [chapter],
+        pages: [{ ...aPreviewPage('chapter', []), chapter: 0 }],
+      }),
+    )
+
+  it('keeps the hollow number of a Riso opening above its title, centred in the PDF box', () => {
+    opening('flat')
+    const figure = screen.getByText('1')
+    const mm = (name: string) => (Number(figure.style.getPropertyValue(name)) / 100) * 210
+
+    expect(mm('--y')).toBeCloseTo(2, 6)
+    expect(mm('--h')).toBeCloseTo(122, 6)
+    expect(figure.className).toMatch(/middle/)
+  })
+
+  it('sets the name of a Collection series against the left, under its number', () => {
+    opening('series')
+
+    expect(screen.getByText('DÎNER').className).toMatch(/middleLeft/)
+  })
+})

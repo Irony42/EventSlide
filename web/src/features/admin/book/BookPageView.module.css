@@ -1062,9 +1062,10 @@ p.authors {
   color: var(--bk-paper);
 }
 
+/* The PDF prints the second impression over the first: the title reads blue, the paper showing at its edge. */
 .rsKnock .rsSecond {
+  z-index: 1;
   color: var(--bk-blue);
-  mix-blend-mode: normal;
 }
 
 .rsOutline {

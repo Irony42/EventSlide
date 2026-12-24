@@ -183,7 +183,7 @@ export function Series({
         {chapter.series}
       </p>
       <p
-        className={cx(styles['text'], styles['title'], styles['onAccent'], styles['middle'])}
+        className={cx(styles['text'], styles['title'], styles['onAccent'], styles['middleLeft'])}
         style={at(nameBox, fitSize(title, nameBox, 60, 20))}
       >
         {title}
