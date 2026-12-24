@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures/app'
+import { closeQuietly, expect, test } from '../fixtures/app'
 import { fittedCopy } from '../fixtures/paperCopy'
 import { fitViolations } from '../fixtures/textFit'
 import { fr } from '../../../web/src/lib/i18n/fr'
@@ -135,42 +135,46 @@ test('the paper copy of the cards is measured at the size of the paper, whatever
 // than the condensed faces, and cut. The paper would keep that moment, so the button waits for the faces.
 test('the print button waits for the faces of the cards, so that no text is cut on the paper', async ({
   app,
+  browser,
   surfaces,
 }) => {
-  const { host } = surfaces
   const event = await app.seedEvent({ slug: 'fit-late-faces', name: 'Camille & Sacha' })
-  await host.addInitScript(() => {
-    const printed: { fonts: string; texts: number; cut: string[] }[] = []
-    Object.assign(window, { printed })
-    window.print = () => {
-      const texts = [
-        ...document.querySelectorAll<HTMLElement>(
-          '[data-print="sheet"] [data-print-card] [data-text]',
-        ),
-      ]
-      printed.push({
-        fonts: document.fonts.status,
-        texts: texts.length,
-        cut: texts
-          .filter(
-            (each) => each.dataset['clipped'] === 'true' || each.scrollWidth > each.clientWidth,
-          )
-          .map((each) => each.textContent ?? ''),
-      })
-    }
+  // The service worker fetches the faces itself once it controls the page, out of the reach of `route`.
+  const context = await browser.newContext({
+    storageState: await surfaces.host.context().storageState(),
+    serviceWorkers: 'block',
   })
+  const host = await context.newPage()
+  await host.addInitScript(
+    ([slug, prefs]) => {
+      window.localStorage.setItem(`eventslide.print.${slug}`, prefs)
+      const printed: { fonts: string; texts: number; cut: string[] }[] = []
+      Object.assign(window, { printed })
+      window.print = () => {
+        const texts = [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-print="sheet"] [data-print-card] [data-text]',
+          ),
+        ]
+        printed.push({
+          fonts: document.fonts.status,
+          texts: texts.length,
+          cut: texts
+            .filter(
+              (each) => each.dataset['clipped'] === 'true' || each.scrollWidth > each.clientWidth,
+            )
+            .map((each) => each.textContent ?? ''),
+        })
+      }
+    },
+    [event.slug, JSON.stringify({ design: 'conserve', language: 'de', panel: 'print' })] as const,
+  )
   const printed = () =>
     host.evaluate(
       () =>
         (window as unknown as { printed: { fonts: string; texts: number; cut: string[] }[] })
           .printed,
     )
-  const address = app.url(`/admin/events/${event.slug}/print`)
-  await host.goto(address)
-  await host.evaluate(
-    ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
-    [event.slug, JSON.stringify({ design: 'conserve', language: 'de', panel: 'print' })] as const,
-  )
   let release = () => {}
   const held = new Promise<void>((done) => {
     release = done
@@ -179,7 +183,7 @@ test('the print button waits for the faces of the cards, so that no text is cut 
     await held
     await route.continue()
   })
-  await host.goto(address)
+  await host.goto(app.url(`/admin/events/${event.slug}/print`))
   await expect(host.locator('[data-print-card="conserve"]').first()).toBeVisible()
   expect(await host.evaluate(() => document.fonts.status)).toBe('loading')
 
@@ -198,6 +202,7 @@ test('the print button waits for the faces of the cards, so that no text is cut 
   const [paper] = await printed()
   expect(paper?.texts).toBeGreaterThan(0)
   expect(paper).toMatchObject({ fonts: 'loaded', cut: [] })
+  await closeQuietly(context)
 })
 
 for (const look of DESIGNS) {
