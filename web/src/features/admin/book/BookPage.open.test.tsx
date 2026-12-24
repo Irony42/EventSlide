@@ -320,7 +320,8 @@ describe('BookPage, a choice on the book opens the editor', () => {
   it('keeps the chosen photograph in sight while the screen it opens on settles', async () => {
     vi.mocked(followReveal).mockClear()
     const { user } = await arrive()
-    expect(followReveal).toHaveBeenCalledTimes(1)
+    // The effect runs after the paint that shows the heading.
+    await waitFor(() => expect(followReveal).toHaveBeenCalledTimes(1))
     await user.keyboard('{Escape}')
     await user.click(await screen.findByRole('button', { name: e.photoOf('Léa') }))
     expect(sheet()).not.toBeNull()
