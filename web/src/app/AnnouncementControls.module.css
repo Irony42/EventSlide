@@ -131,7 +131,8 @@
 .actions.pinned {
   position: sticky;
   inset-block-end: 0;
-  padding-block: var(--space-2);
+  /* Thin above: at 1366x768 the line under the time field stays whole over the bar. */
+  padding-block: var(--space-1) var(--space-2);
   background: var(--surface-raised);
   /* Says that the form goes on underneath: without it a line sliced by the bar reads as a fault. */
   border-block-start: 1px solid var(--border-subtle);
