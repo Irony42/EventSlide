@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import type * as React from 'react'
 import userEvent from '@testing-library/user-event'
 import { layOutCards } from '../../../../testing/cardLayout'
@@ -129,6 +129,27 @@ describe('ImageTab', () => {
       rerender(tab('Léa'))
 
       await waitFor(() => expect(screen.queryByText(noRoom)).toBeNull())
+    } finally {
+      removeFonts()
+    }
+  })
+
+  it('keeps saying « no room » while the card is measured again for a face that arrives', async () => {
+    const removeFonts = layOutCards((words) => words.includes('Un titre sans fin'))
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify({ design: 'seyes' }))
+      renderTab(ready(), { title: 'Un titre sans fin' })
+      const notice = await screen.findByText(new RegExp(plain(fr.guestInvite.host.degradedTooLong)))
+      const page = new MutationObserver(() => undefined)
+      page.observe(document.body, { childList: true, subtree: true })
+
+      act(() => void document.fonts.dispatchEvent(new Event('loadingdone')))
+
+      // The very same notice: one taken away and put back blinks, and is read aloud a second time.
+      expect(notice).toBeInTheDocument()
+      const gone = page.takeRecords().flatMap((record) => [...record.removedNodes])
+      expect(gone.filter((node) => node.contains(notice))).toEqual([])
+      page.disconnect()
     } finally {
       removeFonts()
     }

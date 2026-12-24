@@ -80,6 +80,13 @@ export const useDegradedInvitation = (
      * before printing, and the browser's dialog opens next.
      */
     readonly cardsKey?: string
+    /**
+     * Told what the card gave up once a measure is **over**, for a caller that says it elsewhere than in its own
+     * render. What this hook returns passes through the whole card at every new measure (a face that arrives);
+     * reported from an effect, those steps reached the screen, and the notice blinked.
+     * Called again after every render, with the same answer: the caller keeps its state unchanged then.
+     */
+    readonly onMeasured?: ((dropped: readonly DroppedBlock[], stuck: boolean) => void) | undefined
   } = {},
 ): DegradedInvitation => {
   const cardKey = `${fitKey}|${JSON.stringify(invitation)}`
@@ -124,6 +131,7 @@ export const useDegradedInvitation = (
   }, [])
 
   const keepProgramme = options.keepProgramme === true
+  const { onMeasured } = options
   useLayoutEffect(() => {
     const element = root.current
     if (element === null || settled !== cardKey) return
@@ -137,6 +145,7 @@ export const useDegradedInvitation = (
       // Already said: setting it again would render again, for ever.
       if (stuck !== (measured && step.stuck) || cut.name !== longName)
         setStep({ key, degraded: current, stuck, longName: cut.name })
+      else onMeasured?.(current.dropped, stuck)
     }
     /* eslint-enable react-hooks/set-state-in-effect */
   })
