@@ -100,6 +100,7 @@ describe('a household’s own link, on the guest’s side (spec 30, lot 3)', () 
       const sent = await submit({ name: LONG })
       const changed = await scene.updateOwn({
         token,
+        editToken: undefined,
         householdToken: LINK,
         ...ANSWER,
         name: LONG,
