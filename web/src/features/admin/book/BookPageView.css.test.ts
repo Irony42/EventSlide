@@ -21,6 +21,12 @@ describe('BookPageView.module.css', () => {
 })
 
 describe('the white band of a Polaroid', () => {
+  it('is as wide as the photograph, in the page’s own width, so a name stays off the card’s edge', () => {
+    // `--pad` is a share of the face; a CSS percentage would be of the card, and the names touched its edge.
+    expect(css).toMatch(/inset-inline: calc\(var\(--pad\) \* 1cqw\)/)
+    expect(css).not.toMatch(/var\(--pad\) \* 1%/)
+  })
+
   it('keeps its size while its text shrinks to fit it', () => {
     // `--pt` is what the fit scales: a box measured in it would shrink with its own text and never hold it.
     const lines = /\.polaroidCaption,\s*\.polaroidMission,\s*\.polaroidName\s*\{([^}]*)\}/.exec(

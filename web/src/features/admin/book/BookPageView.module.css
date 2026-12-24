@@ -298,7 +298,8 @@ p.authors {
 .polaroidMission,
 .polaroidName {
   position: absolute;
-  inset-inline: calc(var(--pad) * 1%);
+  /* `--pad` is a share of the page's width (the face), not of the card: the lines are as wide as the photograph. */
+  inset-inline: calc(var(--pad) * 1cqw);
   inset-block-end: calc(var(--top) * 100cqw / 595.28);
   block-size: calc(var(--line) * 100cqw / 595.28);
   display: flex;
