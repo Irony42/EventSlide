@@ -32,6 +32,10 @@ for (const locale of SUPPORTED_LOCALES) {
     for (const size of WIDTHS) {
       await host.setViewportSize(size)
       await host.goto(app.url(`/admin/events/${event.slug}/book`))
+      const group = host.getByRole('button', { name: t.admin.bookStyleLegend, exact: true })
+      // On a phone the cards stand in the sheet of the « Style » tab (spec 53, P17).
+      const phone = size.width < 640
+      if (phone) await group.click()
       const cards = host.locator('label:has(input[type=radio][name$="-style"])')
       await expect(cards).toHaveCount(BOOK_STYLES.length)
       // As many cards to a row as the column holds, none narrower than 4.5 rem (72 px).
@@ -41,7 +45,6 @@ for (const locale of SUPPORTED_LOCALES) {
       expect
         .soft(Math.min(...widths), `${locale} at ${size.width} px: card width`)
         .toBeGreaterThanOrEqual(70)
-      const group = host.getByRole('button', { name: t.admin.bookStyleLegend, exact: true })
       for (const style of BOOK_STYLES) {
         const radio = host.getByRole('radio', { name: t.admin.bookStyleNames[style], exact: true })
         const card = host.locator('label', { has: radio })
@@ -56,7 +59,9 @@ for (const locale of SUPPORTED_LOCALES) {
             'label',
             card.getByText(t.admin.bookStyleNames[style], { exact: true }),
           ],
-          [summary, 'button', group.getByText(summary, { exact: true })],
+          phone
+            ? [summary, 'dialog', host.getByRole('dialog').getByText(summary, { exact: true })]
+            : [summary, 'button', group.getByText(summary, { exact: true })],
         ] as const) {
           await expect(line).toBeVisible()
           const fit = await line.evaluate((span, around) => {

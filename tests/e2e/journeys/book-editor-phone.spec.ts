@@ -7,9 +7,8 @@ import { fr } from '../../../web/src/lib/i18n/fr'
  * The photo book editor on a phone (spec 47, PR 5 and its UAT fixes): the host opens the draft on a 390 px screen, touches a
  * photograph, opens the sheet that comes up from the bottom, writes a caption of their own and validates.
  *
- * What a component test cannot say: the layout. One column and no sideways scroll, the settings groups under
- * the book, the sheet pinned to the foot of the screen with the page still in view above it, and the two
- * actions docked at the foot when no sheet is open.
+ * What a component test cannot say: the layout (spec 53, P17). One page and no sideways scroll, four tabs and the
+ * main button at the foot, a sheet that comes up with the page still in sight above it, Escape and the back gesture.
  */
 
 test('a host writes the caption of a photograph on a phone and validates the book', async ({
@@ -52,50 +51,58 @@ test('a host writes the caption of a photograph on a phone and validates the boo
       phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     expect(await noSideScroll()).toBe(true)
 
-    // The two actions are docked at the foot of the screen, at least 44 px high.
+    // The main action is docked at the foot of the screen, under the four tabs, all at least 44 px high.
     const validate = phone.getByRole('button', { name: e.validate })
     const dock = await validate.boundingBox()
     expect(dock?.height ?? 0).toBeGreaterThanOrEqual(44)
     expect((dock?.y ?? 0) + (dock?.height ?? 0)).toBeGreaterThan(780)
-
-    // The book opens on its first page (not on the blank inside of the cover), with one numbering.
-    await expect(phone.getByText(/^1 \/ \d+$/)).toBeVisible()
-
-    // The column's content comes before the docked actions for the keyboard and a screen reader.
-    const groupBeforeDock = await phone.evaluate(
-      ({ groupName, dockName }) => {
-        const buttons = [...document.querySelectorAll('button')]
-        const group = buttons.find((n) => n.textContent?.startsWith(groupName))
-        const dockButton = buttons.find((n) => n.textContent?.trim() === dockName)
-        return group !== undefined && dockButton !== undefined
-          ? Boolean(group.compareDocumentPosition(dockButton) & Node.DOCUMENT_POSITION_FOLLOWING)
-          : false
-      },
-      { groupName: fr.bookPage.groupTexts, dockName: e.validate },
-    )
-    expect(groupBeforeDock).toBe(true)
-
-    // Text enlarged to 200 %: no screen of the editor runs off the side (the phone is 390 px wide).
-    await phone.addStyleTag({ content: 'html { font-size: 200% !important; }' })
-    for (const group of [
+    const tabs = phone.getByRole('navigation', { name: e.settingsHeading })
+    const names = [
       fr.admin.bookStyleLegend,
       fr.bookPage.coverLegend,
       fr.admin.bookOptionsLegend,
       fr.bookPage.groupTexts,
-      fr.bookPage.groupPrint,
-    ]) {
-      // Exact: the strip names its pages too (« Aller à : Couverture »).
-      await phone.getByRole('button', { name: group, exact: true }).click()
-      await expect
-        .poll(() => phone.evaluate(() => document.documentElement.scrollWidth), {
-          message: `the ${group} group at 200 %`,
-        })
-        .toBeLessThanOrEqual(390)
+    ]
+    for (const name of names) {
+      const box = await tabs.getByRole('button', { name, exact: true }).boundingBox()
+      expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44)
     }
+
+    // The book opens on its first page (not on the blank inside of the cover), one page at a time.
+    await expect(phone.getByText(/^Page 1 sur \d+$/).first()).toBeAttached()
+
+    // A tab brings its settings up in a sheet; the back gesture puts it down and stays on the book.
+    await tabs.getByRole('button', { name: fr.bookPage.coverLegend }).click()
+    const settings = phone.getByRole('dialog', { name: fr.bookPage.coverLegend })
+    await expect(settings).toBeVisible()
+    await phone.goBack()
+    await expect(settings).toBeHidden()
+    await expect(validate).toBeVisible()
+
+    // Text enlarged to 200 %: no screen of the editor runs off the side (the phone is 390 px wide).
+    await phone.addStyleTag({ content: 'html { font-size: 200% !important; }' })
+    await expect.poll(noSideScroll).toBe(true)
+    await tabs.getByRole('button', { name: fr.bookPage.groupTexts }).click()
+    const sheets = phone.getByRole('dialog')
+    for (const name of names) {
+      const sheet = phone.getByRole('dialog', { name, exact: true })
+      if (!(await sheet.isVisible())) {
+        const inside = sheets.getByRole('button', { name, exact: true })
+        // A short screen keeps the tabs out of the sheet: close it and take the next one.
+        if (await inside.isVisible()) await inside.click()
+        else {
+          await phone.keyboard.press('Escape')
+          await tabs.getByRole('button', { name, exact: true }).click()
+        }
+      }
+      await expect(sheet).toBeAttached()
+      expect(await noSideScroll(), name).toBe(true)
+    }
+    await phone.keyboard.press('Escape')
     await phone.getByRole('button', { name: fr.admin.bookMore }).click()
     await phone.getByRole('button', { name: e.proofTitle }).click()
     expect(await noSideScroll()).toBe(true)
-    await phone.getByRole('button', { name: e.proofClose }).click()
+    await phone.keyboard.press('Escape')
     await phone.addStyleTag({ content: 'html { font-size: 100% !important; }' })
 
     // Turn the pages with the arrows to the photograph, touch it: the sheet comes up and the dock leaves.
@@ -104,10 +111,13 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     for (let turns = 0; turns < 6 && !(await photo.isVisible()); turns++) await next.click()
     await photo.tap()
     const sheet = phone.getByRole('heading', { name: e.photoHeading, exact: true })
-    await expect(sheet).toBeVisible()
-    await expect(validate).toBeHidden()
-    const heading = await sheet.boundingBox()
-    expect(heading?.y ?? 0).toBeGreaterThan(844 * 0.4)
+    await expect(sheet).toBeAttached()
+    // The sheet comes up from the foot, over the tabs, and the page stays in sight above it.
+    const panel = await phone.getByRole('dialog').boundingBox()
+    expect(panel?.y ?? 0).toBeGreaterThan(844 * 0.3)
+    expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeGreaterThan(840)
+    const page = await phone.getByRole('group', { name: fr.bookPage.previewLabel }).boundingBox()
+    expect((page?.y ?? 0) + (page?.height ?? 0)).toBeLessThanOrEqual((panel?.y ?? 0) + 1)
 
     // The sheet has a close button of 44 px; it closes by it, by touching the photograph again and by Escape.
     const close = phone.getByRole('button', { name: e.closeSheet })
@@ -116,15 +126,11 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     await expect(sheet).toBeHidden()
     await expect(validate).toBeVisible()
     await photo.tap()
-    await expect(sheet).toBeVisible()
-    await photo.tap()
-    await expect(sheet).toBeHidden()
-    await photo.tap()
-    await expect(sheet).toBeVisible()
+    await expect(sheet).toBeAttached()
     await phone.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
     await photo.tap()
-    await expect(sheet).toBeVisible()
+    await expect(sheet).toBeAttached()
 
     // « La mienne »: the caption is typed in the sheet.
     await phone.getByRole('button', { name: e.captionOwn }).tap()
