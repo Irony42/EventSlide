@@ -1,5 +1,6 @@
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { invitedHost } from '../fixtures/invitation'
+import { fittedCopy } from '../fixtures/paperCopy'
 import { decodeQr } from '../fixtures/qrDecode'
 import { backToCard, openShare } from '../fixtures/invitationPanels'
 import { fr } from '../../../web/src/lib/i18n/fr'
@@ -156,4 +157,85 @@ test('a long title is fitted on the sheets after the first like on the first, an
     }))
     expect(box.inside, design).toBe(true)
   }
+})
+
+/** Every text the paper's copy could not fit, sheet by sheet, once the copy has settled. */
+const cutOnPaper = async (page: Page): Promise<readonly (readonly string[])[]> => {
+  await fittedCopy(page, 'paper')
+  return page
+    .locator('[data-print="sheet"] [data-household-sheet]')
+    .evaluateAll((sheets) =>
+      sheets.map((sheet) =>
+        Array.from(sheet.querySelectorAll('[data-clipped="true"]'), (each) =>
+          (each.textContent ?? '').slice(0, 40),
+        ),
+      ),
+    )
+}
+
+test('a household of the second sheet has no text cut on paper: the host is told what every card gave up, or whose name is too long', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const { event } = await invitedHost(host, app, 'cartes-foyers-programme')
+  const headers = await csrfHeaders(host.request, app)
+  const form = await host.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
+    headers,
+    data: {
+      enabled: true,
+      form: {
+        moments: [
+          { label: 'Apéro chez Jean-Michel et Marie-Claire', time: '19:30' },
+          { label: 'Buffet de Saint-Aubin-sur-Mer partagé', time: '21:00' },
+          { label: 'Gâteau-surprise de Marie-Claire et Jean', time: '22:30' },
+          { label: 'Bal', time: '23:45' },
+        ],
+        diet: false,
+      },
+    },
+  })
+  expect(form.status()).toBe(200)
+  const { rsvpForm } = (await form.json()) as {
+    rsvpForm: { form: { moments: { id: string; label: string }[] } }
+  }
+  const ball = rsvpForm.form.moments.find((moment) => moment.label === 'Bal')?.id
+  const invite = async (name: string, moments: readonly (string | undefined)[] | null) => {
+    const created = await host.request.post(app.url(`/api/events/${event.slug}/households`), {
+      headers,
+      data: { name, places: 2, moments },
+    })
+    expect(created.status()).toBe(201)
+  }
+  // The first sheet is for the ball, which fits; the household of the second comes to everything.
+  for (const name of ['Famille Martin', 'Les Durand', 'Hugo Roux', 'Léa Petit']) {
+    await invite(name, [ball])
+  }
+  await invite('Famille Lopez', null)
+
+  const share = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+  const wear = async (design: string) => {
+    await host.goto(share)
+    await host.evaluate(
+      ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+      [event.slug, JSON.stringify({ design, programme: true })] as const,
+    )
+    await host.goto(share)
+    await host.getByLabel(text.printPerHousehold).check()
+  }
+
+  for (const design of ['bocal', 'cuvee', 'roneo']) {
+    await wear(design)
+    // Another word: the cards are measured again, now that there is one for each household.
+    await host.getByLabel(text.shortLabel).fill('Venez nombreux.')
+    await expect(host.getByText(text.degradedProgramme)).toBeVisible()
+    await host.emulateMedia({ media: 'print' })
+    expect(await cutOnPaper(host), design).toEqual([[], []])
+    await host.emulateMedia({ media: 'screen' })
+  }
+
+  const long = 'FAMILLE MONTMORENCY-CASTELNAU-VIEUX'
+  await invite(long, [ball])
+  await wear('cuvee')
+  await expect(host.getByText(text.degradedHousehold(long))).toBeVisible()
 })
