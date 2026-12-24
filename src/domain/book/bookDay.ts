@@ -764,16 +764,14 @@ const list = (
       named()
       return
     }
-    if (chapter !== undefined) {
-      const best = held
-        .filter((photo) => photo.at >= chapter.startMs && photo.at <= chapter.endMs)
-        .sort(byLove)[0]
-      if (best !== undefined)
-        tiles.push({
-          photoId: best.id,
-          box: { x: DAY_MARGIN, y: y + (row - side) / 2, w: side, h: side },
-        })
-    }
+    // Outside La Magazine only the chapters are left here.
+    const { startMs, endMs } = chapter!
+    const best = held.filter((photo) => photo.at >= startMs && photo.at <= endMs).sort(byLove)[0]
+    if (best !== undefined)
+      tiles.push({
+        photoId: best.id,
+        box: { x: DAY_MARGIN, y: y + (row - side) / 2, w: side, h: side },
+      })
     const left = DAY_MARGIN + side + 3
     texts.push(
       text(label, { x: left, w: WIDTH - side - 3 - number - 2, ...box }, 'title', 18, body, {

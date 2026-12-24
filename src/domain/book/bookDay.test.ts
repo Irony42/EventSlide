@@ -151,6 +151,19 @@ describe('the pages of the day', () => {
     }
   })
 
+  it('takes a longer slice only when it hides no more photographs than a finer one', () => {
+    // A steady stream of one every three minutes, and four bursts of nine in one minute: eight stack at most.
+    const minutes = [
+      ...Array.from({ length: 60 }, (_, i) => i * 3),
+      ...Array.from({ length: 36 }, (_, i) => 40 + Math.floor(i / 9) * 60),
+    ]
+    const day = dayOf(
+      minutes.map((m) => makePhoto({ minute: m + (m >= 90 ? 200 : 0), width: 1600, height: 1200 })),
+    )
+
+    expect(day.contents.tiles.length + day.stats!.tiles.length).toBe(89)
+  })
+
   it('splits the columns over two pages that each have their hours and their chapters', () => {
     const day = dayOf(album(4, 90, { every: 3 }))
     for (const page of [day.contents, day.stats!]) {
@@ -542,6 +555,14 @@ describe('the pages of the day', () => {
     // The cover's photograph is left to the cover when another can take the page.
     const other = dayOf(photos, { style: BOOK_STYLE_DEFS.magazine, coverId: photos[7]!.id })
     expect(other.stats!.photo).not.toBe(photos[7]!.id)
+  })
+
+  it('lists the guest book among the chapters of La Magazine, without a chapter to open', () => {
+    const input = inputOf(album(2, 60), { style: BOOK_STYLE_DEFS.magazine })
+    const day = bookDayOf({ ...input, plan: { ...input.plan, guestbookPage: 30 } })!
+    const line = day.contents.texts.find((t) => t.text === 'Le livre d’or')!
+    expect(line.chapter).toBeUndefined()
+    expect(day.contents.rules.length).toBeGreaterThan(3)
   })
 
   it('keeps La Magazine’s figures page when no photograph is big or square enough for a page', () => {
