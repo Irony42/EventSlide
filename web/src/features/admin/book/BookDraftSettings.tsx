@@ -83,6 +83,11 @@ export interface BookDraftSettingsProps {
   readonly texts: ReactNode
   /** Leads from the cover group to the title among the texts. */
   readonly onEditTitles: () => void
+  /** A phone's sheet: one group's content alone. */
+  readonly only?: BookSettingGroupId | undefined
+  /** The form's values held by the screen around (a sheet that closes must not lose them). */
+  readonly held?: BookChoices | null | undefined
+  readonly onHold?: ((choices: BookChoices) => void) | undefined
 }
 
 /**
@@ -94,7 +99,12 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
   const { draft, limits, busy } = props
   const t = useTranslations()
   const e = t.bookEditor
-  const [choices, setChoices] = useState<BookChoices>(() => choicesOfDraft(draft.options, limits))
+  const [own, setOwn] = useState<BookChoices>(() => choicesOfDraft(draft.options, limits))
+  const choices = props.held ?? own
+  const setChoices = (patch: Partial<BookChoices>): void => {
+    setOwn({ ...choices, ...patch })
+    props.onHold?.({ ...choices, ...patch })
+  }
   const [asking, setAsking] = useState(false)
   const [report, setReport] = useState<{
     readonly body: BookOptionsV2
@@ -141,14 +151,20 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
         onOpenGroup={props.onOpenGroup}
         texts={props.texts}
         onEditTitles={props.onEditTitles}
-        onChange={(patch) => setChoices((current) => ({ ...current, ...patch }))}
+        only={props.only}
+        onChange={setChoices}
       />
-      <p className={styles['hint']}>{e.settingsHint}</p>
-      <div className={styles['actions']}>
-        <Button variant="primary" disabled={same || busy || asking} onClick={() => void ask()}>
-          {asking ? e.settingsPending : e.settingsApply}
-        </Button>
-      </div>
+      {/* The texts are written as they are typed: nothing to apply under them on a phone. */}
+      {props.only === 'texts' ? null : (
+        <>
+          <p className={styles['hint']}>{e.settingsHint}</p>
+          <div className={styles['actions']} data-settings-actions>
+            <Button variant="primary" disabled={same || busy || asking} onClick={() => void ask()}>
+              {asking ? e.settingsPending : e.settingsApply}
+            </Button>
+          </div>
+        </>
+      )}
       <ConfirmDialog
         open={cost !== undefined}
         title={e.settingsConfirmTitle}

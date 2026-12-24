@@ -5848,6 +5848,8 @@ export const pt: UiText = {
     backCover: 'Contracapa',
     pageNumber: (n: number) => `Página ${n}`,
     pageNumbers: (a: number, b: number) => `Páginas ${a} e ${b}`,
+    pageList: 'Ir para uma página',
+    pageOf: (k: number, n: number) => `Página ${k} de ${n}`,
     spreadPosition: (k: number, n: number) => `Página dupla ${k} de ${n}`,
     backCoverPrintOnly: 'Quarta capa: só na versão para a gráfica',
     stripLabel: 'Páginas duplas',

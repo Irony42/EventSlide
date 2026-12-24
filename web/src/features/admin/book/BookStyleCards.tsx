@@ -66,7 +66,7 @@ export function BookStyleCards({ value, preview, onChange }: BookStyleCardsProps
   const group = useId()
   const cover = preview?.cover
   return (
-    <div className={styles['cards']}>
+    <div className={styles['cards']} data-style-cards>
       {BOOK_STYLES.map((option) => {
         const card = CARDS[option]
         const percent = (n: number): string => `${n}%`

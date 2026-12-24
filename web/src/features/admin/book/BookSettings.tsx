@@ -55,6 +55,8 @@ export interface BookSettingsProps {
   /** The « Textes » group, when whoever holds the settings has something to put in it. */
   readonly texts?: ReactNode
   readonly headingLevel?: 2 | 3 | undefined
+  /** A phone's sheet (spec 53, P17): this group's content alone, without its header. */
+  readonly only?: BookSettingGroupId | undefined
   /** Every group folded at first, instead of the style's open. */
   readonly folded?: boolean | undefined
   /** The open group, when the screen around decides it (spec 53, P16); with `onOpenGroup`. */
@@ -77,6 +79,7 @@ export function BookSettings({
   onEditTitles,
   texts,
   headingLevel,
+  only,
   folded = false,
   openGroup,
   onOpenGroup,
@@ -95,6 +98,8 @@ export function BookSettings({
       onOpenGroup?.(next)
     },
     headingLevel,
+    bare: only !== undefined,
+    absent: only !== undefined && only !== id,
   })
 
   return (
@@ -112,6 +117,7 @@ export function BookSettings({
             onChange={(style) => onChange({ style })}
           />
         </fieldset>
+        {only === undefined ? null : <p className={styles['hint']}>{styleSummary(t, choices)}</p>}
         {choices.style === 'noir' ? (
           <p className={styles['hint']}>{t.admin.bookNoirInkNote}</p>
         ) : null}

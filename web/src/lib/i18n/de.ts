@@ -6145,6 +6145,8 @@ export const de: UiText = {
     backCover: 'Rückseite',
     pageNumber: (n: number) => `Seite ${n}`,
     pageNumbers: (a: number, b: number) => `Seiten ${a} und ${b}`,
+    pageList: 'Zu einer Seite springen',
+    pageOf: (k: number, n: number) => `Seite ${k} von ${n}`,
     spreadPosition: (k: number, n: number) => `Doppelseite ${k} von ${n}`,
     backCoverPrintOnly: 'Rückseite: nur in der Druckerei-Version',
     stripLabel: 'Doppelseiten',

@@ -97,6 +97,10 @@ export interface BookActionsProps {
   /** « Modifier page par page » from the « … » menu too. */
   readonly onEdit: () => void
   readonly onDelete: () => void
+  /** A phone puts the menu in its head and the button at its foot (spec 53, P17); both without it. */
+  readonly part?: 'main' | 'menu' | undefined
+  /** Entries of the screen's own, added to the menu. */
+  readonly extra?: readonly BookMoreAction[] | undefined
 }
 
 /**
@@ -112,6 +116,8 @@ export function BookActions({
   onRebuild,
   onEdit,
   onDelete,
+  part,
+  extra = [],
 }: BookActionsProps) {
   const t = useTranslations()
   const api = useApi()
@@ -130,7 +136,13 @@ export function BookActions({
       ? [{ label: t.admin.bookRebuild, onSelect: onRebuild, disabled: !ready || busy }]
       : []),
     ...(done ? [{ label: t.admin.bookDelete, onSelect: onDelete }] : []),
+    ...extra,
   ]
+  // A menu of nothing but greyed entries says nothing: it is left out.
+  const menu = more.some((action) => action.disabled !== true) ? (
+    <BookMoreMenu actions={more} />
+  ) : null
+  if (part === 'menu') return menu
 
   return (
     <div className={styles['actions']}>
@@ -152,8 +164,7 @@ export function BookActions({
           {label}
         </Button>
       )}
-      {/* A menu of nothing but greyed entries says nothing: it is left out. */}
-      {more.some((action) => action.disabled !== true) ? <BookMoreMenu actions={more} /> : null}
+      {part === 'main' ? null : menu}
     </div>
   )
 }

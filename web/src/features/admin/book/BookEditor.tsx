@@ -32,8 +32,11 @@ import type { BookLimits } from './bookOptions'
 import { BookOutdatedNote } from './BookOutdatedNote'
 import { outdatedReasons, settingsAsMade } from './bookOutdated'
 import type { PageEdit } from './BookPageEdit'
+import { BookPhoneScreen, type BookPhoneSheet } from './BookPhoneScreen'
 import { BookPhotoSheet, type BookPhotoSheetProps } from './BookPhotoSheet'
-import { BookProof, type ProofFix } from './BookProof'
+import { phoneTabs } from './bookPhoneTabs'
+import { useBookPhone } from './useBookPhone'
+import { BookProof, type BookProofProps, type ProofFix } from './BookProof'
 import { BookStatusLine } from './BookStatusLine'
 import { BookTexts } from './BookTexts'
 import { BookTray } from './BookTray'
@@ -42,6 +45,7 @@ import { BookViewer } from './BookViewer'
 import { BookMoreMenu } from './BookMoreMenu'
 import type { BookSettingGroupId } from './BookSettings'
 import { findTarget, type OpenTarget } from './bookOpenTarget'
+import type { BookChoices } from './bookOptions'
 import { CloseIcon } from '../../../design-system/components/CloseIcon'
 import { faceOfPageId, faceOfText, marksOf, openPoints, placeOf } from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
@@ -86,12 +90,15 @@ export function BookEditor({
   const e = t.bookEditor
   const { locale } = useLocale()
   const rawToast = useToast()
+  // A phone's sheet covers the toasts: it says a failure itself.
+  const [failed, setFailed] = useState<string | null>(null)
   // One sentence at a time, short: the host acts again and again, and the toasts must neither pile up over the
   // tray nor outstay their use (the header has its own undo). A failure stays a little longer.
   const toast = useMemo(
     () => ({
       show: (message: string, options: ToastOptions = {}) => {
         const failure = options.tone === 'danger' || options.tone === 'warning'
+        setFailed(failure ? message : null)
         return rawToast.show(message, {
           ...options,
           // A failure is never wiped by the success that follows it: its own slot.
@@ -104,6 +111,11 @@ export function BookEditor({
     [rawToast],
   )
   const d = useBookDraft(slug)
+  const phone = useBookPhone()
+  // The settings chosen and not applied yet: a sheet that closes must not lose them.
+  const [held, setHeld] = useState<{ readonly of: string; readonly choices: BookChoices } | null>(
+    null,
+  )
   const request = useValidateBookDraft()
 
   // The column holds the settings groups; the proof takes their place when asked, a photograph's sheet over either.
@@ -154,7 +166,8 @@ export function BookEditor({
     setTrayOpen(false)
     setMode((now) => (now === 'replace' ? null : now))
   }, [])
-  useKeyboardInset(selected !== null)
+  // On a phone the screen around the sheet watches the keyboard.
+  useKeyboardInset(selected !== null && !phone)
   const [validating, setValidating] = useState(false)
   const [big, setBig] = useState(false)
   const [reverting, setReverting] = useState(false)
@@ -355,7 +368,7 @@ export function BookEditor({
     if (from === null || document.activeElement !== document.body) return
     const stage = fsActive
       ? document.querySelector<HTMLElement>('[data-book-fullscreen]')
-      : stageRef.current
+      : (stageRef.current ?? document.querySelector<HTMLElement>('[data-book-phone]'))
     const back =
       Array.from(stage?.querySelectorAll<HTMLElement>('button[data-photo]') ?? []).find(
         (node) =>
@@ -624,7 +637,7 @@ export function BookEditor({
           onClose: () => select(null),
         }
       : null
-  const trayFor = (placement: 'side' | 'foot'): React.JSX.Element => (
+  const trayFor = (placement: 'side' | 'foot' | 'sheet'): React.JSX.Element => (
     <BookTray
       tray={draft.tray}
       open={trayOpen}
@@ -668,6 +681,453 @@ export function BookEditor({
   )
   const working = madeFromThis && asked !== null && asked.status !== 'done'
 
+  const notices = (
+    <>
+      {arrival === null || locked ? null : (
+        <Notice tone="warning" variant="inline" role="status">
+          {e.arrivalNotice}{' '}
+          <span className={styles['noticeActions']}>
+            <button type="button" className={styles['link']} onClick={() => setReverting(true)}>
+              {e.revert}
+            </button>
+            <button
+              type="button"
+              className={styles['link']}
+              onClick={() => {
+                // The notice goes with its button: the focus goes to the editor's title, not to the page.
+                titleRef.current?.focus({ preventScroll: true })
+                onArrivalDone?.()
+              }}
+            >
+              {e.arrivalDismiss}
+            </button>
+          </span>
+        </Notice>
+      )}
+
+      {d.error === null ? null : (
+        <Notice tone="warning" variant="inline" role="alert">
+          {d.error}{' '}
+          <button type="button" className={styles['link']} onClick={d.reload}>
+            {t.bookPage.retry}
+          </button>
+        </Notice>
+      )}
+
+      {tooLong.length === 0 || locked ? null : (
+        <Notice tone="danger" variant="inline" role="alert">
+          {e.captionBlocked(tooLong.length)}{' '}
+          <button
+            type="button"
+            className={styles['link']}
+            onClick={() => select(tooLong[0] ?? null)}
+          >
+            {e.captionSee}
+          </button>
+        </Notice>
+      )}
+
+      {locked || asked?.status !== 'done' ? null : (
+        <BookDraftPdf slug={slug} book={asked} draft={draft} limits={limits} />
+      )}
+    </>
+  )
+  const validated =
+    asked === null ? null : (
+      <section className={styles['validated']} aria-labelledby="book-validated">
+        {working ? (
+          <>
+            <h2 id="book-validated" className={styles['validatedTitle']}>
+              {asked.status === 'queued' ? t.bookPage.queued : t.bookPage.running}
+            </h2>
+            <p className={styles['validatedBody']}>{t.bookPage.workingNote}</p>
+          </>
+        ) : (
+          <>
+            <h2 id="book-validated" className={styles['validatedTitle']}>
+              {validatedWhen === null
+                ? e.badgeValidated
+                : e.validatedAt(
+                    validatedWhen.kind,
+                    validatedWhen.day,
+                    validatedWhen.time,
+                    asked.version,
+                  )}
+            </h2>
+            <p className={styles['validatedBody']}>
+              {t.admin.bookValidatedStyle(t.admin.bookStyleNames[asked.options.style])}
+            </p>
+            {/* « Le PDF est prêt » would contradict the line that says it is out of date. */}
+            {missing.length === 0 ? (
+              <p className={styles['validatedBody']}>{e.validatedBody}</p>
+            ) : null}
+            <BookOutdatedNote reasons={missing} />
+            {validUntil === null ? null : (
+              <p className={styles['validatedBody']}>{t.admin.bookReadyUntil(validUntil)}</p>
+            )}
+            <BookFiles slug={slug} book={asked} />
+          </>
+        )}
+      </section>
+    )
+  const proofProps: BookProofProps = {
+    draft: draft,
+    preview: preview,
+    locked: locked,
+    busy: d.saving,
+    onSee: see,
+    onFix: fix,
+    onEditText: editText,
+    onAck: (key, acked) => void run({ op: 'ackProof', key, acked }, acked ? e.acked : e.unacked),
+  }
+  const proofPanel = (
+    <>
+      <div className={styles['panelTop']}>
+        <IconButton
+          variant="solid"
+          icon={<CloseIcon />}
+          aria-label={e.proofClose}
+          onClick={closeProof}
+        />
+      </div>
+      <BookProof {...proofProps} />
+    </>
+  )
+  const missionsOut = (
+    <>
+      {hiddenMissions.length === 0 ? null : (
+        <section className={styles['intro']}>
+          <h2 className={styles['introTitle']}>{e.missionsOut}</h2>
+          <ul>
+            {hiddenMissions.map((hidden) => (
+              <li key={hidden.id}>
+                {hidden.prompt}{' '}
+                <Button
+                  variant="secondary"
+                  disabled={d.saving}
+                  onClick={() =>
+                    void run({ op: 'restoreMission', missionId: hidden.id }, e.missionRestored)
+                  }
+                >
+                  {e.restoreMission}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  )
+  const optionsKey = JSON.stringify(draft.options)
+  const settingsFor = (only?: BookSettingGroupId): React.JSX.Element => (
+    <BookDraftSettings
+      key={optionsKey}
+      only={only}
+      held={held?.of === optionsKey ? held.choices : null}
+      onHold={(choices) => setHeld({ of: optionsKey, choices })}
+      draft={draft}
+      preview={preview}
+      limits={limits}
+      busy={d.saving}
+      onRecompose={d.recompose}
+      onApplied={() => toast.show(e.settingsApplied)}
+      onError={(message) => toast.show(message, { tone: 'danger' })}
+      openGroup={group}
+      onOpenGroup={setGroup}
+      onEditTitles={() => editText('title')}
+      texts={
+        <BookTexts
+          slug={slug}
+          draft={draft}
+          preview={preview}
+          busy={d.saving}
+          onApply={(edit) => void run(edit, e.textsSaved)}
+          onType={d.type}
+          onCancel={d.cancelTyping}
+          onFlush={d.flushTyping}
+          focusKey={group === 'texts' ? textFocus : null}
+          onFocused={() => setTextFocus(null)}
+        />
+      }
+    />
+  )
+  const overlays = (
+    <>
+      {fsActive && preview !== null ? (
+        <BookFullscreen
+          preview={preview}
+          face={face}
+          onFace={setFace}
+          settled={d.settled}
+          edit={edit}
+          pageMarks={marks.pages}
+          overflowKeys={overflowKeys}
+          info={[
+            locked ? e.badgeValidated : e.badgeDraft,
+            summary,
+            !d.settled ? t.bookPage.refreshing : '',
+          ]
+            .filter((part) => part !== '')
+            .join(' · ')}
+          canUndo={d.canUndo}
+          canRedo={d.canRedo}
+          saving={d.saving}
+          onUndo={() => void doUndo()}
+          onRedo={() => void doRedo()}
+          validateDisabled={d.saving || !d.settled || tooLong.length > 0 || redCount > 0}
+          validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
+          onValidate={() => setValidating(true)}
+          sheet={sheetProps}
+          claimFocus={claimFocus}
+          hiddenMissions={hiddenMissions}
+          onRestoreMission={(missionId) =>
+            void run({ op: 'restoreMission', missionId }, e.missionRestored)
+          }
+          tray={trayFor('foot')}
+          onExit={leaveFullscreen}
+        />
+      ) : null}
+
+      {place === null || preview === null ? null : (
+        <BookCropDialog
+          key={`${place.photo.id}-${cropping}`}
+          open={cropping}
+          imageUrl={place.photo.displayUrl}
+          photo={place.photo}
+          aspect={
+            (place.page.slots[place.slot]!.w * place.page.span) / place.page.slots[place.slot]!.h
+          }
+          focal={draft.edits.focal[place.photo.id] ?? null}
+          autoFocal={place.page.slots[place.slot]!.autoFocal ?? null}
+          busy={d.saving}
+          onClose={() => setCropping(false)}
+          onSave={(focal) =>
+            void run({ op: 'setFocal', photoId: place.photo.id, focal }, e.cropped).then(
+              (ok) => ok && setCropping(false),
+            )
+          }
+        />
+      )}
+
+      <BookValidateDialog
+        key={`${draft.revision}-${validating}`}
+        open={validating}
+        draft={draft}
+        preview={preview}
+        requestsLeft={book.requestsLeftToday}
+        busy={request.busy}
+        onConfirm={() => void validate()}
+        onClose={() => setValidating(false)}
+        onSee={() => {
+          setValidating(false)
+          select(null)
+          setPanel('proof')
+        }}
+      />
+
+      <BookBigView open={big} onClose={() => setBig(false)}>
+        {preview === null ? null : (
+          <BookViewer preview={preview} face={face} onFace={setFace} strip={false} />
+        )}
+      </BookBigView>
+
+      <ConfirmDialog
+        open={reverting}
+        title={e.revertTitle}
+        description={e.revertHint}
+        confirmLabel={e.revert}
+        onConfirm={() => void revert()}
+        onCancel={() => setReverting(false)}
+      />
+    </>
+  )
+
+  if (phone) {
+    const tabs = locked ? [] : phoneTabs(t, true)
+    const failure =
+      failed === null ? null : (
+        <Notice tone="danger" variant="inline" role="alert">
+          {failed}
+        </Notice>
+      )
+    let sheet: BookPhoneSheet | null = null
+    if (!locked) {
+      if (trayOpen) {
+        sheet = { id: 'tray', label: e.trayTitle, ownClose: true, content: trayFor('sheet') }
+      } else if (mode === 'move') {
+        // The sheet stands aside: the next photograph touched on the book takes the place.
+        sheet = null
+      } else if (sheetProps !== null) {
+        const { photo } = sheetProps.place
+        sheet = {
+          id: 'photo',
+          label: e.photoOf(photo.author ?? photo.byline),
+          ownClose: true,
+          content: <BookPhotoSheet {...sheetProps} />,
+        }
+      } else if (panel === 'proof') {
+        sheet = { id: 'proof', label: e.proofTitle, content: <BookProof {...proofProps} /> }
+      } else if (group !== null) {
+        const label =
+          group === 'print' ? t.bookPage.groupPrint : tabs.find((tab) => tab.id === group)?.label
+        sheet = { id: group, label: label ?? '', content: settingsFor(group) }
+      }
+      if (sheet !== null && failure !== null) {
+        sheet = {
+          ...sheet,
+          content: (
+            <>
+              {failure}
+              {sheet.content}
+            </>
+          ),
+        }
+      }
+    }
+    const closeSheet = (): void => {
+      setFailed(null)
+      if (trayOpen) closeTray()
+      else if (selected !== null) select(null)
+      else if (panel === 'proof') setPanel('settings')
+      else setGroup(null)
+    }
+    const openTab = (id: BookSettingGroupId): void => {
+      setFailed(null)
+      select(null)
+      setPanel('settings')
+      setGroup(id)
+    }
+    const openProof = (): void => {
+      select(null)
+      setPanel('proof')
+    }
+    return (
+      <div data-book-editor>
+        <BookPhoneScreen
+          hidden={fsActive}
+          back={{ to: `/admin/events/${encodeURIComponent(slug)}`, label: t.bookPage.back }}
+          title={t.admin.book}
+          status={<p role="status">{d.saving ? e.saving : e.saved}</p>}
+          actions={
+            <>
+              {locked ? null : (
+                <>
+                  <IconButton
+                    variant="ghost"
+                    icon={<UndoIcon />}
+                    onClick={() => void doUndo()}
+                    disabled={!d.canUndo || d.saving}
+                    aria-label={e.undo}
+                  />
+                  <IconButton
+                    variant="ghost"
+                    icon={<RedoIcon />}
+                    onClick={() => void doRedo()}
+                    disabled={!d.canRedo || d.saving}
+                    aria-label={e.redo}
+                  />
+                </>
+              )}
+              <BookMoreMenu
+                actions={[
+                  ...(preview === null ? [] : [{ label: e.browse, onSelect: () => setBig(true) }]),
+                  ...(locked
+                    ? []
+                    : [
+                        { label: e.proofTitle, onSelect: openProof },
+                        {
+                          label: e.trayTitle,
+                          onSelect: () => {
+                            select(null)
+                            setTrayOpen(true)
+                          },
+                        },
+                        { label: e.fsEnter, onSelect: () => setFullscreen(true) },
+                        { label: t.bookPage.groupPrint, onSelect: () => openTab('print') },
+                        { label: e.revert, onSelect: () => setReverting(true) },
+                      ]),
+                ]}
+              />
+            </>
+          }
+          top={
+            <>
+              {notices}
+              {locked ? validated : null}
+              {locked ? null : missionsOut}
+              {mode !== 'move' || locked ? null : (
+                <Notice tone="warning" variant="inline" role="status">
+                  {draft.tray.total === 0 ? e.replaceBySwap : e.moveHint}{' '}
+                  <button type="button" className={styles['link']} onClick={() => setMode(null)}>
+                    {e.cancel}
+                  </button>
+                </Notice>
+              )}
+              {locked || toCheck === 0 ? null : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className={cx(styles['chip'], redCount > 0 && styles['chipRed'])}
+                  data-proof-chip
+                  onClick={openProof}
+                >
+                  {e.checkChip(toCheck)}
+                </Button>
+              )}
+            </>
+          }
+          book={
+            preview === null ? (
+              <p role="status">{t.bookPage.refreshing}</p>
+            ) : (
+              <BookViewer
+                preview={preview}
+                face={face}
+                onFace={setFace}
+                settled={d.settled}
+                strip={false}
+                single
+                pager
+                edit={edit}
+                pageMarks={marks.pages}
+                overflowKeys={overflowKeys}
+              />
+            )
+          }
+          tabs={tabs}
+          onTab={(id) => {
+            const tab = tabs.find((candidate) => candidate.id === id)
+            if (tab !== undefined) openTab(tab.id)
+          }}
+          sheet={sheet}
+          onCloseSheet={closeSheet}
+          primary={
+            locked ? (
+              <Button variant="primary" onClick={() => setReopened(draft.revision)}>
+                {e.editAgain}
+              </Button>
+            ) : (
+              <>
+                {redCount > 0 ? <p id="book-validate-why">{e.validateBlocked(redCount)}</p> : null}
+                <Button
+                  variant="primary"
+                  onClick={() => setValidating(true)}
+                  disabled={
+                    d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
+                  }
+                  {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
+                >
+                  {e.validate}
+                </Button>
+              </>
+            )
+          }
+        />
+        {overlays}
+      </div>
+    )
+  }
+
   return (
     <div className={styles['editor']} data-book-editor>
       <header className={styles['top']} hidden={fsActive}>
@@ -700,53 +1160,7 @@ export function BookEditor({
       </header>
 
       <div className={styles['notices']} hidden={fsActive}>
-        {arrival === null || locked ? null : (
-          <Notice tone="warning" variant="inline" role="status">
-            {e.arrivalNotice}{' '}
-            <span className={styles['noticeActions']}>
-              <button type="button" className={styles['link']} onClick={() => setReverting(true)}>
-                {e.revert}
-              </button>
-              <button
-                type="button"
-                className={styles['link']}
-                onClick={() => {
-                  // The notice goes with its button: the focus goes to the editor's title, not to the page.
-                  titleRef.current?.focus({ preventScroll: true })
-                  onArrivalDone?.()
-                }}
-              >
-                {e.arrivalDismiss}
-              </button>
-            </span>
-          </Notice>
-        )}
-
-        {d.error === null ? null : (
-          <Notice tone="warning" variant="inline" role="alert">
-            {d.error}{' '}
-            <button type="button" className={styles['link']} onClick={d.reload}>
-              {t.bookPage.retry}
-            </button>
-          </Notice>
-        )}
-
-        {tooLong.length === 0 || locked ? null : (
-          <Notice tone="danger" variant="inline" role="alert">
-            {e.captionBlocked(tooLong.length)}{' '}
-            <button
-              type="button"
-              className={styles['link']}
-              onClick={() => select(tooLong[0] ?? null)}
-            >
-              {e.captionSee}
-            </button>
-          </Notice>
-        )}
-
-        {locked || asked?.status !== 'done' ? null : (
-          <BookDraftPdf slug={slug} book={asked} draft={draft} limits={limits} />
-        )}
+        {notices}
       </div>
 
       <div
@@ -762,120 +1176,16 @@ export function BookEditor({
           onFocusCapture={keepPageInView}
         >
           {locked && asked !== null ? (
-            <section className={styles['validated']} aria-labelledby="book-validated">
-              {working ? (
-                <>
-                  <h2 id="book-validated" className={styles['validatedTitle']}>
-                    {asked.status === 'queued' ? t.bookPage.queued : t.bookPage.running}
-                  </h2>
-                  <p className={styles['validatedBody']}>{t.bookPage.workingNote}</p>
-                </>
-              ) : (
-                <>
-                  <h2 id="book-validated" className={styles['validatedTitle']}>
-                    {validatedWhen === null
-                      ? e.badgeValidated
-                      : e.validatedAt(
-                          validatedWhen.kind,
-                          validatedWhen.day,
-                          validatedWhen.time,
-                          asked.version,
-                        )}
-                  </h2>
-                  <p className={styles['validatedBody']}>
-                    {t.admin.bookValidatedStyle(t.admin.bookStyleNames[asked.options.style])}
-                  </p>
-                  {/* « Le PDF est prêt » would contradict the line that says it is out of date. */}
-                  {missing.length === 0 ? (
-                    <p className={styles['validatedBody']}>{e.validatedBody}</p>
-                  ) : null}
-                  <BookOutdatedNote reasons={missing} />
-                  {validUntil === null ? null : (
-                    <p className={styles['validatedBody']}>{t.admin.bookReadyUntil(validUntil)}</p>
-                  )}
-                  <BookFiles slug={slug} book={asked} />
-                </>
-              )}
-            </section>
+            validated
           ) : sheetProps !== null ? (
             <BookPhotoSheet {...sheetProps} />
           ) : panel === 'proof' ? (
-            <>
-              <div className={styles['panelTop']}>
-                <IconButton
-                  variant="solid"
-                  icon={<CloseIcon />}
-                  aria-label={e.proofClose}
-                  onClick={closeProof}
-                />
-              </div>
-              <BookProof
-                draft={draft}
-                preview={preview}
-                locked={locked}
-                busy={d.saving}
-                onSee={see}
-                onFix={fix}
-                onEditText={editText}
-                onAck={(key, acked) =>
-                  void run({ op: 'ackProof', key, acked }, acked ? e.acked : e.unacked)
-                }
-              />
-            </>
+            <>{proofPanel}</>
           ) : (
             <>
               <p className={styles['editHint']}>{e.editHint}</p>
-              {hiddenMissions.length === 0 ? null : (
-                <section className={styles['intro']}>
-                  <h2 className={styles['introTitle']}>{e.missionsOut}</h2>
-                  <ul>
-                    {hiddenMissions.map((hidden) => (
-                      <li key={hidden.id}>
-                        {hidden.prompt}{' '}
-                        <Button
-                          variant="secondary"
-                          disabled={d.saving}
-                          onClick={() =>
-                            void run(
-                              { op: 'restoreMission', missionId: hidden.id },
-                              e.missionRestored,
-                            )
-                          }
-                        >
-                          {e.restoreMission}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              <BookDraftSettings
-                key={JSON.stringify(draft.options)}
-                draft={draft}
-                preview={preview}
-                limits={limits}
-                busy={d.saving}
-                onRecompose={d.recompose}
-                onApplied={() => toast.show(e.settingsApplied)}
-                onError={(message) => toast.show(message, { tone: 'danger' })}
-                openGroup={group}
-                onOpenGroup={setGroup}
-                onEditTitles={() => editText('title')}
-                texts={
-                  <BookTexts
-                    slug={slug}
-                    draft={draft}
-                    preview={preview}
-                    busy={d.saving}
-                    onApply={(edit) => void run(edit, e.textsSaved)}
-                    onType={d.type}
-                    onCancel={d.cancelTyping}
-                    onFlush={d.flushTyping}
-                    focusKey={group === 'texts' ? textFocus : null}
-                    onFocused={() => setTextFocus(null)}
-                  />
-                }
-              />
+              {missionsOut}
+              {settingsFor()}
             </>
           )}
         </BookInspector>
@@ -987,92 +1297,7 @@ export function BookEditor({
         )}
       </div>
 
-      {fsActive && preview !== null ? (
-        <BookFullscreen
-          preview={preview}
-          face={face}
-          onFace={setFace}
-          settled={d.settled}
-          edit={edit}
-          pageMarks={marks.pages}
-          overflowKeys={overflowKeys}
-          info={[
-            locked ? e.badgeValidated : e.badgeDraft,
-            summary,
-            !d.settled ? t.bookPage.refreshing : '',
-          ]
-            .filter((part) => part !== '')
-            .join(' · ')}
-          canUndo={d.canUndo}
-          canRedo={d.canRedo}
-          saving={d.saving}
-          onUndo={() => void doUndo()}
-          onRedo={() => void doRedo()}
-          validateDisabled={d.saving || !d.settled || tooLong.length > 0 || redCount > 0}
-          validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
-          onValidate={() => setValidating(true)}
-          sheet={sheetProps}
-          claimFocus={claimFocus}
-          hiddenMissions={hiddenMissions}
-          onRestoreMission={(missionId) =>
-            void run({ op: 'restoreMission', missionId }, e.missionRestored)
-          }
-          tray={trayFor('foot')}
-          onExit={leaveFullscreen}
-        />
-      ) : null}
-
-      {place === null || preview === null ? null : (
-        <BookCropDialog
-          key={`${place.photo.id}-${cropping}`}
-          open={cropping}
-          imageUrl={place.photo.displayUrl}
-          photo={place.photo}
-          aspect={
-            (place.page.slots[place.slot]!.w * place.page.span) / place.page.slots[place.slot]!.h
-          }
-          focal={draft.edits.focal[place.photo.id] ?? null}
-          autoFocal={place.page.slots[place.slot]!.autoFocal ?? null}
-          busy={d.saving}
-          onClose={() => setCropping(false)}
-          onSave={(focal) =>
-            void run({ op: 'setFocal', photoId: place.photo.id, focal }, e.cropped).then(
-              (ok) => ok && setCropping(false),
-            )
-          }
-        />
-      )}
-
-      <BookValidateDialog
-        key={`${draft.revision}-${validating}`}
-        open={validating}
-        draft={draft}
-        preview={preview}
-        requestsLeft={book.requestsLeftToday}
-        busy={request.busy}
-        onConfirm={() => void validate()}
-        onClose={() => setValidating(false)}
-        onSee={() => {
-          setValidating(false)
-          select(null)
-          setPanel('proof')
-        }}
-      />
-
-      <BookBigView open={big} onClose={() => setBig(false)}>
-        {preview === null ? null : (
-          <BookViewer preview={preview} face={face} onFace={setFace} strip={false} />
-        )}
-      </BookBigView>
-
-      <ConfirmDialog
-        open={reverting}
-        title={e.revertTitle}
-        description={e.revertHint}
-        confirmLabel={e.revert}
-        onConfirm={() => void revert()}
-        onCancel={() => setReverting(false)}
-      />
+      {overlays}
     </div>
   )
 }

@@ -6041,6 +6041,8 @@ export const it: UiText = {
     backCover: 'Quarta di copertina',
     pageNumber: (n: number) => `Pagina ${n}`,
     pageNumbers: (a: number, b: number) => `Pagine ${a} e ${b}`,
+    pageList: 'Vai a una pagina',
+    pageOf: (k: number, n: number) => `Pagina ${k} di ${n}`,
     spreadPosition: (k: number, n: number) => `Doppia pagina ${k} di ${n}`,
     backCoverPrintOnly: 'Quarta di copertina: solo nella versione per la stampa',
     stripLabel: 'Doppie pagine',

@@ -1,0 +1,403 @@
+/*
+ * The book on a phone (spec 53, P17): the whole screen, one opaque surface over the site's header and the event's
+ * photograph. Head, the page on its neutral ground, the dock (four tabs and the main button); the sheet comes up
+ * from the foot and the page makes room above it.
+ */
+.screen {
+  --book-ground: color-mix(in oklch, var(--text-primary) 9%, var(--surface-base));
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-nav);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--book-ground);
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+:global(html):has(.screen) {
+  overflow: hidden;
+}
+
+/* Toasts stand above the tabs and the main button. */
+:global(body):has(.screen) {
+  --toast-lift: 7rem;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: calc(var(--space-2) + env(safe-area-inset-top))
+    calc(var(--space-2) + env(safe-area-inset-right)) var(--space-2)
+    calc(var(--space-2) + env(safe-area-inset-left));
+  background: var(--surface-base);
+}
+
+.back {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: var(--touch-min);
+  min-block-size: var(--touch-min);
+  border-radius: var(--radius-full);
+  color: var(--text-primary);
+  font-size: var(--text-xl);
+  text-decoration: none;
+}
+
+.back:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* With the text enlarged the gestures go under the title rather than squeezing it to a column of letters. */
+.headline {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+}
+
+.headline p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* In the head the « … » menu opens downwards. */
+.actions [data-part='menu'] {
+  inset-block: calc(100% + var(--space-2)) auto;
+}
+
+.body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) calc(var(--space-3) + env(safe-area-inset-right)) var(--space-2)
+    calc(var(--space-3) + env(safe-area-inset-left));
+}
+
+.top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.top:empty {
+  display: none;
+}
+
+/* The book takes what is left: it is drawn as large as that room allows (the viewer's stage is a size container). */
+.book {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* The viewer is as tall as its page and its arrows: with large text they push the screen to scroll, never overlap. */
+.book > * {
+  flex: 1 0 auto;
+  block-size: auto;
+}
+
+.book [aria-roledescription='carousel'] {
+  min-block-size: min(16rem, 40dvh);
+  background: transparent;
+}
+
+.note {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.note p {
+  margin: 0;
+}
+
+.dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) calc(var(--space-3) + env(safe-area-inset-right))
+    calc(var(--space-2) + env(safe-area-inset-bottom))
+    calc(var(--space-3) + env(safe-area-inset-left));
+  background: var(--surface-base);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+}
+
+.tab {
+  flex: 1 1 auto;
+  min-inline-size: var(--touch-min);
+  min-block-size: var(--touch-min);
+  padding: var(--space-1);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tab[aria-expanded='true'] {
+  border-block-end-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.primary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.primary p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.primary > *,
+.primary > div > * {
+  inline-size: 100%;
+}
+
+/* The sheet: the dialog, docked at the foot (over the keyboard), with a surface of its own and no veil over the page. */
+.sheet {
+  margin: auto auto var(--book-kb, 0px);
+  max-inline-size: 100%;
+  max-block-size: min(62dvh, calc(var(--book-vv, 100dvh) * 0.68));
+}
+
+.sheet::backdrop {
+  background: transparent;
+}
+
+.sheet > * {
+  gap: 0;
+  max-block-size: inherit;
+  padding: 0;
+  border-width: 1px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.sheet > * > *,
+.content {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.content {
+  max-block-size: inherit;
+}
+
+.sheetTop {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-min);
+}
+
+.sheetTop .close {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+}
+
+.grip {
+  flex: none;
+  align-self: center;
+  inline-size: 2.5rem;
+  block-size: 0.25rem;
+  margin-block: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1) calc(var(--space-4) + env(safe-area-inset-right)) var(--space-4)
+    calc(var(--space-4) + env(safe-area-inset-left));
+}
+
+.scroll button {
+  max-inline-size: 100%;
+}
+
+/* The style cards in one row that slides, as large as on the mock-up. */
+.scroll [data-style-cards] {
+  grid-auto-flow: column;
+  grid-auto-columns: 5.75rem;
+  grid-template-columns: none;
+  overflow-x: auto;
+  padding: var(--space-2);
+}
+
+.content .dock {
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+/* The page stays in sight above the sheet. */
+.sheeted {
+  padding-block-end: calc(var(--sheet-h, 0px) + var(--book-kb, 0px));
+  overflow: hidden;
+}
+
+.sheeted > .body {
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.sheeted > .body > .top,
+.sheeted > .body > .note,
+.sheeted > .dock {
+  display: none;
+}
+
+.sheeted .book [aria-roledescription='carousel'] {
+  min-block-size: 0;
+}
+
+@media (max-height: 44rem) {
+  .note {
+    display: none;
+  }
+}
+
+/* A keyboard is up on the sheet's field: the field and the page keep the room. */
+@media (pointer: coarse) {
+  .screen:has(.sheet textarea:focus, .sheet input[type='text']:focus) .content .dock {
+    display: none;
+  }
+}
+
+/* A short screen (a phone on its side, text enlarged): the sheet keeps its room for what it holds. */
+@media (max-height: 30rem) {
+  .content .dock {
+    display: none;
+  }
+}
+
+/* A short screen with the keyboard up: the page keeps the room of its own arrows. */
+@media (max-height: 40rem) {
+  .screen:has(.sheet textarea:focus, .sheet input[type='text']:focus)
+    .book
+    [aria-roledescription='carousel']
+    ~ div {
+    display: none;
+  }
+}
+
+@media (max-height: 30rem) {
+  .screen:has(.sheet textarea:focus, .sheet input[type='text']:focus) > .head {
+    display: none;
+  }
+}
+
+/* A phone on its side: the page on the left, the tabs and the button beside it, the sheet on the right. */
+@media (min-aspect-ratio: 4/3) and (max-height: 30rem) {
+  .screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .screen > .head {
+    grid-column: 1 / -1;
+  }
+
+  .screen > .body {
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+
+  .screen > .dock {
+    justify-content: flex-end;
+    overflow-y: auto;
+  }
+
+  .screen > .dock .tabs {
+    flex-direction: column;
+  }
+
+  .book [aria-roledescription='carousel'] {
+    min-block-size: min(12rem, 45dvh);
+  }
+
+  .sheeted {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-end: var(--book-kb, 0px);
+    padding-inline-end: var(--sheet-w, 0px);
+  }
+
+  .sheet {
+    margin: 0 0 var(--book-kb, 0px) auto;
+    inline-size: min(24rem, 55%);
+    block-size: 100%;
+    max-block-size: calc(var(--book-vv, 100dvh));
+  }
+
+  .sheet > * {
+    block-size: 100%;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+  }
+
+  .content {
+    block-size: 100%;
+  }
+
+  .sheet > * > * {
+    block-size: 100%;
+  }
+}
+
+/* « Appliquer » stays in reach at the foot of a sheet of settings. */
+.scroll [data-settings-actions] {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--space-4));
+  padding-block: var(--space-2);
+  background: var(--surface-overlay);
+}

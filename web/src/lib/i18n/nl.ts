@@ -5951,6 +5951,8 @@ export const nl: UiText = {
     backCover: 'Achterkant',
     pageNumber: (n: number) => `Pagina ${n}`,
     pageNumbers: (a: number, b: number) => `Pagina’s ${a} en ${b}`,
+    pageList: 'Naar een pagina',
+    pageOf: (k: number, n: number) => `Pagina ${k} van ${n}`,
     spreadPosition: (k: number, n: number) => `Opengeslagen pagina’s ${k} van ${n}`,
     backCoverPrintOnly: 'Achterkant: alleen in de drukkerijversie',
     stripLabel: 'Opengeslagen pagina’s',

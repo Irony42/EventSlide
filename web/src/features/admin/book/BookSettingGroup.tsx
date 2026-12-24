@@ -10,6 +10,10 @@ export interface BookSettingGroupProps {
   readonly children: ReactNode
   /** The level of the title under the page's own headings. */
   readonly headingLevel?: 2 | 3 | undefined
+  /** The content alone, open: a phone's sheet, where the tab is the title. */
+  readonly bare?: boolean | undefined
+  /** Another group is the one a phone's sheet shows. */
+  readonly absent?: boolean | undefined
 }
 
 /**
@@ -23,6 +27,8 @@ export function BookSettingGroup({
   onToggle,
   children,
   headingLevel = 2,
+  bare = false,
+  absent = false,
 }: BookSettingGroupProps) {
   const id = useId()
   const Heading = headingLevel === 3 ? 'h3' : 'h2'
@@ -33,6 +39,8 @@ export function BookSettingGroup({
     if (open && asked.current) toggle.current?.scrollIntoView?.({ block: 'nearest' })
     asked.current = false
   }, [open])
+  if (absent) return null
+  if (bare) return <div className={styles['body']}>{children}</div>
   return (
     <section className={styles['group']}>
       <Heading className={styles['heading']}>

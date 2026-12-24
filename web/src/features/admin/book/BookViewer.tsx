@@ -87,6 +87,8 @@ export interface BookViewerProps {
    * strip without labels, so the book keeps the height.
    */
   readonly compact?: boolean
+  /** A phone's way (spec 53, P17): previous, « Page 19 sur 76 » (which opens the list of pages), next. */
+  readonly pager?: boolean
   /** What shares the thin bar with the arrows (compact only): the state of the draft, its hint, its tools. */
   readonly trailing?: ReactNode
   /** On a phone the book and its strip step aside and only the bar stays (the tabs that have no use of the book). */
@@ -128,6 +130,7 @@ export function BookViewer({
   pageMarks,
   overflowKeys,
   compact = false,
+  pager = false,
   trailing,
   foldOnPhone = false,
   immersive = false,
@@ -167,6 +170,12 @@ export function BookViewer({
     onSpreadLabel?.(label)
   }, [label, onSpreadLabel])
   const numbered = [spread.left, spread.right].find((sheet) => sheet?.kind === 'page')
+  const pageName = (item: Spread): string => {
+    const only = item.left ?? item.right
+    return only?.kind === 'page' && (item.left === null || item.right === null)
+      ? t.bookPage.pageOf(only.number, planPages)
+      : spreadLabel(t, item)
+  }
 
   // A setting that changed something jumps to it, once per change.
   const jumped = useRef(focus?.nonce ?? 0)
@@ -263,6 +272,7 @@ export function BookViewer({
     <div
       className={cx(
         styles['viewer'],
+        pager && styles['pager'],
         compact && styles['compact'],
         immersive && styles['immersive'],
       )}
@@ -358,16 +368,41 @@ export function BookViewer({
             >
               ‹
             </Button>
-            <span className={styles['position']} role="status" aria-live="polite">
-              <span>{label}</span>
-              {alone && numbered?.kind !== 'page' ? null : (
-                <span className={styles['count']}>
-                  {numbered?.kind === 'page' && alone
-                    ? `${numbered.number} / ${planPages}`
-                    : t.bookPage.spreadPosition(index + 1, spreads.length)}
+            {pager ? (
+              // The phone's own list of pages: the chosen one is read on the pill over it.
+              <span className={styles['pill']}>
+                <span role="status" aria-live="polite">
+                  {pageName(spread)}
                 </span>
-              )}
-            </span>
+                <span aria-hidden="true" className={styles['chevron']} />
+                <select
+                  aria-label={t.bookPage.pageList}
+                  value={index}
+                  onChange={(event) => go(Number(event.target.value))}
+                >
+                  {stripGroups(spreads, preview, t).map((group) => (
+                    <optgroup key={group.from} label={group.name}>
+                      {spreads.slice(group.from, group.to).map((item, offset) => (
+                        <option key={item.at} value={group.from + offset}>
+                          {pageName(item)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </span>
+            ) : (
+              <span className={styles['position']} role="status" aria-live="polite">
+                <span>{label}</span>
+                {alone && numbered?.kind !== 'page' ? null : (
+                  <span className={styles['count']}>
+                    {numbered?.kind === 'page' && alone
+                      ? `${numbered.number} / ${planPages}`
+                      : t.bookPage.spreadPosition(index + 1, spreads.length)}
+                  </span>
+                )}
+              </span>
+            )}
             <Button
               variant="secondary"
               onClick={() => go(index + 1)}

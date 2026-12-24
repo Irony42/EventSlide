@@ -340,3 +340,31 @@ describe('Dialog', () => {
     expect(screen.getByText(TITLE)).toBeVisible()
   })
 })
+
+describe('Dialog, one opened from inside another', () => {
+  const Nested = ({ onOuter }: { readonly onOuter: () => void }) => {
+    const [inner, setInner] = useState(true)
+    return (
+      <Dialog open title="Feuille" onClose={onOuter} hideHeader>
+        <Button>Sous la confirmation</Button>
+        <Dialog open={inner} title={TITLE} onClose={() => setInner(false)}>
+          <Button>Confirmer</Button>
+        </Dialog>
+      </Dialog>
+    )
+  }
+
+  it('leaves the outer one open when Escape closes the inner', () => {
+    const onOuter = vi.fn()
+    render(<Nested onOuter={onOuter} />)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Confirmer' }), { key: 'Escape' })
+    expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull()
+    expect(onOuter).not.toHaveBeenCalled()
+  })
+
+  it('is named by its title when it draws no header', () => {
+    render(<Nested onOuter={() => {}} />)
+    expect(screen.getByRole('dialog', { name: 'Feuille' })).toBeVisible()
+    expect(screen.getAllByRole('button', { name: fr.ui.dialogClose })).toHaveLength(1)
+  })
+})

@@ -5966,6 +5966,8 @@ export const en: UiText = {
     backCover: 'Back cover',
     pageNumber: (n: number) => `Page ${n}`,
     pageNumbers: (a: number, b: number) => `Pages ${a} and ${b}`,
+    pageList: 'Go to a page',
+    pageOf: (k: number, n: number) => `Page ${k} of ${n}`,
     spreadPosition: (k: number, n: number) => `Spread ${k} of ${n}`,
     backCoverPrintOnly: 'Back cover: in the print-shop version only',
     stripLabel: 'Spreads',
