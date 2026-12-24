@@ -60,7 +60,7 @@ describe('placementsOf', () => {
     expect(placeOf(preview, 'wide')?.face).toBe(faceOf('right'))
     expect(placementsOf(preview)[0]?.face).toBe(faceOf('right'))
 
-    const bled = { ...preview, pages: [{ ...whole, hero: undefined }] }
+    const bled = { ...preview, pages: [{ ...whole, hero: { ...whole.hero!, contain: false } }] }
     expect(placeOf(bled, 'wide')?.face).toBe(faceOf('left'))
   })
 })
