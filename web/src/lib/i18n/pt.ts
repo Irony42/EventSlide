@@ -6277,6 +6277,8 @@ export const pt: UiText = {
     gridHint: 'Toque numa foto para tirá-la da tela ou destacá-la.',
     gridHintBeforeReveal:
       'Estas fotos estão guardadas para a revelação. Toque na que você não quer mostrar.',
+    photoGone: 'Esta foto não está mais na tela.',
+    photoGoneBeforeReveal: 'Esta foto já foi separada.',
     openPhoto: (author: string, time: string) => `Foto de ${author}, enviada às ${time}`,
     durationLegend: 'Por quanto tempo',
     duration15: '15 s',

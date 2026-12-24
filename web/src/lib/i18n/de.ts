@@ -6591,6 +6591,8 @@ export const de: UiText = {
     gridHint: 'Tippen Sie auf ein Foto, um es vom Bildschirm zu nehmen oder hervorzuheben.',
     gridHintBeforeReveal:
       'Diese Fotos werden für die Enthüllung aufbewahrt. Tippen Sie auf eines, das Sie nicht zeigen möchten.',
+    photoGone: 'Dieses Foto ist nicht mehr auf dem Bildschirm.',
+    photoGoneBeforeReveal: 'Dieses Foto wurde bereits beiseitegelegt.',
     openPhoto: (author: string, time: string) => `Foto von ${author}, gesendet um ${time}`,
     durationLegend: 'Wie lange',
     duration15: '15 s',

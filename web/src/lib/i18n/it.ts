@@ -6482,6 +6482,8 @@ export const it: UiText = {
     gridHint: 'Tocca una foto per toglierla dallo schermo o metterla in evidenza.',
     gridHintBeforeReveal:
       'Queste foto sono tenute per la rivelazione. Tocca quella che non vuoi mostrare.',
+    photoGone: 'Questa foto non è più sullo schermo.',
+    photoGoneBeforeReveal: 'Questa foto è già stata messa da parte.',
     openPhoto: (author: string, time: string) => `Foto di ${author}, inviata alle ${time}`,
     durationLegend: 'Per quanto tempo',
     duration15: '15 s',

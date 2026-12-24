@@ -25,6 +25,12 @@ export const DEFAULT_FEATURE_SECONDS: FeatureSeconds = 30
 /** How many photographs the grid offers, to take off the screen or to put in front. */
 export const FEATURED_GRID_COUNT = 12
 
+/**
+ * How many the page reads: more than it draws, so that a photograph newer ones pushed out of the grid
+ * while its sheet is open is told from one somebody took off.
+ */
+export const FEATURED_READ_COUNT = 60
+
 /** What the status banner says: every state that holds, in the order a host most needs it. */
 export type BannerLine =
   | { readonly kind: 'featured'; readonly photoId: string; readonly untilMs: number }

@@ -6385,6 +6385,8 @@ export const nl: UiText = {
     gridHint: 'Tik op een foto om die van het scherm te halen of uit te lichten.',
     gridHintBeforeReveal:
       'Deze foto’s worden bewaard voor de onthulling. Tik op een foto die je niet wilt tonen.',
+    photoGone: 'Deze foto staat niet meer op het scherm.',
+    photoGoneBeforeReveal: 'Deze foto is al apart gezet.',
     openPhoto: (author: string, time: string) => `Foto van ${author}, verstuurd om ${time}`,
     durationLegend: 'Hoe lang',
     duration15: '15 s',

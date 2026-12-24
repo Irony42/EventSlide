@@ -5,6 +5,7 @@ import { Button } from '../../design-system/components/Button'
 import { ConfirmDialog } from '../../design-system/components/ConfirmDialog'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { Notice } from '../../design-system/components/Notice'
+import { useToast } from '../../design-system/components/useToast'
 import { RemovalNotices } from '../../features/admin/components/RemoveFromScreenBlock'
 import { useRemoveFromScreen } from '../../features/admin/hooks/useRemoveFromScreen'
 import { sectionHref } from '../../features/admin/eventLayout/eventSections'
@@ -17,7 +18,7 @@ import { useLocale } from '../../lib/i18n/useTranslations'
 import { removerFacts } from '../../lib/removerFacts'
 import { PhotoSheet } from './PhotoSheet'
 import {
-  FEATURED_GRID_COUNT,
+  FEATURED_READ_COUNT,
   announcementsViewOf,
   bannerLinesOf,
   gridPhotosOf,
@@ -57,13 +58,14 @@ export function WallRemotePage() {
 }
 
 function WallRemoteConsole({ slug }: { readonly slug: string }) {
-  const { event } = useEventPage()
+  const { event, refresh } = useEventPage()
   const { text: t, locale } = useLocale()
   const copy = t.wallRemote
-  const remote = useWallRemoteConsole(slug)
-  // The photograph itself, not its id: the sheet stays open if the grid moves under it.
-  const [sheetPhoto, setSheetPhoto] = useState<ModerationPhotoDto | null>(null)
-  const [rejecting, setRejecting] = useState<ModerationPhotoDto | null>(null)
+  const toast = useToast()
+  const remote = useWallRemoteConsole(slug, refresh)
+  // Ids, looked up in every read: a sheet never acts on a photograph somebody else has taken off.
+  const [sheetId, setSheetId] = useState<string | null>(null)
+  const [rejectingId, setRejectingId] = useState<string | null>(null)
   // Before the reveal of a disposable camera nothing is on the screen: the photos are being kept.
   const beforeReveal =
     removerFacts({
@@ -73,23 +75,44 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
     }).kind === 'beforeReveal'
   // The grid and its removals, with their rules (spec 39): hidden at once, undoable for ten
   // seconds, put back when the server refuses.
-  const removal = useRemoveFromScreen(slug, true, beforeReveal, FEATURED_GRID_COUNT)
+  const removal = useRemoveFromScreen(slug, true, beforeReveal, FEATURED_READ_COUNT)
+  const photoOfId = (id: string | null): ModerationPhotoDto | null =>
+    removal.photos?.find((photo) => photo.id === id) ?? null
+  const sheetPhoto = photoOfId(sheetId)
+  const rejecting = photoOfId(rejectingId)
+  const openId = sheetId ?? rejectingId
+  const gone = openId !== null && removal.photos !== null && photoOfId(openId) === null
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const gridRef = useRef<HTMLUListElement>(null)
   // The removed photo's button is gone with it: the focus goes to its neighbour, or the heading.
   const focusAfter = useRef<{ readonly id: string | null } | null>(null)
+
+  // The open photograph was taken off elsewhere: its sheet and its confirmation close, and say why.
+  // Adjusted during the render, so no button is ever drawn over a photograph that has gone.
+  const [goneNotice, setGoneNotice] = useState<{ readonly message: string } | null>(null)
+  if (gone) {
+    setSheetId(null)
+    setRejectingId(null)
+    setGoneNotice({ message: beforeReveal ? copy.photoGoneBeforeReveal : copy.photoGone })
+  }
+  useEffect(() => {
+    if (goneNotice === null) return
+    focusAfter.current = { id: null }
+    toast.show(goneNotice.message)
+  }, [goneNotice, toast])
+
   useEffect(() => {
     // After the sheet's own effect has closed it: an element behind an open modal is inert.
     const pending = focusAfter.current
-    if (pending === null || sheetPhoto !== null) return
+    if (pending === null || sheetId !== null) return
     focusAfter.current = null
     const next =
       pending.id === null
         ? null
         : gridRef.current?.querySelector<HTMLElement>(`[data-photo="${pending.id}"]`)
     ;(next ?? headingRef.current)?.focus()
-  }, [sheetPhoto])
+  }, [sheetId, goneNotice])
 
   if (remote.loadError !== null) {
     return <LoadFailure message={remote.loadError} onRetry={remote.retry} title={copy.loadFailed} />
@@ -161,7 +184,7 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
   }
   const closeSheet = () => {
     remote.clearError()
-    setSheetPhoto(null)
+    setSheetId(null)
   }
   const removeFromSheet = () => {
     if (sheetPhoto === null) return
@@ -251,7 +274,7 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
                       aria-label={copy.openPhoto(author, sentAt(photo))}
                       onClick={() => {
                         remote.clearError()
-                        setSheetPhoto(photo)
+                        setSheetId(photo.id)
                       }}
                     >
                       <img src={photo.thumbUrl} alt="" loading="lazy" decoding="async" />
@@ -386,33 +409,27 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
         isFeatured={
           sheetPhoto !== null && featured?.kind === 'featured' && featured.photoId === sheetPhoto.id
         }
-        highlighted={
-          (removal.photos?.find((photo) => photo.id === sheetPhoto?.id) ?? sheetPhoto)
-            ?.highlighted === true
-        }
+        highlighted={sheetPhoto?.highlighted === true}
         busy={remote.busy}
         error={remote.commandError}
         onClose={closeSheet}
         onRemove={removeFromSheet}
         onReject={() => {
-          setRejecting(sheetPhoto)
+          setRejectingId(sheetId)
           closeSheet()
         }}
         onToggleHighlight={() => {
-          if (sheetPhoto === null) return
-          removal.toggleHighlight(
-            removal.photos?.find((photo) => photo.id === sheetPhoto.id) ?? sheetPhoto,
-          )
+          if (sheetPhoto !== null) removal.toggleHighlight(sheetPhoto)
         }}
         onFeature={(seconds) => {
           if (sheetPhoto === null) return
           void remote.feature(sheetPhoto.id, seconds).then((done) => {
-            if (done) setSheetPhoto(null)
+            if (done) setSheetId(null)
           })
         }}
         onClear={() => {
           void remote.clearFeatured().then((done) => {
-            if (done) setSheetPhoto(null)
+            if (done) setSheetId(null)
           })
         }}
       />
@@ -424,9 +441,9 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
         confirmLabel={t.removeFromScreen.rejectConfirm}
         onConfirm={() => {
           if (rejecting !== null) removal.reject(rejecting)
-          setRejecting(null)
+          setRejectingId(null)
         }}
-        onCancel={() => setRejecting(null)}
+        onCancel={() => setRejectingId(null)}
       />
 
       <RemovalNotices removal={removal} />

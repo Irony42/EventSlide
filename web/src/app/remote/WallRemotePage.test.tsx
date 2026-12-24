@@ -746,3 +746,120 @@ describe('the remote page: one grid, under the pause (spec 55, 3.4)', () => {
     expect(moderate).toHaveBeenCalledWith('camille-et-sacha', 'a', 'reject')
   })
 })
+
+describe('the remote page: the sheet follows the grid (spec 55, 3.4)', () => {
+  const published = (id: string, authorName: string) =>
+    aModerationPhoto({ id, status: 'published', authorName })
+  const queueOf = (items: readonly ReturnType<typeof published>[]) => ({
+    items: [...items],
+    pendingCount: 0,
+    nextCursor: null,
+  })
+  const signal = (type: string) => {
+    for (const stream of FakeEventSource.instances) stream.emitSignal(type)
+  }
+  const openLea = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: LEA }))
+    return screen.findByRole('dialog', { name: SHEET })
+  }
+
+  it('closes, and says why, when another phone takes the open photograph off', async () => {
+    const user = userEvent.setup()
+    const moderationQueue = vi.fn(async () => queueOf([lea]))
+    renderRemote({ api: { moderationQueue } })
+    await openLea(user)
+
+    moderationQueue.mockResolvedValue(queueOf([]))
+    signal('photo.moderated')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByText(copy.photoGone)).toBeVisible()
+    expect(screen.getByRole('heading', { name: fr.mobileModeration.onScreenTitle })).toHaveFocus()
+  })
+
+  it('closes the confirmation of a refusal too', async () => {
+    const user = userEvent.setup()
+    const moderationQueue = vi.fn(async () => queueOf([lea]))
+    const moderate = vi.fn(fakeApi().moderate)
+    renderRemote({ api: { moderationQueue, moderate } })
+    const sheet = await openLea(user)
+    await user.click(within(sheet).getByRole('button', { name: fr.removeFromScreen.moreOptions }))
+    await user.click(within(sheet).getByRole('button', { name: fr.moderation.rejectPhoto('Léa') }))
+    expect(screen.getByRole('button', { name: fr.removeFromScreen.rejectConfirm })).toBeVisible()
+
+    moderationQueue.mockResolvedValue(queueOf([]))
+    signal('photo.moderated')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByText(copy.photoGone)).toBeVisible()
+    expect(moderate).not.toHaveBeenCalled()
+  })
+
+  it('says nothing of the kind for the host’s own removal', async () => {
+    const user = userEvent.setup()
+    renderRemote()
+    const sheet = await openLea(user)
+
+    await user.click(within(sheet).getByRole('button', { name: fr.removeFromScreen.title }))
+
+    expect(await screen.findByText(fr.removeFromScreen.removed('Léa'))).toBeVisible()
+    expect(screen.queryByText(copy.photoGone)).toBeNull()
+  })
+
+  /** A queue that honours the limit it is asked for, as the server does. */
+  const honest = (rows: () => readonly ReturnType<typeof published>[]) =>
+    vi.fn(async (_slug: string, query?: { readonly limit?: number }) =>
+      queueOf(rows().slice(0, query?.limit ?? 60)),
+    )
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => published(`p${index}`, `Invité ${index}`))
+
+  it('draws twelve photographs, and reads further than what it draws', async () => {
+    const rows = many(20)
+    renderRemote({ api: { moderationQueue: honest(() => rows) } })
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: /^Photo de Invité /u })).toHaveLength(12),
+    )
+  })
+
+  it('stays open for a photograph that newer ones only pushed out of the twelve', async () => {
+    const user = userEvent.setup()
+    let rows = [lea, ...many(11)]
+    const moderationQueue = honest(() => rows)
+    renderRemote({ api: { moderationQueue } })
+    await openLea(user)
+
+    rows = [published('new', 'Nouveau'), ...rows]
+    signal('photo.moderated')
+
+    expect(await screen.findByRole('button', { name: /^Photo de Nouveau/u })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: SHEET })).toBeVisible()
+    expect(screen.queryByText(copy.photoGone)).toBeNull()
+  })
+})
+
+describe('the remote page: a reveal from another device (spec 55, 3.4)', () => {
+  it('offers to put photographs in front once the event says it is revealed', async () => {
+    const user = userEvent.setup()
+    const held = {
+      reveal: { ...aRevealBlock({ atMs: NOW + 3_600_000, serverNowMs: NOW }), readyCount: 1 },
+    }
+    const getEvent = vi.fn(async () => anEventDto({ status: 'live', ...held }))
+    renderRemote({ api: { getEvent } })
+    await screen.findByRole('heading', { name: fr.removeFromScreen.titleBeforeReveal })
+
+    getEvent.mockResolvedValue(
+      anEventDto({
+        status: 'live',
+        reveal: { ...aRevealBlock({ revealed: true, atMs: NOW, serverNowMs: NOW }), readyCount: 1 },
+      }),
+    )
+    for (const stream of FakeEventSource.instances) stream.emitSignal('event.settingsChanged')
+
+    await screen.findByRole('heading', { name: fr.mobileModeration.onScreenTitle })
+    await user.click(screen.getByRole('button', { name: LEA }))
+    const sheet = await screen.findByRole('dialog', { name: SHEET })
+    expect(within(sheet).getByRole('button', { name: copy.putOnScreen })).toBeEnabled()
+  })
+})

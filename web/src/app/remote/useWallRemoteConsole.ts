@@ -56,9 +56,13 @@ export interface WallRemoteConsole {
  * command is answered with the state it left, which replaces what the page shows (so the button
  * says what the server holds, not what was pressed). The moderation stream keeps two phones in
  * step: `wall.remoteChanged` reads the remote again, `announcement.changed` the announcements,
- * `challenge.changed` the challenge that forces the join card back.
+ * `challenge.changed` the challenge that forces the join card back, `event.settingsChanged` the event.
  */
-export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
+export const useWallRemoteConsole = (
+  slug: string,
+  /** The event itself may have changed (a reveal from another device): the page reads it again. */
+  onEventChanged: () => void,
+): WallRemoteConsole => {
   const api = useApi()
   const text = useTranslations()
   const [offsetMs, setOffsetMs] = useState(0)
@@ -94,14 +98,16 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
       if (signal.type === 'wall.remoteChanged') reloadRemote()
       else if (signal.type === 'announcement.changed') reloadAnnouncements()
       else if (signal.type === 'challenge.changed') reloadChallenge()
+      else if (signal.type === 'event.settingsChanged') onEventChanged()
     },
-    [reloadRemote, reloadAnnouncements, reloadChallenge],
+    [reloadRemote, reloadAnnouncements, reloadChallenge, onEventChanged],
   )
   const onReconnect = useCallback(() => {
     reloadRemote()
     reloadAnnouncements()
     reloadChallenge()
-  }, [reloadRemote, reloadAnnouncements, reloadChallenge])
+    onEventChanged()
+  }, [reloadRemote, reloadAnnouncements, reloadChallenge, onEventChanged])
   const streamUrl = useMemo(() => api.moderationStreamUrl(slug), [api, slug])
   useEventStream({
     url: streamUrl,

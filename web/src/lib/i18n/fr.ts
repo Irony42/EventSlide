@@ -7245,6 +7245,8 @@ export const fr = {
     gridHint: 'Touchez une photo pour la retirer de l’écran ou la mettre en avant.',
     gridHintBeforeReveal:
       'Ces photos sont gardées pour le dévoilement. Touchez celle que vous ne voulez pas montrer.',
+    photoGone: 'Cette photo n’est plus à l’écran.',
+    photoGoneBeforeReveal: 'Cette photo a déjà été mise de côté.',
     openPhoto: (author: string, time: string) => `Photo de ${author}, envoyée à ${time}`,
     durationLegend: 'Pendant combien de temps',
     duration15: '15 s',
