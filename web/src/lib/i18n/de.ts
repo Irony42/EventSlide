@@ -6259,6 +6259,8 @@ export const de: UiText = {
     saved: 'Änderungen gespeichert',
     saving: 'Wird gespeichert…',
     textUnsaved: 'Text nicht gespeichert',
+    validateUnsaved:
+      'Ein Text ist nicht gespeichert: Versuchen Sie es erneut, bevor Sie das Buch erstellen.',
     undo: 'Rückgängig',
     redo: 'Wiederholen',
     undone: 'Änderung rückgängig gemacht.',

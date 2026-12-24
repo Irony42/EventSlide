@@ -168,4 +168,30 @@ describe('useBookDraft: a typed text that is not saved', () => {
     expect(book.sent).toHaveLength(1)
     expect(book.result.current.unsaved).toBeNull()
   })
+
+  const chapter: BookEdit = { op: 'setChapterText', chapter: 4, field: 'title', text: 'T' }
+  const refusal = (reason: string) => new ApiError(400, 'book.editInvalid', { reason })
+  const typedChapter = async (failure: ApiError) => {
+    const book = await open()
+    book.failing.set('T', failure)
+    await act(async () => {
+      book.result.current.type('chapter:4:title', chapter)
+      book.result.current.flushTyping()
+    })
+    return book
+  }
+
+  it('gives up the title of a chapter that is gone, and says so', async () => {
+    const book = await typedChapter(refusal('chapter'))
+
+    expect(book.result.current.unsaved).toBeNull()
+    expect(book.result.current.lost.count).toBe(1)
+  })
+
+  it('keeps a text the server refuses for what it says: the field is still there', async () => {
+    const book = await typedChapter(refusal('text'))
+
+    expect(book.result.current.unsaved?.edits).toEqual([chapter])
+    expect(book.result.current.lost.count).toBe(0)
+  })
 })

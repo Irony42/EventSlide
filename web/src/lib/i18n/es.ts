@@ -6188,6 +6188,7 @@ export const es: UiText = {
     saved: 'Cambios guardados',
     saving: 'Guardando…',
     textUnsaved: 'Texto sin guardar',
+    validateUnsaved: 'Hay un texto sin guardar: reinténtelo antes de crear el libro.',
     undo: 'Deshacer',
     redo: 'Rehacer',
     undone: 'Cambio deshecho.',

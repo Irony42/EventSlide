@@ -6913,6 +6913,7 @@ export const fr = {
     saved: 'Modifications enregistrées',
     saving: 'Enregistrement…',
     textUnsaved: 'Texte non enregistré',
+    validateUnsaved: 'Un texte n’est pas enregistré : réessayez avant de créer le livre.',
     undo: 'Annuler',
     redo: 'Rétablir',
     undone: 'Modification annulée.',

@@ -6153,6 +6153,7 @@ export const it: UiText = {
     saved: 'Modifiche salvate',
     saving: 'Salvataggio…',
     textUnsaved: 'Testo non salvato',
+    validateUnsaved: 'Un testo non è salvato: riprovi prima di creare il libro.',
     undo: 'Annulla',
     redo: 'Ripeti',
     undone: 'Modifica annullata.',

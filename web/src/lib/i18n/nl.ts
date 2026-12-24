@@ -6063,6 +6063,7 @@ export const nl: UiText = {
     saved: 'Wijzigingen opgeslagen',
     saving: 'Opslaan…',
     textUnsaved: 'Tekst niet opgeslagen',
+    validateUnsaved: 'Een tekst is niet opgeslagen: probeer het opnieuw voordat je het boek maakt.',
     undo: 'Ongedaan maken',
     redo: 'Opnieuw',
     undone: 'Wijziging ongedaan gemaakt.',

@@ -2,12 +2,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
-import type { BookDraftEditDto, BookEdit } from '../../../lib/api/dto'
+import type { AlbumBookDto, BookDraftEditDto, BookEdit } from '../../../lib/api/dto'
 import { ApiError } from '../../../lib/http'
 import { deferred } from '../../../testing/deferred'
 import { installDialogStub } from '../../../testing/dialogStub'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import {
+  aBook,
   aBookDraft,
   aBookDraftPreview,
   aBookPreview,
@@ -78,8 +79,10 @@ const plan = () => {
   }
 }
 
-const open = () => {
+const open = (made?: AlbumBookDto) => {
   let revision = 1
+  /** The operations the server refuses for good, and why. */
+  const refusing = new Map<BookEdit['op'], string>()
   /** The operations the server cannot take for now. */
   const failing = new Set<BookEdit['op']>()
   const held = new Map<BookEdit['op'], Promise<void>>()
@@ -95,6 +98,8 @@ const open = () => {
     editBookDraft: vi.fn(async (_slug, _at, edit: BookEdit): Promise<BookDraftEditDto> => {
       await held.get(edit.op)
       if (failing.has(edit.op)) throw new ApiError(503, 'network.offline')
+      const reason = refusing.get(edit.op)
+      if (reason !== undefined) throw new ApiError(400, 'book.editInvalid', { reason })
       revision += 1
       const saved = aBookDraft()
       const captions =
@@ -110,8 +115,8 @@ const open = () => {
     }),
   })
   const book = { ...aNoBook(), draft: { revision: 1, updatedAt: '2026-12-19T10:00:00.000Z' } }
-  renderWithProviders(<BookEditor slug={SLUG} book={book} reloadBook={vi.fn()} />, { api })
-  return { api, failing, hold, user: userEvent.setup() }
+  renderWithProviders(<BookEditor slug={SLUG} book={made ?? book} reloadBook={vi.fn()} />, { api })
+  return { api, failing, refusing, hold, user: userEvent.setup() }
 }
 
 type User = ReturnType<typeof userEvent.setup>
@@ -215,6 +220,93 @@ describe('BookEditor on a phone, a text that could not be saved', () => {
 
     expect(unsaved(document.body)).not.toBeNull()
     expect(savedLine()).toBeNull()
+  })
+})
+
+describe('BookEditor, the book is not created while a text is not saved', () => {
+  const create = () => screen.getByRole('button', { name: e.validate })
+  const why = () => screen.queryByText(e.validateUnsaved)
+
+  it('on a phone: off, with the reason, until « Réessayer » saves the text', async () => {
+    const { user, failing } = open()
+    failing.add('setCaption')
+    await waitFor(() => expect(create()).toBeEnabled())
+    const sheet = await touch(user, 'Léa')
+    await caption(user, sheet, 'Au jardin')
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+    await closeSheet(user, sheet)
+
+    expect(create()).toBeDisabled()
+    expect(create()).toHaveAccessibleDescription(e.validateUnsaved)
+
+    failing.clear()
+    await user.click(
+      within(unsaved(document.body)!).getByRole('button', { name: fr.bookPage.retry }),
+    )
+    expect(why()).toBeNull()
+  })
+
+  it('on a computer, in the page and on the full screen', async () => {
+    onPhone = false
+    const { user, failing } = open()
+    failing.add('setCaption')
+    await user.click(await screen.findByRole('button', { name: /Léa/ }))
+    await caption(user, document.body, 'Au jardin')
+    await waitFor(() => expect(unsaved(document.body)).not.toBeNull())
+
+    expect(create()).toBeDisabled()
+    expect(create()).toHaveAccessibleDescription(e.validateUnsaved)
+
+    await user.keyboard('f')
+    const bar = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-book-fullscreen]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const full = within(bar).getByRole('button', { name: e.validate })
+    expect(full).toBeDisabled()
+    expect(full).toHaveAttribute('title', e.validateUnsaved)
+  })
+
+  it('still says so, with « Réessayer », on a book already validated', async () => {
+    onPhone = false
+    const { user, failing } = open(
+      aBook('done', {
+        fromDraftRevision: 2,
+        requestedAt: '2027-01-01T00:00:00.000Z',
+        doneAt: '2027-01-01T00:01:00.000Z',
+      }),
+    )
+    failing.add('setCaption')
+    await user.click(await screen.findByRole('button', { name: /Léa/ }))
+    await caption(user, document.body, 'Au jardin')
+    await waitFor(() => expect(unsaved(document.body)).not.toBeNull())
+
+    // The next operation brings the draft to the revision the book was made from.
+    await user.click(screen.getByRole('button', { name: e.cover }))
+    await screen.findByRole('button', { name: e.editAgain })
+
+    expect(
+      within(unsaved(document.body)!).getByRole('button', { name: fr.bookPage.retry }),
+    ).toBeEnabled()
+  })
+})
+
+describe('BookEditor on a phone, a text whose photograph left the album', () => {
+  it('is given up when refused for that, and the refusal is said once', async () => {
+    const { user, failing, refusing } = open()
+    failing.add('setCaption')
+    const sheet = await touch(user, 'Léa')
+    await caption(user, sheet, 'Au jardin')
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+
+    failing.clear()
+    refusing.set('setCaption', 'photo')
+    await user.click(within(unsaved(sheet)!).getByRole('button', { name: fr.bookPage.retry }))
+
+    await waitFor(() => expect(unsaved(sheet)).toBeNull())
+    expect(savedLine()).not.toBeNull()
+    expect(within(sheet).getByRole('alert')).toHaveTextContent(fr.errors['book.editInvalid'])
   })
 })
 

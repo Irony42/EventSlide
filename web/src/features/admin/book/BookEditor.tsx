@@ -231,6 +231,10 @@ export function BookEditor({
     if (d.changedElsewhere > 0) toast.show(e.changedElsewhere, { tone: 'warning' })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the count is the event, not the toast api nor the sentence
   }, [d.changedElsewhere])
+  useEffect(() => {
+    if (d.lost.count > 0) toast.show(d.lost.message, { tone: 'danger' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the count is the event, not the toast api nor the sentence
+  }, [d.lost.count])
 
   const marks = useMemo(
     () => (draft === null ? null : marksOf(draft.proof, preview)),
@@ -584,6 +588,9 @@ export function BookEditor({
   }
 
   const redCount = draft.proof.block.length
+  // The book would be made without a text that is not saved.
+  const validateWhy =
+    redCount > 0 ? e.validateBlocked(redCount) : d.unsaved !== null ? e.validateUnsaved : null
   const toCheck = openPoints(draft.proof).length
   // The texts the proof says do not fit: their faces are framed in red in the preview.
   const overflowKeys = new Set(
@@ -742,8 +749,9 @@ export function BookEditor({
   const working = madeFromThis && asked !== null && asked.status !== 'done'
 
   // Said until that text is saved: under the header, and in a phone's open sheet, which hides what is under it.
+  // A validated book says it too: the text is missing from the one that was made.
   const unsaved =
-    d.unsaved === null || locked ? null : (
+    d.unsaved === null ? null : (
       <Notice tone="danger" variant="inline" role="alert">
         {e.textUnsaved}. {d.unsaved.message}{' '}
         <span className={styles['noticeActions']}>
@@ -972,8 +980,8 @@ export function BookEditor({
           saving={d.saving}
           onUndo={() => void doUndo()}
           onRedo={() => void doRedo()}
-          validateDisabled={d.saving || !d.settled || tooLong.length > 0 || redCount > 0}
-          validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
+          validateDisabled={d.saving || !d.settled || tooLong.length > 0 || validateWhy !== null}
+          validateWhy={validateWhy}
           onValidate={() => setValidating(true)}
           sheet={sheetProps}
           claimFocus={claimFocus}
@@ -1237,7 +1245,7 @@ export function BookEditor({
               </Button>
             ) : (
               <>
-                {redCount > 0 ? <p id="book-validate-why">{e.validateBlocked(redCount)}</p> : null}
+                {validateWhy === null ? null : <p id="book-validate-why">{validateWhy}</p>}
                 {unapplied && sheet === null ? (
                   <p>
                     {e.settingsUnapplied}{' '}
@@ -1254,9 +1262,13 @@ export function BookEditor({
                   variant="primary"
                   onClick={() => setValidating(true)}
                   disabled={
-                    d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
+                    d.saving ||
+                    preview === null ||
+                    !d.settled ||
+                    tooLong.length > 0 ||
+                    validateWhy !== null
                   }
-                  {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
+                  {...(validateWhy !== null ? { 'aria-describedby': 'book-validate-why' } : {})}
                 >
                   {e.validate}
                 </Button>
@@ -1426,18 +1438,22 @@ export function BookEditor({
                 { label: e.revert, onSelect: () => setReverting(true) },
               ]}
             />
-            {redCount > 0 ? (
+            {validateWhy === null ? null : (
               <span id="book-validate-why" className={styles['validateWhy']}>
-                {e.validateBlocked(redCount)}
+                {validateWhy}
               </span>
-            ) : null}
+            )}
             <Button
               variant="primary"
               onClick={() => setValidating(true)}
               disabled={
-                d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
+                d.saving ||
+                preview === null ||
+                !d.settled ||
+                tooLong.length > 0 ||
+                validateWhy !== null
               }
-              {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
+              {...(validateWhy !== null ? { 'aria-describedby': 'book-validate-why' } : {})}
             >
               {e.validate}
             </Button>
