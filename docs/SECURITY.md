@@ -3891,6 +3891,9 @@ must not see, and its introduction says so.
   `/admin/site/clients/:clientId` reads `GET /api/site/clients` two hundred rows at a time until it meets the
   id. A box run for a handful of clients reads one page; a box with thousands wants the route, and that is a
   change to the operator's API and not to the screen.
+- **It sorts the clients by reading them all.** The listing has one order, newest first, so any other column
+  the operator sorts by makes the screen read the pages that are left, one after the other, and order them
+  itself. It reads the same rows of the same route: a sort shows nothing "Voir la suite" would not.
 - **It has no screen for access requests, and none for what an operator may not see.** There is no route for
   the first, and the second is §10.6: a time-boxed, announced, audited access that is a different item.
 - **It offers no act on an operator's account but a reset, and no second end to an ending engagement.**
