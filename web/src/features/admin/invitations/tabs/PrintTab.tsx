@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '../../../../design-system/components/Button'
 import { Field } from '../../../../design-system/components/Field'
@@ -22,6 +22,7 @@ import { PreviewBox } from './PreviewBox'
 import { useDegradedInvitation } from './useDegradedInvitation'
 import { duotonePending, whenDuotoneReady } from '../../../../lib/print/duotoneReady'
 import type { OutputProps } from './tabProps'
+import printStyles from '../../PrintKitPage.module.css'
 import styles from './PrintTab.module.css'
 
 /**
@@ -68,6 +69,7 @@ export function PrintTab({
 
   // The card gives up its optional blocks, in order, before any text is cut or shrunk under 7 pt
   // (spec 46 §4.2.3): what it gave up is said to the host, and shared by every card of the sheet.
+  // Measured on the copy the paper takes, at its real size; on the card's own screen, on the card shown.
   const sheetRef = useRef<HTMLDivElement>(null)
   const degraded = useDegradedInvitation(
     sheetRef,
@@ -103,6 +105,11 @@ export function PrintTab({
       })),
     [households, invite, event, preferences, rsvp, momentCount, droppedBlocks],
   )
+
+  // The preview is one sheet, on paper too: the others are the copy's.
+  const { perSheet } = PRINT_FORMAT_SPECS[format]
+  const firstCards = useMemo(() => cards.slice(0, perSheet), [cards, perSheet])
+  const oneEach = !cardOnly && perHousehold && cards.length > 0
 
   const setShort = (value: string) => {
     const { short: _dropped, ...rest } = preferences
@@ -253,9 +260,35 @@ export function PrintTab({
     </>
   )
 
+  const sheet = (
+    shownCards: typeof cards,
+    onQrModules?: (modules: number | null) => void,
+  ): ReactNode => (
+    <PrintSheet
+      eventName={event.name}
+      joinUrl={invite.url}
+      joinCode=""
+      format={format}
+      locale={lang}
+      ink="black"
+      accentHue={hue}
+      colour={chosen ?? eventColour}
+      design={design}
+      texts={texts}
+      steps={false}
+      photoUrl={photoUrl}
+      focusX={focusX}
+      focusY={focusY}
+      invitation={invitation}
+      single={cardOnly}
+      households={oneEach ? shownCards : undefined}
+      {...(onQrModules === undefined ? {} : { onQrModules })}
+    />
+  )
+
   const preview = (
     <div
-      ref={sheetRef}
+      ref={cardOnly ? sheetRef : undefined}
       className={styles['sheet']}
       {...(cardOnly ? {} : { 'data-invite-sheet': '' })}
     >
@@ -271,27 +304,15 @@ export function PrintTab({
         }
         label={text.previewLabel}
       >
-        <PrintSheet
-          eventName={event.name}
-          joinUrl={invite.url}
-          joinCode=""
-          format={format}
-          locale={lang}
-          ink="black"
-          accentHue={hue}
-          colour={chosen ?? eventColour}
-          design={design}
-          onQrModules={setTotalModules}
-          texts={texts}
-          steps={false}
-          photoUrl={photoUrl}
-          focusX={focusX}
-          focusY={focusY}
-          invitation={invitation}
-          single={cardOnly}
-          households={!cardOnly && perHousehold && cards.length > 0 ? cards : undefined}
-        />
+        {sheet(firstCards, setTotalModules)}
       </PreviewBox>
+      {cardOnly ? null : (
+        // What the paper takes, never the preview: laid out at the size of the paper, so the texts are
+        // fitted (and a block given up) on what is printed, but invisible on screen.
+        <div ref={sheetRef} className={printStyles['printCopy']} data-print="sheet">
+          {sheet(cards)}
+        </div>
+      )}
     </div>
   )
 

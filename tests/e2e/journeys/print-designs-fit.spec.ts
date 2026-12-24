@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/app'
+import { fittedCopy } from '../fixtures/paperCopy'
 import { fitViolations } from '../fixtures/textFit'
 import { fr } from '../../../web/src/lib/i18n/fr'
 import type { Page } from '@playwright/test'
@@ -94,6 +95,41 @@ const text = fr.admin
 const fill = async (page: Page, label: string, value: string): Promise<void> => {
   await page.getByLabel(label, { exact: true }).fill(value)
 }
+
+// The browser prints with the sizes found on screen (nothing is fitted again once its dialog is open), so
+// the sheet it takes must be at the size of the paper there already: at 40 or 71 % of it, a text could
+// be fitted one step too big, and be cut once printed.
+test('the paper copy of the cards is measured at the size of the paper, whatever the preview shows', async ({
+  app,
+  surfaces,
+}) => {
+  test.setTimeout(120_000)
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'fit-true-size', name: 'Les 50 ans de Jo' })
+  await host.goto(app.url(`/admin/events/${event.slug}/print`))
+  for (const format of ['card', 'a5', 'a4'] as const) {
+    await host.evaluate(
+      ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
+      [event.slug, JSON.stringify({ design: 'conserve', format, language: 'de' })] as const,
+    )
+    await host.reload()
+    for (const view of [text.printViewCard, text.printViewSheet]) {
+      await host.getByRole('button', { name: view }).click()
+      const preview = await fittedCopy(host, 'preview')
+      const onScreen = await fittedCopy(host, 'paper')
+      await host.emulateMedia({ media: 'print' })
+      const printed = await fittedCopy(host, 'paper')
+      await host.emulateMedia({ media: 'screen' })
+
+      expect(printed.sizes.length, `${format}, ${view}`).toBeGreaterThan(0)
+      expect(onScreen.card, `${format}, ${view}`).toBe(printed.card)
+      expect(onScreen.sizes, `${format}, ${view}`).toEqual(printed.sizes)
+      // The preview keeps the scale of the room it has.
+      expect(preview.sheet, `${format}, ${view}`).toBeGreaterThan(0)
+      expect(preview.sheet, `${format}, ${view}`).toBeLessThanOrEqual(preview.room + 1)
+    }
+  }
+})
 
 for (const look of DESIGNS) {
   const design = look.design

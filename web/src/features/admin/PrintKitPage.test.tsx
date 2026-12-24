@@ -760,17 +760,26 @@ describe('PrintKitPage', () => {
       expect(copies()).toBe(1)
     })
 
-    it('keeps the full sheet in the page for the paper while the preview shows one card', async () => {
+    it('keeps the full sheet in the page for the paper, whether the preview shows one card or the sheet', async () => {
+      const user = userEvent.setup()
       renderPage(apiFor())
       await screen.findByRole('heading', { name: fr.admin.printKitTitle })
 
-      const sheets = [...document.querySelectorAll('[data-format]')]
-      expect(sheets.map((element) => element.querySelectorAll('[data-print-card]').length)).toEqual(
-        [1, 4],
-      )
-      // The copy for the paper is the one outside the visible preview.
-      expect(sheets[1]?.closest('[data-print="sheet"]')).not.toBeNull()
-      expect(sheets[0]?.closest('[data-print="off"]')).not.toBeNull()
+      for (const [view, shown] of [
+        [fr.admin.printViewCard, 1],
+        [fr.admin.printViewSheet, 4],
+      ] as const) {
+        await user.click(screen.getByRole('button', { name: view }))
+
+        const sheets = [...document.querySelectorAll('[data-format]')]
+        expect(
+          sheets.map((element) => element.querySelectorAll('[data-print-card]').length),
+          view,
+        ).toEqual([shown, 4])
+        // The copy for the paper is the one outside the visible preview.
+        expect(sheets[1]?.closest('[data-print="sheet"]'), view).not.toBeNull()
+        expect(sheets[0]?.closest('[data-print="off"]'), view).not.toBeNull()
+      }
     })
 
     it('judges the card colour and the QR ink side by side, with the logo', async () => {
