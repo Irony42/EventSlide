@@ -12,8 +12,13 @@ import { messageForError } from '../../../lib/i18n/translations'
  */
 export type ActionResult<R> =
   | { readonly ok: true; readonly value: R }
-  /** `code` is the server's, for a page that must do more than print the sentence. */
-  | { readonly ok: false; readonly message: string; readonly code?: string }
+  /** `code` and `details` are the server's, for a page that must do more than print the sentence. */
+  | {
+      readonly ok: false
+      readonly message: string
+      readonly code?: string
+      readonly details?: ApiError['details']
+    }
 
 export interface ActionState<A extends readonly unknown[], R> {
   /**
@@ -55,7 +60,7 @@ export const useAction = <A extends readonly unknown[], R>(
         return {
           ok: false,
           message: messageForError(cause, t),
-          ...(cause instanceof ApiError ? { code: cause.code } : {}),
+          ...(cause instanceof ApiError ? { code: cause.code, details: cause.details } : {}),
         }
       } finally {
         setPending((current) => withoutOne(current, key))

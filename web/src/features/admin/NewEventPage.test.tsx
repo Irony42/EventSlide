@@ -361,6 +361,40 @@ describe('NewEventPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['slug.reserved'])
   })
 
+  // The request schema refuses a one-character address before the domain sees it (`request.invalid`).
+  it('says a one-character address is too short, under its field', async () => {
+    const api = fakeApi({
+      createEvent: vi.fn(() =>
+        Promise.reject(new ApiError(400, 'request.invalid', { fields: 'slug' })),
+      ),
+    })
+
+    renderPage(api)
+    await openMore()
+    const address = screen.getByLabelText(fr.admin.slug)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Une autre fête')
+    await userEvent.type(address, 'a')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    await waitFor(() => expect(address).toHaveAccessibleDescription(/deux caractères/))
+    expect(address).toHaveFocus()
+    expect(screen.queryByText(fr.errors['request.invalid'])).toBeNull()
+  })
+
+  it('keeps the general sentence when the refused request is not only about the address', async () => {
+    const api = fakeApi({
+      createEvent: vi.fn(() =>
+        Promise.reject(new ApiError(400, 'request.invalid', { fields: 'name, slug' })),
+      ),
+    })
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['request.invalid'])
+  })
+
   it('tells the host when a name yields no usable address at all', async () => {
     renderPage(fakeApi())
     await openMore()

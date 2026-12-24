@@ -44,6 +44,13 @@ const NAME_MAX_LENGTH = 80
 const isAboutAddress = (code: string | undefined): boolean =>
   code === 'event.slugUnavailable' || code?.startsWith('slug.') === true
 
+/**
+ * Whether the request schema refused the address alone, before any address rule could name it. The form
+ * folds what is typed, which leaves it one thing to refuse: fewer than two characters.
+ */
+const isAddressTooShort = (code: string | undefined, fields: unknown): boolean =>
+  code === 'request.invalid' && fields === 'slug'
+
 /** The select's value for "start from nothing". An address cannot be empty, so the two cannot meet. */
 const FROM_SCRATCH = ''
 
@@ -250,7 +257,11 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
 
     void answer.then((result) => {
       if (!result.ok) {
-        setFailure({ message: result.message, aboutAddress: isAboutAddress(result.code) })
+        const tooShort = isAddressTooShort(result.code, result.details?.['fields'])
+        setFailure({
+          message: tooShort ? t.errors['slug.tooShort'] : result.message,
+          aboutAddress: tooShort || isAboutAddress(result.code),
+        })
         return
       }
       // Not the event's page: the logo is asked for first, once, while it is still easy to say.
