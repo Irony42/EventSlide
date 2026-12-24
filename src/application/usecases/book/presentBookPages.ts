@@ -576,7 +576,9 @@ export const presentBookPages = (
   // A plan of a non-empty album always has a photograph, hence a cover.
   const cover = effectiveCoverTexts(options, edits)
   const coverId = pickCoverPhoto(plan)!
-  const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers)
+  // Spec 53, P8: the last page's photograph, which the back cover leaves to it.
+  const closingId = closingPhotoOf(plan, metaOf)
+  const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers, closingId)
   const backLayout = backCoverLayoutOf(style)
   const thanked = plan.photographers.slice(0, MAX_THANKED).flatMap((p) => {
     const name = nameOf(p.guestId)
@@ -599,7 +601,6 @@ export const presentBookPages = (
   ].filter((note): note is string => note !== null)
 
   // Spec 53, P8: the last page, from the same function and the same words as the PDF's.
-  const closingId = closingPhotoOf(plan, metaOf)
   const closingOf = (id: PhotoId): BookPreviewClosing => {
     const photo = previewPhoto(id)
     const laid = closingPageOf(style, photo, {

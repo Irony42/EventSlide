@@ -61,15 +61,24 @@ export const pickRollPhotos = (
   return chosen.sort((a, b) => arrival(a) - arrival(b))
 }
 
-/** The last photograph of the evening that is not the cover's; `null` when the book has no other. */
+/**
+ * The last photograph of the evening that is neither the cover's nor the closing page's, so that no picture shows twice a few
+ * leaves apart; `null` when the book has no other.
+ */
 export const pickBackPhoto = (
   plan: BookPlan,
   coverId: PhotoId | null,
   rank: ArrivalRank,
+  closingId: PhotoId | null,
 ): PhotoId | null => {
   let last: PhotoId | null = null
   for (const id of byChapter(plan).flat()) {
-    if (id !== coverId && (last === null || (rank[id] ?? 0) > (rank[last] ?? 0))) last = id
+    if (
+      id !== coverId &&
+      id !== closingId &&
+      (last === null || (rank[id] ?? 0) > (rank[last] ?? 0))
+    )
+      last = id
   }
   return last
 }
@@ -79,7 +88,8 @@ export const coverPhotosOf = (
   style: Pick<BookStyleDef, 'id' | 'cover'>,
   coverId: PhotoId | null,
   rank: ArrivalRank,
+  closingId: PhotoId | null,
 ): CoverPhotos => ({
   roll: frontCoverLayoutOf(style)?.kind === 'planche' ? pickRollPhotos(plan, coverId, rank) : [],
-  back: backCoverLayoutOf(style) === null ? null : pickBackPhoto(plan, coverId, rank),
+  back: backCoverLayoutOf(style) === null ? null : pickBackPhoto(plan, coverId, rank, closingId),
 })

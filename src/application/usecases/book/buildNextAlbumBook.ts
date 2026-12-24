@@ -659,9 +659,9 @@ export const makeBuildNextAlbumBook = ({
     )
     const numbers = bookNumbers(plan, rows)
     const style = resolveStyleDef(options.style, options)
-    const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers)
     // Spec 53, P8: the last photograph of the evening, read from the plan being drawn (nothing of it is stored).
     const lastId = closingPhotoOf(plan, rowAt)
+    const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers, lastId)
     const lastRow = lastId === null ? undefined : rowAt.get(lastId)
     let lastPhoto: ClosingPhoto | null = null
     if (lastRow !== undefined) {

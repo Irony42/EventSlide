@@ -19,6 +19,7 @@ import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
 import { underGridOf } from './gridCaption'
 import { drawFolio } from './folio'
+import { folioSideOf, hasFolio } from '../../../../domain/book/bookFolio'
 import { drawDedication, drawEnd, drawStats, drawTextPage, drawThanks, drawTitlePage } from './textPages'
 
 // ------------------------------------------------------------- one page --
@@ -36,7 +37,10 @@ export const drawPage = async (
   },
 ): Promise<void> => {
   await drawPaper(ctx)
-  await drawBody(ctx, page, options)
+  const number = options.folio?.number
+  const numbered = number !== undefined && hasFolio(page.template, ctx.input.style)
+  const footMarkSide = numbered && folioSideOf(number) === 'right' ? 'left' : 'right'
+  await drawBody({ ...ctx, footMarkSide }, page, options)
   // Spec 49, PR 5: the hour of the page's first photograph, when the host asked for it.
   drawHourFoot(ctx, page, options.folio?.number)
   // Spec 53, P10: a photograph over the whole page carries no number.

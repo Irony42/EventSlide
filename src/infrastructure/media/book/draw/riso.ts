@@ -127,10 +127,12 @@ export const drawRegMark = (ctx: DrawContext, x: number, y: number, size: number
   }
 }
 
-/** The mark at the foot of a page: bottom right, 6 mm. */
+/**
+ * The mark at the foot of a page, 6 mm. The page's number sits at its outer edge (spec 53, P6): the mark takes the other
+ * side, so that the two never read as one; the hour of the page, which starts 21 mm in, keeps clear of it too.
+ */
 export const drawFootMark = (ctx: DrawContext): void => {
-  // Right of the folio, which ends at 191 mm (spec 53, P6), and 11 mm from the cut edge.
-  const at = mmBox(ctx, 193, 196, 6, 6)
+  const at = mmBox(ctx, ctx.footMarkSide === 'left' ? 10 : 194, 196, 6, 6)
   noteOrnament(ctx, 'regMark', at)
   drawRegMark(ctx, at.x, at.y, at.w)
 }

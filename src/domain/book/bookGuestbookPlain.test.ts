@@ -28,6 +28,8 @@ const FOUR = [
   message(sentence(225)),
   message(sentence(225)),
 ]
+/** Enough words under the others that the page has no room to grow into. */
+const FILLER = [225, 225].map((n) => message(sentence(n)))
 const bottom = (box: PctBox): number => box.y + box.h
 const overlap = (a: PctBox, b: PctBox): boolean =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -66,12 +68,12 @@ describe('the layout of a page of plain guest-book messages', () => {
   it('gives each message the size of its own length, never under the style floor', () => {
     const layout = layoutPlainMessages(
       'classique',
-      [message('Oui'), message(sentence(30)), message(sentence(200))],
+      [message('Oui'), message(sentence(30)), message(sentence(200)), ...FILLER],
       null,
       measure,
     )
 
-    expect(layout.items.map((i) => i.text.size)).toEqual([27, 22, 16])
+    expect(layout.items.slice(0, 3).map((i) => i.text.size)).toEqual([27, 22, 16])
   })
 
   it('sets four long messages in two columns that hold them, without overlap', () => {
@@ -123,7 +125,7 @@ describe('the layout of a page of plain guest-book messages', () => {
   it('sets one message alone on the whole measure, large', () => {
     const layout = layoutPlainMessages('classique', [message(sentence(170))], 'Titre', measure)
 
-    expect(layout.items[0]!.text.size).toBe(28)
+    expect(layout.items[0]!.text.size).toBeGreaterThanOrEqual(28)
     expect(layout.items[0]!.text.box.w).toBeGreaterThan(80)
   })
 
@@ -143,9 +145,9 @@ describe('the layout of a page of plain guest-book messages', () => {
   it('shrinks only the message that holds a long word', () => {
     const others = [message(sentence(200)), message('Santé !')]
     const sizes = (third: string): number[] =>
-      layoutPlainMessages('classique', [...others, message(third)], null, measure).items.map(
-        (i) => i.text.size,
-      )
+      layoutPlainMessages('classique', [...others, message(third), ...FILLER], null, measure)
+        .items.slice(0, 3)
+        .map((i) => i.text.size)
 
     const [first, second, third] = sizes('Donaudampfschifffahrtsgesellschaft')
 
@@ -158,12 +160,71 @@ describe('the layout of a page of plain guest-book messages', () => {
 
     const layout = layoutPlainMessages(
       'classique',
-      [message(link), message('Santé !')],
+      [message(link), message('Santé !'), ...FILLER],
       null,
       measure,
     )
 
-    expect(layout.items.map((i) => i.text.size)).toEqual([16, 27])
+    expect(layout.items.slice(0, 2).map((i) => i.text.size)).toEqual([16, 27])
+  })
+
+  const mm = (pct: number): number => (pct / 100) * 210
+
+  it('sets a page with room to spare larger, up to a size', () => {
+    const [first, second] = layoutPlainMessages(
+      'classique',
+      [message('Santé !'), message(sentence(60))],
+      null,
+      measure,
+    ).items
+
+    expect(first!.text.size).toBe(36)
+    expect(second!.text.size).toBe(24)
+    expect(first!.author!.size).toBe(15)
+  })
+
+  it('balances two short messages in the height of the page, their tops level', () => {
+    const layout = layoutPlainMessages(
+      'classique',
+      [message('Santé !'), message('Bravo')],
+      null,
+      measure,
+    )
+    const [first, second] = layout.items
+
+    expect(first!.text.box.y).toBe(second!.text.box.y)
+    const above = mm(first!.text.box.y) - 17.6
+    const below = 187 - mm(bottom(first!.author!.box))
+    expect(above).toBeGreaterThan(40)
+    expect(above / (above + below)).toBeGreaterThan(0.35)
+    expect(above / (above + below)).toBeLessThan(0.5)
+    expectOnThePage(layout)
+  })
+
+  it('stays nearer the heading than the foot under one', () => {
+    const [first] = layoutPlainMessages(
+      'classique',
+      [message('Santé !'), message('Bravo')],
+      'Le livre d’or',
+      measure,
+    ).items
+    const above = mm(first!.text.box.y) - 42
+    const below = 187 - mm(bottom(first!.author!.box))
+
+    expect(above).toBeGreaterThan(10)
+    expect(above).toBeLessThan(below / 2)
+  })
+
+  it('grows a message alone only above its guest’s photograph, and stays clear of it', () => {
+    const layout = layoutPlainMessages('classique', [message(sentence(170))], 'Titre', measure, {
+      aspect: 1.5,
+      caption: 'Une photo de Léa',
+    })
+    const words = layout.items[0]!
+    const image = layout.photo!.image
+
+    expect(mm(image.h)).toBeCloseTo(53.33, 1)
+    expect(mm(image.y) - mm(bottom(words.author!.box))).toBeGreaterThanOrEqual(8 - 0.01)
   })
 
   it('writes a heading too long for one line smaller, so that it holds on one', () => {

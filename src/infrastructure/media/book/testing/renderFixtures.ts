@@ -152,6 +152,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     resolveStyleDef(options.style, options),
     pickCoverPhoto(plan),
     numbers.selectionNumbers,
+    null,
   )
   return {
     plan,

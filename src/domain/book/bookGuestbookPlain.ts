@@ -4,7 +4,8 @@ import { BOOK_STYLE_DEFS } from './bookStyles'
 
 /**
  * Spec 53, P7: the **plain** guest book (and the quote page of that look). The size follows the length of the message, two
- * columns, and a message is never separated from its signature. One function says which size, which column and where, from
+ * columns, and a message is never separated from its signature. A page with room to spare is set larger, then balanced in
+ * its height; which messages it holds is the plan's choice and never changes here. One function says which size, which column and where, from
  * the heights the text measurer reports; the PDF and the web preview draw what it answers. It changes no plan: a page holds
  * the messages the plan gave it. Pure: no pdfkit.
  */
@@ -96,6 +97,15 @@ const PRINT_MARGIN = 3
 /** The measure is taken a little narrow, so that a browser's wrapping never takes a line more than the box has. */
 const MEASURE_WIDTH = 0.99
 
+/** A page is set larger while its tallest column takes no more than this share of the room. */
+const GROWN_FILL = 0.74
+/** The largest words and signature a page grows to, in Classique's points. */
+const GROWN_PT = 36
+const GROWN_AUTHOR_PT = 15
+/** Where the block of words stands in the room left over: a little above the middle, higher under the heading. */
+const BALANCE = 0.42
+const HEADED_BALANCE = 0.3
+
 const SHORT_LENGTH = 18
 const MEDIUM_LENGTH = 40
 const SOLO_LONG_LENGTH = 200
@@ -175,8 +185,14 @@ const blockOf = (message: PlainMessage, width: number, setting: Setting): Block 
   const { style, measure, scale, solo, noted } = setting
   const floor = BOOK_STYLE_DEFS[style].minBodySize
   const face = FACE_SCALE[style]
-  const asked = sizeAt(plainSizeOf(Array.from(message.text).length, solo) * face, scale, floor)
-  const authorSize = sizeAt(AUTHOR_PT * face, scale, floor)
+  const plain = plainSizeOf(Array.from(message.text).length, solo)
+  // Growing stops at a size; shrinking has only the floor.
+  const asked = sizeAt(Math.min(plain * scale, Math.max(plain, GROWN_PT)) * face, 1, floor)
+  const authorSize = sizeAt(
+    Math.min(AUTHOR_PT * scale, Math.max(AUTHOR_PT, GROWN_AUTHOR_PT)) * face,
+    1,
+    floor,
+  )
   const widthPt = (width / PT_MM) * MEASURE_WIDTH
   const size = wordSizeOf(message.text, widthPt, asked, floor, measure)
   const text = measure('body', message.text, widthPt, size)
@@ -310,6 +326,9 @@ const photoUnder = (
   }
 }
 
+/** Every size rises together on a page with room to spare. */
+const GROWN_SCALES: readonly number[] = Array.from({ length: 10 }, (_, i) => 1.5 - i * 0.05)
+
 /** Every size drops together, down to the style's floor, until the page holds its words. */
 const SCALES: readonly number[] = Array.from({ length: 16 }, (_, i) => 1 - i * 0.05)
 
@@ -336,30 +355,50 @@ export const layoutPlainMessages = (
     const inner = noted ? width - 2 * NOTE_PAD_X : width
     const blocks = messages.map((message) => blockOf(message, inner, setting))
     const at = solo ? blocks.length : splitAt(blocks, gap)
-    const fits =
-      stackHeight(blocks.slice(0, at), gap) <= room && stackHeight(blocks.slice(at), gap) <= room
-    return { setting, blocks, at, gap, fits }
+    const tallest = Math.max(
+      stackHeight(blocks.slice(0, at), gap),
+      stackHeight(blocks.slice(at), gap),
+    )
+    return { setting, blocks, at, gap, tallest, fits: tallest <= room }
   }
-  let chosen = set(1, ITEM_GAP)
+  // Under a message alone, its guest's photograph keeps its full size: the words grow only above it.
+  const photoRoom =
+    solo && wish !== null
+      ? PHOTO_FOOT -
+        Math.min(PHOTO_HEIGHT, PHOTO_WIDTH / wish.aspect) -
+        PHOTO_AIR -
+        (noted ? 2 * PRINT_MARGIN : 0) -
+        top
+      : room
+  const grown = GROWN_SCALES.map((scale) => set(scale, ITEM_GAP)).find(
+    (candidate) => candidate.tallest <= Math.min(room * GROWN_FILL, photoRoom),
+  )
+  let chosen = grown ?? set(1, ITEM_GAP)
   for (const scale of SCALES) {
     if (chosen.fits) break
     chosen = set(scale, ITEM_GAP)
   }
   if (!chosen.fits) chosen = set(SCALES.at(-1)!, TIGHT_GAP)
-  const { setting, blocks, at, gap } = chosen
-  let y = top
-  const items = blocks.map((block, index) => {
-    if (index === at) y = top
-    const x = MARGIN + (index < at ? 0 : COLUMN + GUTTER)
-    const item = itemAt(block, x, y, width, setting, index)
-    y += block.height + gap
-    return item
-  })
+  const { setting, blocks, at, gap, tallest } = chosen
   const only = solo ? blocks[0] : undefined
   const photo =
     wish === null || only === undefined
       ? null
       : photoUnder(wish, top + only.height, style, measure, noted)
+  // The words are balanced in the room left: down to the foot, or down to the photograph under them.
+  const from = heading === null && photo === null ? TOP : top
+  const to =
+    photo === null ? BOTTOM : (photo.print?.frame ?? photo.image).y * (PAGE_MM / 100) - PHOTO_AIR
+  const spare = Math.max(0, to - from - tallest)
+  const start = from + spare * (heading === null ? BALANCE : HEADED_BALANCE)
+  let y = start
+  const items = blocks.map((block, index) => {
+    if (index === at) y = start
+    const x = MARGIN + (index < at ? 0 : COLUMN + GUTTER)
+    const item = itemAt(block, x, y, width, setting, index)
+    y += block.height + gap
+    return item
+  })
   return { heading: headed, mark: null, items, align: 'left', photo }
 }
 

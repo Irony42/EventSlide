@@ -24,6 +24,8 @@ export type Mode = 'screen' | 'print'
 export interface DrawContext {
   readonly doc: PDFKit.PDFDocument
   readonly mode: Mode
+  /** Spec 53, P19: the side Riso's foot mark takes, away from the page's number; the right when the page has none. */
+  readonly footMarkSide?: 'left' | 'right' | undefined
   /** The bleed of a printer page, in points (0 when the printer adds its own); absent: the standard 3 mm. Never read on screen. */
   readonly bleedPt?: number | undefined
   /** Whether a printer version is made too: a prepared photograph is then kept at printer size. */

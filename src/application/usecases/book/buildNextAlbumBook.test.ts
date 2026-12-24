@@ -259,7 +259,8 @@ describe('buildNextAlbumBook', () => {
       expect(cover.roll).toHaveLength(12)
       expect(cover.roll).toContain(cover.photoId)
       expect(cover.roll).not.toContain('hidden')
-      const last = cover.photoId === 'p-23' ? 'p-22' : 'p-23'
+      // The last one of the evening (p-23) is the closing page's: the back takes the one before.
+      const last = cover.photoId === 'p-22' ? 'p-21' : 'p-22'
       expect(cover.backPhotoId).toBe(last)
     })
 

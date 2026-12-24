@@ -103,9 +103,52 @@ describe('the pages of the day', () => {
   ])('of %i photographs draws the timeline: %s (the plain list under 40)', (count, timeline) => {
     const day = dayOf(album(2, count, { every: 1, apart: count + 60 }))
     expect(isTimeline(day)).toBe(timeline)
-    expect(day.stats === null).toBe(!timeline)
+    // Under 40 photographs the second page holds the figures, without thumbnails.
+    expect(day.stats!.tiles.length > 0).toBe(timeline)
     expectInPage(day.contents)
     if (day.stats !== null) expectInPage(day.stats)
+  })
+
+  /** An evening of `count` photographs over `hours`, with a long break in the middle so that it has two chapters. */
+  const evening = (count: number, hours: number) =>
+    Array.from({ length: count }, (_, i) =>
+      makePhoto({
+        minute: Math.floor((i * hours * 60) / count) + (i >= count / 2 ? 90 : 0),
+        width: 1600,
+        height: 1200,
+      }),
+    )
+
+  it.each([
+    [40, 4],
+    [40, 10],
+    [45, 10],
+    [90, 10],
+    [250, 10],
+    [600, 10],
+  ])('gives the thumbnails of %i photographs over %i h a real share of the page', (count, h) => {
+    const day = dayOf(evening(count, h))
+    const tiles = [...day.contents.tiles, ...day.stats!.tiles]
+    // At least 12 mm across, and the band reaches up to the middle of the page at least.
+    expect(Math.min(...tiles.map((t) => t.box.w))).toBeGreaterThan(5.9)
+    expect(Math.min(...tiles.map((t) => t.box.y))).toBeLessThan(40)
+    // Neither a flat strip nor a sliver.
+    for (const { box } of tiles) {
+      expect(box.w / box.h).toBeLessThanOrEqual(1.2 + 1e-9)
+      expect(box.h / box.w).toBeLessThanOrEqual(1.35 + 1e-9)
+    }
+  })
+
+  it('gives a sparse party longer slices, and larger pictures, than a crowded one', () => {
+    const size = (day: BookDay) => day.contents.tiles[0]!.box.w
+    expect(size(dayOf(evening(45, 4)))).toBeGreaterThan(size(dayOf(evening(90, 10))))
+  })
+
+  it('hides no photograph for the sake of larger ones, up to two hundred', () => {
+    for (const count of [45, 90, 200]) {
+      const day = dayOf(evening(count, 6))
+      expect(day.contents.tiles.length + day.stats!.tiles.length).toBe(count)
+    }
   })
 
   it('splits the columns over two pages that each have their hours and their chapters', () => {
@@ -129,17 +172,17 @@ describe('the pages of the day', () => {
     expect(words(day.stats!)).toContain('page 4')
   })
 
-  it('holds one thumbnail per photograph, six in a column at most, the most loved first to stay', () => {
+  it('holds one thumbnail per photograph, eight in a column at most, the most loved first to stay', () => {
     // Fifty in the same five minutes: one column.
     const photos = album(2, 100, { every: 0 }).map((p, i) => ({
       ...p,
-      reactions: (i >= 20 && i < 26) || (i >= 70 && i < 76) ? 9 : 0,
+      reactions: (i >= 20 && i < 28) || (i >= 70 && i < 78) ? 9 : 0,
     }))
     const day = dayOf(photos)
     expect(columns(day.contents)).toBe(1)
     expect(day.contents.tiles).toHaveLength(DAY_ROWS)
     expect(new Set(day.contents.tiles.map((t) => t.photoId))).toEqual(
-      new Set(photos.slice(20, 26).map((p) => p.id)),
+      new Set(photos.slice(20, 28).map((p) => p.id)),
     )
     expect(day.stats!.tiles).toHaveLength(DAY_ROWS)
   })
@@ -451,6 +494,35 @@ describe('the pages of the day', () => {
     for (let i = 0; i < 12; i += 1) expect(all).toContain(`am Abend ${i + 10}, Seite ${4 + i * 2}`)
   })
 
+  it('sets what is no chapter apart under a rule, at the margin of the list', () => {
+    const input = inputOf(album(2, 20))
+    const day = bookDayOf({ ...input, plan: { ...input.plan, guestbookPage: 30 } })!
+    const line = day.contents.texts.find((t) => t.text === 'Le livre d’or')!
+    expect(line.box.x).toBe(DAY_MARGIN)
+    expect(day.contents.rules).toHaveLength(1)
+    expect(line.box.y).toBeGreaterThan(day.contents.rules[0]!.y)
+    for (const tile of day.contents.tiles) {
+      expect(tile.box.y + tile.box.h).toBeLessThan(day.contents.rules[0]!.y)
+    }
+  })
+
+  it('sets the figures facing the list under a heading like its own, in the same place', () => {
+    for (const style of [BOOK_STYLE_DEFS.classique, BOOK_STYLE_DEFS.noir]) {
+      const day = dayOf(album(2, 20), { style })
+      const [list, figures] = [day.contents.texts[0]!, day.stats!.texts[0]!]
+      expect(figures.box).toEqual(list.box)
+      expect(figures.size).toBe(list.size)
+      expect(figures.text).toBe('La soirée en chiffres')
+      expect(words(day.stats!)).toContain('20')
+      expectInPage(day.stats!)
+    }
+  })
+
+  it('leaves a figure of zero out of the figures page', () => {
+    const day = dayOf(album(2, 20))
+    expect(words(day.stats!)).not.toContain('0')
+  })
+
   it('lists a small book with the most loved photograph of each chapter', () => {
     const photos = album(2, 20)
     photos[3] = { ...photos[3]!, reactions: 5 }
@@ -478,7 +550,8 @@ describe('the pages of the day', () => {
       { width: 4000, height: 1500 },
     ]) {
       const day = dayOf(album(2, 60, shape), { style: BOOK_STYLE_DEFS.magazine })
-      expect(day.stats).toBeNull()
+      expect(day.stats!.photo).toBeNull()
+      expect(words(day.stats!)[0]).toBe('La soirée en chiffres')
     }
   })
 
