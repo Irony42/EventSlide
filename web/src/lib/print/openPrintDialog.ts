@@ -6,37 +6,36 @@ const dialog = (): void => {
   if (typeof window.print === 'function') window.print()
 }
 
-/** Whether a print is waiting for its faces: asking again meanwhile asks for the same one. */
-let waiting = false
+/** The print that waits for its faces, and the sheet it is for. */
+let waiting: { readonly paper: Element | null } | null = null
 
 /**
- * Opens the browser's print dialog once the faces of the page are in.
+ * Opens the browser's print dialog once the faces the page is loading are in.
  *
  * A print face is downloaded only when a card wears it, so the first card of a design is drawn for a
  * moment in a stand-in, wider than the condensed faces: the texts that do not fit it are cut. The page
  * puts itself right when the faces arrive (`useFitText`), but the paper would keep that moment, since
  * the browser prints the page as it is.
  *
- * After the faces come two frames, for the texts to be fitted again and an invitation to give up a
- * block it has no room for. A host who left the page meanwhile no longer wants that print.
+ * After the faces come two frames, for the texts to be fitted again with them. Pressing the button again
+ * meanwhile asks for the same print; a press on another sheet takes its place; and a host who left the
+ * page no longer wants it. What a card built only while printing wears (`useIsPrinting`) is not waited for.
  */
 export const openPrintDialog = (): void => {
-  if (waiting) return
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
+  const paper = document.querySelector('[data-print="sheet"]')
+  if (waiting !== null && waiting.paper === paper) return
   if (fonts?.status !== 'loading') {
     dialog()
     return
   }
-  waiting = true
-  const paper = document.querySelector('[data-print="sheet"]')
-  let opened = false
+  const mine = { paper }
+  waiting = mine
   const open = () => {
-    if (opened) return
-    opened = true
-    waiting = false
-    window.clearTimeout(timer)
+    if (waiting !== mine) return
+    waiting = null
     if (paper?.isConnected !== false) dialog()
   }
-  const timer = window.setTimeout(open, FACES_WAIT_MS)
+  window.setTimeout(open, FACES_WAIT_MS)
   void fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(open)))
 }

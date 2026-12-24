@@ -51,13 +51,17 @@ describe('openPrintDialog', () => {
     expect(frames).toBeGreaterThanOrEqual(2)
   })
 
-  it('prints all the same when a face never comes', async () => {
+  it('prints all the same when a face is too long to come, and not again when it does', async () => {
     paper()
-    installLoadingFonts()
+    const fonts = installLoadingFonts()
     openPrintDialog()
     await vi.advanceTimersByTimeAsync(FACES_WAIT_MS - 1)
     expect(print).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
+    expect(print).toHaveBeenCalledTimes(1)
+
+    fonts.arrive()
+    await vi.advanceTimersByTimeAsync(200)
     expect(print).toHaveBeenCalledTimes(1)
   })
 
@@ -72,6 +76,18 @@ describe('openPrintDialog', () => {
 
     openPrintDialog()
     expect(print).toHaveBeenCalledTimes(2)
+  })
+
+  it('prints the sheet of the screen the host moved to, asked for while the first one waited', async () => {
+    const first = paper()
+    const fonts = installLoadingFonts()
+    openPrintDialog()
+    first.remove()
+    paper()
+    openPrintDialog()
+    fonts.arrive()
+    await vi.advanceTimersByTimeAsync(FACES_WAIT_MS * 2)
+    expect(print).toHaveBeenCalledTimes(1)
   })
 
   it('prints nothing once the host has left the page', async () => {
