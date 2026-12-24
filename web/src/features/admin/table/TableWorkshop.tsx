@@ -36,6 +36,7 @@ import { ESSENTIEL } from './TableEssentiel'
 import { BISTROT } from './TableBistrot'
 import { LIGNE } from './TableLigne'
 import { tableMarkOf } from '../../../lib/print/initialOf'
+import { openPrintDialog } from '../../../lib/print/openPrintDialog'
 import { MARCHE } from './TableMarche'
 import { HOTEL } from './TableHotel'
 import { JEUX } from './TableJeux'
@@ -202,10 +203,7 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
     if (event !== null && event.status === 'draft' && canManageEvent(event.role)) {
       api.acknowledgePreparation(slug, 'print').catch(() => undefined)
     }
-    const run = () => {
-      if (typeof window.print === 'function') window.print()
-    }
-    window.setTimeout(run, 50)
+    window.setTimeout(openPrintDialog, 50)
   }, [
     loading,
     data.loading,
