@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { BookPreviewDto, BookPreviewPageDto } from '../../../lib/api/dto'
 import { cx } from '../../../design-system/classNames'
 import { aimFor, aimStyle, containBox, framedAspect, framedStyle } from './bookGeometry'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookHero.module.css'
 import page from './BookPageView.module.css'
 
@@ -63,7 +64,7 @@ export function HeroPage({
           style={at(hero.caption, over ? 14 : 11)}
           data-fit-min={over ? 8 : 7}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       )}
       {photo.author === null ? null : (

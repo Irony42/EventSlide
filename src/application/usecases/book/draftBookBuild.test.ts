@@ -593,11 +593,12 @@ describe('the whole pages reach every path with the same photographs (spec 53, P
     await build()
 
     expect(templates().filter((t) => t === 'bleedSpread')).toHaveLength(1)
-    expect(templates()).toContain('bleedPage')
+    // Each chapter's lead keeps its own whole page: the double page is another loved photograph (spec 53, P18).
+    expect(templates().filter((t) => t === 'bleedPage')).toHaveLength(2)
     const shapes = renderer.books[0]!.texts.flatMap((t) =>
       t.heroPhoto === undefined ? [] : [t.heroPhoto],
     )
-    expect(shapes).toHaveLength(2)
+    expect(shapes).toHaveLength(3)
     for (const shape of shapes) expect(shape.width).toBeGreaterThanOrEqual(4000)
   })
 

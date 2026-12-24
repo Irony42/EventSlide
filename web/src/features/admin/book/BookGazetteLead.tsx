@@ -7,6 +7,7 @@ import type {
 } from '../../../lib/api/dto'
 import { aimFor, fitSize, framedStyle, type Aim } from './bookGeometry'
 import { Band, DoubleRule } from './BookGazette'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 import lead from './BookGazetteLead.module.css'
 
@@ -133,7 +134,7 @@ export function Bandeau({
           style={boxStyle(caption, layout.captionSize)}
           data-fit-min="8"
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       )}
       {layout.columns === null ? null : (

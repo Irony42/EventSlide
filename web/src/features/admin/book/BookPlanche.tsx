@@ -15,6 +15,7 @@ import {
 } from './bookGeometry'
 import { frameCaptionSpan } from './bookPreviewMatch'
 import { BookRollPerforations } from './BookRollPerforations'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -191,7 +192,7 @@ export function FramePhoto({
             large ? 11 : 8,
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       )}
     </>

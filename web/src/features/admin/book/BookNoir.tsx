@@ -14,6 +14,7 @@ import {
   aimFor,
   aimStyle,
 } from './bookGeometry'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -161,7 +162,7 @@ export function CornerPhoto({
         style={at({ x: slot.x, y: below, w: slot.w, h: ptPct(captionH) }, captionSize)}
         data-fit-min={large ? 13 : 10}
       >
-        {photo.caption}
+        {keepPunctuationWithWord(photo.caption)}
       </p>,
     )
   }

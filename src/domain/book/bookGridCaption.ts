@@ -1,6 +1,7 @@
 import { PAGE_PT } from './bookCaptionLayout'
 import type { MeasurePlainText } from './bookGuestbookPlain'
 import type { BookStyle } from './bookOptionsV2'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import { PHOTO_PAGE_TEMPLATES, type TemplateId } from './bookTemplates'
 
@@ -58,9 +59,13 @@ const pct = (points: number): number => (points / PAGE_PT) * 100
 /** One cell per slot of the page. The cells of a row give the same room, so their photographs stay aligned. */
 export const layoutUnderGrid = (
   slots: readonly GridBox[],
-  words: readonly GridWords[],
+  typed: readonly GridWords[],
   measure: MeasurePlainText,
 ): readonly GridCell[] => {
+  const words = typed.map(({ caption, credit }) => ({
+    credit,
+    caption: caption === null ? null : keepPunctuationWithWord(caption),
+  }))
   const written = slots.map((slot, i) => {
     const width = (slot.w / 100) * PAGE_PT
     const { caption, credit } = words[i]!

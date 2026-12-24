@@ -56,6 +56,7 @@ import { DayPage } from './BookDayPage'
 import { BookPageEdit, type PageEdit } from './BookPageEdit'
 import { BookPageOpen, type PageOpen } from './BookPageOpen'
 import type { Sheet } from './bookSpreads'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -904,7 +905,7 @@ function Wide({
           // The floor of the PDF's strip (`draw/riso.ts`).
           data-fit-min={riso ? 7 : undefined}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
     </>
@@ -991,7 +992,7 @@ function Photos({
               context={context}
               photo={photo}
               slot={slot}
-              caption={photo.caption}
+              caption={photo.caption === null ? null : keepPunctuationWithWord(photo.caption)}
               mission={photo.missionLabel}
               signature={photo.author}
               focal={slot.focal ?? null}
@@ -1049,7 +1050,7 @@ function FlatPhoto({
       >
         {photo.caption === null ? null : (
           <span className={styles['body']} style={pt(11)}>
-            {photo.caption}
+            {keepPunctuationWithWord(photo.caption)}
           </span>
         )}
         {photo.author === null ? null : (
@@ -1072,7 +1073,9 @@ function FlatPhoto({
         data-fit-min="9"
       >
         <span className={styles['pre']}>
-          {[photo.caption, photo.author].filter(Boolean).join('\n')}
+          {[photo.caption && keepPunctuationWithWord(photo.caption), photo.author]
+            .filter(Boolean)
+            .join('\n')}
         </span>
       </p>
     )

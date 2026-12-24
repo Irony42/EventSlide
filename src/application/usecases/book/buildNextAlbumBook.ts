@@ -2,6 +2,7 @@ import { closingPhotoOf } from '../../../domain/book/bookClosing'
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { leadAspect, leadSources } from '../../../domain/book/bookGazetteLead'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
 import { isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { AutoFocal } from '../../../domain/photos/autoFocal'
@@ -508,6 +509,10 @@ export const makeBuildNextAlbumBook = ({
     const rowAt = new Map(rows.map((row) => [row.id, row]))
     // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
     const captionFor = (id: PhotoId, guest: Caption | string | null): string | null => {
+      const text = chosenCaption(id, guest)
+      return text === null ? null : keepPunctuationWithWord(text)
+    }
+    const chosenCaption = (id: PhotoId, guest: Caption | string | null): string | null => {
       const edit = hostEdits?.captions[id]
       if (edit !== undefined) {
         return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)

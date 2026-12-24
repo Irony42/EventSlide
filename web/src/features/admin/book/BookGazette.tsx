@@ -19,6 +19,7 @@ import {
 } from './bookGeometry'
 import { ThankedNames } from './BookEnding'
 import back from './BookGazette.module.css'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -159,7 +160,7 @@ export function WhiteFramePhoto({
             fitSize(photo.caption, { w: slot.w, h: ptPct(captionH) }, 12.5, 8),
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
     </>
