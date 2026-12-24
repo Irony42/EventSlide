@@ -139,6 +139,11 @@
   gap: var(--space-2);
 }
 
+.notice {
+  flex: none;
+  padding-inline: var(--space-3);
+}
+
 /* The book's box: what is left under the bar. It is the positioned parent of the toolbar's stage, the film and the drawer. */
 .book {
   position: relative;

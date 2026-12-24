@@ -79,7 +79,8 @@ const plan = () => {
   }
 }
 
-const open = (made?: AlbumBookDto) => {
+/** `title`: the host's own title, as the server holds and draws it. */
+const open = (made?: AlbumBookDto, title?: string) => {
   let revision = 1
   /** The operations the server refuses for good, and why. */
   const refusing = new Map<BookEdit['op'], string>()
@@ -93,8 +94,14 @@ const open = (made?: AlbumBookDto) => {
     return () => gate.resolve()
   }
   const api = fakeApi({
-    bookDraft: vi.fn(async () => ({ ...aBookDraft(), revision })),
-    bookDraftPreview: vi.fn(async () => plan()),
+    bookDraft: vi.fn(async () => {
+      const draft = { ...aBookDraft(), revision }
+      return title === undefined ? draft : { ...draft, edits: { ...draft.edits, texts: { title } } }
+    }),
+    bookDraftPreview: vi.fn(async () => {
+      const drawn = plan()
+      return title === undefined ? drawn : { ...drawn, cover: { ...drawn.cover, title } }
+    }),
     editBookDraft: vi.fn(async (_slug, _at, edit: BookEdit): Promise<BookDraftEditDto> => {
       await held.get(edit.op)
       if (failing.has(edit.op)) throw new ApiError(503, 'network.offline')
@@ -266,6 +273,11 @@ describe('BookEditor, the book is not created while a text is not saved', () => 
     const full = within(bar).getByRole('button', { name: e.validate })
     expect(full).toBeDisabled()
     expect(full).toHaveAttribute('title', e.validateUnsaved)
+    // A touch screen shows no tooltip: the full screen says it itself, with the way to try again.
+    failing.clear()
+    await user.click(within(unsaved(bar)!).getByRole('button', { name: fr.bookPage.retry }))
+    await waitFor(() => expect(unsaved(bar)).toBeNull())
+    await waitFor(() => expect(full).toBeEnabled())
   })
 
   it('still says so, with « Réessayer », on a book already validated', async () => {
@@ -404,6 +416,53 @@ describe('BookEditor on a phone, a line that comes or goes over a field being wr
 
     expect(field(sheet)).toBe(before)
     expect(before).toHaveFocus()
+  })
+})
+
+describe('BookEditor on a phone, the texts not saved in their sheet', () => {
+  const texts = async (user: User) => {
+    const tabs = await screen.findByRole('navigation', { name: e.settingsHeading })
+    await user.click(within(tabs).getByRole('button', { name: fr.bookPage.groupTexts }))
+    return screen.findByRole('dialog', { name: fr.bookPage.groupTexts })
+  }
+
+  it('keeps the field of a dedication never saved when it is emptied to be written again', async () => {
+    const { api, user, failing } = open()
+    failing.add('setDedication')
+    const sheet = await texts(user)
+    await user.click(within(sheet).getByText(e.txDedicationAdd))
+    await user.type(within(sheet).getByLabelText(e.txDedicationText), 'Pour vous')
+    await user.tab()
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+    await user.click(within(sheet).getByRole('button', { name: fr.ui.dialogClose }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    const again = await texts(user)
+    const field = within(again).getByLabelText(e.txDedicationText)
+    expect(field).toHaveValue('Pour vous')
+    await user.clear(field)
+
+    expect(field).toBeInTheDocument()
+    expect(field).toHaveFocus()
+    // Nothing to take out of a book that never held it.
+    expect(api.editBookDraft).not.toHaveBeenCalledWith(SLUG, expect.any(Number), {
+      op: 'setDedication',
+      value: null,
+    })
+  })
+
+  it('does not give the host’s title for the automatic one while its removal is not saved', async () => {
+    const { user, failing } = open(undefined, 'Notre titre')
+    failing.add('setText')
+    const sheet = await texts(user)
+    const field = await within(sheet).findByLabelText(e.txTitle)
+    expect(field).toHaveValue('Notre titre')
+    await user.clear(field)
+    await user.tab()
+    await waitFor(() => expect(unsaved(sheet)).not.toBeNull())
+
+    expect(field).toHaveValue('')
+    expect(field).not.toHaveAttribute('placeholder', 'Notre titre')
   })
 })
 

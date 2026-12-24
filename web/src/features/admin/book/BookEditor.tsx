@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -940,6 +941,7 @@ export function BookEditor({
         <BookTexts
           slug={slug}
           draft={typed ?? draft}
+          saved={draft.edits}
           preview={preview}
           busy={d.saving}
           onApply={(edit) => void run(edit, e.textsSaved)}
@@ -957,8 +959,10 @@ export function BookEditor({
     held !== null &&
     held.of === optionsKey &&
     JSON.stringify(held.choices) !== JSON.stringify(choicesOfDraft(draft.options, limits))
+  // Keyed: their place among their neighbours is not the same on a phone, and a screen that crosses the width must not
+  // mount them again (a crop under way, a caption being written in full screen).
   const overlays = (
-    <>
+    <Fragment key="overlays">
       {fsActive && preview !== null ? (
         <BookFullscreen
           preview={preview}
@@ -983,6 +987,7 @@ export function BookEditor({
           validateDisabled={d.saving || !d.settled || tooLong.length > 0 || validateWhy !== null}
           validateWhy={validateWhy}
           onValidate={() => setValidating(true)}
+          notice={unsaved}
           sheet={sheetProps}
           claimFocus={claimFocus}
           hiddenMissions={hiddenMissions}
@@ -1046,7 +1051,7 @@ export function BookEditor({
         onConfirm={() => void revert()}
         onCancel={() => setReverting(false)}
       />
-    </>
+    </Fragment>
   )
 
   if (phone) {

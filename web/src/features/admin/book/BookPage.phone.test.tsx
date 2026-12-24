@@ -373,10 +373,8 @@ describe('the finished book on a phone (spec 53)', () => {
 })
 
 describe('the book’s editor when the screen changes shape (a device turned, a window narrowed)', () => {
-  it.each([
-    ['a phone’s shape to a computer’s', true],
-    ['a computer’s shape to a phone’s', false],
-  ])('keeps the history of what was done from %s', async (_name, fromPhone) => {
+  /** A screen that changes shape when the returned function is called. */
+  const shape = (fromPhone: boolean) => {
     let narrow = fromPhone
     const listeners = new Set<() => void>()
     window.matchMedia = ((query: string) => ({
@@ -387,6 +385,18 @@ describe('the book’s editor when the screen changes shape (a device turned, a 
       addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
       removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
     })) as unknown as typeof window.matchMedia
+    return () =>
+      act(() => {
+        narrow = !fromPhone
+        for (const listener of [...listeners]) listener()
+      })
+  }
+
+  it.each([
+    ['a phone’s shape to a computer’s', true],
+    ['a computer’s shape to a phone’s', false],
+  ])('keeps the history of what was done from %s', async (_name, fromPhone) => {
+    const turn = shape(fromPhone)
     const { api, user } = render(true, {
       editBookDraft: vi.fn(async () => ({
         ...aBookDraft(),
@@ -398,15 +408,35 @@ describe('the book’s editor when the screen changes shape (a device turned, a 
     await user.click(await screen.findByRole('button', { name: e.cover }))
     await waitFor(() => expect(api.editBookDraft).toHaveBeenCalled())
 
-    act(() => {
-      narrow = !fromPhone
-      for (const listener of [...listeners]) listener()
-    })
+    turn()
 
     await waitFor(() =>
       expect(screen.getAllByRole('button', { name: e.undo, hidden: true })[0]).toBeEnabled(),
     )
     // The draft was read once: the editor is the one that was there.
     expect(api.bookDraft).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a caption being written on the full screen', async () => {
+    const turn = shape(false)
+    const { user } = render(true)
+    await user.click(await screen.findByRole('button', { name: /Léa/ }))
+    await user.keyboard('f')
+    const root = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-book-fullscreen]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    await user.click(within(root).getByRole('button', { name: e.fsCaption }))
+    const pop = within(await screen.findByRole('dialog', { name: e.fsCaption }))
+    await user.click(pop.getByRole('button', { name: e.captionOwn }))
+    const field = pop.getByRole('textbox', { name: e.captionYours })
+    await user.type(field, 'Au jar')
+
+    turn()
+
+    expect(field).toBeInTheDocument()
+    expect(field).toHaveFocus()
+    cleanup()
   })
 })

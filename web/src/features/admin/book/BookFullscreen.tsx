@@ -33,6 +33,8 @@ export interface BookFullscreenProps {
   readonly validateDisabled: boolean
   readonly validateWhy: string | null
   readonly onValidate: () => void
+  /** What the page under this one says and that cannot wait for the way out (a text not saved), `null` for nothing. */
+  readonly notice: ReactNode
   /** The sheet's props for the photograph touched (the toolbar's own), `null` when none is. */
   readonly sheet: BookPhotoSheetProps | null
   /** True once, when the photograph was chosen with the keyboard: its tools take the focus. */
@@ -231,6 +233,7 @@ export function BookFullscreen(props: BookFullscreenProps) {
           </Button>
         </div>
       </header>
+      {props.notice === null ? null : <div className={styles['notice']}>{props.notice}</div>}
 
       <div
         className={styles['book']}

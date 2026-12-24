@@ -11,6 +11,8 @@ import styles from './BookTexts.module.css'
 export interface BookTextsProps {
   readonly slug: string
   readonly draft: BookDraftDto
+  /** The texts as the server holds them, which the preview draws: `draft` may show over them what is not saved yet. */
+  readonly saved: BookDraftDto['edits']
   readonly preview: BookPreviewDto | null
   readonly busy: boolean
   /** One operation now. */
@@ -72,9 +74,10 @@ function DedicationFields(props: BookTextsProps) {
     now.current = { ...now.current, ...patch }
     if (now.current.text.trim() === '') {
       props.onCancel('dedication')
+      // One never saved has nothing to take out: its fields stay under the cursor, to write it again.
+      if (props.saved.dedication === null) setAdding(true)
       // The words emptied on a written dedication take it out (the signature alone would print nothing); « Annuler » brings it back.
-      if (ded !== null && patch.text !== undefined)
-        props.onApply({ op: 'setDedication', value: null })
+      else if (patch.text !== undefined) props.onApply({ op: 'setDedication', value: null })
     } else props.onType('dedication', { op: 'setDedication', value: now.current })
   }
   if (ded === null && !adding) {
@@ -131,7 +134,7 @@ function DedicationFields(props: BookTextsProps) {
           onClick={() => {
             props.onCancel('dedication')
             setAdding(false)
-            if (ded !== null) props.onApply({ op: 'setDedication', value: null })
+            if (props.saved.dedication !== null) props.onApply({ op: 'setDedication', value: null })
           }}
         >
           {e.txDedicationRemove}
@@ -295,20 +298,21 @@ function CaptionsList(props: BookTextsProps & { readonly preview: BookPreviewDto
  * words fit their place. It decides nothing: each text is one operation the server judges.
  */
 export function BookTexts(props: BookTextsProps) {
-  const { slug, draft, preview, busy } = props
+  const { slug, draft, saved, preview, busy } = props
   const t = useTranslations()
   const e = t.bookEditor
   const edits = draft.edits
 
-  // The automatic text of each name, remembered while the host's own is on screen (the preview then shows theirs).
+  // The automatic text of each name, remembered while the host's own is on screen (the preview then shows theirs). Read
+  // against what the server holds: a name given back to the book and not saved yet is still the host's in the preview.
   const [autos, setAutos] = useState<Readonly<Record<string, string>>>({})
   const seen: Record<string, string> = {}
   if (preview !== null) {
-    if (edits.texts['title'] === undefined) seen['title'] = preview.cover.title
-    if (edits.texts['subtitle'] === undefined) seen['subtitle'] = preview.cover.subtitle
-    if (edits.texts['thanksTitle'] === undefined) seen['thanksTitle'] = preview.thanks.heading
+    if (saved.texts['title'] === undefined) seen['title'] = preview.cover.title
+    if (saved.texts['subtitle'] === undefined) seen['subtitle'] = preview.cover.subtitle
+    if (saved.texts['thanksTitle'] === undefined) seen['thanksTitle'] = preview.thanks.heading
     for (const chapter of preview.chapters) {
-      const own = edits.chapters[chapter.index]
+      const own = saved.chapters[chapter.index]
       if (own?.title === undefined) seen[`chapter:${chapter.index}:title`] = chapter.title
       if (own?.subtitle === undefined) seen[`chapter:${chapter.index}:subtitle`] = chapter.subtitle
     }
