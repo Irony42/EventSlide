@@ -25,6 +25,40 @@ const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).dig
 /** What the page is waiting for from the real worker: behind any transcoding, so generous. */
 const ARCHIVE_READY = { timeout: 60_000 }
 
+/**
+ * On a phone, the finished evening's tiles stand one above the other, so no label is cut inside a word,
+ * and the share card's button spans its card (spec 55, 4.4). Only a browser lays either out.
+ */
+const expectPhoneLayout = async (host: Page): Promise<void> => {
+  const size = host.viewportSize()
+  await host.setViewportSize({ width: 390, height: 844 })
+  // Read again at that width: WebKit's mobile emulation keeps the laptop's layout width on a mere resize.
+  await host.reload()
+
+  const bestOf = host.getByRole('button', { name: fr.admin.bestOf, exact: true })
+  const book = host.getByRole('button', { name: fr.admin.book, exact: true })
+  await expect(bestOf).toBeVisible()
+  const [first, second] = [await bestOf.boundingBox(), await book.boundingBox()]
+  expect(second?.x).toBe(first?.x)
+  expect(second?.width).toBe(first?.width)
+
+  const create = host.getByRole('button', { name: fr.albumCard.create })
+  await expect(create).toBeVisible()
+  const share = await create.evaluate((button: HTMLElement) => {
+    const card = button.closest('section')?.firstElementChild
+    if (card === null || card === undefined) throw new Error('no share card')
+    const style = getComputedStyle(card)
+    const room =
+      card.clientWidth -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight)
+    return { button: button.getBoundingClientRect().width, room }
+  })
+  expect(Math.abs(share.room - share.button)).toBeLessThanOrEqual(1)
+
+  if (size !== null) await host.setViewportSize(size)
+}
+
 /** The host publishes the one photograph, keeps the album 30 days and closes the evening. */
 const closedAlbumWithOnePhoto = async (
   app: TestApp,
@@ -65,6 +99,7 @@ const closedAlbumWithOnePhoto = async (
   // Two ways first: one download on the screen, and the share beside it (spec 55).
   await expect(host.getByRole('link', { name: fr.exportPurge.downloadAlbum })).toHaveCount(1)
   await expect(band.getByRole('link', { name: fr.admin.shareLink })).toBeVisible()
+  await expectPhoneLayout(host)
   // The early deletion (a button of the owner's card) is on the album's page, with the same band:
   // the rest of the journeys works from there.
   await host.goto(app.url(`/admin/events/${event.slug}/album`))
