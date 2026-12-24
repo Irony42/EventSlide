@@ -1,11 +1,15 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { aBookPreview, aPreviewPage, aPreviewPhoto } from '../../../testing/renderWithProviders'
 import { BookPageOpen } from './BookPageOpen'
 import type { Sheet } from './bookSpreads'
 import { BOOK_PHONE_QUERY } from './useBookPhone'
 
-const original = window.matchMedia
+// Read once the shared setup has put its stand-in there: at import it is still undefined.
+let original: typeof window.matchMedia
+beforeAll(() => {
+  original = window.matchMedia
+})
 const onPhone = (phone: boolean): void => {
   window.matchMedia = ((query: string) => ({
     matches: phone && query === BOOK_PHONE_QUERY,

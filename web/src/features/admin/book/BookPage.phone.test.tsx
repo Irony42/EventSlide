@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
@@ -30,7 +30,12 @@ afterEach(async () => {
 
 const SLUG = 'camille-et-sacha'
 const e = fr.bookEditor
-const original = window.matchMedia
+// Read once the shared setup has put its stand-in there: at import it is still undefined, and an effect that runs late,
+// after the test, would find no `matchMedia` at all.
+let original: typeof window.matchMedia
+beforeAll(() => {
+  original = window.matchMedia
+})
 
 beforeEach(() => {
   FakeEventSource.reset()
