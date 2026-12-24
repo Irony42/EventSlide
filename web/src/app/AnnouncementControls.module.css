@@ -125,9 +125,21 @@
   flex: 1 1 12rem;
 }
 
-/* On a phone the buttons stay at the foot of the screen while the form scrolls under them, so the
-   one to press is in sight as soon as the page opens: "Lancer maintenant", or "Programmer" once a
-   time is typed. Where the page has the bottom tab bar, they stop above it and not behind it. */
+/* The buttons stay at the foot of the window while the form scrolls under them, so the one to press
+   is in sight as soon as the page opens: on the event page at every width (on a laptop too they fall
+   far below the fold), and on a phone wherever the form is. */
+.actions.pinned {
+  position: sticky;
+  inset-block-end: 0;
+  padding-block: var(--space-2);
+  background: var(--surface-raised);
+}
+
+/* What the keyboard reaches is scrolled clear of the pinned buttons, not left behind them. */
+.form:has(.pinned) :is(input, button) {
+  scroll-margin-block-end: calc(var(--touch-min) + var(--space-6));
+}
+
 @media (max-width: 40rem) {
   .actions {
     position: sticky;
@@ -136,8 +148,15 @@
     background: var(--surface-raised);
   }
 
-  .actions.aboveTabBar {
+  /* The event page has the bottom tab bar there: they stop above it and not behind it. */
+  .actions.pinned {
     inset-block-end: calc(var(--event-tabbar-height) + env(safe-area-inset-bottom));
+  }
+
+  .form:has(.pinned) :is(input, button) {
+    scroll-margin-block-end: calc(
+      var(--event-tabbar-height) + env(safe-area-inset-bottom) + var(--touch-min) + var(--space-4)
+    );
   }
 }
 

@@ -43,8 +43,8 @@ export interface AnnouncementControlsProps {
   readonly opensAt?: string | null
   /** Where a refusal is said: a toast on the event page, a line in the wall's drawer (which has no toaster). */
   readonly onFailure: (message: string | null) => void
-  /** The page around has the phone's bottom tab bar: the buttons stop above it. */
-  readonly aboveTabBar?: boolean
+  /** The event page: the buttons stay at the foot of the window at every width, above the phone's tab bar. */
+  readonly pinnedActions?: boolean
 }
 
 /** The longest the clock waits before it looks again: the line that resolves the typed time stays honest. */
@@ -144,7 +144,7 @@ export function AnnouncementControls({
   live,
   opensAt = null,
   onFailure,
-  aboveTabBar = false,
+  pinnedActions = false,
 }: AnnouncementControlsProps) {
   const { text: t, locale } = useLocale()
   const copy = t.announcement
@@ -414,13 +414,14 @@ export function AnnouncementControls({
           onChange={(value) => setDraft({ ...draft, durationSeconds: Number(value) })}
         />
 
-        {/* "Lancer maintenant" is the gesture of the evening; "Programmer" comes forward only once
-            a time is typed. Their order does not change, so neither moves under a thumb. */}
-        <div className={cx(styles['actions'], aboveTabBar && styles['aboveTabBar'])}>
+        {/* "Lancer maintenant" is the gesture of the evening, forward only while the screen is open to
+            guests; "Programmer" comes forward once a time is typed. Their order does not change, so
+            neither moves under a thumb. */}
+        <div className={cx(styles['actions'], pinnedActions && styles['pinned'])}>
           {editing === null ? (
             <>
               <Button
-                variant={draft.time === '' ? 'primary' : 'secondary'}
+                variant={live && draft.time === '' ? 'primary' : 'secondary'}
                 loading={create.isPending('launch')}
                 disabled={!hasText(draft) || busy}
                 onClick={launchNow}

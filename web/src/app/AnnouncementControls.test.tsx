@@ -206,6 +206,19 @@ describe('AnnouncementControls', () => {
       expect(button(copy.schedule)).not.toHaveClass(primary)
     })
 
+    it('holds both behind while the screen is not open, until a time is typed', async () => {
+      render(apiWith(), { live: false })
+      await textBox()
+
+      expect(button(copy.launchNow)).not.toHaveClass(primary)
+      expect(button(copy.schedule)).not.toHaveClass(primary)
+
+      setTime('23:00')
+
+      expect(button(copy.schedule)).toHaveClass(primary)
+      expect(button(copy.launchNow)).not.toHaveClass(primary)
+    })
+
     it('takes the host back to the form when a row is corrected', async () => {
       const user = userEvent.setup()
       render(apiWith([planned(3600, { text: 'Le gâteau arrive' })]))

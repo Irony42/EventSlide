@@ -21,7 +21,7 @@ export function AnnouncementsPanel({ slug, live, opensAt }: AnnouncementsPanelPr
         slug={slug}
         live={live}
         opensAt={opensAt}
-        aboveTabBar
+        pinnedActions
         onFailure={(message) => {
           if (message !== null) toast.show(message, { tone: 'danger' })
         }}
