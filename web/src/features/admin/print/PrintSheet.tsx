@@ -1,9 +1,10 @@
-import { memo, useEffect, useRef, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { LocaleOverride } from '../../../lib/i18n/LocaleProvider'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { joinHost } from '../../../lib/joinHost'
 import { cardNameOf } from '../../../lib/rsvp/households'
+import { cardsToFit } from '../../../lib/print/cardsToFit'
 import {
   PrintCard,
   designAndInvitation,
@@ -78,7 +79,8 @@ export interface PrintSheetProps {
   readonly onQrModules?: (totalModules: number | null) => void
   /**
    * One card per household instead of the same card repeated (an invitation card only): as many
-   * sheets as it takes, the last one short. The screen shows the first sheet, the paper all of them.
+   * sheets as it takes, the last one short. The paper takes all of them; until then only the first is built,
+   * and the few cards that say whether the others fit (`cardsToFit`): given a sheet's worth, there is none.
    */
   readonly households?: readonly PrintHouseholdCard[] | undefined
 }
@@ -118,8 +120,11 @@ export function PrintSheet({
   const root = useRef<HTMLDivElement>(null)
   const t = useTranslations()
   // The households' sheets other than the first exist only while printing: on a list of 500 the screen
-  // would otherwise build, fit and redraw 500 cards on every keystroke.
+  // would otherwise build, fit and redraw 500 cards on every keystroke. The cards that tell whether those
+  // sheets fit are built all the same: once printing, it is too late to give a block up or to say so.
   const printing = useIsPrinting()
+  const { perSheet } = PRINT_FORMAT_SPECS[format]
+  const witnesses = useMemo(() => cardsToFit(households ?? [], perSheet), [households, perSheet])
 
   useEffect(() => {
     onQrModules?.(totalModulesOf(root.current?.querySelector('svg') ?? null))
@@ -132,11 +137,10 @@ export function PrintSheet({
 
   // A card for each household: the sheets are laid one after the other, one page each on paper.
   if (households !== undefined && invitation !== undefined && !single) {
-    const perSheet = PRINT_FORMAT_SPECS[format].perSheet
-    const sheets = Array.from({ length: Math.ceil(households.length / perSheet) }, (_, page) =>
-      households.slice(page * perSheet, (page + 1) * perSheet),
+    const built = printing ? households : [...households.slice(0, perSheet), ...witnesses]
+    const shown = Array.from({ length: Math.ceil(built.length / perSheet) }, (_, page) =>
+      built.slice(page * perSheet, (page + 1) * perSheet),
     )
-    const shown = printing ? sheets : sheets.slice(0, 1)
     return (
       <div className={styles['stage']} ref={root}>
         {shown.map((cards, page) => (
@@ -151,7 +155,7 @@ export function PrintSheet({
           >
             <LocaleOverride locale={locale}>
               {cards.map((card) => (
-                <div key={card.id} className={styles['cell']}>
+                <div key={card.id} className={styles['cell']} data-household-card={card.name}>
                   <PrintCard
                     {...designAndInvitation(design, card.invitation ?? invitation)}
                     disc={disc}
@@ -196,7 +200,7 @@ export function PrintSheet({
         style={{ '--accent-hue': String(accentHue), '--pd-color': colour } as CSSProperties}
       >
         <LocaleOverride locale={locale}>
-          {Array.from({ length: single ? 1 : PRINT_FORMAT_SPECS[format].perSheet }, (_, index) => (
+          {Array.from({ length: single ? 1 : perSheet }, (_, index) => (
             <div key={index} className={styles['cell']}>
               <PrintCard
                 {...designAndInvitation(design, invitation)}

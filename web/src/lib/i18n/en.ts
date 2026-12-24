@@ -4870,6 +4870,8 @@ export const en: UiText = {
       degradedWord:
         'So that everything fits at 7 pt or more on this design, the short note is shortened.',
       degradedTooLong: 'This design has no room: shorten the title, the place or the address.',
+      degradedHousehold: (name: string) =>
+        `The household name “${name}” is too long for this design: shorten it, or choose another design.`,
       shortHint: 'The full message is on the invitation page.',
       shortReset: 'Back to the automatic word',
       printA5Help: 'For A5, print from Chrome, Edge or Firefox: Safari cannot turn the sheet.',

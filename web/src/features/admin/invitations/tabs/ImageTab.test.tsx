@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type * as React from 'react'
 import userEvent from '@testing-library/user-event'
+import { layOutCards } from '../../../../testing/cardLayout'
 import { deferred } from '../../../../testing/deferred'
 import { domError, useFakeDevice, type FakeDevice } from '../../../../testing/fakeDevice'
 import {
@@ -104,6 +105,33 @@ describe('ImageTab', () => {
     expect(node).toHaveTextContent('samedi 11 décembre')
     expect(node).toHaveTextContent(fr.guestInvite.card.infos)
     expect(JSON.parse(window.localStorage.getItem(KEY) ?? '{}')).toMatchObject({ shot: 'story' })
+  })
+
+  it('takes back « no room » once the host has shortened the title', async () => {
+    const removeFonts = layOutCards((words) => words.includes('Un titre sans fin'))
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify({ design: 'seyes' }))
+      const tab = (title: string) => {
+        const invite = aGuestInviteHost({ enabled: true, title })
+        return (
+          <OutputHarness
+            Output={ImageTab}
+            event={anEventDto({ slug: 'camille-et-sacha', name: 'Camille & Sacha' })}
+            invite={{ ...invite, url: URL_OF_INVITE, startsAt: invite.startsAt ?? '' }}
+            renderPng={ready()}
+          />
+        )
+      }
+      const noRoom = new RegExp(plain(fr.guestInvite.host.degradedTooLong))
+      const { rerender } = renderWithProviders(tab('Un titre sans fin'))
+      expect(await screen.findByText(noRoom)).toBeInTheDocument()
+
+      rerender(tab('Léa'))
+
+      await waitFor(() => expect(screen.queryByText(noRoom)).toBeNull())
+    } finally {
+      removeFonts()
+    }
   })
 
   it('leaves the address off the image, and out of the words, until the host asks for it', async () => {

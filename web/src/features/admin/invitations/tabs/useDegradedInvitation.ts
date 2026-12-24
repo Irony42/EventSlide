@@ -15,6 +15,8 @@ export interface DegradedInvitation {
   readonly dropped: readonly DroppedBlock[]
   /** Everything optional is gone and a text is still reported: the host must shorten something. */
   readonly stuck: boolean
+  /** A household whose name has no room on its card: no block given up would make any. */
+  readonly longName: string | null
 }
 
 /**
@@ -36,6 +38,16 @@ const leavesItsFace = (root: HTMLElement): boolean => {
   return false
 }
 
+/** What is cut in `root`: a text of the invitation, and the first household whose name is. */
+const cutIn = (root: HTMLElement): { readonly text: boolean; readonly name: string | null } => {
+  const clipped = [...root.querySelectorAll<HTMLElement>('[data-clipped="true"]')]
+  const names = clipped.filter((each) => each.matches('[data-household-name]'))
+  return {
+    text: names.length < clipped.length || leavesItsFace(root),
+    name: names[0]?.closest<HTMLElement>('[data-household-card]')?.dataset['householdCard'] ?? null,
+  }
+}
+
 /**
  * Gives up the optional blocks of an invitation card, in order, until nothing on it is reported
  * as cut (spec 46 §4.2.3, §6.0): the « tenue » line, then the programme, then the host's word cut
@@ -45,31 +57,52 @@ const leavesItsFace = (root: HTMLElement): boolean => {
  *
  * It fits the cards inside `root` itself (`useFitText`, keyed on the card as it stands) and measures
  * in the layout effect that follows, so the measure is always the fresh one.
- * It waits for the fonts (two frames, then `document.fonts.ready`): a stand-in face measures
- * differently, and a block given up on a wrong measure would not come back.
+ * It waits for the fonts (two frames, then `document.fonts.ready`), and measures again from the host's whole
+ * card when a face arrives later (the first name of the list to need its other alphabet): a stand-in face
+ * measures differently, and a block given up on a wrong measure would not come back.
+ *
+ * What was given up holds for the card, the `fitKey` and the `cardsKey` it was measured with: another design,
+ * a shorter title or a shorter list is measured again from the host's whole card.
+ *
+ * A household's name has a box of its own that nothing optional shares: one that has no room is told
+ * (`longName`), and gives nothing up. (The designs that write it in their margin end it with an ellipsis.)
  */
 export const useDegradedInvitation = (
   root: RefObject<HTMLElement | null>,
   invitation: PrintCardInvitation,
-  /** What else the fit of the cards in `root` depends on (the shape, the photo...): see below. */
+  /** What else the fit of the cards in `root` depends on (the design, the shape, the title, the photo...). */
   fitKey: string,
-  options: { readonly keepProgramme?: boolean } = {},
+  options: {
+    readonly keepProgramme?: boolean
+    /**
+     * The cards in `root`, when they are not all the same (one per household). A new list is measured in
+     * the very commit that draws it, without waiting for the fonts again: the list is read again right
+     * before printing, and the browser's dialog opens next.
+     */
+    readonly cardsKey?: string
+  } = {},
 ): DegradedInvitation => {
-  const key = JSON.stringify(invitation)
+  const cardKey = `${fitKey}|${JSON.stringify(invitation)}`
+  // How many times faces have arrived. A face loads once, so a measure can never call itself back for ever.
+  const [faces, setFaces] = useState(0)
+  const key = `${faces}|${cardKey}|${options.cardsKey ?? ''}`
   const [step, setStep] = useState<{
     readonly key: string
     readonly degraded: Degraded
     readonly stuck: boolean
-  }>({ key, degraded: { invitation, dropped: NONE }, stuck: false })
-  const current: Degraded = step.key === key ? step.degraded : { invitation, dropped: NONE }
+    readonly longName: string | null
+  }>({ key, degraded: { invitation, dropped: NONE }, stuck: false, longName: null })
+  const measured = step.key === key
+  const current: Degraded = measured ? step.degraded : { invitation, dropped: NONE }
+  const longName = measured ? step.longName : null
   // The cards in `root` are fitted here, on the card as it is now, **before** the measure below reads them.
-  useFitText(root, `${fitKey}|${JSON.stringify(current.invitation)}`)
+  useFitText(root, `${key}|${JSON.stringify(current.invitation)}`)
   const [settled, setSettled] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     const done = () => {
-      if (!cancelled) setSettled(key)
+      if (!cancelled) setSettled(cardKey)
     }
     const fonts = document.fonts
     if (fonts === undefined) {
@@ -80,28 +113,38 @@ export const useDegradedInvitation = (
     return () => {
       cancelled = true
     }
-  }, [key])
+  }, [cardKey])
+
+  useEffect(() => {
+    const fonts = document.fonts
+    if (fonts === undefined) return
+    const arrived = () => setFaces((times) => times + 1)
+    fonts.addEventListener('loadingdone', arrived)
+    return () => fonts.removeEventListener('loadingdone', arrived)
+  }, [])
 
   const keepProgramme = options.keepProgramme === true
   useLayoutEffect(() => {
     const element = root.current
-    if (element === null || settled !== key) return
-    const clipped =
-      element.querySelector('[data-clipped="true"]') !== null || leavesItsFace(element)
-    if (!clipped) return
-    const next = degradeStep(current, { keepProgramme })
+    if (element === null || settled !== cardKey) return
+    const cut = cutIn(element)
+    const next = cut.text ? degradeStep(current, { keepProgramme }) : null
     // The measure is the DOM's (an external system): this is the one place it may set state.
     /* eslint-disable react-hooks/set-state-in-effect */
-    if (next === null) {
+    if (next !== null) setStep({ key, degraded: next, stuck: false, longName: cut.name })
+    else {
+      const stuck = cut.text || (measured && step.stuck)
       // Already said: setting it again would render again, for ever.
-      if (!(step.key === key && step.stuck)) setStep({ key, degraded: current, stuck: true })
-    } else setStep({ key, degraded: next, stuck: false })
+      if (stuck !== (measured && step.stuck) || cut.name !== longName)
+        setStep({ key, degraded: current, stuck, longName: cut.name })
+    }
     /* eslint-enable react-hooks/set-state-in-effect */
   })
 
   return {
     invitation: current.invitation,
     dropped: current.dropped,
-    stuck: step.key === key && step.stuck && settled === key,
+    stuck: measured && step.stuck && settled === cardKey,
+    longName: settled === cardKey ? longName : null,
   }
 }

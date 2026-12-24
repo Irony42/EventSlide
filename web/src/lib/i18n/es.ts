@@ -4966,6 +4966,8 @@ export const es: UiText = {
         'Para que todo quepa en 7 pt como mínimo en este diseño, se quita el programa.',
       degradedWord: 'Para que todo quepa en 7 pt como mínimo en este diseño, se acorta el mensaje.',
       degradedTooLong: 'Este diseño no tiene sitio: acorte el título, el lugar o la dirección.',
+      degradedHousehold: (name: string) =>
+        `El nombre del hogar «${name}» es demasiado largo para este diseño: acórtelo o elija otro diseño.`,
       shortHint: 'El mensaje completo está en la página de la invitación.',
       shortReset: 'Volver al texto automático',
       printA5Help: 'Para A5, imprima desde Chrome, Edge o Firefox: Safari no puede girar la hoja.',
