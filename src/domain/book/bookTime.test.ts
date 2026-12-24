@@ -7,6 +7,7 @@ import {
   normalizeTimeZone,
   partyDayOf,
   bookZoneOf,
+  DEFAULT_BOOK_TIME_ZONE,
 } from './bookTime'
 
 describe('normalizeTimeZone', () => {
