@@ -330,6 +330,8 @@ describe('BookPage, a choice on the book opens the editor', () => {
 
   it('keeps the focus in the editor once the notice is dismissed', async () => {
     const { user } = await arrive()
+    // The sheet takes the focus after the paint that shows its heading: once it has, nothing moves it again.
+    await waitFor(() => expect(sheet()).toHaveFocus())
     screen.getByRole('button', { name: e.arrivalDismiss }).focus()
     await user.keyboard('{Enter}')
     expect(screen.queryByText(e.arrivalNotice)).toBeNull()

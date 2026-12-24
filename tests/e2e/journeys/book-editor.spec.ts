@@ -41,8 +41,29 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   const photo = host.getByRole('button', { name: /Léa/ }).first()
   const next = host.getByRole('button', { name: fr.bookPage.next })
   for (let turns = 0; turns < 6 && !(await photo.isVisible()); turns++) await next.click()
+  // With the keyboard, the place is kept while a change is saved: the buttons are off meanwhile and a
+  // real browser drops their focus. Undo with nothing left to undo hands it to redo, and back.
+  const heading = host.getByRole('heading', { name: e.photoHeading, exact: true })
+  const undo = host.getByRole('button', { name: e.undo }).first()
+  const redo = host.getByRole('button', { name: e.redo }).first()
+  await photo.focus()
+  await host.keyboard.press('Enter')
+  await expect(heading).toBeVisible()
+  const noCaption = host.getByRole('button', { name: e.captionNone, exact: true })
+  await noCaption.focus()
+  await host.keyboard.press('Enter')
+  await expect(undo).toBeEnabled()
+  await expect(noCaption).toBeFocused()
+  await undo.focus()
+  await host.keyboard.press('Enter')
+  await expect(redo).toBeFocused()
+  await host.keyboard.press('Enter')
+  await expect(undo).toBeFocused()
+  await host.keyboard.press('Escape')
+  await expect(heading).toBeHidden()
+
   await photo.click()
-  await expect(host.getByRole('heading', { name: e.photoHeading, exact: true })).toBeVisible()
+  await expect(heading).toBeVisible()
 
   // Remove it, then take it back with the toast's undo.
   await host.getByRole('button', { name: e.remove }).click()

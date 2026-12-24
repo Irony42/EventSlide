@@ -422,7 +422,8 @@ export const placeHostPages = (
 
 /**
  * Everything the pages imply (4.4): the chapters' first pages, hours and counts, the selection, the hearts, the
- * photographers and the guest book. `counts` stays: the render recounts it.
+ * photographers and the guest book. `counts` stays: whoever shows or prints the plan gives it the present ones first
+ * (`withPresentCounts`).
  */
 export const recomputePlanSummary = (
   plan: BookPlan,
@@ -515,6 +516,19 @@ export const recomputePlanSummary = (
     extraMessages: includeGuestbook ? Math.max(0, plan.counts.messages - included) : 0,
   }
 }
+
+/**
+ * A repaired draft as it is shown or printed now: the numbers of the evening are the present pass's, not those of the
+ * day the draft was made, and the summary is computed from them (the messages left in the export among it). The
+ * preview and the build both go through here. Nothing of it is stored.
+ */
+export const withPresentCounts = (
+  plan: BookPlan,
+  counts: BookPlan['counts'],
+  facts: BookFacts,
+  includeGuestbook: boolean,
+  removedPhotos: readonly PhotoId[] = [],
+): BookPlan => recomputePlanSummary({ ...plan, counts }, facts, includeGuestbook, removedPhotos)
 
 // ---------------------------------------------------------------------------------------------------------------
 // repairDraft

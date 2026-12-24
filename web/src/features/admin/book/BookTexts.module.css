@@ -237,3 +237,8 @@
   background: var(--accent);
   color: var(--surface-base);
 }
+
+/* Holds the dedication’s fields together for the focus, without a box of its own. */
+.fields {
+  display: contents;
+}

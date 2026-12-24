@@ -50,6 +50,7 @@ const world = () => {
     }),
   )
   const deps = {
+    guestbook,
     events,
     clients,
     photos,
@@ -131,5 +132,53 @@ describe('previewBookDraft: the automatic points (spec 53, P2)', () => {
     const result = await makePreviewBookDraft(deps)({ eventId: EVENT })
 
     expect(result.ok && result.value.cover.autoFocal).toEqual({ x: 0.3, y: 0.3 })
+  })
+})
+
+describe('previewBookDraft: the numbers of the moment (a draft made earlier)', () => {
+  const draftThenTheEveningMoves = async () => {
+    const deps = world()
+    const words = (id: string, moderation: 'auto' | 'manual') =>
+      aGuestbookEntry({
+        id,
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        text: 'Vive vous',
+        createdAt: atPlus(6),
+        moderation,
+      })
+    deps.guestbook.seed(words('m2', 'auto'))
+    await makeCreateBookDraft(deps)({
+      eventId: EVENT,
+      title: 'Livre',
+      subtitle: '',
+      style: 'gazette',
+      selection: { kind: 'all' },
+      showAuthors: true,
+      showCaptions: true,
+      includeGuestbook: true,
+      printVersion: false,
+      timeZone: 'Europe/Paris',
+    })
+    // Waiting for moderation again: no longer written for the book.
+    deps.guestbook.seed(words('m2', 'manual'))
+    deps.photos.seed(aPhoto({ id: 'p3', eventId: 'event-1', status: 'hidden' }))
+    deps.photos.seed(aPhoto({ id: 'p2', eventId: 'event-1', status: 'hidden' }))
+    const result = await makePreviewBookDraft(deps)({ eventId: EVENT })
+    if (!result.ok) throw new Error(result.error.code)
+    return result.value
+  }
+
+  it('counts the photographs published now in the figures and in the gazette', async () => {
+    const preview = await draftThenTheEveningMoves()
+
+    expect(preview.stats.photos).toBe(1)
+    expect(preview.gazette?.photos).toMatch(/^1 /)
+  })
+
+  it('announces no further message in the export once the second one is withdrawn', async () => {
+    const preview = await draftThenTheEveningMoves()
+
+    expect(preview.closingNotes).toEqual([])
   })
 })

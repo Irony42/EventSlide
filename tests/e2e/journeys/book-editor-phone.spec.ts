@@ -3,6 +3,9 @@ import { joinAndUpload } from '../fixtures/guest'
 import { SUITE_LOCALE } from '../fixtures/suiteLocale'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
+/** 44 px. A box read through a sheet that slides up is a float: 43.99997 on a CI runner for a button of 44. */
+const TOUCH_TARGET = 43.99
+
 /**
  * The photo book editor on a phone (spec 47, PR 5 and its UAT fixes): the host opens the draft on a 390 px screen, touches a
  * photograph, opens the sheet that comes up from the bottom, writes a caption of their own and validates.
@@ -54,7 +57,7 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     // The main action is docked at the foot of the screen, under the four tabs, all at least 44 px high.
     const validate = phone.getByRole('button', { name: e.validate })
     const dock = await validate.boundingBox()
-    expect(dock?.height ?? 0).toBeGreaterThanOrEqual(44)
+    expect(dock?.height ?? 0).toBeGreaterThanOrEqual(TOUCH_TARGET)
     expect((dock?.y ?? 0) + (dock?.height ?? 0)).toBeGreaterThan(780)
     const tabs = phone.getByRole('navigation', { name: e.settingsHeading })
     const names = [
@@ -65,7 +68,7 @@ test('a host writes the caption of a photograph on a phone and validates the boo
     ]
     for (const name of names) {
       const box = await tabs.getByRole('button', { name, exact: true }).boundingBox()
-      expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44)
+      expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(TOUCH_TARGET)
     }
 
     // The book opens on its first page (not on the blank inside of the cover), one page at a time.
@@ -121,7 +124,7 @@ test('a host writes the caption of a photograph on a phone and validates the boo
 
     // The sheet has a close button of 44 px; it closes by it, by touching the photograph again and by Escape.
     const close = phone.getByRole('button', { name: e.closeSheet })
-    expect((await close.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+    expect((await close.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(TOUCH_TARGET)
     await close.tap()
     await expect(sheet).toBeHidden()
     await expect(validate).toBeVisible()
