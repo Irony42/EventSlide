@@ -2234,6 +2234,7 @@ export const nl: UiText = {
       }),
     bookValidatedStyle: (style: string) => `In de stijl ${style}.`,
     bookFileScreen: 'Het boek om te bekijken',
+    bookFilesOpen: 'Bestanden en drukken',
     bookVersionDownload: (version: number) => `Versie ${t.number(version)} downloaden`,
     bookMore: 'Meer acties',
     bookFailed: 'Het boek kon niet worden gemaakt. Probeer het zo meteen opnieuw.',

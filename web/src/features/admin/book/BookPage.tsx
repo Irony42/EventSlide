@@ -382,7 +382,7 @@ function Workspace({ slug, event, book, reload, onDraft }: WorkspaceProps) {
           actions={actions('menu')}
           top={
             <>
-              <BookState slug={slug} book={book} outdated={outdated} />
+              <BookState slug={slug} book={book} outdated={outdated} compact />
               {failedPreview}
             </>
           }

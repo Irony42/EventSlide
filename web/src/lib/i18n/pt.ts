@@ -2222,6 +2222,7 @@ export const pt: UiText = {
       }),
     bookValidatedStyle: (style: string) => `No estilo ${style}.`,
     bookFileScreen: 'O livro para ver',
+    bookFilesOpen: 'Arquivos e impressão',
     bookVersionDownload: (version: number) => `Baixar a versão ${t.number(version)}`,
     bookMore: 'Mais ações',
     bookFailed: 'Não foi possível criar o livro. Tente de novo daqui a pouco.',

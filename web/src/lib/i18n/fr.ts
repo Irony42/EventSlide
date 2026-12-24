@@ -2803,6 +2803,7 @@ export const fr = {
       }),
     bookValidatedStyle: (style: string) => `En style ${style}.`,
     bookFileScreen: 'Le livre à regarder',
+    bookFilesOpen: 'Fichiers et impression',
     bookVersionDownload: (version: number) => `Télécharger la version ${t.number(version)}`,
     bookMore: 'Autres actions',
     bookFailed: 'Le livre n’a pas pu être fait. Réessayez dans un moment.',

@@ -10,6 +10,7 @@ import { BookFiles } from './BookFiles'
 import { BookMoreMenu, type BookMoreAction } from './BookMoreMenu'
 import type { StoredBook } from './bookOptions'
 import { BookOutdatedNote } from './BookOutdatedNote'
+import { BookPhoneCard } from './BookPhoneCard'
 import type { OutdatedReason } from './bookOutdated'
 import styles from './BookBuild.module.css'
 
@@ -21,6 +22,8 @@ export interface BookStateProps {
   readonly book: AlbumBookDto
   /** Why the finished PDF is not the book on screen; empty when it is. */
   readonly outdated: readonly OutdatedReason[]
+  /** A phone says a finished book in one line, its files behind a button (spec 53). */
+  readonly compact?: boolean
 }
 
 /**
@@ -28,7 +31,7 @@ export interface BookStateProps {
  * ready card with its style, its version, its hour and its files. The server counts no pages while it works,
  * so there is no bar and no percentage, only a sentence and the promise that the page can be left.
  */
-export function BookState({ slug, book, outdated }: BookStateProps) {
+export function BookState({ slug, book, outdated, compact = false }: BookStateProps) {
   const t = useTranslations()
   const { locale } = useLocale()
   const asked = storedOf(book)
@@ -60,6 +63,24 @@ export function BookState({ slug, book, outdated }: BookStateProps) {
       ),
       until === null ? '' : t.admin.bookReadyUntil(until),
     ].filter((sentence) => sentence !== '')
+  }
+
+  if (compact && asked !== null && done) {
+    return (
+      <BookPhoneCard
+        title={outdated.length === 0 ? title : t.admin.bookOutdated}
+        announced={
+          <>
+            {detail.join(' ')}
+            <BookOutdatedNote reasons={outdated} />
+          </>
+        }
+      >
+        {detail.length === 0 ? null : <p>{detail.join(' ')}</p>}
+        <BookOutdatedNote reasons={outdated} />
+        <BookFiles slug={slug} book={asked} screenLabel={t.admin.bookFileScreen} />
+      </BookPhoneCard>
+    )
   }
 
   return (

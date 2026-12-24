@@ -197,6 +197,18 @@
   inline-size: 100%;
 }
 
+/*
+ * The tabs and the main button are always in view: whatever the screen holds above them scrolls past (spec 53).
+ * On a screen short in rem (large text, a phone on its side) they scroll with it, or nothing else would show.
+ */
+@media (min-height: 34rem) {
+  .screen > .dock {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+  }
+}
+
 /* The sheet: the dialog, docked at the foot (over the keyboard), with a surface of its own and no veil over the page. */
 .sheet {
   margin: auto auto var(--book-kb, 0px);

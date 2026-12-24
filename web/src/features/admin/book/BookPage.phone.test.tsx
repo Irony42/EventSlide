@@ -7,6 +7,7 @@ import type { AlbumBookDto, BookDraftDto, BookPreviewDto } from '../../../lib/ap
 import { installDialogStub } from '../../../testing/dialogStub'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import {
+  aBook,
   aBookDraft,
   aBookPreview,
   aNoBook,
@@ -302,5 +303,48 @@ describe('the book on a phone (spec 53, P17)', () => {
 
     await user.click(screen.getByRole('button', { name: e.settingsUnappliedSee }))
     expect(await screen.findByRole('dialog', { name: fr.admin.bookStyleLegend })).toBeVisible()
+  })
+})
+
+describe('the finished book on a phone (spec 53)', () => {
+  const done = (): AlbumBookDto => {
+    const book = aBook('done', {
+      photoCount: 3,
+      pageCount: 8,
+      version: 2,
+      doneAt: new Date(2026, 11, 23, 14, 22).toISOString(),
+      files: {
+        screen: { byteSize: 1_000_000 },
+        printInterior: { byteSize: 2_000_000 },
+        printCover: { byteSize: 500_000 },
+      },
+      albumCounts: { photos: 3, messages: 0 },
+    })
+    return { ...book, options: { ...book.options, printVersion: true } } as AlbumBookDto
+  }
+
+  it('is one line, whose button opens the files and the printing help, and takes the focus back', async () => {
+    const { user } = render(false, { albumBook: vi.fn(async () => done()) })
+    const open = await screen.findByRole('button', { name: fr.admin.bookFilesOpen })
+    const state = open.previousElementSibling as HTMLElement
+
+    // The state and the facts are announced without opening anything.
+    expect(state).toHaveAttribute('role', 'status')
+    expect(state).toHaveTextContent(fr.admin.bookReadyTitle(fr.admin.bookStyleNames.classique))
+    expect(state).toHaveTextContent('Version 2')
+    expect(screen.queryByText(fr.admin.bookHelpLink)).toBeNull()
+
+    await user.click(open)
+    const sheet = await screen.findByRole('dialog', {
+      name: fr.admin.bookReadyTitle(fr.admin.bookStyleNames.classique),
+    })
+    expect(within(sheet).getByText(fr.admin.bookHelpLink)).toBeVisible()
+    expect(
+      within(sheet).getByRole('link', { name: new RegExp(fr.admin.bookFileScreen) }),
+    ).toBeVisible()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(open).toHaveFocus()
   })
 })

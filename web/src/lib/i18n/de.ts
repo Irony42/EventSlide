@@ -2848,6 +2848,7 @@ export const de: UiText = {
       }),
     bookValidatedStyle: (style: string) => `Im Stil ${style}.`,
     bookFileScreen: 'Das Buch zum Ansehen',
+    bookFilesOpen: 'Dateien und Druck',
     bookVersionDownload: (version: number) => `Version ${t.number(version)} herunterladen`,
     bookMore: 'Weitere Aktionen',
     bookFailed: 'Das Fotobuch konnte nicht erstellt werden. Versuchen Sie es gleich noch einmal.',

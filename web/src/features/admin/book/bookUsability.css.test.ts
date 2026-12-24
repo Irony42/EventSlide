@@ -157,3 +157,13 @@ describe('a notice of the editor with its actions', () => {
     )
   })
 })
+
+describe('the phone’s tabs and main button', () => {
+  it('stay in view whatever stands above them', () => {
+    const css = sheet('BookPhoneScreen.module.css')
+
+    expect(css).toMatch(
+      /@media \(min-height: 34rem\) \{\s*\.screen > \.dock \{\s*position: sticky;\s*inset-block-end: 0;/,
+    )
+  })
+})

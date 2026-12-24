@@ -37,6 +37,7 @@ import { BookPhotoSheet, type BookPhotoSheetProps } from './BookPhotoSheet'
 import { phoneTabs } from './bookPhoneTabs'
 import { useBookPhone } from './useBookPhone'
 import { BookProof, type BookProofProps, type ProofFix } from './BookProof'
+import { BookPhoneCard } from './BookPhoneCard'
 import { BookStatusLine } from './BookStatusLine'
 import { BookTexts } from './BookTexts'
 import { BookTray } from './BookTray'
@@ -763,41 +764,53 @@ export function BookEditor({
       )}
     </>
   )
+  const validatedTitle =
+    validatedWhen === null || asked === null
+      ? e.badgeValidated
+      : e.validatedAt(validatedWhen.kind, validatedWhen.day, validatedWhen.time, asked.version)
+  // Everything under the title of a finished book: on a phone it opens from the one line of its card.
+  const validatedDetail =
+    asked === null || working ? null : (
+      <>
+        <p className={styles['validatedBody']}>
+          {t.admin.bookValidatedStyle(t.admin.bookStyleNames[asked.options.style])}
+        </p>
+        {/* « Le PDF est prêt » would contradict the line that says it is out of date. */}
+        {missing.length === 0 ? <p className={styles['validatedBody']}>{e.validatedBody}</p> : null}
+        <BookOutdatedNote reasons={missing} />
+        {validUntil === null ? null : (
+          <p className={styles['validatedBody']}>{t.admin.bookReadyUntil(validUntil)}</p>
+        )}
+        <BookFiles slug={slug} book={asked} />
+      </>
+    )
   const validated =
-    asked === null ? null : (
-      <section className={styles['validated']} aria-labelledby="book-validated">
-        {working ? (
+    asked === null ? null : phone && !working ? (
+      <BookPhoneCard
+        title={missing.length === 0 ? validatedTitle : t.admin.bookOutdated}
+        announced={
           <>
-            <h2 id="book-validated" className={styles['validatedTitle']}>
-              {asked.status === 'queued' ? t.bookPage.queued : t.bookPage.running}
-            </h2>
-            <p className={styles['validatedBody']}>{t.bookPage.workingNote}</p>
-          </>
-        ) : (
-          <>
-            <h2 id="book-validated" className={styles['validatedTitle']}>
-              {validatedWhen === null
-                ? e.badgeValidated
-                : e.validatedAt(
-                    validatedWhen.kind,
-                    validatedWhen.day,
-                    validatedWhen.time,
-                    asked.version,
-                  )}
-            </h2>
-            <p className={styles['validatedBody']}>
-              {t.admin.bookValidatedStyle(t.admin.bookStyleNames[asked.options.style])}
-            </p>
-            {/* « Le PDF est prêt » would contradict the line that says it is out of date. */}
-            {missing.length === 0 ? (
-              <p className={styles['validatedBody']}>{e.validatedBody}</p>
-            ) : null}
+            {missing.length === 0 ? e.validatedBody : validatedTitle}
             <BookOutdatedNote reasons={missing} />
-            {validUntil === null ? null : (
-              <p className={styles['validatedBody']}>{t.admin.bookReadyUntil(validUntil)}</p>
-            )}
-            <BookFiles slug={slug} book={asked} />
           </>
+        }
+      >
+        {missing.length === 0 ? null : <p>{validatedTitle}</p>}
+        {validatedDetail}
+      </BookPhoneCard>
+    ) : (
+      <section className={styles['validated']} aria-labelledby="book-validated">
+        <h2 id="book-validated" className={styles['validatedTitle']}>
+          {!working
+            ? validatedTitle
+            : asked.status === 'queued'
+              ? t.bookPage.queued
+              : t.bookPage.running}
+        </h2>
+        {working ? (
+          <p className={styles['validatedBody']}>{t.bookPage.workingNote}</p>
+        ) : (
+          validatedDetail
         )}
       </section>
     )
