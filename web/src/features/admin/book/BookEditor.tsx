@@ -195,8 +195,13 @@ export function BookEditor({
   }, [panel, selected])
 
   const { draft, preview } = d
-  // A keyboard host keeps their place while a change is saved and the buttons are off.
-  useKeptFocus(d.saving)
+  // A keyboard host keeps their place while a change is saved, or the book asked for, and the buttons are off.
+  const keepFocus = useKeptFocus(d.saving || request.busy)
+  // « Modifier à nouveau » saves nothing and its button goes.
+  const reopen = (revision: number): void => {
+    keepFocus()
+    setReopened(revision)
+  }
 
   // The list goes with the button that shut it: the focus goes back to what opens it, the chip or else « … ».
   const closeProof = useCallback((): void => {
@@ -1178,7 +1183,7 @@ export function BookEditor({
           holdBack={mode === 'move' || cropping || validating || reverting}
           primary={
             locked ? (
-              <Button variant="primary" onClick={() => setReopened(draft.revision)}>
+              <Button variant="primary" onClick={() => reopen(draft.revision)}>
                 {e.editAgain}
               </Button>
             ) : (
@@ -1332,7 +1337,7 @@ export function BookEditor({
 
       <div className={styles['barActions']} ref={actionsRef} hidden={fsActive}>
         {locked ? (
-          <Button variant="primary" onClick={() => setReopened(draft.revision)}>
+          <Button variant="primary" onClick={() => reopen(draft.revision)}>
             {e.editAgain}
           </Button>
         ) : (

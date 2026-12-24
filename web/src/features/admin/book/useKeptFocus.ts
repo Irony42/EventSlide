@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 /** The editor's screens: the focus is never sent to a neighbour from beyond the one that held it. */
 const SCREENS = '[data-book-editor], [data-book-phone], [data-book-fullscreen]'
 const CONTROLS =
   'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])'
 const SHEET = '[data-book-sheet]'
+/** The fields a host writes in: the ones that open a phone's keyboard. */
+const WRITTEN = 'textarea, input:not([type="checkbox"], [type="radio"], [type="range"])'
 /** How many of the last controls held are remembered, for when the last ones went with their sheet. */
 const REMEMBERED = 8
 
@@ -86,6 +88,9 @@ const restore = (all: readonly Held[]): void => {
   const held = all.filter((h) => !wentWithDialog(h))
   const last = held.at(-1)
   if (last === undefined) return
+  // A field the editor never turns off: still there and without the focus, the host left it (a phone's « Done »
+  // sends the page no key and no touch), and giving it back could bring the keyboard up again.
+  if (last.node.matches(WRITTEN) && usable(last.node)) return
   if (give(last.node) || neighbour(last)) return
   // A sheet put down took its controls with it: back to what opened it, as when it is closed.
   for (let i = held.length - 2; i >= 0; i -= 1) if (give(held[i]!.node)) return
@@ -101,10 +106,12 @@ const restore = (all: readonly Held[]): void => {
  *
  * From the moment a save starts until the host's next key or touch: whenever the focus is on the body, it goes back to
  * the control last held, else to its neighbour (or the sheet that held it), else to what was held before, else to the
- * book. A focus that is anywhere else was put there, and stays. After a pointer it does nothing: no ring appears and
- * no phone keyboard opens.
+ * book. A focus that is anywhere else was put there, and stays. A field the host was writing in is never given the
+ * focus back while it is there. After a pointer it does nothing: no ring appears and no phone keyboard opens.
+ *
+ * The function returned does the same for an action that saves nothing and takes its own control away.
  */
-export const useKeptFocus = (saving: boolean): void => {
+export const useKeptFocus = (saving: boolean): (() => void) => {
   const held = useRef<readonly Held[]>([])
   const armed = useRef(false)
   const busy = useRef(saving)
@@ -154,4 +161,8 @@ export const useKeptFocus = (saving: boolean): void => {
     if (saving) armed.current = true
     else settle.current()
   }, [saving])
+
+  return useCallback(() => {
+    armed.current = true
+  }, [])
 }

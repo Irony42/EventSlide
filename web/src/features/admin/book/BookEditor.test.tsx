@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -831,6 +832,54 @@ describe('BookEditor, validating', () => {
     ).toBeVisible()
     expect(screen.queryByText(fr.admin.bookOutdated)).toBeNull()
     vi.useRealTimers()
+  })
+
+  /** Enter on a button, as a host without a pointer does. */
+  const pressEnter = async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => {
+    act(() => button.focus())
+    await user.keyboard('{Enter}')
+  }
+
+  it('keeps a keyboard host’s place through « Modifier à nouveau », which saves nothing', async () => {
+    const done = aBook('done', {
+      fromDraftRevision: 3,
+      requestedAt: '2026-12-19T11:00:00.000Z',
+      draft: { revision: 3, updatedAt: '' },
+    })
+    const { user } = open({}, done, clean)
+
+    await pressEnter(user, await screen.findByRole('button', { name: e.editAgain }))
+
+    expect(await screen.findByRole('button', { name: e.validate })).toBeVisible()
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+  })
+
+  it('keeps a keyboard host’s place once the book is asked for and the draft is locked', async () => {
+    const queued = aBook('queued', {
+      fromDraftRevision: 3,
+      requestedAt: '2026-12-19T11:00:00.000Z',
+      draft: { revision: 3, updatedAt: '' },
+    })
+    const api = fakeApi({
+      bookDraft: vi.fn(async () => clean),
+      bookDraftPreview: vi.fn(async () => preview()),
+      validateBookDraft: vi.fn(async (): Promise<AlbumBookDto> => queued),
+    })
+    function Screen() {
+      const [book, setBook] = useState(withDraft(clean))
+      return <BookEditor slug={SLUG} book={book} reloadBook={() => setBook(queued)} />
+    }
+    renderWithProviders(<Screen />, { api })
+    const user = userEvent.setup()
+
+    await pressEnter(user, await validateButton())
+    const dialog = await screen.findByRole('dialog')
+    act(() => within(dialog).getByRole('checkbox', { name: e.readBox }).focus())
+    await user.keyboard(' ')
+    await pressEnter(user, within(dialog).getByRole('button', { name: e.validateConfirm }))
+
+    expect(await screen.findByRole('button', { name: e.editAgain })).toBeVisible()
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
   })
 
   it('names the style of a validated book, and says what joined the album since', async () => {
