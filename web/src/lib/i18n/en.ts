@@ -5162,7 +5162,7 @@ export const en: UiText = {
       save: 'Save my changes',
       cancel: 'Cancel',
       notice:
-        'Your reply is seen only by the host. It is erased two months after the party (or after the last change of its date, if later) at the latest. You can change or delete it with your link.',
+        'Your reply is seen only by the host. It is erased at the latest two months after the party (or after the last change of its date, if later). You can change or delete it with your link.',
       showNameLabel: 'Show my first name to the other guests',
       mailLabel: 'E-mail me my link and news about the party',
       mailAddressLabel: 'Your e-mail address',
@@ -5183,9 +5183,9 @@ export const en: UiText = {
       recoverEmpty: 'Enter the address given with your reply.',
       mailSent: (masked: string) => `An e-mail with your link is on its way to ${masked}.`,
       noticeNames:
-        'Your reply is seen by the host. Only your first name can be shown to anyone who has the invitation link, if you tick the box. It is erased two months after the party (or after the last change of its date, if later) at the latest. You can change or delete it with your link.',
+        'Your reply is seen by the host. Only your first name can be shown to anyone who has the invitation link, if you tick the box. It is erased at the latest two months after the party (or after the last change of its date, if later). You can change or delete it with your link.',
       noticeCount:
-        'Your reply is seen by the host. The number of people coming is shown to anyone who has the invitation link. It is erased two months after the party (or after the last change of its date, if later) at the latest. You can change or delete it with your link.',
+        'Your reply is seen by the host. The number of people coming is shown to anyone who has the invitation link. It is erased at the latest two months after the party (or after the last change of its date, if later). You can change or delete it with your link.',
       showNameShown: (first: string) => `Will be shown: “${first}” (the first word of your name)`,
       recapShowName: 'Your first name is shown to the other guests',
       doneYes: (first: string) => `Got it, ${first}`,
