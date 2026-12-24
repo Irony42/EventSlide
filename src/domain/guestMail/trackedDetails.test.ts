@@ -5,6 +5,7 @@ import {
   changeMailKey,
   MAYBE_NUDGE_KEY,
   parseTrackedDetails,
+  toldDetails,
   trackDetailsChange,
   trackedDetails,
   type TrackedDetails,
@@ -295,7 +296,7 @@ describe('the start of an evening with no hour (spec 54)', () => {
     expect(late.startsLocal).toBe('2027-05-15')
   })
 
-  it('tells nobody when the hour alone is removed, and moves the trace', () => {
+  it('tells nobody when the hour alone is removed, and keeps the hour the guests were told', () => {
     const before = trackedDetails(content())
     const made = trackDetailsChange({
       mailed: before,
@@ -306,7 +307,43 @@ describe('the start of an evening with no hour (spec 54)', () => {
     })
 
     expect(made.changedAt).toBeNull()
-    expect(made.mailed).toEqual(dayOnly())
+    expect(made.mailed).toEqual(before)
+  })
+
+  const save = (mailed: TrackedDetails, before: TrackedDetails, after: TrackedDetails) =>
+    trackDetailsChange({ mailed, before, after, changedAt: null, now: at('2027-01-01T00:00:00Z') })
+
+  it('tells nobody when the hour they were told is put back', () => {
+    const told = trackedDetails(content())
+
+    expect(save(told, dayOnly(), told).changedAt).toBeNull()
+  })
+
+  it('tells when another hour than the one last told is given', () => {
+    const other = trackedDetails(content({ startsAt: at('2027-05-14T18:30:00.000Z') }))
+
+    expect(save(trackedDetails(content()), dayOnly(), other).changedAt).not.toBeNull()
+  })
+
+  it('tells of another day chosen while no hour is known', () => {
+    const next = dayOnly({ startsAt: at('2027-05-15T10:00:00.000Z') })
+
+    expect(save(trackedDetails(content()), dayOnly(), next).changedAt).not.toBeNull()
+  })
+
+  it('keeps the hour told in the baseline after a mail about something else', () => {
+    const told = trackedDetails(content())
+    const current = dayOnly({ venueName: 'Le Moulin' })
+
+    expect(changedFields(told, current)).toEqual(['venueName'])
+    expect(toldDetails(told, current)).toEqual({ ...told, venueName: 'Le Moulin' })
+  })
+
+  it('takes the current details once the day moved, or with no baseline', () => {
+    const next = dayOnly({ startsAt: at('2027-05-15T10:00:00.000Z') })
+
+    expect(toldDetails(trackedDetails(content()), next)).toEqual(next)
+    expect(toldDetails(null, next)).toEqual(next)
   })
 
   it('tells when an hour is added, and when the day moves', () => {

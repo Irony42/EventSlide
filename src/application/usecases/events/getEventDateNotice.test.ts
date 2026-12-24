@@ -71,6 +71,21 @@ describe('getEventDateNotice (spec 54)', () => {
     expect(await notice()).toEqual(nobody('noRelay'))
   })
 
+  it('announces nobody for the hour put back after it was taken away', async () => {
+    await ready()
+    const removed = await scene.setDate({
+      eventId: WEDDING,
+      actorId: OWNER,
+      startsAt: PARTY.startsAt,
+      startTimeKnown: false,
+      timeZone: PARTY.timeZone,
+      endsAt: null,
+    })
+    if (!removed.ok) throw new Error(removed.error.code)
+
+    expect(await notice(PARTY.startsAt)).toEqual(nobody('unchanged'))
+  })
+
   it('says before the press that an invitation switched on cannot lose its date', async () => {
     await ready()
 

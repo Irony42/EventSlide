@@ -189,6 +189,55 @@ describe('G4, the invitation changed (spec 45)', () => {
     })
   })
 
+  describe('the hour taken away, then given again', () => {
+    const hour = async (startsAt: string, startTimeKnown: boolean): Promise<void> => {
+      const set = await scene.setDate({
+        eventId: WEDDING,
+        actorId: OWNER,
+        startsAt,
+        startTimeKnown,
+        timeZone: PARTY.timeZone,
+        endsAt: null,
+      })
+      if (!set.ok) throw new Error(set.error.code)
+    }
+    const sweepLater = async () => {
+      scene.clock.advance(2 * HOUR)
+      return scene.sweepGuestMails()
+    }
+
+    beforeEach(async () => {
+      await reply('Lea', 'yes')
+      morning()
+      await hour(PARTY.startsAt, false)
+    })
+
+    it('mails nothing when it is the hour the guests were told', async () => {
+      await hour(PARTY.startsAt, true)
+
+      expect(await sweepLater()).toMatchObject({ sent: 0 })
+      expect(await state()).toMatchObject({ detailsChangedAt: null })
+    })
+
+    it('mails nothing either after a mail about the venue left in between', async () => {
+      await edit({ venueName: 'Le Moulin' })
+      expect(await sweepLater()).toMatchObject({ sent: 1 })
+
+      await hour(PARTY.startsAt, true)
+      scene.clock.advance(DAY)
+
+      expect(await sweepLater()).toMatchObject({ sent: 0 })
+      expect(changeMails()).toHaveLength(1)
+    })
+
+    it('mails another hour than the one they were told', async () => {
+      await hour(new Date(Date.parse(PARTY.startsAt) + HOUR).toISOString(), true)
+
+      expect(await sweepLater()).toMatchObject({ sent: 1 })
+      expect(changeMails()[0]?.text).toContain('Nouvelle date et nouvelle heure')
+    })
+  })
+
   it('says only that the address changed, never what it is', async () => {
     await reply('Lea', 'yes')
     morning()

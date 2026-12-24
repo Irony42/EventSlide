@@ -4548,7 +4548,7 @@ logged), a half-copied draft stays in the host's list and can be deleted like an
 `403 client.suspended`, `404 event.notFound`.
 
 A save that changes nothing writes and audits nothing. Otherwise: audit `event.dateSaved` (no content), the invitation's
-change tracking (spec 45: guests who replied are told of another day or hour; **removing only the hour tells nobody**), and
+change tracking (spec 45: guests who replied are told of another day or hour; **removing only the hour tells nobody**, and putting back the hour they were last told tells nobody either), and
 the signal `event.settingsChanged`. Nothing else moves: the scheduled opening, the reveal and the reply deadline stay.
 Guest replies and households are kept at least 60 days after the date was last saved.
 

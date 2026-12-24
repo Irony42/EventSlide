@@ -80,9 +80,23 @@ const DAY_ONLY_LENGTH = 10
  */
 const hourForgotten = (previous: TrackedDetails, after: TrackedDetails): TrackedDetails =>
   after.startsLocal?.length === DAY_ONLY_LENGTH &&
+  previous.startsLocal !== after.startsLocal &&
   previous.startsLocal?.slice(0, DAY_ONLY_LENGTH) === after.startsLocal
     ? { ...previous, startsAt: after.startsAt, startsLocal: after.startsLocal }
     : previous
+
+/**
+ * The details the guests hold once `current` has been dealt with, `mailed` being what they were last told:
+ * the baseline to keep. It is `current`, except that **an hour they were told is not forgotten** when the host
+ * takes it away without moving the day: putting the same hour back is then no news to them, and another one is.
+ */
+export const toldDetails = (
+  mailed: TrackedDetails | null,
+  current: TrackedDetails,
+): TrackedDetails =>
+  mailed !== null && hourForgotten(mailed, current) !== mailed
+    ? { ...current, startsAt: mailed.startsAt, startsLocal: mailed.startsLocal }
+    : current
 
 /**
  * The fields that differ between what was last mailed and what is now, or `null` for nothing (no baseline yet, or
@@ -93,7 +107,8 @@ export const changedFields = (
   current: TrackedDetails,
 ): readonly TrackedField[] | null => {
   if (mailed === null) return null
-  const changed = FIELDS.filter((field) => mailed[field] !== current[field])
+  const told = hourForgotten(mailed, current)
+  const changed = FIELDS.filter((field) => told[field] !== current[field])
   return changed.length === 0 ? null : changed
 }
 
@@ -174,7 +189,8 @@ export interface ChangeTracking {
  * - **No baseline yet** (an invitation from before the feature, or the first save): the baseline is the content **as it
  *   was before this save**, which is what the guests were told; the migration cannot fill it (it needs the IANA zones);
  * - the details are back to the baseline: nothing to say, `changedAt` is cleared (a change reverted before the mail left);
- * - this save only took the hour away: the baseline moves with it and nobody is written to;
+ * - this save only took the hour away: nobody is written to, and the baseline **keeps the hour they were told**
+ *   ({@link toldDetails}), so that putting it back says nothing either;
  * - this save moved a tracked detail: `changedAt` is `now` (**the last change**, the mail waits two hours after it);
  * - this save touched none of them (the programme, the host's word): the moment of the earlier change stands.
  */
@@ -186,7 +202,7 @@ export const trackDetailsChange = (input: {
   readonly now: Date
 }): ChangeTracking => {
   const before = hourForgotten(input.before, input.after)
-  const mailed = hourForgotten(input.mailed ?? input.before, input.after)
+  const mailed = input.mailed ?? input.before
   const resetUnsent =
     before.startsAt !== input.after.startsAt || before.startsLocal !== input.after.startsLocal
   if (changedFields(mailed, input.after) === null) return { mailed, changedAt: null, resetUnsent }
