@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/book/albumBook'
 import { GuestbookEntry } from '../../../domain/guestbook/guestbookEntry'
 import { asGuestbookEntryId } from '../../../domain/shared/ids'
+import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
+import { PRINT_MIN_PAGES } from '../../../domain/book/bookPrint'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { DomainError } from '../../../domain/shared/errors'
 import { DEFAULT_RSVP_FORM, type RsvpMoment } from '../../../domain/guestRsvps/rsvpForm'
@@ -178,6 +180,32 @@ describe('buildNextAlbumBook', () => {
     expect(await world.build()).toEqual({ kind: 'idle' })
   })
 
+  describe('one page count everywhere (spec 53)', () => {
+    it.each(
+      BOOK_STYLES.flatMap((style) => [false, true].map((printer) => [style, printer] as const)),
+    )(
+      'is the inside pages, the same on the screens and on the ready book: %s, printer %s',
+      async (style, printVersion) => {
+        for (let index = 0; index < 30; index += 1) {
+          await seedPhoto({
+            id: `p-${String(index).padStart(3, '0')}`,
+            createdAt: atPlus((index < 15 ? index : 200 + index) * 60_000),
+          })
+        }
+        await askForBook({ style, printVersion }, atPlus(1_000_000_000))
+        const outcome = await world.build()
+        const book = await world.books.find(EVENT)
+        const inside = pageCountOf(book?.plan?.pages ?? [])
+        expect(outcome).toMatchObject({ kind: 'built', pageCount: inside })
+        expect(book?.pageCount).toBe(inside)
+        // Folios count from the first inside page to the last one.
+        expect(inside % 2).toBe(0)
+        const printed = world.renderer.books.at(-1)!.input.printPages
+        if (printVersion && inside >= PRINT_MIN_PAGES) expect(pageCountOf(printed!)).toBe(inside)
+      },
+    )
+  })
+
   describe('a book that goes well', () => {
     /** The words the renderer pulled, page after page. */
     const pulled = (): { captions: (string | null)[]; authors: (string | null)[] } => {
@@ -204,8 +232,8 @@ describe('buildNextAlbumBook', () => {
         skippedCount: 0,
       })
       expect(book?.plan?.selectedCount).toBe(2)
-      // the cover and its inside count: the host reads the page count of the file
-      expect(book?.pageCount).toBe(pageCountOf(book?.plan?.pages ?? []) + 2)
+      // the inside pages: the cover is counted apart
+      expect(book?.pageCount).toBe(pageCountOf(book?.plan?.pages ?? []))
       expect((book?.pageCount ?? 1) % 2).toBe(0)
       expect(pulled().captions).toContain('Le gâteau')
       const order = world.renderer.books[0]?.photos.filter((id, i, all) => all.indexOf(id) === i)
@@ -230,6 +258,8 @@ describe('buildNextAlbumBook', () => {
         title: 'Fête de Léa',
         subtitle: '14 juin 2026',
         photoId: 'p1',
+        roll: [],
+        backPhotoId: null,
         photoAuthor: null,
         photoTime: '23 h 00',
       })
@@ -237,10 +267,29 @@ describe('buildNextAlbumBook', () => {
         videosNote: null,
         voicesNote: null,
         extraMessagesNote: null,
+        lastPhoto: expect.objectContaining({ author: null }),
       })
       expect(input?.timeZone).toBe('Europe/Paris')
       expect(input?.printPages).toBeNull()
       expect(input?.plan.selectedCount).toBe(1)
+    })
+
+    it('hands the renderer the roll of film and the back photograph, without what was removed (spec 53, P11)', async () => {
+      for (let index = 0; index < 14; index += 1) {
+        await seedPhoto({ id: `p-${index + 10}`, createdAt: atPlus(index * 120_000) })
+      }
+      await seedPhoto({ id: 'hidden', status: 'hidden', createdAt: atPlus(30 * 120_000) })
+      await askForBook({ style: 'planche' })
+
+      await world.build()
+
+      const cover = world.renderer.books[0]!.input.cover
+      expect(cover.roll).toHaveLength(12)
+      expect(cover.roll).toContain(cover.photoId)
+      expect(cover.roll).not.toContain('hidden')
+      // The last one of the evening (p-23) is the closing page's: the back takes the one before.
+      const last = cover.photoId === 'p-22' ? 'p-21' : 'p-22'
+      expect(cover.backPhotoId).toBe(last)
     })
 
     it('hands the renderer the cover and the opener the host chose, over the style’s own (spec 49, PR 2)', async () => {
@@ -280,6 +329,26 @@ describe('buildNextAlbumBook', () => {
       await world.build()
 
       expect(world.renderer.books[0]?.input.cover.subtitle).toBe('20 juin 2026')
+    })
+
+    it('writes the date and the hours in the zone of the evening, not in the one the book was asked from (spec 54)', async () => {
+      // 20 June in Auckland, no hour given: noon there, still 19 June in Los Angeles.
+      world.events.seed(
+        anEvent({
+          id: 'event-1',
+          startsAt: new Date('2026-06-20T00:00:00Z'),
+          timeZone: 'Pacific/Auckland',
+        }),
+      )
+      await seedPhoto({ id: 'p1', createdAt: new Date('2026-06-20T08:00:00Z') })
+      await askForBook({ subtitle: '', timeZone: 'America/Los_Angeles' }, atPlus(10_000))
+
+      await world.build()
+
+      const input = world.renderer.books[0]!.input
+      expect(input.timeZone).toBe('Pacific/Auckland')
+      expect(input.cover.subtitle).toBe('20 juin 2026')
+      expect(input.cover.photoTime).toBe('20 h 00')
     })
 
     it('gives the renderer the guest book object the host chose, else the style’s own look (spec 49)', async () => {
@@ -1007,6 +1076,28 @@ describe('buildNextAlbumBook', () => {
         expect(anonymous).toEqual([null])
       })
 
+      it('gives a message alone on its page the photograph of the same guest, only with names', async () => {
+        world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+        await photosOf(3)
+        world.guestbook.seed(written('m1', 5))
+        await askForBook({ includeGuestbook: true, showAuthors: true })
+        await world.build()
+        const shown = world.renderer.books[0]?.texts.flatMap((t) =>
+          t.messagePhoto ? [t.messagePhoto] : [],
+        )
+
+        world.renderer.books.length = 0
+        await askForBook({ includeGuestbook: true, showAuthors: false }, atPlus(10_000_000))
+        await world.build()
+        const anonymous = world.renderer.books[0]?.texts.flatMap((t) =>
+          t.messagePhoto ? [t.messagePhoto] : [],
+        )
+
+        expect(shown).toHaveLength(1)
+        expect(shown?.[0]?.caption).toContain('Une photo de Zoë, ')
+        expect(anonymous).toEqual([])
+      })
+
       it('says how many messages are left in the album export when the book holds the first 60', async () => {
         await photosOf(3)
         for (let index = 0; index < 65; index += 1) {
@@ -1091,8 +1182,8 @@ describe('buildNextAlbumBook', () => {
             id: `p-${String(index).padStart(3, '0')}`,
             createdAt: atPlus((index < 15 ? index : 200 + index) * 60_000),
             author: { kind: 'guest', id: `guest-${index % 9}` },
-            width: 1920,
-            height: 1080,
+            width: 3840,
+            height: 2160,
           })
         }
         const wides = async (printPreset: 'layflat' | 'glued'): Promise<number> => {
@@ -1333,6 +1424,21 @@ describe('buildNextAlbumBook', () => {
       )
     })
 
+    it('hands the renderer the shape of the photograph that opens a mission (spec 53, P13)', async () => {
+      world.missions.seed(aMission({ id: 'mission-3', eventId: 'event-1', prompt: 'Un selfie' }))
+      for (const id of ['p-000', 'p-001', 'p-002']) {
+        await seedPhoto({ id, missionId: 'mission-3' })
+      }
+      await askForBook({ missions: true })
+      await world.build()
+
+      const shapes = world.renderer.books[0]!.texts.flatMap((t) =>
+        t.headAspect === undefined ? [] : [t.headAspect],
+      )
+      // The seeded photographs are 4:3.
+      expect(shapes).toEqual([4 / 3])
+    })
+
     it('draws no mission line for a prompt that is only emoji', async () => {
       world.missions.seed(aMission({ id: 'mission-2', eventId: 'event-1', prompt: '🎉🎉' }))
       await seedPhoto({ id: 'p-000', missionId: 'mission-2' })
@@ -1381,6 +1487,47 @@ describe('buildNextAlbumBook', () => {
 
       const thanks = world.renderer.books[0]?.texts.flatMap((t) => t.photographers)
       expect(thanks).toEqual([{ name: 'Léa', photoCount: 1 }])
+    })
+
+    /** Two photographs big enough for a whole page, the later one by `guest-1`. */
+    const twoBigPhotos = async (): Promise<void> => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoé' }))
+      for (const n of [1, 2]) {
+        await seedPhoto({
+          id: `big-${n}`,
+          author: { kind: 'guest', id: 'guest-1' },
+          createdAt: atPlus(n * 60_000),
+          width: 3000,
+          height: 2250,
+        })
+      }
+    }
+
+    it('gives the last page the last photograph of the evening, with who took it and when', async () => {
+      await twoBigPhotos()
+      await askForBook({ showAuthors: true }, atPlus(10_000_000))
+
+      await world.build()
+
+      expect(world.renderer.books[0]?.input.closing.lastPhoto).toMatchObject({
+        id: 'big-2',
+        width: 3000,
+        height: 2250,
+        author: 'Zoé',
+        time: expect.stringMatching(/h/),
+      })
+    })
+
+    it('names nobody under the last photograph when names are off', async () => {
+      await twoBigPhotos()
+      await askForBook({ showAuthors: false }, atPlus(10_000_000))
+
+      await world.build()
+
+      expect(world.renderer.books[0]?.input.closing.lastPhoto).toMatchObject({
+        id: 'big-2',
+        author: null,
+      })
     })
 
     it('lists nobody on the thanks page when names are off', async () => {
@@ -1828,5 +1975,85 @@ describe('buildNextAlbumBook: the endpapers (spec 49)', () => {
     await world.build(controller.signal)
     controller.abort()
     await expect(world.renderer.books[0]?.input.thumb?.('p1' as never)).rejects.toThrow()
+  })
+})
+
+describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, P14)", () => {
+  /** Two sections of photographs, all captioned, by one named guest. */
+  const seedSections = async (
+    captionOf = (i: number): string | null => `Légende ${i}`,
+  ): Promise<void> => {
+    world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+    for (let i = 0; i < 28; i += 1) {
+      await seedPhoto({
+        id: `p-${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 14 ? i : 180 + i) * 60_000),
+        caption: captionOf(i),
+        author: { kind: 'guest', id: 'guest-1' },
+      })
+    }
+  }
+  const openings = () =>
+    (world.renderer.books[0]?.texts ?? []).flatMap((t) => (t.lead === undefined ? [] : [t.lead]))
+  const words = () => openings().flatMap((lead) => (lead.aspect === null ? [] : lead.words))
+
+  it('hands the renderer the shape of the lead photograph and the captions with their author', async () => {
+    await seedSections()
+    await askForBook({ style: 'gazette' }, atPlus(10 * 3_600_000))
+    await world.build()
+
+    expect(openings().filter((lead) => lead.aspect !== null)).toHaveLength(2)
+    expect(words().length).toBeGreaterThan(0)
+    for (const word of words()) expect(word).toMatchObject({ author: 'Zoë' })
+  })
+
+  it.each([
+    { after: 'auto' as const, printed: true },
+    { after: 'manual' as const, printed: false },
+    { after: null, printed: false },
+  ])(
+    'a message of the plan is in the columns only while it is published (%o)',
+    async ({ after, printed }) => {
+      await seedSections()
+      const entry = (moderation: 'auto' | 'manual') =>
+        aGuestbookEntry({
+          id: 'entry-1',
+          eventId: 'event-1',
+          guestId: 'guest-1',
+          text: 'Quelle fête',
+          createdAt: atPlus(60_000),
+          moderation,
+        })
+      world.guestbook.seed(entry('auto'))
+      await askForBook({ style: 'gazette', includeGuestbook: true }, atPlus(10 * 3_600_000))
+      world.guestbook.findById = async () => (after === null ? null : entry(after))
+      await world.build()
+
+      expect(words().some((word) => word.text === 'Quelle fête')).toBe(printed)
+    },
+  )
+
+  it('takes no word from a photograph that has no caption', async () => {
+    await seedSections(() => null)
+    await askForBook({ style: 'gazette' }, atPlus(10 * 3_600_000))
+    await world.build()
+
+    expect(openings().length).toBeGreaterThan(0)
+    expect(words()).toEqual([])
+  })
+
+  it('carries no name when names are off, and no word when captions are off', async () => {
+    await seedSections()
+    await askForBook({ style: 'gazette', showAuthors: false }, atPlus(10 * 3_600_000))
+    await world.build()
+    expect(words().length).toBeGreaterThan(0)
+    expect(words().every((word) => word.author === null)).toBe(true)
+
+    world = makeWorld()
+    world.events.seed(anEvent({ id: 'event-1' }))
+    await seedSections()
+    await askForBook({ style: 'gazette', showCaptions: false }, atPlus(10 * 3_600_000))
+    await world.build()
+    expect(words()).toEqual([])
   })
 })

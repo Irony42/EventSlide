@@ -90,7 +90,7 @@ const draftDeps = () => ({
   readFacts: makeReadBookFacts({ photos, reactions: new FakeReactionRepository(), guestbook }),
   measurer: new FakeBookTextMeasurer(),
 })
-const get = () =>
+const get = (over: { readonly maxMessages?: number } = {}) =>
   makeGetAlbumBook({
     events,
     books,
@@ -99,7 +99,7 @@ const get = () =>
     bookFiles,
     drafts,
     maxPhotos: 300,
-    maxMessages: 60,
+    maxMessages: over.maxMessages ?? 60,
     printEnabled: true,
     maxPerEventPerDay: 3,
     clock,
@@ -504,6 +504,71 @@ describe('getAlbumBook', () => {
     events.seed(anEvent({ id: 'event-2', slug: 'gala', joinCode: 'BBBBBB', clientSuspendedAt: AT }))
     const suspended = await get()({ eventId: OTHER })
     expect(!suspended.ok && suspended.error.code).toBe('client.suspended')
+  })
+})
+
+describe('getAlbumBook, what the guest book received since the book', () => {
+  const read = async (maxMessages = 60) => {
+    const result = await get({ maxMessages })({ eventId: EVENT })
+    return result.ok ? result.value.messagesSince : null
+  }
+  const message = async (id: string, createdAt: number, approvedAt?: number) => {
+    const sent = aGuestbookEntry({
+      id,
+      createdAt: atPlus(createdAt),
+      moderation: approvedAt === undefined ? 'auto' : 'manual',
+    })
+    if (approvedAt === undefined) return void guestbook.seed(sent)
+    const approved = sent.publish({ kind: 'automatic' }, atPlus(approvedAt))
+    if (!approved.ok) throw new Error('arrange')
+    return void guestbook.seed(approved.value)
+  }
+
+  it('counts the messages sent or approved after a finished book with a guest book', async () => {
+    await message('before', 0)
+    await seedDoneBook({ includeGuestbook: true })
+    expect(await read()).toBe(0)
+
+    await message('late', 120_000)
+    await message('approved', 0, 120_000)
+    expect(await read()).toBe(2)
+  })
+
+  it('counts none for a book made without the guest book, or one that was already full', async () => {
+    await seedDoneBook()
+    await message('late', 120_000)
+    expect(await read()).toBe(0)
+
+    await seedDoneBook({ includeGuestbook: true })
+    await message('before', 0)
+    expect(await read(1)).toBe(0)
+  })
+})
+
+describe('getAlbumBook, what was published since the book', () => {
+  const read = async () => {
+    const result = await get()({ eventId: EVENT })
+    return result.ok ? result.value.publishedSince : null
+  }
+  const later = () =>
+    photos.seed(
+      aPhoto({ id: 'late', eventId: 'event-1', status: 'published', createdAt: atPlus(120_000) }),
+    )
+
+  it('counts only what joined the album after a finished book was frozen', async () => {
+    await seedDoneBook()
+    expect(await read()).toBe(0)
+
+    later()
+    expect(await read()).toBe(1)
+  })
+
+  it('counts nothing while no finished book exists', async () => {
+    later()
+    expect(await read()).toBe(0)
+
+    await request()
+    expect(await read()).toBe(0)
   })
 })
 

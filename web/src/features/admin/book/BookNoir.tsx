@@ -14,6 +14,7 @@ import {
   aimFor,
   aimStyle,
 } from './bookGeometry'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -45,7 +46,7 @@ const Corners = ({ size }: { readonly size: number }) => (
 )
 
 /** A mount: the photograph in its box, a hairline, four corners, tilted by the photograph's hash. */
-function Mount({
+export function Mount({
   id,
   url,
   box,
@@ -138,37 +139,51 @@ export function CornerPhoto({
   readonly slot: Box & { readonly caption: SlotCaption; readonly focal?: Aim | null }
   readonly url: string
 }) {
-  const credit = [photo.authorLabel, photo.missionLabel]
-    .filter((line): line is string => line !== null)
-    .join('  ·  ')
   const large = slot.w >= 50
-  const captionSize = large ? 15 : 10
+  const parts = [photo.authorLabel, photo.missionLabel].filter(
+    (line): line is string => line !== null,
+  )
+  // One line on a large photograph; on a small one a line each, as the PDF's `drawCornerMount`.
+  const credits = large && parts.length > 0 ? [parts.join('  ·  ')] : parts
+  const captionSize = large ? 15 : 13
   const creditSize = large ? 12 : 8
-  const creditH = credit === '' ? 0 : creditSize + 5
+  const creditH = credits.length * (creditSize + 5)
   const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
   const gap = captionH + creditH === 0 ? 0 : 6
   const avail = { ...slot, h: slot.h - ptPct(captionH + creditH + gap) }
   const frame = containBox(avail, framedAspect(photo, slot.w / slot.h, slot.focal))
   const below = frame.y + frame.h + ptPct(2.83 + gap)
   const lines: ReactNode[] = []
-  if (photo.caption !== null) {
+  if (photo.caption !== null && captionH > 0) {
     lines.push(
       <p
         key="caption"
         className={cx(styles['text'], styles['caption'], styles['center'])}
         style={at({ x: slot.x, y: below, w: slot.w, h: ptPct(captionH) }, captionSize)}
+        data-fit-min={large ? 13 : 10}
       >
-        {photo.caption}
+        {keepPunctuationWithWord(photo.caption)}
       </p>,
     )
   }
-  if (credit !== '') {
+  for (const [i, credit] of credits.entries()) {
     lines.push(
       <p
-        key="credit"
-        className={cx(styles['text'], styles['authors'], styles['center'], styles['soft'])}
+        key={credit}
+        className={cx(
+          styles['text'],
+          styles['authors'],
+          styles['center'],
+          styles['soft'],
+          styles['nowrap'],
+        )}
         style={at(
-          { x: slot.x, y: below + ptPct(captionH), w: slot.w, h: ptPct(creditH) },
+          {
+            x: slot.x,
+            y: below + ptPct(captionH + i * (creditSize + 5)),
+            w: slot.w,
+            h: ptPct(creditSize + 5),
+          },
           creditSize,
         )}
       >
@@ -184,6 +199,17 @@ export function CornerPhoto({
   )
 }
 
+/** The tracing paper of a chapter opening, and its frame. */
+export const GlassSheet = () => (
+  <>
+    <i className={styles['glass']} />
+    <i
+      className={styles['glassFrame']}
+      style={boxVars({ x: MM(12), y: MM(12), w: MM(186), h: MM(186) })}
+    />
+  </>
+)
+
 /** A chapter opener on tracing paper: the numeral large, the name, an accent rule, the hours and count. */
 export function Glassine({
   numeral,
@@ -196,11 +222,7 @@ export function Glassine({
 }) {
   return (
     <>
-      <i className={styles['glass']} />
-      <i
-        className={styles['glassFrame']}
-        style={boxVars({ x: MM(12), y: MM(12), w: MM(186), h: MM(186) })}
-      />
+      <GlassSheet />
       <p
         className={cx(
           styles['text'],

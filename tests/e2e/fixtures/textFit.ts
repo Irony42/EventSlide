@@ -1,3 +1,4 @@
+import { cardsSettled } from './cardsSettled'
 import type { Page } from '@playwright/test'
 
 /**
@@ -265,6 +266,11 @@ function measure(floorCqw: number): FitViolation[] {
   return found
 }
 
-/** Every violation of the four rules on the printed cards in the page. */
-export const fitViolations = (page: Page, floorCqw: number = FLOOR_CQW): Promise<FitViolation[]> =>
-  page.evaluate(measure, floorCqw)
+/** Every violation of the rules on the printed cards in the page, once they are settled (`cardsSettled`). */
+export const fitViolations = async (
+  page: Page,
+  floorCqw: number = FLOOR_CQW,
+): Promise<FitViolation[]> => {
+  await cardsSettled(page)
+  return page.evaluate(measure, floorCqw)
+}

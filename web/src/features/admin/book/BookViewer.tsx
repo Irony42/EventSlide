@@ -12,9 +12,19 @@ import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookPageView } from './BookPageView'
+import type { PageOpen } from './BookPageOpen'
 import type { PageEdit, ProofLevel } from './BookPageEdit'
 import { SINGLE_BELOW_PX, STRIP_WINDOW, spreadLabel, stripLabel } from './bookLabels'
-import { findSpread, sheetsOf, singlesOf, spreadOfFace, spreadsOf, type Sheet } from './bookSpreads'
+import {
+  findSpread,
+  sheetsOf,
+  singlesOf,
+  spreadOfFace,
+  spreadsOf,
+  type Sheet,
+  type Spread,
+} from './bookSpreads'
+import { stripGroups } from './bookStripGroups'
 import { textKeysOfSheet } from './bookEditorModel'
 import styles from './BookViewer.module.css'
 
@@ -60,10 +70,14 @@ export interface BookViewerProps {
   readonly settled?: boolean
   /** Draws the strip of miniatures under the book. */
   readonly strip?: boolean
+  /** The miniatures gathered by chapter, each group under its name (the settings page). */
+  readonly grouped?: boolean
   /** Forces one face at a time, whatever the width (the phone's pinned preview). */
   readonly single?: boolean
   /** The host's draft: touchable places over the open pages. */
   readonly edit?: PageEdit | undefined
+  /** The workshop: what a photograph or a text of the open pages opens. */
+  readonly open?: PageOpen | undefined
   /** The worst point of the proof on each page of the draft, by page id: a dot on the miniature. */
   readonly pageMarks?: ReadonlyMap<string, ProofLevel> | undefined
   /** The texts the measurer says do not fit (the proof's red `textKey`s): the face that draws one is framed in red. */
@@ -73,6 +87,8 @@ export interface BookViewerProps {
    * strip without labels, so the book keeps the height.
    */
   readonly compact?: boolean
+  /** A phone's way (spec 53, P17): previous, « Page 19 sur 76 » (which opens the list of pages), next. */
+  readonly pager?: boolean
   /** What shares the thin bar with the arrows (compact only): the state of the draft, its hint, its tools. */
   readonly trailing?: ReactNode
   /** On a phone the book and its strip step aside and only the bar stays (the tabs that have no use of the book). */
@@ -89,6 +105,12 @@ export interface BookViewerProps {
   readonly onSpreadLabel?: (label: string) => void
 }
 
+/** Under the back cover, never over it: the PDF on screen ends before it (`drawBackCover` is the printer version's). */
+function BackNote() {
+  const t = useTranslations()
+  return <p className={styles['backNote']}>{t.bookPage.backCoverPrintOnly}</p>
+}
+
 /**
  * The book lying open, with the controls to turn it: previous and next, the arrow keys, and a strip of
  * miniatures. The faces come from the server's plan (`sheetsOf`); two at a time on a wide stage, one on
@@ -101,11 +123,14 @@ export function BookViewer({
   focus,
   settled = true,
   strip = true,
+  grouped = false,
   single,
   edit,
+  open,
   pageMarks,
   overflowKeys,
   compact = false,
+  pager = false,
   trailing,
   foldOnPhone = false,
   immersive = false,
@@ -145,6 +170,12 @@ export function BookViewer({
     onSpreadLabel?.(label)
   }, [label, onSpreadLabel])
   const numbered = [spread.left, spread.right].find((sheet) => sheet?.kind === 'page')
+  const pageName = (item: Spread): string => {
+    const only = item.left ?? item.right
+    return only?.kind === 'page' && (item.left === null || item.right === null)
+      ? t.bookPage.pageOf(only.number, planPages)
+      : spreadLabel(t, item)
+  }
 
   // A setting that changed something jumps to it, once per change.
   const jumped = useRef(focus?.nonce ?? 0)
@@ -158,7 +189,16 @@ export function BookViewer({
   // The miniature of the open spread stays in view.
   const current = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+    const thumb = current.current
+    const strip = thumb?.closest<HTMLElement>('[data-part="strip"]')
+    if (!thumb || !strip) return
+    // The strip alone is scrolled: `scrollIntoView` would move the whole page down to a strip under the fold,
+    // past what is written at the top of the editor.
+    const from = thumb.getBoundingClientRect()
+    const within = strip.getBoundingClientRect()
+    strip.scrollTo?.({
+      left: strip.scrollLeft + from.left - within.left - (within.width - from.width) / 2,
+    })
   }, [index])
 
   const go = (to: number): void => {
@@ -187,10 +227,52 @@ export function BookViewer({
     event.preventDefault()
   }
 
+  const thumbOf = (item: Spread, position: number) => {
+    const near = Math.abs(position - index) <= STRIP_WINDOW
+    const mark = markOf(pageMarks, item)
+    return (
+      <button
+        key={item.at}
+        ref={position === index ? current : undefined}
+        type="button"
+        className={cx(styles['thumb'], item.left !== null && item.right !== null && styles['pair'])}
+        aria-current={position === index ? 'true' : undefined}
+        aria-label={t.bookPage.stripItem(spreadLabel(t, item))}
+        onClick={() => go(position)}
+      >
+        {near ? (
+          <>
+            {item.left === null ? (
+              <span />
+            ) : (
+              <BookPageView preview={preview} sheet={item.left} quality="thumb" />
+            )}
+            {alone ? null : item.right === null ? (
+              <span />
+            ) : (
+              <BookPageView preview={preview} sheet={item.right} quality="thumb" />
+            )}
+          </>
+        ) : (
+          <span className={styles['chip']}>{position + 1}</span>
+        )}
+        {compact || pageMarks === undefined || stripLabel(t, item) === '' ? null : (
+          <span className={styles['label']} aria-hidden="true">
+            {stripLabel(t, item)}
+          </span>
+        )}
+        {mark === undefined ? null : (
+          <i className={cx(styles['mark'], styles[mark])} aria-hidden="true" />
+        )}
+      </button>
+    )
+  }
+
   return (
     <div
       className={cx(
         styles['viewer'],
+        pager && styles['pager'],
         compact && styles['compact'],
         immersive && styles['immersive'],
       )}
@@ -221,6 +303,7 @@ export function BookViewer({
                 sheet={spread.left}
                 quality="display"
                 edit={edit}
+                open={open}
                 overflow={overflows(spread.left, overflowKeys)}
               />
             )}
@@ -233,6 +316,7 @@ export function BookViewer({
                   sheet={spread.right}
                   quality="display"
                   edit={edit}
+                  open={open}
                   overflow={overflows(spread.right, overflowKeys)}
                 />
               )}
@@ -271,6 +355,8 @@ export function BookViewer({
         ) : null}
       </div>
 
+      {[spread.left, spread.right].some((sheet) => sheet?.kind === 'back') ? <BackNote /> : null}
+
       {immersive ? null : (
         <div className={styles['controls']}>
           <div className={styles['nav']}>
@@ -282,16 +368,41 @@ export function BookViewer({
             >
               ‹
             </Button>
-            <span className={styles['position']} role="status" aria-live="polite">
-              <span>{label}</span>
-              {alone && numbered?.kind !== 'page' ? null : (
-                <span className={styles['count']}>
-                  {numbered?.kind === 'page' && alone
-                    ? `${numbered.number} / ${planPages}`
-                    : t.bookPage.spreadPosition(index + 1, spreads.length)}
+            {pager ? (
+              // The phone's own list of pages: the chosen one is read on the pill over it.
+              <span className={styles['pill']}>
+                <span role="status" aria-live="polite">
+                  {pageName(spread)}
                 </span>
-              )}
-            </span>
+                <span aria-hidden="true" className={styles['chevron']} />
+                <select
+                  aria-label={t.bookPage.pageList}
+                  value={index}
+                  onChange={(event) => go(Number(event.target.value))}
+                >
+                  {stripGroups(spreads, preview, t).map((group) => (
+                    <optgroup key={group.from} label={group.name}>
+                      {spreads.slice(group.from, group.to).map((item, offset) => (
+                        <option key={item.at} value={group.from + offset}>
+                          {pageName(item)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </span>
+            ) : (
+              <span className={styles['position']} role="status" aria-live="polite">
+                <span>{label}</span>
+                {alone && numbered?.kind !== 'page' ? null : (
+                  <span className={styles['count']}>
+                    {numbered?.kind === 'page' && alone
+                      ? `${numbered.number} / ${planPages}`
+                      : t.bookPage.spreadPosition(index + 1, spreads.length)}
+                  </span>
+                )}
+              </span>
+            )}
             <Button
               variant="secondary"
               onClick={() => go(index + 1)}
@@ -309,55 +420,31 @@ export function BookViewer({
 
       {strip ? (
         <div
-          className={cx(styles['strip'], immersive && styles['film'])}
+          className={cx(styles['strip'], immersive && styles['film'], grouped && styles['grouped'])}
           data-open={immersive ? String(stripOpen) : undefined}
           data-part="strip"
           role="group"
           aria-label={t.bookPage.stripLabel}
         >
-          {spreads.map((item, position) => {
-            const near = Math.abs(position - index) <= STRIP_WINDOW
-            const mark = markOf(pageMarks, item)
-            return (
-              <button
-                key={item.at}
-                ref={position === index ? current : undefined}
-                type="button"
-                className={cx(
-                  styles['thumb'],
-                  item.left !== null && item.right !== null && styles['pair'],
-                )}
-                aria-current={position === index ? 'true' : undefined}
-                aria-label={t.bookPage.stripItem(spreadLabel(t, item))}
-                onClick={() => go(position)}
-              >
-                {near ? (
-                  <>
-                    {item.left === null ? (
-                      <span />
-                    ) : (
-                      <BookPageView preview={preview} sheet={item.left} quality="thumb" />
-                    )}
-                    {alone ? null : item.right === null ? (
-                      <span />
-                    ) : (
-                      <BookPageView preview={preview} sheet={item.right} quality="thumb" />
-                    )}
-                  </>
-                ) : (
-                  <span className={styles['chip']}>{position + 1}</span>
-                )}
-                {compact || pageMarks === undefined || stripLabel(t, item) === '' ? null : (
-                  <span className={styles['label']} aria-hidden="true">
-                    {stripLabel(t, item)}
+          {grouped
+            ? stripGroups(spreads, preview, t).map((group) => (
+                <div
+                  key={group.from}
+                  className={styles['group']}
+                  role="group"
+                  aria-label={group.name}
+                >
+                  <span className={styles['groupName']} aria-hidden="true">
+                    {group.name}
                   </span>
-                )}
-                {mark === undefined ? null : (
-                  <i className={cx(styles['mark'], styles[mark])} aria-hidden="true" />
-                )}
-              </button>
-            )
-          })}
+                  <div className={styles['groupThumbs']}>
+                    {spreads
+                      .slice(group.from, group.to)
+                      .map((item, offset) => thumbOf(item, group.from + offset))}
+                  </div>
+                </div>
+              ))
+            : spreads.map(thumbOf)}
         </div>
       ) : null}
     </div>

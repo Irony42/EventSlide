@@ -29,7 +29,7 @@ export interface BookTrayProps {
   /** The cross, and Escape: pushes the drawer back (and gives up the choice, if one was going on). */
   readonly onClose: () => void
   /** `foot`: a row of photographs along the foot of the stage (the full-screen editor), not a drawer on its right. */
-  readonly placement?: 'side' | 'foot'
+  readonly placement?: 'side' | 'foot' | 'sheet'
 }
 
 /**
@@ -64,7 +64,11 @@ export function BookTray({
   return (
     <aside
       id="book-tray"
-      className={cx(styles['tray'], placement === 'foot' && styles['foot'])}
+      className={cx(
+        styles['tray'],
+        placement === 'foot' && styles['foot'],
+        placement === 'sheet' && styles['inSheet'],
+      )}
       aria-labelledby="book-tray-title"
     >
       <div className={styles['head']}>

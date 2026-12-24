@@ -185,6 +185,7 @@ describe('restore: the pages brought back make a book of this album', () => {
       { template: 'messages', messageIds: Array.from({ length: 60 }, () => message) },
     ],
     ['a quote of nothing', 1, { template: 'quote' }],
+    ['two double pages', 2, { template: 'bleedSpread' }],
     ['a page of no message', 1, { template: 'messages', messageIds: [] }],
     [
       'contact sheets',

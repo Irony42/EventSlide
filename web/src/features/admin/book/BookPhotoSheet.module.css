@@ -5,34 +5,30 @@
   min-inline-size: 0;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.heading {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
 .who {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
+}
+
+.who > button {
+  margin-inline-start: auto;
+  align-self: flex-start;
 }
 
 .thumb {
   flex: none;
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
+  inline-size: min(4.5rem, 24vw);
+  aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
 }
 
+/* Text enlarged: the name goes under the picture rather than down to a column of letters. */
 .name {
+  flex: 1 1 8rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -89,7 +85,7 @@
 
 .buttons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
   gap: var(--space-2);
 }
 
@@ -157,16 +153,29 @@
   outline-offset: 2px;
 }
 
-/* Beside the book the sheet is narrow: a long label wraps inside its button instead of being cut. */
-.buttons button {
-  white-space: normal;
-  text-align: center;
+/* The five actions as tiles: the picture over its words, which wrap inside the tile instead of being cut. */
+.buttons .tile {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  block-size: auto;
+  min-block-size: 4.25rem;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
-/* Beside the book, in the inspector: one action to a row, so every label reads on one line. */
-@container editor (min-width: 40.0625rem) {
-  .buttons {
-    grid-template-columns: 1fr;
+/* Text enlarged: the close button stays beside the picture, the name takes the row under them. */
+@media (max-width: 18rem) {
+  .name {
+    order: 1;
+    flex-basis: 100%;
   }
 }

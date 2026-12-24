@@ -1,5 +1,6 @@
-import { useId } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { SelectField } from '../../../design-system/components/SelectField'
+import { Button } from '../../../design-system/components/Button'
 import { CheckboxField } from '../../../design-system/components/CheckboxField'
 import { ChoiceChips } from '../../../design-system/components/ChoiceChips'
 import { Field } from '../../../design-system/components/Field'
@@ -8,19 +9,10 @@ import {
   BOOK_LENGTH_TARGET,
   BOOK_LENGTHS,
   BOOK_PRINT_PRESETS,
-  BOOK_STYLES,
   type BookLength,
   type BookPrintPreset,
 } from '../../../lib/bookStyle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import classique from '../bookStyles/classique.svg'
-import magazine from '../bookStyles/magazine.svg'
-import collection from '../bookStyles/collection.svg'
-import gazette from '../bookStyles/gazette.svg'
-import noir from '../bookStyles/noir.svg'
-import planche from '../bookStyles/planche.svg'
-import riso from '../bookStyles/riso.svg'
-import souvenir from '../bookStyles/souvenir.svg'
 import {
   CURVE_OFFERED_FROM,
   BOOK_COVER_CHOICES,
@@ -31,19 +23,19 @@ import {
   type BookLimits,
   type LookAt,
 } from './bookOptions'
+import { BookSettingGroup } from './BookSettingGroup'
+import { BookStyleCards } from './BookStyleCards'
+import {
+  contentSummary,
+  coverSummary,
+  printSummary,
+  styleSummary,
+  textsSummary,
+} from './bookSettingSummaries'
+import type { BookPreviewDto } from '../../../lib/api/dto'
 import styles from './BookSettings.module.css'
 
-/** The pictograms of the styles: the preview beside them is the real thing. */
-const THUMBNAILS = {
-  classique,
-  magazine,
-  souvenir,
-  noir,
-  planche,
-  gazette,
-  collection,
-  riso,
-} as const
+export type BookSettingGroupId = 'style' | 'cover' | 'content' | 'texts' | 'print'
 
 export interface BookSettingsProps {
   readonly choices: BookChoices
@@ -53,12 +45,29 @@ export interface BookSettingsProps {
   readonly hideCaptions?: boolean
   /** A change, and what the preview should show for it. */
   readonly onChange: (patch: Partial<BookChoices>, look?: LookAt) => void
+  /** The book as planned, for the cover photograph and the summaries. */
+  readonly preview?: BookPreviewDto | null | undefined
+  /**
+   * A draft's title and subtitle are written among its texts, which win over the settings: the cover group then
+   * leads there instead of holding a second pair of fields that would change nothing.
+   */
+  readonly onEditTitles?: (() => void) | undefined
+  /** The « Textes » group, when whoever holds the settings has something to put in it. */
+  readonly texts?: ReactNode
+  readonly headingLevel?: 2 | 3 | undefined
+  /** A phone's sheet (spec 53, P17): this group's content alone, without its header. */
+  readonly only?: BookSettingGroupId | undefined
+  /** Every group folded at first, instead of the style's open. */
+  readonly folded?: boolean | undefined
+  /** The open group, when the screen around decides it (spec 53, P16); with `onOpenGroup`. */
+  readonly openGroup?: BookSettingGroupId | null | undefined
+  readonly onOpenGroup?: ((group: BookSettingGroupId | null) => void) | undefined
 }
 
 /**
- * The book's settings, in the order the page reads: the style, the cover, the photographs, the
- * content. Controlled and rule-free: what is possible comes from `limits` (the box's ceilings and the
- * album as it is now), and every change goes up so that the preview can show it at once.
+ * The book's settings in five folded groups (spec 53, P15): style, cover, content, texts, print; one open at a
+ * time. Controlled and rule-free: what is possible comes from `limits` (the box's ceilings and the album as it is
+ * now), and every change goes up so that the preview can show it at once.
  */
 export function BookSettings({
   choices,
@@ -66,33 +75,49 @@ export function BookSettings({
   fromWall,
   hideCaptions = false,
   onChange,
+  preview,
+  onEditTitles,
+  texts,
+  headingLevel,
+  only,
+  folded = false,
+  openGroup,
+  onOpenGroup,
 }: BookSettingsProps) {
   const t = useTranslations()
   const group = useId()
   const allFits = limits.photos <= limits.maxPhotos
   const effectiveAll = choices.all && allFits
+  const [own, setOwn] = useState<BookSettingGroupId | null>(folded ? null : 'style')
+  const open = openGroup === undefined ? own : openGroup
+  const groupProps = (id: BookSettingGroupId) => ({
+    open: open === id,
+    onToggle: () => {
+      const next = open === id ? null : id
+      setOwn(next)
+      onOpenGroup?.(next)
+    },
+    headingLevel,
+    bare: only !== undefined,
+    absent: only !== undefined && only !== id,
+  })
 
   return (
     <div className={styles['settings']}>
-      <fieldset className={styles['group']}>
-        <legend className={styles['legend']}>{t.admin.bookStyleLegend}</legend>
-        <div className={styles['styles']}>
-          {BOOK_STYLES.map((option) => (
-            <label key={option} className={styles['style']}>
-              <input
-                type="radio"
-                className={styles['radio']}
-                name={`${group}-style`}
-                value={option}
-                checked={choices.style === option}
-                onChange={() => onChange({ style: option })}
-              />
-              <img className={styles['thumb']} src={THUMBNAILS[option]} alt="" />
-              <span className={styles['styleName']}>{t.admin.bookStyleNames[option]}</span>
-              <span className={styles['styleHint']}>{t.admin.bookStyleHints[option]}</span>
-            </label>
-          ))}
-        </div>
+      <BookSettingGroup
+        title={t.admin.bookStyleLegend}
+        summary={styleSummary(t, choices)}
+        {...groupProps('style')}
+      >
+        <fieldset className={styles['group']}>
+          <legend className="visually-hidden">{t.admin.bookStyleLegend}</legend>
+          <BookStyleCards
+            value={choices.style}
+            preview={preview}
+            onChange={(style) => onChange({ style })}
+          />
+        </fieldset>
+        {only === undefined ? null : <p className={styles['hint']}>{styleSummary(t, choices)}</p>}
         {choices.style === 'noir' ? (
           <p className={styles['hint']}>{t.admin.bookNoirInkNote}</p>
         ) : null}
@@ -109,11 +134,53 @@ export function BookSettings({
           <p className={styles['hint']}>{t.admin.bookRisoInkNote}</p>
         ) : null}
         {fromWall ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
-      </fieldset>
+      </BookSettingGroup>
 
-      <fieldset className={styles['group']}>
-        <legend className={styles['legend']}>{t.admin.bookLookLegend}</legend>
-        <p className={styles['hint']}>{t.admin.bookLookHint}</p>
+      <BookSettingGroup
+        title={t.bookPage.coverLegend}
+        summary={coverSummary(
+          t,
+          // The title the draft's cover draws, not the one its settings were made with.
+          onEditTitles === undefined
+            ? choices
+            : { ...choices, title: preview?.cover.title ?? choices.title },
+          preview,
+        )}
+        {...groupProps('cover')}
+      >
+        {onEditTitles !== undefined ? (
+          <div>
+            <Button type="button" variant="secondary" size="sm" onClick={onEditTitles}>
+              {t.bookEditor.coverTitles}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <Field label={t.admin.bookTitle}>
+              {(control) => (
+                <TextInput
+                  {...control}
+                  name="bookTitle"
+                  autoComplete="off"
+                  required
+                  value={choices.title}
+                  onChange={(event) => onChange({ title: event.target.value }, 'cover')}
+                />
+              )}
+            </Field>
+            <Field label={t.admin.bookSubtitle} optional hint={t.admin.bookSubtitleHint}>
+              {(control) => (
+                <TextInput
+                  {...control}
+                  name="bookSubtitle"
+                  autoComplete="off"
+                  value={choices.subtitle}
+                  onChange={(event) => onChange({ subtitle: event.target.value }, 'cover')}
+                />
+              )}
+            </Field>
+          </>
+        )}
         <ChoiceChips
           legend={t.admin.bookCoverKindLegend}
           value={choices.cover}
@@ -127,105 +194,68 @@ export function BookSettings({
             )
           }}
         />
-        <ChoiceChips
-          legend={t.admin.bookOpenerKindLegend}
-          value={choices.opener}
-          options={BOOK_OPENER_CHOICES.map((value) => ({
-            value,
-            label: t.admin.bookOpenerKinds[value],
-          }))}
-          onChange={(value) => {
-            BOOK_OPENER_CHOICES.filter((choice) => choice === value).forEach((opener) =>
-              onChange({ opener }, 'opener'),
-            )
-          }}
-        />
-      </fieldset>
+      </BookSettingGroup>
 
-      <fieldset className={styles['group']}>
-        <legend className={styles['legend']}>{t.bookPage.coverLegend}</legend>
-        <Field label={t.admin.bookTitle}>
-          {(control) => (
-            <TextInput
-              {...control}
-              name="bookTitle"
-              autoComplete="off"
-              required
-              value={choices.title}
-              onChange={(event) => onChange({ title: event.target.value }, 'cover')}
+      <BookSettingGroup
+        title={t.admin.bookOptionsLegend}
+        summary={contentSummary(t, choices, limits, hideCaptions)}
+        {...groupProps('content')}
+      >
+        <fieldset className={styles['group']}>
+          <legend className={styles['legend']}>{t.admin.bookPhotosLegend}</legend>
+          <div className={styles['choices']}>
+            <label className={styles['choice']}>
+              <input
+                type="radio"
+                className={styles['choiceInput']}
+                name={`${group}-selection`}
+                checked={effectiveAll}
+                disabled={!allFits}
+                onChange={() => onChange({ all: true })}
+              />
+              <span className={styles['choiceText']}>
+                <span>{t.admin.bookSelectionAll(limits.photos)}</span>
+                {allFits ? null : (
+                  <span className={styles['hint']}>
+                    {t.admin.bookSelectionAllTooMany(limits.maxPhotos)}
+                  </span>
+                )}
+              </span>
+            </label>
+            <label className={styles['choice']}>
+              <input
+                type="radio"
+                className={styles['choiceInput']}
+                name={`${group}-selection`}
+                checked={!effectiveAll}
+                onChange={() => onChange({ all: false })}
+              />
+              <span className={styles['choiceText']}>
+                <span>{t.admin.bookSelectionBest}</span>
+                <span className={styles['hint']}>{t.admin.bookSelectionBestHint}</span>
+              </span>
+            </label>
+          </div>
+          {effectiveAll ? null : (
+            <ChoiceChips
+              legend={t.admin.bookLengthLegend}
+              value={choices.length}
+              options={BOOK_LENGTHS.map((option) => ({
+                value: option,
+                label: t.admin.bookLengthChip(
+                  t.admin.bookLengthNames[option],
+                  BOOK_LENGTH_TARGET[option],
+                ),
+              }))}
+              onChange={(value) =>
+                onChange({
+                  length: BOOK_LENGTHS.find((l): l is BookLength => l === value) ?? 'medium',
+                })
+              }
             />
           )}
-        </Field>
-        <Field label={t.admin.bookSubtitle} optional hint={t.admin.bookSubtitleHint}>
-          {(control) => (
-            <TextInput
-              {...control}
-              name="bookSubtitle"
-              autoComplete="off"
-              value={choices.subtitle}
-              onChange={(event) => onChange({ subtitle: event.target.value }, 'cover')}
-            />
-          )}
-        </Field>
-      </fieldset>
+        </fieldset>
 
-      <fieldset className={styles['group']}>
-        <legend className={styles['legend']}>{t.admin.bookPhotosLegend}</legend>
-        <div className={styles['choices']}>
-          <label className={styles['choice']}>
-            <input
-              type="radio"
-              className={styles['choiceInput']}
-              name={`${group}-selection`}
-              checked={effectiveAll}
-              disabled={!allFits}
-              onChange={() => onChange({ all: true })}
-            />
-            <span className={styles['choiceText']}>
-              <span>{t.admin.bookSelectionAll(limits.photos)}</span>
-              {allFits ? null : (
-                <span className={styles['hint']}>
-                  {t.admin.bookSelectionAllTooMany(limits.maxPhotos)}
-                </span>
-              )}
-            </span>
-          </label>
-          <label className={styles['choice']}>
-            <input
-              type="radio"
-              className={styles['choiceInput']}
-              name={`${group}-selection`}
-              checked={!effectiveAll}
-              onChange={() => onChange({ all: false })}
-            />
-            <span className={styles['choiceText']}>
-              <span>{t.admin.bookSelectionBest}</span>
-              <span className={styles['hint']}>{t.admin.bookSelectionBestHint}</span>
-            </span>
-          </label>
-        </div>
-        {effectiveAll ? null : (
-          <ChoiceChips
-            legend={t.admin.bookLengthLegend}
-            value={choices.length}
-            options={BOOK_LENGTHS.map((option) => ({
-              value: option,
-              label: t.admin.bookLengthChip(
-                t.admin.bookLengthNames[option],
-                BOOK_LENGTH_TARGET[option],
-              ),
-            }))}
-            onChange={(value) =>
-              onChange({
-                length: BOOK_LENGTHS.find((l): l is BookLength => l === value) ?? 'medium',
-              })
-            }
-          />
-        )}
-      </fieldset>
-
-      <fieldset className={styles['group']}>
-        <legend className={styles['legend']}>{t.admin.bookOptionsLegend}</legend>
         <CheckboxField
           label={t.admin.bookShowAuthors}
           hint={t.admin.bookShowAuthorsHint}
@@ -262,12 +292,6 @@ export function BookSettings({
           hint={t.admin.bookHourFooterHint}
           checked={choices.hourFooter}
           onChange={(hourFooter) => onChange({ hourFooter }, hourFooter ? 'hourFooter' : undefined)}
-        />
-        <CheckboxField
-          label={t.admin.bookRetouch}
-          hint={t.admin.bookRetouchHint}
-          checked={choices.retouch}
-          onChange={(retouch) => onChange({ retouch })}
         />
         <CheckboxField
           label={t.admin.bookMissions}
@@ -308,6 +332,36 @@ export function BookSettings({
             }
           />
         ) : null}
+        <ChoiceChips
+          legend={t.admin.bookOpenerKindLegend}
+          value={choices.opener}
+          options={BOOK_OPENER_CHOICES.map((value) => ({
+            value,
+            label: t.admin.bookOpenerKinds[value],
+          }))}
+          onChange={(value) => {
+            BOOK_OPENER_CHOICES.filter((choice) => choice === value).forEach((opener) =>
+              onChange({ opener }, 'opener'),
+            )
+          }}
+        />
+      </BookSettingGroup>
+
+      {texts === undefined ? null : (
+        <BookSettingGroup
+          title={t.bookPage.groupTexts}
+          summary={textsSummary(t, preview)}
+          {...groupProps('texts')}
+        >
+          {texts}
+        </BookSettingGroup>
+      )}
+
+      <BookSettingGroup
+        title={t.bookPage.groupPrint}
+        summary={printSummary(t, choices, limits)}
+        {...groupProps('print')}
+      >
         {limits.printOffered ? (
           <CheckboxField
             label={t.admin.bookPrintVersion}
@@ -333,7 +387,13 @@ export function BookSettings({
             }
           />
         ) : null}
-      </fieldset>
+        <CheckboxField
+          label={t.admin.bookRetouch}
+          hint={t.admin.bookRetouchHint}
+          checked={choices.retouch}
+          onChange={(retouch) => onChange({ retouch })}
+        />
+      </BookSettingGroup>
     </div>
   )
 }

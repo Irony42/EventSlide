@@ -1,0 +1,32 @@
+/* The two pages of the day (spec 53, P10): everything is placed by the server, as the PDF places it. */
+.tile,
+.whole,
+.rule {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+}
+
+.tile,
+.whole {
+  block-size: calc(var(--h) * 1%);
+  object-fit: cover;
+}
+
+.rule {
+  border-block-start: calc(0.7 * var(--pt)) solid var(--bk-ink);
+  opacity: 0.7;
+}
+
+.accentRule {
+  border-block-start-color: var(--bk-accent-text);
+}
+
+.toned {
+  filter: url('#rs-tone');
+}
+
+.line {
+  white-space: pre-line;
+}

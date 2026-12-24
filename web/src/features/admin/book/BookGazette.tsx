@@ -17,6 +17,9 @@ import {
   TRIM_PT,
   type SlotCaption,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
+import back from './BookGazette.module.css'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -40,9 +43,6 @@ const mm = (x: number, y: number, w: number, h: number): Box => ({
   h: (h / 210) * 100,
 })
 
-const urlOf = (quality: 'thumb' | 'display', photo: BookPreviewPhotoDto): string =>
-  quality === 'thumb' ? photo.thumbUrl : photo.displayUrl
-
 /**
  * The width of a bold glyph as a share of its size, the widest the faces a browser may fall back on draw (a wide system
  * sans for digits and capitals, as on a machine without the web faces). An estimate too narrow clips the last word of a
@@ -58,7 +58,7 @@ const lineSize = (text: string, widthPct: number, size: number, min: number): nu
   return current
 }
 
-const DoubleRule = ({ box }: { readonly box: Box }) => (
+export const DoubleRule = ({ box }: { readonly box: Box }) => (
   <i className={styles['gzDouble']} style={boxVars(box)} />
 )
 
@@ -66,7 +66,7 @@ const DoubleRule = ({ box }: { readonly box: Box }) => (
 export const BAND_LEFT_SHARE = 0.55
 
 /** A section band: the event's colour, the name of the section on the left and a note on the right. */
-function Band({
+export function Band({
   box,
   left,
   right,
@@ -160,7 +160,7 @@ export function WhiteFramePhoto({
             fitSize(photo.caption, { w: slot.w, h: ptPct(captionH) }, 12.5, 8),
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
     </>
@@ -173,8 +173,15 @@ function SectionGrid({ preview, box }: { readonly preview: BookPreviewDto; reado
     <ol className={styles['gzGrid']} style={boxVars(box)}>
       {preview.chapters.slice(0, 8).map((chapter) => (
         <li key={chapter.index}>
-          <span className={styles['authors']}>{`${chapter.numeral} · ${chapter.title}`}</span>
-          <span className={styles['body']}>{chapter.subtitle}</span>
+          <span
+            className={styles['authors']}
+            data-fit-group="sections"
+            data-fit-min="6.5"
+          >{`${chapter.numeral} · ${chapter.title}`}</span>
+          {/* Hours and count only, as on the PDF: a moment's place is too long for a cell. */}
+          <span className={styles['body']} data-fit-group="sections" data-fit-min="6.5">
+            {chapter.gridSubtitle ?? chapter.subtitle}
+          </span>
         </li>
       ))}
     </ol>
@@ -252,7 +259,8 @@ export function MastheadCover({
 export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) {
   const { gazette } = preview
   if (gazette === null) return null
-  const list = mm(15, 57, 180, 66)
+  // Spec 53, P11: with a photograph on the back, the contents move to the left of it.
+  const list = preview.cover.back?.layout.aside ?? mm(15, 57, 180, 66)
   const step = Math.min(15, (list.h / 100 / Math.max(1, preview.contents.length)) * TRIM_PT)
   const size = Math.min(10.5, step * 0.62)
   return (
@@ -271,15 +279,16 @@ export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) 
         {gazette.inIssue}
       </p>
       <ol
-        className={cx(styles['text'], styles['contents'])}
+        className={cx(styles['text'], back['contents'])}
+        // The back's list is as wide as its box, as the PDF draws it.
         style={{ ...boxVars(list), '--step': step } as Vars}
       >
         {preview.contents.map((row) => (
-          <li key={`${row.label}-${row.page}`} className={styles['row']}>
+          <li key={`${row.label}-${row.page}`} className={back['row']}>
             <span className={styles['body']} style={{ '--fs': size } as Vars}>
               {row.label}
             </span>
-            <i className={styles['leader']} />
+            <i className={back['leader']} />
             <span className={styles['authors']} style={{ '--fs': size } as Vars}>
               {row.page}
             </span>
@@ -314,53 +323,6 @@ export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) 
       >
         {preview.texts.createdWith}
       </p>
-    </>
-  )
-}
-
-/** A section's opening page: the band, the headline, the lead photograph in its frame, the brief in three columns. */
-export function Bandeau({
-  preview,
-  page,
-  quality,
-}: {
-  readonly preview: BookPreviewDto
-  readonly page: BookPreviewPageDto
-  readonly quality: 'thumb' | 'display'
-}) {
-  const chapter = preview.chapters[page.chapter ?? 0]
-  const gazette = preview.gazette
-  if (chapter === undefined || gazette === null) return null
-  const headline = mm(12.6, 29, 184.8, 28)
-  const lead = page.photos[0]
-  const slot = page.slots[0]
-  return (
-    <>
-      <Band
-        box={mm(12.6, 12.6, 184.8, 9)}
-        left={`${gazette.name} · ${chapter.numeral}`}
-        right={chapter.subtitle}
-      />
-      <DoubleRule box={mm(12.6, 24, 184.8, 2)} />
-      <p
-        className={cx(styles['text'], styles['title'])}
-        style={at(headline, fitSize(chapter.title, headline, 40, 20))}
-      >
-        {chapter.title}
-      </p>
-      {lead === undefined || slot === undefined ? null : (
-        <WhiteFramePhoto photo={lead} slot={slot} url={urlOf(quality, lead)} />
-      )}
-      <div
-        className={cx(styles['text'], styles['gzColumns'], styles['gzThree'])}
-        style={at(mm(12.6, 152, 184.8, 44), 10)}
-      >
-        {chapter.brief.map((line) => (
-          <p key={line} className={styles['body']}>
-            {line}
-          </p>
-        ))}
-      </div>
     </>
   )
 }
@@ -414,9 +376,7 @@ export function Ours({
   readonly preview: BookPreviewDto
 }) {
   const { thanks } = preview
-  const joined = thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
   const heading = mm(12.6, 30, 184.8, 30)
-  const list = mm(12.6, 64, 184.8, 84)
   return (
     <>
       <Band box={mm(12.6, 12.6, 184.8, 9)} left={gazette.ours} right={null} />
@@ -427,20 +387,7 @@ export function Ours({
       >
         {thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['thanksList'], styles['gzLeft'])}
-        style={at(
-          list,
-          fitSize(
-            joined,
-            list,
-            Math.max(12, preview.look.minBodySize),
-            Math.max(7, preview.look.minBodySize),
-          ),
-        )}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
       <i className={styles['gzClose']} style={boxVars(mm(12.6, 156, 184.8, 1.2))} />
       <div
         className={cx(styles['text'], styles['gzColumns'], styles['gzTwo'])}

@@ -2,6 +2,7 @@ import { chapterSubtitleText } from '../../../../domain/book/bookChapters'
 import { chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import type { BookPlan, PlanPage } from '../../../../domain/book/bookPlan'
 import { PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
+import { frameCaptionSpan } from '../../../../domain/book/bookCaptionLayout'
 import { BOOK_TEMPLATES, CONTACT_STRIP } from '../../../../domain/book/bookTemplates'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { MM, TRIM_PT, drawText, noteOrnament, placeOf, toRect, type DrawContext, type Rect } from './context'
@@ -97,8 +98,13 @@ export const boundsOf = (points: readonly { x: number; y: number }[]): Rect => {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
 }
 
-const drawPencil = (ctx: DrawContext, id: PhotoId, around: Rect): void => {
-  const { doc, input } = ctx
+export const drawPencil = (
+  ctx: DrawContext,
+  id: PhotoId,
+  around: Rect,
+  pen: { readonly color: string; readonly width: number } = { color: ctx.input.colours.accentStrong, width: 1.2 },
+): void => {
+  const { doc } = ctx
   const points = pencilCircle(id, pencilRect(around))
   noteOrnament(ctx, 'pencil', boundsOf(points))
   const trace = (): void => {
@@ -115,11 +121,11 @@ const drawPencil = (ctx: DrawContext, id: PhotoId, around: Rect): void => {
   // A pale underlay, then the pencil, so the circle reads on a dark photograph too.
   doc.save().lineCap('round').lineJoin('round')
   trace()
-  doc.lineWidth(2.6).strokeColor('#ffffff').opacity(0.55).stroke()
+  doc.lineWidth(pen.width + 1.4).strokeColor('#ffffff').opacity(0.55).stroke()
   doc.restore()
   doc.save().lineCap('round').lineJoin('round')
   trace()
-  doc.lineWidth(1.2).strokeColor(input.colours.accentStrong).stroke()
+  doc.lineWidth(pen.width).strokeColor(pen.color).stroke()
   doc.restore()
 }
 
@@ -242,7 +248,7 @@ export const drawFrameMount = async (
     minSize: 6,
   })
   if (extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: slot.x, y: top + chipH + 2, w: slot.w, h: captionH }, {
+    drawText(ctx, extras.caption, { ...frameCaptionSpan(slot, photo.x, large), y: top + chipH + 2, h: captionH }, {
       role: 'body',
       size: large ? 11 : 8,
       fit: true,

@@ -1,3 +1,4 @@
+import { GEL_PEN } from '../../../../domain/book/bookCaptionLayout'
 import { polaroidRotation, NOIR_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { clothTexture } from '../bookImages'
@@ -5,6 +6,7 @@ import {
   MM,
   TRIM_PT,
   drawText,
+  fitText,
   noteOrnament,
   origin,
   toRect,
@@ -76,15 +78,28 @@ export const drawCornerMount = async (
     extras.mission === null ? null : input.texts.mission(extras.mission),
   ].filter((line): line is string => line !== null)
   const large = slot.w >= 0.5 * TRIM_PT
-  const captionSize = large ? 15 : 10
+  const pen = large ? GEL_PEN.large : GEL_PEN.small
   const creditSize = large ? 12 : 8
   // One line on a large photograph; on a small one the author and the mission each take a line of their own,
   // rather than one line shrunk or cut at the slot's width.
   const lines = large ? (parts.length === 0 ? [] : [parts.join('  ·  ')]) : parts
   const creditH = lines.length * (creditSize + 5)
   const captionH = placeOf(ctx, slot, false, extras.caption !== null).box?.h ?? 0
-  const gap = captionH + creditH === 0 ? 0 : 6
-  const room = captionH + creditH + gap
+  const captionStyle = {
+    role: 'caption',
+    size: pen.size,
+    minSize: pen.floor,
+    fit: true,
+    color: input.colours.ink,
+    align: 'center',
+  } as const
+  // A caption still too long at its floor runs past its box: the photograph gives the room it really takes.
+  const captionTakes =
+    extras.caption === null || captionH === 0
+      ? captionH
+      : Math.max(captionH, fitText(ctx, extras.caption, { w: slot.w, h: captionH }, captionStyle).height)
+  const gap = captionTakes + creditH === 0 ? 0 : 6
+  const room = captionTakes + creditH + gap
   const line = NOIR_TOKENS.mountLine * MM
   // A slot too small for its caption and credit still holds a photograph (at least 4 mm of it): never a negative box.
   const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - room, 2 * line + 4 * MM) }
@@ -104,15 +119,8 @@ export const drawCornerMount = async (
 
   let y = frame.y + frame.h + 1 * MM + gap
   if (extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: slot.x, y, w: slot.w, h: captionH }, {
-      role: 'caption',
-      size: captionSize,
-      minSize: 7,
-      fit: true,
-      color: input.colours.ink,
-      align: 'center',
-    })
-    y += captionH
+    drawText(ctx, extras.caption, { x: slot.x, y, w: slot.w, h: captionH }, captionStyle)
+    y += captionTakes
   }
   for (const credit of lines) {
     drawText(ctx, credit, { x: slot.x, y, w: slot.w, h: creditSize + 5 }, {
@@ -177,14 +185,21 @@ export const drawCoverMount = async (ctx: DrawContext, id: PhotoId | null, frame
  * frame, the Roman numeral large in black, the chapter's name, a rule in the theme's accent darkened to
  * read on the paper, and its hours and count. Painted over the whole page, bleed included.
  */
-export const drawGlassine = (ctx: DrawContext, numeral: string, title: string, subtitle: string): void => {
-  const { doc, input } = ctx
+/** The sheet and its frame. */
+export const drawGlassineSheet = (ctx: DrawContext): void => {
+  const { doc } = ctx
   const size = TRIM_PT + 2 * origin(ctx)
   doc.rect(0, 0, size, size).fill(NOIR_TOKENS.glass)
   const mm = (value: number): number => (value / 210) * 100
   const frame = toRect(ctx, { x: mm(12), y: mm(12), w: mm(186), h: mm(186) })
   doc.save().rect(frame.x, frame.y, frame.w, frame.h).lineWidth(0.25 * MM).strokeColor(NOIR_TOKENS.glassInk).stroke().restore()
   noteOrnament(ctx, 'glassine', frame)
+}
+
+export const drawGlassine = (ctx: DrawContext, numeral: string, title: string, subtitle: string): void => {
+  const { doc, input } = ctx
+  drawGlassineSheet(ctx)
+  const mm = (value: number): number => (value / 210) * 100
   const at = (x: number, y: number, w: number, h: number): Rect => toRect(ctx, { x: mm(x), y: mm(y), w: mm(w), h: mm(h) })
   drawText(ctx, numeral, at(30, 28, 150, 60), {
     role: 'title',

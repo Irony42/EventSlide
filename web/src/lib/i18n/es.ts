@@ -2665,9 +2665,6 @@ export const es: UiText = {
       long: 'Larga',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} fotos`,
-    bookLookLegend: 'Portada y aperturas de capítulo',
-    bookLookHint:
-      'Cada estilo trae su portada y la apertura de sus capítulos; aquí puede sustituirlas por otras.',
     bookCoverKindLegend: 'Modelo de portada',
     bookCoverKinds: {
       auto: 'La del estilo',
@@ -2745,11 +2742,10 @@ export const es: UiText = {
     bookRetouch: 'Retoque automático',
     bookRetouchHint:
       'Aclara un poco las fotos oscuras en los PDF y da algo de nitidez a la versión para la imprenta. La vista previa junto al formulario no está retocada.',
-    bookFormNote:
-      'Solo se incluyen las fotos publicadas. El número de páginas se indica cuando el libro está listo.',
+    bookFormNote: 'Solo se incluyen las fotos publicadas.',
     bookCreate: 'Crear el libro',
     bookRebuild: 'Volver a hacer el libro',
-    bookRecreate: 'Volver a crear el libro',
+    bookRecreate: 'Rehacer el libro',
     bookWorking: 'El libro se está preparando…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Estilo ${style}, ${target === null ? 'todas las fotos' : `unas ${t.number(target)} fotos`}. Puede salir de esta página.`,
@@ -2757,8 +2753,8 @@ export const es: UiText = {
       `Libro listo: ${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })}${ofAlbum === null ? '' : ` (el álbum tiene ahora ${t.number(ofAlbum)})`}.${until === null ? '' : ` Disponible hasta el ${until}.`}`,
     bookDownload: 'Descargar el libro',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Versión de imprenta: interior',
-    bookDownloadPrintCover: 'Versión de imprenta: cubierta',
+    bookDownloadPrintInterior: 'Las páginas, para la imprenta',
+    bookDownloadPrintCover: 'La cubierta, para la imprenta',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Versión de imprenta no generada: el libro tiene ${t.number(pages)} páginas y las imprentas aceptan ${t.number(max)} como máximo. Elija una selección más corta y vuelva a hacer el libro.`,
     bookPrintSkippedTooLarge:
@@ -2776,6 +2772,44 @@ export const es: UiText = {
     bookDeleteHint: 'El archivo se borra del servidor. Podrá hacer otro, hasta tres al día.',
     bookStale:
       'El libro se retiró porque se eliminó un contenido o cambió un pie de foto. Vuelva a crearlo: sus elecciones se conservan.',
+    bookReadyTitle: (style: string) => `Libro listo, en estilo ${style}`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `hoy a las ${time}`
+          : kind === 'yesterday'
+            ? `ayer a las ${time}`
+            : `el ${day} a las ${time}`
+      return version > 0 ? `Versión ${t.number(version)}, creada ${when}.` : `Creado ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })}${ofAlbum === null ? '' : ` (el álbum tiene ahora ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Descárguelo antes del ${until}.`,
+    bookOutdated: 'Este PDF ya no está al día.',
+    bookOutdatedStyle: (style: string) => `Desde entonces ha pasado al estilo ${style}.`,
+    bookOutdatedSettings: 'Desde entonces ha cambiado los ajustes.',
+    bookOutdatedPages: 'Desde entonces ha modificado páginas.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} foto se ha publicado desde entonces.`,
+        other: `${t.number(count)} fotos se han publicado desde entonces.`,
+      }),
+    bookOutdatedHandPages: 'Contiene las páginas que usted había modificado a mano.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} mensaje del libro de visitas ha llegado desde entonces.`,
+        other: `${t.number(count)} mensajes del libro de visitas han llegado desde entonces.`,
+      }),
+    bookValidatedStyle: (style: string) => `En estilo ${style}.`,
+    bookFileScreen: 'El libro para mirar',
+    bookFilesOpen: 'Archivos e impresión',
+    bookVersionDownload: (version: number) => `Descargar la versión ${t.number(version)}`,
+    bookMore: 'Más acciones',
     bookFailed: 'No se pudo hacer el libro. Vuelva a intentarlo dentro de un momento.',
     bookFailedTooLarge: 'El álbum es demasiado voluminoso para un solo libro.',
     // Spec 08, step 2: the highlight video.
@@ -4928,6 +4962,8 @@ export const es: UiText = {
         'Para que todo quepa en 7 pt como mínimo en este diseño, se quita el programa.',
       degradedWord: 'Para que todo quepa en 7 pt como mínimo en este diseño, se acorta el mensaje.',
       degradedTooLong: 'Este diseño no tiene sitio: acorte el título, el lugar o la dirección.',
+      degradedHousehold: (name: string) =>
+        `El nombre del hogar «${name}» es demasiado largo para este diseño: acórtelo o elija otro diseño.`,
       shortHint: 'El mensaje completo está en la página de la invitación.',
       shortReset: 'Volver al texto automático',
       printA5Help: 'Para A5, imprima desde Chrome, Edge o Firefox: Safari no puede girar la hoja.',
@@ -6044,8 +6080,32 @@ export const es: UiText = {
   /* The photo book's own page (spec 26): the live preview beside the settings. */
   bookPage: {
     back: 'Volver al evento',
+    groupTexts: 'Textos',
+    groupPrint: 'Impresión',
+    groupNoTitle: 'Sin título',
+    groupCoverBy: (name: string) => `foto de ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'nombres',
+      shownCaptions: 'pies de foto',
+      shownGuestbook: 'libro de firmas',
+      shownMissions: 'misiones',
+      shownTimeline: 'curva de la velada',
+      shownHourFooter: 'hora al pie de las páginas',
+    },
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Una dedicatoria' : 'Sin dedicatoria'}, ${t.number(chapters)} ${chapters === 1 ? 'capítulo' : 'capítulos'}, ${t.number(captions)} ${captions === 1 ? 'pie de foto' : 'pies de foto'}`,
+    groupTextsHint:
+      'La dedicatoria, los nombres de los capítulos y los pies de foto se escriben página a página.',
+    groupPrintScreen: 'PDF para ver y enviar',
+    groupPrintBoth: (preset: string) => `PDF para enviar y versión de imprenta (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} páginas, ${t.number(photos)} ${photos === 1 ? 'foto' : 'fotos'}`,
+    stripStart: 'Inicio',
+    stripEnd: 'Final',
     coverLegend: 'Portada',
     previewLabel: 'Vista previa del libro',
+    openHint: 'Elija una foto o un texto para modificarlo.',
     previewNote: 'Vista previa: el diseño final se hace al crear el libro.',
     summary: (pages: number, photos: number, style: string) =>
       `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })} · estilo ${style}`,
@@ -6062,18 +6122,20 @@ export const es: UiText = {
     backCover: 'Contraportada',
     pageNumber: (n: number) => `Página ${n}`,
     pageNumbers: (a: number, b: number) => `Páginas ${a} y ${b}`,
+    pageList: 'Ir a una página',
+    pageOf: (k: number, n: number) => `Página ${k} de ${n}`,
     spreadPosition: (k: number, n: number) => `Doble página ${k} de ${n}`,
+    backCoverPrintOnly: 'Contraportada: solo en la versión para imprenta',
     stripLabel: 'Dobles páginas',
     stripItem: (label: string) => `Ir a: ${label}`,
-    big: 'Ver en grande',
+    big: 'Hojear',
     queued: 'Esperando su turno…',
     running: 'Maquetando el libro en el servidor…',
-    workingNote:
-      'El servidor no indica el avance. Puede salir de la página: el libro estará listo aquí.',
+    workingNote: 'Su libro se está preparando. Puede salir de la página: le esperará aquí.',
   },
 
   bookEditor: {
-    open: 'Revisar y editar',
+    open: 'Editar página por página',
     opening: 'Abriendo el borrador…',
     gone: 'El borrador ya no existe.',
     goneBack: 'Volver al libro',
@@ -6083,12 +6145,9 @@ export const es: UiText = {
     redo: 'Rehacer',
     undone: 'Cambio deshecho.',
     redone: 'Cambio rehecho.',
-    browse: 'Hojear a pantalla completa',
-    validate: 'Validar el libro',
+    browse: 'Hojear',
+    validate: 'Crear el libro',
     editAgain: 'Editar de nuevo',
-    tabsLabel: 'Pasos del libro',
-    tabProof: 'Revisar',
-    tabEdit: 'Editar',
     revert: 'Volver al libro automático',
     revertTitle: '¿Volver al libro automático?',
     revertHint:
@@ -6096,15 +6155,15 @@ export const es: UiText = {
     changedElsewhere: 'El libro se modificó en otro lugar. Hemos cargado la última versión.',
     badgeDraft: 'Borrador',
     badgeValidated: 'Validado · se imprimirá lo que ve',
-    proofTitle: 'Prueba',
+    proofTitle: 'Revisión del libro',
     proofIntro:
-      'Lea el libro tal como se imprimirá. Los puntos rojos impiden validar, los amarillos hay que revisarlos.',
+      'Revise el libro tal como se imprimirá. Los puntos rojos impiden crearlo, los amarillos conviene revisarlos.',
     proofCounts: 'Resultado de los controles',
     tileRed: 'por corregir',
     tileYellow: 'por revisar',
     tileGreen: 'controles correctos',
-    proofClear: 'Nada que corregir: puede validar el libro.',
-    groupRed: 'Por corregir antes de validar',
+    proofClear: 'Nada que corregir: puede crear el libro.',
+    groupRed: 'Por corregir antes de crear el libro',
     groupYellow: 'Por revisar',
     groupAcked: 'Dejados así',
     newPhotos: (count: number) =>
@@ -6133,6 +6192,11 @@ export const es: UiText = {
     captionLongTitle: 'Pie de foto demasiado largo',
     captionLongBody: (author: string) =>
       `El pie de foto de ${author} se imprimirá más pequeño que los demás.`,
+    emojiDroppedTitle: 'Emojis sin imprimir',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un texto perderá sus emojis: el libro no los imprime.'
+        : `${count} textos perderán sus emojis: el libro no los imprime.`,
     guestbookOutTitle: 'Mensajes del libro de visitas sin imprimir',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6154,9 +6218,18 @@ export const es: UiText = {
       chapterSubtitle: (chapter: number) => `El subtítulo del capítulo ${chapter}`,
       other: 'Un texto',
     },
-    editHint: 'Toque una foto del libro. Arrastre una foto sobre otro sitio para intercambiarlas.',
+    editHint: 'Elija una foto del libro. Arrastre una foto sobre otro sitio para intercambiarlas.',
+    checkChip: (count: number) => `${t.number(count)} por revisar`,
+    proofClose: 'Cerrar la revisión',
+    factCheckSee: 'Verlos',
+    arrivalNotice:
+      'Ahora está modificando este libro. Las fotos publicadas después no entran solas.',
+    arrivalDismiss: 'Entendido',
+    openCover: 'Modificar la portada',
+    openText: 'Modificar este texto',
+    openPhoto: (name: string) => `Modificar la foto de ${name}`,
     photoHeading: 'Foto',
-    fsEnter: 'Editar a pantalla completa',
+    fsEnter: 'Pantalla completa',
     fsExit: 'Salir de pantalla completa',
     fsModes: 'Modo',
     fsEdit: 'Editar',
@@ -6196,8 +6269,6 @@ export const es: UiText = {
     replace: 'Reemplazar…',
     move: 'Intercambiar con…',
     crop: 'Recortar',
-    enlarge: 'Hacerla más grande',
-    shrink: 'Hacerla más pequeña',
     cover: 'Poner en la portada',
     uncover: 'Quitar de la portada',
     remove: 'Quitar del libro',
@@ -6205,6 +6276,8 @@ export const es: UiText = {
     layouts: {
       full: 'Página completa',
       single: 'Foto sola con pie',
+      bleedPage: 'Página a sangre',
+      bleedSpread: 'Doble página',
       twoStack: 'Dos fotos, una sobre otra',
       twoSide: 'Dos fotos lado a lado',
       heroTwo: 'Una grande, dos pequeñas',
@@ -6237,10 +6310,14 @@ export const es: UiText = {
     trayPhotoChoose: (position: number, total: number) =>
       `Poner la foto ${position} de ${total} en su lugar`,
     trayPhotoAlt: 'Foto fuera del libro',
-    tabSettings: 'Ajustes',
     settingsHeading: 'Ajustes del libro',
+    coverTitles: 'Cambiar el título y el subtítulo',
     settingsHint:
       'Estilo, fotos, nombres, libro de visitas, versión para imprenta. Nada cambia hasta que confirmes.',
+    settingsUnapplied: 'Ajustes sin aplicar.',
+    settingsUnappliedSee: 'Verlos',
+    settingsUnappliedValidate:
+      'Los ajustes elegidos no están aplicados: el libro se hará sin ellos.',
     settingsApply: 'Aplicar los ajustes',
     settingsPending: 'Calculando qué cambia…',
     settingsConfirmTitle: '¿Aplicar estos ajustes?',
@@ -6256,7 +6333,6 @@ export const es: UiText = {
       `Los títulos de capítulo que escribiste se pierden (capítulos ${chapters}).`,
     settingsNoUndo: 'Tus gestos anteriores ya no se podrán deshacer.',
     settingsApplied: 'Ajustes aplicados.',
-    tabTexts: 'Textos y pies de foto',
     textsSaved: 'Cambio guardado.',
     txIntro:
       'Todas las palabras impresas en el libro, en un solo lugar. Lo escrito en gris es el texto automático: escribe encima para sustituirlo.',
@@ -6328,19 +6404,19 @@ export const es: UiText = {
     captionFitOk: 'Cabe en la página',
     captionFitSmaller: 'Cabe, en letra más pequeña',
     captionFitOver: 'Demasiado largo',
-    captionOverHint: 'Acórtalo: el libro no se puede validar con un pie de foto que no cabe.',
+    captionOverHint: 'Acórtalo: el libro no se puede crear con un pie de foto que no cabe.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Pie de foto guardado.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un pie de foto es demasiado largo: acórtalo para validar el libro.',
-        other: `${t.number(count)} pies de foto son demasiado largos: acórtalos para validar el libro.`,
+        one: 'Un pie de foto es demasiado largo: acórtalo para crear el libro.',
+        other: `${t.number(count)} pies de foto son demasiado largos: acórtalos para crear el libro.`,
       }),
     captionSee: 'Ver el pie de foto',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un punto rojo impide validar: corrígelo primero.',
-        other: `${t.number(count)} puntos rojos impiden validar: corrígelos primero.`,
+        one: 'Un punto rojo impide crear el libro: corrígelo primero.',
+        other: `${t.number(count)} puntos rojos impiden crear el libro: corrígelos primero.`,
       }),
     proofEditText: 'Editar este texto',
     captionNoBoxBodyOwn: 'Este diseño no tiene sitio para tu pie de foto.',
@@ -6364,11 +6440,11 @@ export const es: UiText = {
     cropPreview: 'Vista previa en la página',
     cropAuto: 'Encuadre automático',
     cropSave: 'Guardar',
-    validateTitle: '¿Validar el libro?',
+    validateTitle: '¿Crear el libro?',
     validateIntro:
       'El PDF se hace a partir de lo que ve, página por página. Podrá modificarlo después: se creará una nueva versión.',
     keepReading: 'Seguir revisando',
-    validateConfirm: 'Validar y crear el PDF',
+    validateConfirm: 'Crear el PDF',
     factPages: 'Páginas',
     factPagesValue: (pages: number) => `${t.number(pages)}, más la portada`,
     factPhotos: 'Fotos',
@@ -6390,8 +6466,8 @@ export const es: UiText = {
       left < 1
         ? 'Ha alcanzado el límite de libros de hoy.'
         : left === 1
-          ? 'Es el último libro que puede validar hoy.'
-          : `Le quedan ${t.number(left)} libros por validar hoy.`,
+          ? 'Es el último libro que puede crear hoy.'
+          : `Le quedan ${t.number(left)} libros por crear hoy.`,
     readBox: 'He leído los textos, los pies de foto y los nombres.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

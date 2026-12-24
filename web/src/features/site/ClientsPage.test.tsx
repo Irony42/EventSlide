@@ -5,7 +5,8 @@ import { fr } from '../../lib/i18n/fr'
 import { ApiError } from '../../lib/http'
 import { formatDateTime } from '../../lib/format'
 import type { Api } from '../../lib/api/client'
-import type { OperatorInvitationDto } from '../../lib/api/dto'
+import type { OperatorInvitationDto, SiteClientPageDto } from '../../lib/api/dto'
+import { deferred } from '../../testing/deferred'
 import {
   aSiteClient,
   aSiteClientDefaults,
@@ -198,6 +199,240 @@ describe('the console’s clients', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors.network)
     expect(screen.getByRole('link', { name: 'Atelier Alpha' })).toBeVisible()
+  })
+})
+
+describe('sorting the clients', () => {
+  const THIRD_CLIENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  // Three clients, and a value of its own in every column: a header wired to its neighbour's
+  // column gives another order than the one it names.
+  const alpha = aSiteClient({
+    signupNote: 'Mariage',
+    createdAt: '2026-06-03T10:00:00.000Z',
+    usage: {
+      eventCount: 1,
+      liveEventCount: 0,
+      memberCount: 2,
+      usedBytes: 9_000_000,
+      lastPhotoAt: '2026-07-04T22:15:00.000Z',
+    },
+  })
+  const beta = aSiteClient({
+    id: OTHER_CLIENT_ID,
+    name: 'Bureau Beta',
+    signupNote: 'Anniversaire',
+    createdAt: '2026-06-02T10:00:00.000Z',
+    suspendedAt: '2026-06-21T10:00:00.000Z',
+    purgeAfter: '2026-07-21T10:00:00.000Z',
+    usage: {
+      eventCount: 2,
+      liveEventCount: 0,
+      memberCount: 3,
+      usedBytes: 1_000_000,
+      lastPhotoAt: null,
+    },
+  })
+  const gamma = aSiteClient({
+    id: THIRD_CLIENT_ID,
+    name: 'Cabinet Gamma',
+    signupNote: 'Soirée',
+    createdAt: '2026-06-01T10:00:00.000Z',
+    suspendedAt: '2026-06-21T10:00:00.000Z',
+    usage: {
+      eventCount: 3,
+      liveEventCount: 0,
+      memberCount: 1,
+      usedBytes: 5_000_000,
+      lastPhotoAt: '2026-12-20T22:15:00.000Z',
+    },
+  })
+  const ALPHA = 'Atelier Alpha'
+  const BETA = 'Bureau Beta'
+  const GAMMA = 'Cabinet Gamma'
+
+  const header = (name: string) => screen.getByRole('columnheader', { name })
+  const press = (name: string) =>
+    userEvent.click(within(header(name)).getByRole('button', { name }))
+  const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent)
+
+  it('puts the client that sent a photo last on top, then the other way round, and the ones with none last', async () => {
+    openConsole('/admin/site', withClients(alpha, beta, gamma))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+
+    await press(fr.site.lastPhotoColumn)
+    expect(names()).toEqual(['Cabinet Gamma', 'Atelier Alpha', 'Bureau Beta'])
+    expect(header(fr.site.lastPhotoColumn)).toHaveAttribute('aria-sort', 'descending')
+
+    await press(fr.site.lastPhotoColumn)
+    expect(names()).toEqual(['Atelier Alpha', 'Cabinet Gamma', 'Bureau Beta'])
+    expect(header(fr.site.lastPhotoColumn)).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it.each<[string, readonly string[]]>([
+    [fr.site.clientColumn, [ALPHA, BETA, GAMMA]],
+    [fr.site.occasionColumn, [BETA, ALPHA, GAMMA]],
+    [fr.site.statusColumn, [BETA, GAMMA, ALPHA]],
+    [fr.site.eventsColumn, [GAMMA, BETA, ALPHA]],
+    [fr.site.membersColumn, [BETA, ALPHA, GAMMA]],
+    [fr.site.storageColumn, [ALPHA, GAMMA, BETA]],
+    [fr.site.lastPhotoColumn, [GAMMA, ALPHA, BETA]],
+    // Sorted that way as it opens, so the press turns it round.
+    [fr.site.createdColumn, [GAMMA, BETA, ALPHA]],
+  ])('orders the rows by the column that was pressed: %s', async (column, order) => {
+    openConsole('/admin/site', withClients(alpha, beta, gamma))
+    await screen.findByRole('link', { name: ALPHA })
+
+    await press(column)
+
+    expect(names()).toEqual(order)
+  })
+
+  it('says which column it is sorted by, on that one alone', async () => {
+    openConsole('/admin/site', withClients(alpha, beta, gamma))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+    const columns = [
+      fr.site.clientColumn,
+      fr.site.occasionColumn,
+      fr.site.statusColumn,
+      fr.site.eventsColumn,
+      fr.site.membersColumn,
+      fr.site.storageColumn,
+      fr.site.lastPhotoColumn,
+      fr.site.createdColumn,
+    ]
+    const sorted = () =>
+      screen
+        .getAllByRole('columnheader')
+        .filter((cell) => cell.hasAttribute('aria-sort'))
+        .map((cell) => cell.textContent)
+
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(columns)
+    // As it opens: the order the server lists them in.
+    expect(sorted()).toEqual([fr.site.createdColumn])
+
+    for (const column of columns) {
+      await press(column)
+      expect(sorted()).toEqual([column])
+    }
+  })
+
+  it('reads the listing to its end before another order, so the last photo is the last of every client', async () => {
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValueOnce({ items: [alpha], next: CLIENT_ID })
+      .mockResolvedValueOnce({ items: [beta], next: OTHER_CLIENT_ID })
+      .mockResolvedValueOnce({ items: [gamma], next: null })
+    openConsole('/admin/site', consoleApi({ siteClients }))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+    expect(siteClients).toHaveBeenCalledTimes(1)
+
+    await press(fr.site.lastPhotoColumn)
+
+    await waitFor(() => expect(names()).toEqual(['Cabinet Gamma', 'Atelier Alpha', 'Bureau Beta']))
+    expect(siteClients).toHaveBeenCalledTimes(3)
+    expect(siteClients).toHaveBeenLastCalledWith({ after: OTHER_CLIENT_ID }, undefined)
+    expect(screen.queryByRole('button', { name: fr.site.more })).toBeNull()
+  })
+
+  it('keeps the order of the server, and says so, until the last page is there', async () => {
+    const last = deferred<SiteClientPageDto>()
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValueOnce({ items: [alpha, beta], next: OTHER_CLIENT_ID })
+      .mockReturnValueOnce(last.promise)
+    openConsole('/admin/site', consoleApi({ siteClients }))
+    await screen.findByRole('link', { name: ALPHA })
+
+    // Pressed twice by somebody who saw nothing move: still the order they asked for, not its reverse.
+    await press(fr.site.lastPhotoColumn)
+    await press(fr.site.lastPhotoColumn)
+
+    expect(names()).toEqual([ALPHA, BETA])
+    expect(header(fr.site.createdColumn)).toHaveAttribute('aria-sort', 'descending')
+    expect(header(fr.site.lastPhotoColumn)).not.toHaveAttribute('aria-sort')
+
+    last.resolve({ items: [gamma], next: null })
+
+    await waitFor(() => expect(names()).toEqual([GAMMA, ALPHA, BETA]))
+    expect(header(fr.site.lastPhotoColumn)).toHaveAttribute('aria-sort', 'descending')
+    expect(siteClients).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads one page at a time, and none after a first page that is being read again', async () => {
+    // A client is opened while the rest is on its way: the listing starts again from its first page,
+    // and the page asked for before that belongs to a listing nobody is looking at any more.
+    const stale = deferred<SiteClientPageDto>()
+    const again = deferred<SiteClientPageDto>()
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValueOnce({ items: [alpha], next: CLIENT_ID })
+      .mockReturnValueOnce(stale.promise)
+      .mockReturnValueOnce(again.promise)
+      .mockResolvedValueOnce({ items: [beta, gamma], next: null })
+    const api = consoleApi({
+      siteClients,
+      siteClientDefaults: vi.fn(async () => aSiteClientDefaults()),
+      siteProvisionClient: vi.fn(async () => ({
+        clientId: CLIENT_ID,
+        invitation: aSiteInvitation({ delivery: 'mail' }),
+      })),
+    })
+    openConsole('/admin/site', api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.site.newClient }))
+    await userEvent.type(await screen.findByLabelText(fr.site.clientName), 'Atelier Omega')
+    await userEvent.type(screen.getByLabelText(fr.site.ownerEmail), 'omega@example.com')
+    await press(fr.site.lastPhotoColumn)
+    expect(siteClients).toHaveBeenCalledTimes(2)
+
+    await userEvent.click(screen.getByRole('button', { name: fr.site.createClient }))
+    await screen.findByText(fr.site.clientCreated)
+    expect(siteClients).toHaveBeenCalledTimes(3)
+
+    // The page of the old listing ends first: the new first page is still being read.
+    stale.resolve({ items: [gamma], next: OTHER_CLIENT_ID })
+    await waitFor(() => expect(screen.getByRole('button', { name: fr.site.more })).toBeEnabled())
+    expect(siteClients).toHaveBeenCalledTimes(3)
+
+    again.resolve({ items: [alpha], next: CLIENT_ID })
+
+    await waitFor(() => expect(names()).toEqual([GAMMA, ALPHA, BETA]))
+    expect(siteClients).toHaveBeenCalledTimes(4)
+    expect(siteClients).toHaveBeenLastCalledWith({ after: CLIENT_ID }, undefined)
+  })
+
+  it('reads no further page for the order the server already gives', async () => {
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValue({ items: [alpha], next: CLIENT_ID })
+    openConsole('/admin/site', consoleApi({ siteClients }))
+
+    expect(await screen.findByRole('button', { name: fr.site.more })).toBeEnabled()
+    expect(siteClients).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops at a page it could not read, says so, and goes on to the end when asked', async () => {
+    const siteClients = vi
+      .fn<Api['siteClients']>()
+      .mockResolvedValueOnce({ items: [alpha], next: CLIENT_ID })
+      .mockRejectedValueOnce(new ApiError(0, 'network'))
+      .mockResolvedValueOnce({ items: [beta], next: OTHER_CLIENT_ID })
+      .mockResolvedValueOnce({ items: [gamma], next: null })
+    openConsole('/admin/site', consoleApi({ siteClients }))
+    await screen.findByRole('link', { name: 'Atelier Alpha' })
+
+    await press(fr.site.lastPhotoColumn)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors.network)
+    await waitFor(() => expect(screen.getByRole('button', { name: fr.site.more })).toBeEnabled())
+    expect(siteClients).toHaveBeenCalledTimes(2)
+    // The latest photo of the clients read so far is not the latest photo: nothing claims it is.
+    expect(header(fr.site.lastPhotoColumn)).not.toHaveAttribute('aria-sort')
+    expect(header(fr.site.createdColumn)).toHaveAttribute('aria-sort', 'descending')
+
+    await userEvent.click(screen.getByRole('button', { name: fr.site.more }))
+
+    await waitFor(() => expect(names()).toEqual(['Cabinet Gamma', 'Atelier Alpha', 'Bureau Beta']))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

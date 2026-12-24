@@ -82,13 +82,24 @@ beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource)
 })
 
+/** The list of the points takes the column when the host asks for it (the « … » menu, or « N à vérifier »). */
+const showProof = async () => {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: fr.admin.bookMore }))
+  await user.click(screen.getByRole('button', { name: e.proofTitle }))
+}
+
 describe('BookEditor, a text that does not fit', () => {
   it('leads from the red point to the field of that text, in the Textes tab, with the cursor in it', async () => {
     const { user } = open(tooLongTitle())
     await screen.findByRole('group', { name: fr.bookPage.previewLabel })
+    await showProof()
     await user.click(await screen.findByRole('button', { name: e.proofEditText }))
     const field = await screen.findByRole('textbox', { name: e.txTitle })
-    expect(screen.getByRole('tab', { name: e.tabTexts })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: fr.bookPage.groupTexts })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
     await waitFor(() => expect(field).toHaveFocus())
     // The book has turned to the cover, framed in red beside the field.
     await waitFor(() =>
@@ -123,6 +134,7 @@ describe('BookEditor, a text that does not fit', () => {
         },
       ],
     })
+    await showProof()
     await user.click(await screen.findByRole('button', { name: e.proofEditText }))
     const field = await screen.findByRole('textbox', { name: e.txChapterTitle(1) })
     await waitFor(() => expect(field).toHaveFocus())
@@ -214,6 +226,7 @@ describe('BookEditor, the toasts and the panel', () => {
       },
     })
     const { user } = open(draft)
+    await showProof()
     const leave = await screen.findAllByRole('button', { name: e.leaveAsIs })
     await user.click(leave[0]!)
     expect(await screen.findByText(e.acked)).toBeVisible()
@@ -223,10 +236,12 @@ describe('BookEditor, the toasts and the panel', () => {
 
   it('starts each tab at the top of the panel, not where the last tab was left (the heading is not cut)', async () => {
     const { user } = open(tooLongTitle())
-    const panel = await screen.findByRole('tabpanel')
+    await screen.findByRole('group', { name: fr.bookPage.previewLabel })
+    const panel = document.getElementById('book-panel')!
     panel.scrollTop = 240
-    await user.click(screen.getByRole('tab', { name: e.tabSettings }))
-    expect(screen.getByRole('tabpanel').scrollTop).toBe(0)
+    await user.click(screen.getByRole('button', { name: fr.admin.bookMore }))
+    await user.click(screen.getByRole('button', { name: e.proofTitle }))
+    expect(panel.scrollTop).toBe(0)
   })
 })
 
@@ -292,6 +307,7 @@ describe('BookEditor, a failure is not wiped by the success that follows', () =>
         }
       }),
     })
+    await showProof()
     const leave = await screen.findAllByRole('button', { name: e.leaveAsIs })
     await user.click(leave[0]!)
     expect(await screen.findByRole('alert')).toBeVisible()
