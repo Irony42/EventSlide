@@ -57,6 +57,20 @@ test('a host stars a photo, downloads the favourites as a ZIP, and loses the sta
   await expect
     .poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0)
+  // On the smallest phone the long label of the pre-selection stays inside its card's padding.
+  const laptop = host.viewportSize()
+  await host.setViewportSize({ width: 320, height: 640 })
+  await host.reload()
+  const preselect = host.getByRole('button', { name: fr.admin.bestOfPreselect })
+  await expect(preselect).toBeVisible()
+  const overflow = await preselect.evaluate((button: HTMLElement) => {
+    const row = button.parentElement
+    if (row === null) throw new Error('no row')
+    return button.getBoundingClientRect().right - row.getBoundingClientRect().right
+  })
+  expect(overflow).toBeLessThanOrEqual(1)
+  if (laptop !== null) await host.setViewportSize(laptop)
+  await host.reload()
   await host.getByRole('button', { name: fr.admin.bestOfRemove(fr.admin.bestOfPhoto(1)) }).click()
   await expect(host.getByText(fr.admin.bestOfNone)).toBeVisible()
   await expect(thumbnail).toHaveCount(0)

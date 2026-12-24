@@ -14,6 +14,14 @@
   align-items: center;
 }
 
+/* A long label (French, on a small phone) takes two lines rather than run past the card's padding. */
+.actions > button {
+  max-width: 100%;
+  padding-block: var(--space-2);
+  line-height: var(--leading-snug);
+  white-space: normal;
+}
+
 /* A link to a streamed file, with a target a thumb can hit; full width on a phone. */
 .download {
   display: inline-flex;
