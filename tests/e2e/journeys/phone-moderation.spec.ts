@@ -1,7 +1,12 @@
 import { expect, signInAsHost, test, wallUrl } from '../fixtures/app'
 import { joinAndUpload } from '../fixtures/guest'
 import { aPhoto } from '../fixtures/media'
+import { sessionOn, succeeded, type Session } from '../fixtures/session'
+import type { TestApp } from '../fixtures/startTestApp'
+import { OWNER_SETTLED_PASSWORD } from '../fixtures/startTestApp'
+import { de } from '../../../web/src/lib/i18n/de'
 import { fr } from '../../../web/src/lib/i18n/fr'
+import { nl } from '../../../web/src/lib/i18n/nl'
 
 /**
  * The host is not at the laptop.
@@ -43,6 +48,16 @@ const phoneConsole = (slug: string) => `/admin/events/${slug}/moderation`
 
 /** 44 px is the floor, not the aspiration — docs/DESIGN-SYSTEM.md section 8. */
 const TOUCH_MIN = 44
+
+const hostOf = async (app: TestApp): Promise<Session> => {
+  const host = await sessionOn(app.baseUrl)
+  const login = await host.post('/api/auth/login', {
+    email: app.owner.email,
+    password: OWNER_SETTLED_PASSWORD,
+  })
+  if (!succeeded(login)) throw new Error(`host login failed with ${login.status}`)
+  return host
+}
 
 test('a photo swiped to the right on a phone reaches the wall', async ({ app, page, surfaces }) => {
   const { guest, projector } = surfaces
@@ -280,4 +295,38 @@ test('a tall photo does not stretch the card past the phone holding it', async (
   // visible pixel row of a caption is not a caption a host can read.
   await expect(card.getByText('Le discours')).toBeInViewport({ ratio: 1 })
   await expect(card.getByText(/Léa/)).toBeInViewport({ ratio: 1 })
+})
+
+test('the remote’s link is never drawn over the tabs on a small phone', async ({ app, page }) => {
+  // Spec 55, 3.3: these three languages have one long word for it, wider than what the tabs leave.
+  const event = await app.seedEvent({ slug: 'petit' })
+  const host = await hostOf(app)
+  const patched = await host.patch(`/api/events/${event.slug}/settings`, { allowGuestbook: true })
+  expect(succeeded(patched)).toBe(true)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await signInAsHost(page, app)
+
+  for (const [locale, table] of Object.entries({ fr, de, nl })) {
+    await page.evaluate((chosen) => localStorage.setItem('eventslide.locale', chosen), locale)
+    await page.goto(app.url(phoneConsole(event.slug)))
+    const link = page.getByRole('link', { name: table.wallRemote.title })
+    await expect(link).toBeVisible()
+    await expect(page.getByRole('tablist')).toBeVisible()
+    const meeting = await link.evaluate((element) => {
+      // The words themselves: the box of a link can stop where its overflowing text does not.
+      const words = document.createRange()
+      words.selectNodeContents(element)
+      const text = words.getBoundingClientRect()
+      return [...document.querySelectorAll('[role="tab"]')].filter((tab) => {
+        const box = tab.getBoundingClientRect()
+        return (
+          text.left < box.right &&
+          text.right > box.left &&
+          text.top < box.bottom &&
+          text.bottom > box.top
+        )
+      }).length
+    })
+    expect(meeting, locale).toBe(0)
+  }
 })

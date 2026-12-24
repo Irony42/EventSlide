@@ -273,3 +273,26 @@ test('on a phone the timed challenge is launched without going down the page', a
   )
   expect(launchBox.y + launchBox.height).toBeLessThanOrEqual(tabBar.y)
 })
+
+test('on a laptop both buttons are in sight, and taking an idea moves neither', async ({
+  app,
+  surfaces,
+}) => {
+  // Spec 55, 3.1: 1366x768 is held to it as much as the phone.
+  const { slug } = await arrange(app, 'console-laptop')
+  const { host } = surfaces
+  await host.setViewportSize({ width: 1366, height: 768 })
+  await host.goto(app.url(`/admin/events/${slug}/announcements`))
+  const launch = host.getByRole('button', { name: copy.launchNow })
+  const schedule = host.getByRole('button', { name: copy.schedule })
+  await expect(launch).toBeInViewport({ ratio: 1 })
+  await expect(schedule).toBeInViewport({ ratio: 1 })
+  const before = await box(launch, 'the launch button')
+
+  await host.getByRole('button', { name: copy.ideas[0]!.label, exact: true }).click()
+
+  await expect(launch).toBeEnabled()
+  await expect(launch).toBeInViewport({ ratio: 1 })
+  await expect(schedule).toBeInViewport({ ratio: 1 })
+  expect(await box(launch, 'the launch button')).toEqual(before)
+})

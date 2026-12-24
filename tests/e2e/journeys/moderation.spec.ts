@@ -305,5 +305,7 @@ test('on a laptop the first decisions are in sight, and ticking a photo moves no
   await expect(host.getByRole('button', { name: fr.moderation.bulkPublish(1) })).toBeInViewport({
     ratio: 1,
   })
+  // The shortcuts give their line to the actions: never both drawn on it.
+  await expect(host.getByText(fr.moderation.shortcutsLine)).toBeHidden()
   expect(await card.boundingBox()).toEqual(before)
 })
