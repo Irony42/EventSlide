@@ -333,15 +333,12 @@ export const presentBookPages = (
       autoFocal: usedFocal(null, facts.autoFocals.get(id), false),
     }
   }
-  const dayViewOf = (laid: DayPage | null): BookPreviewDay | null =>
-    laid === null
-      ? null
-      : {
-          texts: laid.texts,
-          rules: laid.rules,
-          tiles: laid.tiles.map((tile) => ({ box: tile.box, photo: dayPhotoOf(tile.photoId) })),
-          photo: laid.photo === null ? null : dayPhotoOf(laid.photo),
-        }
+  const dayViewOf = (laid: DayPage): BookPreviewDay => ({
+    texts: laid.texts,
+    rules: laid.rules,
+    tiles: laid.tiles.map((tile) => ({ box: tile.box, photo: dayPhotoOf(tile.photoId) })),
+    photo: laid.photo === null ? null : dayPhotoOf(laid.photo),
+  })
   // Spec 53, P18: each large opening with the whole page it faces, whose name may then be written at the opening's foot.
   const credited = creditedPairs(plan.pages, style)
   const facedPages = new Set(credited.values())
@@ -351,7 +348,8 @@ export const presentBookPages = (
     const dayView =
       day === null || (page.template !== 'contents' && page.template !== 'stats')
         ? null
-        : dayViewOf(day[page.template])
+        : // `bookDayOf` lays a figures page out whenever the plan has one.
+          dayViewOf(day[page.template]!)
     const isMessages = page.template === 'messages'
     const first = isMessages && !messagesSeen
     if (isMessages) messagesSeen = true

@@ -996,6 +996,27 @@ describe('toBookPreviewDto: the pictures and boxes of the book (spec 53)', () =>
         hourFoot: null,
       },
       { id: 'p2', guestbookPlain: { rows: [] }, lead: null, photos: [], folio: null, day: null },
+      {
+        id: 'p3',
+        lead: null,
+        photos: [],
+        folio: null,
+        hero: 'hero',
+        opening: 'opening',
+        day: {
+          texts: [{ text: 'Dîner' }],
+          rules: [{ x: 1 }],
+          tiles: [{ box: 'box', photo: photo('tile-of-the-day') }],
+          photo: photo('whole'),
+        },
+      },
+      {
+        id: 'p4',
+        lead: null,
+        photos: [],
+        folio: null,
+        day: { texts: [], rules: [], tiles: [], photo: null },
+      },
     ],
   } as unknown as Parameters<typeof toBookPreviewDto>[1]
 
@@ -1025,6 +1046,27 @@ describe('toBookPreviewDto: the pictures and boxes of the book (spec 53)', () =>
 
     expect(dto.pages[0]?.lead).toEqual({ ...wireLead, photo: wireBox, byline: wireBox })
     expect(dto.pages[1]?.lead).toBeNull()
+  })
+
+  it('turns the photographs of the day’s page into the addresses of their files', () => {
+    const day = dto.pages[2]?.day
+
+    expect(day?.tiles[0]?.photo.url).toBe(thumb('tile-of-the-day'))
+    expect(day?.photo?.url).toBe(mediaUrl('party', 'whole' as never, 'display'))
+    expect(day?.texts).toEqual([{ text: 'Dîner' }])
+    expect(dto.pages[3]?.day?.photo).toBeNull()
+    expect(dto.pages[2]).toMatchObject({ hero: 'hero', opening: 'opening' })
+  })
+
+  it('sends no back cover and no last photograph where the book has none', () => {
+    const bare = toBookPreviewDto('party', {
+      ...(preview as object),
+      closing: null,
+      endpapers: null,
+      cover: { photo: photo('front'), front: null, roll: [], back: null },
+    } as unknown as Parameters<typeof toBookPreviewDto>[1])
+
+    expect([bare.closing, bare.cover.back, bare.endpapers]).toEqual([null, null, null])
   })
 
   it('sends the plain guest book and the message photograph only on the pages that have one', () => {

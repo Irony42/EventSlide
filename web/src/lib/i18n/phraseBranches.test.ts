@@ -129,6 +129,36 @@ const FORKS: readonly Fork[] = [
     (t) => [t.wallRemote.status.screens(0), t.wallRemote.status.screens(2)],
   ],
   ['wallRemote.left', (t) => [t.wallRemote.left(120), t.wallRemote.left(135)]],
+  [
+    'bookPage.groupTextsSummary, chapters and captions',
+    (t) => [t.bookPage.groupTextsSummary(1, 1, false), t.bookPage.groupTextsSummary(2, 2, false)],
+  ],
+  [
+    'bookPage.groupTextsSummary, dedication',
+    (t) => [t.bookPage.groupTextsSummary(2, 2, true), t.bookPage.groupTextsSummary(2, 2, false)],
+  ],
+  [
+    'admin.bookReadyContents, album',
+    (t) => [t.admin.bookReadyContents(2, 2, 90), t.admin.bookReadyContents(2, 2, null)],
+  ],
+  [
+    'admin.bookReadyMade, today',
+    (t) => [
+      t.admin.bookReadyMade(1, 'today', '[d]', '[h]'),
+      t.admin.bookReadyMade(1, 'on', '[d]', '[h]'),
+    ],
+  ],
+  [
+    'admin.bookReadyMade, yesterday',
+    (t) => [
+      t.admin.bookReadyMade(1, 'yesterday', '[d]', '[h]'),
+      t.admin.bookReadyMade(1, 'on', '[d]', '[h]'),
+    ],
+  ],
+  [
+    'bookEditor.emojiDroppedBody',
+    (t) => [t.bookEditor.emojiDroppedBody(1), t.bookEditor.emojiDroppedBody(2)],
+  ],
 ]
 
 describe.each(SUPPORTED_LOCALES)('phrases that fork in %s', (locale) => {
