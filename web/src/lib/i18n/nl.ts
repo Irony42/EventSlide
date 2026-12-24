@@ -563,7 +563,7 @@ export const nl: UiText = {
     byAnonymous: 'Anonieme gast',
     shortcuts: 'Sneltoetsen',
     shortcutsLine:
-      'J/K bladeren · P publiceren · R weigeren · H verwijderen · Z ongedaan (geen weigering) · Spatie selecteren · Esc wissen · F favoriet',
+      'J/K bladeren · P goedkeuren · R afwijzen · H van het scherm halen · Z ongedaan maken (geen afwijzing) · Spatie selecteren · Esc wissen · F favoriet',
     queueLabel: 'Te modereren foto’s',
     filterLabel: 'Filteren op status',
     emptyFiltered: 'Geen foto’s in deze categorie.',

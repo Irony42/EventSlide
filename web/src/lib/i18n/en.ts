@@ -1051,7 +1051,7 @@ export const en: UiText = {
     byAnonymous: 'Anonymous guest',
     shortcuts: 'Shortcuts',
     shortcutsLine:
-      'J/K browse · P publish · R refuse · H take off · Z undo (not a refusal) · Space select · Esc clear · F favourite',
+      'J/K browse · P publish · R reject · H take off the screen · Z undo (not a reject) · Space select · Esc clear · F favourite',
     queueLabel: 'Photos to moderate',
     filterLabel: 'Filter by state',
     emptyFiltered: 'No photos in this category.',

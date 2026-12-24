@@ -1099,7 +1099,7 @@ export const it: UiText = {
     byAnonymous: 'Invitato anonimo',
     shortcuts: 'Scorciatoie',
     shortcutsLine:
-      'J/K scorrere · P pubblica · R rifiuta · H togli · Z annulla (non un rifiuto) · Spazio seleziona · Esc deseleziona · F preferita',
+      'J/K scorrere · P pubblica · R rifiuta · H rimuovi dallo schermo · Z annulla (non un rifiuto) · Spazio seleziona · Esc deseleziona · F preferita',
     queueLabel: 'Foto da moderare',
     filterLabel: 'Filtra per stato',
     emptyFiltered: 'Nessuna foto in questa categoria.',

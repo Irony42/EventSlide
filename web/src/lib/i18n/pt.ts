@@ -558,7 +558,7 @@ export const pt: UiText = {
     byAnonymous: 'Convidado anônimo',
     shortcuts: 'Atalhos',
     shortcutsLine:
-      'J/K navegar · P publicar · R recusar · H retirar · Z desfazer (exceto recusa) · Espaço selecionar · Esc limpar · F favorita',
+      'J/K navegar · P publicar · R recusar · H retirar do telão · Z desfazer (exceto recusa) · Espaço selecionar · Esc limpar · F favorita',
     queueLabel: 'Fotos para moderar',
     filterLabel: 'Filtrar por estado',
     emptyFiltered: 'Nenhuma foto nesta categoria.',

@@ -1135,7 +1135,7 @@ export const de: UiText = {
     byAnonymous: 'Anonymer Gast',
     shortcuts: 'Tastenkürzel',
     shortcutsLine:
-      'J/K blättern · P freigeben · R ablehnen · H entfernen · Z rückgängig (außer Ablehnen) · Leertaste wählen · Esc aufheben · F Favorit',
+      'J/K blättern · P freigeben · R ablehnen · H vom Bildschirm nehmen · Z rückgängig (außer Ablehnen) · Leertaste wählen · Esc aufheben · F Favorit',
     queueLabel: 'Fotos zur Moderation',
     filterLabel: 'Nach Status filtern',
     emptyFiltered: 'Keine Fotos in dieser Kategorie.',

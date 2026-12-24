@@ -1083,7 +1083,7 @@ export const es: UiText = {
     byAnonymous: 'Invitado anónimo',
     shortcuts: 'Atajos',
     shortcutsLine:
-      'J/K navegar · P publicar · R rechazar · H retirar · Z deshacer (salvo rechazo) · Espacio seleccionar · Esc deseleccionar · F favorita',
+      'J/K navegar · P publicar · R rechazar · H retirar de la pantalla · Z deshacer (salvo rechazo) · Espacio seleccionar · Esc deseleccionar · F favorita',
     queueLabel: 'Fotos por moderar',
     filterLabel: 'Filtrar por estado',
     emptyFiltered: 'Ninguna foto en esta categoría.',

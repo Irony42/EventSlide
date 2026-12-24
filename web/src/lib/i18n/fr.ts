@@ -850,7 +850,7 @@ export const fr = {
     byAnonymous: 'Invité anonyme',
     shortcuts: 'Raccourcis',
     shortcutsLine:
-      'J/K naviguer · P publier · R refuser · H retirer · Z annuler (sauf un refus) · Espace sélectionner · Échap désélectionner · F favori',
+      'J/K naviguer · P publier · R refuser · H retirer de l’écran · Z annuler (sauf un refus) · Espace sélectionner · Échap désélectionner · F favori',
     /* ---- Added by features/moderation. Keep additions inside this block. ---- */
     queueLabel: 'Photos à modérer',
     filterLabel: 'Filtrer par état',
