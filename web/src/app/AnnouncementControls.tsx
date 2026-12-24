@@ -1,4 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type FormEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
 import { Badge, type BadgeTone } from '../design-system/components/Badge'
 import { Button } from '../design-system/components/Button'
 import { cx } from '../design-system/classNames'
@@ -247,13 +256,19 @@ export function AnnouncementControls({
   // buttons stuck at its foot: what the keyboard reaches there is brought to the middle. Never under
   // a pointer, which would lose its click to a page that moved between the press and the release. At
   // once: a smooth scroll, the page's own, is cut short by the one the browser makes after the focus.
-  const revealFocused = ({ target }: FocusEvent<HTMLFormElement>) => {
+  const reveal = (target: Element) => {
     const actions = actionsRef.current
     if (pointing.current || actions === null || actions.contains(target)) return
     // A radio is drawn by its label.
     const drawn = target.closest('label') ?? target
     if (drawn.getBoundingClientRect().bottom > actions.getBoundingClientRect().top)
       drawn.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }
+  const revealFocused = ({ target }: FocusEvent<HTMLFormElement>) => reveal(target)
+  // WebKit on Linux left the time field behind the buttons: nothing had answered its focus. The end of
+  // the Tab press is heard whatever part of the field took it.
+  const revealTabbed = ({ key, target }: KeyboardEvent<HTMLFormElement>) => {
+    if (key === 'Tab' && target instanceof Element) reveal(target)
   }
   const pointerDone = () => {
     pointing.current = false
@@ -349,6 +364,7 @@ export function AnnouncementControls({
         onPointerCancel={pointerDone}
         onClickCapture={pointerDone}
         onKeyDownCapture={pointerDone}
+        onKeyUp={revealTabbed}
       >
         {editing === null ? null : <p className={styles['editing']}>{copy.editing}</p>}
         {textOnly ? <p className={styles['hint']}>{copy.textOnly}</p> : null}

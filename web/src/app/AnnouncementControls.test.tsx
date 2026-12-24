@@ -88,6 +88,19 @@ describe('AnnouncementControls: the focused field and the buttons at the foot', 
     expect(scroll.mock.contexts).toContain(timeBox())
   })
 
+  it('does it at the end of the Tab press too, when the field said nothing of its focus', async () => {
+    const scroll = layOut(660)
+    render(apiWith())
+    await textBox()
+
+    fireEvent.keyUp(timeBox(), { key: 'a' })
+    expect(scroll).not.toHaveBeenCalled()
+    fireEvent.keyUp(timeBox(), { key: 'Tab' })
+
+    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
+    expect(scroll.mock.contexts).toContain(timeBox())
+  })
+
   it('leaves the page where it is for a field above the buttons', async () => {
     const scroll = layOut(500)
     render(apiWith())
