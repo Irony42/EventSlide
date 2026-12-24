@@ -226,12 +226,13 @@
  * back, which is when it is short again.
  */
 /**
- * Out of the way while a guestbook message is written or recorded (spec 55, 3.9), so one send button is
- * on screen. Hidden and not unmounted, so the chosen photos, their caption and the sends in flight stay,
- * and hidden without giving up its room, so the card above does not move under the thumb.
+ * While a guestbook message is written or recorded (spec 55, 3.9) the pane is one named line, in the flow
+ * after the card: pinned, it would cover the message's own send button.
  */
 .composer[data-writing] {
-  visibility: hidden;
+  position: static;
+  padding: var(--space-2);
+  --sheet-lift: var(--elevation-flat);
 }
 
 .composer[data-gated] {

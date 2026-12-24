@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Button } from '../../design-system/components/Button'
@@ -37,6 +37,7 @@ import { OfflineNotice } from './components/OfflineNotice'
 import { PhotoPicker } from './components/PhotoPicker'
 import { PrivacyNoticeCard, PrivacyNoticeDialog } from './components/PrivacyNotice'
 import { UploadQueue } from './components/UploadQueue'
+import { WritingBar } from './components/WritingBar'
 import { sendPlan } from './sendLabel'
 import type { useEraseEverything } from './hooks/useEraseEverything'
 import type { PrivacyNoticeState, PublicEventDto } from '../../lib/api/dto'
@@ -207,6 +208,16 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   const bookSlot = useRef<HTMLDivElement | null>(null)
   // A message being written or recorded in the guestbook (spec 55, 3.9).
   const [writing, setWriting] = useState(false)
+  const [takeInHand, setTakeInHand] = useState(false)
+  const [closeRequest, setCloseRequest] = useState(0)
+  // Set by the line that ends the writing, so that focus follows the guest to the pane.
+  const returning = useRef(false)
+  useEffect(() => {
+    if (writing || !returning.current) return
+    returning.current = false
+    if (isFolded) openButton.current?.focus({ preventScroll: true })
+    else (sendButton.current?.disabled === false ? sendButton : libraryInput).current?.focus()
+  }, [writing, isFolded, openButton, sendButton, libraryInput])
   const bookShown =
     !messages.unavailable &&
     messages.accepting &&
@@ -224,6 +235,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   const noticeStands = gated && notice.state !== null
   const sending = queue.sending || outbox.draining || clip.stage === 'uploading'
   const trimmedCaption = caption.trim()
+  // Only a pane that has something to send gives way: the closed evening's thank-you stays.
+  const paneAway = writing && !gated && mine.acceptingUploads && !mine.unavailable
   // One send for the pane's button and the folded bar's: the challenge goes with both.
   const sendBatch = () => {
     // The id goes only when the box is checked and the challenge still runs by the
@@ -252,6 +265,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     },
     t,
   )
+  const failedCount = queue.items.filter((item) => item.state === 'failed').length
   const sendAll = () => {
     if (plan.sendsPhotos) sendBatch()
     if (plan.sendsClip) sendClip(trimmedCaption.length === 0 ? null : trimmedCaption)
@@ -366,6 +380,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             fresh={roll.fresh}
             reveal={mine.reveal}
             offsetMs={mine.offsetMs}
+            compact={noticeStands}
           />
         )}
         {/* What the room is looking at, on a page of its own: a list that grows all evening
@@ -380,7 +395,6 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 starts. It opens a page of its own in this tab, and leaving unmounts this screen, which
                 cancels the sends in flight: so pressing it does nothing until they are over (the same
                 rule as the button below), and `aria-disabled` says so to the technologies that read
-            compact={noticeStands}
                 it. The reason is said in the status line under it, not by swapping the link for text. */}
             <Link
               className={cx(styles['feedLink'], sending && styles['feedLinkWaiting'])}
@@ -468,6 +482,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           <GuestbookCard
             eventName={event.name}
             onWritingChange={setWriting}
+            onTakeChange={setTakeInHand}
+            closeRequest={closeRequest}
             writer={writer}
             maxLength={event.guestbookMaxLength}
             publication={publication ?? 'afterReview'}
@@ -491,9 +507,43 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         data-gated={gated ? '' : undefined}
         data-oversized={oversized ? '' : undefined}
         data-folded={isFolded ? '' : undefined}
-        data-writing={writing ? '' : undefined}
+        data-writing={paneAway ? '' : undefined}
       >
-        {isFolded ? (
+        {paneAway ? (
+          <WritingBar
+            photos={plan.sendsPhotos ? queue.sendableCount : 0}
+            video={plan.sendsClip}
+            status={
+              queue.sending && queue.items.length > 0
+                ? t.upload.queueSummary(queue.batch.arrived, queue.items.length)
+                : clip.stage === 'uploading'
+                  ? t.upload.leaveWait
+                  : queue.batch.settledOk
+                    ? t.upload.queueDone(queue.batch.arrived, queue.batch.alreadyThere)
+                    : ''
+            }
+            failures={[
+              ...(failedCount > 0 ? [t.upload.queueFailed(failedCount)] : []),
+              ...(clip.stage === 'failed' && clip.message !== null ? [clip.message] : []),
+            ]}
+            notice={
+              <OfflineNotice
+                quiet
+                waiting={outbox.waiting}
+                voiceWaiting={voice.waiting}
+                draining={outbox.draining}
+                onSendNow={outbox.drain}
+                canCloseSafely={canCloseSafely}
+              />
+            }
+            holding={takeInHand}
+            controls={paneContent}
+            onReturn={() => {
+              returning.current = true
+              setCloseRequest((count) => count + 1)
+            }}
+          />
+        ) : isFolded ? (
           <FoldedBar
             ref={openButton}
             items={queue.items}
@@ -521,7 +571,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             onSend={sendBatch}
           />
         ) : null}
-        <div id={paneContent} className={styles['paneContent']} hidden={isFolded}>
+        <div id={paneContent} className={styles['paneContent']} hidden={isFolded || paneAway}>
           {/* Above the queue: it is the answer to "did my photos go?", and a guest who
             reads it stops pressing "Envoyer" again. */}
           {/* Not once the evening is over: "will be sent" would be a promise the box refuses. */}
@@ -623,6 +673,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               {bookOpen && gated && notice.state !== null ? (
                 <PrivacyNoticeCard
                   ref={noticeCard}
+                  reveal={mine.unavailable ? null : mine.reveal}
+                  offsetMs={mine.offsetMs}
                   state={notice.state}
                   onAcknowledge={() => {
                     setNoticeOpen(false)
@@ -634,6 +686,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           ) : notice.state !== null && gated ? (
             <PrivacyNoticeCard
               ref={noticeCard}
+              reveal={mine.unavailable ? null : mine.reveal}
+              offsetMs={mine.offsetMs}
               state={notice.state}
               onAcknowledge={() => {
                 // The dialog may have been open when a changed notice took the picker's
@@ -673,8 +727,6 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 screen when the last pose of a disposable camera is used. Nothing while none is chosen. */}
               {event.allowClips ? (
                 <ClipComposer
-                  reveal={mine.unavailable ? null : mine.reveal}
-                  offsetMs={mine.offsetMs}
                   clip={clip}
                   limits={{ maxBytes: event.maxClipBytes, maxSeconds: event.maxClipSeconds }}
                 />
@@ -686,8 +738,6 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 </Notice>
               ) : (
                 <>
-              reveal={mine.unavailable ? null : mine.reveal}
-              offsetMs={mine.offsetMs}
                   <PhotoPicker
                     onPick={pick}
                     libraryRef={libraryInput}

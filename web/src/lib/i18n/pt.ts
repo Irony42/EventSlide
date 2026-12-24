@@ -95,6 +95,16 @@ export const pt: UiText = {
       }),
     queueEmpty: 'Nenhuma foto selecionada por enquanto.',
     foldPane: 'Recolher',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Voltar às fotos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 foto escolhida', other: `${t.number(count)} fotos escolhidas` }),
+    writingVideo: '1 vídeo escolhido',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 foto e 1 vídeo escolhidos',
+        other: `${t.number(count)} fotos e 1 vídeo escolhidos`,
+      }),
     openPane: 'Enviar uma foto',
     openPaneReady: (count: number) =>
       t.count(count, {

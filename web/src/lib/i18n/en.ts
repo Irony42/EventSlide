@@ -95,6 +95,16 @@ export const en: UiText = {
       t.count(count, { one: 'Send the photo', other: `Send the ${t.number(count)} photos` }),
     queueEmpty: 'No photos selected yet.',
     foldPane: 'Fold',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Back to the photos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 photo chosen', other: `${t.number(count)} photos chosen` }),
+    writingVideo: '1 video chosen',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 photo and 1 video chosen',
+        other: `${t.number(count)} photos and 1 video chosen`,
+      }),
     openPane: 'Send a photo',
     openPaneReady: (count: number) =>
       t.count(count, {

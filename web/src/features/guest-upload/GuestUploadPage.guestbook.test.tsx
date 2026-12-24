@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GuestUploadPage } from './GuestUploadPage'
+import { installFakeMicrophone } from './testing/fakeMicrophone'
 import { openNoticeDetail } from './testing/guestUploadHarness'
 import { rememberGuestSession } from '../../lib/guestSession'
 import { ApiError } from '../../lib/http'
@@ -125,6 +126,102 @@ describe('GuestUploadPage, the guestbook', () => {
       expect(screen.getByRole('button', { name: fr.upload.sendCount(1) })).toBeEnabled()
     })
 
+    const chooseOnePhoto = () =>
+      userEvent.upload(
+        screen.getByLabelText(fr.upload.addPhotosOrClips),
+        new File([new Uint8Array([0xff, 0xd8, 0xff])], 'confettis.jpg', { type: 'image/jpeg' }),
+      )
+
+    it('names the way back to the photos in the line that stands for the pane', async () => {
+      havingJoined()
+      renderUpload(fakeApi(mineWith()))
+      await openCard()
+
+      expect(screen.getByRole('button', { name: fr.upload.writingBack })).toBeEnabled()
+      expect(screen.queryByTestId('photo-input')).not.toBeVisible()
+    })
+
+    it('says what is chosen on that line, and touching it ends the writing with the text kept', async () => {
+      havingJoined()
+      renderUpload(fakeApi(mineWith()))
+      await screen.findByRole('button', { name: fr.guestbook.open })
+      await chooseOnePhoto()
+      await openCard()
+      await userEvent.type(screen.getByLabelText(fr.guestbook.label), 'Bravo')
+
+      await userEvent.click(screen.getByRole('button', { name: fr.upload.writingPhotos(1) }))
+
+      expect(composer()).not.toHaveAttribute('data-writing')
+      expect(screen.queryByRole('button', { name: fr.guestbook.send })).toBeNull()
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: fr.upload.sendCount(1) })).toHaveFocus(),
+      )
+      await openCard()
+      expect(screen.getByLabelText(fr.guestbook.label)).toHaveValue('Bravo')
+    })
+
+    it('leaves one send button when the pane was folded before the writing', async () => {
+      havingJoined()
+      renderUpload(fakeApi(mineWith()))
+      await screen.findByRole('button', { name: fr.guestbook.open })
+      await chooseOnePhoto()
+      await userEvent.click(screen.getByRole('button', { name: fr.upload.foldPane }))
+      await openCard()
+
+      expect(screen.queryByRole('button', { name: fr.upload.sendCount(1) })).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: fr.upload.writingPhotos(1) }))
+
+      expect(screen.getByTestId('folded-bar')).toBeVisible()
+    })
+
+    it('keeps a photo that waits for the network said while the guest writes', async () => {
+      havingJoined()
+      renderUpload(
+        fakeApi({
+          ...mineWith(),
+          uploadPhotos: vi.fn(async () => {
+            throw ApiError.network()
+          }),
+        }),
+      )
+      await screen.findByRole('button', { name: fr.guestbook.open })
+      await chooseOnePhoto()
+      await userEvent.click(screen.getByRole('button', { name: fr.upload.sendCount(1) }))
+      await screen.findByTestId('offline-notice')
+
+      await openCard()
+
+      const warning = within(screen.getByTestId('writing-bar')).getByTestId('offline-waiting')
+      expect(warning).toBeVisible()
+      expect(warning).toHaveTextContent(fr.upload.offlineTitle(1))
+      expect(warning.parentElement).toHaveTextContent(fr.upload.offlineHintNoSync)
+      expect(screen.queryByRole('button', { name: fr.upload.offlineRetry })).toBeNull()
+    })
+
+    it('keeps a failed send said while the guest writes', async () => {
+      havingJoined()
+      renderUpload(
+        fakeApi({
+          ...mineWith(),
+          uploadPhotos: vi.fn(async () => ({
+            results: [{ index: 0, status: 'rejected' as const, code: 'image.corrupt' }],
+          })),
+        }),
+      )
+      await screen.findByRole('button', { name: fr.guestbook.open })
+      await chooseOnePhoto()
+      await userEvent.click(screen.getByRole('button', { name: fr.upload.sendCount(1) }))
+      await waitFor(() =>
+        expect(screen.getByTestId('upload-item-0')).toHaveAttribute('data-state', 'failed'),
+      )
+
+      await openCard()
+
+      expect(
+        within(screen.getByTestId('writing-bar')).getByText(fr.upload.queueFailed(1)),
+      ).toBeVisible()
+    })
+
     it('folds it away for the voice recorder too', async () => {
       havingJoined()
       vi.stubGlobal(
@@ -143,6 +240,21 @@ describe('GuestUploadPage, the guestbook', () => {
       expect(composer()).toHaveAttribute('data-writing')
       vi.unstubAllGlobals()
       Reflect.deleteProperty(navigator, 'mediaDevices')
+    })
+
+    it('does not let that line close a recording in hand', async () => {
+      const microphone = installFakeMicrophone()
+      havingJoined()
+      renderUpload(fakeApi(mineWith([], { voiceAvailable: true })))
+      await userEvent.click(await screen.findByRole('button', { name: fr.guestbookVoice.open }))
+      const line = screen.getByRole('button', { name: fr.upload.writingBack })
+      expect(line).toBeEnabled()
+
+      await userEvent.click(screen.getByRole('button', { name: fr.guestbookVoice.record }))
+      await screen.findByRole('button', { name: fr.guestbookVoice.stop })
+
+      expect(line).toBeDisabled()
+      microphone.uninstall()
     })
 
     // The pane is out of the way, so only the screen's own edge can cover the send button.

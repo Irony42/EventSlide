@@ -70,6 +70,10 @@ export interface GuestbookCardProps {
    * away meanwhile, so there is one send button on the screen (spec 55, 3.9).
    */
   readonly onWritingChange?: (writing: boolean) => void
+  /** Told while a voice take is being recorded or waits to be sent. */
+  readonly onTakeChange?: (inHand: boolean) => void
+  /** Counts up when the guest goes back to the photos: the writing ends, the text is kept. */
+  readonly closeRequest?: number
 }
 
 type Level = 'ok' | 'near' | 'full'
@@ -99,6 +103,8 @@ export function GuestbookCard({
   publication,
   voice,
   onWritingChange,
+  onTakeChange,
+  closeRequest = 0,
 }: GuestbookCardProps) {
   const t = useTranslations()
   const copy = t.guestbookVoice
@@ -171,6 +177,15 @@ export function GuestbookCard({
       setVoiceNote(null)
       setVoiceOpen(true)
     }
+  }
+
+  // The page's line under the card asks for the writing to end: the same as "Annuler", text kept.
+  const [seenClose, setSeenClose] = useState(closeRequest)
+  if (closeRequest !== seenClose) {
+    setSeenClose(closeRequest)
+    setOpen(false)
+    setVoiceOpen(false)
+    writer.clearError()
   }
 
   const openVoice = () => {
@@ -269,6 +284,7 @@ export function GuestbookCard({
           }
           onResult={onVoiceResult}
           onClose={closeVoice}
+          {...(onTakeChange === undefined ? {} : { onTakeChange })}
           onWriteInstead={() => {
             setVoiceOpen(false)
             setThanks(null)

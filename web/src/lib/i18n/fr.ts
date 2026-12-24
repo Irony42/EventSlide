@@ -161,6 +161,16 @@ export const fr = {
       }),
     queueEmpty: 'Aucune photo sélectionnée pour le moment.',
     foldPane: 'Réduire',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Revenir aux photos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 photo choisie', other: `${t.number(count)} photos choisies` }),
+    writingVideo: '1 vidéo choisie',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 photo et 1 vidéo choisies',
+        other: `${t.number(count)} photos et 1 vidéo choisies`,
+      }),
     openPane: 'Envoyer une photo',
     openPaneReady: (count: number) =>
       t.count(count, {

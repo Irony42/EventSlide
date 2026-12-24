@@ -91,6 +91,16 @@ export const nl: UiText = {
       }),
     queueEmpty: 'Nog geen foto’s gekozen.',
     foldPane: 'Inklappen',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Terug naar de foto’s',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 foto gekozen', other: `${t.number(count)} foto’s gekozen` }),
+    writingVideo: '1 video gekozen',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 foto en 1 video gekozen',
+        other: `${t.number(count)} foto’s en 1 video gekozen`,
+      }),
     openPane: 'Foto versturen',
     openPaneReady: (count: number) =>
       t.count(count, {
