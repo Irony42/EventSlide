@@ -112,7 +112,8 @@ describe('ChallengePanel', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(apiWith())
     const group = await screen.findByRole('group', { name: fr.challenge.ideasTitle })
-    const shown = () => fr.challenge.ideas.filter((idea) => screen.queryByRole('button', { name: idea }))
+    const shown = () =>
+      fr.challenge.ideas.filter((idea) => screen.queryByRole('button', { name: idea }))
 
     expect(shown()).toEqual(fr.challenge.ideas.slice(0, 4))
     const more = within(group).getByRole('button', { name: fr.challenge.moreIdeas })
