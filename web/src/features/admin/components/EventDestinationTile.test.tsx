@@ -10,8 +10,6 @@ import type { EventDto } from '../../../lib/api/dto'
 import type { Locale } from '../../../lib/i18n/locale'
 import type { TileSize } from './EventTiles'
 
-const ALBUM = '/api/events/camille-et-sacha/album.zip'
-
 const render = (
   destination: EventDestination,
   {
@@ -31,7 +29,6 @@ const render = (
       destination={destination}
       size={size}
       event={anEventDto(event)}
-      albumUrl={ALBUM}
       onOpenPanel={onOpenPanel}
     />,
     { locale },
@@ -43,7 +40,6 @@ describe('a destination of the event page, as a tile', () => {
     ['wall', fr.admin.openWall, '/e/camille-et-sacha/display'],
     ['stats', fr.admin.stats.tile, '/admin/events/camille-et-sacha/stats'],
     ['settings', fr.admin.settings, '/admin/events/camille-et-sacha/settings'],
-    ['download', fr.admin.download, ALBUM],
   ] as const)(
     'links %s to where it has always gone, by its own name',
     (destination, name, href) => {
@@ -118,12 +114,6 @@ describe('a destination of the event page, as a tile', () => {
     )
   })
 
-  it('hands the album to the browser as a download rather than navigating to it', () => {
-    render('download')
-
-    expect(screen.getByRole('link', { name: fr.admin.download })).toHaveAttribute('download')
-  })
-
   it('opens a panel of the page with a button, since it moves within the page', async () => {
     const onOpenPanel = vi.fn()
     render('guests', { event: { guestCount: 2 }, onOpenPanel })
@@ -133,15 +123,6 @@ describe('a destination of the event page, as a tile', () => {
     await userEvent.click(tile)
 
     expect(onOpenPanel).toHaveBeenCalledWith('guests')
-  })
-
-  it('calls the album link the action in the first card, and the panel in the overview', () => {
-    const { unmount } = render('share', { size: 'large' })
-    expect(screen.getByRole('button', { name: fr.admin.afterShare })).toBeInTheDocument()
-    unmount()
-
-    render('share', { size: 'small' })
-    expect(screen.getByRole('button', { name: fr.admin.shareLink })).toBeInTheDocument()
   })
 
   it('names each tile by its words alone: the glyph and the badge are decoration', () => {

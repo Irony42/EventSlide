@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Notice } from '../../../design-system/components/Notice'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import type { EventDto, EventStatus } from '../../../lib/api/dto'
-import { canManageEvent } from '../../../lib/eventLifecycle'
+import { canManageEvent, isAfterEvening } from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { UiText } from '../../../lib/i18n/translations'
 import { asksForLogo, nowTiles } from '../eventOverview'
@@ -19,7 +19,6 @@ export interface EventNowCardProps {
     EventDto,
     'slug' | 'status' | 'role' | 'pendingCount' | 'guestCount' | 'settings'
   >
-  readonly albumUrl: string
   readonly onOpenPanel: (panel: PanelDestination) => void
   /**
    * The owner's list of a draft (spec 38, shown as the short card of spec 41): what the server has seen, line by line. Absent for a
@@ -30,6 +29,8 @@ export interface EventNowCardProps {
   readonly schedule?: ReactNode
   /** The lifecycle's buttons: the owner's, so absent for a moderator. */
   readonly lifecycle?: ReactNode
+  /** Whether the guided tour's "now" stop is this card: after the evening it is the album's. */
+  readonly tourNow?: boolean
 }
 
 const HEADINGS: Readonly<
@@ -49,18 +50,18 @@ const HEADINGS: Readonly<
  * (surface: the host and the moderator).
  *
  * Before the evening it is the short list of things to get ready, with the button that opens
- * the doors; during it, the queue (with what is waiting) and the screen; after it, the album to
- * download and to share. The lifecycle's next step sits at the bottom of the card, always in the
+ * the doors; during it, the queue (with what is waiting) and the screen; after it, what is made of
+ * the album (the album itself has a card of its own above, spec 55). The lifecycle's next step sits at the bottom of the card, always in the
  * same place, with what is armed to happen by itself beside it: the host on the day must not
  * have to look for "Terminer la soirée", nor open the doors "to be safe".
  */
 export function EventNowCard({
   event,
-  albumUrl,
   onOpenPanel,
   preparation,
   schedule,
   lifecycle,
+  tourNow = true,
 }: EventNowCardProps) {
   const t = useTranslations()
   const titleId = useId()
@@ -75,9 +76,23 @@ export function EventNowCard({
     allowGuestbook: event.settings.allowGuestbook,
   })
 
+  // An archived event seen by a moderator: no tile, nothing armed, no lifecycle, so no heading over nothing.
+  if (
+    event.status !== 'draft' &&
+    tiles.length === 0 &&
+    schedule === undefined &&
+    lifecycle === undefined
+  ) {
+    return null
+  }
+
   return (
     // `data-tour`: the regions the first visit's guided tour lights (`eventTour.ts`).
-    <section className={styles['card']} aria-labelledby={titleId} data-tour="now">
+    <section
+      className={styles['card']}
+      aria-labelledby={titleId}
+      data-tour={tourNow ? 'now' : undefined}
+    >
       <header className={styles['header']}>
         <p className={styles['eyebrow']}>{eyebrow}</p>
         <h2 id={titleId} className={styles['title']}>
@@ -110,15 +125,14 @@ export function EventNowCard({
             })}
           />
         )
-      ) : (
-        <TileGroup size="large">
+      ) : tiles.length === 0 ? null : (
+        <TileGroup size="large" stacked={isAfterEvening(event.status)}>
           {tiles.map((destination) => (
             <EventDestinationTile
               key={destination}
               destination={destination}
               size="large"
               event={event}
-              albumUrl={albumUrl}
               onOpenPanel={onOpenPanel}
             />
           ))}

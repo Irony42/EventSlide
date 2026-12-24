@@ -2,12 +2,12 @@ import type { EventDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { EventDestination } from '../eventOverview'
 import { canManageEvent } from '../../../lib/eventLifecycle'
-import { DownloadTile, PanelTile, RouteTile, type TileSize } from './EventTiles'
+import { PanelTile, RouteTile, type TileSize } from './EventTiles'
 
 /** The destinations that are a panel further down the event page rather than another page. */
 export type PanelDestination = Extract<
   EventDestination,
-  'share' | 'guestbook' | 'challenge' | 'missions' | 'guests' | 'moderators' | 'bestOf' | 'book'
+  'guestbook' | 'challenge' | 'missions' | 'guests' | 'moderators' | 'bestOf' | 'book'
 >
 
 export interface EventDestinationTileProps {
@@ -16,8 +16,6 @@ export interface EventDestinationTileProps {
   readonly event: Pick<EventDto, 'slug' | 'status' | 'pendingCount' | 'guestCount'> & {
     readonly role?: EventDto['role']
   }
-  /** Built by the API client, so the link and the endpoint cannot drift apart. */
-  readonly albumUrl: string
   /** Takes the host to a panel on this page: focus on its heading, then the scroll. */
   readonly onOpenPanel: (panel: PanelDestination) => void
 }
@@ -31,7 +29,6 @@ export function EventDestinationTile({
   destination,
   size,
   event,
-  albumUrl,
   onOpenPanel,
 }: EventDestinationTileProps) {
   const t = useTranslations()
@@ -97,12 +94,6 @@ export function EventDestinationTile({
           {t.admin.remoteTile}
         </RouteTile>
       )
-    case 'download':
-      return (
-        <DownloadTile size={size} glyph="album" href={albumUrl} hint={t.admin.downloadHint}>
-          {t.admin.download}
-        </DownloadTile>
-      )
     case 'stats':
       return (
         <RouteTile size={size} glyph="stats" to={`${base}/stats`} hint={hints.stats}>
@@ -114,13 +105,6 @@ export function EventDestinationTile({
         <RouteTile size={size} glyph="settings" to={`${base}/settings`} hint={hints.settings}>
           {t.admin.settings}
         </RouteTile>
-      )
-    // In the "Maintenant" card it is the action ("Partager l'album"); in the overview, the panel.
-    case 'share':
-      return panel(
-        'share',
-        size === 'large' ? t.admin.afterShare : t.admin.shareLink,
-        t.admin.shareHint,
       )
     case 'guestbook':
       return panel('guestbook', t.guestbookHost.title, hints.guestbook)

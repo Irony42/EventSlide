@@ -15,6 +15,7 @@ import { useShareLink } from './hooks/useEventData'
 import { useCreateShareLink, useRevokeShareLink } from './hooks/useEventActions'
 import { AlbumMailDegraded, AlbumMailStatus, AlbumMailTick } from './albumMail/AlbumMail'
 import { useLeaveWarning } from './hooks/useLeaveWarning'
+import { cx } from '../../design-system/classNames'
 import styles from './ShareLinkPanel.module.css'
 import type { ShareLinkCreated } from '../../lib/api/dto'
 import { copyToClipboard } from '../../lib/clipboard'
@@ -148,6 +149,65 @@ export function ShareLinkPanel({ slug, eventName, titleRef }: ShareLinkPanelProp
   }
 
   const until = link === null ? null : formatDateTime(link.expiresAt, locale)
+  // A later visit to an open link: the address cannot be shown again, and making another cuts
+  // the one already sent, so the form waits under its own name (spec 55, 4.2).
+  const alreadySent = created === null && link !== null && link.available
+  const replaceHint = created !== null && link !== null
+
+  const revokeButton = (
+    <Button
+      variant="danger"
+      loading={revoke.busy}
+      onClick={() => setConfirming(true)}
+      aria-haspopup="dialog"
+    >
+      {t.admin.shareLinkRevoke}
+    </Button>
+  )
+  const form = (
+    <form className={styles['form']} onSubmit={submit} noValidate>
+      <SelectField
+        label={t.admin.shareLinkLifetime}
+        value={String(lifetime)}
+        options={LIFETIMES.map((days) => ({
+          value: String(days),
+          label: t.admin.shareLinkDays(days),
+        }))}
+        onChange={(value) => setLifetime(Number(value))}
+      />
+      <Field
+        label={t.admin.shareLinkPassword}
+        hint={t.admin.shareLinkPasswordHint(PASSWORD_MIN_LENGTH)}
+        optional
+        {...(createFailure === null ? {} : { error: createFailure })}
+      >
+        {(control) => (
+          <TextInput
+            {...control}
+            type="password"
+            name="shareLinkPassword"
+            // `new-password`: the host is choosing a password for their guests, and
+            // offering their own saved one here would be the worst possible autofill.
+            autoComplete="new-password"
+            value={password}
+            onChange={(changed) => setPassword(changed.target.value)}
+          />
+        )}
+      </Field>
+      <AlbumMailTick audience={audience} checked={mailGuests} onChange={setMailGuests} />
+      {replaceHint ? <p className={styles['hint']}>{t.admin.shareLinkReplaceHint}</p> : null}
+      <div className={styles['actions']}>
+        <Button
+          type="submit"
+          variant={link === null ? 'primary' : 'secondary'}
+          loading={create.busy}
+        >
+          {link === null ? t.admin.shareLinkCreate : t.admin.shareLinkReplace}
+        </Button>
+        {alreadySent || link === null ? null : revokeButton}
+      </div>
+    </form>
+  )
 
   return (
     <Card as="h2" title={t.admin.shareLink} subtitle={t.admin.shareLinkHint} titleRef={titleRef}>
@@ -267,57 +327,20 @@ export function ShareLinkPanel({ slug, eventName, titleRef }: ShareLinkPanelProp
         </div>
       )}
 
-      <form className={styles['form']} onSubmit={submit} noValidate>
-        <SelectField
-          label={t.admin.shareLinkLifetime}
-          value={String(lifetime)}
-          options={LIFETIMES.map((days) => ({
-            value: String(days),
-            label: t.admin.shareLinkDays(days),
-          }))}
-          onChange={(value) => setLifetime(Number(value))}
-        />
-        <Field
-          label={t.admin.shareLinkPassword}
-          hint={t.admin.shareLinkPasswordHint(PASSWORD_MIN_LENGTH)}
-          optional
-          {...(createFailure === null ? {} : { error: createFailure })}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              type="password"
-              name="shareLinkPassword"
-              // `new-password`: the host is choosing a password for their guests, and
-              // offering their own saved one here would be the worst possible autofill.
-              autoComplete="new-password"
-              value={password}
-              onChange={(changed) => setPassword(changed.target.value)}
-            />
-          )}
-        </Field>
-        <AlbumMailTick audience={audience} checked={mailGuests} onChange={setMailGuests} />
-        {link === null ? null : <p className={styles['hint']}>{t.admin.shareLinkReplaceHint}</p>}
-        <div className={styles['actions']}>
-          <Button
-            type="submit"
-            variant={link === null ? 'primary' : 'secondary'}
-            loading={create.busy}
-          >
-            {link === null ? t.admin.shareLinkCreate : t.admin.shareLinkReplace}
-          </Button>
-          {link === null ? null : (
-            <Button
-              variant="danger"
-              loading={revoke.busy}
-              onClick={() => setConfirming(true)}
-              aria-haspopup="dialog"
-            >
-              {t.admin.shareLinkRevoke}
-            </Button>
-          )}
-        </div>
-      </form>
+      {alreadySent ? (
+        <>
+          <p className={styles['hint']}>{t.admin.shareLinkStillWorks}</p>
+          <details className={siteStyles['fold']}>
+            <summary className={cx(siteStyles['foldSummary'], styles['newLink'])}>
+              {t.admin.shareLinkNewFold}
+            </summary>
+            {form}
+          </details>
+          <div className={styles['actions']}>{revokeButton}</div>
+        </>
+      ) : (
+        form
+      )}
 
       <ConfirmDialog
         open={confirming}

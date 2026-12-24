@@ -1858,6 +1858,7 @@ export const en: UiText = {
       `Default settings: every photo approved before it reaches the screen, deleted automatically ${retention}, the most your space allows.`,
     templateRetentionCapNote: 'the most your space allows',
     templateChanges: 'This template sets:',
+    moreOptions: 'More options',
     templatePreviewSample: 'Your event',
     templateClipsOn: 'Videos allowed',
     templateClipsOff: 'Videos turned off',
@@ -2356,7 +2357,6 @@ export const en: UiText = {
     wallDraftHint: 'Will light up by itself as soon as the event opens to guests',
     wallDraftHintOwner: 'To see the wall before opening, run “Test my event”',
     codeRotatedAction: 'Print new cards',
-    afterShare: 'Share the album',
     nowDraftEyebrow: 'Before the evening',
     nowDraftTitle: 'All set?',
     nowDraftSettings: 'Choose the ambiance and the times',
@@ -2383,7 +2383,6 @@ export const en: UiText = {
     moderationNothingWaiting: 'Nothing is waiting for your approval',
     wallTileHint: 'In a new tab, for the projector',
     downloadHint: 'The whole album, as one ZIP file',
-    shareHint: 'A link for those who were not there',
     accessTitle: 'To join the evening',
     qrDraftNotice: 'This link and QR code will only work once the evening is open to guests.',
     qrDraftNoticeOn: (dateTime: string) =>
@@ -2560,6 +2559,9 @@ export const en: UiText = {
     shareLinkCreate: 'Create the link',
     shareLinkReplace: 'Replace with a new link',
     shareLinkReplaceHint: 'The current link will stop working at once.',
+    shareLinkStillWorks:
+      'The link you already sent still works. For security, it cannot be shown again.',
+    shareLinkNewFold: 'Make a new link (the old one stops working)',
     shareLinkCreated: 'Here is the link. Copy it now: it will not be shown again.',
     bestOf: 'Best-of',
     bestOfHint: 'Your favourite photos, to take home after the party.',
@@ -2570,8 +2572,16 @@ export const en: UiText = {
       }),
     bestOfNone: 'No favourites yet. Star your favourite photos in moderation.',
     bestOfPreselect: 'Pre-select the most liked',
-    bestOfPreselected: (limit: number) =>
-      `The ${t.number(limit)} most liked photos are now favourites. You can remove some or add more.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} of the most liked photos was added to your favourites. You can remove or add some.`,
+        other: `${t.number(added)} of the most liked photos were added to your favourites. You can remove or add some.`,
+      }),
+    bestOfPhoto: (n: number) => `Favourite photo ${n}`,
+    bestOfRemove: (name: string) => `Remove from favourites: ${name}`,
+    bestOfRemoved: 'Removed from favourites.',
+    bestOfShown: (shown: number, total: number) =>
+      `Showing ${t.number(shown)} of ${t.number(total)} favourites; the ZIP holds them all.`,
     bestOfPreselectNothing:
       'Nothing to add: the most liked photos are already favourites, or nobody has reacted yet.',
     bestOfDownload: 'Download favourites (ZIP)',
@@ -2870,6 +2880,7 @@ export const en: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Your choice is kept as you left it: change it, then save again.',
     customSaved: 'Your ambiance is saved.',
+    customLeaveWarning: 'Your ambiance is not saved. Leave the page?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */
@@ -4706,7 +4717,7 @@ export const en: UiText = {
     },
   },
   exportPurge: {
-    title: 'Deleting the album',
+    advanced: 'Advanced verification',
     deletesOn: (date: string, days: number) =>
       `This album will be deleted on ${date} (${t.count(days, { one: 'in 1 day', other: `in ${t.number(days)} days` })}).`,
     deletesToday: (date: string) => `This album will be deleted today, ${date}.`,

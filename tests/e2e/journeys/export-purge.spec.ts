@@ -25,6 +25,54 @@ const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).dig
 /** What the page is waiting for from the real worker: behind any transcoding, so generous. */
 const ARCHIVE_READY = { timeout: 60_000 }
 
+/**
+ * On a phone, the finished evening's tiles stand one above the other, so no label is cut inside a word,
+ * and the share card's button spans its card (spec 55, 4.4). Only a browser lays either out.
+ */
+const expectPhoneLayout = async (host: Page): Promise<void> => {
+  const size = host.viewportSize()
+  await host.setViewportSize({ width: 390, height: 844 })
+  // Read again at that width: WebKit's mobile emulation keeps the laptop's layout width on a mere resize.
+  await host.reload()
+
+  const bestOf = host.getByRole('button', { name: fr.admin.bestOf, exact: true })
+  const book = host.getByRole('button', { name: fr.admin.book, exact: true })
+  await expect(bestOf).toBeVisible()
+  const [first, second] = [await bestOf.boundingBox(), await book.boundingBox()]
+  expect(second?.x).toBe(first?.x)
+  expect(second?.width).toBe(first?.width)
+
+  const create = host.getByRole('button', { name: fr.albumCard.create })
+  await expect(create).toBeVisible()
+  const share = await create.evaluate((button: HTMLElement) => {
+    const card = button.closest('section')?.firstElementChild
+    if (card === null || card === undefined) throw new Error('no share card')
+    const style = getComputedStyle(card)
+    const room =
+      card.clientWidth -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight)
+    return { button: button.getBoundingClientRect().width, room }
+  })
+  expect(Math.abs(share.room - share.button)).toBeLessThanOrEqual(1)
+
+  // On the smallest phone the long label of the folded button wraps inside its card.
+  await host.setViewportSize({ width: 320, height: 640 })
+  await host.reload()
+  await host.getByText(fr.exportPurge.advanced).click()
+  const prepare = host.getByRole('button', { name: fr.exportPurge.prepare })
+  await expect(prepare).toBeVisible()
+  const overflow = await prepare.evaluate((button: HTMLElement) => {
+    const fold = button.closest('details')
+    if (fold === null) throw new Error('no fold')
+    return button.getBoundingClientRect().right - fold.getBoundingClientRect().right
+  })
+  expect(overflow).toBeLessThanOrEqual(1)
+
+  if (size !== null) await host.setViewportSize(size)
+  await host.reload()
+}
+
 /** The host publishes the one photograph, keeps the album 30 days and closes the evening. */
 const closedAlbumWithOnePhoto = async (
   app: TestApp,
@@ -53,15 +101,19 @@ const closedAlbumWithOnePhoto = async (
   await host.goto(app.url(`/admin/events/${event.slug}`))
   // Live: the album is not on a clock, so nothing is said of a date.
   await expect(host.getByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
-  await expect(host.getByRole('heading', { name: fr.exportPurge.title })).toHaveCount(0)
+  await expect(host.getByText(fr.exportPurge.advanced)).toHaveCount(0)
   await host.getByRole('button', { name: fr.admin.closeEvent }).click()
   // Ending the evening asks first (revue UX 07/12, G2).
   await host.getByRole('dialog').getByRole('button', { name: fr.admin.closeEvent }).click()
 
   const band = host.locator('section', {
-    has: host.getByRole('heading', { name: fr.exportPurge.title }),
+    has: host.getByRole('heading', { name: fr.eventMenu.albumTitle, exact: true }),
   })
   await expect(band).toBeVisible()
+  // Two ways first: one download on the screen, and the share beside it (spec 55).
+  await expect(host.getByRole('link', { name: fr.exportPurge.downloadAlbum })).toHaveCount(1)
+  await expect(band.getByRole('link', { name: fr.admin.shareLink })).toBeVisible()
+  await expectPhoneLayout(host)
   // The early deletion (a button of the owner's card) is on the album's page, with the same band:
   // the rest of the journeys works from there.
   await host.goto(app.url(`/admin/events/${event.slug}/album`))
@@ -87,6 +139,11 @@ test('a host closes the evening, prepares the archive, downloads it, and its man
   const deleteNow = host.getByRole('button', { name: fr.exportPurge.deleteNow })
   await expect(deleteNow).toHaveAttribute('aria-disabled', 'true')
   await expect(host.getByText(fr.exportPurge.needsArchive)).toBeVisible()
+
+  // --- "Supprimer maintenant" without an archive opens where one is prepared, and deletes nothing.
+  await expect(band.getByRole('button', { name: fr.exportPurge.prepare })).toBeHidden()
+  await deleteNow.click({ force: true })
+  await expect(host.getByRole('dialog')).toHaveCount(0)
 
   // --- The real worker writes it, re-reads it and seals it.
   await band.getByRole('button', { name: fr.exportPurge.prepare }).click()
@@ -145,6 +202,7 @@ test('a guest erases what they sent: the archive is withdrawn and no longer offe
   await host.setViewportSize({ width: 375, height: 812 })
   expect(await hasNoHorizontalScroll(host)).toBe(true)
 
+  await band.getByText(fr.exportPurge.advanced).click()
   await band.getByRole('button', { name: fr.exportPurge.prepare }).click()
   await expect(band.getByText(/Archive prête\s:/)).toBeVisible(ARCHIVE_READY)
   expect(await hasNoHorizontalScroll(host)).toBe(true)

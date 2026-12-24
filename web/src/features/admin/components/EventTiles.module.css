@@ -162,6 +162,14 @@
   hyphens: auto;
 }
 
+/* After the evening, on a phone: one tile a line, so no label is cut inside a word. */
+@media (max-width: 30rem) {
+  .group[data-stacked] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (min-width: 40rem) {
   .tile[data-size='large'] {
     flex-basis: calc(var(--touch-min) * 5);

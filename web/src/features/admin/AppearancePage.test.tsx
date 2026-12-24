@@ -76,7 +76,7 @@ describe('AppearancePage', () => {
     expect(await page()).toBeVisible()
   })
 
-  it('shows its groups in the order the host decides in: images, ambiance, colour, message, preview', async () => {
+  it('shows its groups in the order the host decides in: ambiance, colour, images, message, preview', async () => {
     renderPage(apiFor(eventWith()))
     await page()
 
@@ -84,9 +84,9 @@ describe('AppearancePage', () => {
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent)
     expect(titles).toEqual([
-      fr.admin.appearance.imagesTitle,
       fr.admin.appearance.ambianceTitle,
       fr.admin.appearance.colourTitle,
+      fr.admin.appearance.imagesTitle,
       fr.admin.appearance.messageTitle,
       fr.admin.appearance.previewTitle,
     ])
@@ -722,6 +722,19 @@ describe('AppearancePage', () => {
       expect(phoneFrame()).toBeNull()
       expect(screen.queryByText(fr.admin.appearance.previewNote)).toBeNull()
       expect(screen.getByRole('button', { name: fr.admin.appearance.previewBig })).toBeVisible()
+    })
+
+    // The strip is shown above the settings, so it comes first for the keyboard too (spec 55, 3.13).
+    it('puts the preview before the settings, as it stands on screen', async () => {
+      onAPhone()
+      renderPage(apiFor(eventWith()))
+      await page()
+
+      const titles = screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent)
+      expect(titles[0]).toBe(fr.admin.appearance.previewTitle)
+      expect(titles[1]).toBe(fr.admin.appearance.ambianceTitle)
     })
 
     it('opens the whole preview in a dialog that closes again, with both frames and the note', async () => {
