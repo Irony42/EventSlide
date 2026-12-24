@@ -11,13 +11,13 @@ import { planForPrint, printSourceFor } from './bookPrint'
 import { printPresetOf } from './bookPrintPresets'
 import { isContained, slotBoxMm, slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS } from './bookStyles'
-import { pageCountOf } from './bookTemplates'
+import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
 
 /** Spec 47, 4.7: the proof. Pure: the measure of the texts comes in as `fits`. */
 
 /** Under this resolution at its place, a photograph does not print well enough to be sent to the printer. */
 export const BOOK_DPI_BLOCK = 150
-/** Under this, the host is told. From 200 on, a photograph is sharp enough. */
+/** Under this, on one page or less, the host is told. From 200 on, a photograph is sharp enough there. */
 export const BOOK_DPI_WARN = 200
 /** The longest side of the `display` rendition a screen book is drawn from. The printer's version is drawn from the original (spec 48, A1). */
 export const DISPLAY_LONG_SIDE = 2560
@@ -63,9 +63,16 @@ export interface BookProof {
 
 const MM_PER_INCH = 25.4
 
-/** 150 dpi is the least that prints: under it blocks, from 150 to 199 warns, from 200 on is sharp. */
-export const resolutionLevel = (dpi: number): 'block' | 'warn' | 'sharp' =>
-  dpi < BOOK_DPI_BLOCK ? 'block' : dpi < BOOK_DPI_WARN ? 'warn' : 'sharp'
+/**
+ * 150 dpi is the least that prints. On one page or less (`span` 1), held at arm's length, a photograph warns up to 199 and is
+ * sharp from 200. Across two pages (`span` 2: the double page, the wide openings) 420 mm are looked at from farther away,
+ * so what prints at all is sharp: a guest's phone sends 2560 px at most, about 155 dpi there, and at 200 no photograph of
+ * theirs would ever run across. The composition reads this too (`sharpAt`): the book never chooses what the proof warns about.
+ */
+export const resolutionLevel = (dpi: number, span: 1 | 2): 'block' | 'warn' | 'sharp' => {
+  if (dpi < BOOK_DPI_BLOCK) return 'block'
+  return span === 1 && dpi < BOOK_DPI_WARN ? 'warn' : 'sharp'
+}
 
 /**
  * The resolution of a photograph at its place: the pixels it is drawn from over the inches it covers. `display` is capped
@@ -125,7 +132,7 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
       })
     }
   }
-  const seen = new Map<PhotoId, { dpi: number; pageId: string }>()
+  const seen = new Map<PhotoId, { dpi: number; span: 1 | 2; pageId: string }>()
   for (const { page, slot, photoId } of placements(pages)) {
     const fact = facts.photos.get(photoId)!
     // Spec 53, P12: a whole page's box follows the photograph's shape.
@@ -146,12 +153,12 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
         options.printVersion ? printSourceFor(boxMm) : 'display',
       ) / (focal === undefined ? 1 : zoomOf(focal))
     // A photograph is on one page only (invariant `photo.twice`), so there is nothing to compare.
-    seen.set(photoId, { dpi, pageId: idOf(page) })
+    seen.set(photoId, { dpi, span: BOOK_TEMPLATES[page.template].span, pageId: idOf(page) })
   }
   if (options.printVersion) {
-    for (const [photoId, { dpi, pageId }] of seen) {
+    for (const [photoId, { dpi, span, pageId }] of seen) {
       const dpiRounded = Math.round(dpi)
-      const level = resolutionLevel(dpi)
+      const level = resolutionLevel(dpi, span)
       if (level === 'block') {
         block.push({
           key: proofKey('dpiBlock', [photoId]),

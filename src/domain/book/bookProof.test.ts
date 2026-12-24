@@ -39,13 +39,18 @@ const sized = (id: PhotoId, px: number, printVersion = true) => {
 }
 
 describe('resolutionLevel: the limits, exactly', () => {
-  it('blocks under 150 dpi, warns from 150 to 199, is sharp from 200', () => {
+  it('blocks under 150 dpi, warns from 150 to 199, is sharp from 200, on one page or less', () => {
     expect(BOOK_DPI_BLOCK).toBe(150)
     expect(BOOK_DPI_WARN).toBe(200)
-    expect(resolutionLevel(149.999)).toBe('block')
-    expect(resolutionLevel(150)).toBe('warn')
-    expect(resolutionLevel(199.999)).toBe('warn')
-    expect(resolutionLevel(200)).toBe('sharp')
+    expect(resolutionLevel(149.999, 1)).toBe('block')
+    expect(resolutionLevel(150, 1)).toBe('warn')
+    expect(resolutionLevel(199.999, 1)).toBe('warn')
+    expect(resolutionLevel(200, 1)).toBe('sharp')
+  })
+
+  it('is sharp from 150 dpi across two pages, which are looked at from farther away', () => {
+    expect(resolutionLevel(149.999, 2)).toBe('block')
+    expect(resolutionLevel(150, 2)).toBe('sharp')
   })
 
   it('measures the pixels of the display rendition (2560 at most) over the inches a photograph covers', () => {
@@ -93,6 +98,27 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
     expect(proofFine.check.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
     expect(proofFine.block.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
     expect(proofFine.ok.find((i) => i.kind === 'sharp')!.count).toBeGreaterThan(0)
+  })
+
+  it('says nothing of a phone’s photograph across two pages, about 155 dpi there', () => {
+    const photos = new Map(facts.photos).set(loneId, {
+      ...facts.photos.get(loneId)!,
+      width: 2560,
+      height: 1920,
+    })
+    const pages = draft.plan.pages.map((p) =>
+      p === lone ? { ...p, template: 'bleedSpread' as const } : p,
+    )
+    const proof = proofBook(
+      {
+        ...draft,
+        plan: { ...draft.plan, pages },
+        options: { ...draft.options, printVersion: true },
+      },
+      { ...facts, photos },
+      calm,
+    )
+    expect([...proof.block, ...proof.check].filter((i) => i.photoIds?.[0] === loneId)).toEqual([])
   })
 
   it('says nothing of the resolution when no printer’s version is asked for', () => {

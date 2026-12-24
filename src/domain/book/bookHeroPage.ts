@@ -46,29 +46,25 @@ export const holdsFullPage = (photo: Size): boolean =>
 
 /** May the book compose it there itself: it holds the page, and the proof has nothing to say about it. */
 export const takesFullPage = (photo: Size): boolean =>
-  holdsFullPage(photo) && sharpAt(photo, ONE, false)
+  holdsFullPage(photo) && sharpAt(photo, ONE, false, 1)
 
 /**
- * May the double page keep this photograph: a landscape one that fills it, sharp enough across 420 mm, whose subject (its point
- * of interest) is more than 20 % away from the middle of what the two pages show, so that it does not fall in the fold.
- * No point: unknown, so no.
+ * May the double page take or keep this photograph: a landscape one that fills it, sharp across 420 mm (from 150 dpi there,
+ * `resolutionLevel`, so the book and the host ask the same), whose subject (its point of interest) is more than 20 % away
+ * from the middle of what the two pages show, so that it does not fall in the fold. No point: unknown, so no.
  */
 // Landscape follows from the crop: a 2:1 page keeps at most 34 % off nothing narrower than 1.32:1.
-export const holdsSpread = (
+export const takesSpread = (
   photo: Size & { readonly autoFocal?: AutoFocal | null | undefined },
 ): boolean => {
   const point = photo.autoFocal
   if (point === null || point === undefined) return false
   if (!heroFills('bleedSpread', photo)) return false
-  if (!bigEnoughAt(photo, TWO, false)) return false
+  if (!sharpAt(photo, TWO, false, 2)) return false
   // A photograph wider than the two pages is cut at the sides around the tempered point: measure what is left.
   const shown = focalRegion(photo, 2, temperedFocal(point))
   return Math.abs((point.x * photo.width - shown.left) / shown.width - 0.5) > SPREAD_OFF_FOLD
 }
-
-/** May the book compose it on its double page itself: it holds it, and the proof has nothing to say about it. */
-export const takesSpread = (photo: Parameters<typeof holdsSpread>[0]): boolean =>
-  holdsSpread(photo) && sharpAt(photo, TWO, false)
 
 /** A box in percent of the template's own width (a double page is one box of 100) and of the page's height. */
 export interface HeroBox {

@@ -47,7 +47,7 @@ import {
   withinCropCeiling,
   type TemplateId,
 } from './bookTemplates'
-import { holdsFullPage, holdsSpread, isHeroTemplate } from './bookHeroPage'
+import { holdsFullPage, isHeroTemplate, takesSpread } from './bookHeroPage'
 
 /** Spec 47, 4.4: the arrangement of the pages of a draft. Pure: the album comes in as `BookFacts`. */
 
@@ -731,7 +731,7 @@ export const repairDraft = (
     const id = page.slots[0]?.photoId
     if (page.template !== 'bleedSpread' || id === undefined) return page
     const photo = facts.photos.get(id)!
-    if (holdsSpread(photo)) return page
+    if (takesSpread(photo)) return page
     return {
       ...page,
       template: holdsFullPage(photo) ? ('bleedPage' as const) : ('single' as const),

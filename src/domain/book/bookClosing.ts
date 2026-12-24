@@ -1,6 +1,6 @@
 import type { PhotoId } from '../shared/ids'
 import type { BookPlan } from './bookPlan'
-import { dpiAt, resolutionLevel } from './bookProof'
+import { BOOK_DPI_BLOCK, dpiAt, resolutionLevel } from './bookProof'
 import type { BookStyleDef } from './bookStyles'
 import { cropLoss, withinCropCeiling } from './bookTemplates'
 import type { BoxMm } from './bookTextBoxes'
@@ -20,17 +20,18 @@ export const bigEnoughAt = (
   photo: { readonly width: number; readonly height: number },
   boxMm: { readonly w: number; readonly h: number },
   contained: boolean,
-): boolean => resolutionLevel(dpiAt(photo, boxMm, contained, 'original')) !== 'block'
+): boolean => dpiAt(photo, boxMm, contained, 'original') >= BOOK_DPI_BLOCK
 
 /**
- * Sharp enough that the proof says nothing (`BOOK_DPI_WARN`): what the book asks of a photograph it chooses **itself** for a
- * whole page or a double page. The host may still choose one the proof only warns about.
+ * Sharp enough that the proof says nothing (`resolutionLevel`, over one page or two): what the book asks of a photograph it
+ * chooses **itself** for a whole page or across two. The host may still choose one the proof only warns about.
  */
 export const sharpAt = (
   photo: { readonly width: number; readonly height: number },
   boxMm: { readonly w: number; readonly h: number },
   contained: boolean,
-): boolean => resolutionLevel(dpiAt(photo, boxMm, contained, 'original')) === 'sharp'
+  span: 1 | 2,
+): boolean => resolutionLevel(dpiAt(photo, boxMm, contained, 'original'), span) === 'sharp'
 
 /** May a photograph be cropped to a box of `width` by `height` mm, losing no more than `ceiling`? */
 export const cropsWithin = (
@@ -61,7 +62,8 @@ export const closingPhotoOf = (
     for (const { photoId } of page.slots) {
       const photo = photos.get(photoId)
       if (photo === undefined) continue
-      if (!sharpAt(photo, { w: PAGE_MM, h: PAGE_MM }, !cropsWithin(photo, PAGE_MM, PAGE_MM))) {
+      const whole = !cropsWithin(photo, PAGE_MM, PAGE_MM)
+      if (!sharpAt(photo, { w: PAGE_MM, h: PAGE_MM }, whole, 1)) {
         continue
       }
       const at = photo.createdAt.getTime()

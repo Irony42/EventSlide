@@ -3,14 +3,7 @@ import type { PhotoId } from '../shared/ids'
 import { createDraft, idOf } from './bookDraft'
 import { applyBookEdit, repaginate, repairDraft, templatesFor } from './bookEditPlan'
 import { recompose } from './bookRecompose'
-import {
-  heroFills,
-  heroLayoutOf,
-  holdsFullPage,
-  holdsSpread,
-  takesFullPage,
-  takesSpread,
-} from './bookHeroPage'
+import { heroFills, heroLayoutOf, holdsFullPage, takesFullPage, takesSpread } from './bookHeroPage'
 import { dpiAt, resolutionLevel } from './bookProof'
 import type { BookInput, BookPhoto } from './bookInput'
 import { composeBook, type BookPlan, type PlanPage } from './bookPlan'
@@ -37,7 +30,9 @@ describe('which photograph takes a whole page (spec 53, P12)', () => {
       [1653, 'warn'],
     ] as const) {
       const box = { w: 210, h: 210 }
-      expect(resolutionLevel(dpiAt({ width: px, height: px }, box, false, 'original'))).toBe(level)
+      expect(resolutionLevel(dpiAt({ width: px, height: px }, box, false, 'original'), 1)).toBe(
+        level,
+      )
       expect(takesFullPage({ width: px, height: px })).toBe(level === 'sharp')
     }
     // The host, or a stored plan, may keep one the proof only warns about, down to 150 dpi.
@@ -45,12 +40,11 @@ describe('which photograph takes a whole page (spec 53, P12)', () => {
     expect(holdsFullPage({ width: 1239, height: 1239 })).toBe(false)
   })
 
-  it('composes a double page only at 200 dpi across 420 mm', () => {
+  it('gives a double page from 150 dpi across 420 mm: a phone’s 2560 px do', () => {
     const at = (width: number) => ({ width, height: (width * 3) / 4, autoFocal: off })
-    expect(takesSpread(at(3308))).toBe(true)
-    expect(takesSpread(at(3304))).toBe(false)
-    expect(holdsSpread(at(3304))).toBe(true)
-    expect(holdsSpread(at(2400))).toBe(false)
+    expect(takesSpread(at(2560))).toBe(true)
+    expect(takesSpread(at(2481))).toBe(true)
+    expect(takesSpread(at(2480))).toBe(false)
   })
 
   it('gives the double page to a landscape photograph, sharp, with its subject off the fold', () => {

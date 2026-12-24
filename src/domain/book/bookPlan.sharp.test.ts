@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdsSpread, takesFullPage } from './bookHeroPage'
+import { takesFullPage, takesSpread } from './bookHeroPage'
 import { closingPhotoOf } from './bookClosing'
 import { createDraft, factsOf } from './bookDraft'
 import { applyBookEdit, repairDraft } from './bookEditPlan'
@@ -101,9 +101,9 @@ describe('the photograph opposite an opening, in the styles with whole pages (sp
 })
 
 describe('what the book puts on a whole page by itself is never warned about (spec 53)', () => {
-  // 2600 x 1950: 157 dpi across a double page, 236 on a single one. 1700 x 1300: 157 dpi on a single one.
+  // 2400 x 1800: under 150 dpi across a double page. 1700 x 1300: 157 dpi on a single one.
   const soft = (i: number): Partial<BookPhoto> =>
-    i % 3 === 0 ? { width: 1700, height: 1300 } : { width: 2600, height: 1950 }
+    i % 3 === 0 ? { width: 1700, height: 1300 } : { width: 2400, height: 1800 }
 
   it.each(['classique', 'noir', 'magazine', 'souvenir', 'riso'] as const)(
     'has no resolution point in the proof: %s',
@@ -116,6 +116,19 @@ describe('what the book puts on a whole page by itself is never warned about (sp
     },
   )
 
+  it.each(['classique', 'noir', 'magazine', 'riso'] as const)(
+    'gives two pages to a phone’s photograph, and the proof says nothing of it: %s',
+    (style) => {
+      const album = evening(() => ({ width: 2560, height: 1440 }))
+      const draft = createDraft(inputOf(album), optionsFor(style), new Date(0))
+      expect(draft.plan.pages.map((p) => p.template)).toContain(
+        style === 'classique' || style === 'noir' ? 'bleedSpread' : 'wide',
+      )
+      const proof = proofBook(draft, factsOf(inputOf(album)), { texts: {}, captions: {} })
+      expect([...proof.block, ...proof.check].filter((p) => p.kind.startsWith('dpi'))).toEqual([])
+    },
+  )
+
   it.each(['magazine', 'souvenir', 'riso'] as const)(
     'opens on two pages only with a photograph sharp across them: %s',
     (style) => {
@@ -124,12 +137,12 @@ describe('what the book puts on a whole page by itself is never warned about (sp
           evening(() => ({ width, height: Math.round((width * 9) / 16) })),
           style,
         ).pages.map((p) => p.template)
-      expect(templates(3308)).toContain('wide')
-      expect(templates(3200)).not.toContain('wide')
+      expect(templates(2560)).toContain('wide')
+      expect(templates(2400)).not.toContain('wide')
     },
   )
 
-  it('lets the host keep a double page the proof only warns about', () => {
+  it('lets the host keep a double page with a phone’s photograph', () => {
     const album = evening()
     const draft = createDraft(inputOf(album), optionsFor('classique'), new Date(0))
     const spread = draft.plan.pages.find((p) => p.template === 'bleedSpread')!
@@ -138,8 +151,8 @@ describe('what the book puts on a whole page by itself is never warned about (sp
       (id) => !draft.plan.pages.some((p) => p.slots.some((s) => s.photoId === id)),
     )
     const chosen = spare ?? spread.slots[0]!.photoId
-    const soft = { ...facts.photos.get(chosen)!, width: 2600, height: 1950 }
-    expect(holdsSpread(soft)).toBe(true)
+    const soft = { ...facts.photos.get(chosen)!, width: 2560, height: 1920 }
+    expect(takesSpread(soft)).toBe(true)
     const done = applyBookEdit(
       draft,
       { op: 'replacePhoto', page: spread.id!, slot: 0, photoId: chosen },
@@ -234,7 +247,7 @@ describe('the book asks as much of the photograph a repair brings to an opening 
   })
 
   it.each([
-    ['a whole page', { width: 2600, height: 1950 }, 'bleedPage'],
+    ['a whole page', { width: 2400, height: 1800 }, 'bleedPage'],
     ['a single one', soft, 'single'],
   ] as const)('steps a double page down to %s', (_, rest, template) => {
     // Only the first may take the double page: it has a point of interest off the fold.
@@ -256,7 +269,7 @@ describe('the book asks as much of the photograph a repair brings to an opening 
       ...(i === 0
         ? { reactions: 9 }
         : i === 1
-          ? { width: 2560, height: 1440, reactions: 8 }
+          ? { width: 2400, height: 1350, reactions: 8 }
           : i === 2
             ? { reactions: 1 }
             : {}),

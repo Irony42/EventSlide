@@ -240,7 +240,8 @@ const bestMultiPage = (
 /** Would the proof say nothing of this photograph on this template's first place, in this style? */
 const printsSharpOn = (style: BookStyleDef, template: TemplateId, photo: BookPhoto): boolean => {
   const slot = slotForStyle(style, template, 0)
-  return sharpAt(photo, slotBoxMm(template, slot), isContained(style, template, slot))
+  const contained = isContained(style, template, slot)
+  return sharpAt(photo, slotBoxMm(template, slot), contained, BOOK_TEMPLATES[template].span)
 }
 
 /** May the book itself give this photograph a `full` page: under the style's crop ceiling, and sharp there. */
