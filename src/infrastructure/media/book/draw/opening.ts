@@ -1,5 +1,6 @@
 import { OPENING, openingLayout, openingMetaLines, type OpeningBox } from '../../../../domain/book/bookOpening'
 import { chapterSubtitleWith, chapterTitleWith } from '../../../../domain/book/bookHostTexts'
+import { keepPunctuationWithWord } from '../../../../domain/book/bookPunctuation'
 import { chapterNumeral } from '../../../../domain/book/bookContents'
 import type { PlanChapter } from '../../../../domain/book/bookPlan'
 import { NOIR_TOKENS } from '../../../../domain/book/bookStyles'
@@ -27,7 +28,8 @@ const titleFit = (ctx: DrawContext, title: string, box: Rect): { size: number; l
     const height = doc.heightOfString(title, { width: box.w, lineGap })
     const fits =
       height <= Math.min(box.h, lines * size * leading) + 0.5 &&
-      words.every((word) => doc.widthOfString(word) <= box.w)
+      // With its space: pdfkit would else start the next line with that space.
+      words.every((word) => doc.widthOfString(`${word} `) <= box.w)
     if (fits || size <= floor) return { size, lineGap }
     size -= TEXT_FIT_STEP_PT
   }
@@ -49,7 +51,9 @@ export const drawOpening = (ctx: DrawContext, chapter: PlanChapter): void => {
       color: input.colours.accentOnGlass,
     })
   }
-  const title = chapterTitleWith(chapter, input.language, input.host, input.programme)
+  const title = keepPunctuationWithWord(
+    chapterTitleWith(chapter, input.language, input.host, input.programme),
+  )
   const titleBox = rectOf(ctx, layout.title)
   const { size, lineGap } = titleFit(ctx, title, titleBox)
   const took = drawText(ctx, title, titleBox, { role: 'title', size, lineGap, color: ink })

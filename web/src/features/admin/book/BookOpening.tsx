@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { BookPreviewPageDto } from '../../../lib/api/dto'
 import { cx } from '../../../design-system/classNames'
 import { GlassSheet } from './BookNoir'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookOpening.module.css'
 import page from './BookPageView.module.css'
 
@@ -55,7 +56,7 @@ export function ChapterOpening({
           style={{ '--fs': 77, '--h': layout.title.h } as Vars}
           data-fit-min="30"
         >
-          {title}
+          {keepPunctuationWithWord(title)}
         </p>
         <p
           className={cx(page['text'], italic, styles['line'], styles['meta'], soft)}

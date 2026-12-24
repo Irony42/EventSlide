@@ -727,3 +727,45 @@ describe('the whole pages of the preview (spec 53, P12)', () => {
     ).toHaveLength(1)
   })
 })
+
+describe('the large chapter openings (spec 53, P18)', () => {
+  const twoChapters = (caption: (i: number) => string | null): void => {
+    world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+    for (let i = 0; i < 28; i += 1) {
+      seed({
+        id: `p-${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 14 ? 0 : 5) * 3_600_000 + i * 60_000),
+        width: 4000,
+        height: 3000,
+        guestId: 'guest-1',
+        caption: caption(i),
+      })
+    }
+  }
+
+  it('credit the facing photograph at their foot, and take the name off it', async () => {
+    twoChapters(() => null)
+    const book = await preview()
+    const openings = book.pages.flatMap((p, at) => (p.opening === undefined ? [] : [{ p, at }]))
+    expect(openings).toHaveLength(2)
+    for (const { p, at } of openings) {
+      expect(p.opening!.credit).toMatch(/^Photo de Zoë, \d+ h \d\d$/)
+      expect(p.opening!.meta.at(-1)).toMatch(/photos$/)
+      expect(book.pages[at + 1]!.hero?.credited).toBe(true)
+    }
+  })
+
+  it('leave the name with the caption that it signs', async () => {
+    twoChapters(() => 'Une danse')
+    const book = await preview()
+    const openings = book.pages.flatMap((p) => (p.opening === undefined ? [] : [p.opening]))
+    expect(openings.map((o) => o.credit)).toEqual([null, null])
+    expect(book.pages.some((p) => p.hero?.credited === true)).toBe(false)
+  })
+
+  it('are not those of a style with no whole page', async () => {
+    twoChapters(() => null)
+    const book = await preview({ style: 'magazine' })
+    expect(book.pages.some((p) => p.opening !== undefined)).toBe(false)
+  })
+})
