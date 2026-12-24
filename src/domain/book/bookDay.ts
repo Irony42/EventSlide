@@ -492,7 +492,7 @@ const halfPage = (
       ...after.map((entry, i) =>
         text(
           `${entry.label}, ${words.page(entry.page)}`,
-          { x: DAY_MARGIN, y: 84.6 + i * 3.6, w: WIDTH, h: 3.5 },
+          { x: DAY_MARGIN, y: 84 + i * 3.5, w: WIDTH, h: 3.4 },
           'body',
           13,
           small,
