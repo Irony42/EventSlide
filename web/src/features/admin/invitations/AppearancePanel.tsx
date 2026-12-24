@@ -50,24 +50,27 @@ export function AppearancePanel({ event, invite, look, rsvp }: AppearancePanelPr
 
   return (
     <div className={styles['group']}>
-      <DesignPicker
-        design={design}
-        onDesign={(chosenDesign) => {
-          if (isInvitationDesign(chosenDesign)) update({ ...preferences, design: chosenDesign })
-        }}
-        previewTexts={texts}
-        steps={false}
-        photoUrl={photoUrl}
-        focusX={focusX}
-        focusY={focusY}
-        accentHue={hue}
-        colour={chosen}
-        eventColour={eventColour}
-        locale={lang}
-        designs={OFFERED_INVITATION_DESIGNS}
-        invitation={invitation}
-        name="invite-design"
-      />
+      {/* The thumbnails are small cards with layers of their own: kept under what sticks over them. */}
+      <div className={styles['designs']}>
+        <DesignPicker
+          design={design}
+          onDesign={(chosenDesign) => {
+            if (isInvitationDesign(chosenDesign)) update({ ...preferences, design: chosenDesign })
+          }}
+          previewTexts={texts}
+          steps={false}
+          photoUrl={photoUrl}
+          focusX={focusX}
+          focusY={focusY}
+          accentHue={hue}
+          colour={chosen}
+          eventColour={eventColour}
+          locale={lang}
+          designs={OFFERED_INVITATION_DESIGNS}
+          invitation={invitation}
+          name="invite-design"
+        />
+      </div>
 
       <CardColourPicker chosen={chosen} eventColour={eventColour} onColour={setColour} />
 
