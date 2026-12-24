@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { fr } from '../../../../lib/i18n/fr'
 import { en } from '../../../../lib/i18n/en'
 import { flushPromises } from '../../../../testing/flushPromises'
+import { layOutCards } from '../../../../testing/cardLayout'
 import { qrPatternOf } from '../../../../testing/qrPattern'
 import {
   aGuestInviteHost,
@@ -721,23 +722,11 @@ describe('PrintTab: what the card gives up, and for whom', () => {
   const programmeGone = plain(text.degradedProgramme)
   const noRoom = plain(text.degradedTooLong)
 
-  /** jsdom lays nothing out: every card is 400 px wide, and a text overflows its box when `cut` says so. */
-  const layOut = (cut: (text: string, card: HTMLElement) => boolean) => {
-    // The fonts of a browser: there, but always told of a moment later.
-    Object.defineProperty(document, 'fonts', {
-      configurable: true,
-      value: Object.assign(new EventTarget(), { ready: Promise.resolve() }),
-    })
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(400)
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100)
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
-      const card = this.closest<HTMLElement>('[data-print-card]')
-      return card !== null && cut(this.textContent ?? '', card) ? 200 : 100
-    })
+  let removeFonts = () => {}
+  const layOut = (cut: Parameters<typeof layOutCards>[0]) => {
+    removeFonts = layOutCards(cut)
   }
-  afterEach(() => {
-    Reflect.deleteProperty(document, 'fonts')
-  })
+  afterEach(() => removeFonts())
   const longProgramme = (words: string) => words.includes('Gâteau-surprise')
 
   const tab = (title: string, households: readonly HouseholdDto[] = []) => ({
@@ -823,6 +812,27 @@ describe('PrintTab: what the card gives up, and for whom', () => {
     expect(printed).toContain('Les Roux')
     expect(printed).not.toContain('Gâteau-surprise')
     expect(screen.getByText(programmeGone)).toBeInTheDocument()
+  })
+
+  it('gives the programme back once the household that had no room for it has left the list', async () => {
+    const user = userEvent.setup()
+    wear('bocal')
+    layOut(longProgramme)
+    const { ui } = tab('Léa')
+    const households = vi
+      .fn()
+      .mockResolvedValueOnce({ households: guests(atTheDinner) })
+      .mockResolvedValue({ households: guests() })
+    renderWithProviders(ui, { api: fakeApi({ households }) })
+    await user.click(await screen.findByLabelText(text.printPerHousehold))
+    await flushPromises()
+    expect(await screen.findByText(programmeGone)).toBeInTheDocument()
+
+    // The host took it off the list in another tab, and comes back to this one.
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+    await waitFor(() => expect(screen.queryByText(programmeGone)).toBeNull())
+    expect(paperSheets()[0]).toHaveTextContent('Bal')
   })
 
   it('names the household whose name has no room, on whatever sheet, and gives nothing up for it', async () => {

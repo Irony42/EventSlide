@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../../../testing/renderWithProviders'
 import type { PrintCardInvitation } from '../../../../lib/print/cardInvitation'
 import { useDegradedInvitation } from './useDegradedInvitation'
@@ -33,9 +33,17 @@ const INVITATION: PrintCardInvitation = {
 }
 
 /** A card whose text is reported cut until `okAfter` blocks have been given up. */
-function Probe({ okAfter }: { readonly okAfter: number }) {
+function Probe({
+  okAfter,
+  fitKey = 'probe',
+  cardsKey = '',
+}: {
+  readonly okAfter: number
+  readonly fitKey?: string
+  readonly cardsKey?: string
+}) {
   const root = useRef<HTMLDivElement>(null)
-  const result = useDegradedInvitation(root, INVITATION, 'probe')
+  const result = useDegradedInvitation(root, INVITATION, fitKey, { cardsKey })
   const clipped = result.dropped.length < okAfter
   return (
     <div ref={root}>
@@ -63,5 +71,19 @@ describe('useDegradedInvitation', () => {
     renderWithProviders(<Probe okAfter={99} />)
     expect(await screen.findByText('dress,programme,word')).toBeInTheDocument()
     expect(await screen.findByText('true')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['another design, shape or title', { fitKey: 'other' }],
+    ['another list of cards', { cardsKey: 'other' }],
+  ])('starts again from the host’s whole card with %s', async (_, change) => {
+    const { rerender } = renderWithProviders(<Probe okAfter={99} />)
+    expect(await screen.findByText('dress,programme,word')).toBeInTheDocument()
+    expect(await screen.findByText('true')).toBeInTheDocument()
+
+    rerender(<Probe okAfter={1} {...change} />)
+
+    await waitFor(() => expect(screen.getByTestId('dropped')).toHaveTextContent(/^dress$/))
+    expect(screen.getByTestId('stuck')).toHaveTextContent('false')
   })
 })
