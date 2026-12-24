@@ -9,6 +9,7 @@ import {
   OPENING,
 } from './bookOpening'
 import { BOOK_STYLE_DEFS } from './bookStyles'
+import { BOOK_TEXTS } from './bookTexts'
 
 const { classique, noir, magazine } = BOOK_STYLE_DEFS
 const page = (template: PlanPage['template'], chapter?: number): PlanPage => ({
@@ -74,6 +75,15 @@ describe('the large chapter opening (spec 53, P18)', () => {
     expect(openingCredit('fr', 'Hugo', '17 h 04')).toBe('Photo de Hugo, 17 h 04')
     expect(openingCredit('fr', 'Inès', '17 h 04')).toBe('Photo d’Inès, 17 h 04')
     expect(openingCredit('de', 'Inès', '17:04')).toBe('Foto von Inès, 17:04')
+  })
+})
+
+describe('the French caption of the photograph under a lone message', () => {
+  it('elides before a vowel, as the credit does', () => {
+    const { messagePhoto } = BOOK_TEXTS.fr
+    expect(messagePhoto('Emma', '21:04')).toBe('Une photo d’Emma, 21:04')
+    expect(messagePhoto('Élise', '21:04')).toBe('Une photo d’Élise, 21:04')
+    expect(messagePhoto('Hugo', '21:04')).toBe('Une photo de Hugo, 21:04')
   })
 })
 

@@ -563,6 +563,36 @@ describe('getAlbumBook, what was published since the book', () => {
     expect(await read()).toBe(1)
   })
 
+  /** A photograph and a message sent before the request, approved while the book waited its turn. */
+  const approvedInTheQueue = async (fromDraftRevision: number | null) => {
+    await seedDoneBook({ includeGuestbook: true })
+    const row = (await books.find(EVENT))!
+    await books.save({ ...row, startedAt: atPlus(180_000), fromDraftRevision })
+    photos.seed(
+      aPhoto({
+        id: 'approved',
+        eventId: 'event-1',
+        status: 'published',
+        createdAt: atPlus(0),
+        review: { kind: 'automatic', at: atPlus(120_000) },
+      }),
+    )
+    const sent = aGuestbookEntry({ id: 'word', createdAt: atPlus(0), moderation: 'manual' })
+    const approved = sent.publish({ kind: 'automatic' }, atPlus(120_000))
+    if (!approved.ok) throw new Error('arrange')
+    guestbook.seed(approved.value)
+    const result = await get()({ eventId: EVENT })
+    return result.ok ? [result.value.publishedSince, result.value.messagesSince] : null
+  }
+
+  it('does not count what was approved before the render read the album: the book holds it', async () => {
+    expect(await approvedInTheQueue(null)).toEqual([0, 0])
+  })
+
+  it('counts it for a book validated from a draft, whose pages were fixed at the request', async () => {
+    expect(await approvedInTheQueue(3)).toEqual([1, 1])
+  })
+
   it('counts nothing while no finished book exists', async () => {
     later()
     expect(await read()).toBe(0)
