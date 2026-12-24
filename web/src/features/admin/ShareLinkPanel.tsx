@@ -15,6 +15,7 @@ import { useShareLink } from './hooks/useEventData'
 import { useCreateShareLink, useRevokeShareLink } from './hooks/useEventActions'
 import { AlbumMailDegraded, AlbumMailStatus, AlbumMailTick } from './albumMail/AlbumMail'
 import { useLeaveWarning } from './hooks/useLeaveWarning'
+import { cx } from '../../design-system/classNames'
 import styles from './ShareLinkPanel.module.css'
 import type { ShareLinkCreated } from '../../lib/api/dto'
 import { copyToClipboard } from '../../lib/clipboard'
@@ -330,7 +331,9 @@ export function ShareLinkPanel({ slug, eventName, titleRef }: ShareLinkPanelProp
         <>
           <p className={styles['hint']}>{t.admin.shareLinkStillWorks}</p>
           <details className={siteStyles['fold']}>
-            <summary className={siteStyles['foldSummary']}>{t.admin.shareLinkNewFold}</summary>
+            <summary className={cx(siteStyles['foldSummary'], styles['newLink'])}>
+              {t.admin.shareLinkNewFold}
+            </summary>
             {form}
           </details>
           <div className={styles['actions']}>{revokeButton}</div>

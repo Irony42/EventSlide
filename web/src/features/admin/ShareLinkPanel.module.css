@@ -42,3 +42,10 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+/* The fold that holds the form for a new link: a thumb's height, even on one line. */
+.newLink {
+  display: list-item;
+  min-height: var(--touch-min);
+  align-content: center;
+}
