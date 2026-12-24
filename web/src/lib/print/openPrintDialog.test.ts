@@ -78,6 +78,16 @@ describe('openPrintDialog', () => {
     expect(print).toHaveBeenCalledTimes(2)
   })
 
+  it('opens one dialog for a button pressed again as the faces arrive', async () => {
+    paper()
+    const fonts = installLoadingFonts()
+    openPrintDialog()
+    fonts.arrive()
+    openPrintDialog()
+    await vi.advanceTimersByTimeAsync(FACES_WAIT_MS * 2)
+    expect(print).toHaveBeenCalledTimes(1)
+  })
+
   it('prints the sheet of the screen the host moved to, asked for while the first one waited', async () => {
     const first = paper()
     const fonts = installLoadingFonts()

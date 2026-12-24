@@ -51,6 +51,8 @@ describe('printing from the Table screen', () => {
     render()
     await flushPromises()
     fireEvent.click(screen.getByRole('button', { name: fr.admin.printKitPrint }))
+    // The reload first, then the moment the screen leaves before its dialog.
+    await flushPromises()
     await act(() => vi.advanceTimersByTimeAsync(1_000))
     expect(print).not.toHaveBeenCalled()
 
