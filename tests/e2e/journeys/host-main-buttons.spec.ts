@@ -114,6 +114,12 @@ test('a refused address opens the fold on its field, and a stale link is said on
   await expect(address).toBeFocused()
   await inSight(address)
   await inSight(host.getByText(fr.errors['event.slugUnavailable']))
+
+  // One character is refused by the request schema, not by the address rule: said at the same place.
+  await address.fill('a')
+  await address.press('Enter')
+  await inSight(host.getByText(fr.errors['slug.tooShort']))
+  await expect(address).toBeFocused()
 })
 
 /**
@@ -174,6 +180,28 @@ test('what the keyboard reaches on an unsaved ambiance is not under the stuck ba
   const bar = host.locator('[data-dirty]')
 
   // Tab from the last accent chip lands on the face picked.
+  await tabTo(face, host.locator('button[aria-pressed]').last(), bar)
+
+  await expectClear(face, bar)
+})
+
+// A refusal makes the bar several times taller: the room left for the keyboard follows it.
+test('what the keyboard reaches under a refused save is not under the bar (3.7)', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'bouton-refus', name: 'Noces de Jade' })
+  await host.goto(app.url(`/admin/events/${event.slug}/settings/ambiance`))
+  await host.getByRole('radio', { name: fr.admin.customGroundNames.light }).check()
+  await host.waitForLoadState('networkidle')
+  // A save that cannot reach the server: the sentence joins the buttons in the bar.
+  await host.context().setOffline(true)
+  await host.getByRole('button', { name: fr.app.save }).click()
+  await expect(host.getByRole('alert')).toBeVisible()
+  const face = host.locator('input[name=customFaces]:checked')
+  const bar = host.locator('[data-dirty]')
+
   await tabTo(face, host.locator('button[aria-pressed]').last(), bar)
 
   await expectClear(face, bar)
