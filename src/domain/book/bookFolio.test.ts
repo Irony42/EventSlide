@@ -30,8 +30,8 @@ const bookOf = (style: BookStyle, count: number) => {
   const photos = Array.from({ length: count }, (_, i) =>
     makePhoto({
       minute: i + Math.floor((i * 3) / count) * 200,
-      width: i % 3 === 1 ? 1200 : 1600,
-      height: i % 3 === 1 ? 1600 : 900,
+      width: i % 3 === 1 ? 3000 : 4000,
+      height: i % 3 === 1 ? 4000 : 2250,
       guestId: guest(i % 5),
       reactions: i < 6 ? 5 : 0,
     }),

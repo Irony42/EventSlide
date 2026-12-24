@@ -1016,9 +1016,10 @@ describe('presentBookPages, the words under the photographs of a grid (spec 53, 
   })
 
   it('gives a long caption of Album noir the height the pen takes, and a short one its box', () => {
+    // The whole pages of P12 write their words on the photograph, in boxes of their own.
     const heights = (caption: string) =>
       shown('noir', caption)
-        .pages.filter((p) => p.template !== 'favourites')
+        .pages.filter((p) => p.template !== 'favourites' && !p.template.startsWith('bleed'))
         .flatMap((p) => p.slots.flatMap((s) => (s.caption.box === null ? [] : [s.caption.box.h])))
     const short = heights('Santé !')
     const long = heights('Une très longue légende bavarde. '.repeat(20))

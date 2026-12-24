@@ -15,12 +15,22 @@ import type { BoxMm } from './bookTextBoxes'
 export const CLOSING_MAX_CROP = 0.34
 
 const PAGE_MM = 210
-/** Big enough: what the proof accepts in print, over a box of the cut page(s). */
+/** May a photograph be printed over a box of the cut page(s) at all: the proof does not refuse it. */
 export const bigEnoughAt = (
   photo: { readonly width: number; readonly height: number },
   boxMm: { readonly w: number; readonly h: number },
   contained: boolean,
 ): boolean => resolutionLevel(dpiAt(photo, boxMm, contained, 'original')) !== 'block'
+
+/**
+ * Sharp enough that the proof says nothing (`BOOK_DPI_WARN`): what the book asks of a photograph it chooses **itself** for a
+ * whole page or a double page. The host may still choose one the proof only warns about.
+ */
+export const sharpAt = (
+  photo: { readonly width: number; readonly height: number },
+  boxMm: { readonly w: number; readonly h: number },
+  contained: boolean,
+): boolean => resolutionLevel(dpiAt(photo, boxMm, contained, 'original')) === 'sharp'
 
 /** May a photograph be cropped to a box of `width` by `height` mm, losing no more than `ceiling`? */
 export const cropsWithin = (
@@ -38,7 +48,7 @@ export interface ClosingCandidate {
 }
 
 /**
- * The last photograph to arrive, among those on the book's pages and big enough; `null` when the book has none, and the
+ * The last photograph to arrive, among those on the book's pages and sharp enough there; `null` when the book has none, and the
  * last page is then the one it always was. Chapters follow one another in time, so this is the last of the last chapter,
  * then of the one before. Arrival decides, not the page: only an opening page says which chapter it belongs to.
  */
@@ -51,7 +61,7 @@ export const closingPhotoOf = (
     for (const { photoId } of page.slots) {
       const photo = photos.get(photoId)
       if (photo === undefined) continue
-      if (!bigEnoughAt(photo, { w: PAGE_MM, h: PAGE_MM }, !cropsWithin(photo, PAGE_MM, PAGE_MM))) {
+      if (!sharpAt(photo, { w: PAGE_MM, h: PAGE_MM }, !cropsWithin(photo, PAGE_MM, PAGE_MM))) {
         continue
       }
       const at = photo.createdAt.getTime()

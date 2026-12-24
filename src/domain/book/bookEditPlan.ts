@@ -46,7 +46,7 @@ import {
   withinCropCeiling,
   type TemplateId,
 } from './bookTemplates'
-import { isHeroTemplate, takesFullPage, takesSpread } from './bookHeroPage'
+import { holdsFullPage, holdsSpread, isHeroTemplate, takesFullPage } from './bookHeroPage'
 
 /** Spec 47, 4.4: the arrangement of the pages of a draft. Pure: the album comes in as `BookFacts`. */
 
@@ -689,7 +689,11 @@ export const repairDraft = (
     const pool = pages.flatMap((page, at) =>
       owner[at] === lead.chapter && isPhotoPage(page) ? photoIdsOf(page) : [],
     )
-    const best = pool.map((id) => bookPhotoOf(id, facts.photos.get(id)!)).sort(byProminence)[0]?.id
+    const ranked = pool.map((id) => bookPhotoOf(id, facts.photos.get(id)!)).sort(byProminence)
+    // A whole page takes one that fills it, when the chapter has one (as the composition does).
+    const best = (
+      (isHeroTemplate(lead.template) ? ranked.find(takesFullPage) : undefined) ?? ranked[0]
+    )?.id
     if (best === undefined) {
       pages = pages.filter((page) => page.chapter !== lead.chapter)
       continue
@@ -716,10 +720,10 @@ export const repairDraft = (
     const id = page.slots[0]?.photoId
     if (page.template !== 'bleedSpread' || id === undefined) return page
     const photo = facts.photos.get(id)!
-    if (takesSpread(photo)) return page
+    if (holdsSpread(photo)) return page
     return {
       ...page,
-      template: takesFullPage(photo) ? ('bleedPage' as const) : ('single' as const),
+      template: holdsFullPage(photo) ? ('bleedPage' as const) : ('single' as const),
     }
   })
 

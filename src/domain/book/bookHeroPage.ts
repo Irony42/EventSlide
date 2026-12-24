@@ -1,4 +1,4 @@
-import { bigEnoughAt, cropsWithin, CLOSING_MAX_CROP } from './bookClosing'
+import { bigEnoughAt, cropsWithin, CLOSING_MAX_CROP, sharpAt } from './bookClosing'
 import { focalRegion, temperedFocal } from './bookFocal'
 import type { AutoFocal } from '../photos/autoFocal'
 import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
@@ -37,27 +37,38 @@ const spanOf = (template: TemplateId): number => BOOK_TEMPLATES[template].span
 export const heroFills = (template: TemplateId, photo: Size): boolean =>
   cropsWithin(photo, PAGE_MM * spanOf(template), PAGE_MM, CLOSING_MAX_CROP)
 
-/** May a chapter's star photograph be composed on a whole page: it fills it, and prints sharp enough there. */
+const ONE = { w: PAGE_MM, h: PAGE_MM }
+const TWO = { w: 2 * PAGE_MM, h: PAGE_MM }
+
+/** May a whole page keep this photograph (the host's choice, a stored plan): it fills it, and the proof accepts it. */
+export const holdsFullPage = (photo: Size): boolean =>
+  heroFills('bleedPage', photo) && bigEnoughAt(photo, ONE, false)
+
+/** May the book compose it there itself: it holds the page, and the proof has nothing to say about it. */
 export const takesFullPage = (photo: Size): boolean =>
-  heroFills('bleedPage', photo) && bigEnoughAt(photo, { w: PAGE_MM, h: PAGE_MM }, false)
+  holdsFullPage(photo) && sharpAt(photo, ONE, false)
 
 /**
- * May it take the book's double page: a landscape one that fills it, sharp enough across 420 mm, whose subject (its point
+ * May the double page keep this photograph: a landscape one that fills it, sharp enough across 420 mm, whose subject (its point
  * of interest) is more than 20 % away from the middle of what the two pages show, so that it does not fall in the fold.
  * No point: unknown, so no.
  */
 // Landscape follows from the crop: a 2:1 page keeps at most 34 % off nothing narrower than 1.32:1.
-export const takesSpread = (
+export const holdsSpread = (
   photo: Size & { readonly autoFocal?: AutoFocal | null | undefined },
 ): boolean => {
   const point = photo.autoFocal
   if (point === null || point === undefined) return false
   if (!heroFills('bleedSpread', photo)) return false
-  if (!bigEnoughAt(photo, { w: 2 * PAGE_MM, h: PAGE_MM }, false)) return false
+  if (!bigEnoughAt(photo, TWO, false)) return false
   // A photograph wider than the two pages is cut at the sides around the tempered point: measure what is left.
   const shown = focalRegion(photo, 2, temperedFocal(point))
   return Math.abs((point.x * photo.width - shown.left) / shown.width - 0.5) > SPREAD_OFF_FOLD
 }
+
+/** May the book compose it on its double page itself: it holds it, and the proof has nothing to say about it. */
+export const takesSpread = (photo: Parameters<typeof holdsSpread>[0]): boolean =>
+  holdsSpread(photo) && sharpAt(photo, TWO, false)
 
 /** A box in percent of the template's own width (a double page is one box of 100) and of the page's height. */
 export interface HeroBox {

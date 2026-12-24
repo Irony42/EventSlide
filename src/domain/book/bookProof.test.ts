@@ -421,11 +421,11 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     const left = proofBook({ ...noticed, acks: ['cover:reset'] }, facts, calm)
     expect(left.check.map((i) => i.key)).toEqual(['refreshed:p9'])
     expect(left.acked.map((i) => i.key)).toEqual(['cover:reset'])
-    const warn = sized(loneId, 819)
+    const warn = sized(loneId, 869)
     const first = proofBook(warn.draft, warn.facts, calm).check.find((i) => i.kind === 'dpiWarn')!
     const acked = proofBook({ ...warn.draft, acks: [first.key] }, warn.facts, calm)
     expect(acked.check.some((i) => i.key === first.key)).toBe(false)
-    const worse = sized(loneId, 818)
+    const worse = sized(loneId, 867)
     expect(
       proofBook({ ...worse.draft, acks: [first.key] }, worse.facts, calm).block.some(
         (i) => i.photoIds?.[0] === loneId,

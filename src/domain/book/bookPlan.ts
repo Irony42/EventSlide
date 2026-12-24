@@ -1,5 +1,6 @@
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import { histogramOf } from './bookCurve'
+import { sharpAt } from './bookClosing'
 import { takesFullPage, takesSpread } from './bookHeroPage'
 import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
@@ -17,6 +18,7 @@ import { BOOK_MAX_MESSAGES } from './bookLimits'
 import { selectMissionPairs } from './bookMissions'
 import type { BookOptionsV2 } from './bookOptionsV2'
 import { byProminence, byQuality, findBursts, photoScore, selectPhotos } from './bookSelection'
+import { isContained, slotBoxMm, slotForStyle } from './bookSlots'
 import { resolveStyleDef } from './bookStyleResolve'
 import { COLLECTION_TOKENS, PLANCHE_TOKENS, type BookStyleDef } from './bookStyles'
 import {
@@ -235,9 +237,32 @@ const bestMultiPage = (
   return best
 }
 
-/** A page for one photograph: `single` (never cropped) or `full` when it fits and the page wants one. */
-const singlePage = (photo: BookPhoto, previous: TemplateId | null, fullCeiling: number): Placed => {
-  const fits = withinCropCeiling(cropLoss(photo, BOOK_TEMPLATES.full.slots[0]!, 1), fullCeiling)
+/** Would the proof say nothing of this photograph on this template's first place, in this style? */
+const printsSharpOn = (style: BookStyleDef, template: TemplateId, photo: BookPhoto): boolean => {
+  const slot = slotForStyle(style, template, 0)
+  return sharpAt(photo, slotBoxMm(template, slot), isContained(style, template, slot))
+}
+
+/** May the book itself give this photograph a `full` page: under the style's crop ceiling, and sharp there. */
+type TakesFull = (photo: BookPhoto) => boolean
+
+const takesFullOf =
+  (style: BookStyleDef): TakesFull =>
+  (photo) =>
+    withinCropCeiling(
+      cropLoss(photo, BOOK_TEMPLATES.full.slots[0]!, 1),
+      cropCeilingFor('full', style.fullBleed),
+    ) &&
+    // Classique's `full` is drawn as a `single`: not a whole page, so nothing more is asked of it.
+    (style.fullTemplate === 'single' || printsSharpOn(style, 'full', photo))
+
+/** A page for one photograph: `single` (never cropped) or `full` when it may and the page wants one. */
+const singlePage = (
+  photo: BookPhoto,
+  previous: TemplateId | null,
+  takesFull: TakesFull,
+): Placed => {
+  const fits = takesFull(photo)
   const strong = photo.highlighted || photoScore(photo) > 0
   const useFull = fits && previous !== 'full' && (strong || previous === 'single')
   return { template: useFull ? 'full' : 'single', photos: [photo] }
@@ -249,7 +274,7 @@ const pickPage = (
   previous: TemplateId | null,
   bigRun: number,
   alone: boolean,
-  fullCeiling: number,
+  takesFull: TakesFull,
   rules: PageRules,
 ): Placed => {
   const head = run[0]!
@@ -259,7 +284,7 @@ const pickPage = (
     const placed = bestMultiPage(run.slice(0, size), previous, rules)
     if (placed !== null) return placed
   }
-  return singlePage(head, previous, fullCeiling)
+  return singlePage(head, previous, takesFull)
 }
 
 /**
@@ -273,7 +298,7 @@ const layoutPages = (
   units: readonly Unit[],
   previousTemplate: TemplateId | null,
   firstAlone: boolean,
-  fullCeiling: number,
+  takesFull: TakesFull,
   rules: PageRules = DEFAULT_RULES,
 ): PlanPage[] => {
   const out: PlanPage[] = []
@@ -302,7 +327,7 @@ const layoutPages = (
         run.push(unit.photos[0]!)
       }
       const remaining = queue.reduce((sum, unit) => sum + unit.photos.length, 0)
-      placed = pickPage(run, remaining, previous, bigRun, alone, fullCeiling, rules)
+      placed = pickPage(run, remaining, previous, bigRun, alone, takesFull, rules)
       consumed = placed.photos.length
     }
     alone = false
@@ -328,7 +353,7 @@ export const pagesForPhotos = (
   style: BookStyleDef,
 ): PlanPage[] => {
   const rules = rulesOf(style)
-  const fullCeiling = cropCeilingFor('full', style.fullBleed)
+  const takesFull = takesFullOf(style)
   const slotsOf = (placed: readonly BookPhoto[]): PlanSlot[] =>
     placed.map((photo) => ({ photoId: photo.id }))
   const chunks: BookPhoto[][] = []
@@ -344,7 +369,7 @@ export const pagesForPhotos = (
     const pages =
       placed === null
         ? chunk.map((photo): PlanPage => {
-            const single = singlePage(photo, before, fullCeiling)
+            const single = singlePage(photo, before, takesFull)
             before = single.template
             return { template: single.template, slots: slotsOf([photo]) }
           })
@@ -467,7 +492,7 @@ export const composeBook = (
   )
   const style = resolveStyleDef(options.style, options)
   // A style that bleeds may crop a photograph a little more for a full page.
-  const fullCeiling = cropCeilingFor('full', style.fullBleed)
+  const takesFull = takesFullOf(style)
   const messages = options.includeGuestbook
     ? guestbookOf(input.messages, excludedMessages, overrides?.quote)
     : []
@@ -540,7 +565,7 @@ export const composeBook = (
         photos.map((photo) => ({ photos: [photo] })),
         pages[pages.length - 2]!.template,
         true,
-        fullCeiling,
+        takesFull,
         rules,
       )
       // One page became `split.length`: the parity flips only when that is even.
@@ -569,7 +594,7 @@ export const composeBook = (
       chapter: index,
     })
     const start = pages.length
-    const enlarged = layoutPages(makeUnits(circled), 'contactSheet', false, fullCeiling, rules)
+    const enlarged = layoutPages(makeUnits(circled), 'contactSheet', false, takesFull, rules)
     pages.push(...enlarged)
     const rest = group.filter((photo) => !taken.has(photo.id) && !circledIds.has(photo.id))
     pages.push(
@@ -577,7 +602,7 @@ export const composeBook = (
         makeUnits(rest),
         enlarged.at(-1)?.template ?? 'contactSheet',
         false,
-        fullCeiling,
+        takesFull,
         rules,
       ),
     )
@@ -713,7 +738,7 @@ export const composeBook = (
       previous: TemplateId | null,
       alone: boolean,
     ): PlanPage[] => {
-      if (!wantsEmpties) return layoutPages(units, previous, alone, fullCeiling, rules)
+      if (!wantsEmpties) return layoutPages(units, previous, alone, takesFull, rules)
       const photos = units.flatMap((unit) => unit.photos)
       holeBudget.left = photos.length
       const pagesOf = emptyCasePages(photos, lastNumber)
@@ -751,7 +776,8 @@ export const composeBook = (
     const wideFits =
       style.wide &&
       orientationOf(lead) === 'landscape' &&
-      withinCropCeiling(cropLoss(lead, BOOK_TEMPLATES.wide.slots[0]!, 2))
+      withinCropCeiling(cropLoss(lead, BOOK_TEMPLATES.wide.slots[0]!, 2)) &&
+      printsSharpOn(style, 'wide', lead)
     let leadTemplate: TemplateId
     if (wideFits) {
       leadTemplate = 'wide'
@@ -761,7 +787,7 @@ export const composeBook = (
       leadTemplate =
         style.heroPages && takesFullPage(lead)
           ? 'bleedPage'
-          : singlePage(lead, 'chapter', fullCeiling).template
+          : singlePage(lead, 'chapter', takesFull).template
       pages.push({ template: 'chapter', slots: [], chapter: index })
       pages.push({ template: leadTemplate, slots, chapter: index })
     }

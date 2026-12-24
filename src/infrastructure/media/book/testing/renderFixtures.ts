@@ -52,9 +52,9 @@ export const album = (
 ): BookPhoto[] =>
   Array.from({ length: count }, (_, i) => {
     const shape = [
-      [1600, 1200],
-      [1200, 1600],
-      [1200, 1200],
+      [4000, 3000],
+      [3000, 4000],
+      [3000, 3000],
     ][i % 3] as [number, number]
     return makePhoto({
       minute: i < 14 ? i : 300 + i,
@@ -102,7 +102,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   )
   const bytes = new Map<string, Uint8Array>()
   for (const photo of setup.photos)
-    bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
+    bytes.set(photo.id, await jpeg(photo.width / 10, photo.height / 10))
   const texts = BOOK_TEXTS[options.language]
   const style = resolveStyleDef(options.style, options)
   const headAspectOf = (page: PlanPage): number | null => {

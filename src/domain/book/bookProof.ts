@@ -7,11 +7,11 @@ import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
 import { heroSlotOf, isHeroTemplate } from './bookHeroPage'
 import { dropsEmoji } from './pdfSafeText'
-import { planForPrint, printSourceFor, PRINT_TRIM_MM } from './bookPrint'
+import { planForPrint, printSourceFor } from './bookPrint'
 import { printPresetOf } from './bookPrintPresets'
-import { isContained, slotForStyle } from './bookSlots'
+import { isContained, slotBoxMm, slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS } from './bookStyles'
-import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
+import { pageCountOf } from './bookTemplates'
 
 /** Spec 47, 4.7: the proof. Pure: the measure of the texts comes in as `fits`. */
 
@@ -132,8 +132,7 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     const place = isHeroTemplate(page.template)
       ? heroSlotOf(page.template, fact, false)
       : slotForStyle(style, page.template, slot)
-    const span = BOOK_TEMPLATES[page.template].span
-    const boxMm = { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM }
+    const boxMm = slotBoxMm(page.template, place)
     const contained = isContained(style, page.template, place)
     // A zoomed crop prints a part of the photograph: 1/zoom of its pixels across the same box. A cropped photograph is the
     // region the host framed for the box's shape, contained or not: that region fills the box like a cover, so it counts as one.

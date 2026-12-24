@@ -1,5 +1,6 @@
 import type { BookStyleDef } from './bookStyles'
 import { FOLIO_CLEAR_Y } from './bookFolio'
+import { PRINT_TRIM_MM } from './bookPrint'
 import { isHeroTemplate, onSharedLines } from './bookHeroPage'
 import { BANDEAU_SLOT, BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
 
@@ -39,6 +40,12 @@ export const slotForStyle = (
   }
   return slot
 }
+
+/** The box a photograph covers at its place, in mm of the cut page(s): what its resolution is measured over. */
+export const slotBoxMm = (template: TemplateId, slot: TemplateSlot): { w: number; h: number } => ({
+  w: (slot.w / 100) * PRINT_TRIM_MM * BOOK_TEMPLATES[template].span,
+  h: (slot.h / 100) * PRINT_TRIM_MM,
+})
 
 /** Is the photograph of this slot contained whole (never cropped) rather than filling it? */
 export const isContained = (

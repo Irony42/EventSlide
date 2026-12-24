@@ -1154,8 +1154,8 @@ describe('buildNextAlbumBook', () => {
             id: `p-${String(index).padStart(3, '0')}`,
             createdAt: atPlus((index < 15 ? index : 200 + index) * 60_000),
             author: { kind: 'guest', id: `guest-${index % 9}` },
-            width: 1920,
-            height: 1080,
+            width: 3840,
+            height: 2160,
           })
         }
         const wides = async (printPreset: 'layflat' | 'glued'): Promise<number> => {

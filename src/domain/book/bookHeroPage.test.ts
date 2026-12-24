@@ -3,7 +3,15 @@ import type { PhotoId } from '../shared/ids'
 import { createDraft, idOf } from './bookDraft'
 import { applyBookEdit, repaginate, repairDraft, templatesFor } from './bookEditPlan'
 import { recompose } from './bookRecompose'
-import { heroFills, heroLayoutOf, takesFullPage, takesSpread } from './bookHeroPage'
+import {
+  heroFills,
+  heroLayoutOf,
+  holdsFullPage,
+  holdsSpread,
+  takesFullPage,
+  takesSpread,
+} from './bookHeroPage'
+import { dpiAt, resolutionLevel } from './bookProof'
 import type { BookInput, BookPhoto } from './bookInput'
 import { composeBook, type BookPlan, type PlanPage } from './bookPlan'
 import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
@@ -23,9 +31,26 @@ describe('which photograph takes a whole page (spec 53, P12)', () => {
     expect(heroFills('bleedSpread', { width: 2000, height: 3000 })).toBe(false)
   })
 
-  it('takes a page only when it prints at 150 dpi there', () => {
-    expect(takesFullPage({ width: 1241, height: 1241 })).toBe(true)
-    expect(takesFullPage({ width: 1239, height: 1239 })).toBe(false)
+  it('composes a whole page only with what the proof says nothing about: 200 dpi', () => {
+    for (const [px, level] of [
+      [1654, 'sharp'],
+      [1653, 'warn'],
+    ] as const) {
+      const box = { w: 210, h: 210 }
+      expect(resolutionLevel(dpiAt({ width: px, height: px }, box, false, 'original'))).toBe(level)
+      expect(takesFullPage({ width: px, height: px })).toBe(level === 'sharp')
+    }
+    // The host, or a stored plan, may keep one the proof only warns about, down to 150 dpi.
+    expect(holdsFullPage({ width: 1241, height: 1241 })).toBe(true)
+    expect(holdsFullPage({ width: 1239, height: 1239 })).toBe(false)
+  })
+
+  it('composes a double page only at 200 dpi across 420 mm', () => {
+    const at = (width: number) => ({ width, height: (width * 3) / 4, autoFocal: off })
+    expect(takesSpread(at(3308))).toBe(true)
+    expect(takesSpread(at(3304))).toBe(false)
+    expect(holdsSpread(at(3304))).toBe(true)
+    expect(holdsSpread(at(2400))).toBe(false)
   })
 
   it('gives the double page to a landscape photograph, sharp, with its subject off the fold', () => {
