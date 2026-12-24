@@ -111,10 +111,14 @@ describe('composing the whole pages (spec 53, P12)', () => {
     }
   })
 
-  it('gives the double page to the most loved star photograph that qualifies', () => {
+  const leadsOf = (plan: BookPlan): PhotoId[] =>
+    plan.pages
+      .filter((p) => p.template === 'bleedPage' && p.chapter !== undefined)
+      .map((p) => p.slots[0]!.photoId)
+
+  it('gives the double page to a chapter lead when no other qualifying photograph is as loved', () => {
     const plain = composeBook(album(seed), options)
-    const stars = plain.pages.filter((p) => p.chapter !== undefined && p.slots.length === 1)
-    const loved = stars[stars.length - 1]!.slots[0]!.photoId
+    const loved = leadsOf(plain).at(-1)!
     const input = album(seed)
     const plan = composeBook(
       {
@@ -128,6 +132,79 @@ describe('composing the whole pages (spec 53, P12)', () => {
       options,
     )
     expect(spreads(plan)[0]!.slots[0]!.photoId).toBe(loved)
+    // It left its single whole page: the photograph is printed once.
+    expect(leadsOf(plan)).not.toContain(loved)
+  })
+
+  /** An album in which only one photograph, not a chapter's lead, is the most loved: `lead` is highlighted. */
+  // The whole album, so that the selection does not move with the hearts.
+  const all = { ...options, selection: { kind: 'all' as const } }
+  const loving = (lovedAt: (leads: readonly PhotoId[], plan: BookPlan) => PhotoId, hearts = 20) => {
+    const plain = composeBook(album(seed), all)
+    const leads = leadsOf(plain)
+    const loved = lovedAt(leads, plain)
+    const input = album(seed)
+    return {
+      loved,
+      leads,
+      input: {
+        ...input,
+        photos: input.photos.map((p) => ({
+          ...p,
+          reactions: p.id === loved ? hearts : 1,
+          highlighted: leads.includes(p.id),
+        })),
+      },
+    }
+  }
+  const plainPhoto = (leads: readonly PhotoId[], plan: BookPlan): PhotoId =>
+    plan.pages
+      .filter((p) => p.template === 'heroTwo' || p.template === 'twoStack')
+      .flatMap((p) => p.slots.map((slot) => slot.photoId))
+      .find((id) => !leads.includes(id))!
+
+  it('is not hidden by a highlighted lead: a more loved photograph of its chapter takes the double page', () => {
+    const { input, loved, leads } = loving(plainPhoto)
+    const plan = composeBook(input, all)
+    expect(spreads(plan)[0]!.slots[0]!.photoId).toBe(loved)
+    // The highlighted leads keep their own whole page, and the double page is on a left one.
+    expect(leadsOf(plan)).toEqual(leads)
+    expect(numberOf(plan, spreads(plan)[0]!) % 2).toBe(0)
+    // It is one of the chapter's pages, not an opening: the plan opens its chapters as before.
+    expect(spreads(plan)[0]!.chapter).toBeUndefined()
+    expect(
+      repaginate(
+        plan.pages.map((p, i) => ({ ...p, id: `p${i}` })),
+        { next: 999 },
+        true,
+      ).map((p) => p.template),
+    ).toEqual(plan.pages.map((p) => p.template))
+    expect(
+      plan.pages
+        .flatMap((p) => (p.template === 'favourites' ? [] : p.slots.map((x) => x.photoId)))
+        .filter((id) => id === loved),
+    ).toHaveLength(1)
+  })
+
+  it('takes a loved landscape when no chapter lead may have the double page', () => {
+    const { input, loved, leads } = loving(plainPhoto)
+    const plan = composeBook(
+      {
+        ...input,
+        // The leads are portraits: none of them may take two pages.
+        photos: input.photos.map((p) =>
+          leads.includes(p.id) ? { ...p, width: 3000, height: 4000 } : p,
+        ),
+      },
+      all,
+    )
+    expect(spreads(plan).map((p) => p.slots[0]!.photoId)).toEqual([loved])
+  })
+
+  it('leaves a tie to a photograph that is not a lead', () => {
+    const plan = composeBook(album(seed), options)
+    expect(leadsOf(plan)).toHaveLength(plan.chapters.length)
+    expect(spreads(plan)[0]!.chapter).toBeUndefined()
   })
 
   it('has no double page when no subject is off the fold, and none on a portrait album', () => {
@@ -153,7 +230,16 @@ describe('editing the whole pages (spec 53, P12)', () => {
     ...c.input,
     photos: c.input.photos.map((p) => ({ ...p, width: 4000, height: 3000, autoFocal: off })),
   }
-  const plan = composeBook(input, c.draft.options)
+  // The most loved photograph is the second chapter's lead, so the double page is its lead page.
+  const unloved = composeBook(input, c.draft.options)
+  const starred = unloved.pages.filter((p) => p.template === 'bleedPage')[1]!.slots[0]!.photoId
+  const plan = composeBook(
+    {
+      ...input,
+      photos: input.photos.map((p) => (p.id === starred ? { ...p, reactions: 99 } : p)),
+    },
+    c.draft.options,
+  )
   const facts = {
     ...c.facts,
     photos: new Map(
