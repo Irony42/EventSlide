@@ -9,7 +9,6 @@ import { isInvitationOnlyDesign } from '../../../../lib/print/printDesigns'
 import type { DroppedBlock } from '../../../../lib/print/degradeInvitation'
 import { designAndInvitation } from '../../print/PrintCard'
 import { useDegradedInvitation } from './useDegradedInvitation'
-import { useEffect } from 'react'
 import type { InviteCardView } from './inviteCard'
 import type { InviteShot } from './invitePreferences'
 import { SHOT_SIZE } from './shotSize'
@@ -62,12 +61,8 @@ export function ShotCard({
     nodeRef,
     view.invitation,
     `${shot}|${view.design}|${photoUrl === null}|${view.texts.title}`,
-    { keepProgramme: view.design === 'carnet' },
+    { keepProgramme: view.design === 'carnet', onMeasured: onDegraded },
   )
-  const { dropped, stuck } = degraded
-  useEffect(() => {
-    onDegraded?.(dropped, stuck)
-  }, [onDegraded, dropped, stuck])
   const invitation = degraded.invitation
   const card = translationsFor(view.lang).guestInvite.card
   const style = {
