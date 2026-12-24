@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { PhotoId } from '../shared/ids'
-import { idOf } from './bookDraft'
+import { createDraft, idOf } from './bookDraft'
 import { applyBookEdit, repaginate, repairDraft, templatesFor } from './bookEditPlan'
+import { recompose } from './bookRecompose'
 import { heroFills, heroLayoutOf, takesFullPage, takesSpread } from './bookHeroPage'
 import type { BookInput, BookPhoto } from './bookInput'
 import { composeBook, type BookPlan, type PlanPage } from './bookPlan'
@@ -401,5 +402,21 @@ describe('the layouts offered beside the whole page (spec 53, P12)', () => {
     expect(templatesFor(album('collection'), 1)).toEqual(['full', 'single'])
     expect(templatesFor(album('collection'), 4)).toEqual(['grid4'])
     expect(templatesFor(album('classique'), 4)).toContain('grid4')
+  })
+})
+
+describe('a change to a style without whole pages (spec 53, P12)', () => {
+  it('composes again a draft whose only whole pages are the chapter leads', () => {
+    // Every subject in the middle: whole pages, and no double page.
+    const input = album(seed, { autoFocal: { x: 0.5, y: 0.5 } })
+    const draft = createDraft(input, options, new Date(0))
+    const templates = (plan: BookPlan): string[] => plan.pages.map((p) => p.template)
+    expect(templates(draft.plan)).toContain('bleedPage')
+    expect(templates(draft.plan)).not.toContain('bleedSpread')
+
+    const after = recompose(draft, { ...draft.options, style: 'collection' }, input)
+
+    expect(after.report.planKept).toBe(false)
+    expect(templates(after.draft.plan)).not.toContain('bleedPage')
   })
 })

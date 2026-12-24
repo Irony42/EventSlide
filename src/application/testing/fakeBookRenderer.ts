@@ -77,7 +77,13 @@ export class FakeBookRenderer implements BookRenderer {
           }
         }
       }
-      if (page.slots.length > 0 || page.messageIds !== undefined || page.template === 'thanks') {
+      // A chapter opening has no photograph of its own and still prints words (the facing photograph's credit).
+      if (
+        page.slots.length > 0 ||
+        page.messageIds !== undefined ||
+        page.template === 'thanks' ||
+        page.template === 'chapter'
+      ) {
         book.texts.push(await pageTexts(page))
       }
     }

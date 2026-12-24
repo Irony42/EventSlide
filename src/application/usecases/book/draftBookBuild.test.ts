@@ -4,7 +4,7 @@ import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/b
 import { bookPhotoOf, createDraft, type BookDraft } from '../../../domain/book/bookDraft'
 import { applyBookEdit, repairDraft, type BookEdit } from '../../../domain/book/bookEditPlan'
 import { asEventId } from '../../../domain/shared/ids'
-import { AT, anEvent, aPhoto, atPlus } from '../../testing/builders'
+import { AT, anEvent, aGuest, aPhoto, atPlus } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeAlbumBookDraftRepository } from '../../testing/fakeAlbumBookDraftRepository'
 import { FakeAlbumBookRepository } from '../../testing/fakeAlbumBookRepository'
@@ -51,6 +51,7 @@ let renderer: FakeBookRenderer
 let clock: FakeClock
 let guestbook: FakeGuestbookRepository
 let reactions: FakeReactionRepository
+let guests: FakeGuestRepository
 let measurer: FakeBookTextMeasurer
 
 const seed = async (
@@ -111,7 +112,7 @@ const build = () => {
   return makeBuildNextAlbumBook({
     events,
     clients,
-    guests: new FakeGuestRepository(),
+    guests,
     photos,
     reactions,
     guestbook,
@@ -140,6 +141,7 @@ const build = () => {
 }
 
 beforeEach(async () => {
+  guests = new FakeGuestRepository()
   const clients = new FakeClientRepository()
   events = new FakeEventRepository({ clients })
   events.seed(anEvent({ id: 'event-1' }))
@@ -584,7 +586,7 @@ describe('punctuation in the captions the renderer gets (spec 53, P18)', () => {
 describe('the whole pages reach every path with the same photographs (spec 53, P12)', () => {
   const HOUR = 3_600_000
   /** Two chapters of eight big landscape photographs, the subject of each well off the fold. */
-  const wedding = async (): Promise<void> => {
+  const wedding = async (caption: string | null = null): Promise<void> => {
     for (let i = 0; i < 16; i += 1) {
       const photo = aPhoto({
         id: `w${String(i).padStart(2, '0')}`,
@@ -594,6 +596,7 @@ describe('the whole pages reach every path with the same photographs (spec 53, P
         width: 4000,
         height: 3000,
         autoFocal: { x: 0.2, y: 0.5 },
+        caption,
       })
       photos.seed(photo)
       await media.put(photo.eventId, photo.hashFor('display'), 'display', BYTES)
@@ -617,6 +620,28 @@ describe('the whole pages reach every path with the same photographs (spec 53, P
     expect(shapes).toHaveLength(3)
     for (const shape of shapes) expect(shape.width).toBeGreaterThanOrEqual(4000)
   })
+
+  // A caption of the photograph's own keeps the name on it: the facing opening must not write it a second time.
+  it.each([
+    ['no caption', null, 2],
+    ['a caption', 'Le baiser', 0],
+  ])(
+    'credits the facing photograph on the opening when it has %s',
+    async (_name, caption, count) => {
+      await wedding(caption)
+      guests.seed(aGuest())
+      await books.saveRequest(
+        requestBook(EVENT, { ...OPTIONS, showAuthors: true }, atPlus(8 * HOUR)),
+      )
+
+      await build()
+
+      const credits = renderer.books[0]!.texts.flatMap((t) =>
+        t.openingCredit == null ? [] : [t.openingCredit],
+      )
+      expect(credits).toHaveLength(count)
+    },
+  )
 
   it('keeps it in the draft the host asks to build', async () => {
     await wedding()
