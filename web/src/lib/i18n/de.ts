@@ -5315,7 +5315,7 @@ export const de: UiText = {
       save: 'Änderungen speichern',
       cancel: 'Abbrechen',
       notice:
-        'Ihre Antwort sehen nur die Gastgeber. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
+        'Ihre Antwort sehen nur die Gastgeber. Sie wird spätestens zwei Monate nach der Feier (oder nach der letzten Änderung ihres Datums, falls diese später erfolgt) gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
       showNameLabel: 'Meinen Vornamen anderen Gästen zeigen',
       mailLabel: 'Meinen Link und Neuigkeiten zum Fest per E-Mail erhalten',
       mailAddressLabel: 'Ihre E-Mail-Adresse',
@@ -5338,9 +5338,9 @@ export const de: UiText = {
       recoverEmpty: 'Geben Sie die Adresse ein, die Sie mit Ihrer Antwort angegeben haben.',
       mailSent: (masked: string) => `Eine E-Mail mit Ihrem Link ist unterwegs an ${masked}.`,
       noticeNames:
-        'Ihre Antwort sehen die Gastgeber. Nur Ihr Vorname kann jeder Person gezeigt werden, die den Einladungslink hat, wenn Sie das Kästchen ankreuzen. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
+        'Ihre Antwort sehen die Gastgeber. Nur Ihr Vorname kann jeder Person gezeigt werden, die den Einladungslink hat, wenn Sie das Kästchen ankreuzen. Sie wird spätestens zwei Monate nach der Feier (oder nach der letzten Änderung ihres Datums, falls diese später erfolgt) gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
       noticeCount:
-        'Ihre Antwort sehen die Gastgeber. Die Zahl der Personen, die kommen, wird jeder Person gezeigt, die den Einladungslink hat. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
+        'Ihre Antwort sehen die Gastgeber. Die Zahl der Personen, die kommen, wird jeder Person gezeigt, die den Einladungslink hat. Sie wird spätestens zwei Monate nach der Feier (oder nach der letzten Änderung ihres Datums, falls diese später erfolgt) gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
       showNameShown: (first: string) => `Wird gezeigt: „${first}“ (das erste Wort Ihres Namens)`,
       recapShowName: 'Ihr Vorname wird den anderen Gästen gezeigt',
       doneYes: (first: string) => `Notiert, ${first}`,

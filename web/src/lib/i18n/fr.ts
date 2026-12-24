@@ -5968,7 +5968,7 @@ export const fr = {
       save: 'Enregistrer mes changements',
       cancel: 'Annuler',
       notice:
-        'Votre réponse n’est vue que par l’organisateur. Elle est effacée au plus tard deux mois après la fête. Vous pouvez la modifier ou la supprimer avec votre lien.',
+        'Votre réponse n’est vue que par l’organisateur. Elle est effacée au plus tard deux mois après la fête (ou après le dernier changement de sa date, s’il est plus tard). Vous pouvez la modifier ou la supprimer avec votre lien.',
       showNameLabel: 'Montrer mon prénom aux autres invités',
       mailLabel: 'Recevoir mon lien et les nouvelles de la fête par e-mail',
       mailAddressLabel: 'Votre adresse e-mail',
@@ -5989,9 +5989,9 @@ export const fr = {
       recoverEmpty: 'Saisissez l’adresse donnée avec votre réponse.',
       mailSent: (masked: string) => `Un e-mail avec votre lien part à ${masked}.`,
       noticeNames:
-        'Votre réponse est vue par l’organisateur. Seul votre prénom peut être montré à toute personne qui a le lien de l’invitation, si vous cochez la case. Elle est effacée au plus tard deux mois après la fête. Vous pouvez la modifier ou la supprimer avec votre lien.',
+        'Votre réponse est vue par l’organisateur. Seul votre prénom peut être montré à toute personne qui a le lien de l’invitation, si vous cochez la case. Elle est effacée au plus tard deux mois après la fête (ou après le dernier changement de sa date, s’il est plus tard). Vous pouvez la modifier ou la supprimer avec votre lien.',
       noticeCount:
-        'Votre réponse est vue par l’organisateur. Le nombre de personnes qui viennent est montré à toute personne qui a le lien de l’invitation. Elle est effacée au plus tard deux mois après la fête. Vous pouvez la modifier ou la supprimer avec votre lien.',
+        'Votre réponse est vue par l’organisateur. Le nombre de personnes qui viennent est montré à toute personne qui a le lien de l’invitation. Elle est effacée au plus tard deux mois après la fête (ou après le dernier changement de sa date, s’il est plus tard). Vous pouvez la modifier ou la supprimer avec votre lien.',
       showNameShown: (first: string) =>
         `Sera montré\u00a0: «\u00a0${first}\u00a0» (le premier mot de votre nom)`,
       recapShowName: 'Votre prénom est montré aux autres invités',

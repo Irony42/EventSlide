@@ -5126,7 +5126,7 @@ export const nl: UiText = {
       save: 'Mijn wijzigingen opslaan',
       cancel: 'Annuleren',
       notice:
-        'Je antwoord is alleen zichtbaar voor de organisator. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
+        'Je antwoord is alleen zichtbaar voor de organisator. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. Je kunt het wijzigen of verwijderen met je link.',
       showNameLabel: 'Mijn voornaam tonen aan de andere gasten',
       mailLabel: 'Mijn link en het nieuws over het feest per e-mail ontvangen',
       mailAddressLabel: 'Je e-mailadres',
@@ -5148,9 +5148,9 @@ export const nl: UiText = {
       recoverEmpty: 'Vul het adres in dat u bij uw antwoord hebt opgegeven.',
       mailSent: (masked: string) => `Er is een e-mail met je link onderweg naar ${masked}.`,
       noticeNames:
-        'Je antwoord is zichtbaar voor de organisator. Alleen je voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als je het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
+        'Je antwoord is zichtbaar voor de organisator. Alleen je voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als je het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. Je kunt het wijzigen of verwijderen met je link.',
       noticeCount:
-        'Je antwoord is zichtbaar voor de organisator. Het aantal personen dat komt, wordt getoond aan iedereen met de link van de uitnodiging. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
+        'Je antwoord is zichtbaar voor de organisator. Het aantal personen dat komt, wordt getoond aan iedereen met de link van de uitnodiging. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. Je kunt het wijzigen of verwijderen met je link.',
       showNameShown: (first: string) => `Wordt getoond: “${first}” (het eerste woord van je naam)`,
       recapShowName: 'Je voornaam wordt getoond aan de andere gasten',
       doneYes: (first: string) => `Genoteerd, ${first}`,

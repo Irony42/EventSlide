@@ -5230,7 +5230,7 @@ export const it: UiText = {
       save: 'Salva le modifiche',
       cancel: 'Annulla',
       notice:
-        'La tua risposta la vede solo chi organizza. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
+        'La tua risposta la vede solo chi organizza. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Puoi modificarla o eliminarla con il tuo link.',
       showNameLabel: 'Mostra il mio nome agli altri invitati',
       mailLabel: 'Ricevere il mio link e le novità della festa per e-mail',
       mailAddressLabel: 'Il tuo indirizzo e-mail',
@@ -5251,9 +5251,9 @@ export const it: UiText = {
       recoverEmpty: 'Inserisci l’indirizzo dato con la tua risposta.',
       mailSent: (masked: string) => `Un’e-mail con il tuo link sta arrivando a ${masked}.`,
       noticeNames:
-        'La tua risposta la vede chi organizza. Solo il tuo nome (la prima parola del tuo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunti la casella. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
+        'La tua risposta la vede chi organizza. Solo il tuo nome (la prima parola del tuo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunti la casella. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Puoi modificarla o eliminarla con il tuo link.',
       noticeCount:
-        'La tua risposta la vede chi organizza. Il numero di persone che vengono è mostrato a chiunque abbia il link dell’invito. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
+        'La tua risposta la vede chi organizza. Il numero di persone che vengono è mostrato a chiunque abbia il link dell’invito. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Puoi modificarla o eliminarla con il tuo link.',
       showNameShown: (first: string) => `Verrà mostrato: «${first}» (la prima parola del tuo nome)`,
       recapShowName: 'Il tuo nome è mostrato agli altri invitati',
       doneYes: (first: string) => `Segnato, ${first}`,

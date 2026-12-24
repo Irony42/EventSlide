@@ -7,6 +7,8 @@ households (spec 30, lot 3). Spec 30 still completes this record with Web Push w
 
 > **Amended by [ADR 0030](0030-guest-mails.md):** a guest may give an optional address, for one party, to receive mails (decision 7 and the consequence "no address enters EventSlide" no longer hold when `GUEST_MAILS=on`).
 
+> **Amended on 24/12/2026 (spec 54):** saving the date of the evening again after the party starts the 60 days afresh. "No more than two months after the party" (decision 7 and the positive consequences) then reads "or after the last change of its date, if later"; the 30 days after closing still win when they come first. The notice shown to guests says so.
+
 ## Date
 
 2026-11-22
