@@ -8,8 +8,9 @@
  * are set, the chosen format while sharing).
  *
  * Three layouts, one DOM:
- *  - a container of 56rem and up (a laptop): two columns of a fixed height, the left one (or the
- *    panel's body) scrolling on its own, the preview never, the page not at all.
+ *  - a container of 56rem and up (a laptop): two columns. In a window 900px high and more they have a
+ *    fixed height, the left one (or the panel's body) scrolls on its own, the preview never, the page
+ *    not at all. Lower, the page scrolls and the preview stays pinned at the right.
  *  - 36rem to 56rem: the column on the left, the preview pinned on the right; the page scrolls.
  *  - under 36rem (a phone): the preview pinned and reduced (a tap makes it big), then the column;
  *    a panel fills the screen under it, its footer pinned to the bottom.
@@ -171,6 +172,11 @@
 .cardFooter:has([data-state='idle']) {
   padding-block: 0;
   border-block-start-color: transparent;
+}
+
+/* The doors and the save line; a box of its own only where it has to stick (below). */
+.dock {
+  display: contents;
 }
 
 .entries {
@@ -451,75 +457,118 @@
   }
 }
 
-/* ---- 56rem and up: the workspace has a height of its own, the page does not scroll */
+/* ---- 56rem and up: the two columns framed together. On a window 900px high and more the workspace has a
+   height of its own and the page does not scroll; below (a 1366×768 laptop) that left the text a slit to
+   be typed in, so the page scrolls and the preview stays pinned at the right (spec 55, 3.6). */
 
 @container invite (min-width: 56rem) {
   .workspace {
     grid-template-columns: minmax(19rem, 26rem) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-    block-size: max(
-      26rem,
-      calc(100dvh - var(--invite-top, 10rem) - var(--space-4) - var(--space-5))
-    );
-    overflow: hidden;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
 
   .side {
+    align-self: stretch;
     border-inline-end: 1px solid var(--border-subtle);
+    border-start-start-radius: var(--radius-lg);
+    border-end-start-radius: var(--radius-lg);
     background: var(--surface-base);
   }
 
-  /* The column has the workspace's height and scrolls inside it: a shade at the foot says there is more
-     under it (the practical-information drawer was cut with nothing to show it was there). */
   .cardScroll {
-    overflow-y: auto;
     padding: var(--space-4);
-    background:
-      linear-gradient(var(--surface-base) 30%, transparent) center top / 100% 2rem no-repeat local,
-      linear-gradient(transparent, var(--surface-base) 70%) center bottom / 100% 2rem no-repeat
-        local,
-      radial-gradient(
-          farthest-side at 50% 0,
-          color-mix(in oklch, var(--text-primary) 22%, transparent),
-          transparent
-        )
-        center top / 100% 1rem no-repeat scroll,
-      radial-gradient(
-          farthest-side at 50% 100%,
-          color-mix(in oklch, var(--text-primary) 22%, transparent),
-          transparent
-        )
-        center bottom / 100% 1rem no-repeat scroll;
   }
 
   .cardColumn {
     gap: 0;
   }
 
-  /* The two doors stay in reach under the column, whatever its length. */
   .entries {
     padding: var(--space-3) var(--space-4);
     border-block-start: 1px solid var(--border-subtle);
   }
 
   .cardFooter {
-    position: static;
     padding-inline: var(--space-4);
   }
 
   .stage {
-    position: static;
-    block-size: auto;
-    min-block-size: 0;
     padding: var(--space-3);
   }
 
   .previewPane {
     border: none;
+  }
+}
+
+@media (max-height: 899.98px) {
+  @container invite (min-width: 56rem) {
+    /* The two doors and the save line stay at the foot of the window while the column is under it. */
+    .dock {
+      display: block;
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 2;
+      background: var(--surface-base);
+    }
+
+    .dock .cardFooter {
+      position: static;
+    }
+
+    /* What is brought into view by the keyboard must not end up under them. */
+    .cardScroll :is(input, select, textarea, button, summary) {
+      scroll-margin-block-end: 12rem;
+    }
+  }
+}
+
+@media (min-height: 900px) {
+  @container invite (min-width: 56rem) {
+    .workspace {
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+      block-size: max(
+        26rem,
+        calc(100dvh - var(--invite-top, 10rem) - var(--space-4) - var(--space-5))
+      );
+      overflow: hidden;
+    }
+
+    /* The column has the workspace's height and scrolls inside it: a shade at the foot says there is more
+       under it (the practical-information drawer was cut with nothing to show it was there). */
+    .cardScroll {
+      overflow-y: auto;
+      background:
+        linear-gradient(var(--surface-base) 30%, transparent) center top / 100% 2rem no-repeat local,
+        linear-gradient(transparent, var(--surface-base) 70%) center bottom / 100% 2rem no-repeat
+          local,
+        radial-gradient(
+            farthest-side at 50% 0,
+            color-mix(in oklch, var(--text-primary) 22%, transparent),
+            transparent
+          )
+          center top / 100% 1rem no-repeat scroll,
+        radial-gradient(
+            farthest-side at 50% 100%,
+            color-mix(in oklch, var(--text-primary) 22%, transparent),
+            transparent
+          )
+          center bottom / 100% 1rem no-repeat scroll;
+    }
+
+    /* The save line ends the column, under the two doors. */
+    .cardFooter {
+      position: static;
+    }
+
+    .stage {
+      position: static;
+      block-size: auto;
+      min-block-size: 0;
+    }
   }
 }
 

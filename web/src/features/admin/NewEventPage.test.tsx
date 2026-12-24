@@ -20,6 +20,8 @@ import type { Api } from '../../lib/api/client'
 import type { EventSummaryDto } from '../../lib/api/dto'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 
+const openMore = () => userEvent.click(screen.getByText(fr.admin.moreOptions))
+
 const WELCOME_PAGE = 'Écran de bienvenue'
 
 const DECEMBER = new Date(2026, 11, 11, 12)
@@ -129,9 +131,64 @@ describe('NewEventPage, the in-season ambiances', () => {
   })
 })
 
+// Spec 55, 3.5: the name, the date, then the kind of evening; what few hosts touch waits under
+// « Plus d’options », which never hides a value or a refusal.
+describe('NewEventPage, what is under « Plus d’options »', () => {
+  const more = () => screen.getByText(fr.admin.moreOptions).closest('details') as HTMLElement
+
+  it('asks the name, the date, then the kind of evening, and folds the end of the link after them', async () => {
+    renderPage(fakeApi())
+
+    const inOrder = [
+      screen.getByLabelText(fr.admin.eventName),
+      screen.getByLabelText(fr.admin.startsAtLabel),
+      screen.getByRole('group', { name: fr.admin.template }),
+      more(),
+    ]
+    inOrder.slice(1).forEach((element, index) => {
+      expect(inOrder[index]?.compareDocumentPosition(element)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    })
+    expect(more()).not.toHaveAttribute('open')
+    expect(more()).toContainElement(await screen.findByLabelText(fr.admin.slug))
+    expect(more()).toContainElement(screen.getByText(fr.admin.slugPreviewLabel))
+  })
+
+  it('opens when the host asks, and stays open while it holds an address, emptied or not', async () => {
+    renderPage(fakeApi())
+
+    await userEvent.click(screen.getByText(fr.admin.moreOptions))
+    expect(more()).toHaveAttribute('open')
+
+    await userEvent.type(await screen.findByLabelText(fr.admin.slug), 'noces')
+    // It holds a value: a press on the summary does not hide it.
+    await userEvent.click(screen.getByText(fr.admin.moreOptions))
+    expect(more()).toHaveAttribute('open')
+
+    await userEvent.clear(screen.getByLabelText(fr.admin.slug))
+    expect(more()).toHaveAttribute('open')
+  })
+
+  it('is open when the form arrives starting from an evening, or from one that is not theirs', async () => {
+    const api = fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary()] })) })
+    renderFrom(api, 'camille-et-sacha')
+    await waitFor(() => expect(more()).toHaveAttribute('open'))
+  })
+
+  it('is open to show that a ?from= link names nothing of theirs', async () => {
+    const api = fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary()] })) })
+    renderFrom(api, 'nulle-part')
+
+    expect(await screen.findByText(fr.admin.duplicate.unknownSource)).toBeVisible()
+    expect(more()).toHaveAttribute('open')
+  })
+})
+
 describe('NewEventPage', () => {
   it('previews the address as the host types the name', async () => {
     renderPage(fakeApi())
+    await openMore()
 
     expect(screen.getByText(fr.admin.slugPreviewEmpty)).toBeVisible()
 
@@ -149,6 +206,7 @@ describe('NewEventPage', () => {
    */
   it('folds an accented name exactly as the server does', async () => {
     renderPage(fakeApi())
+    await openMore()
 
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha à Lyon')
 
@@ -171,6 +229,7 @@ describe('NewEventPage', () => {
     const api = fakeApi()
 
     renderPage(api)
+    await openMore()
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
     await userEvent.type(await screen.findByLabelText(fr.admin.slug), ' ')
 
@@ -253,6 +312,7 @@ describe('NewEventPage', () => {
 
   it('names the end of the link, not an address, and shows the whole link', async () => {
     renderPage(fakeApi())
+    await openMore()
 
     expect(await screen.findByLabelText(fr.admin.slug)).toBeVisible()
     expect(fr.admin.slug).not.toMatch(/adresse/i)
@@ -301,8 +361,43 @@ describe('NewEventPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['slug.reserved'])
   })
 
+  // The request schema refuses a one-character address before the domain sees it (`request.invalid`).
+  it('says a one-character address is too short, under its field', async () => {
+    const api = fakeApi({
+      createEvent: vi.fn(() =>
+        Promise.reject(new ApiError(400, 'request.invalid', { fields: 'slug' })),
+      ),
+    })
+
+    renderPage(api)
+    await openMore()
+    const address = screen.getByLabelText(fr.admin.slug)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Une autre fête')
+    await userEvent.type(address, 'a')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    await waitFor(() => expect(address).toHaveAccessibleDescription(/deux caractères/))
+    expect(address).toHaveFocus()
+    expect(screen.queryByText(fr.errors['request.invalid'])).toBeNull()
+  })
+
+  it('keeps the general sentence when the refused request is not only about the address', async () => {
+    const api = fakeApi({
+      createEvent: vi.fn(() =>
+        Promise.reject(new ApiError(400, 'request.invalid', { fields: 'name, slug' })),
+      ),
+    })
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['request.invalid'])
+  })
+
   it('tells the host when a name yields no usable address at all', async () => {
     renderPage(fakeApi())
+    await openMore()
 
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), '!!! ???')
 
@@ -423,6 +518,7 @@ describe('NewEventPage: the box’s address policy', () => {
 
   it('offers the field once the box says it takes one', async () => {
     renderPage(onBox(true, 'none'))
+    await openMore()
 
     expect(await screen.findByLabelText(fr.admin.slug)).toBeVisible()
   })
@@ -431,6 +527,7 @@ describe('NewEventPage: the box’s address policy', () => {
     const api = onBox(false, 'random')
 
     renderPage(api)
+    await openMore()
     await waitFor(() => expect(api.about).toHaveBeenCalled())
     await flushPromises()
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
@@ -448,6 +545,7 @@ describe('NewEventPage: the box’s address policy', () => {
     const api = onBox(false, 'random')
 
     renderPage(api)
+    await openMore()
     await waitFor(() => expect(api.about).toHaveBeenCalled())
     await flushPromises()
 
@@ -690,6 +788,7 @@ describe('NewEventPage, starting from one of the host’s own evenings', () => {
 
   it('says there is nothing to start from when every evening is a moderator’s', async () => {
     renderFrom(withEvents([aSummary({ role: 'moderator' })]))
+    await openMore()
 
     expect(await screen.findByText(fr.admin.duplicate.none)).toBeVisible()
     expect(screen.queryByLabelText(fr.admin.duplicate.fromLabel)).toBeNull()
@@ -969,5 +1068,88 @@ describe('NewEventPage, the date given at signup', () => {
     renderPage(api)
 
     await waitFor(() => expect(dayBox()).toHaveValue('2027-06-12'))
+  })
+})
+
+describe('NewEventPage, a refusal and a stale link are on screen (spec 55, 3.5)', () => {
+  const more = () => screen.getByText(fr.admin.moreOptions).closest('details') as HTMLElement
+  const submit = () => userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+  const refusing = (status: number, code: string) =>
+    fakeApi({ createEvent: vi.fn(() => Promise.reject(new ApiError(status, code))) })
+
+  it.each([
+    [409, 'event.slugUnavailable'],
+    [400, 'slug.reserved'],
+  ] as const)(
+    'opens « Plus d’options » and focuses the address on a refusal about it (%i %s)',
+    async (status, code) => {
+      renderPage(refusing(status, code))
+      await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+      expect(more()).not.toHaveAttribute('open')
+
+      await submit()
+
+      const address = await screen.findByLabelText(fr.admin.slug)
+      await waitFor(() => expect(address).toHaveFocus())
+      expect(more()).toHaveAttribute('open')
+      expect(address).toHaveAccessibleDescription(expect.stringContaining(fr.errors[code]))
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      // It cannot be folded back over the refusal.
+      await userEvent.click(screen.getByText(fr.admin.moreOptions))
+      expect(more()).toHaveAttribute('open')
+    },
+  )
+
+  it('lets go of the refusal once the address or the name is changed', async () => {
+    renderPage(refusing(409, 'event.slugUnavailable'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+    await submit()
+    await screen.findByRole('alert')
+
+    await userEvent.type(screen.getByLabelText(fr.admin.slug), 'x')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await submit()
+    await screen.findByRole('alert')
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'x')
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('brings the address back into focus on a second identical refusal', async () => {
+    renderPage(refusing(409, 'event.slugUnavailable'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+    await submit()
+    await waitFor(() => expect(screen.getByLabelText(fr.admin.slug)).toHaveFocus())
+
+    await submit()
+
+    await waitFor(() => expect(screen.getByLabelText(fr.admin.slug)).toHaveFocus())
+  })
+
+  it('leaves another refusal by the button, with the block folded', async () => {
+    renderPage(refusing(409, 'client.ceilingReached'))
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille et Sacha')
+
+    await submit()
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(more()).not.toHaveAttribute('open')
+  })
+
+  it('says an unknown evening to start from above the kinds, outside the folded block', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin/events/new" element={<NewEventPage today={DECEMBER} />} />
+      </Routes>,
+      { api: fakeApi(), route: '/admin/events/new?from=inconnue' },
+    )
+
+    const warning = await screen.findByText(fr.admin.duplicate.unknownSource)
+    expect(more()).not.toContainElement(warning)
+    const kinds = screen.getByRole('group', { name: fr.admin.template })
+    expect(warning.compareDocumentPosition(kinds) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(more()).toHaveAttribute('open')
   })
 })

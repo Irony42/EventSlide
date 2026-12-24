@@ -48,6 +48,7 @@ export const en: UiText = {
     notYourEvening: 'Not your event?',
     notOpenHint:
       'If you scanned a QR code, the event may not be open yet, or it may be over. Try again in a moment, or ask the organiser.',
+    albumHint: 'Party already over? Ask the organiser for the album link.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Leave this event on this phone?',
     leaveBody:
@@ -94,6 +95,16 @@ export const en: UiText = {
       t.count(count, { one: 'Send the photo', other: `Send the ${t.number(count)} photos` }),
     queueEmpty: 'No photos selected yet.',
     foldPane: 'Fold',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Back to the photos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 photo chosen', other: `${t.number(count)} photos chosen` }),
+    writingVideo: '1 video chosen',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 photo and 1 video chosen',
+        other: `${t.number(count)} photos and 1 video chosen`,
+      }),
     openPane: 'Send a photo',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -301,8 +312,41 @@ export const en: UiText = {
     noticeChangedHint:
       'The rules have changed since you agreed, and we cannot tell which ones. The details list them all.',
     noticeAcknowledge: 'I understand',
-    noticeSummary:
-      'In short: the details say who sees what you send, how long it is kept and how to have it removed.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Once approved, your photos go to the screen, the guests and the album the organiser can share.',
+        immediate:
+          'Your photos go straight to the screen, the guests and the album the organiser can share.',
+      },
+      held: 'Until the reveal, only the organiser and the moderators see them.',
+      heldAt: (time: string) =>
+        `Until the reveal at ${time}, only the organiser and the moderators see them.`,
+      heldOn: (when: string) =>
+        `Until the reveal on ${when}, only the organiser and the moderators see them.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `They are deleted ${t.number(days)} day after the organiser ends the event.`,
+          other: `They are deleted ${t.number(days)} days after the organiser ends the event.`,
+        }),
+      keptUntilErased: 'They stay until the organiser deletes them.',
+      askHost: 'To have one taken down, ask the organiser.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} second after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(seconds)} seconds after sending to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minute after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(minutes)} minutes after sending to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} hour after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(hours)} hours after sending to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+    },
     noticeReadDetail: 'Read the details',
     noticeWhatHappens: 'What happens to your photos',
     noticeWhoSees: 'Who sees your photos',
@@ -1811,6 +1855,7 @@ export const en: UiText = {
       `Default settings: every photo approved before it reaches the screen, deleted automatically ${retention}, the most your space allows.`,
     templateRetentionCapNote: 'the most your space allows',
     templateChanges: 'This template sets:',
+    moreOptions: 'More options',
     templatePreviewSample: 'Your event',
     templateClipsOn: 'Videos allowed',
     templateClipsOff: 'Videos turned off',
@@ -2309,7 +2354,6 @@ export const en: UiText = {
     wallDraftHint: 'Will light up by itself as soon as the event opens to guests',
     wallDraftHintOwner: 'To see the wall before opening, run “Test my event”',
     codeRotatedAction: 'Print new cards',
-    afterShare: 'Share the album',
     nowDraftEyebrow: 'Before the evening',
     nowDraftTitle: 'All set?',
     nowDraftSettings: 'Choose the ambiance and the times',
@@ -2336,7 +2380,6 @@ export const en: UiText = {
     moderationNothingWaiting: 'Nothing is waiting for your approval',
     wallTileHint: 'In a new tab, for the projector',
     downloadHint: 'The whole album, as one ZIP file',
-    shareHint: 'A link for those who were not there',
     accessTitle: 'To join the evening',
     qrDraftNotice: 'This link and QR code will only work once the evening is open to guests.',
     qrDraftNoticeOn: (dateTime: string) =>
@@ -2513,6 +2556,9 @@ export const en: UiText = {
     shareLinkCreate: 'Create the link',
     shareLinkReplace: 'Replace with a new link',
     shareLinkReplaceHint: 'The current link will stop working at once.',
+    shareLinkStillWorks:
+      'The link you already sent still works. For security, it cannot be shown again.',
+    shareLinkNewFold: 'Make a new link (the old one stops working)',
     shareLinkCreated: 'Here is the link. Copy it now: it will not be shown again.',
     bestOf: 'Best-of',
     bestOfHint: 'Your favourite photos, to take home after the party.',
@@ -2523,8 +2569,16 @@ export const en: UiText = {
       }),
     bestOfNone: 'No favourites yet. Star your favourite photos in moderation.',
     bestOfPreselect: 'Pre-select the most liked',
-    bestOfPreselected: (limit: number) =>
-      `The ${t.number(limit)} most liked photos are now favourites. You can remove some or add more.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} of the most liked photos was added to your favourites. You can remove or add some.`,
+        other: `${t.number(added)} of the most liked photos were added to your favourites. You can remove or add some.`,
+      }),
+    bestOfPhoto: (n: number) => `Favourite photo ${n}`,
+    bestOfRemove: (name: string) => `Remove from favourites: ${name}`,
+    bestOfRemoved: 'Removed from favourites.',
+    bestOfShown: (shown: number, total: number) =>
+      `Showing ${t.number(shown)} of ${t.number(total)} favourites; the ZIP holds them all.`,
     bestOfPreselectNothing:
       'Nothing to add: the most liked photos are already favourites, or nobody has reacted yet.',
     bestOfDownload: 'Download favourites (ZIP)',
@@ -2823,6 +2877,7 @@ export const en: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Your choice is kept as you left it: change it, then save again.',
     customSaved: 'Your ambiance is saved.',
+    customLeaveWarning: 'Your ambiance is not saved. Leave the page?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */
@@ -4661,7 +4716,7 @@ export const en: UiText = {
     },
   },
   exportPurge: {
-    title: 'Deleting the album',
+    advanced: 'Advanced verification',
     deletesOn: (date: string, days: number) =>
       `This album will be deleted on ${date} (${t.count(days, { one: 'in 1 day', other: `in ${t.number(days)} days` })}).`,
     deletesToday: (date: string) => `This album will be deleted today, ${date}.`,

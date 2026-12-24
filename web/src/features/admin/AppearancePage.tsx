@@ -119,6 +119,116 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
   }
   const join = { code: event.joinCode, url: event.joinUrl }
 
+  const form = (
+    <div key="settings" className={styles['settings']}>
+      <section className={styles['group']} aria-labelledby="appearance-ambiance">
+        <h2 id="appearance-ambiance" className={styles['groupTitle']}>
+          {copy.ambianceTitle}
+        </h2>
+        <p className={styles['help']}>{copy.ambianceHelp}</p>
+        <AmbianceCards
+          value={theme.ambiance}
+          disabled={readOnly}
+          customAmbiancePath={`/admin/events/${encodeURIComponent(slug)}/settings/ambiance`}
+          on={seasonDay}
+          onChange={(ambiance) => {
+            // Leaving `custom` drops its object, which the server refuses beside another
+            // ambiance, and a hue only `custom` may wear.
+            const { custom: _dropped, ...rest } = theme
+            update({
+              theme: { ...rest, ambiance, accentHue: accentHueLeavingCustom(theme) },
+            })
+          }}
+        />
+        <MomentSetting
+          slug={slug}
+          ambiance={theme.ambiance}
+          enabled={settings.wall.momentEnabled}
+          disabled={readOnly}
+          onChange={(momentEnabled) => update({ wall: { ...settings.wall, momentEnabled } })}
+        />
+      </section>
+
+      <section className={styles['group']} aria-labelledby="appearance-colour">
+        <h2 id="appearance-colour" className={styles['groupTitle']}>
+          {copy.colourTitle}
+        </h2>
+        <p className={styles['help']}>{copy.colourHelp}</p>
+        <AccentSwatches
+          theme={theme}
+          disabled={readOnly}
+          onChange={(accentHue) => update({ theme: { ...theme, accentHue } })}
+        />
+      </section>
+
+      <section className={styles['group']} aria-labelledby="appearance-images">
+        <h2 id="appearance-images" className={styles['groupTitle']}>
+          {copy.imagesTitle}
+        </h2>
+        <p className={styles['help']}>{copy.imagesHelp}</p>
+        <div className={styles['images']}>
+          <LogoField
+            slug={slug}
+            logoUrl={event.settings.brand?.logoUrl}
+            disabled={readOnly}
+            onChanged={replace}
+          />
+          <VenuePhotoField
+            slug={slug}
+            groundUrl={event.settings.theme.groundUrl}
+            disabled={readOnly}
+            onChanged={replace}
+          />
+        </div>
+      </section>
+
+      <section className={styles['group']} aria-labelledby="appearance-message">
+        <h2 id="appearance-message" className={styles['groupTitle']}>
+          {copy.messageTitle}
+        </h2>
+        <WelcomeMessageField
+          // The server's answer, not the pending overlay: a refused message must not be swapped
+          // back into the field over what the host typed.
+          value={event.settings.brand?.welcomeMessage ?? null}
+          disabled={readOnly}
+          hideLabel
+          onChange={(welcomeMessage) =>
+            update({ brand: { welcomeMessage, logoUrl: settings.brand?.logoUrl ?? null } })
+          }
+        />
+      </section>
+
+      <ScreenDetails
+        theme={theme}
+        disabled={readOnly}
+        onChange={(next) => update({ theme: next })}
+      />
+    </div>
+  )
+
+  const preview = (
+    <aside key="preview" className={styles['preview']} aria-label={copy.previewTitle}>
+      <div className={styles['previewHead']}>
+        <h2 className={styles['previewTitle']}>{copy.previewTitle}</h2>
+        {narrow ? (
+          <Button size="sm" variant="secondary" onClick={() => setLarge(true)}>
+            {copy.previewBig}
+          </Button>
+        ) : null}
+      </div>
+      <AmbiancePreview
+        theme={theme}
+        eventName={event.name}
+        startsAt={event.startsAt}
+        timeZone={event.timeZone}
+        join={join}
+        brand={brand}
+        layout={narrow ? 'strip' : 'stack'}
+      />
+      {narrow ? null : <p className={styles['note']}>{copy.previewNote}</p>}
+    </aside>
+  )
+
   return (
     <div className={styles['page']}>
       <HostBreadcrumb
@@ -158,113 +268,9 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
         </Notice>
       )}
 
-      <div className={styles['work']}>
-        <div className={styles['settings']}>
-          <section className={styles['group']} aria-labelledby="appearance-images">
-            <h2 id="appearance-images" className={styles['groupTitle']}>
-              {copy.imagesTitle}
-            </h2>
-            <p className={styles['help']}>{copy.imagesHelp}</p>
-            <div className={styles['images']}>
-              <LogoField
-                slug={slug}
-                logoUrl={event.settings.brand?.logoUrl}
-                disabled={readOnly}
-                onChanged={replace}
-              />
-              <VenuePhotoField
-                slug={slug}
-                groundUrl={event.settings.theme.groundUrl}
-                disabled={readOnly}
-                onChanged={replace}
-              />
-            </div>
-          </section>
-
-          <section className={styles['group']} aria-labelledby="appearance-ambiance">
-            <h2 id="appearance-ambiance" className={styles['groupTitle']}>
-              {copy.ambianceTitle}
-            </h2>
-            <p className={styles['help']}>{copy.ambianceHelp}</p>
-            <AmbianceCards
-              value={theme.ambiance}
-              disabled={readOnly}
-              customAmbiancePath={`/admin/events/${encodeURIComponent(slug)}/settings/ambiance`}
-              on={seasonDay}
-              onChange={(ambiance) => {
-                // Leaving `custom` drops its object, which the server refuses beside another
-                // ambiance, and a hue only `custom` may wear.
-                const { custom: _dropped, ...rest } = theme
-                update({
-                  theme: { ...rest, ambiance, accentHue: accentHueLeavingCustom(theme) },
-                })
-              }}
-            />
-            <MomentSetting
-              slug={slug}
-              ambiance={theme.ambiance}
-              enabled={settings.wall.momentEnabled}
-              disabled={readOnly}
-              onChange={(momentEnabled) => update({ wall: { ...settings.wall, momentEnabled } })}
-            />
-          </section>
-
-          <section className={styles['group']} aria-labelledby="appearance-colour">
-            <h2 id="appearance-colour" className={styles['groupTitle']}>
-              {copy.colourTitle}
-            </h2>
-            <p className={styles['help']}>{copy.colourHelp}</p>
-            <AccentSwatches
-              theme={theme}
-              disabled={readOnly}
-              onChange={(accentHue) => update({ theme: { ...theme, accentHue } })}
-            />
-          </section>
-
-          <section className={styles['group']} aria-labelledby="appearance-message">
-            <h2 id="appearance-message" className={styles['groupTitle']}>
-              {copy.messageTitle}
-            </h2>
-            <WelcomeMessageField
-              // The server's answer, not the pending overlay: a refused message must not be swapped
-              // back into the field over what the host typed.
-              value={event.settings.brand?.welcomeMessage ?? null}
-              disabled={readOnly}
-              hideLabel
-              onChange={(welcomeMessage) =>
-                update({ brand: { welcomeMessage, logoUrl: settings.brand?.logoUrl ?? null } })
-              }
-            />
-          </section>
-
-          <ScreenDetails
-            theme={theme}
-            disabled={readOnly}
-            onChange={(next) => update({ theme: next })}
-          />
-        </div>
-
-        <aside className={styles['preview']} aria-label={copy.previewTitle}>
-          <div className={styles['previewHead']}>
-            <h2 className={styles['previewTitle']}>{copy.previewTitle}</h2>
-            {narrow ? (
-              <Button size="sm" variant="secondary" onClick={() => setLarge(true)}>
-                {copy.previewBig}
-              </Button>
-            ) : null}
-          </div>
-          <AmbiancePreview
-            theme={theme}
-            eventName={event.name}
-            startsAt={event.startsAt}
-            timeZone={event.timeZone}
-            join={join}
-            brand={brand}
-            layout={narrow ? 'strip' : 'stack'}
-          />
-          {narrow ? null : <p className={styles['note']}>{copy.previewNote}</p>}
-        </aside>
-      </div>
+      {/* The DOM follows the screen (spec 55, 3.13): the strip above the settings on a phone, the column
+          at their right on a laptop. Keyed, so crossing the width moves them instead of starting over. */}
+      <div className={styles['work']}>{narrow ? [preview, form] : [form, preview]}</div>
 
       {/* The whole preview, on a phone: a panel of the design system with its own close and focus. */}
       <Dialog

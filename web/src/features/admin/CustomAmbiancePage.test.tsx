@@ -233,6 +233,87 @@ describe('CustomAmbiancePage', () => {
     })
   })
 
+  // Spec 55, 3.7: the previews change at once, so the host must be told that nothing is stored yet.
+  describe('a change not saved yet', () => {
+    const renderBetween = (api: Api) =>
+      renderWithProviders(
+        <Routes>
+          <Route path="/admin/events/:slug/settings/ambiance" element={<CustomAmbiancePage />} />
+          <Route path="/admin/events/:slug/appearance" element={<p>the appearance page</p>} />
+        </Routes>,
+        { api, route: '/admin/events/camille-et-sacha/settings/ambiance' },
+      )
+    const opened = async (
+      api = fakeApi({ getEvent: vi.fn(async () => eventWith(CUSTOM_THEME)) }),
+    ) => {
+      renderBetween(api)
+      await screen.findByRole('heading', { name: fr.admin.customAmbianceTitle })
+      return api
+    }
+    const change = () =>
+      fireEvent.change(screen.getByLabelText(fr.admin.customGroundHue), {
+        target: { value: '200' },
+      })
+    const bar = () => screen.getByRole('button', { name: fr.app.save }).parentElement
+    const unloadAsks = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+
+    it('holds Save at the foot of the screen only once something differs from what is stored', async () => {
+      await opened()
+      expect(bar()).not.toHaveAttribute('data-dirty')
+
+      change()
+      expect(bar()).toHaveAttribute('data-dirty', 'true')
+
+      fireEvent.change(screen.getByLabelText(fr.admin.customGroundHue), { target: { value: '40' } })
+      expect(bar()).not.toHaveAttribute('data-dirty')
+    })
+
+    it('asks before the page is closed or reloaded', async () => {
+      await opened()
+      expect(unloadAsks()).toBe(false)
+
+      change()
+      expect(unloadAsks()).toBe(true)
+    })
+
+    it('asks before Cancel drops it, and stays when the host says no', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      await opened()
+      change()
+
+      await userEvent.click(screen.getByRole('button', { name: fr.app.cancel }))
+
+      expect(confirm).toHaveBeenCalledWith(fr.admin.customLeaveWarning)
+      expect(screen.queryByText('the appearance page')).toBeNull()
+
+      confirm.mockReturnValue(true)
+      await userEvent.click(screen.getByRole('button', { name: fr.app.cancel }))
+      expect(await screen.findByText('the appearance page')).toBeVisible()
+      confirm.mockRestore()
+    })
+
+    it('leaves without a question once saved', async () => {
+      const confirm = vi.spyOn(window, 'confirm')
+      await opened(
+        fakeApi({
+          getEvent: vi.fn(async () => eventWith(CUSTOM_THEME)),
+          updateSettings: vi.fn(async () => eventWith(CUSTOM_THEME)),
+        }),
+      )
+      change()
+
+      await userEvent.click(screen.getByRole('button', { name: fr.app.save }))
+
+      expect(await screen.findByText('the appearance page')).toBeVisible()
+      expect(confirm).not.toHaveBeenCalled()
+      confirm.mockRestore()
+    })
+  })
+
   it('keeps its previews as they were: no logo, no message and no switch between the wall’s two moments', async () => {
     renderPage(fakeApi({ getEvent: vi.fn(async () => eventWith(CUSTOM_THEME)) }))
     await screen.findByRole('heading', { name: fr.admin.customAmbianceTitle })

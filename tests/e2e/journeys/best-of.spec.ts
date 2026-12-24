@@ -51,6 +51,36 @@ test('a host stars a photo, downloads the favourites as a ZIP, and loses the sta
   )
   expect((await archive.body()).subarray(0, 2).toString('latin1')).toBe('PK')
 
+  // The favourite is shown with a real thumbnail, and its star takes it off from here (spec 55).
+  const thumbnail = host.getByRole('img', { name: fr.admin.bestOfPhoto(1) })
+  await expect(thumbnail).toBeVisible()
+  await expect
+    .poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
+  // On the smallest phone the long label of the pre-selection stays inside its card's padding.
+  const laptop = host.viewportSize()
+  await host.setViewportSize({ width: 320, height: 640 })
+  await host.reload()
+  const preselect = host.getByRole('button', { name: fr.admin.bestOfPreselect })
+  await expect(preselect).toBeVisible()
+  const overflow = await preselect.evaluate((button: HTMLElement) => {
+    const row = button.parentElement
+    if (row === null) throw new Error('no row')
+    return button.getBoundingClientRect().right - row.getBoundingClientRect().right
+  })
+  expect(overflow).toBeLessThanOrEqual(1)
+  if (laptop !== null) await host.setViewportSize(laptop)
+  await host.reload()
+  await host.getByRole('button', { name: fr.admin.bestOfRemove(fr.admin.bestOfPhoto(1)) }).click()
+  await expect(host.getByText(fr.admin.bestOfNone)).toBeVisible()
+  await expect(thumbnail).toHaveCount(0)
+
+  // Starred again: taking the photo off the wall takes the star with it.
+  await host.goto(app.url(`/admin/events/${event.slug}/moderation`))
+  await host.getByRole('button', { name: fr.moderation.filterPublished }).click()
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+
   // Taking the photo off the wall takes the star with it.
   await host.goto(app.url(`/admin/events/${event.slug}/moderation`))
   await host.getByRole('button', { name: fr.moderation.filterPublished }).click()

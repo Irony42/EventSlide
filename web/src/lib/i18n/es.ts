@@ -56,6 +56,7 @@ export const es: UiText = {
     notYourEvening: '¿No es su fiesta?',
     notOpenHint:
       'Si ha escaneado un código QR, puede que la fiesta aún no esté abierta o que ya haya terminado. Inténtelo de nuevo en un momento o pregunte a la organización.',
+    albumHint: '¿La fiesta ya pasó? Pida al organizador el enlace del álbum.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: '¿Salir de esta fiesta en este teléfono?',
     leaveBody:
@@ -103,6 +104,16 @@ export const es: UiText = {
       t.count(count, { one: 'Enviar la foto', other: `Enviar las ${t.number(count)} fotos` }),
     queueEmpty: 'Todavía no ha seleccionado ninguna foto.',
     foldPane: 'Plegar',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Volver a las fotos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 foto elegida', other: `${t.number(count)} fotos elegidas` }),
+    writingVideo: '1 vídeo elegido',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 foto y 1 vídeo elegidos',
+        other: `${t.number(count)} fotos y 1 vídeo elegidos`,
+      }),
     openPane: 'Enviar una foto',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -316,8 +327,41 @@ export const es: UiText = {
     noticeChangedHint:
       'Las reglas han cambiado desde que aceptó, sin que podamos decir cuáles. El detalle las recoge todas.',
     noticeAcknowledge: 'Entendido',
-    noticeSummary:
-      'En pocas palabras: el detalle explica quién ve lo que envía, cuánto tiempo se guarda y cómo pedir que se retire.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Una vez aprobadas, sus fotos van a la pantalla, los invitados y el álbum que el organizador puede compartir.',
+        immediate:
+          'Sus fotos van enseguida a la pantalla, los invitados y el álbum que el organizador puede compartir.',
+      },
+      held: 'Hasta la revelación, solo el organizador y los moderadores las ven.',
+      heldAt: (time: string) =>
+        `Hasta la revelación a las ${time}, solo el organizador y los moderadores las ven.`,
+      heldOn: (when: string) =>
+        `Hasta la revelación, el ${when}, solo el organizador y los moderadores las ven.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Se borran ${t.number(days)} día después de que el organizador dé por terminada la fiesta.`,
+          other: `Se borran ${t.number(days)} días después de que el organizador dé por terminada la fiesta.`,
+        }),
+      keptUntilErased: 'Se quedan hasta que el organizador las borre.',
+      askHost: 'Para que se retire una, pídalo al organizador.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} segundo tras el envío para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+          other: `${t.number(seconds)} segundos tras el envío para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minuto tras el envío para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+          other: `${t.number(minutes)} minutos tras el envío para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} hora tras el envío para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+          other: `${t.number(hours)} horas tras el envío para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+        }),
+    },
     noticeReadDetail: 'Leer el detalle',
     noticeWhatHappens: 'Qué pasa con sus fotos',
     noticeWhoSees: 'Quién ve sus fotos',
@@ -1877,6 +1921,7 @@ export const es: UiText = {
       `Ajustes por defecto: cada foto se aprueba antes de llegar a la pantalla, eliminación automática ${retention}, el máximo de su espacio.`,
     templateRetentionCapNote: 'el máximo de su espacio',
     templateChanges: 'Esta plantilla ajusta:',
+    moreOptions: 'Más opciones',
     templatePreviewSample: 'Su evento',
     templateClipsOn: 'Vídeos permitidos',
     templateClipsOff: 'Vídeos desactivados',
@@ -2379,7 +2424,6 @@ export const es: UiText = {
     wallDraftHint: 'Se encenderá sola en cuanto el evento se abra a los invitados',
     wallDraftHintOwner: 'Para ver la pantalla antes de la apertura, inicie «Probar mi evento»',
     codeRotatedAction: 'Imprimir tarjetas nuevas',
-    afterShare: 'Compartir el álbum',
     nowDraftEyebrow: 'Antes de la fiesta',
     nowDraftTitle: '¿Todo listo?',
     nowDraftSettings: 'Elegir el ambiente y los horarios',
@@ -2404,7 +2448,6 @@ export const es: UiText = {
     moderationNothingWaiting: 'Nada espera su aprobación',
     wallTileHint: 'En una pestaña nueva, para el proyector',
     downloadHint: 'El álbum completo, en un archivo ZIP',
-    shareHint: 'Un enlace para quienes no estuvieron',
     accessTitle: 'Para unirse a la fiesta',
     qrDraftNotice:
       'Este enlace y este código QR solo funcionarán cuando la fiesta esté abierta a los invitados.',
@@ -2583,6 +2626,9 @@ export const es: UiText = {
     shareLinkCreate: 'Crear el enlace',
     shareLinkReplace: 'Sustituir por un enlace nuevo',
     shareLinkReplaceHint: 'El enlace actual dejará de funcionar de inmediato.',
+    shareLinkStillWorks:
+      'El enlace que ya envió sigue funcionando. Por seguridad, no se puede volver a mostrar.',
+    shareLinkNewFold: 'Crear un enlace nuevo (el anterior dejará de funcionar)',
     shareLinkCreated: 'Aquí tiene el enlace. Cópielo ahora: no se volverá a mostrar.',
     bestOf: 'Best-of',
     bestOfHint: 'Sus fotos favoritas, para llevárselas después de la fiesta.',
@@ -2594,8 +2640,16 @@ export const es: UiText = {
     bestOfNone:
       'Todavía no hay favoritas. Marque con una estrella sus fotos preferidas en la moderación.',
     bestOfPreselect: 'Preseleccionar las más queridas',
-    bestOfPreselected: (limit: number) =>
-      `Las ${t.number(limit)} fotos más queridas son ahora favoritas. Puede quitar algunas o añadir otras.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `Se ha añadido ${t.number(added)} foto a las favoritas, de las más queridas. Puede quitar o añadir otras.`,
+        other: `Se han añadido ${t.number(added)} fotos a las favoritas, de las más queridas. Puede quitar o añadir otras.`,
+      }),
+    bestOfPhoto: (n: number) => `Foto favorita ${n}`,
+    bestOfRemove: (name: string) => `Quitar de favoritas: ${name}`,
+    bestOfRemoved: 'Quitada de favoritas.',
+    bestOfShown: (shown: number, total: number) =>
+      `Se muestran ${t.number(shown)} de ${t.number(total)} favoritas; el ZIP las incluye todas.`,
     bestOfPreselectNothing:
       'Nada que añadir: las más queridas ya son favoritas, o todavía nadie ha reaccionado.',
     bestOfDownload: 'Descargar las favoritas (ZIP)',
@@ -2895,6 +2949,7 @@ export const es: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Su elección se conserva tal como la dejó: modifíquela y guarde de nuevo.',
     customSaved: 'Su ambiente está guardado.',
+    customLeaveWarning: 'Su ambiente no está guardado. ¿Salir de la página?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */
@@ -4754,7 +4809,7 @@ export const es: UiText = {
     },
   },
   exportPurge: {
-    title: 'Eliminación del álbum',
+    advanced: 'Verificación avanzada',
     deletesOn: (date: string, days: number) =>
       `Este álbum se eliminará el ${date} (${t.count(days, { one: 'en 1 día', other: `en ${t.number(days)} días` })}).`,
     deletesToday: (date: string) => `Este álbum se eliminará hoy, ${date}.`,

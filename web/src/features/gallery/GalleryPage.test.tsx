@@ -93,6 +93,21 @@ describe('GalleryPage', () => {
     expect(link).toHaveAttribute('download')
   })
 
+  it('tells the grid how many tiles it holds, so a short album is centred (spec 55, 4.7)', async () => {
+    render(
+      fakeApi({
+        galleryPhotos: vi.fn(async () => ({
+          items: [aGalleryPhoto({ id: 'p1' }), aGalleryPhoto({ id: 'p2' })],
+          nextCursor: null,
+        })),
+      }),
+    )
+
+    const tile = await screen.findByRole('button', { name: fr.gallery.openPhoto(1) })
+
+    expect(tile.closest('ul')?.style.getPropertyValue('--tiles')).toBe('2')
+  })
+
   it('opens a photograph larger, with its caption and its full-resolution download', async () => {
     render(
       fakeApi({

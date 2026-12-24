@@ -460,23 +460,25 @@ function Workspace({
         {/* After the look, so the colour popover above keeps its place in the scrolling column. */}
         {archived ? null : <MenuLine slug={slug} />}
       </div>
-      <div className={styles['entries']}>
-        <PanelEntry
-          id={`${ids}-entry-reponses`}
-          icon="mail"
-          title={all.rsvp.host.title}
-          summary={repliesSummary}
-          onOpen={() => openPanel('reponses')}
-        />
-        <PanelEntry
-          id={`${ids}-entry-partage`}
-          icon="printer"
-          title={text.sharePanelTitle}
-          summary={text.entryShareSummary}
-          onOpen={() => openPanel('partage')}
-        />
+      <div className={styles['dock']}>
+        <div className={styles['entries']}>
+          <PanelEntry
+            id={`${ids}-entry-reponses`}
+            icon="mail"
+            title={all.rsvp.host.title}
+            summary={repliesSummary}
+            onOpen={() => openPanel('reponses')}
+          />
+          <PanelEntry
+            id={`${ids}-entry-partage`}
+            icon="printer"
+            title={text.sharePanelTitle}
+            summary={text.entryShareSummary}
+            onOpen={() => openPanel('partage')}
+          />
+        </div>
+        <div className={styles['cardFooter']}>{saveStatus(false)}</div>
       </div>
-      <div className={styles['cardFooter']}>{saveStatus(false)}</div>
     </div>
   )
 

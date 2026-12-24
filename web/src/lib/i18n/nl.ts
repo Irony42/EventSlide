@@ -43,6 +43,7 @@ export const nl: UiText = {
     notYourEvening: 'Is dit niet jouw feest?',
     notOpenHint:
       'Heb je een QR-code gescand? Dan is het feest misschien nog niet geopend, of al afgelopen. Probeer het zo nog eens, of vraag het aan de organisator.',
+    albumHint: 'Is het feest al voorbij? Vraag de organisator om de albumlink.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Dit feest verlaten op deze telefoon?',
     leaveBody:
@@ -90,6 +91,16 @@ export const nl: UiText = {
       }),
     queueEmpty: 'Nog geen foto’s gekozen.',
     foldPane: 'Inklappen',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Terug naar de foto’s',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 foto gekozen', other: `${t.number(count)} foto’s gekozen` }),
+    writingVideo: '1 video gekozen',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 foto en 1 video gekozen',
+        other: `${t.number(count)} foto’s en 1 video gekozen`,
+      }),
     openPane: 'Foto versturen',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -293,8 +304,41 @@ export const nl: UiText = {
     noticeChangedHint:
       'De regels zijn gewijzigd sinds je akkoord, zonder dat we kunnen zeggen welke. De details noemen ze allemaal.',
     noticeAcknowledge: 'Begrepen',
-    noticeSummary:
-      'Kort gezegd: de details zeggen wie ziet wat je verstuurt, hoe lang het bewaard blijft en hoe je het laat verwijderen.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Na goedkeuring gaan je foto’s naar het scherm, de gasten en het album dat de organisator kan delen.',
+        immediate:
+          'Je foto’s gaan meteen naar het scherm, de gasten en het album dat de organisator kan delen.',
+      },
+      held: 'Tot de onthulling zien alleen de organisator en de moderatoren ze.',
+      heldAt: (time: string) =>
+        `Tot de onthulling om ${time} zien alleen de organisator en de moderatoren ze.`,
+      heldOn: (when: string) =>
+        `Tot de onthulling op ${when} zien alleen de organisator en de moderatoren ze.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Ze worden ${t.number(days)} dag nadat de organisator het feest heeft afgesloten gewist.`,
+          other: `Ze worden ${t.number(days)} dagen nadat de organisator het feest heeft afgesloten gewist.`,
+        }),
+      keptUntilErased: 'Ze blijven tot de organisator ze wist.',
+      askHost: 'Moet er een weg? Vraag het de organisator.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} seconde na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(seconds)} seconden na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minuut na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(minutes)} minuten na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} uur na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(hours)} uur na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+        }),
+    },
     noticeReadDetail: 'Lees de details',
     noticeWhatHappens: 'Wat er met je foto’s gebeurt',
     noticeWhoSees: 'Wie je foto’s ziet',
@@ -1311,6 +1355,7 @@ export const nl: UiText = {
       `Standaardinstellingen: elke foto wordt eerst goedgekeurd, automatisch verwijderd ${retention}, het maximum van je omgeving.`,
     templateRetentionCapNote: 'het maximum van je omgeving',
     templateChanges: 'Dit sjabloon stelt in:',
+    moreOptions: 'Meer opties',
     templatePreviewSample: 'Jouw evenement',
     templateClipsOn: 'Video’s toegestaan',
     templateClipsOff: 'Video’s uitgeschakeld',
@@ -1812,7 +1857,6 @@ export const nl: UiText = {
     wallDraftHint: 'Gaat vanzelf aan zodra het feest voor gasten opent',
     wallDraftHintOwner: 'Om de wand voor de opening te zien, start je “Mijn evenement testen”',
     codeRotatedAction: 'Nieuwe kaarten printen',
-    afterShare: 'Album delen',
     nowDraftEyebrow: 'Voor het feest',
     nowDraftTitle: 'Is alles klaar?',
     nowDraftSettings: 'De sfeer en de tijden kiezen',
@@ -1837,7 +1881,6 @@ export const nl: UiText = {
     moderationNothingWaiting: 'Niets wacht op je akkoord',
     wallTileHint: 'In een nieuw tabblad, voor de beamer',
     downloadHint: 'Het hele album, in één ZIP-bestand',
-    shareHint: 'Een link voor wie er niet bij was',
     accessTitle: 'Meedoen aan het feest',
     qrDraftNotice: 'Deze link en QR-code werken pas zodra het feest voor gasten is geopend.',
     qrDraftNoticeOn: (dateTime: string) =>
@@ -2009,6 +2052,9 @@ export const nl: UiText = {
     shareLinkCreate: 'Link maken',
     shareLinkReplace: 'Vervangen door een nieuwe link',
     shareLinkReplaceHint: 'De huidige link werkt meteen niet meer.',
+    shareLinkStillWorks:
+      'De link die je al hebt verstuurd werkt nog. Om veiligheidsredenen kan hij niet opnieuw worden getoond.',
+    shareLinkNewFold: 'Nieuwe link maken (de oude werkt dan niet meer)',
     shareLinkCreated: 'Hier is de link. Kopieer hem nu: hij wordt niet meer getoond.',
     bestOf: 'Best-of',
     bestOfHint: 'Je favoriete foto’s, om mee te nemen na het feest.',
@@ -2019,8 +2065,16 @@ export const nl: UiText = {
       }),
     bestOfNone: 'Nog geen favorieten. Markeer je favoriete foto’s met een ster bij de moderatie.',
     bestOfPreselect: 'De populairste voorselecteren',
-    bestOfPreselected: (limit: number) =>
-      `De ${t.number(limit)} meest gewaardeerde foto’s zijn nu favoriet. Je kunt foto’s weghalen of toevoegen.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} van de populairste foto’s is aan je favorieten toegevoegd. Je kunt er weghalen of toevoegen.`,
+        other: `${t.number(added)} van de populairste foto’s zijn aan je favorieten toegevoegd. Je kunt er weghalen of toevoegen.`,
+      }),
+    bestOfPhoto: (n: number) => `Favoriete foto ${n}`,
+    bestOfRemove: (name: string) => `Uit favorieten halen: ${name}`,
+    bestOfRemoved: 'Uit favorieten gehaald.',
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} van de ${t.number(total)} favorieten worden getoond; in het ZIP-bestand zitten ze allemaal.`,
     bestOfPreselectNothing:
       'Geen foto’s om toe te voegen: de meest gewaardeerde zijn al favoriet, of er heeft nog niemand gereageerd.',
     bestOfDownload: 'Favorieten downloaden (ZIP)',
@@ -2314,6 +2368,7 @@ export const nl: UiText = {
     customKept:
       'Je keuze blijft bewaard zoals je hem hebt achtergelaten: wijzig hem en sla opnieuw op.',
     customSaved: 'Je sfeer is opgeslagen.',
+    customLeaveWarning: 'Je sfeer is nog niet opgeslagen. De pagina verlaten?',
   },
 
   guestbookHost: {
@@ -4632,7 +4687,7 @@ export const nl: UiText = {
     },
   },
   exportPurge: {
-    title: 'Het album wissen',
+    advanced: 'Geavanceerde controle',
     deletesOn: (date: string, days: number) =>
       `Dit album wordt gewist op ${date} (${t.count(days, { one: 'over 1 dag', other: `over ${t.number(days)} dagen` })}).`,
     deletesToday: (date: string) => `Dit album wordt vandaag gewist, op ${date}.`,

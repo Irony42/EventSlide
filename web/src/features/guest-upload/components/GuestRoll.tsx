@@ -20,6 +20,11 @@ export interface GuestRollProps {
   readonly reveal: RevealDto | null
   /** The server's clock less this phone's, for the countdown. */
   readonly offsetMs: number
+  /**
+   * One line, without the boxes, while the first privacy notice stands under it: its button has to be on
+   * the first screen of a small phone (spec 55, 3.10).
+   */
+  readonly compact?: boolean
 }
 
 /**
@@ -30,13 +35,17 @@ export interface GuestRollProps {
 function RevealLine({
   reveal,
   offsetMs,
+  compact,
 }: {
   readonly reveal: RevealDto
   readonly offsetMs: number
+  readonly compact: boolean
 }) {
   const text = useTranslations()
   const when = useRevealWhen(reveal, offsetMs)
   if (when.atMs === null) {
+    // By hand: the sentence is long, and the notice under the one-line roll says it.
+    if (compact) return null
     return (
       <p className={styles['line']} data-testid="guest-reveal">
         {text.reveal.guestManual}
@@ -63,11 +72,26 @@ function RevealLine({
  * one, but it is read at arm's length in a dark room). Nothing at all with no cap and no hour, and
  * nothing at zero poses: the composer says "Pellicule terminée" there, and saying it twice is noise.
  */
-export function GuestRoll({ left, max, fresh, reveal, offsetMs }: GuestRollProps) {
+export function GuestRoll({ left, max, fresh, reveal, offsetMs, compact = false }: GuestRollProps) {
   const text = useTranslations()
   const held = awaitsReveal(reveal ?? undefined)
   const showPoses = left !== null && max !== null && left > 0
   if (!showPoses && !held) return null
+  if (compact) {
+    if (!showPoses && reveal?.atMs === null) return null
+    return (
+      <div className={styles['compact']} data-testid="guest-roll">
+        {showPoses ? (
+          <p className={styles['compactPart']} data-testid="guest-poses">
+            {text.reveal.poses(left)}
+          </p>
+        ) : null}
+        {held && reveal !== null ? (
+          <RevealLine reveal={reveal} offsetMs={offsetMs} compact />
+        ) : null}
+      </div>
+    )
+  }
   return (
     <section className={styles['roll']} data-testid="guest-roll">
       {/* The carton's eyebrow (spec 42): the name of the evening's mode. */}
@@ -92,7 +116,9 @@ export function GuestRoll({ left, max, fresh, reveal, offsetMs }: GuestRollProps
           )}
         </>
       ) : null}
-      {held && reveal !== null ? <RevealLine reveal={reveal} offsetMs={offsetMs} /> : null}
+      {held && reveal !== null ? (
+        <RevealLine reveal={reveal} offsetMs={offsetMs} compact={false} />
+      ) : null}
     </section>
   )
 }

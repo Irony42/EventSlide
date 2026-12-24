@@ -108,6 +108,8 @@ export const fr = {
     notYourEvening: 'Ce n’est pas votre soirée ?',
     notOpenHint:
       'Si vous avez scanné un QR code, la soirée n’est peut-être pas encore ouverte, ou elle est déjà terminée. Réessayez dans un moment, ou demandez à l’organisateur.',
+    /* Spec 55, 4.6: said to everyone a code or a page does not let in; it never says whether the event exists. */
+    albumHint: 'La fête est passée\u00a0? Demandez à l’organisateur le lien de l’album.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Quitter cette soirée sur ce téléphone ?',
     leaveBody:
@@ -159,6 +161,16 @@ export const fr = {
       }),
     queueEmpty: 'Aucune photo sélectionnée pour le moment.',
     foldPane: 'Réduire',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Revenir aux photos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 photo choisie', other: `${t.number(count)} photos choisies` }),
+    writingVideo: '1 vidéo choisie',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 photo et 1 vidéo choisies',
+        other: `${t.number(count)} photos et 1 vidéo choisies`,
+      }),
     openPane: 'Envoyer une photo',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -531,8 +543,45 @@ export const fr = {
     noticeChangedHint:
       'Les règles ont changé depuis votre accord, sans que nous puissions dire lesquelles. Le détail les donne toutes.',
     noticeAcknowledge: 'J’ai compris',
-    noticeSummary:
-      'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',
+    /**
+     * The gist above the folded detail (spec 55, 3.10): three short answers, each read from the notice the
+     * server sent (`noticeGist`): who sees a photo, how long it stays, how one is taken down.
+     */
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Validées, vos photos vont à l’écran, chez les invités et dans l’album que l’organisateur peut partager.',
+        immediate:
+          'Vos photos vont tout de suite à l’écran, chez les invités et dans l’album que l’organisateur peut partager.',
+      } satisfies Record<NoticePublication, string>,
+      held: 'Jusqu’à la révélation, seuls l’organisateur et son équipe les voient.',
+      heldAt: (time: string) =>
+        `Jusqu’à la révélation à ${time}, seuls l’organisateur et son équipe les voient.`,
+      heldOn: (when: string) =>
+        `Jusqu’à la révélation, le ${when}, seuls l’organisateur et son équipe les voient.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Elles sont effacées ${t.number(days)} jour après que l’organisateur a terminé la soirée.`,
+          other: `Elles sont effacées ${t.number(days)} jours après que l’organisateur a terminé la soirée.`,
+        }),
+      keptUntilErased: 'Elles restent jusqu’à ce que l’organisateur les efface.',
+      askHost: 'Pour en faire retirer une, demandez à l’organisateur.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} seconde après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(seconds)} secondes après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minute après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(minutes)} minutes après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} heure après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(hours)} heures après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+    },
     noticeReadDetail: 'Lire le détail',
     /** The four questions of roadmap 5.1, as the guest would ask them. */
     noticeWhatHappens: 'Ce que deviennent vos photos',
@@ -1788,6 +1837,7 @@ export const fr = {
       `Réglages par défaut\u00a0: chaque photo validée avant l’écran, suppression automatique ${retention}, le maximum de votre espace.`,
     templateRetentionCapNote: 'le maximum de votre espace',
     templateChanges: 'Ce modèle règle :',
+    moreOptions: 'Plus d’options',
     /* The heading of the miniature beside each card. A sample rather than the event's name:
        nothing has been typed yet when a host chooses, and the real name is content, which no
        table translates. It is set in the template's own face, so the face is what shows. */
@@ -2349,8 +2399,6 @@ export const fr = {
       'Pour voir le mur avant l’ouverture, lancez «\u00a0Tester mon évènement\u00a0»',
     /** After the toast of a new code: the printed QR is now out of date (HOT-2). */
     codeRotatedAction: 'Imprimer de nouvelles cartes',
-    /** The album's tile in the "Maintenant" card once the evening is over (HOT-5, APR-6). */
-    afterShare: 'Partager l’album',
     /* The event page's "Maintenant" card, one heading per status (the page D layout). */
     nowDraftEyebrow: 'Avant la soirée',
     nowDraftTitle: 'Tout est prêt ?',
@@ -2376,7 +2424,6 @@ export const fr = {
     moderationNothingWaiting: 'Rien n’attend votre accord',
     wallTileHint: 'Dans un nouvel onglet, pour le vidéoprojecteur',
     downloadHint: 'L’album complet, en un fichier ZIP',
-    shareHint: 'Un lien pour ceux qui n’étaient pas là',
     accessTitle: 'Pour rejoindre la soirée',
     qrDraftNotice:
       'Ce lien et ce QR code ne fonctionneront qu’une fois la soirée ouverte aux invités.',
@@ -2571,6 +2618,9 @@ export const fr = {
     shareLinkCreate: 'Créer le lien',
     shareLinkReplace: 'Remplacer par un nouveau lien',
     shareLinkReplaceHint: 'Le lien actuel cessera immédiatement de fonctionner.',
+    shareLinkStillWorks:
+      'Le lien déjà envoyé fonctionne toujours. Par sécurité, il ne peut pas être réaffiché.',
+    shareLinkNewFold: 'Créer un nouveau lien (l’ancien sera coupé)',
     /** Only its digest is stored, so this is the one moment the address exists. */
     shareLinkCreated: 'Voici le lien. Copiez-le maintenant : il ne sera plus affiché.',
     // Spec 08: the best-of panel on the event page.
@@ -2583,8 +2633,16 @@ export const fr = {
       }),
     bestOfNone: 'Aucun favori pour l’instant. Étoilez vos photos préférées dans la modération.',
     bestOfPreselect: 'Pré-sélectionner les plus aimées',
-    bestOfPreselected: (limit: number) =>
-      `Les ${t.number(limit)} photos les plus aimées sont maintenant en favori. Vous pouvez en retirer ou en ajouter.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} photo ajoutée aux favoris, parmi les plus aimées. Vous pouvez en retirer ou en ajouter.`,
+        other: `${t.number(added)} photos ajoutées aux favoris, parmi les plus aimées. Vous pouvez en retirer ou en ajouter.`,
+      }),
+    bestOfPhoto: (n: number) => `Photo favorite ${n}`,
+    bestOfRemove: (name: string) => `Retirer des favoris\u00a0: ${name}`,
+    bestOfRemoved: 'Retirée des favoris.',
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} favoris affichés sur ${t.number(total)}\u00a0; le ZIP les contient tous.`,
     bestOfPreselectNothing:
       'Aucune photo à ajouter : les plus aimées sont déjà en favori, ou personne n’a encore réagi.',
     bestOfDownload: 'Télécharger les favoris (ZIP)',
@@ -2888,6 +2946,7 @@ export const fr = {
     customKept:
       'Votre choix est conservé tel que vous l’avez laissé : modifiez-le, puis enregistrez à nouveau.',
     customSaved: 'Votre ambiance est enregistrée.',
+    customLeaveWarning: 'Votre ambiance n’est pas enregistrée. Quitter la page\u00a0?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */
@@ -5449,7 +5508,7 @@ export const fr = {
   },
   /** The deletion of the album and its verified archive, on the host's event page (spec 22). The date is the server's, never the machine's; no sentence here says why a date has passed. */
   exportPurge: {
-    title: 'Suppression de l’album',
+    advanced: 'Vérification avancée',
     deletesOn: (date: string, days: number) =>
       `Cet album sera supprimé le ${date} (${t.count(days, { one: 'dans 1 jour', other: `dans ${t.number(days)} jours` })}).`,
     deletesToday: (date: string) => `Cet album sera supprimé aujourd’hui, le ${date}.`,
