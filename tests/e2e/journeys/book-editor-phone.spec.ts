@@ -84,7 +84,8 @@ test('a host writes the caption of a photograph on a phone and validates the boo
       fr.bookPage.groupTexts,
       fr.bookPage.groupPrint,
     ]) {
-      await phone.getByRole('button', { name: group }).click()
+      // Exact: the strip names its pages too (« Aller à : Couverture »).
+      await phone.getByRole('button', { name: group, exact: true }).click()
       await expect
         .poll(() => phone.evaluate(() => document.documentElement.scrollWidth), {
           message: `the ${group} group at 200 %`,
