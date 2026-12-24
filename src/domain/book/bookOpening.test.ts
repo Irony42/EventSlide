@@ -72,3 +72,18 @@ describe('the large chapter opening (spec 53, P18)', () => {
     expect(openingCredit('de', 'Inès', '17:04')).toBe('Foto von Inès, 17:04')
   })
 })
+
+describe('the credit in each language of the book (spec 53, P18)', () => {
+  it('names the guest and the time', () => {
+    expect(
+      (['en', 'de', 'es', 'it', 'nl', 'pt'] as const).map((l) => openingCredit(l, 'Tom', '17:04')),
+    ).toEqual([
+      'Photo by Tom, 17:04',
+      'Foto von Tom, 17:04',
+      'Foto de Tom, 17:04',
+      'Foto di Tom, 17:04',
+      'Foto van Tom, 17:04',
+      'Foto de Tom, 17:04',
+    ])
+  })
+})
