@@ -11,6 +11,7 @@ import {
   repairDraft,
   templateFits,
   templatesFor,
+  withPresentCounts,
   type BookEdit,
 } from './bookEditPlan'
 import { BOOK_STYLES } from './bookOptionsV2'
@@ -897,6 +898,15 @@ describe('recomputePlanSummary and repaginate', () => {
       })),
     }
     expect(recomputePlanSummary(wrong, facts, true)).toEqual(draft.plan)
+  })
+
+  it('gives a draft the counts of the pass before summing it, so the messages left over are the present ones', () => {
+    const counts = { ...draft.plan.counts, photos: 7, hearts: 40, messages: 999 }
+
+    const plan = withPresentCounts(draft.plan, counts, facts, true)
+
+    expect(plan.counts).toEqual(counts)
+    expect(plan.extraMessages).toBe(999 - plan.includedMessages)
   })
 
   it('has no extra messages when the guest book is off, and keeps a chapter with no photograph as it was', () => {

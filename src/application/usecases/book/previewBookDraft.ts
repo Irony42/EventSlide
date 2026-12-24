@@ -9,7 +9,7 @@ import type { BookPreview } from './bookPreviewModel'
 import { presentBookPages } from './presentBookPages'
 import { readPresentWords } from './readPresentWords'
 import { readBookProgramme } from './readBookProgramme'
-import { repairDraft } from '../../../domain/book/bookEditPlan'
+import { repairDraft, withPresentCounts } from '../../../domain/book/bookEditPlan'
 
 /**
  * `GET /book/draft/preview` (spec 47, section 6): the pages of the host's draft as the preview draws them, with the host's
@@ -46,6 +46,14 @@ export const makePreviewBookDraft =
       ...draft.options,
       timeZone: bookZoneOf(event.timeZone, draft.options.timeZone),
     }
+    // The draft keeps the counts of the day it was made; the pages say today's, as the PDF will.
+    const plan = withPresentCounts(
+      draft.plan,
+      read.input.counts,
+      read.facts,
+      options.includeGuestbook,
+      draft.edits.removedPhotos,
+    )
     const { names, prompts } = await readPresentWords(deps, {
       eventId,
       plan: draft.plan,
@@ -56,7 +64,7 @@ export const makePreviewBookDraft =
     })
     return ok(
       presentBookPages(
-        draft.plan,
+        plan,
         {
           options,
           rows: read.input.photos,

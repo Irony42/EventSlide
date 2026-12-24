@@ -4,7 +4,7 @@ import { requestBook, type AlbumBook, type BookOptions } from '../../../domain/b
 import { bookPhotoOf, createDraft, type BookDraft } from '../../../domain/book/bookDraft'
 import { applyBookEdit, repairDraft, type BookEdit } from '../../../domain/book/bookEditPlan'
 import { asEventId } from '../../../domain/shared/ids'
-import { AT, anEvent, aGuest, aPhoto, atPlus } from '../../testing/builders'
+import { AT, anEvent, aGuest, aGuestbookEntry, aPhoto, atPlus } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeAlbumBookDraftRepository } from '../../testing/fakeAlbumBookDraftRepository'
 import { FakeAlbumBookRepository } from '../../testing/fakeAlbumBookRepository'
@@ -552,6 +552,35 @@ describe('buildNextAlbumBook on a book validated from a draft (spec 47)', () => 
     })({ eventId: EVENT, fromDraft: { revision: 1 }, acknowledged: true })
     expect(policyOff.ok).toBe(true)
     expect((await books.find(EVENT))?.options.printVersion).toBe(false)
+  })
+})
+
+describe('the numbers a validated book prints are those of the pass', () => {
+  it('says how many messages are left in the export from the messages written now', async () => {
+    for (const n of [1, 2]) {
+      guestbook.seed(
+        aGuestbookEntry({
+          id: `m${n}`,
+          eventId: 'event-1',
+          text: 'Bravo',
+          createdAt: atPlus(n),
+          moderation: 'auto',
+        }),
+      )
+    }
+    // Composed before anybody wrote: the draft counts no message and places none.
+    await draftOf((draft) => ({
+      ...draft,
+      options: { ...draft.options, includeGuestbook: true },
+    }))
+    await request()
+
+    await build()
+
+    const { plan } = renderer.books[0]!.input
+    expect(plan.counts.messages).toBe(2)
+    expect(plan.extraMessages).toBe(2 - plan.includedMessages)
+    expect(plan.extraMessages).toBeGreaterThan(0)
   })
 })
 

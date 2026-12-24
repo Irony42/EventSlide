@@ -22,7 +22,7 @@ import { bookExpiresAt } from '../../../domain/book/bookExpiry'
 import type { BookInput, BookMessage, BookPhoto } from '../../../domain/book/bookInput'
 import { factsOf } from '../../../domain/book/bookDraft'
 import { hostTextsOf } from '../../../domain/book/bookHostTexts'
-import { recomputePlanSummary, repairDraft } from '../../../domain/book/bookEditPlan'
+import { repairDraft, withPresentCounts } from '../../../domain/book/bookEditPlan'
 import {
   bookNumbers,
   composeBook,
@@ -428,16 +428,14 @@ export const makeBuildNextAlbumBook = ({
         : null
     const plan =
       repaired !== null
-        ? {
-            // The numbers of the evening are this pass's, not the draft's: a removed photograph is not in them.
-            ...recomputePlanSummary(
-              repaired.plan,
-              factsOf(input),
-              options.includeGuestbook,
-              repaired.edits.removedPhotos,
-            ),
-            counts: input.counts,
-          }
+        ? // The numbers of the evening are this pass's, not the draft's.
+          withPresentCounts(
+            repaired.plan,
+            input.counts,
+            factsOf(input),
+            options.includeGuestbook,
+            repaired.edits.removedPhotos,
+          )
         : composeBook(input, options)
     // What the host wrote (spec 47): the repaired draft's edits, never the guests' words rewritten.
     const hostEdits = repaired?.edits ?? null
