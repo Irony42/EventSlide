@@ -76,8 +76,41 @@
   color: var(--text-muted);
 }
 
+/* Where the line of a selection would not hold every language's words with a three-figure count, it
+   is two fixed rows instead: left to wrap, a second figure would add a row and push the grid down. */
+@media (max-width: 52.9375rem) {
+  .bulk {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+  }
+}
+
+/* The buttons are items of the line itself, so they wrap one by one with the count. */
+.actions {
+  display: contents;
+}
+
+/* The count's room while nothing is ticked: generated text, hidden, so no reader meets it. */
+.selection:empty::before {
+  content: attr(data-reserve);
+  visibility: hidden;
+}
+
 .covered {
   visibility: hidden;
+}
+
+/* "One line at most" (spec 55, 3.2): under this width the line would take two, in some of the seven
+   languages. It is then kept for a screen reader only, as `.visually-hidden` does (base.css). */
+@media (max-width: 63.9375rem) {
+  .shortcuts {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .shortcutsLabel {

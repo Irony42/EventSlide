@@ -115,37 +115,45 @@ export function ModerationToolbar({
       </div>
 
       {/*
-        One line, two tenants: the shortcuts, and the actions of a selection in their place. The
-        shortcuts keep their box while hidden, so ticking a photo never moves the grid.
+        One line, two tenants: the shortcuts, and the actions of a selection in their place. The one
+        not shown keeps its box, so the line is as tall as the taller of the two and ticking a photo
+        never moves the grid, even where the actions take more lines than the shortcuts.
       */}
       <div className={styles['slot']}>
         <p className={cx(styles['shortcuts'], hasSelection && styles['covered'])}>
           <span className={styles['shortcutsLabel']}>{t.moderation.shortcuts}</span>{' '}
           {t.moderation.shortcutsLine}
         </p>
-        <div aria-live="polite" className={styles['bulk']}>
-          {hasSelection ? (
-            <>
-              <span className={styles['selection']}>{t.moderation.selected(selectedCount)}</span>
-              <Button size="sm" variant="ghost" onClick={onClearSelection}>
-                {t.moderation.clearSelection}
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                loading={busy}
-                onClick={() => onBulk('publish')}
-              >
-                {t.moderation.bulkPublish(selectedCount)}
-              </Button>
-              <Button size="sm" variant="danger" loading={busy} onClick={() => onBulk('reject')}>
-                {t.moderation.bulkReject(selectedCount)}
-              </Button>
-              <Button size="sm" variant="secondary" loading={busy} onClick={() => onBulk('hide')}>
-                {t.moderation.bulkHide(selectedCount)}
-              </Button>
-            </>
-          ) : null}
+        <div className={styles['bulk']}>
+          {/* The count alone is announced, never the buttons. Empty until something is ticked, with
+              its room drawn by the style sheet. */}
+          <span
+            aria-live="polite"
+            data-testid="selection-announce"
+            data-reserve={t.moderation.selected(1)}
+            className={styles['selection']}
+          >
+            {hasSelection ? t.moderation.selected(selectedCount) : ''}
+          </span>
+          {/* Drawn with nothing ticked, out of sight and out of reach, to hold its room. */}
+          <div
+            className={cx(styles['actions'], !hasSelection && styles['covered'])}
+            inert={!hasSelection}
+            aria-hidden={hasSelection ? undefined : true}
+          >
+            <Button size="sm" variant="ghost" onClick={onClearSelection}>
+              {t.moderation.clearSelection}
+            </Button>
+            <Button size="sm" variant="primary" loading={busy} onClick={() => onBulk('publish')}>
+              {t.moderation.bulkPublish(selectedCount)}
+            </Button>
+            <Button size="sm" variant="danger" loading={busy} onClick={() => onBulk('reject')}>
+              {t.moderation.bulkReject(selectedCount)}
+            </Button>
+            <Button size="sm" variant="secondary" loading={busy} onClick={() => onBulk('hide')}>
+              {t.moderation.bulkHide(selectedCount)}
+            </Button>
+          </div>
         </div>
       </div>
     </div>
