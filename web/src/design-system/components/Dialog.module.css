@@ -83,3 +83,12 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* With the text enlarged a button's label wraps instead of being cut at the dialog's edge. */
+.footer button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: var(--space-2);
+  line-height: 1.25;
+  white-space: normal;
+}
