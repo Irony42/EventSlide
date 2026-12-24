@@ -131,6 +131,75 @@ test('the paper copy of the cards is measured at the size of the paper, whatever
   }
 })
 
+// A print face is asked for when the first card wears it: until it is there the card is in a stand-in, wider
+// than the condensed faces, and cut. The paper would keep that moment, so the button waits for the faces.
+test('the print button waits for the faces of the cards, so that no text is cut on the paper', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'fit-late-faces', name: 'Camille & Sacha' })
+  await host.addInitScript(() => {
+    const printed: { fonts: string; texts: number; cut: string[] }[] = []
+    Object.assign(window, { printed })
+    window.print = () => {
+      const texts = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-print="sheet"] [data-print-card] [data-text]',
+        ),
+      ]
+      printed.push({
+        fonts: document.fonts.status,
+        texts: texts.length,
+        cut: texts
+          .filter(
+            (each) => each.dataset['clipped'] === 'true' || each.scrollWidth > each.clientWidth,
+          )
+          .map((each) => each.textContent ?? ''),
+      })
+    }
+  })
+  const printed = () =>
+    host.evaluate(
+      () =>
+        (window as unknown as { printed: { fonts: string; texts: number; cut: string[] }[] })
+          .printed,
+    )
+  const address = app.url(`/admin/events/${event.slug}/print`)
+  await host.goto(address)
+  await host.evaluate(
+    ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
+    [event.slug, JSON.stringify({ design: 'conserve', language: 'de', panel: 'print' })] as const,
+  )
+  let release = () => {}
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  await host.route('**/*.woff2', async (route) => {
+    await held
+    await route.continue()
+  })
+  await host.goto(address)
+  await expect(host.locator('[data-print-card="conserve"]').first()).toBeVisible()
+  expect(await host.evaluate(() => document.fonts.status)).toBe('loading')
+
+  const button = host.getByRole('button', { name: text.printKitPrint, exact: true })
+  // The button reads the event again, then prints: once it can be pressed again, the print was asked for.
+  const reread = host.waitForResponse((response) =>
+    response.url().endsWith(`/api/events/${event.slug}`),
+  )
+  await button.click()
+  await reread
+  await expect(button).toBeEnabled()
+  expect(await printed()).toEqual([])
+
+  release()
+  await expect.poll(printed).toHaveLength(1)
+  const [paper] = await printed()
+  expect(paper?.texts).toBeGreaterThan(0)
+  expect(paper).toMatchObject({ fonts: 'loaded', cut: [] })
+})
+
 for (const look of DESIGNS) {
   const design = look.design
   test(`${look.name}: no text is cut, whatever the colour, the language and the words`, async ({
@@ -155,7 +224,8 @@ for (const look of DESIGNS) {
         )
         await host.reload()
         await expect(host.getByLabel(text.printKitTitleField, { exact: true })).toBeVisible()
-        await host.evaluate(() => document.fonts.ready)
+        // A card in another language than the console's is drawn once that language has arrived.
+        await expect(host.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
 
         for (const vector of VECTORS) {
           await fill(host, text.printKitTitleField, vector.title)
@@ -163,10 +233,6 @@ for (const look of DESIGNS) {
           await fill(host, text.printKitNote, vector.note)
           await fill(host, text.printKitDate, vector.date)
           await fill(host, text.printKitTable, vector.table)
-          // The hook re-fits on the next frame after the fonts and the text settle.
-          await host.evaluate(
-            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-          )
           const cards = await host.locator(`[data-print-card="${design}"]`).count()
           expect(cards).toBeGreaterThan(0)
           for (const violation of await fitViolations(host)) {
@@ -215,11 +281,7 @@ for (const look of DESIGNS) {
       )
       await host.reload()
       await expect(host.getByLabel(text.printKitTitleField, { exact: true })).toBeVisible()
-      await host.evaluate(() => document.fonts.ready)
       await fill(host, text.printKitTable, 'Table des amis 12')
-      await host.evaluate(
-        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-      )
       await expect(host.locator(`[data-print-card="${design}"]`).first()).toContainText(LONG_HOST)
       for (const violation of await fitViolations(host)) {
         failures.push(
@@ -262,15 +324,11 @@ test('conserve: its fixed words are never cut, in the seven languages, with a ta
       )
       await host.reload()
       await expect(host.getByLabel(text.printKitTitleField, { exact: true })).toBeVisible()
-      await host.evaluate(() => document.fonts.ready)
       for (const table of ['Table 12', 'Au salon']) {
         await fill(host, text.printKitTitleField, 'Les 50 ans de Jo')
         await fill(host, text.printKitNote, 'farine, beurre, 50 bougies, amis de longue date')
         await fill(host, text.printKitDate, 'Samedi 7 juin 2026, chez Jo')
         await fill(host, text.printKitTable, table)
-        await host.evaluate(
-          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-        )
         for (const violation of await fitViolations(host)) {
           failures.push(
             `${variant} ${language} "${table}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
@@ -321,8 +379,5 @@ test('fanzine: a photograph becomes vector dots, and the card still has no cut t
   await expect(dots).toHaveAttribute('d', /^M/)
   // No raster stands in for the dots: the frame holds an SVG and no image.
   expect(await host.locator('[data-print-card="fanzine"] [data-print-photo] img').count()).toBe(0)
-  await host.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  )
   expect(await fitViolations(host)).toEqual([])
 })
