@@ -96,6 +96,13 @@ for (const locale of SUPPORTED_LOCALES) {
           }
         }
       }
+      if (phone) {
+        // The sheet holds a history entry and gives it back a moment after it closes: the next navigation waits
+        // for that, or the two cross and it is aborted.
+        await host.keyboard.press('Escape')
+        await expect(host.getByRole('dialog')).toHaveCount(0)
+        await host.waitForFunction(() => window.history.state?.eventslideLeaveGuard === undefined)
+      }
     }
   })
 }
