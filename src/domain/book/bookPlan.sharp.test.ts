@@ -153,6 +153,17 @@ describe('what the book puts on a whole page by itself is never warned about (sp
     expect(takesFullPage(soft)).toBe(true)
   })
 
+  it('makes a single page of a double one whose photograph no longer holds two pages, nor one', () => {
+    const album = evening()
+    const draft = createDraft(inputOf(album), optionsFor('classique'), new Date(0))
+    const spread = draft.plan.pages.find((p) => p.template === 'bleedSpread')!
+    const facts = factsOf(inputOf(album))
+    const id = spread.slots[0]!.photoId
+    const small = { ...facts.photos.get(id)!, width: 800, height: 600 }
+    const plan = repairDraft(draft, { ...facts, photos: new Map(facts.photos).set(id, small) }).plan
+    expect(plan.pages.find((p) => p.id === spread.id)!.template).toBe('single')
+  })
+
   it('ends on the last photograph that is sharp on a whole page', () => {
     const photos = new Map(
       [

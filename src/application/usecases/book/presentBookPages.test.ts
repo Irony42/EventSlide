@@ -689,6 +689,40 @@ describe('presentBookPages, the plain guest book (spec 53, P7)', () => {
     expect(tops[left + 1]).toBeCloseTo(tops[left]!, 6)
   })
 
+  it('leaves a quote page where it is, whatever page of messages it faces (spec 53)', () => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false })
+    const ids = ['q0', 'q1', 'q2'] as GuestbookEntryId[]
+    const page = (id: string, template: 'messages' | 'quote', messageIds: GuestbookEntryId[]) => ({
+      id,
+      template,
+      slots: [],
+      messageIds,
+    })
+    const { facts } = present(draft, input.photos, null)
+    const messages = new Map(ids.map((id) => [id, { text: 'Vive les mariés.', guestId: null }]))
+    // Whichever side the first of the two falls on, the quote page faces a page of messages in one of the two books.
+    const quotes = [0, 1].map((blank) => {
+      const plan = {
+        ...draft.plan,
+        pages: [
+          ...draft.plan.pages.filter((p) => p.messageIds === undefined),
+          ...Array.from({ length: blank }, () => ({ template: 'blank' as const, slots: [] })),
+          page('a', 'messages', [ids[0]!]),
+          page('b', 'quote', [ids[1]!]),
+          page('c', 'messages', [ids[2]!]),
+        ],
+      }
+      const preview = presentBookPages(
+        plan,
+        { ...facts, messages },
+        { names: new Map(), prompts: new Map(), edits: null },
+        new FakeBookTextMeasurer(),
+      )
+      return preview.pages.at(-2)!.guestbookPlain!
+    })
+    expect(quotes[1]).toEqual(quotes[0])
+  })
+
   it('leaves La Gazette and the chosen objects as they were', () => {
     for (const pages of [guestbook('gazette'), guestbook('classique', 'cards')]) {
       expect(pages.map((page) => page.guestbookPlain)).toEqual([undefined, undefined])
