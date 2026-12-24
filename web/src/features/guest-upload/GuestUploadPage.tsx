@@ -673,6 +673,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 screen when the last pose of a disposable camera is used. Nothing while none is chosen. */}
               {event.allowClips ? (
                 <ClipComposer
+                  reveal={mine.unavailable ? null : mine.reveal}
+                  offsetMs={mine.offsetMs}
                   clip={clip}
                   limits={{ maxBytes: event.maxClipBytes, maxSeconds: event.maxClipSeconds }}
                 />
@@ -684,6 +686,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 </Notice>
               ) : (
                 <>
+              reveal={mine.unavailable ? null : mine.reveal}
+              offsetMs={mine.offsetMs}
                   <PhotoPicker
                     onPick={pick}
                     libraryRef={libraryInput}

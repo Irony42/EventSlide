@@ -305,10 +305,15 @@ export const en: UiText = {
     noticeGist: {
       seen: {
         afterReview:
-          'Once approved, your photos go to the screen, the guests and the shared album.',
-        immediate: 'Your photos go straight to the screen, the guests and the shared album.',
+          'Once approved, your photos go to the screen, the guests and the album the organiser can share.',
+        immediate:
+          'Your photos go straight to the screen, the guests and the album the organiser can share.',
       },
       held: 'Until the reveal, only the organiser and the moderators see them.',
+      heldAt: (time: string) =>
+        `Until the reveal at ${time}, only the organiser and the moderators see them.`,
+      heldOn: (when: string) =>
+        `Until the reveal on ${when}, only the organiser and the moderators see them.`,
       keptDays: (days: number) =>
         t.count(days, {
           one: `They are deleted ${t.number(days)} day after the organiser ends the event.`,
@@ -318,18 +323,18 @@ export const en: UiText = {
       askHost: 'To have one taken down, ask the organiser.',
       selfRemovalSeconds: (seconds: number) =>
         t.count(seconds, {
-          one: `${t.number(seconds)} second to delete a photo not yet approved; after that, ask the organiser.`,
-          other: `${t.number(seconds)} seconds to delete a photo not yet approved; after that, ask the organiser.`,
+          one: `${t.number(seconds)} second after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(seconds)} seconds after sending to delete a photo not yet approved; after that, ask the organiser.`,
         }),
       selfRemovalMinutes: (minutes: number) =>
         t.count(minutes, {
-          one: `${t.number(minutes)} minute to delete a photo not yet approved; after that, ask the organiser.`,
-          other: `${t.number(minutes)} minutes to delete a photo not yet approved; after that, ask the organiser.`,
+          one: `${t.number(minutes)} minute after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(minutes)} minutes after sending to delete a photo not yet approved; after that, ask the organiser.`,
         }),
       selfRemovalHours: (hours: number) =>
         t.count(hours, {
-          one: `${t.number(hours)} hour to delete a photo not yet approved; after that, ask the organiser.`,
-          other: `${t.number(hours)} hours to delete a photo not yet approved; after that, ask the organiser.`,
+          one: `${t.number(hours)} hour after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(hours)} hours after sending to delete a photo not yet approved; after that, ask the organiser.`,
         }),
     },
     noticeReadDetail: 'Read the details',

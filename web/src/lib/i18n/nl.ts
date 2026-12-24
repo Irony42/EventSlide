@@ -297,10 +297,15 @@ export const nl: UiText = {
     noticeGist: {
       seen: {
         afterReview:
-          'Na goedkeuring gaan je foto’s naar het scherm, de gasten en het gedeelde album.',
-        immediate: 'Je foto’s gaan meteen naar het scherm, de gasten en het gedeelde album.',
+          'Na goedkeuring gaan je foto’s naar het scherm, de gasten en het album dat de organisator kan delen.',
+        immediate:
+          'Je foto’s gaan meteen naar het scherm, de gasten en het album dat de organisator kan delen.',
       },
       held: 'Tot de onthulling zien alleen de organisator en de moderatoren ze.',
+      heldAt: (time: string) =>
+        `Tot de onthulling om ${time} zien alleen de organisator en de moderatoren ze.`,
+      heldOn: (when: string) =>
+        `Tot de onthulling op ${when} zien alleen de organisator en de moderatoren ze.`,
       keptDays: (days: number) =>
         t.count(days, {
           one: `Ze worden ${t.number(days)} dag nadat de organisator het feest heeft afgesloten gewist.`,
@@ -310,18 +315,18 @@ export const nl: UiText = {
       askHost: 'Moet er een weg? Vraag het de organisator.',
       selfRemovalSeconds: (seconds: number) =>
         t.count(seconds, {
-          one: `${t.number(seconds)} seconde om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
-          other: `${t.number(seconds)} seconden om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          one: `${t.number(seconds)} seconde na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(seconds)} seconden na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
         }),
       selfRemovalMinutes: (minutes: number) =>
         t.count(minutes, {
-          one: `${t.number(minutes)} minuut om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
-          other: `${t.number(minutes)} minuten om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          one: `${t.number(minutes)} minuut na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(minutes)} minuten na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
         }),
       selfRemovalHours: (hours: number) =>
         t.count(hours, {
-          one: `${t.number(hours)} uur om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
-          other: `${t.number(hours)} uur om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          one: `${t.number(hours)} uur na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(hours)} uur na het versturen om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
         }),
     },
     noticeReadDetail: 'Lees de details',

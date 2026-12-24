@@ -37,6 +37,8 @@ const card = (operator?: string) => (
       acknowledgement: 'none',
       notice: aPrivacyNotice(operator === undefined ? {} : { operator }),
     })}
+    reveal={null}
+    offsetMs={0}
     onAcknowledge={() => undefined}
   />
 )
@@ -62,6 +64,8 @@ describe('the privacy notice, back because the rules changed (spec 54, 5.13)', (
         acknowledgement: 'outdated',
         notice: aPrivacyNotice({ revision }),
       })}
+      reveal={null}
+      offsetMs={0}
       onAcknowledge={() => undefined}
     />
   )

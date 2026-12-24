@@ -469,6 +469,25 @@ describe('the gist above the folded detail (spec 55, 3.10)', () => {
   )
 
   it.each([
+    { live: 'revealed', hold: { revealed: true as const }, says: gist.seen.immediate },
+    { live: 'held until an hour', hold: { time: '23:00' }, says: gist.heldAt('23:00') },
+    { live: 'held until a day', hold: { day: 'samedi' }, says: gist.heldOn('samedi') },
+    { live: 'held by hand', hold: null, says: gist.held },
+  ])('says who sees a photo from the live reveal: $live', ({ hold, says }) => {
+    const notice = aPrivacyNotice({ reveal: true, publication: 'immediate' })
+
+    expect(noticeGist(notice, fr, hold)[0]).toBe(says)
+  })
+
+  it('names the shared album only as one the organiser may share, and the window from the send', () => {
+    expect(gist.seen.afterReview).toContain('que l’organisateur peut partager')
+    expect(gist.seen.immediate).toContain('que l’organisateur peut partager')
+    expect(gist.selfRemovalMinutes(15)).toContain('après l’envoi')
+    expect(gist.selfRemovalHours(1)).toContain('après l’envoi')
+    expect(gist.selfRemovalSeconds(30)).toContain('après l’envoi')
+  })
+
+  it.each([
     { seconds: 30, says: gist.selfRemovalSeconds(30) },
     { seconds: 90, says: gist.selfRemovalMinutes(1) },
     { seconds: 7_200, says: gist.selfRemovalHours(2) },

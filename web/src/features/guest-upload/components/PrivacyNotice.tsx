@@ -7,8 +7,10 @@ import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { noticeGist, noticeSections } from '../noticeWording'
-import type { PrivacyNoticeDto, PrivacyNoticeState } from '../../../lib/api/dto'
+import { noticeGist, noticeSections, type RevealHold } from '../noticeWording'
+import type { PrivacyNoticeDto, PrivacyNoticeState, RevealDto } from '../../../lib/api/dto'
+import { awaitsReveal } from '../../../lib/revealGate'
+import { useRevealWhen } from '../../../lib/useRevealWhen'
 import styles from './PrivacyNotice.module.css'
 
 /**
@@ -77,8 +79,42 @@ export function PrivacyPolicyLink() {
   )
 }
 
+/** The three short answers, each from the notice; the first also reads the live reveal. */
+function Gist({ notice, hold }: { readonly notice: PrivacyNoticeDto; readonly hold: RevealHold }) {
+  const t = useTranslations()
+  return (
+    <ul className={styles['gist']}>
+      {noticeGist(notice, t, hold).map((sentence) => (
+        <li key={sentence} className={styles['summary']}>
+          {sentence}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A reveal still to come, with its day and hour. Alone so its countdown's render touches only the gist. */
+function HeldGist({
+  notice,
+  reveal,
+  offsetMs,
+}: {
+  readonly notice: PrivacyNoticeDto
+  readonly reveal: RevealDto
+  readonly offsetMs: number
+}) {
+  const when = useRevealWhen(reveal, offsetMs)
+  const hold =
+    when.atMs === null ? null : when.today ? { time: when.time } : { day: when.longDateTime }
+  return <Gist notice={notice} hold={hold} />
+}
+
 export interface PrivacyNoticeCardProps {
   readonly state: PrivacyNoticeState
+  /** The reveal gate as the server last said it, `null` until it has. */
+  readonly reveal: RevealDto | null
+  /** The server's clock less this phone's, for the day of the hour. */
+  readonly offsetMs: number
   readonly onAcknowledge: () => void
 }
 
@@ -103,7 +139,7 @@ export interface PrivacyNoticeCardProps {
  * The agreement stays required, and each new revision starts folded.
  */
 export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>(
-  function PrivacyNoticeCard({ state, onAcknowledge }, ref) {
+  function PrivacyNoticeCard({ state, reveal, offsetMs, onAcknowledge }, ref) {
     const t = useTranslations()
     const titleId = useId()
     const changed = state.acknowledgement === 'outdated'
@@ -127,13 +163,11 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
           {changed ? t.upload.noticeChangedTitle : t.upload.noticeTitle}
         </h2>
         {changed ? <p className={styles['hint']}>{t.upload.noticeChangedHint}</p> : null}
-        <ul className={styles['gist']}>
-          {noticeGist(state.notice, t).map((sentence) => (
-            <li key={sentence} className={styles['summary']}>
-              {sentence}
-            </li>
-          ))}
-        </ul>
+        {reveal !== null && awaitsReveal(reveal) ? (
+          <HeldGist notice={state.notice} reveal={reveal} offsetMs={offsetMs} />
+        ) : (
+          <Gist notice={state.notice} hold={reveal === null ? null : { revealed: true }} />
+        )}
         <Button variant="seal" size="lg" block icon={<Icon name="check" />} onClick={onAcknowledge}>
           {t.upload.noticeAcknowledge}
         </Button>

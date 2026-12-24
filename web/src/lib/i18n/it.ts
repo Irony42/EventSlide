@@ -323,10 +323,15 @@ export const it: UiText = {
     noticeGist: {
       seen: {
         afterReview:
-          'Una volta approvate, le sue foto vanno sullo schermo, agli invitati e nell’album.',
-        immediate: 'Le sue foto vanno subito sullo schermo, agli invitati e nell’album condiviso.',
+          'Una volta approvate, le sue foto vanno sullo schermo, agli invitati e nell’album che l’organizzatore può condividere.',
+        immediate:
+          'Le sue foto vanno subito sullo schermo, agli invitati e nell’album che l’organizzatore può condividere.',
       },
       held: 'Fino alla rivelazione, le vedono solo l’organizzatore e i moderatori.',
+      heldAt: (time: string) =>
+        `Fino alla rivelazione alle ${time}, le vedono solo l’organizzatore e i moderatori.`,
+      heldOn: (when: string) =>
+        `Fino alla rivelazione, il ${when}, le vedono solo l’organizzatore e i moderatori.`,
       keptDays: (days: number) =>
         t.count(days, {
           one: `Vengono eliminate ${t.number(days)} giorno dopo che l’organizzatore ha chiuso la serata.`,
@@ -336,18 +341,18 @@ export const it: UiText = {
       askHost: 'Per farne rimuovere una, chieda all’organizzatore.',
       selfRemovalSeconds: (seconds: number) =>
         t.count(seconds, {
-          one: `${t.number(seconds)} secondo per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
-          other: `${t.number(seconds)} secondi per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          one: `${t.number(seconds)} secondo dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(seconds)} secondi dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
         }),
       selfRemovalMinutes: (minutes: number) =>
         t.count(minutes, {
-          one: `${t.number(minutes)} minuto per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
-          other: `${t.number(minutes)} minuti per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          one: `${t.number(minutes)} minuto dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(minutes)} minuti dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
         }),
       selfRemovalHours: (hours: number) =>
         t.count(hours, {
-          one: `${t.number(hours)} ora per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
-          other: `${t.number(hours)} ore per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          one: `${t.number(hours)} ora dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(hours)} ore dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
         }),
     },
     noticeReadDetail: 'Leggi il dettaglio',

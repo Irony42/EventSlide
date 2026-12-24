@@ -540,11 +540,15 @@ export const fr = {
     noticeGist: {
       seen: {
         afterReview:
-          'Validées, vos photos vont à l’écran, chez les invités et dans l’album partagé.',
+          'Validées, vos photos vont à l’écran, chez les invités et dans l’album que l’organisateur peut partager.',
         immediate:
-          'Vos photos vont tout de suite à l’écran, chez les invités et dans l’album partagé.',
+          'Vos photos vont tout de suite à l’écran, chez les invités et dans l’album que l’organisateur peut partager.',
       } satisfies Record<NoticePublication, string>,
       held: 'Jusqu’à la révélation, seuls l’organisateur et son équipe les voient.',
+      heldAt: (time: string) =>
+        `Jusqu’à la révélation à ${time}, seuls l’organisateur et son équipe les voient.`,
+      heldOn: (when: string) =>
+        `Jusqu’à la révélation, le ${when}, seuls l’organisateur et son équipe les voient.`,
       keptDays: (days: number) =>
         t.count(days, {
           one: `Elles sont effacées ${t.number(days)} jour après que l’organisateur a terminé la soirée.`,
@@ -554,18 +558,18 @@ export const fr = {
       askHost: 'Pour en faire retirer une, demandez à l’organisateur.',
       selfRemovalSeconds: (seconds: number) =>
         t.count(seconds, {
-          one: `${t.number(seconds)} seconde pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
-          other: `${t.number(seconds)} secondes pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          one: `${t.number(seconds)} seconde après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(seconds)} secondes après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
         }),
       selfRemovalMinutes: (minutes: number) =>
         t.count(minutes, {
-          one: `${t.number(minutes)} minute pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
-          other: `${t.number(minutes)} minutes pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          one: `${t.number(minutes)} minute après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(minutes)} minutes après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
         }),
       selfRemovalHours: (hours: number) =>
         t.count(hours, {
-          one: `${t.number(hours)} heure pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
-          other: `${t.number(hours)} heures pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          one: `${t.number(hours)} heure après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(hours)} heures après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
         }),
     },
     noticeReadDetail: 'Lire le détail',

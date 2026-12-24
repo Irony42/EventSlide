@@ -319,10 +319,15 @@ export const de: UiText = {
     noticeGist: {
       seen: {
         afterReview:
-          'Freigegeben erscheinen Ihre Fotos am Bildschirm, bei den Gästen und im Album.',
-        immediate: 'Ihre Fotos erscheinen sofort am Bildschirm, bei den Gästen und im Album.',
+          'Freigegeben erscheinen Ihre Fotos am Bildschirm, bei den Gästen und im Album, das der Veranstalter teilen kann.',
+        immediate:
+          'Ihre Fotos erscheinen sofort am Bildschirm, bei den Gästen und im Album, das der Veranstalter teilen kann.',
       },
       held: 'Bis zur Enthüllung sehen nur Veranstalter und Moderatoren sie.',
+      heldAt: (time: string) =>
+        `Bis zur Enthüllung um ${time} sehen nur Veranstalter und Moderatoren sie.`,
+      heldOn: (when: string) =>
+        `Bis zur Enthüllung am ${when} sehen nur Veranstalter und Moderatoren sie.`,
       keptDays: (days: number) =>
         t.count(days, {
           one: `Sie werden ${t.number(days)} Tag, nachdem der Veranstalter die Feier beendet hat, gelöscht.`,
@@ -332,18 +337,18 @@ export const de: UiText = {
       askHost: 'Soll ein Foto weg, fragen Sie den Veranstalter.',
       selfRemovalSeconds: (seconds: number) =>
         t.count(seconds, {
-          one: `${t.number(seconds)} Sekunde zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
-          other: `${t.number(seconds)} Sekunden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          one: `${t.number(seconds)} Sekunde nach dem Senden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          other: `${t.number(seconds)} Sekunden nach dem Senden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
         }),
       selfRemovalMinutes: (minutes: number) =>
         t.count(minutes, {
-          one: `${t.number(minutes)} Minute zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
-          other: `${t.number(minutes)} Minuten zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          one: `${t.number(minutes)} Minute nach dem Senden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          other: `${t.number(minutes)} Minuten nach dem Senden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
         }),
       selfRemovalHours: (hours: number) =>
         t.count(hours, {
-          one: `${t.number(hours)} Stunde zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
-          other: `${t.number(hours)} Stunden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          one: `${t.number(hours)} Stunde nach dem Senden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          other: `${t.number(hours)} Stunden nach dem Senden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
         }),
     },
     noticeReadDetail: 'Details lesen',

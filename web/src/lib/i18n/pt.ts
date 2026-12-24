@@ -298,10 +298,15 @@ export const pt: UiText = {
     noticeGist: {
       seen: {
         afterReview:
-          'Aprovadas, suas fotos vão para o telão, os convidados e o álbum compartilhado.',
-        immediate: 'Suas fotos vão na hora para o telão, os convidados e o álbum compartilhado.',
+          'Aprovadas, suas fotos vão para o telão, os convidados e o álbum que o anfitrião pode compartilhar.',
+        immediate:
+          'Suas fotos vão na hora para o telão, os convidados e o álbum que o anfitrião pode compartilhar.',
       },
       held: 'Até a revelação, só o anfitrião e os moderadores as veem.',
+      heldAt: (time: string) =>
+        `Até a revelação às ${time}, só o anfitrião e os moderadores as veem.`,
+      heldOn: (when: string) =>
+        `Até a revelação, em ${when}, só o anfitrião e os moderadores as veem.`,
       keptDays: (days: number) =>
         t.count(days, {
           one: `Elas são apagadas ${t.number(days)} dia depois que o anfitrião encerrar a festa.`,
@@ -311,18 +316,18 @@ export const pt: UiText = {
       askHost: 'Para remover uma, peça ao anfitrião.',
       selfRemovalSeconds: (seconds: number) =>
         t.count(seconds, {
-          one: `${t.number(seconds)} segundo para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
-          other: `${t.number(seconds)} segundos para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          one: `${t.number(seconds)} segundo após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          other: `${t.number(seconds)} segundos após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
         }),
       selfRemovalMinutes: (minutes: number) =>
         t.count(minutes, {
-          one: `${t.number(minutes)} minuto para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
-          other: `${t.number(minutes)} minutos para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          one: `${t.number(minutes)} minuto após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          other: `${t.number(minutes)} minutos após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
         }),
       selfRemovalHours: (hours: number) =>
         t.count(hours, {
-          one: `${t.number(hours)} hora para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
-          other: `${t.number(hours)} horas para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          one: `${t.number(hours)} hora após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          other: `${t.number(hours)} horas após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
         }),
     },
     noticeReadDetail: 'Ler os detalhes',
