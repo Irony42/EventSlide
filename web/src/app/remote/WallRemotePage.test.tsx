@@ -825,7 +825,9 @@ describe('the remote page: the sheet follows the grid (spec 55, 3.4)', () => {
 
   it('stays open for a photograph that newer ones only pushed out of the twelve', async () => {
     const user = userEvent.setup()
-    let rows = [lea, ...many(11)]
+    const thumb = () => screen.queryByRole('button', { name: LEA, hidden: true })
+    // The oldest of the twelve: one newer arrival pushes it out of the grid.
+    let rows = [...many(11), lea]
     const moderationQueue = honest(() => rows)
     renderRemote({ api: { moderationQueue } })
     await openLea(user)
@@ -834,6 +836,7 @@ describe('the remote page: the sheet follows the grid (spec 55, 3.4)', () => {
     signal('photo.moderated')
 
     expect(await screen.findByRole('button', { name: /^Photo de Nouveau/u })).toBeInTheDocument()
+    expect(thumb()).toBeNull()
     expect(screen.getByRole('dialog', { name: SHEET })).toBeVisible()
     expect(screen.queryByText(copy.photoGone)).toBeNull()
   })

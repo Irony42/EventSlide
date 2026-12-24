@@ -1,3 +1,4 @@
+import { aGuestOf, bytesOfFile, uploadPhoto } from '../fixtures/clients'
 import { expect, signInAsHost, test, wallUrl } from '../fixtures/app'
 import { joinAndUpload } from '../fixtures/guest'
 import { aPhoto } from '../fixtures/media'
@@ -303,6 +304,12 @@ test('the remote’s link is never drawn over the tabs on a small phone', async 
   const host = await hostOf(app)
   const patched = await host.patch(`/api/events/${event.slug}/settings`, { allowGuestbook: true })
   expect(succeeded(patched)).toBe(true)
+  // Both tabs carry their count, which is what leaves the link so little room.
+  const guest = await aGuestOf(app, event.joinCode)
+  const bytes = await bytesOfFile(await aPhoto('petit', 1200, 900))
+  expect((await uploadPhoto(guest, event.slug, bytes)).status).toBe(201)
+  const written = await guest.post(`/api/events/${event.slug}/guestbook`, { text: 'Bravo' })
+  expect(succeeded(written)).toBe(true)
   await page.setViewportSize({ width: 360, height: 640 })
   await signInAsHost(page, app)
 
@@ -311,7 +318,7 @@ test('the remote’s link is never drawn over the tabs on a small phone', async 
     await page.goto(app.url(phoneConsole(event.slug)))
     const link = page.getByRole('link', { name: table.wallRemote.title })
     await expect(link).toBeVisible()
-    await expect(page.getByRole('tablist')).toBeVisible()
+    await expect(page.getByRole('tab', { name: /1/u })).toHaveCount(2)
     const meeting = await link.evaluate((element) => {
       // The words themselves: the box of a link can stop where its overflowing text does not.
       const words = document.createRange()
@@ -328,5 +335,13 @@ test('the remote’s link is never drawn over the tabs on a small phone', async 
       }).length
     })
     expect(meeting, locale).toBe(0)
+    // Nor pushed off the screen to make room: it is the line that wraps.
+    // A phone widens its page to hold what sticks out, so the page's width is read too.
+    const [right, wide] = await link.evaluate((element) => [
+      element.getBoundingClientRect().right,
+      Math.max(document.documentElement.scrollWidth, window.innerWidth),
+    ])
+    expect(right, locale).toBeLessThanOrEqual(360 - 8)
+    expect(wide, locale).toBe(360)
   }
 })
