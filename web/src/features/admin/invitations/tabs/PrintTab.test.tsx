@@ -8,6 +8,7 @@ import { flushPromises } from '../../../../testing/flushPromises'
 import { qrPatternOf } from '../../../../testing/qrPattern'
 import {
   aGuestInviteHost,
+  aGuestRsvpPage,
   aHousehold,
   anEventDto,
   fakeApi,
@@ -532,14 +533,15 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
     expect(screen.getByText(text.printPerHouseholdHint(9, 5))).toBeInTheDocument()
   })
 
-  it('does not build the other sheets while the host types: a list of 500 stays four cards on the screen', async () => {
+  it('does not build the other sheets while the host types: of a list of 500, the first sheet and the widest name', async () => {
     const user = userEvent.setup()
     renderWith(many(500))
     await user.click(await screen.findByLabelText(text.printPerHousehold))
 
     await user.type(screen.getByRole('textbox', { name: text.shortLabel }), ' et voilà')
 
-    expect(sheetsNow()).toEqual([4])
+    // « Foyer 100 », the first of the widest names, is laid out for the paper's copy to be measured whole.
+    expect(sheetsNow()).toEqual([4, 1])
     expect(previewNow()).toEqual([4])
     goPrinting()
     expect(sheetsNow()).toHaveLength(125)
@@ -708,5 +710,163 @@ describe('PrintTab: the list of households is read again, and says when it canno
     }
     const warning = screen.getByText(plain(text.printPerHouseholdPrivacy))
     expect(warning.closest('[role="status"], [role="alert"], [aria-live]')).toBeNull()
+  })
+})
+
+describe('PrintTab: what the card gives up, and for whom', () => {
+  const BALL = { id: 'aaaaaaaa', label: 'Bal', time: '23:00' }
+  const DINNER = { id: 'bbbbbbbb', label: 'Gâteau-surprise de Marie-Claire', time: '21:00' }
+  const page = aGuestRsvpPage()
+  const rsvp = { ...page, form: { ...page.form, moments: [DINNER, BALL] } }
+  const programmeGone = plain(text.degradedProgramme)
+  const noRoom = plain(text.degradedTooLong)
+
+  /** jsdom lays nothing out: every card is 400 px wide, and a text overflows its box when `cut` says so. */
+  const layOut = (cut: (text: string, card: HTMLElement) => boolean) => {
+    // The fonts of a browser: there, but always told of a moment later.
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: Object.assign(new EventTarget(), { ready: Promise.resolve() }),
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(400)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100)
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
+      const card = this.closest<HTMLElement>('[data-print-card]')
+      return card !== null && cut(this.textContent ?? '', card) ? 200 : 100
+    })
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'fonts')
+  })
+  const longProgramme = (words: string) => words.includes('Gâteau-surprise')
+
+  const tab = (title: string, households: readonly HouseholdDto[] = []) => ({
+    ui: (
+      <OutputHarness
+        Output={PrintTab}
+        event={anEventDto({ slug: 'camille-et-sacha', name: 'Camille & Sacha' })}
+        invite={readyInvite({ title, message: 'Venez.' })}
+        rsvp={rsvp}
+      />
+    ),
+    api: fakeApi({ households: vi.fn(async () => ({ households })) }),
+  })
+  const wear = (design: string) =>
+    window.localStorage.setItem(KEY, JSON.stringify({ design, programme: true }))
+
+  /** Four households invited to the ball only, on the first sheet; then the ones of the test. */
+  const guests = (...later: readonly HouseholdDto[]) => [
+    ...Array.from({ length: 4 }, (_, i) =>
+      aHousehold({ id: `h-${i}`, name: `Foyer ${i}`, token: `A${i}`, moments: [BALL.id] }),
+    ),
+    ...later,
+  ]
+  const atTheDinner = aHousehold({ id: 'h-late', name: 'Les Roux', token: 'B0' })
+
+  it('gives the programme up, and says so, when only a household of a later sheet has no room for it', async () => {
+    const user = userEvent.setup()
+    wear('bocal')
+    layOut(longProgramme)
+    const { ui, api } = tab('Léa', guests(atTheDinner))
+    renderWithProviders(ui, { api })
+    await user.click(await screen.findByLabelText(text.printPerHousehold))
+    // A new word on the card: everything is measured again, this time with one card per household.
+    fireEvent.change(screen.getByRole('textbox', { name: text.shortLabel }), {
+      target: { value: 'Venez tous.' },
+    })
+
+    expect(await screen.findByText(programmeGone)).toBeInTheDocument()
+    act(() => void window.dispatchEvent(new Event('beforeprint')))
+    expect(paperSheets()).toHaveLength(2)
+    for (const printed of paperSheets()) {
+      expect(printed).not.toHaveTextContent('Gâteau-surprise')
+      expect(printed.querySelector('[data-clipped]')).toBeNull()
+    }
+  })
+
+  it('keeps the programme of every household when all of them have room for it', async () => {
+    const user = userEvent.setup()
+    wear('bocal')
+    layOut(() => false)
+    const { ui, api } = tab('Léa', guests(atTheDinner))
+    renderWithProviders(ui, { api })
+    await user.click(await screen.findByLabelText(text.printPerHousehold))
+    await flushPromises()
+
+    act(() => void window.dispatchEvent(new Event('beforeprint')))
+    expect(paperSheets()[0]).toHaveTextContent('Bal')
+    expect(paperSheets()[1]).toHaveTextContent('Gâteau-surprise')
+    expect(screen.queryByText(programmeGone)).toBeNull()
+  })
+
+  it('judges the list read again right before printing, before the dialog opens', async () => {
+    const user = userEvent.setup()
+    wear('bocal')
+    layOut(longProgramme)
+    const { ui } = tab('Léa')
+    const households = vi
+      .fn()
+      .mockResolvedValueOnce({ households: guests() })
+      .mockResolvedValue({ households: guests(atTheDinner) })
+    let printed: string | null = null
+    vi.spyOn(window, 'print').mockImplementation(() => {
+      printed = document.querySelector('[data-print="sheet"]')?.textContent ?? null
+    })
+    renderWithProviders(ui, { api: fakeApi({ households }) })
+    await user.click(await screen.findByLabelText(text.printPerHousehold))
+    await waitFor(() => expect(screen.queryByText(programmeGone)).toBeNull())
+    expect(paperSheets()[0]).toHaveTextContent('Bal')
+
+    await user.click(screen.getByRole('button', { name: text.printButton }))
+
+    await waitFor(() => expect(printed).not.toBeNull())
+    expect(printed).toContain('Les Roux')
+    expect(printed).not.toContain('Gâteau-surprise')
+    expect(screen.getByText(programmeGone)).toBeInTheDocument()
+  })
+
+  it('names the household whose name has no room, on whatever sheet, and gives nothing up for it', async () => {
+    const user = userEvent.setup()
+    wear('seyes')
+    const long = 'FAMILLE MONTMORENCY-CASTELNAU-VIEUX'
+    layOut((words) => words.includes(long))
+    const { ui, api } = tab(
+      'Léa',
+      guests(atTheDinner, aHousehold({ id: 'h-long', name: long, token: 'B1' })),
+    )
+    renderWithProviders(ui, { api })
+    await user.click(await screen.findByLabelText(text.printPerHousehold))
+
+    expect(await screen.findByText(plain(text.degradedHousehold(long)))).toBeInTheDocument()
+    expect(screen.queryByText(programmeGone)).toBeNull()
+    expect(screen.queryByText(noRoom)).toBeNull()
+  })
+
+  it('gives the Carnet de bal its programme back, whatever the design worn before gave up', async () => {
+    const user = userEvent.setup()
+    wear('bocal')
+    layOut((words, card) => card.dataset['printCard'] === 'bocal' && longProgramme(words))
+    const { ui, api } = tab('Léa')
+    renderWithProviders(ui, { api })
+    expect(await screen.findByText(programmeGone)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.carnet }))
+    await flushPromises()
+
+    expect(sheet()).toHaveTextContent('Gâteau-surprise')
+    expect(screen.queryByText(programmeGone)).toBeNull()
+  })
+
+  it('takes back « no room » once the host has shortened the title', async () => {
+    wear('seyes')
+    layOut((words) => words.includes('Un titre sans fin'))
+    const { ui, api } = tab('Un titre sans fin')
+    const { rerender } = renderWithProviders(ui, { api })
+    expect(await screen.findByText(new RegExp(noRoom))).toBeInTheDocument()
+
+    rerender(tab('Léa').ui)
+
+    await waitFor(() => expect(screen.queryByText(new RegExp(noRoom))).toBeNull())
+    expect(sheet()).toHaveTextContent('Gâteau-surprise')
   })
 })

@@ -4726,6 +4726,8 @@ export const pt: UiText = {
         'Para que tudo caiba em 7 pt no mínimo neste desenho, o programa é retirado.',
       degradedWord: 'Para que tudo caiba em 7 pt no mínimo neste desenho, o recado é encurtado.',
       degradedTooLong: 'Este desenho não tem espaço: encurte o título, o local ou o endereço.',
+      degradedHousehold: (name: string) =>
+        `O nome da família “${name}” é longo demais para este desenho: encurte-o ou escolha outro desenho.`,
       shortHint: 'A mensagem completa está na página do convite.',
       shortReset: 'Voltar à mensagem automática',
       printA5Help:

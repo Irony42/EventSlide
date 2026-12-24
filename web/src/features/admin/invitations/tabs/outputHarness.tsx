@@ -15,9 +15,11 @@ export function OutputHarness({
   Output,
   event,
   invite,
+  rsvp,
   renderPng,
 }: InvitationTabProps & {
   readonly Output: OutputComponent
+  readonly rsvp?: OutputProps['rsvp'] | undefined
   readonly renderPng?: RenderPng | undefined
 }) {
   const look = useInviteLook(event.slug)
@@ -28,6 +30,7 @@ export function OutputHarness({
       preferences={look.preferences}
       onPreferences={look.update}
       photoUrl={look.photoUrl}
+      {...(rsvp === undefined ? {} : { rsvp })}
       {...(renderPng === undefined ? {} : { renderPng })}
     >
       {({ preview, options, actions }) => (
