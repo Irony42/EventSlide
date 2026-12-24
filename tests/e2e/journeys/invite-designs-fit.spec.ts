@@ -277,8 +277,9 @@ for (const design of DESIGNS) {
         }
         const card = page.locator(`[data-print-card="${design}"]`).first()
         await expect(card).toContainText('11')
-        // The hour it would read in German; the host’s own word names hours of its own.
-        await expect(card).not.toContainText(/19 Uhr|19:00/)
+        // In German, neither the hour of the instant sent nor the noon the server stores for a day
+        // alone; the host’s own word names hours of its own, never these.
+        await expect(card).not.toContainText(/19 Uhr|19:00|12 Uhr|12:00/)
         await page.evaluate(() => document.fonts.ready)
         await page.evaluate(
           () =>
