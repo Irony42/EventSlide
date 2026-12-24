@@ -575,7 +575,8 @@ const arrangementOf = (
 /**
  * How long a column lasts: the slot whose thumbnails take the most of the page, so that a sparse party gets longer slices and
  * larger pictures. Up to `DAY_CROWDED_PHOTOS` no slot may hide more photographs than the best of them; the finer slot wins a
- * near tie, so that the hours still read.
+ * near tie, so that the hours still read. `null` for an event spread over more days than the two pages have columns, even
+ * at a day a column: there is no band to draw then.
  */
 const arrangementFor = (
   held: readonly Held[],
@@ -583,11 +584,12 @@ const arrangementFor = (
   cap: number,
   input: BookDayInput,
   chapterList: readonly Omit<Chapter, 'column'>[],
-): Arrangement => {
+): Arrangement | null => {
   const starts = input.plan.chapters.map((chapter) => chapter.startMs)
   const all = SLOTS.filter((slot) => !severalDays || slot >= SEVERAL_DAYS_SLOT)
     .map((slot) => columnsAt(held, slot, input.timeZone))
     .filter((columns) => columns.length <= 2 * DAY_COLUMNS)
+  if (all.length === 0) return null
   const long = all.filter((columns) => columns.length >= DAY_FEWEST_COLUMNS)
   const options = (long.length > 0 ? long : all).map((columns) =>
     arrangementOf(columns, cap, chapterList, starts),
@@ -599,7 +601,12 @@ const arrangementFor = (
   return whole.find((option) => option.ink >= best * DAY_NEAR_BEST)!
 }
 
-const timeline = (held: readonly Held[], severalDays: boolean, input: BookDayInput): BookDay => {
+/** The band of the day over the two pages, or `null` when no length of column holds the event. */
+const timeline = (
+  held: readonly Held[],
+  severalDays: boolean,
+  input: BookDayInput,
+): BookDay | null => {
   const { plan, language } = input
   const chapterList = plan.chapters.map((chapter) => ({
     index: chapter.index,
@@ -607,13 +614,9 @@ const timeline = (held: readonly Held[], severalDays: boolean, input: BookDayInp
     page: chapter.firstPage,
   }))
   const cap = held.length > DAY_CROWDED_PHOTOS ? DAY_CROWDED_ROWS : DAY_ROWS
-  const { first, second, columnWidth, tile } = arrangementFor(
-    held,
-    severalDays,
-    cap,
-    input,
-    chapterList,
-  )
+  const arrangement = arrangementFor(held, severalDays, cap, input, chapterList)
+  if (arrangement === null) return null
+  const { first, second, columnWidth, tile } = arrangement
   const words = BOOK_DAY_TEXTS[language]
   const { body } = floorsOf(input.style)
   return {
@@ -844,9 +847,8 @@ export const bookDayOf = (input: BookDayInput): BookDay | null => {
   const whole =
     held.length >= DAY_FROM_PHOTOS && plan.pages.some((page) => page.template === 'stats')
   const day =
-    whole && !magazine
-      ? timeline(held, isSeveralDays(held, timeZone), input)
-      : list(held, magazine, input, whole ? fullPageOf(held, input) : null)
+    (whole && !magazine ? timeline(held, isSeveralDays(held, timeZone), input) : null) ??
+    list(held, magazine, input, whole && magazine ? fullPageOf(held, input) : null)
   return {
     contents: cased(day.contents, input),
     stats: day.stats === null ? null : cased(day.stats, input),

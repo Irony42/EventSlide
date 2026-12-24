@@ -15,6 +15,7 @@ import type { Api } from '../../../lib/api/client'
 import type { EventDateNoticeDto, GuestInviteDto } from '../../../lib/api/dto'
 import { formatDateTime } from '../../../lib/format'
 import { useNavigationType } from 'react-router-dom'
+import { layOutCards } from '../../../testing/cardLayout'
 import { deferred } from '../../../testing/deferred'
 import { Outlet, Route, Routes } from 'react-router-dom'
 import { InvitationsPage } from './InvitationsPage'
@@ -1324,6 +1325,26 @@ describe('InvitationsPage', () => {
       expect(document.getElementById(controlling[0]?.getAttribute('aria-controls') ?? '#')).toBe(
         screen.getByRole('tabpanel'),
       )
+    })
+
+    it('says what the card gave up in the footer that stays, over the print button, not among the options that scroll', async () => {
+      const removeFonts = layOutCards(() => true)
+      try {
+        window.localStorage.setItem(
+          'eventslide.invite.camille-et-sacha',
+          JSON.stringify({ design: 'bocal' }),
+        )
+        render(answering(ON), 'fr', '?panel=partage')
+
+        const told = await screen.findByText(plain(text.degradedTooLong))
+        const print = screen.getByRole('button', { name: text.printButton })
+        const footer = print.closest<HTMLElement>('[data-panel-footer]')
+        expect(footer).toContainElement(told)
+        expect(told.compareDocumentPosition(print)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+        expect(screen.getByRole('tabpanel')).not.toContainElement(told)
+      } finally {
+        removeFonts()
+      }
     })
 
     it('keeps the formats locked for an invitation that is on but has lost its date', async () => {

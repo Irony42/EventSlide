@@ -109,6 +109,18 @@ export const startBook = (book: AlbumBook, now: Date): Result<AlbumBook, DomainE
     ? ok({ ...book, status: 'running', startedAt: now })
     : err(illegal(book.status, 'running'))
 
+/**
+ * Up to when a book holds the album: what was sent by its request, and what was approved by the start of its render,
+ * which is when the album is read. The pages of a book validated from a draft were fixed at its request: nothing
+ * approved after that is in them.
+ */
+export const heldUntil = (
+  book: Pick<AlbumBook, 'snapshotAt' | 'startedAt' | 'fromDraftRevision'>,
+): { readonly sent: Date; readonly approved: Date } => ({
+  sent: book.snapshotAt,
+  approved: book.fromDraftRevision === null ? (book.startedAt ?? book.snapshotAt) : book.snapshotAt,
+})
+
 export interface BookResult {
   readonly photoCount: number
   readonly skippedCount: number
