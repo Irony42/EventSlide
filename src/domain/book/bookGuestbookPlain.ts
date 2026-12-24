@@ -57,6 +57,8 @@ export interface PlainPhotoWish {
 }
 
 export interface GuestbookPlainLayout {
+  /** How far the messages may move up and down without meeting the heading, the foot or the photograph (percent of the page). */
+  readonly slack?: { readonly up: number; readonly down: number }
   readonly heading: PlainText | null
   /** The quote page's large opening mark. */
   readonly mark: PlainText | null
@@ -417,7 +419,46 @@ export const layoutPlainMessages = (
     y += block.height + gap
     return item
   })
-  return { heading: headed, mark: null, items, align: 'left', photo }
+  return {
+    heading: headed,
+    mark: null,
+    items,
+    align: 'left',
+    photo,
+    slack: { up: pct(Math.max(0, start - from)), down: pct(Math.max(0, to - tallest - start)) },
+  }
+}
+
+const topOf = (item: PlainItem): number => item.note?.frame.y ?? item.text.box.y
+
+const lower = (box_: PctBox, by: number): PctBox => ({ ...box_, y: box_.y + by })
+
+const moved = (layout: GuestbookPlainLayout, by: number): GuestbookPlainLayout => ({
+  ...layout,
+  items: layout.items.map(({ text, author, note }) => ({
+    text: { ...text, box: lower(text.box, by) },
+    author: author === null ? null : { ...author, box: lower(author.box, by) },
+    note:
+      note === null ? null : { ...note, frame: lower(note.frame, by), tape: lower(note.tape, by) },
+  })),
+})
+
+/**
+ * Two facing pages of messages start at the same height, the higher of their two where both have the room. Only the
+ * messages move: the sizes, the columns and which page holds what stay.
+ */
+export const sharedFirstLine = (
+  left: GuestbookPlainLayout,
+  right: GuestbookPlainLayout,
+): readonly [GuestbookPlainLayout, GuestbookPlainLayout] => {
+  const a = left.items[0]
+  const b = right.items[0]
+  if (a === undefined || b === undefined) return [left, right]
+  const least = Math.max(topOf(a) - left.slack!.up, topOf(b) - right.slack!.up)
+  const most = Math.min(topOf(a) + left.slack!.down, topOf(b) + right.slack!.down)
+  if (least > most) return [left, right]
+  const top = Math.min(most, Math.max(least, Math.min(topOf(a), topOf(b))))
+  return [moved(left, top - topOf(a)), moved(right, top - topOf(b))]
 }
 
 const QUOTE_WIDTH = 150

@@ -6,7 +6,7 @@ import {
   thankedItems,
   thanksSpecOf,
 } from '../../../domain/book/bookThanks'
-import { folioEntriesOf, folioOf } from '../../../domain/book/bookFolio'
+import { folioEntriesOf, folioOf, folioSideOf } from '../../../domain/book/bookFolio'
 import { bookDayOf, type DayPage } from '../../../domain/book/bookDay'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
 import { usedFocal } from '../../../domain/book/bookFocal'
@@ -38,7 +38,11 @@ import {
   guestbookObjectOf,
   guestbookPlacesFor,
 } from '../../../domain/book/bookGuestbook'
-import { layoutPlainMessages, layoutPlainQuote } from '../../../domain/book/bookGuestbookPlain'
+import {
+  layoutPlainMessages,
+  layoutPlainQuote,
+  sharedFirstLine,
+} from '../../../domain/book/bookGuestbookPlain'
 import { risoInks } from '../../../domain/book/bookRiso'
 import { curveViewOf } from '../../../domain/book/bookCurve'
 import {
@@ -697,6 +701,28 @@ export const presentBookPages = (
         : edit,
     ]),
   )
+
+  // Spec 53: two facing pages of messages share their first line, as the PDF draws them.
+  for (const [at, left] of pages.entries()) {
+    const right = pages[at + 1]
+    if (folioSideOf(folios[at]!.number) !== 'left' || right === undefined) continue
+    if (left.guestbookPlain === undefined || right.guestbookPlain === undefined) continue
+    if (left.template !== 'messages' || right.template !== 'messages') continue
+    const [a, b] = sharedFirstLine(left.guestbookPlain, right.guestbookPlain)
+    pages[at] = { ...left, guestbookPlain: a }
+    pages[at + 1] = { ...right, guestbookPlain: b }
+  }
+
+  // Spec 53: two facing pages of messages share their first line, as the PDF draws them.
+  for (const [at, left] of pages.entries()) {
+    const right = pages[at + 1]
+    if (folioSideOf(folios[at]!.number) !== 'left' || right === undefined) continue
+    if (left.guestbookPlain === undefined || right.guestbookPlain === undefined) continue
+    if (left.template !== 'messages' || right.template !== 'messages') continue
+    const [a, b] = sharedFirstLine(left.guestbookPlain, right.guestbookPlain)
+    pages[at] = { ...left, guestbookPlain: a }
+    pages[at + 1] = { ...right, guestbookPlain: b }
+  }
 
   return {
     style: options.style,

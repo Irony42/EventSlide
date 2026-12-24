@@ -3,6 +3,7 @@ import {
   layoutPlainMessages,
   layoutPlainQuote,
   plainSizeOf,
+  sharedFirstLine,
   type GuestbookPlainLayout,
   type MeasurePlainText,
   type PlainMessage,
@@ -365,5 +366,66 @@ describe('the photograph under a message alone on its page', () => {
     const layout = layoutPlainMessages('souvenir', [message('Santé !')], null, measure, wish)
 
     expect(layout.photo!.print).not.toBeNull()
+  })
+})
+
+describe('two facing pages of messages (spec 53)', () => {
+  const top = (layout: GuestbookPlainLayout): number =>
+    layout.items[0]!.note?.frame.y ?? layout.items[0]!.text.box.y
+  const short = [message('Santé !'), message('Bravo')]
+
+  it.each(['classique', 'souvenir'] as const)(
+    '%s: share the first line, the higher one',
+    (style) => {
+      const left = layoutPlainMessages(style, FOUR, null, measure)
+      const right = layoutPlainMessages(style, short, null, measure)
+      expect(top(left)).toBeLessThan(top(right))
+
+      const [a, b] = sharedFirstLine(left, right)
+
+      expect(top(a)).toBeCloseTo(top(left), 6)
+      expect(top(b)).toBeCloseTo(top(left), 6)
+      // Only the height moves: what is said, where across the page and how large stay.
+      expect(b.items.map((i) => [i.text.box.x, i.text.size])).toEqual(
+        right.items.map((i) => [i.text.box.x, i.text.size]),
+      )
+      const by = top(b) - top(right)
+      for (const [at, item] of b.items.entries()) {
+        expect(item.text.box.y).toBeCloseTo(right.items[at]!.text.box.y + by, 6)
+        expect(item.author!.box.y).toBeCloseTo(right.items[at]!.author!.box.y + by, 6)
+        if (style === 'souvenir') {
+          expect(item.note!.tape.y).toBeCloseTo(right.items[at]!.note!.tape.y + by, 6)
+        }
+      }
+    },
+  )
+
+  it('meet under the heading of the page that has one', () => {
+    const headed = layoutPlainMessages('classique', short, 'Le livre d’or', measure)
+    const facing = layoutPlainMessages('classique', [message('Oui', null)], null, measure)
+
+    const [a, b] = sharedFirstLine(headed, facing)
+
+    expect(top(a)).toBeCloseTo(top(b), 6)
+    expect(top(a)).toBeGreaterThan(bottom(headed.heading!.box))
+    for (const layout of [a, b]) {
+      for (const box of blocks(layout).flat()) expect(bottom(box)).toBeLessThanOrEqual(100)
+    }
+  })
+
+  it('stay where they are when one has no room to meet the other, or nothing to move', () => {
+    const full = layoutPlainMessages('classique', [...FOUR, ...FOUR, ...FOUR], null, measure)
+    const headed = layoutPlainMessages('classique', short, 'Le livre d’or', measure)
+    const none: GuestbookPlainLayout = {
+      heading: null,
+      mark: null,
+      items: [],
+      align: 'left',
+      photo: null,
+    }
+
+    expect(sharedFirstLine(full, headed)).toEqual([full, headed])
+    expect(sharedFirstLine(none, headed)).toEqual([none, headed])
+    expect(sharedFirstLine(headed, none)).toEqual([headed, none])
   })
 })

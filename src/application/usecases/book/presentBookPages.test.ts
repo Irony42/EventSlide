@@ -651,6 +651,44 @@ describe('presentBookPages, the plain guest book (spec 53, P7)', () => {
     expect(messages!.guestbookPlain?.heading).not.toBeNull()
   })
 
+  it('starts two facing pages of messages at the same height (spec 53)', () => {
+    const { draft, input } = draftCase(3, 'classique', { includeGuestbook: false })
+    const ids = Array.from({ length: 8 }, (_, i) => 'f' + i) as GuestbookEntryId[]
+    const letters = (id: string, messageIds: GuestbookEntryId[]) => ({
+      id,
+      template: 'messages' as const,
+      slots: [],
+      messageIds,
+    })
+    const plan = {
+      ...draft.plan,
+      pages: [
+        ...draft.plan.pages.filter((p) => p.messageIds === undefined),
+        letters('a', ids.slice(0, 2)),
+        letters('b', ids.slice(2, 6)),
+        letters('c', ids.slice(6)),
+      ],
+    }
+    const { facts } = present(draft, input.photos, null)
+    const messages = new Map(
+      ids.map((id, i) => [
+        id,
+        { text: 'Une phrase pour les mariés. '.repeat(i < 6 && i > 1 ? 8 : 1), guestId: null },
+      ]),
+    )
+    const preview = presentBookPages(
+      plan,
+      { ...facts, messages },
+      { names: new Map(), prompts: new Map(), edits: null },
+      new FakeBookTextMeasurer(),
+    )
+    const pages = preview.pages.slice(-3)
+    const tops = pages.map((page) => page.guestbookPlain!.items[0]!.text.box.y)
+    const left = pages[0]!.folio !== null && Number(pages[0]!.folio.number) % 2 === 0 ? 0 : 1
+
+    expect(tops[left + 1]).toBeCloseTo(tops[left]!, 6)
+  })
+
   it('leaves La Gazette and the chosen objects as they were', () => {
     for (const pages of [guestbook('gazette'), guestbook('classique', 'cards')]) {
       expect(pages.map((page) => page.guestbookPlain)).toEqual([undefined, undefined])

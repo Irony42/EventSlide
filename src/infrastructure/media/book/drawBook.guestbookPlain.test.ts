@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { folioEntriesOf, folioSideOf } from '../../../domain/book/bookFolio'
 import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { makeMessage } from '../../../domain/book/testing/bookFixtures'
@@ -34,5 +35,38 @@ describe.each(PLAIN)('%s, the plain guest book', (style) => {
     expect(drawn.every((t) => t.size >= BOOK_STYLE_DEFS[style].minBodySize)).toBe(true)
     // A message is read at 12 pt or more: the 9 pt of before is gone.
     expect(Math.min(...drawn.map((t) => t.size))).toBeGreaterThanOrEqual(12)
+  })
+})
+
+describe('facing pages of the plain guest book', () => {
+  it('start their messages at the same height (spec 53)', async () => {
+    const words = [225, 225, 225, 225, 225, 225, 3, 3, 3, 3, 3, 3].map(sentence)
+    const messages = words.map((text, i) => makeMessage({ n: i + 1, length: text.length }))
+    const input = await renderInputOf({
+      photos: album(12),
+      messages,
+      options: { style: 'classique', includeGuestbook: true },
+      messageTexts: Object.fromEntries(messages.map((m, i) => [m.id, words[i]!])),
+    })
+    const pages = await drawAll(input, { strict: true })
+    const tops = pages
+      .filter((page) => page.name.endsWith(':messages'))
+      .map((page) => ({
+        number: Number(page.name.split(':')[0]),
+        top: Math.min(
+          ...page.trace.filter((t) => words.includes(t.text)).map((t) => t.y),
+        ),
+      }))
+    const folios = folioEntriesOf(input.plan, input.language, input.host, input.programme)
+    const spreads = tops.filter(
+      (page, at) =>
+        folioSideOf(folios[page.number]!.number) === 'left' &&
+        tops[at + 1]?.number === page.number + 1,
+    )
+
+    expect(spreads.length).toBeGreaterThan(0)
+    for (const left of spreads) {
+      expect(tops.find((page) => page.number === left.number + 1)!.top).toBeCloseTo(left.top, 3)
+    }
   })
 })

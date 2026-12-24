@@ -1,12 +1,16 @@
+import type { PageTexts } from '../../../../application/ports/bookRenderer'
 import { plainMeasureOf } from '../../../../application/usecases/book/bookPlainMeasure'
 import {
   layoutPlainMessages,
+  sharedFirstLine,
   layoutPlainQuote,
   type GuestbookPlainLayout,
   type PlainItem,
   type PlainPhoto,
   type PlainText,
 } from '../../../../domain/book/bookGuestbookPlain'
+import { folioSideOf } from '../../../../domain/book/bookFolio'
+import type { PlanPage } from '../../../../domain/book/bookPlan'
 import { mixHex } from '../../../../domain/book/bookRiso'
 import { createPdfkitTextMeasurer } from '../bookTextMeasurer'
 import { MM, drawText, noteOrnament, toRect, type DrawContext } from './context'
@@ -93,14 +97,47 @@ const drawLayout = async (
   if (layout.photo !== null) await drawGuestPhoto(ctx, layout.photo)
 }
 
-export const drawPlainMessages = async (ctx: DrawContext, first: boolean): Promise<void> => {
-  const heading = first ? ctx.input.texts.guestbook : null
-  const guest = ctx.texts.messagePhoto
+const layoutOfMessages = (ctx: DrawContext, texts: PageTexts, first: boolean): GuestbookPlainLayout => {
+  const guest = texts.messagePhoto
   const wish = guest == null ? null : { aspect: guest.width / guest.height, caption: guest.caption }
+  return layoutPlainMessages(
+    ctx.input.style.id,
+    texts.messages,
+    first ? ctx.input.texts.guestbook : null,
+    measureFor(ctx),
+    wish,
+  )
+}
+
+/** The page's layout, its first line shared with the page of messages it faces (its number says on which side). */
+const facedLayout = async (
+  ctx: DrawContext,
+  page: PlanPage,
+  number: number | undefined,
+  first: boolean,
+): Promise<GuestbookPlainLayout> => {
+  const own = layoutOfMessages(ctx, ctx.texts, first)
+  if (number === undefined) return own
+  const pages = ctx.input.plan.pages
+  const at = pages.findIndex((other) => other.messageIds?.[0] === page.messageIds?.[0])
+  const onLeft = folioSideOf(number) === 'left'
+  const facing = pages[at + (onLeft ? 1 : -1)]
+  if (at < 0 || facing?.template !== 'messages') return own
+  const firstFacing = facing === pages.find((other) => other.template === 'messages')
+  const other = layoutOfMessages(ctx, await ctx.input.pageTexts(facing), firstFacing)
+  return onLeft ? sharedFirstLine(own, other)[0] : sharedFirstLine(other, own)[1]
+}
+
+export const drawPlainMessages = async (
+  ctx: DrawContext,
+  page: PlanPage,
+  number: number | undefined,
+  first: boolean,
+): Promise<void> => {
   await drawLayout(
     ctx,
-    layoutPlainMessages(ctx.input.style.id, ctx.texts.messages, heading, measureFor(ctx), wish),
-    heading,
+    await facedLayout(ctx, page, number, first),
+    first ? ctx.input.texts.guestbook : null,
   )
 }
 

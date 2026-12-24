@@ -64,7 +64,12 @@ const guestbookOf = ({ input }: DrawContext) =>
 const drawBody = async (
   ctx: DrawContext,
   page: PlanPage,
-  options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right'; readonly leaf?: number },
+  options: {
+    readonly firstMessages: boolean
+    readonly half?: 'left' | 'right'
+    readonly leaf?: number
+    readonly folio?: FolioEntry | undefined
+  },
 ): Promise<void> => {
   const { texts, input } = ctx
   switch (page.template) {
@@ -84,7 +89,7 @@ const drawBody = async (
     case 'messages': {
       const layout = guestbookLayoutOf(guestbookOf(ctx))
       if (layout !== null) return drawGuestbookObject(ctx, layout, options.firstMessages)
-      return ctx.input.style.columns ? drawLetters(ctx, options.firstMessages) : drawPlainMessages(ctx, options.firstMessages)
+      return ctx.input.style.columns ? drawLetters(ctx, options.firstMessages) : drawPlainMessages(ctx, page, options.folio?.number, options.firstMessages)
     }
     case 'thanks':
       return drawThanks(ctx)
