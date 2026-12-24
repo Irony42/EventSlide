@@ -65,6 +65,11 @@ export interface GuestbookCardProps {
   readonly publication: NoticePublication
   /** Absent on an event without voice messages: the card is exactly what it was. */
   readonly voice?: GuestbookCardVoice
+  /**
+   * Told while a message is being written or recorded, and when it ends: the page folds the photo pane
+   * away meanwhile, so there is one send button on the screen (spec 55, 3.9).
+   */
+  readonly onWritingChange?: (writing: boolean) => void
 }
 
 type Level = 'ok' | 'near' | 'full'
@@ -76,16 +81,13 @@ const levelOf = (length: number, max: number | undefined): Level => {
 }
 
 /**
- * Brings the bottom of the form above the pinned upload pane (or the screen's edge, when the pane
- * is in the flow), plus the form's own scroll margin. Scrolls down only, only when something is
- * covered, and never so far that the form's top leaves the screen: a form taller than the room
- * above the pane keeps its first field in view.
+ * Brings the bottom of the form onto the screen, plus the form's own scroll margin. Scrolls down only,
+ * only when something is cut off, and never so far that the form's top leaves the screen: a form taller
+ * than the screen keeps its first field in view. The photo pane is out of the way while the guest writes.
  */
-const scrollClearOfPane = (element: HTMLElement): void => {
-  const pane = document.querySelector('[data-testid="upload-composer"]')
-  const edge = Math.min(pane?.getBoundingClientRect().top ?? Infinity, window.innerHeight)
+const scrollOnScreen = (element: HTMLElement): void => {
   const margin = Number.parseFloat(getComputedStyle(element).scrollMarginBottom) || 0
-  const hidden = element.getBoundingClientRect().bottom + margin - edge
+  const hidden = element.getBoundingClientRect().bottom + margin - window.innerHeight
   const top = element.getBoundingClientRect().top
   if (hidden > 0 && top > 0) window.scrollBy?.({ top: Math.min(hidden, top), behavior: 'auto' })
 }
@@ -96,6 +98,7 @@ export function GuestbookCard({
   maxLength,
   publication,
   voice,
+  onWritingChange,
 }: GuestbookCardProps) {
   const t = useTranslations()
   const copy = t.guestbookVoice
@@ -115,12 +118,19 @@ export function GuestbookCard({
   const openButton = useRef<HTMLButtonElement | null>(null)
   const form = useRef<HTMLFormElement | null>(null)
 
-  // The pane pinned at the bottom of the screen covers whatever scrolls under it: the form opens
-  // inside the page flow, so its send button can land behind the pane (UX pass 07/12, G4). Scrolled
-  // clear of it once, as the form opens.
+  // The form opens inside the page flow, so its send button can land below the screen (UX pass 07/12,
+  // G4). Brought onto it once, as the form opens.
   useEffect(() => {
-    if (open && form.current !== null) scrollClearOfPane(form.current)
+    if (open && form.current !== null) scrollOnScreen(form.current)
   }, [open])
+
+  const writing = open || voiceOpen
+  useEffect(() => {
+    if (!writing) return
+    onWritingChange?.(true)
+    // Also when the card leaves the page mid-message: the pane must come back.
+    return () => onWritingChange?.(false)
+  }, [writing, onWritingChange])
 
   const length = characterCount(text)
   const level = levelOf(length, maxLength)

@@ -1,4 +1,4 @@
-import { useMemo, useRef, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Button } from '../../design-system/components/Button'
@@ -204,6 +204,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   const sentPulse = useSentPulse(queue.items)
   // At rest the pinned pane must not cut through the guestbook card's heading (art review 12/12).
   const bookSlot = useRef<HTMLDivElement | null>(null)
+  // A message being written or recorded in the guestbook (spec 55, 3.9).
+  const [writing, setWriting] = useState(false)
   const bookShown =
     !messages.unavailable &&
     messages.accepting &&
@@ -460,6 +462,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         >
           <GuestbookCard
             eventName={event.name}
+            onWritingChange={setWriting}
             writer={writer}
             maxLength={event.guestbookMaxLength}
             publication={publication ?? 'afterReview'}
@@ -483,6 +486,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         data-gated={gated ? '' : undefined}
         data-oversized={oversized ? '' : undefined}
         data-folded={isFolded ? '' : undefined}
+        data-writing={writing ? '' : undefined}
       >
         {isFolded ? (
           <FoldedBar

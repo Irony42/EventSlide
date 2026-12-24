@@ -225,6 +225,15 @@
  * scrolls to it like any other content. It becomes sticky again the moment the picker is
  * back, which is when it is short again.
  */
+/**
+ * Out of the way while a guestbook message is written or recorded (spec 55, 3.9), so one send button is
+ * on screen. Hidden and not unmounted, so the chosen photos, their caption and the sends in flight stay,
+ * and hidden without giving up its room, so the card above does not move under the thumb.
+ */
+.composer[data-writing] {
+  visibility: hidden;
+}
+
 .composer[data-gated] {
   position: static;
   --sheet-lift: var(--elevation-flat);
