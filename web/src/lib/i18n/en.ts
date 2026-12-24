@@ -2537,11 +2537,8 @@ export const en: UiText = {
     bestOfPhoto: (n: number) => `Favourite photo ${n}`,
     bestOfRemove: (name: string) => `Remove from favourites: ${name}`,
     bestOfRemoved: 'Removed from favourites.',
-    bestOfMore: (more: number) =>
-      t.count(more, {
-        one: `And ${t.number(more)} more favourite, included in the ZIP.`,
-        other: `And ${t.number(more)} more favourites, all in the ZIP.`,
-      }),
+    bestOfShown: (shown: number, total: number) =>
+      `Showing ${t.number(shown)} of ${t.number(total)} favourites; the ZIP holds them all.`,
     bestOfPreselectNothing:
       'Nothing to add: the most liked photos are already favourites, or nobody has reacted yet.',
     bestOfDownload: 'Download favourites (ZIP)',

@@ -2646,11 +2646,8 @@ export const de: UiText = {
     bestOfPhoto: (n: number) => `Lieblingsfoto ${n}`,
     bestOfRemove: (name: string) => `Aus den Favoriten entfernen: ${name}`,
     bestOfRemoved: 'Aus den Favoriten entfernt.',
-    bestOfMore: (more: number) =>
-      t.count(more, {
-        one: `Und ${t.number(more)} weiterer Favorit, im ZIP enthalten.`,
-        other: `Und ${t.number(more)} weitere Favoriten, im ZIP enthalten.`,
-      }),
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} von ${t.number(total)} Favoriten werden angezeigt; im ZIP sind alle enthalten.`,
     bestOfPreselectNothing:
       'Nichts hinzuzufügen: Die beliebtesten Fotos sind bereits Favoriten, oder noch niemand hat reagiert.',
     bestOfDownload: 'Favoriten herunterladen (ZIP)',

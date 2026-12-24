@@ -2022,11 +2022,8 @@ export const pt: UiText = {
     bestOfPhoto: (n: number) => `Foto favorita ${n}`,
     bestOfRemove: (name: string) => `Tirar das favoritas: ${name}`,
     bestOfRemoved: 'Tirada das favoritas.',
-    bestOfMore: (more: number) =>
-      t.count(more, {
-        one: `E mais ${t.number(more)} favorita, incluída no ZIP.`,
-        other: `E mais ${t.number(more)} favoritas, incluídas no ZIP.`,
-      }),
+    bestOfShown: (shown: number, total: number) =>
+      `Mostrando ${t.number(shown)} de ${t.number(total)} favoritas; o ZIP inclui todas.`,
     bestOfPreselectNothing:
       'Nenhuma foto para adicionar: as mais curtidas já são favoritas, ou ninguém reagiu ainda.',
     bestOfDownload: 'Baixar as favoritas (ZIP)',

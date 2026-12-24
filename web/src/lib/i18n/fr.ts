@@ -2598,11 +2598,8 @@ export const fr = {
     bestOfPhoto: (n: number) => `Photo favorite ${n}`,
     bestOfRemove: (name: string) => `Retirer des favoris\u00a0: ${name}`,
     bestOfRemoved: 'Retirée des favoris.',
-    bestOfMore: (more: number) =>
-      t.count(more, {
-        one: `Et ${t.number(more)} autre favori, compris dans le ZIP.`,
-        other: `Et ${t.number(more)} autres favoris, compris dans le ZIP.`,
-      }),
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} favoris affichés sur ${t.number(total)}\u00a0; le ZIP les contient tous.`,
     bestOfPreselectNothing:
       'Aucune photo à ajouter : les plus aimées sont déjà en favori, ou personne n’a encore réagi.',
     bestOfDownload: 'Télécharger les favoris (ZIP)',

@@ -2586,11 +2586,8 @@ export const it: UiText = {
     bestOfPhoto: (n: number) => `Foto preferita ${n}`,
     bestOfRemove: (name: string) => `Togli dai preferiti: ${name}`,
     bestOfRemoved: 'Tolta dai preferiti.',
-    bestOfMore: (more: number) =>
-      t.count(more, {
-        one: `E ${t.number(more)} altro preferito, incluso nello ZIP.`,
-        other: `E altri ${t.number(more)} preferiti, inclusi nello ZIP.`,
-      }),
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} preferite mostrate su ${t.number(total)}; lo ZIP le contiene tutte.`,
     bestOfPreselectNothing:
       'Niente da aggiungere: le più amate sono già tra i preferiti, oppure nessuno ha ancora reagito.',
     bestOfDownload: 'Scarica i preferiti (ZIP)',

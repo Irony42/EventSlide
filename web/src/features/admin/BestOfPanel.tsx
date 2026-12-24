@@ -52,6 +52,7 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
   const requestReel = useRequestReel()
   const removeHighlight = useRemoveHighlight()
   const grid = useRef<HTMLUListElement>(null)
+  const preselectButton = useRef<HTMLButtonElement>(null)
   /** Where the focus goes once a star is gone: the place it was in. */
   const refocus = useRef<{ readonly index: number; readonly id: string } | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -61,13 +62,15 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
   const read = best.data === null || best.data === 'unsupported' ? null : best.data
   const photos: readonly FavouritePhotoDto[] = read?.photos ?? []
 
-  // Once the unstarred photograph has left the grid, the focus goes to the star in its place.
+  // Once the unstarred photograph has left the grid, the focus goes to the star in its place, or, with
+  // no star left, to the pre-selection that can bring some back.
   useEffect(() => {
     const wanted = refocus.current
     if (wanted === null || read === null) return
     if (read.photos?.some((photo) => photo.id === wanted.id) === true) return
     const stars = grid.current?.querySelectorAll('button') ?? []
-    stars[Math.min(wanted.index, stars.length - 1)]?.focus()
+    const next = stars[Math.min(wanted.index, stars.length - 1)] ?? preselectButton.current
+    next?.focus()
     refocus.current = null
   }, [read])
 
@@ -146,7 +149,12 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
       {/* The downloads stay above the thumbnails: two dozen of them would push them off a phone. */}
       <div className={styles['actions']}>
         {canStar ? (
-          <Button variant="secondary" loading={preselect.busy} onClick={runPreselect}>
+          <Button
+            ref={preselectButton}
+            variant="secondary"
+            loading={preselect.busy}
+            onClick={runPreselect}
+          >
             {t.admin.bestOfPreselect}
           </Button>
         ) : null}
@@ -191,7 +199,7 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
         </ul>
       )}
       {photos.length === 0 || count <= photos.length ? null : (
-        <p className={styles['none']}>{t.admin.bestOfMore(count - photos.length)}</p>
+        <p className={styles['none']}>{t.admin.bestOfShown(photos.length, count)}</p>
       )}
 
       {/* A montage that is out of date keeps saying so, even with the last star off. */}

@@ -211,7 +211,7 @@ describe('BestOfPanel, the highlight video', () => {
         two[0]?.thumbUrl,
       )
       expect(screen.getByRole('img', { name: fr.admin.bestOfPhoto(2) })).toBeVisible()
-      expect(screen.queryByText(fr.admin.bestOfMore(1))).toBeNull()
+      expect(screen.queryByText(fr.admin.bestOfShown(2, 2))).toBeNull()
     })
 
     it('takes a star off with the star on the photograph, and reads the favourites again', async () => {
@@ -264,10 +264,26 @@ describe('BestOfPanel, the highlight video', () => {
       ).toBeNull()
     })
 
-    it('says how many more there are than it shows', async () => {
+    it('says how many it shows out of how many when there are more', async () => {
       render(fakeApi({ highlights: vi.fn(async () => ({ count: 30, photos: two })) }))
 
-      expect(await screen.findByText(fr.admin.bestOfMore(28))).toBeVisible()
+      expect(await screen.findByText(fr.admin.bestOfShown(2, 30))).toBeVisible()
+    })
+
+    it('keeps the focus on the pre-selection once the last favourite is taken off', async () => {
+      const highlights = vi
+        .fn<Api['highlights']>()
+        .mockResolvedValueOnce({ count: 1, photos: two.slice(0, 1) })
+        .mockResolvedValue({ count: 0, photos: [] })
+      render(fakeApi({ highlights }))
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: fr.admin.bestOfRemove('Les confettis') }),
+      )
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: fr.admin.bestOfPreselect })).toHaveFocus(),
+      )
     })
 
     it('still says a montage is out of date once the last star is off, and offers none', async () => {

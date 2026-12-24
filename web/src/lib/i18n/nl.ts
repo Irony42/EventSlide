@@ -2034,11 +2034,8 @@ export const nl: UiText = {
     bestOfPhoto: (n: number) => `Favoriete foto ${n}`,
     bestOfRemove: (name: string) => `Uit favorieten halen: ${name}`,
     bestOfRemoved: 'Uit favorieten gehaald.',
-    bestOfMore: (more: number) =>
-      t.count(more, {
-        one: `En nog ${t.number(more)} favoriet, die in het ZIP-bestand zit.`,
-        other: `En nog ${t.number(more)} favorieten, die in het ZIP-bestand zitten.`,
-      }),
+    bestOfShown: (shown: number, total: number) =>
+      `${t.number(shown)} van de ${t.number(total)} favorieten worden getoond; in het ZIP-bestand zitten ze allemaal.`,
     bestOfPreselectNothing:
       'Geen foto’s om toe te voegen: de meest gewaardeerde zijn al favoriet, of er heeft nog niemand gereageerd.',
     bestOfDownload: 'Favorieten downloaden (ZIP)',
