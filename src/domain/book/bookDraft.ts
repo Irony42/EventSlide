@@ -1,3 +1,4 @@
+import type { AutoFocal } from '../photos/autoFocal'
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import type { BookInput, BookPhoto } from './bookInput'
 import type { BookOptionsV2 } from './bookOptionsV2'
@@ -108,9 +109,15 @@ export interface PhotoFact {
   readonly highlighted: boolean
   /** Has the guest written a caption? (a fact about the photograph, not the words) */
   readonly hasCaption: boolean
+  /** The automatic point of interest: whether the photograph may take the double page depends on it (spec 53, P12). */
+  readonly autoFocal?: AutoFocal | null | undefined
+  /** Spec 53, P9: the guest's caption carries an emoji the book cannot print. */
+  readonly captionLosesEmoji?: boolean
 }
 
 export interface MessageFact {
+  /** Spec 53, P9: the message carries an emoji the book cannot print. */
+  readonly losesEmoji?: boolean
   readonly length: number
   readonly guestId: GuestId | null
   readonly createdAt: Date
@@ -155,6 +162,7 @@ export const factsOf = (input: BookInput): BookFacts => ({
         hearts: photo.reactions,
         highlighted: photo.highlighted,
         hasCaption: photo.hasCaption,
+        autoFocal: photo.autoFocal,
       },
     ]),
   ),
@@ -178,6 +186,7 @@ export const bookPhotoOf = (id: PhotoId, fact: PhotoFact): BookPhoto => ({
   missionId: null,
   challengeId: null,
   hasCaption: fact.hasCaption,
+  autoFocal: fact.autoFocal,
 })
 
 /** The id of a page of a draft. */

@@ -68,11 +68,16 @@ describe('templates', () => {
       'threePortraits',
       'wide',
       'favourites',
+      'bleedPage',
+      'bleedSpread',
     ])
   })
 
-  it('make only `wide` span a double page, and only single and favourites contain', () => {
-    expect(TEMPLATE_IDS.filter((id) => BOOK_TEMPLATES[id].span === 2)).toEqual(['wide'])
+  it('make only `wide` and `bleedSpread` span a double page, and only single and favourites contain', () => {
+    expect(TEMPLATE_IDS.filter((id) => BOOK_TEMPLATES[id].span === 2)).toEqual([
+      'wide',
+      'bleedSpread',
+    ])
     expect(
       TEMPLATE_IDS.filter((id) => BOOK_TEMPLATES[id].slots.some((s) => s.contain === true)),
     ).toEqual(['single', 'favourites'])

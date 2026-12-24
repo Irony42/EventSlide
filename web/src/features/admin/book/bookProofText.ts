@@ -63,6 +63,8 @@ export const pointText = (
         title: e.captionLongTitle,
         body: ownCaption ? e.captionLongBodyOwn : e.captionLongBody(author),
       }
+    case 'emojiDropped':
+      return { title: e.emojiDroppedTitle, body: e.emojiDroppedBody(item.count ?? 0) }
     case 'guestbookOut':
       return { title: e.guestbookOutTitle, body: e.guestbookOutBody(item.count ?? 0) }
     case 'printTooLong':

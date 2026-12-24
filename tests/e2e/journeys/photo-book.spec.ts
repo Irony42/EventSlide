@@ -34,23 +34,34 @@ test('a host makes the photo book, downloads the PDF, and loses it when hiding a
   // Nothing was asked for: the PDF is a single 404, never a download.
   expect((await host.request.get(app.url(`/api/events/${event.slug}/book.pdf`))).status()).toBe(404)
 
+  // The settings are folded groups: the title is in « Couverture ».
+  await host.getByRole('button', { name: fr.bookPage.coverLegend, exact: true }).click()
   const title = host.getByLabel(fr.admin.bookTitle, { exact: true })
   // The cover says the event's name until the host writes another: the name the server gave back,
   // which is not always the one asked for (a worker's server keeps its events across tests, and
   // `seedEvent` numbers a name whose slug is taken: "Camille & Sacha 2").
   await expect(title).toHaveValue(event.name)
   // The preview is the book the server planned: the cover carries that title, the one photograph is
-  // in it, and the totals name the style.
+  // in it.
   const preview = host.getByRole('group', { name: fr.bookPage.previewLabel })
   await expect(preview.getByText(event.name, { exact: true })).toBeVisible()
   await expect(preview.locator('img').first()).toBeVisible()
   // The form opens on the style the wall's ambiance suggests; the host takes another, and the
   // printer version, which the box offers by default.
-  await host.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames.magazine) }).check()
-  await expect(host.getByText(/style Magazine/)).toBeVisible()
+  await host.getByRole('button', { name: fr.admin.bookStyleLegend, exact: true }).click()
+  await host.getByRole('radio', { name: fr.admin.bookStyleNames.magazine, exact: true }).check()
+  await expect(
+    host.getByText(
+      fr.bookPage.groupStyleSummary(
+        fr.admin.bookStyleNames.magazine,
+        fr.admin.bookStyleHints.magazine,
+      ),
+    ),
+  ).toBeVisible()
   // Turning the pages: the cover is alone, the next spread has two faces.
   await host.getByRole('button', { name: fr.bookPage.next }).click()
   await expect(preview.locator('[data-book-page]')).toHaveCount(2)
+  await host.getByRole('button', { name: fr.bookPage.groupPrint, exact: true }).click()
   await host.getByLabel(fr.admin.bookPrintVersion).check()
   await host.getByRole('button', { name: fr.admin.bookCreate }).click()
 

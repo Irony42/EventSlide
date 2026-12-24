@@ -180,7 +180,9 @@ const fixesOf = (item: BookProofItemDto, preview: BookPreviewDto | null): readon
   const place = placeOf(preview, item.photoIds[0])
   if (place === null) return []
   if (item.kind === 'dpiBlock' || item.kind === 'dpiWarn') {
-    return place.page.template === 'full' ? ['smaller'] : ['layout']
+    return ['full', 'bleedPage', 'bleedSpread'].includes(place.page.template)
+      ? ['smaller']
+      : ['layout']
   }
   if (item.kind === 'captionNoBox') return ['layout']
   return []

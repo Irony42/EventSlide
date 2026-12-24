@@ -2598,9 +2598,6 @@ export const en: UiText = {
       long: 'Long',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} photos`,
-    bookLookLegend: 'Cover and chapter openers',
-    bookLookHint:
-      'Each style has its own cover and chapter openers; here you can replace them with others.',
     bookCoverKindLegend: 'Cover design',
     bookCoverKinds: {
       auto: 'The style’s own',
@@ -2676,11 +2673,10 @@ export const en: UiText = {
     bookRetouch: 'Automatic retouch',
     bookRetouchHint:
       'Lifts dark photos a little in the PDFs and lightly sharpens the printer version. The preview beside the form is not retouched.',
-    bookFormNote:
-      'Only published photos are included. The page count is given when the book is ready.',
+    bookFormNote: 'Only published photos are included.',
     bookCreate: 'Create the book',
     bookRebuild: 'Make the book again',
-    bookRecreate: 'Recreate the book',
+    bookRecreate: 'Make the book again',
     bookWorking: 'The book is being prepared…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Style ${style}, ${target === null ? 'every photo' : `about ${t.number(target)} photos`}. You can leave this page.`,
@@ -2688,8 +2684,8 @@ export const en: UiText = {
       `Book ready: ${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (the album now holds ${t.number(ofAlbum)})`}.${until === null ? '' : ` Available until ${until}.`}`,
     bookDownload: 'Download the book',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Printer version: interior',
-    bookDownloadPrintCover: 'Printer version: cover',
+    bookDownloadPrintInterior: 'The pages, for the printer',
+    bookDownloadPrintCover: 'The cover, for the printer',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Printer version not made: the book has ${t.number(pages)} pages and printers accept ${t.number(max)} at most. Choose a shorter selection and make the book again.`,
     bookPrintSkippedTooLarge:
@@ -2708,6 +2704,44 @@ export const en: UiText = {
       'The file is erased from the server. You can make another one, up to three a day.',
     bookStale:
       'The book was withdrawn because some content was removed or a caption changed. Recreate it: your choices are kept.',
+    bookReadyTitle: (style: string) => `Book ready, in the ${style} style`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `today at ${time}`
+          : kind === 'yesterday'
+            ? `yesterday at ${time}`
+            : `on ${day} at ${time}`
+      return version > 0 ? `Version ${t.number(version)}, made ${when}.` : `Made ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (the album now holds ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Download it before ${until}.`,
+    bookOutdated: 'This PDF is out of date.',
+    bookOutdatedStyle: (style: string) => `You have moved to the ${style} style since.`,
+    bookOutdatedSettings: 'You have changed settings since.',
+    bookOutdatedPages: 'You have changed pages since.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} photo has been published since.`,
+        other: `${t.number(count)} photos have been published since.`,
+      }),
+    bookOutdatedHandPages: 'It holds the pages you had edited by hand.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} guest book message has arrived since.`,
+        other: `${t.number(count)} guest book messages have arrived since.`,
+      }),
+    bookValidatedStyle: (style: string) => `In the ${style} style.`,
+    bookFileScreen: 'The book to look at',
+    bookFilesOpen: 'Files and printing',
+    bookVersionDownload: (version: number) => `Download version ${t.number(version)}`,
+    bookMore: 'More actions',
     bookFailed: 'The book could not be made. Try again in a moment.',
     bookFailedTooLarge: 'The album is too large for a single book.',
     // Spec 08, step 2: the highlight video.
@@ -5936,8 +5970,31 @@ export const en: UiText = {
   /* The photo book's own page (spec 26): the live preview beside the settings. */
   bookPage: {
     back: 'Back to the event',
+    groupTexts: 'Texts',
+    groupPrint: 'Print',
+    groupNoTitle: 'No title',
+    groupCoverBy: (name: string) => `photo by ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'first names',
+      shownCaptions: 'captions',
+      shownGuestbook: 'guest book',
+      shownMissions: 'missions',
+      shownTimeline: 'the evening’s curve',
+      shownHourFooter: 'time at the foot of pages',
+    },
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'A dedication' : 'No dedication'}, ${t.number(chapters)} ${chapters === 1 ? 'chapter' : 'chapters'}, ${t.number(captions)} ${captions === 1 ? 'caption' : 'captions'}`,
+    groupTextsHint: 'The dedication, chapter names and captions are written page by page.',
+    groupPrintScreen: 'PDF to read and to send',
+    groupPrintBoth: (preset: string) => `PDF to send and printer version (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} pages, ${t.number(photos)} ${photos === 1 ? 'photo' : 'photos'}`,
+    stripStart: 'Opening',
+    stripEnd: 'End',
     coverLegend: 'Cover',
     previewLabel: 'Book preview',
+    openHint: 'Choose a photo or a text to edit it.',
     previewNote: 'Preview: the final layout is made when the book is created.',
     summary: (pages: number, photos: number, style: string) =>
       `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })} · ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })} · ${style} style`,
@@ -5954,18 +6011,20 @@ export const en: UiText = {
     backCover: 'Back cover',
     pageNumber: (n: number) => `Page ${n}`,
     pageNumbers: (a: number, b: number) => `Pages ${a} and ${b}`,
+    pageList: 'Go to a page',
+    pageOf: (k: number, n: number) => `Page ${k} of ${n}`,
     spreadPosition: (k: number, n: number) => `Spread ${k} of ${n}`,
+    backCoverPrintOnly: 'Back cover: in the print-shop version only',
     stripLabel: 'Spreads',
     stripItem: (label: string) => `Go to: ${label}`,
-    big: 'View larger',
+    big: 'Leaf through',
     queued: 'Waiting for its turn…',
     running: 'Laying out the book on the server…',
-    workingNote:
-      'The server does not report progress. You can leave the page: the book will be ready here.',
+    workingNote: 'Your book is being prepared. You can leave the page: it will be waiting here.',
   },
 
   bookEditor: {
-    open: 'Review and edit',
+    open: 'Edit page by page',
     opening: 'Opening the draft…',
     gone: 'The draft no longer exists.',
     goneBack: 'Back to the book',
@@ -5975,12 +6034,9 @@ export const en: UiText = {
     redo: 'Redo',
     undone: 'Change undone.',
     redone: 'Change redone.',
-    browse: 'Browse full screen',
-    validate: 'Approve the book',
+    browse: 'Leaf through',
+    validate: 'Create the book',
     editAgain: 'Edit again',
-    tabsLabel: 'Steps of the book',
-    tabProof: 'Review',
-    tabEdit: 'Edit',
     revert: 'Back to the automatic book',
     revertTitle: 'Go back to the automatic book?',
     revertHint:
@@ -5988,15 +6044,15 @@ export const en: UiText = {
     changedElsewhere: 'The book was changed elsewhere. We reloaded the latest version.',
     badgeDraft: 'Draft',
     badgeValidated: 'Approved · what you see is what gets printed',
-    proofTitle: 'Proof',
+    proofTitle: 'Book check',
     proofIntro:
-      'Read the book as it will be printed. Red points prevent approval, yellow ones are worth a look.',
+      'Read the book as it will be printed. Red points stop you from creating it, yellow ones are worth a look.',
     proofCounts: 'Result of the checks',
     tileRed: 'to fix',
     tileYellow: 'to check',
     tileGreen: 'checks passed',
-    proofClear: 'Nothing to fix: you can approve the book.',
-    groupRed: 'To fix before approving',
+    proofClear: 'Nothing to fix: you can create the book.',
+    groupRed: 'To fix before creating the book',
     groupYellow: 'To check',
     groupAcked: 'Left as they are',
     newPhotos: (count: number) =>
@@ -6024,6 +6080,11 @@ export const en: UiText = {
     captionLongTitle: 'Caption too long',
     captionLongBody: (author: string) =>
       `${author}’s caption will be printed smaller than the others.`,
+    emojiDroppedTitle: 'Emoji not printed',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'One text will lose its emoji: the book does not print them.'
+        : `${count} texts will lose their emoji: the book does not print them.`,
     guestbookOutTitle: 'Guest book words not printed',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6045,9 +6106,18 @@ export const en: UiText = {
       chapterSubtitle: (chapter: number) => `The subtitle of chapter ${chapter}`,
       other: 'A text',
     },
-    editHint: 'Touch a photo in the book. Drag a photo onto another spot to swap them.',
+    editHint: 'Choose a photo in the book. Drag a photo onto another spot to swap them.',
+    checkChip: (count: number) => `${t.number(count)} to check`,
+    proofClose: 'Close the proofreading',
+    factCheckSee: 'See them',
+    arrivalNotice:
+      'You are now editing this book. Photos published from now on do not join it by themselves.',
+    arrivalDismiss: 'Got it',
+    openCover: 'Edit the cover',
+    openText: 'Edit this text',
+    openPhoto: (name: string) => `Edit the photo by ${name}`,
     photoHeading: 'Photo',
-    fsEnter: 'Edit full screen',
+    fsEnter: 'Full screen',
     fsExit: 'Leave full screen',
     fsModes: 'Mode',
     fsEdit: 'Edit',
@@ -6086,8 +6156,6 @@ export const en: UiText = {
     replace: 'Replace…',
     move: 'Swap with…',
     crop: 'Crop',
-    enlarge: 'Make it larger',
-    shrink: 'Make it smaller',
     cover: 'Use as cover',
     uncover: 'Remove from cover',
     remove: 'Remove from the book',
@@ -6095,6 +6163,8 @@ export const en: UiText = {
     layouts: {
       full: 'Full page',
       single: 'Single photo with caption',
+      bleedPage: 'Full bleed page',
+      bleedSpread: 'Double page',
       twoStack: 'Two photos, one above the other',
       twoSide: 'Two photos side by side',
       heroTwo: 'One large, two small',
@@ -6127,10 +6197,14 @@ export const en: UiText = {
     trayPhotoChoose: (position: number, total: number) =>
       `Use photo ${position} of ${total} instead`,
     trayPhotoAlt: 'Photo outside the book',
-    tabSettings: 'Settings',
     settingsHeading: 'Book settings',
+    coverTitles: 'Edit the title and subtitle',
     settingsHint:
       'Style, photos, first names, guest book, printer version. Nothing changes until you confirm.',
+    settingsUnapplied: 'Settings not applied yet.',
+    settingsUnappliedSee: 'See them',
+    settingsUnappliedValidate:
+      'The settings you chose are not applied: the book will be made without them.',
     settingsApply: 'Apply the settings',
     settingsPending: 'Working out what changes…',
     settingsConfirmTitle: 'Apply these settings?',
@@ -6146,7 +6220,6 @@ export const en: UiText = {
       `The chapter titles you wrote are lost (chapters ${chapters}).`,
     settingsNoUndo: 'Your earlier gestures can no longer be undone.',
     settingsApplied: 'Settings applied.',
-    tabTexts: 'Texts and captions',
     textsSaved: 'Change saved.',
     txIntro:
       'Every word printed in the book, in one place. What is written in grey is the automatic text: write over it to replace it.',
@@ -6220,19 +6293,19 @@ export const en: UiText = {
     captionFitOk: 'Fits on the page',
     captionFitSmaller: 'Fits, in smaller type',
     captionFitOver: 'Too long',
-    captionOverHint: 'Shorten it: the book cannot be validated with a caption that does not fit.',
+    captionOverHint: 'Shorten it: the book cannot be created with a caption that does not fit.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Caption saved.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'One caption is too long: shorten it to validate the book.',
-        other: `${t.number(count)} captions are too long: shorten them to validate the book.`,
+        one: 'One caption is too long: shorten it to create the book.',
+        other: `${t.number(count)} captions are too long: shorten them to create the book.`,
       }),
     captionSee: 'See the caption',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'A red point blocks validation: fix it first.',
-        other: `${t.number(count)} red points block validation: fix them first.`,
+        one: 'A red point stops the book: fix it first.',
+        other: `${t.number(count)} red points stop the book: fix them first.`,
       }),
     proofEditText: 'Edit this text',
     captionNoBoxBodyOwn: 'This layout has no room for your caption.',
@@ -6256,11 +6329,11 @@ export const en: UiText = {
     cropPreview: 'Preview on the page',
     cropAuto: 'Automatic crop',
     cropSave: 'Save',
-    validateTitle: 'Approve the book?',
+    validateTitle: 'Create the book?',
     validateIntro:
       'The PDF is made from what you see, page by page. You can still change it afterwards: a new version will be created.',
-    keepReading: 'Keep reading',
-    validateConfirm: 'Approve and create the PDF',
+    keepReading: 'Keep proofreading',
+    validateConfirm: 'Create the PDF',
     factPages: 'Pages',
     factPagesValue: (pages: number) => `${t.number(pages)}, plus the cover`,
     factPhotos: 'Photos',
@@ -6282,8 +6355,8 @@ export const en: UiText = {
       left < 1
         ? 'You have reached the limit of books for today.'
         : left === 1
-          ? 'This is the last book you can approve today.'
-          : `You can approve ${t.number(left)} more books today.`,
+          ? 'This is the last book you can create today.'
+          : `You can create ${t.number(left)} more books today.`,
     readBox: 'I have read the texts, the captions and the names.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

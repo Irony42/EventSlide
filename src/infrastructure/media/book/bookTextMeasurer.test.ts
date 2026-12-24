@@ -169,7 +169,7 @@ describe('a doubled title that cannot fit is measured at once', () => {
       floor: FLOOR,
       doubled: { big: 52, small: 28 },
     })
-    expect(measured).toEqual({ fit: 'overflow', size: FLOOR })
+    expect(measured).toMatchObject({ fit: 'overflow', size: FLOOR })
   }, 60_000)
 })
 

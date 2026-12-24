@@ -62,6 +62,14 @@
   margin: 0;
 }
 
+/* The book editor takes `main`'s padding away, so its « Menu » line brings the page's margin itself: the one of
+   the editor's title and of the logo above. */
+@media screen and (min-width: 48.0625rem) {
+  .content:has(:global([data-book-editor])) > .workshopHead {
+    padding-inline: var(--space-4);
+  }
+}
+
 /* On screen only: on paper each workshop says for itself what `main` becomes. */
 @media screen {
   :global(main):has(.layout.workshop) {

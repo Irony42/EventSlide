@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captionLayout } from './bookCaptionLayout'
+import { captionLayout, frameCaptionSpan } from './bookCaptionLayout'
 import { BOOK_STYLES } from './bookOptionsV2'
 import { BOOK_STYLE_DEFS } from './bookStyles'
 import { BOOK_TEMPLATES, TEMPLATE_IDS, type TemplateId } from './bookTemplates'
@@ -29,14 +29,12 @@ describe('captionLayout: where a caption goes, per style (spec 47, 4.3)', () => 
     }
   })
 
-  it('a page of several photographs has a bar on the foot of the photograph, and no author', () => {
+  it('a page of several photographs writes under the photograph, so its box is generous and nothing is taken off the slot', () => {
     for (const style of ['classique', 'magazine'] as const) {
       const layout = captionLayout(style, 'grid4', 0, true)
       expect(layout.photo.h).toBe(100)
-      // The 10 pt line sits 3.5 pt into the 15 pt bar on the foot of the photograph.
-      expect(layout.caption!.y).toBeGreaterThan(50)
-      expect(layout.caption!.y + layout.caption!.h).toBeLessThan(100)
-      expect(layout.credit).toBeNull()
+      expect(layout.caption!.h).toBeCloseTo(50)
+      expect(layout.credit).toBe('below')
       expect(captionLayout(style, 'grid4', 0, false).caption).toBeNull()
     }
   })
@@ -114,4 +112,18 @@ describe('captionLayout: where a caption goes, per style (spec 47, 4.3)', () => 
       expect(BOOK_STYLE_DEFS[style].id).toBe(style)
     },
   )
+})
+
+describe('the caption under an enlargement of Planche-contact (spec 53, P9)', () => {
+  const slot = { x: 100, w: 400 }
+
+  it('starts at the left edge of the photograph', () => {
+    expect(frameCaptionSpan(slot, 170, true)).toEqual({ x: 170, w: 330 })
+    expect(frameCaptionSpan(slot, 100, true)).toEqual({ x: 100, w: 400 })
+  })
+
+  it('keeps most of the slot under a very narrow photograph', () => {
+    expect(frameCaptionSpan(slot, 260, true)).toEqual({ x: 200, w: 300 })
+    expect(frameCaptionSpan(slot, 260, false)).toEqual({ x: 140, w: 360 })
+  })
 })

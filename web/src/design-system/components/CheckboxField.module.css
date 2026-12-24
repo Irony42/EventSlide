@@ -28,6 +28,8 @@
 }
 
 .label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   line-height: var(--leading-snug);
 }
 

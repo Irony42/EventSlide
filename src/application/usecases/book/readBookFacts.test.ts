@@ -147,4 +147,33 @@ describe('readBookFacts', () => {
     // Never a word of a guest.
     expect(JSON.stringify(input)).not.toContain('SECRET')
   })
+
+  it('notes the captions and messages that carry an emoji the book cannot print (spec 53, P9)', async () => {
+    const photos = new FakePhotoRepository()
+    photos.seed(
+      aPhoto({ id: 'p1', eventId: 'event-1', status: 'published', caption: 'Santé 🥂' }),
+      aPhoto({ id: 'p2', eventId: 'event-1', status: 'published', caption: 'Santé' }),
+    )
+    const guestbook = new FakeGuestbookRepository()
+    guestbook.seed(
+      aGuestbookEntry({
+        id: 'm1',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        text: 'Bravo 🎉',
+        createdAt: atPlus(1),
+        moderation: 'auto',
+      }),
+    )
+
+    const read = await makeReadBookFacts({
+      photos,
+      reactions: new FakeReactionRepository(),
+      guestbook,
+    })(EVENT, atPlus(60_000), 60)
+
+    expect(read.facts.photos.get(asPhotoId('p1'))?.captionLosesEmoji).toBe(true)
+    expect(read.facts.photos.get(asPhotoId('p2'))?.captionLosesEmoji).toBeUndefined()
+    expect(read.facts.messages.get(asGuestbookEntryId('m1'))?.losesEmoji).toBe(true)
+  })
 })

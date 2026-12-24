@@ -10,6 +10,9 @@
   color: var(--text-primary);
   width: 100%;
   max-inline-size: min(var(--container-guest), calc(100% - var(--space-6)));
+  /* A modal clips what overflows it, the panel's shadow included: square, it left that shadow as four dark
+     corners behind the panel's rounded ones. */
+  border-radius: var(--radius-lg);
   z-index: var(--z-dialog);
 }
 
@@ -82,4 +85,13 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+/* With the text enlarged a button's label wraps instead of being cut at the dialog's edge. */
+.footer button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: var(--space-2);
+  line-height: 1.25;
+  white-space: normal;
 }
