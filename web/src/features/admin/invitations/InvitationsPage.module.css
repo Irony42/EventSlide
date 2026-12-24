@@ -328,6 +328,14 @@
   block-size: min(70dvh, 38rem);
 }
 
+/* The preview stacks layers of its own (a card's QR, a page's fade): none may stand over the button laid on it,
+   where it would also take the tap. */
+@media screen {
+  .previewPane > :not(.enlarge) {
+    isolation: isolate;
+  }
+}
+
 .enlarge {
   position: absolute;
   inset-block-end: var(--space-2);

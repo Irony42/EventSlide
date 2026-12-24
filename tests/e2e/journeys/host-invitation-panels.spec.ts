@@ -248,6 +248,61 @@ test('on a phone the preview stays pinned while the panel scrolls, and the foote
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
+test('on a phone nothing of the card covers the button that makes the preview big, and a tap over its QR works', async ({
+  app,
+  surfaces,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'chromium-desktop', 'the phone layout')
+  const { host } = surfaces
+  const { event } = await invitedHost(host, app, 'panneaux-agrandir')
+  await host.setViewportSize({ width: 360, height: 640 })
+  const page = app.url(`/admin/events/${event.slug}/invitations`)
+  await host.goto(page)
+  // Cuvée stacks its own pieces, the QR on top of them.
+  await host.evaluate(
+    ([slug, look]) => window.localStorage.setItem(`eventslide.invite.${slug}`, look),
+    [event.slug, JSON.stringify({ design: 'cuvee' })] as const,
+  )
+
+  // The card's own screen, then the sheet of four of the share panel.
+  for (const address of [page, `${page}?panel=partage`]) {
+    await host.goto(address)
+    const enlarge = host.getByRole('button', { name: text.previewEnlarge })
+    const qr = host.getByTestId('invite-preview').getByRole('img', { name: /QR/ }).last()
+    await expect(qr).toBeVisible()
+
+    // Where the QR and the button meet: without such a place this journey would prove nothing.
+    const meet = async (): Promise<{ x: number; y: number; width: number; height: number }> => {
+      const [a, b] = [await qr.boundingBox(), await enlarge.boundingBox()]
+      if (a === null || b === null) return { x: 0, y: 0, width: 0, height: 0 }
+      const [x, y] = [Math.max(a.x, b.x), Math.max(a.y, b.y)]
+      return {
+        x,
+        y,
+        width: Math.min(a.x + a.width, b.x + b.width) - x,
+        height: Math.min(a.y + a.height, b.y + b.height) - y,
+      }
+    }
+    await expect.poll(async () => (await meet()).width, address).toBeGreaterThan(4)
+    const place = await meet()
+    expect(place.height, address).toBeGreaterThan(4)
+
+    const covered = await enlarge.evaluate((button) => {
+      const box = button.getBoundingClientRect()
+      let count = 0
+      // The corners are round: the points start inside them.
+      for (let x = box.left + 14; x < box.right - 14; x += 6)
+        for (let y = box.top + 8; y < box.bottom - 8; y += 6)
+          if (document.elementFromPoint(x, y) !== button) count += 1
+      return count
+    })
+    expect.soft(covered, `${address}: points of the button under the card`).toBe(0)
+
+    await host.mouse.click(place.x + place.width / 2, place.y + place.height / 2)
+    await expect(host.getByRole('button', { name: text.previewClose })).toBeVisible()
+  }
+})
+
 test('the colour popover is brought into view on a 1280×720 laptop', async ({
   app,
   surfaces,
