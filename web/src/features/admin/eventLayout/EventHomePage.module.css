@@ -63,6 +63,12 @@
   align-items: start;
 }
 
+/* No "Maintenant" card (an archived event, for a moderator): the access card is not squeezed into its
+   narrow track beside an empty one. */
+.screenOnly:empty + .access {
+  grid-column: 1 / -1;
+}
+
 /* The container the two cards measure, rather than the window: the menu beside it takes a share
    of the window that differs with its width. Only this wrapper is a container, because a container
    is also the box a `position: fixed` descendant is placed in, and the page's dialogs are below. */

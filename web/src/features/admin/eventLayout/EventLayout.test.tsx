@@ -1015,6 +1015,23 @@ describe('EventPage, after the evening', () => {
     expect(screen.queryByRole('heading', { name: fr.admin.nowClosedTitle })).toBeNull()
   })
 
+  // An archived event has no tile and a moderator has no lifecycle: nothing to head.
+  it('draws no “Maintenant” card on an archived event for a moderator', async () => {
+    renderClosed('archived', 'moderator')
+
+    await screen.findByRole('heading', { name: fr.eventMenu.albumTitle })
+    expect(screen.queryByRole('heading', { name: fr.admin.nowArchivedTitle })).toBeNull()
+    expect(screen.getByRole('heading', { name: fr.admin.accessTitle })).toBeVisible()
+  })
+
+  // Two tiles side by side cut long words on a phone (spec 55, 4.4): the stylesheet reads this.
+  it('stacks the tiles of a finished evening', async () => {
+    renderClosed()
+
+    const tile = await screen.findByRole('button', { name: fr.admin.book })
+    expect(tile.parentElement).toHaveAttribute('data-stacked')
+  })
+
   const albumCard = async (): Promise<HTMLElement> => {
     const card = (await screen.findByRole('heading', { name: fr.eventMenu.albumTitle })).closest(
       'section',
@@ -1387,6 +1404,21 @@ describe('EventPage: the first visit’s guided tour', () => {
 
     // It was already seen: nothing new to record.
     expect(api.markTourSeen).not.toHaveBeenCalled()
+  })
+
+  // After the evening the step lights the album's card, not the "Maintenant" one (spec 55, 4.1).
+  it('keeps its “what matters now” step once the evening is over', async () => {
+    renderPage(
+      fakeApi({
+        session: signedIn(['eventPage']),
+        getEvent: vi.fn(async () => anEventDto({ status: 'closed' })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.tourButton }))
+    await userEvent.click(await screen.findByRole('button', { name: fr.ui.tourStart }))
+
+    expect(await screen.findByRole('dialog', { name: fr.admin.tourNowTitle })).toBeVisible()
   })
 
   it('does not cover the queue of an evening with photos waiting', async () => {

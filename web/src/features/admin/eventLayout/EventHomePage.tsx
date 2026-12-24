@@ -278,8 +278,9 @@ export function EventHomePage() {
               lifecycle={lifecycle}
             />
           </div>
-          {/* Wrapped for the guided tour only: the card is the grid's second track either way. */}
-          <div data-tour="access">
+          {/* Wrapped for the guided tour: the card is the grid's second track, and takes the whole row when
+              there is no "Maintenant" card to draw. */}
+          <div className={styles['access']} data-tour="access">
             <EventAccessCard event={event} onChanged={replace} summary />
           </div>
         </div>

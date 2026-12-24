@@ -78,6 +78,16 @@ export function EventNowCard({
     allowGuestbook: event.settings.allowGuestbook,
   })
 
+  // An archived event seen by a moderator: no tile, nothing armed, no lifecycle, so no heading over nothing.
+  if (
+    event.status !== 'draft' &&
+    tiles.length === 0 &&
+    schedule === undefined &&
+    lifecycle === undefined
+  ) {
+    return null
+  }
+
   return (
     // `data-tour`: the regions the first visit's guided tour lights (`eventTour.ts`).
     <section
