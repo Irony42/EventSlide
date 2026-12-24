@@ -2467,8 +2467,16 @@ export interface ReelDto {
 }
 
 /** `GET /events/:eventSlug/highlights`: how many favourites can be exported, and the montage. */
+export interface FavouritePhotoDto {
+  readonly id: string
+  readonly thumbUrl: string
+  readonly caption: string | null
+}
+
 export interface HighlightsDto {
   readonly count: number
+  /** The first favourites, oldest first, at most 24: the count and the ZIP hold them all. */
+  readonly photos: readonly FavouritePhotoDto[]
   readonly reel: ReelDto | null
 }
 

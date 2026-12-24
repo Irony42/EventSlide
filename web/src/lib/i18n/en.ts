@@ -2529,8 +2529,19 @@ export const en: UiText = {
       }),
     bestOfNone: 'No favourites yet. Star your favourite photos in moderation.',
     bestOfPreselect: 'Pre-select the most liked',
-    bestOfPreselected: (limit: number) =>
-      `The ${t.number(limit)} most liked photos are now favourites. You can remove some or add more.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} of the most liked photos was added to your favourites. You can remove or add some.`,
+        other: `${t.number(added)} of the most liked photos were added to your favourites. You can remove or add some.`,
+      }),
+    bestOfPhoto: (n: number) => `Favourite photo ${n}`,
+    bestOfRemove: (name: string) => `Remove from favourites: ${name}`,
+    bestOfRemoved: 'Removed from favourites.',
+    bestOfMore: (more: number) =>
+      t.count(more, {
+        one: `And ${t.number(more)} more favourite, included in the ZIP.`,
+        other: `And ${t.number(more)} more favourites, all in the ZIP.`,
+      }),
     bestOfPreselectNothing:
       'Nothing to add: the most liked photos are already favourites, or nobody has reacted yet.',
     bestOfDownload: 'Download favourites (ZIP)',

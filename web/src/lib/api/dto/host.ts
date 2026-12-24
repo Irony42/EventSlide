@@ -216,8 +216,16 @@ export interface AlbumExportDto {
   readonly canDeleteWithoutConfirmation: boolean
 }
 /** The best-of panel's read: how many favourites can be exported (spec 08). */
+export interface FavouritePhotoDto {
+  readonly id: string
+  readonly thumbUrl: string
+  readonly caption: string | null
+}
+
 export interface HighlightsDto {
   readonly count: number
+  /** The first favourites, at most 24. Optional: an older server sends the count alone. */
+  readonly photos?: readonly FavouritePhotoDto[]
   /** The montage of the favourites; `null` when none was ever asked for. Optional: older server. */
   readonly reel?: ReelDto | null
 }

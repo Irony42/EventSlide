@@ -2590,8 +2590,19 @@ export const fr = {
       }),
     bestOfNone: 'Aucun favori pour l’instant. Étoilez vos photos préférées dans la modération.',
     bestOfPreselect: 'Pré-sélectionner les plus aimées',
-    bestOfPreselected: (limit: number) =>
-      `Les ${t.number(limit)} photos les plus aimées sont maintenant en favori. Vous pouvez en retirer ou en ajouter.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} photo ajoutée aux favoris, parmi les plus aimées. Vous pouvez en retirer ou en ajouter.`,
+        other: `${t.number(added)} photos ajoutées aux favoris, parmi les plus aimées. Vous pouvez en retirer ou en ajouter.`,
+      }),
+    bestOfPhoto: (n: number) => `Photo favorite ${n}`,
+    bestOfRemove: (name: string) => `Retirer des favoris\u00a0: ${name}`,
+    bestOfRemoved: 'Retirée des favoris.',
+    bestOfMore: (more: number) =>
+      t.count(more, {
+        one: `Et ${t.number(more)} autre favori, compris dans le ZIP.`,
+        other: `Et ${t.number(more)} autres favoris, compris dans le ZIP.`,
+      }),
     bestOfPreselectNothing:
       'Aucune photo à ajouter : les plus aimées sont déjà en favori, ou personne n’a encore réagi.',
     bestOfDownload: 'Télécharger les favoris (ZIP)',

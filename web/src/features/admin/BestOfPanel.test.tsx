@@ -38,7 +38,8 @@ describe('BestOfPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.bestOfPreselect }))
 
     await waitFor(() => expect(preselectHighlights).toHaveBeenCalledWith(SLUG, 20))
-    expect(await screen.findByText(fr.admin.bestOfPreselected(20))).toBeVisible()
+    // The number that was really added, not the twenty that were asked for (spec 55, 4.3).
+    expect(await screen.findByText(fr.admin.bestOfPreselected(3))).toBeVisible()
     await waitFor(() => expect(highlights).toHaveBeenCalledTimes(2))
   })
 
@@ -192,5 +193,100 @@ describe('BestOfPanel, the highlight video', () => {
     )
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.reelCreate }))
     await waitFor(() => expect(screen.queryByText(fr.admin.reelTitle)).toBeNull())
+  })
+
+  describe('the favourites themselves (spec 55, 4.3)', () => {
+    const favourite = (id: string, caption: string | null = null) => ({
+      id,
+      thumbUrl: `/api/events/${SLUG}/photos/${id}/thumb`,
+      caption,
+    })
+    const two = [favourite('p1', 'Les confettis'), favourite('p2')]
+
+    it('shows their thumbnails, named by their caption or by their place', async () => {
+      render(fakeApi({ highlights: vi.fn(async () => ({ count: 2, photos: two })) }))
+
+      expect(await screen.findByRole('img', { name: 'Les confettis' })).toHaveAttribute(
+        'src',
+        two[0]?.thumbUrl,
+      )
+      expect(screen.getByRole('img', { name: fr.admin.bestOfPhoto(2) })).toBeVisible()
+      expect(screen.queryByText(fr.admin.bestOfMore(1))).toBeNull()
+    })
+
+    it('takes a star off with the star on the photograph, and reads the favourites again', async () => {
+      const highlights = vi
+        .fn<Api['highlights']>()
+        .mockResolvedValueOnce({ count: 2, photos: two })
+        .mockResolvedValue({ count: 1, photos: two.slice(1) })
+      const api = fakeApi({ highlights })
+      render(api)
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: fr.admin.bestOfRemove('Les confettis') }),
+      )
+
+      expect(api.unhighlightPhoto).toHaveBeenCalledWith(SLUG, 'p1')
+      expect(await screen.findByText(fr.admin.bestOfCount(1))).toBeVisible()
+      expect(screen.queryByRole('img', { name: 'Les confettis' })).toBeNull()
+      // The focus goes to the star that took its place, not to the top of the page.
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: fr.admin.bestOfRemove(fr.admin.bestOfPhoto(1)) }),
+        ).toHaveFocus(),
+      )
+    })
+
+    it('says why a star could not be taken off, and keeps the photograph', async () => {
+      render(
+        fakeApi({
+          highlights: vi.fn(async () => ({ count: 2, photos: two })),
+          unhighlightPhoto: vi.fn(async () => {
+            throw new ApiError(409, 'event.notModeratable')
+          }),
+        }),
+      )
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: fr.admin.bestOfRemove('Les confettis') }),
+      )
+
+      expect(await screen.findByText(fr.errors['event.notModeratable'])).toBeVisible()
+      expect(screen.getByRole('img', { name: 'Les confettis' })).toBeVisible()
+    })
+
+    it('shows them without a star where the evening can no longer be moderated', async () => {
+      render(fakeApi({ highlights: vi.fn(async () => ({ count: 2, photos: two })) }), false)
+
+      expect(await screen.findByRole('img', { name: 'Les confettis' })).toBeVisible()
+      expect(
+        screen.queryByRole('button', { name: fr.admin.bestOfRemove('Les confettis') }),
+      ).toBeNull()
+    })
+
+    it('says how many more there are than it shows', async () => {
+      render(fakeApi({ highlights: vi.fn(async () => ({ count: 30, photos: two })) }))
+
+      expect(await screen.findByText(fr.admin.bestOfMore(28))).toBeVisible()
+    })
+
+    it('still says a montage is out of date once the last star is off, and offers none', async () => {
+      render(
+        fakeApi({
+          highlights: vi.fn(async () => ({
+            count: 0,
+            photos: [],
+            reel: {
+              status: 'stale' as const,
+              photoCount: 3,
+              updatedAt: '2026-12-02T12:00:00.000Z',
+            },
+          })),
+        }),
+      )
+
+      expect(await screen.findByText(fr.admin.reelStale)).toBeVisible()
+      expect(screen.getByRole('button', { name: fr.admin.reelRedo })).toBeDisabled()
+    })
   })
 })

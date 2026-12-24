@@ -2601,8 +2601,19 @@ export const es: UiText = {
     bestOfNone:
       'Todavía no hay favoritas. Marque con una estrella sus fotos preferidas en la moderación.',
     bestOfPreselect: 'Preseleccionar las más queridas',
-    bestOfPreselected: (limit: number) =>
-      `Las ${t.number(limit)} fotos más queridas son ahora favoritas. Puede quitar algunas o añadir otras.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `Se ha añadido ${t.number(added)} foto a las favoritas, de las más queridas. Puede quitar o añadir otras.`,
+        other: `Se han añadido ${t.number(added)} fotos a las favoritas, de las más queridas. Puede quitar o añadir otras.`,
+      }),
+    bestOfPhoto: (n: number) => `Foto favorita ${n}`,
+    bestOfRemove: (name: string) => `Quitar de favoritas: ${name}`,
+    bestOfRemoved: 'Quitada de favoritas.',
+    bestOfMore: (more: number) =>
+      t.count(more, {
+        one: `Y ${t.number(more)} favorita más, incluida en el ZIP.`,
+        other: `Y ${t.number(more)} favoritas más, incluidas en el ZIP.`,
+      }),
     bestOfPreselectNothing:
       'Nada que añadir: las más queridas ya son favoritas, o todavía nadie ha reaccionado.',
     bestOfDownload: 'Descargar las favoritas (ZIP)',

@@ -2638,8 +2638,19 @@ export const de: UiText = {
     bestOfNone:
       'Noch keine Favoriten. Markieren Sie Ihre Lieblingsfotos in der Moderation mit einem Stern.',
     bestOfPreselect: 'Beliebteste Fotos vorauswählen',
-    bestOfPreselected: (limit: number) =>
-      `Die ${t.number(limit)} beliebtesten Fotos sind jetzt Favoriten. Sie können welche entfernen oder hinzufügen.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} der beliebtesten Fotos wurde zu den Favoriten hinzugefügt. Sie können welche entfernen oder ergänzen.`,
+        other: `${t.number(added)} der beliebtesten Fotos wurden zu den Favoriten hinzugefügt. Sie können welche entfernen oder ergänzen.`,
+      }),
+    bestOfPhoto: (n: number) => `Lieblingsfoto ${n}`,
+    bestOfRemove: (name: string) => `Aus den Favoriten entfernen: ${name}`,
+    bestOfRemoved: 'Aus den Favoriten entfernt.',
+    bestOfMore: (more: number) =>
+      t.count(more, {
+        one: `Und ${t.number(more)} weiterer Favorit, im ZIP enthalten.`,
+        other: `Und ${t.number(more)} weitere Favoriten, im ZIP enthalten.`,
+      }),
     bestOfPreselectNothing:
       'Nichts hinzuzufügen: Die beliebtesten Fotos sind bereits Favoriten, oder noch niemand hat reagiert.',
     bestOfDownload: 'Favoriten herunterladen (ZIP)',

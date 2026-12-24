@@ -5,7 +5,7 @@ import type { StreamLimiter } from '../middleware/rateLimit'
 import { withModerator } from '../middleware/scope'
 import type { HighlightsDto, PreselectHighlightsResponseDto } from '../presenters/dto'
 import { serveRanged, streamOrAbandon } from '../presenters/serveRanged'
-import { toReelDto } from '../presenters/presenters'
+import { toFavouritePhotoDto, toReelDto } from '../presenters/presenters'
 import { sendError, sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import { photoParams, preselectHighlightsBody } from '../schemas/requestSchemas'
 import type { HttpUseCases, RouteDeps } from '../useCases'
@@ -79,12 +79,13 @@ export const highlightRoutes = ({
   router.get(
     '/events/:eventSlug/highlights',
     requireCapability('moderate', deps),
-    withModerator(async ({ eventId }, _req, res) => {
+    withModerator(async ({ eventId, slug }, _req, res) => {
       const result = await usecases.getHighlights({ eventId })
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, value) =>
         sendJson<HighlightsDto>(response, {
           count: value.count,
+          photos: value.photos.map((photo) => toFavouritePhotoDto(photo, slug)),
           reel: value.reel === null ? null : toReelDto(value.reel),
         }),
       )

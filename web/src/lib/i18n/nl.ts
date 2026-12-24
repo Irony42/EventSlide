@@ -2026,8 +2026,19 @@ export const nl: UiText = {
       }),
     bestOfNone: 'Nog geen favorieten. Markeer je favoriete foto’s met een ster bij de moderatie.',
     bestOfPreselect: 'De populairste voorselecteren',
-    bestOfPreselected: (limit: number) =>
-      `De ${t.number(limit)} meest gewaardeerde foto’s zijn nu favoriet. Je kunt foto’s weghalen of toevoegen.`,
+    bestOfPreselected: (added: number) =>
+      t.count(added, {
+        one: `${t.number(added)} van de populairste foto’s is aan je favorieten toegevoegd. Je kunt er weghalen of toevoegen.`,
+        other: `${t.number(added)} van de populairste foto’s zijn aan je favorieten toegevoegd. Je kunt er weghalen of toevoegen.`,
+      }),
+    bestOfPhoto: (n: number) => `Favoriete foto ${n}`,
+    bestOfRemove: (name: string) => `Uit favorieten halen: ${name}`,
+    bestOfRemoved: 'Uit favorieten gehaald.',
+    bestOfMore: (more: number) =>
+      t.count(more, {
+        one: `En nog ${t.number(more)} favoriet, die in het ZIP-bestand zit.`,
+        other: `En nog ${t.number(more)} favorieten, die in het ZIP-bestand zitten.`,
+      }),
     bestOfPreselectNothing:
       'Geen foto’s om toe te voegen: de meest gewaardeerde zijn al favoriet, of er heeft nog niemand gereageerd.',
     bestOfDownload: 'Favorieten downloaden (ZIP)',
