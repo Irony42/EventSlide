@@ -1,7 +1,52 @@
-/* The deletion band: a card with a mark of its own on the leading edge. The urgency is said in words
-   (the headline carries the number of days); the edge is a second signal, never the only one. */
+/* The album's card. With a date to mind, it carries a mark of its own on the leading edge: the
+   urgency is said in words (the headline carries the number of days); the edge is a second signal. */
 .band {
+  min-width: 0;
+}
+
+.dated {
   border-inline-start: var(--space-1) solid var(--warning);
+}
+
+/* The two things to do the day after, side by side where there is room, else one under the other. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--touch-min) * 5)), 1fr));
+  gap: var(--space-3);
+}
+
+/* A link that reads as the product's button, at its large size. */
+.download {
+  composes: button primary lg from '../../design-system/components/Button.module.css';
+}
+
+.share {
+  composes: button secondary lg from '../../design-system/components/Button.module.css';
+}
+
+/* A long label (German, on a narrow card) takes two lines rather than push the card wider. */
+.ways > a {
+  padding-block: var(--space-3);
+  line-height: var(--leading-snug);
+  white-space: normal;
+  text-align: center;
+  text-decoration: none;
+}
+
+.summary {
+  display: list-item;
+  min-height: var(--touch-min);
+  align-content: center;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-start: var(--space-3);
 }
 
 /* At least the page's base size: it is the line a host must not misread. */

@@ -227,8 +227,31 @@ export function EventHomePage() {
         )}
       </header>
 
-      {/* The day after: send the album to the guests, before the favour asked of the host below. Only for
-          an owner of a finished event with something to show, so the link is read for no one else. */}
+      {/* The disposable camera's reveal, where the host looks first (spec 23b): nothing while the
+          mode is off or once the evening is revealed. */}
+      <div className={styles['screenOnly']}>
+        <RevealBanner control={revealControl} />
+      </div>
+
+      {/* The day after: the album to take and to share, with its date (specs 22 and 55). Any
+          moderator takes it; the share is the owner's. Also on any event with a date in reach. */}
+      {isAfterEvening(event.status) || moment !== null ? (
+        // The tour's "now" card after the evening: it is the card that follows the evening.
+        <div className={styles['screenOnly']} data-tour="now">
+          <AlbumDeletionBand
+            slug={event.slug}
+            at={purgeAt}
+            moment={moment}
+            archive={archive}
+            albumUrl={albumUrl}
+            shareHref={isOwner ? sectionHref(event.slug, 'share') : undefined}
+            {...(event.purge === undefined ? {} : { voices: event.purge.voices })}
+          />
+        </div>
+      ) : null}
+
+      {/* Send the album to the guests, before the favour asked of the host below. Only for an owner of
+          a finished event with something to show, so the link is read for no one else. */}
       {isAlbumCardCandidate(event) ? (
         <div className={styles['screenOnly']}>
           <AlbumCard event={event} />
@@ -242,26 +265,6 @@ export function EventHomePage() {
         </div>
       ) : null}
 
-      {/* The disposable camera's reveal, where the host looks first (spec 23b): nothing while the
-          mode is off or once the evening is revealed. */}
-      <div className={styles['screenOnly']}>
-        <RevealBanner control={revealControl} />
-      </div>
-
-      {/* From 30 days before the album's date (spec 22): any moderator, like the ZIP. */}
-      {moment !== null && purgeAt !== null ? (
-        <div className={styles['screenOnly']}>
-          <AlbumDeletionBand
-            slug={event.slug}
-            at={purgeAt}
-            moment={moment}
-            archive={archive}
-            albumUrl={albumUrl}
-            {...(event.purge === undefined ? {} : { voices: event.purge.voices })}
-          />
-        </div>
-      ) : null}
-
       <div className={styles['leadContainer']}>
         <div className={styles['lead']}>
           <div className={styles['screenOnly']}>
@@ -269,6 +272,7 @@ export function EventHomePage() {
               event={event}
               albumUrl={albumUrl}
               onOpenPanel={openPanel}
+              tourNow={!isAfterEvening(event.status) && moment === null}
               {...(isOwner && event.status === 'draft' ? { preparation } : {})}
               schedule={schedule}
               lifecycle={lifecycle}

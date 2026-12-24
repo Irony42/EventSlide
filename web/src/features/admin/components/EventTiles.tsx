@@ -176,12 +176,15 @@ export function PanelTile({
 export function TileGroup({
   size,
   children,
+  stacked = false,
 }: {
   readonly size: TileSize
   readonly children: ReactNode
+  /** One tile a line on a phone, where two side by side cut long words (spec 55, 4.4). */
+  readonly stacked?: boolean
 }) {
   return (
-    <div className={styles['group']} data-size={size}>
+    <div className={styles['group']} data-size={size} data-stacked={stacked ? '' : undefined}>
       {children}
     </div>
   )

@@ -4600,7 +4600,7 @@ export const nl: UiText = {
     },
   },
   exportPurge: {
-    title: 'Het album wissen',
+    advanced: 'Geavanceerde controle',
     deletesOn: (date: string, days: number) =>
       `Dit album wordt gewist op ${date} (${t.count(days, { one: 'over 1 dag', other: `over ${t.number(days)} dagen` })}).`,
     deletesToday: (date: string) => `Dit album wordt vandaag gewist, op ${date}.`,

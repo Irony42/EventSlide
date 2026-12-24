@@ -6,7 +6,7 @@ import { useToast } from '../../../design-system/components/useToast'
 import type { GuestInviteCancellationDto } from '../../../lib/api/dto'
 import { formatDateTime } from '../../../lib/format'
 import { ApiError } from '../../../lib/http'
-import { canDeleteEvent } from '../../../lib/eventLifecycle'
+import { canDeleteEvent, canManageEvent, isAfterEvening } from '../../../lib/eventLifecycle'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
@@ -18,6 +18,7 @@ import { StorageMeter } from '../components/StorageMeter'
 import { useAlbumExport } from '../hooks/useAlbumExport'
 import { usePurgeEvent } from '../hooks/useEventActions'
 import { PurgeEventDialog } from '../PurgeEventDialog'
+import { sectionHref } from './eventSections'
 import { useEventPage } from './useEventPage'
 import styles from './EventSectionPage.module.css'
 
@@ -26,8 +27,8 @@ import styles from './EventSectionPage.module.css'
  * takes, when it goes (spec 22), and, for the owner, the deletion of the event at the very bottom.
  *
  * The deletion lives here rather than on the home page because it is gated by the album: from 30
- * days before the album's date it waits for a complete archive the host has downloaded, and the
- * download is the first thing on this page. The button stays reachable while it waits, pointing at
+ * days before the album's date it waits for a complete archive the host has downloaded, which the
+ * card above prepares, and the download is the first thing on this page. The button stays reachable while it waits, pointing at
  * the sentence that says what is missing (a disabled button would leave the tab order silently).
  */
 const NOBODY_TO_WARN: GuestInviteCancellationDto = { cancelled: false, willMail: 0 }
@@ -40,6 +41,8 @@ export function EventAlbumSection() {
   const toast = useToast()
   const navigate = useNavigate()
   const [purging, setPurging] = useState(false)
+  // "Supprimer maintenant" without an archive opens where the archive is prepared (spec 55, 4.1).
+  const [revealRequest, setRevealRequest] = useState(0)
   const blockedHintId = useId()
   const api = useApi()
   // How many guests a cancellation would tell (spec 45), for the deletion dialog. Only the owner may cancel: the others read
@@ -68,6 +71,19 @@ export function EventAlbumSection() {
   const archive = useAlbumExport(event.slug, moment !== null)
   const gate = deleteGate(moment !== null, archive.data)
 
+  const room = (
+    <>
+      <StorageMeter usedBytes={event.usedBytes} quotaBytes={event.quotaBytes} />
+      {event.liveWindowEnd === undefined || event.status !== 'live' ? null : (
+        <p className={styles['note']}>
+          {t.clientSpace.liveWindowEnd(
+            formatDateTime(event.liveWindowEnd, locale) ?? event.liveWindowEnd,
+          )}
+        </p>
+      )}
+    </>
+  )
+
   const confirmPurge = () => {
     const name = event.name
     void purge.run('purge', event.slug).then((result) => {
@@ -83,34 +99,32 @@ export function EventAlbumSection() {
 
   return (
     <div className={styles['stack']}>
-      <Card as="h2" title={t.eventMenu.albumTitle} subtitle={t.eventMenu.albumIntro}>
-        <div className={styles['stack']}>
-          <TileGroup size="large">
-            <DownloadTile size="large" glyph="album" href={albumUrl} hint={t.admin.downloadHint}>
-              {t.admin.download}
-            </DownloadTile>
-          </TileGroup>
-          <StorageMeter usedBytes={event.usedBytes} quotaBytes={event.quotaBytes} />
-          {event.liveWindowEnd === undefined || event.status !== 'live' ? null : (
-            <p className={styles['note']}>
-              {t.clientSpace.liveWindowEnd(
-                formatDateTime(event.liveWindowEnd, locale) ?? event.liveWindowEnd,
-              )}
-            </p>
-          )}
-        </div>
-      </Card>
-
-      {moment !== null && purgeAt !== null ? (
+      {isAfterEvening(event.status) || moment !== null ? (
         <AlbumDeletionBand
           slug={event.slug}
           at={purgeAt}
           moment={moment}
           archive={archive}
           albumUrl={albumUrl}
+          subtitle={t.eventMenu.albumIntro}
+          shareHref={canManageEvent(event.role) ? sectionHref(event.slug, 'share') : undefined}
+          revealRequest={revealRequest}
           {...(event.purge === undefined ? {} : { voices: event.purge.voices })}
-        />
-      ) : null}
+        >
+          {room}
+        </AlbumDeletionBand>
+      ) : (
+        <Card as="h2" title={t.eventMenu.albumTitle} subtitle={t.eventMenu.albumIntro}>
+          <div className={styles['stack']}>
+            <TileGroup size="large">
+              <DownloadTile size="large" glyph="album" href={albumUrl} hint={t.admin.downloadHint}>
+                {t.admin.download}
+              </DownloadTile>
+            </TileGroup>
+            {room}
+          </div>
+        </Card>
+      )}
 
       {canDeleteEvent(event.role) ? (
         <Card as="h2" title={t.eventMenu.dangerTitle} className={styles['danger']}>
@@ -126,7 +140,10 @@ export function EventAlbumSection() {
                   className={styles['blocked']}
                   aria-disabled="true"
                   aria-describedby={blockedHintId}
-                  onClick={(press) => press.preventDefault()}
+                  onClick={(press) => {
+                    press.preventDefault()
+                    setRevealRequest((asked) => asked + 1)
+                  }}
                 >
                   {t.exportPurge.deleteNow}
                 </Button>

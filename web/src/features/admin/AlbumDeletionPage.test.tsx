@@ -64,7 +64,7 @@ const apiWith = (event: EventDto, archive: AlbumExportDto | null, extra: Partial
   })
 
 const band = async (): Promise<HTMLElement> => {
-  const heading = await screen.findByRole('heading', { name: fr.exportPurge.title })
+  const heading = await screen.findByRole('heading', { name: fr.eventMenu.albumTitle })
   const section = heading.closest('section')
   if (section === null) throw new Error('the band is not a section')
   return section
@@ -125,7 +125,8 @@ describe('the deletion band: when it is on the page', () => {
 
     await screen.findByRole('heading', { name: 'Camille & Sacha' })
 
-    expect(screen.queryByRole('heading', { name: fr.exportPurge.title })).toBeNull()
+    expect(screen.queryByText(fr.exportPurge.advanced)).toBeNull()
+    expect(screen.queryByText(/sera supprimé/)).toBeNull()
     // Nothing was asked either: an album with no date in reach costs the server nothing.
     expect(api.albumExport).not.toHaveBeenCalled()
     expect(FakeEventSource.instances).toHaveLength(0)
@@ -136,7 +137,8 @@ describe('the deletion band: when it is on the page', () => {
 
     await screen.findByRole('heading', { name: 'Camille & Sacha' })
 
-    expect(screen.queryByRole('heading', { name: fr.exportPurge.title })).toBeNull()
+    expect(screen.queryByText(fr.exportPurge.advanced)).toBeNull()
+    expect(screen.queryByText(/sera supprimé/)).toBeNull()
   })
 
   it('is not there for an event that has not closed: it has no date', async () => {
@@ -157,7 +159,8 @@ describe('the deletion band: when it is on the page', () => {
 
     await screen.findByRole('heading', { name: 'Camille & Sacha' })
 
-    expect(screen.queryByRole('heading', { name: fr.exportPurge.title })).toBeNull()
+    expect(screen.queryByText(fr.exportPurge.advanced)).toBeNull()
+    expect(screen.queryByText(/sera supprimé/)).toBeNull()
   })
 
   it('says "in 1 day" for the last day and "today" for the day itself', async () => {
@@ -269,7 +272,7 @@ describe('the deletion band: when the host closes the evening', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: fr.admin.closeEvent }),
     )
 
-    expect(await screen.findByRole('heading', { name: fr.exportPurge.title })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: fr.eventMenu.albumTitle })).toBeVisible()
   })
 })
 
@@ -507,10 +510,13 @@ describe('the archive: what the band says of each state', () => {
     const at = atInDays(10)
     renderPage(apiWith(closedEvent(at), null), 'en')
 
-    const heading = await screen.findByRole('heading', { name: en.exportPurge.title })
+    const heading = await screen.findByRole('heading', { name: en.eventMenu.albumTitle })
 
     expect(heading).toBeVisible()
-    expect(await screen.findByRole('button', { name: en.exportPurge.prepare })).toBeVisible()
+    // In the closed fold: there, and in the screen's language.
+    expect(
+      await screen.findByRole('button', { name: en.exportPurge.prepare, hidden: true }),
+    ).toBeInTheDocument()
   })
 })
 
@@ -793,7 +799,7 @@ describe('the deletion band and the voice messages (spec 25)', () => {
   it('says one in the singular, and in the language of the screen', async () => {
     renderPage(apiWith(withVoices(0, 1), null), 'en')
 
-    const section = await screen.findByRole('heading', { name: en.exportPurge.title })
+    const section = await screen.findByRole('heading', { name: en.eventMenu.albumTitle })
 
     expect(section.closest('section')?.textContent).toContain(en.exportPurge.voicePending(1))
     expect(en.exportPurge.voicePending(1)).toMatch(/^1 voice message is /)
@@ -806,5 +812,127 @@ describe('the deletion band and the voice messages (spec 25)', () => {
 
     expect(within(section).queryByRole('list')).toBeNull()
     expect(section.textContent).not.toMatch(/vocal|vocaux/)
+  })
+})
+
+describe('the day after: two ways first, the verified archive folded (spec 55, 4.1)', () => {
+  const fold = async (): Promise<HTMLDetailsElement> => {
+    const details = (await screen.findByText(fr.exportPurge.advanced)).closest('details')
+    if (details === null) throw new Error('the fold is not a details element')
+    return details
+  }
+
+  it.each([
+    ['the home page', ''],
+    ['the album page', '/album'],
+  ])('offers one download and one share on %s, before the date sentence', async (_name, page) => {
+    const at = atInDays(10)
+    renderPage(apiWith(closedEvent(at), null), 'fr', page)
+    const section = await band()
+
+    const download = screen.getAllByRole('link', { name: fr.exportPurge.downloadAlbum })
+    expect(download).toHaveLength(1)
+    expect(download[0]).toHaveAttribute('download')
+    const share = within(section).getByRole('link', { name: fr.admin.shareLink })
+    expect(share).toHaveAttribute('href', `/admin/events/${SLUG}/share`)
+    const sentence = within(section).getByText(fr.exportPurge.downloadFirst, { exact: false })
+    expect(share.compareDocumentPosition(sentence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('offers a moderator the download and no way to share, which is the owner’s', async () => {
+    renderPage(apiWith(closedEvent(atInDays(10), { role: 'moderator' }), null))
+    const section = await band()
+
+    expect(within(section).getByRole('link', { name: fr.exportPurge.downloadAlbum })).toBeVisible()
+    expect(within(section).queryByRole('link', { name: fr.admin.shareLink })).toBeNull()
+  })
+
+  it('keeps the two ways for a finished album with no date in reach, and no fold', async () => {
+    renderPage(apiWith(closedEvent(null), null), 'fr', '')
+    const section = await band()
+
+    expect(within(section).getByRole('link', { name: fr.exportPurge.downloadAlbum })).toBeVisible()
+    expect(within(section).getByRole('link', { name: fr.admin.shareLink })).toBeVisible()
+    expect(screen.queryByText(fr.exportPurge.advanced)).toBeNull()
+  })
+
+  it('folds the archive until the host asks for one', async () => {
+    renderPage(apiWith(closedEvent(atInDays(10)), null))
+    const details = await fold()
+
+    expect(details.open).toBe(false)
+    expect(within(details).getByText(fr.exportPurge.directNote)).toBeInTheDocument()
+
+    await userEvent.click(
+      within(details).getByRole('button', { name: fr.exportPurge.prepare, hidden: true }),
+    )
+
+    await waitFor(() => expect(details.open).toBe(true))
+  })
+
+  it.each<[string, AlbumExportDto]>([
+    ['being prepared', anAlbumExport({ status: 'running' })],
+    ['ready', anAlbumExport()],
+    ['failed', anAlbumExport({ status: 'failed', failure: 'noRoom' })],
+    ['withdrawn', anAlbumExport({ status: 'stale', staleReason: 'photoRemoved' })],
+  ])('opens by itself when the archive is %s', async (_name, archive) => {
+    renderPage(apiWith(closedEvent(atInDays(10)), archive))
+    const details = await fold()
+
+    await waitFor(() => expect(details.open).toBe(true))
+  })
+
+  it('opens when the archive could not be read, so that the retry is in sight', async () => {
+    const albumExport = vi.fn(async () => {
+      throw new ApiError(503, 'server.unavailable')
+    })
+    renderPage(apiWith(closedEvent(atInDays(10)), null, { albumExport }))
+    const details = await fold()
+
+    await waitFor(() => expect(details.open).toBe(true))
+  })
+
+  it('opens from "Supprimer maintenant" while the archive is missing, and takes the focus', async () => {
+    const api = apiWith(closedEvent(atInDays(10)), null)
+    renderPage(api)
+    const details = await fold()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.exportPurge.deleteNow }))
+
+    expect(details.open).toBe(true)
+    expect(document.activeElement).toBe(details.querySelector('summary'))
+    expect(api.purgeEvent).not.toHaveBeenCalled()
+  })
+
+  it('lets the host close it again', async () => {
+    renderPage(apiWith(closedEvent(atInDays(10)), anAlbumExport()))
+    const details = await fold()
+    await waitFor(() => expect(details.open).toBe(true))
+
+    await userEvent.click(screen.getByText(fr.exportPurge.advanced))
+
+    await waitFor(() => expect(details.open).toBe(false))
+  })
+
+  it('leaves the voice warning outside the fold', async () => {
+    const at = atInDays(5)
+    renderPage(
+      apiWith(
+        closedEvent(at, {
+          purge: {
+            at,
+            notice: null,
+            offboarding: false,
+            voices: { secret: 2, pending: 0 },
+            serverNowMs: SERVER_NOW,
+          },
+        }),
+        null,
+      ),
+    )
+    const details = await fold()
+
+    const warning = screen.getByText(fr.exportPurge.voiceSecret(2))
+    expect(details.contains(warning)).toBe(false)
   })
 })

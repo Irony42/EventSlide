@@ -4628,7 +4628,7 @@ export const en: UiText = {
     },
   },
   exportPurge: {
-    title: 'Deleting the album',
+    advanced: 'Advanced verification',
     deletesOn: (date: string, days: number) =>
       `This album will be deleted on ${date} (${t.count(days, { one: 'in 1 day', other: `in ${t.number(days)} days` })}).`,
     deletesToday: (date: string) => `This album will be deleted today, ${date}.`,

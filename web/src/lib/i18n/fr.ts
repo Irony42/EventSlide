@@ -5417,7 +5417,7 @@ export const fr = {
   },
   /** The deletion of the album and its verified archive, on the host's event page (spec 22). The date is the server's, never the machine's; no sentence here says why a date has passed. */
   exportPurge: {
-    title: 'Suppression de l’album',
+    advanced: 'Vérification avancée',
     deletesOn: (date: string, days: number) =>
       `Cet album sera supprimé le ${date} (${t.count(days, { one: 'dans 1 jour', other: `dans ${t.number(days)} jours` })}).`,
     deletesToday: (date: string) => `Cet album sera supprimé aujourd’hui, le ${date}.`,

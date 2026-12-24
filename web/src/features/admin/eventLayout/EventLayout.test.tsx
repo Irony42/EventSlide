@@ -1015,20 +1015,29 @@ describe('EventPage, after the evening', () => {
     expect(screen.queryByRole('heading', { name: fr.admin.nowClosedTitle })).toBeNull()
   })
 
-  it('offers the album download in the card', async () => {
-    renderClosed()
-
-    const card = (await screen.findByRole('heading', { name: fr.admin.nowClosedTitle })).closest(
+  const albumCard = async (): Promise<HTMLElement> => {
+    const card = (await screen.findByRole('heading', { name: fr.eventMenu.albumTitle })).closest(
       'section',
     )
     if (card === null) throw new Error('the card is not a section')
-    expect(within(card).getByRole('link', { name: fr.admin.download })).toHaveAttribute('download')
+    return card
+  }
+
+  it('offers the album download once, on the album’s own card', async () => {
+    renderClosed()
+
+    const card = await albumCard()
+
+    expect(within(card).getByRole('link', { name: fr.exportPurge.downloadAlbum })).toHaveAttribute(
+      'download',
+    )
+    expect(screen.getAllByRole('link', { name: fr.admin.download })).toHaveLength(1)
   })
 
   it('takes the owner to the shared album’s page from the card', async () => {
     renderClosed()
 
-    await userEvent.click(await screen.findByRole('button', { name: fr.admin.afterShare }))
+    await userEvent.click(within(await albumCard()).getByRole('link', { name: fr.admin.shareLink }))
 
     expect(await screen.findByRole('heading', { name: fr.admin.shareLink })).toBeVisible()
   })
@@ -1036,9 +1045,10 @@ describe('EventPage, after the evening', () => {
   it('offers a moderator the download but no way to make the link, which is the owner’s', async () => {
     renderClosed('closed', 'moderator')
 
-    await screen.findByRole('heading', { name: fr.admin.nowClosedTitle })
-    expect(screen.queryByRole('button', { name: fr.admin.afterShare })).toBeNull()
-    expect(screen.getAllByRole('link', { name: fr.admin.download }).length).toBeGreaterThan(0)
+    const card = await albumCard()
+
+    expect(within(card).queryByRole('link', { name: fr.admin.shareLink })).toBeNull()
+    expect(within(card).getByRole('link', { name: fr.exportPurge.downloadAlbum })).toBeVisible()
   })
 })
 

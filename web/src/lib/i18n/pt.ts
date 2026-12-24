@@ -4520,7 +4520,7 @@ export const pt: UiText = {
     },
   },
   exportPurge: {
-    title: 'Exclusão do álbum',
+    advanced: 'Verificação avançada',
     deletesOn: (date: string, days: number) =>
       `Este álbum será excluído em ${date} (${t.count(days, { one: 'em 1 dia', other: `em ${t.number(days)} dias` })}).`,
     deletesToday: (date: string) => `Este álbum será excluído hoje, em ${date}.`,
