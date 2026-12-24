@@ -4,6 +4,7 @@ import { en } from '../../lib/i18n/en'
 import { es } from '../../lib/i18n/es'
 import { fr } from '../../lib/i18n/fr'
 import { it as italian } from '../../lib/i18n/it'
+import { pt } from '../../lib/i18n/pt'
 import { aPrivacyNotice } from '../../testing/renderWithProviders'
 import type { UiText } from '../../lib/i18n/translations'
 import {
@@ -477,6 +478,13 @@ describe('the gist above the folded detail (spec 55, 3.10)', () => {
     const notice = aPrivacyNotice({ reveal: true, publication: 'immediate' })
 
     expect(noticeGist(notice, fr, hold)[0]).toBe(says)
+  })
+
+  // A weekday takes "na" or "no" in Portuguese according to its gender: no fixed preposition fits.
+  it('puts no preposition before the day of the reveal in Portuguese', () => {
+    expect(pt.upload.noticeGist.heldOn('sábado, 2 de janeiro')).toContain(
+      'Até a revelação, sábado, 2 de janeiro, só',
+    )
   })
 
   it('names the shared album only as one the organiser may share, and the window from the send', () => {

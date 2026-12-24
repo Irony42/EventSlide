@@ -316,7 +316,7 @@ export const pt: UiText = {
       heldAt: (time: string) =>
         `Até a revelação às ${time}, só o anfitrião e os moderadores as veem.`,
       heldOn: (when: string) =>
-        `Até a revelação, em ${when}, só o anfitrião e os moderadores as veem.`,
+        `Até a revelação, ${when}, só o anfitrião e os moderadores as veem.`,
       keptDays: (days: number) =>
         t.count(days, {
           one: `Elas são apagadas ${t.number(days)} dia depois que o anfitrião encerrar a festa.`,
