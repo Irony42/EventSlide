@@ -279,6 +279,16 @@ test('a household of the second sheet has no text cut on paper: the host is told
   await expect(host.getByText(text.degradedHousehold(long))).toBeVisible()
 })
 
+/** The page scrolls smoothly: a scroll asked for while another one runs ends anywhere. */
+const scrollEnded = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    let still = 0
+    for (let last = window.scrollY; still < 5; last = window.scrollY) {
+      await new Promise((done) => requestAnimationFrame(done))
+      still = window.scrollY === last ? still + 1 : 0
+    }
+  })
+
 test('what the cards gave up is said over the print button, wherever the host is in the options, on a laptop and on a phone', async ({
   app,
   surfaces,
@@ -329,7 +339,8 @@ test('what the cards gave up is said over the print button, wherever the host is
     await perHousehold.focus()
     for (const control of [perHousehold, host.getByLabel(text.shortLabel)]) {
       await expect(control).toBeFocused()
-      await expect(told).toBeInViewport()
+      // Read whole, without scrolling the message: it is the sentence the host has to act on.
+      await expect(told).toBeInViewport({ ratio: 1 })
       await expect(host.getByRole('button', { name: text.printButton })).toBeInViewport()
       await expect
         .poll(
@@ -345,11 +356,14 @@ test('what the cards gave up is said over the print button, wherever the host is
         // To the pixel: a field scrolled to the edge of the footer lands on a fraction of one.
         .toBeGreaterThan(-1)
       // The next field starts at the very bottom of the screen, its first line behind the footer.
-      await host
-        .getByLabel(text.shortLabel)
-        .evaluate((n) =>
-          window.scrollBy(0, n.getBoundingClientRect().top - (window.innerHeight - 45)),
-        )
+      await scrollEnded(host)
+      await host.getByLabel(text.shortLabel).evaluate((n) =>
+        window.scrollBy({
+          top: n.getBoundingClientRect().top - (window.innerHeight - 45),
+          behavior: 'instant',
+        }),
+      )
+      await scrollEnded(host)
       await host.keyboard.press('Tab')
     }
   }

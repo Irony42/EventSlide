@@ -62,17 +62,11 @@
   min-width: 0;
 }
 
-/* What the cards gave up, in the panel's pinned footer with the print button. Four sentences can add up: past a
-   part of the screen they scroll, so there is room left for the options above. */
+/* What the cards gave up, in the panel's footer with the print button. Several sentences can add up: past a fifth of
+   the screen they scroll, so there is room left for the options above. */
 .told {
   max-block-size: 20svh;
   overflow-y: auto;
-}
-
-@container invite (min-width: 56rem) {
-  .told {
-    max-block-size: 30svh;
-  }
 }
 
 @media print {

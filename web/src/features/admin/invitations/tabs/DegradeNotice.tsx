@@ -28,11 +28,12 @@ export function DegradeNotice({
   if (dropped.length === 0 && !stuck && longName === null) return null
   return (
     <Notice tone="neutral" role="status" variant="boxed" className={className}>
+      {/* What the host has to act on comes first: a text is cut until they do. */}
+      {stuck ? <span>{text.degradedTooLong} </span> : null}
+      {longName === null ? null : <span>{text.degradedHousehold(longName)} </span>}
       {dropped.map((block) => (
         <span key={block}>{sentence[block]} </span>
       ))}
-      {stuck ? <span>{text.degradedTooLong} </span> : null}
-      {longName === null ? null : <span>{text.degradedHousehold(longName)}</span>}
     </Notice>
   )
 }
