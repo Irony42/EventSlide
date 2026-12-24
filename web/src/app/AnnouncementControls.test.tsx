@@ -58,6 +58,59 @@ const setTime = (value: string) => fireEvent.change(timeBox(), { target: { value
 const radio = (name: string | RegExp) => screen.getByRole('radio', { name })
 const button = (name: string) => screen.getByRole('button', { name })
 
+describe('AnnouncementControls: the focused field and the buttons at the foot', () => {
+  /** The buttons start at y = 600; every other control is where `bottom` says. jsdom lays nothing out. */
+  const layOut = (bottom: number) => {
+    const scroll = vi.fn()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const actions = this.querySelector(':scope > button') !== null && this.tagName === 'DIV'
+      return new DOMRect(0, actions ? 600 : bottom - 44, 100, 44)
+    })
+    HTMLElement.prototype.scrollIntoView = scroll
+    return scroll
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+  })
+
+  it('brings a field the keyboard reaches behind the buttons to the middle of the window', async () => {
+    const scroll = layOut(660)
+    render(apiWith())
+    await textBox()
+
+    act(() => timeBox().focus())
+
+    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' })
+    expect(scroll.mock.contexts).toContain(timeBox())
+  })
+
+  it('leaves the page where it is for a field above the buttons', async () => {
+    const scroll = layOut(500)
+    render(apiWith())
+    await textBox()
+
+    act(() => timeBox().focus())
+
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
+  it('never moves the page under a pointer, and does again once the keyboard takes over', async () => {
+    const scroll = layOut(660)
+    const user = userEvent.setup()
+    render(apiWith())
+
+    await user.click(await textBox())
+    expect(scroll).not.toHaveBeenCalled()
+
+    await user.tab()
+    expect(scroll).toHaveBeenCalled()
+  })
+})
+
 describe('AnnouncementControls', () => {
   beforeEach(() => {
     // Only the clock: promises and `waitFor` keep running on real timers.

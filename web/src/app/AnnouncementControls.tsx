@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type FormEvent } from 'react'
 import { Badge, type BadgeTone } from '../design-system/components/Badge'
 import { Button } from '../design-system/components/Button'
 import { cx } from '../design-system/classNames'
@@ -162,6 +162,8 @@ export function AnnouncementControls({
   const [, setPresses] = useState(0)
   const [editing, setEditing] = useState<{ id: string; textOnly: boolean } | null>(null)
   const textRef = useRef<HTMLInputElement>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  const pointing = useRef(false)
 
   const items = useMemo(
     () =>
@@ -239,6 +241,22 @@ export function AnnouncementControls({
     void create
       .run('create', slug, scheduleInput(draft, pressed.atMs))
       .then((result) => afterWrite(result.ok ? null : result.message, result.ok))
+  }
+
+  // The browser leaves where it is a control already partly in the window, even one wholly behind the
+  // buttons stuck at its foot: what the keyboard reaches there is brought to the middle. Never under
+  // a pointer, which would lose its click to a page that moved between the press and the release. At
+  // once: a smooth scroll, the page's own, is cut short by the one the browser makes after the focus.
+  const revealFocused = ({ target }: FocusEvent<HTMLFormElement>) => {
+    const actions = actionsRef.current
+    if (pointing.current || actions === null || actions.contains(target)) return
+    // A radio is drawn by its label.
+    const drawn = target.closest('label') ?? target
+    if (drawn.getBoundingClientRect().bottom > actions.getBoundingClientRect().top)
+      drawn.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }
+  const pointerDone = () => {
+    pointing.current = false
   }
 
   const launchNow = () => {
@@ -320,7 +338,18 @@ export function AnnouncementControls({
     <>
       <p className={styles['hint']}>{copy.hint}</p>
 
-      <form className={styles['form']} noValidate onSubmit={submit}>
+      <form
+        className={styles['form']}
+        noValidate
+        onSubmit={submit}
+        onFocus={revealFocused}
+        onPointerDownCapture={() => {
+          pointing.current = true
+        }}
+        onPointerCancel={pointerDone}
+        onClickCapture={pointerDone}
+        onKeyDownCapture={pointerDone}
+      >
         {editing === null ? null : <p className={styles['editing']}>{copy.editing}</p>}
         {textOnly ? <p className={styles['hint']}>{copy.textOnly}</p> : null}
 
@@ -417,7 +446,7 @@ export function AnnouncementControls({
         {/* "Lancer maintenant" is the gesture of the evening, forward only while the screen is open to
             guests; "Programmer" comes forward once a time is typed. Their order does not change, so
             neither moves under a thumb. */}
-        <div className={cx(styles['actions'], pinnedActions && styles['pinned'])}>
+        <div ref={actionsRef} className={cx(styles['actions'], pinnedActions && styles['pinned'])}>
           {editing === null ? (
             <>
               <Button
