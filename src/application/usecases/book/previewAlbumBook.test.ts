@@ -737,7 +737,7 @@ describe('the large chapter openings (spec 53, P18)', () => {
         createdAt: atPlus((i < 14 ? 0 : 5) * 3_600_000 + i * 60_000),
         width: 4000,
         height: 3000,
-        guestId: 'guest-1',
+        author: { kind: 'guest', id: 'guest-1' },
         caption: caption(i),
       })
     }
