@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QRCodeSVG } from 'qrcode.react'
 import { fr } from '../../../../lib/i18n/fr'
 import { en } from '../../../../lib/i18n/en'
+import { installLoadingFonts, removeFonts } from '../../../../testing/fakeFonts'
 import { flushPromises } from '../../../../testing/flushPromises'
 import { layOutCards } from '../../../../testing/cardLayout'
 import { qrPatternOf } from '../../../../testing/qrPattern'
@@ -59,6 +60,7 @@ const KEY = 'eventslide.invite.camille-et-sacha'
 
 afterEach(() => {
   vi.restoreAllMocks()
+  removeFonts()
 })
 
 describe('PrintTab', () => {
@@ -272,6 +274,20 @@ describe('PrintTab', () => {
 
     expect(print).toHaveBeenCalledTimes(1)
     vi.unstubAllGlobals()
+  })
+
+  it('waits for the faces of the card before it prints: a stand-in face would cut its texts', async () => {
+    const user = userEvent.setup()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+    const fonts = installLoadingFonts()
+    renderTab()
+
+    await user.click(screen.getByRole('button', { name: text.printButton }))
+    await flushPromises()
+    expect(print).not.toHaveBeenCalled()
+
+    act(() => fonts.arrive())
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
   })
 
   it('has no line for a place or an address the host did not give', () => {
