@@ -2242,7 +2242,7 @@ export const nl: UiText = {
     bookHelpStep2:
       'Stuur het binnenwerk en de omslag. Het omslagbestand heeft twee pagina’s (de achterkant, dan de voorkant) of, met de voorinstellingen « Gelijmde band » en « Layflat », één vel met de rug.',
     bookHelpStep3:
-      'Bij de voorinstellingen « EventSlide-standaard » en « Afloop toegevoegd door de drukker » stelt u de rug samen met het hulpmiddel van de drukker. Bestel in elk geval eerst een proefexemplaar.',
+      'Bij de voorinstellingen « EventSlide-standaard » en « Afloop toegevoegd door de drukker » stel je de rug samen met het hulpmiddel van de drukker. Bestel in elk geval eerst een proefexemplaar.',
     bookDelete: 'Boek verwijderen',
     bookDeleteTitle: 'Het boek verwijderen?',
     bookDeleteHint:
@@ -6026,7 +6026,7 @@ export const nl: UiText = {
     groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
       `${dedication ? 'Een opdracht' : 'Geen opdracht'}, ${t.number(chapters)} ${chapters === 1 ? 'hoofdstuk' : 'hoofdstukken'}, ${t.number(captions)} ${captions === 1 ? 'bijschrift' : 'bijschriften'}`,
     groupTextsHint:
-      'De opdracht, de namen van de hoofdstukken en de bijschriften schrijft u pagina per pagina.',
+      'De opdracht, de namen van de hoofdstukken en de bijschriften schrijf je pagina per pagina.',
     groupPrintScreen: 'PDF om te bekijken en te versturen',
     groupPrintBoth: (preset: string) => `PDF om te versturen en drukkersversie (${preset})`,
     counts: (pages: number, photos: number) =>
@@ -6071,6 +6071,8 @@ export const nl: UiText = {
     goneBack: 'Terug naar het boek',
     saved: 'Wijzigingen opgeslagen',
     saving: 'Opslaan…',
+    textUnsaved: 'Tekst niet opgeslagen',
+    validateUnsaved: 'Een tekst is niet opgeslagen: probeer het opnieuw voordat je het boek maakt.',
     undo: 'Ongedaan maken',
     redo: 'Opnieuw',
     undone: 'Wijziging ongedaan gemaakt.',
@@ -6092,8 +6094,8 @@ export const nl: UiText = {
     tileRed: 'te herstellen',
     tileYellow: 'na te kijken',
     tileGreen: 'goede controles',
-    proofClear: 'Niets te verbeteren: u kunt het boek maken.',
-    groupRed: 'Te verbeteren voordat u het boek maakt',
+    proofClear: 'Niets te verbeteren: je kunt het boek maken.',
+    groupRed: 'Te verbeteren voordat je het boek maakt',
     groupYellow: 'Na te kijken',
     groupAcked: 'Zo gelaten',
     newPhotos: (count: number) =>
@@ -6153,7 +6155,7 @@ export const nl: UiText = {
     proofClose: 'Controle sluiten',
     factCheckSee: 'Bekijken',
     arrivalNotice:
-      'U bewerkt nu dit boek. Foto’s die later worden gepubliceerd, komen er niet vanzelf in.',
+      'Je bewerkt nu dit boek. Foto’s die later worden gepubliceerd, komen er niet vanzelf in.',
     arrivalDismiss: 'Begrepen',
     openCover: 'Omslag bewerken',
     openText: 'Deze tekst bewerken',
@@ -6191,8 +6193,8 @@ export const nl: UiText = {
     resolutionBlock: 'Te klein voor deze plek',
     replaceHint: 'Vervangen: kies hieronder een foto.',
     moveHint: 'Wisselen: tik op de foto om mee te wisselen.',
-    replaceBySwap: 'Al uw foto’s staan al in het boek: tik op de foto waarmee u deze wilt ruilen.',
-    replaceNothing: 'Al uw foto’s staan al in het boek: geen enkele kan deze plaats innemen.',
+    replaceBySwap: 'Al je foto’s staan al in het boek: tik op de foto waarmee je deze wilt ruilen.',
+    replaceNothing: 'Al je foto’s staan al in het boek: geen enkele kan deze plaats innemen.',
     cancel: 'Annuleren',
     actions: 'Acties',
     replace: 'Vervangen…',
@@ -6242,7 +6244,7 @@ export const nl: UiText = {
     settingsHeading: 'Instellingen van het boek',
     coverTitles: 'Titel en ondertitel wijzigen',
     settingsHint:
-      'Stijl, foto’s, voornamen, gastenboek, drukversie. Er verandert niets voordat u bevestigt.',
+      'Stijl, foto’s, voornamen, gastenboek, drukversie. Er verandert niets voordat je bevestigt.',
     settingsUnapplied: 'Instellingen nog niet toegepast.',
     settingsUnappliedSee: 'Bekijken',
     settingsUnappliedValidate:
@@ -6251,16 +6253,16 @@ export const nl: UiText = {
     settingsPending: 'We berekenen wat er verandert…',
     settingsConfirmTitle: 'Deze instellingen toepassen?',
     settingsConfirm: 'Toepassen',
-    settingsKept: 'Uw teksten, uw bijschriften en de foto’s die u verwijderde blijven behouden.',
+    settingsKept: 'Je teksten, je bijschriften en de foto’s die je verwijderde blijven behouden.',
     settingsPlanKept: 'De opmaak blijft behouden: alleen de tekening verandert.',
     settingsRearranged: (pages: number) =>
       t.count(pages, {
-        one: 'De pagina die u met de hand schikte wordt opnieuw gemaakt.',
-        other: `${t.number(pages)} pagina’s die u met de hand schikte worden opnieuw gemaakt.`,
+        one: 'De pagina die je met de hand schikte wordt opnieuw gemaakt.',
+        other: `${t.number(pages)} pagina’s die je met de hand schikte worden opnieuw gemaakt.`,
       }),
     settingsLostTitles: (chapters: string) =>
-      `De hoofdstuktitels die u schreef gaan verloren (hoofdstukken ${chapters}).`,
-    settingsNoUndo: 'Uw eerdere handelingen kunnen niet meer ongedaan worden gemaakt.',
+      `De hoofdstuktitels die je schreef gaan verloren (hoofdstukken ${chapters}).`,
+    settingsNoUndo: 'Je eerdere handelingen kunnen niet meer ongedaan worden gemaakt.',
     settingsApplied: 'Instellingen toegepast.',
     textsSaved: 'Wijziging opgeslagen.',
     txIntro:
@@ -6309,7 +6311,7 @@ export const nl: UiText = {
     txGuestbookLoading: 'De woorden worden geladen…',
     txGuestbookEmpty: 'Geen gepubliceerde woorden in het gastenboek.',
     txGuestbookNote:
-      'De woorden van de gasten worden gedrukt zoals ze zijn geschreven. U kiest welke erin komen en welke het grote citaat wordt, niet wat er staat.',
+      'De woorden van de gasten worden gedrukt zoals ze zijn geschreven. Je kiest welke erin komen en welke het grote citaat wordt, niet wat er staat.',
     txGuestbookCount: (inBook: number, total: number) =>
       `${t.number(inBook)} van ${t.number(total)} woorden in het boek`,
     txGuestbookQuote: 'Als citaat',
@@ -6329,7 +6331,7 @@ export const nl: UiText = {
     captionGuest: (name: string) => `Dat van ${name}`,
     captionNone: 'Geen',
     captionOwn: 'Mijn eigen',
-    captionYours: 'Uw bijschrift',
+    captionYours: 'Je bijschrift',
     captionFitOk: 'Past op de pagina',
     captionFitSmaller: 'Past, in kleiner lettertype',
     captionFitOver: 'Te lang',

@@ -6086,6 +6086,8 @@ export const en: UiText = {
     goneBack: 'Back to the book',
     saved: 'Changes saved',
     saving: 'Saving…',
+    textUnsaved: 'Text not saved',
+    validateUnsaved: 'A text is not saved: try again before creating the book.',
     undo: 'Undo',
     redo: 'Redo',
     undone: 'Change undone.',

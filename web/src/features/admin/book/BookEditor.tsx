@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -57,6 +58,7 @@ import {
   resizedLayout,
 } from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
+import { withUnsaved } from './bookUnsaved'
 import { followReveal, revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
 import { useKeptFocus } from './useKeptFocus'
@@ -102,7 +104,8 @@ export function BookEditor({
   // A phone's sheet covers the toasts: it says a failure itself.
   const [failed, setFailed] = useState<string | null>(null)
   // What was just done, with its way back: said inside an open sheet too.
-  const [done, setDone] = useState<string | null>(null)
+  // It names the step it undoes: once something else is on top of the stack, the line is gone.
+  const [done, setDone] = useState<{ readonly label: string; readonly step: BookEdit } | null>(null)
   // One sentence at a time, short: the host acts again and again, and the toasts must neither pile up over the
   // tray nor outstay their use (the header has its own undo). A failure stays a little longer.
   const toast = useMemo(
@@ -229,6 +232,10 @@ export function BookEditor({
     if (d.changedElsewhere > 0) toast.show(e.changedElsewhere, { tone: 'warning' })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the count is the event, not the toast api nor the sentence
   }, [d.changedElsewhere])
+  useEffect(() => {
+    if (d.lost.count > 0) toast.show(d.lost.message, { tone: 'danger' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the count is the event, not the toast api nor the sentence
+  }, [d.lost.count])
 
   const marks = useMemo(
     () => (draft === null ? null : marksOf(draft.proof, preview)),
@@ -332,6 +339,16 @@ export function BookEditor({
     } else toast.show(e.undone, { action: toastAction(e.redo, () => void doRedo()) })
   }, [d, toast, e, toastAction, doRedo])
 
+  // A text typed is the next thing `undo` takes back, as soon as the field is left: the line must not offer it under
+  // another name.
+  const { type } = d
+  const typeText = useCallback(
+    (key: string, edit: BookEdit): void => {
+      setDone(null)
+      type(key, edit)
+    },
+    [type],
+  )
   /** One operation, with the sentence that says it was done and the way back. */
   const run = useCallback(
     async (edit: BookEdit, done: string): Promise<boolean> => {
@@ -342,20 +359,28 @@ export function BookEditor({
         return false
       }
       toast.show(done, { action: toastAction(e.undo, () => void doUndo()) })
-      setDone(done)
+      if (result.step !== undefined) setDone({ label: done, step: result.step })
       return true
     },
     [d, toast, e, toastAction, doUndo],
   )
 
   const select = useCallback((photoId: string | null, pageId: string | null = null) => {
+    // What was said of the last photograph, done or refused, is not said of this one.
     setDone(null)
+    setFailed(null)
     setSelected(photoId)
     setSelectedPage(pageId)
     setMode(null)
     setTrayOpen(false)
     setCropping(false)
   }, [])
+
+  const typed = useMemo(
+    () =>
+      d.draft === null || d.unsaved === null ? d.draft : withUnsaved(d.draft, d.unsaved.edits),
+    [d.draft, d.unsaved],
+  )
 
   const swap = useCallback(
     async (from: { page: string; slot: number }, to: { page: string; slot: number }) => {
@@ -564,6 +589,9 @@ export function BookEditor({
   }
 
   const redCount = draft.proof.block.length
+  // The book would be made without a text that is not saved.
+  const validateWhy =
+    redCount > 0 ? e.validateBlocked(redCount) : d.unsaved !== null ? e.validateUnsaved : null
   const toCheck = openPoints(draft.proof).length
   // The texts the proof says do not fit: their faces are framed in red in the preview.
   const overflowKeys = new Set(
@@ -616,7 +644,7 @@ export function BookEditor({
     place !== null && preview !== null
       ? {
           place: place,
-          draft: draft,
+          draft: typed ?? draft,
           preview: preview,
           busy: d.saving,
           mode,
@@ -659,7 +687,7 @@ export function BookEditor({
           onCaption: (caption) =>
             void run({ op: 'setCaption', photoId: place.photo.id, caption }, e.captionChanged),
           onCaptionType: (text) =>
-            d.type(`caption:${place.photo.id}`, {
+            typeText(`caption:${place.photo.id}`, {
               op: 'setCaption',
               photoId: place.photo.id,
               caption: { mode: 'own', text },
@@ -721,6 +749,26 @@ export function BookEditor({
   )
   const working = madeFromThis && asked !== null && asked.status !== 'done'
 
+  // Said until that text is saved: under the header, and in a phone's open sheet, which hides what is under it.
+  // A validated book says it too: the text is missing from the one that was made.
+  const unsaved =
+    d.unsaved === null ? null : (
+      <Notice tone="danger" variant="inline" role="alert">
+        {e.textUnsaved}. {d.unsaved.message}{' '}
+        <span className={styles['noticeActions']}>
+          <button
+            type="button"
+            className={styles['link']}
+            disabled={d.saving}
+            onClick={d.retryUnsaved}
+          >
+            {t.bookPage.retry}
+          </button>
+        </span>
+      </Notice>
+    )
+  const saveState = d.saving ? e.saving : d.unsaved !== null ? e.textUnsaved : e.saved
+
   const notices = (
     <>
       {arrival === null || locked ? null : (
@@ -744,6 +792,8 @@ export function BookEditor({
           </span>
         </Notice>
       )}
+
+      {unsaved}
 
       {d.error === null ? null : (
         <Notice tone="warning" variant="inline" role="alert">
@@ -890,11 +940,12 @@ export function BookEditor({
       texts={
         <BookTexts
           slug={slug}
-          draft={draft}
+          draft={typed ?? draft}
+          saved={draft.edits}
           preview={preview}
           busy={d.saving}
           onApply={(edit) => void run(edit, e.textsSaved)}
-          onType={d.type}
+          onType={typeText}
           onCancel={d.cancelTyping}
           onFlush={d.flushTyping}
           focusKey={group === 'texts' ? textFocus : null}
@@ -908,8 +959,10 @@ export function BookEditor({
     held !== null &&
     held.of === optionsKey &&
     JSON.stringify(held.choices) !== JSON.stringify(choicesOfDraft(draft.options, limits))
+  // Keyed: their place among their neighbours is not the same on a phone, and a screen that crosses the width must not
+  // mount them again (a crop under way, a caption being written in full screen).
   const overlays = (
-    <>
+    <Fragment key="overlays">
       {fsActive && preview !== null ? (
         <BookFullscreen
           preview={preview}
@@ -931,9 +984,10 @@ export function BookEditor({
           saving={d.saving}
           onUndo={() => void doUndo()}
           onRedo={() => void doRedo()}
-          validateDisabled={d.saving || !d.settled || tooLong.length > 0 || redCount > 0}
-          validateWhy={redCount > 0 ? e.validateBlocked(redCount) : null}
+          validateDisabled={d.saving || !d.settled || tooLong.length > 0 || validateWhy !== null}
+          validateWhy={validateWhy}
           onValidate={() => setValidating(true)}
+          notice={unsaved}
           sheet={sheetProps}
           claimFocus={claimFocus}
           hiddenMissions={hiddenMissions}
@@ -997,7 +1051,7 @@ export function BookEditor({
         onConfirm={() => void revert()}
         onCancel={() => setReverting(false)}
       />
-    </>
+    </Fragment>
   )
 
   if (phone) {
@@ -1031,21 +1085,29 @@ export function BookEditor({
         sheet = { id: group, label: label ?? '', content: settingsFor(group) }
       }
       const undoable =
-        done === null || !d.canUndo ? null : (
+        done === null || done.step !== d.undoTop ? null : (
           <Notice tone="success" variant="inline">
-            {done}{' '}
+            {done.label}{' '}
             <span className={styles['noticeActions']}>
-              <button type="button" className={styles['link']} onClick={() => void doUndo()}>
+              <button
+                type="button"
+                className={styles['link']}
+                disabled={d.saving}
+                onClick={() => void doUndo()}
+              >
                 {e.undo}
               </button>
             </span>
           </Notice>
         )
-      if (sheet !== null && (failure !== null || undoable !== null)) {
+      // Always the same shape, whether anything is said or not: a line that comes or goes above a field being written
+      // in must not mount the sheet's content again, which would take the focus and the keyboard.
+      if (sheet !== null) {
         sheet = {
           ...sheet,
           content: (
             <>
+              {unsaved === null ? null : <div className={styles['pinned']}>{unsaved}</div>}
               {failure}
               {undoable}
               {sheet.content}
@@ -1084,7 +1146,7 @@ export function BookEditor({
           hidden={fsActive}
           back={{ to: `/admin/events/${encodeURIComponent(slug)}`, label: t.bookPage.back }}
           title={t.admin.book}
-          status={<p role="status">{d.saving ? e.saving : e.saved}</p>}
+          status={<p role="status">{saveState}</p>}
           actions={
             <>
               {locked ? null : (
@@ -1188,7 +1250,7 @@ export function BookEditor({
               </Button>
             ) : (
               <>
-                {redCount > 0 ? <p id="book-validate-why">{e.validateBlocked(redCount)}</p> : null}
+                {validateWhy === null ? null : <p id="book-validate-why">{validateWhy}</p>}
                 {unapplied && sheet === null ? (
                   <p>
                     {e.settingsUnapplied}{' '}
@@ -1205,9 +1267,13 @@ export function BookEditor({
                   variant="primary"
                   onClick={() => setValidating(true)}
                   disabled={
-                    d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
+                    d.saving ||
+                    preview === null ||
+                    !d.settled ||
+                    tooLong.length > 0 ||
+                    validateWhy !== null
                   }
-                  {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
+                  {...(validateWhy !== null ? { 'aria-describedby': 'book-validate-why' } : {})}
                 >
                   {e.validate}
                 </Button>
@@ -1227,8 +1293,15 @@ export function BookEditor({
           <h1 className={styles['title']} ref={titleRef} tabIndex={-1}>
             {t.admin.book}
           </h1>
-          <p className={cx(styles['saved'], d.saving && styles['saving'])} role="status">
-            {d.saving ? e.saving : e.saved}
+          <p
+            className={cx(
+              styles['saved'],
+              d.saving && styles['saving'],
+              !d.saving && d.unsaved !== null && styles['unsaved'],
+            )}
+            role="status"
+          >
+            {saveState}
           </p>
           {locked ? null : (
             <div className={styles['history']}>
@@ -1370,18 +1443,22 @@ export function BookEditor({
                 { label: e.revert, onSelect: () => setReverting(true) },
               ]}
             />
-            {redCount > 0 ? (
+            {validateWhy === null ? null : (
               <span id="book-validate-why" className={styles['validateWhy']}>
-                {e.validateBlocked(redCount)}
+                {validateWhy}
               </span>
-            ) : null}
+            )}
             <Button
               variant="primary"
               onClick={() => setValidating(true)}
               disabled={
-                d.saving || preview === null || !d.settled || tooLong.length > 0 || redCount > 0
+                d.saving ||
+                preview === null ||
+                !d.settled ||
+                tooLong.length > 0 ||
+                validateWhy !== null
               }
-              {...(redCount > 0 ? { 'aria-describedby': 'book-validate-why' } : {})}
+              {...(validateWhy !== null ? { 'aria-describedby': 'book-validate-why' } : {})}
             >
               {e.validate}
             </Button>

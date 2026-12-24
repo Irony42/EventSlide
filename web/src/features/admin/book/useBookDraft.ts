@@ -38,8 +38,18 @@ interface Stacks {
 export type BookDraftPhase = 'loading' | 'ready' | 'missing' | 'failed'
 
 export type EditResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly message: string; readonly conflict: boolean }
+  /**
+   * `step`: what undoes the operation just made, the top of the undo stack until something else is done. Absent when a
+   * text was typed while it was on its way.
+   */
+  | { readonly ok: true; readonly step?: BookEdit | undefined }
+  /** `gone`: what the operation wrote on has left the book's album or chapters, it can never be made. */
+  | {
+      readonly ok: false
+      readonly message: string
+      readonly conflict: boolean
+      readonly gone?: boolean
+    }
 
 /** What a change of settings costs (`report`), and whether it was made (`dryRun` is only asked). */
 export type RecomposeResult =
@@ -60,6 +70,17 @@ export interface BookDraftState {
   readonly changedElsewhere: number
   readonly canUndo: boolean
   readonly canRedo: boolean
+  /** What `undo` would send now, `null` with nothing to undo. */
+  readonly undoTop: BookEdit | null
+  /**
+   * The typed texts that could not be written: what the host typed, and why one of them failed. Each stays until that
+   * same text is written (another operation that succeeds says nothing of it) or is given up.
+   */
+  readonly unsaved: { readonly message: string; readonly edits: readonly BookEdit[] } | null
+  /** Set when an unsaved text was given up because there is nowhere left to write it; the editor says so once. */
+  readonly lost: { readonly count: number; readonly message: string }
+  /** Sends the unsaved texts again. */
+  readonly retryUnsaved: () => void
   /** One operation. The operations run one after the other, each on the revision the last one made. */
   readonly apply: (edit: BookEdit) => Promise<EditResult>
   readonly undo: () => Promise<EditResult>
@@ -81,6 +102,13 @@ export interface BookDraftState {
   /** Drops the draft (« Revenir au livre automatique »). */
   readonly discard: () => Promise<EditResult>
 }
+
+/** A text whose photograph or chapter is not there any more: sent again, it would be refused again. */
+const targetIsGone = (edit: BookEdit, cause: unknown): boolean =>
+  cause instanceof ApiError &&
+  cause.code === 'book.editInvalid' &&
+  ((edit.op === 'setCaption' && cause.details['reason'] === 'photo') ||
+    (edit.op === 'setChapterText' && cause.details['reason'] === 'chapter'))
 
 /**
  * The host's draft of the book (spec 47), read from and written to the server.
@@ -108,10 +136,14 @@ export const useBookDraft = (slug: string): BookDraftState => {
   const [changedElsewhere, setChangedElsewhere] = useState(0)
   // The stacks live in a ref so that a toast's "Annuler", made before the next render, undoes what is on top now.
   const stacks = useRef<Stacks>({ undo: [], redo: [] })
-  const [depth, setDepth] = useState({ undo: 0, redo: 0 })
+  const [depth, setDepth] = useState<{ undo: number; redo: number; top: BookEdit | null }>({
+    undo: 0,
+    redo: 0,
+    top: null,
+  })
   const setStacks = useCallback((undo: readonly BookEdit[], redo: readonly BookEdit[]) => {
     stacks.current = { undo, redo }
-    setDepth({ undo: undo.length, redo: redo.length })
+    setDepth({ undo: undo.length, redo: redo.length, top: undo.at(-1) ?? null })
   }, [])
   const revision = useRef<number | null>(null)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
@@ -234,7 +266,8 @@ export const useBookDraft = (slug: string): BookDraftState => {
           await read(false)
         }
         const refused = cause instanceof ApiError && (cause.status === 400 || cause.status === 413)
-        return { result: { ok: false, message: fail(cause), conflict }, refused }
+        const gone = targetIsGone(edit, cause)
+        return { result: { ok: false, message: fail(cause), conflict, gone }, refused }
       } finally {
         if (alive.current) setSaving((n) => n - 1)
       }
@@ -242,15 +275,20 @@ export const useBookDraft = (slug: string): BookDraftState => {
     [api, slug, accept, read, fail, setStacks],
   )
 
+  /** How many keys have gone into a text: an operation answered after one is no longer the last thing done. */
+  const keys = useRef(0)
   const apply = useCallback(
-    (edit: BookEdit): Promise<EditResult> =>
-      enqueue(async () => {
+    (edit: BookEdit): Promise<EditResult> => {
+      const typedBefore = keys.current
+      return enqueue(async () => {
         const { result, inverse } = await send(edit)
         if (inverse !== undefined && alive.current) {
           setStacks([...stacks.current.undo, inverse].slice(-BOOK_UNDO_DEPTH), [])
         }
-        return result
-      }),
+        if (!result.ok) return result
+        return { ok: true, step: keys.current === typedBefore ? inverse : undefined }
+      })
+    },
     [enqueue, send, setStacks],
   )
 
@@ -348,36 +386,96 @@ export const useBookDraft = (slug: string): BookDraftState => {
     [api, slug, enqueue, accept, read, fail, setStacks],
   )
 
-  const typing = useRef(new Map<string, { edit: BookEdit; timer: number }>())
+  const typing = useRef(new Map<string, { edit: BookEdit; seq: number; timer: number }>())
+  // The last thing said about each text: the answer to an older writing of it says nothing of this one.
+  const latest = useRef(new Map<string, number>())
+  const [failures, setFailures] = useState<
+    Readonly<Record<string, { readonly edit: BookEdit; readonly message: string }>>
+  >({})
+  const [lost, setLost] = useState({ count: 0, message: '' })
+  const renew = useCallback((key: string): number => {
+    const seq = (latest.current.get(key) ?? 0) + 1
+    latest.current.set(key, seq)
+    return seq
+  }, [])
+  const forget = useCallback((key: string) => {
+    setFailures((current) => {
+      if (current[key] === undefined) return current
+      const { [key]: _gone, ...rest } = current
+      return rest
+    })
+  }, [])
+  const write = useCallback(
+    (key: string, edit: BookEdit, seq: number): void => {
+      void apply(edit).then((result) => {
+        if (!alive.current || latest.current.get(key) !== seq) return
+        if (result.ok) forget(key)
+        else if (result.gone === true) {
+          forget(key)
+          setLost(({ count }) => ({ count: count + 1, message: result.message }))
+        } else {
+          setFailures((current) => ({ ...current, [key]: { edit, message: result.message } }))
+        }
+      })
+    },
+    [apply, forget],
+  )
   const type = useCallback(
     (key: string, edit: BookEdit) => {
       const waiting = typing.current.get(key)
       if (waiting !== undefined) window.clearTimeout(waiting.timer)
+      const seq = renew(key)
+      keys.current += 1
+      // A text already in failure follows the keys: what is unsaved is what the field holds.
+      setFailures((current) => {
+        const failed = current[key]
+        return failed === undefined ? current : { ...current, [key]: { ...failed, edit } }
+      })
       const timer = window.setTimeout(() => {
         typing.current.delete(key)
-        void apply(edit).then((result) => {
-          if (!result.ok && !result.conflict && alive.current) setError(result.message)
-        })
+        write(key, edit, seq)
       }, BOOK_DRAFT_TEXT_MS)
-      typing.current.set(key, { edit, timer })
+      typing.current.set(key, { edit, seq, timer })
     },
-    [apply],
+    [renew, write],
   )
-  const cancelTyping = useCallback((key: string) => {
-    const waiting = typing.current.get(key)
-    if (waiting !== undefined) window.clearTimeout(waiting.timer)
-    typing.current.delete(key)
-  }, [])
+  const cancelTyping = useCallback(
+    (key: string) => {
+      const waiting = typing.current.get(key)
+      if (waiting !== undefined) window.clearTimeout(waiting.timer)
+      typing.current.delete(key)
+      renew(key)
+      forget(key)
+    },
+    [renew, forget],
+  )
   const flushTyping = useCallback(() => {
-    const waiting = [...typing.current.values()]
+    const waiting = [...typing.current]
     typing.current.clear()
-    for (const { edit, timer } of waiting) {
+    for (const [key, { edit, seq, timer }] of waiting) {
       window.clearTimeout(timer)
-      void apply(edit).then((result) => {
-        if (!result.ok && !result.conflict && alive.current) setError(result.message)
-      })
+      write(key, edit, seq)
     }
-  }, [apply])
+  }, [write])
+  const retryUnsaved = useCallback(() => {
+    for (const [key, { edit }] of Object.entries(failures)) {
+      // A newer text is waiting for the end of the typing: it writes itself.
+      if (!typing.current.has(key)) write(key, edit, renew(key))
+    }
+  }, [failures, write, renew])
+
+  // A page of text that is gone (an undo, another screen) has nothing left to save.
+  const unsaved = useMemo(() => {
+    const left = Object.values(failures).filter(
+      ({ edit }) =>
+        edit.op !== 'setTextPage' ||
+        draft?.edits.textPages.some((page) => page.id === edit.id) !== false,
+    )
+    const first = left[0]
+    return first === undefined
+      ? null
+      : { message: first.message, edits: left.map((failure) => failure.edit) }
+  }, [failures, draft])
 
   const discard = useCallback(
     (): Promise<EditResult> =>
@@ -389,6 +487,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
             setDraft(null)
             setPreview(null)
             setStacks([], [])
+            setFailures({})
             setPhase('missing')
           }
           return { ok: true } as const
@@ -409,6 +508,10 @@ export const useBookDraft = (slug: string): BookDraftState => {
     changedElsewhere,
     canUndo: depth.undo > 0,
     canRedo: depth.redo > 0,
+    undoTop: depth.top,
+    unsaved,
+    lost,
+    retryUnsaved,
     apply,
     undo,
     redo,

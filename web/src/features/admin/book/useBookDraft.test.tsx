@@ -116,3 +116,82 @@ describe('useBookDraft: the stacks of undo and redo', () => {
     expect(result.current.canRedo).toBe(true)
   })
 })
+
+describe('useBookDraft: a typed text that is not saved', () => {
+  const offline = new ApiError(503, 'network.offline')
+  const typed = async (book: Awaited<ReturnType<typeof open>>, value: string) => {
+    await act(async () => {
+      book.result.current.type('text:title', text(value))
+      book.result.current.flushTyping()
+    })
+  }
+
+  it('says nothing of an older writing the host has typed over', async () => {
+    const book = await open()
+    book.failing.set('A', offline)
+
+    await act(async () => {
+      book.result.current.type('text:title', text('A'))
+      book.result.current.flushTyping()
+      book.result.current.type('text:title', text('AB'))
+    })
+
+    expect(book.result.current.unsaved).toBeNull()
+    act(() => book.result.current.cancelTyping('text:title'))
+  })
+
+  it('follows the keys while it is in failure, and sends the last ones', async () => {
+    const book = await open()
+    book.failing.set('A', offline)
+    await typed(book, 'A')
+
+    act(() => book.result.current.type('text:title', text('AB')))
+
+    expect(book.result.current.unsaved?.edits).toEqual([text('AB')])
+    await act(async () => {
+      book.result.current.flushTyping()
+    })
+    expect(book.result.current.unsaved).toBeNull()
+  })
+
+  it('forgets the text of a page that is gone', async () => {
+    const book = await open()
+    const page: BookEdit = { op: 'setTextPage', id: 'gone', title: 'A', text: 'B' }
+    // The fake names an operation by its `text`.
+    book.failing.set('B', offline)
+
+    await act(async () => {
+      book.result.current.type('textPage:gone', page)
+      book.result.current.flushTyping()
+    })
+
+    expect(book.sent).toHaveLength(1)
+    expect(book.result.current.unsaved).toBeNull()
+  })
+
+  const chapter: BookEdit = { op: 'setChapterText', chapter: 4, field: 'title', text: 'T' }
+  const refusal = (reason: string) => new ApiError(400, 'book.editInvalid', { reason })
+  const typedChapter = async (failure: ApiError) => {
+    const book = await open()
+    book.failing.set('T', failure)
+    await act(async () => {
+      book.result.current.type('chapter:4:title', chapter)
+      book.result.current.flushTyping()
+    })
+    return book
+  }
+
+  it('gives up the title of a chapter that is gone, and says so', async () => {
+    const book = await typedChapter(refusal('chapter'))
+
+    expect(book.result.current.unsaved).toBeNull()
+    expect(book.result.current.lost.count).toBe(1)
+  })
+
+  it('keeps a text the server refuses for what it says: the field is still there', async () => {
+    const book = await typedChapter(refusal('text'))
+
+    expect(book.result.current.unsaved?.edits).toEqual([chapter])
+    expect(book.result.current.lost.count).toBe(0)
+  })
+})
