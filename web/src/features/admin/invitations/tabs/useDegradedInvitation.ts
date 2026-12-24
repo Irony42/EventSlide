@@ -84,6 +84,7 @@ export const useDegradedInvitation = (
      * Told what the card gave up once a measure is **over**, for a caller that says it elsewhere than in its own
      * render. What this hook returns passes through the whole card at every new measure (a face that arrives);
      * reported from an effect, those steps reached the screen, and the notice blinked.
+     * Called again after every render, with the same answer: the caller keeps its state unchanged then.
      */
     readonly onMeasured?: ((dropped: readonly DroppedBlock[], stuck: boolean) => void) | undefined
   } = {},
