@@ -41,19 +41,13 @@
   aspect-ratio: 1;
 }
 
+/* A line of its own under the open book: it covers no part of the page. */
 .backNote {
-  position: absolute;
-  z-index: 6;
-  inset-block-start: var(--space-2);
-  inset-inline: var(--space-2);
+  flex: none;
   margin: 0;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--surface-overlay);
-  color: var(--text-primary);
+  color: var(--text-muted);
   font-size: var(--text-sm);
   text-align: center;
-  pointer-events: none;
 }
 
 .controls {

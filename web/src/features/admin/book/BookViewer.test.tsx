@@ -75,7 +75,11 @@ describe('BookViewer, the back cover', () => {
     expect(screen.queryByText(fr.bookPage.backCoverPrintOnly)).toBeNull()
 
     rerender(<BookViewer preview={plan} face={last} onFace={() => {}} strip={false} />)
-    expect(screen.getByText(fr.bookPage.backCoverPrintOnly)).toBeVisible()
+    const note = screen.getByText(fr.bookPage.backCoverPrintOnly)
+    expect(note).toBeVisible()
+    // Outside the open book: the note hides nothing of the page.
+    const book = screen.getByRole('group', { name: fr.bookPage.previewLabel })
+    expect(book.contains(note)).toBe(false)
   })
 })
 

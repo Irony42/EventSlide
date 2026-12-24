@@ -105,7 +105,7 @@ export interface BookViewerProps {
   readonly onSpreadLabel?: (label: string) => void
 }
 
-/** Over the back cover: the PDF on screen ends before it (`drawBackCover` is the printer version's). */
+/** Under the back cover, never over it: the PDF on screen ends before it (`drawBackCover` is the printer version's). */
 function BackNote() {
   const t = useTranslations()
   return <p className={styles['backNote']}>{t.bookPage.backCoverPrintOnly}</p>
@@ -297,7 +297,6 @@ export function BookViewer({
       >
         <div className={cx(styles['spread'], alone && styles['alone'])} data-spread={index}>
           <div className={styles['face']}>
-            {spread.left?.kind === 'back' ? <BackNote /> : null}
             {spread.left === null ? null : (
               <BookPageView
                 preview={preview}
@@ -311,7 +310,6 @@ export function BookViewer({
           </div>
           {alone ? null : (
             <div className={styles['face']}>
-              {spread.right?.kind === 'back' ? <BackNote /> : null}
               {spread.right === null ? null : (
                 <BookPageView
                   preview={preview}
@@ -356,6 +354,8 @@ export function BookViewer({
           </>
         ) : null}
       </div>
+
+      {[spread.left, spread.right].some((sheet) => sheet?.kind === 'back') ? <BackNote /> : null}
 
       {immersive ? null : (
         <div className={styles['controls']}>
