@@ -231,6 +231,7 @@ function Workspace({ slug, event, book, reload, onDraft }: WorkspaceProps) {
     : {
         onOpen: (target) => openDraft(target),
         onOpenCover: () => setOpenGroup('cover'),
+        printed: printVersion,
       }
 
   return (

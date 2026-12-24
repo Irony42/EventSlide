@@ -140,9 +140,9 @@ export function BookPageView({ preview, sheet, quality, edit, open, overflow }: 
         {content(context, sheet)}
         {overflow === true ? <span className={styles['overflowFrame']} aria-hidden="true" /> : null}
         {edit !== undefined && sheet.kind === 'page' ? (
-          <BookPageEdit page={sheet.page} half={sheet.half} edit={edit} />
+          <BookPageEdit preview={preview} sheet={sheet} edit={edit} />
         ) : null}
-        {open === undefined ? null : <BookPageOpen sheet={sheet} open={open} />}
+        {open === undefined ? null : <BookPageOpen preview={preview} sheet={sheet} open={open} />}
       </div>
     </div>
   )

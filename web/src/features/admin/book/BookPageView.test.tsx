@@ -280,6 +280,7 @@ describe('BookPageView, the pages', () => {
               {
                 box: { x: 9, y: 50, w: 4, h: 5 },
                 photo: {
+                  id: 'a',
                   url: '/thumb-a',
                   width: 1600,
                   height: 1200,

@@ -775,6 +775,7 @@ export interface BookPreviewGuestbookPlainDto {
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
 /** A photograph of a day page (spec 53, P10). */
 export interface BookPreviewDayPhotoDto {
+  readonly id: string
   readonly url: string
   readonly width: number
   readonly height: number
@@ -793,6 +794,7 @@ export interface BookPreviewDayDto {
     readonly align: 'left' | 'center' | 'right'
     readonly valign: 'top' | 'middle'
     readonly ink: 'ink' | 'accent'
+    readonly chapter?: number
   }[]
   readonly rules: readonly {
     readonly x: number

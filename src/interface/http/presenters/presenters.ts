@@ -330,6 +330,7 @@ const toDayPhotoDto = (
   photo: NonNullable<BookPreview['pages'][number]['day']>['tiles'][number]['photo'],
   variant: typeof THUMB_VARIANT.photo | typeof DISPLAY_VARIANT.photo,
 ): BookPreviewDayPhotoDto => ({
+  id: photo.id,
   url: mediaUrl(slug, photo.id, variant),
   width: photo.width,
   height: photo.height,

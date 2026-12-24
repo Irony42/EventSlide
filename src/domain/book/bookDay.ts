@@ -90,6 +90,8 @@ export interface DayText {
   readonly align: 'left' | 'center' | 'right'
   readonly valign: 'top' | 'middle'
   readonly ink: 'ink' | 'accent'
+  /** The chapter a name or its page number stands for: the preview opens its title from there. */
+  readonly chapter?: number
 }
 
 export interface DayRule {
@@ -238,6 +240,7 @@ const cutOf = (columns: readonly Column[], starts: readonly number[]): number =>
 // ------------------------------------------------------------------- texts --
 
 interface Chapter {
+  readonly index: number
   readonly column: number
   readonly name: string
   readonly page: number
@@ -396,8 +399,8 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
     const height = Math.min(5.4, 15 / rows)
     const width = (WIDTH - (across - 1) * 3) / across
     const size = wordsSize('body', width, Math.max(11, small), small) ?? small
-    return chapters.map((chapter, i) =>
-      text(
+    return chapters.map((chapter, i) => ({
+      ...text(
         `${chapter.name}, ${words.page(chapter.page)}`,
         {
           x: DAY_MARGIN + Math.floor(i / rows) * (width + 3),
@@ -410,7 +413,8 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
         small,
         { valign: 'middle' },
       ),
-    )
+      chapter: chapter.index,
+    }))
   }
   if (count * NAME_WIDTH > WIDTH) return listed()
   const left: number[] = []
@@ -444,7 +448,7 @@ const chapterTexts = (half: Half, columnWidth: number, input: BookDayInput): Day
       text(words.page(chapter.page), { x, y: oneLine ? 71 : 75.8, w, h: 4 }, 'authors', 12, small, {
         ink: 'accent',
       }),
-    ]
+    ].map((line) => ({ ...line, chapter: chapter.index }))
   })
 }
 
@@ -504,6 +508,7 @@ const timeline = (held: readonly Held[], severalDays: boolean, input: BookDayInp
   const { plan, language, timeZone } = input
   const columns = columnsOf(held, severalDays, timeZone)
   const chapters = plan.chapters.map((chapter) => ({
+    index: chapter.index,
     column: columnOf(columns, chapter.startMs),
     name: nameOf(chapter, input, severalDays),
     page: chapter.firstPage,
@@ -622,6 +627,12 @@ const list = (
         : (input.host?.chapters[chapter.index]?.title ??
           chapterNameText(chapter, language, input.programme))
     const box = { y: y + 0.3, h: row - 0.6 }
+    const from = texts.length
+    const named = (): void => {
+      if (chapter === undefined) return
+      for (let at = from; at < texts.length; at += 1)
+        texts[at] = { ...texts[at]!, chapter: chapter.index }
+    }
     if (magazine) {
       rules.push({ x: DAY_MARGIN, y, w: WIDTH, ink: 'ink' })
       texts.push(
@@ -638,6 +649,7 @@ const list = (
           { valign: 'middle' },
         ),
       )
+      named()
       return
     }
     if (chapter !== undefined) {
@@ -668,6 +680,7 @@ const list = (
         },
       ),
     )
+    named()
   })
   if (magazine) {
     rules.push({ x: DAY_MARGIN, y: top + entries.length * row, w: WIDTH, ink: 'ink' })

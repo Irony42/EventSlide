@@ -533,3 +533,35 @@ describe('the words of the day', () => {
     expect(BOOK_DAY_TEXTS.en.sentence(none)).toBe('2\u00a0photos.')
   })
 })
+
+/** Spec 53, P16: the preview opens a chapter's title from where the day writes it. */
+describe('the chapter a line of the day stands for', () => {
+  const namedOf = (page: DayPage): [string, number][] =>
+    page.texts.flatMap((t) => (t.chapter === undefined ? [] : [[t.text, t.chapter]]))
+
+  it.each([
+    ['the timeline', 90, BOOK_STYLE_DEFS.classique],
+    ['the plain list', 20, BOOK_STYLE_DEFS.classique],
+    ['La Magazine’s list', 60, BOOK_STYLE_DEFS.magazine],
+  ])('marks the name and the page of each chapter in %s, and nothing else', (_, count, style) => {
+    const input = inputOf(album(2, count), { style })
+    const host = { ...hostTextsOf(EMPTY_EDITS), chapters: { 0: { title: 'A' }, 1: { title: 'B' } } }
+    const day = bookDayOf({ ...input, host })!
+    const named = [...namedOf(day.contents), ...namedOf(day.stats ?? day.contents)]
+    expect(new Set(named.map(([, chapter]) => chapter))).toEqual(new Set([0, 1]))
+    for (const [line, chapter] of named) {
+      expect(line).toMatch(chapter === 0 ? /^(A$|A,|p\.|page|\d)/i : /^(B$|B,|p\.|page|\d)/i)
+    }
+    expect(day.contents.texts[0]!.chapter).toBeUndefined()
+  })
+
+  it('marks the names set as a list under the timeline', () => {
+    const input = inputOf(album(2, 90))
+    const host = {
+      ...hostTextsOf(EMPTY_EDITS),
+      chapters: { 0: { title: 'Un très long nom de premier chapitre indécoupable' } },
+    }
+    const day = bookDayOf({ ...input, host, lineSize: () => null })!
+    expect(namedOf(day.contents).some(([line]) => line.startsWith('Un très long'))).toBe(true)
+  })
+})

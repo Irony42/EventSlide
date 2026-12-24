@@ -85,3 +85,8 @@
 .whole {
   z-index: 1;
 }
+
+/* A text drawn over or between the photographs: above their buttons. */
+.over {
+  z-index: 3;
+}
