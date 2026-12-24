@@ -96,3 +96,125 @@ test('an unsaved custom ambiance holds Save in sight and asks before leaving (3.
   await save.click()
   await expect(host).toHaveURL(new RegExp(`/admin/events/${event.slug}/appearance$`))
 })
+
+test('a refused address opens the fold on its field, and a stale link is said on arrival (3.5)', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  await app.seedEvent({ slug: 'noces-de-lin', name: 'Noces de Lin' })
+  await host.goto(app.url('/admin/events/new?from=inconnue'))
+  await inSight(host.getByText(fr.admin.duplicate.unknownSource))
+
+  await host.goto(app.url('/admin/events/new'))
+  await host.getByLabel(fr.admin.eventName).fill('Noces de Lin')
+  await host.getByRole('button', { name: fr.admin.create }).click()
+
+  const address = host.getByLabel(fr.admin.slug, { exact: true })
+  await expect(address).toBeFocused()
+  await inSight(address)
+  await inSight(host.getByText(fr.errors['event.slugUnavailable']))
+})
+
+/**
+ * Puts `target` at the very foot of the window, where the stuck bar is, then reaches it with Tab from
+ * the control before it: a browser does not scroll to what it holds to be in the window already.
+ */
+const tabTo = async (target: Locator, before: Locator, bar: Locator) => {
+  await before.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }))
+  await target.evaluate((element) =>
+    window.scrollBy({
+      top: element.getBoundingClientRect().bottom - window.innerHeight + 4,
+      behavior: 'instant',
+    }),
+  )
+  // The set-up bites: it does sit under the bar before the key.
+  expect((await target.boundingBox())?.y).toBeGreaterThan((await bar.boundingBox())?.y ?? Infinity)
+  await target.page().keyboard.press('Tab')
+  await expect(target).toBeFocused()
+}
+
+/** Whether `target` ends above `bar`, once the page has stopped scrolling to it. */
+const expectClear = async (target: Locator, bar: Locator) => {
+  await expect
+    .poll(async () => {
+      const [box, stuck] = await Promise.all([target.boundingBox(), bar.boundingBox()])
+      return (box?.y ?? 0) + (box?.height ?? 0) - (stuck?.y ?? 0)
+    })
+    .toBeLessThanOrEqual(1)
+}
+
+test('what the keyboard reaches on the create form is not under the stuck button (3.5)', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  await host.goto(app.url('/admin/events/new'))
+  await expect(host.getByLabel(fr.admin.slug, { exact: true })).toBeAttached()
+  await host.waitForLoadState('networkidle')
+  const summary = host.locator('summary', { hasText: fr.admin.moreOptions })
+  const bar = host.getByRole('button', { name: fr.admin.create }).locator('xpath=..')
+  // The control before the fold: the last radio of the form.
+  await tabTo(summary, host.locator('form input[type=radio]:checked').last(), bar)
+
+  await expectClear(summary, bar)
+})
+
+test('what the keyboard reaches on an unsaved ambiance is not under the stuck bar (3.7)', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'bouton-clavier', name: 'Noces de Soie' })
+  await host.goto(app.url(`/admin/events/${event.slug}/settings/ambiance`))
+  const light = host.getByRole('radio', { name: fr.admin.customGroundNames.light })
+  await light.check()
+  await host.waitForLoadState('networkidle')
+  const face = host.locator('input[name=customFaces]:checked')
+  const bar = host.locator('[data-dirty]')
+
+  // Tab from the last accent chip lands on the face picked.
+  await tabTo(face, host.locator('button[aria-pressed]').last(), bar)
+
+  await expectClear(face, bar)
+})
+
+test('a change taken back leaves the page where the host is reading (3.7)', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'bouton-retour', name: 'Noces de Lait' })
+  await host.goto(app.url(`/admin/events/${event.slug}/settings/ambiance`))
+  const hue = host.getByRole('slider', { name: fr.admin.customAccentHue })
+  await expect(hue).toBeVisible()
+  await host.waitForLoadState('networkidle')
+  await hue.focus()
+  await host.keyboard.press('ArrowRight')
+  await expect(host.locator('[data-dirty]')).toBeVisible()
+
+  await host.evaluate(() => window.scrollBy({ top: 250, behavior: 'instant' }))
+  const read = await host.evaluate(() => window.scrollY)
+  await host.keyboard.press('ArrowLeft')
+
+  await expect(host.locator('[data-dirty]')).toHaveCount(0)
+  // The spare history entry comes off; what the browser restores, it scrolls to smoothly: read once still.
+  await expect
+    .poll(() => host.evaluate(() => JSON.stringify(window.history.state)))
+    .not.toContain('eventslideLeaveGuard')
+  await host.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let last = window.scrollY
+        let still = 0
+        const look = () => {
+          still = window.scrollY === last ? still + 1 : 0
+          last = window.scrollY
+          if (still === 30) done()
+          else requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      }),
+  )
+  expect(await host.evaluate(() => window.scrollY)).toBe(read)
+})
