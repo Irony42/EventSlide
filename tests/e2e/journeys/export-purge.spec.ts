@@ -56,7 +56,21 @@ const expectPhoneLayout = async (host: Page): Promise<void> => {
   })
   expect(Math.abs(share.room - share.button)).toBeLessThanOrEqual(1)
 
+  // On the smallest phone the long label of the folded button wraps inside its card.
+  await host.setViewportSize({ width: 320, height: 640 })
+  await host.reload()
+  await host.getByText(fr.exportPurge.advanced).click()
+  const prepare = host.getByRole('button', { name: fr.exportPurge.prepare })
+  await expect(prepare).toBeVisible()
+  const overflow = await prepare.evaluate((button: HTMLElement) => {
+    const fold = button.closest('details')
+    if (fold === null) throw new Error('no fold')
+    return button.getBoundingClientRect().right - fold.getBoundingClientRect().right
+  })
+  expect(overflow).toBeLessThanOrEqual(1)
+
   if (size !== null) await host.setViewportSize(size)
+  await host.reload()
 }
 
 /** The host publishes the one photograph, keeps the album 30 days and closes the evening. */
