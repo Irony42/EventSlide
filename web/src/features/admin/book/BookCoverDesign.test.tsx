@@ -153,7 +153,8 @@ describe('the back cover (spec 53, P11)', () => {
     })
     const { container } = draw(gazette, 'back')
 
-    expect(container.querySelector('ol')!.style.paddingInline).toBe('0px')
+    // Its own module sets no inner margin: the list's browser default is gone and nothing puts one back.
+    expect(container.querySelector('ol')!.style.paddingInline).toBe('')
   })
 
   it('shows none when the book has no other photograph', () => {
