@@ -18,9 +18,15 @@
   color: var(--text-primary);
 }
 
-/* Its place is always kept: a column that is sorted must not push the others aside. */
+/* Its place is always kept: a column that is sorted must not push the others aside. Under the pointer
+   it is only an offer, and dimmer than the arrow of the column that is sorted. */
 .arrow {
   visibility: hidden;
+  color: var(--text-muted);
+}
+
+.sorted .arrow {
+  color: inherit;
 }
 
 .button:hover .arrow,
