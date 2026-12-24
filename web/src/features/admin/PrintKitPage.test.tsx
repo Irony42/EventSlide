@@ -19,6 +19,7 @@ import {
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { EventDto } from '../../lib/api/dto'
+import { installLoadingFonts, removeFonts } from '../../testing/fakeFonts'
 import { flushPromises } from '../../testing/flushPromises'
 import { PRINT_DESIGNS } from '../../lib/print/printDesigns'
 
@@ -77,6 +78,7 @@ const stubPhone = () =>
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  removeFonts()
 })
 
 describe('PrintKitPage', () => {
@@ -233,6 +235,23 @@ describe('PrintKitPage', () => {
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
     expect(screen.getByText(fr.admin.printKitCodeChanged)).toBeInTheDocument()
     expect(qrPatternOf(firstQr())).toBe(patternOfUrl('https://app.eventslide.fr/join/ZZZZZZ'))
+  })
+
+  it('waits for the faces of the cards before it prints: a stand-in face would cut their texts', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const user = userEvent.setup()
+    const fonts = installLoadingFonts()
+    const api = apiFor()
+    renderPage(api)
+    await screen.findByRole('heading', { name: fr.admin.printKitTitle })
+
+    await user.click(screen.getByRole('button', { name: fr.admin.printKitPrint }))
+    await waitFor(() => expect(api.getEvent).toHaveBeenCalledTimes(2))
+    await flushPromises()
+    expect(print).not.toHaveBeenCalled()
+
+    fonts.arrive()
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
   })
 
   it('does not print when the reload of the code failed', async () => {

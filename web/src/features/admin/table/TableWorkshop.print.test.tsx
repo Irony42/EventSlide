@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PrintKitPage } from '../PrintKitPage'
 import { fr } from '../../../lib/i18n/fr'
@@ -9,6 +9,7 @@ import {
   fakeApi,
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
+import { installLoadingFonts, removeFonts } from '../../../testing/fakeFonts'
 import { flushPromises } from '../../../testing/flushPromises'
 
 /** The print flow of the Table screen: reload first, then the browser's dialog; nothing on failure. */
@@ -26,7 +27,11 @@ const render = (
   return fake
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  removeFonts()
+})
 
 describe('printing from the Table screen', () => {
   it('reads everything again, then opens the browser’s dialog', async () => {
@@ -37,6 +42,23 @@ describe('printing from the Table screen', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: fr.admin.printKitPrint }))
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
     expect((fake.listMissions as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(reads)
+  })
+
+  it('waits for the faces of the sheet: a stand-in face would cut its texts', async () => {
+    vi.useFakeTimers()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+    const fonts = installLoadingFonts()
+    render()
+    await flushPromises()
+    fireEvent.click(screen.getByRole('button', { name: fr.admin.printKitPrint }))
+    // The reload first, then the moment the screen leaves before its dialog.
+    await flushPromises()
+    await act(() => vi.advanceTimersByTimeAsync(1_000))
+    expect(print).not.toHaveBeenCalled()
+
+    fonts.arrive()
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(print).toHaveBeenCalledTimes(1)
   })
 
   it('ticks the checklist’s print line for a draft event', async () => {
