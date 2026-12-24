@@ -65,9 +65,10 @@ describe('La Gazette in the plan', () => {
     })
   })
 
-  it('gives the opening page its photograph a slot that holds it whole, 15 mm from the edge', () => {
+  it('gives the opening page its photograph a slot as wide as the page between its margins', () => {
     expect(BANDEAU_SLOT.contain).toBe(true)
-    expect((BANDEAU_SLOT.x / 100) * 210).toBeGreaterThanOrEqual(15 - 0.01)
+    expect((BANDEAU_SLOT.x / 100) * 210).toBeCloseTo(14.2)
+    expect((BANDEAU_SLOT.w / 100) * 210).toBeCloseTo(181.6)
     expect(BOOK_TEMPLATES.chapter.slots).toHaveLength(0)
   })
 })
@@ -109,17 +110,16 @@ describe('chapterTopHearts, the missions', () => {
 })
 
 describe('chapterBrief', () => {
-  it('says how many photographs came and when, the heart count only when there is one, and the order', () => {
+  it('says how many photographs came and when, the heart count only when there is one, and nothing else (spec 53, P14: no filler)', () => {
     const plan = gazette(twoSections())
     const first = chapterBrief(plan, 0, 'Europe/Paris', 'en')
     const second = chapterBrief(plan, 1, 'Europe/Paris', 'en')
 
-    expect(first).toHaveLength(3)
+    expect(first).toHaveLength(2)
     expect(first[0]).toContain('8 photos')
     expect(first[1]).toContain('5 hearts')
-    expect(second).toHaveLength(2)
+    expect(second).toHaveLength(1)
     expect(second.join(' ')).not.toContain('heart')
-    expect(first.at(-1)).toBe(GAZETTE_TEXTS.en.briefOrder)
   })
 
   it('says the time once when the section starts and ends on the same minute, in the seven languages', () => {
@@ -212,7 +212,6 @@ describe('the words of La Gazette', () => {
         t.made,
         t.circulation,
         t.signoff,
-        t.briefOrder,
         ...t.ads,
       ]) {
         expect(text.trim().length, text).toBeGreaterThan(2)

@@ -1,9 +1,14 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import type { BookDraftDto, BookOptionsV2, RecomposeReport } from '../../../lib/api/dto'
+import type {
+  BookDraftDto,
+  BookOptionsV2,
+  BookPreviewDto,
+  RecomposeReport,
+} from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { BookSettings } from './BookSettings'
+import { BookSettings, type BookSettingGroupId } from './BookSettings'
 import {
   coverChoiceOf,
   endpapersChoiceOf,
@@ -65,12 +70,24 @@ export const optionsBody = (
 
 export interface BookDraftSettingsProps {
   readonly draft: BookDraftDto
+  readonly preview: BookPreviewDto | null
   readonly limits: BookLimits
   readonly busy: boolean
   readonly onRecompose: (options: BookOptionsV2, dryRun: boolean) => Promise<RecomposeResult>
   /** Said once the settings are applied (the toast and the way the editor goes on). */
   readonly onApplied: () => void
   readonly onError: (message: string) => void
+  /** The workshop's groups (spec 53, P16): which one is open, and what « Textes » holds. */
+  readonly openGroup: BookSettingGroupId | null
+  readonly onOpenGroup: (group: BookSettingGroupId | null) => void
+  readonly texts: ReactNode
+  /** Leads from the cover group to the title among the texts. */
+  readonly onEditTitles: () => void
+  /** A phone's sheet: one group's content alone. */
+  readonly only?: BookSettingGroupId | undefined
+  /** The form's values held by the screen around (a sheet that closes must not lose them). */
+  readonly held?: BookChoices | null | undefined
+  readonly onHold?: ((choices: BookChoices) => void) | undefined
 }
 
 /**
@@ -82,7 +99,12 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
   const { draft, limits, busy } = props
   const t = useTranslations()
   const e = t.bookEditor
-  const [choices, setChoices] = useState<BookChoices>(() => choicesOfDraft(draft.options, limits))
+  const [own, setOwn] = useState<BookChoices>(() => choicesOfDraft(draft.options, limits))
+  const choices = props.held ?? own
+  const setChoices = (patch: Partial<BookChoices>): void => {
+    setOwn({ ...choices, ...patch })
+    props.onHold?.({ ...choices, ...patch })
+  }
   const [asking, setAsking] = useState(false)
   const [report, setReport] = useState<{
     readonly body: BookOptionsV2
@@ -115,22 +137,38 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
   const cost = report?.cost
   return (
     <section className={styles['settings']} aria-labelledby="book-settings-title">
-      <h2 id="book-settings-title" className={styles['title']}>
+      <h2 id="book-settings-title" className="visually-hidden">
         {e.settingsHeading}
       </h2>
-      <p className={styles['hint']}>{e.settingsHint}</p>
       <BookSettings
         choices={choices}
         limits={limits}
         fromWall={false}
+        preview={props.preview}
+        headingLevel={3}
         hideCaptions
-        onChange={(patch) => setChoices((current) => ({ ...current, ...patch }))}
+        openGroup={props.openGroup}
+        onOpenGroup={props.onOpenGroup}
+        texts={props.texts}
+        onEditTitles={props.onEditTitles}
+        only={props.only}
+        onChange={setChoices}
       />
-      <div className={styles['actions']}>
-        <Button variant="primary" disabled={same || busy || asking} onClick={() => void ask()}>
-          {asking ? e.settingsPending : e.settingsApply}
-        </Button>
-      </div>
+      {/* The texts are written as they are typed: nothing to apply under them on a phone. */}
+      {props.only === 'texts' ? null : (
+        <>
+          <p className={styles['hint']}>{e.settingsHint}</p>
+          <div
+            className={styles['actions']}
+            data-settings-actions
+            data-pending={same ? undefined : true}
+          >
+            <Button variant="primary" disabled={same || busy || asking} onClick={() => void ask()}>
+              {asking ? e.settingsPending : e.settingsApply}
+            </Button>
+          </div>
+        </>
+      )}
       <ConfirmDialog
         open={cost !== undefined}
         title={e.settingsConfirmTitle}

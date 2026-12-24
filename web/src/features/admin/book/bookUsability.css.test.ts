@@ -14,21 +14,6 @@ const rules = (css: string, selector: string): string =>
     .map((block) => block.split('{').at(-1))
     .join('\n')
 
-describe('the editor’s tabs', () => {
-  const css = sheet('BookEditor.module.css')
-
-  it('never slide out of sight on a screen: only the phone’s row scrolls', () => {
-    const screenRules = css.split('@container editor (max-width: 40rem)')[0]!
-    expect(rules(screenRules, '.tabs')).not.toMatch(/overflow-x|nowrap/)
-  })
-
-  it('take a row of their own up to 100 rem of page, where the German names do not fit beside the actions', () => {
-    const block = css.split('@container book (min-width: 40.0625rem) and (max-width: 100rem)')[1]
-    expect(block).toBeDefined()
-    expect(rules(block!, '.tabs')).toMatch(/flex-basis: 100%/)
-  })
-})
-
 describe('the tags beside a text of the book', () => {
   it('write on a surface, never on the veil of a dialog', () => {
     const tag = rules(sheet('BookTexts.module.css'), '.tag')
@@ -82,6 +67,11 @@ describe('the controls a finger takes on a phone', () => {
     touchSized(phone, '.icon,\n  .plain')
   })
 
+  it('wrap the full screen’s buttons rather than cut the main one', () => {
+    const phone = sheet('BookFullscreen.module.css').split('@media (max-width: 40rem)')[1]!
+    expect(rules(phone, '.actions')).toMatch(/flex-wrap: wrap/)
+  })
+
   it('are 44 px: the zoom of the crop', () => {
     expect(sheet('BookCropDialog.module.css')).toMatch(/min-block-size: var\(--touch-min\)/)
   })
@@ -92,6 +82,10 @@ describe('the phone’s full screen', () => {
 
   it('says the page under the book', () => {
     expect(rules(css, '.phonePosition')).toMatch(/display: flex/)
+  })
+
+  it('keeps a row under the book, so a short wide screen draws nothing over it', () => {
+    expect(rules(css, '.immersive .spread')).toMatch(/100cqh - 7\.5rem/)
   })
 
   it('moves the arrows and the number above the book while a photograph’s tools cover its foot', () => {
@@ -131,5 +125,53 @@ describe('the editor’s bar', () => {
   it('never lets the draft’s status be drawn over the arrows', () => {
     const screen = sheet('BookViewer.module.css').split('@container editor (max-width: 40rem)')[0]!
     expect(rules(screen, '.compact .trailing')).not.toMatch(/min-inline-size: 0/)
+  })
+})
+
+describe('the ready card with enlarged text', () => {
+  it('lets a file’s size and the « … » go under their neighbour, never off the side of a phone', () => {
+    expect(rules(sheet('../AlbumBookPanel.module.css'), '.download')).toMatch(/flex-wrap: wrap/)
+    const bar = sheet('BookBuild.module.css')
+    expect(rules(bar, '.actions')).toMatch(/flex-wrap: wrap/)
+    expect(rules(bar, '.actions > :first-child')).toMatch(/white-space: normal/)
+    expect(rules(bar, '.actions > :last-child:not(:first-child)')).toMatch(
+      /margin-inline-start: auto/,
+    )
+  })
+})
+
+describe('the « Menu » line above the book editor', () => {
+  it('keeps the page’s margin: the editor takes main’s padding away', () => {
+    const layout = readFileSync(join(__dirname, '../eventLayout/EventLayout.module.css'), 'utf8')
+
+    expect(layout).toMatch(
+      /\.content:has\(:global\(\[data-book-editor\]\)\) > \.workshopHead \{\s*padding-inline: var\(--space-4\);/,
+    )
+  })
+})
+
+describe('a notice of the editor with its actions', () => {
+  it('sets its glyph on the line of its words, not above them', () => {
+    expect(rules(sheet('BookEditor.module.css'), 'p:has(> span > .noticeActions)')).toContain(
+      'align-items: baseline;',
+    )
+  })
+})
+
+describe('the phone’s tabs and main button', () => {
+  it('stay in view whatever stands above them', () => {
+    const css = sheet('BookPhoneScreen.module.css')
+
+    expect(css).toMatch(
+      /@media \(min-height: 34rem\) \{\s*\.screen > \.dock \{\s*position: sticky;\s*inset-block-end: 0;/,
+    )
+  })
+})
+
+describe('the finished book in one line on a phone', () => {
+  it('lets the button of the files wrap, so that enlarged text never pushes it off the screen', () => {
+    const button = rules(sheet('BookPhoneCard.module.css'), '.card > button')
+    expect(button).toMatch(/white-space: normal/)
+    expect(button).toMatch(/max-inline-size: 100%/)
   })
 })

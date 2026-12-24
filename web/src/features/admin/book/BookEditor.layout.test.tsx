@@ -76,29 +76,34 @@ describe('BookEditor, the book first', () => {
   it('says what to do on the book when nothing is touched, and takes the hint away once a photograph is', async () => {
     const { user } = open()
     await screen.findByRole('group', { name: fr.bookPage.previewLabel })
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
+    await screen.findByLabelText(fr.bookPage.next)
     expect(await screen.findByText(e.editHint)).toBeVisible()
     await select(user)
     expect(screen.queryByText(e.editHint)).toBeNull()
   })
 
-  it('keeps no panel out on the Modifier tab until a photograph is touched, then the sheet is that panel', async () => {
+  it('keeps the settings in the column until a photograph is touched, then the sheet takes their place', async () => {
     const { user } = open()
-    await user.click(await screen.findByRole('tab', { name: e.tabEdit }))
     await screen.findByText(e.editHint)
-    expect(screen.queryByRole('tabpanel')).toBeNull()
-    expect(document.querySelector('[data-panel]')).toHaveAttribute('data-panel', 'inspector')
-    await select(user)
-    expect(screen.getByRole('tabpanel')).toContainElement(
-      screen.getByRole('heading', { name: e.photoHeading }),
+    const column = document.getElementById('book-panel')!
+    expect(column).toContainElement(
+      screen.getByRole('button', { name: fr.admin.bookOptionsLegend }),
     )
+    await select(user)
+    expect(column).toContainElement(screen.getByRole('heading', { name: e.photoHeading }))
+    expect(screen.queryByRole('button', { name: fr.admin.bookOptionsLegend })).toBeNull()
   })
 
-  it('puts the other tabs in a column of their own, always out', async () => {
+  it('keeps the settings groups in the column, and the proof takes their place when asked', async () => {
     const { user } = open()
-    await user.click(await screen.findByRole('tab', { name: e.tabSettings }))
-    expect(await screen.findByRole('tabpanel')).toBeVisible()
-    expect(document.querySelector('[data-panel]')).toHaveAttribute('data-panel', 'column')
+    const content = await screen.findByRole('button', { name: fr.admin.bookOptionsLegend })
+    expect(content).toBeVisible()
+    await user.click(screen.getByRole('button', { name: fr.admin.bookMore }))
+    await user.click(screen.getByRole('button', { name: e.proofTitle }))
+    expect(screen.getByRole('heading', { name: e.proofTitle })).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.admin.bookOptionsLegend })).toBeNull()
+    await user.click(screen.getByRole('button', { name: e.proofClose }))
+    expect(screen.getByRole('button', { name: fr.admin.bookOptionsLegend })).toBeVisible()
   })
 
   it('shuts the inspector with its cross and with Escape', async () => {
@@ -115,11 +120,14 @@ describe('BookEditor, the book first', () => {
   it('writes the state of the draft and its way back on the bar under the book', async () => {
     const { user } = open()
     await screen.findByRole('group', { name: fr.bookPage.previewLabel })
-    await screen.findByRole('button', { name: e.revert })
+    await screen.findByLabelText(fr.admin.bookMore)
     expect(screen.getByText(e.badgeDraft)).toBeVisible()
     expect(screen.getByRole('button', { name: e.browse })).toBeVisible()
-    expect(screen.getByRole('tab', { name: e.tabTexts })).toBeVisible()
-    await user.click(screen.getByRole('button', { name: e.revert }))
+    expect(screen.getByRole('button', { name: fr.bookPage.groupTexts })).toBeVisible()
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(e.revert))
     expect(await screen.findByRole('dialog')).toBeVisible()
   })
 })
@@ -127,6 +135,8 @@ describe('BookEditor, the book first', () => {
 describe('BookEditor, the drawer of the photographs left out', () => {
   it('is shut at first, and opened or shut by its button under the book with the count of photographs', async () => {
     const { user } = open()
+    // The bar under the book is drawn again once the preview is in: the button is taken after that.
+    await screen.findByLabelText(fr.bookPage.next)
     const button = await trayButton()
     expect(trayHeading()).toBeNull()
     expect(button).toHaveTextContent('2')

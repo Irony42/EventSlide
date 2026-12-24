@@ -2138,9 +2138,6 @@ export const nl: UiText = {
       long: 'Lang',
     },
     bookLengthChip: (name: string, photos: number) => `${name} · ${t.number(photos)} foto’s`,
-    bookLookLegend: 'Omslag en hoofdstukopeningen',
-    bookLookHint:
-      'Elke stijl heeft zijn eigen omslag en hoofdstukopeningen; hier vervangt u ze door andere.',
     bookCoverKindLegend: 'Omslagmodel',
     bookCoverKinds: {
       auto: 'Die van de stijl',
@@ -2215,11 +2212,10 @@ export const nl: UiText = {
     bookRetouch: 'Automatisch bijwerken',
     bookRetouchHint:
       'Maakt donkere foto’s in de pdf’s iets lichter en verscherpt de versie voor de drukker licht. De voorvertoning naast het formulier is niet bijgewerkt.',
-    bookFormNote:
-      'Alleen goedgekeurde foto’s worden opgenomen. Het aantal pagina’s wordt gegeven zodra het boek klaar is.',
+    bookFormNote: 'Alleen goedgekeurde foto’s worden opgenomen.',
     bookCreate: 'Boek maken',
     bookRebuild: 'Boek opnieuw maken',
-    bookRecreate: 'Boek opnieuw aanmaken',
+    bookRecreate: 'Boek opnieuw maken',
     bookWorking: 'Boek wordt gemaakt…',
     bookWorkingDetail: (style: string, target: number | null) =>
       `Stijl ${style}, ${target === null ? 'alle foto’s' : `ongeveer ${t.number(target)} foto’s`}. Je kunt de pagina verlaten.`,
@@ -2227,8 +2223,8 @@ export const nl: UiText = {
       `Boek klaar: ${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagina’s` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto’s` })}${ofAlbum === null ? '' : ` (het album telt er nu ${t.number(ofAlbum)})`}.${until === null ? '' : ` Beschikbaar tot ${until}.`}`,
     bookDownload: 'Boek downloaden',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Drukkerversie: binnenwerk',
-    bookDownloadPrintCover: 'Drukkerversie: omslag',
+    bookDownloadPrintInterior: 'De pagina’s, voor de drukker',
+    bookDownloadPrintCover: 'De omslag, voor de drukker',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
       `Drukkerversie niet gemaakt: het boek heeft ${t.number(pages)} pagina’s, drukkers accepteren er maximaal ${t.number(max)}. Kies een kortere selectie en maak het boek opnieuw.`,
     bookPrintSkippedTooLarge:
@@ -2247,6 +2243,44 @@ export const nl: UiText = {
       'Het bestand wordt van de server gewist. Je kunt een nieuw boek maken, maximaal drie per dag.',
     bookStale:
       'Het boek is weggehaald omdat er iets is verwijderd of een bijschrift is gewijzigd. Maak het opnieuw: je keuzes blijven bewaard.',
+    bookReadyTitle: (style: string) => `Boek klaar, in de stijl ${style}`,
+    bookReadyMade: (
+      version: number,
+      kind: 'today' | 'yesterday' | 'on',
+      day: string,
+      time: string,
+    ) => {
+      const when =
+        kind === 'today'
+          ? `vandaag om ${time}`
+          : kind === 'yesterday'
+            ? `gisteren om ${time}`
+            : `op ${day} om ${time}`
+      return version > 0 ? `Versie ${t.number(version)}, gemaakt ${when}.` : `Gemaakt ${when}.`
+    },
+    bookReadyContents: (pages: number, photos: number, ofAlbum: number | null) =>
+      `${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagina’s` })}, ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto’s` })}${ofAlbum === null ? '' : ` (het album telt er nu ${t.number(ofAlbum)})`}.`,
+    bookReadyUntil: (until: string) => `Download het vóór ${until}.`,
+    bookOutdated: 'Deze pdf is niet meer actueel.',
+    bookOutdatedStyle: (style: string) => `Je bent sindsdien overgestapt op de stijl ${style}.`,
+    bookOutdatedSettings: 'Je hebt sindsdien instellingen gewijzigd.',
+    bookOutdatedPages: 'Je hebt sindsdien pagina’s aangepast.',
+    bookOutdatedPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} foto is sindsdien gepubliceerd.`,
+        other: `${t.number(count)} foto’s zijn sindsdien gepubliceerd.`,
+      }),
+    bookOutdatedHandPages: 'Het bevat de pagina’s die je met de hand had aangepast.',
+    bookOutdatedMessages: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} bericht in het gastenboek is sindsdien binnengekomen.`,
+        other: `${t.number(count)} berichten in het gastenboek zijn sindsdien binnengekomen.`,
+      }),
+    bookValidatedStyle: (style: string) => `In de stijl ${style}.`,
+    bookFileScreen: 'Het boek om te bekijken',
+    bookFilesOpen: 'Bestanden en drukken',
+    bookVersionDownload: (version: number) => `Versie ${t.number(version)} downloaden`,
+    bookMore: 'Meer acties',
     bookFailed: 'Het boek kon niet worden gemaakt. Probeer het zo meteen opnieuw.',
     bookFailedTooLarge: 'Het album is te groot voor één boek.',
     reelTitle: 'Videomontage',
@@ -5965,8 +5999,32 @@ export const nl: UiText = {
   },
   bookPage: {
     back: 'Terug naar het evenement',
+    groupTexts: 'Teksten',
+    groupPrint: 'Afdrukken',
+    groupNoTitle: 'Zonder titel',
+    groupCoverBy: (name: string) => `foto van ${name}`,
+    groupStyleSummary: (name: string, hint: string) => `${name} · ${hint}`,
+    groupContentWords: {
+      shownAuthors: 'voornamen',
+      shownCaptions: 'bijschriften',
+      shownGuestbook: 'gastenboek',
+      shownMissions: 'missies',
+      shownTimeline: 'verloop van de avond',
+      shownHourFooter: 'tijd onderaan de pagina’s',
+    },
+    groupTextsSummary: (chapters: number, captions: number, dedication: boolean) =>
+      `${dedication ? 'Een opdracht' : 'Geen opdracht'}, ${t.number(chapters)} ${chapters === 1 ? 'hoofdstuk' : 'hoofdstukken'}, ${t.number(captions)} ${captions === 1 ? 'bijschrift' : 'bijschriften'}`,
+    groupTextsHint:
+      'De opdracht, de namen van de hoofdstukken en de bijschriften schrijft u pagina per pagina.',
+    groupPrintScreen: 'PDF om te bekijken en te versturen',
+    groupPrintBoth: (preset: string) => `PDF om te versturen en drukkersversie (${preset})`,
+    counts: (pages: number, photos: number) =>
+      `${t.number(pages)} pagina’s, ${t.number(photos)} ${photos === 1 ? 'foto' : 'foto’s'}`,
+    stripStart: 'Begin',
+    stripEnd: 'Einde',
     coverLegend: 'Omslag',
     previewLabel: 'Voorbeeld van het boek',
+    openHint: 'Kies een foto of een tekst om die te bewerken.',
     previewNote: 'Voorbeeld: de definitieve opmaak gebeurt bij het maken.',
     summary: (pages: number, photos: number, style: string) =>
       `${t.count(pages, { one: `${t.number(pages)} pagina’s`, other: `${t.number(pages)} pagina’s` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto’s` })} · stijl ${style}`,
@@ -5983,18 +6041,20 @@ export const nl: UiText = {
     backCover: 'Achterkant',
     pageNumber: (n: number) => `Pagina ${n}`,
     pageNumbers: (a: number, b: number) => `Pagina’s ${a} en ${b}`,
+    pageList: 'Naar een pagina',
+    pageOf: (k: number, n: number) => `Pagina ${k} van ${n}`,
     spreadPosition: (k: number, n: number) => `Opengeslagen pagina’s ${k} van ${n}`,
+    backCoverPrintOnly: 'Achterkant: alleen in de drukkerijversie',
     stripLabel: 'Opengeslagen pagina’s',
     stripItem: (label: string) => `Ga naar: ${label}`,
-    big: 'Groot bekijken',
+    big: 'Doorbladeren',
     queued: 'Wacht op zijn beurt…',
     running: 'Opmaak bezig op de server…',
-    workingNote:
-      'De server geeft geen voortgang. Je mag de pagina verlaten: het boek is hier straks klaar.',
+    workingNote: 'Je boek wordt gemaakt. Je mag de pagina verlaten: het wacht hier op je.',
   },
 
   bookEditor: {
-    open: 'Nalezen en aanpassen',
+    open: 'Pagina voor pagina aanpassen',
     opening: 'Concept wordt geopend…',
     gone: 'Het concept bestaat niet meer.',
     goneBack: 'Terug naar het boek',
@@ -6004,12 +6064,9 @@ export const nl: UiText = {
     redo: 'Opnieuw',
     undone: 'Wijziging ongedaan gemaakt.',
     redone: 'Wijziging opnieuw gedaan.',
-    browse: 'Bladeren op volledig scherm',
-    validate: 'Boek goedkeuren',
+    browse: 'Doorbladeren',
+    validate: 'Boek maken',
     editAgain: 'Opnieuw aanpassen',
-    tabsLabel: 'Stappen van het boek',
-    tabProof: 'Nalezen',
-    tabEdit: 'Aanpassen',
     revert: 'Terug naar het automatische boek',
     revertTitle: 'Terug naar het automatische boek?',
     revertHint:
@@ -6017,15 +6074,15 @@ export const nl: UiText = {
     changedElsewhere: 'Het boek is elders gewijzigd. We hebben de laatste versie geladen.',
     badgeDraft: 'Concept',
     badgeValidated: 'Goedgekeurd · wat je ziet wordt gedrukt',
-    proofTitle: 'Proef',
+    proofTitle: 'Controle van het boek',
     proofIntro:
-      'Lees het boek zoals het gedrukt wordt. Rode punten verhinderen de goedkeuring, gele zijn om na te kijken.',
+      'Lees het boek zoals het wordt gedrukt. Rode punten houden het maken tegen, gele zijn het bekijken waard.',
     proofCounts: 'Resultaat van de controles',
     tileRed: 'te herstellen',
     tileYellow: 'na te kijken',
     tileGreen: 'goede controles',
-    proofClear: 'Niets te herstellen: je kunt het boek goedkeuren.',
-    groupRed: 'Te herstellen voor de goedkeuring',
+    proofClear: 'Niets te verbeteren: u kunt het boek maken.',
+    groupRed: 'Te verbeteren voordat u het boek maakt',
     groupYellow: 'Na te kijken',
     groupAcked: 'Zo gelaten',
     newPhotos: (count: number) =>
@@ -6054,6 +6111,11 @@ export const nl: UiText = {
     captionLongTitle: 'Onderschrift te lang',
     captionLongBody: (author: string) =>
       `Het onderschrift van ${author} wordt kleiner gedrukt dan de andere.`,
+    emojiDroppedTitle: 'Emoji niet gedrukt',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Eén tekst verliest zijn emoji: het boek drukt ze niet af.'
+        : `${count} teksten verliezen hun emoji: het boek drukt ze niet af.`,
     guestbookOutTitle: 'Gastenboekberichten niet gedrukt',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6075,9 +6137,18 @@ export const nl: UiText = {
       chapterSubtitle: (chapter: number) => `De ondertitel van hoofdstuk ${chapter}`,
       other: 'Een tekst',
     },
-    editHint: 'Tik op een foto in het boek. Sleep een foto naar een andere plek om ze te wisselen.',
+    editHint: 'Kies een foto in het boek. Sleep een foto naar een andere plek om ze te wisselen.',
+    checkChip: (count: number) => `${t.number(count)} te controleren`,
+    proofClose: 'Controle sluiten',
+    factCheckSee: 'Bekijken',
+    arrivalNotice:
+      'U bewerkt nu dit boek. Foto’s die later worden gepubliceerd, komen er niet vanzelf in.',
+    arrivalDismiss: 'Begrepen',
+    openCover: 'Omslag bewerken',
+    openText: 'Deze tekst bewerken',
+    openPhoto: (name: string) => `Foto van ${name} bewerken`,
     photoHeading: 'Foto',
-    fsEnter: 'Op volledig scherm bewerken',
+    fsEnter: 'Volledig scherm',
     fsExit: 'Volledig scherm verlaten',
     fsModes: 'Modus',
     fsEdit: 'Bewerken',
@@ -6116,8 +6187,6 @@ export const nl: UiText = {
     replace: 'Vervangen…',
     move: 'Wisselen met…',
     crop: 'Bijsnijden',
-    enlarge: 'Groter maken',
-    shrink: 'Kleiner maken',
     cover: 'Op de omslag zetten',
     uncover: 'Van de omslag halen',
     remove: 'Uit het boek halen',
@@ -6125,6 +6194,8 @@ export const nl: UiText = {
     layouts: {
       full: 'Hele pagina',
       single: 'Eén foto met onderschrift',
+      bleedPage: 'Aflopende pagina',
+      bleedSpread: 'Dubbele pagina',
       twoStack: 'Twee foto’s boven elkaar',
       twoSide: 'Twee foto’s naast elkaar',
       heroTwo: 'Eén grote, twee kleine',
@@ -6157,10 +6228,14 @@ export const nl: UiText = {
     trayPhotoChoose: (position: number, total: number) =>
       `Foto ${position} van ${total} op die plek zetten`,
     trayPhotoAlt: 'Foto buiten het boek',
-    tabSettings: 'Instellingen',
     settingsHeading: 'Instellingen van het boek',
+    coverTitles: 'Titel en ondertitel wijzigen',
     settingsHint:
       'Stijl, foto’s, voornamen, gastenboek, drukversie. Er verandert niets voordat u bevestigt.',
+    settingsUnapplied: 'Instellingen nog niet toegepast.',
+    settingsUnappliedSee: 'Bekijken',
+    settingsUnappliedValidate:
+      'De gekozen instellingen zijn niet toegepast: het boek wordt zonder gemaakt.',
     settingsApply: 'Instellingen toepassen',
     settingsPending: 'We berekenen wat er verandert…',
     settingsConfirmTitle: 'Deze instellingen toepassen?',
@@ -6176,7 +6251,6 @@ export const nl: UiText = {
       `De hoofdstuktitels die u schreef gaan verloren (hoofdstukken ${chapters}).`,
     settingsNoUndo: 'Uw eerdere handelingen kunnen niet meer ongedaan worden gemaakt.',
     settingsApplied: 'Instellingen toegepast.',
-    tabTexts: 'Teksten en bijschriften',
     textsSaved: 'Wijziging opgeslagen.',
     txIntro:
       'Alle woorden die in het boek worden gedrukt, op één plek. Wat in grijs staat, is de automatische tekst: schrijf eroverheen om hem te vervangen.',
@@ -6249,19 +6323,19 @@ export const nl: UiText = {
     captionFitSmaller: 'Past, in kleiner lettertype',
     captionFitOver: 'Te lang',
     captionOverHint:
-      'Kort het in: het boek kan niet worden bevestigd met een bijschrift dat niet past.',
+      'Kort het in: het boek kan niet worden gemaakt met een bijschrift dat niet past.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Bijschrift opgeslagen.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Eén bijschrift is te lang: kort het in om het boek te bevestigen.',
-        other: `${t.number(count)} bijschriften zijn te lang: kort ze in om het boek te bevestigen.`,
+        one: 'Eén bijschrift is te lang: kort het in om het boek te maken.',
+        other: `${t.number(count)} bijschriften zijn te lang: kort ze in om het boek te maken.`,
       }),
     captionSee: 'Bijschrift bekijken',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Een rood punt verhindert bevestigen: los het eerst op.',
-        other: `${t.number(count)} rode punten verhinderen bevestigen: los ze eerst op.`,
+        one: 'Een rood punt verhindert het maken: los het eerst op.',
+        other: `${t.number(count)} rode punten verhinderen het maken: los ze eerst op.`,
       }),
     proofEditText: 'Deze tekst aanpassen',
     captionNoBoxBodyOwn: 'Deze opmaak heeft geen plaats voor je bijschrift.',
@@ -6285,11 +6359,11 @@ export const nl: UiText = {
     cropPreview: 'Voorbeeld op de pagina',
     cropAuto: 'Automatische uitsnede',
     cropSave: 'Opslaan',
-    validateTitle: 'Boek goedkeuren?',
+    validateTitle: 'Het boek maken?',
     validateIntro:
       'De pdf wordt gemaakt van wat je ziet, pagina voor pagina. Je kunt hem daarna nog aanpassen: er komt dan een nieuwe versie.',
     keepReading: 'Verder nalezen',
-    validateConfirm: 'Goedkeuren en pdf maken',
+    validateConfirm: 'PDF maken',
     factPages: 'Pagina’s',
     factPagesValue: (pages: number) => `${t.number(pages)}, plus de omslag`,
     factPhotos: 'Foto’s',
@@ -6311,8 +6385,8 @@ export const nl: UiText = {
       left < 1
         ? 'Je hebt de limiet aan boeken voor vandaag bereikt.'
         : left === 1
-          ? 'Dit is het laatste boek dat je vandaag kunt goedkeuren.'
-          : `Je kunt vandaag nog ${t.number(left)} boeken goedkeuren.`,
+          ? 'Dit is het laatste boek dat je vandaag kunt maken.'
+          : `Je kunt vandaag nog ${t.number(left)} boeken maken.`,
     readBox: 'Ik heb de teksten, de onderschriften en de voornamen nagelezen.',
     validatedAt: (
       kind: 'today' | 'yesterday' | 'on',

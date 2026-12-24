@@ -30,6 +30,7 @@ import {
 import {
   messagePages,
   pagesForPhotos,
+  takesLead,
   QUOTE_MAX_LENGTH,
   QUOTE_MIN_LENGTH,
   type BookPlan,
@@ -46,6 +47,7 @@ import {
   withinCropCeiling,
   type TemplateId,
 } from './bookTemplates'
+import { holdsFullPage, isHeroTemplate, takesSpread } from './bookHeroPage'
 
 /** Spec 47, 4.4: the arrangement of the pages of a draft. Pure: the album comes in as `BookFacts`. */
 
@@ -166,6 +168,8 @@ const PHOTO_TEMPLATE_SET: ReadonlySet<TemplateId> = new Set([
   'portraitHero',
   'threePortraits',
   'grid4Portrait',
+  'bleedPage',
+  'bleedSpread',
 ])
 const TAIL_TEMPLATES: ReadonlySet<TemplateId> = new Set([
   'missionOpen',
@@ -179,7 +183,13 @@ const TAIL_TEMPLATES: ReadonlySet<TemplateId> = new Set([
 /** The two pages of a mission (spec 49): their photographs are copies of the chapters', and they belong to no chapter. */
 const isMissionPage = (page: PlanPage): boolean =>
   page.template === 'missionOpen' || page.template === 'missionSheet'
-const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set(['wide', 'single', 'full'])
+const LEAD_TEMPLATES: ReadonlySet<TemplateId> = new Set([
+  'wide',
+  'single',
+  'full',
+  'bleedPage',
+  'bleedSpread',
+])
 
 /** A page of photographs the host may rearrange freely: not an opening. */
 const isPhotoPage = (page: PlanPage): boolean =>
@@ -225,7 +235,12 @@ const holdsWhatItsTemplateHolds = (page: PlanPage): boolean => {
  * and among the empty cases, plus the favourites and the missions' copies.
  */
 const isBookOfTheAlbum = (pages: readonly PlanPage[], facts: BookFacts): boolean => {
-  const openings = pages.filter((page) => page.chapter !== undefined).length
+  // Spec 53, P12: a book has one double page at most, a third page of its chapter.
+  const spreads = pages.filter((page) => page.template === 'bleedSpread')
+  // A double page on a chapter's lead carries its chapter; one inside the chapter does not.
+  const openings =
+    pages.filter((page) => page.chapter !== undefined).length -
+    spreads.filter((page) => page.chapter !== undefined).length
   const missions = pages.filter(isMissionPage).length
   const words = pages.filter((page) => page.template === 'quote' || page.template === 'messages')
   const messages = words
@@ -239,6 +254,7 @@ const isBookOfTheAlbum = (pages: readonly PlanPage[], facts: BookFacts): boolean
     0,
   )
   return (
+    spreads.length <= 1 &&
     openings <= 2 * MAX_CHAPTERS &&
     missions <= 2 * MISSION_MAX_CHAPTERS &&
     words.every((page) => (page.messageIds?.length ?? 0) > 0) &&
@@ -341,6 +357,8 @@ export const repaginate = (
     if (isBlank(page)) continue
     // A mission pair opens on a left page like a chapter, whatever the number of chapters.
     const opens =
+      // Spec 53, P12: a double page starts on a left one.
+      page.template === 'bleedSpread' ||
       page.template === 'missionOpen' ||
       (openings && page.chapter !== undefined && page.chapter !== previousChapter)
     if ((opens && !odd()) || (page.template === 'thanks' && odd())) {
@@ -529,9 +547,10 @@ const reflowMessages = (
 }
 
 /**
- * Spec 49: a mission pair stays while its mission is published with enough answers and the host has not taken it out. The
- * sheet keeps the photographs that still answer the mission; an opening whose photograph left takes the sheet's best one;
- * a page without its partner goes (never an error: a pair either is whole or is not there).
+ * Spec 49: a mission pair stays while its mission is published with enough answers on it and the host has not taken it out.
+ * The sheet keeps the photographs that still answer the mission; an opening whose photograph left takes the sheet's best
+ * one; a page without its partner goes (never an error: a pair either is whole or is not there). Spec 53, P13: the new
+ * head leaves the sheet, and a sheet left with too few takes the head back.
  */
 const repairMissionPairs = (
   pages: readonly PlanPage[],
@@ -544,49 +563,51 @@ const repairMissionPairs = (
     new Set(
       (facts.missions.get(id)?.answers ?? []).filter((a) => facts.photos.has(a) && !dropped(a)),
     )
-  const sheets = new Map<MissionId, PlanPage>()
+  const arrival = (id: PhotoId) => ({ createdAt: facts.photos.get(id)!.createdAt, id })
+  const byLove = (a: PhotoId, b: PhotoId): number =>
+    facts.photos.get(b)!.hearts - facts.photos.get(a)!.hearts || byArrival(arrival(a), arrival(b))
+  const openings = new Map<MissionId, PhotoId | undefined>()
   for (const page of pages) {
-    if (page.template === 'missionSheet' && page.missionId !== undefined) {
-      const answers = answersOf(page.missionId)
-      const slots = [...new Map(page.slots.map((slot) => [slot.photoId, slot])).values()].filter(
-        (slot) => answers.has(slot.photoId),
-      )
-      if (
-        !hiddenSet.has(page.missionId) &&
-        slots.length >= MISSION_MIN_ANSWERS &&
-        !sheets.has(page.missionId)
-      ) {
-        sheets.set(page.missionId, { ...page, slots: slots.slice(0, MISSION_MAX_SHEET) })
-      }
+    if (page.template === 'missionOpen' && page.missionId !== undefined) {
+      if (!openings.has(page.missionId)) openings.set(page.missionId, page.slots[0]?.photoId)
     }
+  }
+  const pairs = new Map<MissionId, { head: PhotoId; sheet: PlanPage }>()
+  for (const page of pages) {
+    const id = page.missionId
+    if (page.template !== 'missionSheet' || id === undefined) continue
+    if (hiddenSet.has(id) || pairs.has(id) || !openings.has(id)) continue
+    const answers = answersOf(id)
+    const kept = [...new Set(page.slots.map((slot) => slot.photoId))].filter((a) => answers.has(a))
+    const old = openings.get(id)
+    const head = old !== undefined && answers.has(old) ? old : [...kept].sort(byLove)[0]
+    if (head === undefined || new Set([head, ...kept]).size < MISSION_MIN_ANSWERS) continue
+    let sheet = kept
+    if (head !== old) {
+      const others = kept.filter((a) => a !== head)
+      if (others.length >= MISSION_MIN_ANSWERS) sheet = others
+    } else if (kept.length < MISSION_MIN_ANSWERS) {
+      sheet = [...kept, head].sort((a, b) => byArrival(arrival(a), arrival(b)))
+    }
+    pairs.set(id, {
+      head,
+      sheet: { ...page, slots: sheet.slice(0, MISSION_MAX_SHEET).map((photoId) => ({ photoId })) },
+    })
   }
   const opened = new Set<MissionId>()
   return pages.flatMap((page) => {
+    const id = page.missionId
     if (page.template === 'missionSheet') {
-      return page.missionId !== undefined &&
-        opened.has(page.missionId) &&
-        sheets.get(page.missionId)?.id === page.id
-        ? [sheets.get(page.missionId)!]
-        : []
+      const pair = id === undefined || !opened.has(id) ? undefined : pairs.get(id)
+      return pair?.sheet.id === page.id ? [pair!.sheet] : []
     }
     if (page.template !== 'missionOpen') return [page]
-    const id = page.missionId
-    const sheet = id === undefined ? undefined : sheets.get(id)
-    if (id === undefined || sheet === undefined || opened.has(id)) return []
+    const pair = id === undefined ? undefined : pairs.get(id)
+    if (id === undefined || pair === undefined || opened.has(id)) return []
     opened.add(id)
-    const head = page.slots[0]?.photoId
-    if (head !== undefined && sheet.slots.some((slot) => slot.photoId === head)) return [page]
-    const best = [...sheet.slots]
-      .map((slot) => ({ id: slot.photoId, fact: facts.photos.get(slot.photoId)! }))
-      .sort(
-        (a, b) =>
-          b.fact.hearts - a.fact.hearts ||
-          byArrival(
-            { createdAt: a.fact.createdAt, id: a.id },
-            { createdAt: b.fact.createdAt, id: b.id },
-          ),
-      )[0]!
-    return [{ ...page, slots: [{ photoId: best.id }] }]
+    return [
+      page.slots[0]?.photoId === pair.head ? page : { ...page, slots: [{ photoId: pair.head }] },
+    ]
   })
 }
 
@@ -669,7 +690,21 @@ export const repairDraft = (
     const pool = pages.flatMap((page, at) =>
       owner[at] === lead.chapter && isPhotoPage(page) ? photoIdsOf(page) : [],
     )
-    const best = pool.map((id) => bookPhotoOf(id, facts.photos.get(id)!)).sort(byProminence)[0]?.id
+    const ranked = pool.map((id) => bookPhotoOf(id, facts.photos.get(id)!)).sort(byProminence)
+    // The book chooses here by itself: a whole or a double page takes one the proof says nothing about, as the composition
+    // does, else the lead steps down a rung. Past a `wide` one the chapter gets an opening page and a page facing it.
+    const rungs: readonly TemplateId[] =
+      lead.template === 'bleedSpread'
+        ? ['bleedSpread', 'bleedPage', 'single']
+        : lead.template === 'wide'
+          ? ['wide', ...(style.fullBleed ? (['full'] as const) : []), 'single']
+          : [lead.template, 'single']
+    const suited = rungs.flatMap((rung) => {
+      const photo = ranked.find(takesLead(style, rung))
+      return photo === undefined ? [] : [{ template: rung, id: photo.id }]
+    })[0]
+    const best = suited?.id ?? ranked[0]?.id
+    const template = suited?.template ?? lead.template
     if (best === undefined) {
       pages = pages.filter((page) => page.chapter !== lead.chapter)
       continue
@@ -684,12 +719,30 @@ export const repairDraft = (
       style,
     ).map(reid(idOf(source), seq))
     pages = pages.flatMap((page) => {
-      if (idOf(page) === leadId) return [{ ...page, slots: [{ photoId: best }] }]
+      if (idOf(page) === leadId) {
+        const facing = { ...page, template, slots: [{ photoId: best }] }
+        // Two pages for two pages, as the printer's plan replaces a `wide` one: no parity moves.
+        return lead.template === 'wide' && template !== 'wide'
+          ? [{ id: mint(seq), template: 'chapter', slots: [], chapter: page.chapter! }, facing]
+          : [facing]
+      }
       return idOf(page) === idOf(source) ? rebuilt : [page]
     })
   }
   pages = pages.filter((page) => page.template !== 'favourites' || page.slots.length >= 3)
   pages = repairMissionPairs(pages, draft.edits.hiddenMissions, facts, dropped)
+  // Spec 53, P12: a double page whose photograph may not take it (removed, or replaced by the host) becomes a single
+  // page, to the edge when it may: never a blank left page, nor a subject in the fold.
+  pages = pages.map((page) => {
+    const id = page.slots[0]?.photoId
+    if (page.template !== 'bleedSpread' || id === undefined) return page
+    const photo = facts.photos.get(id)!
+    if (takesSpread(photo)) return page
+    return {
+      ...page,
+      template: holdsFullPage(photo) ? ('bleedPage' as const) : ('single' as const),
+    }
+  })
 
   // A chapter with no opening left is gone; the ones after it move up, and so do the host's titles for them.
   const open = draft.plan.pages.some((page) => page.chapter !== undefined)
@@ -1039,7 +1092,8 @@ export const templateFits = (
   const contained =
     style.mount === 'frame' || style.mount === 'whiteFrame' || style.mount === 'sticker'
   return ids.every((id, slot) => {
-    if (contained || draft.edits.focal[id] !== undefined) return true
+    // A whole page shows what it cannot crop: nothing is forced on the host's photograph.
+    if (contained || isHeroTemplate(template) || draft.edits.focal[id] !== undefined) return true
     const loss = cropLoss(facts.photos.get(id)!, geometry.slots[slot]!, geometry.span)
     return withinCropCeiling(loss, cropCeilingFor(template, style.fullBleed))
   })
@@ -1047,8 +1101,9 @@ export const templateFits = (
 
 /** The templates a page of `count` photographs may wear in the draft's style. */
 export const templatesFor = (draft: BookDraft, count: number): readonly TemplateId[] => {
-  if (count === 1) return ['full', 'single']
   const style = BOOK_STYLE_DEFS[draft.options.style]
+  // The double page is not offered: the book has one, where it was composed.
+  if (count === 1) return style.heroPages ? ['full', 'single', 'bleedPage'] : ['full', 'single']
   if (style.mount === 'sticker' && count === 4) return ['grid4']
   return PHOTO_PAGE_TEMPLATES[count]!
 }
@@ -1354,14 +1409,36 @@ const shape = (
                   photoIdsOf(p).includes(edit.photoId),
               )
             : true
+        // Spec 53, P13: the sheet does not take the photograph of the opening that faces it.
+        const isHead = pages.some(
+          (p) =>
+            p.template === 'missionOpen' &&
+            p.missionId === target.missionId &&
+            photoIdsOf(p).includes(edit.photoId),
+        )
         if (
           !onSheet ||
+          (target.template === 'missionSheet' && isHead) ||
           !answers.has(edit.photoId) ||
           !facts.photos.has(edit.photoId) ||
           edits.removedPhotos.includes(edit.photoId) ||
           photoIdsOf(target).includes(edit.photoId)
         ) {
           return invalid('photo')
+        }
+        // A new photograph for the opening leaves the sheet, and the one it replaces takes its place there.
+        const before = photoAt(edit)!
+        const facing = next.findIndex(
+          (p) => p.template === 'missionSheet' && p.missionId === target.missionId,
+        )
+        if (target.template === 'missionOpen' && !photoIdsOf(next[facing]!).includes(before)) {
+          next = replaceSlots(
+            next,
+            facing,
+            next[facing]!.slots.map((slot) =>
+              slot.photoId === edit.photoId ? { photoId: before } : slot,
+            ),
+          )
         }
         next = replaceSlots(
           next,

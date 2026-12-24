@@ -11,6 +11,7 @@ import {
 import type { BookOptionsV2 } from './bookOptionsV2'
 import type { BookEdits } from './bookDraft'
 import type { BookPlan } from './bookPlan'
+import { pageCountOf } from './bookTemplates'
 
 /** What the host chose in the dialog (spec 26): the options of the v2 book, a 3.14 request converted. */
 export type BookOptions = BookOptionsV2
@@ -125,6 +126,13 @@ const isVoidedSinceStart = (book: AlbumBook): boolean =>
     book.startedAt !== null &&
     book.invalidatedAt.getTime() >= book.startedAt.getTime()) ||
   lostItsCopy(book)
+
+/**
+ * The inside pages of the book, the covers apart (spec 53). Read from its plan when it has one: a book made before spec 53
+ * stored two more, and would contradict every other screen until it expires.
+ */
+export const insidePagesOf = (book: AlbumBook): number | null =>
+  book.pageCount === null || book.plan === null ? book.pageCount : pageCountOf(book.plan.pages)
 
 /**
  * A book validated from a draft whose validated copy is gone (a fact voided it between the request and the render):

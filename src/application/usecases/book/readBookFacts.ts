@@ -8,7 +8,7 @@ import { Caption } from '../../../domain/photos/caption'
 import { totalReactions } from '../../../domain/reactions/reactionTally'
 import type { EventId, GuestId, GuestbookEntryId, PhotoId } from '../../../domain/shared/ids'
 import { missionFactsOf } from '../../../domain/book/bookDraft'
-import { pdfSafeText } from '../../../domain/book/pdfSafeText'
+import { dropsEmoji, pdfSafeText } from '../../../domain/book/pdfSafeText'
 import type { MissionRepository } from '../../ports/missionRepository'
 import { readBookMissions } from './readBookMissions'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
@@ -87,6 +87,7 @@ export const makeReadBookFacts =
           missionId: photo.missionId,
           challengeId: photo.challengeId ?? null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
         })
         photoFacts.set(photo.id, {
           width: photo.dimensions.width,
@@ -96,6 +97,10 @@ export const makeReadBookFacts =
           hearts: photoHearts,
           highlighted: photo.highlightedAt !== null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
+          ...(photo.caption !== null && dropsEmoji(photo.caption.toString())
+            ? { captionLosesEmoji: true }
+            : {}),
         })
         if (photo.caption !== null) {
           // May be empty once made drawable: the measure leaves an empty text out.
@@ -107,12 +112,15 @@ export const makeReadBookFacts =
 
     const written = await guestbook.listWrittenForBook(eventId, until, MAX_ENTRIES_PER_EVENT)
     const messages = new Map<GuestbookEntryId, MessageFact>(
-      written
-        .slice(0, maxMessages)
-        .map((entry) => [
-          entry.id,
-          { length: entry.text.value.length, guestId: entry.guestId, createdAt: entry.createdAt },
-        ]),
+      written.slice(0, maxMessages).map((entry) => [
+        entry.id,
+        {
+          length: entry.text.value.length,
+          guestId: entry.guestId,
+          createdAt: entry.createdAt,
+          ...(dropsEmoji(entry.text.value) ? { losesEmoji: true } : {}),
+        },
+      ]),
     )
     const kept = written.slice(0, maxMessages)
     const voices =

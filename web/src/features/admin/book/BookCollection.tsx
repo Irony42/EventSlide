@@ -13,6 +13,8 @@ import {
   stickerTilt,
   type SlotCaption,
 } from './bookGeometry'
+import { ThankedNames } from './BookEnding'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -103,7 +105,7 @@ export function StickerPhoto({
             11,
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
     </>
@@ -181,7 +183,7 @@ export function Series({
         {chapter.series}
       </p>
       <p
-        className={cx(styles['text'], styles['title'], styles['onAccent'], styles['middle'])}
+        className={cx(styles['text'], styles['title'], styles['onAccent'], styles['middleLeft'])}
         style={at(nameBox, fitSize(title, nameBox, 60, 20))}
       >
         {title}
@@ -254,8 +256,6 @@ export function Completion({ preview }: { readonly preview: BookPreviewDto }) {
   const { completion, thanks, texts } = preview
   const outOf = completion.holes ? completion.total : completion.kept
   const share = outOf === 0 ? 0 : (completion.kept / outOf) * 100
-  const joined = thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
-  const list = { x: 13, y: 45, w: 74, h: 44 }
   return (
     <>
       <p
@@ -282,12 +282,7 @@ export function Completion({ preview }: { readonly preview: BookPreviewDto }) {
       >
         {thanks.heading}
       </p>
-      <p
-        className={cx(styles['text'], styles['body'], styles['center'])}
-        style={at(list, fitSize(joined, list, 12, 9))}
-      >
-        {joined}
-      </p>
+      <ThankedNames preview={preview} />
     </>
   )
 }

@@ -47,6 +47,13 @@ const formatterFor = (timeZone: string): Intl.DateTimeFormat => {
   return made
 }
 
+/**
+ * The zone a book writes its days and hours in: the evening's own (spec 54) when it has a date, whoever makes the book
+ * and wherever they are; else the one asked for.
+ */
+export const bookZoneOf = (eveningZone: string | null, asked: unknown): string =>
+  normalizeTimeZone(eveningZone ?? asked)
+
 /** The wall-clock reading of an instant in a zone. `timeZone` must come from `normalizeTimeZone`. */
 export const localParts = (ms: number, timeZone: string): LocalParts => {
   const value: Record<string, string> = {}

@@ -44,8 +44,8 @@ export const chapterTopHearts = (plan: BookPlan): readonly number[] => {
 }
 
 /**
- * The brief under a section's headline: how many photographs came and when, the heart count of the most loved one
- * when there is one, and the order the pages follow. Three short paragraphs, which the page sets in three columns.
+ * The brief under a section's headline: how many photographs came and when, and the heart count of the most loved one
+ * when there is one. One or two short sentences, which the page sets on one line.
  */
 export const chapterBrief = (
   plan: BookPlan,
@@ -64,7 +64,6 @@ export const chapterBrief = (
   ]
   const hearts = chapterTopHearts(plan)[index]!
   if (hearts > 0) lines.push(words.briefLoved(hearts))
-  lines.push(words.briefOrder)
   return lines
 }
 

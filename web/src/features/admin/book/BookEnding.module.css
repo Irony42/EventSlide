@@ -1,0 +1,48 @@
+/* A line the domain laid out: whole, whatever the face the browser has for it. */
+p.name {
+  overflow: visible;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.shade {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  /* 55 % then 78 %, as the PDF shades it, in the page's ink: the interface's scrim turns light in a light ambiance. */
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--pd-ink) 55%, transparent) 45%,
+    color-mix(in srgb, var(--pd-ink) 78%, transparent)
+  );
+}
+
+/* The words of the foot, centred on the height of their box as in the PDF. */
+p.row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  white-space: pre-line;
+}
+
+.left {
+  text-align: start;
+}
+
+.center {
+  text-align: center;
+}
+
+.right {
+  text-align: end;
+}
+
+p.onPhoto {
+  color: var(--pd-on-photo);
+}
+
+.toned {
+  filter: url('#rs-tone');
+}

@@ -237,3 +237,16 @@ describe('framedAspect mirrors framedPhoto of the PDF (a cropped print is the re
     expect(framedStyle(image, shown, { x: 0, y: 0.5 }).objectPosition).toBe('0% 50%')
   })
 })
+
+describe('a tilted Polaroid in the preview', () => {
+  it('keeps its lower corner above the folio line, as the PDF does', () => {
+    const slot = { x: 8, y: 8, w: 84, h: 84 }
+    const { frame } = polaroidFrame(slot, 3 / 4, 4)
+    const tilt = (4 * Math.PI) / 180
+    const corner = frame.y + frame.h / 2 + (frame.h * Math.cos(tilt) + frame.w * Math.sin(tilt)) / 2
+
+    expect(corner).toBeLessThanOrEqual(92.01)
+    expect(corner).toBeGreaterThan(91)
+    expect(polaroidFrame(slot, 3 / 4).frame.h).toBeGreaterThan(frame.h)
+  })
+})

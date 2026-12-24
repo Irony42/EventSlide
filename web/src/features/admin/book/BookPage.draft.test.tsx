@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
 import type { AlbumBookDto } from '../../../lib/api/dto'
@@ -20,6 +20,13 @@ beforeEach(() => {
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
 })
+
+/** « Modifier page par page » is in the head's « … » menu (and in the « Textes » group). */
+const openPageByPage = async () => {
+  const more = await screen.findByRole('button', { name: fr.admin.bookMore })
+  if (more.getAttribute('aria-expanded') !== 'true') fireEvent.click(more)
+  return screen.findByRole('button', { name: fr.bookEditor.open })
+}
 
 describe('BookPage, the draft', () => {
   it('makes the draft from the settings and opens the editor on « Relire et modifier »', async () => {
@@ -42,7 +49,7 @@ describe('BookPage, the draft', () => {
       path: '/admin/events/:slug/book',
     })
 
-    const open = await screen.findByRole('button', { name: fr.bookEditor.open })
+    const open = await openPageByPage()
     await waitFor(() => expect(open).toBeEnabled())
     await user.click(open)
 
@@ -52,7 +59,7 @@ describe('BookPage, the draft', () => {
         expect.objectContaining({ style: expect.any(String), selection: { kind: 'all' } }),
       ),
     )
-    expect(await screen.findByRole('heading', { name: fr.bookEditor.proofTitle })).toBeVisible()
+    expect(await screen.findByRole('button', { name: fr.bookEditor.validate })).toBeVisible()
   })
 
   it('opens the editor straight away when a draft exists, and asks for no preview of the settings', async () => {
@@ -70,7 +77,7 @@ describe('BookPage, the draft', () => {
       route: `/admin/events/${SLUG}/book`,
       path: '/admin/events/:slug/book',
     })
-    expect(await screen.findByRole('heading', { name: fr.bookEditor.proofTitle })).toBeVisible()
+    expect(await screen.findByRole('button', { name: fr.bookEditor.validate })).toBeVisible()
     expect(api.albumBookPreview).not.toHaveBeenCalled()
   })
 
@@ -92,10 +99,13 @@ describe('BookPage, the draft', () => {
       route: `/admin/events/${SLUG}/book`,
       path: '/admin/events/:slug/book',
     })
-    await user.click(await screen.findByRole('button', { name: fr.bookEditor.revert }))
+    // The bar under the book is drawn again once the preview is in: the menu is opened after that.
+    await screen.findByLabelText(fr.bookPage.next)
+    await user.click(await screen.findByLabelText(fr.admin.bookMore))
+    await user.click(screen.getByText(fr.bookEditor.revert))
     const buttons = await screen.findAllByRole('button', { name: fr.bookEditor.revert })
     await user.click(buttons[buttons.length - 1]!)
     await waitFor(() => expect(deleteBookDraft).toHaveBeenCalledWith(SLUG))
-    expect(await screen.findByRole('button', { name: fr.bookEditor.open })).toBeVisible()
+    expect(await openPageByPage()).toBeVisible()
   })
 })

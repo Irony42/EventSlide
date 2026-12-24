@@ -1,0 +1,46 @@
+/* The template's own width: a double page is twice the face, which shows one half of it. */
+.spread {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--span) * 100%);
+}
+
+.right {
+  inset-inline-start: -100%;
+}
+
+/* Spread's photograph is wider than the face: past the reset's `max-width: 100%`. */
+.spread img {
+  max-inline-size: none;
+}
+
+.shade {
+  position: absolute;
+  inset-inline: 0;
+  inset-block: 70% 0;
+  /* As the PDF shades it, in the page's ink: the interface's scrim turns light in a light ambiance. */
+  background: linear-gradient(transparent, color-mix(in srgb, var(--pd-ink) 70%, transparent));
+}
+
+/* Centred under a photograph shown whole; on it, at the right edge. The line stands at the foot of its box. */
+p.words {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+}
+
+p.onPhoto {
+  color: var(--pd-on-photo);
+  text-align: end;
+}
+
+p.words:not(.onPhoto) {
+  color: var(--bk-ink);
+}
+
+/* The first name under a photograph shown whole, in the accent as the PDF writes it. */
+p.words.author:not(.onPhoto) {
+  color: var(--bk-accent-text);
+}

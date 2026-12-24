@@ -13,7 +13,11 @@ describe('slotForStyle', () => {
   })
 
   it('gives a full page the single slot in Classique and an inset one in Souvenir', () => {
-    expect(slotForStyle(classique, 'full', 0)).toEqual(BOOK_TEMPLATES.single.slots[0])
+    expect(slotForStyle(classique, 'full', 0)).toEqual({
+      ...BOOK_TEMPLATES.single.slots[0],
+      y: 9,
+      h: 70,
+    })
     expect(slotForStyle(souvenir, 'full', 0)).toEqual({ x: 8, y: 8, w: 84, h: 84, role: 'hero' })
     expect(slotForStyle(magazine, 'full', 0)).toEqual(BOOK_TEMPLATES.full.slots[0])
   })
@@ -27,7 +31,29 @@ describe('slotForStyle', () => {
       w: cell.w + 1.4,
       h: cell.h + 1.4,
     })
-    expect(slotForStyle(classique, 'grid4', 0)).toEqual(cell)
+    expect(slotForStyle(BOOK_STYLE_DEFS.planche, 'grid4', 0)).toEqual(cell)
+  })
+
+  it('starts and ends the photographs of facing pages on the same lines, without reshaping them', () => {
+    for (const style of [classique, BOOK_STYLE_DEFS.noir]) {
+      for (const template of [
+        'twoStack',
+        'heroTwo',
+        'grid4',
+        'portraitHero',
+        'grid4Portrait',
+      ] as const) {
+        const slots = BOOK_TEMPLATES[template].slots.map((_, i) => slotForStyle(style, template, i))
+        expect(Math.min(...slots.map((s) => s.y)), template).toBeCloseTo(9)
+        expect(Math.max(...slots.map((s) => s.y + s.h)), template).toBeCloseTo(88)
+        slots.forEach((slot, i) => {
+          const was = BOOK_TEMPLATES[template].slots[i]!
+          expect(slot.w / slot.h, template).toBeCloseTo(was.w / was.h)
+        })
+      }
+      expect(slotForStyle(style, 'twoSide', 0)).toEqual(BOOK_TEMPLATES.twoSide.slots[0])
+      expect(slotForStyle(style, 'favourites', 0)).toEqual(BOOK_TEMPLATES.favourites.slots[0])
+    }
   })
 
   it('never grows the cells of the favourites page, even in Magazine', () => {

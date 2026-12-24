@@ -103,6 +103,17 @@ describe('recompose: the settings change (4.6)', () => {
     expect(draftViolations(result.draft, quiet.facts)).toEqual([])
   })
 
+  it('composes again when the new style has no whole pages (spec 53, P12)', () => {
+    const quiet = findCase(
+      (c) => c.draft.plan.pages.some((p) => p.template === 'bleedPage'),
+      'classique',
+    )
+    const next = { ...quiet.draft.options, style: 'souvenir' as BookStyle }
+    const { draft: after, report } = recompose(quiet.draft, next, quiet.input)
+    expect(report.planKept).toBe(false)
+    expect(after.plan.pages.filter((p) => p.template.startsWith('bleed'))).toEqual([])
+  })
+
   it('composes again when the style opens chapters another way, and says what the host arranged by hand', () => {
     const next = { ...worked.draft.options, style: 'planche' as const }
     const { draft: after, report } = recompose(worked.draft, next, input)
