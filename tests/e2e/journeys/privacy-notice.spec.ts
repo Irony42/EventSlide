@@ -1,6 +1,7 @@
-import { expect, test } from '../fixtures/app'
+import { csrfHeaders, expect, signInAsHost, test } from '../fixtures/app'
 import { openSettingsSection, saved } from '../fixtures/settingsPage'
 import { openNoticeDetail } from '../fixtures/guest'
+import { de } from '../../../web/src/lib/i18n/de'
 import { aPhoto } from '../fixtures/media'
 import { fr } from '../../../web/src/lib/i18n/fr'
 import type { Page } from '@playwright/test'
@@ -155,4 +156,45 @@ test('the button of the first notice is on a small phone’s first screen (spec 
     ratio: 1,
   })
   expect(await guest.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('the button of the first notice is there too on a disposable-camera evening, in German', async ({
+  app,
+  surfaces,
+  browser,
+}) => {
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'notice-jetable', name: 'Les 30 ans de Léa' })
+  await signInAsHost(host, app)
+  const settings = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+    headers: await csrfHeaders(host.request, app),
+    data: {
+      maxPhotosPerGuest: 24,
+      reveal: { enabled: true, film: true, at: new Date(Date.now() + 3 * 3_600_000).toISOString() },
+    },
+  })
+  expect(settings.ok()).toBe(true)
+
+  const context = await browser.newContext({
+    locale: 'de-DE',
+    viewport: { width: 360, height: 640 },
+  })
+  const guest = await context.newPage()
+  try {
+    await guest.goto(app.url(`/join/${event.joinCode}`))
+    await guest.getByRole('button', { name: de.join.submit }).click()
+
+    const notice = guest.getByRole('region', { name: de.upload.noticeTitle })
+    // The roll is one line above the notice, without its boxes.
+    await expect(guest.getByTestId('guest-poses')).toBeVisible()
+    await expect(guest.getByTestId('guest-boxes')).toHaveCount(0)
+    await expect(notice.getByRole('button', { name: de.upload.noticeAcknowledge })).toBeInViewport({
+      ratio: 1,
+    })
+    expect(await guest.evaluate(() => window.scrollY)).toBe(0)
+    await notice.getByRole('button', { name: de.upload.noticeAcknowledge }).click()
+    await expect(guest.getByTestId('guest-boxes')).toBeVisible()
+  } finally {
+    await context.close()
+  }
 })

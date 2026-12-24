@@ -17,7 +17,7 @@ const join = async (page: Page, joinCode: string): Promise<void> => {
   await page.waitForURL(/\/e\/[^/]+\/upload/)
 }
 
-test('the photo pane is out of the way while a guestbook message is written, and comes back as it was', async ({
+test('the photo pane folds to one line while a guestbook message is written, and that line brings it back', async ({
   app,
   surfaces,
 }) => {
@@ -37,10 +37,15 @@ test('the photo pane is out of the way while a guestbook message is written, and
   await guest.getByRole('button', { name: fr.guestbook.open }).click()
 
   await expect(guest.getByRole('button', { name: fr.guestbook.send })).toBeVisible()
-  await expect(pane).toBeHidden()
+  await expect(sendPhoto).toBeHidden()
+  const line = pane.getByRole('button', { name: fr.upload.writingPhotos(1) })
+  await expect(line).toBeVisible()
+  // One line, not the room the pane took.
+  expect((await pane.boundingBox())?.height).toBeLessThan(100)
 
-  await guest.getByRole('button', { name: fr.guestbook.cancel }).click()
+  await line.click()
   await expect(sendPhoto).toBeVisible()
+  await expect(guest.getByRole('button', { name: fr.guestbook.send })).toHaveCount(0)
 })
 
 test('a code that opens nothing and a page reached without a session say where the album is', async ({
