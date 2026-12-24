@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type TouchEvent } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { cx } from '../../../design-system/classNames'
 import { Dialog } from '../../../design-system/components/Dialog'
@@ -6,6 +6,9 @@ import { filmLook } from '../../../design-system/filmLook'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { GalleryPhotoDto } from '../../../lib/api/dto'
 import styles from './GalleryViewer.module.css'
+
+/** How far the finger travels before it is a swipe: the photo book's own figure (BookViewer). */
+const SWIPE_PX = 50
 
 export interface GalleryViewerProps {
   /** The photograph open in the viewer, or `null` when it is closed. */
@@ -63,6 +66,28 @@ export function GalleryViewer({
     return () => document.removeEventListener('keydown', onKey)
   }, [viewing, onPrevious, onNext])
 
+  // A swipe across the photograph turns it (spec 55, 4.5). One finger, mostly sideways: a vertical drag
+  // is the dialog scrolling, two fingers are a zoom, and a zoomed page is panned with one.
+  const swipeFrom = useRef<{ readonly x: number; readonly y: number } | null>(null)
+  const startSwipe = (event: TouchEvent) => {
+    const [finger] = event.touches
+    const zoomed = (window.visualViewport?.scale ?? 1) > 1
+    swipeFrom.current =
+      event.touches.length === 1 && finger !== undefined && !zoomed
+        ? { x: finger.clientX, y: finger.clientY }
+        : null
+  }
+  const endSwipe = (event: TouchEvent) => {
+    const from = swipeFrom.current
+    const [finger] = event.changedTouches
+    swipeFrom.current = null
+    if (from === null || finger === undefined) return
+    const dx = finger.clientX - from.x
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) <= 2 * Math.abs(finger.clientY - from.y)) return
+    if (dx < 0) onNext?.()
+    else onPrevious?.()
+  }
+
   // Reaching an end disables the button the keyboard was on, and a disabled button drops the
   // focus: hand it to the other one, so the journey goes on instead of falling to the page.
   useEffect(() => {
@@ -94,7 +119,14 @@ export function GalleryViewer({
         </a>
       }
     >
-      <figure className={styles['figure']}>
+      <figure
+        className={styles['figure']}
+        onTouchStart={startSwipe}
+        onTouchEnd={endSwipe}
+        onTouchCancel={() => {
+          swipeFrom.current = null
+        }}
+      >
         <img
           className={cx(styles['large'], filmLook(film))}
           src={photo.viewUrl}
