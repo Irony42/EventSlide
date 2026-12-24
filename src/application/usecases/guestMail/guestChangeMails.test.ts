@@ -206,7 +206,11 @@ describe('G4, the invitation changed (spec 45)', () => {
       return scene.sweepGuestMails()
     }
 
+    /** The invitation as the guests read it, with its hour. */
+    let told: NonNullable<Awaited<ReturnType<typeof scene.invites.findByEvent>>>
+
     beforeEach(async () => {
+      told = (await scene.invites.findByEvent(WEDDING))!
       await reply('Lea', 'yes')
       morning()
       await hour(PARTY.startsAt, false)
@@ -228,6 +232,34 @@ describe('G4, the invitation changed (spec 45)', () => {
 
       expect(await sweepLater()).toMatchObject({ sent: 0 })
       expect(changeMails()).toHaveLength(1)
+    })
+
+    const toldStill = () => ({
+      mailedDetails: { ...trackedDetails(told.content), venueName: 'Le Moulin' },
+    })
+
+    it('keeps the hour told when a pending change goes stale', async () => {
+      await edit({ venueName: 'Le Moulin' })
+      scene.clock.advance(200 * DAY)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+
+      expect(await state()).toMatchObject(toldStill())
+    })
+
+    it('keeps the hour told when the cap of three lets a change pass', async () => {
+      // Three rounds of mail about the venue, then a fourth change that only moves the state on.
+      for (const venueName of ['A', 'B', 'C']) {
+        await edit({ venueName })
+        await sweepLater()
+        scene.clock.advance(DAY)
+      }
+      await edit({ venueName: 'Le Moulin' })
+
+      expect(await sweepLater()).toMatchObject({ sent: 0 })
+
+      expect(changeMails()).toHaveLength(3)
+      expect(await state()).toMatchObject({ detailsChangedAt: null, ...toldStill() })
     })
 
     it('mails another hour than the one they were told', async () => {
