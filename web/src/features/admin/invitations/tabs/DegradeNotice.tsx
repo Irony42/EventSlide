@@ -11,11 +11,13 @@ export function DegradeNotice({
   dropped,
   stuck,
   longName = null,
+  className,
 }: {
   readonly dropped: readonly DroppedBlock[]
   readonly stuck: boolean
   /** The household whose name does not fit its card. */
   readonly longName?: string | null
+  readonly className?: string | undefined
 }) {
   const text = useTranslations().guestInvite.host
   const sentence: Readonly<Record<DroppedBlock, string>> = {
@@ -25,7 +27,7 @@ export function DegradeNotice({
   }
   if (dropped.length === 0 && !stuck && longName === null) return null
   return (
-    <Notice tone="neutral" role="status" variant="boxed">
+    <Notice tone="neutral" role="status" variant="boxed" className={className}>
       {dropped.map((block) => (
         <span key={block}>{sentence[block]} </span>
       ))}

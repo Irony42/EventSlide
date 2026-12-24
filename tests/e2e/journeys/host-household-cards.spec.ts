@@ -278,3 +278,79 @@ test('a household of the second sheet has no text cut on paper: the host is told
   await wear('cuvee')
   await expect(host.getByText(text.degradedHousehold(long))).toBeVisible()
 })
+
+test('what the cards gave up is said over the print button, wherever the host is in the options, on a laptop and on a phone', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const { event } = await invitedHost(host, app, 'cartes-message-en-bas')
+  const headers = await csrfHeaders(host.request, app)
+  const moments = [
+    { label: 'Apéro chez Jean-Michel et Marie-Claire', time: '19:30' },
+    { label: 'Buffet de Saint-Aubin-sur-Mer partagé', time: '21:00' },
+    { label: 'Gâteau-surprise de Marie-Claire et Jean', time: '22:30' },
+    { label: 'Bal', time: '23:45' },
+  ]
+  const form = await host.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
+    headers,
+    data: { enabled: true, form: { moments, diet: false } },
+  })
+  expect(form.status()).toBe(200)
+  const long = 'FAMILLE MONTMORENCY-CASTELNAU-VIEUX'
+  const created = await host.request.post(app.url(`/api/events/${event.slug}/households`), {
+    headers,
+    data: { name: long, places: 2, moments: null },
+  })
+  expect(created.status()).toBe(201)
+  const share = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+  await host.goto(share)
+  await host.evaluate(
+    ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+    [event.slug, JSON.stringify({ design: 'cuvee', programme: true })] as const,
+  )
+
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 360, height: 640 },
+  ]) {
+    await host.setViewportSize(size)
+    await host.goto(share)
+    const perHousehold = host.getByLabel(text.printPerHousehold)
+    await perHousehold.check()
+    const told = host.getByText(text.degradedHousehold(long))
+    await expect(told).toBeVisible()
+    await expect(host.getByText(text.degradedProgramme)).toBeVisible()
+    // Two sentences, and more may come: past its part of the screen the message scrolls in its box.
+    const footer = await host.locator('[data-panel-footer]').boundingBox()
+    expect((footer?.height ?? size.height) / size.height).toBeLessThan(0.36)
+    // Every control the keyboard goes through stays clear of the footer that holds the message.
+    await host.locator('body').press('Tab')
+    await perHousehold.focus()
+    for (const control of [perHousehold, host.getByLabel(text.shortLabel)]) {
+      await expect(control).toBeFocused()
+      await expect(told).toBeInViewport()
+      await expect(host.getByRole('button', { name: text.printButton })).toBeInViewport()
+      await expect
+        .poll(
+          () =>
+            control.evaluate((n) => {
+              const footer = document.querySelector('[data-panel-footer]') as HTMLElement
+              return footer.getBoundingClientRect().top - n.getBoundingClientRect().bottom
+            }),
+          {
+            message: `${size.width} px, ${await control.evaluate((n) => n.tagName)}: clear of the footer`,
+          },
+        )
+        // To the pixel: a field scrolled to the edge of the footer lands on a fraction of one.
+        .toBeGreaterThan(-1)
+      // The next field starts at the very bottom of the screen, its first line behind the footer.
+      await host
+        .getByLabel(text.shortLabel)
+        .evaluate((n) =>
+          window.scrollBy(0, n.getBoundingClientRect().top - (window.innerHeight - 45)),
+        )
+      await host.keyboard.press('Tab')
+    }
+  }
+})

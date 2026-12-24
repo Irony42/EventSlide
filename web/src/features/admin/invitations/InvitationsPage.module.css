@@ -408,6 +408,16 @@
   }
 }
 
+/* Under 56rem the page scrolls and the panel's footer is pinned at the bottom, with a notice over its button at times
+   (`.told` of `PrintTab`, a fifth of the screen): what the page scrolls to stops above it. A padding of the page
+   and not a margin of the fields: a text field is scrolled to by its caret, which no margin of the field moves. */
+
+@media screen {
+  :global(html):has(.options) {
+    scroll-padding-block-end: calc(20svh + 6rem);
+  }
+}
+
 /* ---- 36rem and up: the column left, the preview pinned right */
 
 @container invite (min-width: 36rem) {
