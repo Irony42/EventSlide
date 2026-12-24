@@ -192,6 +192,48 @@ describe('SqliteEventRepository', () => {
     expect(sqliteCodeOf(thrown)).toBe('SQLITE_CONSTRAINT_UNIQUE')
   })
 
+  // ------------------------------------------------------- the date (spec 54) --
+
+  describe('saveDate', () => {
+    const DATE = {
+      startsAt: new Date('2026-12-13T18:00:00.000Z'),
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+      endsAt: null,
+    }
+    const NOW = new Date('2026-12-01T09:00:00.000Z')
+    const track = () => ({
+      mailed: { startsAt: '2026-12-12', startsLocal: '2026-12-12', venueName: null, address: null },
+      changedAt: NOW,
+    })
+    const traceOf = (): unknown =>
+      db.prepare('SELECT mailed_details, details_changed_at FROM guest_invites').get()
+
+    it('writes the invitation’s change tracking with the date', async () => {
+      await repo.save(anEvent({ id: 'evt-1' }))
+      db.prepare(
+        `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at)
+         VALUES ('evt-1', 'AAAAAAAAAAAAAAAA', 1, 'fr', '2026-01-01T00:00:00.000Z')`,
+      ).run()
+
+      await repo.saveDate(asEventId('evt-1'), DATE, NOW, track)
+
+      expect(traceOf()).toEqual({
+        mailed_details: JSON.stringify(track().mailed),
+        details_changed_at: NOW.toISOString(),
+      })
+    })
+
+    it('traces nothing for an event with no invitation', async () => {
+      await repo.save(anEvent({ id: 'evt-1' }))
+
+      await repo.saveDate(asEventId('evt-1'), DATE, NOW, track)
+
+      expect(traceOf()).toBeUndefined()
+      expect((await repo.findById(asEventId('evt-1')))?.startsAt).toEqual(DATE.startsAt)
+    })
+  })
+
   // ------------------------------------------------ the folded name (migration 016) --
 
   describe("the name lookup's index column", () => {

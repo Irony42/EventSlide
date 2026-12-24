@@ -18,6 +18,8 @@ import {
   type SlotCaption,
 } from './bookGeometry'
 import { ThankedNames } from './BookEnding'
+import back from './BookGazette.module.css'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -158,7 +160,7 @@ export function WhiteFramePhoto({
             fitSize(photo.caption, { w: slot.w, h: ptPct(captionH) }, 12.5, 8),
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
     </>
@@ -277,16 +279,16 @@ export function MastheadBack({ preview }: { readonly preview: BookPreviewDto }) 
         {gazette.inIssue}
       </p>
       <ol
-        className={cx(styles['text'], styles['contents'])}
-        // The back's list is as wide as its box, as the PDF draws it: no inner margin as on the contents page.
-        style={{ ...boxVars(list), '--step': step, paddingInline: 0 } as Vars}
+        className={cx(styles['text'], back['contents'])}
+        // The back's list is as wide as its box, as the PDF draws it.
+        style={{ ...boxVars(list), '--step': step } as Vars}
       >
         {preview.contents.map((row) => (
-          <li key={`${row.label}-${row.page}`} className={styles['row']}>
+          <li key={`${row.label}-${row.page}`} className={back['row']}>
             <span className={styles['body']} style={{ '--fs': size } as Vars}>
               {row.label}
             </span>
-            <i className={styles['leader']} />
+            <i className={back['leader']} />
             <span className={styles['authors']} style={{ '--fs': size } as Vars}>
               {row.page}
             </span>

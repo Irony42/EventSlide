@@ -35,6 +35,9 @@ import {
   makeRevokeModeratorInvitation,
 } from '../../../application/usecases/events/moderatorInvitations'
 import { makeRotateJoinCode } from '../../../application/usecases/events/rotateJoinCode'
+import { makeSetEventDate } from '../../../application/usecases/events/setEventDate'
+import { makeGetEventDateNotice } from '../../../application/usecases/events/getEventDateNotice'
+import { FakeGuestContactRepository } from '../../../application/testing/fakeGuestContactRepository'
 import { makeScheduleEvent } from '../../../application/usecases/events/scheduleEvent'
 import { makeRevealEvent } from '../../../application/usecases/events/revealEvent'
 import { FakeAuditLog } from '../../../application/testing/fakeAuditLog'
@@ -218,7 +221,8 @@ const buildWorld = ({
   // Linked, so a dashboard row carries the counts the SQLite join would really produce
   // and a membership carries the address of a real account.
   const clients = new FakeClientRepository()
-  const events = new FakeEventRepository({ memberships, photos, guests, clients })
+  const invites = new FakeGuestInviteRepository()
+  const events = new FakeEventRepository({ memberships, photos, guests, clients, invites })
   const media = new InMemoryMediaStore().forbidEnumeration('the host event routes')
   const audit = new FakeAuditLog().withAccounts(
     asUserId(OWNER),
@@ -394,6 +398,24 @@ const buildWorld = ({
           events,
           memberships,
           bus: deps.bus,
+          clock: deps.clock,
+        }),
+        setEventDate: makeSetEventDate({
+          events,
+          memberships,
+          invites,
+          audit,
+          bus: deps.bus,
+          clock: deps.clock,
+        }),
+        getEventDateNotice: makeGetEventDateNotice({
+          events,
+          memberships,
+          invites,
+          rsvps: new FakeGuestRsvpRepository(),
+          contacts: new FakeGuestContactRepository(),
+          mailer: { canDeliver: true },
+          gate: async () => true,
           clock: deps.clock,
         }),
         purgeEvent: makePurgeEvent({ events, memberships, media }),
@@ -1320,6 +1342,7 @@ describe('the host event routes', () => {
       const response = await agent.post('/api/events').send({
         name: 'Un mariage en juin',
         startsAt: '2026-06-20T19:00:00.000Z',
+        startTimeKnown: true,
         quotaBytes: 1_500_000_000,
       })
 
@@ -1565,6 +1588,7 @@ describe('the host event routes', () => {
       const response = await duplicate(agent, {
         name: 'La suite',
         startsAt: '2027-06-20T19:00:00.000Z',
+        startTimeKnown: true,
       })
 
       expect(response.status).toBe(201)
@@ -2050,6 +2074,99 @@ describe('the host event routes', () => {
         expect(response.body.error.code).toBe('client.suspended')
         expect((await world.audit.list({ limit: 10 })).items).toEqual([])
       })
+    })
+  })
+
+  describe('PATCH /api/events/:slug/date (spec 54)', () => {
+    const DATE = {
+      startsAt: '2027-06-12T18:00:00+02:00',
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+      endsAt: null,
+    }
+
+    it('saves the date and answers the event with it', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.patch(`/api/events/${SLUG}/date`).send(DATE)
+
+      expect(response.status).toBe(200)
+      expect(response.body).toMatchObject({
+        startsAt: '2027-06-12T16:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+        endsAt: null,
+      })
+    })
+
+    it.each([
+      ['a missing key', { startsAt: null, startTimeKnown: false, timeZone: null }],
+      ['a key it does not know', { ...DATE, name: 'Autre' }],
+      ['a string for the switch', { ...DATE, startTimeKnown: 'oui' }],
+    ])('refuses %s', async (_name, body) => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.patch(`/api/events/${SLUG}/date`).send(body)
+
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('request.invalid')
+    })
+
+    it('answers the domain’s own code', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent
+        .patch(`/api/events/${SLUG}/date`)
+        .send({ ...DATE, startTimeKnown: false, endsAt: '2027-06-13T02:00:00+02:00' })
+
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('event.endNeedsTime')
+    })
+
+    it('is closed to a moderator, and tells the host who another date would mail', async () => {
+      const moderator = await signedIn(world, 'moderator')
+      expect((await moderator.patch(`/api/events/${SLUG}/date`).send(DATE)).status).toBe(403)
+      expect((await moderator.get(`/api/events/${SLUG}/date/notice`)).status).toBe(403)
+
+      const owner = await signedIn(world, 'owner')
+      const notice = await owner
+        .get(`/api/events/${SLUG}/date/notice`)
+        .query({ startsAt: DATE.startsAt, startTimeKnown: 'true', timeZone: 'Europe/Paris' })
+
+      expect(notice.status).toBe(200)
+      expect(notice.headers['cache-control']).toBe('no-store')
+      expect(notice.body).toEqual({ willMail: 0, reason: 'inviteOff', sendsAt: null })
+      expect((await owner.get(`/api/events/${SLUG}/date/notice`)).status).toBe(400)
+    })
+
+    it('reads an absent day and zone in the question as none', async () => {
+      const owner = await signedIn(world, 'owner')
+
+      const notice = await owner
+        .get(`/api/events/${SLUG}/date/notice`)
+        .query({ startTimeKnown: 'false' })
+
+      expect(notice.status).toBe(200)
+      expect(notice.body.reason).toBe('inviteOff')
+    })
+
+    it('takes the hour switch and the zone on a creation and on a copy', async () => {
+      const owner = await signedIn(world, 'owner')
+      const dated = {
+        startsAt: '2027-06-12T16:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'America/Toronto',
+      }
+
+      const created = await owner.post('/api/events').send({ name: 'Une soirée', ...dated })
+      const copied = await owner
+        .post(`/api/events/${SLUG}/duplicate`)
+        .send({ name: 'La même', ...dated })
+
+      for (const response of [created, copied]) {
+        expect(response.status).toBe(201)
+        expect(response.body).toMatchObject(dated)
+      }
     })
   })
 

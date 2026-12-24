@@ -29,8 +29,14 @@ const SLUG = 'fete-de-lea'
 const BASE = `/api/events/${SLUG}`
 const PARTY = {
   title: 'Léa fête ses 40 ans',
+}
+
+/** The evening's date, saved on the event (spec 54) before the invitation is written. */
+const DATE = {
   startsAt: '2099-12-13T18:00:00Z',
+  startTimeKnown: true,
   timeZone: 'Europe/Paris',
+  endsAt: null,
 }
 const REPLY = {
   name: 'Léa Martin',
@@ -117,6 +123,8 @@ const boot = async (env: Record<string, string> = {}) => {
       .set(CSRF_HEADER, csrf)
       .send(body as object)
 
+  const dated = await agent.patch(`${BASE}/date`).set(CSRF_HEADER, csrf).send(DATE)
+  expect(dated.status).toBe(200)
   expect((await put(`${BASE}/guest-invite`, PARTY)).status).toBe(200)
   const enabled = await post(`${BASE}/guest-invite/enable`, {})
   expect(enabled.status).toBe(200)

@@ -3,11 +3,7 @@ import {
   restoreContent,
   type GuestInviteContent,
 } from '../../domain/guestInvites/guestInviteContent'
-import {
-  parseTrackedDetails,
-  type ChangeTracking,
-  type TrackedDetails,
-} from '../../domain/guestMail/trackedDetails'
+import type { ChangeTracking, TrackedDetails } from '../../domain/guestMail/trackedDetails'
 import { GuestInviteToken } from '../../domain/guestInvites/guestInviteToken'
 import { restoreRsvpForm } from '../../domain/guestRsvps/rsvpForm'
 import type { RsvpSettings } from '../../domain/guestRsvps/rsvpSettings'
@@ -18,22 +14,31 @@ import type {
   GuestMailSettings,
 } from '../../application/ports/guestInviteRepository'
 import type { Db } from './connection'
+import { readChangeState, writeChangeTracking } from './guestInviteChangeState'
 import { fromIsoText, fromNullableIsoText, toIsoText, toSqliteBoolean } from './rowMapping'
 
 /**
  * `guest_invites` (spec 29): one row per event, found by event (the primary key) or by token
- * (the unique index). A lookup by token returns the row and **nothing of the event**.
+ * (the unique index). A lookup returns the row and, of the event, **its date alone** (spec 54: the one date
+ * of the evening lives on `events`, and nothing here writes it).
  *
  * The content is read back through `restoreContent`, which never fails: a rule tightened later
  * must not make a printed invitation's page vanish. A stored token that no longer parses is a
  * corrupt row and throws.
  */
 
-const COLUMNS = `event_id, token, enabled, title, starts_at, ends_at, time_zone, venue_name,
+const COLUMNS = `event_id, token, enabled, title, venue_name,
                  address, message, language, practical_info, address_after_reply, updated_at`
 
-/** What a read selects: `cancelled_at` is the host's act (spec 45), written by `cancel`/`restore` only, so an INSERT never lists it. */
-const READ_COLUMNS = `${COLUMNS}, cancelled_at`
+/**
+ * A row with its event's date. `cancelled_at` is the host's act (spec 45), written by `cancel`/`restore`
+ * only, so an INSERT never lists it.
+ */
+const SELECT_INVITE = `SELECT g.event_id, g.token, g.enabled, g.title, e.starts_at, e.start_time_known,
+                              e.ends_at, e.time_zone, g.venue_name, g.address, g.message, g.language,
+                              g.practical_info, g.address_after_reply, g.updated_at, g.cancelled_at
+                         FROM guest_invites g
+                         JOIN events e ON e.id = g.event_id`
 
 interface GuestInviteRow {
   readonly cancelled_at: string | null
@@ -42,6 +47,7 @@ interface GuestInviteRow {
   readonly enabled: number
   readonly title: string | null
   readonly starts_at: string | null
+  readonly start_time_known: number
   readonly ends_at: string | null
   readonly time_zone: string | null
   readonly venue_name: string | null
@@ -65,6 +71,7 @@ const toGuestInvite = (row: GuestInviteRow): GuestInvite => {
       {
         title: row.title,
         startsAt: row.starts_at,
+        startTimeKnown: row.start_time_known,
         endsAt: row.ends_at,
         timeZone: row.time_zone,
         venueName: row.venue_name,
@@ -85,9 +92,6 @@ const toGuestInvite = (row: GuestInviteRow): GuestInvite => {
 
 const contentParams = (content: GuestInviteContent) => ({
   title: content.title,
-  starts_at: content.startsAt === null ? null : toIsoText(content.startsAt),
-  ends_at: content.endsAt === null ? null : toIsoText(content.endsAt),
-  time_zone: content.timeZone,
   venue_name: content.venueName,
   address: content.address,
   message: content.message,
@@ -96,33 +100,19 @@ const contentParams = (content: GuestInviteContent) => ({
   address_after_reply: toSqliteBoolean(content.addressAfterReply),
 })
 
-/** The baseline column back as details: damaged JSON is "no baseline yet", never an error and never a false change. */
-const parseMailedDetails = (raw: string | null): TrackedDetails | null => {
-  if (raw === null) return null
-  try {
-    return parseTrackedDetails(JSON.parse(raw))
-  } catch {
-    return null
-  }
-}
-
 export class SqliteGuestInviteRepository implements GuestInviteRepository {
   constructor(private readonly db: Db) {}
 
   async findByEvent(eventId: EventId): Promise<GuestInvite | null> {
     const row = this.db
-      .prepare<[string], GuestInviteRow>(
-        `SELECT ${READ_COLUMNS} FROM guest_invites WHERE event_id = ?`,
-      )
+      .prepare<[string], GuestInviteRow>(`${SELECT_INVITE} WHERE g.event_id = ?`)
       .get(eventId)
     return row === undefined ? null : toGuestInvite(row)
   }
 
   async findByToken(token: GuestInviteToken): Promise<GuestInvite | null> {
     const row = this.db
-      .prepare<[string], GuestInviteRow>(
-        `SELECT ${READ_COLUMNS} FROM guest_invites WHERE token = ?`,
-      )
+      .prepare<[string], GuestInviteRow>(`${SELECT_INVITE} WHERE g.token = ?`)
       .get(token.value)
     return row === undefined ? null : toGuestInvite(row)
   }
@@ -132,7 +122,7 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
     this.db
       .prepare(
         `INSERT INTO guest_invites (${COLUMNS})
-              VALUES (@event_id, @token, @enabled, @title, @starts_at, @ends_at, @time_zone,
+              VALUES (@event_id, @token, @enabled, @title,
                       @venue_name, @address, @message, @language, @practical_info,
                       @address_after_reply, @updated_at)`,
       )
@@ -145,7 +135,7 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
       })
   }
 
-  /** Content and `updated_at` only: the statement does not name `token` or `enabled`. */
+  /** Text and `updated_at` only: the statement does not name the date, `token` or `enabled`. */
   async saveContent(
     invite: GuestInvite,
     track?: (state: ChangeState) => ChangeTracking,
@@ -156,30 +146,14 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
         const result = this.db
           .prepare(
             `UPDATE guest_invites
-                SET title = @title, starts_at = @starts_at, ends_at = @ends_at, time_zone = @time_zone,
+                SET title = @title,
                     venue_name = @venue_name, address = @address, message = @message,
                     language = @language, practical_info = @practical_info,
                     address_after_reply = @address_after_reply, updated_at = @updated_at
               WHERE event_id = @event_id`,
           )
           .run({ event_id: eventId, ...contentParams(content), updated_at: toIsoText(updatedAt) })
-        if (track === undefined || result.changes === 0) return
-        const state = this.readChangeState(eventId)
-        if (state === null) return
-        const tracking = track(state)
-        this.db
-          .prepare<[string, string | null, number, string]>(
-            `UPDATE guest_invites
-                SET mailed_details = ?, details_changed_at = ?,
-                    unsent_guest_mails = CASE WHEN ? = 1 THEN 0 ELSE unsent_guest_mails END
-              WHERE event_id = ?`,
-          )
-          .run(
-            JSON.stringify(tracking.mailed),
-            tracking.changedAt === null ? null : toIsoText(tracking.changedAt),
-            tracking.resetUnsent === true ? 1 : 0,
-            eventId,
-          )
+        if (track !== undefined && result.changes > 0) writeChangeTracking(this.db, eventId, track)
       })
       .immediate()
   }
@@ -246,11 +220,11 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
   async eventsWithRsvpCapacity(startingAfter: Date): Promise<readonly EventId[]> {
     return this.db
       .prepare<[string], { readonly event_id: string }>(
-        `SELECT event_id FROM guest_invites
-          WHERE rsvp_enabled = 1 AND rsvp_closed_at IS NULL
-            AND starts_at IS NOT NULL AND starts_at > ?
-            AND rsvp_form IS NOT NULL AND json_extract(rsvp_form, '$.capacity') IS NOT NULL
-          ORDER BY event_id`,
+        `SELECT g.event_id FROM guest_invites g JOIN events e ON e.id = g.event_id
+          WHERE g.rsvp_enabled = 1 AND g.rsvp_closed_at IS NULL
+            AND e.starts_at IS NOT NULL AND e.starts_at > ?
+            AND g.rsvp_form IS NOT NULL AND json_extract(g.rsvp_form, '$.capacity') IS NOT NULL
+          ORDER BY g.event_id`,
       )
       .all(startingAfter.toISOString())
       .map((row) => asEventId(row.event_id))
@@ -279,33 +253,7 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
   }
 
   async findChangeState(eventId: EventId): Promise<ChangeState | null> {
-    return this.readChangeState(eventId)
-  }
-
-  private readChangeState(eventId: EventId): ChangeState | null {
-    const row = this.db
-      .prepare<
-        [string],
-        {
-          readonly mailed_details: string | null
-          readonly details_changed_at: string | null
-          readonly change_mails_sent: number
-          readonly last_change_mail_at: string | null
-          readonly change_round_at: string | null
-        }
-      >(
-        `SELECT mailed_details, details_changed_at, change_mails_sent, last_change_mail_at, change_round_at
-           FROM guest_invites WHERE event_id = ?`,
-      )
-      .get(eventId)
-    if (row === undefined) return null
-    return {
-      mailedDetails: parseMailedDetails(row.mailed_details),
-      detailsChangedAt: fromNullableIsoText(row.details_changed_at),
-      changeMailsSent: row.change_mails_sent,
-      lastChangeMailAt: fromNullableIsoText(row.last_change_mail_at),
-      changeRoundAt: fromNullableIsoText(row.change_round_at),
-    }
+    return readChangeState(this.db, eventId)
   }
 
   async setChangeTracking(eventId: EventId, tracking: ChangeTracking): Promise<void> {
@@ -364,9 +312,9 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
   async eventsStartingBetween(after: Date, until: Date): Promise<readonly EventId[]> {
     return this.db
       .prepare<[string, string], { readonly event_id: string }>(
-        `SELECT event_id FROM guest_invites
-          WHERE starts_at IS NOT NULL AND starts_at > ? AND starts_at <= ?
-          ORDER BY starts_at, event_id`,
+        `SELECT g.event_id FROM events e JOIN guest_invites g ON g.event_id = e.id
+          WHERE e.starts_at IS NOT NULL AND e.starts_at > ? AND e.starts_at <= ?
+          ORDER BY e.starts_at, g.event_id`,
       )
       .all(after.toISOString(), until.toISOString())
       .map((row) => asEventId(row.event_id))

@@ -10,7 +10,7 @@ import type {
 import { folioEntriesOf, printFoliosOf } from '../../domain/book/bookFolio'
 import type { PlanPage } from '../../domain/book/bookPlan'
 import { printPresetOf, spineMm, SPINE_TITLE_MIN_MM } from '../../domain/book/bookPrintPresets'
-import { pageCountOf } from '../../domain/book/bookTemplates'
+import { BOOK_TEMPLATES, pageCountOf } from '../../domain/book/bookTemplates'
 import type { PhotoId } from '../../domain/shared/ids'
 import { facesOf } from './book/bookFonts'
 import {
@@ -259,7 +259,11 @@ export const createPdfBookRenderer = ({
       for (const [planAt, page] of input.plan.pages.entries()) {
         const folio = folios[planAt]!
         const texts =
-          page.slots.length > 0 || page.messageIds !== undefined || page.template === 'thanks'
+          page.slots.length > 0 ||
+          page.messageIds !== undefined ||
+          page.template === 'thanks' ||
+          // Spec 53, P18: an opening has no photograph of its own, and still credits the one it faces.
+          page.template === 'chapter'
             ? await input.pageTexts(page)
             : EMPTY_TEXTS
         const ids = new Set<PhotoId>(page.slots.map((slot) => slot.photoId))
@@ -267,7 +271,7 @@ export const createPdfBookRenderer = ({
         const prepared = new Map<string, Prepared>()
         const isMessages = page.template === 'messages'
 
-        if (page.template === 'wide') {
+        if (BOOK_TEMPLATES[page.template].span === 2) {
           for (const half of ['left', 'right'] as const) {
             addPage(screen, 0)
             await drawPage(contextFor(screen, ids, prepared, texts), page, {
@@ -292,7 +296,9 @@ export const createPdfBookRenderer = ({
             page.template === 'wide' ? (keptWide ? 1 : 2) : page.template === 'thanks' ? padding + 1 : 1
           for (const [at, printed] of printPages.slice(printAt, printAt + count).entries()) {
             // A double page the preset keeps whole (layflat) is two pages of one photograph, as on screen.
-            for (const half of printed.template === 'wide' ? (['left', 'right'] as const) : [undefined]) {
+            for (const half of BOOK_TEMPLATES[printed.template].span === 2
+              ? (['left', 'right'] as const)
+              : [undefined]) {
               addPage(interior, bleedPt)
               await drawPage(contextFor(interior, ids, prepared, texts), printed, {
                 folio: printFolios[printAt + at],

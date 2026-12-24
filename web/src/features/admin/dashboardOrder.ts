@@ -4,7 +4,7 @@ import type { EventStatus, EventSummaryDto } from '../../lib/api/dto'
  * The order of the host's list (spec 54, 5.3), applied at display: the evening under way first, then what is
  * being prepared (nearest date first, then the drafts whose day is behind, no date last), then what is over (most
  * recent first). Archived events are set apart, to be folded. Ties keep the order the server sent. The date is the
- * one the card shows: the start, else the automatic opening.
+ * one the card shows: the evening's (spec 54); an automatic opening is not the date of the party.
  */
 export const dashboardOrder = (
   events: readonly EventSummaryDto[],
@@ -25,8 +25,7 @@ export const dashboardOrder = (
 }
 
 const timeOf = (event: EventSummaryDto, none: number): number => {
-  const shown = event.startsAt ?? event.scheduledOpenAt
-  return shown === undefined ? none : Date.parse(shown)
+  return event.startsAt === undefined ? none : Date.parse(event.startsAt)
 }
 
 /** Today and later first, soonest first; then the days behind, latest first; then no date. */

@@ -63,7 +63,7 @@ describe('guest invitation use cases pass a broken collaborator’s refusal back
 
   it('rotateGuestInviteToken: a token that cannot be made leaves the link as it was', async () => {
     const scene = await guestInviteScene()
-    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
+    await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête', ...PARTY })
     const before = (await scene.invites.findByEvent(WEDDING))?.token.value
     const rotate = makeRotateGuestInviteToken({
       events: scene.events,
@@ -138,6 +138,7 @@ describe('guest invitation use cases pass a broken collaborator’s refusal back
       memberships: off.memberships,
       invites: off.invites,
       audit: off.audit,
+      ids,
       clock: off.clock,
     })({ eventId: UNAUDITABLE, actorId: OWNER })
 
@@ -163,7 +164,7 @@ describe('guest invitation use cases pass a broken collaborator’s refusal back
 
   it('saveGuestInvite: a switch asked of a row that has no settings is left alone', async () => {
     const scene = await guestInviteScene()
-    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
+    await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête', ...PARTY })
     const vanishing = Object.assign(Object.create(scene.invites) as typeof scene.invites, {
       findMailSettings: async () => null,
     })

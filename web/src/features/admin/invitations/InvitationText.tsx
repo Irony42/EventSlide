@@ -1,15 +1,14 @@
-import { useState } from 'react'
-import { DateTimeField } from '../../../design-system/components/DateTimeField'
 import { Field } from '../../../design-system/components/Field'
 import { Notice } from '../../../design-system/components/Notice'
 import { SelectField, type SelectOption } from '../../../design-system/components/SelectField'
 import { Textarea } from '../../../design-system/components/Textarea'
 import { TextInput } from '../../../design-system/components/TextInput'
 import { LOCALE_NAMES, SUPPORTED_LOCALES } from '../../../lib/i18n/locale'
-import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
-import { timeZoneOptions, zoneName } from '../../../lib/invite/timeZones'
+import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { Button } from '../../../design-system/components/Button'
 import { CheckboxField } from '../../../design-system/components/CheckboxField'
+import { EveningDateForm } from '../components/EveningDateForm'
+import type { EveningDateState } from '../hooks/useEveningDate'
 import { PracticalInfoEditor } from './PracticalInfoEditor'
 import { Disclosure } from './Disclosure'
 import { lineCount, type FormField, type InvitationForm } from './invitationFormModel'
@@ -31,6 +30,10 @@ const LANGUAGE_OPTIONS: readonly SelectOption[] = SUPPORTED_LOCALES.map((locale)
 
 export interface InvitationTextProps {
   readonly eventName: string
+  /** The evening's date (spec 54): the same data as the settings', saved by its own button. */
+  readonly date: EveningDateState
+  /** Opens the replies, from the sentence about their deadline. */
+  readonly onOpenReplies: () => void
   readonly form: InvitationForm
   readonly onChange: (patch: Partial<InvitationForm>) => void
   readonly problem: InvitationProblem | null
@@ -44,18 +47,18 @@ export interface InvitationTextProps {
 }
 
 /**
- * "Le texte": the title, the moment, the place and the host's word, common to every format, saved
+ * "Le texte": the title, the moment, the place and the host's word, common to every format. The text is saved
  * as it is typed (`useInvitationAutosave`) and on every preview at once.
  *
- * Surface: the host (the owner). The times are typed as a wall clock and **read in the invitation's
- * zone**, which is shown under them and changed only when the host chooses: it is taken from the
- * browser the first time and never again, so editing from another country does not move the hour.
- * Every bound is the server's and comes back as a code the table words; an error is shown **under
+ * Surface: the host (the owner). The date is the evening's and is **not** saved as typed
+ * (`EveningDateForm`, spec 54). Every bound is the server's and comes back as a code the table words; an error is shown **under
  * its field** (which then says it is invalid), and what is about no field is said in the box
  * under the form, with a way to try again.
  */
 export function InvitationText({
   eventName,
+  date,
+  onOpenReplies,
   form,
   onChange: change,
   problem,
@@ -64,8 +67,6 @@ export function InvitationText({
 }: InvitationTextProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
-  const { locale } = useLocale()
-  const [choosingZone, setChoosingZone] = useState(false)
   /** What the folded group holds: the words that are filled, and the language that is always set. */
   const moreSummary = [
     form.address.trim() === '' ? null : text.moreAddress,
@@ -109,49 +110,15 @@ export function InvitationText({
         </Field>
       </div>
 
-      <div className={styles['two']}>
-        <div data-field="start">
-          <DateTimeField
-            label={text.startLabel}
-            value={form.start}
-            disabled={disabled}
-            error={errorOf('start')}
-            onChange={(start) => change({ start })}
-          />
-        </div>
-        <div data-field="end">
-          <DateTimeField
-            label={text.endLabel}
-            value={form.end}
-            disabled={disabled}
-            error={errorOf('end')}
-            onChange={(end) => change({ end })}
-          />
-        </div>
-      </div>
-      <p className={styles['zone']}>
-        {text.zoneLine(zoneName(form.timeZone, locale))}
-        {'\u00a0·\u00a0'}
-        <button
-          type="button"
-          className={styles['linkButton']}
-          disabled={disabled}
-          aria-expanded={choosingZone}
-          onClick={() => setChoosingZone((open) => !open)}
-        >
-          {text.zoneChange}
-        </button>
-      </p>
-      {choosingZone ? (
-        <SelectField
-          label={text.zoneLabel}
-          hint={text.zoneHint}
-          value={form.timeZone}
-          disabled={disabled}
-          options={timeZoneOptions(form.timeZone).map((zone) => ({ value: zone, label: zone }))}
-          onChange={(timeZone) => change({ timeZone })}
-        />
-      ) : null}
+      <EveningDateForm
+        date={date}
+        disabled={disabled}
+        repliesDoor={
+          <button type="button" className={styles['linkButton']} onClick={onOpenReplies}>
+            {t.eveningDate.seeReplies}
+          </button>
+        }
+      />
 
       <div data-field="venueName">
         <Field
@@ -293,8 +260,6 @@ export function InvitationSaveStatus({
   const text = useTranslations().guestInvite.host
   const fieldNames: Readonly<Record<FormField, string>> = {
     title: text.titleLabel,
-    start: text.startLabel,
-    end: text.endLabel,
     venueName: text.venueLabel,
     address: text.addressLabel,
     message: text.messageLabel,

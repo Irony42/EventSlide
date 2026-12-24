@@ -47,7 +47,14 @@ import type { BookSettingGroupId } from './BookSettings'
 import { findTarget, type OpenTarget } from './bookOpenTarget'
 import type { BookChoices } from './bookOptions'
 import { CloseIcon } from '../../../design-system/components/CloseIcon'
-import { faceOfPageId, faceOfText, marksOf, openPoints, placeOf } from './bookEditorModel'
+import {
+  faceOfPageId,
+  faceOfText,
+  marksOf,
+  openPoints,
+  placeOf,
+  resizedLayout,
+} from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
 import { followReveal, revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
@@ -403,6 +410,17 @@ export function BookEditor({
         focusSheet.current = byKeyboard === true
         select(photoId === selected ? null : photoId, at.page)
       },
+      onPickElsewhere: (photoId, byKeyboard) => {
+        const at = preview === null ? null : placeOf(preview, photoId)
+        if (at === null) return
+        if (mode === 'move' && place !== null) {
+          setMode(null)
+          void swap({ page: place.pageId, slot: place.slot }, { page: at.pageId, slot: at.slot })
+          return
+        }
+        focusSheet.current = byKeyboard === true
+        select(photoId === selected ? null : photoId, at.pageId)
+      },
       onDrop: (from, to) => void swap(from, to),
       onOpenOption: () => {
         select(null)
@@ -410,7 +428,7 @@ export function BookEditor({
         setGroup('content')
       },
     }
-  }, [locked, marks, selected, mode, place, select, swap])
+  }, [locked, marks, selected, mode, place, preview, select, swap])
 
   const see = (item: BookProofItemDto): void => {
     if (preview === null) return
@@ -455,15 +473,17 @@ export function BookEditor({
     const target = arrival?.target ?? null
     if (target === null) return
     const found = findTarget(pages, target)
+    // A text has its field whatever page draws it (a chapter’s name is on the timeline too).
+    if (target.kind === 'text') {
+      setTextFocus(target.textKey)
+      setGroup('texts')
+    }
     if (found === null) return
     setFace(found.face)
     if (found.place !== null) {
       focusSheet.current = true
       arriving.current = true
       select(found.place.photo.id, found.place.pageId)
-    } else if (target.kind === 'text') {
-      setTextFocus(target.textKey)
-      setGroup('texts')
     }
   })
   const drawn = draft === null ? null : preview
@@ -603,7 +623,7 @@ export function BookEditor({
               {
                 op: 'setTemplate',
                 page: place.pageId,
-                template: place.page.template === 'full' ? 'single' : 'full',
+                template: resizedLayout(place.page.template, preview.look.heroPages),
               },
               e.resized,
             ),

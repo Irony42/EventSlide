@@ -78,6 +78,7 @@ describe('getMyFeedback', () => {
         eventName: 'Camille et Sacha',
         photoCount: 12,
         startsAt: new Date('2026-12-01T17:00:00.000Z'),
+        timeZone: 'Europe/Paris',
       },
       feedback: null,
     })

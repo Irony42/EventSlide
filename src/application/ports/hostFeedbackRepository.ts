@@ -16,6 +16,8 @@ export interface FeedbackCandidate {
   readonly eventSlug: string
   readonly eventName: string
   readonly startsAt: Date | null
+  /** The zone the day of `startsAt` is read in (spec 54). */
+  readonly timeZone: string | null
   readonly status: EventStatus
   readonly openedAt: Date | null
   readonly closedAt: Date | null

@@ -14,6 +14,7 @@ import {
   aimFor,
   aimStyle,
 } from './bookGeometry'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -144,7 +145,7 @@ export function CornerPhoto({
   )
   // One line on a large photograph; on a small one a line each, as the PDF's `drawCornerMount`.
   const credits = large && parts.length > 0 ? [parts.join('  ·  ')] : parts
-  const captionSize = large ? 15 : 10
+  const captionSize = large ? 15 : 13
   const creditSize = large ? 12 : 8
   const creditH = credits.length * (creditSize + 5)
   const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
@@ -159,8 +160,9 @@ export function CornerPhoto({
         key="caption"
         className={cx(styles['text'], styles['caption'], styles['center'])}
         style={at({ x: slot.x, y: below, w: slot.w, h: ptPct(captionH) }, captionSize)}
+        data-fit-min={large ? 13 : 10}
       >
-        {photo.caption}
+        {keepPunctuationWithWord(photo.caption)}
       </p>,
     )
   }
@@ -197,6 +199,17 @@ export function CornerPhoto({
   )
 }
 
+/** The tracing paper of a chapter opening, and its frame. */
+export const GlassSheet = () => (
+  <>
+    <i className={styles['glass']} />
+    <i
+      className={styles['glassFrame']}
+      style={boxVars({ x: MM(12), y: MM(12), w: MM(186), h: MM(186) })}
+    />
+  </>
+)
+
 /** A chapter opener on tracing paper: the numeral large, the name, an accent rule, the hours and count. */
 export function Glassine({
   numeral,
@@ -209,11 +222,7 @@ export function Glassine({
 }) {
   return (
     <>
-      <i className={styles['glass']} />
-      <i
-        className={styles['glassFrame']}
-        style={boxVars({ x: MM(12), y: MM(12), w: MM(186), h: MM(186) })}
-      />
+      <GlassSheet />
       <p
         className={cx(
           styles['text'],

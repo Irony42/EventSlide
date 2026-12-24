@@ -60,6 +60,8 @@ test('the host pastes a guest list, reminds a household, files a reply under it 
   await expect(host.getByText(text.summary(2, 6))).toBeVisible()
 
   // --- The reminder of the first household: its own link in the fragment, no recipient anywhere.
+  const remind = host.getByRole('button', { name: text.remindAll(2) })
+  await remind.click()
   const panel = host.getByRole('region', { name: text.reminderTitle })
   await expect(panel.getByText(text.reminderProgress(1, 2))).toBeVisible()
   const message = await panel.getByRole('textbox').inputValue()
@@ -96,6 +98,7 @@ test('the host pastes a guest list, reminds a household, files a reply under it 
   // --- Back on the list: Martin has answered, only Durand is waited for.
   await host.getByRole('link', { name: list.guests }).first().click()
   await expect(table.getByRole('row', { name: /Famille Martin/ })).toContainText(text.statusYes(3))
+  await host.getByRole('button', { name: text.remindAll(1) }).click()
   await expect(
     host.getByRole('region', { name: text.reminderTitle }).getByText('Léa Durand', { exact: true }),
   ).toBeVisible()
@@ -112,7 +115,8 @@ test('the host pastes a guest list, reminds a household, files a reply under it 
   if (wide !== null) await host.setViewportSize(wide)
 
   // --- Deleting asks first, and the household is gone from the list.
-  await host.getByRole('button', { name: `${text.remove} · Léa Durand` }).click()
+  await host.getByRole('button', { name: text.moreFor('Léa Durand') }).click()
+  await host.getByRole('button', { name: text.remove, exact: true }).click()
   const confirm = host.getByRole('dialog', { name: text.deleteTitle('Léa Durand') })
   await expect(confirm).toBeVisible()
   await confirm.getByRole('button', { name: text.deleteYes }).click()

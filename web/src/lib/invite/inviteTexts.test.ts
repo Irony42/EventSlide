@@ -20,6 +20,15 @@ const PARIS: InviteWhen = {
   startsAt: '2026-12-12T18:00:00.000Z',
   endsAt: '2026-12-13T01:00:00.000Z',
   timeZone: 'Europe/Paris',
+  startTimeKnown: true,
+}
+
+/** A day only, stored at noon of the venue (spec 54). */
+const DAY_ONLY: InviteWhen = {
+  startsAt: '2026-12-12T11:00:00.000Z',
+  endsAt: null,
+  timeZone: 'Europe/Paris',
+  startTimeKnown: false,
 }
 
 describe('the hour as a person says it', () => {
@@ -424,5 +433,49 @@ describe('the first of the month in French (front audit, A)', () => {
     )
     expect(dayLabel(FIRST, 'en', 'Europe/Paris')).toBe('Friday, January 1, 2027')
     expect(hourLabel(new Date('2027-01-01T00:00:00Z'), 'fr', 'Europe/Paris')).toBe('1 h')
+  })
+})
+
+describe('a party whose host gave no hour (spec 54)', () => {
+  const invite: IcsInvite = {
+    token: '7QX0M4TZ2KD9WB3H',
+    title: 'Léa',
+    when: DAY_ONLY,
+    venueName: null,
+    address: null,
+    message: null,
+  }
+  const file = (when: InviteWhen) =>
+    icsOf(
+      { ...invite, when },
+      'https://photos.example.test/i/7QX0M4TZ2KD9WB3H',
+      new Date('2026-11-21T10:00:00Z'),
+    )
+
+  it('says the day alone, and nothing of another zone’s hour', () => {
+    const parts = whenParts(DAY_ONLY, 'fr', 'America/Montreal')
+
+    expect(parts).toEqual({ day: 'samedi 12 décembre 2026', hours: '', viewer: null })
+    expect(whenLabel(DAY_ONLY, 'fr', 'America/Montreal')).toBe('samedi 12 décembre 2026')
+  })
+
+  it('is an all-day calendar event, never one at noon', () => {
+    const ics = file(DAY_ONLY)
+
+    expect(ics).toContain('DTSTART;VALUE=DATE:20261212\r\n')
+    expect(ics).toContain('DTEND;VALUE=DATE:20261213\r\n')
+    expect(ics).not.toMatch(/DTSTART:/)
+  })
+
+  it('takes that day from the party’s zone, at the turn of a year too', () => {
+    // Noon on the 1st of January in Auckland is still the 31st in UTC.
+    const ics = file({
+      ...DAY_ONLY,
+      startsAt: '2026-12-31T23:00:00.000Z',
+      timeZone: 'Pacific/Auckland',
+    })
+
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270101\r\n')
+    expect(ics).toContain('DTEND;VALUE=DATE:20270102\r\n')
   })
 })

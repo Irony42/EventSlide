@@ -395,8 +395,9 @@
     inset-block-start: max(calc(50% - 50cqw - var(--touch-min) - 0.5rem), 0.25rem);
   }
 
+  /* A row is kept under the book for the arrows and the page number, on a wide, short stage too. */
   .immersive .spread {
-    inline-size: min(calc(100cqw - 0.75rem), calc(2 * (100cqh - 0.75rem)));
+    inline-size: min(calc(100cqw - 0.75rem), calc(2 * (100cqh - 7.5rem)));
   }
 }
 

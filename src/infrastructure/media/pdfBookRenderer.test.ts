@@ -206,9 +206,11 @@ const textsOf = (pdf: Buffer, shownIn: string = pdf.toString('latin1')): string[
       const arrays = /<([0-9a-fA-F]+)>\s*<[0-9a-fA-F]+>\s*\[([^\]]*)\]/g
       for (const row of body.matchAll(arrays)) {
         const from = parseInt(String(row[1]), 16)
-        const targets = [...String(row[2]).matchAll(/<([0-9a-fA-F]+)>/g)]
+        // A ligature's entry holds several code points (<0066 0066>): skipping it would shift every one after it.
+        const targets = [...String(row[2]).matchAll(/<([0-9a-fA-F ]+)>/g)]
         targets.forEach((target, offset) => {
-          map.set(from + offset, String.fromCodePoint(parseInt(String(target[1]), 16)))
+          const points = String(target[1]).split(' ')
+          map.set(from + offset, String.fromCodePoint(...points.map((hex) => parseInt(hex, 16))))
         })
       }
       for (const row of body.replace(arrays, '').matchAll(
@@ -347,6 +349,27 @@ describe('createPdfBookRenderer', () => {
     expect(pageCount(files.screen)).toBe(pageCount(full.screen))
   })
 
+  it('asks for the words of a chapter opening, which holds no photograph of its own (spec 53, P18)', async () => {
+    // Two sittings an hour apart: two chapters.
+    const photos = album(30).map((photo, i) =>
+      i < 15 ? photo : { ...photo, createdAt: new Date(photo.createdAt.getTime() + 3_600_000) },
+    )
+    const input = await inputOf({ photos, options: { style: 'classique' } })
+    const asked: string[] = []
+
+    await render({
+      ...input,
+      pageTexts: async (page) => {
+        asked.push(page.template)
+        return input.pageTexts(page)
+      },
+    })
+
+    const openings = input.plan.pages.filter((page) => page.template === 'chapter')
+    expect(openings.length).toBeGreaterThan(0)
+    expect(asked.filter((template) => template === 'chapter')).toHaveLength(openings.length)
+  })
+
   it('gives every printer page a TrimBox of 210 mm inside a BleedBox of 216 mm, and no screen page one', async () => {
     const input = await inputOf({ photos: album(14), options: { printVersion: true } })
 
@@ -413,6 +436,20 @@ describe('createPdfBookRenderer', () => {
     expect(pageCount(files.interior as Buffer)).toBe(pageCountOf(input.printPages ?? []))
     expect(input.printPages?.some((p) => p.template === 'wide')).toBe(false)
   })
+
+  it('draws the double page of Classique in two halves, on screen and for the printer (spec 53, P12)', async () => {
+    const photos = Array.from({ length: 30 }, (_, i) => ({
+      ...makePhoto({ minute: i < 15 ? i : 200 + i, width: 3200, height: 2400, guestId: guest(i) }),
+      autoFocal: { x: 0.25, y: 0.5 },
+    }))
+    const input = await inputOf({ photos, options: { style: 'classique', printVersion: true } })
+    expect(input.plan.pages.filter((p) => p.template === 'bleedSpread')).toHaveLength(1)
+
+    const files = await render(input)
+
+    expect(pageCount(files.screen)).toBe(2 + pageCountOf(input.plan.pages))
+    expect(pageCount(files.interior as Buffer)).toBe(pageCountOf(input.printPages ?? []))
+  }, 60_000)
 
   it('draws a caption, a name, a mission and the hearts on every kind of page of every style', async () => {
     const photos = Array.from({ length: 40 }, (_, i) => {

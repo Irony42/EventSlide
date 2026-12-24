@@ -10,6 +10,7 @@ import {
 
 const PARTY: InviteSchedule = {
   startsAt: new Date('2026-12-13T18:00:00Z'),
+  startTimeKnown: true,
   endsAt: null,
   timeZone: 'Europe/Paris',
 }

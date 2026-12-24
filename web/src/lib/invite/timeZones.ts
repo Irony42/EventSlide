@@ -28,23 +28,9 @@ export const supportsTimeZone = (timeZone: string): boolean => {
   }
 }
 
-/** A mid-winter day in the northern hemisphere: the zone's standard name, whichever season it is now. */
-const NAME_DAY = Date.UTC(2027, 0, 15, 12)
-
 /**
- * The zone as a person names it, in their language: `heure normale d’Europe centrale`, never the
- * last segment of its identifier (`Paris` would call a whole zone by one city, and `Kolkata` is no
- * word to somebody reading it in Kolkata's own time). A zone the browser does not know is shown by
- * its identifier, so the host sees what is stored.
+ * The zone an evening's day and hour are read in (spec 54): its own, or Europe/Paris for one this
+ * browser does not know.
  */
-export const zoneName = (timeZone: string, locale: string): string => {
-  try {
-    const name = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'long' })
-      .formatToParts(NAME_DAY)
-      .find((part) => part.type === 'timeZoneName')?.value
-    return name ?? timeZone
-  } catch (cause) {
-    if (cause instanceof RangeError) return timeZone
-    throw cause
-  }
-}
+export const eveningZone = (stored: string | null | undefined): string =>
+  stored && supportsTimeZone(stored) ? stored : 'Europe/Paris'

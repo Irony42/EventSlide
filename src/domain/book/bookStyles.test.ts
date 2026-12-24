@@ -162,7 +162,7 @@ describe('where a full page goes', () => {
     const classique = BOOK_STYLE_DEFS.classique
     const slot = slotForStyle(classique, 'full', 0)
 
-    expect(slot).toEqual(BOOK_TEMPLATES.single.slots[0])
+    expect(slot).toEqual({ ...BOOK_TEMPLATES.single.slots[0], y: 9, h: 70 })
     expect(isContained(classique, 'full', slot)).toBe(true)
   })
 

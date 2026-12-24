@@ -67,6 +67,11 @@ describe('the controls a finger takes on a phone', () => {
     touchSized(phone, '.icon,\n  .plain')
   })
 
+  it('wrap the full screen’s buttons rather than cut the main one', () => {
+    const phone = sheet('BookFullscreen.module.css').split('@media (max-width: 40rem)')[1]!
+    expect(rules(phone, '.actions')).toMatch(/flex-wrap: wrap/)
+  })
+
   it('are 44 px: the zoom of the crop', () => {
     expect(sheet('BookCropDialog.module.css')).toMatch(/min-block-size: var\(--touch-min\)/)
   })
@@ -77,6 +82,10 @@ describe('the phone’s full screen', () => {
 
   it('says the page under the book', () => {
     expect(rules(css, '.phonePosition')).toMatch(/display: flex/)
+  })
+
+  it('keeps a row under the book, so a short wide screen draws nothing over it', () => {
+    expect(rules(css, '.immersive .spread')).toMatch(/100cqh - 7\.5rem/)
   })
 
   it('moves the arrows and the number above the book while a photograph’s tools cover its foot', () => {
@@ -125,5 +134,8 @@ describe('the ready card with enlarged text', () => {
     const bar = sheet('BookBuild.module.css')
     expect(rules(bar, '.actions')).toMatch(/flex-wrap: wrap/)
     expect(rules(bar, '.actions > :first-child')).toMatch(/white-space: normal/)
+    expect(rules(bar, '.actions > :last-child:not(:first-child)')).toMatch(
+      /margin-inline-start: auto/,
+    )
   })
 })

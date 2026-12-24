@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
 import { useSharedReplace } from '../../app/eventChrome'
 import { HostEventsLink } from '../../app/HostEventsLink'
@@ -7,7 +7,11 @@ import { Button } from '../../design-system/components/Button'
 import { ConfirmDialog } from '../../design-system/components/ConfirmDialog'
 import { Notice } from '../../design-system/components/Notice'
 import { useToast } from '../../design-system/components/useToast'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, formatDay } from '../../lib/format'
+import { eveningZone } from '../../lib/invite/timeZones'
+import { EveningDateForm } from './components/EveningDateForm'
+import { useEveningDate } from './hooks/useEveningDate'
+import { useLeaveWarning } from './hooks/useLeaveWarning'
 import { LOCALE_NAMES, SUPPORTED_LOCALES, parseLocale, type Locale } from '../../lib/i18n/locale'
 import { messageForError } from '../../lib/i18n/translations'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
@@ -136,6 +140,7 @@ const sectionSummary = (
   event: EventDto,
   text: UiText,
   signupOn: boolean,
+  locale: Locale,
 ): string => {
   const s = text.admin.settingsPage
   const parts = ((): readonly string[] => {
@@ -180,6 +185,10 @@ const sectionSummary = (
         ]
       case 'schedule':
         return [
+          (event.startsAt === null
+            ? null
+            : formatDay(event.startsAt, locale, eveningZone(event.timeZone))) ??
+            text.eveningDate.noDate,
           event.scheduledOpenAt === null ? s.opensByHand : s.opensAt,
           event.scheduledCloseAt === null ? s.closesByHand : s.closesAt,
           settings.retentionDays === null ? s.keptForever : s.deletedAfter(settings.retentionDays),
@@ -331,6 +340,14 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   const ownerOnly = !canManageEvent(event.role)
   const readOnly = archived || ownerOnly
 
+  // The evening's date (spec 54) is saved by its own button, never as typed; kept here so that
+  // closing the section keeps what was typed.
+  const date = useEveningDate(event, (saved) => {
+    replace(saved)
+    reload()
+  })
+  useLeaveWarning(date.dirty, t.eveningDate.leaveWarning)
+
   // Every control is disabled while the page is read-only, so nothing calls this then.
   const update = (patch: Partial<EventSettingsDto>) =>
     autosave.save(settingsChanges({ ...settings, ...patch }, settings))
@@ -446,7 +463,7 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   const section = (id: SectionId, title: string) => ({
     id,
     title,
-    summary: sectionSummary(id, settings, event, t, signupOn),
+    summary: sectionSummary(id, settings, event, t, signupOn, locale),
     open: openSection === id,
     onToggle: () => toggleSection(id),
   })
@@ -467,7 +484,10 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
         <h1 className={styles['title']}>{t.admin.settings}</h1>
         {readOnly ? null : (
           <p className={styles['status']} aria-live="polite" data-state={autosave.state.kind}>
-            {saveStatusLabel(autosave.state, t)}
+            {/* The date is the one thing here that waits for its button (spec 54). */}
+            {autosave.state.kind === 'idle'
+              ? t.admin.settingsPage.autosaveExceptDate
+              : saveStatusLabel(autosave.state, t)}
           </p>
         )}
       </div>
@@ -986,6 +1006,18 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
           host leaves a field, and the retention beside it, which is the other "when".
         */}
         <SettingsSection {...section('schedule', t.admin.settingsPage.schedule)}>
+          <div className={styles['dateBlock']}>
+            <EveningDateForm
+              date={date}
+              disabled={readOnly}
+              repliesDoor={
+                <Link to={`/admin/events/${encodeURIComponent(slug)}/invitations?panel=reponses`}>
+                  {t.eveningDate.seeReplies}
+                </Link>
+              }
+            />
+          </div>
+
           <p className={styles['sectionHint']}>{t.admin.scheduleHint}</p>
 
           {/*

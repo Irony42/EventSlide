@@ -1,3 +1,6 @@
+import { makeSetEventDate } from '../application/usecases/events/setEventDate'
+import { makeGetEventDateNotice } from '../application/usecases/events/getEventDateNotice'
+import { createGuestMailGate } from '../application/usecases/guestMail/guestMailGate'
 import { makeAcknowledgePreparation } from '../application/usecases/preparation/acknowledgePreparation'
 import { makeRetractPreparation } from '../application/usecases/preparation/retractPreparation'
 import { makeGetPreparation } from '../application/usecases/preparation/getPreparation'
@@ -186,6 +189,33 @@ export const eventsUseCases = (
     logger: adapters.logger,
   }),
   getEventBySlug: makeGetEventBySlug({ events: adapters.events }),
+  /** The evening's one date (spec 54), and what saving another would mail. */
+  setEventDate: makeSetEventDate({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    invites: adapters.guestInvites,
+    audit: adapters.audit,
+    bus: adapters.bus,
+    clock: adapters.clock,
+  }),
+  getEventDateNotice: makeGetEventDateNotice({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    invites: adapters.guestInvites,
+    rsvps: adapters.guestRsvps,
+    contacts: adapters.guestContacts,
+    mailer: adapters.mailer,
+    clock: adapters.clock,
+    // The send's own gate, so the screen promises nothing the sweep would refuse.
+    gate: createGuestMailGate(
+      policy.guestMails,
+      makeGuestMailGateReader({
+        events: adapters.events,
+        invites: adapters.guestInvites,
+        clients: adapters.clients,
+      }),
+    ),
+  }),
   getEventView: makeGetEventView({
     events: adapters.events,
     photos: adapters.photos,
@@ -393,6 +423,7 @@ export const eventsUseCases = (
     memberships: adapters.memberships,
     invites: adapters.guestInvites,
     audit: adapters.audit,
+    ids: adapters.ids,
     clock: adapters.clock,
   }),
   disableGuestInvite: makeDisableGuestInvite({

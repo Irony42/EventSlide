@@ -92,18 +92,28 @@ describe('a book without a cover photograph or an order of arrival (spec 53, P11
     const plan = planOf([page(0, [id(300), id(2), id(301)])])
 
     expect(pickRollPhotos(plan, null, rank)).toEqual([id(2), id(300), id(301)])
-    expect(pickBackPhoto(plan, null, rank)).toBe(id(2))
+    expect(pickBackPhoto(plan, null, rank, null)).toBe(id(2))
   })
 })
 
 describe('the photograph of the back cover (spec 53, P11)', () => {
   it('is the last of the evening that is not already the cover', () => {
-    expect(pickBackPhoto(threeChapters(), id(60), rank)).toBe(id(59))
-    expect(pickBackPhoto(threeChapters(), id(1), rank)).toBe(id(60))
+    expect(pickBackPhoto(threeChapters(), id(60), rank, null)).toBe(id(59))
+    expect(pickBackPhoto(threeChapters(), id(1), rank, null)).toBe(id(60))
+  })
+
+  it('leaves the closing page’s photograph and the cover’s to their pages', () => {
+    expect(pickBackPhoto(threeChapters(), id(1), rank, id(60))).toBe(id(59))
+    expect(pickBackPhoto(threeChapters(), id(59), rank, id(60))).toBe(id(58))
+  })
+
+  it('shows none when the cover and the closing page hold every photograph', () => {
+    const plan = planOf([page(0, [id(1), id(2)])])
+    expect(pickBackPhoto(plan, id(1), rank, id(2))).toBeNull()
   })
 
   it('is none when the book has no other photograph', () => {
-    expect(pickBackPhoto(planOf([page(0, [id(1)])]), id(1), rank)).toBeNull()
+    expect(pickBackPhoto(planOf([page(0, [id(1)])]), id(1), rank, null)).toBeNull()
   })
 })
 
@@ -121,16 +131,19 @@ describe('which covers change (spec 53, P11)', () => {
       const picked = resolveStyleDef(style, { cover })
       expect(frontCoverLayoutOf(picked)).toBeNull()
       expect(backCoverLayoutOf(picked)).toBeNull()
-      expect(coverPhotosOf(threeChapters(), picked, id(1), rank)).toEqual({ roll: [], back: null })
+      expect(coverPhotosOf(threeChapters(), picked, id(1), rank, null)).toEqual({
+        roll: [],
+        back: null,
+      })
     }
   })
 
   it('gives the other styles the photograph of the back, and no roll', () => {
-    const photos = coverPhotosOf(threeChapters(), BOOK_STYLE_DEFS.gazette, id(1), rank)
+    const photos = coverPhotosOf(threeChapters(), BOOK_STYLE_DEFS.gazette, id(1), rank, null)
 
     expect(photos).toEqual({ roll: [], back: id(60) })
-    expect(coverPhotosOf(threeChapters(), BOOK_STYLE_DEFS.planche, id(1), rank).roll).toHaveLength(
-      12,
-    )
+    expect(
+      coverPhotosOf(threeChapters(), BOOK_STYLE_DEFS.planche, id(1), rank, null).roll,
+    ).toHaveLength(12)
   })
 })

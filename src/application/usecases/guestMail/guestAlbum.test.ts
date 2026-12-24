@@ -1,4 +1,3 @@
-import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asEventId, asGuestRsvpId, asShareLinkId } from '../../../domain/shared/ids'
 import { FakeMailBudget } from '../../testing/fakeMailBudget'
@@ -100,12 +99,7 @@ describe('G7, the gallery link mailed to the guests (spec 45)', () => {
   it('writes the closing day in the invitation’s zone, not in UTC', async () => {
     const held = await scene.invites.findByEvent(WEDDING)
     if (held === null) throw new Error('no invitation')
-    await scene.invites.saveContent(
-      GuestInvite.restore({
-        ...held.toProps(),
-        content: { ...held.content, timeZone: 'Asia/Tokyo' },
-      }),
-    )
+    scene.invites.applyEventDate(WEDDING, { ...held.content, timeZone: 'Asia/Tokyo' })
     await reply('Léa')
 
     await mailGuests({ expiresAt: new Date('2027-01-17T22:30:00.000Z') })
@@ -497,9 +491,7 @@ describe('G7, the gallery link mailed to the guests (spec 45)', () => {
       await reply('Léa')
       const held = await scene.invites.findByEvent(WEDDING)
       if (held === null) throw new Error('no invitation')
-      await scene.invites.saveContent(
-        GuestInvite.restore({ ...held.toProps(), content: { ...held.content, startsAt: null } }),
-      )
+      scene.invites.applyEventDate(WEDDING, { ...held.content, startsAt: null })
 
       expect(await mailGuests()).toBe(1)
       expect(albumMails()).toHaveLength(1)

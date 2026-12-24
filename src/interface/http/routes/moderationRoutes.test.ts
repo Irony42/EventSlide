@@ -183,6 +183,8 @@ const usecasesFor = (
     rotateJoinCode: notWired,
     changeEventStatus: notWired,
     scheduleEvent: notWired,
+    setEventDate: notWired,
+    getEventDateNotice: notWired,
     purgeEvent: notWired,
     renameEvent: notWired,
     setVenuePhoto: notWired,

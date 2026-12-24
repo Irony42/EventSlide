@@ -35,27 +35,30 @@ const migratedDatabase = (): Db => {
   return db
 }
 
-/** What the expiry reads: `events.closed_at` and the invitation's `starts_at`. */
+/** What the expiry reads: `events.closed_at` and the event's `starts_at` and `date_saved_at`. */
 const setDates =
   (db: Db) =>
   async (
     eventId: string,
-    dates: { readonly closedAt: Date | null; readonly startsAt: Date | null },
+    dates: {
+      readonly closedAt: Date | null
+      readonly startsAt: Date | null
+      readonly dateSavedAt?: Date | null
+    },
   ): Promise<void> => {
-    db.prepare(`UPDATE events SET closed_at = ? WHERE id = ?`).run(
+    db.prepare(
+      `UPDATE events SET closed_at = ?, starts_at = ?, date_saved_at = ? WHERE id = ?`,
+    ).run(
       dates.closedAt?.toISOString() ?? null,
+      dates.startsAt?.toISOString() ?? null,
+      dates.dateSavedAt?.toISOString() ?? null,
       eventId,
     )
     db.prepare(`DELETE FROM guest_invites WHERE event_id = ?`).run(eventId)
     db.prepare(
-      `INSERT INTO guest_invites (event_id, token, enabled, starts_at, time_zone, language, updated_at)
-            VALUES (?, ?, 1, ?, 'UTC', 'fr', ?)`,
-    ).run(
-      eventId,
-      eventId.padEnd(16, '0').toUpperCase(),
-      dates.startsAt?.toISOString() ?? null,
-      ISO_AT,
-    )
+      `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at)
+            VALUES (?, ?, 1, 'fr', ?)`,
+    ).run(eventId, eventId.padEnd(16, '0').toUpperCase(), ISO_AT)
   }
 
 guestRsvpRepositoryContract('sqlite', async () => {

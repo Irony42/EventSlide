@@ -50,6 +50,42 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('a party whose host gave no hour (spec 54)', () => {
+  const dayOnly = () =>
+    aGuestInvitePage({
+      state: 'upcoming',
+      // The default word names hours of its own, which are the host's.
+      message: null,
+      when: {
+        startsAt: '2026-12-12T11:00:00.000Z',
+        startTimeKnown: false,
+        endsAt: null,
+        timeZone: 'Europe/Paris',
+      },
+    })
+  const at = (readAt: string) =>
+    renderWithProviders(
+      <GuestInvitation page={dayOnly()} token={TOKEN} readAt={Date.parse(readAt)} />,
+      { api: fakeApi({}) },
+    )
+
+  it('says the day and no hour', () => {
+    at('2026-11-21T10:00:00Z')
+
+    expect(screen.getByText('samedi 12 décembre 2026')).toBeVisible()
+    expect(document.body.textContent).not.toMatch(/\d\s?h\b/)
+  })
+
+  it('still announces the evening on the afternoon of the day, and not after it', () => {
+    const { unmount } = at('2026-12-12T15:00:00Z')
+    expect(screen.getByText(t.tonight)).toBeVisible()
+    unmount()
+
+    at('2026-12-12T23:30:00Z')
+    expect(screen.getByText(t.notOpen)).toBeVisible()
+  })
+})
+
 describe('the programme (spec 33)', () => {
   const withMoments = (moments: GuestInvitePageDto['rsvp']['form']['moments']) =>
     aGuestInvitePage({

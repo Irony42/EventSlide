@@ -570,6 +570,17 @@ describe('JoinPage, the carton (spec 42)', () => {
     expect(document.querySelector('[class*="date"]')).toHaveTextContent(/décembre 2026/)
   })
 
+  it('reads that day in the evening’s zone, never the guest’s (spec 54)', async () => {
+    // 19:00 UTC on the 13th is already the 14th in Auckland.
+    await welcomed({
+      name: 'Kermesse',
+      startsAt: '2026-12-13T19:00:00Z',
+      timeZone: 'Pacific/Auckland',
+    })
+
+    expect(document.querySelector('[class*="date"]')).toHaveTextContent('lundi 14 décembre 2026')
+  })
+
   it('reads the title as it always was and draws the eyebrow and the name apart from it', async () => {
     const heading = await welcomed({ name: 'Kermesse' })
 

@@ -50,6 +50,9 @@ const UNNUMBERED: readonly TemplateId[] = [
   'contactSheet',
   // A double page, one photograph over both faces.
   'wide',
+  // Spec 53, P12: a photograph on the whole page carries no number.
+  'bleedPage',
+  'bleedSpread',
   'endpaper',
   'blank',
   'end',

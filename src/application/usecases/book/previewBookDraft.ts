@@ -1,3 +1,4 @@
+import { bookZoneOf } from '../../../domain/book/bookTime'
 import { DomainError } from '../../../domain/shared/errors'
 import type { EventId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
@@ -40,10 +41,15 @@ export const makePreviewBookDraft =
     )
     const draft = repairDraft(stored, read.facts)
     const programme = await readBookProgramme(deps.invites, eventId)
+    // A draft made before the evening had its date is still drawn in the evening's zone.
+    const options = {
+      ...draft.options,
+      timeZone: bookZoneOf(event.timeZone, draft.options.timeZone),
+    }
     const { names, prompts } = await readPresentWords(deps, {
       eventId,
       plan: draft.plan,
-      options: draft.options,
+      options,
       rows: read.input.photos,
       extraMissions: draft.edits.hiddenMissions,
       messageAuthors: new Map([...read.messageTexts].map(([id, m]) => [id, m.guestId])),
@@ -52,7 +58,7 @@ export const makePreviewBookDraft =
       presentBookPages(
         draft.plan,
         {
-          options: draft.options,
+          options,
           rows: read.input.photos,
           captions: read.captions,
           messages: read.messageTexts,

@@ -5,7 +5,6 @@ import { HostEventsLink } from '../../../app/HostEventsLink'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Button } from '../../../design-system/components/Button'
 import { Icon } from '../../../design-system/components/Icon'
-import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
 import { cx } from '../../../design-system/classNames'
 import { LOCALE_NAMES, parseLocale } from '../../../lib/i18n/locale'
@@ -64,6 +63,7 @@ import {
   writePrintPreferences,
   type PrintPreferences,
 } from './printPreferences'
+import { useShrinkOnScroll } from './useShrinkOnScroll'
 import styles from '../PrintKitPage.module.css'
 
 /** A phone: the canvas is pinned on top, the rail is a bar at the bottom, the settings sit between. */
@@ -103,6 +103,10 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
   const [view, setView] = useState<PrintView>(() => defaultViewOf(panel))
   const [big, setBig] = useState(false)
   const phone = useMediaQuery(PHONE)
+  const notices = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLDivElement>(null)
+  const drawn = event !== null && availabilityOf(event.status) !== 'unavailable'
+  useShrinkOnScroll(phone && drawn, notices, canvas)
   const bigButton = useRef<HTMLButtonElement>(null)
   const closeBigButton = useRef<HTMLButtonElement>(null)
   // Set by the button, read once the reload it started has settled. A ref and not state: it
@@ -455,7 +459,7 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
             <div className={styles['panelBody']}>{panelBody[panel]}</div>
           </div>
 
-          <div className={styles['notices']} {...inertWhenBig}>
+          <div ref={notices} className={styles['notices']} {...inertWhenBig}>
             {availability === 'closed' ? (
               <Notice tone="warning" role="status" variant="boxed" className={styles['slim']}>
                 {t.admin.printKitClosed}
@@ -487,6 +491,7 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
           </div>
 
           <div
+            ref={canvas}
             className={styles['canvas']}
             data-view={view}
             role={showingBig ? 'dialog' : undefined}
@@ -500,37 +505,25 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
                   {formatControls}
                 </div>
               )}
+              {/* A phone has no room for them all on one line: the view and Print, then the language and the
+                  big view, written out (spec 54, 5.15). */}
               <div className={cx(styles['toolGroup'], styles['toolEnd'])}>
-                {phone ? languageControl : <ViewToggle view={view} onView={setView} />}
-                {phone ? (
-                  showingBig ? (
-                    <IconButton
-                      ref={closeBigButton}
-                      variant="solid"
-                      aria-label={t.admin.printCloseBig}
-                      title={t.admin.printCloseBig}
-                      icon={<Icon name="close" />}
-                      onClick={() => setBig(false)}
-                    />
-                  ) : (
-                    <IconButton
-                      ref={bigButton}
-                      variant="solid"
-                      aria-label={t.admin.printSeeBig}
-                      title={t.admin.printSeeBig}
-                      icon={<Icon name="fullscreen" />}
-                      onClick={() => setBig(true)}
-                    />
-                  )
-                ) : null}
+                <ViewToggle view={view} onView={setView} />
                 <Button variant="primary" onClick={handlePrint} disabled={loading}>
                   {loading ? t.admin.printKitPrinting : t.admin.printKitPrint}
                 </Button>
               </div>
-              {/* A phone has no room for the four on one line: the view goes on a row of its own. */}
               {phone ? (
                 <div className={cx(styles['toolGroup'], styles['toolRow'])}>
-                  <ViewToggle view={view} onView={setView} />
+                  {languageControl}
+                  <Button
+                    ref={showingBig ? closeBigButton : bigButton}
+                    size="sm"
+                    icon={<Icon name={showingBig ? 'close' : 'fullscreen'} />}
+                    onClick={() => setBig(!showingBig)}
+                  >
+                    {showingBig ? t.admin.printCloseBig : t.admin.printSeeBig}
+                  </Button>
                 </div>
               ) : null}
             </div>

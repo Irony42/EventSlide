@@ -44,6 +44,8 @@ export interface GuestInvitePageDto {
   readonly title: string
   readonly when: {
     readonly startsAt: string
+    /** `false`: `startsAt` only names the day, and no hour is to be shown. */
+    readonly startTimeKnown: boolean
     readonly endsAt: string | null
     readonly timeZone: string
   }
@@ -99,6 +101,7 @@ export interface GuestInviteDto {
   readonly url: string | null
   readonly title: string | null
   readonly startsAt: string | null
+  readonly startTimeKnown: boolean
   readonly endsAt: string | null
   readonly timeZone: string | null
   readonly venueName: string | null

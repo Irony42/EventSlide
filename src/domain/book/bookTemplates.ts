@@ -37,6 +37,9 @@ export const TEMPLATE_IDS = [
   'letters',
   'missionOpen',
   'missionSheet',
+  // Spec 53, P12: a chapter's star photograph to the edge, and the book's one double page (`bookHeroPage`).
+  'bleedPage',
+  'bleedSpread',
 ] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
@@ -322,6 +325,8 @@ export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
   letters: { id: 'letters', span: 1, slots: [], texts: [] },
   missionOpen: { id: 'missionOpen', span: 1, slots: [], texts: [] },
   missionSheet: { id: 'missionSheet', span: 1, slots: [], texts: [] },
+  bleedPage: { id: 'bleedPage', span: 1, slots: [hero(0, 0, 100, 100)], texts: [] },
+  bleedSpread: { id: 'bleedSpread', span: 2, slots: [hero(0, 0, 100, 100)], texts: [] },
 }
 
 /** Pages that carry the chapters' photographs, by how many photographs they hold. */

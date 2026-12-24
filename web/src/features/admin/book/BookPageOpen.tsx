@@ -1,8 +1,8 @@
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { textKeysOfSheet } from './bookEditorModel'
-import { drawnBox } from './bookGeometry'
+import type { BookPreviewDto } from '../../../lib/api/dto'
 import type { OpenTarget } from './bookOpenTarget'
 import type { Sheet } from './bookSpreads'
+import { targetsOf, type Box } from './bookTargets'
 import { cx } from '../../../design-system/classNames'
 import styles from './BookPageEdit.module.css'
 
@@ -11,68 +11,70 @@ export interface PageOpen {
   readonly onOpen: (target: OpenTarget) => void
   /** The cover is the workshop's own setting: no draft is made for it. */
   readonly onOpenCover: () => void
+  /** The printer's version is chosen: the back then carries a text of the host's. */
+  readonly printed: boolean
 }
 
 type Vars = React.CSSProperties & Record<`--${string}`, string | number>
 
-/** Pages that repeat photographs found elsewhere, or that an option made: nothing on them is the host's to open. */
-const NOT_OPENABLE: ReadonlySet<string> = new Set([
-  'favourites',
-  'contactSheet',
-  'timeline',
-  'endpaper',
-])
+const WHOLE: Box = { x: 0, y: 0, w: 100, h: 100 }
 
-const WHOLE: Vars = { '--x': 0, '--y': 0, '--w': 100, '--h': 100 }
+const vars = (box: Box): Vars => ({ '--x': box.x, '--y': box.y, '--w': box.w, '--h': box.h })
 
 /**
- * The buttons laid over a face of the workshop's preview (spec 53, P16): one per photograph, and one over the whole
- * face for its printed text, under the photographs' own. It adds no pixel to the book.
+ * The buttons laid over a face of the workshop's preview (spec 53, P16): one per photograph, one over the whole face
+ * for its printed text (under the photographs' own), and one over each text drawn among them. Where nothing can be
+ * edited there is no button. It adds no pixel to the book.
  */
-export function BookPageOpen({ sheet, open }: { readonly sheet: Sheet; readonly open: PageOpen }) {
+export function BookPageOpen({
+  preview,
+  sheet,
+  open,
+}: {
+  readonly preview: BookPreviewDto
+  readonly sheet: Sheet
+  readonly open: PageOpen
+}) {
   const t = useTranslations()
   const e = t.bookEditor
-  if (sheet.kind === 'cover') {
-    return (
-      <button
-        type="button"
-        className={cx(styles['place'], styles['whole'])}
-        style={WHOLE}
-        aria-label={e.openCover}
-        onClick={open.onOpenCover}
-      />
-    )
-  }
-  const textKey = textKeysOfSheet(sheet)[0]
-  const page = sheet.kind === 'page' && !NOT_OPENABLE.has(sheet.page.template) ? sheet : null
+  const { whole, photos, texts } = targetsOf(preview, sheet, open.printed)
+  const number = sheet.kind === 'page' ? sheet.number : 0
+  const textButton = (textKey: string, box: Box, className: string | undefined) => (
+    <button
+      key={textKey}
+      type="button"
+      className={cx(styles['place'], className)}
+      style={vars(box)}
+      aria-label={e.openText}
+      data-open-text={textKey}
+      onClick={() => open.onOpen({ kind: 'text', textKey })}
+    />
+  )
   return (
     <>
-      {textKey === undefined ? null : (
+      {whole === null ? null : whole.kind === 'cover' ? (
         <button
           type="button"
           className={cx(styles['place'], styles['whole'])}
-          style={WHOLE}
-          aria-label={e.openText}
-          data-open-text={textKey}
-          onClick={() => open.onOpen({ kind: 'text', textKey })}
+          style={vars(WHOLE)}
+          aria-label={e.openCover}
+          onClick={open.onOpenCover}
         />
+      ) : (
+        textButton(whole.textKey, WHOLE, styles['whole'])
       )}
-      {page?.page.slots.map((slot, index) => {
-        const photo = page.page.photos[index]
-        if (photo === undefined) return null
-        const box = page.page.span === 2 ? { x: 0, y: 0, w: 100, h: 100 } : drawnBox(slot, photo)
-        return (
-          <button
-            key={`${photo.id}-${index}`}
-            type="button"
-            className={styles['place']}
-            style={{ '--x': box.x, '--y': box.y, '--w': box.w, '--h': box.h } as Vars}
-            aria-label={e.openPhoto(photo.author ?? photo.byline)}
-            data-open-photo={photo.id}
-            onClick={() => open.onOpen({ kind: 'photo', photoId: photo.id, number: page.number })}
-          />
-        )
-      })}
+      {photos.map(({ id, name, box }, index) => (
+        <button
+          key={`${id}-${index}`}
+          type="button"
+          className={styles['place']}
+          style={vars(box)}
+          aria-label={e.openPhoto(name)}
+          data-open-photo={id}
+          onClick={() => open.onOpen({ kind: 'photo', photoId: id, number })}
+        />
+      ))}
+      {texts.map(({ textKey, box }) => textButton(textKey, box, styles['over']))}
     </>
   )
 }

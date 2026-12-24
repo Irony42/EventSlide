@@ -8,6 +8,7 @@ import {
   aBookDraft,
   aBookDraftPreview,
   aNoBook,
+  aPreviewPage,
   fakeApi,
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
@@ -100,5 +101,49 @@ describe('BookEditor, the points to check beside « Créer le livre »', () => {
     await user.click(within(dialog).getByRole('button', { name: e.factCheckSee }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('heading', { name: e.proofTitle })).toBeVisible()
+  })
+})
+
+describe('BookEditor, a photograph a page only repeats', () => {
+  it('opens its sheet from the last page, where the book places it', async () => {
+    const base = aBookDraftPreview()
+    const placed = base.pages.find((p) => p.photos.length > 0)!
+    const photo = placed.photos[0]!
+    const preview = {
+      ...base,
+      closing: {
+        photo,
+        contain: false,
+        focal: null,
+        autoFocal: null,
+        box: { x: 0, y: 0, w: 100, h: 100 },
+        foot: { kind: 'shade' as const, top: 70 },
+        rows: [],
+      },
+      pages: [aPreviewPage('end', [], [], [], { id: 'last' }), placed],
+    }
+    const user = userEvent.setup()
+    renderWithProviders(
+      <BookEditor
+        slug="camille"
+        book={{ ...aNoBook(), draft: { revision: 1, updatedAt: '2026-12-19T10:00:00.000Z' } }}
+        reloadBook={vi.fn()}
+      />,
+      {
+        api: fakeApi({
+          bookDraft: vi.fn(async () => aBookDraft()),
+          bookDraftPreview: vi.fn(async () => preview),
+        }),
+      },
+    )
+    await screen.findByRole('button', { name: e.validate })
+    const repeated = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-repeated-photo]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    await user.click(repeated)
+    const sheet = document.querySelector<HTMLElement>('[data-book-sheet]')!
+    expect(within(sheet).getByText(e.photoOf(photo.author ?? photo.byline))).toBeVisible()
   })
 })

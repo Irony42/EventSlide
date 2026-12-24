@@ -37,20 +37,19 @@ guestHouseholdRepositoryContract('sqlite', async () => {
   return {
     repo: new SqliteGuestHouseholdRepository(db),
     setEventDates: async (eventId, dates) => {
-      db.prepare(`UPDATE events SET closed_at = ? WHERE id = ?`).run(
+      db.prepare(
+        `UPDATE events SET closed_at = ?, starts_at = ?, date_saved_at = ? WHERE id = ?`,
+      ).run(
         dates.closedAt?.toISOString() ?? null,
+        dates.startsAt?.toISOString() ?? null,
+        dates.dateSavedAt?.toISOString() ?? null,
         eventId,
       )
       db.prepare(`DELETE FROM guest_invites WHERE event_id = ?`).run(eventId)
       db.prepare(
-        `INSERT INTO guest_invites (event_id, token, enabled, starts_at, time_zone, language, updated_at)
-              VALUES (?, ?, 1, ?, 'UTC', 'fr', ?)`,
-      ).run(
-        eventId,
-        eventId.padEnd(16, '0').toUpperCase(),
-        dates.startsAt?.toISOString() ?? null,
-        ISO_AT,
-      )
+        `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at)
+              VALUES (?, ?, 1, 'fr', ?)`,
+      ).run(eventId, eventId.padEnd(16, '0').toUpperCase(), ISO_AT)
     },
     seedReply: async (eventId, id, householdId) => {
       db.prepare(

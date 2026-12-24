@@ -12,6 +12,7 @@ import {
 const BLANK: GuestInviteContent = {
   title: null,
   startsAt: null,
+  startTimeKnown: false,
   endsAt: null,
   timeZone: null,
   venueName: null,
@@ -26,6 +27,7 @@ const START = '2026-12-13T18:00:00Z'
 const WITH_DATE: GuestInviteContent = {
   ...BLANK,
   startsAt: new Date(START),
+  startTimeKnown: true,
   timeZone: 'Europe/Paris',
 }
 
@@ -104,121 +106,6 @@ describe('guest invitation content', () => {
     })
   })
 
-  describe('moment', () => {
-    it('reads an instant that carries its offset, and refuses a bare local time', () => {
-      const made = patched({ startsAt: '2026-12-13T19:00:00+01:00', timeZone: 'Europe/Paris' })
-      expect(made.ok && made.value.startsAt?.toISOString()).toBe('2026-12-13T18:00:00.000Z')
-      expect(code(patched({ startsAt: '2026-12-13T19:00', timeZone: 'UTC' }))).toBe(
-        'guestInvite.startsAtInvalid',
-      )
-      expect(code(patched({ startsAt: 12, timeZone: 'UTC' }))).toBe('guestInvite.startsAtInvalid')
-      expect(code(patched({ startsAt: '2026-13-45T10:00:00Z', timeZone: 'UTC' }))).toBe(
-        'guestInvite.startsAtInvalid',
-      )
-    })
-
-    it.each([
-      ['31 February, which Date would roll over to 3 March', '2026-02-31T10:00:00Z'],
-      ['hour 24, which Date would read as the next day', '2026-12-13T24:00:00Z'],
-      ['30 April + 1', '2026-04-31T10:00:00Z'],
-      ['29 February of a year that has none', '2027-02-29T10:00:00Z'],
-      ['month 13', '2026-13-01T10:00:00Z'],
-      ['day 0', '2026-12-00T10:00:00Z'],
-      ['minute 60', '2026-12-13T10:60:00Z'],
-      ['second 60', '2026-12-13T10:00:60Z'],
-      ['year 0000 with an offset that makes it negative', '0000-01-01T00:00:00+14:00'],
-      ['year 1999', '1999-12-31T23:59:00Z'],
-      ['year 2101', '2101-01-01T00:00:00Z'],
-      ['2100 written, 2101 once the offset is applied', '2100-12-31T23:30:00-01:00'],
-      ['1999 written, 2000 once the offset is applied', '1999-12-31T23:00:00-14:00'],
-      ['2101 written, 2100 once the offset is applied', '2101-01-01T00:00:00+14:00'],
-      ['2000 written, 1999 once the offset is applied', '2000-01-01T00:00:00+01:00'],
-    ])('refuses %s', (_name, startsAt) => {
-      expect(code(patched({ startsAt, timeZone: 'UTC' }))).toBe('guestInvite.startsAtInvalid')
-    })
-
-    it('accepts a real leap day and the first and last years of the range', () => {
-      for (const startsAt of [
-        '2028-02-29T10:00:00Z',
-        '2000-01-01T00:00:00Z',
-        '2100-12-31T23:59:59Z',
-        '2026-12-13T23:59:00+01:00',
-        '2026-12-13T18:00Z',
-      ]) {
-        expect(code(patched({ startsAt, timeZone: 'UTC' })), startsAt).toBeNull()
-      }
-    })
-
-    it('needs the zone a start is read in', () => {
-      expect(code(patched({ startsAt: START }))).toBe('guestInvite.timeZoneRequired')
-      expect(code(patched({ startsAt: START, timeZone: 'Europe/Paris' }))).toBeNull()
-    })
-
-    it('accepts UTC and refuses a zone the platform does not know', () => {
-      expect(code(patched({ timeZone: 'UTC' }))).toBeNull()
-      expect(code(patched({ timeZone: 'Mars/Olympus' }))).toBe('guestInvite.badTimeZone')
-      expect(code(patched({ timeZone: 'x'.repeat(65) }))).toBe('guestInvite.badTimeZone')
-      expect(code(patched({ timeZone: 5 }))).toBe('guestInvite.badTimeZone')
-    })
-
-    it.each(['+02:00', '-05:00', '+0200', 'EST', 'CET', 'GMT', 'Nowhere', 'Mars/Olympus'])(
-      'refuses %s: an offset or an abbreviation is not a zone',
-      (timeZone) => {
-        expect(code(patched({ timeZone }))).toBe('guestInvite.badTimeZone')
-      },
-    )
-
-    it('stores the platform’s own spelling of a zone, so the same zone is one value', () => {
-      const lower = patched({ timeZone: 'europe/paris' })
-      expect(lower.ok && lower.value.timeZone).toBe('Europe/Paris')
-      const utc = patched({ timeZone: 'utc' })
-      expect(utc.ok && utc.value.timeZone).toBe('UTC')
-      const padded = patched({ timeZone: '  Europe/Paris ' })
-      expect(padded.ok && padded.value.timeZone).toBe('Europe/Paris')
-    })
-
-    it('treats a blank zone as none', () => {
-      const made = patched({ timeZone: '  ' }, { ...BLANK, timeZone: 'UTC' })
-      expect(made.ok && made.value.timeZone).toBeNull()
-    })
-
-    it('clears a start with null', () => {
-      const made = patched({ startsAt: null, timeZone: null }, WITH_DATE)
-      expect(made.ok && made.value.startsAt).toBeNull()
-    })
-
-    it('puts the end strictly after the start', () => {
-      expect(code(patched({ endsAt: START }, WITH_DATE))).toBe('guestInvite.endBeforeStart')
-      expect(code(patched({ endsAt: '2026-12-13T17:00:00Z' }, WITH_DATE))).toBe(
-        'guestInvite.endBeforeStart',
-      )
-      expect(code(patched({ endsAt: '2026-12-13T18:00:01Z' }, WITH_DATE))).toBeNull()
-    })
-
-    it('keeps the end within seven days of the start', () => {
-      expect(code(patched({ endsAt: '2026-12-20T18:00:00Z' }, WITH_DATE))).toBeNull()
-      expect(code(patched({ endsAt: '2026-12-20T18:00:01Z' }, WITH_DATE))).toBe(
-        'guestInvite.tooLong',
-      )
-    })
-
-    it('refuses an end with no start, and a badly written one', () => {
-      expect(code(patched({ endsAt: START }))).toBe('guestInvite.endNeedsStart')
-      expect(code(patched({ endsAt: 'tomorrow' }, WITH_DATE))).toBe('guestInvite.endsAtInvalid')
-    })
-
-    it('judges the end against the start of the same save', () => {
-      const made = patched(
-        { startsAt: '2026-12-14T18:00:00Z' },
-        {
-          ...WITH_DATE,
-          endsAt: new Date('2026-12-13T22:00:00Z'),
-        },
-      )
-      expect(code(made)).toBe('guestInvite.endBeforeStart')
-    })
-  })
-
   describe('language', () => {
     it('is one of the seven', () => {
       const made = patched({ language: 'de' })
@@ -281,6 +168,7 @@ describe('guest invitation content', () => {
     const RAW = {
       title: 'Fête',
       startsAt: START,
+      startTimeKnown: true,
       endsAt: '2026-12-14T02:00:00Z',
       timeZone: 'Europe/Paris',
       venueName: 'Salle',
@@ -351,11 +239,10 @@ describe('guest invitation content', () => {
       expect(content).toMatchObject({ title: null, message: null })
     })
 
-    it('drops the start, and the end with it, when the zone is lost', () => {
+    it('reads a lost zone as Europe/Paris, keeping the start', () => {
       const content = restoreContent({ ...RAW, timeZone: 'Mars/Olympus' }, 'fr')
-      expect(content.timeZone).toBeNull()
-      expect(content.startsAt).toBeNull()
-      expect(content.endsAt).toBeNull()
+      expect(content.timeZone).toBe('Europe/Paris')
+      expect(content.startsAt?.toISOString()).toBe('2026-12-13T18:00:00.000Z')
     })
 
     it('drops an end that is not after the start or is too far from it', () => {

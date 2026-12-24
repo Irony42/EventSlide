@@ -237,6 +237,7 @@ function Workspace({ slug, event, book, reload, onDraft }: WorkspaceProps) {
     : {
         onOpen: (target) => openDraft(target),
         onOpenCover: () => (phone ? setSheet('cover') : setOpenGroup('cover')),
+        printed: printVersion,
       }
 
   function settings(only?: BookSettingGroupId) {

@@ -182,6 +182,8 @@ export const AUDIT_ACTIONS = {
    * rebuilding an append-only table for four lines that say nothing about the invitation's content.
    */
   'event.guestInviteSaved': { subject: 'event', details: {} },
+  /** The evening's date was saved (spec 54); never the date itself. Subject: the event. */
+  'event.dateSaved': { subject: 'event', details: {} },
   /** The owner switched the invitation's link on (`enableGuestInvite`). Written once per switch. */
   'event.guestInviteEnabled': { subject: 'event', details: {} },
   /** The owner switched the link off (`disableGuestInvite`). The text and the token are kept. */

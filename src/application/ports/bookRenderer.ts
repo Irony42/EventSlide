@@ -3,6 +3,7 @@ import type { BookPrintPreset } from '../../domain/book/bookPrintPresets'
 import type { Endpapers } from '../../domain/book/bookEndpapers'
 import type { GuestbookObject } from '../../domain/book/bookGuestbook'
 import type { BookHostTexts } from '../../domain/book/bookHostTexts'
+import type { DayMoment } from '../../domain/book/bookDay'
 import type { PlanPage, BookPlan } from '../../domain/book/bookPlan'
 import type { BookColours, BookStyleDef } from '../../domain/book/bookStyles'
 import type { ProgrammeLabels } from '../../domain/book/bookProgramme'
@@ -28,6 +29,14 @@ export interface PageTexts {
     readonly aspect: number | null
     readonly words: readonly { readonly text: string; readonly author: string | null }[]
   }
+  /** Spec 53, P12: the pixel size of the photograph of a whole page (`bleedPage`, `bleedSpread`), which its box follows. */
+  readonly heroPhoto?: { readonly width: number; readonly height: number }
+  /** Spec 53, P18, on a chapter opening: the credit of the photograph it faces, at its foot; absent or `null`: none. */
+  readonly openingCredit?: string | null
+  /** Spec 53, P18, on a `bleedPage`: its first name is at the foot of the opening it faces, not on the photograph. */
+  readonly creditMoved?: boolean
+  /** Spec 53, P13: the shape (width over height) of a mission opening's photograph, which its box follows. */
+  readonly headAspect?: number | null
   /** Spec 53, P7: the photograph of the guest under a message alone on its page; absent or `null`: none. */
   readonly messagePhoto?: {
     readonly photoId: PhotoId
@@ -111,6 +120,11 @@ export interface BookRenderInput {
    * point with `usedFocal`). Absent or short of an id: that photograph is cropped around its centre.
    */
   readonly autoFocal?: Readonly<Record<string, AutoFocal>>
+  /**
+   * Spec 53, P10: when each photograph came in and its shape, by id: what the day's timeline is made of (`bookDayOf`). Absent:
+   * the contents are a plain list without photographs.
+   */
+  readonly moments?: Readonly<Record<string, DayMoment>>
   /** The event's logo (a PNG or JPEG the pipeline re-encoded), or `null`. */
   readonly logo: Uint8Array | null
   /** Spec 49: the endpapers the book asked for (`null`: none). The mosaic's photographs are the published ones the book may show. */

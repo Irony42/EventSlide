@@ -171,8 +171,13 @@ export const marksOf = (
 }
 
 /** The layouts a page of `count` photographs may wear (the server decides in the end: `book.editInvalid`). */
-export const layoutsFor = (count: number, mount: string): readonly string[] => {
-  if (count === 1) return ['full', 'single']
+export const layoutsFor = (
+  count: number,
+  mount: string,
+  /** Spec 53, P12: a style with whole pages offers one instead of `full`, which it draws as `single`. */
+  heroPages = false,
+): readonly string[] => {
+  if (count === 1) return heroPages ? ['bleedPage', 'single'] : ['full', 'single']
   if (mount === 'sticker' && count === 4) return ['grid4']
   switch (count) {
     case 2:
@@ -188,11 +193,46 @@ export const layoutsFor = (count: number, mount: string): readonly string[] => {
   }
 }
 
+/**
+ * The layouts this page may really wear, as the server judges a change (`setTemplate`): none on a mission's page or a
+ * section opening, and on a double page only the one page it can fall back to.
+ */
+export const layoutsOfPage = (
+  page: Pick<BookPreviewPageDto, 'template' | 'photos'>,
+  mount: string,
+  heroPages = false,
+): readonly string[] => {
+  if (NO_LAYOUT.has(page.template)) return []
+  if (page.template === 'wide') return heroPages ? [] : ['full', 'single']
+  return layoutsFor(page.photos.length, mount, heroPages)
+}
+
+/** Pages whose photographs no template places (`chapter`: La Gazette's section opening). */
+const NO_LAYOUT: ReadonlySet<string> = new Set(['missionOpen', 'missionSheet', 'chapter'])
+
+/** May « Make bigger » or « Make smaller » be asked of this page? */
+export const resizable = (template: string, heroPages = false): boolean =>
+  !NO_LAYOUT.has(template) && !(heroPages && template === 'wide')
+
+/** The layout a page shows as chosen: a style with whole pages draws `full` as `single`. */
+export const layoutShown = (template: string, heroPages = false): string =>
+  heroPages && template === 'full' ? 'single' : template
+
+/** Does the photograph have a page to itself, which « Make smaller » takes back? */
+export const isBig = (template: string, heroPages = false): boolean =>
+  template === 'wide' ||
+  (heroPages ? template === 'bleedPage' || template === 'bleedSpread' : template === 'full')
+
+/** What « Make bigger » and « Make smaller » ask for. */
+export const resizedLayout = (template: string, heroPages = false): string =>
+  isBig(template, heroPages) ? 'single' : heroPages ? 'bleedPage' : 'full'
+
 /** The slots of a layout in percent of the page, for its miniature (the geometry of the server's templates). */
 export const LAYOUT_SLOTS: Readonly<
   Record<string, readonly (readonly [number, number, number, number])[]>
 > = {
   full: [[0, 0, 100, 100]],
+  bleedPage: [[0, 0, 100, 100]],
   single: [[12, 10, 76, 66]],
   twoStack: [
     [17, 8, 66, 41],

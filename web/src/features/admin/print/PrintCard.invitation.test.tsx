@@ -324,3 +324,27 @@ describe('designAndInvitation', () => {
     expect(designAndInvitation('roneo', undefined)).toEqual({ design: 'essentiel' })
   })
 })
+
+/** A party given as a day only (spec 54): the line of the hour goes, with its label and its separator. */
+describe('PrintCard, an invitation with no hour', () => {
+  const DAY_ONLY = { ...INVITATION, hours: '', message: null, more: null }
+
+  it.each(INVITATION_DESIGNS)('%s prints the day and no trace of an hour', (design) => {
+    const { container } = card(design, DAY_ONLY)
+
+    expect(container.textContent).toMatch(/samedi 11 décembre 2027|11 déc. 2027/)
+    expect(container.textContent).not.toMatch(/\d\s?h\b|Heure|Début|Fin\b/)
+    expect(container.textContent).not.toMatch(/·\s*$/)
+    for (const element of container.querySelectorAll('p, b, span')) {
+      expect(element.textContent, element.outerHTML).not.toMatch(/(·|,)\s*$/)
+    }
+  })
+
+  it.each(INVITATION_DESIGNS)('%s leaves no empty line where the hour was', (design) => {
+    const { container } = card(design, DAY_ONLY)
+
+    for (const element of container.querySelectorAll('p, b')) {
+      expect(element.textContent, element.outerHTML).not.toBe('')
+    }
+  })
+})

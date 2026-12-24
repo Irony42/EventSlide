@@ -3,6 +3,7 @@ import type { Locale } from '../../i18n/locale'
 import type {
   BulkModerationResponse,
   EventBrandDto,
+  EventDateNoticeDto,
   EventDto,
   EventSettingsDto,
   EventThemeDto,
@@ -93,6 +94,9 @@ export interface CreateEventInput {
   readonly name: string
   readonly slug?: string
   readonly startsAt?: string | null
+  /** Spec 54: whether `startsAt` names an hour (absent: only its day), and the venue's zone. */
+  readonly startTimeKnown?: boolean
+  readonly timeZone?: string
   readonly quotaBytes?: number | null
   /**
    * The preset the event's settings start from (roadmap 3.5), or absent for the product
@@ -130,6 +134,16 @@ export interface DuplicateEventInput {
   readonly name: string
   readonly slug?: string
   readonly startsAt?: string | null
+  readonly startTimeKnown?: boolean
+  readonly timeZone?: string
+}
+
+/** `PATCH /api/events/:slug/date` (spec 54): the whole date, `null` for what there is not. */
+export interface EventDateInput {
+  readonly startsAt: string | null
+  readonly startTimeKnown: boolean
+  readonly timeZone: string | null
+  readonly endsAt: string | null
 }
 
 /**
@@ -312,6 +326,25 @@ export const hostApi = (transport: Transport) => ({
 
   setSchedule: (slug: string, schedule: EventScheduleInput): Promise<EventDto> =>
     transport.patch(`/api/events/${encode(slug)}/schedule`, schedule),
+
+  setEventDate: (slug: string, date: EventDateInput): Promise<EventDto> =>
+    transport.patch(`/api/events/${encode(slug)}/date`, date),
+
+  /** What saving this date would mail: a number, from when, and at 0 why. */
+  eventDateNotice: (
+    slug: string,
+    date: EventDateInput,
+    signal?: AbortSignal,
+  ): Promise<EventDateNoticeDto> =>
+    transport.get(
+      `/api/events/${encode(slug)}/date/notice`,
+      {
+        startsAt: date.startsAt ?? undefined,
+        startTimeKnown: String(date.startTimeKnown),
+        timeZone: date.timeZone ?? undefined,
+      },
+      signal,
+    ),
 
   rotateJoinCode: (slug: string): Promise<EventDto> =>
     transport.post(`/api/events/${encode(slug)}/join-code`),

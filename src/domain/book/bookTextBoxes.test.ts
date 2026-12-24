@@ -76,8 +76,8 @@ describe('the box of a caption', () => {
     expect(spec.floor).toBeLessThanOrEqual(spec.size)
   })
 
-  it('draws the bar of a page of several photographs smaller than the line under a single one', () => {
-    const bar = captionSpec(
+  it('writes a caption of a page of several photographs at 9 pt at the least', () => {
+    const grid = captionSpec(
       'classique',
       'grid4',
       0,
@@ -89,8 +89,7 @@ describe('the box of a caption', () => {
       0,
       captionLayout('classique', 'single', 0, true).caption!,
     )
-    expect(bar).toMatchObject({ size: 7, floor: 5 })
-    expect(bar.height).toBeCloseTo(10, 9)
+    expect(grid).toMatchObject({ size: 11, floor: 9 })
     expect(under).toMatchObject({ size: 11, floor: 7 })
   })
 
@@ -99,7 +98,7 @@ describe('the box of a caption', () => {
       captionSpec('noir', template, 0, captionLayout('noir', template, 0, true).caption!)
     expect(at('single').role).toBe('caption')
     expect(at('single').size).toBe(15)
-    expect(at('grid4').size).toBe(10)
+    expect(at('grid4').size).toBe(13)
   })
 
   it('gives a caption only the room the drawing leaves it under the byline, the chip or the sticker', () => {

@@ -8,6 +8,8 @@ import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
 import { leadSources } from '../../../../domain/book/bookGazetteLead'
+import { isHeroTemplate } from '../../../../domain/book/bookHeroPage'
+import { BOOK_TEMPLATES } from '../../../../domain/book/bookTemplates'
 import { folioEntriesOf } from '../../../../domain/book/bookFolio'
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import { coverPhotosOf } from '../../../../domain/book/bookCoverPhotos'
@@ -103,6 +105,10 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
   const texts = BOOK_TEXTS[options.language]
   const style = resolveStyleDef(options.style, options)
+  const headAspectOf = (page: PlanPage): number | null => {
+    const head = setup.photos.find((p) => p.id === page.slots[0]?.photoId)
+    return head === undefined ? null : head.width / head.height
+  }
   const leadOf = (page: PlanPage): PageTexts['lead'] => {
     if (page.template !== 'chapter' || style.chapterOpener !== 'bandeau') return undefined
     const lead = setup.photos.find((p) => p.id === page.slots[0]?.photoId)
@@ -120,6 +126,10 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   }
   const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
     ...(leadOf(page) === undefined ? {} : { lead: leadOf(page)! }),
+    ...(isHeroTemplate(page.template)
+      ? { heroPhoto: setup.photos.find((p) => p.id === page.slots[0]!.photoId)! }
+      : {}),
+    ...(page.template === 'missionOpen' ? { headAspect: headAspectOf(page) } : {}),
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
     authors: page.slots.map(() => setup.author ?? 'Zoë'),
     missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),
@@ -142,6 +152,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     resolveStyleDef(options.style, options),
     pickCoverPhoto(plan),
     numbers.selectionNumbers,
+    null,
   )
   return {
     plan,
@@ -165,6 +176,12 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       photoAuthor: setup.author ?? 'Zoë',
       photoTime: '21:47',
     },
+    moments: Object.fromEntries(
+      setup.photos.map((p) => [
+        p.id,
+        { at: p.createdAt.getTime(), width: p.width, height: p.height },
+      ]),
+    ),
     logo: null,
     endpapers: resolveEndpapers(
       options.endpapers,
@@ -264,7 +281,7 @@ export const drawAll = async (
   const folios = folioEntriesOf(input.plan, input.language, input.host, input.programme)
   for (const [i, page] of input.plan.pages.entries()) {
     if (only !== undefined && !only(page)) continue
-    const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
+    const halves = BOOK_TEMPLATES[page.template].span === 2 ? (['left', 'right'] as const) : ([undefined] as const)
     for (const half of halves) {
       out.push(
         await drawOne(

@@ -62,7 +62,7 @@ export function EssentielInvitation(props: DesignProps) {
         <p className={styles['esWhen']} data-fit>
           {invitation.day}
         </p>
-        <p className={styles['esHours']}>{invitation.hours}</p>
+        {invitation.hours === '' ? null : <p className={styles['esHours']}>{invitation.hours}</p>}
       </div>
       {invitation.venue === null && invitation.address === null ? null : (
         <p className={styles['esWhere']} data-fit data-fit-floor={FLOOR_WHERE}>
@@ -118,7 +118,9 @@ export function TicketInvitation(props: DesignProps) {
   const invitation = useInvitation(props)
   const rows: readonly (readonly [string, string])[] = [
     [t.printKit.dateLabel, invitation.dayShort],
-    [t.guestInvite.card.hourLabel, invitation.hours],
+    ...(invitation.hours === ''
+      ? []
+      : ([[t.guestInvite.card.hourLabel, invitation.hours]] as const)),
     ...(invitation.venue === null
       ? []
       : ([[t.guestInvite.card.placeLabel, invitation.venue]] as const)),
@@ -192,7 +194,7 @@ export function SouvenirInvitation(props: DesignProps) {
         data-fit
         data-fit-floor={FLOOR_WORD}
       >
-        <p className={styles['invP']}>{invitation.hours}</p>
+        {invitation.hours === '' ? null : <p className={styles['invP']}>{invitation.hours}</p>}
         {invitation.venue === null && invitation.address === null ? null : (
           <p className={styles['invP']}>
             <Place venue={invitation.venue} address={invitation.address} />
@@ -235,15 +237,17 @@ export function BilletInvitation(props: DesignProps) {
             {texts.title}
           </h2>
           <Word className={cx(styles['tiTag'], styles['invBoxTi'])} invitation={invitation} />
-          <div className={styles['tiInfo']}>
+          <div className={cx(styles['tiInfo'], invitation.hours === '' && styles['tiInfoNoHour'])}>
             <div>
               {t.printKit.dateLabel}
               <b>{invitation.dayShort}</b>
             </div>
-            <div>
-              {card.hourLabel}
-              <b>{invitation.hours}</b>
-            </div>
+            {invitation.hours === '' ? null : (
+              <div>
+                {card.hourLabel}
+                <b>{invitation.hours}</b>
+              </div>
+            )}
             <div>
               {card.placeLabel}
               <b>
@@ -286,20 +290,23 @@ export function EmbarquementInvitation(props: DesignProps) {
             <div className={styles['bpWindow']}>
               <Photo url={photoUrl} className={styles['bpView']} />
             </div>
-            <div className={styles['bpRoute']}>
-              <div className={cx(styles['bpCodes'], styles['bpCodesInv'])} data-fit>
-                <span>{from}</span>
-                {to === null ? null : <span aria-hidden="true">✈</span>}
+            {/* The route is the hours': with none, the window has the row to itself. */}
+            {from === '' ? null : (
+              <div className={styles['bpRoute']}>
+                <div className={cx(styles['bpCodes'], styles['bpCodesInv'])} data-fit>
+                  <span>{from}</span>
+                  {to === null ? null : <span aria-hidden="true">✈</span>}
+                </div>
+                <div className={styles['bpCities']}>
+                  <span>{card.startLabel}</span>
+                  {to === null ? null : (
+                    <span>
+                      {card.endLabel} {to}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className={styles['bpCities']}>
-                <span>{card.startLabel}</span>
-                {to === null ? null : (
-                  <span>
-                    {card.endLabel} {to}
-                  </span>
-                )}
-              </div>
-            </div>
+            )}
           </div>
           <div>
             <p className={styles['bpLabel']}>{invitation.eyebrow}</p>
@@ -345,7 +352,7 @@ export function GuirlandeInvitation(props: DesignProps) {
           {texts.title}
         </h2>
         <p className={styles['glWhen']} data-fit data-fit-floor={FLOOR_WORD}>
-          {invitation.day} · {invitation.hours}
+          {[invitation.day, invitation.hours].filter((part) => part !== '').join(' · ')}
         </p>
         {invitation.venue === null && invitation.address === null ? null : (
           <p className={styles['glWhere']} data-fit data-fit-floor={FLOOR_WORD}>

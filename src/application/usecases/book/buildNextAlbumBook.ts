@@ -2,6 +2,9 @@ import { closingPhotoOf } from '../../../domain/book/bookClosing'
 import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { leadAspect, leadSources } from '../../../domain/book/bookGazetteLead'
+import { creditedPairs, openingCredit } from '../../../domain/book/bookOpening'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
+import { isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { BookFailureCode, BookPrintSkipped } from '../../../domain/book/albumBookStatus'
@@ -33,7 +36,7 @@ import { resolveBookColours } from '../../../domain/book/bookStyles'
 import { resolveEndpapers } from '../../../domain/book/bookEndpapers'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
-import { formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
+import { bookZoneOf, formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
 import { purgeDeadline } from '../../../domain/clients/purgeDeadline'
 import type { Event } from '../../../domain/events/event'
@@ -325,7 +328,11 @@ export const makeBuildNextAlbumBook = ({
     // it is. The hearts are read **once** here and frozen in the plan (spec 26): everything later
     // (the score, the favourites, the badge, the evening in numbers) depends on them, never on the
     // values the next read would give.
-    const { options } = claimed
+    // The evening may have had its date set, or moved, since the book was asked for.
+    const options = {
+      ...claimed.options,
+      timeZone: bookZoneOf(context.event.timeZone, claimed.options.timeZone),
+    }
     const heartsByPhoto = await reactions.countsForEvent(eventId)
     const rows: BookPhoto[] = []
     const rowMeta = new Map<PhotoId, PhotoMeta>()
@@ -359,6 +366,7 @@ export const makeBuildNextAlbumBook = ({
           missionId: photo.missionId,
           challengeId: photo.challengeId ?? null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
         })
         rowMeta.set(photo.id, {
           hash: photo.hashFor(DISPLAY),
@@ -502,6 +510,10 @@ export const makeBuildNextAlbumBook = ({
     const rowAt = new Map(rows.map((row) => [row.id, row]))
     // The host's own caption replaces the guest's and "hidden" removes it (as the preview reads them).
     const captionFor = (id: PhotoId, guest: Caption | string | null): string | null => {
+      const text = chosenCaption(id, guest)
+      return text === null ? null : keepPunctuationWithWord(text)
+    }
+    const chosenCaption = (id: PhotoId, guest: Caption | string | null): string | null => {
       const edit = hostEdits?.captions[id]
       if (edit !== undefined) {
         return edit.mode === 'hidden' ? null : textOrNull(edit.text, Caption.maxLength)
@@ -514,6 +526,9 @@ export const makeBuildNextAlbumBook = ({
     }
     // A photograph the host took out is not one the book shows.
     const takenOut = new Set<PhotoId>(hostEdits?.removedPhotos ?? [])
+    // Spec 53, P18: each large opening with the whole page it faces.
+    const credited = creditedPairs(plan.pages, resolveStyleDef(options.style, options))
+    const facedPages = new Set(credited.values())
     const pageTexts = async (page: PlanPage): Promise<PageTexts> => {
       if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
       const metas = page.slots.map((slot) => rowMeta.get(slot.photoId) as PhotoMeta)
@@ -532,6 +547,12 @@ export const makeBuildNextAlbumBook = ({
         entry !== null && entry.status === 'published' ? entry : null,
       )
       // Spec 53, P14: La Gazette's opening page prints words the book shows elsewhere.
+      const planAt = plan.pages.indexOf(page)
+      const facedAt = credited.get(planAt)
+      const facedId = facedAt === undefined ? null : plan.pages[facedAt]!.slots[0]!.photoId
+      const faced = facedId === null ? null : await photos.findById(eventId, facedId)
+      // A caption of its own keeps the name on the photograph, where it signs it.
+      const credits = faced !== null && captionFor(faced.id, faced.caption) === null
       const opensGazette =
         page.template === 'chapter' &&
         resolveStyleDef(options.style, options).chapterOpener === 'bandeau'
@@ -554,6 +575,7 @@ export const makeBuildNextAlbumBook = ({
       const names = await namesOf([
         ...leadFound.map((word) => word?.guestId),
         ...metas.map((meta) => meta.guestId),
+        ...(credits ? [rowMeta.get(faced!.id)?.guestId] : []),
         ...entries.map((entry) => entry?.guestId),
         ...(page.template === 'thanks' ? plan.photographers.map((p) => p.guestId) : []),
       ])
@@ -569,7 +591,15 @@ export const makeBuildNextAlbumBook = ({
         showAuthors: options.showAuthors,
       })
       const signer = alone == null ? null : nameOf(alone.guestId)
+      const facedName = credits ? nameOf(rowMeta.get(faced!.id)?.guestId) : null
       return {
+        openingCredit:
+          facedName === null
+            ? null
+            : openingCredit(options.language, facedName, clockOf(rowAt.get(faced!.id)!.createdAt)),
+        creditMoved:
+          facedPages.has(planAt) &&
+          captionFor(page.slots[0]!.photoId, current[0]?.caption ?? null) === null,
         messagePhoto:
           photo === null || signer === null
             ? null
@@ -583,6 +613,8 @@ export const makeBuildNextAlbumBook = ({
         captions: current.map((photo, index) =>
           captionFor(page.slots[index]!.photoId, photo?.caption ?? null),
         ),
+        // Spec 53, P12: a whole page's box follows the photograph's shape.
+        ...(isHeroTemplate(page.template) ? { heroPhoto: rowAt.get(page.slots[0]!.photoId)! } : {}),
         ...(opensGazette
           ? {
               lead: {
@@ -593,6 +625,7 @@ export const makeBuildNextAlbumBook = ({
               },
             }
           : {}),
+        ...(page.template === 'missionOpen' ? { headAspect: leadAspect(page, rowAt) } : {}),
         authors: metas.map((meta) => nameOf(meta.guestId)),
         times: page.slots.map((slot) => {
           const parts = localParts(rowAt.get(slot.photoId)!.createdAt.getTime(), options.timeZone)
@@ -650,9 +683,9 @@ export const makeBuildNextAlbumBook = ({
     )
     const numbers = bookNumbers(plan, rows)
     const style = resolveStyleDef(options.style, options)
-    const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers)
     // Spec 53, P8: the last photograph of the evening, read from the plan being drawn (nothing of it is stored).
     const lastId = closingPhotoOf(plan, rowAt)
+    const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers, lastId)
     const lastRow = lastId === null ? undefined : rowAt.get(lastId)
     let lastPhoto: ClosingPhoto | null = null
     if (lastRow !== undefined) {
@@ -702,6 +735,13 @@ export const makeBuildNextAlbumBook = ({
         photoTime: coverTime,
       },
       ...(hostEdits === null ? {} : { host: hostTextsOf(hostEdits) }),
+      // Spec 53, P10: what the day's timeline is made of.
+      moments: Object.fromEntries(
+        rows.map((row) => [
+          row.id,
+          { at: row.createdAt.getTime(), width: row.width, height: row.height },
+        ]),
+      ),
       // Spec 53, P2: the same points the preview read, so both crop alike.
       autoFocal: Object.fromEntries(
         [...rowMeta].flatMap(([id, meta]) =>

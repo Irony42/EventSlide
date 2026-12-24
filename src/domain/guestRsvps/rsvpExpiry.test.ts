@@ -5,6 +5,19 @@ const CLOSED = new Date('2026-12-14T10:00:00Z')
 const STARTS = new Date('2026-12-13T18:00:00Z')
 
 describe('rsvpExpiryOf', () => {
+  it('counts from the last save of the date when later than the party, and only with a party (spec 54)', () => {
+    const startsAt = new Date('2026-06-13T18:00:00.000Z')
+    const dateSavedAt = new Date('2026-12-01T09:00:00.000Z')
+
+    expect(rsvpExpiryOf({ closedAt: null, startsAt, dateSavedAt })?.toISOString()).toBe(
+      '2027-01-30T09:00:00.000Z',
+    )
+    expect(rsvpExpiryOf({ closedAt: null, startsAt, dateSavedAt: null })?.toISOString()).toBe(
+      '2026-08-12T18:00:00.000Z',
+    )
+    expect(rsvpExpiryOf({ closedAt: null, startsAt: null, dateSavedAt })).toBeNull()
+  })
+
   it('is 30 days after the event closed', () => {
     expect(rsvpExpiryOf({ closedAt: CLOSED, startsAt: null })?.toISOString()).toBe(
       '2027-01-13T10:00:00.000Z',

@@ -250,3 +250,29 @@ test('printing while the preview shows one card still prints the whole sheet and
   await expect(host.getByRole('tabpanel')).toBeHidden()
   await expect(host.getByRole('button', { name: 'Imprimer' })).toBeHidden()
 })
+
+test('on a phone the preview is tall at first, then gives its room to the settings without moving them', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  await host.setViewportSize({ width: 360, height: 640 })
+  const event = await app.seedEvent({ slug: 'impression-telephone', name: 'Camille & Sacha' })
+  await host.goto(app.url(`/admin/events/${event.slug}/print`))
+  await host.getByRole('tab', { name: 'Textes' }).click()
+  const toolbar = host.getByRole('group', { name: 'Format et impression' })
+  const panel = host.getByRole('tabpanel')
+  const canvasHeight = () =>
+    toolbar.evaluate((bar) => bar.parentElement!.getBoundingClientRect().height)
+  const placeInPage = () =>
+    panel.evaluate((element) => Math.round(element.getBoundingClientRect().top + window.scrollY))
+
+  await host.evaluate(() => window.scrollTo(0, 0))
+  const tall = await canvasHeight()
+  const place = await placeInPage()
+  await host.evaluate(() => window.scrollTo(0, 600))
+
+  // 44 % of the screen at first, 30 % once pinned.
+  await expect.poll(async () => tall - (await canvasHeight())).toBeGreaterThan(80)
+  expect(await placeInPage()).toBe(place)
+})

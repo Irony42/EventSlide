@@ -1,5 +1,6 @@
-import type { BookPreviewPageDto } from '../../../lib/api/dto'
-import { drawnBox } from './bookGeometry'
+import type { BookPreviewDto } from '../../../lib/api/dto'
+import type { Sheet } from './bookSpreads'
+import { targetsOf } from './bookTargets'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import styles from './BookPageEdit.module.css'
@@ -22,6 +23,8 @@ export interface PageEdit {
   readonly marks: ReadonlyMap<string, ProofLevel>
   /** `byKeyboard`: chosen with Enter or Space, not with a pointer. */
   readonly onPick: (at: SlotAt, photoId: string, byKeyboard?: boolean) => void
+  /** A photograph this page only repeats was chosen (the timeline, the guest book, the last page). */
+  readonly onPickElsewhere?: (photoId: string, byKeyboard?: boolean) => void
   /** A photograph was dropped on another place. */
   readonly onDrop: (from: SlotAt, to: SlotAt) => void
   /** A page the book's options made (the curve of the evening): the settings, where the option is withdrawn. */
@@ -39,15 +42,16 @@ const NO_EDIT_TEMPLATES: ReadonlySet<string> = new Set(['favourites', 'contactSh
  * stay what `BookPageView` draws: this adds no pixel to the book.
  */
 export function BookPageEdit({
-  page,
-  half,
+  preview,
+  sheet,
   edit,
 }: {
-  readonly page: BookPreviewPageDto
-  readonly half: 'left' | 'right' | null
+  readonly preview: BookPreviewDto
+  readonly sheet: Extract<Sheet, { kind: 'page' }>
   readonly edit: PageEdit
 }) {
   const t = useTranslations()
+  const { page, half } = sheet
   const id = page.id
   if (page.template === 'timeline' && edit.onOpenOption !== undefined) {
     // The page is not the host's to move or take out: it comes from an option, which is withdrawn in the settings.
@@ -61,34 +65,46 @@ export function BookPageEdit({
     )
   }
   if (id === undefined || id === null || NO_EDIT_TEMPLATES.has(page.template)) return null
-  if (page.slots.length === 0) return null
+  const elsewhere = edit.onPickElsewhere
 
   return (
     <>
-      {page.slots.map((slot, index) => {
-        const photo = page.photos[index]
-        if (photo === undefined) return null
-        const at: SlotAt = { page: id, slot: index }
-        // A photograph over two faces is one place: each half covers its face whole.
-        const box = page.span === 2 ? { x: 0, y: 0, w: 100, h: 100 } : drawnBox(slot, photo)
-        const level = edit.marks.get(photo.id)
-        const label = t.bookEditor.photoButton(photo.author ?? photo.byline, level ?? null)
+      {targetsOf(preview, sheet, false).photos.map((area, index) => {
+        const { id: photoId, slot, box } = area
+        // A photograph the page repeats is not the page's to move: it is only chosen.
+        if (slot === null) {
+          if (elsewhere === undefined) return null
+          return (
+            <button
+              key={`repeated-${photoId}-${index}`}
+              type="button"
+              className={cx(styles['place'], edit.selected === photoId && styles['selected'])}
+              style={{ '--x': box.x, '--y': box.y, '--w': box.w, '--h': box.h } as Vars}
+              aria-label={t.bookEditor.openPhoto(area.name)}
+              data-repeated-photo={photoId}
+              onClick={(event) => elsewhere(photoId, event.detail === 0)}
+            />
+          )
+        }
+        const at: SlotAt = { page: id, slot }
+        const level = edit.marks.get(photoId)
+        const label = t.bookEditor.photoButton(area.name, level ?? null)
         return (
           <button
-            key={`${half ?? 'page'}-${photo.id}-${index}`}
+            key={`${half ?? 'page'}-${photoId}-${index}`}
             type="button"
             className={cx(
               styles['place'],
-              edit.selected === photo.id && styles['selected'],
+              edit.selected === photoId && styles['selected'],
               edit.moving && styles['target'],
             )}
             style={{ '--x': box.x, '--y': box.y, '--w': box.w, '--h': box.h } as Vars}
             aria-label={label}
-            aria-pressed={edit.selected === photo.id}
-            data-photo={photo.id}
+            aria-pressed={edit.selected === photoId}
+            data-photo={photoId}
             data-page={id}
             draggable
-            onClick={(event) => edit.onPick(at, photo.id, event.detail === 0)}
+            onClick={(event) => edit.onPick(at, photoId, event.detail === 0)}
             onDragStart={(event) => {
               event.dataTransfer.setData('text/plain', JSON.stringify(at))
               event.dataTransfer.effectAllowed = 'move'

@@ -1,3 +1,4 @@
+import { NO_EVENING_DATE } from '../../../domain/events/eveningDate'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { GuestInviteToken } from '../../../domain/guestInvites/guestInviteToken'
@@ -523,6 +524,7 @@ describe('an address given with a reply, and its receipt (spec 45)', () => {
         GuestInviteToken.create('AAAAAAAAAAAAAAAA') as never,
         'fr',
         new Date('2026-12-01'),
+        NO_EVENING_DATE,
       )
       await submit({ email: ADDRESS })
       const [reply] = await scene.rsvps.listByEvent(WEDDING)

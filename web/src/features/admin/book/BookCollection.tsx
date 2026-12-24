@@ -14,6 +14,7 @@ import {
   type SlotCaption,
 } from './bookGeometry'
 import { ThankedNames } from './BookEnding'
+import { keepPunctuationWithWord } from './bookPunctuation'
 import styles from './BookPageView.module.css'
 
 /**
@@ -104,7 +105,7 @@ export function StickerPhoto({
             11,
           )}
         >
-          {photo.caption}
+          {keepPunctuationWithWord(photo.caption)}
         </p>
       ) : null}
     </>

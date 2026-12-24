@@ -304,3 +304,11 @@ describe('mailtoHref, hard cases', () => {
     expect(word).toBe(accented.repeat(word.length / accented.length))
   })
 })
+
+describe('emailDraftOf with no hour (spec 54)', () => {
+  it('writes the day alone on the « when » line', () => {
+    const { body } = emailDraftOf({ ...PARTS, hours: '' }, 'fr')
+
+    expect(body.split('\n')).toContain('Quand\u00a0: Samedi 12 décembre 2026')
+  })
+})

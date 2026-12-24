@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../../app/HostEventsLink'
@@ -6,6 +6,7 @@ import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
+import { MoreMenu } from '../../../design-system/components/MoreMenu'
 import { Notice } from '../../../design-system/components/Notice'
 import { TextInput } from '../../../design-system/components/TextInput'
 import { useToast } from '../../../design-system/components/useToast'
@@ -42,7 +43,8 @@ import styles from './HouseholdsPage.module.css'
  * The host's guest list (spec 30, lot 3), a sub-page of "Réponses": the households the host listed
  * (a name and the places kept for it, **never a contact**), each one's personal link to copy or change,
  * who has not answered, and the guided reminder that prepares a message the host sends from their own
- * applications. Optional: an event with no list works as before.
+ * applications, opened when the host asks to remind (spec 54, 5.5). Each household shows « Copier le lien »;
+ * the other acts are in its « … » menu. Optional: an event with no list works as before.
  *
  * Surface: the host, **the owner only**. Keyed by the event, so a move between two events starts afresh.
  */
@@ -145,7 +147,19 @@ function OwnerHouseholds({
   const [problem, setProblem] = useState<string | null>(null)
   const [acting, setActing] = useState(false)
   const [startSignal, setStartSignal] = useState(0)
-  const reminderRef = useRef<HTMLDivElement>(null)
+  const reminderRef = useRef<HTMLElement>(null)
+  // The guided reminder is closed until asked for (spec 54, 5.5). Hidden rather than unmounted, so what
+  // the host typed in it is still there the next time.
+  const [reminding, setReminding] = useState(false)
+  const remindButton = useRef<HTMLButtonElement>(null)
+  const reminderId = useId()
+
+  // After the panel is on screen: each request brings it into view and gives it the focus.
+  useEffect(() => {
+    if (startSignal === 0) return
+    reminderRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+    reminderRef.current?.focus({ preventScroll: true })
+  }, [startSignal])
 
   if (data === null && loading) return <Pending label={t.admin.eventLoading} />
   if (data === null) {
@@ -249,7 +263,11 @@ function OwnerHouseholds({
   }
   const startReminders = () => {
     setStartSignal((signal) => signal + 1)
-    reminderRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    setReminding(true)
+  }
+  const closeReminders = () => {
+    setReminding(false)
+    remindButton.current?.focus()
   }
 
   const statusOf = (household: HouseholdDto) => {
@@ -331,7 +349,7 @@ function OwnerHouseholds({
       {households.length === 0 ? (
         <RsvpsEmpty title={text.emptyTitle} description={text.emptyBody} />
       ) : (
-        <div className={styles['layout']}>
+        <div className={styles['layout']} data-reminding={reminding || undefined}>
           <div className={styles['main']}>
             <div className={styles['tabs']} role="group" aria-label={text.filtersLabel}>
               {HOUSEHOLD_FILTERS.map((name) => (
@@ -356,8 +374,17 @@ function OwnerHouseholds({
                 onChange={(event) => setQuery(event.target.value)}
               />
               <span className={styles['spacer']} />
-              {pending.length === 0 ? null : (
-                <Button size="sm" onClick={startReminders}>
+              {pending.length === 0 ? (
+                reminding ? null : (
+                  <p className={styles['note']}>{text.reminderAllDone}</p>
+                )
+              ) : (
+                <Button
+                  ref={remindButton}
+                  size="sm"
+                  aria-controls={reminderId}
+                  onClick={startReminders}
+                >
                   {text.remindAll(pending.length)}
                 </Button>
               )}
@@ -410,33 +437,26 @@ function OwnerHouseholds({
                             >
                               {text.copyLink}
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={archived}
-                              aria-label={`${text.edit} · ${household.name}`}
-                              onClick={() => setDialog({ kind: 'form', household })}
-                            >
-                              {text.edit}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={archived}
-                              aria-label={`${text.rotate} · ${household.name}`}
-                              onClick={() => setDialog({ kind: 'rotate', household })}
-                            >
-                              {text.rotate}
-                            </Button>
                             {/* Removing names stays possible on an archived event. */}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={`${text.remove} · ${household.name}`}
-                              onClick={() => setDialog({ kind: 'delete', household })}
-                            >
-                              {text.remove}
-                            </Button>
+                            <MoreMenu
+                              label={text.moreFor(household.name)}
+                              items={[
+                                {
+                                  label: text.edit,
+                                  disabled: archived,
+                                  onSelect: () => setDialog({ kind: 'form', household }),
+                                },
+                                {
+                                  label: text.rotate,
+                                  disabled: archived,
+                                  onSelect: () => setDialog({ kind: 'rotate', household }),
+                                },
+                                {
+                                  label: text.remove,
+                                  onSelect: () => setDialog({ kind: 'delete', household }),
+                                },
+                              ]}
+                            />
                           </div>
                         </td>
                       </tr>
@@ -446,15 +466,25 @@ function OwnerHouseholds({
               </div>
             )}
           </div>
-          <aside className={styles['side']} ref={reminderRef}>
-            <HouseholdReminder
-              pending={pending}
-              invite={reminderInvite}
-              deadline={deadline}
-              onReminded={reminded}
-              archived={archived}
-              startSignal={startSignal}
-            />
+          <aside
+            id={reminderId}
+            className={styles['side']}
+            ref={reminderRef}
+            tabIndex={-1}
+            hidden={!reminding}
+          >
+            {/* Mounted at the first request and kept from then on. */}
+            {startSignal === 0 ? null : (
+              <HouseholdReminder
+                pending={pending}
+                invite={reminderInvite}
+                deadline={deadline}
+                onReminded={reminded}
+                archived={archived}
+                startSignal={startSignal}
+                onClose={closeReminders}
+              />
+            )}
           </aside>
         </div>
       )}

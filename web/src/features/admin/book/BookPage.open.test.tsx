@@ -143,6 +143,85 @@ describe('BookPage, a choice on the book opens the editor', () => {
     expect(api.createBookDraft).not.toHaveBeenCalled()
   })
 
+  it('offers nothing on the blank inside of the cover, nor on a page of words', async () => {
+    const { user } = render({
+      albumBookPreview: vi.fn(async () => ({
+        ...plan(false),
+        pages: [aPreviewPage('blank'), aPreviewPage('messages'), ...plan(false).pages],
+      })),
+    })
+    await screen.findByText(fr.bookPage.openHint)
+    await next(user, 1)
+    const stage = within(screen.getByRole('group', { name: fr.bookPage.previewLabel }))
+    expect(stage.queryByRole('button', { name: /^Modifier/ })).toBeNull()
+  })
+
+  it('leads the back of a book for the screen to the cover group, and makes no draft', async () => {
+    const { api, user } = render()
+    await screen.findByText(fr.bookPage.openHint)
+    const forward = screen.getByRole('button', { name: fr.bookPage.next })
+    while (!forward.hasAttribute('disabled')) await user.click(forward)
+    const stage = within(screen.getByRole('group', { name: fr.bookPage.previewLabel }))
+    await user.click(stage.getByRole('button', { name: e.openCover }))
+    expect(screen.getByRole('button', { name: fr.bookPage.coverLegend })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(api.createBookDraft).not.toHaveBeenCalled()
+  })
+
+  it('opens a chapter’s title from its name on the day’s timeline', async () => {
+    const day = {
+      texts: [
+        {
+          text: 'Cérémonie',
+          box: { x: 9, y: 64, w: 30, h: 10 },
+          role: 'title' as const,
+          size: 18,
+          floor: 9,
+          align: 'left' as const,
+          valign: 'top' as const,
+          ink: 'ink' as const,
+          chapter: 0,
+        },
+      ],
+      rules: [],
+      tiles: [],
+      photo: null,
+    }
+    const withDay = (ids: boolean): BookPreviewDto => {
+      const base = plan(ids)
+      const page = aPreviewPage('contents', [], [], [], { day, ...(ids ? { id: 'day' } : {}) })
+      return {
+        ...base,
+        chapters: [
+          {
+            index: 0,
+            numeral: 'I',
+            hour: '18 h',
+            title: 'Cérémonie',
+            subtitle: '',
+            firstPage: 4,
+            brief: [],
+            series: '',
+            stickers: '',
+          },
+        ],
+        pages: [page, ...base.pages],
+      }
+    }
+    const { user } = render({
+      albumBookPreview: vi.fn(async () => withDay(false)),
+      bookDraftPreview: vi.fn(async () => withDay(true)),
+    })
+    await screen.findByText(fr.bookPage.openHint)
+    await next(user, 1)
+    await user.click(await screen.findByRole('button', { name: e.openText }))
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: e.txChapterTitle(1) })).toHaveFocus(),
+    )
+  })
+
   it('offers nothing on a page the book’s options made', async () => {
     const { user } = render()
     await screen.findByText(fr.bookPage.openHint)

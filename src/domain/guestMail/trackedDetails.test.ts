@@ -15,6 +15,7 @@ const HOUR = 3_600_000
 
 const content = (over: Partial<Parameters<typeof trackedDetails>[0]> = {}) => ({
   startsAt: at('2027-05-14T17:30:00.000Z'),
+  startTimeKnown: true,
   timeZone: 'Europe/Paris' as string | null,
   venueName: 'Salle des fêtes' as string | null,
   address: '1 rue du Four, Lyon' as string | null,
@@ -280,5 +281,49 @@ describe('trackDetailsChange', () => {
       ),
     ).toBe(true)
     expect(track(base, trackedDetails(content({ timeZone: 'Asia/Tokyo' })))).toBe(true)
+  })
+})
+
+describe('the start of an evening with no hour (spec 54)', () => {
+  const dayOnly = (over: Parameters<typeof content>[0] = {}) =>
+    trackedDetails(content({ startTimeKnown: false, ...over }))
+
+  it('keeps the day alone, in the zone of the party', () => {
+    const late = dayOnly({ startsAt: at('2027-05-14T22:30:00.000Z') })
+
+    expect(late.startsAt).toBe('2027-05-15')
+    expect(late.startsLocal).toBe('2027-05-15')
+  })
+
+  it('tells nobody when the hour alone is removed, and moves the trace', () => {
+    const before = trackedDetails(content())
+    const made = trackDetailsChange({
+      mailed: before,
+      before,
+      after: dayOnly(),
+      changedAt: null,
+      now: at('2027-01-01T00:00:00Z'),
+    })
+
+    expect(made.changedAt).toBeNull()
+    expect(made.mailed).toEqual(dayOnly())
+  })
+
+  it('tells when an hour is added, and when the day moves', () => {
+    for (const after of [
+      trackedDetails(content()),
+      dayOnly({ startsAt: at('2027-05-15T10:00:00.000Z') }),
+    ]) {
+      const before = dayOnly()
+      const made = trackDetailsChange({
+        mailed: before,
+        before,
+        after,
+        changedAt: null,
+        now: at('2027-01-01T00:00:00Z'),
+      })
+
+      expect(made.changedAt).toEqual(at('2027-01-01T00:00:00Z'))
+    }
   })
 })

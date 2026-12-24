@@ -7,6 +7,7 @@ import {
   thanksSpecOf,
 } from '../../../domain/book/bookThanks'
 import { folioEntriesOf, folioOf } from '../../../domain/book/bookFolio'
+import { bookDayOf, type DayPage } from '../../../domain/book/bookDay'
 import { chapterSubtitleText, programmeWordsOf } from '../../../domain/book/bookChapters'
 import { usedFocal } from '../../../domain/book/bookFocal'
 import type { AutoFocal } from '../../../domain/photos/autoFocal'
@@ -20,6 +21,7 @@ import {
   hostTextsOf,
   textPageOf,
 } from '../../../domain/book/bookHostTexts'
+import { heroLayoutOf, heroSlotOf, isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { mosaicCells, resolveEndpapers, type Endpapers } from '../../../domain/book/bookEndpapers'
 import { hostBoxMm, type BoxMm } from '../../../domain/book/bookTextBoxes'
 import {
@@ -56,7 +58,26 @@ import { bookNumbers, stickerCellsOf, type BookPlan } from '../../../domain/book
 import { yearOf, chapterHourOf } from '../../../domain/book/bookTypedTexts'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
-import { captionPlace, PAGE_PT, printsNamesOnly } from '../../../domain/book/bookCaptionLayout'
+import {
+  captionPlace,
+  GEL_PEN,
+  PAGE_PT,
+  printsNamesOnly,
+} from '../../../domain/book/bookCaptionLayout'
+import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
+import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
+import {
+  creditedPairs,
+  openingCredit,
+  openingLayout,
+  openingMetaLines,
+  opensLarge,
+} from '../../../domain/book/bookOpening'
+import {
+  creditLineOf,
+  layoutUnderGrid,
+  writesUnderGrid,
+} from '../../../domain/book/bookGridCaption'
 import { holdsWhole, isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import {
   MISSION_OPEN,
@@ -79,6 +100,7 @@ import type {
   BookPreview,
   BookPreviewClosing,
   BookPreviewCoverPhoto,
+  BookPreviewDay,
   BookPreviewPage,
   BookPreviewPhoto,
   BookTextOrigin,
@@ -193,6 +215,9 @@ export const presentBookPages = (
       caption: captionOf(id),
       guestCaption: textOrNull(facts.captions.get(id) ?? null, Caption.maxLength),
       author,
+      ...(style.mount === 'polaroid' && author !== null
+        ? { nameAdvances: measurer.authorAdvances(options.style, author) }
+        : {}),
       mission,
       missionLabel: mission === null ? null : texts.mission(mission),
       authorLabel: author === null ? null : texts.photoBy(author),
@@ -248,11 +273,85 @@ export const presentBookPages = (
         }).height,
     )
   }
+  // A whole page prints the caption and the first name, nothing else under them.
+  const hasWords = (photo: BookPreviewPhoto): boolean =>
+    photo.caption !== null || photo.author !== null
+  // Spec 53, P9: a caption of Album noir longer than its box takes the room it needs, as the print gives it.
+  const penRoom = (typed: string | null, width: number, place: CaptionPlace): CaptionPlace => {
+    if (typed === null || place.credit !== 'pen' || place.box === null) return place
+    // The lines of the text as it is drawn, as the PDF measures them.
+    const text = keepPunctuationWithWord(typed)
+    const pen = width >= 0.5 * PAGE_PT ? GEL_PEN.large : GEL_PEN.small
+    const { height } = measurer.measure({
+      style: options.style,
+      role: 'caption',
+      text,
+      width,
+      height: place.box.h,
+      size: pen.size,
+      floor: pen.floor,
+    })
+    return { ...place, box: { ...place.box, h: Math.max(place.box.h, height) } }
+  }
   let leafSeen = 0
   let messagesSeen = false
   // Spec 53, P6: the foot of each page, as the PDF prints it.
   const folios = folioEntriesOf(plan, language, host, facts.programme)
+  // Spec 53, P10: the two pages of the day, from the same function and the same photographs as the PDF's.
+  const day = bookDayOf({
+    plan,
+    style,
+    language,
+    timeZone,
+    host,
+    programme: facts.programme,
+    moments: Object.fromEntries(
+      rows.map((row) => [
+        row.id,
+        { at: row.createdAt.getTime(), width: row.width, height: row.height },
+      ]),
+    ),
+    coverId: pickCoverPhoto(plan),
+    lineSize: ({ width, ...line }) => {
+      const measured = measurer.measure({
+        style: options.style,
+        ...line,
+        width: (width / 100) * PAGE_PT,
+        height: Number.MAX_SAFE_INTEGER,
+        noBreak: true,
+      })
+      return measured.fit === 'overflow' ? null : measured.size
+    },
+  })
+  const dayPhotoOf = (id: PhotoId) => {
+    const row = metaOf.get(id)!
+    return {
+      id,
+      width: row.width,
+      height: row.height,
+      focal: focalOf(host, id),
+      autoFocal: usedFocal(null, facts.autoFocals.get(id), false),
+    }
+  }
+  const dayViewOf = (laid: DayPage | null): BookPreviewDay | null =>
+    laid === null
+      ? null
+      : {
+          texts: laid.texts,
+          rules: laid.rules,
+          tiles: laid.tiles.map((tile) => ({ box: tile.box, photo: dayPhotoOf(tile.photoId) })),
+          photo: laid.photo === null ? null : dayPhotoOf(laid.photo),
+        }
+  // Spec 53, P18: each large opening with the whole page it faces, whose name may then be written at the opening's foot.
+  const credited = creditedPairs(plan.pages, style)
+  const facedPages = new Set(credited.values())
+  const creditedName = (planAt: number): boolean =>
+    facedPages.has(planAt) && captionOf(plan.pages[planAt]!.slots[0]!.photoId) === null
   const pages: BookPreviewPage[] = plan.pages.map((page, planAt) => {
+    const dayView =
+      day === null || (page.template !== 'contents' && page.template !== 'stats')
+        ? null
+        : dayViewOf(day[page.template])
     const isMessages = page.template === 'messages'
     const first = isMessages && !messagesSeen
     if (isMessages) messagesSeen = true
@@ -277,7 +376,7 @@ export const presentBookPages = (
         ? (promptOfMission.get(page.missionId) ?? null)
         : null
     const missionWords = MISSION_TEXTS[language]
-    const counts = missionCountsOf(plan, page.missionId, page.slots.length)
+    const counts = missionCountsOf(plan, page.missionId)
     const mission =
       isMission && page.missionId !== undefined
         ? {
@@ -292,10 +391,27 @@ export const presentBookPages = (
         : null
     const slotAt = (index: number) =>
       page.template === 'missionOpen'
-        ? missionHeadSlot()
+        ? missionHeadSlot(leadAspect(page, metaOf))
         : page.template === 'missionSheet'
           ? missionCells[index]!
-          : slotForStyle(style, page.template, cellOf(index))
+          : isHeroTemplate(page.template)
+            ? heroSlotOf(
+                page.template,
+                photos[index]!,
+                !creditedName(planAt) && hasWords(photos[index]!),
+              )
+            : slotForStyle(style, page.template, cellOf(index))
+    // Spec 53, P12: the whole page's words and whether its photograph is whole, as the PDF lays them out.
+    const heroOf = (): BookPreviewPage['hero'] => {
+      const photo = photos[0]
+      if (!isHeroTemplate(page.template) || photo === undefined) return undefined
+      const { contain, caption, author } = heroLayoutOf(
+        page.template,
+        photo,
+        !creditedName(planAt) && hasWords(photo),
+      )
+      return { contain, caption, author, ...(creditedName(planAt) ? { credited: true } : {}) }
+    }
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
     const lead = leadOf(page)
     // The print's own box, in percent of the page: what the editor frames and the browser crops into.
@@ -348,7 +464,37 @@ export const presentBookPages = (
       const { x, y, w, h } = slotForStyle(style, page.template, cell)
       return { x, y, w, h }
     }
+    const hero = heroOf()
+    const openingOf = (): BookPreviewPage['opening'] => {
+      if (page.template !== 'chapter' || chapter === undefined || !opensLarge(style))
+        return undefined
+      const facing = credited.get(planAt)
+      const faced =
+        facing === undefined || !creditedName(facing)
+          ? null
+          : previewPhoto(plan.pages[facing]!.slots[0]!.photoId)
+      return {
+        layout: openingLayout(style),
+        meta: openingMetaLines(
+          chapterSubtitleWith(chapter, timeZone, language, host, facts.programme),
+        ),
+        credit: faced?.author == null ? null : openingCredit(language, faced.author, faced.time),
+      }
+    }
+    const opening = openingOf()
+    const under = writesUnderGrid(style.id, page.template)
+      ? layoutUnderGrid(
+          page.slots.map((_, index) => slotAt(index)),
+          photos.map((photo) => ({
+            caption: photo.caption ?? (style.missionOverlay ? photo.missionLabel : null),
+            credit: creditLineOf(photo.author, photo.time),
+          })),
+          plainMeasure,
+        )
+      : null
     return {
+      ...(hero === undefined ? {} : { hero }),
+      ...(opening === undefined ? {} : { opening }),
       id: page.id ?? null,
       template: page.template,
       span: BOOK_TEMPLATES[page.template].span,
@@ -365,13 +511,18 @@ export const presentBookPages = (
               folios[planAt]!.number,
             )
           : null,
-      folio: folioOf(
-        page,
-        folios[planAt]!,
-        style,
-        resolveBookColours(options.style, facts.accentHue),
-        options.hourFooter === true,
-      ),
+      // A photograph over the whole page carries no number.
+      folio:
+        dayView?.photo != null
+          ? null
+          : folioOf(
+              page,
+              folios[planAt]!,
+              style,
+              resolveBookColours(options.style, facts.accentHue),
+              options.hourFooter === true,
+            ),
+      day: dayView,
       circled: page.circled ?? [],
       sheet:
         page.template === 'contactSheet' && chapter !== undefined
@@ -411,16 +562,21 @@ export const presentBookPages = (
             // The front page of La Gazette crops its print, whatever its mount.
             leadSlot === null && holdsWhole(style, page.template, slot),
           ),
-          caption: captionPlace(
-            style.id,
-            {
-              template: page.template,
-              w: (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
-              h: (h / 100) * PAGE_PT,
-              hero: slot.role === 'hero',
-            },
-            photos[index]!.caption !== null,
+          caption: penRoom(
+            photos[index]!.caption,
+            (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
+            captionPlace(
+              style.id,
+              {
+                template: page.template,
+                w: (w / 100) * PAGE_PT * BOOK_TEMPLATES[page.template].span,
+                h: (h / 100) * PAGE_PT,
+                hero: slot.role === 'hero',
+              },
+              photos[index]!.caption !== null,
+            ),
           ),
+          ...(under === null ? {} : { under: under[index]! }),
         }
       }),
       boxes:
@@ -461,7 +617,9 @@ export const presentBookPages = (
   // A plan of a non-empty album always has a photograph, hence a cover.
   const cover = effectiveCoverTexts(options, edits)
   const coverId = pickCoverPhoto(plan)!
-  const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers)
+  // Spec 53, P8: the last page's photograph, which the back cover leaves to it.
+  const closingId = closingPhotoOf(plan, metaOf)
+  const coverPhotos = coverPhotosOf(plan, style, coverId, numbers.selectionNumbers, closingId)
   const backLayout = backCoverLayoutOf(style)
   const thanked = plan.photographers.slice(0, MAX_THANKED).flatMap((p) => {
     const name = nameOf(p.guestId)
@@ -484,7 +642,6 @@ export const presentBookPages = (
   ].filter((note): note is string => note !== null)
 
   // Spec 53, P8: the last page, from the same function and the same words as the PDF's.
-  const closingId = closingPhotoOf(plan, metaOf)
   const closingOf = (id: PhotoId): BookPreviewClosing => {
     const photo = previewPhoto(id)
     const laid = closingPageOf(style, photo, {
@@ -551,6 +708,7 @@ export const presentBookPages = (
       captionStyle: style.captionStyle,
       chapterOpener: style.chapterOpener,
       completionPage: style.completionPage,
+      heroPages: style.heroPages,
       minBodySize: style.minBodySize,
       guestbook: guestbookObject,
     },

@@ -1,4 +1,5 @@
 import { csrfHeaders, expect, test } from '../fixtures/app'
+import { saveInvitation } from '../fixtures/invitation'
 import { startTestApp } from '../fixtures/startTestApp'
 import { SUITE_LOCALE } from '../fixtures/suiteLocale'
 import { parseMessage, startSmtpSink } from '../../../src/infrastructure/mail/testing/smtpSink'
@@ -82,9 +83,11 @@ test('a host reads and changes their e-mail switches, sees the replies page foll
     const event = await app.seedEvent({ slug: 'fete-mails', name: 'Fête des mails' })
     // A party two months ahead of whenever this runs, so the replies are open whatever the date.
     const startsAt = new Date(Date.now() + 60 * 24 * 3_600_000).toISOString()
-    const invited = await page.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
-      headers,
-      data: { title: 'Fête des mails', startsAt, timeZone: 'Europe/Paris', language: 'fr' },
+    const invited = await saveInvitation(page.request, app, event.slug, {
+      title: 'Fête des mails',
+      startsAt,
+      timeZone: 'Europe/Paris',
+      language: 'fr',
     })
     expect(invited.ok()).toBe(true)
     const enabled = await page.request.post(

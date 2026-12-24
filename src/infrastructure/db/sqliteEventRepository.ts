@@ -8,7 +8,11 @@ import type {
 } from '../../application/ports/eventRepository'
 import type { ClientCeilings } from '../../domain/clients/clientCeilings'
 import { ContentHash } from '../../domain/photos/contentHash'
+import { restoreEveningDate, type EveningDate } from '../../domain/events/eveningDate'
 import { Event } from '../../domain/events/event'
+import type { ChangeTracking } from '../../domain/guestMail/trackedDetails'
+import type { ChangeState } from '../../application/ports/guestInviteRepository'
+import { writeChangeTracking } from './guestInviteChangeState'
 import { EventName, foldName } from '../../domain/events/eventName'
 import { restoreGuestbookVoiceSettings } from '../../domain/events/eventGuestbookVoiceSettings'
 import { restoreWallSettings } from '../../domain/events/eventWallSettings'
@@ -77,6 +81,10 @@ interface EventRow {
   readonly quota_bytes: number
   readonly created_at: string
   readonly starts_at: string | null
+  readonly start_time_known: number
+  readonly time_zone: string | null
+  readonly ends_at: string | null
+  readonly date_saved_at: string | null
   readonly client_id: string | null
   readonly closed_at: string | null
   readonly opened_at: string | null
@@ -102,6 +110,10 @@ interface EventParams {
   readonly quotaBytes: number
   readonly createdAt: string
   readonly startsAt: string | null
+  readonly startTimeKnown: number
+  readonly timeZone: string | null
+  readonly endsAt: string | null
+  readonly dateSavedAt: string | null
   readonly clientId: string | null
   readonly closedAt: string | null
   readonly openedAt: string | null
@@ -119,6 +131,7 @@ interface SummaryRow {
   readonly status: string
   readonly created_at: string
   readonly starts_at: string | null
+  readonly time_zone: string | null
   readonly scheduled_open_at: string | null
   /** json_extract(settings, '$.theme'): the theme alone, so a list never parses a whole blob. */
   readonly theme: string | null
@@ -148,7 +161,7 @@ interface CountRow {
 const EVENT_COLUMNS = `id, owner_id, name, slug, join_code, status, settings, quota_bytes,
                        created_at, starts_at, client_id, closed_at, opened_at,
                        scheduled_open_at, scheduled_close_at, schedule_discarded_at,
-                       taken_down_at, purge_held_at`
+                       taken_down_at, purge_held_at, start_time_known, time_zone, ends_at, date_saved_at`
 
 /**
  * What a **lookup of one event** adds: whether its client is suspended (roadmap §10.7), read from
@@ -559,7 +572,13 @@ const toEvent = (row: EventRow): Event =>
     settings: settingsOf(row.settings),
     quotaBytes: row.quota_bytes,
     createdAt: fromIsoText(row.created_at),
-    startsAt: fromNullableIsoText(row.starts_at),
+    ...restoreEveningDate({
+      startsAt: row.starts_at,
+      startTimeKnown: row.start_time_known,
+      timeZone: row.time_zone,
+      endsAt: row.ends_at,
+    }),
+    dateSavedAt: fromNullableIsoText(row.date_saved_at),
     clientId: row.client_id === null ? null : asClientId(row.client_id),
     closedAt: fromNullableIsoText(row.closed_at),
     openedAt: fromNullableIsoText(row.opened_at),
@@ -608,6 +627,12 @@ const toSummary = (row: SummaryRow): EventSummary => ({
   ...toCounts(row),
   createdAt: fromIsoText(row.created_at),
   startsAt: fromNullableIsoText(row.starts_at),
+  timeZone: restoreEveningDate({
+    startsAt: row.starts_at,
+    startTimeKnown: 0,
+    timeZone: row.time_zone,
+    endsAt: null,
+  }).timeZone,
   scheduledOpenAt: fromNullableIsoText(row.scheduled_open_at),
   theme: summaryThemeOf(row.theme),
 })
@@ -658,6 +683,10 @@ const toParams = (event: Event): EventParams => {
     quotaBytes: props.quotaBytes,
     createdAt: toIsoText(props.createdAt),
     startsAt: props.startsAt === null ? null : toIsoText(props.startsAt),
+    startTimeKnown: props.startTimeKnown ? 1 : 0,
+    timeZone: props.timeZone,
+    endsAt: props.endsAt === null ? null : toIsoText(props.endsAt),
+    dateSavedAt: props.dateSavedAt === null ? null : toIsoText(props.dateSavedAt),
     clientId: props.clientId,
     closedAt: props.closedAt === null ? null : toIsoText(props.closedAt),
     openedAt: props.openedAt === null ? null : toIsoText(props.openedAt),
@@ -722,7 +751,7 @@ export class SqliteEventRepository implements EventRepository {
     //
     // The columns are `COUNT_COLUMNS`, shared with the one-event read below.
     this.selectSummaries = db.prepare<[string, string], SummaryRow>(
-      `SELECT e.id, e.slug, e.name, e.status, e.created_at, e.starts_at,
+      `SELECT e.id, e.slug, e.name, e.status, e.created_at, e.starts_at, e.time_zone,
               e.scheduled_open_at,
               json_extract(e.settings, '$.theme') AS theme,
               ${COUNT_COLUMNS}
@@ -793,17 +822,20 @@ export class SqliteEventRepository implements EventRepository {
     // `ON CONFLICT` to it, so a column added to one cannot be forgotten by the other.
     const insertSql = `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings,
                            quota_bytes, created_at, starts_at, client_id, closed_at, opened_at,
-                           scheduled_open_at, scheduled_close_at, schedule_discarded_at, name_fold)
+                           scheduled_open_at, scheduled_close_at, schedule_discarded_at, name_fold,
+                           start_time_known, time_zone, ends_at, date_saved_at)
             VALUES (@id, @ownerId, @name, @slug, @joinCode, @status, @settings,
                     @quotaBytes, @createdAt, @startsAt, @clientId, @closedAt, @openedAt,
-                    @scheduledOpenAt, @scheduledCloseAt, @scheduleDiscardedAt, @nameFold)`
+                    @scheduledOpenAt, @scheduledCloseAt, @scheduleDiscardedAt, @nameFold,
+                    @startTimeKnown, @timeZone, @endsAt, @dateSavedAt)`
 
     this.insertEvent = db.prepare<EventParams>(insertSql)
 
     // `client_id` is deliberately absent from the update list. It is written when the row
     // is created and by nothing else: which client an event answers to decides which
     // ceilings bind it, so moving it is a handover (roadmap §10.7) with its own use case,
-    // and a `save` of a copy read before that handover must not be able to undo it.
+    // and a `save` of a copy read before that handover must not be able to undo it. The five date
+    // columns are absent too: `saveDate` alone writes them (spec 54).
     this.upsert = db.prepare<EventParams>(
       `${insertSql}
        ON CONFLICT (id) DO UPDATE SET owner_id    = excluded.owner_id,
@@ -814,7 +846,6 @@ export class SqliteEventRepository implements EventRepository {
                                       settings    = excluded.settings,
                                       quota_bytes = excluded.quota_bytes,
                                       created_at  = excluded.created_at,
-                                      starts_at   = excluded.starts_at,
                                       closed_at   = excluded.closed_at,
                                       opened_at   = excluded.opened_at,
                                       scheduled_open_at  = excluded.scheduled_open_at,
@@ -879,6 +910,33 @@ export class SqliteEventRepository implements EventRepository {
     this.updatePurgeHeld = db.prepare<[string | null, string]>(
       `UPDATE events SET purge_held_at = ? WHERE id = ?`,
     )
+  }
+
+  async saveDate(
+    id: EventId,
+    date: EveningDate,
+    savedAt: Date,
+    track?: (state: ChangeState) => ChangeTracking,
+  ): Promise<void> {
+    this.db
+      .transaction(() => {
+        const written = this.db
+          .prepare<[string | null, number, string | null, string | null, string, string]>(
+            `UPDATE events
+                SET starts_at = ?, start_time_known = ?, time_zone = ?, ends_at = ?, date_saved_at = ?
+              WHERE id = ?`,
+          )
+          .run(
+            date.startsAt === null ? null : toIsoText(date.startsAt),
+            date.startTimeKnown ? 1 : 0,
+            date.timeZone,
+            date.endsAt === null ? null : toIsoText(date.endsAt),
+            toIsoText(savedAt),
+            id,
+          )
+        if (track !== undefined && written.changes > 0) writeChangeTracking(this.db, id, track)
+      })
+      .immediate()
   }
 
   async setTakenDown(id: EventId, at: Date | null): Promise<void> {

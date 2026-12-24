@@ -30,6 +30,7 @@ describe('EventHomePage once the evening is over', () => {
         ask: {
           eventSlug: 'camille-et-sacha',
           eventName: 'Camille & Sacha',
+          timeZone: 'Europe/Paris',
           photoCount: 3,
           startsAt: null,
         },

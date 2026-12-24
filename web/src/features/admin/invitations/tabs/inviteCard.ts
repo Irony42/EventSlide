@@ -84,11 +84,13 @@ export const inviteCardOf = (
 
   // Read in the invitation's own zone: the card is for the guests there, not for the host's desk.
   const zone = invite.timeZone ?? 'UTC'
-  const when = whenParts(
-    { startsAt: invite.startsAt, endsAt: invite.endsAt, timeZone: zone },
-    lang,
-    zone,
-  )
+  const moment = {
+    startsAt: invite.startsAt,
+    startTimeKnown: invite.startTimeKnown,
+    endsAt: invite.endsAt,
+    timeZone: zone,
+  }
+  const when = whenParts(moment, lang, zone)
   const auto = shortMessageOf(invite.message)
   const isAuto = preferences.short === undefined
   const shown = isAuto ? (auto ?? '') : (preferences.short ?? '')
@@ -103,12 +105,7 @@ export const inviteCardOf = (
   // The programme is an option of the card (the host's choice), the content of Carnet de bal.
   const moments =
     rsvp !== undefined && (preferences.programme === true || design === 'carnet')
-      ? cardMomentsOf(
-          rsvp.form.moments,
-          { startsAt: invite.startsAt, endsAt: invite.endsAt, timeZone: zone },
-          lang,
-          options.invited ?? null,
-        )
+      ? cardMomentsOf(rsvp.form.moments, moment, lang, options.invited ?? null)
       : []
   const dressBlock = invite.practicalInfo.find((block) => block.kind === 'dress')
   const dress =
