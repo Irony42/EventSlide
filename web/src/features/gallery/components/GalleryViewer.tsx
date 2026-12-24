@@ -70,7 +70,7 @@ export function GalleryViewer({
   // is the dialog scrolling, two fingers are a zoom, and a zoomed page is panned with one.
   const swipeFrom = useRef<{ readonly x: number; readonly y: number } | null>(null)
   const startSwipe = (event: TouchEvent) => {
-    const [finger] = event.touches
+    const finger = event.touches[0]
     const zoomed = (window.visualViewport?.scale ?? 1) > 1
     swipeFrom.current =
       event.touches.length === 1 && finger !== undefined && !zoomed
@@ -79,7 +79,7 @@ export function GalleryViewer({
   }
   const endSwipe = (event: TouchEvent) => {
     const from = swipeFrom.current
-    const [finger] = event.changedTouches
+    const finger = event.changedTouches[0]
     swipeFrom.current = null
     if (from === null || finger === undefined) return
     const dx = finger.clientX - from.x
