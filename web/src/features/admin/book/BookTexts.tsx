@@ -354,14 +354,24 @@ export function BookTexts(props: BookTextsProps) {
   useEffect(() => {
     // The sections of the chapters and of the captions wait for the preview: the cursor goes in once they are there.
     if (focusKey === null || focusKey === undefined || preview === null) return
-    const field = [...(root.current?.querySelectorAll<HTMLElement>('[data-text-key]') ?? [])].find(
-      (node) => node.dataset['textKey'] === focusKey,
-    )
-    const details = field?.closest('details')
-    if (details != null) details.open = true
-    field?.scrollIntoView?.({ block: 'center' })
-    field?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true })
-    onFocused?.()
+    const reach = (): void => {
+      const field = [
+        ...(root.current?.querySelectorAll<HTMLElement>('[data-text-key]') ?? []),
+      ].find((node) => node.dataset['textKey'] === focusKey)
+      const details = field?.closest('details')
+      if (details != null) details.open = true
+      field?.scrollIntoView?.({ block: 'center' })
+      field?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true })
+      onFocused?.()
+    }
+    // In a phone's sheet (spec 53, P17) these fields mount before the dialog is shown, which then takes the
+    // focus itself: the field is reached once it is up.
+    if (root.current?.closest('dialog:not([open])') == null) {
+      reach()
+      return undefined
+    }
+    const frame = requestAnimationFrame(reach)
+    return () => cancelAnimationFrame(frame)
   }, [focusKey, onFocused, preview])
 
   const coverCount = draft.options.printVersion ? 3 : 2

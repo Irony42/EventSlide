@@ -175,6 +175,37 @@ describe('the book on a phone (spec 53, P17)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('puts the cursor in the text touched in the workshop, inside the sheet it opens', async () => {
+    const base = plan()
+    const titled = {
+      ...base,
+      pages: [
+        aPreviewPage('title', [], [{ x: 20, y: 36, w: 60, h: 22 }], [], { id: 't' }),
+        ...base.pages,
+      ],
+    }
+    let draft: AlbumBookDto['draft'] = null
+    const { user } = render(false, {
+      albumBook: vi.fn(async () => ({ ...aNoBook(), draft }) as AlbumBookDto),
+      createBookDraft: vi.fn(async (): Promise<BookDraftDto> => {
+        draft = { revision: 1, updatedAt: '2026-12-19T10:00:00.000Z' }
+        return aBookDraft()
+      }),
+      albumBookPreview: vi.fn(async () => titled),
+      bookDraftPreview: vi.fn(async () => titled),
+    })
+    await tabs()
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: fr.bookPage.pageList }),
+      '2',
+    )
+    await user.click(screen.getByRole('button', { name: e.openText }))
+    const sheet = await screen.findByRole('dialog', { name: fr.bookPage.groupTexts })
+    await waitFor(() =>
+      expect(within(sheet).getByRole('textbox', { name: e.txTitle })).toHaveFocus(),
+    )
+  })
+
   it('keeps the settings chosen in a sheet that is closed before they are applied', async () => {
     const { user } = render(true)
     await tabs()
