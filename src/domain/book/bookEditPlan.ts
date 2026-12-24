@@ -692,12 +692,12 @@ export const repairDraft = (
     )
     const ranked = pool.map((id) => bookPhotoOf(id, facts.photos.get(id)!)).sort(byProminence)
     // The book chooses here by itself: a whole or a double page takes one the proof says nothing about, as the composition
-    // does, else the lead steps down a rung. A `wide` one, two pages with no opening of its own, stays as it is.
+    // does, else the lead steps down a rung. Past a `wide` one the chapter gets an opening page and a page facing it.
     const rungs: readonly TemplateId[] =
       lead.template === 'bleedSpread'
         ? ['bleedSpread', 'bleedPage', 'single']
         : lead.template === 'wide'
-          ? ['wide']
+          ? ['wide', ...(style.fullBleed ? (['full'] as const) : []), 'single']
           : [lead.template, 'single']
     const suited = rungs.flatMap((rung) => {
       const photo = ranked.find(takesLead(style, rung))
@@ -719,7 +719,13 @@ export const repairDraft = (
       style,
     ).map(reid(idOf(source), seq))
     pages = pages.flatMap((page) => {
-      if (idOf(page) === leadId) return [{ ...page, template, slots: [{ photoId: best }] }]
+      if (idOf(page) === leadId) {
+        const facing = { ...page, template, slots: [{ photoId: best }] }
+        // Two pages for two pages, as the printer's plan replaces a `wide` one: no parity moves.
+        return lead.template === 'wide' && template !== 'wide'
+          ? [{ id: mint(seq), template: 'chapter', slots: [], chapter: page.chapter! }, facing]
+          : [facing]
+      }
       return idOf(page) === idOf(source) ? rebuilt : [page]
     })
   }

@@ -314,8 +314,9 @@ describe('the book asks as much of the photograph a repair brings to an opening 
     expect(after.template).toBe(template)
   })
 
-  it('keeps a wide opening, on a sharp photograph when there is one', () => {
-    const wide = { width: 3840, height: 2160 }
+  const wide = { width: 3840, height: 2160 }
+
+  it('keeps a wide opening on a sharp photograph when there is one', () => {
     const photos = evening((i) => ({
       ...wide,
       ...(i === 0
@@ -329,7 +330,35 @@ describe('the book asks as much of the photograph a repair brings to an opening 
     const sharp = without(photos, 'magazine', 'wide')
     expect(sharp.after).toMatchObject({ template: 'wide', slots: [{ photoId: photos[2]!.id }] })
     expect(sharp.warned).toEqual([])
-    const none = evening((i) => (i === 0 ? { ...wide, reactions: 9 } : soft))
-    expect(without(none, 'magazine', 'wide').after.template).toBe('wide')
   })
+
+  it.each([
+    ['magazine', 'full', { width: 2400, height: 1800 }],
+    ['magazine', 'single', { width: 1667, height: 4000 }],
+    ['souvenir', 'single', { width: 1667, height: 4000 }],
+  ] as const)(
+    'gives up a wide opening for an opening page and a facing one when none holds two pages: %s, %s',
+    (style, template, rest) => {
+      const photos = evening((i) =>
+        i === 0 ? { ...wide, reactions: 9 } : { ...rest, autoFocal: null },
+      )
+      const draft = createDraft(inputOf(photos), optionsFor(style), new Date(0))
+      const lead = leadOfChapter(draft.plan, 0)
+      expect(lead.template).toBe('wide')
+      const facts = withoutPhotos(factsOf(inputOf(photos)), [photos[0]!.id])
+      const repaired = repairDraft(draft, facts)
+      const at = repaired.plan.pages.findIndex((p) => p.id === lead.id)
+      expect(repaired.plan.pages[at]).toMatchObject({ template, chapter: 0 })
+      expect(repaired.plan.pages[at - 1]).toMatchObject({
+        template: 'chapter',
+        slots: [],
+        chapter: 0,
+      })
+      expect(repaired.plan.chapters[0]!.firstPage).toBe(draft.plan.chapters[0]!.firstPage)
+      expect(repaired.plan.chapters[1]!.firstPage % 2).toBe(draft.plan.chapters[1]!.firstPage % 2)
+      expect(repairDraft(repaired, facts).plan).toEqual(repaired.plan)
+      const proof = proofBook(draft, facts, { texts: {}, captions: {} })
+      expect([...proof.block, ...proof.check].filter((p) => p.kind.startsWith('dpi'))).toEqual([])
+    },
+  )
 })
