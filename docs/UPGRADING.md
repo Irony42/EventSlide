@@ -1664,7 +1664,8 @@ The event and its invitation each had their own date; there is now one, the even
   invitation's wins**: it is the one the guests were told;
 - **removes the `starts_at`, `ends_at` and `time_zone` columns of `guest_invites`**, and the index on the first;
 - sends no mail and erases nothing. Guest replies of an event whose invitation had no date of its own are kept for 60
-  days from the upgrade at least, so that a date already past does not erase them at the first sweep.
+  days from the upgrade at least, so that a date already past does not erase them at the first sweep. A closed event is
+  the exception: its replies still go 30 days after it closed.
 
 Anything of yours that reads those three columns (a report, a script) has to read them from `events`. An event that had
 a date but none on its invitation is read in `Europe/Paris`, and its start names no hour until the host saves one.

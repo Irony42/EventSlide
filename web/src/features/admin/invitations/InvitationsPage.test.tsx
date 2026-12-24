@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../../lib/http'
 import { en } from '../../../lib/i18n/en'
@@ -640,6 +640,38 @@ describe('InvitationsPage', () => {
       await moveTo('2027-12-18')
 
       expect(screen.getByRole('button', { name: date.save })).toBeDisabled()
+    })
+
+    it('holds the Enter key as it holds the button', async () => {
+      let answer: (value: EventDateNoticeDto) => void = () => {}
+      const eventDateNotice = vi.fn(
+        () => new Promise<EventDateNoticeDto>((resolve) => (answer = resolve)),
+      )
+      const setEventDate = vi.fn(async () => anEventDto({ ...DATED }))
+      render(dated({ eventDateNotice, setEventDate }))
+      await moveTo('2027-12-18')
+
+      fireEvent.keyDown(await day(), { key: 'Enter' })
+      expect(setEventDate).not.toHaveBeenCalled()
+
+      await act(async () => answer({ willMail: 3, reason: null, sendsAt: null }))
+      fireEvent.keyDown(await day(), { key: 'Enter' })
+      expect(setEventDate).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows no number of an earlier date when the question fails for this one', async () => {
+      const eventDateNotice = vi
+        .fn()
+        .mockResolvedValueOnce({ willMail: 3, reason: null, sendsAt: null })
+        .mockRejectedValue(new Error('offline'))
+      render(dated({ eventDateNotice }))
+      await moveTo('2027-12-18')
+      await screen.findByRole('button', { name: date.saveAndTell(3) })
+
+      await moveTo('2027-12-19')
+
+      expect(await screen.findByText(plain(date.noticeUnknown))).toBeVisible()
+      expect(screen.getByRole('button', { name: date.save })).toBeEnabled()
     })
 
     it('brings the button into view in the narrow column once a date is typed', async () => {

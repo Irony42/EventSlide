@@ -202,8 +202,8 @@ export const makeRetentionFollowUp = ({
 
   /**
    * The guests' replies whose time has come (spec 30): names and diets, erased 30 days after the
-   * event closed or 60 after the invitation's start. Run **first**, before anything else of the
-   * follow-up can fail, and it ignores the purge hold. Never throws, for the reason `pruneAudit` gives.
+   * event closed or 60 after the evening's start (or the last save of its date, if later). Run
+   * **first**, before anything else of the follow-up can fail, and it ignores the purge hold. Never throws, for the reason `pruneAudit` gives.
    */
   const purgeRsvps = async (): Promise<void> => {
     try {

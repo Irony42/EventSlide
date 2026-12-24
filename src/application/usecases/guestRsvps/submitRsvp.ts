@@ -135,11 +135,15 @@ export const makeSubmitRsvp =
     // trap by a status code. The window, the form, then the two ceilings.
     const writable = requireWritable(await stateOfOpened(opened.value, deps.rsvps, now))
     if (!writable.ok) return writable
-    const judged = parseRsvpInput(form, raw)
-    if (!judged.ok) return judged
     // A household has one reply: when it already answered, this is a change of that reply, which
     // keeps what the form no longer asks (as a guest's own change does).
     const existing = kept === null ? null : await deps.rsvps.findByHousehold(event.id, kept.id)
+    // The household's own name, and the name the reply already holds (a household since renamed).
+    const judged = parseRsvpInput(form, raw, {
+      householdName:
+        existing !== null && raw.name === existing.name ? existing.name : (kept?.name ?? null),
+    })
+    if (!judged.ok) return judged
     // A reply named as its household names no person: it is never shown among "who comes".
     const rsvp =
       existing === null

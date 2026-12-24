@@ -114,7 +114,8 @@ export function useEveningDate(
   }
 
   const save = () => {
-    if (saving || !dirty) return
+    // Held while "who will be told" is on its way, for the keyboard as for the button.
+    if (saving || !dirty || notice.loading) return
     const built = inputOfDraft(state.draft)
     if (!built.ok) {
       setProblem({
@@ -163,7 +164,8 @@ export function useEveningDate(
     saving,
     justSaved,
     problem,
-    notice: notice.loading ? null : notice.data,
+    // A failed read keeps the answer about an earlier date: that number says nothing of this one.
+    notice: notice.loading || notice.error !== null ? null : notice.data,
     noticeFailed: !notice.loading && notice.error !== null,
     noticeLoading: notice.loading,
     replies: replies.loading ? null : replies.data,

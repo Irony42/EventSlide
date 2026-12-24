@@ -2284,7 +2284,8 @@ The invitation page's own refusal (`404 guestInvite.notAvailable`) comes first, 
   reply: when it already answered, the call **changes** that reply and answers `200 { "rsvp" }`, so a second tap or a second phone never
   doubles it (a reply the host filed under the household by hand is the one changed). **The household's places are the ceiling**
   of the party (`400 rsvp.partyTooBig`, `details.max` = the places), the form's own maximum does not apply, and "how many" is always asked even
-  when the form does not ask it. The rest of the form is judged as for any guest, with the same `409 rsvp.closed|off` and `409 rsvp.tooMany`; **a household counts against the places by its people**, and its yes is a waiting-list entry when they do not fit. The honeypot keeps its every-refusal rule, an unknown household token included.
+  when the form does not ask it. **The household's own name is accepted as the reply's name up to its 80 characters** (the page sends it
+  when no first name is typed), and so is the name the reply already holds, once the household is renamed; any other name stops at 60, `rsvp.nameTooLong`. The rest of the form is judged as for any guest, with the same `409 rsvp.closed|off` and `409 rsvp.tooMany`; **a household counts against the places by its people**, and its yes is a waiting-list entry when they do not fit. The honeypot keeps its every-refusal rule, an unknown household token included.
 - **`GET`, `PUT`, `DELETE …/rsvp`** with the header act on the household's reply: `GET` and `DELETE` for as long as the page is served, `PUT` only
   while the window is open. `DELETE` is idempotent as for a reply token (`204` whatever the link or the reply). `GET` and `PUT` with no reply
   yet are `404 rsvp.notFound` (the first answer is a `POST`), and a `PUT` never makes a reply. When both `X-Household-Token` and `X-Rsvp-Token` are sent, the
@@ -4550,9 +4551,10 @@ logged), a half-copied draft stays in the host's list and can be deleted like an
 `403 client.suspended`, `404 event.notFound`.
 
 A save that changes nothing writes and audits nothing. Otherwise: audit `event.dateSaved` (no content), the invitation's
-change tracking (spec 45: guests who replied are told of another day or hour; **removing only the hour tells nobody**), and
+change tracking (spec 45: guests who replied are told of another day or hour; **removing only the hour tells nobody**, and putting back the hour they were last told tells nobody either), and
 the signal `event.settingsChanged`. Nothing else moves: the scheduled opening, the reveal and the reply deadline stay.
-Guest replies and households are kept at least 60 days after the date was last saved.
+Guest replies and households are kept at least 60 days after the date was last saved, except for a closed event: they
+still go 30 days after it closed.
 
 `GET /api/events/:slug/date/notice` (same roles, `no-store`) takes the date about to be saved in its query
 (`startTimeKnown=true|false`, and `startsAt`, `timeZone` when there is one) and answers

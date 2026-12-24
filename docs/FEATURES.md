@@ -20,7 +20,8 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   host can add a reply received by phone, correct or delete one, close and reopen the replies, and download the
   spreadsheet. Replies update live, and a badge in the menu counts the ones not seen yet. A guest changes or erases
   their own reply from a private link, with no account; the diet is seen by the host alone, and everything is erased
-  within two months of the party.
+  30 days after the event closes, or 60 days after the party (or after the last change of its date, if later), whichever
+  comes first.
 - **A co-organiser runs the event with its owner.** The owner invites someone as co-organiser (or promotes a moderator): they
   change the settings, the invitations, the replies and the album, invite moderators and read every member's e-mail address.
   They cannot delete the event, archive it, change how long photos are kept, change the join code or make other

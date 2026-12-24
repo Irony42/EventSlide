@@ -6,6 +6,7 @@ import { servedInviteOf } from '../../../domain/guestInvites/inviteStateOf'
 import { isFreshGuestMail } from '../../../domain/guestMail/guestMailFreshness'
 import {
   changedFields,
+  toldDetails,
   changeMailDue,
   changeMailKey,
   trackedDetails,
@@ -88,9 +89,11 @@ export const sweepChangedGuestMail = async (
 
   const current = trackedDetails(invite.content)
   const fields = changedFields(state.mailedDetails, current)
+  // What the guests hold once this change is dealt with: an hour they were told outlives its removal.
+  const told = toldDetails(state.mailedDetails, current)
   // Put back to what was mailed (or never mailed): nothing to say, the state moves on.
   if (fields === null) {
-    await deps.invites.completeChange(eventId, changedAt, current, 0)
+    await deps.invites.completeChange(eventId, changedAt, told, 0)
     return
   }
   // A round whose first mail left is continued, not restarted: its guests are told once, it is counted once.
@@ -103,7 +106,7 @@ export const sweepChangedGuestMail = async (
   )
   // Past the cap of three: the state moves on, the page alone says it.
   if (decision === 'advance') {
-    await deps.invites.completeChange(eventId, changedAt, current, 0)
+    await deps.invites.completeChange(eventId, changedAt, told, 0)
     return
   }
 
@@ -143,7 +146,7 @@ export const sweepChangedGuestMail = async (
         if (!(await deps.ledger.isSettled(rsvp.id, 'changed', key))) unsent += 1
       }
     }
-    if (await deps.invites.completeChange(eventId, changedAt, current, unsent)) {
+    if (await deps.invites.completeChange(eventId, changedAt, told, unsent)) {
       tally.stale += 1
     }
     return
@@ -199,6 +202,6 @@ export const sweepChangedGuestMail = async (
   }
   // Everyone is dealt with: the round is over. What was held waits for the next pass, while the change is fresh.
   if (result.held === 0) {
-    await deps.invites.completeChange(eventId, changedAt, current, 0)
+    await deps.invites.completeChange(eventId, changedAt, told, 0)
   }
 }

@@ -87,6 +87,78 @@ describe('a household’s own link, on the guest’s side (spec 30, lot 3)', () 
     })
   })
 
+  describe('a household name longer than a guest’s (61 to 80 characters)', () => {
+    const LONG = `Famille ${'M'.repeat(70)}`
+
+    beforeEach(async () => {
+      await scene.households.update(
+        aHousehold({ id: 'h-1', eventId: WEDDING, token: LINK, name: LONG, places: 4 }),
+      )
+    })
+
+    it('replies under it with no first name typed, then changes that reply', async () => {
+      const sent = await submit({ name: LONG })
+      const changed = await scene.updateOwn({
+        token,
+        editToken: undefined,
+        householdToken: LINK,
+        ...ANSWER,
+        name: LONG,
+        adults: 1,
+      })
+
+      expect(sent.ok && sent.value.rsvp.name).toBe(LONG)
+      expect(changed.ok && changed.value.name).toBe(LONG)
+    })
+
+    it('refuses another name of that length', async () => {
+      expect(code(await submit({ name: 'x'.repeat(61) }))).toBe('rsvp.nameTooLong')
+    })
+
+    it('lets the guest change that reply, even once the household is renamed', async () => {
+      const sent = await submit({ name: LONG })
+      if (!sent.ok) throw new Error(sent.error.code)
+      await scene.households.update(
+        aHousehold({ id: 'h-1', eventId: WEDDING, token: LINK, name: 'Les Martin', places: 4 }),
+      )
+
+      const changed = await scene.updateOwn({
+        token,
+        editToken: undefined,
+        householdToken: LINK,
+        ...ANSWER,
+        name: LONG,
+        adults: 1,
+      })
+      const resent = await submit({ name: LONG })
+
+      expect(changed.ok && changed.value.name).toBe(LONG)
+      expect(resent.ok && resent.value.rsvp.name).toBe(LONG)
+    })
+
+    it('lets the host correct that reply, even once the household is renamed', async () => {
+      const sent = await submit({ name: LONG })
+      if (!sent.ok) throw new Error(sent.error.code)
+      const correct = (name: string, adults: number) =>
+        scene.hostUpdate({
+          eventId: WEDDING,
+          actorId: OWNER,
+          rsvpId: sent.value.rsvp.id,
+          name,
+          answer: 'yes',
+          adults,
+          kids: 0,
+        })
+
+      expect((await correct(LONG, 2)).ok).toBe(true)
+      await scene.households.update(
+        aHousehold({ id: 'h-1', eventId: WEDDING, token: LINK, name: 'Les Martin', places: 4 }),
+      )
+      expect((await correct(LONG, 3)).ok).toBe(true)
+      expect(code(await correct('x'.repeat(61), 3))).toBe('rsvp.nameTooLong')
+    })
+  })
+
   describe('submitRsvp with the link', () => {
     it('stores the household’s reply: source household, filed under it, with no reply token', async () => {
       const sent = await submit()

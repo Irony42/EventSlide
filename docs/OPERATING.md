@@ -260,8 +260,8 @@ token (stored only as its SHA-256): a reply is reached by that link and by nothi
 
 **What is kept, and for how long.** A reply holds a name, a number of people and, if the host asks, a diet or an
 allergy (health data, read by the owner alone, never in a log, an audit line or an export of the album). The retention
-sweep erases the replies **30 days after the event closed or 60 days after the invitation's start, whichever comes
-first**, whatever the purge hold says: they are names and diets, not an album. The page says the day beside the list.
+sweep erases the replies **30 days after the event closed or 60 days after the evening's start (or after its date was
+last saved, if that is later), whichever comes first**, whatever the purge hold says: they are names and diets, not an album. The page says the day beside the list.
 Tell the host to export them first: the spreadsheet (**Exporter**, a CSV with a BOM and `;`, which Excel and LibreOffice
 open directly) is the only copy that outlives the sweep.
 

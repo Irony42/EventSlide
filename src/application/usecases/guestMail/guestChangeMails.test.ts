@@ -189,6 +189,87 @@ describe('G4, the invitation changed (spec 45)', () => {
     })
   })
 
+  describe('the hour taken away, then given again', () => {
+    const hour = async (startsAt: string, startTimeKnown: boolean): Promise<void> => {
+      const set = await scene.setDate({
+        eventId: WEDDING,
+        actorId: OWNER,
+        startsAt,
+        startTimeKnown,
+        timeZone: PARTY.timeZone,
+        endsAt: null,
+      })
+      if (!set.ok) throw new Error(set.error.code)
+    }
+    const sweepLater = async () => {
+      scene.clock.advance(2 * HOUR)
+      return scene.sweepGuestMails()
+    }
+
+    /** The invitation as the guests read it, with its hour. */
+    let told: NonNullable<Awaited<ReturnType<typeof scene.invites.findByEvent>>>
+
+    beforeEach(async () => {
+      told = (await scene.invites.findByEvent(WEDDING))!
+      await reply('Lea', 'yes')
+      morning()
+      await hour(PARTY.startsAt, false)
+    })
+
+    it('mails nothing when it is the hour the guests were told', async () => {
+      await hour(PARTY.startsAt, true)
+
+      expect(await sweepLater()).toMatchObject({ sent: 0 })
+      expect(await state()).toMatchObject({ detailsChangedAt: null })
+    })
+
+    it('mails nothing either after a mail about the venue left in between', async () => {
+      await edit({ venueName: 'Le Moulin' })
+      expect(await sweepLater()).toMatchObject({ sent: 1 })
+
+      await hour(PARTY.startsAt, true)
+      scene.clock.advance(DAY)
+
+      expect(await sweepLater()).toMatchObject({ sent: 0 })
+      expect(changeMails()).toHaveLength(1)
+    })
+
+    const toldStill = () => ({
+      mailedDetails: { ...trackedDetails(told.content), venueName: 'Le Moulin' },
+    })
+
+    it('keeps the hour told when a pending change goes stale', async () => {
+      await edit({ venueName: 'Le Moulin' })
+      scene.clock.advance(200 * DAY)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+
+      expect(await state()).toMatchObject(toldStill())
+    })
+
+    it('keeps the hour told when the cap of three lets a change pass', async () => {
+      // Three rounds of mail about the venue, then a fourth change that only moves the state on.
+      for (const venueName of ['A', 'B', 'C']) {
+        await edit({ venueName })
+        await sweepLater()
+        scene.clock.advance(DAY)
+      }
+      await edit({ venueName: 'Le Moulin' })
+
+      expect(await sweepLater()).toMatchObject({ sent: 0 })
+
+      expect(changeMails()).toHaveLength(3)
+      expect(await state()).toMatchObject({ detailsChangedAt: null, ...toldStill() })
+    })
+
+    it('mails another hour than the one they were told', async () => {
+      await hour(new Date(Date.parse(PARTY.startsAt) + HOUR).toISOString(), true)
+
+      expect(await sweepLater()).toMatchObject({ sent: 1 })
+      expect(changeMails()[0]?.text).toContain('Nouvelle date et nouvelle heure')
+    })
+  })
+
   it('says only that the address changed, never what it is', async () => {
     await reply('Lea', 'yes')
     morning()

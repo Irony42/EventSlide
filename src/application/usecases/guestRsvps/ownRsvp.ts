@@ -147,7 +147,12 @@ export const makeUpdateOwnRsvp =
     const now = deps.clock.now()
     const writable = requireWritable(await stateOfOpened(opened.value, deps.rsvps, now))
     if (!writable.ok) return writable
-    const judged = parseRsvpInput(form, raw)
+    // The household's own name, and the name the reply already holds: a household since renamed must
+    // not stop the guest from changing the rest.
+    const held = own.value.rsvp.name
+    const judged = parseRsvpInput(form, raw, {
+      householdName: raw.name === held ? held : (own.value.household?.name ?? null),
+    })
     if (!judged.ok) return judged
 
     // What the form no longer asks stays (a removed question keeps its answers). A household's reply

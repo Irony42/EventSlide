@@ -3,6 +3,7 @@ import type { EventId, GuestRsvpId } from '../shared/ids'
 import { isPlainObject } from '../shared/plainObject'
 import { characterCount, toParagraphs, toSingleLine } from '../shared/plainText'
 import { err, ok, type Result } from '../shared/result'
+import { HOUSEHOLD_NAME_MAX_CHARS, namesItsHousehold } from './household'
 import type { RsvpForm } from './rsvpForm'
 
 /**
@@ -147,12 +148,19 @@ const count = (raw: unknown, fallback: number): Result<number, DomainError> => {
     : err(DomainError.invalid('rsvp.countInvalid'))
 }
 
-/** Control and invisible characters are stripped (as the welcome message does), not refused. */
-const parseName = (raw: unknown): Result<string, DomainError> => {
+/**
+ * Control and invisible characters are stripped (as the welcome message does), not refused. A name that
+ * **is** the household's own (`longName`) may run to a household's length: the page sends it when the guest
+ * typed no first name, and the host was allowed to write it.
+ */
+const parseName = (raw: unknown, longName: string | null): Result<string, DomainError> => {
   if (typeof raw !== 'string') return err(DomainError.invalid('rsvp.nameInvalid'))
   const cleaned = toSingleLine(raw)
   if (cleaned.length === 0) return err(DomainError.invalid('rsvp.nameEmpty'))
-  if (characterCount(cleaned) > NAME_MAX_CHARS) {
+  const length = characterCount(cleaned)
+  const households =
+    longName !== null && length <= HOUSEHOLD_NAME_MAX_CHARS && namesItsHousehold(cleaned, longName)
+  if (length > NAME_MAX_CHARS && !households) {
     return err(DomainError.invalid('rsvp.nameTooLong', { max: NAME_MAX_CHARS }))
   }
   return ok(cleaned)
@@ -327,6 +335,8 @@ const parseMoments = (
  */
 export interface ParseRsvpOptions {
   readonly momentsOptional?: boolean
+  /** The name of the household the reply belongs to: that name is accepted whole, up to its own limit. */
+  readonly householdName?: string | null
 }
 
 export const parseRsvpInput = (
@@ -334,7 +344,7 @@ export const parseRsvpInput = (
   raw: RawRsvpInput,
   options: ParseRsvpOptions = {},
 ): Result<RsvpInput, DomainError> => {
-  const name = parseName(raw.name)
+  const name = parseName(raw.name, options.householdName ?? null)
   if (!name.ok) return name
   const message = parseMessage(raw.message)
   if (!message.ok) return message
