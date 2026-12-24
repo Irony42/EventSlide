@@ -20,6 +20,8 @@ export interface BookStyleDef {
   readonly fullBleed: boolean
   /** May a chapter open on a double-page photograph? */
   readonly wide: boolean
+  /** Spec 53, P12: does a chapter's star photograph take a whole page to the edge, and the book one double page? */
+  readonly heroPages: boolean
   /** How a photograph is mounted on the page: `polaroid` is a frame tilted by the hash of the photograph's id. */
   readonly mount: BookMount
   /** What the sheet is: `kraft` is the paper tile laid over the colour of the page. */
@@ -97,6 +99,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 10,
     fullBleed: false,
     wide: false,
+    heroPages: true,
     mount: 'none',
     paperKind: 'plain',
     fullTemplate: 'single',
@@ -121,6 +124,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 8,
     fullBleed: true,
     wide: true,
+    heroPages: false,
     mount: 'none',
     paperKind: 'plain',
     fullTemplate: 'page',
@@ -145,6 +149,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 8,
     fullBleed: false,
     wide: true,
+    heroPages: false,
     mount: 'polaroid',
     paperKind: 'kraft',
     fullTemplate: 'inset',
@@ -169,6 +174,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 11,
     fullBleed: false,
     wide: false,
+    heroPages: true,
     mount: 'corners',
     paperKind: 'darkMatte',
     fullTemplate: 'single',
@@ -194,6 +200,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 7,
     fullBleed: false,
     wide: true,
+    heroPages: false,
     mount: 'frame',
     paperKind: 'barytaMatte',
     fullTemplate: 'single',
@@ -219,6 +226,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     fullBleed: false,
     // Spec 46 7.3 says `wide` oui; a double-page photograph cannot be mounted in a white frame, so the issue has none.
     wide: false,
+    heroPages: false,
     mount: 'whiteFrame',
     paperKind: 'newsprint',
     fullTemplate: 'single',
@@ -243,6 +251,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 6,
     fullBleed: false,
     wide: false,
+    heroPages: false,
     mount: 'sticker',
     paperKind: 'coatedMatte',
     fullTemplate: 'single',
@@ -267,6 +276,7 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 7,
     fullBleed: true,
     wide: true,
+    heroPages: false,
     mount: 'duotone',
     paperKind: 'uncoated',
     fullTemplate: 'page',
@@ -393,4 +403,22 @@ export const polaroidRotation = (photoId: string): number => {
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
   return (hash % 801) / 100 - 4
+}
+
+/**
+ * The height a Polaroid's slot keeps so that the lower corner of its tilted card stays above `floor` (spec 53, P6:
+ * the folio's line). One unit for every measure. A card with room to spare in its slot only moves up; one that fills
+ * it gets smaller from its foot.
+ */
+export const tiltedSlotHeight = (
+  slot: { readonly h: number },
+  frame: { readonly y: number; readonly w: number; readonly h: number },
+  degrees: number,
+  floor: number,
+): number => {
+  const tilt = (Math.abs(degrees) * Math.PI) / 180
+  const corner = frame.y + (frame.h * (1 + Math.cos(tilt)) + frame.w * Math.sin(tilt)) / 2
+  const over = corner - floor
+  if (over <= 0) return slot.h
+  return slot.h - over - Math.min(over, Math.max(0, slot.h - frame.h) / 2)
 }

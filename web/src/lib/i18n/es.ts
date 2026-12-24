@@ -2097,7 +2097,7 @@ export const es: UiText = {
       'El código de la velada ha cambiado: la hoja de abajo está al día. Tire las anteriores.',
     printKitClosed:
       'Esta velada está cerrada: los invitados que escaneen ya no pueden unirse. Si la reabre, el mismo código vuelve a valer.',
-    printKitDraft: 'Los invitados solo podrán unirse cuando se abra la velada.',
+    printKitDraft: 'Aún cerrada a los invitados.',
     printKitArchived: 'Este evento está archivado: su código QR ya no lleva a ninguna parte.',
     printKitBack: 'Volver al evento',
     printKitLongLink: 'El enlace es largo y el código QR será pequeño. Prefiera el cartel.',
@@ -4890,6 +4890,8 @@ export const es: UiText = {
         'El enlace anterior y los códigos QR ya impresos dejarán de funcionar. Recuerde volver a imprimir y enviar el nuevo enlace. El código de la fiesta no cambia.',
       rotateConfirm: 'Cambiar el enlace',
       rotated: 'Nuevo enlace. El anterior ya no funciona.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Más',
       cancelParty: 'Cancelar la fiesta',
       cancelTitle: '¿Cancelar la fiesta?',
       cancelBody:
@@ -5699,6 +5701,7 @@ export const es: UiText = {
       edit: 'Modificar',
       remove: 'Eliminar',
       rotate: 'Cambiar el enlace',
+      moreFor: (name: string) => `Más acciones para ${name}`,
       viewReply: 'Ver la respuesta',
       noneHere: 'Ningún hogar aquí.',
       emptyTitle: 'Todavía ningún hogar',
@@ -5741,6 +5744,7 @@ export const es: UiText = {
         'El enlace antiguo, y una tarjeta impresa con él, deja de funcionar enseguida. La respuesta del hogar se conserva.',
       rotateYes: 'Cambiar el enlace',
       reminderTitle: 'Recordatorio guiado',
+      reminderClose: 'Cerrar el recordatorio',
       reminderProgress: (i: number, n: number) => `${i} de ${n} sin respuesta`,
       reminderMessageLabel: 'Mensaje',
       reminderEditable: 'editable',
@@ -6145,6 +6149,11 @@ export const es: UiText = {
     captionLongTitle: 'Pie de foto demasiado largo',
     captionLongBody: (author: string) =>
       `El pie de foto de ${author} se imprimirá más pequeño que los demás.`,
+    emojiDroppedTitle: 'Emojis sin imprimir',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un texto perderá sus emojis: el libro no los imprime.'
+        : `${count} textos perderán sus emojis: el libro no los imprime.`,
     guestbookOutTitle: 'Mensajes del libro de visitas sin imprimir',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6217,6 +6226,8 @@ export const es: UiText = {
     layouts: {
       full: 'Página completa',
       single: 'Foto sola con pie',
+      bleedPage: 'Página a sangre',
+      bleedSpread: 'Doble página',
       twoStack: 'Dos fotos, una sobre otra',
       twoSide: 'Dos fotos lado a lado',
       heroTwo: 'Una grande, dos pequeñas',

@@ -1,5 +1,6 @@
 import type { GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
 import { histogramOf } from './bookCurve'
+import { takesFullPage, takesSpread } from './bookHeroPage'
 import { matchProgramme } from './bookProgramme'
 import { chapterTitles, splitIntoRanges, type PlanChapter } from './bookChapters'
 import {
@@ -631,6 +632,18 @@ export const composeBook = (
   const placedNumbers = new Set(selected.map((photo) => numbers[photo.id]!))
   let lastNumber = 0
 
+  // Spec 53, P12: the one double page of the book goes to the most loved of the chapters' star photographs that may take it.
+  const spreadLead =
+    style.heroPages && hasOpenings
+      ? ranges
+          .map((range) => selected.slice(range.start, range.end))
+          // A chapter of one photograph has no page to put before the double one.
+          .filter((group) => group.length > 1)
+          .map((group) => [...group].sort(byProminence)[0]!)
+          .filter(takesSpread)
+          .sort((a, b) => b.reactions - a.reactions || byQuality(a, b))[0]
+      : undefined
+
   ranges.forEach((range, index) => {
     const group = selected.slice(range.start, range.end)
     chapters.push({
@@ -685,6 +698,16 @@ export const composeBook = (
       )
       return
     }
+    const rest = group.filter((photo) => photo !== lead)
+    if (lead === spreadLead) {
+      // It starts on a left page: after the opening (left) comes one page of the chapter (right), then the double page.
+      pages.push({ template: 'chapter', slots: [], chapter: index })
+      const content = layout(makeUnits(rest), 'chapter', false)
+      content.splice(1, 0, { template: 'bleedSpread', slots, chapter: index })
+      pages.push(...content)
+      closeChapter(index, content, rest)
+      return
+    }
     const wideFits =
       style.wide &&
       orientationOf(lead) === 'landscape' &&
@@ -694,11 +717,14 @@ export const composeBook = (
       leadTemplate = 'wide'
       pages.push({ template: 'wide', slots, chapter: index })
     } else {
-      leadTemplate = singlePage(lead, 'chapter', fullCeiling).template
+      // Spec 53, P12: facing the opening, to the edge; past 34 % of crop it stays whole, as it always was.
+      leadTemplate =
+        style.heroPages && takesFullPage(lead)
+          ? 'bleedPage'
+          : singlePage(lead, 'chapter', fullCeiling).template
       pages.push({ template: 'chapter', slots: [], chapter: index })
       pages.push({ template: leadTemplate, slots, chapter: index })
     }
-    const rest = group.filter((photo) => photo !== lead)
     const content = layout(makeUnits(rest), leadTemplate, false)
     pages.push(...content)
     closeChapter(index, content, rest)

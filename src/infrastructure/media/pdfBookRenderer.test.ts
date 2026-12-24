@@ -414,6 +414,20 @@ describe('createPdfBookRenderer', () => {
     expect(input.printPages?.some((p) => p.template === 'wide')).toBe(false)
   })
 
+  it('draws the double page of Classique in two halves, on screen and for the printer (spec 53, P12)', async () => {
+    const photos = Array.from({ length: 30 }, (_, i) => ({
+      ...makePhoto({ minute: i < 15 ? i : 200 + i, width: 3200, height: 2400, guestId: guest(i) }),
+      autoFocal: { x: 0.25, y: 0.5 },
+    }))
+    const input = await inputOf({ photos, options: { style: 'classique', printVersion: true } })
+    expect(input.plan.pages.filter((p) => p.template === 'bleedSpread')).toHaveLength(1)
+
+    const files = await render(input)
+
+    expect(pageCount(files.screen)).toBe(2 + pageCountOf(input.plan.pages))
+    expect(pageCount(files.interior as Buffer)).toBe(pageCountOf(input.printPages ?? []))
+  }, 60_000)
+
   it('draws a caption, a name, a mission and the hearts on every kind of page of every style', async () => {
     const photos = Array.from({ length: 40 }, (_, i) => {
       const shape = [

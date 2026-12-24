@@ -91,6 +91,7 @@ test('the host cancels, the guest page says so and the mail reaches the sink; re
 
     // ---- the host cancels: the dialog says one guest will be told ----------------------------------
     await admin.goto(app.url(`/admin/events/${event.slug}/invitations`))
+    await admin.getByRole('button', { name: host.more, exact: true }).click()
     await admin.getByRole('button', { name: host.cancelParty, exact: true }).click()
     const dialog = admin.getByRole('dialog', { name: host.cancelTitle })
     await expect(dialog).toContainText(host.cancelMailOne)

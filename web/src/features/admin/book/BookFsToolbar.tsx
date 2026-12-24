@@ -16,7 +16,7 @@ import {
 } from './BookFsIcons'
 import { BookLayoutTiles } from './BookLayoutTiles'
 import type { BookPhotoSheetProps } from './BookPhotoSheet'
-import { layoutsFor } from './bookEditorModel'
+import { isBig, layoutShown, layoutsFor } from './bookEditorModel'
 import {
   FS_DOCK_BELOW_PX,
   placePopover,
@@ -95,10 +95,10 @@ export function BookFsToolbar({
   const [at, setAt] = useState<{ bar: Point | null; pop: Point | null }>({ bar: null, pop: null })
 
   const mission = page.template === 'missionOpen' || page.template === 'missionSheet'
-  const layouts = layoutsFor(page.photos.length, preview.look.mount)
+  const layouts = layoutsFor(page.photos.length, preview.look.mount, preview.look.heroPages)
   const isCover = draft.edits.coverPhoto === photo.id
   const alone = page.photos.length === 1
-  const big = page.template === 'full'
+  const big = isBig(page.template, preview.look.heroPages)
   const canLayout = layouts.length >= 2 || !mission
 
   // Escape puts the popover down first, before the editor takes the drawer, the selection or the full screen.
@@ -276,7 +276,7 @@ export function BookFsToolbar({
               {layouts.length < 2 ? null : (
                 <BookLayoutTiles
                   layouts={layouts}
-                  current={page.template}
+                  current={layoutShown(page.template, preview.look.heroPages)}
                   label={e.layoutHeading(place.number)}
                   busy={busy}
                   onPick={sheet.onLayout}

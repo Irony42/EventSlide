@@ -186,6 +186,7 @@ export const makePreviewAlbumBook =
           missionId: photo.missionId,
           challengeId: photo.challengeId ?? null,
           hasCaption: photo.caption !== null,
+          autoFocal: photo.autoFocal,
         })
         entities.set(photo.id, photo)
       }

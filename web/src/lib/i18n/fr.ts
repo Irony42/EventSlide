@@ -2039,7 +2039,7 @@ export const fr = {
       'Le code de la soirée a changé : le support ci-dessous est à jour. Jetez les anciens.',
     printKitClosed:
       'Cette soirée est fermée : les invités qui scannent ne peuvent plus rejoindre. Si vous la rouvrez, le même code redevient valable.',
-    printKitDraft: 'Les invités ne pourront rejoindre qu’à l’ouverture de la soirée.',
+    printKitDraft: 'Pas encore ouverte aux invités.',
     printKitArchived: 'Cet évènement est archivé : son QR code ne mène plus nulle part.',
     printKitBack: 'Retour à l’évènement',
     printKitLongLink: 'Le lien est long, le QR code sera petit. Préférez l’affiche.',
@@ -5587,6 +5587,8 @@ export const fr = {
         'L’ancien lien et les QR codes déjà imprimés cesseront de marcher. Pensez à réimprimer et à renvoyer le nouveau lien. Le code de la soirée ne change pas.',
       rotateConfirm: 'Changer le lien',
       rotated: 'Nouveau lien. L’ancien ne marche plus.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Plus',
       cancelParty: 'Annuler la fête',
       cancelTitle: 'Annuler la fête ?',
       cancelBody:
@@ -6416,6 +6418,7 @@ export const fr = {
       edit: 'Modifier',
       remove: 'Supprimer',
       rotate: 'Changer le lien',
+      moreFor: (name: string) => `Autres actions pour ${name}`,
       viewReply: 'Voir la réponse',
       noneHere: 'Aucun foyer ici.',
       emptyTitle: 'Aucun foyer pour le moment',
@@ -6458,6 +6461,7 @@ export const fr = {
         'L’ancien lien, et une carte imprimée avec lui, cesse de marcher tout de suite. La réponse du foyer reste.',
       rotateYes: 'Changer le lien',
       reminderTitle: 'Relance guidée',
+      reminderClose: 'Fermer la relance',
       reminderProgress: (i: number, n: number) => `${i} sur ${n} sans réponse`,
       reminderMessageLabel: 'Message',
       reminderEditable: 'modifiable',
@@ -6865,6 +6869,11 @@ export const fr = {
     captionLongTitle: 'Légende trop longue',
     captionLongBody: (author: string) =>
       `La légende de ${author} sera imprimée plus petit que les autres.`,
+    emojiDroppedTitle: 'Emoji non imprimés',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un texte perdra ses emoji\u00a0: le livre ne les imprime pas.'
+        : `${count} textes perdront leurs emoji\u00a0: le livre ne les imprime pas.`,
     guestbookOutTitle: 'Mots du livre d’or non imprimés',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6939,6 +6948,8 @@ export const fr = {
     layouts: {
       full: 'Pleine page',
       single: 'Photo seule avec légende',
+      bleedPage: 'Pleine page à fond perdu',
+      bleedSpread: 'Double page',
       twoStack: 'Deux photos l’une sur l’autre',
       twoSide: 'Deux photos côte à côte',
       heroTwo: 'Une grande, deux petites',

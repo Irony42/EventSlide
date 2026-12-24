@@ -51,15 +51,26 @@ export const MISSION_TEXTS: Readonly<Record<EventLanguage, MissionTexts>> = {
   },
 }
 
-/** The count of answers the opening and the sheet speak of: the plan's, else what the sheet holds. */
+/**
+ * The count of answers the opening and the sheet speak of: the plan's, else what the double page holds. `others` are those
+ * neither page shows: the opening's photograph counts as shown, whether or not the sheet repeats it.
+ */
 export const missionCountsOf = (
   plan: {
+    readonly pages: readonly {
+      readonly missionId?: string | undefined
+      readonly slots: readonly { readonly photoId: string }[]
+    }[]
     readonly missionChapters?:
       readonly { readonly missionId: string; readonly answers: number }[] | undefined
   },
   missionId: string | undefined,
-  shown: number,
 ): { readonly total: number; readonly others: number } => {
+  const shown = new Set(
+    plan.pages
+      .filter((page) => missionId !== undefined && page.missionId === missionId)
+      .flatMap((page) => page.slots.map((slot) => slot.photoId)),
+  ).size
   const total = Math.max(
     shown,
     plan.missionChapters?.find((chapter) => chapter.missionId === missionId)?.answers ?? 0,

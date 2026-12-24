@@ -43,7 +43,7 @@ describe('the preview, as the PDF', () => {
     expect(screen.getByText('Mariage').className).toMatch(/onPhoto/)
   })
 
-  it('writes the mission of a Magazine grid photograph without a caption on its foot', () => {
+  it('writes the mission of a Magazine grid photograph without a caption under it', () => {
     const preview = aBookPreview({
       style: 'magazine',
       pages: [
@@ -51,13 +51,22 @@ describe('the preview, as the PDF', () => {
           'grid4',
           [aPreviewPhoto('p1', { caption: null, missionLabel: MISSION })],
           [],
-          [slot()],
+          [
+            {
+              ...slot(),
+              under: {
+                photo: { x: 10, y: 10, w: 40, h: 36 },
+                caption: { text: MISSION, box: { x: 8, y: 47, w: 41, h: 2 }, size: 11 },
+                credit: null,
+              },
+            },
+          ],
         ),
       ],
     })
     draw(preview)
 
-    expect(screen.getByText(MISSION).parentElement?.className).toMatch(/bar/)
+    expect(screen.getByText(MISSION).className).toMatch(/under/)
   })
 
   it('writes the mission of a Souvenir print in its white band, not over the photograph', () => {
@@ -232,5 +241,75 @@ describe('the preview, as the PDF', () => {
 
     expect(screen.getByText('de 14 h à 16 h · 4 photos')).toBeVisible()
     expect(screen.queryByText('de 14 h à 16 h · Mairie · 4 photos')).toBeNull()
+  })
+})
+
+describe('the gel pen of Album noir in the preview (spec 53, P9)', () => {
+  it.each([
+    [40, '13', '10'],
+    [60, '15', '13'],
+  ])('writes a print %s %% wide at the pen size of the PDF', (w, size, floor) => {
+    draw(
+      aBookPreview({
+        style: 'noir',
+        look: look({ mount: 'corners' }),
+        pages: [
+          aPreviewPage(
+            'twoSide',
+            [aPreviewPhoto('p1', { caption: 'Le bal' })],
+            [],
+            [slot({ w, caption: { room: 0, box: { x: 10, y: 70, w, h: 6 }, credit: 'pen' } })],
+          ),
+        ],
+      }),
+    )
+    const caption = screen.getByText('Le bal')
+
+    expect(caption).toHaveAttribute('data-fit-min', floor)
+    expect(caption.style.getPropertyValue('--fs')).toBe(size)
+  })
+})
+
+describe('the first name on a Souvenir print (spec 53, P9)', () => {
+  const print = (author: string | null) =>
+    aBookPreview({
+      style: 'souvenir',
+      look: look({ polaroid: true, mount: 'polaroid' }),
+      pages: [
+        aPreviewPage('twoSide', [aPreviewPhoto('p1', { caption: 'Le bal', author })], [], [slot()]),
+      ],
+    })
+
+  it('is written in the white margin of the frame', () => {
+    draw(print('Karim'))
+
+    expect(screen.getByText('Karim').className).toMatch(/polaroidName/)
+  })
+
+  it('takes several lines in the frame when it is too long for the print', () => {
+    const author = 'W'.repeat(40)
+    const preview = print(author)
+    Object.assign(preview.pages[0]!.photos[0]!, {
+      nameAdvances: Array.from(author, () => 0.9),
+    })
+    const { container } = draw(preview)
+    const name = container.querySelector<HTMLElement>('[class*="polaroidName"]')!
+    const lines = [...name.querySelectorAll('span')].map((line) => line.textContent)
+
+    expect(lines.length).toBeGreaterThan(1)
+    expect(lines.join('')).toBe(author)
+    expect(name.style.fontSize).toBe('calc(9 * var(--pt))')
+    // The white margin holds the caption's band and every line under it.
+    const frame = container.querySelector<HTMLElement>('[class*="polaroid"]')!
+    const band = Number(frame.style.getPropertyValue('--band'))
+    expect(Number(name.style.getPropertyValue('--line'))).toBeCloseTo(lines.length * 9 * 1.3, 6)
+    expect(Number(name.style.getPropertyValue('--top'))).toBeCloseTo(0, 6)
+    expect(band).toBeGreaterThan(0)
+  })
+
+  it('is nowhere when the host hides the names', () => {
+    const { container } = draw(print(null))
+
+    expect(container.querySelector('[class*="polaroidName"]')).toBeNull()
   })
 })

@@ -522,7 +522,17 @@ export const hourFootOf = (
   number?: number,
 ): HourFoot | null => {
   if (page.slots.length === 0 || time === undefined || time === '') return null
-  if (['wide', 'chapter', 'favourites', 'missionOpen', 'missionSheet'].includes(page.template))
+  if (
+    [
+      'wide',
+      'chapter',
+      'favourites',
+      'missionOpen',
+      'missionSheet',
+      'bleedPage',
+      'bleedSpread',
+    ].includes(page.template)
+  )
     return null
   if (page.template === 'full' && style.fullTemplate === 'page') return null
   const beside =

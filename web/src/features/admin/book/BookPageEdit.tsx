@@ -70,7 +70,14 @@ export function BookPageEdit({
         if (photo === undefined) return null
         const at: SlotAt = { page: id, slot: index }
         // A photograph over two faces is one place: each half covers its face whole.
-        const box = page.span === 2 ? { x: 0, y: 0, w: 100, h: 100 } : drawnBox(slot, photo)
+        // Shown whole on a double page (spec 53, P12), it is on the right-hand face only.
+        const whole = page.span === 2 && page.hero?.contain === true
+        if (whole && half === 'left') return null
+        const box = whole
+          ? drawnBox({ ...slot, x: slot.x * 2 - 100, w: slot.w * 2 }, photo)
+          : page.span === 2
+            ? { x: 0, y: 0, w: 100, h: 100 }
+            : drawnBox(slot, photo)
         const level = edit.marks.get(photo.id)
         const label = t.bookEditor.photoButton(photo.author ?? photo.byline, level ?? null)
         return (

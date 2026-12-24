@@ -82,7 +82,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   count. A party at 00:30 is announced as "C'est demain soir" with the hour after midnight ("samedi 00:30" for the Friday's evening).
   **A date moved from A to B and back to A does not send a second eve mail** (one mail per reply and reference day: the key does not
   change when the date comes back).
-  **Cancelling the party** (spec 45, PR 7): "Annuler la fête", in the invitation's link bar, closes the replies, puts the page in the
+  **Cancelling the party** (spec 45, PR 7): "Annuler la fête", under "Plus" in the invitation's link bar, closes the replies, puts the page in the
   `cancelled` state and writes one e-mail to every yes, maybe and waitlist reply that gave an address: "La fête du <jour> est annulée", the
   link to the page and the stop link, **no word of the host and nothing a guest typed**. The dialog says what the guests will see, that the page
   stays online and the replies close, and how many guests will be told. The page says "La fête est annulée" with the date and the venue's

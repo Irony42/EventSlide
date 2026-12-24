@@ -80,7 +80,8 @@ const staysValid = (draft: BookDraft, next: BookOptionsV2, input: BookInput): bo
   if (
     !sameOptions ||
     openerLayoutOf(was.chapterOpener) !== openerLayoutOf(will.chapterOpener) ||
-    was.wide !== will.wide
+    was.wide !== will.wide ||
+    was.heroPages !== will.heroPages
   ) {
     return false
   }

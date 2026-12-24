@@ -2534,6 +2534,8 @@ export interface BookPreviewPhotoDto {
   /** The mission as the book prints it, in the book's language. */
   readonly missionLabel: string | null
   readonly authorLabel: string | null
+  /** Spec 53, P9: Polaroid prints only: the widths of the author's letters at 1 pt, to lay the name in the margin. */
+  readonly nameAdvances?: readonly number[]
   readonly byline: string
   readonly hearts: number
   /** The hour in the book's zone, the real number among the evening's photographs, and the rank among the book's. */
@@ -2663,6 +2665,40 @@ export interface BookPreviewGuestbookPlainDto {
 }
 
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
+/** A photograph of a day page (spec 53, P10). */
+export interface BookPreviewDayPhotoDto {
+  readonly url: string
+  readonly width: number
+  readonly height: number
+  readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly autoFocal: { readonly x: number; readonly y: number } | null
+}
+
+/** Spec 53, P10: a `contents` or `stats` page of the day. Boxes in percent of the page, sizes in points. */
+export interface BookPreviewDayDto {
+  readonly texts: readonly {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly role: 'title' | 'body' | 'authors'
+    readonly size: number
+    readonly floor: number
+    readonly align: 'left' | 'center' | 'right'
+    readonly valign: 'top' | 'middle'
+    readonly ink: 'ink' | 'accent'
+  }[]
+  readonly rules: readonly {
+    readonly x: number
+    readonly y: number
+    readonly w: number
+    readonly ink: 'ink' | 'accent'
+  }[]
+  readonly tiles: readonly {
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly photo: BookPreviewDayPhotoDto
+  }[]
+  readonly photo: BookPreviewDayPhotoDto | null
+}
+
 export interface BookPreviewPageDto {
   /** The page's id in a draft (spec 47): only the draft preview names its pages. */
   readonly id?: string | null
@@ -2674,6 +2710,7 @@ export interface BookPreviewPageDto {
   readonly namesOnly?: boolean
   readonly hourFoot: BookPreviewHourFootDto | null
   readonly folio: BookPreviewFolioDto | null
+  readonly day?: BookPreviewDayDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {
     readonly x: number
@@ -2697,6 +2734,35 @@ export interface BookPreviewPageDto {
       } | null
       readonly credit: 'joined' | 'below' | 'pen' | null
     }
+    /** Spec 53, P9: the photograph and its words on a page of several (Classique, Magazine), in percent of the page. */
+    readonly under?: {
+      readonly photo: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly caption: {
+        readonly text: string
+        readonly box: {
+          readonly x: number
+          readonly y: number
+          readonly w: number
+          readonly h: number
+        }
+        readonly size: number
+      } | null
+      readonly credit: {
+        readonly text: string
+        readonly box: {
+          readonly x: number
+          readonly y: number
+          readonly w: number
+          readonly h: number
+        }
+        readonly size: number
+      } | null
+    }
   }[]
   /** The boxes the page's texts are drawn in. */
   readonly boxes: readonly {
@@ -2707,6 +2773,22 @@ export interface BookPreviewPageDto {
   }[]
   /** La Gazette's section opening; `null` on every other page. */
   readonly lead: BookPreviewLeadDto | null
+  /** Spec 53, P12, on a `bleedPage` and a `bleedSpread`: shown whole or not, and where its words go. */
+  readonly hero?: {
+    readonly contain: boolean
+    readonly caption: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly author: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+  }
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
   /** Spec 49: where each message sits when the guest book is an object (boxes in percent of the page); absent for the plain and Gazette looks. */
@@ -2925,6 +3007,7 @@ export interface BookPreviewDto {
     readonly chapterOpener:
       'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
+    readonly heroPages?: boolean
     readonly minBodySize: number
     /** Spec 49: what the guest book is drawn as (`plain`, `gazette` or an object). */
     readonly guestbook?: string

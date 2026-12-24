@@ -76,19 +76,19 @@ describe('resolutionLevel: the limits, exactly', () => {
 
 describe('proofBook: the resolution at its place, for the printer only', () => {
   it('blocks a photograph under 150 dpi where it sits, warns under 200, and counts the sharp ones', () => {
-    // A `single` holds a photograph in 159.6 x 138.6 mm: a square one is limited by its height.
-    const low = sized(loneId, 818)
+    // A `single` holds a photograph in 159.6 x 147 mm: a square one is limited by its height.
+    const low = sized(loneId, 867)
     const proofLow = proofBook(low.draft, low.facts, calm)
     expect(proofLow.block.map((i) => i.key)).toContain(proofKey('dpiBlock', [loneId]))
     expect(proofLow.block.find((i) => i.photoIds?.[0] === loneId)).toMatchObject({
       kind: 'dpiBlock',
       pageId: idOf(lone),
     })
-    const warn = sized(loneId, 819)
+    const warn = sized(loneId, 869)
     const proofWarn = proofBook(warn.draft, warn.facts, calm)
     expect(proofWarn.block.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
     expect(proofWarn.check.map((i) => i.key)).toContain(proofKey('dpiWarn', [loneId]))
-    const fine = sized(loneId, 1092)
+    const fine = sized(loneId, 1158)
     const proofFine = proofBook(fine.draft, fine.facts, calm)
     expect(proofFine.check.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
     expect(proofFine.block.some((i) => i.photoIds?.[0] === loneId)).toBe(false)
@@ -112,7 +112,37 @@ describe('proofBook: the resolution at its place, for the printer only', () => {
     expect([...proof.block, ...proof.check].some((i) => i.photoIds?.[0] === id)).toBe(true)
   })
 
+  it('judges a whole page’s photograph shown whole on the box it is shown in (spec 53, P12)', () => {
+    // A wide one (2.5:1) would lose too much by filling the page: 82 % of it across, so about 172 mm, not 210.
+    const id = loneId
+    const photos = new Map(facts.photos).set(id, {
+      ...facts.photos.get(id)!,
+      width: 1100,
+      height: 440,
+    })
+    const pages = draft.plan.pages.map((p) =>
+      p === lone ? { ...p, template: 'bleedPage' as const } : p,
+    )
+    const proof = proofBook(
+      {
+        ...draft,
+        plan: { ...draft.plan, pages },
+        options: { ...draft.options, printVersion: true },
+      },
+      { ...facts, photos },
+      calm,
+    )
+    expect(proof.check.map((i) => i.key)).toContain(proofKey('dpiWarn', [id]))
+    expect(proof.block.some((i) => i.photoIds?.[0] === id)).toBe(false)
+  })
+
   it('counts the original’s pixels in a big box, not the display rendition’s 2 560 (spec 48, A1)', () => {
+    // Magazine's grown grid cells are the big cropping boxes; Classique's sit between the shared lines (spec 53, P12).
+    const { draft, facts } = findCase(
+      (c) => c.draft.plan.pages.some((p) => p.template === 'heroTwo'),
+      'magazine',
+      { selection: { kind: 'best', target: 60 } },
+    )
     const style = BOOK_STYLE_DEFS[draft.options.style]
     const printed = planForPrint(draft.plan.pages, draft.options.style, new Map([...facts.photos]))
     if (printed.kind !== 'ready') throw new Error('no printer plan')
@@ -459,5 +489,56 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     expect(proof.block.length).toBeGreaterThan(0)
     const odd = { ...draft, plan: { ...draft.plan, pages: draft.plan.pages.slice(0, -1) } }
     expect(proofBook(odd, facts, calm).ok.some((i) => i.kind === 'parity')).toBe(false)
+  })
+})
+
+describe('the emoji the book cannot print (spec 53, P9)', () => {
+  const id = draft.plan.pages.find((p) => p.template === 'grid4')?.slots[0]!.photoId ?? loneId
+  const message = draft.plan.pages.find((p) => p.template === 'messages')!.messageIds![0]!
+  const withEmoji = (): BookFacts => {
+    const photos = new Map(facts.photos)
+    photos.set(id, { ...facts.photos.get(id)!, hasCaption: true, captionLosesEmoji: true })
+    const messages = new Map(facts.messages)
+    messages.set(message, { ...facts.messages.get(message)!, losesEmoji: true })
+    return { ...facts, photos, messages }
+  }
+  const must = (d: BookDraft, edit: BookEdit) => {
+    const result = applyBookEdit(d, edit, facts)
+    if (!result.ok) throw new Error(JSON.stringify(result.error))
+    return result.value.draft
+  }
+  const point = (of: BookDraft, among: BookFacts) =>
+    proofBook(of, among, calm).check.find((i) => i.kind === 'emojiDropped')
+
+  it('is a point to look at that the host may leave, never one that blocks', () => {
+    const proof = proofBook(draft, withEmoji(), calm)
+    const item = point(draft, withEmoji())!
+
+    expect(item.count).toBe(2)
+    expect(item.photoIds).toEqual([id])
+    expect(item.key).toBe(proofKey('emojiDropped', ['2', proofDigest([id, message].sort())]))
+    expect(proof.block.some((i) => i.kind === 'emojiDropped')).toBe(false)
+    expect(point({ ...draft, acks: [item.key] }, withEmoji())).toBeUndefined()
+  })
+
+  it('follows what is printed: the host’s own caption, a hidden one, captions switched off', () => {
+    const own = must(draft, {
+      op: 'setCaption',
+      photoId: id,
+      caption: { mode: 'own', text: 'Santé 🥂' },
+    })
+    const plain = must(draft, {
+      op: 'setCaption',
+      photoId: id,
+      caption: { mode: 'own', text: 'Santé' },
+    })
+    const hidden = must(draft, { op: 'setCaption', photoId: id, caption: { mode: 'hidden' } })
+    const off = { ...draft, options: { ...draft.options, showCaptions: false } }
+
+    expect(point(own, facts)!.count).toBe(1)
+    expect(point(plain, withEmoji())!.count).toBe(1)
+    expect(point(hidden, withEmoji())!.count).toBe(1)
+    expect(point(off, withEmoji())!.count).toBe(1)
+    expect(point(draft, facts)).toBeUndefined()
   })
 })
