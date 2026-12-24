@@ -2284,6 +2284,7 @@ export const nl: UiText = {
     customKept:
       'Je keuze blijft bewaard zoals je hem hebt achtergelaten: wijzig hem en sla opnieuw op.',
     customSaved: 'Je sfeer is opgeslagen.',
+    customLeaveWarning: 'Je sfeer is nog niet opgeslagen. De pagina verlaten?',
   },
 
   guestbookHost: {

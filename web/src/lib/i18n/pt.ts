@@ -2271,6 +2271,7 @@ export const pt: UiText = {
     customPreviewAuthor: 'Léa',
     customKept: 'Sua escolha é mantida como você a deixou: altere-a e salve de novo.',
     customSaved: 'Seu ambiente foi salvo.',
+    customLeaveWarning: 'Seu ambiente não foi salvo. Sair da página?',
   },
 
   guestbookHost: {

@@ -2792,6 +2792,7 @@ export const en: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Your choice is kept as you left it: change it, then save again.',
     customSaved: 'Your ambiance is saved.',
+    customLeaveWarning: 'Your ambiance is not saved. Leave the page?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */

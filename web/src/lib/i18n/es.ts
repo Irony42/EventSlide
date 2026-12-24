@@ -2865,6 +2865,7 @@ export const es: UiText = {
     customPreviewAuthor: 'Lea',
     customKept: 'Su elección se conserva tal como la dejó: modifíquela y guarde de nuevo.',
     customSaved: 'Su ambiente está guardado.',
+    customLeaveWarning: 'Su ambiente no está guardado. ¿Salir de la página?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */

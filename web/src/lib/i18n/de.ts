@@ -2904,6 +2904,7 @@ export const de: UiText = {
     customKept:
       'Ihre Auswahl bleibt so, wie Sie sie verlassen haben: ändern Sie sie und speichern Sie erneut.',
     customSaved: 'Ihre Stimmung ist gespeichert.',
+    customLeaveWarning: 'Ihre Stimmung ist nicht gespeichert. Seite verlassen?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */

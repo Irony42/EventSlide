@@ -2858,6 +2858,7 @@ export const fr = {
     customKept:
       'Votre choix est conservé tel que vous l’avez laissé : modifiez-le, puis enregistrez à nouveau.',
     customSaved: 'Votre ambiance est enregistrée.',
+    customLeaveWarning: 'Votre ambiance n’est pas enregistrée. Quitter la page\u00a0?',
   },
 
   /** The guestbook, host side (spec 01). What guests write is never translated. */

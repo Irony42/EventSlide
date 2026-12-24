@@ -152,4 +152,25 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
+  padding-block: var(--space-3);
+}
+
+/* A change not stored yet keeps the buttons at the foot of the screen (spec 55, 3.7). */
+.actions[data-dirty] {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  background: var(--surface-base);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.refusal {
+  flex-basis: 100%;
+}
+
+/* Above the event's tab bar, on the widths that have one (`EventLayout.module.css`). */
+@media (max-width: 48rem) {
+  .actions[data-dirty] {
+    inset-block-end: calc(var(--event-tabbar-height) + env(safe-area-inset-bottom));
+  }
 }
