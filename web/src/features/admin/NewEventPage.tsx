@@ -166,7 +166,8 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
     fromTop.current = null
     if (before === null || fromRef.current === null) return
     const moved = fromRef.current.getBoundingClientRect().top - before
-    if (moved !== 0) window.scrollBy(0, moved)
+    // At once: the page scrolls smoothly by default (base.css), which would be seen as the very jump.
+    if (moved !== 0) window.scrollBy({ top: moved, behavior: 'instant' })
   }, [choice])
 
   // Read once per visit, so a form left open over midnight does not re-theme under the host's hand.

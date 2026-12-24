@@ -35,6 +35,37 @@ test('the kinds of evening show on arrival on the create form, the end of the li
   await expect(slug).toBeVisible()
 })
 
+test('picking an evening to start from leaves the list where it was pressed (3.5)', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const source = await app.seedEvent({ slug: 'bouton-source', name: 'Noces de Bois' })
+  await host.goto(app.url('/admin/events/new'))
+  await host.getByText(fr.admin.moreOptions).click()
+  const list = host.getByLabel(fr.admin.duplicate.fromLabel)
+  // Everything above it is in: the address field arrives with the box's policy.
+  await expect(host.getByLabel(fr.admin.slug, { exact: true })).toBeVisible()
+  await expect(list).toBeVisible()
+  await host.waitForLoadState('networkidle')
+  // Where it stands at the moment of the choice, read before the page answers it.
+  await list.evaluate((element) => {
+    element.addEventListener(
+      'input',
+      () => (element.dataset['pressedAt'] = String(element.getBoundingClientRect().top)),
+      { capture: true, once: true },
+    )
+  })
+
+  await list.selectOption(source.slug)
+
+  await expect(host.getByRole('group', { name: fr.admin.template })).toHaveCount(0)
+  const moved = await list.evaluate(
+    (element) => element.getBoundingClientRect().top - Number(element.dataset['pressedAt']),
+  )
+  expect(Math.abs(moved)).toBeLessThan(2)
+})
+
 test('an unsaved custom ambiance holds Save in sight and asks before leaving (3.7)', async ({
   app,
   surfaces,
