@@ -1,3 +1,4 @@
+import type { LeadWord } from '../../domain/book/bookGazetteLead'
 import type { AutoFocal } from '../../domain/photos/autoFocal'
 import type { BookPrintPreset } from '../../domain/book/bookPrintPresets'
 import type { Endpapers } from '../../domain/book/bookEndpapers'
@@ -27,7 +28,7 @@ export interface PageTexts {
   /** La Gazette's section opening (spec 53, P14): its lead photograph's shape (width over height) and the words its columns may carry, in order (`leadSources`). */
   readonly lead?: {
     readonly aspect: number | null
-    readonly words: readonly { readonly text: string; readonly author: string | null }[]
+    readonly words: readonly LeadWord[]
   }
   /** Spec 53, P12: the pixel size of the photograph of a whole page (`bleedPage`, `bleedSpread`), which its box follows. */
   readonly heroPhoto?: { readonly width: number; readonly height: number }

@@ -348,7 +348,7 @@ describe('La Gazette, page by page', () => {
     const pages = await drawAll(input, { strict: true })
     const at = pages.findIndex((p) => p.name.endsWith(':chapter'))
     const count = (i: number) => pages[i]!.trace.filter((t) => t.text === 'Bonne soirée').length
-    const facing = input.plan.pages.find((p, n) => input.plan.pages[n - 1]?.template === 'chapter')!
+    const facing = input.plan.pages.find((_, n) => input.plan.pages[n - 1]?.template === 'chapter')!
     const lead = await input.pageTexts(input.plan.pages[input.plan.pages.indexOf(facing) - 1]!)
     const quoted = facing.slots.filter((s) => lead.lead!.words.some((w) => w.photoId === s.photoId))
 
