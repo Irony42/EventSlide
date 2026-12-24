@@ -372,6 +372,7 @@ function JoinScreen() {
             <Medallion icon="moon" size="sm" />
             <Ornament />
             <p className={styles['hint']}>{t.join.notOpenHint}</p>
+            <p className={styles['hint']}>{t.join.albumHint}</p>
           </div>
         ) : null}
         {nameField}

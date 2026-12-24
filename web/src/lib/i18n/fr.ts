@@ -108,6 +108,8 @@ export const fr = {
     notYourEvening: 'Ce n’est pas votre soirée ?',
     notOpenHint:
       'Si vous avez scanné un QR code, la soirée n’est peut-être pas encore ouverte, ou elle est déjà terminée. Réessayez dans un moment, ou demandez à l’organisateur.',
+    /* Spec 55, 4.6: said to everyone a code or a page does not let in; it never says whether the event exists. */
+    albumHint: 'La fête est passée\u00a0? Demandez à l’organisateur le lien de l’album.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Quitter cette soirée sur ce téléphone ?',
     leaveBody:
@@ -159,6 +161,16 @@ export const fr = {
       }),
     queueEmpty: 'Aucune photo sélectionnée pour le moment.',
     foldPane: 'Réduire',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Revenir aux photos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 photo choisie', other: `${t.number(count)} photos choisies` }),
+    writingVideo: '1 vidéo choisie',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 photo et 1 vidéo choisies',
+        other: `${t.number(count)} photos et 1 vidéo choisies`,
+      }),
     openPane: 'Envoyer une photo',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -531,8 +543,45 @@ export const fr = {
     noticeChangedHint:
       'Les règles ont changé depuis votre accord, sans que nous puissions dire lesquelles. Le détail les donne toutes.',
     noticeAcknowledge: 'J’ai compris',
-    noticeSummary:
-      'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',
+    /**
+     * The gist above the folded detail (spec 55, 3.10): three short answers, each read from the notice the
+     * server sent (`noticeGist`): who sees a photo, how long it stays, how one is taken down.
+     */
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Validées, vos photos vont à l’écran, chez les invités et dans l’album que l’organisateur peut partager.',
+        immediate:
+          'Vos photos vont tout de suite à l’écran, chez les invités et dans l’album que l’organisateur peut partager.',
+      } satisfies Record<NoticePublication, string>,
+      held: 'Jusqu’à la révélation, seuls l’organisateur et son équipe les voient.',
+      heldAt: (time: string) =>
+        `Jusqu’à la révélation à ${time}, seuls l’organisateur et son équipe les voient.`,
+      heldOn: (when: string) =>
+        `Jusqu’à la révélation, le ${when}, seuls l’organisateur et son équipe les voient.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Elles sont effacées ${t.number(days)} jour après que l’organisateur a terminé la soirée.`,
+          other: `Elles sont effacées ${t.number(days)} jours après que l’organisateur a terminé la soirée.`,
+        }),
+      keptUntilErased: 'Elles restent jusqu’à ce que l’organisateur les efface.',
+      askHost: 'Pour en faire retirer une, demandez à l’organisateur.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} seconde après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(seconds)} secondes après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minute après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(minutes)} minutes après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} heure après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(hours)} heures après l’envoi pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+    },
     noticeReadDetail: 'Lire le détail',
     /** The four questions of roadmap 5.1, as the guest would ask them. */
     noticeWhatHappens: 'Ce que deviennent vos photos',

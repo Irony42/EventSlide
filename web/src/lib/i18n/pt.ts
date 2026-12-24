@@ -45,6 +45,7 @@ export const pt: UiText = {
     notYourEvening: 'Não é a sua festa?',
     notOpenHint:
       'Se você escaneou um QR code, talvez a festa ainda não tenha sido aberta, ou já tenha terminado. Tente de novo daqui a pouco ou fale com o anfitrião.',
+    albumHint: 'A festa já passou? Peça ao anfitrião o link do álbum.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Sair desta festa neste celular?',
     leaveBody:
@@ -94,6 +95,16 @@ export const pt: UiText = {
       }),
     queueEmpty: 'Nenhuma foto selecionada por enquanto.',
     foldPane: 'Recolher',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Voltar às fotos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 foto escolhida', other: `${t.number(count)} fotos escolhidas` }),
+    writingVideo: '1 vídeo escolhido',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 foto e 1 vídeo escolhidos',
+        other: `${t.number(count)} fotos e 1 vídeo escolhidos`,
+      }),
     openPane: 'Enviar uma foto',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -294,8 +305,41 @@ export const pt: UiText = {
     noticeChangedHint:
       'As regras mudaram desde o seu aceite, sem que possamos dizer quais. Os detalhes trazem todas.',
     noticeAcknowledge: 'Entendi',
-    noticeSummary:
-      'Resumindo: os detalhes dizem quem vê o que você envia, por quanto tempo fica guardado e como pedir a remoção.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Aprovadas, suas fotos vão para o telão, os convidados e o álbum que o anfitrião pode compartilhar.',
+        immediate:
+          'Suas fotos vão na hora para o telão, os convidados e o álbum que o anfitrião pode compartilhar.',
+      },
+      held: 'Até a revelação, só o anfitrião e os moderadores as veem.',
+      heldAt: (time: string) =>
+        `Até a revelação às ${time}, só o anfitrião e os moderadores as veem.`,
+      heldOn: (when: string) =>
+        `Até a revelação, ${when}, só o anfitrião e os moderadores as veem.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Elas são apagadas ${t.number(days)} dia depois que o anfitrião encerrar a festa.`,
+          other: `Elas são apagadas ${t.number(days)} dias depois que o anfitrião encerrar a festa.`,
+        }),
+      keptUntilErased: 'Elas ficam até que o anfitrião as apague.',
+      askHost: 'Para remover uma, peça ao anfitrião.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} segundo após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          other: `${t.number(seconds)} segundos após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minuto após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          other: `${t.number(minutes)} minutos após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} hora após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+          other: `${t.number(hours)} horas após o envio para excluir uma foto não aprovada; depois, peça ao anfitrião.`,
+        }),
+    },
     noticeReadDetail: 'Ler os detalhes',
     noticeWhatHappens: 'O que acontece com suas fotos',
     noticeWhoSees: 'Quem vê suas fotos',

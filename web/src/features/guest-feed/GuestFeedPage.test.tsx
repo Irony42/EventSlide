@@ -406,6 +406,7 @@ describe('GuestFeedPage', () => {
     renderFeed(withWall([photo('a')]))
 
     expect(screen.getByRole('heading', { level: 1, name: fr.upload.notJoinedTitle })).toBeVisible()
+    expect(screen.getByText(fr.join.albumHint)).toBeVisible()
     expect(screen.getByRole('link', { name: fr.upload.notJoinedAction })).toHaveAttribute(
       'href',
       '/join',

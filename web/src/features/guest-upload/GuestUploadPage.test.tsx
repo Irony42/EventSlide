@@ -471,6 +471,7 @@ describe('GuestUploadPage', () => {
     expect(container.querySelector('section svg')).not.toBeNull()
     expect(container.querySelector('[data-ornament]')).not.toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: fr.upload.notJoinedTitle })).toBeVisible()
+    expect(screen.getByText(fr.join.albumHint)).toBeVisible()
     // « Vous avez changé de téléphone » is said to someone who once joined, not to a first visit.
     expect(screen.queryByText(/changé de téléphone/)).toBeNull()
   })
