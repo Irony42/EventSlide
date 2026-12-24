@@ -1,6 +1,6 @@
 import { useRef } from 'react'
-import { describe, expect, it } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { act, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../../../testing/renderWithProviders'
 import type { PrintCardInvitation } from '../../../../lib/print/cardInvitation'
 import { useDegradedInvitation } from './useDegradedInvitation'
@@ -38,13 +38,13 @@ function Probe({
   fitKey = 'probe',
   cardsKey = '',
 }: {
-  readonly okAfter: number
+  readonly okAfter: number | (() => number)
   readonly fitKey?: string
   readonly cardsKey?: string
 }) {
   const root = useRef<HTMLDivElement>(null)
   const result = useDegradedInvitation(root, INVITATION, fitKey, { cardsKey })
-  const clipped = result.dropped.length < okAfter
+  const clipped = result.dropped.length < (typeof okAfter === 'number' ? okAfter : okAfter())
   return (
     <div ref={root}>
       <span data-testid="text" {...(clipped ? { 'data-clipped': 'true' } : {})} />
@@ -55,6 +55,8 @@ function Probe({
 }
 
 describe('useDegradedInvitation', () => {
+  afterEach(() => void Reflect.deleteProperty(document, 'fonts'))
+
   it('gives up the « tenue » line, then the programme, one block per render, until nothing is cut', async () => {
     renderWithProviders(<Probe okAfter={2} />)
     expect(await screen.findByTestId('dropped')).toHaveTextContent('dress,programme')
@@ -84,6 +86,21 @@ describe('useDegradedInvitation', () => {
     rerender(<Probe okAfter={1} {...change} />)
 
     await waitFor(() => expect(screen.getByTestId('dropped')).toHaveTextContent(/^dress$/))
+    expect(screen.getByTestId('stuck')).toHaveTextContent('false')
+  })
+
+  it('starts again when a face arrives late: what was given up on a stand-in face comes back', async () => {
+    const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() })
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
+    let okAfter = 99
+    renderWithProviders(<Probe okAfter={() => okAfter} />)
+    expect(await screen.findByText('dress,programme,word')).toBeInTheDocument()
+    expect(await screen.findByText('true')).toBeInTheDocument()
+
+    okAfter = 1
+    act(() => void fonts.dispatchEvent(new Event('loadingdone')))
+
+    expect(screen.getByTestId('dropped')).toHaveTextContent(/^dress$/)
     expect(screen.getByTestId('stuck')).toHaveTextContent('false')
   })
 })

@@ -57,14 +57,15 @@ const cutIn = (root: HTMLElement): { readonly text: boolean; readonly name: stri
  *
  * It fits the cards inside `root` itself (`useFitText`, keyed on the card as it stands) and measures
  * in the layout effect that follows, so the measure is always the fresh one.
- * It waits for the fonts (two frames, then `document.fonts.ready`): a stand-in face measures
- * differently, and a block given up on a wrong measure would not come back.
+ * It waits for the fonts (two frames, then `document.fonts.ready`), and measures again from the host's whole
+ * card when a face arrives later (the first name of the list to need its other alphabet): a stand-in face
+ * measures differently, and a block given up on a wrong measure would not come back.
  *
  * What was given up holds for the card, the `fitKey` and the `cardsKey` it was measured with: another design,
  * a shorter title or a shorter list is measured again from the host's whole card.
  *
  * A household's name has a box of its own that nothing optional shares: one that has no room is told
- * (`longName`), and gives nothing up.
+ * (`longName`), and gives nothing up. (The designs that write it in their margin end it with an ellipsis.)
  */
 export const useDegradedInvitation = (
   root: RefObject<HTMLElement | null>,
@@ -82,7 +83,9 @@ export const useDegradedInvitation = (
   } = {},
 ): DegradedInvitation => {
   const cardKey = `${fitKey}|${JSON.stringify(invitation)}`
-  const key = `${cardKey}|${options.cardsKey ?? ''}`
+  // How many times faces have arrived. A face loads once, so a measure can never call itself back for ever.
+  const [faces, setFaces] = useState(0)
+  const key = `${faces}|${cardKey}|${options.cardsKey ?? ''}`
   const [step, setStep] = useState<{
     readonly key: string
     readonly degraded: Degraded
@@ -111,6 +114,14 @@ export const useDegradedInvitation = (
       cancelled = true
     }
   }, [cardKey])
+
+  useEffect(() => {
+    const fonts = document.fonts
+    if (fonts === undefined) return
+    const arrived = () => setFaces((times) => times + 1)
+    fonts.addEventListener('loadingdone', arrived)
+    return () => fonts.removeEventListener('loadingdone', arrived)
+  }, [])
 
   const keepProgramme = options.keepProgramme === true
   useLayoutEffect(() => {

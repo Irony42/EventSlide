@@ -513,7 +513,7 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
   const goPrinting = () => act(() => void window.dispatchEvent(new Event('beforeprint')))
   const endPrinting = () => act(() => void window.dispatchEvent(new Event('afterprint')))
 
-  it('builds only the first sheet on the screen, and every sheet, four to a sheet, while printing', async () => {
+  it('shows only the first sheet, and builds every sheet, four to a sheet, while printing', async () => {
     const user = userEvent.setup()
     renderWith(many(9))
     await user.click(await screen.findByLabelText(text.printPerHousehold))
@@ -528,21 +528,23 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
     expect(sheetsNow()).toEqual([4])
 
     await user.click(screen.getByRole('radio', { name: text.printFormatA5 }))
-    expect(sheetsNow()).toEqual([2])
+    // Nine names as wide as one another: the third is laid out too, for the paper's copy to be measured.
+    expect(sheetsNow()).toEqual([2, 1])
+    expect(previewNow()).toEqual([2])
     goPrinting()
     expect(sheetsNow()).toEqual([2, 2, 2, 2, 1])
     expect(screen.getByText(text.printPerHouseholdHint(9, 5))).toBeInTheDocument()
   })
 
-  it('does not build the other sheets while the host types: of a list of 500, the first sheet and the widest name', async () => {
+  it('does not build the other sheets while the host types: of a list of 500, the first sheet and the widest names', async () => {
     const user = userEvent.setup()
     renderWith(many(500))
     await user.click(await screen.findByLabelText(text.printPerHousehold))
 
     await user.type(screen.getByRole('textbox', { name: text.shortLabel }), ' et voilà')
 
-    // « Foyer 100 », the first of the widest names, is laid out for the paper's copy to be measured whole.
-    expect(sheetsNow()).toEqual([4, 1])
+    // « Foyer 100 » and two others, the widest names, are laid out for the paper's copy to be measured whole.
+    expect(sheetsNow()).toEqual([4, 3])
     expect(previewNow()).toEqual([4])
     goPrinting()
     expect(sheetsNow()).toHaveLength(125)
@@ -812,6 +814,26 @@ describe('PrintTab: what the card gives up, and for whom', () => {
     expect(printed).toContain('Les Roux')
     expect(printed).not.toContain('Gâteau-surprise')
     expect(screen.getByText(programmeGone)).toBeInTheDocument()
+  })
+
+  it('gives the programme back once that household is invited to less, in a list of the same households', async () => {
+    const user = userEvent.setup()
+    wear('bocal')
+    layOut(longProgramme)
+    const { ui } = tab('Léa')
+    const households = vi
+      .fn()
+      .mockResolvedValueOnce({ households: guests(atTheDinner) })
+      .mockResolvedValue({ households: guests({ ...atTheDinner, moments: [BALL.id] }) })
+    renderWithProviders(ui, { api: fakeApi({ households }) })
+    await user.click(await screen.findByLabelText(text.printPerHousehold))
+    await flushPromises()
+    expect(await screen.findByText(programmeGone)).toBeInTheDocument()
+
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+    await waitFor(() => expect(screen.queryByText(programmeGone)).toBeNull())
+    expect(paperSheets()[0]).toHaveTextContent('Bal')
   })
 
   it('gives the programme back once the household that had no room for it has left the list', async () => {
