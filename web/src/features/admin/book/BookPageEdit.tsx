@@ -3,6 +3,7 @@ import type { Sheet } from './bookSpreads'
 import { targetsOf } from './bookTargets'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { useBookPhone } from './useBookPhone'
 import styles from './BookPageEdit.module.css'
 
 export type ProofLevel = 'block' | 'check'
@@ -51,6 +52,7 @@ export function BookPageEdit({
   readonly edit: PageEdit
 }) {
   const t = useTranslations()
+  const phone = useBookPhone()
   const { page, half } = sheet
   const id = page.id
   if (page.template === 'timeline' && edit.onOpenOption !== undefined) {
@@ -69,7 +71,7 @@ export function BookPageEdit({
 
   return (
     <>
-      {targetsOf(preview, sheet, false).photos.map((area, index) => {
+      {targetsOf(preview, sheet, false, !phone).photos.map((area, index) => {
         const { id: photoId, slot, box } = area
         // A photograph the page repeats is not the page's to move: it is only chosen.
         if (slot === null) {

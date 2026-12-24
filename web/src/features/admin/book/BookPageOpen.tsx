@@ -4,6 +4,7 @@ import type { OpenTarget } from './bookOpenTarget'
 import type { Sheet } from './bookSpreads'
 import { targetsOf, type Box } from './bookTargets'
 import { cx } from '../../../design-system/classNames'
+import { useBookPhone } from './useBookPhone'
 import styles from './BookPageEdit.module.css'
 
 export interface PageOpen {
@@ -37,7 +38,8 @@ export function BookPageOpen({
 }) {
   const t = useTranslations()
   const e = t.bookEditor
-  const { whole, photos, texts } = targetsOf(preview, sheet, open.printed)
+  const phone = useBookPhone()
+  const { whole, photos, texts } = targetsOf(preview, sheet, open.printed, !phone)
   const number = sheet.kind === 'page' ? sheet.number : 0
   const textButton = (textKey: string, box: Box, className: string | undefined) => (
     <button

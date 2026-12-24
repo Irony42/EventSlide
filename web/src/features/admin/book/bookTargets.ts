@@ -123,7 +123,11 @@ const slotAreas = (
   })
 
 /** The photographs a page draws outside its slots: they are chosen where the book places them. */
-const repeatedAreas = (preview: BookPreviewDto, page: BookPreviewPageDto): PhotoArea[] => {
+const repeatedAreas = (
+  preview: BookPreviewDto,
+  page: BookPreviewPageDto,
+  thumbnails: boolean,
+): PhotoArea[] => {
   const areas: PhotoArea[] = []
   const add = (photo: Named, box: Box): void => {
     areas.push(areaOf(photo, box, null))
@@ -138,7 +142,7 @@ const repeatedAreas = (preview: BookPreviewDto, page: BookPreviewPageDto): Photo
       if (photo !== undefined) add(photo, box)
     }
     if (page.day.photo !== null) thumb(page.day.photo, WHOLE)
-    for (const tile of page.day.tiles) thumb(tile.photo, tile.box)
+    for (const tile of thumbnails ? page.day.tiles : []) thumb(tile.photo, tile.box)
   }
   const guest = page.guestbookPlain?.photo
   if (guest != null && page.messagePhoto !== undefined) {
@@ -192,6 +196,8 @@ export const targetsOf = (
   preview: BookPreviewDto,
   sheet: Sheet,
   printed: boolean,
+  /** `false` on a phone: the timeline's thumbnails are far under a finger's size, one touch would open any of them. */
+  thumbnails = true,
 ): SheetTargets => {
   const nothing: SheetTargets = { whole: null, photos: [], texts: [] }
   if (sheet.kind === 'cover' || (sheet.kind === 'back' && !printed)) {
@@ -203,7 +209,7 @@ export const targetsOf = (
   const textKey = page.template === 'title' ? 'title' : textKeysOfSheet(sheet)[0]
   return {
     whole: textKey === undefined ? null : { kind: 'text', textKey },
-    photos: [...slotAreas(preview, page, half), ...repeatedAreas(preview, page)],
+    photos: [...slotAreas(preview, page, half), ...repeatedAreas(preview, page, thumbnails)],
     texts: textAreas(preview, page, half),
   }
 }

@@ -90,3 +90,8 @@
 .over {
   z-index: 3;
 }
+
+/* On a phone a chapter's name on the timeline is a line of print: its button is a finger tall. */
+:global([data-book-phone]) .over {
+  min-block-size: var(--touch-min);
+}
