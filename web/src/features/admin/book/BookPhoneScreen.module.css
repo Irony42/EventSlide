@@ -127,7 +127,7 @@
 }
 
 .book [aria-roledescription='carousel'] {
-  min-block-size: min(16rem, 40dvh);
+  min-block-size: min(14rem, 30dvh);
   background: transparent;
 }
 
