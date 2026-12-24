@@ -78,7 +78,12 @@ const neighbour = (held: Held): boolean => {
   return false
 }
 
-const restore = (held: readonly Held[]): void => {
+/** Was in a dialog that has since shut: what asked for the dialog is where the host was. */
+const wentWithDialog = ({ around }: Held): boolean =>
+  around.some((box) => box.matches('dialog') && !(box.isConnected && box.hasAttribute('open')))
+
+const restore = (all: readonly Held[]): void => {
+  const held = all.filter((h) => !wentWithDialog(h))
   const last = held.at(-1)
   if (last === undefined) return
   if (give(last.node) || neighbour(last)) return

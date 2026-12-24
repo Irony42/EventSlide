@@ -16,6 +16,7 @@ interface Shown {
   readonly sheet?: number | null
   readonly remove?: boolean
   readonly toast?: boolean
+  readonly dialog?: boolean
 }
 
 function Editor({ saving = false, sheet = null, ...shown }: Shown) {
@@ -36,6 +37,11 @@ function Editor({ saving = false, sheet = null, ...shown }: Shown) {
         </div>
         <aside>
           <button>Style</button>
+          {shown.dialog === true ? (
+            <dialog open>
+              <button>Confirmer</button>
+            </dialog>
+          ) : null}
           {sheet === null ? null : (
             <section key={sheet} data-book-sheet tabIndex={-1} aria-label="Feuille">
               <button>Fermer</button>
@@ -188,6 +194,17 @@ describe('useKeptFocus', () => {
     save(view, { helpOff: true })
 
     expect(fromFirst).toBe('Rétablir')
+    expect(onIt()).toBe('Rétablir')
+  })
+
+  it('goes back to what asked for a dialog once it has shut, not beside where the dialog was', () => {
+    const view = render(<Editor />)
+    press('Annuler')
+    view.rerender(<Editor dialog />)
+    press('Confirmer')
+
+    save(view, { undoOff: true }, { dialog: true })
+
     expect(onIt()).toBe('Rétablir')
   })
 
