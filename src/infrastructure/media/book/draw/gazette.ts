@@ -11,6 +11,7 @@ import {
   LEAD_FRAME,
   LEAD_PAGE,
   composeLead,
+  quotedOnFacing,
   type LeadBox,
   type LeadColumns,
   type LeadMeasure,
@@ -483,6 +484,8 @@ export const drawBandeau = async (ctx: DrawContext, page: PlanPage): Promise<voi
     texts.lead?.words ?? [],
     measure,
   )
+  const facing = input.plan.pages[input.plan.pages.indexOf(page) + 1]
+  if (facing !== undefined) ctx.quoted?.set(facing, quotedOnFacing(facing, lead.words))
   if (id !== undefined && lead.photo !== null) {
     await drawLeadPrint(ctx, id, lead.photo)
     const byline = bylineOf(ctx, { author: texts.authors[0] ?? null, time: texts.times[0] ?? null })

@@ -74,6 +74,8 @@ const MAX_ITEMS = 9
 export interface LeadWord {
   readonly text: string
   readonly author: string | null
+  /** The photograph whose caption this is; none for a message of the guest book. */
+  readonly photoId?: PhotoId | undefined
 }
 
 /**
@@ -338,6 +340,20 @@ export const leadAspect = (
 export type LeadSource =
   | { readonly kind: 'caption'; readonly photoId: PhotoId }
   | { readonly kind: 'message'; readonly messageId: GuestbookEntryId }
+
+/**
+ * The photographs of the page facing an opening whose caption the columns quote: it is printed once on the double page,
+ * and under them only the name and the hour stay. `words` are the ones the columns carry.
+ */
+export const quotedOnFacing = (
+  facing: BookPlan['pages'][number] | undefined,
+  words: readonly LeadWord[],
+): ReadonlySet<PhotoId> =>
+  new Set(
+    (facing?.slots ?? [])
+      .map((slot) => slot.photoId)
+      .filter((id) => words.some((word) => word.photoId === id)),
+  )
 
 /** The pages of a section, its opening left out: up to the next opening, the missions or the favourites. */
 const sectionPages = (plan: BookPlan, index: number): BookPlan['pages'] => {

@@ -537,6 +537,24 @@ describe("presentBookPages, La Gazette's opening page (spec 53, P14)", () => {
     expect(page.lead!.words.every((w) => w.author === 'Léa')).toBe(true)
   })
 
+  it('does not print under the photograph opposite a caption its columns quote', () => {
+    const { page, preview } = openingOf(emptyEdits(), true)
+    const facing = preview.pages[preview.pages.indexOf(page) + 1]!
+    const column = new Set(
+      page.lead!.words.map((word) => word.text.split(String.fromCharCode(0xa0)).join(' ')),
+    )
+    const quoted = facing.photos.filter((photo) => column.has('Légende ' + photo.id))
+
+    expect(quoted.length).toBeGreaterThan(0)
+    expect(quoted.map((photo) => photo.caption)).toEqual(quoted.map(() => null))
+    expect(quoted.every((photo) => photo.author === 'Léa')).toBe(true)
+    // A photograph the columns do not quote keeps its caption.
+    const others = facing.photos.filter((photo) => !quoted.includes(photo))
+    expect(others.map((photo) => photo.caption)).toEqual(
+      others.map((photo) => 'Légende ' + photo.id),
+    )
+  })
+
   it('leaves out a word the measurer finds taller than its column', () => {
     const measurer = new FakeBookTextMeasurer()
     measurer.measure = () => ({ fit: 'ok', size: 10, height: 10_000, lineHeight: 12 })

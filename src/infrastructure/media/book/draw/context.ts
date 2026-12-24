@@ -3,6 +3,7 @@ import { captionPlace, type CaptionPlace } from '../../../../domain/book/bookCap
 import type { TemplateId } from '../../../../domain/book/bookTemplates'
 import { TEXT_FIT_FLOOR_PT, TEXT_FIT_STEP_PT } from '../../../../domain/book/bookTextFit'
 import { mixHex } from '../../../../domain/book/bookRiso'
+import type { PlanPage } from '../../../../domain/book/bookPlan'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import type { Prepared } from '../bookImages'
 import type { EndpaperAssets } from './endpapers'
@@ -43,6 +44,8 @@ export interface DrawContext {
   /** What was prepared from them, by box. */
   readonly prepared: Map<string, Prepared>
   readonly texts: PageTexts
+  /** Spec 53: by facing page, the photographs whose caption La Gazette's opening already quoted; one per document. */
+  readonly quoted?: Map<PlanPage, ReadonlySet<PhotoId>> | undefined
   /** Spec 49: the thumbnails and the cut tiles of a mosaic endpaper, shared by every page of the document. */
   readonly endpaper?: EndpaperAssets
   /** Test seam: every text drawn is recorded here, with the box it really took. */

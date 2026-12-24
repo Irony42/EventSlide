@@ -40,7 +40,18 @@ export const drawPage = async (
   const number = options.folio?.number
   const numbered = number !== undefined && hasFolio(page.template, ctx.input.style)
   const footMarkSide = numbered && folioSideOf(number) === 'right' ? 'left' : 'right'
-  await drawBody({ ...ctx, footMarkSide }, page, options)
+  // Spec 53: a caption the facing opening quotes is not written under its photograph too.
+  const quoted = ctx.quoted?.get(page)
+  const texts =
+    quoted === undefined
+      ? ctx.texts
+      : {
+          ...ctx.texts,
+          captions: ctx.texts.captions.map((caption, i) =>
+            quoted.has(page.slots[i]!.photoId) ? null : caption,
+          ),
+        }
+  await drawBody({ ...ctx, texts, footMarkSide }, page, options)
   // Spec 49, PR 5: the hour of the page's first photograph, when the host asked for it.
   drawHourFoot(ctx, page, options.folio?.number)
   // Spec 53, P10: a photograph over the whole page carries no number.

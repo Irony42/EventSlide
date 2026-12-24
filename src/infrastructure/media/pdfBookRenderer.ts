@@ -166,6 +166,7 @@ export const createPdfBookRenderer = ({
     }
 
     let printOff = false
+    const quoted = new Map<PlanPage, ReadonlySet<PhotoId>>()
     const contextFor = (
       sink: Sink,
       ids: ReadonlySet<PhotoId>,
@@ -184,6 +185,7 @@ export const createPdfBookRenderer = ({
       luma,
       prepared,
       texts,
+      quoted,
       endpaper: endpaperAssets,
     })
 

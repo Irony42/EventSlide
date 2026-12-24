@@ -28,6 +28,7 @@ import {
   composeLead,
   leadAspect,
   leadSources,
+  quotedOnFacing,
   type Lead,
 } from '../../../domain/book/bookGazetteLead'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
@@ -257,7 +258,9 @@ export const presentBookPages = (
         return [{ text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }]
       }
       const text = captionOf(source.photoId)
-      return text === null ? [] : [{ text, author: nameOf(metaOf.get(source.photoId)!.guestId) }]
+      return text === null
+        ? []
+        : [{ text, author: nameOf(metaOf.get(source.photoId)!.guestId), photoId: source.photoId }]
     })
     const slot = page.slots[0]
     return composeLead(
@@ -344,6 +347,8 @@ export const presentBookPages = (
   const facedPages = new Set(credited.values())
   const creditedName = (planAt: number): boolean =>
     facedPages.has(planAt) && captionOf(plan.pages[planAt]!.slots[0]!.photoId) === null
+  // Spec 53: the captions La Gazette's columns quote from the facing page are not printed there a second time.
+  const quotedAt = new Map<number, ReadonlySet<PhotoId>>()
   const pages: BookPreviewPage[] = plan.pages.map((page, planAt) => {
     const dayView =
       day === null || (page.template !== 'contents' && page.template !== 'stats')
@@ -362,7 +367,8 @@ export const presentBookPages = (
     const isMission = page.template === 'missionOpen' || page.template === 'missionSheet'
     // A mission page prints no caption and no « Mission : » line under a photograph: the page says it once.
     const photos = page.slots.map((slot) => {
-      const photo = previewPhoto(slot.photoId)
+      const shown = previewPhoto(slot.photoId)
+      const photo = quotedAt.get(planAt)?.has(slot.photoId) ? { ...shown, caption: null } : shown
       return isMission
         ? { ...photo, caption: null, guestCaption: null, mission: null, missionLabel: null }
         : photo
@@ -412,6 +418,7 @@ export const presentBookPages = (
     }
     const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
     const lead = leadOf(page)
+    if (lead !== null) quotedAt.set(planAt + 1, quotedOnFacing(plan.pages[planAt + 1], lead.words))
     // The print's own box, in percent of the page: what the editor frames and the browser crops into.
     const leadSlot =
       lead?.photo == null

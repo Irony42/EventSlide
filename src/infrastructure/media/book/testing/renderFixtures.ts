@@ -120,7 +120,9 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
           source.kind === 'message'
             ? (setup.messageTexts?.[source.messageId] ?? 'Merci')
             : setup.captions?.(setup.photos.findIndex((p) => p.id === source.photoId))
-        return text == null ? [] : [{ text, author }]
+        return text == null
+          ? []
+          : [{ text, author, ...(source.kind === 'caption' ? { photoId: source.photoId } : {}) }]
       }),
     }
   }
@@ -216,6 +218,7 @@ export const drawOne = async (
     readonly page?: PlanPage
     readonly ornaments?: OrnamentTrace[][]
     readonly leaf?: number
+    readonly quoted?: DrawContext['quoted']
   } = {},
 ): Promise<DrawnPage> => {
   const doc = new PDFDocument({
@@ -245,6 +248,7 @@ export const drawOne = async (
     has: (id) => ids.has(id),
     source: (id) => input.photo(id, 'display'),
     prepared: new Map(),
+    quoted: options.quoted,
     texts:
       options.page !== undefined
         ? await input.pageTexts(options.page)
@@ -268,7 +272,8 @@ export const drawAll = async (
     readonly only?: (page: PlanPage) => boolean
   } = {},
 ): Promise<DrawnPage[]> => {
-  const { only, ...drawing } = options
+  const { only, ...rest } = options
+  const drawing = { ...rest, quoted: new Map() }
   const out: DrawnPage[] =
     only === undefined
       ? [

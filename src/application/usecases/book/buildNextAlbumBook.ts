@@ -566,7 +566,9 @@ export const makeBuildNextAlbumBook = ({
           }
           const photo = await photos.findById(eventId, source.photoId)
           const text = captionFor(source.photoId, photo?.caption ?? null)
-          return text === null ? null : { text, guestId: rowMeta.get(source.photoId)?.guestId }
+          return text === null
+            ? null
+            : { text, guestId: rowMeta.get(source.photoId)?.guestId, photoId: source.photoId }
         }),
       )
       const names = await namesOf([
@@ -617,7 +619,15 @@ export const makeBuildNextAlbumBook = ({
               lead: {
                 aspect: leadAspect(page, rowAt),
                 words: leadFound.flatMap((word) =>
-                  word === null ? [] : [{ text: word.text, author: nameOf(word.guestId) }],
+                  word === null
+                    ? []
+                    : [
+                        {
+                          text: word.text,
+                          author: nameOf(word.guestId),
+                          ...('photoId' in word ? { photoId: word.photoId } : {}),
+                        },
+                      ],
                 ),
               },
             }

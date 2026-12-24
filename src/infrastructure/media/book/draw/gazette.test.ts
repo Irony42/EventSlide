@@ -339,6 +339,27 @@ describe('La Gazette, page by page', () => {
     }
   })
 
+  it('writes a caption its columns quote once on the double page: not under the photograph opposite too', async () => {
+    const input = await renderInputOf({
+      photos: album(28),
+      options: { style: 'gazette', includeGuestbook: false },
+      captions: () => 'Bonne soirée',
+    })
+    const pages = await drawAll(input, { strict: true })
+    const at = pages.findIndex((p) => p.name.endsWith(':chapter'))
+    const count = (i: number) => pages[i]!.trace.filter((t) => t.text === 'Bonne soirée').length
+    const facing = input.plan.pages.find((p, n) => input.plan.pages[n - 1]?.template === 'chapter')!
+    const lead = await input.pageTexts(input.plan.pages[input.plan.pages.indexOf(facing) - 1]!)
+    const quoted = facing.slots.filter((s) => lead.lead!.words.some((w) => w.photoId === s.photoId))
+
+    expect(quoted.length).toBeGreaterThan(0)
+    // The columns quote every caption the facing page has room for, so none is left under its photographs.
+    expect(count(at + 1)).toBe(0)
+    expect(count(at)).toBeGreaterThan(0)
+    // Elsewhere the captions stay under their photographs.
+    expect(pages.slice(at + 2).some((_, n) => count(at + 2 + n) > 0)).toBe(true)
+  })
+
   it.each(['fr', 'de'] as const)(
     '%s: sets long messages and captions whole in the columns of every section, in strict mode',
     async (language) => {
