@@ -173,8 +173,8 @@ export interface GuestRsvpRepository {
 
   /**
    * Deletes the replies whose event has expired (`isRsvpExpired`: 30 days after it closed, or 60
-   * after the invitation's start, the earlier winning) and says how many. The purge hold does not
-   * keep them.
+   * after the evening's start or the last save of its date if later, the earlier winning) and says
+   * how many. The purge hold does not keep them.
    */
   deleteExpired(now: Date): Promise<number>
 

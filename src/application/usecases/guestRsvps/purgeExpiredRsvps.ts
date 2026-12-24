@@ -8,7 +8,8 @@ import { afterNotesErased, beforeNotesErased } from './absentNoteErasure'
 
 /**
  * Erases the replies whose time has come (spec 30, section 7), from the retention sweeper: 30 days
- * after the event closed or 60 after the invitation's start, whichever is first (`rsvpExpiryOf`).
+ * after the event closed or 60 after the evening's start (or the last save of its date, if later),
+ * whichever is first (`rsvpExpiryOf`).
  * It reads no event and asks no hold: **the purge hold does not keep replies**, they are names and
  * diets, not an album. The guest list's households go with them, on the same dates. Run before the public form opens, because collecting without erasing is the
  * one order that is wrong.
