@@ -34,9 +34,9 @@ import type { SiteClientDto } from '../../lib/api/dto'
  * four states every screen owes (a wait, a refusal with a retry, nothing yet, rows) are all here.
  *
  * Every column sorts the table. The listing is paged and the server knows one order, newest first, so
- * **any other order reads the listing to its end**: "the latest photo" of the first fifty clients would
- * be a wrong answer, and nothing on the screen would say so. A page that cannot be read stops there, with
- * its refusal and the button that goes on.
+ * **any other order reads the listing to its end, and is shown once it is there**: "the latest photo" of
+ * the first fifty clients would be a wrong answer, and nothing on the screen would say so. A page that
+ * cannot be read stops there, in the order of the server, with its refusal and the button that goes on.
  */
 export function ClientsPage() {
   const t = useTranslations()
@@ -49,6 +49,8 @@ export function ClientsPage() {
   const list = usePagedList(fetchPage)
   const [sort, setSort] = useState<ClientSort>(SERVER_ORDER)
   const { hasMore, loading, loadingMore, more, moreError } = list
+  // What the table may claim: the order asked for is true of the whole listing or of nothing.
+  const shownSort = hasMore ? SERVER_ORDER : sort
   const readsOn = !isServerOrder(sort) && hasMore && !loading && !loadingMore && moreError === null
   useEffect(() => {
     if (readsOn) more()
@@ -113,8 +115,8 @@ export function ClientsPage() {
       {list.items.length > 0 ? (
         <ClientsTable
           clients={list.items}
-          sort={sort}
-          onSort={(column) => setSort((current) => sortAfterPress(current, column))}
+          sort={shownSort}
+          onSort={(column) => setSort(sortAfterPress(shownSort, column))}
         />
       ) : null}
 
