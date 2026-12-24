@@ -173,9 +173,7 @@ describe('the book on a phone (spec 53, P17)', () => {
     const { user } = render(true)
     await tabs()
     const first = await openTab(user, fr.admin.bookStyleLegend)
-    await user.click(
-      within(first).getByRole('radio', { name: fr.admin.bookStyleNames.magazine, exact: true }),
-    )
+    await user.click(within(first).getByRole('radio', { name: fr.admin.bookStyleNames.magazine }))
     await user.keyboard('{Escape}')
 
     const again = await openTab(user, fr.admin.bookStyleLegend)

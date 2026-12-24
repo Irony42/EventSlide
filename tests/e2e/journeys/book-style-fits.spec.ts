@@ -60,8 +60,12 @@ for (const locale of SUPPORTED_LOCALES) {
             card.getByText(t.admin.bookStyleNames[style], { exact: true }),
           ],
           phone
-            ? [summary, 'dialog', host.getByRole('dialog').getByText(summary, { exact: true })]
-            : [summary, 'button', group.getByText(summary, { exact: true })],
+            ? ([
+                summary,
+                'dialog',
+                host.getByRole('dialog').getByText(summary, { exact: true }),
+              ] as const)
+            : ([summary, 'button', group.getByText(summary, { exact: true })] as const),
         ] as const) {
           await expect(line).toBeVisible()
           const fit = await line.evaluate((span, around) => {
