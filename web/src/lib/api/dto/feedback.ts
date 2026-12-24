@@ -23,6 +23,8 @@ export interface FeedbackAskDto {
   readonly photoCount: number
   /** The event's start time when the host gave one, else `null`. */
   readonly startsAt: string | null
+  /** The zone the day of `startsAt` is read in (spec 54). */
+  readonly timeZone: string | null
 }
 
 /** The account's own feedback, as its author reads it back. */

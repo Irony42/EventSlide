@@ -38,28 +38,37 @@ const badTexts = (page: Page): Promise<string[]> =>
           .map((el) => `out of its frame, ${report(el)}`)
         // The ink of each line, a fifth of its box shaved off top and bottom: line boxes may touch, letters may not.
         // Riso prints its large outline numbers and its second ink over the words on purpose.
-        const lines: { el: Element; rect: DOMRect }[] = []
+        // A Polaroid is tilted: the upright boxes of two of its lines meet although the lines do not, so two lines of
+        // one card are compared with the card set straight.
+        const cards = [...face.querySelectorAll<HTMLElement>('[style*="--rot"]')]
+        const inkOf = (node: Node) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          return [...range.getClientRects()]
+            .filter((r) => r.width >= 1)
+            .map((r) => new DOMRect(r.x, r.y + r.height * 0.2, r.width, r.height * 0.6))
+        }
+        const lines: { el: Element; card: Element | undefined; rect: DOMRect; flat: DOMRect }[] = []
         const walker = document.createTreeWalker(face, NodeFilter.SHOW_TEXT)
         for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
           const el = node.parentElement!
           if (node.textContent!.trim() === '' || el.closest('[class*="rsOutline"]') !== null)
             continue
-          const range = document.createRange()
-          range.selectNodeContents(node)
-          for (const r of range.getClientRects()) {
-            if (r.width < 1) continue
-            lines.push({
-              el,
-              rect: new DOMRect(r.x, r.y + r.height * 0.2, r.width, r.height * 0.6),
-            })
-          }
+          const card = cards.find((c) => c.contains(el))
+          const tilted = inkOf(node)
+          if (card !== undefined) card.style.rotate = 'none'
+          const straight = inkOf(node)
+          card?.style.removeProperty('rotate')
+          tilted.forEach((rect, i) => lines.push({ el, card, rect, flat: straight[i] ?? rect }))
         }
         const overlaps: string[] = []
         lines.forEach((a, i) => {
           for (const b of lines.slice(i + 1)) {
             if (a.el === b.el || a.el.textContent === b.el.textContent) continue
-            const w = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left)
-            const h = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top)
+            const sameCard = a.card !== undefined && a.card === b.card
+            const [p, q] = sameCard ? [a.flat, b.flat] : [a.rect, b.rect]
+            const w = Math.min(p.right, q.right) - Math.max(p.left, q.left)
+            const h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top)
             if (w > 1 && h > 1) overlaps.push(`${report(a.el)} OVER ${report(b.el)}`)
           }
         })

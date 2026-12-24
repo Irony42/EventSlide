@@ -27,6 +27,8 @@ export interface AskedEveningView {
   readonly eventName: string
   readonly photoCount: number
   readonly startsAt: Date | null
+  /** The zone the evening's day is read in (spec 54). */
+  readonly timeZone: string | null
 }
 
 export interface MyFeedbackState {
@@ -66,6 +68,7 @@ export const makeGetMyFeedback =
               eventName: asked.candidate.eventName,
               photoCount: asked.candidate.guestPhotoCount,
               startsAt: asked.candidate.startsAt,
+              timeZone: asked.candidate.timeZone,
             },
       feedback: await feedback.findByUser(userId),
     }

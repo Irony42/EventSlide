@@ -43,7 +43,14 @@ import { BookMoreMenu } from './BookMoreMenu'
 import type { BookSettingGroupId } from './BookSettings'
 import { findTarget, type OpenTarget } from './bookOpenTarget'
 import { CloseIcon } from '../../../design-system/components/CloseIcon'
-import { faceOfPageId, faceOfText, marksOf, openPoints, placeOf } from './bookEditorModel'
+import {
+  faceOfPageId,
+  faceOfText,
+  marksOf,
+  openPoints,
+  placeOf,
+  resizedLayout,
+} from './bookEditorModel'
 import { useBookDraft } from './useBookDraft'
 import { followReveal, revealPage } from './bookReveal'
 import { useKeyboardInset } from './useKeyboardInset'
@@ -587,7 +594,7 @@ export function BookEditor({
               {
                 op: 'setTemplate',
                 page: place.pageId,
-                template: place.page.template === 'full' ? 'single' : 'full',
+                template: resizedLayout(place.page.template, preview.look.heroPages),
               },
               e.resized,
             ),

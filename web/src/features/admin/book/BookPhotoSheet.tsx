@@ -6,7 +6,7 @@ import type { BookCaptionEdit, BookDraftDto, BookPreviewDto } from '../../../lib
 import { BookCaptionField } from './BookCaptionField'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { BookLayoutTiles } from './BookLayoutTiles'
-import { layoutsFor, type PhotoPlace } from './bookEditorModel'
+import { layoutShown, layoutsFor, type PhotoPlace } from './bookEditorModel'
 import { CoverIcon, CropIcon, RemoveIcon, ReplaceIcon, SwapIcon } from './BookFsIcons'
 import styles from './BookPhotoSheet.module.css'
 
@@ -64,7 +64,7 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
   const { photo, page } = place
   const mission = page.template === 'missionOpen' || page.template === 'missionSheet'
   const resolution = resolutionOf(draft, photo.id)
-  const layouts = layoutsFor(page.photos.length, preview.look.mount)
+  const layouts = layoutsFor(page.photos.length, preview.look.mount, preview.look.heroPages)
   const isCover = draft.edits.coverPhoto === photo.id
 
   return (
@@ -193,7 +193,7 @@ export function BookPhotoSheet(props: BookPhotoSheetProps) {
           <h3 className={styles['group']}>{e.layoutHeading(place.number)}</h3>
           <BookLayoutTiles
             layouts={layouts}
-            current={page.template}
+            current={layoutShown(page.template, preview.look.heroPages)}
             label={e.layoutHeading(place.number)}
             busy={busy}
             onPick={props.onLayout}

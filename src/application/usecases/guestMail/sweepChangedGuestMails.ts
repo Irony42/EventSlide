@@ -171,7 +171,12 @@ export const sweepChangedGuestMail = async (
         ...base,
         kind: 'changed',
         newWhen: movedWhen
-          ? guestMailWhen(startsAt, invite.content.timeZone, invite.content.language)
+          ? guestMailWhen(
+              startsAt,
+              invite.content.timeZone,
+              invite.content.language,
+              invite.content.startTimeKnown,
+            )
           : null,
         venueChanged: fields.includes('venueName'),
         venueRemoved: fields.includes('venueName') && invite.content.venueName === null,

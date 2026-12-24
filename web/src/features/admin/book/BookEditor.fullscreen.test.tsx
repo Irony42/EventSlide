@@ -238,6 +238,8 @@ describe('BookEditor, entering and leaving the full screen', () => {
     const { user } = open()
     const entry = await screen.findByRole('button', { name: e.fsEnter })
     await waitFor(() => expect(entry).toBeEnabled())
+    // The key listener is bound in an effect: let it run before the key is pressed (a loaded machine loses it).
+    await act(async () => undefined)
     fireEvent.keyDown(document.body, { key: 'f' })
     expect(root()).toBeInTheDocument()
     fireEvent.keyDown(document.body, { key: 'f', repeat: true })

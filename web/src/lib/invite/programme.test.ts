@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { CARD_MOMENTS_MAX, cardMomentsOf, programmeOf } from './programme'
 
 /** Saturday 12 December 2026, 15:00 in Paris: late enough in UTC that a careless day would slip. */
-const WHEN = { startsAt: '2026-12-12T14:00:00.000Z', endsAt: null, timeZone: 'Europe/Paris' }
-const LATE = { startsAt: '2026-12-12T23:30:00.000Z', endsAt: null, timeZone: 'Europe/Paris' }
+const WHEN = {
+  startsAt: '2026-12-12T14:00:00.000Z',
+  endsAt: null,
+  timeZone: 'Europe/Paris',
+  startTimeKnown: true,
+}
+const LATE = {
+  startsAt: '2026-12-12T23:30:00.000Z',
+  endsAt: null,
+  timeZone: 'Europe/Paris',
+  startTimeKnown: true,
+}
 
 const CEREMONY = { id: 'aaaaaaaa', label: 'Cérémonie', time: '15:00', place: 'Mairie de Nantes' }
 const DINNER = { id: 'bbbbbbbb', label: 'Dîner', time: '19:30' }
@@ -36,7 +46,12 @@ describe('programmeOf', () => {
 
   it('writes the first of a month « 1er » in French, as the rest of the invitation does', () => {
     // Thursday 31 December 2026, 20:00 in Paris: the brunch the next day is the 1st of January.
-    const EVE = { startsAt: '2026-12-31T19:00:00.000Z', endsAt: null, timeZone: 'Europe/Paris' }
+    const EVE = {
+      startsAt: '2026-12-31T19:00:00.000Z',
+      endsAt: null,
+      timeZone: 'Europe/Paris',
+      startTimeKnown: true,
+    }
     const lines = programmeOf([CEREMONY, BRUNCH], EVE, 'fr', null)
     expect(lines.map((line) => line.day)).toEqual(['jeudi 31 décembre', 'vendredi 1er janvier'])
     expect(programmeOf([CEREMONY, BRUNCH], EVE, 'en', null)[1]?.day).not.toContain('1er')

@@ -250,7 +250,11 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
 
         // ---- R1: the warning before the replies are erased ------------------------------------------------
         const erasure = rsvpErasureDate(
-          rsvpExpiryOf({ closedAt: event.closedAt, startsAt: invite?.content.startsAt ?? null }),
+          rsvpExpiryOf({
+            closedAt: event.closedAt,
+            startsAt: invite?.content.startsAt ?? null,
+            dateSavedAt: event.dateSavedAt,
+          }),
           event.purgeHeldAt === null ? purgeDeadline(event, client, capNoticeDays) : null,
         )
         const replies = erasure === null ? 0 : await rsvps.count(eventId)

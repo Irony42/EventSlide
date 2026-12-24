@@ -29,7 +29,8 @@ const NBSP = String.fromCharCode(160)
 /** The party's start as a guest reads it: the day and the hour, in the invitation's zone and language. */
 export interface GuestMailWhen {
   readonly day: string
-  readonly time: string
+  /** `null` while no hour is known (spec 54): the mail then says the day alone. */
+  readonly time: string | null
 }
 
 interface Common {
@@ -144,7 +145,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       waitlist: 'Liste d’attente',
     },
     people: (n) => `${n} ${n > 1 ? 'personnes' : 'personne'}`,
-    whenLine: (w) => `Quand${NBSP}: ${w.day}, ${w.time}.`,
+    whenLine: (w) =>
+      w.time === null ? `Quand${NBSP}: ${w.day}.` : `Quand${NBSP}: ${w.day}, ${w.time}.`,
     venueLine: (v) => `Lieu${NBSP}: ${v}.`,
     receiptSubject: 'Votre réponse est notée',
     receiptIntro: (answer, people) => `Votre réponse est notée${NBSP}: ${answer}${people}.`,
@@ -163,7 +165,10 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     promotedPage: `Tout est sur la page de l’invitation${NBSP}:`,
     changedSubject: 'L’invitation a changé',
     changedIntro: 'L’invitation a changé.',
-    newWhenLine: (w) => `Nouvelle date et nouvelle heure${NBSP}: ${w.day}, ${w.time}.`,
+    newWhenLine: (w) =>
+      w.time === null
+        ? `Nouvelle date${NBSP}: ${w.day}.`
+        : `Nouvelle date et nouvelle heure${NBSP}: ${w.day}, ${w.time}.`,
     newVenueLine: (v) => `Nouveau lieu${NBSP}: ${v}.`,
     venueChangedLine: 'Le lieu a changé, il est sur la page.',
     addressChangedLine: 'L’adresse a changé, ouvrez votre invitation pour la voir.',
@@ -202,7 +207,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       waitlist: 'Waiting list',
     },
     people: (n) => `${n} ${plural(n, 'person', 'people')}`,
-    whenLine: (w) => `When: ${w.day}, ${w.time}.`,
+    whenLine: (w) => (w.time === null ? `When: ${w.day}.` : `When: ${w.day}, ${w.time}.`),
     venueLine: (v) => `Where: ${v}.`,
     receiptSubject: 'Your reply is noted',
     receiptIntro: (answer, people) => `Your reply is noted: ${answer}${people}.`,
@@ -221,7 +226,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     promotedPage: 'Everything is on the invitation page:',
     changedSubject: 'The invitation has changed',
     changedIntro: 'The invitation has changed.',
-    newWhenLine: (w) => `New date and time: ${w.day}, ${w.time}.`,
+    newWhenLine: (w) =>
+      w.time === null ? `New date: ${w.day}.` : `New date and time: ${w.day}, ${w.time}.`,
     newVenueLine: (v) => `New venue: ${v}.`,
     venueChangedLine: 'The venue has changed, it is on the page.',
     addressChangedLine: 'The address has changed, open your invitation to see it.',
@@ -259,7 +265,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       waitlist: 'Warteliste',
     },
     people: (n) => `${n} ${plural(n, 'Person', 'Personen')}`,
-    whenLine: (w) => `Wann: ${w.day}, ${w.time} Uhr.`,
+    whenLine: (w) => (w.time === null ? `Wann: ${w.day}.` : `Wann: ${w.day}, ${w.time} Uhr.`),
     venueLine: (v) => `Ort: ${v}.`,
     receiptSubject: 'Ihre Antwort ist vermerkt',
     receiptIntro: (answer, people) => `Ihre Antwort ist vermerkt: ${answer}${people}.`,
@@ -279,7 +285,10 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     promotedPage: 'Alles steht auf der Einladungsseite:',
     changedSubject: 'Die Einladung hat sich geändert',
     changedIntro: 'Die Einladung hat sich geändert.',
-    newWhenLine: (w) => `Neues Datum und neue Uhrzeit: ${w.day}, ${w.time} Uhr.`,
+    newWhenLine: (w) =>
+      w.time === null
+        ? `Neues Datum: ${w.day}.`
+        : `Neues Datum und neue Uhrzeit: ${w.day}, ${w.time} Uhr.`,
     newVenueLine: (v) => `Neuer Ort: ${v}.`,
     venueChangedLine: 'Der Ort hat sich geändert, er steht auf der Seite.',
     addressChangedLine:
@@ -314,7 +323,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     ],
     answers: { yes: 'Voy', maybe: 'Quizá', no: 'No voy', waitlist: 'Lista de espera' },
     people: (n) => `${n} ${plural(n, 'persona', 'personas')}`,
-    whenLine: (w) => `Cuándo: ${w.day}, ${w.time}.`,
+    whenLine: (w) => (w.time === null ? `Cuándo: ${w.day}.` : `Cuándo: ${w.day}, ${w.time}.`),
     venueLine: (v) => `Dónde: ${v}.`,
     receiptSubject: 'Su respuesta queda anotada',
     receiptIntro: (answer, people) => `Su respuesta queda anotada: ${answer}${people}.`,
@@ -333,7 +342,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     promotedPage: 'Todo está en la página de la invitación:',
     changedSubject: 'La invitación ha cambiado',
     changedIntro: 'La invitación ha cambiado.',
-    newWhenLine: (w) => `Nueva fecha y hora: ${w.day}, ${w.time}.`,
+    newWhenLine: (w) =>
+      w.time === null ? `Nueva fecha: ${w.day}.` : `Nueva fecha y hora: ${w.day}, ${w.time}.`,
     newVenueLine: (v) => `Nuevo lugar: ${v}.`,
     venueChangedLine: 'El lugar ha cambiado, está en la página.',
     addressChangedLine: 'La dirección ha cambiado, abra su invitación para verla.',
@@ -366,7 +376,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     ],
     answers: { yes: 'Vengo', maybe: 'Forse', no: 'Non vengo', waitlist: 'Lista d’attesa' },
     people: (n) => `${n} ${plural(n, 'persona', 'persone')}`,
-    whenLine: (w) => `Quando: ${w.day}, ${w.time}.`,
+    whenLine: (w) => (w.time === null ? `Quando: ${w.day}.` : `Quando: ${w.day}, ${w.time}.`),
     venueLine: (v) => `Dove: ${v}.`,
     receiptSubject: 'La sua risposta è registrata',
     receiptIntro: (answer, people) => `La sua risposta è registrata: ${answer}${people}.`,
@@ -385,7 +395,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     promotedPage: 'Tutto è sulla pagina dell’invito:',
     changedSubject: 'L’invito è cambiato',
     changedIntro: 'L’invito è cambiato.',
-    newWhenLine: (w) => `Nuova data e nuovo orario: ${w.day}, ${w.time}.`,
+    newWhenLine: (w) =>
+      w.time === null ? `Nuova data: ${w.day}.` : `Nuova data e nuovo orario: ${w.day}, ${w.time}.`,
     newVenueLine: (v) => `Nuovo luogo: ${v}.`,
     venueChangedLine: 'Il luogo è cambiato, è sulla pagina.',
     addressChangedLine: 'L’indirizzo è cambiato, apra il suo invito per vederlo.',
@@ -418,7 +429,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     ],
     answers: { yes: 'Ik kom', maybe: 'Misschien', no: 'Ik kom niet', waitlist: 'Wachtlijst' },
     people: (n) => `${n} ${plural(n, 'persoon', 'personen')}`,
-    whenLine: (w) => `Wanneer: ${w.day}, ${w.time}.`,
+    whenLine: (w) => (w.time === null ? `Wanneer: ${w.day}.` : `Wanneer: ${w.day}, ${w.time}.`),
     venueLine: (v) => `Waar: ${v}.`,
     receiptSubject: 'Uw antwoord is genoteerd',
     receiptIntro: (answer, people) => `Uw antwoord is genoteerd: ${answer}${people}.`,
@@ -438,7 +449,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     promotedPage: 'Alles staat op de uitnodigingspagina:',
     changedSubject: 'De uitnodiging is gewijzigd',
     changedIntro: 'De uitnodiging is gewijzigd.',
-    newWhenLine: (w) => `Nieuwe datum en tijd: ${w.day}, ${w.time}.`,
+    newWhenLine: (w) =>
+      w.time === null ? `Nieuwe datum: ${w.day}.` : `Nieuwe datum en tijd: ${w.day}, ${w.time}.`,
     newVenueLine: (v) => `Nieuwe locatie: ${v}.`,
     venueChangedLine: 'De locatie is gewijzigd, ze staat op de pagina.',
     addressChangedLine: 'Het adres is gewijzigd, open uw uitnodiging om het te zien.',
@@ -471,7 +483,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     ],
     answers: { yes: 'Eu vou', maybe: 'Talvez', no: 'Eu não vou', waitlist: 'Lista de espera' },
     people: (n) => `${n} ${plural(n, 'pessoa', 'pessoas')}`,
-    whenLine: (w) => `Quando: ${w.day}, ${w.time}.`,
+    whenLine: (w) => (w.time === null ? `Quando: ${w.day}.` : `Quando: ${w.day}, ${w.time}.`),
     venueLine: (v) => `Onde: ${v}.`,
     receiptSubject: 'Sua resposta foi registrada',
     receiptIntro: (answer, people) => `Sua resposta foi registrada: ${answer}${people}.`,
@@ -490,7 +502,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     promotedPage: 'Tudo está na página do convite:',
     changedSubject: 'O convite mudou',
     changedIntro: 'O convite mudou.',
-    newWhenLine: (w) => `Nova data e novo horário: ${w.day}, ${w.time}.`,
+    newWhenLine: (w) =>
+      w.time === null ? `Nova data: ${w.day}.` : `Nova data e novo horário: ${w.day}, ${w.time}.`,
     newVenueLine: (v) => `Novo local: ${v}.`,
     venueChangedLine: 'O local mudou, ele está na página.',
     addressChangedLine: 'O endereço mudou, abra o seu convite para vê-lo.',
@@ -535,14 +548,18 @@ const timeOf = (at: Date, timeZone: string, locale: ClientLocale): string =>
     hourCycle: 'h23',
   }).format(at)
 
-/** The day and the hour of an instant in the invitation's zone and the guest's language. */
+/**
+ * The day and the hour of an instant in the invitation's zone and the guest's language; no hour when the host
+ * gave none.
+ */
 export const guestMailWhen = (
   at: Date,
   timeZone: string | null,
   locale: ClientLocale,
+  timeKnown: boolean,
 ): GuestMailWhen => {
   const zone = usableTimeZone(timeZone, DEFAULT_NOTICE_TIME_ZONE)
-  return { day: dayOf(at, zone, locale), time: timeOf(at, zone, locale) }
+  return { day: dayOf(at, zone, locale), time: timeKnown ? timeOf(at, zone, locale) : null }
 }
 
 /** A local day typed `YYYY-MM-DD` (a deadline) as a mail writes it, with no weekday: the day is the day, in any zone. */
@@ -595,7 +612,12 @@ export const guestMailBase = (input: {
   locale: input.content.language,
   title: guestMailSafeLine(input.content.title ?? input.eventName),
   venueName: guestMailSafeLine(input.content.venueName),
-  when: guestMailWhen(input.startsAt, input.content.timeZone, input.content.language),
+  when: guestMailWhen(
+    input.startsAt,
+    input.content.timeZone,
+    input.content.language,
+    input.content.startTimeKnown,
+  ),
   pageUrl: input.links.pageUrl,
   stopUrl: input.links.stopUrl,
   unsubscribeUrl: input.links.unsubscribeUrl,

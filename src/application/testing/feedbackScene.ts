@@ -24,6 +24,7 @@ export const aCandidate = (over: Partial<FeedbackCandidate> = {}): FeedbackCandi
   eventSlug: 'camille-et-sacha',
   eventName: 'Camille et Sacha',
   startsAt: new Date('2026-12-01T17:00:00.000Z'),
+  timeZone: 'Europe/Paris',
   status: 'closed',
   openedAt: new Date('2026-11-30T10:00:00.000Z'),
   closedAt: new Date(NOW.getTime() - 2 * DAY),

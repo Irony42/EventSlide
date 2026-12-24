@@ -12,9 +12,12 @@ import {
  * mailed: it changes on the page and nobody is written to.
  */
 export interface TrackedDetails {
-  /** The instant of the start (ISO, to the millisecond); `null` while there is no start. */
+  /**
+   * The instant of the start (ISO, to the millisecond), or the day alone (`YYYY-MM-DD`) while no hour is
+   * known; `null` while there is no start.
+   */
   readonly startsAt: string | null
-  /** `YYYY-MM-DDTHH:mm`, the start read in the invitation's own zone; `null` while there is no start. */
+  /** The start read in the invitation's own zone: `YYYY-MM-DDTHH:mm`, or the day alone without an hour. */
   readonly startsLocal: string | null
   readonly venueName: string | null
   readonly address: string | null
@@ -51,16 +54,35 @@ const localReading = (at: Date, timeZone: string | null): string => {
  * The tracked details of an invitation's content. **The start is tracked twice**: the instant, and the wall-clock reading in
  * the invitation's zone. Either moving is a change: 20:00 in Paris made 20:00 in Tokyo is another instant that reads the same,
  * and a zone fixed so that the displayed hour changes is the same instant that reads differently. The same instant read the
- * same way is no change.
+ * same way is no change. **Without an hour both are the day alone** (spec 54): noon is no news to anybody, and
+ * neither is another zone for the same day.
  */
 export const trackedDetails = (
-  content: Pick<GuestInviteContent, 'startsAt' | 'timeZone' | 'venueName' | 'address'>,
-): TrackedDetails => ({
-  startsAt: content.startsAt === null ? null : content.startsAt.toISOString(),
-  startsLocal: content.startsAt === null ? null : localReading(content.startsAt, content.timeZone),
-  venueName: content.venueName,
-  address: content.address,
-})
+  content: Pick<
+    GuestInviteContent,
+    'startsAt' | 'startTimeKnown' | 'timeZone' | 'venueName' | 'address'
+  >,
+): TrackedDetails => {
+  const { startsAt, startTimeKnown, timeZone, venueName, address } = content
+  if (startsAt === null) return { startsAt: null, startsLocal: null, venueName, address }
+  const local = localReading(startsAt, timeZone)
+  const day = local.slice(0, 10)
+  return startTimeKnown
+    ? { startsAt: startsAt.toISOString(), startsLocal: local, venueName, address }
+    : { startsAt: day, startsLocal: day, venueName, address }
+}
+
+const DAY_ONLY_LENGTH = 10
+
+/**
+ * `previous` as it stands beside `after`: **taking the hour away without moving the day tells nobody
+ * anything** (spec 54), so what was known of the start before is then read as that day alone.
+ */
+const hourForgotten = (previous: TrackedDetails, after: TrackedDetails): TrackedDetails =>
+  after.startsLocal?.length === DAY_ONLY_LENGTH &&
+  previous.startsLocal?.slice(0, DAY_ONLY_LENGTH) === after.startsLocal
+    ? { ...previous, startsAt: after.startsAt, startsLocal: after.startsLocal }
+    : previous
 
 /**
  * The fields that differ between what was last mailed and what is now, or `null` for nothing (no baseline yet, or
@@ -152,6 +174,7 @@ export interface ChangeTracking {
  * - **No baseline yet** (an invitation from before the feature, or the first save): the baseline is the content **as it
  *   was before this save**, which is what the guests were told; the migration cannot fill it (it needs the IANA zones);
  * - the details are back to the baseline: nothing to say, `changedAt` is cleared (a change reverted before the mail left);
+ * - this save only took the hour away: the baseline moves with it and nobody is written to;
  * - this save moved a tracked detail: `changedAt` is `now` (**the last change**, the mail waits two hours after it);
  * - this save touched none of them (the programme, the host's word): the moment of the earlier change stands.
  */
@@ -162,12 +185,12 @@ export const trackDetailsChange = (input: {
   readonly changedAt: Date | null
   readonly now: Date
 }): ChangeTracking => {
-  const mailed = input.mailed ?? input.before
+  const before = hourForgotten(input.before, input.after)
+  const mailed = hourForgotten(input.mailed ?? input.before, input.after)
   const resetUnsent =
-    input.before.startsAt !== input.after.startsAt ||
-    input.before.startsLocal !== input.after.startsLocal
+    before.startsAt !== input.after.startsAt || before.startsLocal !== input.after.startsLocal
   if (changedFields(mailed, input.after) === null) return { mailed, changedAt: null, resetUnsent }
-  const movedNow = changedFields(input.before, input.after) !== null
+  const movedNow = changedFields(before, input.after) !== null
   return {
     mailed,
     changedAt: movedNow ? input.now : (input.changedAt ?? input.now),

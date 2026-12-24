@@ -3,7 +3,6 @@ import type { GuestInviteDto } from '../../../lib/api/dto'
 import { ApiError } from '../../../lib/http'
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { browserTimeZone } from '../../../lib/invite/timeZones'
 import { SAVE_DEBOUNCE_MS } from '../../../lib/useSettingsAutosave'
 import { useApi } from '../../../lib/useApi'
 import {
@@ -64,9 +63,7 @@ export const useInvitationAutosave = ({
 }: Options): InvitationAutosave => {
   const t = useTranslations()
   const api = useApi()
-  const [form, setForm] = useState<InvitationForm>(() =>
-    formFromInvite(invite, browserTimeZone(), readerLanguage),
-  )
+  const [form, setForm] = useState<InvitationForm>(() => formFromInvite(invite, readerLanguage))
   const [state, setState] = useState<InvitationSaveState>('idle')
   const [problem, setProblem] = useState<InvitationProblem | null>(null)
   const latest = useRef(form)
@@ -97,15 +94,9 @@ export const useInvitationAutosave = ({
     if (!built.ok) {
       const text = words.current
       const message =
-        built.reason === 'nonexistentHour'
-          ? text.guestInvite.host.nonexistentHour
-          : built.reason === 'tooManyLines'
-            ? built.field === 'address'
-              ? text.errors['guestInvite.addressTooManyLines']
-              : text.errors['guestInvite.messageTooManyLines']
-            : built.field === 'end'
-              ? text.errors['guestInvite.endsAtInvalid']
-              : text.errors['guestInvite.startsAtInvalid']
+        built.field === 'address'
+          ? text.errors['guestInvite.addressTooManyLines']
+          : text.errors['guestInvite.messageTooManyLines']
       setProblem({ field: built.field, message })
       setState('invalid')
       return false

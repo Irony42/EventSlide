@@ -15,9 +15,21 @@ import type { BoxMm } from './bookTextBoxes'
 export const CLOSING_MAX_CROP = 0.34
 
 const PAGE_MM = 210
-/** Big enough: what the proof accepts in print, over the cut page. */
-const bigEnough = (photo: { width: number; height: number }, contained: boolean): boolean =>
-  resolutionLevel(dpiAt(photo, { w: PAGE_MM, h: PAGE_MM }, contained, 'original')) !== 'block'
+/** Big enough: what the proof accepts in print, over a box of the cut page(s). */
+export const bigEnoughAt = (
+  photo: { readonly width: number; readonly height: number },
+  boxMm: { readonly w: number; readonly h: number },
+  contained: boolean,
+): boolean => resolutionLevel(dpiAt(photo, boxMm, contained, 'original')) !== 'block'
+
+/** May a photograph be cropped to a box of `width` by `height` mm, losing no more than `ceiling`? */
+export const cropsWithin = (
+  photo: { readonly width: number; readonly height: number },
+  width: number,
+  height: number,
+  ceiling: number = CLOSING_MAX_CROP,
+): boolean =>
+  withinCropCeiling(cropLoss(photo, { x: 0, y: 0, w: width, h: height, role: 'hero' }, 1), ceiling)
 
 export interface ClosingCandidate {
   readonly width: number
@@ -39,7 +51,9 @@ export const closingPhotoOf = (
     for (const { photoId } of page.slots) {
       const photo = photos.get(photoId)
       if (photo === undefined) continue
-      if (!bigEnough(photo, !fillsPage(photo, PAGE_MM))) continue
+      if (!bigEnoughAt(photo, { w: PAGE_MM, h: PAGE_MM }, !cropsWithin(photo, PAGE_MM, PAGE_MM))) {
+        continue
+      }
       const at = photo.createdAt.getTime()
       if (best === null || at > best.at || (at === best.at && photoId > best.id)) {
         best = { id: photoId, at }
@@ -48,13 +62,6 @@ export const closingPhotoOf = (
   }
   return best?.id ?? null
 }
-
-/** Whether a photograph may be cropped to a box as wide as the page and `height` mm high. */
-const fillsPage = (photo: { width: number; height: number }, height: number): boolean =>
-  withinCropCeiling(
-    cropLoss(photo, { x: 0, y: 0, w: PAGE_MM, h: height, role: 'hero' }, 1),
-    CLOSING_MAX_CROP,
-  )
 
 export type ClosingRowKind = 'goodbye' | 'endNote' | 'notes' | 'credit' | 'mention'
 
@@ -152,7 +159,7 @@ export const closingPageOf = (
   // Riso prints no transparency: its words are on a strip of paper under the photograph, as on its full pages.
   const paper = style.mount === 'duotone'
   const stripTop = top - 4
-  const contain = !fillsPage(photo, paper ? stripTop : PAGE_MM)
+  const contain = !cropsWithin(photo, PAGE_MM, paper ? stripTop : PAGE_MM)
   if (contain) {
     return {
       contain,

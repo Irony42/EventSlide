@@ -302,6 +302,26 @@ describe('buildNextAlbumBook', () => {
       expect(world.renderer.books[0]?.input.cover.subtitle).toBe('20 juin 2026')
     })
 
+    it('writes the date and the hours in the zone of the evening, not in the one the book was asked from (spec 54)', async () => {
+      // 20 June in Auckland, no hour given: noon there, still 19 June in Los Angeles.
+      world.events.seed(
+        anEvent({
+          id: 'event-1',
+          startsAt: new Date('2026-06-20T00:00:00Z'),
+          timeZone: 'Pacific/Auckland',
+        }),
+      )
+      await seedPhoto({ id: 'p1', createdAt: new Date('2026-06-20T08:00:00Z') })
+      await askForBook({ subtitle: '', timeZone: 'America/Los_Angeles' }, atPlus(10_000))
+
+      await world.build()
+
+      const input = world.renderer.books[0]!.input
+      expect(input.timeZone).toBe('Pacific/Auckland')
+      expect(input.cover.subtitle).toBe('20 juin 2026')
+      expect(input.cover.photoTime).toBe('20 h 00')
+    })
+
     it('gives the renderer the guest book object the host chose, else the style’s own look (spec 49)', async () => {
       await seedPhoto({ id: 'p1' })
       await askForBook({ style: 'classique', guestbook: 'postcards' })
@@ -1373,6 +1393,21 @@ describe('buildNextAlbumBook', () => {
       expect(world.renderer.books[0]?.texts.flatMap((t) => t.missions)).toContain(
         'La photo avec les mariés',
       )
+    })
+
+    it('hands the renderer the shape of the photograph that opens a mission (spec 53, P13)', async () => {
+      world.missions.seed(aMission({ id: 'mission-3', eventId: 'event-1', prompt: 'Un selfie' }))
+      for (const id of ['p-000', 'p-001', 'p-002']) {
+        await seedPhoto({ id, missionId: 'mission-3' })
+      }
+      await askForBook({ missions: true })
+      await world.build()
+
+      const shapes = world.renderer.books[0]!.texts.flatMap((t) =>
+        t.headAspect === undefined ? [] : [t.headAspect],
+      )
+      // The seeded photographs are 4:3.
+      expect(shapes).toEqual([4 / 3])
     })
 
     it('draws no mission line for a prompt that is only emoji', async () => {

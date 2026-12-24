@@ -1,3 +1,4 @@
+import { NO_EVENING_DATE } from '../events/eveningDate'
 import { describe, expect, it } from 'vitest'
 import { Event } from '../events/event'
 import { EventName } from '../events/eventName'
@@ -32,6 +33,10 @@ const eventIn = (status: EventStatus, extra: { clientSuspendedAt?: Date } = {}):
     createdAt: NOW,
     startsAt: null,
     clientId: null,
+    endsAt: null,
+    timeZone: null,
+    startTimeKnown: false,
+    dateSavedAt: null,
     closedAt: null,
     openedAt: null,
     scheduledOpenAt: null,
@@ -42,10 +47,15 @@ const eventIn = (status: EventStatus, extra: { clientSuspendedAt?: Date } = {}):
 
 const inviteWith = (options: { enabled?: boolean; startsAt?: string | null } = {}): GuestInvite => {
   const token = unwrap(GuestInviteToken.fromBytes(new Uint8Array(16).fill(3)))
-  let invite = GuestInvite.blank(asEventId('evt-1'), token, 'fr', NOW)
+  let invite = GuestInvite.blank(asEventId('evt-1'), token, 'fr', NOW, NO_EVENING_DATE)
   const startsAt = options.startsAt === undefined ? '2026-12-13T18:00:00Z' : options.startsAt
   if (startsAt !== null) {
-    invite = unwrap(invite.withContent({ startsAt, timeZone: 'Europe/Paris' }, NOW))
+    invite = GuestInvite.blank(asEventId('evt-1'), token, 'fr', NOW, {
+      startsAt: new Date(startsAt),
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+      endsAt: null,
+    })
   }
   return GuestInvite.restore({ ...invite.toProps(), enabled: options.enabled ?? true })
 }
@@ -153,6 +163,7 @@ describe('rsvpStateOf', () => {
 describe('rsvpClosesAt', () => {
   const schedule = {
     startsAt: new Date('2026-12-13T18:00:00Z'),
+    startTimeKnown: true,
     endsAt: null,
     timeZone: 'Europe/Paris',
   }

@@ -212,8 +212,14 @@ const worldOf = async (options: WorldOptions = {}) => {
     logger,
     duplicate,
     copyOf,
-    asOwner: (extra: { name?: string; slug?: string; startsAt?: Date | null } = {}) =>
-      duplicate({ sourceId: SOURCE, actorId: OWNER, name: 'Noël 2027', ...extra }),
+    asOwner: (
+      extra: {
+        name?: string
+        slug?: string
+        startsAt?: Date | null
+        startTimeKnown?: boolean
+      } = {},
+    ) => duplicate({ sourceId: SOURCE, actorId: OWNER, name: 'Noël 2027', ...extra }),
   }
 }
 
@@ -378,6 +384,7 @@ describe('duplicateEvent', () => {
           name: 'Noël chez Camille',
           slug: 'noel-camille',
           startsAt: STARTS_AT,
+          startTimeKnown: true,
         }),
       )
 
@@ -386,6 +393,22 @@ describe('duplicateEvent', () => {
         'noel-camille',
         STARTS_AT,
       ])
+    })
+
+    it('reads the typed day in the source’s zone when the copy names none', async () => {
+      const world = await worldOf()
+      const source = await world.events.findById(SOURCE)
+      if (source === null) throw new Error('no source')
+      await world.events.saveDate(
+        SOURCE,
+        { startsAt: STARTS_AT, startTimeKnown: true, timeZone: 'America/Toronto', endsAt: null },
+        STARTS_AT,
+      )
+
+      const copy = unwrap(await world.asOwner({ name: 'La suite', startsAt: STARTS_AT }))
+
+      expect(copy.timeZone).toBe('America/Toronto')
+      expect(copy.startTimeKnown).toBe(false)
     })
 
     it('makes the caller the owner of the new event', async () => {

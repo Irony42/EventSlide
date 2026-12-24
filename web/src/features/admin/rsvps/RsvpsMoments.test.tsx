@@ -25,6 +25,12 @@ import { RsvpsPage } from './RsvpsPage'
 
 const text = fr.rsvp.list
 const households = fr.rsvp.households
+
+/** « Modifier » sits in the household's menu (spec 54, 5.5). */
+const editHousehold = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await user.click(await screen.findByRole('button', { name: households.moreFor(name) }))
+  await user.click(screen.getByRole('button', { name: households.edit }))
+}
 const BRUNCH = { id: 'aaaaaaaa', label: 'Brunch' }
 const DINNER = { id: 'bbbbbbbb', label: 'Dîner' }
 const base = aRsvpSettings({ enabled: true, state: 'open' })
@@ -241,9 +247,7 @@ describe('the guest list, with moments', () => {
     const user = userEvent.setup()
     renderGuests(listing([martin], { updateHousehold }))
 
-    await user.click(
-      await screen.findByRole('button', { name: `${households.edit} · Famille Martin` }),
-    )
+    await editHousehold(user, 'Famille Martin')
     expect(screen.getByRole('checkbox', { name: BRUNCH.label })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: DINNER.label })).toBeChecked()
     await user.click(screen.getByRole('checkbox', { name: BRUNCH.label }))
@@ -381,7 +385,7 @@ describe('the guest list: a household whose moments were all removed', () => {
         households.momentsAll,
       ),
     ).toBeVisible()
-    await user.click(screen.getByRole('button', { name: `${households.edit} · Famille Roux` }))
+    await editHousehold(user, 'Famille Roux')
     expect(screen.getByRole('checkbox', { name: BRUNCH.label })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: DINNER.label })).toBeChecked()
     await user.click(screen.getByRole('button', { name: households.formSave }))
@@ -403,9 +407,7 @@ describe('the guest list: a household whose moments were all removed', () => {
       path: '/admin/events/:slug/rsvps/guests',
     })
 
-    await user.click(
-      await screen.findByRole('button', { name: `${households.edit} · Famille Roux` }),
-    )
+    await editHousehold(user, 'Famille Roux')
 
     const group = screen.getByRole('group', { name: households.formMoments })
     expect(group).toHaveAccessibleDescription(households.formMomentsHint)

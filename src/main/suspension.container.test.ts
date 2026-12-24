@@ -390,6 +390,11 @@ describe('a suspended client, through the real composition root', () => {
       path: '/api/events/:eventSlug/schedule',
       body: { scheduledOpenAt: null, scheduledCloseAt: null },
     },
+    {
+      method: 'patch',
+      path: '/api/events/:eventSlug/date',
+      body: { startsAt: null, startTimeKnown: false, timeZone: null, endsAt: null },
+    },
     { method: 'post', path: '/api/events/:eventSlug/join-code', body: {} },
     // "Révéler maintenant" (spec 23): a frozen event cannot be revealed.
     { method: 'post', path: '/api/events/:eventSlug/reveal', body: {} },

@@ -13,6 +13,7 @@ import {
   type SlotCaption,
   aimFor,
 } from './bookGeometry'
+import { frameCaptionSpan } from './bookPreviewMatch'
 import { BookRollPerforations } from './BookRollPerforations'
 import styles from './BookPageView.module.css'
 
@@ -182,7 +183,11 @@ export function FramePhoto({
         <p
           className={cx(styles['text'], styles['body'], styles['soft'])}
           style={at(
-            { x: slot.x, y: top + ptPct(chipH + 2), w: slot.w, h: ptPct(captionH) },
+            {
+              ...frameCaptionSpan(slot, frame.x, large),
+              y: top + ptPct(chipH + 2),
+              h: ptPct(captionH),
+            },
             large ? 11 : 8,
           )}
         >

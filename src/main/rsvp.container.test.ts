@@ -43,9 +43,17 @@ const csrfOf = (headers: Record<string, unknown>): string | undefined => {
 
 const PARTY = {
   title: 'Léa fête ses 40 ans',
-  // Far enough ahead that the box's real clock finds the window open, and the sweep finds nothing due.
+}
+
+/**
+ * The evening's date, saved on the event (spec 54) before the invitation is written: far enough ahead that
+ * the box's real clock finds the window open, and the sweep finds nothing due.
+ */
+const DATE = {
   startsAt: '2099-12-13T18:00:00Z',
+  startTimeKnown: true,
   timeZone: 'Europe/Paris',
+  endsAt: null,
 }
 
 const REPLY = { name: 'Léa Martin', answer: 'yes', adults: 2, kids: 1, diet: 'sans gluten' }
@@ -85,6 +93,8 @@ const boot = async () => {
   expect(login.status, JSON.stringify(login.body)).toBe(200)
   csrf = csrfOf(login.headers) ?? csrf
 
+  const dated = await agent.patch(`${BASE}/date`).set(CSRF_HEADER, csrf).send(DATE)
+  expect(dated.status, JSON.stringify(dated.body)).toBe(200)
   const invite = await agent.put(`${BASE}/guest-invite`).set(CSRF_HEADER, csrf).send(PARTY)
   expect(invite.status, JSON.stringify(invite.body)).toBe(200)
   const on = await agent.post(`${BASE}/guest-invite/enable`).set(CSRF_HEADER, csrf).send({})
@@ -237,16 +247,16 @@ describe('the guests replies, through the real container', () => {
       closed_at: null,
     })
 
-    db.prepare('UPDATE guest_invites SET starts_at = ? WHERE event_id = ?').run(
-      new Date(Date.now() - 59 * 86_400_000).toISOString(),
-      eventId,
-    )
+    const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString()
+    const dated = db.prepare('UPDATE events SET starts_at = ?, date_saved_at = ? WHERE id = ?')
+
+    dated.run(daysAgo(59), null, eventId)
+    expect(await booted.usecases.purgeExpiredRsvps()).toEqual({ deleted: 0 })
+    // Spec 54: a party long past whose date was saved lately keeps its replies.
+    dated.run(daysAgo(61), daysAgo(59), eventId)
     expect(await booted.usecases.purgeExpiredRsvps()).toEqual({ deleted: 0 })
 
-    db.prepare('UPDATE guest_invites SET starts_at = ? WHERE event_id = ?').run(
-      new Date(Date.now() - 61 * 86_400_000).toISOString(),
-      eventId,
-    )
+    dated.run(daysAgo(61), daysAgo(61), eventId)
     expect(await booted.usecases.purgeExpiredRsvps()).toEqual({ deleted: 1 })
   })
 

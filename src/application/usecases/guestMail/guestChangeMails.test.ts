@@ -62,8 +62,26 @@ describe('G4, the invitation changed (spec 45)', () => {
     await scene.guestMail.idle()
     return sent.value.rsvp.id
   }
-  const edit = (patch: Record<string, unknown>) =>
-    scene.save({ eventId: WEDDING, actorId: OWNER, ...patch })
+  /** The date has its own save (spec 54); the rest is the invitation's. */
+  const edit = async (patch: {
+    startsAt?: string | null
+    timeZone?: string
+    venueName?: string | null
+    address?: string | null
+    addressAfterReply?: boolean
+    message?: string
+    title?: string
+  }): Promise<void> => {
+    const { startsAt, timeZone, ...content } = patch
+    if (startsAt !== undefined || timeZone !== undefined) {
+      await scene.move({
+        ...(startsAt === undefined ? {} : { startsAt }),
+        ...(timeZone === undefined ? {} : { timeZone }),
+      })
+    }
+    const saved = await scene.save({ eventId: WEDDING, actorId: OWNER, ...content })
+    if (!saved.ok) throw new Error(saved.error.code)
+  }
   const changeMails = () =>
     scene.mailer.sent.filter((mail) => mail.subject.startsWith('L’invitation'))
   const state = async () => await scene.invites.findChangeState(WEDDING)
@@ -103,6 +121,36 @@ describe('G4, the invitation changed (spec 45)', () => {
   })
 
   describe('the day and hour', () => {
+    it('a day-only evening moved to another day names no hour', async () => {
+      const dayOnly = async (startsAt: string): Promise<void> => {
+        const set = await scene.setDate({
+          eventId: WEDDING,
+          actorId: OWNER,
+          startsAt,
+          startTimeKnown: false,
+          timeZone: 'Europe/Paris',
+          endsAt: null,
+        })
+        if (!set.ok) throw new Error(set.error.code)
+      }
+      await dayOnly('2026-12-13T11:00:00Z')
+      const settled = await scene.invites.findByEvent(WEDDING)
+      await scene.invites.setChangeTracking(WEDDING, {
+        mailed: trackedDetails(settled!.content),
+        changedAt: null,
+      })
+      await reply('Lea', 'yes')
+      morning()
+      await dayOnly('2026-12-20T11:00:00Z')
+      scene.clock.advance(2 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+
+      expect(changeMails()[0]?.text).toContain('Nouvelle date')
+      expect(changeMails()[0]?.text).not.toContain('nouvelle heure')
+      expect(changeMails()[0]?.text).not.toContain('12:00')
+    })
+
     it('19:00 in Paris made 19:00 in Tokyo is a change: another instant that reads the same', async () => {
       await reply('Lea', 'yes')
       morning()

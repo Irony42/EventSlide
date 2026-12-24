@@ -109,6 +109,7 @@ describe('startsInTheEvening', () => {
 describe('maybeNudgeDue', () => {
   const SCHEDULE: InviteSchedule = {
     startsAt: at('2026-12-13T18:00:00.000Z'),
+    startTimeKnown: true,
     endsAt: null,
     timeZone: PARIS,
   }

@@ -64,6 +64,10 @@ export interface DuplicateEventInput {
   readonly name: string
   readonly slug?: string
   readonly startsAt?: Date | null
+  /** As on create: absent is `false`. */
+  readonly startTimeKnown?: boolean
+  /** Absent: the source's zone (spec 54), the copy being most often held in the same place. */
+  readonly timeZone?: string | null
 }
 
 export interface DuplicateEventDeps {
@@ -122,6 +126,8 @@ export const makeDuplicateEvent =
       name: input.name,
       ...(input.slug === undefined ? {} : { slug: input.slug }),
       ...(input.startsAt === undefined ? {} : { startsAt: input.startsAt }),
+      ...(input.startTimeKnown === undefined ? {} : { startTimeKnown: input.startTimeKnown }),
+      timeZone: input.timeZone ?? source.timeZone,
       ...(source.clientId === null ? {} : { clientId: source.clientId }),
       startFrom: carried,
     })
@@ -178,9 +184,10 @@ export const makeDuplicateEvent =
         if (practicalInfo.length > 0 || formEdited) {
           const now = clock.now()
           const token = mustBeOk(mintGuestInviteToken(ids))
-          const blank = GuestInvite.blank(copy.id, token, invite.content.language, now)
+          const blank = GuestInvite.blank(copy.id, token, invite.content.language, now, copy.date)
           await guestInvites.create(mustBeOk(blank.withContent({ practicalInfo }, now)))
-          // Switched off, with no date, deadline or closing: the host sets those on the new evening.
+          // Switched off, with no deadline or closing: the host sets those on the new evening. The
+          // date is the copy's own.
           await guestInvites.saveRsvpSettings(copy.id, {
             enabled: false,
             deadline: null,

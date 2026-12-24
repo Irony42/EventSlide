@@ -125,3 +125,11 @@ describe('withoutAddress', () => {
     expect(withoutAddress('Venez nombreux', ADDRESS)).toBe('Venez nombreux')
   })
 })
+
+describe('shareTextOf with no hour (spec 54)', () => {
+  it('leaves no comma behind the day', () => {
+    const text = shareTextOf({ ...PARTS, hours: '', venue: null, address: null }, 'fr')
+
+    expect(text.split('\n')[1]).toBe('Samedi 12 décembre 2026')
+  })
+})

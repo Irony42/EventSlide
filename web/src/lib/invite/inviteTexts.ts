@@ -16,6 +16,8 @@ export interface InviteWhen {
   /** ISO 8601 instants, as the server sends them. */
   readonly startsAt: string
   readonly endsAt: string | null
+  /** `false`: `startsAt` only names the day (spec 54), and no hour is to be said anywhere. */
+  readonly startTimeKnown: boolean
   /** The IANA zone the invitation is read in: the place's, not the reader's. */
   readonly timeZone: string
 }
@@ -126,7 +128,7 @@ const hoursLabel = (start: Date, end: Date | null, lang: Locale, timeZone: strin
 export interface WhenParts {
   /** "samedi 13 décembre 2026", in the invitation's zone. */
   readonly day: string
-  /** "19 h – 2 h", in the invitation's zone. */
+  /** "19 h – 2 h", in the invitation's zone; `''` when the host gave no hour. */
   readonly hours: string
   /**
    * What the same moment is where the **reader** is, when that is not the same thing said: the
@@ -144,6 +146,8 @@ export const whenParts = (when: InviteWhen, lang: Locale, viewerTimeZone: string
   const start = new Date(when.startsAt)
   const end = when.endsAt === null ? null : new Date(when.endsAt)
   const day = dayLabel(start, lang, when.timeZone)
+  // No hour known (spec 54): none is said, and there is nothing to read in another zone.
+  if (!when.startTimeKnown) return { day, hours: '', viewer: null }
   const hours = hoursLabel(start, end, lang, when.timeZone)
 
   const there = `${day} ${hourLabel(start, lang, when.timeZone)}`
@@ -165,6 +169,7 @@ export const whenParts = (when: InviteWhen, lang: Locale, viewerTimeZone: string
  */
 export const whenLabel = (when: InviteWhen, lang: Locale, viewerTimeZone: string): string => {
   const { day, hours, viewer } = whenParts(when, lang, viewerTimeZone)
+  if (!when.startTimeKnown) return day
   const start = new Date(when.startsAt)
   const zone =
     partsOf(start, lang, when.timeZone, { timeZoneName: 'short' }).find(
@@ -211,6 +216,10 @@ const normaliseToken = (token: string): string =>
     .replace(/[\s\-_.]/g, '')
     .replace(/[IL]/g, '1')
     .replace(/O/g, '0')
+
+/** `20261212`: the calendar day an instant falls on in a zone, `offset` days later. */
+const icsDate = (at: Date, timeZone: string, offset = 0): string =>
+  stamp(new Date((dayNumber(at, timeZone) + offset) * DAY_MS)).slice(0, 8)
 
 /** Without an end, a party lasts this long in the calendar. */
 const DEFAULT_DURATION_MS = 4 * 60 * 60 * 1000
@@ -349,8 +358,14 @@ export const icsOf = (invite: IcsInvite, url: string, now: Date): string => {
     'BEGIN:VEVENT',
     `UID:${sha256Hex(normaliseToken(invite.token)).slice(0, 32)}@${new URL(url).host}`,
     `DTSTAMP:${stamp(now)}`,
-    `DTSTART:${stamp(start)}`,
-    `DTEND:${stamp(end)}`,
+    // No hour known (spec 54): an all-day event, on the day of the party's own zone.
+    ...(invite.when.startTimeKnown
+      ? [`DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`]
+      : [
+          `DTSTART;VALUE=DATE:${icsDate(start, invite.when.timeZone)}`,
+          // The end of an all-day event is the day after, which it does not include.
+          `DTEND;VALUE=DATE:${icsDate(start, invite.when.timeZone, 1)}`,
+        ]),
     `SUMMARY:${escapeText(invite.title)}`,
     ...(place === '' ? [] : [`LOCATION:${escapeText(place)}`]),
     `DESCRIPTION:${escapeText(description)}`,

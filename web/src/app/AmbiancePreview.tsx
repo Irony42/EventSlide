@@ -152,6 +152,8 @@ export interface AmbiancePreviewProps {
   readonly eventName: string
   /** The event's printed start, as the real wall shows it under the ornament while it waits. */
   readonly startsAt?: string | null | undefined
+  /** The zone the day of `startsAt` is read in (spec 54). */
+  readonly timeZone?: string | null | undefined
   /** The event's real code and link, so the QR is the one the room would show. */
   readonly join: { readonly code: string; readonly url: string }
   /**
@@ -173,6 +175,7 @@ export function AmbiancePreview({
   theme,
   eventName,
   startsAt = null,
+  timeZone = null,
   join,
   brand,
   layout = 'row',
@@ -213,6 +216,7 @@ export function AmbiancePreview({
           <WallEmptyState
             eventName={eventName}
             startsAt={startsAt}
+            timeZone={timeZone}
             join={join}
             logoUrl={brand.logoUrl ?? null}
             welcomeMessage={brand.welcomeMessage ?? null}

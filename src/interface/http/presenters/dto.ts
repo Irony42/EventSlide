@@ -123,6 +123,8 @@ export interface PublicEventDto {
    * string. No venue, no address: those belong to the invitation alone.
    */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+  readonly timeZone?: string
   readonly allowCaptions: boolean
   readonly allowReactions: boolean
   readonly maxUploadBytes: number
@@ -430,6 +432,8 @@ export interface WallResponseDto {
     readonly name: string
     /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
     readonly startsAt?: string
+    /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+    readonly timeZone?: string
   }
   /**
    * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a
@@ -818,6 +822,8 @@ export interface EventSummaryDto {
   readonly createdAt: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+  readonly timeZone?: string
   /** When the doors open by themselves, an ISO-8601 instant; absent when the host set none. */
   readonly scheduledOpenAt?: string
   /**
@@ -862,7 +868,10 @@ export interface PurgeVoicesDto {
   readonly pending: number
 }
 
-export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledOpenAt' | 'theme'> {
+export interface EventDto extends Omit<
+  EventSummaryDto,
+  'startsAt' | 'timeZone' | 'scheduledOpenAt' | 'theme'
+> {
   readonly joinCode: string
   /** Built from PUBLIC_URL here, so the QR code and the printed card cannot disagree. */
   readonly joinUrl: string
@@ -892,6 +901,10 @@ export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledO
   readonly purge?: EventPurgeDto
   readonly settings: EventSettingsDto
   readonly startsAt: string | null
+  /** Spec 54: the end, the venue's zone, and whether `startsAt` names an hour (`false`: only its day). */
+  readonly endsAt: string | null
+  readonly timeZone: string | null
+  readonly startTimeKnown: boolean
   readonly closedAt: string | null
   /**
    * When the event opens and closes by itself, as ISO-8601 instants, or `null` for
@@ -1423,6 +1436,7 @@ export interface GuestInviteDto {
   readonly url: string | null
   readonly title: string | null
   readonly startsAt: string | null
+  readonly startTimeKnown: boolean
   readonly endsAt: string | null
   readonly timeZone: string | null
   readonly venueName: string | null
@@ -1453,6 +1467,8 @@ export interface GuestInvitePageDto {
   readonly title: string
   readonly when: {
     readonly startsAt: string
+    /** `false`: `startsAt` only names the day, and no hour is to be shown. */
+    readonly startTimeKnown: boolean
     readonly endsAt: string | null
     readonly timeZone: string
   }
@@ -1623,6 +1639,8 @@ export interface GalleryDto {
   readonly eventName: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** The zone the day of `startsAt` is read in (spec 54), never the reader's; present with it. */
+  readonly timeZone?: string
   /** The event's look, so the guest's own phone wears the accent it chose. */
   readonly theme: EventThemeDto
   readonly photoCount: number
@@ -2534,6 +2552,8 @@ export interface BookPreviewPhotoDto {
   /** The mission as the book prints it, in the book's language. */
   readonly missionLabel: string | null
   readonly authorLabel: string | null
+  /** Spec 53, P9: Polaroid prints only: the widths of the author's letters at 1 pt, to lay the name in the margin. */
+  readonly nameAdvances?: readonly number[]
   readonly byline: string
   readonly hearts: number
   /** The hour in the book's zone, the real number among the evening's photographs, and the rank among the book's. */
@@ -2663,6 +2683,40 @@ export interface BookPreviewGuestbookPlainDto {
 }
 
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
+/** A photograph of a day page (spec 53, P10). */
+export interface BookPreviewDayPhotoDto {
+  readonly url: string
+  readonly width: number
+  readonly height: number
+  readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
+  readonly autoFocal: { readonly x: number; readonly y: number } | null
+}
+
+/** Spec 53, P10: a `contents` or `stats` page of the day. Boxes in percent of the page, sizes in points. */
+export interface BookPreviewDayDto {
+  readonly texts: readonly {
+    readonly text: string
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly role: 'title' | 'body' | 'authors'
+    readonly size: number
+    readonly floor: number
+    readonly align: 'left' | 'center' | 'right'
+    readonly valign: 'top' | 'middle'
+    readonly ink: 'ink' | 'accent'
+  }[]
+  readonly rules: readonly {
+    readonly x: number
+    readonly y: number
+    readonly w: number
+    readonly ink: 'ink' | 'accent'
+  }[]
+  readonly tiles: readonly {
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+    readonly photo: BookPreviewDayPhotoDto
+  }[]
+  readonly photo: BookPreviewDayPhotoDto | null
+}
+
 export interface BookPreviewPageDto {
   /** The page's id in a draft (spec 47): only the draft preview names its pages. */
   readonly id?: string | null
@@ -2674,6 +2728,7 @@ export interface BookPreviewPageDto {
   readonly namesOnly?: boolean
   readonly hourFoot: BookPreviewHourFootDto | null
   readonly folio: BookPreviewFolioDto | null
+  readonly day?: BookPreviewDayDto | null
   /** Where each photograph sits in this style, in the order of `photos`. */
   readonly slots: readonly {
     readonly x: number
@@ -2697,6 +2752,35 @@ export interface BookPreviewPageDto {
       } | null
       readonly credit: 'joined' | 'below' | 'pen' | null
     }
+    /** Spec 53, P9: the photograph and its words on a page of several (Classique, Magazine), in percent of the page. */
+    readonly under?: {
+      readonly photo: {
+        readonly x: number
+        readonly y: number
+        readonly w: number
+        readonly h: number
+      }
+      readonly caption: {
+        readonly text: string
+        readonly box: {
+          readonly x: number
+          readonly y: number
+          readonly w: number
+          readonly h: number
+        }
+        readonly size: number
+      } | null
+      readonly credit: {
+        readonly text: string
+        readonly box: {
+          readonly x: number
+          readonly y: number
+          readonly w: number
+          readonly h: number
+        }
+        readonly size: number
+      } | null
+    }
   }[]
   /** The boxes the page's texts are drawn in. */
   readonly boxes: readonly {
@@ -2707,6 +2791,22 @@ export interface BookPreviewPageDto {
   }[]
   /** La Gazette's section opening; `null` on every other page. */
   readonly lead: BookPreviewLeadDto | null
+  /** Spec 53, P12, on a `bleedPage` and a `bleedSpread`: shown whole or not, and where its words go. */
+  readonly hero?: {
+    readonly contain: boolean
+    readonly caption: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+    readonly author: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+  }
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
   /** Spec 49: where each message sits when the guest book is an object (boxes in percent of the page); absent for the plain and Gazette looks. */
@@ -2925,6 +3025,7 @@ export interface BookPreviewDto {
     readonly chapterOpener:
       'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat' | 'hour' | 'tab'
     readonly completionPage: boolean
+    readonly heroPages?: boolean
     readonly minBodySize: number
     /** Spec 49: what the guest book is drawn as (`plain`, `gazette` or an object). */
     readonly guestbook?: string
@@ -3516,6 +3617,8 @@ export interface FeedbackAskDto {
   readonly eventName: string
   readonly photoCount: number
   readonly startsAt: string | null
+  /** The zone the day of `startsAt` is read in (spec 54). */
+  readonly timeZone: string | null
 }
 
 /** The account's own feedback, as its author reads it back. */
@@ -3721,4 +3824,24 @@ export interface BookDraftEditDto extends BookDraftDto {
 export interface BookDraftOptionsDto extends BookDraftDto {
   readonly dryRun: boolean
   readonly report: RecomposeReport
+}
+
+/** `GET /api/events/:slug/date/notice` (spec 54): what saving this date would mail. Never an address. */
+export interface EventDateNoticeDto {
+  readonly willMail: number
+  /** `null` when `willMail` is above 0. */
+  readonly reason:
+    | 'needsDate'
+    | 'noRelay'
+    | 'inviteOff'
+    | 'cancelled'
+    | 'mailsOff'
+    | 'unchanged'
+    | 'noAddress'
+    | 'capReached'
+    | 'past'
+    | 'tooClose'
+    | null
+  /** When the mail leaves, if later than two hours after the save; `null` otherwise. */
+  readonly sendsAt: string | null
 }

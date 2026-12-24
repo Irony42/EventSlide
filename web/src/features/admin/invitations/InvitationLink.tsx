@@ -8,7 +8,7 @@ import { copyToClipboard } from '../../../lib/clipboard'
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
-import { InvitationCancel } from './InvitationCancel'
+import { InvitationActions } from './InvitationActions'
 import styles from './InvitationsPage.module.css'
 
 export interface InvitationLinkProps {
@@ -18,18 +18,13 @@ export interface InvitationLinkProps {
   readonly onChanged: (invite: GuestInviteDto) => void
   /** The switch-on button, for the page to press from the locked state's own step. */
   readonly activateRef?: RefObject<HTMLButtonElement | null>
-  /**
-   * The form holds a start the server does not have yet: the event's own date, put there for an
-   * invitation never written, or one typed a moment ago. Switching on then saves it first.
-   */
-  readonly typedStart?: boolean
-  /** Saves the form now; `true` once the server holds it. */
-  readonly onSaveStart?: () => Promise<boolean>
+  readonly onCancellationChanged?: () => void
 }
 
 /**
- * The link's status as a bar under the page's title: "Invitation active · link · Copier ·
- * Changer le lien · Désactiver", or the reason it is off and the way to switch it on.
+ * The link's status as a bar under the page's title: "Invitation active · link · Copier · Plus",
+ * or the reason it is off and the way to switch it on. « Changer le lien », « Désactiver » and
+ * « Annuler la fête » are in « Plus » (spec 54, 5.9).
  *
  * Surface: the host (the owner). **Every act is the server's**: whether there is a date to
  * announce, what the link is now, whether it was already on. This shows the answer. Changing the
@@ -42,8 +37,7 @@ export function InvitationLink({
   disabled,
   onChanged,
   activateRef,
-  typedStart = false,
-  onSaveStart,
+  onCancellationChanged,
 }: InvitationLinkProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
@@ -92,29 +86,9 @@ export function InvitationLink({
   }
 
   const url = invite.url
-  // A saved start is what the server will accept: the form may hold one not saved yet, and
-  // switching on then sends it first (the event's date is already in the field: one click, not two).
+  // Only a saved date is one the server will accept.
   const dated = invite.startsAt !== null
-  const saveFirst = !dated && typedStart && onSaveStart !== undefined
-  const activate = async () => {
-    if (saveFirst) {
-      setBusy('enable')
-      setProblem(null)
-      let saved = false
-      try {
-        saved = await onSaveStart()
-      } finally {
-        if (!saved) setBusy(null)
-      }
-      // Refused or not valid: nothing is switched on. The form says why under its field, and the bar
-      // says so too, since the form may be out of sight behind an open panel.
-      if (!saved) {
-        setProblem(text.activateSaveFailed)
-        return
-      }
-    }
-    await act('enable', () => api.enableGuestInvite(slug), text.enabled)
-  }
+  const activate = () => act('enable', () => api.enableGuestInvite(slug), text.enabled)
 
   return (
     <section className={styles['bar']} aria-label={text.statusBarLabel} data-on={invite.enabled}>
@@ -124,69 +98,63 @@ export function InvitationLink({
       </p>
 
       {invite.enabled && url !== null ? (
-        <>
-          <input
-            className={styles['linkText']}
-            readOnly
-            value={url}
-            ref={linkField}
-            aria-label={text.linkLabel}
-            // Selected for copying, with the caret kept at the start: a plain `select()` scrolls the
-            // field to its end and the address then began mid-way ("/127.0.0.1…").
-            onFocus={(e) => {
-              const field = e.currentTarget
-              field.setSelectionRange(0, field.value.length, 'backward')
-              field.scrollLeft = 0
-            }}
-          />
-          <div className={styles['barActions']}>
-            <Button size="sm" onClick={() => void copy(url)}>
-              {text.copy}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              loading={busy === 'rotate'}
-              aria-haspopup="dialog"
-              onClick={() => setConfirmingRotate(true)}
-            >
-              {text.rotate}
-            </Button>
-            {/* Not a red alarm: switching off is reversible (the same link comes back). */}
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              loading={busy === 'disable'}
-              onClick={() => void act('disable', () => api.disableGuestInvite(slug), text.disabled)}
-            >
-              {text.disable}
-            </Button>
-          </div>
-        </>
-      ) : (
-        <>
-          {/* Without a date the panel beside says what to do (LockedState): saying it twice read as two warnings. */}
-          {dated || saveFirst ? <p className={styles['reason']}>{text.linkIntro}</p> : null}
-          <div className={styles['barActions']}>
-            <Button
-              ref={activateButton}
-              variant="primary"
-              size="sm"
-              disabled={disabled || !(dated || saveFirst)}
-              loading={busy === 'enable'}
-              onClick={() => void activate()}
-            >
-              {text.activate}
-            </Button>
-          </div>
-        </>
-      )}
-
-      {invite.configured && invite.url !== null ? (
-        <InvitationCancel slug={slug} disabled={disabled} />
+        <input
+          className={styles['linkText']}
+          readOnly
+          value={url}
+          ref={linkField}
+          aria-label={text.linkLabel}
+          // Selected for copying, with the caret kept at the start: a plain `select()` scrolls the
+          // field to its end and the address then began mid-way ("/127.0.0.1…").
+          onFocus={(e) => {
+            const field = e.currentTarget
+            field.setSelectionRange(0, field.value.length, 'backward')
+            field.scrollLeft = 0
+          }}
+        />
+      ) : // Without a date the panel beside says what to do (LockedState): saying it twice read as two warnings.
+      dated ? (
+        <p className={styles['reason']}>{text.linkIntro}</p>
       ) : null}
+
+      <InvitationActions
+        slug={slug}
+        disabled={disabled}
+        cancellable={invite.configured && invite.url !== null}
+        busy={busy === 'rotate' || busy === 'disable'}
+        onCancellationChanged={onCancellationChanged}
+        linkItems={
+          invite.enabled && url !== null
+            ? [
+                { label: text.rotate, disabled, onSelect: () => setConfirmingRotate(true) },
+                // No question: switching off is reversible (the same link comes back).
+                {
+                  label: text.disable,
+                  disabled,
+                  onSelect: () =>
+                    void act('disable', () => api.disableGuestInvite(slug), text.disabled),
+                },
+              ]
+            : []
+        }
+      >
+        {invite.enabled && url !== null ? (
+          <Button size="sm" onClick={() => void copy(url)}>
+            {text.copy}
+          </Button>
+        ) : (
+          <Button
+            ref={activateButton}
+            variant="primary"
+            size="sm"
+            disabled={disabled || !dated}
+            loading={busy === 'enable'}
+            onClick={() => void activate()}
+          >
+            {text.activate}
+          </Button>
+        )}
+      </InvitationActions>
 
       {problem === null ? null : (
         <Notice tone="danger" variant="boxed" role="alert">

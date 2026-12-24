@@ -9,8 +9,11 @@ import type { EventId } from '../../domain/shared/ids'
  *
  * `findByEvent` takes the event first, like every event-scoped port. `findByToken` is the public
  * page's read and is the one lookup that starts from a secret: it answers the invitation and
- * **nothing else**. It never joins the event, so the suspension and take-down facts (which only
+ * **nothing else** of the event but its date (spec 54), so the suspension and take-down facts (which only
  * `EventRepository.findById` fills) are read by the caller, in a second step.
+ *
+ * **The date in `content` is the event's** (`startsAt`, `startTimeKnown`, `endsAt`, `timeZone`): every
+ * read joins it, and no write here ever touches it.
  *
  * **Each write changes one thing**, so a use case that read the row a moment ago cannot put back
  * what it read over what somebody else wrote since: a save of the text never touches the switch
@@ -53,7 +56,7 @@ export interface GuestInviteRepository {
   create(invite: GuestInvite): Promise<void>
 
   /**
-   * Writes the **content and `updatedAt`** of the event's invitation and nothing else: the token
+   * Writes the **text and `updatedAt`** of the event's invitation and nothing else: the date, the token
    * and the switch of `invite` are ignored, whatever it read. No row is a no-op.
    *
    * With `track`, the change tracking (spec 45, G4) is written **in the same transaction**, from the state read in it: a
@@ -155,7 +158,7 @@ export interface GuestInviteRepository {
    * The events whose invitation starts after `after` and not after `until`: the candidates of the sweep's G5 (the eve), which
    * judges the day and the hour itself. An invitation with no start is left out. **The soonest start first** (then by id), so
    * the day's budget goes to the most pressed party. The bounds are compared as ISO text (`toISOString`, fixed width, so
-   * the text order is the time order), which a partial index on `starts_at` serves. One bounded read.
+   * the text order is the time order), which a partial index on `events.starts_at` serves. One bounded read.
    */
   eventsStartingBetween(after: Date, until: Date): Promise<readonly EventId[]>
 

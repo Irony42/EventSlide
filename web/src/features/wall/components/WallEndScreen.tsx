@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { formatDay } from '../../../lib/format'
+import { eveningZone } from '../../../lib/invite/timeZones'
 import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Medallion } from '../../../design-system/components/Medallion'
@@ -12,6 +13,8 @@ export interface WallEndScreenProps {
   readonly eventName: string
   /** The printed start of the evening, an ISO-8601 instant: the day only, as on the welcome carton. */
   readonly startsAt?: string | null
+  /** The evening's own zone (spec 54): the day is read there, never where the screen is. */
+  readonly timeZone?: string | null
   /** A reveal still pending on a closed evening (spec 23): its hour and count stay under the thanks. */
   readonly reveal?: WallRevealWaitProps | null
 }
@@ -25,10 +28,15 @@ export interface WallEndScreenProps {
  * that cannot be answered is worse than none. It keeps the welcome carton's frame, so its ink is held at
  * 7:1 on the base surface even over a photographed ground.
  */
-export function WallEndScreen({ eventName, startsAt = null, reveal = null }: WallEndScreenProps) {
+export function WallEndScreen({
+  eventName,
+  startsAt = null,
+  timeZone = null,
+  reveal = null,
+}: WallEndScreenProps) {
   const text = useTranslations()
   const { locale } = useLocale()
-  const day = startsAt === null ? null : formatDay(startsAt, locale)
+  const day = startsAt === null ? null : formatDay(startsAt, locale, eveningZone(timeZone))
 
   return (
     <section className={styles['end']} data-testid="wall-empty">

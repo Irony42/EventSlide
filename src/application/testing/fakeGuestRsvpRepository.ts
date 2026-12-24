@@ -26,6 +26,7 @@ import type {
 export interface EventDates {
   readonly closedAt: Date | null
   readonly startsAt: Date | null
+  readonly dateSavedAt?: Date | null
 }
 
 const key = (eventId: EventId, id: GuestRsvpId): string => `${eventId}:${id}`
@@ -67,7 +68,7 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     return this
   }
 
-  /** What `events.closed_at` and the invitation's start say, for {@link deleteExpired}. */
+  /** What `events.closed_at`, `starts_at` and `date_saved_at` say, for {@link deleteExpired}. */
   setEventDates(eventId: EventId, dates: EventDates): this {
     this.dates.set(eventId, dates)
     return this

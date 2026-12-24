@@ -49,6 +49,11 @@
   white-space: normal;
 }
 
+/* Gone under, the « … » keeps to the right: its menu opens leftwards and would leave the screen from the left edge. */
+.actions > :last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+
 /* In the head the button keeps its words on one row with « … »; it still wraps when the row is too narrow. */
 @container book (min-width: 44rem) {
   .actions > :first-child {

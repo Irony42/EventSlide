@@ -1,3 +1,4 @@
+import type { AutoFocal } from '../photos/autoFocal'
 import type { BookMission } from './bookMissions'
 import type { ProgrammeSlot } from './bookProgramme'
 import type { ChallengeId, GuestbookEntryId, GuestId, MissionId, PhotoId } from '../shared/ids'
@@ -20,6 +21,8 @@ export interface BookPhoto {
   readonly missionId: MissionId | null
   readonly challengeId: ChallengeId | null
   readonly hasCaption: boolean
+  /** Spec 53, P12: its point of interest, if stored: where its subject is, for the book's double page. */
+  readonly autoFocal?: AutoFocal | null | undefined
 }
 
 /** A written guest-book message that may enter the book. Its text is read again at render time. */

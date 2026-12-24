@@ -13,6 +13,7 @@ import { revealBandOf } from '../revealBand'
 import { useAbout } from '../../../lib/useAbout'
 import { useServerNow } from '../../../lib/useServerNow'
 import { formatDateTime, formatDay } from '../../../lib/format'
+import { eveningZone } from '../../../lib/invite/timeZones'
 import { daysUntil } from '../preparation/preparationView'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import {
@@ -106,7 +107,9 @@ export function EventHomePage() {
   // eyebrow above the name (spec 42), so the facts do not print it a second time. A draft alone counts
   // down: once the doors have opened, or closed again, "in 10 days" would be false (spec 54, 1.10).
   const startDays =
-    event.startsAt === null || event.status !== 'draft' ? null : daysUntil(event.startsAt, nowMs)
+    event.startsAt === null || event.status !== 'draft'
+      ? null
+      : daysUntil(event.startsAt, nowMs, eveningZone(event.timeZone))
   const startFacts = startDays === null || startDays < 0 ? null : t.preparation.daysUntil(startDays)
 
   const discardedAt =
@@ -115,7 +118,10 @@ export function EventHomePage() {
       : (formatDateTime(event.scheduleDiscardedAt, locale) ?? event.scheduleDiscardedAt)
   const actions = lifecycleActions(event.status, t, event.role)
   // The printed start, when the host gave one (spec 42): the carton says the day, never the place.
-  const startDay = event.startsAt === null ? null : (formatDay(event.startsAt, locale) ?? null)
+  const startDay =
+    event.startsAt === null
+      ? null
+      : (formatDay(event.startsAt, locale, eveningZone(event.timeZone)) ?? null)
 
   // What is armed to happen by itself, so the host on the day does not open the doors "to be
   // safe" (revue UX 30/10, HOT-10). Editing it is the settings page's, which is the owner's.

@@ -5,6 +5,8 @@ import type { BookDraft, BookFacts } from './bookDraft'
 import { idOf } from './bookDraft'
 import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
+import { heroSlotOf, isHeroTemplate } from './bookHeroPage'
+import { dropsEmoji } from './pdfSafeText'
 import { planForPrint, printSourceFor, PRINT_TRIM_MM } from './bookPrint'
 import { printPresetOf } from './bookPrintPresets'
 import { isContained, slotForStyle } from './bookSlots'
@@ -126,7 +128,10 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
   const seen = new Map<PhotoId, { dpi: number; pageId: string }>()
   for (const { page, slot, photoId } of placements(pages)) {
     const fact = facts.photos.get(photoId)!
-    const place = slotForStyle(style, page.template, slot)
+    // Spec 53, P12: a whole page's box follows the photograph's shape.
+    const place = isHeroTemplate(page.template)
+      ? heroSlotOf(page.template, fact, false)
+      : slotForStyle(style, page.template, slot)
     const span = BOOK_TEMPLATES[page.template].span
     const boxMm = { w: (place.w / 100) * PRINT_TRIM_MM * span, h: (place.h / 100) * PRINT_TRIM_MM }
     const contained = isContained(style, page.template, place)
@@ -221,6 +226,33 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
       if (caption?.mode === 'own') block.push(item)
       else check.push(item)
     }
+  }
+
+  // Emoji the fonts do not carry are left out of the printed words: the host is told, the words are never rewritten.
+  const emojiPhotos = new Map<PhotoId, string>()
+  for (const { page, photoId } of placements(plan.pages)) {
+    const caption = edits.captions[photoId]
+    const loses =
+      caption === undefined
+        ? options.showCaptions && facts.photos.get(photoId)!.captionLosesEmoji === true
+        : caption.mode === 'own' && dropsEmoji(caption.text)
+    if (loses) emojiPhotos.set(photoId, idOf(page))
+  }
+  const emojiMessages = plan.pages.flatMap((page) =>
+    (page.messageIds ?? [])
+      .filter((id) => facts.messages.get(id)?.losesEmoji === true)
+      .map((id) => ({ id, pageId: idOf(page) })),
+  )
+  const emojiCount = emojiPhotos.size + emojiMessages.length
+  if (emojiCount > 0) {
+    const ids = [...emojiPhotos.keys(), ...emojiMessages.map((m) => m.id)].sort()
+    check.push({
+      key: proofKey('emojiDropped', [String(emojiCount), proofDigest(ids)]),
+      kind: 'emojiDropped',
+      count: emojiCount,
+      pageId: [...emojiPhotos.values()][0] ?? emojiMessages[0]!.pageId,
+      ...(emojiPhotos.size === 0 ? {} : { photoIds: [...emojiPhotos.keys()] }),
+    })
   }
 
   // Words of the guest book outside the book: unticked, or past the ceiling.

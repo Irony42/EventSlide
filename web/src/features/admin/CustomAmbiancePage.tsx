@@ -257,6 +257,7 @@ export function CustomAmbiancePage() {
             theme={theme}
             eventName={event.name}
             startsAt={event.startsAt}
+            timeZone={event.timeZone}
             join={{ code: event.joinCode, url: event.joinUrl }}
           />
         </section>

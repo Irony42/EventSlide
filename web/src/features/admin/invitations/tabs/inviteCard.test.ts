@@ -54,6 +54,13 @@ describe('inviteCardOf, for the invitation designs of spec 46', () => {
     })
   })
 
+  it('prints no hour when the host gave none (spec 54)', () => {
+    const dayOnly = { ...invite, startTimeKnown: false }
+
+    expect(view().invitation.hours).toBe('20 h')
+    expect(inviteCardOf(event, dayOnly, {}, { showAddress: true }).invitation.hours).toBe('')
+  })
+
   it('names the year of the party in its zone, not the host’s', () => {
     expect(view().invitation.year).toBe('2027')
   })

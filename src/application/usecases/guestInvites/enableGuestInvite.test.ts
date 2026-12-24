@@ -1,3 +1,5 @@
+import { SequentialIdGenerator } from '../../testing/sequentialIdGenerator'
+import { anEvent } from '../../testing/builders'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   MODERATOR,
@@ -7,6 +9,7 @@ import {
   guestInviteScene,
   type GuestInviteScene,
 } from '../../testing/guestInviteScene'
+import { makeEnableGuestInvite } from './enableGuestInvite'
 
 describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
   let scene: GuestInviteScene
@@ -19,7 +22,7 @@ describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
     (await scene.audit.list({ limit: 10 })).items.map((l) => l.action).reverse()
 
   it('switches the link on once the invitation has a date', async () => {
-    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
+    await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête', ...PARTY })
 
     const enabled = await scene.enable({ eventId: WEDDING, actorId: OWNER })
 
@@ -28,7 +31,37 @@ describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
     expect(await lines()).toEqual(['event.guestInviteSaved', 'event.guestInviteEnabled'])
   })
 
+  /** The wedding with no date yet. */
+  const undated = (): void => {
+    scene.events.seed(
+      anEvent({ id: WEDDING, ownerId: OWNER, slug: 'camille-et-sacha', joinCode: 'H7K2QM' }),
+    )
+  }
+
+  it('writes nothing when no token can be made for the new row', async () => {
+    const enable = makeEnableGuestInvite({
+      ...scene,
+      ids: Object.assign(new SequentialIdGenerator(), { bytes: () => new Uint8Array(1) }),
+    })
+
+    const enabled = await enable({ eventId: WEDDING, actorId: OWNER })
+
+    expect(enabled.ok).toBe(false)
+    expect(await scene.invites.findByEvent(WEDDING)).toBeNull()
+  })
+
+  it('switches on straight from the date of the event, creating the row (spec 54)', async () => {
+    const enabled = await scene.enable({ eventId: WEDDING, actorId: OWNER })
+
+    expect(enabled.ok && enabled.value.invite?.enabled).toBe(true)
+    const stored = await scene.invites.findByEvent(WEDDING)
+    expect(stored?.enabled).toBe(true)
+    expect(stored?.content.startsAt?.toISOString()).toBe('2026-12-13T18:00:00.000Z')
+    expect(await lines()).toEqual(['event.guestInviteEnabled'])
+  })
+
   it('refuses to switch on an invitation with no date, and writes nothing', async () => {
+    undated()
     await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête' })
 
     const enabled = await scene.enable({ eventId: WEDDING, actorId: OWNER })
@@ -38,6 +71,7 @@ describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
   })
 
   it('refuses to switch on before anything was saved, and creates no row', async () => {
+    undated()
     const enabled = await scene.enable({ eventId: WEDDING, actorId: OWNER })
 
     expect(!enabled.ok && enabled.error.code).toBe('guestInvite.needsDate')
@@ -46,7 +80,7 @@ describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
   })
 
   it('treats a second tap as no act: no write, no audit line', async () => {
-    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
+    await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête', ...PARTY })
     await scene.enable({ eventId: WEDDING, actorId: OWNER })
 
     const again = await scene.enable({ eventId: WEDDING, actorId: OWNER })
@@ -75,7 +109,7 @@ describe('enableGuestInvite and disableGuestInvite (spec 29)', () => {
   })
 
   it('treats switching off what is already off as no act', async () => {
-    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
+    await scene.save({ eventId: WEDDING, actorId: OWNER, title: 'Fête', ...PARTY })
 
     const disabled = await scene.disable({ eventId: WEDDING, actorId: OWNER })
 

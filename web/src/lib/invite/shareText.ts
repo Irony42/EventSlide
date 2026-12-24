@@ -11,7 +11,7 @@ import { graphemesOf } from './cardTexts'
  */
 export interface ShareTextParts {
   readonly title: string
-  /** "samedi 11 décembre 2027" and "19 h – 2 h", as `whenParts` writes them. */
+  /** "samedi 11 décembre 2027" and "19 h – 2 h" (`''` with no hour), as `whenParts` writes them. */
   readonly day: string
   readonly hours: string
   readonly venue: string | null
@@ -46,7 +46,7 @@ export const addressLine = (address: string): string => address.replace(/\s*\n\s
  */
 export const shareTextOf = (parts: ShareTextParts, lang: Locale): string => {
   const card = translationsFor(lang).guestInvite.card
-  const when = `${upperFirst(parts.day, lang)}, ${parts.hours}`
+  const when = [upperFirst(parts.day, lang), parts.hours].filter((part) => part !== '').join(', ')
   const build = (title: string, where: string): string =>
     [
       card.shareIntro(title),

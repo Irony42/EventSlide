@@ -35,6 +35,7 @@ const LINKS: GuestMailLinks = { pageUrl: PAGE, stopUrl: STOP_PAGE, unsubscribeUr
 const content = (over: Partial<GuestInviteContent> = {}): GuestInviteContent => ({
   title: 'Mariage de Léa et Sacha',
   startsAt: START,
+  startTimeKnown: true,
   endsAt: null,
   timeZone: 'Europe/Paris',
   venueName: 'Salle des fêtes',
@@ -67,7 +68,7 @@ const factsOf = (
     {
       ...common,
       kind: 'changed',
-      newWhen: guestMailWhen(new Date('2027-05-14T18:30:00.000Z'), 'Europe/Paris', locale),
+      newWhen: guestMailWhen(new Date('2027-05-14T18:30:00.000Z'), 'Europe/Paris', locale, true),
       venueChanged: true,
       addressChanged: true,
     },
@@ -407,6 +408,39 @@ describe('the headers', () => {
 })
 
 describe('the dates', () => {
+  it.each(CLIENT_LOCALES)(
+    'gives the day and no hour when none is known, in %s (spec 54)',
+    (language) => {
+      const when = guestMailWhen(START, 'Europe/Paris', language, false)
+      expect(when.time).toBeNull()
+
+      const mail = guestMail(to, {
+        ...base({ language, startTimeKnown: false }),
+        kind: 'changed',
+        newWhen: when,
+        venueChanged: false,
+        addressChanged: false,
+      })
+
+      expect(mail.text).toContain(when.day)
+      expect(mail.text).not.toMatch(/\d{1,2}[:h]\d{2}|null|undefined/)
+      expect(base({ language, startTimeKnown: false }).when?.time).toBeNull()
+    },
+  )
+
+  it.each(CLIENT_LOCALES)(
+    'writes the “when” line of a mail with the day alone, in %s (spec 54)',
+    (language) => {
+      const timed = guestMail(to, { ...base({ language }), kind: 'promoted' })
+      const day = guestMail(to, { ...base({ language, startTimeKnown: false }), kind: 'promoted' })
+      const when = base({ language }).when
+
+      expect(timed.text).toContain(when.time)
+      expect(day.text).toContain(`${when.day}.`)
+      expect(day.text).not.toContain(when.time)
+    },
+  )
+
   it('writes the day an instant falls on in the invitation’s zone, and in Paris when it has none', () => {
     const late = new Date('2027-01-17T22:30:00.000Z')
 
@@ -419,19 +453,21 @@ describe('the dates', () => {
 
   it('writes the first of the month as 1er in French and the hour on the 24-hour clock', () => {
     expect(guestMailDay('2027-06-01', 'fr')).toBe('1er juin 2027')
-    expect(guestMailWhen(new Date('2027-06-01T22:00:00.000Z'), 'Europe/Paris', 'fr')).toEqual({
-      day: 'mercredi 2 juin 2027',
-      time: '00:00',
-    })
+    expect(guestMailWhen(new Date('2027-06-01T22:00:00.000Z'), 'Europe/Paris', 'fr', true)).toEqual(
+      {
+        day: 'mercredi 2 juin 2027',
+        time: '00:00',
+      },
+    )
   })
 
   it('reads the zone where the party is, and falls back on Paris for one it cannot read', () => {
-    const tokyo = guestMailWhen(START, 'Asia/Tokyo', 'en')
-    const broken = guestMailWhen(START, 'Not/AZone', 'en')
+    const tokyo = guestMailWhen(START, 'Asia/Tokyo', 'en', true)
+    const broken = guestMailWhen(START, 'Not/AZone', 'en', true)
 
     expect(tokyo).toEqual({ day: 'Saturday, May 15, 2027', time: '02:30' })
     expect(broken.time).toBe('19:30')
-    expect(guestMailWhen(START, null, 'en').time).toBe('19:30')
+    expect(guestMailWhen(START, null, 'en', true).time).toBe('19:30')
   })
 })
 

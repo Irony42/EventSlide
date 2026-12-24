@@ -26,7 +26,7 @@ export interface MissionPair {
   readonly missionId: MissionId
   /** The most loved answer (then the oldest). */
   readonly head: PhotoId
-  /** The answers of the sheet, in arrival order. */
+  /** The answers of the sheet, in arrival order: without the head, unless the sheet would then hold too few. */
   readonly answers: readonly PhotoId[]
   /** Every published answer of the book, shown or not. */
   readonly total: number
@@ -44,11 +44,14 @@ const byLove = (a: Answer, b: Answer): number => b.reactions - a.reactions || by
 /** The pair a mission makes of `answers`, or `null` when it has too few. */
 export const pairOf = (missionId: MissionId, answers: readonly Answer[]): MissionPair | null => {
   if (answers.length < MISSION_MIN_ANSWERS) return null
-  const loved = [...answers].sort(byLove)
+  const [head, ...rest] = [...answers].sort(byLove)
+  // Spec 53, P13: the two pages face each other, so the photograph of the opening is not repeated on the sheet. A sheet of
+  // two would be no sheet: then it keeps all three.
+  const sheet = rest.length >= MISSION_MIN_ANSWERS ? rest : [head!, ...rest]
   return {
     missionId,
-    head: loved[0]!.id,
-    answers: loved
+    head: head!.id,
+    answers: sheet
       .slice(0, MISSION_MAX_SHEET)
       .sort(byArrival)
       .map((answer) => answer.id),
@@ -82,13 +85,19 @@ export const selectMissionPairs = (
 
 // ------------------------------------------------------------------------------------------------ geometry --
 
-/** The opening: a small label, the prompt (the guests' words, any length up to 60), the count, and the head photograph. */
+/**
+ * The opening: a small label, the prompt (the guests' words, any length up to 60), the count, and the room of the head
+ * photograph, in which its box takes its shape (`missionHeadSlot`).
+ */
 export const MISSION_OPEN = {
-  kicker: { x: 15, y: 12, w: 70, h: 4 },
-  prompt: { x: 12, y: 18, w: 76, h: 20 },
-  count: { x: 15, y: 40, w: 70, h: 4 },
-  photo: { x: 12, y: 49, w: 76, h: 40 },
+  kicker: { x: 15, y: 8, w: 70, h: 4 },
+  prompt: { x: 12, y: 13, w: 76, h: 18 },
+  count: { x: 15, y: 33, w: 70, h: 4 },
+  photo: { x: 12, y: 40, w: 76, h: 51 },
 } as const satisfies Record<string, TemplateText>
+
+/** The shapes (width over height) a head box follows: past them a photograph is cropped, or mounted with air, as elsewhere. */
+export const MISSION_HEAD_SHAPES = { tallest: 9 / 16, widest: 16 / 9 } as const
 
 /** The sheet: a title strip (the label, then the prompt on one or two lines) over the grid of the answers. */
 export const MISSION_SHEET = {
@@ -144,5 +153,16 @@ export const missionCells = (count: number): readonly TemplateSlot[] => {
   })
 }
 
-/** The head photograph of an opening, as a slot. */
-export const missionHeadSlot = (): TemplateSlot => ({ ...MISSION_OPEN.photo, role: 'hero' })
+/**
+ * The head photograph of an opening, as a slot (spec 53, P13): the largest box of the photograph's own shape (`aspect`,
+ * width over height) that holds in the room, centred. The page is square, so percents compare. `null` (no photograph
+ * known, an estimate): the whole room.
+ */
+export const missionHeadSlot = (aspect: number | null): TemplateSlot => {
+  const room = MISSION_OPEN.photo
+  if (aspect === null) return { ...room, role: 'hero' }
+  const shape = Math.min(Math.max(aspect, MISSION_HEAD_SHAPES.tallest), MISSION_HEAD_SHAPES.widest)
+  const w = Math.min(room.w, room.h * shape)
+  const h = w / shape
+  return { x: room.x + (room.w - w) / 2, y: room.y + (room.h - h) / 2, w, h, role: 'hero' }
+}

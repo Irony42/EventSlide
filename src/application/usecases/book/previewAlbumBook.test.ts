@@ -110,6 +110,46 @@ beforeEach(() => {
 })
 
 describe('previewAlbumBook', () => {
+  /** Spec 54: one date per evening, read in the venue's zone, whoever makes the book and wherever they are. */
+  describe('an evening in its own zone, with a day and no hour', () => {
+    // 20 June in Auckland: its noon is midnight UTC, still 19 June for a host in Los Angeles.
+    const NOON_IN_AUCKLAND = new Date('2026-06-20T00:00:00Z')
+    const HOST = 'America/Los_Angeles'
+
+    const seedEvening = () => {
+      world.events.seed(
+        anEvent({ id: 'event-1', startsAt: NOON_IN_AUCKLAND, timeZone: 'Pacific/Auckland' }),
+      )
+      // Two chapters of twenty-five photographs: at 20:00 and at 23:00 in Auckland.
+      for (let i = 0; i < 50; i += 1) {
+        const from = Date.parse(i < 25 ? '2026-06-20T08:00:00Z' : '2026-06-20T11:00:00Z')
+        seed({
+          id: `p-${String(i).padStart(3, '0')}`,
+          createdAt: new Date(from + (i % 25) * 1000),
+        })
+      }
+    }
+
+    it('dates the cover with the day of the evening there', async () => {
+      seedEvening()
+
+      const book = await preview({ subtitle: '', timeZone: HOST })
+
+      expect(book.cover.subtitle).toBe('20 juin 2026')
+    })
+
+    it('reads the chapters and the day timeline on the clock of the venue', async () => {
+      seedEvening()
+
+      const book = await preview({ timeZone: HOST })
+
+      expect(book.chapters.map((chapter) => chapter.hour)).toEqual(['20', '23'])
+      const timeline = book.pages.flatMap((page) => page.day?.texts.map((t) => t.text) ?? [])
+      expect(timeline.join(' | ')).toMatch(/23 h/)
+      expect(timeline.join(' | ')).not.toMatch(/\b0?[14] h/)
+    })
+  })
+
   describe('what it refuses', () => {
     it('answers event.notFound for an event that does not exist', async () => {
       const result = await world.preview({ ...INPUT, eventId: OTHER })
@@ -516,6 +556,7 @@ describe('where things sit on the page', () => {
       captionStyle: 'plain',
       chapterOpener: 'centered',
       completionPage: false,
+      heroPages: true,
       minBodySize: 9,
       guestbook: 'plain',
     })
@@ -536,6 +577,7 @@ describe('where things sit on the page', () => {
       captionStyle: 'gel',
       chapterOpener: 'glassine',
       completionPage: false,
+      heroPages: true,
       minBodySize: 10.5,
       guestbook: 'plain',
     })
@@ -663,5 +705,25 @@ describe('previewAlbumBook: the automatic points (spec 53, P2)', () => {
     const book = await preview({ style: 'magazine' })
 
     expect(book.cover.autoFocal).toEqual({ x: 0.3, y: 0.3 })
+  })
+})
+
+describe('the whole pages of the preview (spec 53, P12)', () => {
+  it('has the double page the built book will have: the subject of each photograph is read', async () => {
+    for (let i = 0; i < 16; i += 1) {
+      seed({
+        id: `w${String(i).padStart(2, '0')}`,
+        createdAt: atPlus((i < 8 ? 2 : 5) * 3_600_000 + i * 1_000),
+        width: 4000,
+        height: 3000,
+        autoFocal: { x: 0.2, y: 0.5 },
+      })
+    }
+
+    const result = await world.preview(INPUT)
+
+    expect(
+      result.ok && result.value.pages.filter((p) => p.template === 'bleedSpread'),
+    ).toHaveLength(1)
   })
 })

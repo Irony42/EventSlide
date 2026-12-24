@@ -13,6 +13,9 @@ export const PDF_FONT_COVERAGE =
 const EMOJI_LEFTOVERS = /[︀-️⃣]/gu
 const PICTOGRAPHS = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/gu
 
+/** Whether the printed text loses an emoji (or another pictograph) of the written one. */
+export const dropsEmoji = (raw: string): boolean => raw.search(PICTOGRAPHS) !== -1
+
 /**
  * Guest text (a first name, a caption) made drawable: control and invisible characters
  * removed, emoji and every glyph the font lacks **omitted** (never replaced by a box),

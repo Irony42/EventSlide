@@ -12,8 +12,9 @@ import {
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
 import type { Api } from '../../../lib/api/client'
-import type { GuestInviteDto } from '../../../lib/api/dto'
-import { zoneName } from '../../../lib/invite/timeZones'
+import type { EventDateNoticeDto, GuestInviteDto } from '../../../lib/api/dto'
+import { formatDateTime } from '../../../lib/format'
+import { useNavigationType } from 'react-router-dom'
 import { deferred } from '../../../testing/deferred'
 import { Outlet, Route, Routes } from 'react-router-dom'
 import { InvitationsPage } from './InvitationsPage'
@@ -24,12 +25,6 @@ import type { UiText } from '../../../lib/i18n/translations'
 const text = fr.guestInvite.host
 
 /** The table writes French with no-break spaces, which Testing Library has already folded in the DOM. */
-/** A text matcher for an element whose own text starts with the sentence (the zone line ends in a button). */
-const startingWith =
-  (sentence: string) =>
-  (content: string): boolean =>
-    plain(content).startsWith(plain(sentence))
-
 const NBSP = String.fromCodePoint(0x00a0)
 const plain = (sentence: string): string => sentence.replaceAll(String.fromCodePoint(0x00a0), ' ')
 
@@ -56,6 +51,12 @@ const render = (api: Api, locale: 'fr' | 'en' = 'fr', search = '') =>
     locale,
   })
 
+/** A text matcher for an element whose own text starts with the sentence (it ends in a button). */
+const startingWith =
+  (sentence: string) =>
+  (content: string): boolean =>
+    plain(content).startsWith(plain(sentence))
+
 /** The browser is in Paris, so a typed time is Paris time unless the host says otherwise. */
 const browserIn = (timeZone: string) =>
   vi
@@ -72,6 +73,12 @@ const touch = (form: HTMLElement) =>
 /** Opens the folded group of the address, the word and the language. */
 const openMore = () => userEvent.click(screen.getByText(text.moreTitle))
 
+/** Opens « Plus » in the link's bar and presses one of its acts, once the act is offered. */
+const chooseInMore = async (name: string) => {
+  const more = await screen.findByRole('button', { name: text.more })
+  await userEvent.click(more)
+  await userEvent.click(await screen.findByRole('button', { name }))
+}
 const statusBar = () => screen.getByRole('region', { name: text.statusBarLabel })
 const activateNow = () => within(statusBar()).getByRole('button', { name: text.activate })
 const activateButton = async () => {
@@ -144,19 +151,12 @@ describe('InvitationsPage', () => {
   })
 
   describe('the invitation not yet written', () => {
-    it('starts from the event’s own name as a hint and the event’s date in the invitation’s zone', async () => {
-      browserIn('Europe/Paris')
-      render(answering({ ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' }))
+    it('starts from the event’s own name as a hint', async () => {
+      render(answering(BLANK))
 
       const form = await screen.findByRole('form', { name: text.formTitle })
       expect(within(form).getByLabelText(new RegExp(`^${text.titleLabel}`))).toHaveValue('')
       expect(within(form).getByText(plain(text.titleHint('Camille & Sacha')))).toBeVisible()
-      expect(within(form).getByLabelText(new RegExp(`^${text.startLabel}`))).toHaveValue(
-        '2027-12-11T19:00',
-      )
-      expect(
-        within(form).getByText(startingWith(text.zoneLine(zoneName('Europe/Paris', 'fr')))),
-      ).toBeVisible()
       await openMore()
       expect(within(form).getByText(text.addressWarning)).toBeVisible()
     })
@@ -170,39 +170,6 @@ describe('InvitationsPage', () => {
       expect(screen.queryByText(text.activateNeedsDate)).toBeNull()
       expect(screen.getAllByText(text.locked)).toHaveLength(1)
       expect(screen.getByText(text.statusOff)).toBeVisible()
-    })
-
-    it('switches on in one press with the event’s date already in the field: the date is saved, then the link', async () => {
-      browserIn('Europe/Paris')
-      const dated = aGuestInviteHost({ enabled: false })
-      const calls: string[] = []
-      const save = vi.fn(async () => {
-        calls.push('save')
-        return { guestInvite: dated }
-      })
-      const enable = vi.fn(async () => {
-        calls.push('enable')
-        return { guestInvite: ON }
-      })
-      render(
-        answering(
-          { ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' },
-          { saveGuestInvite: save, enableGuestInvite: enable },
-        ),
-      )
-
-      const activate = await activateButton()
-      expect(activate).toBeEnabled()
-      expect(screen.queryByText(text.activateNeedsDate)).toBeNull()
-      await userEvent.click(activate)
-
-      await waitFor(() => expect(enable).toHaveBeenCalledWith('camille-et-sacha'))
-      expect(calls).toEqual(['save', 'enable'])
-      expect(save).toHaveBeenCalledWith(
-        'camille-et-sacha',
-        expect.objectContaining({ startsAt: '2027-12-11T18:00:00.000Z', timeZone: 'Europe/Paris' }),
-      )
-      expect(await screen.findByText(text.statusOn)).toBeVisible()
     })
 
     it('reads the preparation checklist again once the link is on, so the bar does not stay at « to do »', async () => {
@@ -228,83 +195,8 @@ describe('InvitationsPage', () => {
       await waitFor(() => expect(reload).toHaveBeenCalled())
     })
 
-    it('waits for a save already on its way, then sends the form again before switching on', async () => {
-      const dated = aGuestInviteHost({ enabled: false })
-      const first = deferred<{ guestInvite: GuestInviteDto }>()
-      const save = vi
-        .fn<Api['saveGuestInvite']>()
-        .mockImplementationOnce(() => first.promise)
-        .mockImplementation(async () => ({ guestInvite: dated }))
-      const enable = vi.fn(async () => ({ guestInvite: ON }))
-      render(
-        answering(
-          { ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' },
-          { saveGuestInvite: save, enableGuestInvite: enable },
-        ),
-      )
-      const form = await screen.findByRole('form', { name: text.formTitle })
-      await touch(form)
-      await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
-
-      await userEvent.click(activateNow())
-      expect(enable).not.toHaveBeenCalled()
-      first.resolve({ guestInvite: dated })
-
-      await waitFor(() => expect(enable).toHaveBeenCalledWith('camille-et-sacha'))
-      expect(save).toHaveBeenCalledTimes(2)
-      // The link is asked for once the second save, the one this press sent, has answered.
-      expect(enable.mock.invocationCallOrder[0]).toBeGreaterThan(
-        save.mock.invocationCallOrder[1] ?? Infinity,
-      )
-    })
-
-    it('switches nothing on when the start is an hour the clocks skip, and says so in the bar', async () => {
-      browserIn('Europe/Paris')
-      const save = vi.fn<Api['saveGuestInvite']>()
-      const enable = vi.fn(async () => ({ guestInvite: ON }))
-      render(answering(BLANK, { saveGuestInvite: save, enableGuestInvite: enable }))
-      const form = await screen.findByRole('form', { name: text.formTitle })
-      fireEvent.change(within(form).getByLabelText(new RegExp(`^${text.startLabel}`)), {
-        target: { value: '2027-03-28T02:30' },
-      })
-
-      await userEvent.click(activateNow())
-
-      expect(await within(statusBar()).findByText(plain(text.activateSaveFailed))).toBeVisible()
-      expect(save).not.toHaveBeenCalled()
-      expect(enable).not.toHaveBeenCalled()
-      expect(activateNow()).toBeEnabled()
-    })
-
-    it('switches nothing on when the date could not be saved, and says why in the bar and under the form', async () => {
-      const enable = vi.fn(async () => ({ guestInvite: ON }))
-      render(
-        answering(
-          { ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' },
-          {
-            saveGuestInvite: vi.fn(async () => {
-              throw ApiError.network()
-            }),
-            enableGuestInvite: enable,
-          },
-        ),
-      )
-
-      await userEvent.click(await activateButton())
-
-      await waitFor(() => expect(activateNow()).toBeEnabled())
-      expect(enable).not.toHaveBeenCalled()
-      expect(screen.getByText(text.statusOff)).toBeVisible()
-      expect(within(statusBar()).getByText(plain(text.activateSaveFailed))).toBeVisible()
-      expect(screen.getByRole('button', { name: text.saveRetry })).toBeVisible()
-    })
-
-    it('offers to switch on from the locked panel once the form holds a date', async () => {
-      render(
-        answering({ ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' }),
-        'fr',
-        '?panel=partage',
-      )
+    it('offers to switch on from the locked panel once the evening is dated', async () => {
+      render(answering(aGuestInviteHost({ enabled: false })), 'fr', '?panel=partage')
 
       const panel = (await screen.findByText(text.locked)).closest('[role="status"]') as HTMLElement
       expect(within(panel).getByRole('button', { name: text.activate })).toBeVisible()
@@ -320,16 +212,18 @@ describe('InvitationsPage', () => {
       const panel = screen.getByText(text.locked).closest('[role="status"]') as HTMLElement
       expect(within(panel).getByText(text.lockedStepDate)).toBeVisible()
       expect(within(panel).getByText(text.lockedStepActivate)).toBeVisible()
-      expect(within(panel).getByRole('button', { name: text.lockedDateFocus })).toBeVisible()
       for (const name of [text.tabPrint, text.tabImage, text.tabEmail, text.tabGuest]) {
         expect(screen.getByRole('tab', { name })).not.toHaveAttribute('aria-disabled')
       }
+      await userEvent.click(within(panel).getByRole('button', { name: text.lockedDateFocus }))
+      await waitFor(() =>
+        expect(screen.getByLabelText(new RegExp(`^${fr.eveningDate.dayLabel}`))).toHaveFocus(),
+      )
     })
   })
 
   describe('saving', () => {
-    it('sends the typed times read in the zone of the party, with that zone and the language', async () => {
-      browserIn('Europe/Paris')
+    it('sends the text and the language, and no date: the date is the evening’s', async () => {
       const save = vi.fn(async () => ({ guestInvite: aGuestInviteHost() }))
       render(answering(BLANK, { saveGuestInvite: save }))
       const form = await screen.findByRole('form', { name: text.formTitle })
@@ -338,9 +232,6 @@ describe('InvitationsPage', () => {
         within(form).getByLabelText(new RegExp(`^${text.titleLabel}`)),
         'Léa fête',
       )
-      fireEvent.change(within(form).getByLabelText(new RegExp(`^${text.startLabel}`)), {
-        target: { value: '2027-12-11T19:00' },
-      })
       await userEvent.type(
         within(form).getByLabelText(new RegExp(`^${text.venueLabel}`)),
         'La Guinguette',
@@ -348,9 +239,6 @@ describe('InvitationsPage', () => {
       await waitFor(() => expect(save).toHaveBeenCalled())
       expect(save).toHaveBeenCalledWith('camille-et-sacha', {
         title: 'Léa fête',
-        startsAt: '2027-12-11T18:00:00.000Z',
-        endsAt: null,
-        timeZone: 'Europe/Paris',
         venueName: 'La Guinguette',
         address: null,
         message: null,
@@ -361,79 +249,20 @@ describe('InvitationsPage', () => {
       expect(await screen.findByText(text.savedAuto)).toBeVisible()
     })
 
-    it('lets the host change the zone, and reads the same typed time in it', async () => {
-      browserIn('Europe/Paris')
-      const save = vi.fn(async () => ({ guestInvite: aGuestInviteHost() }))
-      render(
-        answering(
-          { ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' },
-          { saveGuestInvite: save },
-        ),
-      )
-      const form = await screen.findByRole('form', { name: text.formTitle })
-
-      await userEvent.click(within(form).getByRole('button', { name: text.zoneChange }))
-      await userEvent.selectOptions(within(form).getByLabelText(text.zoneLabel), 'America/New_York')
-      expect(
-        within(form).getByText(startingWith(text.zoneLine(zoneName('America/New_York', 'fr')))),
-      ).toBeVisible()
-      await touch(form)
-
-      await waitFor(() => expect(save).toHaveBeenCalled())
-      // 19:00 typed, in New York: five hours later than in Paris.
-      expect(save).toHaveBeenCalledWith(
-        'camille-et-sacha',
-        expect.objectContaining({
-          startsAt: '2027-12-12T00:00:00.000Z',
-          timeZone: 'America/New_York',
-        }),
-      )
-    })
-
-    it('keeps the saved zone for a host who is somewhere else: nothing moves the hour', async () => {
-      browserIn('Asia/Tokyo')
-      const save = vi.fn(async () => ({ guestInvite: aGuestInviteHost() }))
-      render(answering(aGuestInviteHost(), { saveGuestInvite: save }))
-      const form = await screen.findByRole('form', { name: text.formTitle })
-
-      await touch(form)
-
-      await waitFor(() => expect(save).toHaveBeenCalled())
-      expect(save).toHaveBeenCalledWith(
-        'camille-et-sacha',
-        expect.objectContaining({ startsAt: '2027-12-11T18:00:00.000Z', timeZone: 'Europe/Paris' }),
-      )
-    })
-
-    it('says the hour does not exist, and sends nothing, when the clocks skip it', async () => {
-      browserIn('Europe/Paris')
-      const save = vi.fn()
-      render(answering(BLANK, { saveGuestInvite: save }))
-      const form = await screen.findByRole('form', { name: text.formTitle })
-
-      fireEvent.change(within(form).getByLabelText(new RegExp(`^${text.startLabel}`)), {
-        target: { value: '2027-03-28T02:30' },
-      })
-      await touch(form)
-
-      const start = within(form).getByLabelText(new RegExp(`^${text.startLabel}`))
-      await waitFor(() => expect(start).toHaveAttribute('aria-invalid', 'true'))
-      expect(start).toHaveAccessibleDescription(text.nonexistentHour)
-      expect(save).not.toHaveBeenCalled()
-    })
-
     it('says in words what the server refused, by its code', async () => {
       const save = vi.fn(async () => {
-        throw new ApiError(400, 'guestInvite.endBeforeStart')
+        throw new ApiError(400, 'guestInvite.titleTooLong')
       })
       render(answering(aGuestInviteHost(), { saveGuestInvite: save }))
       const form = await screen.findByRole('form', { name: text.formTitle })
 
       await touch(form)
 
-      const end = within(form).getByLabelText(new RegExp(`^${text.endLabel}`))
-      await waitFor(() => expect(end).toHaveAttribute('aria-invalid', 'true'))
-      expect(end).toHaveAccessibleDescription(fr.errors['guestInvite.endBeforeStart'])
+      const title = within(form).getByLabelText(/^Titre/)
+      await waitFor(() => expect(title).toHaveAttribute('aria-invalid', 'true'))
+      expect(title).toHaveAccessibleDescription(
+        new RegExp(plain(fr.errors['guestInvite.titleTooLong']).slice(0, 12)),
+      )
       expect(screen.queryByText(text.savedAuto)).toBeNull()
     })
 
@@ -541,20 +370,6 @@ describe('InvitationsPage', () => {
         await screen.findByText(plain(`${text.messageCount(5, 500)} · ${text.lineCount(1, 8)}`)),
       ).toBeVisible()
     })
-
-    it('unlocks the activation as soon as the form holds a date, before any save', async () => {
-      const save = vi.fn(async () => ({ guestInvite: aGuestInviteHost() }))
-      render(answering(BLANK, { saveGuestInvite: save }))
-      const form = await screen.findByRole('form', { name: text.formTitle })
-      expect(activateNow()).toBeDisabled()
-
-      fireEvent.change(within(form).getByLabelText(new RegExp(`^${text.startLabel}`)), {
-        target: { value: '2027-12-11T19:00' },
-      })
-
-      expect(activateNow()).toBeEnabled()
-      expect(save).not.toHaveBeenCalled()
-    })
   })
 
   describe('mistakes', () => {
@@ -563,7 +378,6 @@ describe('InvitationsPage', () => {
       ['venue', 'guestInvite.venueTooLong', /^Lieu/],
       ['address', 'guestInvite.addressTooLong', /^Adresse/],
       ['message', 'guestInvite.messageTooLong', /^Votre mot/],
-      ['start', 'guestInvite.startsAtInvalid', /^Début/],
     ] as const)(
       'ties the server’s refusal of the %s to that field, which says it is invalid and takes the focus',
       async (_name, code, label) => {
@@ -664,33 +478,323 @@ describe('InvitationsPage', () => {
       expect(within(form).getByLabelText(/^Votre mot/)).toHaveAttribute('rows', '8')
       expect(within(form).getByText(new RegExp(plain(text.lineCount(3, 8))))).toBeVisible()
     })
+  })
 
-    it('shows the zone as its name, and the hint says the typed times are kept', async () => {
-      render(answering(BLANK))
+  describe('the evening’s date (spec 54)', () => {
+    const date = fr.eveningDate
+    const DATED = anEventDto({
+      startsAt: '2027-12-11T18:00:00.000Z',
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+    })
+    const dated = (extra: Partial<Api> = {}, event = DATED): Api =>
+      answering(aGuestInviteHost(), { getEvent: vi.fn(async () => event), ...extra })
+    const day = async () => {
       const form = await screen.findByRole('form', { name: text.formTitle })
+      return within(form).getByLabelText(new RegExp(`^${date.dayLabel}`))
+    }
+    const moveTo = async (value: string) => fireEvent.change(await day(), { target: { value } })
+    const notice = (
+      willMail: number,
+      reason: EventDateNoticeDto['reason'] = null,
+      sendsAt: string | null = null,
+    ) => vi.fn(async () => ({ willMail, reason, sendsAt }))
+    const pageLeaves = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    const press = () => userEvent.click(screen.getByRole('button', { name: date.save }))
 
-      await userEvent.click(within(form).getByRole('button', { name: text.zoneChange }))
+    it('shows the date on the clock of the venue, wherever the host is', async () => {
+      browserIn('Asia/Tokyo')
+      render(dated())
 
-      expect(within(form).queryByText(/ Paris/)).toBeNull()
-      expect(within(form).getByText(plain(text.zoneHint))).toBeVisible()
+      expect(await day()).toHaveValue('2027-12-11')
+      expect(screen.getByLabelText(new RegExp(`^${date.timeLabel}`))).toHaveValue('19:00')
+      expect(screen.getByText(startingWith(date.zone('Europe/Paris')))).toBeVisible()
     })
 
-    it('shows a saved zone this browser does not know by its identifier, and reads the times in its own', async () => {
-      browserIn('Europe/Paris')
-      render(
-        answering(
-          aGuestInviteHost({
-            timeZone: 'Mars/Olympus',
-            startsAt: '2027-12-11T18:00:00.000Z',
-            endsAt: null,
-          }),
-        ),
-      )
-      const form = await screen.findByRole('form', { name: text.formTitle })
+    it('saves nothing while the host types or leaves a field, only on their press', async () => {
+      const setEventDate = vi.fn(async () => anEventDto({ ...DATED }))
+      const api = dated({ setEventDate })
+      render(api)
+      await userEvent.click(await day())
+      await moveTo('2027-12-18')
+      await userEvent.tab()
+      await userEvent.click(document.body)
+      await new Promise((settle) => setTimeout(settle, 600))
+      expect(setEventDate).not.toHaveBeenCalled()
+      expect(api.saveGuestInvite).not.toHaveBeenCalled()
 
-      expect(within(form).getByLabelText(new RegExp(`^${text.startLabel}`))).toHaveValue(
-        '2027-12-11T19:00',
+      await press()
+
+      expect(setEventDate).toHaveBeenCalledWith('camille-et-sacha', {
+        startsAt: '2027-12-18T18:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+        endsAt: null,
+      })
+      expect(await screen.findByText(date.saved)).toBeVisible()
+      // The invitation reads the evening's date: it is asked again.
+      expect(api.guestInvite).toHaveBeenCalledTimes(2)
+    })
+
+    it('says who will be written to, on the button and beside it, before the press', async () => {
+      render(dated({ eventDateNotice: notice(3) }))
+
+      await moveTo('2027-12-18')
+
+      expect(await screen.findByRole('button', { name: date.saveAndTell(3) })).toBeEnabled()
+      expect(screen.getByText(plain(date.willMail(3)))).toBeVisible()
+    })
+
+    it.each([
+      ['the cap of three change mails is reached', notice(0, 'capReached'), date.capReached],
+      ['nobody left an address', notice(0, 'noAddress'), date.nobodyPage],
+      ['the guests already know this date', notice(0, 'unchanged'), date.nobodyPage],
+      ['the evening is too close', notice(0, 'tooClose'), date.tooClose],
+      ['the new date is behind', notice(0, 'past'), date.pastDate],
+    ] as const)('says nobody will be told when %s', async (_why, answer, sentence) => {
+      render(dated({ eventDateNotice: answer }))
+
+      await moveTo('2027-12-18')
+
+      expect(await screen.findByText(plain(sentence))).toBeVisible()
+      expect(screen.getByRole('button', { name: date.save })).toBeEnabled()
+    })
+
+    it('says from when the mail leaves if it is not the usual two hours', async () => {
+      render(dated({ eventDateNotice: notice(3, null, '2027-01-05T09:00:00.000Z') }))
+
+      await moveTo('2027-12-18')
+
+      const when = formatDateTime('2027-01-05T09:00:00.000Z', 'fr') as string
+      expect(await screen.findByText(plain(date.willMailLater(3, when)))).toBeVisible()
+      expect(screen.getByRole('button', { name: date.saveAndTell(3) })).toBeEnabled()
+    })
+
+    it('asks again about each date typed', async () => {
+      const eventDateNotice = notice(3)
+      render(dated({ eventDateNotice }))
+
+      await moveTo('2027-12-18')
+      await moveTo('2027-12-19')
+
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(2))
+      expect(eventDateNotice).toHaveBeenLastCalledWith(
+        'camille-et-sacha',
+        expect.objectContaining({ startsAt: '2027-12-19T18:00:00.000Z' }),
+        expect.anything(),
       )
+    })
+
+    it('asks again when the invitation is switched on with a date typed', async () => {
+      const eventDateNotice = vi
+        .fn()
+        .mockResolvedValueOnce({ willMail: 0, reason: 'inviteOff', sendsAt: null })
+        .mockResolvedValue({ willMail: 3, reason: null, sendsAt: null })
+      const off = aGuestInviteHost({ enabled: false })
+      render(
+        dated({
+          eventDateNotice,
+          guestInvite: vi.fn(async () => ({ guestInvite: off })),
+          enableGuestInvite: vi.fn(async () => ({
+            guestInvite: aGuestInviteHost({ enabled: true }),
+          })),
+        }),
+      )
+      await moveTo('2027-12-18')
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(1))
+
+      await userEvent.click(await activateButton())
+
+      expect(await screen.findByRole('button', { name: date.saveAndTell(3) })).toBeVisible()
+    })
+
+    it('asks again once the party is cancelled with a date typed', async () => {
+      const eventDateNotice = notice(3)
+      render(
+        dated({
+          eventDateNotice,
+          guestInvite: vi.fn(async () => ({ guestInvite: ON })),
+          guestInviteCancellation: vi.fn(async () => ({
+            cancelled: false,
+            cancellable: true,
+            willMail: 3,
+            reason: null,
+          })),
+          cancelGuestInvite: vi.fn(async () => undefined),
+        }),
+      )
+      await moveTo('2027-12-18')
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(1))
+
+      await chooseInMore(text.cancelParty)
+      const dialog = await screen.findByRole('dialog', { name: text.cancelTitle })
+      await userEvent.click(within(dialog).getByRole('button', { name: text.cancelConfirm }))
+
+      await waitFor(() => expect(eventDateNotice).toHaveBeenCalledTimes(2))
+    })
+
+    it('holds the button until it is known who would be told', async () => {
+      render(dated({ eventDateNotice: vi.fn(() => new Promise<EventDateNoticeDto>(() => {})) }))
+
+      await moveTo('2027-12-18')
+
+      expect(screen.getByRole('button', { name: date.save })).toBeDisabled()
+    })
+
+    it('brings the button into view in the narrow column once a date is typed', async () => {
+      const scrolled: HTMLElement[] = []
+      const before = HTMLElement.prototype.scrollIntoView
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this)
+      }
+      try {
+        render(dated())
+        await moveTo('2027-12-18')
+
+        const button = screen.getByRole('button', { name: date.save })
+        await waitFor(() => expect(scrolled.some((node) => node.contains(button))).toBe(true))
+      } finally {
+        HTMLElement.prototype.scrollIntoView = before
+      }
+    })
+
+    it('says nothing of e-mails while the invitation is off', async () => {
+      render(dated({ eventDateNotice: notice(0, 'inviteOff') }))
+
+      await moveTo('2027-12-18')
+
+      await waitFor(() => expect(screen.getByRole('button', { name: date.save })).toBeEnabled())
+      expect(screen.queryByText(plain(date.nobodyPage))).toBeNull()
+    })
+
+    it('says the reply deadline does not move, and leads to the replies', async () => {
+      const rsvpForm = vi.fn(async () => ({
+        rsvpForm: aRsvpSettings({ enabled: true, deadline: '2027-12-18' }),
+      }))
+      render(dated({ rsvpForm }))
+
+      await moveTo('2027-12-18')
+      const sentence = date.deadlineAfter('18 décembre 2027')
+      expect(await screen.findByText(startingWith(sentence))).toBeVisible()
+      await userEvent.click(screen.getByRole('button', { name: date.seeReplies }))
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: fr.rsvp.host.title }),
+      ).toBeInTheDocument()
+    })
+
+    it('says an opening programmed for the old day stays there', async () => {
+      const event = anEventDto({
+        ...DATED,
+        status: 'draft',
+        scheduledOpenAt: '2027-12-11T12:00:00.000Z',
+      })
+      render(dated({}, event))
+
+      await moveTo('2027-12-18')
+
+      expect(screen.getByText(startingWith('L’ouverture reste programmée le'))).toBeVisible()
+    })
+
+    it('asks before the page is left with a date not saved, and keeps it across the panels', async () => {
+      render(dated())
+      await day()
+      expect(pageLeaves()).toBe(true)
+
+      await moveTo('2027-12-18')
+      expect(pageLeaves()).toBe(false)
+
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(fr.rsvp.host.title) }))
+      await userEvent.click(screen.getByRole('button', { name: fr.app.close }))
+      expect(await day()).toHaveValue('2027-12-18')
+    })
+
+    it('cancels back to what is saved', async () => {
+      render(dated())
+      await moveTo('2027-12-18')
+
+      await userEvent.click(screen.getByRole('button', { name: fr.app.cancel }))
+
+      expect(await day()).toHaveValue('2027-12-11')
+      expect(screen.queryByRole('button', { name: date.save })).toBeNull()
+    })
+
+    it('says before the press that a switched-on invitation cannot lose its date', async () => {
+      render(dated({ eventDateNotice: notice(0, 'needsDate') }))
+
+      await moveTo('')
+
+      expect(await screen.findByText(plain(date.removeWhileOn))).toBeVisible()
+      expect(screen.getByRole('button', { name: date.save })).toBeVisible()
+    })
+
+    it('keeps the opening programmed for another day on screen after the save', async () => {
+      const event = anEventDto({
+        ...DATED,
+        status: 'draft',
+        scheduledOpenAt: '2027-12-11T12:00:00.000Z',
+      })
+      const setEventDate = vi.fn(async () => ({ ...event, startsAt: '2027-12-18T18:00:00.000Z' }))
+      render(dated({ setEventDate }, event))
+      await moveTo('2027-12-18')
+
+      await press()
+
+      expect(await screen.findByText(date.saved)).toBeVisible()
+      expect(screen.getByText(startingWith('L’ouverture reste programmée le'))).toBeVisible()
+    })
+
+    it.each([
+      ['steps back over a panel with nothing typed', null, 'POP'],
+      ['replaces the panel’s address while a date is not saved', '2027-12-18', 'REPLACE'],
+    ] as const)('%s', async (_name, typed, how) => {
+      function Probe() {
+        return <output data-testid="navigation">{useNavigationType()}</output>
+      }
+      renderWithProviders(
+        <>
+          <InvitationsPage />
+          <Probe />
+        </>,
+        {
+          api: dated(),
+          route: '/admin/events/camille-et-sacha/invitations',
+          path: '/admin/events/:slug/invitations',
+        },
+      )
+      await day()
+      if (typed !== null) await moveTo(typed)
+
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(fr.rsvp.host.title) }))
+      await userEvent.click(screen.getByRole('button', { name: fr.app.close }))
+
+      expect(screen.getByTestId('navigation')).toHaveTextContent(how)
+    })
+
+    it('says to switch the invitation off before taking the date away', async () => {
+      const setEventDate = vi.fn(async () => {
+        throw new ApiError(409, 'guestInvite.needsDate')
+      })
+      render(dated({ setEventDate }))
+      await moveTo('')
+
+      await press()
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(plain(date.removeWhileOn))
+    })
+
+    it('says the hour does not exist, and sends nothing, when the clocks skip it', async () => {
+      const setEventDate = vi.fn()
+      render(dated({ setEventDate }))
+      await moveTo('2027-03-28')
+      const time = screen.getByLabelText(new RegExp(`^${date.timeLabel}`))
+      fireEvent.change(time, { target: { value: '02:30' } })
+
+      await press()
+
+      expect(time).toHaveAttribute('aria-invalid', 'true')
+      expect(time).toHaveAccessibleDescription(text.nonexistentHour)
+      expect(setEventDate).not.toHaveBeenCalled()
     })
   })
 
@@ -756,9 +860,28 @@ describe('InvitationsPage', () => {
       expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length])
       expect(field.scrollLeft).toBe(0)
 
-      await userEvent.click(screen.getByRole('button', { name: text.disable }))
+      await chooseInMore(text.disable)
       await waitFor(() => expect(activateNow()).toHaveFocus())
     })
+
+    it.each([text.rotate, text.disable])(
+      'holds « Plus » while « %s » is on its way, so it cannot be sent twice',
+      async (name) => {
+        const never = () => new Promise<never>(() => undefined)
+        render(answering(ON, { rotateGuestInviteToken: never, disableGuestInvite: never }))
+
+        await chooseInMore(name)
+        if (name === text.rotate) {
+          const dialog = await screen.findByRole('dialog', { name: text.rotateTitle })
+          await userEvent.click(within(dialog).getByRole('button', { name: text.rotateConfirm }))
+        }
+
+        // The dialog of a rotation hides the bar from the accessibility tree while it is open.
+        const more = screen.getByRole('button', { name: text.more, hidden: true })
+        expect(more).toBeDisabled()
+        expect(more).toHaveAttribute('aria-busy', 'true')
+      },
+    )
 
     it('opens the page as a guest sees it in a tab of its own, with no opener and no referrer', async () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(null)
@@ -779,7 +902,7 @@ describe('InvitationsPage', () => {
       }))
       render(answering(ON, { rotateGuestInviteToken: rotate }))
 
-      await userEvent.click(await screen.findByRole('button', { name: text.rotate }))
+      await chooseInMore(text.rotate)
       const dialog = await screen.findByRole('dialog', { name: text.rotateTitle })
       expect(within(dialog).getByText(text.rotateBody)).toBeVisible()
       expect(rotate).not.toHaveBeenCalled()
@@ -797,7 +920,7 @@ describe('InvitationsPage', () => {
       const rotate = vi.fn()
       render(answering(ON, { rotateGuestInviteToken: rotate }))
 
-      await userEvent.click(await screen.findByRole('button', { name: text.rotate }))
+      await chooseInMore(text.rotate)
       const dialog = await screen.findByRole('dialog', { name: text.rotateTitle })
       await userEvent.click(within(dialog).getByRole('button', { name: fr.app.cancel }))
 
@@ -809,7 +932,7 @@ describe('InvitationsPage', () => {
       const disable = vi.fn(async () => ({ guestInvite: aGuestInviteHost() }))
       render(answering(ON, { disableGuestInvite: disable }))
 
-      await userEvent.click(await screen.findByRole('button', { name: text.disable }))
+      await chooseInMore(text.disable)
 
       expect(disable).toHaveBeenCalledWith('camille-et-sacha')
       expect(await screen.findByText(text.statusOff)).toBeVisible()
@@ -824,7 +947,7 @@ describe('InvitationsPage', () => {
         throw new ApiError(409, 'guestInvite.eventArchived')
       })
       render(answering(ON, { rotateGuestInviteToken: rotate }))
-      await userEvent.click(await screen.findByRole('button', { name: text.rotate }))
+      await chooseInMore(text.rotate)
       const dialog = await screen.findByRole('dialog', { name: text.rotateTitle })
 
       await userEvent.click(within(dialog).getByRole('button', { name: text.rotateConfirm }))
@@ -1265,8 +1388,10 @@ describe('InvitationsPage', () => {
 
       const form = await screen.findByRole('form', { name: text.formTitle })
       expect(within(form).getByLabelText(new RegExp(`^${text.titleLabel}`))).toBeDisabled()
+      await userEvent.click(await screen.findByRole('button', { name: text.more }))
       expect(screen.getByRole('button', { name: text.rotate })).toBeDisabled()
       expect(screen.getByRole('button', { name: text.disable })).toBeDisabled()
+      expect(await screen.findByRole('button', { name: text.cancelParty })).toBeDisabled()
     })
   })
 
@@ -1306,7 +1431,7 @@ describe('cancelling the party (spec 45)', () => {
       .mockResolvedValue({ cancelled: true, willMail: 12 })
     render(answering(ON, { guestInviteCancellation: read, cancelGuestInvite: cancel }))
 
-    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    await chooseInMore(text.cancelParty)
     const dialog = await dialogOf(text.cancelTitle)
     expect(dialog).toHaveTextContent(text.cancelBody)
     expect(dialog).toHaveTextContent(text.cancelMail(12))
@@ -1318,6 +1443,33 @@ describe('cancelling the party (spec 45)', () => {
     expect(await screen.findByText(text.cancelledStatus)).toBeVisible()
     expect(screen.getByRole('button', { name: text.restoreParty })).toBeVisible()
     expect(screen.queryByRole('dialog')).toBeNull()
+    // Cancelled already: « Plus » no longer offers it.
+    await userEvent.click(screen.getByRole('button', { name: text.more }))
+    expect(screen.getByRole('button', { name: text.rotate })).toBeVisible()
+    expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
+  })
+
+  it('cancels while the invitation is off, and moves the focus to « Rétablir » once « Plus » is gone', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({ cancelled: false, willMail: 0 })
+      .mockResolvedValueOnce({ cancelled: false, willMail: 0 })
+      .mockResolvedValue({ cancelled: true, willMail: 0 })
+    render(
+      answering(aGuestInviteHost(), {
+        guestInviteCancellation: read,
+        cancelGuestInvite: vi.fn(async () => undefined),
+      }),
+    )
+
+    await chooseInMore(text.cancelParty)
+    const dialog = await dialogOf(text.cancelTitle)
+    await userEvent.click(within(dialog).getByRole('button', { name: text.cancelConfirm }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: text.restoreParty })).toHaveFocus(),
+    )
+    expect(screen.queryByRole('button', { name: text.more })).toBeNull()
   })
 
   it.each([
@@ -1330,7 +1482,7 @@ describe('cancelling the party (spec 45)', () => {
       }),
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    await chooseInMore(text.cancelParty)
 
     expect(await dialogOf(text.cancelTitle)).toHaveTextContent(line)
   })
@@ -1353,7 +1505,7 @@ describe('cancelling the party (spec 45)', () => {
       }),
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    await chooseInMore(text.cancelParty)
 
     const dialog = await dialogOf(text.cancelTitle)
     expect(dialog).toHaveTextContent(line)
@@ -1382,7 +1534,7 @@ describe('cancelling the party (spec 45)', () => {
     const cancel = vi.fn()
     render(answering(ON, { cancelGuestInvite: cancel }))
 
-    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    await chooseInMore(text.cancelParty)
     await userEvent.click(
       within(await dialogOf(text.cancelTitle)).getByRole('button', { name: fr.app.cancel }),
     )
@@ -1423,6 +1575,9 @@ describe('cancelling the party (spec 45)', () => {
 
     expect(restore).toHaveBeenCalledWith('camille-et-sacha')
     await waitFor(() => expect(screen.queryByText(text.cancelledStatus)).toBeNull())
+    // « Rétablir » is gone with the cancellation: its focus goes to « Plus », not to the page.
+    await waitFor(() => expect(screen.getByRole('button', { name: text.more })).toHaveFocus())
+    await userEvent.click(screen.getByRole('button', { name: text.more }))
     expect(screen.getByRole('button', { name: text.cancelParty })).toBeVisible()
   })
 
@@ -1450,7 +1605,7 @@ describe('cancelling the party (spec 45)', () => {
       }),
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    await chooseInMore(text.cancelParty)
     await userEvent.click(
       within(await dialogOf(text.cancelTitle)).getByRole('button', { name: text.cancelConfirm }),
     )
@@ -1470,7 +1625,8 @@ describe('cancelling the party (spec 45)', () => {
         })),
       }),
     )
-    await screen.findByRole('region', { name: text.statusBarLabel })
+    await userEvent.click(await screen.findByRole('button', { name: text.more }))
+    expect(screen.getByRole('button', { name: text.rotate })).toBeVisible()
     expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
     closed.unmount()
 
@@ -1497,6 +1653,35 @@ describe('cancelling the party (spec 45)', () => {
     )
 
     await screen.findByRole('region', { name: text.statusBarLabel })
-    expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
+    // Nothing rarer to offer at all: no menu.
+    expect(screen.queryByRole('button', { name: text.more })).toBeNull()
+  })
+
+  it('shows one action beside the link, the others under « Plus » (spec 54, 5.9)', async () => {
+    render(answering(ON))
+
+    await screen.findByRole('button', { name: text.more })
+    expect(
+      within(statusBar())
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([text.copy, text.more])
+
+    await chooseInMore(text.cancelParty)
+    expect(await dialogOf(text.cancelTitle)).toBeVisible()
+  })
+
+  it('keeps « Annuler la fête » under « Plus » while the invitation is switched off', async () => {
+    const cancel = vi.fn(async () => undefined)
+    render(
+      answering(aGuestInviteHost({ configured: true, url: ON.url }), {
+        cancelGuestInvite: cancel,
+      }),
+    )
+
+    await chooseInMore(text.cancelParty)
+
+    expect(screen.queryByRole('button', { name: text.rotate })).toBeNull()
+    expect(await dialogOf(text.cancelTitle)).toBeVisible()
   })
 })

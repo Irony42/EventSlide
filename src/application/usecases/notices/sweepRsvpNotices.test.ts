@@ -347,6 +347,31 @@ describe('sweepRsvpNotices', () => {
     expect(report.noticed).toEqual([{ eventId: WEDDING, kind: 'rsvpErasure', level: 7 }])
   })
 
+  it('warns 60 days after the date was last saved, when that is later than the party (spec 54)', async () => {
+    const world = build()
+    const starts = new Date(NOW.getTime() - 200 * DAY)
+    const saved = new Date(NOW.getTime() - 53 * DAY)
+    world.events.seed(
+      anEvent({
+        id: WEDDING,
+        slug: 'camille-et-sacha',
+        joinCode: 'H7K2QM',
+        name: 'Camille et Sacha',
+        status: 'live',
+        dateSavedAt: saved,
+      }),
+    )
+    world.rsvps.setEventDates(WEDDING, { closedAt: null, startsAt: starts, dateSavedAt: saved })
+    world.rsvps.seed(aRsvp({ eventId: WEDDING, id: 'r-1' }))
+    world.invites.seed(
+      aGuestInvite({ eventId: WEDDING, startsAt: starts.toISOString(), timeZone: 'Europe/Paris' }),
+    )
+
+    const report = await world.sweep()
+
+    expect(report.noticed).toEqual([{ eventId: WEDDING, kind: 'rsvpErasure', level: 7 }])
+  })
+
   it('writes the 1-day notice to an owner who joined between the two levels', async () => {
     const world = build()
     await world.arrange(closedGoingIn(7))
