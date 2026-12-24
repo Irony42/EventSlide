@@ -55,6 +55,9 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
   const preselectButton = useRef<HTMLButtonElement>(null)
   /** Where the focus goes once a star is gone: the place it was in. */
   const refocus = useRef<{ readonly index: number; readonly id: string } | null>(null)
+  /** The star the server refused to take off, and how many refusals there were, to act on each. */
+  const refused = useRef<HTMLButtonElement | null>(null)
+  const [refusals, setRefusals] = useState(0)
   const [announcement, setAnnouncement] = useState('')
   // A server without the transcoder answers 500 `reel.transcoderUnavailable`: step 2 goes away.
   const [noTranscoder, setNoTranscoder] = useState(false)
@@ -73,6 +76,15 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
     next?.focus()
     refocus.current = null
   }, [read])
+
+  // A star is disabled while the server answers, which drops its focus: a refusal gives it back,
+  // once the star is enabled again, unless the host has moved somewhere else in the meantime.
+  useEffect(() => {
+    const star = refused.current
+    if (star === null || removeHighlight.busy) return
+    if (document.activeElement === document.body) star.focus()
+    refused.current = null
+  }, [refusals, removeHighlight.busy])
 
   if (best.data === 'unsupported') return null
   const count = best.data?.count ?? 0
@@ -94,10 +106,12 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
     })
   }
 
-  const unstar = (id: string, index: number) => {
+  const unstar = (id: string, index: number, star: HTMLButtonElement) => {
     void removeHighlight.run('unstar', slug, id).then((result) => {
       if (!result.ok) {
         toast.show(result.message, { tone: 'danger' })
+        refused.current = star
+        setRefusals((times) => times + 1)
         return
       }
       refocus.current = { index, id }
@@ -188,7 +202,7 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
                     aria-label={t.admin.bestOfRemove(name)}
                     title={t.admin.bestOfRemove(name)}
                     disabled={removeHighlight.busy}
-                    onClick={() => unstar(photo.id, index)}
+                    onClick={(event) => unstar(photo.id, index, event.currentTarget)}
                   >
                     <span aria-hidden="true">★</span>
                   </button>

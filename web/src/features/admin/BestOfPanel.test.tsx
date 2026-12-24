@@ -255,6 +255,35 @@ describe('BestOfPanel, the highlight video', () => {
       expect(screen.getByRole('img', { name: 'Les confettis' })).toBeVisible()
     })
 
+    it('gives the focus back to the star that could not be taken off', async () => {
+      let refuse: (cause: unknown) => void = () => {}
+      const unhighlightPhoto = vi.fn(
+        () =>
+          new Promise<void>((_, reject) => {
+            refuse = reject
+          }),
+      )
+      render(
+        fakeApi({
+          highlights: vi.fn(async () => ({ count: 2, photos: two })),
+          unhighlightPhoto,
+        }),
+      )
+      const name = fr.admin.bestOfRemove('Les confettis')
+      const star = await screen.findByRole('button', { name })
+
+      await userEvent.click(star)
+      await waitFor(() => expect(star).toBeDisabled())
+      // A browser drops the focus of a button that becomes disabled; jsdom does not.
+      document.body.tabIndex = -1
+      document.body.focus()
+      document.body.removeAttribute('tabindex')
+      expect(star).not.toHaveFocus()
+      refuse(new ApiError(409, 'event.notModeratable'))
+
+      await waitFor(() => expect(star).toHaveFocus())
+    })
+
     it('shows them without a star where the evening can no longer be moderated', async () => {
       render(fakeApi({ highlights: vi.fn(async () => ({ count: 2, photos: two })) }), false)
 
