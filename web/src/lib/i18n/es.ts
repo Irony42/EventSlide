@@ -316,8 +316,36 @@ export const es: UiText = {
     noticeChangedHint:
       'Las reglas han cambiado desde que aceptó, sin que podamos decir cuáles. El detalle las recoge todas.',
     noticeAcknowledge: 'Entendido',
-    noticeSummary:
-      'En pocas palabras: el detalle explica quién ve lo que envía, cuánto tiempo se guarda y cómo pedir que se retire.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Una vez aprobadas, sus fotos van a la pantalla, los invitados y el álbum compartido.',
+        immediate: 'Sus fotos van enseguida a la pantalla, los invitados y el álbum compartido.',
+      },
+      held: 'Hasta la revelación, solo el organizador y los moderadores las ven.',
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Se borran ${t.number(days)} día después de que el organizador dé por terminada la fiesta.`,
+          other: `Se borran ${t.number(days)} días después de que el organizador dé por terminada la fiesta.`,
+        }),
+      keptUntilErased: 'Se quedan hasta que el organizador las borre.',
+      askHost: 'Para que se retire una, pídalo al organizador.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} segundo para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+          other: `${t.number(seconds)} segundos para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minuto para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+          other: `${t.number(minutes)} minutos para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} hora para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+          other: `${t.number(hours)} horas para eliminar una foto sin aprobar; después, pídalo al organizador.`,
+        }),
+    },
     noticeReadDetail: 'Leer el detalle',
     noticeWhatHappens: 'Qué pasa con sus fotos',
     noticeWhoSees: 'Quién ve sus fotos',

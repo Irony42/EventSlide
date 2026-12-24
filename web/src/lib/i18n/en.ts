@@ -301,8 +301,36 @@ export const en: UiText = {
     noticeChangedHint:
       'The rules have changed since you agreed, and we cannot tell which ones. The details list them all.',
     noticeAcknowledge: 'I understand',
-    noticeSummary:
-      'In short: the details say who sees what you send, how long it is kept and how to have it removed.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Once approved, your photos go to the screen, the guests and the shared album.',
+        immediate: 'Your photos go straight to the screen, the guests and the shared album.',
+      },
+      held: 'Until the reveal, only the organiser and the moderators see them.',
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `They are deleted ${t.number(days)} day after the organiser ends the event.`,
+          other: `They are deleted ${t.number(days)} days after the organiser ends the event.`,
+        }),
+      keptUntilErased: 'They stay until the organiser deletes them.',
+      askHost: 'To have one taken down, ask the organiser.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} second to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(seconds)} seconds to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minute to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(minutes)} minutes to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} hour to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(hours)} hours to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+    },
     noticeReadDetail: 'Read the details',
     noticeWhatHappens: 'What happens to your photos',
     noticeWhoSees: 'Who sees your photos',

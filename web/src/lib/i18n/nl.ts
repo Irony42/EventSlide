@@ -293,8 +293,36 @@ export const nl: UiText = {
     noticeChangedHint:
       'De regels zijn gewijzigd sinds je akkoord, zonder dat we kunnen zeggen welke. De details noemen ze allemaal.',
     noticeAcknowledge: 'Begrepen',
-    noticeSummary:
-      'Kort gezegd: de details zeggen wie ziet wat je verstuurt, hoe lang het bewaard blijft en hoe je het laat verwijderen.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Na goedkeuring gaan je foto’s naar het scherm, de gasten en het gedeelde album.',
+        immediate: 'Je foto’s gaan meteen naar het scherm, de gasten en het gedeelde album.',
+      },
+      held: 'Tot de onthulling zien alleen de organisator en de moderatoren ze.',
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Ze worden ${t.number(days)} dag nadat de organisator het feest heeft afgesloten gewist.`,
+          other: `Ze worden ${t.number(days)} dagen nadat de organisator het feest heeft afgesloten gewist.`,
+        }),
+      keptUntilErased: 'Ze blijven tot de organisator ze wist.',
+      askHost: 'Moet er een weg? Vraag het de organisator.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} seconde om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(seconds)} seconden om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minuut om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(minutes)} minuten om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} uur om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+          other: `${t.number(hours)} uur om een niet-goedgekeurde foto te wissen; daarna vraag je de organisator.`,
+        }),
+    },
     noticeReadDetail: 'Lees de details',
     noticeWhatHappens: 'Wat er met je foto’s gebeurt',
     noticeWhoSees: 'Wie je foto’s ziet',

@@ -6,7 +6,12 @@ import { fr } from '../../lib/i18n/fr'
 import { it as italian } from '../../lib/i18n/it'
 import { aPrivacyNotice } from '../../testing/renderWithProviders'
 import type { UiText } from '../../lib/i18n/translations'
-import { noticeSections, selfRemovalSentence, voiceRemovalSentence } from './noticeWording'
+import {
+  noticeGist,
+  noticeSections,
+  selfRemovalSentence,
+  voiceRemovalSentence,
+} from './noticeWording'
 
 /**
  * The notice's wording, as a pure function of what the server said. `fr` is the table
@@ -427,5 +432,54 @@ describe('noticeSections on a disposable-camera evening where guests may save (s
     const sentences = sentencesOf(aPrivacyNotice(unsaved))
 
     expect(sentences).not.toContain(fr.upload.noticeGuestSave)
+  })
+})
+
+describe('the gist above the folded detail (spec 55, 3.10)', () => {
+  const gist = fr.upload.noticeGist
+  const seen = [
+    { evening: 'after review', given: { publication: 'afterReview' }, says: gist.seen.afterReview },
+    { evening: 'immediate', given: { publication: 'immediate' }, says: gist.seen.immediate },
+    { evening: 'disposable camera, reviewed', given: { reveal: true }, says: gist.held },
+    {
+      evening: 'disposable camera, immediate',
+      given: { reveal: true, publication: 'immediate' },
+      says: gist.held,
+    },
+  ] as const
+  const kept = [
+    { retention: 'set', given: { retentionDays: 30 }, says: gist.keptDays(30) },
+    { retention: 'none', given: { retentionDays: null }, says: gist.keptUntilErased },
+  ] as const
+  const removal = [
+    { window: 'set', given: { selfRemovalSeconds: 900 }, says: gist.selfRemovalMinutes(15) },
+    { window: 'none', given: { selfRemovalSeconds: null }, says: gist.askHost },
+  ] as const
+  const combinations = seen.flatMap((a) =>
+    kept.flatMap((b) => removal.map((c) => ({ ...a, ...b, ...c, given3: [a, b, c] as const }))),
+  )
+
+  it.each(combinations)(
+    '$evening, retention $retention, removal window $window',
+    ({ given3: [a, b, c] }) => {
+      const notice = aPrivacyNotice({ ...a.given, ...b.given, ...c.given })
+
+      expect(noticeGist(notice, fr)).toEqual([a.says, b.says, c.says])
+    },
+  )
+
+  it.each([
+    { seconds: 30, says: gist.selfRemovalSeconds(30) },
+    { seconds: 90, says: gist.selfRemovalMinutes(1) },
+    { seconds: 7_200, says: gist.selfRemovalHours(2) },
+  ])('rounds a window of $seconds seconds down, never up', ({ seconds, says }) => {
+    expect(noticeGist(aPrivacyNotice({ selfRemovalSeconds: seconds }), fr)[2]).toBe(says)
+  })
+
+  it('states the number of days and the window in the words themselves', () => {
+    expect(gist.keptDays(30)).toContain('30 jours')
+    expect(gist.selfRemovalMinutes(15)).toContain('15 minutes')
+    expect(gist.seen.afterReview).toMatch(/validées/i)
+    expect(gist.seen.immediate).toContain('tout de suite')
   })
 })

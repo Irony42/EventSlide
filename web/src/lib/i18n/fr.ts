@@ -531,8 +531,41 @@ export const fr = {
     noticeChangedHint:
       'Les règles ont changé depuis votre accord, sans que nous puissions dire lesquelles. Le détail les donne toutes.',
     noticeAcknowledge: 'J’ai compris',
-    noticeSummary:
-      'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',
+    /**
+     * The gist above the folded detail (spec 55, 3.10): three short answers, each read from the notice the
+     * server sent (`noticeGist`): who sees a photo, how long it stays, how one is taken down.
+     */
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Validées, vos photos vont à l’écran, chez les invités et dans l’album partagé.',
+        immediate:
+          'Vos photos vont tout de suite à l’écran, chez les invités et dans l’album partagé.',
+      } satisfies Record<NoticePublication, string>,
+      held: 'Jusqu’à la révélation, seuls l’organisateur et son équipe les voient.',
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Elles sont effacées ${t.number(days)} jour après que l’organisateur a terminé la soirée.`,
+          other: `Elles sont effacées ${t.number(days)} jours après que l’organisateur a terminé la soirée.`,
+        }),
+      keptUntilErased: 'Elles restent jusqu’à ce que l’organisateur les efface.',
+      askHost: 'Pour en faire retirer une, demandez à l’organisateur.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} seconde pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(seconds)} secondes pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minute pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(minutes)} minutes pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} heure pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+          other: `${t.number(hours)} heures pour supprimer une photo non validée\u00a0; ensuite, demandez à l’organisateur.`,
+        }),
+    },
     noticeReadDetail: 'Lire le détail',
     /** The four questions of roadmap 5.1, as the guest would ask them. */
     noticeWhatHappens: 'Ce que deviennent vos photos',

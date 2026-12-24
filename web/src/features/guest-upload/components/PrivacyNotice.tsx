@@ -7,7 +7,7 @@ import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { noticeSections } from '../noticeWording'
+import { noticeGist, noticeSections } from '../noticeWording'
 import type { PrivacyNoticeDto, PrivacyNoticeState } from '../../../lib/api/dto'
 import styles from './PrivacyNotice.module.css'
 
@@ -94,8 +94,8 @@ export interface PrivacyNoticeCardProps {
  * primary button — the only action on the card, sized like "Envoyer" because it is the
  * same thumb in the same place.
  *
- * The four answers sit folded under a one-line gist so the button is on the first screen (UX pass
- * 07/12, G1: a 1 650 px wall of text with the only button at its foot hid the upload screen from a
+ * The four answers sit folded under a gist of three short ones (spec 55, 3.10), so the button is on the
+ * first screen, above "Lire le détail" (UX pass 07/12, G1: a 1 650 px wall of text with the only button at its foot hid the upload screen from a
  * guest who had just joined). **Folded too when the notice is back because the rules changed**
  * (spec 54, 5.13): opened, the guest landed in the middle of a long notice, seeing neither its title
  * nor why it was there. The title and one sentence say that the rules changed. They do not say which:
@@ -116,15 +116,27 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
         data-testid="privacy-notice"
         tabIndex={-1}
       >
-        {/* The carton's eyebrow over the title (spec 42): drawn only, the heading keeps its words. */}
-        <div aria-hidden="true">
-          <Eyebrow>{t.upload.noticeEyebrow}</Eyebrow>
-        </div>
+        {/* The carton's eyebrow over the title (spec 42): drawn only, the heading keeps its words. Not
+            on a changed notice, whose extra sentence would push the button off a small phone (spec 55, 3.10). */}
+        {changed ? null : (
+          <div aria-hidden="true">
+            <Eyebrow>{t.upload.noticeEyebrow}</Eyebrow>
+          </div>
+        )}
         <h2 id={titleId} className={styles['title']}>
           {changed ? t.upload.noticeChangedTitle : t.upload.noticeTitle}
         </h2>
         {changed ? <p className={styles['hint']}>{t.upload.noticeChangedHint}</p> : null}
-        <p className={styles['summary']}>{t.upload.noticeSummary}</p>
+        <ul className={styles['gist']}>
+          {noticeGist(state.notice, t).map((sentence) => (
+            <li key={sentence} className={styles['summary']}>
+              {sentence}
+            </li>
+          ))}
+        </ul>
+        <Button variant="seal" size="lg" block icon={<Icon name="check" />} onClick={onAcknowledge}>
+          {t.upload.noticeAcknowledge}
+        </Button>
         <details key={state.notice.revision} className={styles['detail']}>
           <summary className={styles['detailSummary']}>
             <span>{t.upload.noticeReadDetail}</span>
@@ -132,9 +144,6 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
           </summary>
           <PrivacyNoticeContent notice={state.notice} />
         </details>
-        <Button variant="seal" size="lg" block icon={<Icon name="check" />} onClick={onAcknowledge}>
-          {t.upload.noticeAcknowledge}
-        </Button>
         <PrivacyPolicyLink />
       </section>
     )

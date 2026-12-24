@@ -50,7 +50,7 @@ describe('the privacy notice', () => {
     renderUpload(answering(unread))
 
     const region = within(screen.getByRole('region', { name: fr.upload.noticeTitle }))
-    expect(region.getByText(fr.upload.noticeSummary)).toBeVisible()
+    expect(region.getByText(fr.upload.noticeGist.selfRemovalMinutes(15))).toBeVisible()
     expect(region.getByRole('button', { name: fr.upload.noticeAcknowledge })).toBeVisible()
     expect(region.getByText(fr.upload.noticeMetadataStripped)).not.toBeVisible()
 
@@ -131,7 +131,17 @@ describe('the privacy notice', () => {
     expect(screen.queryByText(fr.upload.noticeRemovalMinutes(15))).toBeNull()
   })
 
-  it('says a photo goes straight to the screen when the event publishes on arrival, and the header agrees', async () => {
+  it('has the header agree once it is read on an event that publishes on arrival', () => {
+    const state = aPrivacyNoticeState({ notice: aPrivacyNotice({ publication: 'immediate' }) })
+    havingJoined({}, state)
+    renderUpload(answering(state))
+
+    expect(screen.getByText(fr.upload.introImmediate)).toBeVisible()
+    // The line that promised a validation would contradict the notice.
+    expect(screen.queryByText(fr.upload.intro)).toBeNull()
+  })
+
+  it('says a photo goes straight to the screen when the event publishes on arrival', async () => {
     const state = aPrivacyNoticeState({
       notice: aPrivacyNotice({ publication: 'immediate' }),
       acknowledgement: 'none',
@@ -141,9 +151,7 @@ describe('the privacy notice', () => {
     await openNoticeDetail()
 
     expect(screen.getByText(fr.upload.noticePublication.immediate)).toBeVisible()
-    expect(screen.getByText(fr.upload.introImmediate)).toBeVisible()
-    // The line that promised a validation would contradict the notice under it.
-    expect(screen.queryByText(fr.upload.intro)).toBeNull()
+    expect(screen.getByText(fr.upload.noticeGist.seen.immediate)).toBeVisible()
   })
 
   it('tells a guest of a disposable-camera evening that photos wait for the reveal, how many shots they have and what the film look is', async () => {
@@ -290,6 +298,20 @@ describe('the privacy notice', () => {
     renderUpload(answering(unread))
 
     expect(await screen.findByRole('region', { name: fr.upload.noticeTitle })).toBeVisible()
+  })
+
+  it('(spec 55, 3.10) leaves out what the notice says already, and brings it back once it is read', async () => {
+    havingJoined({}, unread)
+    renderUpload(answering(unread))
+    const signature = fr.upload.signedAs('Léa')
+
+    expect(screen.queryByText(fr.upload.intro)).toBeNull()
+    expect(screen.queryByText(signature)).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.noticeAcknowledge }))
+
+    expect(await screen.findByText(fr.upload.intro)).toBeVisible()
+    expect(screen.getByText(signature)).toBeVisible()
   })
 })
 

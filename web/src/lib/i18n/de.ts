@@ -315,8 +315,36 @@ export const de: UiText = {
     noticeChangedHint:
       'Die Regeln haben sich seit Ihrer Zustimmung geändert, welche, können wir nicht sagen. Die Details nennen sie alle.',
     noticeAcknowledge: 'Verstanden',
-    noticeSummary:
-      'Kurz gesagt: Die Details nennen, wer sieht, was Sie senden, wie lange es aufbewahrt wird und wie Sie es entfernen lassen können.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Freigegeben erscheinen Ihre Fotos am Bildschirm, bei den Gästen und im Album.',
+        immediate: 'Ihre Fotos erscheinen sofort am Bildschirm, bei den Gästen und im Album.',
+      },
+      held: 'Bis zur Enthüllung sehen nur Veranstalter und Moderatoren sie.',
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Sie werden ${t.number(days)} Tag, nachdem der Veranstalter die Feier beendet hat, gelöscht.`,
+          other: `Sie werden ${t.number(days)} Tage, nachdem der Veranstalter die Feier beendet hat, gelöscht.`,
+        }),
+      keptUntilErased: 'Sie bleiben, bis der Veranstalter sie löscht.',
+      askHost: 'Soll ein Foto weg, fragen Sie den Veranstalter.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} Sekunde zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          other: `${t.number(seconds)} Sekunden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} Minute zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          other: `${t.number(minutes)} Minuten zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} Stunde zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+          other: `${t.number(hours)} Stunden zum Löschen vor der Freigabe, danach fragen Sie den Veranstalter.`,
+        }),
+    },
     noticeReadDetail: 'Details lesen',
     noticeWhatHappens: 'Was mit Ihren Fotos geschieht',
     noticeWhoSees: 'Wer Ihre Fotos sieht',

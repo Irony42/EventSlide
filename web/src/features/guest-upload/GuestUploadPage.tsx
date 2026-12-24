@@ -218,6 +218,9 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   if (signedOut) return <NotJoined />
   if (mine.revoked) return <Revoked eventName={event.name} erasure={erasure} />
 
+  // While the notice stands in for the picker, the header keeps to what the notice does not say, so
+  // its button is on the first screen (spec 55, 3.10).
+  const noticeStands = gated && notice.state !== null
   const sending = queue.sending || outbox.draining || clip.stage === 'uploading'
   const trimmedCaption = caption.trim()
   // One send for the pane's button and the folded bar's: the challenge goes with both.
@@ -333,7 +336,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* From the notice rather than written once: "after approval" is false on an
             event that publishes on arrival, and the notice below would say so. */}
         {/* Not once the evening takes no more photos: the card below says it is over. */}
-        {mine.acceptingUploads || mine.unavailable ? (
+        {(mine.acceptingUploads || mine.unavailable) && !noticeStands ? (
           <GuestIntro
             publication={publication}
             reveal={mine.unavailable ? null : mine.reveal}
@@ -349,7 +352,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         />
         <HostGreeting message={(mine.brand ?? event.brand)?.welcomeMessage} variant="compact" />
         {/* Future tense ('will appear under the name'): not once the evening takes no more photos. */}
-        {mine.acceptingUploads || mine.unavailable ? (
+        {(mine.acceptingUploads || mine.unavailable) && !noticeStands ? (
           <p className={styles['signature']}>
             {displayName === null ? t.upload.signedAnonymous : t.upload.signedAs(displayName)}
           </p>

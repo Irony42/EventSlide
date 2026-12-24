@@ -52,6 +52,27 @@ export const voiceRemovalSentence = (seconds: number, text: UiText): string => {
 }
 
 /**
+ * The gist said above the folded detail (spec 55, 3.10): who sees a photo, how long it stays and how one
+ * is taken down, each from what the server sent and nothing else. A disposable-camera evening's answer
+ * replaces the publication's, and the removal window is the photograph's (rounded down, as below).
+ */
+export const noticeGist = (notice: PrivacyNoticeDto, text: UiText): readonly string[] => {
+  const gist = text.upload.noticeGist
+  const seconds = notice.selfRemovalSeconds
+  return [
+    notice.reveal === true ? gist.held : gist.seen[notice.publication],
+    notice.retentionDays === null ? gist.keptUntilErased : gist.keptDays(notice.retentionDays),
+    seconds === null
+      ? gist.askHost
+      : seconds < SECONDS_PER_MINUTE
+        ? gist.selfRemovalSeconds(seconds)
+        : seconds % SECONDS_PER_HOUR === 0
+          ? gist.selfRemovalHours(seconds / SECONDS_PER_HOUR)
+          : gist.selfRemovalMinutes(Math.floor(seconds / SECONDS_PER_MINUTE)),
+  ]
+}
+
+/**
  * The four answers, in the order the roadmap asks them: what happens to a photo, who sees
  * it, how long it is kept, and how to have it removed.
  *

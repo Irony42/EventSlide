@@ -319,8 +319,36 @@ export const it: UiText = {
     noticeChangedHint:
       'Le regole sono cambiate da quando ha accettato, senza che possiamo dire quali. I dettagli le riportano tutte.',
     noticeAcknowledge: 'Ho capito',
-    noticeSummary:
-      'In breve: il dettaglio spiega chi vede ciò che invia, per quanto tempo viene conservato e come farlo rimuovere.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Una volta approvate, le sue foto vanno sullo schermo, agli invitati e nell’album.',
+        immediate: 'Le sue foto vanno subito sullo schermo, agli invitati e nell’album condiviso.',
+      },
+      held: 'Fino alla rivelazione, le vedono solo l’organizzatore e i moderatori.',
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Vengono eliminate ${t.number(days)} giorno dopo che l’organizzatore ha chiuso la serata.`,
+          other: `Vengono eliminate ${t.number(days)} giorni dopo che l’organizzatore ha chiuso la serata.`,
+        }),
+      keptUntilErased: 'Restano finché l’organizzatore non le elimina.',
+      askHost: 'Per farne rimuovere una, chieda all’organizzatore.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} secondo per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(seconds)} secondi per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minuto per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(minutes)} minuti per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} ora per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(hours)} ore per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+        }),
+    },
     noticeReadDetail: 'Leggi il dettaglio',
     noticeWhatHappens: 'Cosa succede alle sue foto',
     noticeWhoSees: 'Chi vede le sue foto',
