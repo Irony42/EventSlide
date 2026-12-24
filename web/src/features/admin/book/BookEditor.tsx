@@ -99,6 +99,8 @@ export function BookEditor({
   const rawToast = useToast()
   // A phone's sheet covers the toasts: it says a failure itself.
   const [failed, setFailed] = useState<string | null>(null)
+  // What was just done, with its way back: said inside an open sheet too.
+  const [done, setDone] = useState<string | null>(null)
   // One sentence at a time, short: the host acts again and again, and the toasts must neither pile up over the
   // tray nor outstay their use (the header has its own undo). A failure stays a little longer.
   const toast = useMemo(
@@ -106,6 +108,7 @@ export function BookEditor({
       show: (message: string, options: ToastOptions = {}) => {
         const failure = options.tone === 'danger' || options.tone === 'warning'
         setFailed(failure ? message : null)
+        setDone(null)
         return rawToast.show(message, {
           ...options,
           // A failure is never wiped by the success that follows it: its own slot.
@@ -330,12 +333,14 @@ export function BookEditor({
         return false
       }
       toast.show(done, { action: toastAction(e.undo, () => void doUndo()) })
+      setDone(done)
       return true
     },
     [d, toast, e, toastAction, doUndo],
   )
 
   const select = useCallback((photoId: string | null, pageId: string | null = null) => {
+    setDone(null)
     setSelected(photoId)
     setSelectedPage(pageId)
     setMode(null)
@@ -419,6 +424,8 @@ export function BookEditor({
           return
         }
         focusSheet.current = byKeyboard === true
+        // The book turns to the page whose layout the sheet is about to change.
+        setFace(at.face)
         select(photoId === selected ? null : photoId, at.pageId)
       },
       onDrop: (from, to) => void swap(from, to),
@@ -751,7 +758,7 @@ export function BookEditor({
         </Notice>
       )}
 
-      {locked || asked?.status !== 'done' ? null : (
+      {locked || asked?.status !== 'done' || (phone && mode !== null) ? null : (
         <BookDraftPdf slug={slug} book={asked} draft={draft} limits={limits} />
       )}
     </>
@@ -943,7 +950,7 @@ export function BookEditor({
         open={validating}
         draft={draft}
         preview={preview}
-        unapplied={phone && unapplied}
+        unapplied={unapplied}
         requestsLeft={book.requestsLeftToday}
         busy={request.busy}
         onConfirm={() => void validate()}
@@ -1002,12 +1009,24 @@ export function BookEditor({
           group === 'print' ? t.bookPage.groupPrint : tabs.find((tab) => tab.id === group)?.label
         sheet = { id: group, label: label ?? '', content: settingsFor(group) }
       }
-      if (sheet !== null && failure !== null) {
+      const undoable =
+        done === null || !d.canUndo ? null : (
+          <Notice tone="success" variant="inline">
+            {done}{' '}
+            <span className={styles['noticeActions']}>
+              <button type="button" className={styles['link']} onClick={() => void doUndo()}>
+                {e.undo}
+              </button>
+            </span>
+          </Notice>
+        )
+      if (sheet !== null && (failure !== null || undoable !== null)) {
         sheet = {
           ...sheet,
           content: (
             <>
               {failure}
+              {undoable}
               {sheet.content}
             </>
           ),
@@ -1016,6 +1035,7 @@ export function BookEditor({
     }
     const closeSheet = (): void => {
       setFailed(null)
+      setDone(null)
       // What lies on top goes first: a dialog over the sheet, then the swap under way, then the sheet.
       if (cropping) setCropping(false)
       else if (validating) setValidating(false)
@@ -1028,6 +1048,7 @@ export function BookEditor({
     }
     const openTab = (id: BookSettingGroupId): void => {
       setFailed(null)
+      setDone(null)
       select(null)
       setPanel('settings')
       setGroup(id)
@@ -1093,9 +1114,11 @@ export function BookEditor({
               {mode !== 'move' || locked ? null : (
                 <Notice tone="warning" variant="inline" role="status">
                   {draft.tray.total === 0 ? e.replaceBySwap : e.moveHint}{' '}
-                  <button type="button" className={styles['link']} onClick={() => setMode(null)}>
-                    {e.cancel}
-                  </button>
+                  <span className={styles['noticeActions']}>
+                    <button type="button" className={styles['link']} onClick={() => setMode(null)}>
+                      {e.cancel}
+                    </button>
+                  </span>
                 </Notice>
               )}
               {locked || toCheck === 0 ? null : (

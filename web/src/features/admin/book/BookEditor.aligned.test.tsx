@@ -9,6 +9,7 @@ import {
   aBookDraftPreview,
   aNoBook,
   aPreviewPage,
+  aPreviewPhoto,
   fakeApi,
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
@@ -21,7 +22,7 @@ beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource)
 })
 
-const open = (proof: Partial<BookProofDto>) => {
+const open = (proof: Partial<BookProofDto>, preview = aBookDraftPreview) => {
   const draft: BookDraftDto = aBookDraft({
     proof: { block: [], check: [], acked: [], ok: [], info: [], ...proof },
   })
@@ -32,7 +33,7 @@ const open = (proof: Partial<BookProofDto>) => {
   renderWithProviders(<BookEditor slug="camille" book={book} reloadBook={vi.fn()} />, {
     api: fakeApi({
       bookDraft: vi.fn(async () => draft),
-      bookDraftPreview: vi.fn(async () => aBookDraftPreview()),
+      bookDraftPreview: vi.fn(async () => preview()),
     }),
   })
   return userEvent.setup()
@@ -145,5 +146,72 @@ describe('BookEditor, a photograph a page only repeats', () => {
     await user.click(repeated)
     const sheet = document.querySelector<HTMLElement>('[data-book-sheet]')!
     expect(within(sheet).getByText(e.photoOf(photo.author ?? photo.byline))).toBeVisible()
+  })
+})
+
+describe('BookEditor, the settings that wait (spec 53, P16)', () => {
+  it('says on a computer too that the book would be made without them', async () => {
+    const user = open({})
+    await user.click(await screen.findByRole('button', { name: fr.admin.bookStyleLegend }))
+    await user.click(screen.getByRole('radio', { name: fr.admin.bookStyleNames.magazine }))
+    const create = screen.getByRole('button', { name: e.validate })
+    await vi.waitFor(() => expect(create).toBeEnabled())
+    await user.click(create)
+
+    const dialog = await screen.findByRole('dialog', { name: e.validateTitle })
+    expect(within(dialog).getByText(e.settingsUnappliedValidate)).toBeVisible()
+  })
+})
+
+describe('BookEditor, a thumbnail of the timeline (spec 53, P16)', () => {
+  it('turns the book to the page whose photograph the sheet changes', async () => {
+    const photo = aPreviewPhoto('p1', { author: 'Léa' })
+    const slot = {
+      x: 10,
+      y: 10,
+      w: 80,
+      h: 60,
+      hero: false,
+      contain: false,
+      caption: { room: 0, box: null, credit: null },
+    }
+    const timeline = {
+      ...aPreviewPage('single', [], [], [], { id: 'day' }),
+      template: 'contents' as const,
+      day: {
+        photo: null,
+        rules: [],
+        texts: [],
+        tiles: [
+          {
+            photo: { ...photo, url: photo.thumbUrl, focal: null, autoFocal: null },
+            box: { x: 10, y: 10, w: 4, h: 5 },
+          },
+        ],
+      },
+    }
+    const user = open({}, () => {
+      const base = aBookDraftPreview()
+      return {
+        ...base,
+        pages: [
+          timeline,
+          aPreviewPage('blank', [], [], [], { id: 'b1' }),
+          aPreviewPage('blank', [], [], [], { id: 'b2' }),
+          aPreviewPage('single', [photo], [], [slot], { id: 'far' }),
+        ],
+      }
+    })
+    const thumbnail = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-repeated-photo="p1"]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    expect(document.querySelector('[data-photo="p1"][data-page="far"]')).toBeNull()
+    await user.click(thumbnail)
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-photo="p1"][data-page="far"]')).not.toBeNull(),
+    )
   })
 })

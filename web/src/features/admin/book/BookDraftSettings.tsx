@@ -158,7 +158,11 @@ export function BookDraftSettings(props: BookDraftSettingsProps) {
       {props.only === 'texts' ? null : (
         <>
           <p className={styles['hint']}>{e.settingsHint}</p>
-          <div className={styles['actions']} data-settings-actions>
+          <div
+            className={styles['actions']}
+            data-settings-actions
+            data-pending={same ? undefined : true}
+          >
             <Button variant="primary" disabled={same || busy || asking} onClick={() => void ask()}>
               {asking ? e.settingsPending : e.settingsApply}
             </Button>

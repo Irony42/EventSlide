@@ -277,6 +277,15 @@ describe('the book on a phone (spec 53, P17)', () => {
     expect(window.location.pathname).toBe(before)
   })
 
+  it('offers to undo from inside the sheet, which covers the toasts', async () => {
+    const { user } = render(true)
+    await tabs()
+    const sheet = await touchPhoto(user)
+    await user.click(within(sheet).getByRole('button', { name: e.cover }))
+
+    expect(await within(sheet).findByRole('button', { name: e.undo })).toBeVisible()
+  })
+
   it('says that chosen settings are not applied, under the tabs and when the book is validated', async () => {
     const { user } = render(true)
     await tabs()

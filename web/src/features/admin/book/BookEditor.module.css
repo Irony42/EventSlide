@@ -584,3 +584,27 @@
     padding: 0;
   }
 }
+
+/* A finger's target in both directions: « Annuler » alone is narrow. */
+.noticeActions button {
+  min-inline-size: var(--touch-min);
+}
+
+/* A window short in rem (large text, a short screen): pinned to the screen, the book would shrink to a stamp.
+   The editor takes its natural height instead and the page scrolls. */
+@media (max-height: 39.99rem) {
+  @container book (min-width: 40.0625rem) {
+    .editor {
+      block-size: auto;
+    }
+
+    .body {
+      grid-template-rows: auto;
+    }
+
+    .viewer {
+      flex: none;
+      block-size: clamp(24rem, 90vh, 42rem);
+    }
+  }
+}
