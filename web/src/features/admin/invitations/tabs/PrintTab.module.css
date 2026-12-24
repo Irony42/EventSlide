@@ -53,7 +53,7 @@
   color: var(--text-secondary);
 }
 
-/* The sheet fills the middle column's room; on paper it is the page. */
+/* The preview fills the middle column's room; on paper its real-size copy is the page. */
 .sheet {
   display: flex;
   flex-direction: column;
@@ -65,7 +65,12 @@
 /* The format's action stays in reach while its options scroll (the page's `.options` column). */
 
 @media print {
-  .controls {
+  .controls,
+  .sheet[data-invite-sheet] > :not([data-print='sheet']) {
     display: none;
+  }
+
+  .sheet {
+    display: block;
   }
 }

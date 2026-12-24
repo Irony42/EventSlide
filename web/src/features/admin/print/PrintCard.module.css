@@ -2409,6 +2409,10 @@
 
 /* The hours of the evening are not a code: set in the sans face, a space is a space. */
 .bpCodesInv {
+  /* The box the hour is fitted to: one line and the ink around it. Without it the fitting compared the row
+     with its own height, which the ink of the hour and of the plane overflows at any size, and shrank the
+     hour out of sight as soon as the card was wide enough for that to be more than a pixel. */
+  max-block-size: 10.5cqw;
   font-family: var(--font-sans);
   font-weight: 700;
   letter-spacing: 0;

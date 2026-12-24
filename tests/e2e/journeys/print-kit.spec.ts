@@ -66,7 +66,8 @@ test('the sheet carries the wall’s QR, fits one page, and the console stays of
   await expect(host.getByRole('heading', { name: 'Cartes et affiche' })).toBeVisible()
   // The Impression entry shows the whole sheet, the thing that is printed.
   await host.getByRole('tab', { name: 'Impression' }).click()
-  const sheet = host.locator('[data-format]')
+  // On screen the preview, on paper the copy: one of the two is visible at a time.
+  const sheet = host.locator('[data-format]:visible')
 
   for (const format of FORMATS) {
     await host.emulateMedia({ media: 'screen' })

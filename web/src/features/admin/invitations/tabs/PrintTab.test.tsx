@@ -46,6 +46,11 @@ const renderTab = (overrides: Partial<GuestInviteDto> = {}, locale: 'fr' | 'en' 
   )
 
 const sheet = () => document.querySelector<HTMLElement>('[data-format]') as HTMLElement
+/** One card per household: every sheet in the page, then those of the copy the paper takes. */
+const householdSheets = () =>
+  Array.from(document.querySelectorAll<HTMLElement>('[data-household-sheet]'))
+const paperSheets = () =>
+  householdSheets().filter((page) => page.closest('[data-print="sheet"]') !== null)
 const plain = (sentence: string): string => sentence.replaceAll(String.fromCodePoint(0x00a0), ' ')
 const KEY = 'eventslide.invite.camille-et-sacha'
 
@@ -66,6 +71,17 @@ describe('PrintTab', () => {
     const expected = qrPatternOf(container)
     unmount()
     expect(qrPatternOf(qr[0] as HTMLElement)).toBe(expected)
+  })
+
+  it('keeps a copy of the sheet for the paper beside the preview, with the same cards', () => {
+    renderTab()
+
+    const [preview, paper, ...others] = Array.from(document.querySelectorAll('[data-format]'))
+    expect(others).toEqual([])
+    expect(preview?.closest('[data-print="sheet"]')).toBeNull()
+    expect(paper?.closest('[data-print="sheet"]')).not.toBeNull()
+    expect(paper?.querySelectorAll('[data-print-card]')).toHaveLength(4)
+    expect(paper?.textContent).toBe(preview?.textContent)
   })
 
   it('writes the day, the hours, the place and the address on the card, in the invitation’s zone', () => {
@@ -448,9 +464,9 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
     renderWith([martin, durand, roux])
     await user.click(await screen.findByLabelText(text.printPerHousehold))
 
-    const sheets = document.querySelectorAll<HTMLElement>('[data-household-sheet]')
+    const sheets = paperSheets()
     expect(sheets).toHaveLength(1)
-    const codes = within(sheets[0] as HTMLElement).getAllByRole('img', { name: /QR/ })
+    const codes = sheets[0]?.querySelectorAll('div[role="img"]') ?? []
     expect(codes).toHaveLength(3)
     expect(qrPatternOf(codes[0] as HTMLElement)).toBe(qrOf(`${URL_OF_INVITE}#f=AAAAAAAAAAAAAAAA`))
     expect(qrPatternOf(codes[1] as HTMLElement)).toBe(qrOf(`${URL_OF_INVITE}#f=BBBBBBBBBBBBBBBB`))
@@ -467,10 +483,12 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
     Array.from({ length: count }, (_, i) =>
       aHousehold({ id: `h-${i}`, name: `Foyer ${i}`, token: `T${String(i).padStart(15, '0')}` }),
     )
-  const sheetsNow = () =>
-    Array.from(document.querySelectorAll<HTMLElement>('[data-household-sheet]')).map(
-      (page) => within(page).getAllByRole('img', { name: /QR/ }).length,
-    )
+  const cardsOf = (sheets: readonly HTMLElement[]) =>
+    sheets.map((page) => page.querySelectorAll('[data-print-card]').length)
+  const sheetsNow = () => cardsOf(paperSheets())
+  /** The preview the host sees: one sheet, printing or not. */
+  const previewNow = () =>
+    cardsOf(householdSheets().filter((page) => page.closest('[data-print="sheet"]') === null))
   const goPrinting = () => act(() => void window.dispatchEvent(new Event('beforeprint')))
   const endPrinting = () => act(() => void window.dispatchEvent(new Event('afterprint')))
 
@@ -484,6 +502,7 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
 
     goPrinting()
     expect(sheetsNow()).toEqual([4, 4, 1])
+    expect(previewNow()).toEqual([4])
     endPrinting()
     expect(sheetsNow()).toEqual([4])
 
@@ -502,9 +521,10 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
     await user.type(screen.getByRole('textbox', { name: text.shortLabel }), ' et voilà')
 
     expect(sheetsNow()).toEqual([4])
-    expect(document.querySelectorAll('[data-household-sheet] [data-print-card]')).toHaveLength(4)
+    expect(previewNow()).toEqual([4])
     goPrinting()
-    expect(document.querySelectorAll('[data-household-sheet] [data-print-card]')).toHaveLength(500)
+    expect(sheetsNow()).toHaveLength(125)
+    expect(previewNow()).toEqual([4])
   })
 
   it('fits the sheets built for printing like the first one: they are laid out, measurable, when they appear', async () => {
@@ -514,7 +534,7 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
 
     goPrinting()
 
-    const pages = document.querySelectorAll<HTMLElement>('[data-household-sheet]')
+    const pages = paperSheets()
     expect(pages).toHaveLength(2)
     // None is hidden from the layout: a sheet at `display: none` has no width and the fit skips it.
     for (const page of pages) expect(getComputedStyle(page).display).not.toBe('none')
@@ -534,11 +554,11 @@ describe('PrintTab: one card per household (spec 30, lot 3)', () => {
     renderWith([martin, durand])
     const box = await screen.findByLabelText(text.printPerHousehold)
     await user.click(box)
-    expect(document.querySelectorAll('[data-household-sheet]')).toHaveLength(1)
+    expect(paperSheets()).toHaveLength(1)
 
     await user.click(box)
 
-    expect(document.querySelectorAll('[data-household-sheet]')).toHaveLength(0)
+    expect(householdSheets()).toHaveLength(0)
     expect(within(sheet()).getAllByRole('img', { name: /QR/ })).toHaveLength(4)
   })
 

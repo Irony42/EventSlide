@@ -56,7 +56,8 @@ test('the printed card carries the invitation link as a QR, the address, and not
   const { guestInvite } = (await enabled.json()) as { guestInvite: { url: string } }
 
   await host.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-  const sheet = host.locator('[data-format]')
+  // On screen the preview, on paper the copy: one of the two is visible at a time.
+  const sheet = host.locator('[data-format]:visible')
   const panel = host.getByRole('region', { name: text.sharePanelTitle })
   const tablist = host.getByRole('tablist')
   const word = host.getByRole('textbox', { name: text.shortLabel })
@@ -124,7 +125,7 @@ test('every design of the first lot reads back the invitation link, prints its a
   const { guestInvite } = (await enabled.json()) as { guestInvite: { url: string } }
 
   await host.goto(app.url(`/admin/events/${event.slug}/invitations`))
-  const sheet = host.locator('[data-format]')
+  const sheet = host.locator('[data-format]:visible')
   const card = sheet.locator('[data-print-card]').first()
 
   // A photograph, chosen once on a design that prints one, is on the card and survives a reload.
@@ -308,7 +309,7 @@ for (const language of ['fr', 'en'] as const) {
         // The big card of the card's screen, then the card the paper carries (the sheet of Partager).
         expect(await measure(card), design.id + ' ' + language).toEqual([])
         await openShare(host)
-        const printed = host.locator('[data-format]:not([data-single]) [data-print-card]').first()
+        const printed = host.locator('[data-print="sheet"] [data-print-card]').first()
         expect(await measure(printed), design.id + ' ' + language + ' (the sheet)').toEqual([])
         await backToCard(host)
       }
