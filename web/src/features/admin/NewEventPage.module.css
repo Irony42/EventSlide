@@ -80,6 +80,11 @@
   color: var(--text-muted);
 }
 
+/* What the keyboard brings into view must not stop under the stuck « Créer » below. */
+.form :is(input, select, summary) {
+  scroll-margin-block-end: calc(var(--touch-min) + 3 * var(--space-3));
+}
+
 /*
  * Held at the foot of the window while the form is longer than it: the host can create the event from
  * wherever they stopped reading. At the end of the form it is in the flow and covers nothing.
