@@ -1,6 +1,16 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
 import { Badge, type BadgeTone } from '../design-system/components/Badge'
 import { Button } from '../design-system/components/Button'
+import { cx } from '../design-system/classNames'
 import { ChoiceChips } from '../design-system/components/ChoiceChips'
 import { Field } from '../design-system/components/Field'
 import { Notice } from '../design-system/components/Notice'
@@ -42,6 +52,8 @@ export interface AnnouncementControlsProps {
   readonly opensAt?: string | null
   /** Where a refusal is said: a toast on the event page, a line in the wall's drawer (which has no toaster). */
   readonly onFailure: (message: string | null) => void
+  /** The event page: the buttons stay at the foot of the window at every width, above the phone's tab bar. */
+  readonly pinnedActions?: boolean
 }
 
 /** The longest the clock waits before it looks again: the line that resolves the typed time stays honest. */
@@ -141,6 +153,7 @@ export function AnnouncementControls({
   live,
   opensAt = null,
   onFailure,
+  pinnedActions = false,
 }: AnnouncementControlsProps) {
   const { text: t, locale } = useLocale()
   const copy = t.announcement
@@ -157,6 +170,9 @@ export function AnnouncementControls({
   // Bumped by a press that found the line stale: it only asks for a render on a fresh clock.
   const [, setPresses] = useState(0)
   const [editing, setEditing] = useState<{ id: string; textOnly: boolean } | null>(null)
+  const textRef = useRef<HTMLInputElement>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  const pointing = useRef(false)
 
   const items = useMemo(
     () =>
@@ -236,6 +252,28 @@ export function AnnouncementControls({
       .then((result) => afterWrite(result.ok ? null : result.message, result.ok))
   }
 
+  // The browser leaves where it is a control already partly in the window, even one wholly behind the
+  // buttons stuck at its foot: what the keyboard reaches there is brought to the middle. Never under
+  // a pointer, which would lose its click to a page that moved between the press and the release. At
+  // once: a smooth scroll, the page's own, is cut short by the one the browser makes after the focus.
+  const reveal = (target: Element) => {
+    const actions = actionsRef.current
+    if (pointing.current || actions === null || actions.contains(target)) return
+    // A radio is drawn by its label.
+    const drawn = target.closest('label') ?? target
+    if (drawn.getBoundingClientRect().bottom > actions.getBoundingClientRect().top)
+      drawn.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }
+  const revealFocused = ({ target }: FocusEvent<HTMLFormElement>) => reveal(target)
+  // WebKit on Linux left the time field behind the buttons: nothing had answered its focus. The end of
+  // the Tab press is heard whatever part of the field took it.
+  const revealTabbed = ({ key, target }: KeyboardEvent<HTMLFormElement>) => {
+    if (key === 'Tab' && target instanceof Element) reveal(target)
+  }
+  const pointerDone = () => {
+    pointing.current = false
+  }
+
   const launchNow = () => {
     if (!hasText(draft)) return
     void create
@@ -270,6 +308,9 @@ export function AnnouncementControls({
     // Read at the press, on the server's clock: what the screen drew may be a tick behind.
     const state = phaseOf(row, serverNowFrom(localNow(), announcements.offsetMs))
     setEditing({ id: row.id, textOnly: state === 'showing' })
+    // The list is under the form: without this, "Enregistrer" is nowhere on screen.
+    textRef.current?.focus({ preventScroll: true })
+    textRef.current?.form?.scrollIntoView?.({ block: 'start' })
   }
 
   const cancelEditing = () => {
@@ -312,7 +353,19 @@ export function AnnouncementControls({
     <>
       <p className={styles['hint']}>{copy.hint}</p>
 
-      <form className={styles['form']} noValidate onSubmit={submit}>
+      <form
+        className={styles['form']}
+        noValidate
+        onSubmit={submit}
+        onFocus={revealFocused}
+        onPointerDownCapture={() => {
+          pointing.current = true
+        }}
+        onPointerCancel={pointerDone}
+        onClickCapture={pointerDone}
+        onKeyDownCapture={pointerDone}
+        onKeyUp={revealTabbed}
+      >
         {editing === null ? null : <p className={styles['editing']}>{copy.editing}</p>}
         {textOnly ? <p className={styles['hint']}>{copy.textOnly}</p> : null}
 
@@ -320,6 +373,7 @@ export function AnnouncementControls({
           {(control) => (
             <TextInput
               {...control}
+              ref={textRef}
               autoComplete="off"
               value={draft.text}
               onChange={(event) =>
@@ -405,23 +459,27 @@ export function AnnouncementControls({
           onChange={(value) => setDraft({ ...draft, durationSeconds: Number(value) })}
         />
 
-        <div className={styles['actions']}>
+        {/* "Lancer maintenant" is the gesture of the evening, forward only while the screen is open to
+            guests; "Programmer" comes forward once a time is typed. Their order does not change, so
+            neither moves under a thumb. */}
+        <div ref={actionsRef} className={cx(styles['actions'], pinnedActions && styles['pinned'])}>
           {editing === null ? (
             <>
               <Button
-                type="submit"
-                variant="primary"
-                loading={create.isPending('create')}
-                disabled={!hasText(draft) || resolved === null || busy}
-              >
-                {copy.schedule}
-              </Button>
-              <Button
+                variant={live && draft.time === '' ? 'primary' : 'secondary'}
                 loading={create.isPending('launch')}
                 disabled={!hasText(draft) || busy}
                 onClick={launchNow}
               >
                 {copy.launchNow}
+              </Button>
+              <Button
+                type="submit"
+                variant={draft.time === '' ? 'secondary' : 'primary'}
+                loading={create.isPending('create')}
+                disabled={!hasText(draft) || resolved === null || busy}
+              >
+                {copy.schedule}
               </Button>
             </>
           ) : (

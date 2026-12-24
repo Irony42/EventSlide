@@ -6,7 +6,11 @@ import { RemovalNotice } from '../../../app/RemovalNotice'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { messageForError } from '../../../lib/i18n/translations'
 import type { RemoverFacts } from '../../../lib/removerFacts'
-import { REMOVER_COUNT, useRemoveFromScreen } from '../hooks/useRemoveFromScreen'
+import {
+  REMOVER_COUNT,
+  useRemoveFromScreen,
+  type RemoveFromScreen,
+} from '../hooks/useRemoveFromScreen'
 import styles from './RemoveFromScreenBlock.module.css'
 
 export interface RemoveFromScreenBlockProps {
@@ -60,22 +64,33 @@ export function RemoveFromScreenBlock({ slug, facts }: RemoveFromScreenBlockProp
           onToggleHighlight={removal.toggleHighlight}
         />
       )}
-      {/* A live region has to exist before its content does, or the first notice is swallowed. */}
-      <div className={styles['notices']} role="status" aria-live="polite">
-        {removal.notices.map((entry) => (
-          <RemovalNotice
-            key={entry.key}
-            message={
-              entry.beforeReveal
-                ? t.removeFromScreen.removedBeforeReveal(entry.author)
-                : t.removeFromScreen.removed(entry.author)
-            }
-            actionLabel={t.removeFromScreen.undo}
-            onAction={() => removal.undo(entry.key)}
-            onExpire={() => removal.dismiss(entry.key)}
-          />
-        ))}
-      </div>
+      <RemovalNotices removal={removal} />
+    </div>
+  )
+}
+
+/**
+ * The ten-second "Annuler" of each removal, at the bottom of the screen: the same on the event page
+ * and on the screen's remote (specs 39 and 55).
+ */
+export function RemovalNotices({ removal }: { readonly removal: RemoveFromScreen }) {
+  const t = useTranslations()
+  return (
+    // A live region has to exist before its content does, or the first notice is swallowed.
+    <div className={styles['notices']} role="status" aria-live="polite">
+      {removal.notices.map((entry) => (
+        <RemovalNotice
+          key={entry.key}
+          message={
+            entry.beforeReveal
+              ? t.removeFromScreen.removedBeforeReveal(entry.author)
+              : t.removeFromScreen.removed(entry.author)
+          }
+          actionLabel={t.removeFromScreen.undo}
+          onAction={() => removal.undo(entry.key)}
+          onExpire={() => removal.dismiss(entry.key)}
+        />
+      ))}
     </div>
   )
 }

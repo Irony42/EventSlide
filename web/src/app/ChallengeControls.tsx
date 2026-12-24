@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../design-system/components/Button'
 import { useTranslations } from '../lib/i18n/useTranslations'
 import { formatCountdown, remainingMs } from '../lib/serverClock'
@@ -32,10 +32,12 @@ interface PromptChipsProps {
   readonly texts: readonly string[]
   readonly disabled: boolean
   readonly onTake: (text: string, index: number) => void
+  /** What closes the list: the button that shows the rest of it. */
+  readonly children?: ReactNode
 }
 
 /** A short list of texts to take with one touch; nothing at all when the list is empty. */
-function PromptChips({ title, texts, disabled, onTake }: PromptChipsProps) {
+function PromptChips({ title, texts, disabled, onTake, children }: PromptChipsProps) {
   if (texts.length === 0) return null
   return (
     <div className={styles['chips']} role="group" aria-label={title}>
@@ -50,6 +52,7 @@ function PromptChips({ title, texts, disabled, onTake }: PromptChipsProps) {
           {text}
         </Button>
       ))}
+      {children}
     </div>
   )
 }
@@ -57,6 +60,8 @@ function PromptChips({ title, texts, disabled, onTake }: PromptChipsProps) {
 /** What the interface offers; the domain accepts any whole number of seconds from 15 to 1800. */
 const DURATIONS_SECONDS = [60, 120, 300, 600] as const
 const DEFAULT_DURATION_SECONDS = 120
+/** How many ready-made ideas are shown before the host asks for the rest (spec 55, 3.12). */
+const IDEAS_SHOWN = 4
 
 /**
  * Launch and stop a timed photo challenge (spec 10): one of the event's missions, asked of the
@@ -85,6 +90,7 @@ export function ChallengeControls({
   const [prompt, setPrompt] = useState('')
   const [linkedMission, setLinkedMission] = useState<string | null>(null)
   const [seconds, setSeconds] = useState<number>(DEFAULT_DURATION_SECONDS)
+  const [allIdeas, setAllIdeas] = useState(false)
 
   const running = challenge.data?.challenge?.state === 'running' ? challenge.data.challenge : null
 
@@ -169,24 +175,6 @@ export function ChallengeControls({
           <p className={styles['count']} aria-hidden="true">
             {t.challenge.promptCount(characterCount(prompt), PROMPT_MAX_LENGTH)}
           </p>
-          <PromptChips
-            title={t.challenge.recent}
-            texts={recent}
-            disabled={!live}
-            onTake={(text) => take(text)}
-          />
-          <PromptChips
-            title={t.challenge.ideasTitle}
-            texts={t.challenge.ideas}
-            disabled={!live}
-            onTake={(text) => take(text)}
-          />
-          <PromptChips
-            title={t.challenge.fromMission}
-            texts={list.map((mission) => mission.prompt)}
-            disabled={!live}
-            onTake={(text, index) => take(text, list[index]?.id ?? null)}
-          />
           {visual ? (
             <ChoiceChips
               legend={t.challenge.duration}
@@ -212,6 +200,7 @@ export function ChallengeControls({
           )}
           <div className={styles['actions']}>
             <Button
+              variant="primary"
               loading={start.busy}
               disabled={typed === '' || !live || challenge.loading}
               onClick={launch}
@@ -220,6 +209,33 @@ export function ChallengeControls({
             </Button>
           </div>
           {!live ? <p className={styles['hint']}>{t.challenge.notOpen}</p> : null}
+          <PromptChips
+            title={t.challenge.recent}
+            texts={recent}
+            disabled={!live}
+            onTake={(text) => take(text)}
+          />
+          <PromptChips
+            title={t.challenge.ideasTitle}
+            texts={allIdeas ? t.challenge.ideas : t.challenge.ideas.slice(0, IDEAS_SHOWN)}
+            disabled={!live}
+            onTake={(text) => take(text)}
+          >
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-expanded={allIdeas}
+              onClick={() => setAllIdeas((current) => !current)}
+            >
+              {allIdeas ? t.challenge.fewerIdeas : t.challenge.moreIdeas}
+            </Button>
+          </PromptChips>
+          <PromptChips
+            title={t.challenge.fromMission}
+            texts={list.map((mission) => mission.prompt)}
+            disabled={!live}
+            onTake={(text, index) => take(text, list[index]?.id ?? null)}
+          />
         </div>
       ) : (
         <div className={styles['running']}>

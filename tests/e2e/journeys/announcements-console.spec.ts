@@ -216,8 +216,13 @@ test.describe('the announcements console', () => {
     const launch = host.getByRole('button', { name: copy.launchNow })
     await expect(launch).toBeVisible()
     const launchBox = await box(launch, 'the launch button')
-    expect(launchBox.y + launchBox.height).toBeLessThanOrEqual(812)
     expect(launchBox.width).toBeGreaterThan(375 / 2)
+    // In the window is not enough: the phone's tab bar lies over its foot (spec 55, 3.1).
+    const tabBar = await box(
+      host.getByRole('navigation', { name: fr.eventMenu.tabBar }),
+      'the tab bar',
+    )
+    expect(launchBox.y + launchBox.height).toBeLessThanOrEqual(tabBar.y)
 
     // Thumb targets: every control of the form is at least 44 px tall.
     const form = host.locator('form').filter({ has: text })
@@ -247,4 +252,76 @@ test.describe('the announcements console', () => {
       ),
     ).toBeLessThanOrEqual(0)
   })
+})
+
+test('on a phone the timed challenge is launched without going down the page', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  // Spec 55, 3.12: the duration and the button come right under the text, above the ideas.
+  const { slug } = await arrange(app, 'challenge-mobile')
+  await host.setViewportSize({ width: 390, height: 844 })
+  await host.goto(app.url(`/admin/events/${slug}/challenge`))
+
+  const launch = host.getByRole('button', { name: fr.challenge.launch })
+  await expect(launch).toBeInViewport({ ratio: 1 })
+  const launchBox = await box(launch, 'the launch button')
+  const tabBar = await box(
+    host.getByRole('navigation', { name: fr.eventMenu.tabBar }),
+    'the tab bar',
+  )
+  expect(launchBox.y + launchBox.height).toBeLessThanOrEqual(tabBar.y)
+})
+
+test('on a laptop both buttons are in sight, and taking an idea moves neither', async ({
+  app,
+  surfaces,
+}) => {
+  // Spec 55, 3.1: 1366x768 is held to it as much as the phone.
+  const { slug } = await arrange(app, 'console-laptop')
+  const { host } = surfaces
+  await host.setViewportSize({ width: 1366, height: 768 })
+  await host.goto(app.url(`/admin/events/${slug}/announcements`))
+  const launch = host.getByRole('button', { name: copy.launchNow })
+  const schedule = host.getByRole('button', { name: copy.schedule })
+  await expect(launch).toBeInViewport({ ratio: 1 })
+  await expect(schedule).toBeInViewport({ ratio: 1 })
+  const before = await box(launch, 'the launch button')
+
+  await host.getByRole('button', { name: copy.ideas[0]!.label, exact: true }).click()
+
+  await expect(launch).toBeEnabled()
+  await expect(launch).toBeInViewport({ ratio: 1 })
+  await expect(schedule).toBeInViewport({ ratio: 1 })
+  expect(await box(launch, 'the launch button')).toEqual(before)
+})
+
+test('on a short laptop window, what the keyboard reaches is not left behind the buttons', async ({
+  app,
+  surfaces,
+}) => {
+  // Spec 55, 3.1: a 1366x768 laptop with its browser bars. The time field is then partly in the
+  // window and wholly behind the pinned buttons, which the browser does not scroll by itself.
+  const { slug } = await arrange(app, 'console-keyboard')
+  const { host } = surfaces
+  await host.setViewportSize({ width: 1366, height: 650 })
+  await host.goto(app.url(`/admin/events/${slug}/announcements`))
+  await host.getByRole('button', { name: copy.ideas[0]!.label, exact: true }).click()
+  const launch = host.getByRole('button', { name: copy.launchNow })
+  await expect(launch).toBeEnabled()
+
+  const field = time(host)
+  for (let press = 0; press < 20; press += 1) {
+    await host.keyboard.press('Tab')
+    if (await field.evaluate((element) => element === document.activeElement)) break
+  }
+  await expect(field).toBeFocused()
+
+  await expect
+    .poll(async () => {
+      const reached = await box(field, 'the time field')
+      return reached.y + reached.height - (await box(launch, 'the launch button')).y
+    })
+    .toBeLessThanOrEqual(0)
 })

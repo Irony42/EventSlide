@@ -3,7 +3,6 @@ import { useAnnouncements } from '../../features/admin/hooks/useEventData'
 import type {
   AnnouncementResponse,
   HostChallengeResponse,
-  ModerationQueueResponse,
   WallRemoteResponseDto,
 } from '../../lib/api/dto'
 import { messageForError } from '../../lib/i18n/translations'
@@ -12,7 +11,7 @@ import { useEventStream, type StreamSignal } from '../../lib/realtime/useEventSt
 import { serverNowFrom, serverOffsetMs } from '../../lib/serverClock'
 import { useLoader } from '../../lib/useLoader'
 import { useApi } from '../../lib/useApi'
-import { FEATURED_GRID_COUNT, type FeatureSeconds } from './remoteView'
+import type { FeatureSeconds } from './remoteView'
 
 /** This machine's clock, named so that a handler reads it and the render does not (`react-hooks/purity`). */
 const localNow = (): number => Date.now()
@@ -23,7 +22,6 @@ export const SCREENS_REFRESH_MS = 30_000
 export interface WallRemoteConsole {
   /** `null` until the first answer. */
   readonly remote: WallRemoteResponseDto | null
-  readonly photos: ModerationQueueResponse['items'] | null
   readonly announcements: ReturnType<typeof useAnnouncements>
   readonly challenge: HostChallengeResponse | null
   /** The first read's failure, said in words; the page keeps showing what it had after a later one. */
@@ -52,13 +50,19 @@ export interface WallRemoteConsole {
 /**
  * The remote page's reads and commands (spec 40, §2.1). Surface: the host's and the moderator's phone.
  *
+ * The photographs are not read here: the grid is `useRemoveFromScreen`, with its own reading.
+ *
  * It holds view-state only: the server decides what is paused, featured and hidden, and every
  * command is answered with the state it left, which replaces what the page shows (so the button
  * says what the server holds, not what was pressed). The moderation stream keeps two phones in
  * step: `wall.remoteChanged` reads the remote again, `announcement.changed` the announcements,
- * `photo.*` the grid, `challenge.changed` the challenge that forces the join card back.
+ * `challenge.changed` the challenge that forces the join card back, `event.settingsChanged` the event.
  */
-export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
+export const useWallRemoteConsole = (
+  slug: string,
+  /** The event itself may have changed (a reveal from another device): the page reads it again. */
+  onEventChanged: () => void,
+): WallRemoteConsole => {
   const api = useApi()
   const text = useTranslations()
   const [offsetMs, setOffsetMs] = useState(0)
@@ -78,18 +82,6 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
     [api, slug],
   )
   const remote = useLoader(loadRemote)
-  const loadPhotos = useCallback(
-    async (signal: AbortSignal) =>
-      (
-        await api.moderationQueue(
-          slug,
-          { status: 'published', limit: FEATURED_GRID_COUNT, by: 'published' },
-          signal,
-        )
-      ).items,
-    [api, slug],
-  )
-  const photos = useLoader(loadPhotos)
   const loadChallenge = useCallback(
     (signal: AbortSignal) => api.getChallenge(slug, signal),
     [api, slug],
@@ -98,7 +90,6 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
   const announcements = useAnnouncements(slug)
 
   const reloadRemote = remote.reload
-  const reloadPhotos = photos.reload
   const reloadChallenge = challenge.reload
   const reloadAnnouncements = announcements.reload
 
@@ -107,16 +98,16 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
       if (signal.type === 'wall.remoteChanged') reloadRemote()
       else if (signal.type === 'announcement.changed') reloadAnnouncements()
       else if (signal.type === 'challenge.changed') reloadChallenge()
-      else if (signal.type.startsWith('photo.')) reloadPhotos()
+      else if (signal.type === 'event.settingsChanged') onEventChanged()
     },
-    [reloadRemote, reloadAnnouncements, reloadChallenge, reloadPhotos],
+    [reloadRemote, reloadAnnouncements, reloadChallenge, onEventChanged],
   )
   const onReconnect = useCallback(() => {
     reloadRemote()
     reloadAnnouncements()
     reloadChallenge()
-    reloadPhotos()
-  }, [reloadRemote, reloadAnnouncements, reloadChallenge, reloadPhotos])
+    onEventChanged()
+  }, [reloadRemote, reloadAnnouncements, reloadChallenge, onEventChanged])
   const streamUrl = useMemo(() => api.moderationStreamUrl(slug), [api, slug])
   useEventStream({
     url: streamUrl,
@@ -203,7 +194,6 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
 
   return {
     remote: remote.data,
-    photos: photos.data,
     announcements,
     challenge: challenge.data,
     loadError: remote.data === null ? remote.error : null,

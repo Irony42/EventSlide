@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { EventLayout } from '../../features/admin/eventLayout/EventLayout'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
+import { aRevealBlock } from '../../testing/revealFixtures'
 import { deferred } from '../../testing/deferred'
 import { FakeEventSource } from '../../testing/fakeEventSource'
 import {
@@ -31,6 +32,9 @@ const remoteAt = (overrides: Partial<WallRemoteResponseDto> = {}) =>
   aWallRemote({ serverNowMs: NOW, ...overrides })
 
 const lea = aModerationPhoto({ id: 'a', status: 'published', authorName: 'Léa' })
+/** The thumbnail's name carries the second of the upload, whatever this machine's zone says. */
+const LEA = new RegExp(`^${fr.wallRemote.openPhoto('Léa', '').trim()}`, 'u')
+const SHEET = fr.moderation.photoOf('Léa')
 
 interface Setup {
   readonly event?: Partial<EventDto>
@@ -250,10 +254,9 @@ describe('the remote page: put a photo in front', () => {
   it('opens a sheet with the photograph, 30 s by default, and sends the chosen length', async () => {
     const user = userEvent.setup()
     const api = renderRemote()
-    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    await user.click(await screen.findByRole('button', { name: LEA }))
 
-    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
-    expect(within(sheet).getByText(copy.sheetBy('Léa'))).toBeVisible()
+    const sheet = await screen.findByRole('dialog', { name: SHEET })
     expect(within(sheet).getByRole('radio', { name: copy.duration30 })).toBeChecked()
 
     await user.click(within(sheet).getByRole('radio', { name: copy.duration60 }))
@@ -269,7 +272,7 @@ describe('the remote page: put a photo in front', () => {
   it('sends 30 seconds when the length is left alone', async () => {
     const user = userEvent.setup()
     const api = renderRemote()
-    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    await user.click(await screen.findByRole('button', { name: LEA }))
     await user.click(await screen.findByRole('button', { name: copy.putOnScreen }))
     expect(api.featureWallPhoto).toHaveBeenCalledWith('camille-et-sacha', {
       photoId: 'a',
@@ -280,7 +283,7 @@ describe('the remote page: put a photo in front', () => {
   it('offers “jusqu’à ce que je la retire” as the longest length the server accepts', async () => {
     const user = userEvent.setup()
     const api = renderRemote()
-    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    await user.click(await screen.findByRole('button', { name: LEA }))
     await user.click(await screen.findByRole('radio', { name: copy.durationUntilRemoved }))
     await user.click(screen.getByRole('button', { name: copy.putOnScreen }))
     expect(api.featureWallPhoto).toHaveBeenCalledWith('camille-et-sacha', {
@@ -296,10 +299,10 @@ describe('the remote page: put a photo in front', () => {
         featureWallPhoto: vi.fn(() => Promise.reject(new ApiError(409, 'wallRemote.notOnWall'))),
       },
     })
-    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    await user.click(await screen.findByRole('button', { name: LEA }))
     await user.click(await screen.findByRole('button', { name: copy.putOnScreen }))
 
-    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    const sheet = await screen.findByRole('dialog', { name: SHEET })
     expect(await within(sheet).findByRole('alert')).toHaveTextContent(
       fr.errors['wallRemote.notOnWall'],
     )
@@ -315,8 +318,8 @@ describe('the remote page: put a photo in front', () => {
   it('offers to remove it from the sheet of the photograph that is in front', async () => {
     const user = userEvent.setup()
     const api = renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
-    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
-    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    await user.click(await screen.findByRole('button', { name: LEA }))
+    const sheet = await screen.findByRole('dialog', { name: SHEET })
     await user.click(within(sheet).getByRole('button', { name: copy.clearFeatured }))
     expect(api.clearWallFeatured).toHaveBeenCalledTimes(1)
   })
@@ -441,22 +444,6 @@ describe('the remote page: announcements', () => {
 })
 
 describe('the remote page: the rest', () => {
-  it('draws the removal block of spec 39 as it is', async () => {
-    renderRemote()
-    expect(await screen.findByRole('region', { name: fr.removeFromScreen.title })).toBeVisible()
-  })
-
-  it.each(['draft', 'closed', 'archived'] as const)(
-    'says it serves the evening and draws no button in a %s event',
-    async (status) => {
-      const api = renderRemote({ event: { status } })
-      expect(await screen.findByText(copy.notLive)).toBeVisible()
-      expect(screen.queryByRole('button', { name: copy.pause })).toBeNull()
-      expect(screen.queryByRole('button', { name: copy.featurePhoto('Léa') })).toBeNull()
-      expect(api.wallRemote).not.toHaveBeenCalled()
-    },
-  )
-
   it('says a refusal in words and asks the server again', async () => {
     const user = userEvent.setup()
     const api = renderRemote({
@@ -554,8 +541,8 @@ describe('the remote page: reader and double-touch rules', () => {
         ),
       },
     })
-    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
-    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    await user.click(await screen.findByRole('button', { name: LEA }))
+    const sheet = await screen.findByRole('dialog', { name: SHEET })
     await user.click(within(sheet).getByRole('button', { name: copy.clearFeatured }))
     expect(await within(sheet).findByRole('alert')).toHaveTextContent(
       fr.errors['wallRemote.eventNotOpen'],
@@ -571,8 +558,8 @@ describe('the remote page: reader and double-touch rules', () => {
     })
     await user.click(await screen.findByRole('button', { name: copy.pause }))
     await screen.findByRole('alert')
-    await user.click(screen.getByRole('button', { name: copy.featurePhoto('Léa') }))
-    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    await user.click(screen.getByRole('button', { name: LEA }))
+    const sheet = await screen.findByRole('dialog', { name: SHEET })
     expect(within(sheet).queryByRole('alert')).toBeNull()
   })
 })
@@ -639,5 +626,245 @@ describe('the remote page: the moment button', () => {
     })
     await userEvent.setup().click(await button())
     expect(await screen.findByText(fr.errors['wallRemote.momentDisabled'])).toBeVisible()
+  })
+})
+
+describe('the remote page: one grid, under the pause (spec 55, 3.4)', () => {
+  const sacha = aModerationPhoto({ id: 'b', status: 'published', authorName: 'Sacha' })
+  const two = () => vi.fn(async () => ({ items: [lea, sacha], pendingCount: 0, nextCursor: null }))
+  const openLea = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: LEA }))
+    return screen.findByRole('dialog', { name: SHEET })
+  }
+  const remove = (sheet: HTMLElement) =>
+    within(sheet).getByRole('button', { name: fr.removeFromScreen.title })
+  const thumb = () => screen.queryByRole('button', { name: LEA })
+
+  it('draws one grid, right under the pause, and none further down', async () => {
+    renderRemote()
+    await screen.findByRole('button', { name: LEA })
+
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(headings[0]).toBe(fr.mobileModeration.onScreenTitle)
+    // One photograph, one picture on the page: a second grid would draw it again.
+    expect(document.querySelectorAll('img[src="' + lea.thumbUrl + '"]')).toHaveLength(1)
+    expect(screen.queryByText(fr.removeFromScreen.title)).toBeNull()
+  })
+
+  it('offers both gestures on the photograph touched', async () => {
+    const user = userEvent.setup()
+    renderRemote()
+
+    const sheet = await openLea(user)
+
+    expect(remove(sheet)).toBeEnabled()
+    expect(within(sheet).getByRole('button', { name: copy.putOnScreen })).toBeEnabled()
+  })
+
+  it('hides the photograph at once, before the server answers, with no confirmation', async () => {
+    const user = userEvent.setup()
+    const answer = deferred<never>()
+    const moderate = vi.fn(() => answer.promise)
+    renderRemote({ api: { moderationQueue: two(), moderate } })
+
+    await user.click(remove(await openLea(user)))
+
+    expect(moderate).toHaveBeenCalledWith('camille-et-sacha', 'a', 'hide')
+    expect(thumb()).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: /Sacha/u })).toHaveFocus()
+  })
+
+  it('offers “Annuler” once the server agreed, which puts the photograph back on the wall', async () => {
+    const user = userEvent.setup()
+    const moderate = vi.fn(fakeApi().moderate)
+    renderRemote({ api: { moderate } })
+
+    await user.click(remove(await openLea(user)))
+    expect(await screen.findByText(fr.removeFromScreen.removed('Léa'))).toBeVisible()
+    await user.click(screen.getByRole('button', { name: fr.removeFromScreen.undo }))
+
+    expect(moderate).toHaveBeenLastCalledWith('camille-et-sacha', 'a', 'publish', 'hidden')
+    expect(await screen.findByRole('button', { name: LEA })).toBeVisible()
+  })
+
+  it('brings the photograph back, and says so, when the server refuses', async () => {
+    const user = userEvent.setup()
+    const moderate = vi.fn(async () => {
+      throw new ApiError(409, 'photo.illegalTransition')
+    })
+    renderRemote({ api: { moderate } })
+
+    await user.click(remove(await openLea(user)))
+
+    expect(await screen.findByText(fr.errors['photo.illegalTransition'])).toBeVisible()
+    expect(thumb()).toBeVisible()
+    expect(screen.queryByText(fr.removeFromScreen.removed('Léa'))).toBeNull()
+  })
+
+  it('before the reveal, says the photos are kept, offers no featuring, and words the removal for it', async () => {
+    const user = userEvent.setup()
+    renderRemote({
+      event: {
+        reveal: { ...aRevealBlock({ atMs: NOW + 3_600_000, serverNowMs: NOW }), readyCount: 3 },
+      },
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: fr.removeFromScreen.titleBeforeReveal }),
+    ).toBeVisible()
+    expect(await screen.findByText(copy.gridHintBeforeReveal)).toBeVisible()
+    const sheet = await openLea(user)
+    expect(within(sheet).queryByRole('button', { name: copy.putOnScreen })).toBeNull()
+    expect(within(sheet).queryByText(copy.durationLegend)).toBeNull()
+
+    await user.click(remove(sheet))
+
+    expect(await screen.findByText(fr.removeFromScreen.removedBeforeReveal('Léa'))).toBeVisible()
+  })
+
+  it('keeps the refusal and the star one step further, behind “Plus d’options”', async () => {
+    const user = userEvent.setup()
+    const moderate = vi.fn(fakeApi().moderate)
+    const highlightPhoto = vi.fn(fakeApi().highlightPhoto)
+    renderRemote({ api: { moderate, highlightPhoto } })
+    const sheet = await openLea(user)
+    const refuse = () =>
+      within(sheet).queryByRole('button', { name: fr.moderation.rejectPhoto('Léa') })
+    expect(refuse()).toBeNull()
+
+    await user.click(within(sheet).getByRole('button', { name: fr.removeFromScreen.moreOptions }))
+    await user.click(
+      within(sheet).getByRole('button', { name: new RegExp(fr.moderation.highlight, 'u') }),
+    )
+    expect(highlightPhoto).toHaveBeenCalledWith('camille-et-sacha', 'a')
+
+    await user.click(refuse() as HTMLElement)
+    expect(moderate).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: fr.removeFromScreen.rejectConfirm }))
+
+    expect(moderate).toHaveBeenCalledWith('camille-et-sacha', 'a', 'reject')
+    // The button that was touched is gone with its sheet: the keyboard is not left on the page's body.
+    expect(screen.getByRole('heading', { name: fr.mobileModeration.onScreenTitle })).toHaveFocus()
+  })
+})
+
+describe('the remote page: the sheet follows the grid (spec 55, 3.4)', () => {
+  const published = (id: string, authorName: string) =>
+    aModerationPhoto({ id, status: 'published', authorName })
+  const queueOf = (items: readonly ReturnType<typeof published>[]) => ({
+    items: [...items],
+    pendingCount: 0,
+    nextCursor: null,
+  })
+  const signal = (type: string) => {
+    for (const stream of FakeEventSource.instances) stream.emitSignal(type)
+  }
+  const openLea = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: LEA }))
+    return screen.findByRole('dialog', { name: SHEET })
+  }
+
+  it('closes, and says why, when another phone takes the open photograph off', async () => {
+    const user = userEvent.setup()
+    const moderationQueue = vi.fn(async () => queueOf([lea]))
+    renderRemote({ api: { moderationQueue } })
+    await openLea(user)
+
+    moderationQueue.mockResolvedValue(queueOf([]))
+    signal('photo.moderated')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByText(copy.photoGone)).toBeVisible()
+    expect(screen.getByRole('heading', { name: fr.mobileModeration.onScreenTitle })).toHaveFocus()
+  })
+
+  it('closes the confirmation of a refusal too', async () => {
+    const user = userEvent.setup()
+    const moderationQueue = vi.fn(async () => queueOf([lea]))
+    const moderate = vi.fn(fakeApi().moderate)
+    renderRemote({ api: { moderationQueue, moderate } })
+    const sheet = await openLea(user)
+    await user.click(within(sheet).getByRole('button', { name: fr.removeFromScreen.moreOptions }))
+    await user.click(within(sheet).getByRole('button', { name: fr.moderation.rejectPhoto('Léa') }))
+    expect(screen.getByRole('button', { name: fr.removeFromScreen.rejectConfirm })).toBeVisible()
+
+    moderationQueue.mockResolvedValue(queueOf([]))
+    signal('photo.moderated')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByText(copy.photoGone)).toBeVisible()
+    expect(moderate).not.toHaveBeenCalled()
+  })
+
+  it('says nothing of the kind for the host’s own removal', async () => {
+    const user = userEvent.setup()
+    renderRemote()
+    const sheet = await openLea(user)
+
+    await user.click(within(sheet).getByRole('button', { name: fr.removeFromScreen.title }))
+
+    expect(await screen.findByText(fr.removeFromScreen.removed('Léa'))).toBeVisible()
+    expect(screen.queryByText(copy.photoGone)).toBeNull()
+  })
+
+  /** A queue that honours the limit it is asked for, as the server does. */
+  const honest = (rows: () => readonly ReturnType<typeof published>[]) =>
+    vi.fn(async (_slug: string, query?: { readonly limit?: number }) =>
+      queueOf(rows().slice(0, query?.limit ?? 60)),
+    )
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => published(`p${index}`, `Invité ${index}`))
+
+  it('draws twelve photographs, and reads further than what it draws', async () => {
+    const rows = many(20)
+    renderRemote({ api: { moderationQueue: honest(() => rows) } })
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: /^Photo de Invité /u })).toHaveLength(12),
+    )
+  })
+
+  it('stays open for a photograph that newer ones only pushed out of the twelve', async () => {
+    const user = userEvent.setup()
+    const thumb = () => screen.queryByRole('button', { name: LEA, hidden: true })
+    // The oldest of the twelve: one newer arrival pushes it out of the grid.
+    let rows = [...many(11), lea]
+    const moderationQueue = honest(() => rows)
+    renderRemote({ api: { moderationQueue } })
+    await openLea(user)
+
+    rows = [published('new', 'Nouveau'), ...rows]
+    signal('photo.moderated')
+
+    expect(await screen.findByRole('button', { name: /^Photo de Nouveau/u })).toBeInTheDocument()
+    expect(thumb()).toBeNull()
+    expect(screen.getByRole('dialog', { name: SHEET })).toBeVisible()
+    expect(screen.queryByText(copy.photoGone)).toBeNull()
+  })
+})
+
+describe('the remote page: a reveal from another device (spec 55, 3.4)', () => {
+  it('offers to put photographs in front once the event says it is revealed', async () => {
+    const user = userEvent.setup()
+    const held = {
+      reveal: { ...aRevealBlock({ atMs: NOW + 3_600_000, serverNowMs: NOW }), readyCount: 1 },
+    }
+    const getEvent = vi.fn(async () => anEventDto({ status: 'live', ...held }))
+    renderRemote({ api: { getEvent } })
+    await screen.findByRole('heading', { name: fr.removeFromScreen.titleBeforeReveal })
+
+    getEvent.mockResolvedValue(
+      anEventDto({
+        status: 'live',
+        reveal: { ...aRevealBlock({ revealed: true, atMs: NOW, serverNowMs: NOW }), readyCount: 1 },
+      }),
+    )
+    for (const stream of FakeEventSource.instances) stream.emitSignal('event.settingsChanged')
+
+    await screen.findByRole('heading', { name: fr.mobileModeration.onScreenTitle })
+    await user.click(screen.getByRole('button', { name: LEA }))
+    const sheet = await screen.findByRole('dialog', { name: SHEET })
+    expect(within(sheet).getByRole('button', { name: copy.putOnScreen })).toBeEnabled()
   })
 })

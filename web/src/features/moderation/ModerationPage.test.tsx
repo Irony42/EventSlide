@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ModerationPage } from './ModerationPage'
+import toolbarStyles from './components/ModerationToolbar.module.css'
 import { heldModerationServer, moderationServer } from './testing/moderationServer'
 import {
   aModerationClip,
@@ -1236,12 +1237,74 @@ describe('ModerationPage', () => {
     expect(await screen.findByText(fr.moderation.nothingToUndo)).toBeInTheDocument()
   })
 
+  it('offers the bulk actions only once something is selected (spec 55, 3.2)', async () => {
+    const api = fakeApi({
+      moderationQueue: vi.fn(async () => queueOf([lea()])),
+    })
+    renderConsole(api)
+    await screen.findAllByRole('checkbox')
+    const selectAll = screen.getByRole('button', { name: fr.moderation.selectAll })
+    const actions = () => [
+      screen.queryByRole('button', { name: fr.moderation.clearSelection }),
+      screen.queryByRole('button', { name: fr.moderation.bulkPublish(1) }),
+      screen.queryByRole('button', { name: fr.moderation.bulkReject(1) }),
+      screen.queryByRole('button', { name: fr.moderation.bulkHide(1) }),
+    ]
+
+    expect(actions()).toEqual([null, null, null, null])
+    expect(screen.queryByRole('button', { name: fr.moderation.bulkPublish(0) })).toBeNull()
+    // "Tout sélectionner" shares the filters' row: one row, not three.
+    const filters = screen.getByRole('group', { name: fr.moderation.filterLabel })
+    expect(filters.parentElement).toContainElement(selectAll)
+
+    await userEvent.click(selectAll)
+
+    for (const action of actions()) expect(action).toBeEnabled()
+  })
+
+  it('hides the shortcuts, and keeps their room, while the bulk actions take their place', async () => {
+    const api = fakeApi({ moderationQueue: vi.fn(async () => queueOf([lea()])) })
+    renderConsole(api)
+    await screen.findAllByRole('checkbox')
+    const shortcuts = screen.getByText(fr.moderation.shortcutsLine).closest('p')
+    const actions = screen.getByText(fr.moderation.bulkPublish(0)).closest('[inert]')
+    const covered = toolbarStyles['covered'] ?? 'missing'
+
+    expect(shortcuts).not.toHaveClass(covered)
+    // Drawn but out of reach: the line is as tall as the taller of the two, ticked or not.
+    expect(actions).toHaveClass(covered)
+
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.selectAll }))
+
+    expect(shortcuts).toHaveClass(covered)
+    expect(screen.queryByText(fr.moderation.bulkPublish(0))).toBeNull()
+    expect(
+      screen.getByRole('button', { name: fr.moderation.bulkPublish(1) }).closest('[inert]'),
+    ).toBeNull()
+  })
+
+  it('announces the count of a selection, and never the buttons beside it', async () => {
+    const api = fakeApi({ moderationQueue: vi.fn(async () => queueOf([lea()])) })
+    renderConsole(api)
+    await screen.findAllByRole('checkbox')
+    const region = screen.getByTestId('selection-announce')
+    expect(region).toHaveAttribute('aria-live', 'polite')
+    expect(region).toBeEmptyDOMElement()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.selectAll }))
+
+    expect(region).toHaveTextContent(fr.moderation.selected(1))
+    expect(
+      screen.getByRole('button', { name: fr.moderation.bulkPublish(1) }).closest('[aria-live]'),
+    ).toBeNull()
+  })
+
   it('shows the keyboard shortcuts, because nobody guesses them', async () => {
     renderConsole(fakeApi())
     await screen.findByText(fr.moderation.empty)
 
     expect(screen.getByText(fr.moderation.shortcuts)).toBeInTheDocument()
-    expect(screen.getByText(fr.moderation.shortcutsHint, { exact: false })).toBeInTheDocument()
+    expect(screen.getByText(fr.moderation.shortcutsLine)).toBeInTheDocument()
   })
 
   it('keeps the queue on screen, and says nothing, when a refresh nobody asked for fails', async () => {

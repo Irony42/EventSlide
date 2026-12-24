@@ -1178,11 +1178,8 @@ export const de: UiText = {
     by: (name: string) => `von ${name}`,
     byAnonymous: 'Anonymer Gast',
     shortcuts: 'Tastenkürzel',
-    shortcutsHint:
-      'J / K zum Blättern, P zum Freigeben, R zum Ablehnen, Z zum Rückgängigmachen der letzten Entscheidung, außer einer Ablehnung.',
-
-    shortcutsMore:
-      'H zum Entfernen vom Bildschirm, Leertaste zum Auswählen, Esc zum Aufheben der Auswahl.',
+    shortcutsLine:
+      'J/K blättern · P freigeben · R ablehnen · H vom Bildschirm nehmen · Z rückgängig (außer Ablehnen) · Leertaste wählen · Esc aufheben · F Favorit',
     queueLabel: 'Fotos zur Moderation',
     filterLabel: 'Nach Status filtern',
     emptyFiltered: 'Keine Fotos in dieser Kategorie.',
@@ -1230,7 +1227,6 @@ export const de: UiText = {
     highlight: 'Favorit',
     highlightAddHint: 'Als Favorit markieren',
     highlightRemoveHint: 'Aus den Favoriten entfernen',
-    shortcutsFavourite: 'F, um als Favorit zu markieren.',
     decisionFailed: 'Die Entscheidung konnte nicht gespeichert werden. Versuchen Sie es erneut.',
     undoFailed: 'Das Rückgängigmachen konnte nicht gespeichert werden. Versuchen Sie es erneut.',
     deletePhoto: 'Löschen',
@@ -4585,6 +4581,8 @@ export const de: UiText = {
       'Ein Prosit in die Kamera',
       'Alle zusammen eine Grimasse',
     ],
+    moreIdeas: 'Mehr Ideen',
+    fewerIdeas: 'Weniger Ideen',
     fromMission: 'Eine meiner Missionen',
     duration: 'Dauer',
     minutes: (count: number) =>
@@ -6721,18 +6719,18 @@ export const de: UiText = {
       'Die Wand bleibt angehalten, bis Sie sie fortsetzen. Durchsagen erscheinen trotzdem.',
     resumeHint:
       'Tippen Sie auf die Schaltfläche, damit die Wand weiterläuft. Durchsagen erscheinen trotzdem.',
-    featuredTitle: 'Ein Foto hervorheben',
-    featuredHint: 'Die zuletzt gezeigten Fotos der Wand. Antippen, dann die Dauer wählen.',
-    featuredEmpty: 'Noch ist kein Foto auf der Wand.',
-    featurePhoto: (author: string) => `Foto von ${author} auf die Leinwand bringen`,
-    sheetTitle: 'Dieses Foto auf die Leinwand bringen',
-    sheetBy: (author: string) => `Foto von ${author}`,
+    gridHint: 'Tippen Sie auf ein Foto, um es vom Bildschirm zu nehmen oder hervorzuheben.',
+    gridHintBeforeReveal:
+      'Diese Fotos werden für die Enthüllung aufbewahrt. Tippen Sie auf eines, das Sie nicht zeigen möchten.',
+    photoGone: 'Dieses Foto ist nicht mehr auf dem Bildschirm.',
+    photoGoneBeforeReveal: 'Dieses Foto wurde bereits beiseitegelegt.',
+    openPhoto: (author: string, time: string) => `Foto von ${author}, gesendet um ${time}`,
     durationLegend: 'Wie lange',
     duration15: '15 s',
     duration30: '30 s',
     duration60: '1 min',
     durationUntilRemoved: 'bis ich es entferne',
-    putOnScreen: 'Auf die Leinwand',
+    putOnScreen: 'Hervorheben',
     cancel: 'Abbrechen',
     clearFeatured: 'Nicht mehr hervorheben',
     /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */
