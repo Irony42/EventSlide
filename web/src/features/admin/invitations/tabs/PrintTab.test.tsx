@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QRCodeSVG } from 'qrcode.react'
 import { fr } from '../../../../lib/i18n/fr'
 import { en } from '../../../../lib/i18n/en'
+import { flushPromises } from '../../../../testing/flushPromises'
 import { qrPatternOf } from '../../../../testing/qrPattern'
 import {
   aGuestInviteHost,
@@ -82,6 +83,24 @@ describe('PrintTab', () => {
     expect(paper?.closest('[data-print="sheet"]')).not.toBeNull()
     expect(paper?.querySelectorAll('[data-print-card]')).toHaveLength(4)
     expect(paper?.textContent).toBe(preview?.textContent)
+  })
+
+  it('tells the host of a text with no room on the paper, not of one cut in the preview only', async () => {
+    renderTab()
+    const [preview, paper] = Array.from(document.querySelectorAll('[data-format]'))
+    const word = () => screen.getByRole('textbox', { name: text.shortLabel })
+    const tooLong = plain(text.degradedTooLong)
+
+    // jsdom lays nothing out: the mark `useFitText` leaves on a text it cannot fit is set by hand, and read
+    // at the next render.
+    preview?.querySelector('[data-fit]')?.setAttribute('data-clipped', 'true')
+    fireEvent.change(word(), { target: { value: 'Venez' } })
+    await flushPromises()
+    expect(screen.queryByText(tooLong)).toBeNull()
+
+    paper?.querySelector('[data-fit]')?.setAttribute('data-clipped', 'true')
+    fireEvent.change(word(), { target: { value: 'Venez tous' } })
+    expect(await screen.findByText(tooLong)).toBeInTheDocument()
   })
 
   it('writes the day, the hours, the place and the address on the card, in the invitation’s zone', () => {
