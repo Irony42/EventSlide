@@ -6,6 +6,7 @@ import {
   localParts,
   normalizeTimeZone,
   partyDayOf,
+  bookZoneOf,
 } from './bookTime'
 
 describe('normalizeTimeZone', () => {
@@ -95,5 +96,16 @@ describe('formatLongDate', () => {
     const ms = Date.UTC(2026, 5, 14, 22, 30) // already the 15th in Paris
     expect(formatLongDate(ms, 'Europe/Paris', 'fr')).toBe('15 juin 2026')
     expect(formatLongDate(ms, 'America/New_York', 'en')).toBe('June 14, 2026')
+  })
+})
+
+describe('bookZoneOf', () => {
+  it('takes the zone of the evening over the one asked for', () => {
+    expect(bookZoneOf('Pacific/Auckland', 'Europe/Paris')).toBe('Pacific/Auckland')
+  })
+
+  it('takes the one asked for when the evening has no date, and Paris when that is unreadable', () => {
+    expect(bookZoneOf(null, 'America/Montreal')).toBe(normalizeTimeZone('America/Montreal'))
+    expect(bookZoneOf(null, 'nowhere')).toBe(DEFAULT_BOOK_TIME_ZONE)
   })
 })

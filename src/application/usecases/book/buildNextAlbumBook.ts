@@ -34,7 +34,7 @@ import { resolveBookColours } from '../../../domain/book/bookStyles'
 import { resolveEndpapers } from '../../../domain/book/bookEndpapers'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
-import { formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
+import { bookZoneOf, formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
 import { purgeDeadline } from '../../../domain/clients/purgeDeadline'
 import type { Event } from '../../../domain/events/event'
@@ -326,7 +326,11 @@ export const makeBuildNextAlbumBook = ({
     // it is. The hearts are read **once** here and frozen in the plan (spec 26): everything later
     // (the score, the favourites, the badge, the evening in numbers) depends on them, never on the
     // values the next read would give.
-    const { options } = claimed
+    // The evening may have had its date set, or moved, since the book was asked for.
+    const options = {
+      ...claimed.options,
+      timeZone: bookZoneOf(context.event.timeZone, claimed.options.timeZone),
+    }
     const heartsByPhoto = await reactions.countsForEvent(eventId)
     const rows: BookPhoto[] = []
     const rowMeta = new Map<PhotoId, PhotoMeta>()

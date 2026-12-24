@@ -110,6 +110,46 @@ beforeEach(() => {
 })
 
 describe('previewAlbumBook', () => {
+  /** Spec 54: one date per evening, read in the venue's zone, whoever makes the book and wherever they are. */
+  describe('an evening in its own zone, with a day and no hour', () => {
+    // 20 June in Auckland: its noon is midnight UTC, still 19 June for a host in Los Angeles.
+    const NOON_IN_AUCKLAND = new Date('2026-06-20T00:00:00Z')
+    const HOST = 'America/Los_Angeles'
+
+    const seedEvening = () => {
+      world.events.seed(
+        anEvent({ id: 'event-1', startsAt: NOON_IN_AUCKLAND, timeZone: 'Pacific/Auckland' }),
+      )
+      // Two chapters of twenty-five photographs: at 20:00 and at 23:00 in Auckland.
+      for (let i = 0; i < 50; i += 1) {
+        const from = Date.parse(i < 25 ? '2026-06-20T08:00:00Z' : '2026-06-20T11:00:00Z')
+        seed({
+          id: `p-${String(i).padStart(3, '0')}`,
+          createdAt: new Date(from + (i % 25) * 1000),
+        })
+      }
+    }
+
+    it('dates the cover with the day of the evening there', async () => {
+      seedEvening()
+
+      const book = await preview({ subtitle: '', timeZone: HOST })
+
+      expect(book.cover.subtitle).toBe('20 juin 2026')
+    })
+
+    it('reads the chapters and the day timeline on the clock of the venue', async () => {
+      seedEvening()
+
+      const book = await preview({ timeZone: HOST })
+
+      expect(book.chapters.map((chapter) => chapter.hour)).toEqual(['20', '23'])
+      const timeline = book.pages.flatMap((page) => page.day?.texts.map((t) => t.text) ?? [])
+      expect(timeline.join(' | ')).toMatch(/23 h/)
+      expect(timeline.join(' | ')).not.toMatch(/\b0?[14] h/)
+    })
+  })
+
   describe('what it refuses', () => {
     it('answers event.notFound for an event that does not exist', async () => {
       const result = await world.preview({ ...INPUT, eventId: OTHER })

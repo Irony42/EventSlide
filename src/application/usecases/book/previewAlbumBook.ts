@@ -10,7 +10,7 @@ import {
   type BookStyle,
 } from '../../../domain/book/bookOptionsV2'
 import { composeBook } from '../../../domain/book/bookPlan'
-import { normalizeTimeZone } from '../../../domain/book/bookTime'
+import { bookZoneOf } from '../../../domain/book/bookTime'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
 import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits'
 import type { Photo } from '../../../domain/photos/photo'
@@ -137,7 +137,7 @@ export const makePreviewAlbumBook =
     }
     const { eventId } = input
     const language = input.language ?? event.settings.wallLanguage
-    const timeZone = normalizeTimeZone(input.timeZone)
+    const timeZone = bookZoneOf(event.timeZone, input.timeZone)
     const options: BookOptionsV2 = {
       title: input.title,
       subtitle: input.subtitle ?? '',
