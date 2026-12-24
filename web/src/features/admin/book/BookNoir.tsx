@@ -144,7 +144,7 @@ export function CornerPhoto({
   )
   // One line on a large photograph; on a small one a line each, as the PDF's `drawCornerMount`.
   const credits = large && parts.length > 0 ? [parts.join('  ·  ')] : parts
-  const captionSize = large ? 15 : 10
+  const captionSize = large ? 15 : 13
   const creditSize = large ? 12 : 8
   const creditH = credits.length * (creditSize + 5)
   const captionH = photo.caption === null ? 0 : (slot.caption.box?.h ?? 0)
@@ -159,6 +159,7 @@ export function CornerPhoto({
         key="caption"
         className={cx(styles['text'], styles['caption'], styles['center'])}
         style={at({ x: slot.x, y: below, w: slot.w, h: ptPct(captionH) }, captionSize)}
+        data-fit-min={large ? 13 : 10}
       >
         {photo.caption}
       </p>,

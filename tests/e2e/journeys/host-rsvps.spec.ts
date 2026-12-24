@@ -76,9 +76,15 @@ test('a guest’s reply shows on the host’s open page, the badge counts what i
   // --- Elsewhere in the event, a second reply lands: the menu counts it and says what it counts.
   await host.goto(app.url(`/admin/events/${event.slug}`))
   const nav = host.getByRole('navigation', { name: menu.label })
-  await expect(nav.getByRole('link', { name: new RegExp(`^${menu.sections.rsvps}`) })).toBeVisible()
+  // The evening: « Préparer » is folded, and its title is where a new reply is counted (spec 54).
+  const before = nav.getByRole('button', { name: new RegExp(`^${menu.moments.before}`) })
+  await expect(before).toHaveAttribute('aria-expanded', 'false')
   await answer('Paul Petit', false)
   await host.reload()
+  await expect(before).toHaveAccessibleName(
+    new RegExp(`^${menu.moments.before}.*1 ${list.menuNew.one}$`),
+  )
+  await before.click()
   await expect(
     nav.getByRole('link', {
       name: new RegExp(`^${menu.sections.rsvps} ?, 1 ${list.menuNew.one}$`),

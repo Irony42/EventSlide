@@ -17,6 +17,7 @@ import {
   toInvitationPreviewDto,
   toModerationPhotoDto,
   toPublicEventDto,
+  toBookPreviewDto,
   toSignedInUserDto,
   toUploadOutcomeDto,
   type PresenterContext,
@@ -941,5 +942,94 @@ describe('the guestbook DTOs and a voice message (spec 25)', () => {
     expect(toGuestbookQueueItemDto(written, 'Léa').allowedDecisions).toEqual(['publish', 'reject'])
     const published = aVoiceEntry({ id: 'v2', state: 'ready', moderation: 'auto' })
     expect(toGuestbookQueueItemDto(published, 'Léa').allowedDecisions).toEqual(['reject'])
+  })
+})
+
+describe('toBookPreviewDto: the pictures and boxes of the book (spec 53)', () => {
+  const photo = (id: string) => ({
+    id,
+    guestCaption: 'what the guest wrote',
+    focal: null,
+    autoFocal: { x: 0.5, y: 0.25 },
+  })
+  const box = { x: 1, y: 2, w: 3, h: 4, domainOnly: true }
+  const lead = {
+    headline: 'headline',
+    dek: 'dek',
+    frame: 'frame',
+    photo: box,
+    area: 'area',
+    byline: box,
+    caption: null,
+    captionSize: 9,
+    columns: 2,
+    words: ['word'],
+    domainOnly: true,
+  }
+  const preview = {
+    gazette: null,
+    riso: null,
+    curve: null,
+    endpapers: {
+      kind: 'mosaic',
+      variant: 'plain',
+      flat: null,
+      ink: null,
+      tiles: ['tile'],
+      tileCrops: [],
+    },
+    cover: {
+      photo: photo('front'),
+      front: null,
+      roll: [photo('roll')],
+      back: { photo: photo('back'), layout: { photo: box } },
+    },
+    closing: { photo: photo('last') },
+    pages: [
+      {
+        id: 'p1',
+        messagePhoto: photo('message'),
+        lead,
+        photos: [],
+        folio: null,
+        day: null,
+        hourFoot: null,
+      },
+      { id: 'p2', guestbookPlain: { rows: [] }, lead: null, photos: [], folio: null, day: null },
+    ],
+  } as unknown as Parameters<typeof toBookPreviewDto>[1]
+
+  const dto = toBookPreviewDto('party', preview)
+  const thumb = (id: string) => mediaUrl('party', id as never, 'thumb')
+
+  it('addresses every photograph it draws, and keeps the guest’s own words back', () => {
+    const drawn = [
+      dto.cover.photo,
+      dto.cover.roll[0],
+      dto.cover.back?.photo,
+      dto.closing?.photo,
+      dto.pages[0]?.messagePhoto,
+    ]
+
+    expect(drawn.map((p) => p?.thumbUrl)).toEqual(
+      ['front', 'roll', 'back', 'last', 'message'].map(thumb),
+    )
+    expect(drawn.every((p) => p !== undefined && !('guestCaption' in p))).toBe(true)
+    expect(dto.cover.back?.photo.autoFocal).toEqual({ x: 0.5, y: 0.25 })
+    expect(dto.endpapers?.tileUrls).toEqual([thumb('tile')])
+  })
+
+  it('writes the section opening field by field, so the domain’s shape stays off the wire', () => {
+    const { domainOnly: _, ...wireLead } = lead
+    const wireBox = { x: 1, y: 2, w: 3, h: 4 }
+
+    expect(dto.pages[0]?.lead).toEqual({ ...wireLead, photo: wireBox, byline: wireBox })
+    expect(dto.pages[1]?.lead).toBeNull()
+  })
+
+  it('sends the plain guest book and the message photograph only on the pages that have one', () => {
+    expect(dto.pages[1]?.guestbookPlain).toEqual({ rows: [] })
+    expect(dto.pages[0]).not.toHaveProperty('guestbookPlain')
+    expect(dto.pages[1]).not.toHaveProperty('messagePhoto')
   })
 })

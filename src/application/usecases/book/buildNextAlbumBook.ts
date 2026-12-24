@@ -597,6 +597,7 @@ export const makeBuildNextAlbumBook = ({
               },
             }
           : {}),
+        ...(page.template === 'missionOpen' ? { headAspect: leadAspect(page, rowAt) } : {}),
         authors: metas.map((meta) => nameOf(meta.guestId)),
         times: page.slots.map((slot) => {
           const parts = localParts(rowAt.get(slot.photoId)!.createdAt.getTime(), options.timeZone)
@@ -706,6 +707,13 @@ export const makeBuildNextAlbumBook = ({
         photoTime: coverTime,
       },
       ...(hostEdits === null ? {} : { host: hostTextsOf(hostEdits) }),
+      // Spec 53, P10: what the day's timeline is made of.
+      moments: Object.fromEntries(
+        rows.map((row) => [
+          row.id,
+          { at: row.createdAt.getTime(), width: row.width, height: row.height },
+        ]),
+      ),
       // Spec 53, P2: the same points the preview read, so both crop alike.
       autoFocal: Object.fromEntries(
         [...rowMeta].flatMap(([id, meta]) =>

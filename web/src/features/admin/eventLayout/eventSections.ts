@@ -74,7 +74,7 @@ export const SECTION_KIND: Readonly<Record<EventSection, SectionKind>> = {
   remote: 'page',
   announcements: 'page',
   challenge: 'page',
-  guestbook: 'page',
+  guestbook: 'console',
   reveal: 'page',
   telegram: 'page',
   guests: 'page',
@@ -122,9 +122,16 @@ export const MOMENT_PATH: Readonly<Record<EventMoment, string>> = {
 /** The base of every address under one event. */
 export const eventBase = (slug: string): string => `/admin/events/${slug}`
 
-/** A section's address, or the wall's for the room. */
+/**
+ * A section's address, or the wall's for the room. The guestbook has no page of its own: its
+ * messages are the console's second tab (spec 54); `…/guestbook` only redirects there.
+ */
 export const sectionHref = (slug: string, section: EventSection): string =>
-  section === 'wall' ? `/e/${slug}/display` : `${eventBase(slug)}/${SECTION_PATH[section]}`
+  section === 'wall'
+    ? `/e/${slug}/display`
+    : section === 'guestbook'
+      ? `${eventBase(slug)}/${SECTION_PATH.moderation}?vue=messages`
+      : `${eventBase(slug)}/${SECTION_PATH[section]}`
 
 /** The moment an event is in: before it opens, while it is live, once it is over. */
 export const momentOf = (status: EventStatus): EventMoment =>

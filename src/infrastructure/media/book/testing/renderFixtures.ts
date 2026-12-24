@@ -105,6 +105,10 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
   const texts = BOOK_TEXTS[options.language]
   const style = resolveStyleDef(options.style, options)
+  const headAspectOf = (page: PlanPage): number | null => {
+    const head = setup.photos.find((p) => p.id === page.slots[0]?.photoId)
+    return head === undefined ? null : head.width / head.height
+  }
   const leadOf = (page: PlanPage): PageTexts['lead'] => {
     if (page.template !== 'chapter' || style.chapterOpener !== 'bandeau') return undefined
     const lead = setup.photos.find((p) => p.id === page.slots[0]?.photoId)
@@ -125,6 +129,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     ...(isHeroTemplate(page.template)
       ? { heroPhoto: setup.photos.find((p) => p.id === page.slots[0]!.photoId)! }
       : {}),
+    ...(page.template === 'missionOpen' ? { headAspect: headAspectOf(page) } : {}),
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
     authors: page.slots.map(() => setup.author ?? 'Zoë'),
     missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),
@@ -170,6 +175,12 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       photoAuthor: setup.author ?? 'Zoë',
       photoTime: '21:47',
     },
+    moments: Object.fromEntries(
+      setup.photos.map((p) => [
+        p.id,
+        { at: p.createdAt.getTime(), width: p.width, height: p.height },
+      ]),
+    ),
     logo: null,
     endpapers: resolveEndpapers(
       options.endpapers,

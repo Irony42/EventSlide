@@ -17,8 +17,8 @@ describe('the event menu on a laptop', () => {
   it('is pinned with its own scroll only as a base, and leaves the page to scroll in short windows', () => {
     expect(navCss).toMatch(/\.nav \{[^}]*position: sticky;[^}]*overflow-y: auto;/)
     const short = block('(min-width: 64.0625rem) and (max-height: 75rem)')
-    // The folded rail is short and stays pinned: only the full-width menu is concerned.
-    expect(short).toContain('.nav:not(.folded)')
+    // The menu opened over a workshop scrolls in its own panel: only the column is concerned.
+    expect(short).toContain('.nav:not(.inDrawer)')
     expect(short).toContain('position: static;')
     expect(short).toContain('max-block-size: none;')
     expect(short).toContain('overflow-y: visible;')

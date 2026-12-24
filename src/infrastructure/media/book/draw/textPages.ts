@@ -1,6 +1,5 @@
-import { contentsEntries } from '../../../../domain/book/bookContents'
 import { dedicationRole, hostBoxMm } from '../../../../domain/book/bookTextBoxes'
-import { MM, TRIM_PT, body, drawText, faceFor, inkAt, loud, thanksHeading, TextOverflowError, type DrawContext, type Rect } from './context'
+import { MM, body, drawText, loud, thanksHeading, type DrawContext } from './context'
 import { drawCompletion } from './collection'
 import { drawClosingPage, drawThankedNames } from './ending'
 import { THANKS_HEADING } from '../../../../domain/book/bookThanks'
@@ -37,115 +36,6 @@ export const drawTitlePage = async (ctx: DrawContext): Promise<void> => {
     minSize: body(ctx, 7),
     color: input.colours.ink,
     align: 'center',
-  })
-}
-
-/** The floor of a contents entry, in points: below it the list is reported as overflowing, never drawn over itself. */
-const CONTENTS_FLOOR = 8
-
-/** The lines a label takes at a size in a width: the words wrapped as pdfkit does (at spaces and after hyphens). */
-const wrappedLines = (ctx: DrawContext, label: string, width: number, size: number): string[] => {
-  const { doc } = ctx
-  doc.font(faceFor(ctx, 'body', label)).fontSize(size)
-  const pieces = label.split(/(?<= )|(?<=-)/)
-  const lines: string[] = []
-  let current = ''
-  const place = (piece: string): void => {
-    if (current !== '' && doc.widthOfString((current + piece).trimEnd()) > width) {
-      lines.push(current.trimEnd())
-      current = ''
-    }
-    // A piece wider than the column is broken by character, as pdfkit does.
-    if (current === '' && doc.widthOfString(piece.trimEnd()) > width && piece.length > 1) {
-      let at = 1
-      while (at < piece.length && doc.widthOfString(piece.slice(0, at + 1)) <= width) at += 1
-      lines.push(piece.slice(0, at))
-      place(piece.slice(at))
-      return
-    }
-    current += piece
-  }
-  for (const piece of pieces) place(piece)
-  lines.push(current.trimEnd())
-  return lines
-}
-
-export const drawContents = (ctx: DrawContext): void => {
-  const { doc, input } = ctx
-  const heading = textBox(ctx, 'contents', 0)
-  const wide = textBox(ctx, 'contents', 1)
-  // The list is a narrower column than the box, so a number stays close to its title.
-  const list: Rect = { ...wide, x: wide.x + 0.07 * TRIM_PT, w: wide.w - 0.14 * TRIM_PT }
-  drawText(ctx, input.texts.contents, heading, {
-    role: 'title',
-    size: loud(ctx) ? 32 : 24,
-    color: input.colours.ink,
-    align: 'center',
-    kicker: false,
-  })
-  const lines = contentsEntries(input.plan, input.language, input.host, input.programme)
-  const step = Math.min(26, list.h / Math.max(1, lines.length))
-  const numberWidth = 28
-  const labelWidth = list.w - numberWidth
-  const baseSize = body(ctx, 12)
-  // Each entry takes the height it really has: a title that wraps pushes the next entry down. The whole list is laid out at the
-  // largest size (down to the floor) at which it fits the page; at the floor, what still does not fit is refused, not drawn over.
-  const layout = (size: number): { rows: { label: string[]; height: number }[]; total: number } => {
-    const rows = lines.map((line) => {
-      const label = wrappedLines(ctx, line.label, labelWidth, size)
-      doc.font(faceFor(ctx, 'body', line.label)).fontSize(size)
-      const one = doc.currentLineHeight(true)
-      const height = label.length === 1 ? (step * size) / baseSize : label.length * one + size * 0.9
-      return { label, height }
-    })
-    return { rows, total: rows.reduce((sum, row) => sum + row.height, 0) }
-  }
-  let size = baseSize
-  let placed = layout(size)
-  const floor = Math.min(baseSize, body(ctx, CONTENTS_FLOOR))
-  while (placed.total > list.h + 0.01 && size > floor) {
-    size -= 0.5
-    placed = layout(size)
-  }
-  if (placed.total > list.h + 0.01 && ctx.strict === true) {
-    throw new TextOverflowError(lines.map((line) => line.label).join(' / '), placed.total, list.h, size)
-  }
-  let y = list.y
-  lines.forEach((line, i) => {
-    const { label, height } = placed.rows[i]!
-    const row: Rect = { x: list.x, y, w: list.w, h: height }
-    y += height
-    doc.font(faceFor(ctx, 'body', line.label)).fontSize(size)
-    const lineHeight = doc.currentLineHeight(true)
-    drawText(ctx, line.label, { ...row, w: labelWidth, h: label.length === 1 ? height : label.length * lineHeight + 1 }, {
-      role: 'body',
-      size,
-      color: input.colours.ink,
-    })
-    // The leader and the number sit on the last line of the entry.
-    const lastTop = row.y + (label.length - 1) * lineHeight
-    const last = label[label.length - 1] ?? ''
-    doc.font(faceFor(ctx, 'body', line.label)).fontSize(size)
-    const labelEnd = row.x + Math.min(doc.widthOfString(last), labelWidth - 12)
-    const numberX = row.x + row.w - numberWidth
-    const baseline = lastTop + (10.5 * size) / 12
-    // The dotted leader between the title and its number, on the baseline.
-    const leader = inkAt(ctx, input.colours.ink, 0.45)
-    doc
-      .save()
-      .moveTo(labelEnd + 6, baseline)
-      .lineTo(numberX - 5, baseline)
-      .dash(0.5, { space: 2.6 })
-      .lineWidth(0.7)
-      .strokeColor(leader.color)
-    if (leader.opacity < 1) doc.opacity(leader.opacity)
-    doc.stroke().restore()
-    drawText(ctx, String(line.page), { x: numberX, y: lastTop, w: numberWidth, h: row.h - (lastTop - row.y) }, {
-      role: 'authors',
-      size: Math.min(body(ctx, 10), size),
-      color: input.colours.accentText,
-      align: 'right',
-    })
   })
 }
 

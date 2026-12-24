@@ -23,7 +23,9 @@ describe('BookPageView.module.css', () => {
 describe('the white band of a Polaroid', () => {
   it('keeps its size while its text shrinks to fit it', () => {
     // `--pt` is what the fit scales: a box measured in it would shrink with its own text and never hold it.
-    const lines = /\.polaroidCaption,\s*\.polaroidMission\s*\{([^}]*)\}/.exec(css)![1]!
+    const lines = /\.polaroidCaption,\s*\.polaroidMission,\s*\.polaroidName\s*\{([^}]*)\}/.exec(
+      css,
+    )![1]!
     const geometry = lines.split(';').filter((line) => /block-(size|end)/.test(line))
 
     expect(geometry).toHaveLength(2)

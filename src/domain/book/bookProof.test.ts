@@ -491,3 +491,54 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     expect(proofBook(odd, facts, calm).ok.some((i) => i.kind === 'parity')).toBe(false)
   })
 })
+
+describe('the emoji the book cannot print (spec 53, P9)', () => {
+  const id = draft.plan.pages.find((p) => p.template === 'grid4')?.slots[0]!.photoId ?? loneId
+  const message = draft.plan.pages.find((p) => p.template === 'messages')!.messageIds![0]!
+  const withEmoji = (): BookFacts => {
+    const photos = new Map(facts.photos)
+    photos.set(id, { ...facts.photos.get(id)!, hasCaption: true, captionLosesEmoji: true })
+    const messages = new Map(facts.messages)
+    messages.set(message, { ...facts.messages.get(message)!, losesEmoji: true })
+    return { ...facts, photos, messages }
+  }
+  const must = (d: BookDraft, edit: BookEdit) => {
+    const result = applyBookEdit(d, edit, facts)
+    if (!result.ok) throw new Error(JSON.stringify(result.error))
+    return result.value.draft
+  }
+  const point = (of: BookDraft, among: BookFacts) =>
+    proofBook(of, among, calm).check.find((i) => i.kind === 'emojiDropped')
+
+  it('is a point to look at that the host may leave, never one that blocks', () => {
+    const proof = proofBook(draft, withEmoji(), calm)
+    const item = point(draft, withEmoji())!
+
+    expect(item.count).toBe(2)
+    expect(item.photoIds).toEqual([id])
+    expect(item.key).toBe(proofKey('emojiDropped', ['2', proofDigest([id, message].sort())]))
+    expect(proof.block.some((i) => i.kind === 'emojiDropped')).toBe(false)
+    expect(point({ ...draft, acks: [item.key] }, withEmoji())).toBeUndefined()
+  })
+
+  it('follows what is printed: the host’s own caption, a hidden one, captions switched off', () => {
+    const own = must(draft, {
+      op: 'setCaption',
+      photoId: id,
+      caption: { mode: 'own', text: 'Santé 🥂' },
+    })
+    const plain = must(draft, {
+      op: 'setCaption',
+      photoId: id,
+      caption: { mode: 'own', text: 'Santé' },
+    })
+    const hidden = must(draft, { op: 'setCaption', photoId: id, caption: { mode: 'hidden' } })
+    const off = { ...draft, options: { ...draft.options, showCaptions: false } }
+
+    expect(point(own, facts)!.count).toBe(1)
+    expect(point(plain, withEmoji())!.count).toBe(1)
+    expect(point(hidden, withEmoji())!.count).toBe(1)
+    expect(point(off, withEmoji())!.count).toBe(1)
+    expect(point(draft, facts)).toBeUndefined()
+  })
+})

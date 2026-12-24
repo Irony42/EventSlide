@@ -111,9 +111,13 @@ export interface PhotoFact {
   readonly hasCaption: boolean
   /** The automatic point of interest: whether the photograph may take the double page depends on it (spec 53, P12). */
   readonly autoFocal?: AutoFocal | null | undefined
+  /** Spec 53, P9: the guest's caption carries an emoji the book cannot print. */
+  readonly captionLosesEmoji?: boolean
 }
 
 export interface MessageFact {
+  /** Spec 53, P9: the message carries an emoji the book cannot print. */
+  readonly losesEmoji?: boolean
   readonly length: number
   readonly guestId: GuestId | null
   readonly createdAt: Date

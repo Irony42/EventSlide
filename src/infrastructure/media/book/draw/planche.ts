@@ -2,6 +2,7 @@ import { chapterSubtitleText } from '../../../../domain/book/bookChapters'
 import { chapterTitleWith } from '../../../../domain/book/bookHostTexts'
 import type { BookPlan, PlanPage } from '../../../../domain/book/bookPlan'
 import { PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
+import { frameCaptionSpan } from '../../../../domain/book/bookCaptionLayout'
 import { BOOK_TEMPLATES, CONTACT_STRIP } from '../../../../domain/book/bookTemplates'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { MM, TRIM_PT, drawText, noteOrnament, placeOf, toRect, type DrawContext, type Rect } from './context'
@@ -247,7 +248,7 @@ export const drawFrameMount = async (
     minSize: 6,
   })
   if (extras.caption !== null) {
-    drawText(ctx, extras.caption, { x: slot.x, y: top + chipH + 2, w: slot.w, h: captionH }, {
+    drawText(ctx, extras.caption, { ...frameCaptionSpan(slot, photo.x, large), y: top + chipH + 2, h: captionH }, {
       role: 'body',
       size: large ? 11 : 8,
       fit: true,

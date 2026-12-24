@@ -1,5 +1,7 @@
+import type { GridCell } from '../../../domain/book/bookGridCaption'
 import type { BackCoverLayout, FrontCoverLayout } from '../../../domain/book/bookCoverDesign'
 import type { BookFocal } from '../../../domain/book/bookDraft'
+import type { DayRule, DayText } from '../../../domain/book/bookDay'
 import type { Folio } from '../../../domain/book/bookFolio'
 import type { CurveView } from '../../../domain/book/bookCurve'
 import type { CurveInk, CurveShape, HourFoot } from '../../../domain/book/bookCurveLayout'
@@ -40,6 +42,8 @@ export interface BookPreviewPhoto {
   readonly missionLabel: string | null
   /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
   readonly authorLabel: string | null
+  /** Spec 53, P9: the widths of the author's letters at 1 pt, to lay the name under a Polaroid print. */
+  readonly nameAdvances?: readonly number[]
   /** The credit line of La Gazette ("Photo: Léa, 21:47"), in the book's language. */
   readonly byline: string
   readonly hearts: number
@@ -67,6 +71,24 @@ export interface PreviewBox {
   readonly h: number
 }
 
+/** A photograph of a day page (spec 53, P10): the points it is cropped on. */
+export interface BookPreviewDayPhoto {
+  readonly id: PhotoId
+  readonly width: number
+  readonly height: number
+  readonly focal: BookFocal | null
+  readonly autoFocal: BookFocal | null
+}
+
+/** A `contents` or `stats` page as `bookDayOf` lays it out. Boxes in percent of the page. */
+export interface BookPreviewDay {
+  readonly texts: readonly DayText[]
+  readonly rules: readonly DayRule[]
+  readonly tiles: readonly { readonly box: PreviewBox; readonly photo: BookPreviewDayPhoto }[]
+  /** A photograph over the whole page. */
+  readonly photo: BookPreviewDayPhoto | null
+}
+
 export interface BookPreviewPage {
   /** The page's id in a draft (spec 47); `null` in the automatic book, whose pages are not named. */
   readonly id: string | null
@@ -87,6 +109,8 @@ export interface BookPreviewPage {
     readonly hero: boolean
     /** Where this photograph's caption goes, in points of the slot (`captionLayout`, spec 47, 4.3). */
     readonly caption: CaptionPlace
+    /** Spec 53, P9: the photograph and its words on a page of several (Classique, Magazine), in percent of the page. */
+    readonly under?: GridCell
     /** The centre of the crop the host chose (0 to 1); `null`: the photograph's `autoFocal`, then the centre. */
     readonly focal: { readonly x: number; readonly y: number; readonly zoom?: number } | null
     /**
@@ -95,6 +119,8 @@ export interface BookPreviewPage {
      */
     readonly autoFocal: { readonly x: number; readonly y: number } | null
   })[]
+  /** Spec 53, P10: what a `contents` or `stats` page shows of the day; `null`: the page is drawn as its template says. */
+  readonly day: BookPreviewDay | null
   /** The boxes the page's texts are drawn in (the template's own). */
   readonly boxes: readonly PreviewBox[]
   /** La Gazette's section opening (spec 53, P14): where the print and the columns go, in millimetres of the page. */

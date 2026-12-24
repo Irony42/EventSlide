@@ -37,6 +37,8 @@ import type {
   BookDraftDto,
   BookPreviewClosingDto,
   BookPreviewCoverPhotoDto,
+  BookPreviewDayDto,
+  BookPreviewDayPhotoDto,
   BookPreviewDto,
   BookPreviewGuestbookPlainDto,
   BookPreviewGazetteDto,
@@ -320,6 +322,35 @@ const toBookPreviewPhotoDto = (
   displayUrl: mediaUrl(slug, photo.id, DISPLAY_VARIANT.photo),
 })
 
+const toDayPhotoDto = (
+  slug: string,
+  photo: NonNullable<BookPreview['pages'][number]['day']>['tiles'][number]['photo'],
+  variant: typeof THUMB_VARIANT.photo | typeof DISPLAY_VARIANT.photo,
+): BookPreviewDayPhotoDto => ({
+  url: mediaUrl(slug, photo.id, variant),
+  width: photo.width,
+  height: photo.height,
+  focal: photo.focal,
+  autoFocal: photo.autoFocal,
+})
+
+/** Spec 53, P10: the day's page, field by field; a photograph becomes the address of its file. */
+const toBookPreviewDayDto = (
+  slug: string,
+  day: BookPreview['pages'][number]['day'],
+): BookPreviewDayDto | null =>
+  day === null
+    ? null
+    : {
+        texts: day.texts.map((text) => ({ ...text })),
+        rules: day.rules.map((rule) => ({ ...rule })),
+        tiles: day.tiles.map((tile) => ({
+          box: tile.box,
+          photo: toDayPhotoDto(slug, tile.photo, THUMB_VARIANT.photo),
+        })),
+        photo: day.photo === null ? null : toDayPhotoDto(slug, day.photo, DISPLAY_VARIANT.photo),
+      }
+
 const toLeadBoxDto = (box: BookPreviewLeadBoxDto | null): BookPreviewLeadBoxDto | null =>
   box === null ? null : { x: box.x, y: box.y, w: box.w, h: box.h }
 
@@ -403,6 +434,7 @@ export const toBookPreviewDto = (
     hourFoot: page.hourFoot satisfies BookPreviewHourFootDto | null,
     lead: toBookPreviewLeadDto(page.lead),
     ...(page.hero === undefined ? {} : { hero: page.hero }),
+    day: toBookPreviewDayDto(slug, page.day),
     folio: page.folio satisfies BookPreviewFolioDto | null,
     ...(page.guestbookPlain === undefined
       ? {}

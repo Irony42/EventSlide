@@ -59,6 +59,16 @@ const trail = async (locale: Locale = 'fr') =>
 const menu = async (locale: Locale = 'fr') =>
   screen.findByRole('navigation', { name: (locale === 'de' ? de : fr).eventMenu.label })
 
+/** The invitations page is a workshop (spec 54): its menu opens from a button, over the page. */
+const menuOf = async (page: string) => {
+  if (page === 'the invitations page') {
+    await userEvent.click(
+      await screen.findByRole('button', { name: new RegExp(`^${fr.eventMenu.open}`) }),
+    )
+  }
+  return menu()
+}
+
 /** The pages under the event's menu, where the trail steps aside. */
 const UNDER_MENU = [
   { page: 'the event page', route: `/admin/events/${SLUG}` },
@@ -88,10 +98,10 @@ describe('the way back from an event page', () => {
 
   it.each(UNDER_MENU)(
     'offers $page the way back in the event menu, with no second trail above it',
-    async ({ route }) => {
+    async ({ page, route }) => {
       at(signedIn(), route)
 
-      const nav = await menu()
+      const nav = await menuOf(page)
       expect(within(nav).getByRole('link', { name: fr.admin.events })).toHaveAttribute(
         'href',
         '/admin',
@@ -263,17 +273,19 @@ describe('the way back for an account that only moderates', () => {
 
   it.each(UNDER_MENU)(
     'links the menu of $page only to pages the account can open',
-    async ({ route }) => {
+    async ({ page, route }) => {
       at(moderator(), route)
 
-      const nav = await menu()
+      const nav = await menuOf(page)
       await within(nav).findByText(NAME)
 
       // The list, the event's own pages and the wall: never the operator's console, the client's
       // space, nor a page of the event that is the owner's.
       for (const link of within(nav).getAllByRole('link')) {
         expect(link.getAttribute('href')).toMatch(
-          new RegExp(`^(/admin(/events/${SLUG}(/[a-z-]+)?)?|/e/${SLUG}/display)$`),
+          new RegExp(
+            `^(/admin(/events/${SLUG}(/[a-z-]+)?)?|/admin/events/${SLUG}/moderation\\?vue=messages|/e/${SLUG}/display)$`,
+          ),
         )
       }
       for (const ownerOnly of [

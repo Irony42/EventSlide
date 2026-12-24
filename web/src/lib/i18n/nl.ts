@@ -1534,7 +1534,7 @@ export const nl: UiText = {
       'De feestcode is gewijzigd: het drukwerk hieronder is bijgewerkt. Gooi de oude weg.',
     printKitClosed:
       'Dit feest is gesloten: gasten die scannen kunnen niet meer meedoen. Als je het heropent, is dezelfde code weer geldig.',
-    printKitDraft: 'Gasten kunnen pas meedoen zodra het feest opent.',
+    printKitDraft: 'Nog niet open voor gasten.',
     printKitArchived: 'Dit evenement is gearchiveerd: de QR-code leidt nergens meer heen.',
     printKitBack: 'Terug naar het evenement',
     printKitLongLink: 'De link is lang, dus de QR-code wordt klein. Kies liever de poster.',
@@ -2322,14 +2322,7 @@ export const nl: UiText = {
 
   guestbookHost: {
     title: 'Gastenboek',
-    hint: 'De berichten van je gasten. Ze verschijnen op het scherm volgens je instellingen.',
-    empty: 'Nog geen berichten.',
     anonymous: 'Gast zonder naam',
-    pending: (count: number) =>
-      t.count(count, {
-        one: '1 in afwachting',
-        other: `${t.number(count)} in afwachting`,
-      }),
     statusPending: 'In afwachting',
     statusPublished: 'Op het scherm',
     statusRejected: 'Niet gekozen',
@@ -2337,8 +2330,6 @@ export const nl: UiText = {
     copyId: 'Id kopiëren',
     idCopied: 'Id gekopieerd.',
     copyFailed: (id: string) => `Kopiëren lukt niet. Id: ${id}`,
-    openMessages: 'Berichten modereren',
-    onWall: (count: number) => `${t.number(count)} op het scherm`,
   },
 
   guestbookVoiceHost: {
@@ -4782,6 +4773,8 @@ export const nl: UiText = {
         'De oude link en de al afgedrukte QR-codes werken niet meer. Denk eraan opnieuw af te drukken en de nieuwe link opnieuw te versturen. De feestcode verandert niet.',
       rotateConfirm: 'Link wijzigen',
       rotated: 'Nieuwe link. De oude werkt niet meer.',
+      /** The bar's menu of rarer acts (spec 54, 5.9). */
+      more: 'Meer',
       cancelParty: 'Feest afgelasten',
       cancelTitle: 'Het feest afgelasten?',
       cancelBody:
@@ -5588,6 +5581,7 @@ export const nl: UiText = {
       edit: 'Wijzigen',
       remove: 'Verwijderen',
       rotate: 'Link wijzigen',
+      moreFor: (name: string) => `Meer acties voor ${name}`,
       viewReply: 'Het antwoord bekijken',
       noneHere: 'Hier staat geen huishouden.',
       emptyTitle: 'Nog geen huishoudens',
@@ -5632,6 +5626,7 @@ export const nl: UiText = {
         'De oude link en een erbij afgedrukte kaart werken meteen niet meer. Het antwoord van het huishouden blijft.',
       rotateYes: 'Link wijzigen',
       reminderTitle: 'Begeleide herinnering',
+      reminderClose: 'Herinnering sluiten',
       reminderProgress: (i: number, n: number) => `${i} van ${n} zonder antwoord`,
       reminderMessageLabel: 'Bericht',
       reminderEditable: 'aanpasbaar',
@@ -5840,6 +5835,8 @@ export const nl: UiText = {
   eventMenu: {
     label: 'Menu van het feest',
     tabBar: 'Navigatie van het feest',
+    /** The workshops' button that opens the whole menu (spec 54). */
+    open: 'Menu',
     home: 'Begin',
     current: 'nu',
     moments: {
@@ -6008,6 +6005,11 @@ export const nl: UiText = {
     captionLongTitle: 'Onderschrift te lang',
     captionLongBody: (author: string) =>
       `Het onderschrift van ${author} wordt kleiner gedrukt dan de andere.`,
+    emojiDroppedTitle: 'Emoji niet gedrukt',
+    emojiDroppedBody: (count: number) =>
+      count === 1
+        ? 'Eén tekst verliest zijn emoji: het boek drukt ze niet af.'
+        : `${count} teksten verliezen hun emoji: het boek drukt ze niet af.`,
     guestbookOutTitle: 'Gastenboekberichten niet gedrukt',
     guestbookOutBody: (count: number) =>
       t.count(count, {
