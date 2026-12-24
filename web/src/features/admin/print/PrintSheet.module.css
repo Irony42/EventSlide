@@ -1,6 +1,6 @@
 /*
  * One A4 sheet of cards (spec 28). Every length is in millimetres, multiplied by --u: a screen
- * millimetre in the preview (the stage's width over the sheet's), a real one on paper. No
+ * millimetre in the preview (the stage's width over the sheet's), a real one in the paper's copy. No
  * transform, so the preview stays sharp at 320 px. The cards draw themselves in their own `cqw`
  * (`PrintCard.module.css`); this file only cuts the sheet. The `@page` rules are in
  * `printPage.css`, which the page links only while it is mounted.
@@ -66,6 +66,13 @@
   .sheet {
     --u: 1mm;
   }
+}
+
+/* The copy the paper takes, invisible on screen, is at the size of the paper there already: the browser prints
+   with the sizes `useFitText` found on screen, and a text fitted on a reduced sheet (40 % of it in the sheet
+   view, 71 % for the A5) may come out one step too big, and be cut. */
+[data-print='sheet'] .sheet {
+  --u: 1mm;
 }
 
 .cell {
