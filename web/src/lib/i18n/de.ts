@@ -2623,6 +2623,9 @@ export const de: UiText = {
     shareLinkCreate: 'Link erstellen',
     shareLinkReplace: 'Durch einen neuen Link ersetzen',
     shareLinkReplaceHint: 'Der aktuelle Link funktioniert dann sofort nicht mehr.',
+    shareLinkStillWorks:
+      'Der bereits verschickte Link funktioniert weiterhin. Aus Sicherheitsgründen kann er nicht noch einmal angezeigt werden.',
+    shareLinkNewFold: 'Neuen Link erstellen (der alte wird ungültig)',
     shareLinkCreated:
       'Hier ist der Link. Kopieren Sie ihn jetzt: Er wird nicht noch einmal angezeigt.',
     bestOf: 'Best-of',

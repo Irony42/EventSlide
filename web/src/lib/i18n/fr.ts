@@ -2575,6 +2575,9 @@ export const fr = {
     shareLinkCreate: 'Créer le lien',
     shareLinkReplace: 'Remplacer par un nouveau lien',
     shareLinkReplaceHint: 'Le lien actuel cessera immédiatement de fonctionner.',
+    shareLinkStillWorks:
+      'Le lien déjà envoyé fonctionne toujours. Par sécurité, il ne peut pas être réaffiché.',
+    shareLinkNewFold: 'Créer un nouveau lien (l’ancien sera coupé)',
     /** Only its digest is stored, so this is the one moment the address exists. */
     shareLinkCreated: 'Voici le lien. Copiez-le maintenant : il ne sera plus affiché.',
     // Spec 08: the best-of panel on the event page.

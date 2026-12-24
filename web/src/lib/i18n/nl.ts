@@ -2013,6 +2013,9 @@ export const nl: UiText = {
     shareLinkCreate: 'Link maken',
     shareLinkReplace: 'Vervangen door een nieuwe link',
     shareLinkReplaceHint: 'De huidige link werkt meteen niet meer.',
+    shareLinkStillWorks:
+      'De link die je al hebt verstuurd werkt nog. Om veiligheidsredenen kan hij niet opnieuw worden getoond.',
+    shareLinkNewFold: 'Nieuwe link maken (de oude werkt dan niet meer)',
     shareLinkCreated: 'Hier is de link. Kopieer hem nu: hij wordt niet meer getoond.',
     bestOf: 'Best-of',
     bestOfHint: 'Je favoriete foto’s, om mee te nemen na het feest.',

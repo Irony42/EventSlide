@@ -2587,6 +2587,9 @@ export const es: UiText = {
     shareLinkCreate: 'Crear el enlace',
     shareLinkReplace: 'Sustituir por un enlace nuevo',
     shareLinkReplaceHint: 'El enlace actual dejará de funcionar de inmediato.',
+    shareLinkStillWorks:
+      'El enlace que ya envió sigue funcionando. Por seguridad, no se puede volver a mostrar.',
+    shareLinkNewFold: 'Crear un enlace nuevo (el anterior dejará de funcionar)',
     shareLinkCreated: 'Aquí tiene el enlace. Cópielo ahora: no se volverá a mostrar.',
     bestOf: 'Best-of',
     bestOfHint: 'Sus fotos favoritas, para llevárselas después de la fiesta.',

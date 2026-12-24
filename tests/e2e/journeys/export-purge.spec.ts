@@ -53,15 +53,18 @@ const closedAlbumWithOnePhoto = async (
   await host.goto(app.url(`/admin/events/${event.slug}`))
   // Live: the album is not on a clock, so nothing is said of a date.
   await expect(host.getByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
-  await expect(host.getByRole('heading', { name: fr.exportPurge.title })).toHaveCount(0)
+  await expect(host.getByText(fr.exportPurge.advanced)).toHaveCount(0)
   await host.getByRole('button', { name: fr.admin.closeEvent }).click()
   // Ending the evening asks first (revue UX 07/12, G2).
   await host.getByRole('dialog').getByRole('button', { name: fr.admin.closeEvent }).click()
 
   const band = host.locator('section', {
-    has: host.getByRole('heading', { name: fr.exportPurge.title }),
+    has: host.getByRole('heading', { name: fr.eventMenu.albumTitle }),
   })
   await expect(band).toBeVisible()
+  // Two ways first: one download on the screen, and the share beside it (spec 55).
+  await expect(host.getByRole('link', { name: fr.exportPurge.downloadAlbum })).toHaveCount(1)
+  await expect(band.getByRole('link', { name: fr.admin.shareLink })).toBeVisible()
   // The early deletion (a button of the owner's card) is on the album's page, with the same band:
   // the rest of the journeys works from there.
   await host.goto(app.url(`/admin/events/${event.slug}/album`))
@@ -87,6 +90,11 @@ test('a host closes the evening, prepares the archive, downloads it, and its man
   const deleteNow = host.getByRole('button', { name: fr.exportPurge.deleteNow })
   await expect(deleteNow).toHaveAttribute('aria-disabled', 'true')
   await expect(host.getByText(fr.exportPurge.needsArchive)).toBeVisible()
+
+  // --- "Supprimer maintenant" without an archive opens where one is prepared, and deletes nothing.
+  await expect(band.getByRole('button', { name: fr.exportPurge.prepare })).toBeHidden()
+  await deleteNow.click({ force: true })
+  await expect(host.getByRole('dialog')).toHaveCount(0)
 
   // --- The real worker writes it, re-reads it and seals it.
   await band.getByRole('button', { name: fr.exportPurge.prepare }).click()
@@ -145,6 +153,7 @@ test('a guest erases what they sent: the archive is withdrawn and no longer offe
   await host.setViewportSize({ width: 375, height: 812 })
   expect(await hasNoHorizontalScroll(host)).toBe(true)
 
+  await band.getByText(fr.exportPurge.advanced).click()
   await band.getByRole('button', { name: fr.exportPurge.prepare }).click()
   await expect(band.getByText(/Archive prête\s:/)).toBeVisible(ARCHIVE_READY)
   expect(await hasNoHorizontalScroll(host)).toBe(true)
