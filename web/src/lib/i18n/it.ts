@@ -59,6 +59,7 @@ export const it: UiText = {
     notYourEvening: 'Non è la sua festa?',
     notOpenHint:
       'Se ha scansionato un codice QR, la serata potrebbe non essere ancora aperta o essere già finita. Riprovi tra un momento o chieda agli organizzatori.',
+    albumHint: 'La festa è passata? Chieda all’organizzatore il link dell’album.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Uscire da questa serata su questo telefono?',
     leaveBody:
@@ -105,6 +106,16 @@ export const it: UiText = {
       t.count(count, { one: 'Invia la foto', other: `Invia le ${t.number(count)} foto` }),
     queueEmpty: 'Nessuna foto selezionata al momento.',
     foldPane: 'Riduci',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Torna alle foto',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 foto scelta', other: `${t.number(count)} foto scelte` }),
+    writingVideo: '1 video scelto',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 foto e 1 video scelti',
+        other: `${t.number(count)} foto e 1 video scelti`,
+      }),
     openPane: 'Invia una foto',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -319,8 +330,41 @@ export const it: UiText = {
     noticeChangedHint:
       'Le regole sono cambiate da quando ha accettato, senza che possiamo dire quali. I dettagli le riportano tutte.',
     noticeAcknowledge: 'Ho capito',
-    noticeSummary:
-      'In breve: il dettaglio spiega chi vede ciò che invia, per quanto tempo viene conservato e come farlo rimuovere.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Una volta approvate, le sue foto vanno sullo schermo, agli invitati e nell’album che l’organizzatore può condividere.',
+        immediate:
+          'Le sue foto vanno subito sullo schermo, agli invitati e nell’album che l’organizzatore può condividere.',
+      },
+      held: 'Fino alla rivelazione, le vedono solo l’organizzatore e i moderatori.',
+      heldAt: (time: string) =>
+        `Fino alla rivelazione alle ${time}, le vedono solo l’organizzatore e i moderatori.`,
+      heldOn: (when: string) =>
+        `Fino alla rivelazione, il ${when}, le vedono solo l’organizzatore e i moderatori.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `Vengono eliminate ${t.number(days)} giorno dopo che l’organizzatore ha chiuso la serata.`,
+          other: `Vengono eliminate ${t.number(days)} giorni dopo che l’organizzatore ha chiuso la serata.`,
+        }),
+      keptUntilErased: 'Restano finché l’organizzatore non le elimina.',
+      askHost: 'Per farne rimuovere una, chieda all’organizzatore.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} secondo dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(seconds)} secondi dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minuto dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(minutes)} minuti dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} ora dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+          other: `${t.number(hours)} ore dopo l’invio per eliminare una foto non approvata; poi, chieda all’organizzatore.`,
+        }),
+    },
     noticeReadDetail: 'Leggi il dettaglio',
     noticeWhatHappens: 'Cosa succede alle sue foto',
     noticeWhoSees: 'Chi vede le sue foto',
@@ -4936,6 +4980,8 @@ export const it: UiText = {
         'Perché tutto stia a 7 pt almeno in questo disegno, il messaggio viene accorciato.',
       degradedTooLong:
         'Questo disegno non ha spazio: accorciate il titolo, il luogo o l’indirizzo.',
+      degradedHousehold: (name: string) =>
+        `Il nome del nucleo «${name}» è troppo lungo per questo disegno: accorciatelo o scegliete un altro disegno.`,
       shortHint: 'Il messaggio completo è nella pagina dell’invito.',
       shortReset: 'Torna al testo automatico',
       printA5Help: 'Per l’A5, stampa da Chrome, Edge o Firefox: Safari non sa ruotare il foglio.',

@@ -37,6 +37,8 @@ export interface VoiceComposerProps {
   readonly onResult: (result: Exclude<VoiceSendResult, { kind: 'failed' }>) => void
   readonly onClose: () => void
   readonly onWriteInstead: () => void
+  /** Told while a take is being recorded or waits to be sent. */
+  readonly onTakeChange?: (inHand: boolean) => void
 }
 
 export function VoiceComposer({
@@ -45,6 +47,7 @@ export function VoiceComposer({
   onResult,
   onClose,
   onWriteInstead,
+  onTakeChange,
 }: VoiceComposerProps) {
   const t = useTranslations()
   const copy = t.guestbookVoice
@@ -52,6 +55,14 @@ export function VoiceComposer({
   const { phase, recording, failure } = recorder
   const [sending, setSending] = useState(false)
   const recordButton = useRef<HTMLButtonElement | null>(null)
+
+  // A take being recorded or waiting to be sent would be lost if the composer were closed from outside.
+  const takeInHand = phase !== 'idle'
+  useEffect(() => {
+    if (!takeInHand) return
+    onTakeChange?.(true)
+    return () => onTakeChange?.(false)
+  }, [takeInHand, onTakeChange])
 
   // Focus follows the screen: arriving here lands on the record button, and a recording thrown away
   // or refused hands it back (the stop hands it to "Écouter", in the preview).

@@ -7,8 +7,10 @@ import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { noticeSections } from '../noticeWording'
-import type { PrivacyNoticeDto, PrivacyNoticeState } from '../../../lib/api/dto'
+import { noticeGist, noticeSections, type RevealHold } from '../noticeWording'
+import type { PrivacyNoticeDto, PrivacyNoticeState, RevealDto } from '../../../lib/api/dto'
+import { awaitsReveal } from '../../../lib/revealGate'
+import { useRevealWhen } from '../../../lib/useRevealWhen'
 import styles from './PrivacyNotice.module.css'
 
 /**
@@ -77,8 +79,42 @@ export function PrivacyPolicyLink() {
   )
 }
 
+/** The three short answers, each from the notice; the first also reads the live reveal. */
+function Gist({ notice, hold }: { readonly notice: PrivacyNoticeDto; readonly hold: RevealHold }) {
+  const t = useTranslations()
+  return (
+    <ul className={styles['gist']}>
+      {noticeGist(notice, t, hold).map((sentence) => (
+        <li key={sentence} className={styles['summary']}>
+          {sentence}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A reveal still to come, with its day and hour. Alone so its countdown's render touches only the gist. */
+function HeldGist({
+  notice,
+  reveal,
+  offsetMs,
+}: {
+  readonly notice: PrivacyNoticeDto
+  readonly reveal: RevealDto
+  readonly offsetMs: number
+}) {
+  const when = useRevealWhen(reveal, offsetMs)
+  const hold =
+    when.atMs === null ? null : when.today ? { time: when.time } : { day: when.longDateTime }
+  return <Gist notice={notice} hold={hold} />
+}
+
 export interface PrivacyNoticeCardProps {
   readonly state: PrivacyNoticeState
+  /** The reveal gate as the server last said it, `null` until it has. */
+  readonly reveal: RevealDto | null
+  /** The server's clock less this phone's, for the day of the hour. */
+  readonly offsetMs: number
   readonly onAcknowledge: () => void
 }
 
@@ -94,8 +130,8 @@ export interface PrivacyNoticeCardProps {
  * primary button — the only action on the card, sized like "Envoyer" because it is the
  * same thumb in the same place.
  *
- * The four answers sit folded under a one-line gist so the button is on the first screen (UX pass
- * 07/12, G1: a 1 650 px wall of text with the only button at its foot hid the upload screen from a
+ * The four answers sit folded under a gist of three short ones (spec 55, 3.10), so the button is on the
+ * first screen, above "Lire le détail" (UX pass 07/12, G1: a 1 650 px wall of text with the only button at its foot hid the upload screen from a
  * guest who had just joined). **Folded too when the notice is back because the rules changed**
  * (spec 54, 5.13): opened, the guest landed in the middle of a long notice, seeing neither its title
  * nor why it was there. The title and one sentence say that the rules changed. They do not say which:
@@ -103,7 +139,7 @@ export interface PrivacyNoticeCardProps {
  * The agreement stays required, and each new revision starts folded.
  */
 export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>(
-  function PrivacyNoticeCard({ state, onAcknowledge }, ref) {
+  function PrivacyNoticeCard({ state, reveal, offsetMs, onAcknowledge }, ref) {
     const t = useTranslations()
     const titleId = useId()
     const changed = state.acknowledgement === 'outdated'
@@ -116,15 +152,25 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
         data-testid="privacy-notice"
         tabIndex={-1}
       >
-        {/* The carton's eyebrow over the title (spec 42): drawn only, the heading keeps its words. */}
-        <div aria-hidden="true">
-          <Eyebrow>{t.upload.noticeEyebrow}</Eyebrow>
-        </div>
+        {/* The carton's eyebrow over the title (spec 42): drawn only, the heading keeps its words. Not
+            on a changed notice, whose extra sentence would push the button off a small phone (spec 55, 3.10). */}
+        {changed ? null : (
+          <div aria-hidden="true">
+            <Eyebrow>{t.upload.noticeEyebrow}</Eyebrow>
+          </div>
+        )}
         <h2 id={titleId} className={styles['title']}>
           {changed ? t.upload.noticeChangedTitle : t.upload.noticeTitle}
         </h2>
         {changed ? <p className={styles['hint']}>{t.upload.noticeChangedHint}</p> : null}
-        <p className={styles['summary']}>{t.upload.noticeSummary}</p>
+        {reveal !== null && awaitsReveal(reveal) ? (
+          <HeldGist notice={state.notice} reveal={reveal} offsetMs={offsetMs} />
+        ) : (
+          <Gist notice={state.notice} hold={reveal === null ? null : { revealed: true }} />
+        )}
+        <Button variant="seal" size="lg" block icon={<Icon name="check" />} onClick={onAcknowledge}>
+          {t.upload.noticeAcknowledge}
+        </Button>
         <details key={state.notice.revision} className={styles['detail']}>
           <summary className={styles['detailSummary']}>
             <span>{t.upload.noticeReadDetail}</span>
@@ -132,9 +178,6 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
           </summary>
           <PrivacyNoticeContent notice={state.notice} />
         </details>
-        <Button variant="seal" size="lg" block icon={<Icon name="check" />} onClick={onAcknowledge}>
-          {t.upload.noticeAcknowledge}
-        </Button>
         <PrivacyPolicyLink />
       </section>
     )

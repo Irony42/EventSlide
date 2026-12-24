@@ -48,6 +48,7 @@ export const en: UiText = {
     notYourEvening: 'Not your event?',
     notOpenHint:
       'If you scanned a QR code, the event may not be open yet, or it may be over. Try again in a moment, or ask the organiser.',
+    albumHint: 'Party already over? Ask the organiser for the album link.',
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Leave this event on this phone?',
     leaveBody:
@@ -94,6 +95,16 @@ export const en: UiText = {
       t.count(count, { one: 'Send the photo', other: `Send the ${t.number(count)} photos` }),
     queueEmpty: 'No photos selected yet.',
     foldPane: 'Fold',
+    /* The pane while a guestbook message is written (spec 55, 3.9): one line that leads back to it. */
+    writingBack: 'Back to the photos',
+    writingPhotos: (count: number) =>
+      t.count(count, { one: '1 photo chosen', other: `${t.number(count)} photos chosen` }),
+    writingVideo: '1 video chosen',
+    writingPhotosAndVideo: (count: number) =>
+      t.count(count, {
+        one: '1 photo and 1 video chosen',
+        other: `${t.number(count)} photos and 1 video chosen`,
+      }),
     openPane: 'Send a photo',
     openPaneReady: (count: number) =>
       t.count(count, {
@@ -301,8 +312,41 @@ export const en: UiText = {
     noticeChangedHint:
       'The rules have changed since you agreed, and we cannot tell which ones. The details list them all.',
     noticeAcknowledge: 'I understand',
-    noticeSummary:
-      'In short: the details say who sees what you send, how long it is kept and how to have it removed.',
+    noticeGist: {
+      seen: {
+        afterReview:
+          'Once approved, your photos go to the screen, the guests and the album the organiser can share.',
+        immediate:
+          'Your photos go straight to the screen, the guests and the album the organiser can share.',
+      },
+      held: 'Until the reveal, only the organiser and the moderators see them.',
+      heldAt: (time: string) =>
+        `Until the reveal at ${time}, only the organiser and the moderators see them.`,
+      heldOn: (when: string) =>
+        `Until the reveal on ${when}, only the organiser and the moderators see them.`,
+      keptDays: (days: number) =>
+        t.count(days, {
+          one: `They are deleted ${t.number(days)} day after the organiser ends the event.`,
+          other: `They are deleted ${t.number(days)} days after the organiser ends the event.`,
+        }),
+      keptUntilErased: 'They stay until the organiser deletes them.',
+      askHost: 'To have one taken down, ask the organiser.',
+      selfRemovalSeconds: (seconds: number) =>
+        t.count(seconds, {
+          one: `${t.number(seconds)} second after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(seconds)} seconds after sending to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+      selfRemovalMinutes: (minutes: number) =>
+        t.count(minutes, {
+          one: `${t.number(minutes)} minute after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(minutes)} minutes after sending to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+      selfRemovalHours: (hours: number) =>
+        t.count(hours, {
+          one: `${t.number(hours)} hour after sending to delete a photo not yet approved; after that, ask the organiser.`,
+          other: `${t.number(hours)} hours after sending to delete a photo not yet approved; after that, ask the organiser.`,
+        }),
+    },
     noticeReadDetail: 'Read the details',
     noticeWhatHappens: 'What happens to your photos',
     noticeWhoSees: 'Who sees your photos',
@@ -4868,6 +4912,8 @@ export const en: UiText = {
       degradedWord:
         'So that everything fits at 7 pt or more on this design, the short note is shortened.',
       degradedTooLong: 'This design has no room: shorten the title, the place or the address.',
+      degradedHousehold: (name: string) =>
+        `The household name “${name}” is too long for this design: shorten it, or choose another design.`,
       shortHint: 'The full message is on the invitation page.',
       shortReset: 'Back to the automatic word',
       printA5Help: 'For A5, print from Chrome, Edge or Firefox: Safari cannot turn the sheet.',

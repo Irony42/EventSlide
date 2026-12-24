@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type CSSProperties,
+} from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CreateWallLine } from '../../app/CreateWallLine'
 import { Badge } from '../../design-system/components/Badge'
@@ -248,7 +255,8 @@ export function GalleryPage() {
       ) : items.length === 0 ? (
         <EmptyState as="h2" title={t.gallery.empty} />
       ) : (
-        <ul className={styles['grid']}>
+        // The count lets a wide screen centre an album that does not fill a row (spec 55, 4.7).
+        <ul className={styles['grid']} style={{ '--tiles': items.length } as CSSProperties}>
           {items.map((photo, index) => (
             <li key={photo.id} className={styles['tile']}>
               <button

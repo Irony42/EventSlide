@@ -185,4 +185,18 @@
     inline-size: min(100%, var(--container-guest));
     align-self: center;
   }
+
+  /*
+   * An album that does not fill a row sits in the middle, under its centred title (spec 55, 4.7): the
+   * grid is no wider than its photos at about their usual size. A longer album is wider than that
+   * limit and keeps the full width, so its last row stays at the start and its tiles their size.
+   */
+  .grid {
+    inline-size: 100%;
+    max-inline-size: calc(
+      var(--tiles) * (10rem + var(--space-4)) + (var(--tiles) - 1) * var(--space-2)
+    );
+    margin-inline: auto;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  }
 }

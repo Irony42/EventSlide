@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
-import { aGuestPhoto, fakeApi } from '../../testing/renderWithProviders'
+import { aGuestPhoto, aPrivacyNoticeState, fakeApi } from '../../testing/renderWithProviders'
 import { aRevealBlock } from '../../testing/revealFixtures'
 import { aPhotoFile, havingJoined, readAnswered, renderUpload } from './testing/guestUploadHarness'
 import type { Api } from '../../lib/api/client'
@@ -307,6 +307,34 @@ describe('the upload screen on a disposable-camera evening', () => {
 
       const list = await screen.findByRole('list')
       expect(list.querySelector('.filmLook')).toBeNull()
+    })
+  })
+
+  describe('while the first notice stands (spec 55, 3.10)', () => {
+    const unread = () => havingJoined({}, aPrivacyNoticeState({ acknowledgement: 'none' }))
+    const held = () => {
+      const now = Date.now()
+      return fakeApi({
+        privacyNotice: vi.fn(async () => aPrivacyNoticeState({ acknowledgement: 'none' })),
+        myPhotos: vi.fn(async () => ({
+          items: [],
+          shots: { max: 24, taken: 0 },
+          reveal: aRevealBlock({ serverNowMs: now, atMs: now + 190 * 60_000 }),
+        })),
+      })
+    }
+
+    it('keeps the roll to one line, without its boxes, which come back once it is read', async () => {
+      unread()
+      renderUpload(held())
+
+      expect(await screen.findByTestId('guest-poses')).toHaveTextContent(fr.reveal.poses(24))
+      expect(screen.getByTestId('guest-reveal')).toHaveTextContent(fr.reveal.countdown(3, 10))
+      expect(screen.queryByTestId('guest-boxes')).toBeNull()
+
+      await userEvent.click(screen.getByRole('button', { name: fr.upload.noticeAcknowledge }))
+
+      expect(screen.getByTestId('guest-boxes')).toBeInTheDocument()
     })
   })
 })

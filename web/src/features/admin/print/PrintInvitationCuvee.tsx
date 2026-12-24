@@ -177,7 +177,7 @@ export function Cuvee({
         >
           {hasHousehold ? (
             <div
-              className={styles['household']}
+              className={cx(styles['household'], styles['forHousehold'])}
               {...TEXT}
               data-household-name
               style={{ '--size': '3.4cqw' } as CSSProperties}
@@ -227,7 +227,7 @@ export function Cuvee({
         <div className={styles['backText']} style={at(5, b.y + 2.2, l.w - 10, b.h - 4.4)}>
           {hasHousehold ? (
             <div
-              className={styles['household']}
+              className={cx(styles['household'], styles['forHousehold'])}
               {...TEXT}
               data-household-name
               style={{ '--size': '3.4cqw' } as CSSProperties}

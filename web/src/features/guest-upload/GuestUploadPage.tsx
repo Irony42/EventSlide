@@ -1,4 +1,4 @@
-import { useMemo, useRef, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Button } from '../../design-system/components/Button'
@@ -37,6 +37,7 @@ import { OfflineNotice } from './components/OfflineNotice'
 import { PhotoPicker } from './components/PhotoPicker'
 import { PrivacyNoticeCard, PrivacyNoticeDialog } from './components/PrivacyNotice'
 import { UploadQueue } from './components/UploadQueue'
+import { WritingBar } from './components/WritingBar'
 import { sendPlan } from './sendLabel'
 import type { useEraseEverything } from './hooks/useEraseEverything'
 import type { PrivacyNoticeState, PublicEventDto } from '../../lib/api/dto'
@@ -133,6 +134,7 @@ function NotJoined() {
       <h1 className={styles['deadEndTitle']}>{t.upload.notJoinedTitle}</h1>
       <Ornament />
       <p className={styles['deadEndHint']}>{t.upload.notJoinedHint}</p>
+      <p className={styles['deadEndHint']}>{t.join.albumHint}</p>
       {/* Where the guest was heading, so the code entry returns here. */}
       <Link className={styles['rejoin']} to="/join" state={{ from: pathname }}>
         {t.upload.notJoinedAction}
@@ -204,6 +206,21 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   const sentPulse = useSentPulse(queue.items)
   // At rest the pinned pane must not cut through the guestbook card's heading (art review 12/12).
   const bookSlot = useRef<HTMLDivElement | null>(null)
+  // A message being written or recorded in the guestbook (spec 55, 3.9).
+  const [writing, setWriting] = useState(false)
+  const [takeInHand, setTakeInHand] = useState(false)
+  const [closeRequest, setCloseRequest] = useState(0)
+  // Set by the line that ends the writing, so that focus follows the guest to the pane.
+  const returning = useRef(false)
+  // With the roll used up the picker is gone and the send may be off: this is what is left to focus.
+  const rollEnd = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (writing || !returning.current) return
+    returning.current = false
+    if (isFolded) openButton.current?.focus({ preventScroll: true })
+    else if (sendButton.current?.disabled === false) sendButton.current.focus()
+    else (libraryInput.current ?? rollEnd.current)?.focus()
+  }, [writing, isFolded, openButton, sendButton, libraryInput])
   const bookShown =
     !messages.unavailable &&
     messages.accepting &&
@@ -216,8 +233,13 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   if (signedOut) return <NotJoined />
   if (mine.revoked) return <Revoked eventName={event.name} erasure={erasure} />
 
+  // While the notice stands in for the picker, the header keeps to what the notice does not say, so
+  // its button is on the first screen (spec 55, 3.10).
+  const noticeStands = gated && notice.state !== null
   const sending = queue.sending || outbox.draining || clip.stage === 'uploading'
   const trimmedCaption = caption.trim()
+  // Only a pane that has something to send gives way: the closed evening's thank-you stays.
+  const paneAway = writing && !gated && mine.acceptingUploads && !mine.unavailable
   // One send for the pane's button and the folded bar's: the challenge goes with both.
   const sendBatch = () => {
     // The id goes only when the box is checked and the challenge still runs by the
@@ -246,6 +268,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     },
     t,
   )
+  const failedCount = queue.items.filter((item) => item.state === 'failed').length
   const sendAll = () => {
     if (plan.sendsPhotos) sendBatch()
     if (plan.sendsClip) sendClip(trimmedCaption.length === 0 ? null : trimmedCaption)
@@ -331,7 +354,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* From the notice rather than written once: "after approval" is false on an
             event that publishes on arrival, and the notice below would say so. */}
         {/* Not once the evening takes no more photos: the card below says it is over. */}
-        {mine.acceptingUploads || mine.unavailable ? (
+        {(mine.acceptingUploads || mine.unavailable) && !noticeStands ? (
           <GuestIntro
             publication={publication}
             reveal={mine.unavailable ? null : mine.reveal}
@@ -347,7 +370,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         />
         <HostGreeting message={(mine.brand ?? event.brand)?.welcomeMessage} variant="compact" />
         {/* Future tense ('will appear under the name'): not once the evening takes no more photos. */}
-        {mine.acceptingUploads || mine.unavailable ? (
+        {(mine.acceptingUploads || mine.unavailable) && !noticeStands ? (
           <p className={styles['signature']}>
             {displayName === null ? t.upload.signedAnonymous : t.upload.signedAs(displayName)}
           </p>
@@ -360,6 +383,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             fresh={roll.fresh}
             reveal={mine.reveal}
             offsetMs={mine.offsetMs}
+            compact={noticeStands}
           />
         )}
         {/* What the room is looking at, on a page of its own: a list that grows all evening
@@ -460,6 +484,9 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         >
           <GuestbookCard
             eventName={event.name}
+            onWritingChange={setWriting}
+            onTakeChange={setTakeInHand}
+            closeRequest={closeRequest}
             writer={writer}
             maxLength={event.guestbookMaxLength}
             publication={publication ?? 'afterReview'}
@@ -483,8 +510,43 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         data-gated={gated ? '' : undefined}
         data-oversized={oversized ? '' : undefined}
         data-folded={isFolded ? '' : undefined}
+        data-writing={paneAway ? '' : undefined}
       >
-        {isFolded ? (
+        {paneAway ? (
+          <WritingBar
+            photos={plan.sendsPhotos ? queue.sendableCount : 0}
+            video={plan.sendsClip}
+            status={
+              queue.sending && queue.items.length > 0
+                ? t.upload.queueSummary(queue.batch.arrived, queue.items.length)
+                : clip.stage === 'uploading'
+                  ? t.upload.leaveWait
+                  : queue.batch.settledOk
+                    ? t.upload.queueDone(queue.batch.arrived, queue.batch.alreadyThere)
+                    : ''
+            }
+            failures={[
+              ...(failedCount > 0 ? [t.upload.queueFailed(failedCount)] : []),
+              ...(clip.stage === 'failed' && clip.message !== null ? [clip.message] : []),
+            ]}
+            notice={
+              <OfflineNotice
+                quiet
+                waiting={outbox.waiting}
+                voiceWaiting={voice.waiting}
+                draining={outbox.draining}
+                onSendNow={outbox.drain}
+                canCloseSafely={canCloseSafely}
+              />
+            }
+            holding={takeInHand}
+            controls={paneContent}
+            onReturn={() => {
+              returning.current = true
+              setCloseRequest((count) => count + 1)
+            }}
+          />
+        ) : isFolded ? (
           <FoldedBar
             ref={openButton}
             items={queue.items}
@@ -512,7 +574,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             onSend={sendBatch}
           />
         ) : null}
-        <div id={paneContent} className={styles['paneContent']} hidden={isFolded}>
+        <div id={paneContent} className={styles['paneContent']} hidden={isFolded || paneAway}>
           {/* Above the queue: it is the answer to "did my photos go?", and a guest who
             reads it stops pressing "Envoyer" again. */}
           {/* Not once the evening is over: "will be sent" would be a promise the box refuses. */}
@@ -614,6 +676,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               {bookOpen && gated && notice.state !== null ? (
                 <PrivacyNoticeCard
                   ref={noticeCard}
+                  reveal={mine.unavailable ? null : mine.reveal}
+                  offsetMs={mine.offsetMs}
                   state={notice.state}
                   onAcknowledge={() => {
                     setNoticeOpen(false)
@@ -625,6 +689,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           ) : notice.state !== null && gated ? (
             <PrivacyNoticeCard
               ref={noticeCard}
+              reveal={mine.unavailable ? null : mine.reveal}
+              offsetMs={mine.offsetMs}
               state={notice.state}
               onAcknowledge={() => {
                 // The dialog may have been open when a changed notice took the picker's
@@ -670,9 +736,11 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               ) : null}
               {roll.empty ? (
                 /* The roll is used up (spec 23): the picker leaves, what was sent stays listed above. */
-                <Notice tone="neutral" variant="boxed" role="status">
-                  <strong>{t.reveal.rollEmpty}</strong>
-                </Notice>
+                <div ref={rollEnd} tabIndex={-1}>
+                  <Notice tone="neutral" variant="boxed" role="status">
+                    <strong>{t.reveal.rollEmpty}</strong>
+                  </Notice>
+                </div>
               ) : (
                 <>
                   <PhotoPicker
