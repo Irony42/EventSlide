@@ -210,6 +210,21 @@ describe('BookEditor, the texts and captions tab', () => {
     })
   })
 
+  it('puts a keyboard host in the dedication they asked for, and opens no keyboard on a touch', async () => {
+    const { user } = await open()
+    await user.click(await openSection(e.txDedication))
+    await user.click(screen.getByRole('button', { name: e.txDedicationAdd }))
+    const onTouch =
+      document.activeElement === screen.getByRole('textbox', { name: e.txDedicationText })
+    await user.click(screen.getByRole('button', { name: e.txDedicationRemove }))
+
+    screen.getByRole('button', { name: e.txDedicationAdd }).focus()
+    await user.keyboard('{Enter}')
+
+    expect(onTouch).toBe(false)
+    expect(screen.getByRole('textbox', { name: e.txDedicationText })).toHaveFocus()
+  })
+
   it('takes a written dedication out with one operation', async () => {
     const { api, user } = await open(
       withEdits({ dedication: { text: 'À nos parents', signature: '' } }),

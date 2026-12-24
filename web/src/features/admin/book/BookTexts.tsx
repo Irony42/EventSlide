@@ -49,6 +49,14 @@ function DedicationFields(props: BookTextsProps) {
   const e = t.bookEditor
   const ded = draft.edits.dedication
   const [adding, setAdding] = useState(false)
+  // Asked with the keyboard, the fields take the focus the button held; a touch opens no phone keyboard.
+  const byKeyboard = useRef(false)
+  const fields = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!adding || !byKeyboard.current) return
+    byKeyboard.current = false
+    fields.current?.querySelector('textarea')?.focus({ preventScroll: true })
+  }, [adding])
   const now = useRef({ text: ded?.text ?? '', signature: ded?.signature ?? '' })
   // The fields hold what the host typed until they leave them; an undo or another screen is followed after that.
   const pending = useRef(false)
@@ -71,13 +79,22 @@ function DedicationFields(props: BookTextsProps) {
   }
   if (ded === null && !adding) {
     return (
-      <Button type="button" variant="secondary" size="sm" onClick={() => setAdding(true)}>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={(event) => {
+          // A click made by Enter or Space counts no press of a button.
+          byKeyboard.current = event.detail === 0
+          setAdding(true)
+        }}
+      >
         {e.txDedicationAdd}
       </Button>
     )
   }
   return (
-    <>
+    <div ref={fields} className={styles['fields']}>
       <BookTextField
         label={e.txDedicationText}
         textKey="dedication"
@@ -120,7 +137,7 @@ function DedicationFields(props: BookTextsProps) {
           {e.txDedicationRemove}
         </Button>
       </div>
-    </>
+    </div>
   )
 }
 
