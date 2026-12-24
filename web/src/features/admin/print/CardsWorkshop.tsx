@@ -45,6 +45,7 @@ import {
   type PrintDesign,
   type PrintTextField,
 } from '../../../lib/print/printDesigns'
+import { openPrintDialog } from '../../../lib/print/openPrintDialog'
 import { DEFAULT_CARREAU_BORDER, DEFAULT_CARREAU_MOTIF } from '../../../lib/print/tiles'
 import { readPrintPhoto, writePrintPhoto } from './printPhoto'
 import { useImageReady } from './useImageReady'
@@ -140,11 +141,7 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
       api.acknowledgePreparation(slug, 'print').catch(() => undefined)
     }
     // The effect runs after the commit that drew the reloaded sheet, so the dialog sees it.
-    // Some in-app browsers ship no `print()`.
     // A halftone still being computed (Fanzine) would print as an empty frame: wait for it, briefly.
-    const print = () => {
-      if (typeof window.print === 'function') window.print()
-    }
     const startedAt = Date.now()
     const tick = () => {
       if (
@@ -153,7 +150,7 @@ function EventPrintKit({ slug, nav }: { readonly slug: string; readonly nav: Rea
       ) {
         window.setTimeout(tick, 50)
       } else {
-        print()
+        openPrintDialog()
       }
     }
     tick()
