@@ -105,14 +105,14 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
   useEffect(() => {
     // After the sheet's own effect has closed it: an element behind an open modal is inert.
     const pending = focusAfter.current
-    if (pending === null || sheetId !== null) return
+    if (pending === null || sheetId !== null || rejectingId !== null) return
     focusAfter.current = null
     const next =
       pending.id === null
         ? null
         : gridRef.current?.querySelector<HTMLElement>(`[data-photo="${pending.id}"]`)
     ;(next ?? headingRef.current)?.focus()
-  }, [sheetId, goneNotice])
+  }, [sheetId, rejectingId, goneNotice])
 
   if (remote.loadError !== null) {
     return <LoadFailure message={remote.loadError} onRetry={remote.retry} title={copy.loadFailed} />
@@ -440,7 +440,10 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
         description={t.removeFromScreen.rejectBody}
         confirmLabel={t.removeFromScreen.rejectConfirm}
         onConfirm={() => {
-          if (rejecting !== null) removal.reject(rejecting)
+          if (rejecting !== null) {
+            focusAfter.current = { id: null }
+            removal.reject(rejecting)
+          }
           setRejectingId(null)
         }}
         onCancel={() => setRejectingId(null)}

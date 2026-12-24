@@ -744,6 +744,8 @@ describe('the remote page: one grid, under the pause (spec 55, 3.4)', () => {
     await user.click(screen.getByRole('button', { name: fr.removeFromScreen.rejectConfirm }))
 
     expect(moderate).toHaveBeenCalledWith('camille-et-sacha', 'a', 'reject')
+    // The button that was touched is gone with its sheet: the keyboard is not left on the page's body.
+    expect(screen.getByRole('heading', { name: fr.mobileModeration.onScreenTitle })).toHaveFocus()
   })
 })
 
