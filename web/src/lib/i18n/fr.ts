@@ -3064,6 +3064,9 @@ export const fr = {
     spentTitle: 'Ce lien a déjà servi',
     spent:
       'Ce lien a déjà servi. Si votre compte est ouvert, connectez-vous\u00a0; sinon, vous recevrez un e-mail dès qu’il est prêt.',
+    invalidTitle: 'Ce lien n’est pas valable',
+    invalid:
+      'Il est peut-être incomplet\u00a0: ouvrez-le de nouveau depuis l’e-mail. Sinon, recommencez l’inscription pour en recevoir un nouveau.',
     expiredTitle: 'Ce lien a expiré',
     expired:
       'Un lien de confirmation vaut 24 h. Recommencez l’inscription pour en recevoir un nouveau.',

@@ -3104,6 +3104,9 @@ export const de: UiText = {
     spentTitle: 'Dieser Link wurde schon benutzt',
     spent:
       'Dieser Link wurde bereits verwendet. Wenn Ihr Konto eröffnet ist, melden Sie sich an; andernfalls erhalten Sie eine E-Mail, sobald es bereit ist.',
+    invalidTitle: 'Dieser Link ist ungültig',
+    invalid:
+      'Vielleicht ist er unvollständig: Öffnen Sie ihn noch einmal aus der E-Mail. Sonst beginnen Sie die Registrierung neu, um einen neuen zu erhalten.',
     expiredTitle: 'Dieser Link ist abgelaufen',
     expired:
       'Ein Bestätigungslink gilt 24 Stunden. Beginnen Sie die Registrierung neu, um einen neuen zu erhalten.',

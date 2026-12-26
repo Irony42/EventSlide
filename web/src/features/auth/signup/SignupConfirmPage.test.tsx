@@ -116,6 +116,21 @@ describe('SignupConfirmPage', () => {
     )
   })
 
+  it('says a link nothing answers to is not valid, and leads back to the signup', async () => {
+    const preview = vi.fn(async () => {
+      throw new ApiError(404, 'signup.confirmationNotFound')
+    })
+    render(fakeApi({ signupPreview: preview }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: fr.signup.invalidTitle }),
+    ).toBeVisible()
+    expect(screen.getByText(plain(fr.signup.invalid))).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
+    await userEvent.click(screen.getByRole('link', { name: fr.signup.restart }))
+    expect(screen.getByText('Formulaire')).toBeVisible()
+  })
+
   it('offers a retry when the link could not be read', async () => {
     const preview = vi.fn().mockRejectedValueOnce(ApiError.network()).mockResolvedValue({
       state: 'usable',

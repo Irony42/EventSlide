@@ -2993,6 +2993,9 @@ export const en: UiText = {
     spentTitle: 'This link has already been used',
     spent:
       'This link has already been used. If your account is open, sign in; otherwise you will get an e-mail as soon as it is ready.',
+    invalidTitle: 'This link is not valid',
+    invalid:
+      'It may be incomplete: open it again from the e-mail. Otherwise, start the sign-up again to get a new one.',
     expiredTitle: 'This link has expired',
     expired: 'A confirmation link is valid for 24 h. Start the sign-up again to get a new one.',
     restart: 'Start the sign-up again',

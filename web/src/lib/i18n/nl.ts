@@ -2478,6 +2478,9 @@ export const nl: UiText = {
     spentTitle: 'Deze link is al gebruikt',
     spent:
       'Deze link is al gebruikt. Is je account geopend, log dan in; anders ontvang je een e-mail zodra het klaar is.',
+    invalidTitle: 'Deze link is niet geldig',
+    invalid:
+      'Misschien is hij onvolledig: open hem opnieuw vanuit de e-mail. Begin anders de registratie opnieuw om een nieuwe te krijgen.',
     expiredTitle: 'Deze link is verlopen',
     expired:
       'Een bevestigingslink is 24 uur geldig. Begin opnieuw met het aanmaken van je account om een nieuwe te ontvangen.',
