@@ -50,6 +50,11 @@ export interface EventSummary extends EventCounts {
    * theme: a row is not the whole settings, and nothing else of them travels with it.
    */
   readonly theme: EventThemeProps
+  /**
+   * Whether the client that owns this event is suspended right now (roadmap §10.7), read from the
+   * client's row. The dashboard offers none of the actions such an event refuses.
+   */
+  readonly clientSuspended: boolean
 }
 
 /**

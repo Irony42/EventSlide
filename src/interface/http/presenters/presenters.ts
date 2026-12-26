@@ -763,6 +763,7 @@ export const toEventSummaryDto = (summary: HostEventSummary): EventSummaryDto =>
   ...(summary.scheduledOpenAt === null ? {} : { scheduledOpenAt: iso(summary.scheduledOpenAt) }),
   // A card paints no photograph: the ground is always the ambiance's own.
   theme: { ...toThemeFieldsDto(summary.theme), groundUrl: null },
+  ...(summary.clientSuspended ? { suspended: true } : {}),
   role: summary.role,
 })
 
@@ -813,6 +814,7 @@ export const toEventDto = (
   joinUrl: joinUrl(context.publicUrl, event.joinCode.value),
   quotaBytes: limits.quotaBytes,
   ...(limits.liveWindowEnd === null ? {} : { liveWindowEnd: iso(limits.liveWindowEnd) }),
+  ...(event.isClientSuspended() ? { suspended: true } : {}),
   purge: toEventPurgeDto(purge, now.getTime()),
   settings: toEventSettingsDto(event.settings, event.slug.value),
   startsAt: isoOrNull(event.startsAt),

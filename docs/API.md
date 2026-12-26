@@ -820,6 +820,7 @@ What a suspended client is told, per surface (docs/SECURITY.md §22):
 | a member creating an event, or attaching one to the client                                                            | `403 client.suspended`, under either `EVENT_CREATION` policy                                                                                   |
 | an owner approving an operator's invitation or reset request                                                          | `403 client.suspended`; a stranger is still told `404`                                                                                         |
 | `GET /api/me/limits`                                                                                                  | `suspended: true`, so the screen can say so                                                                                                    |
+| `GET /api/events` and `GET /api/events/:slug`, a member                                                               | `suspended: true` on the event, for the owner and the invited moderator alike: the dashboard and the event page leave out what is refused      |
 
 #### The notice to the host on an operator act (spec 32, A4)
 
@@ -4294,6 +4295,10 @@ writes the owner's membership) is listed as the owner's, though the event's own 
 membership alone and would answer it `404`. The console reads it to leave
 out the lifecycle buttons (go live, close, archive) that a moderator's request would be
 refused with `403 auth.forbidden`; the server still decides every one of those requests.
+
+`suspended` is `true` while the client that owns the event is suspended, and **absent** otherwise. The event's
+`EventDto` carries it too. The console reads it to say so and to leave out what such an event refuses (every
+change, the moderation queue, the wall); the server still decides every one of those requests.
 
 `usedBytes` is **the same sum the upload paths enforce the event's quota against**:
 photographs of every status **plus** the staged sources of clips still waiting to be

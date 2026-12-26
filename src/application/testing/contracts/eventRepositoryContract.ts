@@ -518,6 +518,7 @@ export const eventRepositoryContract = (
 
       expect(summaries).toEqual([
         {
+          clientSuspended: false,
           id: 'evt-1',
           slug: 'gala-annuel',
           name: 'Gala annuel',
@@ -672,6 +673,22 @@ export const eventRepositoryContract = (
           atPlus(10),
           atPlus(10),
         ])
+      })
+
+      it('tells the dashboard listing which events are of a suspended client, and no other', async () => {
+        const client = aClient({ id: CLIENT })
+        await clients.save(client)
+        await repo.save(nthEvent(1, CLIENT))
+        await repo.save(nthEvent(2))
+        const flags = async () =>
+          Object.fromEntries(
+            (await repo.listForUser(HOST)).map((row) => [row.id, row.clientSuspended]),
+          )
+        expect(await flags()).toEqual({ 'evt-1': false, 'evt-2': false })
+
+        await clients.save(client.suspend(atPlus(10)))
+
+        expect(await flags()).toEqual({ 'evt-1': true, 'evt-2': false })
       })
 
       it('lifts the moment the client is resumed, with nothing cached in between', async () => {
