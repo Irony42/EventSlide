@@ -6,6 +6,9 @@
  * the server accepts, and a counter built on `.length` would say 2 for one emoji. Every web
  * input that mirrors a server text limit uses these two instead of `maxLength`.
  */
+/** A guest's first name: mirrors `src/domain/guests/displayName.ts`, which stays the authority. */
+export const DISPLAY_NAME_MAX = 40
+
 export const characterCount = (text: string): number => [...text].length
 
 /** The first `max` characters of `text`, cut between code points, never inside one. */

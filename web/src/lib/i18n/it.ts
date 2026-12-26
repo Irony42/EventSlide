@@ -49,7 +49,8 @@ export const it: UiText = {
     codeLabel: 'Codice della serata',
     codeHint: 'Il codice indicato sul cartoncino o sullo schermo.',
     nameLabel: 'Il suo nome',
-    nameHint: 'Apparirà sotto le sue foto. Può lasciarlo vuoto.',
+    nameHint: (max: number) =>
+      `Apparirà sotto le sue foto (al massimo ${t.number(max)} caratteri). Può lasciarlo vuoto.`,
     submit: 'Entra',
     submitting: 'Connessione…',
     welcome: (eventName: string) => `Benvenuti a ${eventName}`,

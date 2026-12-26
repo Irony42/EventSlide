@@ -8,6 +8,7 @@ import { ApiError } from '../../lib/http'
 import { writeJoinNamePrefill } from '../../lib/rsvp/rsvpDevice'
 import { fr } from '../../lib/i18n/fr'
 import buttonStyles from '../../design-system/components/Button.module.css'
+import displayNameSource from '../../../../src/domain/guests/displayName.ts?raw'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import notice from '../../design-system/components/Notice.module.css'
 import { classesOf, cls } from '../../testing/classesOf'
@@ -650,5 +651,39 @@ describe('JoinPage: a right code on an event that has not opened (G8b)', () => {
 
     expect(await screen.findByLabelText(fr.join.codeLabel)).toHaveValue('')
     expect(screen.queryByRole('heading', { name: fr.join.notOpenYetTitle })).toBeNull()
+  })
+})
+
+describe('the first name has a limit the guest sees before sending', () => {
+  /** The server's figure, read from the domain: the field must stop where the server refuses. */
+  const serverMax = Number(/const MAX_LENGTH = (\d+)/.exec(displayNameSource)?.[1])
+
+  it('says the limit under the field and stops the name there', async () => {
+    const join = vi.fn<Api['join']>(async () => aJoinResponse({}))
+    renderJoin('/join', fakeApi({ join }))
+    const field = screen.getByLabelText(fr.join.nameLabel, { exact: false })
+
+    expect(field).toHaveAccessibleDescription(fr.join.nameHint(serverMax))
+    expect(fr.join.nameHint(serverMax)).toContain(String(serverMax))
+
+    await userEvent.type(screen.getByLabelText(fr.join.codeLabel), 'H7K2QM')
+    // 130 characters: past the field's limit and past the request's own bound.
+    await userEvent.type(field, 'a'.repeat(130))
+    await userEvent.click(screen.getByRole('button', { name: fr.join.submit }))
+
+    expect(field).toHaveValue('a'.repeat(serverMax))
+    await waitFor(() =>
+      expect(join).toHaveBeenCalledWith('H7K2QM', 'a'.repeat(serverMax), undefined, 'fr'),
+    )
+  })
+
+  it('counts an emoji as one character, as the server does, and never cuts one in two', async () => {
+    renderJoin('/join', fakeApi())
+    const field = screen.getByLabelText(fr.join.nameLabel, { exact: false })
+
+    await userEvent.click(field)
+    await userEvent.paste('🎉'.repeat(serverMax + 3))
+
+    expect(field).toHaveValue('🎉'.repeat(serverMax))
   })
 })

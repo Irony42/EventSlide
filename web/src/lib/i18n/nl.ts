@@ -36,7 +36,8 @@ export const nl: UiText = {
     codeLabel: 'Feestcode',
     codeHint: 'De code op het kaartje of op het scherm.',
     nameLabel: 'Je voornaam',
-    nameHint: 'Je naam staat onder je foto’s. Je mag dit veld ook leeg laten.',
+    nameHint: (max: number) =>
+      `Je naam staat onder je foto’s (maximaal ${t.number(max)} tekens). Je mag dit veld ook leeg laten.`,
     submit: 'Deelnemen',
     submitting: 'Verbinden…',
     welcome: (eventName: string) => `Welkom bij ${eventName}`,
