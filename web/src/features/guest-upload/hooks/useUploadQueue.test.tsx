@@ -828,6 +828,38 @@ describe('useUploadQueue', () => {
       await waitFor(() => expect(result.current.items[0]?.state).toBe('queued'))
     })
 
+    it('keeps a photo whose body reached the server incomplete', async () => {
+      const outbox = anOutbox()
+      const api = fakeApi({
+        uploadPhotos: vi.fn(async () => {
+          throw new ApiError(400, 'upload.rejected')
+        }),
+      })
+      const { result } = mount(api, { outbox })
+
+      act(() => result.current.add([aPhotoFile('confettis.jpg')]))
+      act(() => result.current.send(null, null))
+
+      await waitFor(() => expect(result.current.items[0]?.state).toBe('queued'))
+    })
+
+    it('offers to send it again when the phone cannot keep it', async () => {
+      const api = fakeApi({
+        uploadPhotos: vi.fn(async () => {
+          throw new ApiError(400, 'upload.rejected')
+        }),
+      })
+      const { result } = mount(api, {
+        outbox: anOutbox({ enqueue: vi.fn(async () => null) }),
+      })
+
+      act(() => result.current.add([aPhotoFile('confettis.jpg')]))
+      act(() => result.current.send(null, null))
+
+      await waitFor(() => expect(result.current.items[0]?.state).toBe('failed'))
+      expect(result.current.items[0]?.retryable).toBe(true)
+    })
+
     it('reports a photo the server refused on its merits, and stores nothing', async () => {
       // An unsupported format fails identically on the tenth attempt. Queueing it would
       // spend the guest's battery proving that.

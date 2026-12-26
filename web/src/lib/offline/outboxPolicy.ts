@@ -166,7 +166,6 @@ export const TERMINAL_CODES: ReadonlySet<string> = new Set([
   'image.animated',
   'image.renderFailed',
   'photo.pixelBudgetExceeded',
-  'upload.rejected',
   'upload.tooLarge',
   'upload.tooManyFiles',
   'upload.unexpectedField',
@@ -208,6 +207,14 @@ export const PHOTO_POLICY: OutboxPolicy = {
 
 export const isTerminal = (code: string, policy: OutboxPolicy = PHOTO_POLICY): boolean =>
   policy.terminalCodes.has(code)
+
+/**
+ * The server could not read the request itself (a body that arrived incomplete), so it has said
+ * nothing about the file: the same bytes sent again may well be taken. It is why
+ * `upload.rejected` is not in {@link TERMINAL_CODES}.
+ */
+export const isUnreadSend = (cause: unknown): boolean =>
+  cause instanceof Error && 'code' in cause && cause.code === 'upload.rejected'
 
 /**
  * Whether the outbox may hold these bytes at all.
