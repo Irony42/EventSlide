@@ -409,7 +409,7 @@ const usecasesFor = (
   }
 }
 
-type World = Harness & Adapters
+type World = Harness & Adapters & { readonly logger: CapturingLogger }
 
 /**
  * Two events on one box, so every route can be asked the cross-event question.
@@ -424,7 +424,9 @@ const world = (): World => {
   const reels = new FakeReelRepository(photos)
   const adapters: Adapters = { photos, reels, reactions, media }
 
+  const logger = new CapturingLogger()
   const harness = buildHarness({
+    logger,
     routes: (app, deps, base) => {
       app.post('/sign-in/owner', signInAs({ userId: OWNER, email: 'hote@example.test' }))
       app.post(
@@ -471,7 +473,7 @@ const world = (): World => {
     aPhoto({ id: P.gala, eventId: GALA, status: 'pending', createdAt: AT }),
   )
 
-  return { ...harness, photos, reels, reactions, media }
+  return { ...harness, logger, photos, reels, reactions, media }
 }
 
 /** A supertest agent holding the session cookie across requests. */
@@ -741,6 +743,7 @@ describe('GET /api/events/:eventSlug/photos', () => {
 
       expect(response.status).toBe(400)
       expect(response.body.error.code).toBe('request.invalid')
+      expect(subject.logger.lines.filter((line) => line.level === 'error')).toEqual([])
     },
   )
 

@@ -25,8 +25,8 @@ import type {
   PhotoRepository,
   PhotoStatusCounts,
 } from '../ports/photoRepository'
+import { UnreadableCursorError } from '../ports/photoRepository'
 import { compareIds } from './ordering'
-import { DomainError } from '../../domain/shared/errors'
 
 /**
  * In-memory `PhotoRepository`, behaving the way the SQLite adapter must.
@@ -267,7 +267,7 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     if (query.cursor !== undefined && cursor === null) {
       // Silently restarting from page one would hide a paging bug behind an album that
       // simply repeats itself forever.
-      throw DomainError.invalid('request.invalid', { fields: 'cursor' })
+      throw new UnreadableCursorError()
     }
     if (query.limit !== undefined) requirePositive(query.limit, 'list')
 
