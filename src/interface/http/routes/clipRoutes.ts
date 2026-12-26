@@ -1,3 +1,4 @@
+import { multipartBody } from '../middleware/multipartBody'
 import { countUploadRefusals } from '../middleware/uploadRefusalCounter'
 import { Router, type Request, type RequestHandler } from 'express'
 import multer from 'multer'
@@ -155,7 +156,7 @@ export const clipRoutes = ({
     concurrencyLimiter,
     bodyDeadline,
     diskSpaceGuard,
-    uploads.single(CLIP_FIELD),
+    multipartBody(uploads.single(CLIP_FIELD)),
     withGuest(async ({ event, guest }, req, res) => {
       const file = req.file
       if (file === undefined) {

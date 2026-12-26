@@ -59,6 +59,13 @@ contract:
   (the limit is 40); a 121-character one never reaches the domain and is
   `400 request.invalid`.
 
+- **A body the server cannot read is the caller's `400`, never a `500`.** A JSON body that is not
+  JSON, or whose `Content-Encoding` (`gzip`, `deflate`, `br`, `zstd`) it does not decompress
+  under, is `400 request.invalid`. A multipart body that cannot be parsed (no boundary, cut short,
+  a malformed part header, a part with no name, a multipart type other than `form-data`) is
+  `400 upload.rejected` on every upload route. A disk that refuses the bytes stays a
+  `500 server.unexpected`.
+
 - **A path that is not valid percent-encoding is `400 request.invalid` too**, with no
   `details`: `/api/events/%E0%A4%A/wall`, `/g/%E0%A4%A`, a link copied with its last escape
   cut in half. The router refuses it when it matches the address to a route, before that
@@ -164,7 +171,7 @@ generic fallback sentence to a guest, which is why the lists are kept in step.
 
 | Code                          | Status | When                                                                             |
 | ----------------------------- | ------ | -------------------------------------------------------------------------------- |
-| `request.invalid`             | 400    | A zod failure, or a path that is not valid percent-encoding                      |
+| `request.invalid`             | 400    | A zod failure, an unreadable JSON body or cursor, or a mis-encoded path          |
 | `request.tooLarge`            | 413    | A JSON body over 64 KB                                                           |
 | `request.csrfMissing`         | 403    | No `es_csrf` cookie, or no `X-CSRF-Token` header                                 |
 | `request.csrfMismatch`        | 403    | The header does not equal the cookie                                             |
@@ -2383,7 +2390,7 @@ disk space, decided before multer reads a byte (G3-06 / P4-10).
 empty `results` array would tell a guest whose picker silently failed that their upload
 worked. `400 upload.unexpectedField` when a file arrives under any other field name, and
 `400 upload.rejected` for multer's remaining refusals (too many text fields, an
-oversized field name or value).
+oversized field name or value) and for a multipart body that cannot be parsed (§1).
 `400 request.invalid` when `missionId` is not a uuid.
 `413 upload.tooLarge` (with `details.max`) is also the answer when the files of one request together exceed the per-request bound
 (150 MB, never below `MAX_UPLOAD_BYTES`): it is checked while the body is read, and the request is cut off at the chunk that crosses it.
