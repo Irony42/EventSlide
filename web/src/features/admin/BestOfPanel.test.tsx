@@ -127,6 +127,7 @@ describe('BestOfPanel, the highlight video', () => {
     ['ready', null, reel('done', { updatedAt: '2026-11-02T10:01:00.000Z' })],
     ['ready again', reel('done'), reel('done', { updatedAt: '2026-11-02T10:05:00.000Z' })],
     ['failed', null, reel('failed', { updatedAt: '2026-11-02T10:01:00.000Z' })],
+    ['out of date', null, reel('stale', { updatedAt: '2026-11-02T10:01:00.000Z' })],
   ])(
     'no longer says the video was started once it is %s',
     async (_, before, after) => {

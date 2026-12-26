@@ -65,13 +65,13 @@ export function BestOfPanel({ slug, canStar }: BestOfPanelProps) {
   const read = best.data === null || best.data === 'unsupported' ? null : best.data
   const photos: readonly FavouritePhotoDto[] = read?.photos ?? []
 
-  // « The video was started » is news only until it is ready or has failed, which the status above says.
+  // « The video was started » is news only while it is being made: the status above says what became of it.
   const reelKey = read?.reel == null ? null : `${read.reel.status} ${read.reel.updatedAt}`
   const [seenReel, setSeenReel] = useState(reelKey)
   if (seenReel !== reelKey) {
     setSeenReel(reelKey)
     const status = read?.reel?.status
-    if ((status === 'done' || status === 'failed') && announcement === t.admin.reelAsked)
+    if (status !== 'queued' && status !== 'running' && announcement === t.admin.reelAsked)
       setAnnouncement('')
   }
 
