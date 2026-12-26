@@ -113,8 +113,8 @@ export const dueInMs = (entry: OutboxEntry, now: number, leaseMs = CLAIM_LEASE_M
 /**
  * Whether a failed foreground upload is worth storing rather than reporting.
  *
- * A dropped connection and a server that could not answer are both "not this photo's
- * fault, and likely fine in five minutes". Everything else in the 4xx range is the
+ * A dropped connection, a server that could not answer and one that stopped waiting for a
+ * stalled body (`408`) are all "not this photo's fault, and likely fine in five minutes". Everything else in the 4xx range is the
  * request itself being wrong — an unsupported format, a revoked guest, a closed event
  * — and those fail identically on the tenth attempt as on the first, so queueing them
  * would spend the guest's battery proving it.
@@ -125,7 +125,8 @@ export const dueInMs = (entry: OutboxEntry, now: number, leaseMs = CLAIM_LEASE_M
  * **This is not the drain's question.** See {@link isTerminal}, and do not reuse this
  * one there — the two look alike and the consequences are opposite.
  */
-export const shouldQueue = (status: number): boolean => status === 0 || status >= 500
+export const shouldQueue = (status: number): boolean =>
+  status === 0 || status === 408 || status >= 500
 
 /**
  * The refusals that mean these bytes will never be accepted, whoever asks and however
