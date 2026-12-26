@@ -241,3 +241,11 @@
     --wall-qr-lg-max: min(calc(var(--container-guest) * 0.75), 40vh);
   }
 }
+
+/* A live evening waiting for its reveal stacks the same lines under the QR: on a short screen (720p,
+   768p) the QR gives their room back, so the column stays inside the overscan inset. */
+@media (orientation: landscape) and (max-height: 850px) {
+  .empty[data-reveal] {
+    --wall-qr-lg-max: min(calc(var(--container-guest) * 0.75), 40vh);
+  }
+}
