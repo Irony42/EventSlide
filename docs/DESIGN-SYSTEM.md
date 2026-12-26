@@ -723,14 +723,32 @@ and pushed the split off centre. Each layout now gives it a place in its own voc
 
 Three rules hold in every slot:
 
-- **The QR never gives way.** It is `JoinQr` at the host's scale (spec 14) everywhere, and no
-  container clips it: a slot that runs short lets its words wrap. That is why the collage's block
+- **The QR never gives way.** It is `JoinQr` at the host's scale (spec 14) everywhere (measured against
+  the screen's height on a short one, below), and no container clips it: a slot that runs short lets its words wrap. That is why the collage's block
   is the whole last column — two rows (about 650 px at 1080p, 410 px at 720p) are shorter than the QR and its words at scale 1.5.
 - **The QR never moves.** No sway, no drift, no landing: a code in motion is a scan that fails.
 - **The close button is the host's.** On a screen with a pointer it shows only while the pointer
   is over the invitation or the keyboard is on it (`.invite:not(:hover, :focus-within)` fades it),
   and leaves with the idle cursor too; a touch screen, which has no hover, keeps it. `Q` does the
   same from the keyboard.
+
+#### Short screens (720p and 768p projectors, 1024x768)
+
+Up to 850 px of height the wall sizes itself from the screen's height, so that nothing is cut; above
+it nothing changes.
+
+- **The invitation** (`tile`, `cell`, and any dress carrying a mission) takes `--wall-short-qr` (22vh,
+  times the host's scale: about the share of the picture the QR has on a 1080p wall) and
+  `--wall-short-text`. The mosaic tile stands up, QR over its words, so the address has the cell's whole
+  width; the mission is sized down first. The mosaic's two rows are equal at every size.
+- **Names.** A caption is never wider than its photograph's box: one line and an ellipsis, two lines on a
+  print's mat. The clothesline's five prints take `--wall-short-text-small`.
+- **A long guestbook message** takes a wider, tighter carton, so its heading and signature stay on screen.
+- **The reveal waiting screen** gives the QR's height back to the lines under it.
+
+At every size, the timed challenge's banner gives up a side only while something stands in it, and its
+prompt wraps rather than being cut. While the sound button is up (spec 12), the bottom-start caption
+moves aside.
 
 #### The reserved corner (spotlight only)
 
