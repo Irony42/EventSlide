@@ -1,4 +1,4 @@
-import { EventEmitter } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import http from 'node:http'
 import net from 'node:net'
 import type { AddressInfo } from 'node:net'
@@ -52,6 +52,7 @@ import {
   uploadGuestLimiter,
   uploadLimiter,
 } from './rateLimit'
+import { countUploadRefusals } from './uploadRefusalCounter'
 import { UPLOAD_MIN_BYTES_PER_WINDOW, UPLOAD_STALL_WINDOW_MS } from './transferPace'
 import type { GuestPrincipal } from '../types'
 
@@ -1316,6 +1317,35 @@ describe('uploadConcurrencyLimiter', () => {
       return { path, held }
     }
 
+    it('is left out of the busy count, unlike a refusal for want of room', async () => {
+      routeCount += 1
+      const path = `/upload-counted-${routeCount}`
+      const counted: string[] = []
+      const held: Array<() => void> = []
+      app.get(
+        path,
+        asNamedGuest,
+        countUploadRefusals((_eventId, metric) => counted.push(metric)),
+        uploadConcurrencyLimiter({ max: 20, perEvent: 3 }),
+        (_req, res) => {
+          held.push(() => res.status(204).end())
+        },
+      )
+      const accepted = [fetch(`${path}?guest=x`), fetch(`${path}?guest=x`)]
+      await expect.poll(() => held.length).toBe(2)
+
+      expect((await fetch(`${path}?guest=x`)).status).toBe(429)
+      expect(counted).toEqual([])
+
+      accepted.push(fetch(`${path}?guest=y`))
+      await expect.poll(() => held.length).toBe(3)
+      expect((await fetch(`${path}?guest=z`)).status).toBe(429)
+      await expect.poll(() => counted).toEqual(['uploadBusy'])
+
+      for (const answer of held) answer()
+      await Promise.all(accepted)
+    })
+
     it.each([
       [10, 3],
       [3, 2],
@@ -1583,20 +1613,24 @@ describe('uploadBodyDeadline', () => {
       routeCount += 1
       const path = `/stall-${routeCount}`
       let received = 0
-      let reached = false
+      // Signals, not polls: `expect.poll` moves a faked clock on between two looks, so a slow
+      // machine would add to the watch's window.
+      const arrivals = new EventEmitter()
+      const reached = once(arrivals, 'reached')
       app.post(
         path,
         withEvent,
         uploadConcurrencyLimiter({ max: 1, perEvent: 1 }),
         uploadBodyDeadline(10 * 60_000),
         (req, res) => {
-          reached = true
           req.on('data', (chunk: Buffer) => {
             received += chunk.length
+            arrivals.emit('data')
           })
           req.on('end', () => {
             if (req.query['slow'] === undefined) res.status(201).end()
           })
+          arrivals.emit('reached')
         },
       )
       const socket = net.connect(port, '127.0.0.1')
@@ -1610,13 +1644,13 @@ describe('uploadBodyDeadline', () => {
         `POST ${path}?${length < 100 ? 'slow=1' : ''} HTTP/1.1\r\nHost: x\r\nContent-Length: ${length}\r\n\r\n`,
       )
       // The watch counts from here, so nothing of the body is sent before.
-      await expect.poll(() => reached).toBe(true)
+      await reached
       return {
         answer: () => answer,
         send: async (bytes: number) => {
           sent += bytes
           socket.write('x'.repeat(bytes))
-          await expect.poll(() => received).toBe(sent)
+          while (received < sent) await once(arrivals, 'data')
         },
         close: () => socket.destroy(),
       }

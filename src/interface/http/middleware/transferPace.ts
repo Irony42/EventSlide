@@ -27,8 +27,10 @@ export const DOWNLOAD_STALL_MS = 5 * 60_000
 export const UPLOAD_STALL_WINDOW_MS = 60_000
 
 /**
- * 16 KiB a minute is under 300 bytes a second. A photograph at that pace would need hours, far
- * past `UPLOAD_BODY_TIMEOUT_SECONDS`, so no upload that could have finished is cut.
+ * 16 KiB a minute is under 300 bytes a second. A photograph or a clip at that pace would need
+ * hours, far past `UPLOAD_BODY_TIMEOUT_SECONDS`, so none that could have finished is cut. A very
+ * small body (a short voice message, a light logo) could have, in a few minutes: it is cut all
+ * the same, and sent again.
  */
 export const UPLOAD_MIN_BYTES_PER_WINDOW = 16 * 1024
 
@@ -45,10 +47,11 @@ export const placesPerGuest = (perEvent: number): number =>
   Math.min(UPLOAD_PLACES_PER_GUEST, Math.max(1, perEvent - 1))
 
 /**
- * How many archives one gallery link may stream at once, out of the box's four: a link passed
- * round a family cannot take the places of every other event's gallery.
+ * How many archives one gallery link may stream at once: all but one of the box's four, the rule
+ * of an event's upload places. An event has one link, sent to every guest, so its own guests keep
+ * as many places as can be left to them without taking the last one from the other galleries.
  */
-export const ARCHIVES_PER_LINK = 2
+export const ARCHIVES_PER_LINK = 3
 
 /** How many times a window is looked at: a cut comes at most one step after its window. */
 const CHECKS_PER_WINDOW = 10

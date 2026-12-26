@@ -943,7 +943,7 @@ describe('the shared gallery over HTTP', () => {
         }
       }, 30_000)
 
-      it('holds one link to two downloads, so it cannot take the places of another', async () => {
+      it('holds one link to three downloads, so it cannot take every place', async () => {
         const hold = holdingWriter()
         const holding = buildGalleryHarness({ trustProxyHops: 1 }, { archive: hold.writer })
         const [one, other] = [await archiveUrlOf(holding), await archiveUrlOf(holding, ofTheGala)]
@@ -953,26 +953,28 @@ describe('the shared gallery over HTTP', () => {
             .set('X-Forwarded-For', client)
             .then((response) => response)
 
-        const held = [from('203.0.113.1', one), from('203.0.113.2', one)]
-        await vi.waitFor(() => expect(hold.state.open).toBe(2))
-        const third = await from('203.0.113.3', one)
-        expect(third.status).toBe(429)
-        expect(third.body.error.code).toBe('rate.limited')
-        expect(third.headers['retry-after']).toBe('30')
-
-        held.push(from('203.0.113.3', other))
+        const held = ['203.0.113.1', '203.0.113.2', '203.0.113.3'].map((client) =>
+          from(client, one),
+        )
         await vi.waitFor(() => expect(hold.state.open).toBe(3))
+        const fourth = await from('203.0.113.4', one)
+        expect(fourth.status).toBe(429)
+        expect(fourth.body.error.code).toBe('rate.limited')
+        expect(fourth.headers['retry-after']).toBe('30')
+
+        held.push(from('203.0.113.4', other))
+        await vi.waitFor(() => expect(hold.state.open).toBe(4))
 
         hold.release()
         expect((await Promise.all(held)).map((response) => response.status)).toEqual([
-          200, 200, 200,
+          200, 200, 200, 200,
         ])
       })
 
       it('holds the whole box to four, whoever is asking', async () => {
         const hold = holdingWriter()
         const holding = buildGalleryHarness({ trustProxyHops: 1 }, { archive: hold.writer })
-        // Two links, because one link may only take two of the four.
+        // Two links, because one link may not take all four.
         const urls = [await archiveUrlOf(holding), await archiveUrlOf(holding, ofTheGala)]
         const from = (client: string, link = Number(client.slice(-1)) % 2) =>
           request(holding.app)

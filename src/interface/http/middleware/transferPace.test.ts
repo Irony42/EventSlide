@@ -5,9 +5,10 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import express, { type Request, type RequestHandler, type Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { hostExportLimiter, streamConnectionLimiter } from './rateLimit'
+import { hostExportLimiter, streamConnectionLimiter, uploadBodyDeadline } from './rateLimit'
 import {
   DOWNLOAD_STALL_MS,
+  UPLOAD_MIN_BYTES_PER_WINDOW,
   UPLOAD_STALL_WINDOW_MS,
   watchDownload,
   watchUpload,
@@ -31,6 +32,26 @@ afterEach(() => {
 })
 
 const STEP = DOWNLOAD_STALL_MS / 10
+
+describe('the figures', () => {
+  // A change here decides which slow phones are cut: read the reasons in transferPace.ts first.
+  it('are five minutes for a reader, and 16 KiB a minute for a body', () => {
+    expect([DOWNLOAD_STALL_MS, UPLOAD_STALL_WINDOW_MS, UPLOAD_MIN_BYTES_PER_WINDOW]).toEqual([
+      300_000, 60_000, 16_384,
+    ])
+  })
+
+  it('never let a watch keep the process alive at shutdown', () => {
+    vi.useRealTimers()
+    const started = vi.spyOn(globalThis, 'setInterval')
+
+    const stop = watchDownload({ socket: {} } as unknown as Request, DOWNLOAD_STALL_MS)
+
+    expect((started.mock.results[0]?.value as NodeJS.Timeout).hasRef()).toBe(false)
+    stop()
+    started.mockRestore()
+  })
+})
 
 describe('watchDownload', () => {
   /** A connection whose two byte counts the test moves by hand. */
@@ -157,6 +178,30 @@ describe('a download slot whose reader stops reading', () => {
     },
     30_000,
   )
+})
+
+describe('a transfer that ends by itself', () => {
+  it.each([
+    ['a download', () => streamConnectionLimiter({ perClient: 1, stallMs: DOWNLOAD_STALL_MS })],
+    ['an upload', () => uploadBodyDeadline(10 * 60_000)],
+  ])('leaves no watch behind: %s', async (_name, middleware) => {
+    const app = express()
+    let closed: Promise<unknown> | undefined
+    app.get('/done', middleware(), (_req, res) => {
+      closed = once(res, 'close')
+      expect(vi.getTimerCount()).toBe(1)
+      res.end('ok')
+    })
+    const server = http.createServer(app)
+    servers.push(server)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+
+    const answer = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/done`)
+
+    expect(await answer.text()).toBe('ok')
+    await closed
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })
 
 describe('watchUpload', () => {

@@ -159,6 +159,12 @@ const limiter = (perMinute: number, code: string, keyBy?: (req: Request) => stri
 export const joinLimiter = (perMinute: number): RateLimitRequestHandler =>
   limiter(perMinute, 'rate.limited')
 
+/** The `res.locals` flag of a guest refused for their own places alone, the box having room. */
+const OWN_SHARE_REFUSAL = 'ownShareRefusal'
+
+/** Whether this `upload.busy` says nothing about the load of the box (read by the statistics). */
+export const isOwnShareRefusal = (res: Response): boolean => res.locals[OWN_SHARE_REFUSAL] === true
+
 /** The `res.locals` flag of {@link joinCreationLimiter}. */
 const GUEST_CREATED = 'guestCreated'
 
@@ -1099,7 +1105,9 @@ export const uploadConcurrencyLimiter = ({
     // Absent on the host's uploads (logo, venue photograph), which have no guest to count.
     const guestId = req.context.guest?.guest.id
     const heldByThisGuest = guestId === undefined ? 0 : (heldByGuest.get(guestId) ?? 0)
-    if (inFlight >= max || held >= perEvent || heldByThisGuest >= placesPerGuest(perEvent)) {
+    const full = inFlight >= max || held >= perEvent
+    if (full || heldByThisGuest >= placesPerGuest(perEvent)) {
+      if (!full) res.locals[OWN_SHARE_REFUSAL] = true
       sendError(
         res,
         DomainError.rateLimited('upload.busy', {
