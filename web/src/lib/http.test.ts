@@ -247,6 +247,21 @@ describe('the error contract', () => {
     expect(failure.details).toEqual({ max: 140 })
   })
 
+  it('keeps the delay a refusal names in Retry-After', async () => {
+    answerWith(
+      () =>
+        new Response(JSON.stringify({ error: { code: 'rate.limited' } }), {
+          status: 429,
+          headers: { 'content-type': 'application/json', 'Retry-After': '3593' },
+        }),
+    )
+
+    await expect(http.post('/api/events/mariage/test-session')).rejects.toMatchObject({
+      code: 'rate.limited',
+      details: { [RETRY_AFTER_DETAIL]: 3593 },
+    })
+  })
+
   it('reports a proxy’s HTML error page as a usable failure instead of crashing on it', async () => {
     // The realistic failure at a venue: a reverse proxy answers the upload with its own
     // 502 page. A parse exception here would surface as a blank screen.

@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { ModerationPhotoDto, PreparationDto, TestSessionDto } from '../../../lib/api/dto'
+import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { RETRY_AFTER_DETAIL } from '../../../lib/http'
 import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
 import { useAction } from '../hooks/useAction'
@@ -52,6 +54,7 @@ const testPhotoOf = (items: readonly ModerationPhotoDto[] | undefined): string |
 
 export const useTestRehearsal = (slug: string, enabled: boolean): TestRehearsal => {
   const api = useApi()
+  const t = useTranslations()
   const load = useCallback(
     async (signal: AbortSignal): Promise<PreparationDto | null> =>
       enabled ? api.preparation(slug, signal) : null,
@@ -95,7 +98,16 @@ export const useTestRehearsal = (slug: string, enabled: boolean): TestRehearsal 
     pendingPhotoId,
     start: async () => {
       const result = await starting.run('start')
-      setWriteError(result.ok ? null : result.message)
+      if (result.ok) setWriteError(null)
+      else {
+        // The limit on starting a test is counted over an hour: « wait a moment » would mislead.
+        const wait = result.details?.[RETRY_AFTER_DETAIL]
+        setWriteError(
+          result.code === 'rate.limited' && typeof wait === 'number'
+            ? t.preparation.test.startLimited(Math.ceil(wait / 60))
+            : result.message,
+        )
+      }
       if (result.ok) {
         setSession(result.value)
         setEnded(null)
