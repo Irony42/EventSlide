@@ -256,7 +256,9 @@ describe('MobileModerationPage, messages tab', () => {
       await screen.findByRole('heading', { name: fr.moderation.publishedMessagesTitle }),
     ).toBeVisible()
     expect(screen.queryByText(fr.moderation.onScreenMessagesTitle)).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: fr.moderation.readMessageOf('Léa') }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: fr.moderation.readMessageOf('Léa') }),
+    )
     await userEvent.click(
       await screen.findByRole('button', { name: fr.guestbookHost.removeFromBookOf('Léa') }),
     )
