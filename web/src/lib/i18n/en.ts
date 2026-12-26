@@ -4092,7 +4092,7 @@ export const en: UiText = {
       'This instance does not send mail. Another owner of the client must approve the request before the link is handed to you.',
     resetRequestId: 'Request identifier',
     resetHowToApprove:
-      'Give this identifier to another owner of the client, who does not operate the instance. They approve the request through the API, signed in to their account, as no screen offers it:',
+      'Give this identifier to another owner of the client who does not operate the instance. They approve the request through the API, signed in to their account and with the X-CSRF-Token header (see docs/API.md), as no screen offers it:',
     resetFetch: 'Get the approved link',
     resetLinkTitle: 'Reset link',
     resetLinkBody: 'It works once. Pass it on to the account’s holder, then close this box.',

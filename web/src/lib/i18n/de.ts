@@ -4221,7 +4221,7 @@ export const de: UiText = {
       'Diese Instanz sendet keine E-Mails. Ein anderer Inhaber des Kunden muss die Anfrage genehmigen, bevor Ihnen der Link übergeben wird.',
     resetRequestId: 'Kennung der Anfrage',
     resetHowToApprove:
-      'Geben Sie diese Kennung an einen anderen Inhaber des Kunden weiter, der die Instanz nicht betreibt. Er genehmigt die Anfrage über die API, mit seinem Konto angemeldet, denn keine Seite bietet das an:',
+      'Geben Sie diese Kennung an einen anderen Inhaber des Kunden weiter, der die Instanz nicht betreibt. Er genehmigt die Anfrage über die API, mit seinem Konto angemeldet und mit dem Header X-CSRF-Token (siehe docs/API.md), denn keine Seite bietet das an:',
     resetFetch: 'Genehmigten Link abrufen',
     resetLinkTitle: 'Link zum Zurücksetzen',
     resetLinkBody:

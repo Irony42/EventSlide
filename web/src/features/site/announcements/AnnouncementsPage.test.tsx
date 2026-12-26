@@ -7,6 +7,7 @@ import type { Api } from '../../../lib/api/client'
 import type { SiteAnnouncementDto } from '../../../lib/api/dto'
 import { consoleApi, openConsole, stepUpRequired } from '../../../testing/siteConsole'
 import tables from '../components/Table.module.css'
+import styles from './AnnouncementsPage.module.css'
 
 /**
  * The operator's page of announcements to the hosts (spec 32, A8), through the route table: the form with its preview and the size of
@@ -290,6 +291,9 @@ describe('the announcements page', () => {
 
     expect(tables['wrap']).toBeTruthy()
     expect(table.parentElement).toHaveClass(tables['wrap'] ?? '')
+    expect(within(table).getByText(anAnnouncement().subject)).toHaveClass(
+      styles['subject'] ?? 'missing',
+    )
   })
 
   it('reads the list again on request, and says when it could not be read', async () => {

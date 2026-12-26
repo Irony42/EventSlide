@@ -4148,7 +4148,7 @@ export const it: UiText = {
       'Questa istanza non invia posta. Un altro proprietario del cliente deve approvare la richiesta prima che il link le venga consegnato.',
     resetRequestId: 'Identificativo della richiesta',
     resetHowToApprove:
-      'Comunichi questo identificativo a un altro proprietario del cliente che non gestisca l’istanza. Approva la richiesta tramite l’API, collegato al suo account, perché nessuna schermata lo propone:',
+      'Comunichi questo identificativo a un altro proprietario del cliente che non gestisca l’istanza. Approva la richiesta tramite l’API, collegato al suo account e con l’intestazione X-CSRF-Token (vedi docs/API.md), perché nessuna schermata lo propone:',
     resetFetch: 'Recupera il link approvato',
     resetLinkTitle: 'Link di reimpostazione',
     resetLinkBody:

@@ -606,5 +606,8 @@ describe('browsing the signup pages', () => {
 
     expect(refused.status).toBe(429)
     expect(refused.body.error.code).toBe('rate.limited')
+    // Each listing counts for itself: one spent budget leaves the other two.
+    expect((await get('/api/site/signups/origins')).status).toBe(200)
+    expect((await get('/api/site/signups/pages')).status).toBe(200)
   })
 })
