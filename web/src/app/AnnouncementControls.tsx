@@ -54,6 +54,8 @@ export interface AnnouncementControlsProps {
   readonly onFailure: (message: string | null) => void
   /** The event page: the buttons stay at the foot of the window at every width, above the phone's tab bar. */
   readonly pinnedActions?: boolean
+  /** The event takes no write any more: every control is off, the list stays. */
+  readonly readOnly?: boolean
 }
 
 /** The longest the clock waits before it looks again: the line that resolves the typed time stays honest. */
@@ -154,6 +156,7 @@ export function AnnouncementControls({
   opensAt = null,
   onFailure,
   pinnedActions = false,
+  readOnly = false,
 }: AnnouncementControlsProps) {
   const { text: t, locale } = useLocale()
   const copy = t.announcement
@@ -350,7 +353,8 @@ export function AnnouncementControls({
   ]
 
   return (
-    <>
+    // Disables every control inside at once, and draws no box of its own.
+    <fieldset className={styles['scope']} disabled={readOnly}>
       <p className={styles['hint']}>{copy.hint}</p>
 
       <form
@@ -496,7 +500,7 @@ export function AnnouncementControls({
             </>
           )}
         </div>
-        {!live ? <p className={styles['hint']}>{copy.notLive}</p> : null}
+        {!live && !readOnly ? <p className={styles['hint']}>{copy.notLive}</p> : null}
       </form>
 
       {announcements.error !== null ? (
@@ -566,6 +570,6 @@ export function AnnouncementControls({
           })}
         </ul>
       )}
-    </>
+    </fieldset>
   )
 }

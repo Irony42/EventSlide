@@ -1925,4 +1925,14 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     expect(await screen.findByText('print page')).toBeVisible()
     expect(api.acknowledgePreparation).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['/moderators', () => screen.findByLabelText(fr.admin.moderatorEmail)],
+    ['/announcements', () => screen.findByLabelText(fr.announcement.text)],
+  ])('keeps the form of %s off on an archived event', async (page, field) => {
+    const getEvent = vi.fn(async () => anEventDto({ status: 'archived', role: 'owner' }))
+    renderPage(fakeApi({ getEvent }), page)
+
+    expect(await field()).toBeDisabled()
+  })
 })

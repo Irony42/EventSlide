@@ -2330,6 +2330,8 @@ export const es: UiText = {
     moderatorEmail: 'Correo del moderador',
     moderatorEmailHint:
       'Recibirá una invitación, válida durante siete días, solo para este evento.',
+    moderatorsArchived:
+      'Este evento está archivado: ya no puede invitar a nadie. Todavía puede retirar un acceso.',
     moderatorEmailCohost: 'Correo del coorganizador',
     moderatorEmailCohostHint:
       'Recibirá una invitación, válida durante siete días, para gestionar este evento con usted.',

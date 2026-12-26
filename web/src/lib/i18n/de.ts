@@ -2362,6 +2362,8 @@ export const de: UiText = {
     moderatorEmail: 'E-Mail-Adresse des Moderators',
     moderatorEmailHint:
       'Die Person erhält eine Einladung, sieben Tage gültig, nur für diese Veranstaltung.',
+    moderatorsArchived:
+      'Diese Veranstaltung ist archiviert: Sie können niemanden mehr einladen. Zugriffe können Sie weiterhin entziehen.',
     moderatorEmailCohost: 'E-Mail-Adresse des Mitveranstalters',
     moderatorEmailCohostHint:
       'Die Person erhält eine Einladung, sieben Tage gültig, um diese Veranstaltung mit Ihnen zu verwalten.',

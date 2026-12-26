@@ -1763,6 +1763,8 @@ export const nl: UiText = {
     moderatorEmail: 'E-mailadres van de moderator',
     moderatorEmailHint:
       'De moderator krijgt een uitnodiging, zeven dagen geldig, om alleen dit evenement te modereren.',
+    moderatorsArchived:
+      'Dit evenement is gearchiveerd: u kunt niemand meer uitnodigen. U kunt nog wel een toegang intrekken.',
     moderatorEmailCohost: 'E-mailadres van de medeorganisator',
     moderatorEmailCohostHint:
       'De medeorganisator krijgt een uitnodiging, zeven dagen geldig, om dit evenement samen met u te beheren.',

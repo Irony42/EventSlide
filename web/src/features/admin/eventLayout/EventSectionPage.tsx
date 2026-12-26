@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Notice } from '../../../design-system/components/Notice'
-import { allowsModeration, canManageEvent } from '../../../lib/eventLifecycle'
+import { allowsModeration, canManageEvent, isMutable } from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { AnnouncementsPanel } from '../AnnouncementsPanel'
 import { BestOfPanel } from '../BestOfPanel'
@@ -50,12 +50,15 @@ export type PanelSection = Extract<
 const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => ReactNode>> = {
   access: ({ event, replace }) => <EventAccessCard event={event} onChanged={replace} />,
   missions: ({ event }) => <MissionsPanel event={event} />,
-  moderators: ({ event }) => <ModeratorsPanel slug={event.slug} role={event.role} />,
+  moderators: ({ event }) => (
+    <ModeratorsPanel slug={event.slug} role={event.role} canInvite={isMutable(event.status)} />
+  ),
   announcements: ({ event }) => (
     <AnnouncementsPanel
       slug={event.slug}
       live={event.status === 'live'}
       opensAt={event.scheduledOpenAt}
+      readOnly={!isMutable(event.status)}
     />
   ),
   challenge: ({ event }) => <ChallengePanel slug={event.slug} live={event.status === 'live'} />,

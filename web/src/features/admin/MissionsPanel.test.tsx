@@ -13,7 +13,7 @@ import {
 import { missionIdeas, type MISSION_OCCASIONS } from './missions/missionIdeas'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import type { Locale } from '../../lib/i18n/locale'
-import type { ThemeAmbiance } from '../../lib/api/dto'
+import type { EventStatus, ThemeAmbiance } from '../../lib/api/dto'
 import { MissionsPanel } from './MissionsPanel'
 import type { Api, MissionInput } from '../../lib/api/client'
 import type { MissionDto } from '../../lib/api/dto'
@@ -30,12 +30,14 @@ const render = (
     readonly wallLanguage?: Locale
     readonly ambiance?: ThemeAmbiance
     readonly ui?: Locale
+    readonly status?: EventStatus
   } = {},
 ) =>
   renderWithProviders(
     <MissionsPanel
       event={anEventDto({
         slug: SLUG,
+        status: look.status ?? 'live',
         settings: eventSettings({
           wallLanguage: look.wallLanguage ?? 'fr',
           theme: { ...DEFAULT_EVENT_THEME, ambiance: look.ambiance ?? 'eventslide' },
@@ -343,6 +345,32 @@ describe('MissionsPanel', () => {
       const row = screen.getByRole('listitem')
       expect(row).toHaveTextContent('<b>gras</b>')
       expect(row.querySelector('b')).toBeNull()
+    })
+  })
+
+  describe('on an archived event', () => {
+    const renderArchived = (api: Api) => render(api, { status: 'archived' })
+
+    it('shows the missions with every control off, says why and offers no ideas', async () => {
+      renderArchived(fakeApi(withMissions(aMission({ id: 'm1', prompt: 'un selfie' }))))
+      await screen.findByRole('listitem')
+
+      expect(screen.getByText(fr.errors['event.immutable'])).toBeVisible()
+      expect(screen.getByLabelText(fr.admin.missionPrompt)).toBeDisabled()
+      expect(screen.getByLabelText(fr.admin.missionScope)).toBeDisabled()
+      expect(screen.getByRole('button', { name: fr.admin.missionAdd })).toBeDisabled()
+      expect(screen.getByRole('button', { name: fr.admin.missionEdit('un selfie') })).toBeDisabled()
+      expect(
+        screen.getByRole('button', { name: fr.admin.missionDelete('un selfie') }),
+      ).toBeDisabled()
+      expect(screen.queryByRole('heading', { name: fr.admin.missionIdeas.title })).toBeNull()
+    })
+
+    it('offers no starter set on an empty list', async () => {
+      renderArchived(fakeApi())
+      await screen.findByText(fr.admin.missionsEmpty)
+
+      expect(screen.queryByRole('button', { name: fr.admin.missionIdeas.addSix })).toBeNull()
     })
   })
 

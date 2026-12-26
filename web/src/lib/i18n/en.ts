@@ -2260,6 +2260,8 @@ export const en: UiText = {
     moderatorEmail: 'Moderator’s email address',
     moderatorEmailHint:
       'They will get an invitation, valid for seven days, to moderate this event only.',
+    moderatorsArchived:
+      'This event is archived: you can no longer invite anyone. You can still remove someone’s access.',
     moderatorEmailCohost: 'Co-organiser’s email address',
     moderatorEmailCohostHint:
       'They will get an invitation, valid for seven days, to run this event with you.',

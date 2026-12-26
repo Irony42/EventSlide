@@ -2275,6 +2275,8 @@ export const fr = {
     moderatorEmail: 'Adresse e-mail du modérateur',
     moderatorEmailHint:
       'Il recevra une invitation, valable sept jours, pour modérer cet évènement uniquement.',
+    moderatorsArchived:
+      'Cet évènement est archivé : vous ne pouvez plus inviter personne. Vous pouvez encore retirer un accès.',
     moderatorEmailCohost: 'Adresse e-mail du co-organisateur',
     moderatorEmailCohostHint:
       'Il recevra une invitation, valable sept jours, pour gérer cet évènement avec vous.',
