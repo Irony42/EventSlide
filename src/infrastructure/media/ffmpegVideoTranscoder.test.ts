@@ -244,6 +244,17 @@ const patchColours = async (jpeg: Uint8Array): Promise<Record<keyof typeof PATCH
   return { white: at(0), red: at(1), green: at(2), skin: at(3) }
 }
 
+/**
+ * How many luma samples share one chroma sample, across and down, read from the JPEG's
+ * frame header. Not `sharp`'s metadata, which calls ffmpeg's 4:4:4 "4:2:0".
+ */
+const chromaShare = (jpeg: Uint8Array): number[] => {
+  const header = Buffer.from(jpeg).indexOf(Buffer.from([0xff, 0xc0]))
+  // Marker, length, precision, height, width, count, then (id, factors, table) per plane.
+  const [luma = 0, chroma = 0] = [jpeg[header + 11], jpeg[header + 14]]
+  return [(luma >> 4) / (chroma >> 4), (luma & 15) / (chroma & 15)]
+}
+
 /** JPEG, a tone curve and 4:2:0 chroma leave a few levels of play, not a shifted colour. */
 const expectSceneColours = (colours: Record<keyof typeof PATCHES, Rgb>): void => {
   for (const [name, expected] of Object.entries(PATCHES)) {
@@ -821,7 +832,7 @@ describe('the poster of an HDR clip', () => {
 
     const poster = await posterOf(harness.transcoder, source)
 
-    expect((await sharp(poster).metadata()).chromaSubsampling).toBe('4:2:0')
+    expect(chromaShare(poster)).toEqual([2, 2])
   }, 120_000)
 
   it('is checked in the published image with the very chain the app runs', async () => {
