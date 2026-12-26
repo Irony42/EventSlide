@@ -289,6 +289,24 @@ describe('the console’s accounts: resetting a password', () => {
     })
   })
 
+  it('shows the id of a waiting request and the call an owner approves it with', async () => {
+    const approvalId = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+    const siteResetPassword = vi.fn<Api['siteResetPassword']>().mockResolvedValue({
+      delivery: 'pendingApproval',
+      approvalId,
+      expiresAt: '2026-06-20T22:00:00.000Z',
+    })
+    open(withAccounts([aSiteAccount()], { siteResetPassword }))
+
+    await pressReset()
+
+    // The operator hands the id to the owner: it has to be on screen, not only in the answer.
+    expect(await screen.findByText(approvalId)).toBeVisible()
+    expect(screen.getByText(fr.site.resetRequestId)).toBeVisible()
+    expect(screen.getByText(fr.site.resetHowToApprove)).toBeVisible()
+    expect(screen.getByText(`POST /api/client/password-resets/${approvalId}/approve`)).toBeVisible()
+  })
+
   it('asks again with the id of the request it is showing, not of an earlier one for the same account', async () => {
     const siteResetPassword = vi
       .fn<Api['siteResetPassword']>()

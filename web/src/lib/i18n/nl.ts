@@ -4037,6 +4037,9 @@ export const nl: UiText = {
     resetPending: 'Wacht op een eigenaar',
     resetPendingBody:
       'Deze instantie verstuurt geen e-mail. Een andere eigenaar van de klant moet het verzoek goedkeuren voordat de link aan jou wordt overhandigd.',
+    resetRequestId: 'Id van het verzoek',
+    resetHowToApprove:
+      'Geef dit id door aan een andere eigenaar van de klant die de instantie niet beheert. Die keurt het verzoek goed via de API, ingelogd op het eigen account, want geen scherm biedt dit aan:',
     resetFetch: 'De goedgekeurde link ophalen',
     resetLinkTitle: 'Herstellink',
     resetLinkBody:

@@ -4821,6 +4821,9 @@ export const fr = {
     resetPending: 'En attente d’un propriétaire',
     resetPendingBody:
       'Cette instance n’envoie pas de courrier. Un autre propriétaire du client doit approuver la demande avant que le lien vous soit remis.',
+    resetRequestId: 'Identifiant de la demande',
+    resetHowToApprove:
+      'Transmettez cet identifiant à un autre propriétaire du client, qui n’opère pas l’instance. Il approuve la demande par l’API, connecté à son compte, car aucun écran ne le propose\u00a0:',
     resetFetch: 'Récupérer le lien approuvé',
     resetLinkTitle: 'Lien de réinitialisation',
     resetLinkBody:

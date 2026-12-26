@@ -3967,6 +3967,9 @@ export const pt: UiText = {
     resetPending: 'Aguardando um proprietário',
     resetPendingBody:
       'Esta instância não envia e-mails. Outro proprietário do cliente deve aprovar o pedido antes que o link seja entregue a você.',
+    resetRequestId: 'Identificador do pedido',
+    resetHowToApprove:
+      'Passe este identificador a outro proprietário do cliente que não opere a instância. Ele aprova o pedido pela API, conectado à própria conta, pois nenhuma tela oferece isso:',
     resetFetch: 'Obter o link aprovado',
     resetLinkTitle: 'Link de redefinição',
     resetLinkBody:

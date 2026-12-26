@@ -4138,6 +4138,9 @@ export const es: UiText = {
     resetPending: 'A la espera de un propietario',
     resetPendingBody:
       'Esta instancia no envía correo. Otro propietario del cliente debe aprobar la solicitud antes de que se le entregue el enlace.',
+    resetRequestId: 'Identificador de la solicitud',
+    resetHowToApprove:
+      'Comunique este identificador a otro propietario del cliente que no administre la instancia. Aprueba la solicitud a través de la API, con su cuenta iniciada, ya que ninguna pantalla lo ofrece:',
     resetFetch: 'Obtener el enlace aprobado',
     resetLinkTitle: 'Enlace de restablecimiento',
     resetLinkBody:
