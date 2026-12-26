@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
@@ -67,6 +67,26 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
   /** The row being corrected, or `null` while the form is adding a new one. */
   const [editing, setEditing] = useState<MissionDto | null>(null)
   const [selected, setSelected] = useState<MissionDto | null>(null)
+
+  const listRef = useRef<HTMLUListElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  /** A deleted row and its place: where the keyboard goes once the list is read without it. */
+  const refocus = useRef<{ readonly id: string; readonly index: number } | null>(null)
+
+  // The row's button goes with its row, and the focus with it: it moves to the row now in that place,
+  // or to the form when none is left. Waits for the new list, which replaces the old one on screen.
+  useEffect(() => {
+    const wanted = refocus.current
+    if (wanted === null || missions.loading) return
+    if (missions.error === null && missions.data?.some((mission) => mission.id === wanted.id))
+      return
+    refocus.current = null
+    if (document.activeElement !== document.body) return
+    const rows = listRef.current?.querySelectorAll('li') ?? []
+    const row = rows[Math.min(wanted.index, rows.length - 1)]
+    const next = row?.querySelector('button') ?? formRef.current?.querySelector('input')
+    next?.focus()
+  }, [missions.loading, missions.data, missions.error])
 
   const scopeOptions = [
     { value: 'guest', label: t.admin.missionScopeGuest },
@@ -160,8 +180,9 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
         return
       }
       toast.show(t.admin.missionDeleted, { tone: 'success' })
-      // The row being corrected may be the row just deleted.
-      resetForm()
+      // The form is left alone unless it was correcting the row just deleted.
+      if (editing?.id === selected.id) resetForm()
+      refocus.current = { id: selected.id, index: list.findIndex((row) => row.id === selected.id) }
       reload()
     })
   }
@@ -172,7 +193,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
 
       <Async state={missions} as="h3" empty={<EmptyState as="h3" title={t.admin.missionsEmpty} />}>
         {(rows) => (
-          <ul className={styles['list']}>
+          <ul ref={listRef} className={styles['list']}>
             {rows.map((mission) => (
               <li key={mission.id} className={styles['row']}>
                 <div className={styles['identity']}>
@@ -222,7 +243,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
           then follows what the eye reads. The occasion lives here, so the move forgets nothing. */}
       {ideasBelow ? null : ideasBlock}
 
-      <form className={styles['form']} onSubmit={submit} noValidate>
+      <form ref={formRef} className={styles['form']} onSubmit={submit} noValidate>
         <Field
           label={t.admin.missionPrompt}
           hint={t.admin.missionPromptHint(60)}
