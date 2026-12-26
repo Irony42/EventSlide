@@ -125,3 +125,13 @@ describe('initialsOf', () => {
     expect(initialsOf('Camille chez Sacha, pain et vin')).toBe('CS')
   })
 })
+
+describe('a lone « Y » or « E »', () => {
+  it('is an initial in a title written with capitals and lower case, not « and »', () => {
+    expect(initialsOf('Marie Y Luna')).toBe('MY')
+  })
+
+  it('is « and » in a title written in capitals', () => {
+    expect(initialsOf('ANA Y JUAN')).toBe('AJ')
+  })
+})
