@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +11,6 @@ import { ApiError } from '../../lib/http'
 import { writeJoinNamePrefill } from '../../lib/rsvp/rsvpDevice'
 import { fr } from '../../lib/i18n/fr'
 import buttonStyles from '../../design-system/components/Button.module.css'
-import displayNameSource from '../../../../src/domain/guests/displayName.ts?raw'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import notice from '../../design-system/components/Notice.module.css'
 import { classesOf, cls } from '../../testing/classesOf'
@@ -656,7 +658,14 @@ describe('JoinPage: a right code on an event that has not opened (G8b)', () => {
 
 describe('the first name has a limit the guest sees before sending', () => {
   /** The server's figure, read from the domain: the field must stop where the server refuses. */
-  const serverMax = Number(/const MAX_LENGTH = (\d+)/.exec(displayNameSource)?.[1])
+  const server = readFileSync(
+    resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../../src/domain/guests/displayName.ts',
+    ),
+    'utf8',
+  )
+  const serverMax = Number(/const MAX_LENGTH = (\d+)/.exec(server)?.[1])
 
   it('says the limit under the field and stops the name there', async () => {
     const join = vi.fn<Api['join']>(async () => aJoinResponse({}))
