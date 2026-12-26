@@ -4,6 +4,8 @@
  * is measured by the caller (an SVG `getBBox`), because only the browser knows it.
  */
 
+import { coupleOf, isOccasionWord } from '../initials'
+
 /** Little words that never give their initial to the figure. */
 const LITTLE = new Set([
   'le',
@@ -31,15 +33,19 @@ const LITTLE = new Set([
 const MAX_SIGNS = 4
 
 /**
- * What the figure says: the first number of the title ("Les 40 ans de Léa" gives "40"), else the
- * first letter of its first word that is not a little word, else a star.
+ * What the figure says: the first number of the title ("Les 40 ans de Léa" gives "40"), else the first
+ * person of a couple (`coupleOf`), else the first letter of its first word that is not a little word nor
+ * the word for the day, else a star.
  */
 export const digitOf = (title: string): string => {
   const number = /[0-9]+/.exec(title)
   if (number !== null) return number[0].slice(0, MAX_SIGNS)
-  const word = title
+  const couple = coupleOf(title)
+  if (couple !== null) return couple[0]
+  const meaningful = title
     .split(/[\s&,'’]+/)
-    .find((candidate) => /\p{L}/u.test(candidate) && !LITTLE.has(candidate.toLowerCase()))
+    .filter((candidate) => /\p{L}/u.test(candidate) && !LITTLE.has(candidate.toLowerCase()))
+  const word = meaningful.find((candidate) => !isOccasionWord(candidate)) ?? meaningful[0]
   const letter = word?.replace(/[^\p{L}]/gu, '').charAt(0)
   return letter === undefined || letter === '' ? '★' : letter.toUpperCase()
 }

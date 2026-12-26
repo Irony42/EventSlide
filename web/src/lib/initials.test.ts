@@ -126,6 +126,76 @@ describe('initialsOf', () => {
   })
 })
 
+describe('the hard titles of a couple', () => {
+  it.each([
+    ['💍 Camille & Sacha', 'CS'],
+    ['Camille & 💍 Sacha', 'CS'],
+    ['Mariage 💍 Camille & Sacha', 'CS'],
+    ['❤️ Camille & Sacha ❤️', 'CS'],
+  ])('never takes an emoji for a person: « %s »', (title, initials) => {
+    expect(initialsOf(title)).toBe(initials)
+  })
+
+  it.each([
+    ['Anna van den Berg en Tom de Vries', 'AT'],
+    ['João dos Santos & Ana', 'JA'],
+    ['Ana da Silva e João', 'AJ'],
+    ['Marie de La Roche & Paul', 'MP'],
+    ['Camille de La Tour & Sacha', 'CS'],
+    ['Anna von Stein und Tom', 'AT'],
+  ])('takes the first name before a surname with a particle: « %s »', (title, initials) => {
+    expect(initialsOf(title)).toBe(initials)
+  })
+
+  it('does not take « de » for the particle of a surname', () => {
+    expect(initialsOf('Amitié de Camille & Sacha')).toBe('CS')
+  })
+
+  it.each([
+    ['Week-end en Normandie', 'WN'],
+    ['Retraite en Bretagne', 'RB'],
+    ['Séjour en Italie', 'SI'],
+    ['Rock en Seine', 'RS'],
+    ['Noche en Blanco', 'NB'],
+    ['Voyage en Italie de Camille et Sacha', 'CS'],
+  ])('does not read « en » as « and » in « %s »', (title, initials) => {
+    expect(initialsOf(title)).toBe(initials)
+  })
+
+  it('reads any other joiner before « en »', () => {
+    expect(initialsOf('Dîner en Provence de Camille & Sacha')).toBe('CS')
+  })
+
+  it.each([
+    ['Our wedding', 'OW'],
+    ['Notre mariage', 'NM'],
+    ['Unsere Hochzeit', 'UH'],
+    ['Nuestra boda', 'NB'],
+    ['Happy Birthday', 'HB'],
+    ['Joyeux anniversaire', 'JA'],
+    ['Onze bruiloft', 'OB'],
+  ])('keeps both letters of « %s », which names nobody', (title, initials) => {
+    expect(initialsOf(title)).toBe(initials)
+  })
+
+  it.each([
+    ['Joyeux anniversaire Léa', 'L'],
+    ["Tom's birthday party", 'T'],
+    ['Huwelijk Anna & Tom', 'AT'],
+    ['Hochzeitsfeier Anna & Tom', 'AT'],
+    ['Taufe Anna & Tom', 'AT'],
+    ['Mariage Religieux de Camille & Sacha', 'CS'],
+    ['Boda Civil Ana y Juan', 'AJ'],
+  ])('finds who is named in « %s »', (title, initials) => {
+    expect(initialsOf(title)).toBe(initials)
+  })
+
+  it('looks for the two names between the neighbouring joiners only', () => {
+    expect(initialsOf('Recherche et développement & Camille et Sacha')).toBe('CS')
+    expect(initialsOf('Mariage Paul et ses amis + Léa Martin et Hugo')).toBe('LH')
+  })
+})
+
 describe('a lone « Y » or « E »', () => {
   it('is an initial in a title written with capitals and lower case, not « and »', () => {
     // An « and » there would pair the first name with the surname: « M » and « D ».

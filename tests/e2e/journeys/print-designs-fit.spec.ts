@@ -399,6 +399,7 @@ test('the comic card’s speech bubble never covers the initials', async ({ app,
       language: 'de',
       initials: 'F & M',
     },
+    { name: 'Mariage d’Émilie et Éric', language: 'pt', initials: 'É & É' },
   ] as const
   for (const [at, { name, language, initials }] of cases.entries()) {
     const event = await app.seedEvent({ slug: `fit-comic-${at}`, name })
@@ -423,7 +424,10 @@ test('the comic card’s speech bubble never covers the initials', async ({ app,
         const word = range.getBoundingClientRect()
         const under = bubble.getBoundingClientRect()
         const box = panel.getBoundingClientRect()
-        if (word.top < under.bottom - 1) return `bubble over initials by ${under.bottom - word.top}`
+        // The tail hangs under the bubble, outside its box.
+        const tail = -parseFloat(getComputedStyle(bubble, '::before').bottom)
+        const reach = under.bottom + tail
+        if (word.top < reach - 1) return `bubble over initials by ${reach - word.top}`
         return word.bottom > box.bottom + 1 ? 'initials out of the panel' : ''
       }, initials)
       expect(covered, `${language}, ${format}`).toBe('')

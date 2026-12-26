@@ -1,6 +1,9 @@
+import { coupleOf, isOccasionWord } from '../initials'
+
 /**
- * The capital a table object draws as its monogram (spec 52 §4): the first capitalised word of the
- * text that is not a little word of French ("Les", "de", "chez"), else the first word at all, else
+ * The capital a table object draws as its monogram (spec 52 §4): the first person of a couple
+ * (`coupleOf`), else the first capitalised word of the text that is not the word for the day, nor a little
+ * word of French ("Les", "de", "chez"), else the first word at all, else
  * `E`. Pure: the table's own text and the event's name both go through it.
  */
 const LITTLE_WORDS: ReadonlySet<string> = new Set([
@@ -28,9 +31,13 @@ const LITTLE_WORDS: ReadonlySet<string> = new Set([
 const WORD_SEPARATORS = /[\s&,'’-]+/
 
 export const initialOf = (text: string): string => {
-  const words = text
+  const couple = coupleOf(text)
+  if (couple !== null) return couple[0]
+  const meaningful = text
     .split(WORD_SEPARATORS)
     .filter((word) => word !== '' && !LITTLE_WORDS.has(word.toLowerCase()))
+  const named = meaningful.filter((word) => !isOccasionWord(word))
+  const words = named.length > 0 ? named : meaningful
   const capitalised = words.find((word) => /^\p{Lu}/u.test(word))
   const lettered = words.find((word) => /^\p{L}/u.test(word))
   const first = capitalised ?? lettered

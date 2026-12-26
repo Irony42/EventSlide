@@ -522,7 +522,7 @@ for (const design of ['bocal', 'cuvee'] as const)
       const { host: page } = surfaces
       const event = await app.seedEvent({ slug: `floor-${design}-${withPhoto}`, name: 'Chez Inès' })
       const headers = await csrfHeaders(page.request, app)
-      await saveInvitation(page.request, app, event.slug, {
+      const saved = await saveInvitation(page.request, app, event.slug, {
         title: design === 'bocal' ? 'Crémaillère chez Inès et Malo' : 'Cuvée des 40 ans de Léa',
         startsAt: '2027-04-17T17:00:00Z',
         endsAt: null,
@@ -530,9 +530,10 @@ for (const design of ['bocal', 'cuvee'] as const)
         venueName: 'Maison de Saint-Jean-de-Luz',
         address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
         message: 'Venez avec un sourire.',
-        noRoom: true,
         language: 'fr',
       })
+      // A refused body would leave a card with nothing on it, which fits whatever the design does.
+      expect(saved.status()).toBe(200)
       await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
         headers,
         data: {},

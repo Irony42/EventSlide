@@ -83,6 +83,8 @@ describe('the stand-in for a missing photograph', () => {
   })
 
   it('draws no emoji as an initial', () => {
+    expect(monogramOf('💍 Camille & Sacha')).toBe('C & S')
+    expect(monogramOf('Camille & 💍 Sacha')).toBe('C & S')
     expect(monogramOf('🎉 Atelier Lumen')).toBe('AL')
     expect(monogramOf('🎉')).toBe('★')
   })
