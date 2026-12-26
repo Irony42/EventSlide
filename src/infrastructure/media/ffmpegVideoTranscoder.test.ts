@@ -656,3 +656,80 @@ describe('frameRateOf', () => {
     expect(frameRateOf({ avg_frame_rate: 'abc' })).toBeNull()
   })
 })
+
+describe('what a guest’s clip may make ffmpeg open (docs/SECURITY.md §4.1)', () => {
+  const mp4 = new Uint8Array([
+    0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0, 0x6d, 0x70, 0x34,
+    0x32, 0x69, 0x73, 0x6f, 0x6d,
+  ])
+
+  /** Every command of one transcode (the header read, the encode, the output read, the poster). */
+  const commandsOfATranscode = async (): Promise<ReadonlyArray<readonly string[]>> => {
+    const argv: Array<readonly string[]> = []
+    const scratchRoot = await mkdtemp(join(tmpdir(), 'eventslide-protocols-'))
+    const start = (options: RunProcessOptions): RunningProcess => {
+      argv.push(options.args)
+      // The encoder's children write their last argument, as ffmpeg would.
+      const output = options.args.at(-1) ?? ''
+      const written =
+        options.binary === 'ffmpeg-fake'
+          ? writeFile(output.replace(/^file:/, ''), new Uint8Array([1]))
+          : Promise.resolve()
+      return {
+        kill: () => undefined,
+        finished: written.then(() => ({
+          ok: true,
+          failure: null,
+          code: 0,
+          signal: null,
+          stdout:
+            '{"streams":[{"codec_type":"video","width":"320","height":"240","duration":"2"}],"format":{"duration":"2"}}',
+          stdoutTruncated: false,
+          stderr: '',
+        })),
+      }
+    }
+    const transcoder = createFfmpegVideoTranscoder({
+      paths: { ffmpeg: 'ffmpeg-fake', ffprobe: 'ffprobe-fake' },
+      scratchRoot,
+      env: {},
+      cores: 2,
+      start,
+    })
+    const result = await transcoder.transcode(mp4, CONTRACT_SPEC)
+    await rm(scratchRoot, { recursive: true, force: true })
+    expect(result.ok).toBe(true)
+    return argv
+  }
+
+  it('allows no protocol but the local file, addresses files as file: and pins the demuxer, on all four commands', async () => {
+    const commands = await commandsOfATranscode()
+
+    expect(commands).toHaveLength(4)
+    for (const args of commands) {
+      const whitelist = args.indexOf('-protocol_whitelist')
+      expect(whitelist).toBeGreaterThan(-1)
+      expect(args[whitelist + 1]).toBe('file')
+      // Before the input they guard, where they are input options.
+      const input = args.findIndex((value, at) => value.startsWith('file:') && args[at] === value)
+      expect(whitelist).toBeLessThan(input)
+      expect(args.indexOf('-f')).toBeLessThan(input)
+      expect(args[args.indexOf('-f') + 1]).toBe('mov,mp4,m4a,3gp,3g2,mj2')
+      // The header scan is bounded on the reads of the guest's file as on the encode.
+      if (args.includes('-show_streams') || args.includes('libx264')) {
+        expect(args.indexOf('-probesize')).toBeGreaterThan(-1)
+        expect(args.indexOf('-analyzeduration')).toBeGreaterThan(-1)
+      }
+    }
+  })
+
+  it('keeps the first picture and at most one sound, and no data, subtitle or metadata stream', async () => {
+    const encode = (await commandsOfATranscode()).find((args) => args.includes('libx264')) ?? []
+
+    const maps = encode.flatMap((value, at) => (value === '-map' ? [encode[at + 1]] : []))
+    expect(maps).toEqual(['0:v:0', '0:a:0?'])
+    expect(encode).toContain('-dn')
+    expect(encode).toContain('-sn')
+    expect(encode[encode.indexOf('-map_metadata') + 1]).toBe('-1')
+  })
+})
