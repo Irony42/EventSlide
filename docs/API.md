@@ -667,8 +667,9 @@ with the rest of `/api/site` (`SITE_ADMIN=on`); a box with `SIGNUP=off` has no r
 **`GET /api/site/signups?status=pending|approved|refused&limit=50&before=<cursor>`**: the **confirmed**
 requests of one state, newest first (`status` defaults to `pending`; an address nobody proved is never listed
 and `unconfirmed` is not a status). `limit` is 1 to 100 (default 50). Approved and refused requests are the
-last 30 days; pending ones are not windowed by date, but one older than 30 days can no longer be decided and is neither listed nor counted. Limited like the other lookups of the namespace
-(`siteLookupAccountLimiter`, ten a minute per account). **200**, `Cache-Control: no-store`
+last 30 days; pending ones are not windowed by date, but one older than 30 days can no longer be decided and is neither listed nor counted. Limited per account,
+300 a minute, each of the three signup listings (this one, `/origins`, `/pages`) with its own counter: far above what browsing
+the console spends, and **429** `rate.limited` past it. **200**, `Cache-Control: no-store`
 
 ```json
 {
@@ -723,7 +724,7 @@ never shown an unproven address, so it cannot name one), **400** `request.invali
 
 #### `GET /api/site/signups/origins` (the "Create your wall" line)
 
-Where signup requests come from, for the operator's card on the signups page. Same limiter as the other site reads, `Cache-Control: no-store`. **200**:
+Where signup requests come from, for the operator's card on the signups page. Limited like the signup listing above, `Cache-Control: no-store`. **200**:
 
 ```json
 {
@@ -744,7 +745,7 @@ keyed by day and origin, because the requests are erased after 60 days at most a
 
 #### `GET /api/site/signups/pages` (which page of the site)
 
-Which pages of the showcase site the signup requests start from, for the operator's "site pages" list. Same limiter as the other site reads, `Cache-Control: no-store`. **200**:
+Which pages of the showcase site the signup requests start from, for the operator's "site pages" list. Limited like the signup listing above, `Cache-Control: no-store`. **200**:
 
 ```json
 {

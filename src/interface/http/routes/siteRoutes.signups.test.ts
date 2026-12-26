@@ -7,7 +7,7 @@ import { ADDRESS, ID, aBox } from '../testing/siteBox'
 import { SELF_HOST_LINK, type SiteHarnessOptions } from '../testing/siteHarness'
 import { A_SIGNUP, SIGNUPPER, SIGNUP_SPACE, seedSignup } from '../testing/siteSignups'
 import { encodeSignupCursor } from '../signupCursor'
-import { SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE } from '../middleware/rateLimit'
+import { SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE } from './siteRoutes'
 import { anonymousCaller } from '../testing/signIn'
 
 /**
@@ -208,10 +208,10 @@ describe('GET /api/site/signups/origins', () => {
     expect(response.text).not.toContain(SIGNUP_SPACE)
   })
 
-  it('is limited like the other operator reads: past the account budget the answer is 429', async () => {
+  it('is limited by account, far above what browsing the console spends', async () => {
     const { get } = await operator()
 
-    for (let n = 0; n < SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE; n += 1) {
+    for (let n = 0; n < SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE; n += 1) {
       expect((await get('/api/site/signups/origins')).status).toBe(200)
     }
 
@@ -273,10 +273,10 @@ describe('GET /api/site/signups/pages', () => {
     expect(response.text).not.toContain(SIGNUP_SPACE)
   })
 
-  it('is limited like the other operator reads: past the account budget the answer is 429', async () => {
+  it('is limited by account, far above what browsing the console spends', async () => {
     const { get } = await operator()
 
-    for (let n = 0; n < SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE; n += 1) {
+    for (let n = 0; n < SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE; n += 1) {
       expect((await get('/api/site/signups/pages')).status).toBe(200)
     }
 
@@ -575,5 +575,36 @@ describe('POST /api/site/signups/:id/refuse', () => {
     expect(response.status).toBe(403)
     expect(response.body.error.code).toBe('auth.stepUpRequired')
     expect((await get('/api/site/signups')).body.items).toHaveLength(1)
+  })
+})
+
+describe('browsing the signup pages', () => {
+  it('is never refused: forty visits of the page in a minute, each with its badge and its two counts', async () => {
+    const { get } = await operator()
+    const oneVisit = [
+      '/api/site/signups?status=pending&limit=1',
+      '/api/site/signups?status=pending',
+      '/api/site/signups?status=approved',
+      '/api/site/signups/origins',
+      '/api/site/signups/pages',
+    ]
+
+    for (let visit = 0; visit < 40; visit += 1) {
+      for (const path of oneVisit) {
+        expect((await get(path)).status, `visit ${visit + 1}, ${path}`).toBe(200)
+      }
+    }
+  })
+
+  it('still ends somewhere: past the account budget the listing answers 429 rate.limited', async () => {
+    const { get } = await operator()
+    for (let n = 0; n < SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE; n += 1) {
+      expect((await get('/api/site/signups')).status).toBe(200)
+    }
+
+    const refused = await get('/api/site/signups')
+
+    expect(refused.status).toBe(429)
+    expect(refused.body.error.code).toBe('rate.limited')
   })
 })
