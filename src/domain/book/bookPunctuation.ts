@@ -1,3 +1,5 @@
+import { pdfSafeText } from './pdfSafeText'
+
 /** A no-break space. Written as a code so that it can be seen. */
 const KEPT = String.fromCharCode(0xa0)
 
@@ -9,3 +11,7 @@ const KEPT = String.fromCharCode(0xa0)
  */
 export const keepPunctuationWithWord = (text: string): string =>
   text.replace(/[ \t]+(?=[!?:;»])/g, KEPT).replace(/«[ \t]+/g, `«${KEPT}`)
+
+/** A guest book message as the book sets it, in its pages and in La Gazette's columns, PDF and preview alike. */
+export const printedMessageOf = (raw: string): string =>
+  keepPunctuationWithWord(pdfSafeText(raw, 500))

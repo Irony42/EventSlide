@@ -71,7 +71,7 @@ import {
   printsNamesOnly,
 } from '../../../domain/book/bookCaptionLayout'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
-import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
+import { keepPunctuationWithWord, printedMessageOf } from '../../../domain/book/bookPunctuation'
 import {
   creditedPairs,
   openingCredit,
@@ -260,7 +260,7 @@ export const presentBookPages = (
       if (source.kind === 'message') {
         // As the guest book's own page: every message of the plan was read.
         const entry = entryById.get(source.messageId)!
-        return [{ text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }]
+        return [{ text: printedMessageOf(entry.text), author: nameOf(entry.guestId) }]
       }
       const text = captionOf(source.photoId)
       return text === null
@@ -436,7 +436,7 @@ export const presentBookPages = (
           }
     const messages = (page.messageIds ?? []).map((id) => {
       const entry = entryById.get(id)!
-      return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
+      return { text: printedMessageOf(entry.text), author: nameOf(entry.guestId) }
     })
     // Spec 53, P7: the guest's photograph under a message alone on its page.
     const signer = messages.length === 1 ? messages[0]!.author : null

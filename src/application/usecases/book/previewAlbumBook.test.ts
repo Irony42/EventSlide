@@ -431,6 +431,26 @@ describe('previewAlbumBook', () => {
       expect(withIt.contents.map((c) => c.label)).toContain('Le livre d’or')
     })
 
+    it('keeps a guillemet with its word, in a message page and in La Gazette\u2019s columns', async () => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+      for (let i = 0; i < 28; i += 1) {
+        seed({
+          id: `p-${String(i).padStart(2, '0')}`,
+          createdAt: atPlus((i < 14 ? 0 : 5) * 3_600_000 + i * 60_000),
+          author: { kind: 'guest', id: 'guest-1' },
+        })
+      }
+      world.guestbook.seed(written('m1', 5, 'On dit « bravo » !'))
+      const kept = String.fromCharCode(0xa0)
+      const printed = `On dit «${kept}bravo${kept}»${kept}!`
+      const classique = await preview({ includeGuestbook: true })
+      const gazette = await preview({ includeGuestbook: true, style: 'gazette' })
+
+      expect(classique.pages.flatMap((p) => p.messages.map((m) => m.text))).toEqual([printed])
+      const words = gazette.pages.flatMap((p) => p.lead?.words ?? [])
+      expect(words.map((word) => word.text)).toContain(printed)
+    })
+
     it('tells where each message sits when the guest book is an object, and nothing otherwise (spec 49)', async () => {
       world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
       seedMany(3)
