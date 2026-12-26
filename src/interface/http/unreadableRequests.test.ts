@@ -1,8 +1,10 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CapturingLogger } from '../../application/testing/capturingLogger'
 import { aGuest, aUser, anEvent } from '../../application/testing/builders'
 import { asEventId, asUserId } from '../../domain/shared/ids'
@@ -150,6 +152,43 @@ describe.each(UPLOAD_ROUTES)('a malformed multipart body on $method $path', (rou
     expect(response.body.error.code).toBe('upload.rejected')
     expect(errorLines()).toEqual([])
     expect(await readdir(staging)).toEqual([])
+  })
+})
+
+describe('an upload whose sender hangs up', () => {
+  it('is logged as abandoned, not as a body we could not read', async () => {
+    const listener = server.app.listen(0, '127.0.0.1')
+    await new Promise<void>((resolve) => listener.once('listening', () => resolve()))
+    try {
+      const caller = await anonymousCaller(server.app)
+      const token = server.issueGuestToken('event-1', 'guest-1')
+      const outgoing = http.request({
+        port: (listener.address() as AddressInfo).port,
+        host: '127.0.0.1',
+        method: 'POST',
+        path: `/api/events/${SLUG}/clips`,
+        headers: {
+          [CSRF_HEADER]: caller.csrf,
+          Cookie: `${GUEST_COOKIE}=${token}; es_csrf=${caller.csrf}`,
+          'Content-Type': 'multipart/form-data; boundary=x',
+          'Content-Length': '1000',
+        },
+      })
+      outgoing.on('error', () => {})
+      outgoing.write(
+        '--x\r\nContent-Disposition: form-data; name="clip"; filename="a.mp4"\r\n\r\nabc',
+      )
+      // The part is being staged, so the server is in the middle of reading it.
+      await vi.waitFor(async () => expect(await readdir(staging)).toHaveLength(1))
+      outgoing.destroy()
+
+      await vi.waitFor(() =>
+        expect(logger.messages('info')).toContain('request abandoned by client'),
+      )
+      expect(errorLines()).toEqual([])
+    } finally {
+      listener.close()
+    }
   })
 })
 
