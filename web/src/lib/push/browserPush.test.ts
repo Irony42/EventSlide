@@ -6,6 +6,8 @@ import {
   forgetPushOnSignOut,
   keyBytes,
   readPushState,
+  renewAllPush,
+  renewPush,
   supportOf,
   usesKey,
   type PushApi,
@@ -457,5 +459,70 @@ describe('the browser, for real', () => {
     expect(env.apple).toBe(true)
     expect(env.standalone).toBe(true)
     vi.restoreAllMocks()
+  })
+})
+
+describe('sending this browser’s subscription again', () => {
+  /** A browser that ticked "fete", still allowed and still holding its subscription. */
+  const ticked = (overrides: Partial<PushEnv> = {}, held = aSubscription()) => {
+    const { registration } = aRegistration(held)
+    const env = anEnv({
+      permission: () => 'granted',
+      existingWorker: async () => registration,
+      ...overrides,
+    })
+    env.remember('fete', ENDPOINT)
+    return env
+  }
+
+  it('tells the server of it again, for every event the browser had ticked', async () => {
+    const api = anApi()
+    const env = ticked()
+    env.remember('gala', ENDPOINT)
+
+    await renewAllPush(api, env)
+
+    const sent = { endpoint: ENDPOINT, keys: { p256dh: P256DH, auth: AUTH } }
+    expect(api.subscribePush).toHaveBeenNthCalledWith(1, 'fete', sent)
+    expect(api.subscribePush).toHaveBeenNthCalledWith(2, 'gala', sent)
+    expect(env.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing for an event that was not ticked', async () => {
+    const api = anApi()
+
+    await renewPush(api, 'gala', ticked())
+
+    expect(api.subscribePush).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing without the permission, and never asks for it', async () => {
+    const api = anApi()
+    const env = ticked({ permission: () => 'default' })
+
+    await renewPush(api, 'fete', env)
+
+    expect(api.subscribePush).not.toHaveBeenCalled()
+    expect(env.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing when the browser dropped its subscription, or made it with another key', async () => {
+    const api = anApi()
+    const none = aRegistration(null).registration
+
+    await renewPush(api, 'fete', ticked({ existingWorker: async () => none }))
+    await renewPush(api, 'fete', ticked({}, aSubscription(KEY_A)), KEY_B)
+
+    expect(api.subscribePush).not.toHaveBeenCalled()
+  })
+
+  it('never rejects, and goes on to the next event when the server refuses one', async () => {
+    const api = anApi({ subscribePush: refusing() })
+    const env = ticked()
+    env.remember('gala', ENDPOINT)
+
+    await renewAllPush(api, env)
+
+    expect(api.subscribePush).toHaveBeenCalledTimes(2)
   })
 })

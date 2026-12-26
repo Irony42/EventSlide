@@ -115,6 +115,22 @@ export const keyBytes = (publicKey: string): Uint8Array<ArrayBuffer> => {
   return Uint8Array.from(raw, (char) => char.charCodeAt(0))
 }
 
+/** Tells the server of one event's subscription. `false` when the browser gave nothing to send. */
+const sendSubscription = async (
+  api: PushApi,
+  slug: string,
+  env: PushEnv,
+  subscription: PushSubscription,
+): Promise<boolean> => {
+  const json = subscription.toJSON()
+  const p256dh = json.keys?.['p256dh']
+  const auth = json.keys?.['auth']
+  if (json.endpoint === undefined || p256dh === undefined || auth === undefined) return false
+  await api.subscribePush(slug, { endpoint: json.endpoint, keys: { p256dh, auth } })
+  env.remember(slug, json.endpoint)
+  return true
+}
+
 export type EnableOutcome = 'on' | 'denied' | 'failed'
 
 /**
@@ -149,13 +165,7 @@ export const enablePush = async (
         userVisibleOnly: true,
         applicationServerKey: keyBytes(publicKey),
       }))
-    const json = subscription.toJSON()
-    const p256dh = json.keys?.['p256dh']
-    const auth = json.keys?.['auth']
-    if (json.endpoint === undefined || p256dh === undefined || auth === undefined) return 'failed'
-    await api.subscribePush(slug, { endpoint: json.endpoint, keys: { p256dh, auth } })
-    env.remember(slug, json.endpoint)
-    return 'on'
+    return (await sendSubscription(api, slug, env, subscription)) ? 'on' : 'failed'
   } catch {
     return 'failed'
   }
@@ -180,6 +190,35 @@ export const disablePush = async (api: PushApi, slug: string, env: PushEnv): Pro
   } catch {
     return false
   }
+}
+
+/**
+ * Sends the server, again, the subscription this browser holds for an event it had ticked: the server
+ * forgets an account's browsers when its credentials change, and a ticked box has to stay true. **Never
+ * asks for the permission and never subscribes the browser anew.** Never rejects.
+ */
+export const renewPush = async (
+  api: PushApi,
+  slug: string,
+  env: PushEnv,
+  publicKey?: string,
+): Promise<void> => {
+  if (supportOf(env) !== 'supported' || env.remembered(slug) === null) return
+  if (env.permission() !== 'granted') return
+  try {
+    const registration = await env.existingWorker()
+    const held = await registration?.pushManager.getSubscription()
+    if (held === null || held === undefined) return
+    if (publicKey !== undefined && !usesKey(held, publicKey)) return
+    await sendSubscription(api, slug, env, held)
+  } catch {
+    // The box stays as it is; opening the replies page tries again.
+  }
+}
+
+/** {@link renewPush} for every event this browser had ticked, one after the other. */
+export const renewAllPush = async (api: PushApi, env: PushEnv): Promise<void> => {
+  for (const slug of env.rememberedSlugs()) await renewPush(api, slug, env)
 }
 
 /**

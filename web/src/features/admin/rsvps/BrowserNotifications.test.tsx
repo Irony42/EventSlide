@@ -54,6 +54,13 @@ const anEnv = (overrides: Partial<PushEnv> = {}) => {
   return env
 }
 
+/** A browser that already holds its subscription. */
+const heldSubscription = () => ({
+  registration: {
+    pushManager: { getSubscription: vi.fn(async () => aSubscription()) },
+  } as unknown as ServiceWorkerRegistration,
+})
+
 const render = (env: PushEnv, withKey = true) => {
   const api = fakeApi({
     ...(withKey ? { pushKey: vi.fn(async () => ({ publicKey: 'BAAA' })) } : {}),
@@ -107,6 +114,23 @@ describe('the notification checkbox', () => {
       endpoint: ENDPOINT,
       keys: { p256dh: 'B' + 'A'.repeat(86), auth: 'A'.repeat(22) },
     })
+  })
+
+  it('sends a ticked box’s subscription again on opening: the server may have forgotten it', async () => {
+    const { registration } = heldSubscription()
+    const env = anEnv({
+      permission: () => 'granted',
+      existingWorker: async () => registration,
+      remembered: () => ENDPOINT,
+    })
+    const api = render(env)
+
+    await waitFor(() => expect(api.subscribePush).toHaveBeenCalledTimes(1))
+    expect(api.subscribePush).toHaveBeenCalledWith(
+      'fete',
+      expect.objectContaining({ endpoint: ENDPOINT }),
+    )
+    expect(screen.getByRole('checkbox', { name: t.label })).toBeChecked()
   })
 
   it('unsubscribes on untick', async () => {
