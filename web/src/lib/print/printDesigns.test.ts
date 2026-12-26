@@ -63,6 +63,30 @@ describe('the stand-in for a missing photograph', () => {
     expect(monogramOf('Léa et Hugo')).toBe('L & H')
   })
 
+  it.each([
+    ['Mariage de Camille & Sacha', 'C & S'],
+    ["Mariage d'Anne et Paul", 'A & P'],
+    ['Hochzeit von Anna und Tom', 'A & T'],
+    ['Boda de Ana y Juan', 'A & J'],
+    ['Casamento de Ana e João', 'A & J'],
+    ['Matrimonio di Anna e Luca', 'A & L'],
+    ['Bruiloft van Anna en Tom', 'A & T'],
+    ["Anna & Tom's wedding", 'A & T'],
+  ])('reads the couple of « %s », not the word for the day', (title, monogram) => {
+    expect(monogramOf(title)).toBe(monogram)
+  })
+
+  it('gives a single name, or a company, its initials', () => {
+    expect(monogramOf('L’anniversaire de Léa')).toBe('L')
+    expect(monogramOf('Camille')).toBe('C')
+    expect(monogramOf('Menuiserie Durand')).toBe('MD')
+  })
+
+  it('draws no emoji as an initial', () => {
+    expect(monogramOf('🎉 Atelier Lumen')).toBe('AL')
+    expect(monogramOf('🎉')).toBe('★')
+  })
+
   it('gives a birthday its number', () => {
     expect(monogramOf('Les 40 ans de Léa')).toBe('40')
     expect(monogramOf('Les 50 ans de l’AS Saint-Romain')).toBe('50')

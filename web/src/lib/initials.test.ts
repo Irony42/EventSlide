@@ -76,4 +76,52 @@ describe('initialsOf', () => {
     expect(initialsOf('Les 40')).toBe('L4')
     expect(initialsOf('de la')).toBe('DL')
   })
+
+  // What hosts really type, in the seven languages: the initials are the couple's.
+  it.each([
+    ['Mariage de Camille & Sacha', 'CS'],
+    ['Mariage de Camille et Sacha', 'CS'],
+    ["Mariage d'Anne et Paul", 'AP'],
+    ['Mariage d’Anne & Paul', 'AP'],
+    ['Hochzeit von Anna und Tom', 'AT'],
+    ['Hochzeit von Friederike-Charlotte und Maximilian Schwarzenberger', 'FM'],
+    ['Boda de Ana y Juan', 'AJ'],
+    ['Casamento de Ana e João', 'AJ'],
+    ['Matrimonio di Anna e Luca', 'AL'],
+    ['Bruiloft van Anna en Tom', 'AT'],
+    ["Anna & Tom's wedding", 'AT'],
+    ['The wedding of Anna and Tom', 'AT'],
+    ['Camille + Sacha', 'CS'],
+    ['Camille&Sacha', 'CS'],
+    ['CAMILLE ET SACHA', 'CS'],
+    ['mariage de camille et sacha', 'CS'],
+  ])('takes the two people of « %s »', (title, initials) => {
+    expect(initialsOf(title)).toBe(initials)
+  })
+
+  it('takes the first names of a couple given with their surnames', () => {
+    expect(initialsOf('Léa Martin & Hugo Durand')).toBe('LH')
+    expect(
+      initialsOf('Noces de Marie-Charlotte de La Rochefoucauld & Jean-Christophe Vandenbroek 💍'),
+    ).toBe('MJ')
+  })
+
+  it('takes the word beside the joiner when other words lead to it', () => {
+    expect(initialsOf('Le grand jour de Camille & Sacha')).toBe('CS')
+    expect(initialsOf('Soirée chez Camille et Sacha')).toBe('CS')
+    expect(initialsOf('Les 40 ans de Léa et Hugo')).toBe('LH')
+  })
+
+  it('passes over the word for the occasion when someone is named', () => {
+    expect(initialsOf('L’anniversaire de Léa')).toBe('L')
+    expect(initialsOf('Hochzeit von Anna')).toBe('A')
+    expect(initialsOf("Tom's birthday")).toBe('T')
+    expect(initialsOf('Mariage 2027')).toBe('M')
+  })
+
+  it('does not make a couple of words that are not two names', () => {
+    expect(initialsOf('Fiesta en Madrid')).toBe('FM')
+    expect(initialsOf('Léa fête ses 40 ans et demi')).toBe('LF')
+    expect(initialsOf('Camille chez Sacha, pain et vin')).toBe('CS')
+  })
 })

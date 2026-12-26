@@ -7,6 +7,7 @@
  * the stylesheet sizes the code from that very number (`--qr-share`), and `printKit` judges the
  * printed module from it, so the two cannot drift apart.
  */
+import { coupleOf, initialsOf } from '../initials'
 
 export const PRINT_DESIGNS = [
   'essentiel',
@@ -211,29 +212,17 @@ export const invitationInkLoadOf = (
 
 /**
  * What stands in for the photograph when the host gave none: the two initials of a couple
- * ("Camille & Sacha" gives "C & S"), else the first number of the title ("Les 40 ans de Léa"
- * gives "40"), else the initials of its first two words that are not little words.
+ * ("Mariage de Camille & Sacha" gives "C & S"), else the first number of the title ("Les 40 ans de
+ * Léa" gives "40"), else the initials the medallion draws (`initialsOf`), without any emoji.
  */
 export const monogramOf = (title: string): string => {
-  const words = title
-    .split(/[\s&,·]+/)
-    .filter((word) => /\p{L}/u.test(word) && !LITTLE_WORDS.has(word.toLowerCase()))
-  if (/&|\set\s|\sand\s/i.test(title) && words.length >= 2) {
-    return `${initialOf(words[0])} & ${initialOf(words[1])}`
-  }
+  const couple = coupleOf(title)
+  if (couple !== null) return couple.join(' & ')
   const number = /[0-9]+/.exec(title)
   if (number !== null) return number[0]
-  const letters = words.slice(0, 2).map(initialOf).join('')
-  return letters === '' ? '★' : letters
+  const letters = title.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}]/gu, '')
+  return /\p{L}/u.test(letters) ? initialsOf(letters) : '★'
 }
-
-const LITTLE_WORDS = new Set(['et', 'and', 'de', 'des', 'du', 'la', 'le', 'les', 'the', 'of', 'l'])
-
-const initialOf = (word: string | undefined): string =>
-  (word ?? '')
-    .replace(/[^\p{L}0-9]/gu, '')
-    .charAt(0)
-    .toUpperCase()
 
 /** The part of a "date · place" line before its first separator: the date, for a stamp. */
 export const datePartOf = (line: string): string => line.split('·')[0]?.trim() ?? line
