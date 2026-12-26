@@ -472,6 +472,22 @@ describe('DashboardPage: a client’s limits', () => {
     expect(await screen.findByRole('link', { name: 'Camille & Sacha' })).toBeVisible()
   })
 
+  it('offers nothing but the event itself on the card of a suspended client’s event', async () => {
+    const api = onBox([aClientLimits({ suspended: true })], {
+      listEvents: vi.fn(async () => ({ items: [aSummary({ suspended: true })] })),
+    })
+
+    renderDashboard(api)
+
+    const card = await screen.findByRole('region', { name: 'Camille & Sacha' })
+    expect(
+      within(card)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/admin/events/camille-et-sacha'])
+    expect(within(card).queryByRole('button')).toBeNull()
+  })
+
   it('goes on with the dashboard when the limits cannot be read', async () => {
     const api = onBox([], { myLimits: vi.fn(async () => Promise.reject(ApiError.network())) })
 

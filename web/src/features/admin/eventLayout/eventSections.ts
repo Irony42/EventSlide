@@ -51,6 +51,8 @@ export interface EventSectionFacts {
   readonly allowTelegram: boolean
   /** The disposable camera's reveal is on (spec 23). */
   readonly revealEnabled: boolean
+  /** The client that owns the event is suspended: the queue and the wall are refused. */
+  readonly suspended?: boolean
 }
 
 /**
@@ -169,6 +171,7 @@ const catalogue = (
 ): readonly (readonly [Exclude<EventSection, 'settings'>, boolean])[] => {
   const owner = canManageEvent(facts.role)
   const inUse = facts.status !== 'archived'
+  const served = facts.suspended !== true
   return [
     // Getting ready: how the event looks (the owner's), the way in for the guests, then what is
     // printed and sent, then the helpers.
@@ -183,10 +186,10 @@ const catalogue = (
     ['missions', owner],
     ['moderators', owner],
     // The evening: the two doors first, then what is done to the room, then the people.
-    ['moderation', allowsModeration(facts.status)],
-    ['wall', linksToWall(facts.status)],
+    ['moderation', served && allowsModeration(facts.status)],
+    ['wall', served && linksToWall(facts.status)],
     // The wall's remote (spec 40): the same people who moderate, and only while there is a live wall to command.
-    ['remote', facts.status === 'live'],
+    ['remote', served && facts.status === 'live'],
     ['announcements', true],
     ['challenge', true],
     ['guestbook', facts.allowGuestbook],

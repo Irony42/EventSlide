@@ -36,11 +36,12 @@ export const useEventPage = (): EventPageContext => useOutletContext<EventPageCo
 
 /** The facts the menu is drawn from, read off the event. */
 export const sectionFactsOf = (
-  event: Pick<EventDto, 'status' | 'role' | 'settings' | 'reveal'>,
+  event: Pick<EventDto, 'status' | 'role' | 'settings' | 'reveal' | 'suspended'>,
 ): EventSectionFacts => ({
   status: event.status,
   role: event.role,
   allowGuestbook: event.settings.allowGuestbook,
   allowTelegram: event.settings.allowTelegram,
   revealEnabled: event.reveal?.enabled === true,
+  suspended: event.suspended === true,
 })

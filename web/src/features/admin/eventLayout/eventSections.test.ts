@@ -189,3 +189,17 @@ describe('momentOf', () => {
     expect(momentOf('archived')).toBe('after')
   })
 })
+
+describe('the menu of a suspended client’s event', () => {
+  it('has neither the queue, nor the wall, nor its remote, which are all refused', () => {
+    for (const role of ['owner', 'moderator'] as const) {
+      const suspended = facts({ role, status: 'live', suspended: true })
+
+      for (const section of ['moderation', 'wall', 'remote'] as const) {
+        expect(offersSection(suspended, section)).toBe(false)
+        expect(offersSection(facts({ role, status: 'live' }), section)).toBe(true)
+      }
+      expect(offersSection(suspended, 'album')).toBe(true)
+    }
+  })
+})
