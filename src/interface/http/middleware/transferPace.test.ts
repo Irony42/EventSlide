@@ -3,10 +3,15 @@ import http from 'node:http'
 import net, { type AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import express, { type Request, type RequestHandler } from 'express'
+import express, { type Request, type RequestHandler, type Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hostExportLimiter, streamConnectionLimiter } from './rateLimit'
-import { DOWNLOAD_STALL_MS, watchDownload } from './transferPace'
+import {
+  DOWNLOAD_STALL_MS,
+  UPLOAD_STALL_WINDOW_MS,
+  watchDownload,
+  watchUpload,
+} from './transferPace'
 
 /** Time is faked for the watch alone: sockets and the tests' own waits run for real. */
 beforeEach(() => {
@@ -152,4 +157,28 @@ describe('a download slot whose reader stops reading', () => {
     },
     30_000,
   )
+})
+
+describe('watchUpload', () => {
+  const watched = (state: { complete: boolean; headersSent: boolean }) => {
+    const onStall = vi.fn()
+    watchUpload(
+      { complete: state.complete, socket: { bytesRead: 0 } } as unknown as Request,
+      { headersSent: state.headersSent } as unknown as Response,
+      onStall,
+    )
+    vi.advanceTimersByTime(3 * UPLOAD_STALL_WINDOW_MS)
+    return onStall
+  }
+
+  it('calls a body that brings nothing stalled, once', () => {
+    expect(watched({ complete: false, headersSent: false })).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['the whole body is in', { complete: true, headersSent: false }],
+    ['an answer has gone', { complete: false, headersSent: true }],
+  ])('owes nothing once %s', (_when, state) => {
+    expect(watched(state)).not.toHaveBeenCalled()
+  })
 })
