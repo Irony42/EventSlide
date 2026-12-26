@@ -325,17 +325,17 @@ retry ladder (`domain/clips/clipFailure.ts`), the error classification, the admi
 and the status machine all live where they can be tested at 100% branches. The worker
 owns a loop, a timer and a guard.
 
-| #   | File                                   | What happens here                                                                                                                                                                               |
-| --- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `db/sqliteClipJobRepository.ts`        | `claimNext` — the read and the `running` write in **one** transaction. Two processes during a rolling restart would otherwise both encode to one output path                                    |
-| 2   | `usecases/clips/transcodeNextClip.ts`  | If a `photos` row already exists under the job's id, a previous attempt died after the insert: finish the bookkeeping, encode nothing                                                           |
-| 3   | `media/ffmpegVideoTranscoder.ts`       | `probe` — pinned demuxer, `-protocol_whitelist file`, bounded `-probesize`. The duration cap is applied to the header **and** again to the encoder                                              |
-| 4   | same                                   | `transcode` — H.264/AAC, 8-bit 4:2:0, every other stream dropped, `-t` and `-fs` bounding the output, a wall-clock **and** a stall bound escalating to SIGKILL                                  |
-| 5   | same                                   | The poster frame, cut from the **output** — by then the bytes are ones this process wrote; tone-mapped to sRGB for an HDR source (HLG or PQ in BT.2020), with the plain cut if the build cannot |
-| 6   | `ports/mediaStore.ts`                  | The mp4 under its own digest, the poster under **its** own. A clip owns two hashes, and the store's invariant is that a file's name is that file's hash                                         |
-| 7   | `photoRepository.saveManyWithinLimits` | The row, through the only insert that counts the quota inside its own transaction — the same path a photo takes                                                                                 |
-| 8   | `transcodeNextClip.ts`                 | The job marked `done`, and only then the guest's upload deleted. While it was `running` its bytes still counted, which is what kept the database and the disk agreeing                          |
-| 9   | `realtime/inMemoryEventBus.ts`         | `photo.uploaded`, exactly as ingest publishes it. From here a clip is indistinguishable from a photograph to the moderation console                                                             |
+| #   | File                                   | What happens here                                                                                                                                                      |
+| --- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `db/sqliteClipJobRepository.ts`        | `claimNext` — the read and the `running` write in **one** transaction. Two processes during a rolling restart would otherwise both encode to one output path           |
+| 2   | `usecases/clips/transcodeNextClip.ts`  | If a `photos` row already exists under the job's id, a previous attempt died after the insert: finish the bookkeeping, encode nothing                                  |
+| 3   | `media/ffmpegVideoTranscoder.ts`       | `probe` — pinned demuxer, `-protocol_whitelist file`, bounded `-probesize`. The duration cap is applied to the header **and** again to the encoder                     |
+| 4   | same                                   | `transcode` — H.264/AAC, 8-bit 4:2:0, every other stream dropped, `-t` and `-fs` bounding the output, a wall-clock **and** a stall bound escalating to SIGKILL         |
+| 5   | same                                   | The poster frame, cut from the **output** (bytes this process wrote); HDR is tone-mapped to sRGB, else cut plain                                                       |
+| 6   | `ports/mediaStore.ts`                  | The mp4 under its own digest, the poster under **its** own. A clip owns two hashes, and the store's invariant is that a file's name is that file's hash                |
+| 7   | `photoRepository.saveManyWithinLimits` | The row, through the only insert that counts the quota inside its own transaction — the same path a photo takes                                                        |
+| 8   | `transcodeNextClip.ts`                 | The job marked `done`, and only then the guest's upload deleted. While it was `running` its bytes still counted, which is what kept the database and the disk agreeing |
+| 9   | `realtime/inMemoryEventBus.ts`         | `photo.uploaded`, exactly as ingest publishes it. From here a clip is indistinguishable from a photograph to the moderation console                                    |
 
 ### Failure unwinding
 
