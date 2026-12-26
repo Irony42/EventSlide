@@ -190,6 +190,25 @@ describe('the caption once a batch has been sent (INV-5)', () => {
     expect(screen.getByLabelText(/Légende/)).toHaveValue('Le gâteau')
   })
 
+  it('tells a guest the evening is no longer served, not that their code opens nothing', async () => {
+    havingJoined()
+    const api = fakeApi({
+      ...withPhotos(),
+      uploadPhotos: vi.fn(async () => {
+        throw new ApiError(404, 'event.notFound')
+      }),
+    })
+    renderUpload(api)
+    await pickPhotos(aPhotoFile('confettis.jpg'))
+
+    await userEvent.click(screen.getByRole('button', { name: /Envoyer/ }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('upload-item-0')).toHaveTextContent(fr.upload.galleryUnavailable),
+    )
+    expect(screen.queryByText(fr.errors['event.notFound'])).toBeNull()
+  })
+
   it('keeps the caption when a photo failed, since the retry sends it again', async () => {
     havingJoined()
     const api = fakeApi({
