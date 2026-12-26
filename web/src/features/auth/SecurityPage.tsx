@@ -3,7 +3,7 @@ import { useCallback, useId, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LeaveGuard } from '../../app/LeaveGuard'
 import { useApi } from '../../lib/useApi'
-import { useForgetSession, useSession } from '../../lib/useSession'
+import { useAmendSession, useSession } from '../../lib/useSession'
 import { Button } from '../../design-system/components/Button'
 import { Field } from '../../design-system/components/Field'
 import { Spinner } from '../../design-system/components/Spinner'
@@ -354,7 +354,7 @@ export function SecurityPage() {
   const { state } = useLocation()
   const from = fromOf(state)
   const { session, loading, refresh } = useSession()
-  const forgetSession = useForgetSession()
+  const amendSession = useAmendSession()
   const [codes, setCodes] = useState<{
     readonly list: readonly string[]
     /** These are the codes of an enrolment that has just been confirmed, not of a renewal. */
@@ -372,8 +372,8 @@ export function SecurityPage() {
             return
           }
           toast.show(t.auth.secondFactorEnabled, { tone: 'success' })
-          // The session was read again when the code was accepted (below), so what the next page
-          // reads is already true: nothing to forget here, and the way back is the page it came from.
+          // The shared session was brought up to date when the code was accepted (below), so what
+          // the next page reads is already true, and the way back is the page it came from.
           if (from !== null) navigate(from, { replace: true })
         }}
       />
@@ -422,7 +422,23 @@ export function SecurityPage() {
             // The authenticator is in place the moment the code is accepted, whatever the person
             // does with the codes next (note them, or leave through the guard): the shared answer
             // that still says "not enrolled" would offer the enrolment again to the next page.
-            forgetSession()
+            // **Changed in place, never read again**: a read sets `loading`, on which the gates
+            // above swap this page for a spinner, and the codes go with the page.
+            amendSession((current) =>
+              current.authenticated
+                ? {
+                    ...current,
+                    user: {
+                      ...current.user,
+                      secondFactor: {
+                        ...current.user.secondFactor,
+                        enrolled: true,
+                        verified: true,
+                      },
+                    },
+                  }
+                : current,
+            )
             setCodes({ list, enrolment: true })
           }}
         />
