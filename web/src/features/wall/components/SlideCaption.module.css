@@ -14,7 +14,9 @@
    percent of the frame, and a caption is the first thing to be eaten. */
 .spotlight {
   /* Makes way for the invitation card when the host puts it bottom-start (spec 14). */
-  inset-inline-start: calc(var(--wall-safe) + var(--wall-chrome-caption-start, 0px));
+  inset-inline-start: calc(
+    var(--wall-safe) + var(--wall-chrome-caption-start, 0px) + var(--wall-sound-room, 0px)
+  );
   inset-block-end: var(--wall-safe);
   /* Never under the corner cartel: on a wall narrow enough (1024 px) that the two would meet,
      the caption wraps inside what the reserved side leaves. */
@@ -22,7 +24,7 @@
     var(--container-guest),
     calc(
       100% - 2 * var(--wall-safe) - var(--wall-chrome-inline-end, 0px) -
-        var(--wall-chrome-inline-start, 0px)
+        var(--wall-chrome-inline-start, 0px) - var(--wall-sound-room, 0px)
     )
   );
 }

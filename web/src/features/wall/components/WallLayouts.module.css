@@ -68,6 +68,13 @@
   grid-area: f;
 }
 
+/* The bottom-start cell's caption makes way for the sound button while it is up (spec 12): the
+   fourth photograph, or the third beside the invitation's column. */
+.mosaic:not([data-missions='true']) .slot3 figcaption,
+.mosaic[data-missions='true'] .slot2 figcaption {
+  margin-inline-start: var(--wall-sound-room, 0px);
+}
+
 /* `--wall-frame-radius` rather than a radius of its own: the corner of a framed photo is
    what an event's frame style moves (roadmap 2.2), and it resolves to `--radius-md` — the
    value that was written here — until an event asks for another. The spotlight and the

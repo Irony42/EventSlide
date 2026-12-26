@@ -74,4 +74,16 @@ describe('the wall sound button on a screen without a pointer (spec 12)', () => 
 
     expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
   })
+
+  it('tells the caption to make way only while the button is up', async () => {
+    hover(false)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    renderWall()
+    await screen.findByRole('button', { name: fr.wall.soundActivate })
+    expect(document.querySelector('[data-wall-sound]')).not.toBeNull()
+
+    await idle()
+
+    expect(document.querySelector('[data-wall-sound]')).toBeNull()
+  })
 })

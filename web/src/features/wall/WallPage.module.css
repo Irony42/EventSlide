@@ -108,6 +108,11 @@
   position: static;
 }
 
+/* The sound button stands bottom start (spec 12): what the caption there gives up while it is up. */
+.wall[data-wall-sound] {
+  --wall-sound-room: calc(var(--touch-min) + var(--space-3));
+}
+
 .wall[data-wall-chrome~='top'] {
   --wall-chrome-block-start: calc(var(--wall-challenge-height) + var(--space-4));
 }
