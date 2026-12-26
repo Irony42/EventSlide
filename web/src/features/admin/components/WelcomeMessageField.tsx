@@ -12,10 +12,12 @@ export interface WelcomeMessageFieldProps {
   /** The text the event holds; `null` is "no message". */
   readonly value: string | null
   /**
-   * The text the host settled on: called when they leave the field (or clear it), not on every key,
-   * because the page saves what it is given and a message is written a word at a time.
+   * The text as the host writes it: called on every key (and when they clear it). The page's autosave
+   * waits for a pause before sending, and sends what is left when the page is closed.
    */
   readonly onChange: (value: string | null) => void
+  /** A save of the message is waiting or on its way: what comes back meanwhile may be an earlier part. */
+  readonly unsaved: boolean
   readonly disabled: boolean
   /** A heading above already names the field: its label stays for assistive technology only. */
   readonly hideLabel?: boolean
@@ -28,12 +30,14 @@ export interface WelcomeMessageFieldProps {
  * refusals come back by code in the host's language. The counter only tells the host where they
  * stand, counted in code points as the domain counts.
  *
- * The field keeps its own copy while the host types. A new `value` from the server replaces it; a
- * refused save leaves `value` where it was, so what the host typed stays in front of them to fix.
+ * The field keeps its own copy while the host types. A new `value` from the server replaces it once
+ * nothing is `unsaved`; a refused save leaves `value` where it was, so what the host typed stays in
+ * front of them to fix.
  */
 export function WelcomeMessageField({
   value,
   onChange,
+  unsaved,
   disabled,
   hideLabel = false,
 }: WelcomeMessageFieldProps) {
@@ -46,7 +50,7 @@ export function WelcomeMessageField({
   const [focused, setFocused] = useState(false)
   if (value !== syncedFrom && !focused) {
     setSyncedFrom(value)
-    setText(value ?? '')
+    if (!unsaved) setText(value ?? '')
   }
   const count = [...text].length
 
@@ -67,12 +71,15 @@ export function WelcomeMessageField({
             placeholder={t.admin.welcomeMessagePlaceholder}
             dir="auto"
             aria-describedby={`${control['aria-describedby'] ?? ''} ${counterId}`.trim()}
-            onChange={(changed) => setText(changed.target.value)}
+            onChange={(changed) => {
+              setText(changed.target.value)
+              onChange(changed.target.value)
+            }}
             onFocus={() => setFocused(true)}
             onBlur={() => {
               setFocused(false)
-              // What the host typed wins over the value that arrived while they typed: it is sent, and
-              // the server's answer to it is what replaces the text next.
+              // What the host typed wins over a value that arrived while they were in the field: it is
+              // sent again, and the server's answer to it is what replaces the text next.
               setSyncedFrom(value)
               if (text !== (value ?? '')) onChange(text)
             }}

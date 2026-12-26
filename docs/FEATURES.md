@@ -128,7 +128,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
 - **The wall is meant to be looked at.** One photo at a time, whole and with a slow
   zoom, or one of six other layouts; captions and the sender's name, a join code in the
   corner for whoever arrives late.
-- **Your own words and logo.** The host writes a **Welcome message** (280 characters over at most four lines, not translated) and uploads an **Event logo**
+- **Your own words and logo.** The host writes a **Welcome message** (280 characters over at most four lines, not translated; saved as it is written, like the other settings) and uploads an **Event logo**
   (PNG, JPEG or WebP, re-encoded; SVG is refused; a phone photograph is fine). They appear on the guests' join and upload pages, on
   the room's screen before the first photograph, on the invitation and in the centre of the printed QR code, never on the photographs.
 - **A checklist to get ready, and a dress rehearsal.** The "Get ready" page of a draft event, **Prepare the evening**, is its owner's checklist: date and time, look, who sees the photos first, invitations, replies, cards and poster,
