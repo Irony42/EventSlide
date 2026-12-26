@@ -67,6 +67,20 @@ describe('a guest on the narrowest phone, or with large text', () => {
     expect(declarationsOf(ROW_CSS, '.label')).toMatch(/max-inline-size:\s*100%/)
   })
 
+  it('sizes the empty caption field on an unseen copy of its placeholder, boxed like it', () => {
+    // WebKit's own sizing forgets the padding and cuts the last line of the question.
+    expect(declarationsOf(ROW_CSS, '.field [data-caption-sizer]')).toMatch(/display:\s*grid/)
+    const copy = declarationsOf(ROW_CSS, '.field [data-placeholder]::after')
+    expect(copy).toMatch(/content:\s*attr\(data-placeholder\)/)
+    expect(copy).toMatch(/visibility:\s*hidden/)
+    for (const shared of [
+      /padding: var\(--space-2\) var\(--space-3\)/,
+      /line-height: var\(--leading-snug\)/,
+    ]) {
+      expect(copy).toMatch(shared)
+    }
+  })
+
   it('keeps the round send button at least a thumb wide, from tokens', () => {
     expect(declarationsOf(ROW_CSS, '.send')).toMatch(
       /inline-size:\s*calc\(var\(--touch-min\) \+ var\(--space-2\)\)/,
