@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BookPreviewLeadDto } from '../../../lib/api/dto/host'
+import type { BookPreviewDto, BookPreviewLeadDto } from '../../../lib/api/dto/host'
 import { fr } from '../../../lib/i18n/fr'
 import { aBookPreview, aPreviewPage, aPreviewPhoto } from '../../../testing/renderWithProviders'
 import { textsSummary } from './bookSettingSummaries'
@@ -11,6 +11,16 @@ describe('the folded line of « Textes » (spec 53, P15)', () => {
     expect(textsSummary(fr, aBookPreview({ pages: [] }))).toMatch(/^Pas de dédicace/)
     expect(textsSummary(fr, aBookPreview({ pages: [aPreviewPage('dedication', [])] }))).toMatch(
       /^Une dédicace/,
+    )
+  })
+
+  it('counts only the chapters that have a text to write', () => {
+    const chapter = (title: boolean) =>
+      ({ printed: { title, subtitle: false } }) as unknown as BookPreviewDto['chapters'][number]
+
+    expect(textsSummary(fr, aBookPreview({ chapters: [chapter(false)] }))).toContain('0 chapitre')
+    expect(textsSummary(fr, aBookPreview({ chapters: [chapter(true), chapter(false)] }))).toContain(
+      '1 chapitre',
     )
   })
 
