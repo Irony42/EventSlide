@@ -540,6 +540,20 @@ describe('previewAlbumBook', () => {
       expect(book.contents[0]!.label.startsWith('I · ')).toBe(true)
       expect(book.pages[1]!.template).toBe('contents')
       expect(book.pages.some((p) => p.chapter === 1)).toBe(true)
+      expect(book.chapters.map((chapter) => chapter.printed)).toEqual([
+        { title: true, subtitle: true },
+        { title: true, subtitle: true },
+      ])
+    })
+
+    it('says that a book of one moment prints neither of its chapter texts', async () => {
+      for (let i = 0; i < 14; i += 1) seed({ id: `a-${i}`, createdAt: atPlus(i * 60_000) })
+
+      const book = await preview()
+
+      expect(book.chapters.map((chapter) => chapter.printed)).toEqual([
+        { title: false, subtitle: false },
+      ])
     })
   })
 })

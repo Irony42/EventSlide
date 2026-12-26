@@ -192,6 +192,8 @@ describe('readBookFacts: the letters the book cannot print', () => {
     guests.seed(
       aGuest({ id: 'guest-wang', eventId: 'event-1', displayName: '王秀英' }),
       aGuest({ id: 'guest-zoe', eventId: 'event-1', displayName: 'Zoë' }),
+      // Writes in the guest book and sends no photograph.
+      aGuest({ id: 'guest-li', eventId: 'event-1', displayName: '李娜' }),
     )
     photos.seed(
       aPhoto({
@@ -219,6 +221,14 @@ describe('readBookFacts: the letters the book cannot print', () => {
         createdAt: atPlus(2),
         moderation: 'auto',
       }),
+      aGuestbookEntry({
+        id: 'm2',
+        eventId: 'event-1',
+        guestId: 'guest-li',
+        text: 'Bravo',
+        createdAt: atPlus(3),
+        moderation: 'auto',
+      }),
     )
 
     const { facts } = await makeReadBookFacts({
@@ -228,7 +238,7 @@ describe('readBookFacts: the letters the book cannot print', () => {
       guestbook,
     })(EVENT, atPlus(60_000), 60)
 
-    expect([...facts.guestsLosingLetters!]).toEqual(['guest-wang'])
+    expect([...facts.guestsLosingLetters!].sort()).toEqual(['guest-li', 'guest-wang'])
     expect(facts.photos.get(asPhotoId('p1'))?.captionLosesLetters).toBe(true)
     expect(facts.photos.get(asPhotoId('p2'))?.captionLosesLetters).toBeUndefined()
     expect(facts.messages.get(asGuestbookEntryId('m1'))?.losesLetters).toBe(true)
