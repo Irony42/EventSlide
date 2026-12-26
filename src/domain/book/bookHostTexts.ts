@@ -4,7 +4,8 @@ import { BOOK_EDIT_LIMITS, type BookEdits, type BookFocal } from './bookDraft'
 import { chapterNameText, chapterSubtitleText, type PlanChapter } from './bookChapters'
 import type { ProgrammeLabels } from './bookProgramme'
 import type { BookOptionsV2 } from './bookOptionsV2'
-import type { PlanPage } from './bookPlan'
+import type { BookPlan, PlanPage } from './bookPlan'
+import type { BookStyleDef } from './bookStyles'
 import { pdfSafeParagraphs, pdfSafeText } from './pdfSafeText'
 
 /**
@@ -122,6 +123,32 @@ export const chapterSubtitleWith = (
 ): string =>
   host?.chapters[chapter.index]?.subtitle ??
   chapterSubtitleText(chapter, timeZone, language, programme)
+
+/** Which of a chapter's two texts a book of this plan and style prints somewhere. */
+export interface PrintedChapterTexts {
+  readonly title: boolean
+  readonly subtitle: boolean
+}
+
+/**
+ * One entry a chapter, in the order of `plan.chapters`. A chapter is named, with its subtitle, by its opening page (or
+ * the double page that stands for it) and by La Gazette's front page; its title alone by the contents page and by a
+ * contact sheet. A book of one part has no opening and no contents: in most styles neither text is printed.
+ */
+export const printedChapterTextsOf = (
+  plan: Pick<BookPlan, 'pages' | 'chapters'>,
+  style: Pick<BookStyleDef, 'cover'>,
+): readonly PrintedChapterTexts[] => {
+  const contents = plan.pages.some((page) => page.template === 'contents')
+  return plan.chapters.map((chapter) => {
+    const on = (...templates: readonly PlanPage['template'][]): boolean =>
+      plan.pages.some(
+        (page) => (page.chapter ?? 0) === chapter.index && templates.includes(page.template),
+      )
+    const opened = style.cover === 'masthead' || on('chapter', 'wide')
+    return { title: opened || contents || on('contactSheet'), subtitle: opened }
+  })
+}
 
 /** The centre of a photograph's crop, `null` when the host chose none. */
 export const focalOf = (host: BookHostTexts | undefined, id: PhotoId): BookFocal | null =>

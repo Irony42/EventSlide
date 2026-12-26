@@ -308,6 +308,23 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     expect(proofBook(d, facts, calm).ok.find((i) => i.kind === 'textsFit')!.count).toBe(3)
   })
 
+  it('never blocks a chapter text the book prints nowhere: the host is not offered it', () => {
+    const d = must(draft, {
+      op: 'setChapterText',
+      chapter: 0,
+      field: 'subtitle',
+      text: 'Sous-titre',
+    })
+    const unopened: BookDraft = {
+      ...d,
+      plan: { ...d.plan, pages: d.plan.pages.filter((page) => page.template !== 'chapter') },
+    }
+    const fits: BookFits = { texts: { 'chapter:0:subtitle': 'overflow' }, captions: {} }
+    expect(proofBook(unopened, facts, fits).block.filter((i) => i.kind === 'textOverflow')).toEqual(
+      [],
+    )
+  })
+
   it('blocks an empty page of text and one whose text does not fit', () => {
     const withPage: BookDraft = {
       ...draft,

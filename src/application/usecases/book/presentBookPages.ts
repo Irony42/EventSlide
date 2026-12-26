@@ -14,6 +14,7 @@ import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
   chapterSubtitleWith,
+  printedChapterTextsOf,
   chapterTitleWith,
   dedicationOf,
   effectiveCoverTexts,
@@ -767,8 +768,9 @@ export const presentBookPages = (
     pageCount: pageCountOf(plan.pages),
     photoCount: plan.selectedCount,
     albumPhotos: rows.length,
-    chapters: plan.chapters.map((chapter) => ({
+    chapters: plan.chapters.map((chapter, position) => ({
       index: chapter.index,
+      printed: printedChapterTextsOf(plan, style)[position]!,
       numeral: chapterNumeral(chapter.index),
       hour: chapterHourOf(chapter.startMs, timeZone),
       title: chapterTitleWith(chapter, language, host, facts.programme),

@@ -396,6 +396,12 @@ export function BookTexts(props: BookTextsProps) {
   }, [focusKey, onFocused, preview])
 
   const coverCount = draft.options.printVersion ? 3 : 2
+  // Only the chapter texts this book prints are offered (a book of one part names it in few styles).
+  const chapters = preview?.chapters.filter((c) => c.printed.title || c.printed.subtitle) ?? []
+  const chapterFields = chapters.reduce(
+    (count, c) => count + Number(c.printed.title) + Number(c.printed.subtitle),
+    0,
+  )
   return (
     <div className={styles['texts']} ref={root}>
       <p className={styles['hint']}>{e.txIntro}</p>
@@ -406,12 +412,16 @@ export function BookTexts(props: BookTextsProps) {
         {draft.options.printVersion ? hostText('back', e.txBack) : null}
       </Section>
 
-      {preview !== null && preview.chapters.length > 0 ? (
-        <Section title={e.txChapters} meta={e.txCount(preview.chapters.length * 2)}>
-          {preview.chapters.map((chapter) => (
+      {chapters.length > 0 ? (
+        <Section title={e.txChapters} meta={e.txCount(chapterFields)}>
+          {chapters.map((chapter) => (
             <div key={chapter.index} className={styles['group']}>
-              {chapterText(chapter.index, 'title', e.txChapterTitle(chapter.index + 1))}
-              {chapterText(chapter.index, 'subtitle', e.txChapterSubtitle(chapter.index + 1))}
+              {chapter.printed.title
+                ? chapterText(chapter.index, 'title', e.txChapterTitle(chapter.index + 1))
+                : null}
+              {chapter.printed.subtitle
+                ? chapterText(chapter.index, 'subtitle', e.txChapterSubtitle(chapter.index + 1))
+                : null}
             </div>
           ))}
         </Section>

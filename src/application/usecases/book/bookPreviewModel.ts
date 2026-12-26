@@ -296,6 +296,8 @@ export interface BookPreview {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    /** Whether this book prints the chapter's title and subtitle anywhere: the host is offered those only. */
+    readonly printed: { readonly title: boolean; readonly subtitle: boolean }
     /** La Gazette's brief of the section: its short sentences, set on the line under the headline. */
     readonly brief: readonly string[]
     /** La Gazette's front page: the section's hours and count, without a moment's place (`''` in other styles). */

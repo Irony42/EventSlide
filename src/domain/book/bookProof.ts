@@ -6,6 +6,7 @@ import { idOf } from './bookDraft'
 import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
 import { heroSlotOf, isHeroTemplate } from './bookHeroPage'
+import { printedChapterTextsOf } from './bookHostTexts'
 import { dropsEmoji } from './pdfSafeText'
 import { planForPrint, printSourceFor } from './bookPrint'
 import { printPresetOf } from './bookPrintPresets'
@@ -179,6 +180,7 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     }
   } else sharp = seen.size
 
+  const printed = printedChapterTextsOf(plan, style)
   // The host's own texts: one that does not fit its box at the floor size blocks.
   const hostTexts = new Set<string>([
     ...Object.keys(edits.texts),
@@ -186,8 +188,11 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     ...(edits.dedication === null || edits.dedication.signature === ''
       ? []
       : ['dedicationSignature']),
+    // A chapter text the book prints nowhere is not offered to the host, so it never blocks.
     ...Object.entries(edits.chapters).flatMap(([index, texts]) =>
-      Object.keys(texts).map((field) => `chapter:${index}:${field}`),
+      Object.keys(texts)
+        .filter((field) => printed[Number(index)]?.[field as 'title' | 'subtitle'] === true)
+        .map((field) => `chapter:${index}:${field}`),
     ),
     ...edits.textPages.flatMap((textPage) => [
       `textPage:${textPage.id}`,

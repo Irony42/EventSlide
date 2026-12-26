@@ -57,6 +57,7 @@ const preview = (over: Partial<BookPreviewDto> = {}): BookPreviewDto => {
         subtitle: '15 h',
         firstPage: 3,
         brief: [],
+        printed: { title: true, subtitle: true },
         series: '',
         stickers: '',
       },
@@ -179,6 +180,29 @@ describe('BookEditor, the texts and captions tab', () => {
       field: 'subtitle',
       text: 'Mairie',
     })
+  })
+
+  it('offers only the chapter texts the book prints, and no section when it prints none', async () => {
+    const chapter = preview().chapters[0]!
+    const { user } = await open(
+      aBookDraft(),
+      preview({ chapters: [{ ...chapter, printed: { title: true, subtitle: false } }] }),
+    )
+    await user.click(await openSection(e.txChapters))
+    expect(screen.getByRole('textbox', { name: e.txChapterTitle(1) })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: e.txChapterSubtitle(1) })).toBeNull()
+    expect(screen.getByText(e.txCount(1), { selector: 'summary *' })).toBeInTheDocument()
+  })
+
+  it('has no chapter section for a book that names no chapter', async () => {
+    const chapter = preview().chapters[0]!
+    await open(
+      aBookDraft(),
+      preview({ chapters: [{ ...chapter, printed: { title: false, subtitle: false } }] }),
+    )
+    // The captions section comes with the same preview, so its absence is not a matter of time.
+    await openSection(e.txCaptions)
+    expect(screen.queryByText(e.txChapters, { selector: 'summary *' })).toBeNull()
   })
 
   it('offers the back cover only for the print version', async () => {
