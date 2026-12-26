@@ -713,11 +713,21 @@ export const photoRepositoryContract = (
       expect(second.items.map((photo) => photo.id)).toEqual(['p1'])
     })
 
-    it('rejects a cursor it did not issue', async () => {
-      // Silently restarting from page one would show a guest an album that repeats
-      // itself forever instead of surfacing the paging bug.
-      await expect(repo.list(WEDDING, { cursor: 'not-a-cursor' })).rejects.toThrow()
-    })
+    it.each(['not-a-cursor', 'e30', 'bnVsbA', String.fromCharCode(0)])(
+      'rejects a cursor it did not issue as an invalid request, without quoting it (%j)',
+      async (cursor) => {
+        // Silently restarting from page one would show a guest an album that repeats
+        // itself forever instead of surfacing the paging bug. The value is the caller's
+        // own, so it is a refusal of the request (a 400), not a fault of the server.
+
+        // The whole message and details: neither has room for what the caller sent.
+        await expect(repo.list(WEDDING, { cursor })).rejects.toMatchObject({
+          kind: 'invalid',
+          message: 'invalid: request.invalid',
+          details: { fields: 'cursor' },
+        })
+      },
+    )
 
     it.each([0, -1, 1.5])('rejects a limit of %s', async (limit) => {
       // `LIMIT 0` would answer with an empty page and no cursor, which a caller reads

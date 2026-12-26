@@ -5185,7 +5185,8 @@ host scrolls, and an offset silently skips or repeats a photo as rows shift.
 
 Query: `status` ∈ `pending | published | rejected | hidden | all` (default `all`),
 `limit` 1..200 (default 60), `cursor` (opaque, max 512 characters, from a previous
-`nextCursor`).
+`nextCursor`; a value the server did not issue is `400 request.invalid` with
+`details.fields: "cursor"`, and is not logged).
 
 **200**
 

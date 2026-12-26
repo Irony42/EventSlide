@@ -23,7 +23,7 @@ import {
   type PhotoReview,
 } from '../../domain/photos/photo'
 import { canTransition, type PhotoStatus } from '../../domain/photos/photoStatus'
-import type { DomainError } from '../../domain/shared/errors'
+import { DomainError } from '../../domain/shared/errors'
 import {
   asEventId,
   asGuestId,
@@ -412,8 +412,9 @@ const encodeCursor = (row: PhotoRow): string =>
 
 const decodeCursor = (raw: string): Cursor => {
   // Restarting from page one on an unreadable cursor would show a guest an album that
-  // repeats itself forever instead of surfacing the paging bug.
-  const rejected = new Error(`PhotoRepository.list received a cursor it did not issue: ${raw}`)
+  // repeats itself forever instead of surfacing the paging bug. It is the caller's value, so
+  // it is a refusal of the request (400), and it is not quoted: nothing logs it.
+  const rejected = DomainError.invalid('request.invalid', { fields: 'cursor' })
 
   let parsed: unknown
   try {

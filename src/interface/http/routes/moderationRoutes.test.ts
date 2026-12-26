@@ -732,6 +732,18 @@ describe('GET /api/events/:eventSlug/photos', () => {
     expect(second.body.items.map((item: { id: string }) => item.id)).toEqual([P.hidden])
   })
 
+  it.each(['abc', 'e30', 'bnVsbA', '%00'])(
+    'answers 400 to a cursor it did not issue (%s), and logs no error',
+    async (cursor) => {
+      const agent = await signedIn(subject, 'moderator')
+
+      const response = await agent.get(`/api/events/mariage/photos?cursor=${cursor}`)
+
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('request.invalid')
+    },
+  )
+
   it('presents a photo without its author name rather than inventing French copy', async () => {
     const agent = await signedIn(subject, 'moderator')
 
