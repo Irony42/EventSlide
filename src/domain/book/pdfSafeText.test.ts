@@ -53,7 +53,7 @@ describe('dropsLetters: whether the printed text loses letters of the written on
   })
 
   it('is false for what is printed, and for an emoji or a mark that is no letter', () => {
-    for (const raw of ['Zoë Ђорђе Ελένη 2026 !', 'Bravo 🎉', '« Oui » → ok', '。']) {
+    for (const raw of ['Zoë Ђорђе Ελένη 2026 !', 'Bravo 🎉', 'ℹ️ Infos', '« Oui » → ok', '。']) {
       expect(dropsLetters(raw), raw).toBe(false)
     }
   })

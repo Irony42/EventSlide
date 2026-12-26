@@ -20,7 +20,10 @@ const LETTER = /\p{L}/u
 
 /** Whether the printed text loses letters of the written one: a writing system the fonts lack, or letters drawn as symbols. */
 export const dropsLetters = (raw: string): boolean =>
-  Array.from(raw).some((character) => LETTER.test(character) && !PDF_FONT_COVERAGE.test(character))
+  // A pictograph that Unicode counts as a letter (ℹ) is an emoji lost, told as such.
+  Array.from(raw.replace(PICTOGRAPHS, '')).some(
+    (character) => LETTER.test(character) && !PDF_FONT_COVERAGE.test(character),
+  )
 
 const drawableLine = (raw: string): string => {
   const cleaned = toSingleLine(raw.replace(PICTOGRAPHS, '').replace(EMOJI_LEFTOVERS, ''))
