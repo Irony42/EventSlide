@@ -601,6 +601,7 @@ export const nl: UiText = {
     filterAll: 'Alle',
     filterPending: 'In afwachting',
     filterPublished: 'Op het scherm',
+    filterPublishedMessages: 'Geplaatst',
     filterRejected: 'Afgewezen',
     filterHidden: 'Weggehaald',
     by: (name: string) => `door ${name}`,
@@ -720,14 +721,19 @@ export const nl: UiText = {
     messagesEmptyHint: 'De berichten van je gasten komen hier vanzelf binnen.',
     messagesEmptyHintAuto:
       'Nieuwe berichten worden zonder goedkeuring gepubliceerd: je vindt ze onder “Op het scherm”.',
+    messagesEmptyHintAutoOffWall:
+      'Nieuwe berichten worden zonder goedkeuring geplaatst: je vindt ze onder ‘Geplaatst’.',
     messagePublished: (author: string) => `Bericht van ${author} goedgekeurd.`,
     messageRejected: (author: string) => `Bericht van ${author} afgewezen.`,
     messageHidden: (author: string) => `Bericht van ${author} van het scherm gehaald.`,
+    messageRemoved: (author: string) => `Bericht van ${author} uit het gastenboek gehaald.`,
     messagesListLabel: 'Gastenboekberichten',
     messagesLoadFailed: 'De berichten konden niet worden geladen.',
     messageOf: (author: string) => `Bericht van ${author}`,
     onScreenMessagesTitle: 'Laatste berichten op het scherm',
     onScreenMessagesEmpty: 'Er staan op dit moment geen berichten op het scherm.',
+    publishedMessagesTitle: 'Laatst geplaatste berichten',
+    publishedMessagesEmpty: 'Nog geen geplaatste berichten.',
     publishMessageOf: (author: string) => `Bericht van ${author} goedkeuren`,
     rejectMessageOf: (author: string) => `Bericht van ${author} afwijzen`,
     readMessage: 'Lezen',
@@ -2358,7 +2364,7 @@ export const nl: UiText = {
       'Alle tinten zijn toegestaan, ook die aan het groen, geel of rood van de app doen denken: de tekst van de knop blijft op elke tint leesbaar en bij een waarschuwing staan altijd een icoon en een woord.',
     customFaces: 'Lettertype',
     customFacesHint:
-      'De lettertypes en hoeken van de knoppen van een van de zes sferen, elk getoond in zijn eigen lettertype.',
+      'De lettertypes en hoeken van de knoppen van een van de sferen, elk getoond in zijn eigen lettertype.',
     customPreview: 'Voorbeeld',
     customPreviewHint: 'Illustratie van wat je gasten en de zaal zullen zien, met voorbeeldfoto’s.',
     customPreviewPhone: 'Scherm van je gasten',
@@ -2378,6 +2384,9 @@ export const nl: UiText = {
     statusPublished: 'Op het scherm',
     statusRejected: 'Niet gekozen',
     statusHidden: 'Van het scherm gehaald',
+    statusRemoved: 'Verwijderd',
+    removeFromBook: 'Uit het gastenboek halen',
+    removeFromBookOf: (author: string) => `Het bericht van ${author} uit het gastenboek halen`,
     copyId: 'Id kopiëren',
     idCopied: 'Id gekopieerd.',
     copyFailed: (id: string) => `Kopiëren lukt niet. Id: ${id}`,
@@ -2402,10 +2411,10 @@ export const nl: UiText = {
     cannotHide: 'Een spraakbericht kun je niet verbergen: het staat nooit op het scherm.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Het wachtende bericht bewaren',
-        other: `De ${t.number(count)} wachtende berichten bewaren`,
+        one: 'Het wachtende spraakbericht bewaren',
+        other: `De ${t.number(count)} wachtende spraakberichten bewaren`,
       }),
-    keepConfirm: 'Je hebt niet al deze berichten beluisterd. Ze toch in het album bewaren?',
+    keepConfirm: 'Je hebt niet al deze spraakberichten beluisterd. Ze toch in het album bewaren?',
     keepConfirmLabel: 'Bewaren',
     kept: (count: number) =>
       t.count(count, {
@@ -2640,6 +2649,10 @@ export const nl: UiText = {
       'Je bent al ingelogd: als je hem met dit account hebt geaccepteerd, staan je evenementen daar.',
   },
 
+  consoleErrors: {
+    'event.notFound': 'Je hebt geen toegang tot dit feest, of het bestaat niet meer.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'U hebt uw mening al gegeven. Dank u wel!',
     'feedback.notPublishable': 'De schrijver heeft niet ingestemd met publicatie.',
@@ -2765,6 +2778,8 @@ export const nl: UiText = {
       'De kopie kon niet worden voltooid. Er is niets aangemaakt, je kunt het opnieuw proberen.',
     'event.creationNotAllowed': 'Met je account kun je op deze server geen evenement maken.',
     'client.notFound': 'Dit klantaccount is niet gevonden.',
+    'client.suspended':
+      'Het account waar dit feest bij hoort is opgeschort: deze actie is niet mogelijk.',
     'client.ownerRequired': 'Alleen een eigenaar van het account kan deze pagina bekijken.',
     'client.ceilingReached': 'Je account heeft het toegestane aantal evenementen bereikt.',
     'client.storageFull': 'Het feest heeft zijn capaciteit bereikt. Laat het de organisator weten.',
@@ -2854,6 +2869,7 @@ export const nl: UiText = {
     'eventName.empty': 'Geef je evenement een naam.',
     'eventName.tooShort': 'Deze naam is te kort.',
     'eventName.tooLong': 'Deze naam is te lang.',
+    'eventName.malformed': 'De naam moet minstens één letter of cijfer bevatten.',
     'slug.tooShort': 'Het adres moet uit minstens twee tekens bestaan.',
     'slug.tooLong': 'Dit adres is te lang.',
     'slug.malformed': 'Het adres accepteert alleen letters zonder accent, cijfers en streepjes.',
@@ -5889,6 +5905,11 @@ export const nl: UiText = {
       qrLabel: 'QR-code van de testlink',
       linkLost:
         'Er loopt een test, maar de link ervan wordt maar één keer getoond. Begin opnieuw om een nieuwe te krijgen.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Te veel tests gestart. Probeer het over ${t.number(minutes)} minuut opnieuw.`,
+          other: `Te veel tests gestart. Probeer het over ${t.number(minutes)} minuten opnieuw.`,
+        }),
       moderationTitle: 'Zie de foto door de moderatie gaan',
       waitingPhoto: 'Wachten op je foto…',
       pendingPhoto: 'De foto wacht op je beslissing. Dit is wat je moderators zullen zien.',

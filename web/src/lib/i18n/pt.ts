@@ -596,6 +596,7 @@ export const pt: UiText = {
     filterAll: 'Todas',
     filterPending: 'Aguardando',
     filterPublished: 'No telão',
+    filterPublishedMessages: 'Publicadas',
     filterRejected: 'Recusadas',
     filterHidden: 'Retiradas',
     by: (name: string) => `por ${name}`,
@@ -714,14 +715,19 @@ export const pt: UiText = {
     messagesEmptyHint: 'Os recados deixados pelos seus convidados chegam aqui automaticamente.',
     messagesEmptyHintAuto:
       'Os novos recados são publicados sem aprovação: você os encontra em “No telão”.',
+    messagesEmptyHintAutoOffWall:
+      'As novas mensagens são publicadas sem aprovação: encontre-as em “Publicadas”.',
     messagePublished: (author: string) => `Mensagem de ${author} publicada.`,
     messageRejected: (author: string) => `Mensagem de ${author} recusada.`,
     messageHidden: (author: string) => `Mensagem de ${author} retirada do telão.`,
+    messageRemoved: (author: string) => `Mensagem de ${author} retirada do livro de recados.`,
     messagesListLabel: 'Mensagens do livro de recados',
     messagesLoadFailed: 'Não foi possível carregar as mensagens.',
     messageOf: (author: string) => `Mensagem de ${author}`,
     onScreenMessagesTitle: 'Últimas mensagens no telão',
     onScreenMessagesEmpty: 'Nenhuma mensagem no telão por enquanto.',
+    publishedMessagesTitle: 'Últimas mensagens publicadas',
+    publishedMessagesEmpty: 'Nenhuma mensagem publicada por enquanto.',
     publishMessageOf: (author: string) => `Publicar a mensagem de ${author}`,
     rejectMessageOf: (author: string) => `Recusar a mensagem de ${author}`,
     readMessage: 'Ler',
@@ -2347,7 +2353,7 @@ export const pt: UiText = {
       'Todos os tons são permitidos, inclusive os que lembram o verde, o amarelo ou o vermelho do aplicativo: o texto do botão continua legível em cada um, e um alerta sempre mantém um ícone e uma palavra.',
     customFaces: 'Tipografia',
     customFacesHint:
-      'As fontes e os cantos dos botões de um dos seis ambientes, cada um mostrado na própria fonte.',
+      'As fontes e os cantos dos botões de um dos ambientes, cada um mostrado na própria fonte.',
     customPreview: 'Prévia',
     customPreviewHint: 'Ilustração do que seus convidados e o salão verão, com fotos de exemplo.',
     customPreviewPhone: 'Tela dos seus convidados',
@@ -2366,6 +2372,9 @@ export const pt: UiText = {
     statusPublished: 'No telão',
     statusRejected: 'Não aprovada',
     statusHidden: 'Retirada do telão',
+    statusRemoved: 'Retirada',
+    removeFromBook: 'Retirar do livro de recados',
+    removeFromBookOf: (author: string) => `Retirar do livro de recados a mensagem de ${author}`,
     copyId: 'Copiar o identificador',
     idCopied: 'Identificador copiado.',
     copyFailed: (id: string) => `Não foi possível copiar. Identificador: ${id}`,
@@ -2390,10 +2399,10 @@ export const pt: UiText = {
     cannotHide: 'Uma mensagem de voz não pode ser ocultada: ela nunca está no telão.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Guardar a mensagem em espera',
-        other: `Guardar as ${t.number(count)} mensagens em espera`,
+        one: 'Guardar a mensagem de voz em espera',
+        other: `Guardar as ${t.number(count)} mensagens de voz em espera`,
       }),
-    keepConfirm: 'Você não ouviu todas estas mensagens. Guardá-las no álbum?',
+    keepConfirm: 'Você não ouviu todas estas mensagens de voz. Guardá-las no álbum?',
     keepConfirmLabel: 'Guardá-las',
     kept: (count: number) =>
       t.count(count, {
@@ -2627,6 +2636,10 @@ export const pt: UiText = {
       'Você já está conectado: se o aceitou com esta conta, seus eventos estão nela.',
   },
 
+  consoleErrors: {
+    'event.notFound': 'Você não tem acesso a esta festa, ou ela não existe mais.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'Você já deu sua opinião. Obrigado!',
     'feedback.notPublishable': 'O autor não aceitou a publicação.',
@@ -2742,6 +2755,8 @@ export const pt: UiText = {
       'Não foi possível concluir a cópia. Nada foi criado, você pode tentar de novo.',
     'event.creationNotAllowed': 'Sua conta não pode criar eventos neste servidor.',
     'client.notFound': 'Esta conta de cliente não foi encontrada.',
+    'client.suspended':
+      'A conta à qual esta festa pertence está suspensa: esta ação não é possível.',
     'client.ownerRequired': 'Só um proprietário da conta pode ver esta página.',
     'client.ceilingReached': 'Sua conta atingiu o número de eventos permitido.',
     'client.storageFull': 'A festa atingiu a capacidade. Avise o anfitrião.',
@@ -2822,6 +2837,7 @@ export const pt: UiText = {
     'eventName.empty': 'Dê um nome ao seu evento.',
     'eventName.tooShort': 'Esse nome é curto demais.',
     'eventName.tooLong': 'Esse nome é longo demais.',
+    'eventName.malformed': 'O nome precisa ter pelo menos uma letra ou um número.',
     'slug.tooShort': 'O endereço deve ter pelo menos dois caracteres.',
     'slug.tooLong': 'Este endereço é longo demais.',
     'slug.malformed': 'O endereço aceita apenas letras sem acento, números e hifens.',
@@ -5787,6 +5803,11 @@ export const pt: UiText = {
       qrLabel: 'QR code do link de teste',
       linkLost:
         'Um teste está em andamento, mas o link dele só é exibido uma vez. Recomece para obter um novo.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Testes demais iniciados. Tente de novo em ${t.number(minutes)} minuto.`,
+          other: `Testes demais iniciados. Tente de novo em ${t.number(minutes)} minutos.`,
+        }),
       moderationTitle: 'Veja-a passar pela moderação',
       waitingPhoto: 'Aguardando sua foto…',
       pendingPhoto: 'A foto aguarda sua decisão. É o que seus moderadores verão.',

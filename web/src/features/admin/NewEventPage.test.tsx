@@ -186,6 +186,22 @@ describe('NewEventPage, what is under « Plus d’options »', () => {
 })
 
 describe('NewEventPage', () => {
+  it('says what a name made only of symbols is missing', async () => {
+    renderPage(
+      fakeApi({
+        createEvent: vi.fn(async () => {
+          throw new ApiError(400, 'eventName.malformed')
+        }),
+      }),
+    )
+
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), '♥ & ♥')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(await screen.findByText(fr.errors['eventName.malformed'])).toBeVisible()
+    expect(screen.queryByText(fr.errors.unknown)).toBeNull()
+  })
+
   it('previews the address as the host types the name', async () => {
     renderPage(fakeApi())
     await openMore()

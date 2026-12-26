@@ -442,6 +442,10 @@ export const en: UiText = {
     crashAutoRetry: 'Trying again automatically in a moment…',
   },
 
+  consoleErrors: {
+    'event.notFound': 'You do not have access to this event, or it no longer exists.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'You have already given your feedback. Thank you!',
     'feedback.notPublishable': 'Its author did not agree to publication.',
@@ -557,6 +561,8 @@ export const en: UiText = {
       'The copy could not be completed. Nothing was created, you can try again.',
     'event.creationNotAllowed': 'Your account cannot create events on this server.',
     'client.notFound': 'This client account could not be found.',
+    'client.suspended':
+      'The account this event belongs to is suspended: this action is not possible.',
     'client.ownerRequired': 'Only an owner of the account can read this.',
     'client.ceilingReached': 'Your account has reached the number of events it is allowed.',
     'client.storageFull': 'The event is full. Let the organiser know.',
@@ -640,6 +646,7 @@ export const en: UiText = {
     'eventName.empty': 'Give your event a name.',
     'eventName.tooShort': 'This name is too short.',
     'eventName.tooLong': 'This name is too long.',
+    'eventName.malformed': 'The name needs at least one letter or digit.',
     'slug.tooShort': 'The address must be at least two characters.',
     'slug.tooLong': 'This address is too long.',
     'slug.malformed': 'The address accepts only unaccented letters, digits and hyphens.',
@@ -1089,6 +1096,7 @@ export const en: UiText = {
     filterAll: 'All',
     filterPending: 'Waiting',
     filterPublished: 'On the screen',
+    filterPublishedMessages: 'Published',
     filterRejected: 'Rejected',
     filterHidden: 'Off the screen',
     by: (name: string) => `by ${name}`,
@@ -1207,15 +1215,20 @@ export const en: UiText = {
     messagesEmptyHint: 'The notes your guests leave arrive here automatically.',
     messagesEmptyHintAuto:
       'New messages are published without approval: find them under “On the screen”.',
+    messagesEmptyHintAutoOffWall:
+      'New messages are published without approval: find them under “Published”.',
     messagePublished: (author: string) => `Message from ${author} published.`,
     messageRejected: (author: string) => `Message from ${author} rejected.`,
     messageHidden: (author: string) => `Message from ${author} taken off the screen.`,
+    messageRemoved: (author: string) => `Message from ${author} removed from the guestbook.`,
     messagesListLabel: 'Guestbook messages',
     messagesLoadFailed: 'The messages could not be loaded.',
     /* Spec 15, phone console: messages. */
     messageOf: (author: string) => `Message from ${author}`,
     onScreenMessagesTitle: 'Latest messages on screen',
     onScreenMessagesEmpty: 'No message on screen yet.',
+    publishedMessagesTitle: 'Latest published messages',
+    publishedMessagesEmpty: 'No published message yet.',
     publishMessageOf: (author: string) => `Publish the message from ${author}`,
     rejectMessageOf: (author: string) => `Reject the message from ${author}`,
     readMessage: 'Read',
@@ -2867,7 +2880,7 @@ export const en: UiText = {
       'Every hue is allowed, including ones close to the application’s green, yellow or red: the label on the button stays readable on each, and an alert always carries an icon and a word.',
     customFaces: 'Typeface',
     customFacesHint:
-      'The fonts and button corners of one of the six ambiances, each shown in its own font.',
+      'The fonts and button corners of one of the ambiances, each shown in its own font.',
     customPreview: 'Preview',
     customPreviewHint:
       'An illustration of what your guests and the room will see, with sample photos.',
@@ -2888,6 +2901,9 @@ export const en: UiText = {
     statusPublished: 'On screen',
     statusRejected: 'Not kept',
     statusHidden: 'Taken off screen',
+    statusRemoved: 'Removed',
+    removeFromBook: 'Remove from the guestbook',
+    removeFromBookOf: (author: string) => `Remove the message from ${author} from the guestbook`,
     copyId: 'Copy the identifier',
     idCopied: 'Identifier copied.',
     copyFailed: (id: string) => `Could not copy. Identifier: ${id}`,
@@ -2918,10 +2934,10 @@ export const en: UiText = {
     cannotHide: 'A voice message cannot be hidden: it is never on the screen.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Keep the waiting message',
-        other: `Keep the ${t.number(count)} waiting messages`,
+        one: 'Keep the waiting voice message',
+        other: `Keep the ${t.number(count)} waiting voice messages`,
       }),
-    keepConfirm: 'You have not listened to all of these messages. Keep them in the album?',
+    keepConfirm: 'You have not listened to all of these voice messages. Keep them in the album?',
     keepConfirmLabel: 'Keep them',
     kept: (count: number) =>
       t.count(count, {
@@ -5899,6 +5915,11 @@ export const en: UiText = {
       validUntil: (when: string) => `This link is valid until ${when}.`,
       qrLabel: 'QR code of the test link',
       linkLost: 'A test is running, but its link is only shown once. Start again to get a new one.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Too many tests started. Try again in ${t.number(minutes)} minute.`,
+          other: `Too many tests started. Try again in ${t.number(minutes)} minutes.`,
+        }),
       moderationTitle: 'Watch it go through moderation',
       waitingPhoto: 'Waiting for your photo…',
       pendingPhoto:
