@@ -119,7 +119,6 @@ export const keyBytes = (publicKey: string): Uint8Array<ArrayBuffer> => {
 const sendSubscription = async (
   api: PushApi,
   slug: string,
-  env: PushEnv,
   subscription: PushSubscription,
 ): Promise<string | null> => {
   const json = subscription.toJSON()
@@ -164,7 +163,7 @@ export const enablePush = async (
         userVisibleOnly: true,
         applicationServerKey: keyBytes(publicKey),
       }))
-    const endpoint = await sendSubscription(api, slug, env, subscription)
+    const endpoint = await sendSubscription(api, slug, subscription)
     if (endpoint === null) return 'failed'
     env.remember(slug, endpoint)
     return 'on'
@@ -229,7 +228,7 @@ const sendAgain = async (
     const held = await registration?.pushManager.getSubscription()
     if (held === null || held === undefined) return
     if (publicKey !== undefined && !usesKey(held, publicKey)) return
-    const endpoint = await sendSubscription(api, slug, env, held)
+    const endpoint = await sendSubscription(api, slug, held)
     if (endpoint === null) return
     // Unticked or signed out while this was on its way (another tab): the box stays off, and the
     // row just written is taken back.
