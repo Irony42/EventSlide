@@ -422,11 +422,18 @@
   inset: 0;
 }
 
+/* The initials sit at the foot of their panel, under the speech bubble: the panel keeps room for both. */
+.bdMain:has(> .bdMono) {
+  min-block-size: 40cqw;
+}
+
 .bdMono {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: end center;
+  padding-block-end: 1.4cqw;
+  line-height: 1;
   background: var(--pd-comic-mono);
   color: var(--pd-paper);
   font-family: var(--pd-font-comic);

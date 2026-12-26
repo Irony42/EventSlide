@@ -386,3 +386,47 @@ test('fanzine: a photograph becomes vector dots, and the card still has no cut t
   expect(await host.locator('[data-print-card="fanzine"] [data-print-photo] img').count()).toBe(0)
   expect(await fitViolations(host)).toEqual([])
 })
+
+// With no photograph the comic card draws the initials in the panel that also holds the speech bubble:
+// a title on several lines squeezes the panel, and the bubble must still leave them whole.
+test('the comic card’s speech bubble never covers the initials', async ({ app, surfaces }) => {
+  test.setTimeout(120_000)
+  const { host } = surfaces
+  const cases = [
+    { name: 'Mariage de Camille & Sacha', language: 'fr', initials: 'C & S' },
+    {
+      name: 'Hochzeit von Friederike-Charlotte und Maximilian Schwarzenberger',
+      language: 'de',
+      initials: 'F & M',
+    },
+  ] as const
+  for (const [at, { name, language, initials }] of cases.entries()) {
+    const event = await app.seedEvent({ slug: `fit-comic-${at}`, name })
+    await host.goto(app.url(`/admin/events/${event.slug}/print`))
+    for (const format of ['card', 'a5', 'a4'] as const) {
+      await host.evaluate(
+        ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
+        [event.slug, JSON.stringify({ design: 'bd', format, language })] as const,
+      )
+      await host.reload()
+      const card = host.locator('[data-print-card="bd"]').first()
+      await expect(card).toBeVisible()
+      await expect(card.getByText(initials, { exact: true })).toBeVisible()
+      await fittedCopy(host, 'preview')
+      const covered = await card.evaluate((face, monogram) => {
+        const mono = [...face.querySelectorAll('div')].find((each) => each.textContent === monogram)
+        const bubble = face.querySelector('p')?.parentElement
+        const panel = mono?.parentElement
+        if (!mono || !bubble || !panel) return 'not drawn'
+        const range = document.createRange()
+        range.selectNodeContents(mono)
+        const word = range.getBoundingClientRect()
+        const under = bubble.getBoundingClientRect()
+        const box = panel.getBoundingClientRect()
+        if (word.top < under.bottom - 1) return `bubble over initials by ${under.bottom - word.top}`
+        return word.bottom > box.bottom + 1 ? 'initials out of the panel' : ''
+      }, initials)
+      expect(covered, `${language}, ${format}`).toBe('')
+    }
+  }
+})
