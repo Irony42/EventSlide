@@ -49,14 +49,12 @@ const OCCASION_WORDS = new Set(
 )
 
 /** Words that lead to the names of a couple (« Noces de », « La fête de »): the names come after them. */
-const PARTY_WORDS = new Set(
-  [
-    ...OCCASION_WORDS,
-    ...'noces fiançailles pacs fête soirée party engagement verlobung feier fest fiesta festa nozze feest'.split(
-      ' ',
-    ),
-  ],
-)
+const PARTY_WORDS = new Set([
+  ...OCCASION_WORDS,
+  ...'noces fiançailles pacs fête soirée party engagement verlobung feier fest fiesta festa nozze feest'.split(
+    ' ',
+  ),
+])
 
 const JOINERS = new Set(['&', '+', 'et', 'and', 'und', 'y', 'e', 'en'])
 

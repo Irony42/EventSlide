@@ -172,7 +172,8 @@ export const TABLE_COLLECTION_COLOURS: Readonly<Record<TableCollection, string>>
 
 /** The most a text of a table object may hold. */
 export const TABLE_TEXT_LIMITS = {
-  title: 60,
+  /** The longest name an event may have: it prints whole, shrunk to its box. */
+  title: 80,
   mission: 60,
   missions: 12,
   name: 60,

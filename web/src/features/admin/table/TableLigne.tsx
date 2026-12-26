@@ -34,7 +34,7 @@ function Defis({ measure, qr, mark, title, missions }: DefisFaceProps) {
         <Round className={cx(styles['topRound'])}>{mark}</Round>
         <div className={styles['topText']}>
           <Txt className={styles['topTitle']}>{kit.defisTitle}</Txt>
-          <Txt className={styles['topEvent']}>{title}</Txt>
+          <Txt className={styles['topEvent']}>{keepHyphens(title)}</Txt>
         </div>
       </div>
       <Txt as="ol" grow className={styles['stops']}>
@@ -108,7 +108,7 @@ function Menu({ measure, qr, mark, title, courses }: MenuFaceProps) {
           <Txt className={styles['headSub']}>{kit.toDessert}</Txt>
         </div>
       </div>
-      <Txt className={styles['menuEvent']}>{title}</Txt>
+      <Txt className={styles['menuEvent']}>{keepHyphens(title)}</Txt>
       {courses.length === 0 ? (
         <div className={styles['blanks']} aria-hidden="true">
           <span />

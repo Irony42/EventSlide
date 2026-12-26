@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test'
 /**
  * No text of the Hôtel table designs is ever cut (spec 52 §6), measured in a real browser on the
  * host's real Table screen, on each object, in print media: a realistic evening, then the limits
- * (a title of 60 letters, challenges of 60, long dishes, a long double name). The floor is the
+ * (a title of 80 letters (the longest name), challenges of 60, long dishes, a long double name). The floor is the
  * object's own, in millimetres on paper (`TABLE_FLOOR_MM`), a different cqw on each face.
  */
 
@@ -59,7 +59,7 @@ test('the limits fit on every object, or say so', async ({ app, surfaces }) => {
   const long = (n: number, word: string) => `${word} `.repeat(n).trim().slice(0, n)
   await host.request.patch(app.url(`/api/events/${event.slug}`), {
     headers,
-    data: { name: long(60, 'Anniversaire de Marie-Charlotte') },
+    data: { name: long(80, 'Anniversaire de Marie-Charlotte') },
   })
   // Twelve challenges, the last four of the full 60 characters.
   for (const prompt of [

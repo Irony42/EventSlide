@@ -21,7 +21,7 @@ function Defis({ measure, qr, title, tableLabel, missions }: DefisFaceProps) {
   const text = useTranslations().printKit.tableKit
   return (
     <TableFace className={cx(styles['defisIn'])} kind="defis" measure={measure}>
-      <Txt className={styles['title']}>{title}</Txt>
+      <Txt className={styles['title']}>{keepHyphens(title)}</Txt>
       <Txt className={styles['heading']}>{text.defisHeading}</Txt>
       <Txt as="ol" grow className={styles['list']}>
         {missions.map((mission, index) => (
@@ -66,7 +66,7 @@ function Menu({ measure, qr, title, courses }: MenuFaceProps) {
   return (
     <TableFace className={cx(styles['menu'])} kind="menu" measure={measure}>
       <Txt className={styles['menuBig']}>{text.menuTitle}</Txt>
-      <Txt className={styles['menuEvent']}>{title}</Txt>
+      <Txt className={styles['menuEvent']}>{keepHyphens(title)}</Txt>
       {courses.length === 0 ? (
         <div className={styles['blanks']} aria-hidden="true">
           <span />

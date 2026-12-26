@@ -45,6 +45,21 @@ const open = async (name: string) => {
 }
 
 describe('the Table screen', () => {
+  it('prints the whole name of an event, up to the 80 characters a name may hold', async () => {
+    const name = 'Noces de Marie-Charlotte de La Rochefoucauld & Jean-Christophe Vandenbroek 💍'
+    renderTable(
+      api({
+        getEvent: vi.fn(async () =>
+          anEventDto({ slug: 'camille-et-sacha', name, status: 'live', role: 'owner' }),
+        ),
+      }),
+    )
+    await flushPromises()
+
+    const printed = [...document.querySelectorAll('[data-print-card] [data-text]')]
+    expect(printed.some((text) => text.textContent === name)).toBe(true)
+  })
+
   it('lists the five entries and every object to a host', async () => {
     renderTable(api())
     await flushPromises()
