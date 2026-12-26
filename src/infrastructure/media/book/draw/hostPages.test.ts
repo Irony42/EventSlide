@@ -6,6 +6,7 @@ import { BOOK_STYLE_DEFS } from '../../../../domain/book/bookStyles'
 import { MAXIMUM, USUAL, hostInputOf, prose } from '../testing/hostFixtures'
 import { measureBookFits } from '../../../../application/usecases/book/bookFits'
 import { createPdfkitTextMeasurer } from '../bookTextMeasurer'
+import { hostTextsOf } from '../../../../domain/book/bookHostTexts'
 import { TRIM_PT } from './context'
 
 /** Spec 47, 4.9: the pages and texts a host adds, drawn in each of the eight styles. */
@@ -158,4 +159,52 @@ describe.each(BOOK_STYLES)('%s: the dedication signature', (style) => {
     expect(gap).toBeLessThanOrEqual(20.5)
     expect(signature.y + signature.h).toBeLessThanOrEqual(TRIM_PT - 10 * (72 / 25.4) + 0.01)
   }, 60_000)
+})
+
+describe.each(BOOK_STYLES)('%s: the host’s line breaks', { timeout: 60_000 }, (style) => {
+  /** A draft whose dedication, page of text, end note and back are all these words. */
+  const withWords = async (words: string) => {
+    const { input, draft } = await hostInputOf(setupOf(style), USUAL)
+    const page = draft.edits.textPages[0]!
+    const edits = {
+      ...draft.edits,
+      texts: { ...draft.edits.texts, endNote: words, back: words },
+      dedication: { text: words, signature: '' },
+      textPages: [{ ...page, title: '', text: words }],
+    }
+    const host = hostTextsOf(edits)
+    const traces = (await drawAll({ ...input, host })).flatMap((p) => p.trace)
+    return {
+      host,
+      traces,
+      fits: measureBookFits({ ...draft, edits }, new Map(), createPdfkitTextMeasurer()),
+      pageKey: `textPage:${page.id}`,
+    }
+  }
+
+  it('draws the dedication, the added page and the closing words on the lines they were typed on', async () => {
+    const { host, traces } = await withWords('Un\r\n\r\nDeux\r\nTrois')
+    expect(host.dedication!.text).toBe('Un\n\nDeux\nTrois')
+    // The dedication, the added page and the closing words; the back is one line.
+    const lines = traces.filter((t) => t.text === 'Un\n\nDeux\nTrois')
+    expect(lines).toHaveLength(3)
+    for (const trace of lines) expect(trace.h).toBeGreaterThan(4 * trace.size)
+    expect(traces.find((t) => t.text === 'Un Deux Trois')!.h).toBeLessThan(2 * 12 * 1.5)
+  })
+
+  it('has the proof count those lines too, and none in the back, as the PDF draws them', async () => {
+    const { traces, fits, host, pageKey } = await withWords(Array(30).fill('oui').join('\n'))
+    for (const [key, text] of [
+      ['dedication', host.dedication!.text],
+      [pageKey, Object.values(host.textPages)[0]!.text],
+      ['endNote', host.endNote!],
+      ['back', host.back!],
+    ] as const) {
+      const trace = traces.find((t) => t.text === text)!
+      expect(fits.texts[key] === 'overflow', key).toBe(trace.overflowed)
+    }
+    expect(fits.texts['dedication']).toBe('overflow')
+    expect(fits.texts['endNote']).toBe('overflow')
+    expect(fits.texts['back']).not.toBe('overflow')
+  })
 })

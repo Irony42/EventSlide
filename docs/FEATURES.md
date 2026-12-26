@@ -181,7 +181,8 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   evening, the most liked photographs given the room, a contents page, quotes, the evening in
   figures and a closing page, in your language. Every photograph, or a selection of about 60, 120
   or 200 (the starred ones, at least one per photographer, then the most liked). First names and
-  captions if you wish, and the words of your guest book. A **printer version** (two more files:
+  captions if you wish, and the words of your guest book. Your dedication, your own pages of text and
+  your closing words keep their line breaks. A **printer version** (two more files:
   interior and cover, with bleed) goes to an online printer. It is kept for a week; removing a
   photograph or a printed message afterwards retires it. Non-Latin names are embedded, but not
   right-to-left scripts or emojis, which are left out rather than drawn as boxes.

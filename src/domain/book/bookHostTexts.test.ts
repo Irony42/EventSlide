@@ -111,3 +111,30 @@ describe('what the host wrote, as the renderer reads it', () => {
     expect(textPageOf({ template: 'single', id: 'p4' }, host)).toBeNull()
   })
 })
+
+describe('the line breaks of the host’s words', () => {
+  const typed = 'Chers amis,\n\nMerci pour tout.\nLou & Sam'
+  const host = hostTextsOf(
+    edits({
+      texts: { back: typed, endNote: typed, thanksTitle: typed, title: typed },
+      dedication: { text: typed, signature: 'Lou\nSam' },
+      textPages: [{ id: 'p4', chapter: null, title: 'Menu\ndu soir', text: typed }],
+      chapters: { 0: { title: 'Le\ncocktail', subtitle: 'au\njardin' } },
+    }),
+  )
+
+  it('are kept in the dedication, the added pages and the closing words', () => {
+    expect(host.dedication!.text).toBe(typed)
+    expect(host.textPages['p4']!.text).toBe(typed)
+    expect(host.endNote).toBe(typed)
+  })
+
+  it('are folded into one line everywhere else', () => {
+    const one = 'Chers amis, Merci pour tout. Lou & Sam'
+    expect(host.back).toBe(one)
+    expect(host.thanksTitle).toBe(one)
+    expect(host.dedication!.signature).toBe('Lou Sam')
+    expect(host.textPages['p4']!.title).toBe('Menu du soir')
+    expect(host.chapters[0]).toEqual({ title: 'Le cocktail', subtitle: 'au jardin' })
+  })
+})

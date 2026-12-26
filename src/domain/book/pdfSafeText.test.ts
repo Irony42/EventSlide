@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pdfSafeText } from './pdfSafeText'
+import { pdfSafeParagraphs, pdfSafeText } from './pdfSafeText'
 
 describe('pdfSafeText', () => {
   it('keeps accented Latin, Cyrillic and Greek as written', () => {
@@ -24,5 +24,23 @@ describe('pdfSafeText', () => {
     expect(pdfSafeText('abcdef', 3)).toBe('abc')
     expect(pdfSafeText('ab  cd', 3)).toBe('ab')
     expect(pdfSafeText('𝐀𝐁𝐂', 2)).toBe('')
+  })
+})
+
+describe('pdfSafeParagraphs: the texts that keep their line breaks', () => {
+  it('keeps each line break and one blank line, whatever the client sends as a new line', () => {
+    expect(pdfSafeParagraphs('À nos parents\r\n\r\nMerci !\rLou & Sam\u2028Fin', 200)).toBe(
+      'À nos parents\n\nMerci !\nLou & Sam\nFin',
+    )
+    expect(pdfSafeParagraphs('a\n\n\n\nb', 80)).toBe('a\n\nb')
+  })
+  it('treats each line as a single-line text: emoji and missing glyphs left out, edges trimmed', () => {
+    expect(pdfSafeParagraphs('\n  Bravo 🎉  \n日本語\n  à tous  \n', 200)).toBe('Bravo\n\nà tous')
+    expect(pdfSafeParagraphs('🎉\n🎉', 80)).toBe('')
+  })
+  it('is what pdfSafeText gives for a text of one line', () => {
+    for (const raw of ['  Merci  à tous 🎉 ', 'é  b', 'abcdef']) {
+      expect(pdfSafeParagraphs(raw, 5)).toBe(pdfSafeText(raw, 5))
+    }
   })
 })

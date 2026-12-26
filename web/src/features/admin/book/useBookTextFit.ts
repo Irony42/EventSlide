@@ -78,7 +78,8 @@ const WRAPPED = ['whiteSpace', 'overflowWrap', 'alignItems', 'justifyContent'] a
 const wrap = (box: HTMLElement): void => {
   if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
   box.dataset['fitWrapped'] = JSON.stringify(WRAPPED.map((name) => box.style[name]))
-  box.style.whiteSpace = 'normal'
+  // Words typed on several lines keep them: only a line set to never break is let go.
+  if (getComputedStyle(box).whiteSpace !== 'pre-line') box.style.whiteSpace = 'normal'
   if (!overflows(box, parseFloat(getComputedStyle(box).fontSize))) return
   // A word wider than its box even at the floor is broken, as pdfkit breaks it, never left to run off the page.
   box.style.overflowWrap = 'anywhere'

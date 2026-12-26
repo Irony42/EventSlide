@@ -3456,6 +3456,9 @@ ask for the book may edit it), `no-store`, and refuse a guest. A draft holds **i
 }
 ```
 
+The dedication's words, an added page's words and the closing words (`endNote`) keep their line breaks in the preview, in the
+fit verdicts and in the PDF (any way of writing a new line counts, at most one blank line in a row). Every other text is one line.
+
 `revision` starts at 1 and grows by one at every write (an edit, a recomposition, a repair); every write names the revision it read and
 is refused with `409 book.draftConflict` when it moved, so two organisers never overwrite each other in silence. `proof` is the proof of the
 draft read against what is published now (red points `block` the validation, `check` may be left as they are by an `ackProof`).

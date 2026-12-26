@@ -1492,6 +1492,35 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     expect(draw(preview, page(preview, 'textPage')).container.querySelector('p')).toBeNull()
   })
 
+  it('keeps the lines of the dedication and of a page of text, as the PDF sets them', () => {
+    const typed = 'Chers amis,\n\nMerci.'
+    for (const [template, preview] of [
+      [
+        'dedication',
+        aBookPreview({
+          pages: [
+            aPreviewPage('dedication', [], boxes, [], {
+              dedication: { text: typed, signature: '' },
+            }),
+          ],
+        }),
+      ],
+      [
+        'textPage',
+        aBookPreview({
+          pages: [
+            aPreviewPage('textPage', [], boxes, [], { textPage: { title: '', text: typed } }),
+          ],
+        }),
+      ],
+    ] as const) {
+      const { container, unmount } = draw(preview, page(preview, template))
+      const words = [...container.querySelectorAll('p')].find((p) => p.textContent === typed)!
+      expect(words.className).toMatch(/pre/)
+      unmount()
+    }
+  })
+
   it('writes the host line of the closing page, above the notes', () => {
     const preview = aBookPreview({
       closingNotes: ['2 vidéos ne figurent pas dans ce livre'],
