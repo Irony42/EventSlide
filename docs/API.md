@@ -3061,7 +3061,8 @@ beside each face (the phone's own taps are laid over it until a re-read) — and
 
 The list is a snapshot, read when the page opens and again on "Actualiser": a photograph
 approved or taken down afterwards is noticed at the next read, or at the next refusal
-(`409 reaction.notPublished`, said in words). A withdrawal is accepted whatever the host's
+(`409 reaction.notPublished`, said in words). A row whose first read answers
+`404 photo.notFound` says the photo is no longer there and offers no retry. A withdrawal is accepted whatever the host's
 switch says, because the setting governs sending, not undoing.
 
 **This is a new place for a published photograph to appear**, on the phone of every guest of
