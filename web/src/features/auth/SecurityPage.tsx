@@ -401,7 +401,9 @@ export function SecurityPage() {
     return (
       <>
         {back}
-        <h1 className={styles['heading']}>{t.auth.securityMenu}</h1>
+        <div className={styles['section']}>
+          <h1 className={styles['heading']}>{t.auth.securityMenu}</h1>
+        </div>
         <MailPreferencesSection />
       </>
     )
