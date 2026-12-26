@@ -3030,7 +3030,10 @@ its list opens and again only when a refusal says its screen was out of date (be
 
 Note the consequence of this living in §3 rather than §2: it needs a guest token, so the
 **projector cannot read reaction counts**. The wall response carries `reactionsEnabled`
-and nothing else about reactions. `404 photo.notFound` for a photo outside this event.
+and nothing else about reactions. A guest reads the counts of their own photograph, and
+otherwise of one the wall shows now: `404 photo.notFound`, as for an unknown id, for a photo
+outside this event, one not published, any before the reveal of a disposable-camera evening
+(spec 23), and any once the event no longer serves its wall.
 
 **Who calls these three.** The guest's phone, from "Les photos de la soirée"
 (`/e/:slug/photos`, `web/src/features/guest-feed/`): the photographs `GET /api/events/:slug/wall`

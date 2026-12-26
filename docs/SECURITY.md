@@ -4131,7 +4131,8 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   it is a host's reader (the album ZIP, the best-of, the book, a writer).
 - **Before the hour** the wall answers no photograph, no identifier, no address and no credit, `souvenirCount: null` and only an
   aggregate `readyCount` (the `published` count, no author); the media route answers somebody else's photograph as an unknown
-  one; a reaction is `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
+  one; a reaction, and the counts under somebody else's
+  photograph, are `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
   error code** (`gallery.notAvailable` stays reserved for dead links).
 - **What is not hidden, on purpose.** The guest's **own** photographs and their real status (the secret is against the others,
   not against oneself); the host's and the moderators' reads (the console is the review period); the public stream's frames,
@@ -4143,7 +4144,7 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   idempotent, with an instant that is the server's. It is one way: a reveal that is done cannot be moved to the future.
 
 Named tests: `eventRevealSettings.test.ts` (ring 1), `getWallPlaylist.reveal.test.ts`, `gallery.reveal.test.ts`,
-`reactToPhoto.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
+`reactToPhoto.test.ts`, `getPhotoReactions.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
 `sqliteEventRepository.test.ts` and `sqlitePhotoRepository.test.ts` (ring 3), the wall, media, gallery, guest and event route
 suites and `revealView.contract.test.ts` (ring 4), `container.test.ts` (the composition root over a database that predates it,
 in both modes of `SITE_ADMIN`) and `suspension.container.test.ts` (a frozen client cannot reveal).
