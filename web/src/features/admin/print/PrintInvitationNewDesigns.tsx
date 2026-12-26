@@ -245,6 +245,10 @@ export function Seyes({
   const address = invitation.address
   const addressLines = address === null ? 0 : address.length > 38 ? 2 : 1
   const hasVenue = invitation.venue !== null
+  // A venue may hold 80 characters: one ruled line cuts a long one at the sheet's edge. The second line
+  // is taken from the date, which needs one only: the page keeps its height, and the word stays clear of
+  // the code.
+  const venueLines = invitation.venue === null ? 0 : invitation.venue.length > 38 ? 2 : 1
   const hasProgramme = paper && invitation.moments.length > 0
   const used =
     1 +
@@ -279,11 +283,11 @@ export function Seyes({
         >
           {set(texts.title)}
         </Row>
-        <Row className={styles['date']} lines={2} size={4.9}>
+        <Row className={styles['date']} lines={venueLines === 2 ? 1 : 2} size={4.9}>
           <span className={styles['highlight']}>{set(date)}</span>
         </Row>
         {hasVenue ? (
-          <Row size={4.3}>
+          <Row lines={venueLines} size={4.3}>
             {set(invitation.venue ?? '')}
             {address === null ? null : ','}
           </Row>

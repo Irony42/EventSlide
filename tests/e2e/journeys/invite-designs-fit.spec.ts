@@ -24,6 +24,8 @@ interface Vector {
   readonly message: string
   /** Made to have no room: the card may say so instead of fitting. */
   readonly noRoom?: true
+  /** The same on the square image only: every other surface must hold it whole. */
+  readonly noRoomOnSquare?: true
 }
 
 const VECTORS: readonly Vector[] = [
@@ -56,6 +58,14 @@ const VECTORS: readonly Vector[] = [
     message: 'Les Jean-Michel et Marie-Claire vous attendent.',
   },
   { title: 'Camille & Sacha', venueName: '', address: '', message: '' },
+  // A venue at its 80 characters, with compound names: it wraps and is never cut.
+  {
+    title: 'Mariage de Camille & Sacha',
+    venueName: 'Domaine de la Grande Chartreuse Saint-Hugues, salle des Orangers, Vaulx-en-Velin',
+    address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
+    message: 'Venez avec un sourire.',
+    noRoomOnSquare: true,
+  },
   {
     title: 'Straße Ñandú Ĳsselmeer Ação',
     venueName: 'Café Ñoño à Ĳmuiden',
@@ -209,7 +219,8 @@ for (const design of DESIGNS) {
               if (violations.length === 0) continue
               // A vector made to have no room says so, to the host: that is the one allowed outcome.
               if (
-                vector.noRoom === true &&
+                (vector.noRoom === true ||
+                  (vector.noRoomOnSquare === true && surface === 'square')) &&
                 (await page.getByText(host.degradedTooLong).count()) > 0
               )
                 continue
@@ -519,6 +530,7 @@ for (const design of ['bocal', 'cuvee'] as const)
         venueName: 'Maison de Saint-Jean-de-Luz',
         address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
         message: 'Venez avec un sourire.',
+        noRoom: true,
         language: 'fr',
       })
       await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
