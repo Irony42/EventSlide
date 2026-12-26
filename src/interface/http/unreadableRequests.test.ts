@@ -46,7 +46,7 @@ beforeEach(async () => {
     eventId: asEventId('event-1'),
     userId: asUserId(OWNER),
     role: 'owner',
-    createdAt: server.clock.now(),
+    grantedAt: server.clock.now(),
   })
 })
 
