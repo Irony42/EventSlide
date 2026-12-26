@@ -406,7 +406,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
         ) : (
           status
         )}
-        {event?.status === 'live' ? (
+        {event?.status === 'live' && event.suspended !== true ? (
           <Link className={styles['remoteLink']} to={`/admin/events/${slug}/remote`}>
             {t.wallRemote.title}
           </Link>

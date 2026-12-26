@@ -154,5 +154,7 @@ describe.each([
 
     expect(screen.getByText(fr.errors['client.suspended'])).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
+    // The wall's remote is refused with the rest.
+    expect(screen.queryByRole('link', { name: fr.wallRemote.title })).toBeNull()
   })
 })
