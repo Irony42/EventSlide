@@ -79,6 +79,17 @@ import type { FfmpegPaths } from './ffmpegBinaries'
  * 8-bit, already stripped. It is taken a second in (or at the midpoint of a shorter
  * clip) rather than at zero, because the first frame of a phone recording is very often
  * black.
+ *
+ * **An HDR source** (HLG or PQ in BT.2020, what a recent phone records by default) still
+ * carries HDR values in the output, and a JPEG is read as sRGB, so writing them as they are
+ * gives a grey, washed out picture. The poster pass tone-maps them (see
+ * {@link HDR_TO_SRGB}). A build that cannot (no `zscale`, or a combination it refuses)
+ * gets the plain pass instead: a dull poster is better than a refused clip. An SDR source
+ * goes through the plain pass only, with the arguments it always had.
+ *
+ * The clip itself is not converted: it keeps its HDR tags for the player to interpret.
+ * Converting every frame in floating point roughly doubles the encode time, which a small
+ * box cannot spare.
  */
 
 /** Every exit path removes this. It is under MEDIA_ROOT, never `os.tmpdir()`. */
@@ -165,6 +176,8 @@ const streamSchema = z.object({
   height: numeric.optional(),
   duration: numeric.optional(),
   avg_frame_rate: z.string().optional(),
+  color_transfer: z.string().optional(),
+  color_primaries: z.string().optional(),
   side_data_list: z.array(sideDataSchema).optional(),
   tags: z.record(z.string(), z.unknown()).optional(),
 })
@@ -232,12 +245,97 @@ export const frameRateOf = (stream: ProbedStream): number | null => {
   return Number.isFinite(rate) && rate > 0 ? rate : null
 }
 
+/** The two HDR transfer curves a phone or a camera records, by ffprobe's names. */
+export type HdrTransfer = 'arib-std-b67' | 'smpte2084'
+
+/**
+ * Which HDR curve the source declares, or `null` for anything that is not HDR in BT.2020.
+ * Undeclared primaries count as BT.2020, which both curves are defined on; declared other
+ * primaries are left alone rather than guessed at.
+ */
+export const hdrTransferOf = (stream: ProbedStream): HdrTransfer | null => {
+  const { color_transfer: transfer, color_primaries: primaries = 'bt2020' } = stream
+  if (primaries !== 'bt2020' && primaries !== 'unknown') return null
+  return transfer === 'arib-std-b67' || transfer === 'smpte2084' ? transfer : null
+}
+
+/**
+ * HDR in BT.2020 to sRGB, for one frame.
+ *
+ * - `setparams`: the input's colours are stated rather than read from the frame, so the
+ *   result does not depend on which tags the encoder kept. `zscale`'s own input options
+ *   are not enough: on an untagged frame it answers "no path between colorspaces".
+ * - `npl=203`: the level HDR puts its reference white at (ITU-R BT.2408) becomes white.
+ * - `mobius`: unchanged below 90 % of white, and highlights up to 1000 nits (`peak`,
+ *   1000 / 203) are rolled off above it instead of clipped.
+ * - The scale comes **after**, in RGB: `zscale` refuses the odd edges a poster may have.
+ */
+const HDR_TO_SRGB = (transfer: HdrTransfer): readonly string[] => [
+  `setparams=color_primaries=bt2020:color_trc=${transfer}:colorspace=bt2020nc`,
+  'zscale=t=linear:npl=203',
+  'format=gbrpf32le',
+  'zscale=p=bt709',
+  'tonemap=tonemap=mobius:param=0.9:desat=0:peak=4.9',
+  'zscale=t=iec61966-2-1:r=pc',
+  'format=gbrp',
+]
+
+export interface PosterRequest {
+  /** The re-encoded clip, never the guest's file. */
+  readonly ffmpegInput: string
+  readonly output: string
+  readonly atMs: number
+  readonly size: Dimensions
+  /** `null` for an SDR source. */
+  readonly hdr: HdrTransfer | null
+}
+
+/** The whole argument list of the poster pass, pure so the test can read it. */
+export const buildPosterArgs = (request: PosterRequest): string[] => {
+  const scale = `scale=${request.size.width}:${request.size.height}`
+  return [
+    '-nostdin',
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-y',
+    '-protocol_whitelist',
+    'file',
+    '-f',
+    DEMUXER.mp4,
+    '-ss',
+    (request.atMs / 1000).toFixed(3),
+    '-i',
+    `file:${request.ffmpegInput}`,
+    '-frames:v',
+    '1',
+    '-vf',
+    request.hdr === null
+      ? scale
+      : [...HDR_TO_SRGB(request.hdr), scale, 'format=yuvj420p'].join(','),
+    '-an',
+    '-dn',
+    '-sn',
+    '-map_metadata',
+    '-1',
+    '-map_chapters',
+    '-1',
+    '-q:v',
+    '4',
+    '-f',
+    'image2',
+    `file:${request.output}`,
+  ]
+}
+
 const isQuarterTurn = (rotation: number): boolean => rotation === 90 || rotation === 270
 
 interface ProbedClip {
   readonly clip: ClipProbe
   /** `null` when the container declares no usable average rate. */
   readonly frameRate: number | null
+  /** `null` for an SDR source. */
+  readonly hdr: HdrTransfer | null
 }
 
 export interface FfmpegTranscoderOptions {
@@ -608,6 +706,7 @@ export const createFfmpegVideoTranscoder = ({
 
     return ok({
       frameRate,
+      hdr: hdrTransferOf(video),
       clip: {
       container,
       // Not defaulted to zero: `ClipDuration` refuses a duration the container did not
@@ -712,41 +811,22 @@ export const createFfmpegVideoTranscoder = ({
         // recording is very often black.
         const at = Math.min(1_000, Math.max(0, Math.floor(produced.value.clip.durationMs / 2)))
 
-        const framed = await run(
-          paths.ffmpeg,
-          [
-            '-nostdin',
-            '-hide_banner',
-            '-loglevel',
-            'error',
-            '-y',
-            '-protocol_whitelist',
-            'file',
-            '-f',
-            DEMUXER.mp4,
-            '-ss',
-            (at / 1000).toFixed(3),
-            '-i',
-            `file:${output}`,
-            '-frames:v',
-            '1',
-            '-vf',
-            `scale=${posterSize.width}:${posterSize.height}`,
-            '-an',
-            '-dn',
-            '-sn',
-            '-map_metadata',
-            '-1',
-            '-map_chapters',
-            '-1',
-            '-q:v',
-            '4',
-            '-f',
-            'image2',
-            `file:${poster}`,
-          ],
-          { timeoutMs: PROBE_TIMEOUT_MS, stallMs: PROBE_TIMEOUT_MS },
-        )
+        const cut = (hdr: HdrTransfer | null): Promise<RunResult> =>
+          run(
+            paths.ffmpeg,
+            buildPosterArgs({
+              ffmpegInput: output,
+              output: poster,
+              atMs: at,
+              size: posterSize,
+              hdr,
+            }),
+            { timeoutMs: PROBE_TIMEOUT_MS, stallMs: PROBE_TIMEOUT_MS },
+          )
+
+        let framed = await cut(source.value.hdr)
+        // The colour conversion is a nicety and must never cost a guest their clip.
+        if (!framed.ok && source.value.hdr !== null) framed = await cut(null)
         if (!framed.ok) {
           return err(
             DomainError.unexpected('clip.transcodeFailed', {
