@@ -119,15 +119,16 @@ cookies that were out in the world while the account was off stay dead after it 
 back on, instead of quietly working again.
 
 **The residual, stated plainly: a connection already open is not a request.** Both SSE
-streams are authorized once, when the socket is opened, and then held — the wall's is
-public, and the moderation one sits behind `requireCapability` on `GET
-/api/events/:eventSlug/moderation/stream`. Nothing re-asks while it is open, so a
-moderator disabled at 19:00 keeps **reading** the live queue until the socket drops, and a
-session that crosses the absolute cap keeps streaming. They can act on nothing: every
-decision is its own request and answers 404. This is the case a session-revocation design
-would have closed and a per-request read does not, and it is written down rather than
-quietly excluded from the sentence above — re-checking on the stream's own heartbeat is the
-fix, and it belongs with the stream rather than at the end of this branch.
+streams are authorized when the socket is opened, and then held: the wall's is public, and the
+moderation one sits behind `requireCapability` on `GET
+/api/events/:eventSlug/moderation/stream`. An open stream is asked again at every heartbeat
+(fifteen seconds, plan item A-22): the moderation stream re-reads the account's place in the
+event, so a moderator disabled, deleted or removed from the event is ended within one beat. What
+the beat does **not** read is the session. A moderation stream already open survives the end of
+the session that opened it (logout, a password change, « sign out everywhere », the absolute
+cap) until the socket drops. It carries signals that name a kind of change and no content, and
+whoever holds it can act on nothing: every read and every decision is its own request, refused
+once the session has ended. Ending it too would mean re-checking the session on the heartbeat.
 
 **`roleFor` is authority; `membershipFor` is the row**, and the split is what keeps the
 paragraph above true. Two callers ask about the row rather than about what anybody may do,
