@@ -55,7 +55,12 @@ const world = () => {
     clients,
     photos,
     drafts: new FakeAlbumBookDraftRepository(),
-    readFacts: makeReadBookFacts({ photos, reactions: new FakeReactionRepository(), guestbook }),
+    readFacts: makeReadBookFacts({
+      guests: new FakeGuestRepository(),
+      photos,
+      reactions: new FakeReactionRepository(),
+      guestbook,
+    }),
     measurer: new FakeBookTextMeasurer(),
     bus: new RecordingEventBus(),
     clock: new FakeClock(atPlus(60 * 60_000)),

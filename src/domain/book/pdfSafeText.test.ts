@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pdfSafeParagraphs, pdfSafeText } from './pdfSafeText'
+import { dropsLetters, pdfSafeParagraphs, pdfSafeText } from './pdfSafeText'
 
 describe('pdfSafeText', () => {
   it('keeps accented Latin, Cyrillic and Greek as written', () => {
@@ -41,6 +41,20 @@ describe('pdfSafeParagraphs: the texts that keep their line breaks', () => {
   it('is what pdfSafeText gives for a text of one line', () => {
     for (const raw of ['  Merci  à tous 🎉 ', 'é  b', 'abcdef']) {
       expect(pdfSafeParagraphs(raw, 5)).toBe(pdfSafeText(raw, 5))
+    }
+  })
+})
+
+describe('dropsLetters: whether the printed text loses letters of the written one', () => {
+  it('is true for the writing systems the fonts lack, and for letters drawn as symbols', () => {
+    for (const raw of ['王秀英', 'Léa מזל טוב', 'مبروك', 'Zoë ひ', '𝓛é𝓪']) {
+      expect(dropsLetters(raw), raw).toBe(true)
+    }
+  })
+
+  it('is false for what is printed, and for an emoji or a mark that is no letter', () => {
+    for (const raw of ['Zoë Ђорђе Ελένη 2026 !', 'Bravo 🎉', '« Oui » → ok', '。']) {
+      expect(dropsLetters(raw), raw).toBe(false)
     }
   })
 })

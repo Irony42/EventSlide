@@ -159,6 +159,10 @@ const FORKS: readonly Fork[] = [
     'bookEditor.emojiDroppedBody',
     (t) => [t.bookEditor.emojiDroppedBody(1), t.bookEditor.emojiDroppedBody(2)],
   ],
+  [
+    'bookEditor.lettersDroppedBody',
+    (t) => [t.bookEditor.lettersDroppedBody(1), t.bookEditor.lettersDroppedBody(2)],
+  ],
 ]
 
 describe.each(SUPPORTED_LOCALES)('phrases that fork in %s', (locale) => {

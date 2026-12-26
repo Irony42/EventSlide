@@ -72,7 +72,12 @@ const makeWorld = () => {
     invites,
     guests,
     missions,
-    readFacts: makeReadBookFacts({ photos, reactions, guestbook }),
+    readFacts: makeReadBookFacts({
+      guests: new FakeGuestRepository(),
+      photos,
+      reactions,
+      guestbook,
+    }),
     measurer,
     bus: new RecordingEventBus(),
     clock,

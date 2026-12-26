@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { legacyBookOptions } from '../../../domain/book/bookOptionsV2'
 import { requestBook, type BookOptions } from '../../../domain/book/albumBook'
 import { BOOK_WINDOW_MS } from '../../../domain/book/bookCaps'
@@ -87,7 +88,12 @@ let guestbook: FakeGuestbookRepository
 let drafts: FakeAlbumBookDraftRepository
 const draftDeps = () => ({
   drafts,
-  readFacts: makeReadBookFacts({ photos, reactions: new FakeReactionRepository(), guestbook }),
+  readFacts: makeReadBookFacts({
+    guests: new FakeGuestRepository(),
+    photos,
+    reactions: new FakeReactionRepository(),
+    guestbook,
+  }),
   measurer: new FakeBookTextMeasurer(),
 })
 const get = (over: { readonly maxMessages?: number } = {}) =>

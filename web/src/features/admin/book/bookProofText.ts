@@ -65,6 +65,8 @@ export const pointText = (
       }
     case 'emojiDropped':
       return { title: e.emojiDroppedTitle, body: e.emojiDroppedBody(item.count ?? 0) }
+    case 'lettersDropped':
+      return { title: e.lettersDroppedTitle, body: e.lettersDroppedBody(item.count ?? 0) }
     case 'guestbookOut':
       return { title: e.guestbookOutTitle, body: e.guestbookOutBody(item.count ?? 0) }
     case 'printTooLong':

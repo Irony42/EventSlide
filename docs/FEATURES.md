@@ -184,8 +184,10 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   captions if you wish, and the words of your guest book. Your dedication, your own pages of text and
   your closing words keep their line breaks. A **printer version** (two more files:
   interior and cover, with bleed) goes to an online printer. It is kept for a week; removing a
-  photograph or a printed message afterwards retires it. Non-Latin names are embedded, but not
-  right-to-left scripts or emojis, which are left out rather than drawn as boxes.
+  photograph or a printed message afterwards retires it. The book prints the Latin,
+  Cyrillic and Greek alphabets. Emoji and other writing systems (Arabic, Hebrew or Chinese, for
+  example) are left out rather than drawn as boxes, and the editor's list of points to check says
+  so for first names, captions and guest book messages.
 - **The album is yours afterwards.** One ZIP, full resolution, and an automatic purge
   when you choose one.
 - **And your guests', with one link.** The morning after, make a shared gallery link on

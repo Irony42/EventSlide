@@ -16,6 +16,12 @@ const PICTOGRAPHS = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/gu
 /** Whether the printed text loses an emoji (or another pictograph) of the written one. */
 export const dropsEmoji = (raw: string): boolean => raw.search(PICTOGRAPHS) !== -1
 
+const LETTER = /\p{L}/u
+
+/** Whether the printed text loses letters of the written one: a writing system the fonts lack, or letters drawn as symbols. */
+export const dropsLetters = (raw: string): boolean =>
+  Array.from(raw).some((character) => LETTER.test(character) && !PDF_FONT_COVERAGE.test(character))
+
 const drawableLine = (raw: string): string => {
   const cleaned = toSingleLine(raw.replace(PICTOGRAPHS, '').replace(EMOJI_LEFTOVERS, ''))
   const drawable = Array.from(cleaned)

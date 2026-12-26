@@ -66,7 +66,8 @@ const seed = async (
   if (file) await media.put(photo.eventId, photo.hashFor('display'), 'display', BYTES)
 }
 
-const readFacts = () => makeReadBookFacts({ photos, reactions, guestbook })
+const readFacts = () =>
+  makeReadBookFacts({ guests: new FakeGuestRepository(), photos, reactions, guestbook })
 
 /** A draft made the way PR 3c-api will: composed from what is published, then edited. */
 const draftOf = async (edit: (draft: BookDraft) => BookDraft = (d) => d): Promise<BookDraft> => {
