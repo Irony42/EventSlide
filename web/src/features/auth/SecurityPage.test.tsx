@@ -63,6 +63,17 @@ describe('SecurityPage', () => {
       expect(screen.queryByText(fr.auth.securityUnavailable)).toBeNull()
     })
 
+    it('is told there is nothing to set on a box that writes to nobody', async () => {
+      render(
+        fakeApi({
+          session: vi.fn(async () => host(status())),
+          mailPreferences: vi.fn(async () => ({ rsvp: true, event: true, available: false })),
+        }),
+      )
+
+      expect(await screen.findByText(fr.auth.securityNothingToSet)).toBeVisible()
+    })
+
     it('still manages an authenticator it already has', async () => {
       render(fakeApi({ session: vi.fn(async () => host(status({ enrolled: true }))) }))
 

@@ -2550,6 +2550,7 @@ export const nl: UiText = {
       loadFailed: 'De e-mailkeuzes konden niet worden gelezen.',
       retry: 'Opnieuw proberen',
     },
+    securityNothingToSet: 'Voor uw account valt er op deze pagina niets in te stellen.',
     securityUnavailable:
       'Deze server heeft geen versleutelingssleutel voor de verificatie in twee stappen. Vraag de beheerder die in te stellen.',
     setupIntro:

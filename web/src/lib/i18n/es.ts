@@ -3141,6 +3141,7 @@ export const es: UiText = {
       loadFailed: 'No se pudieron leer sus opciones de correo.',
       retry: 'Reintentar',
     },
+    securityNothingToSet: 'Su cuenta no tiene nada que configurar en esta página.',
     securityUnavailable:
       'Este servidor no tiene una clave de cifrado para la verificación en dos pasos. Pida a su administrador que la configure.',
     setupIntro:

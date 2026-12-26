@@ -3119,6 +3119,7 @@ export const it: UiText = {
       loadFailed: 'Non è stato possibile leggere le sue scelte e-mail.',
       retry: 'Riprova',
     },
+    securityNothingToSet: 'Per il suo account non c’è nulla da impostare in questa pagina.',
     securityUnavailable:
       'Questo server non ha una chiave di cifratura per la verifica in due passaggi. Chieda al suo amministratore di configurarla.',
     setupIntro:

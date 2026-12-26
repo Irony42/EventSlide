@@ -404,7 +404,7 @@ export function SecurityPage() {
         <div className={styles['section']}>
           <h1 className={styles['heading']}>{t.auth.securityMenu}</h1>
         </div>
-        <MailPreferencesSection />
+        <MailPreferencesSection whenNobodyIsWritten={t.auth.securityNothingToSet} />
       </>
     )
   }

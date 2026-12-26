@@ -3180,6 +3180,7 @@ export const de: UiText = {
       loadFailed: 'Ihre E-Mail-Auswahl konnte nicht gelesen werden.',
       retry: 'Erneut versuchen',
     },
+    securityNothingToSet: 'Für Ihr Konto gibt es auf dieser Seite nichts einzustellen.',
     securityUnavailable:
       'Auf diesem Server ist kein Schlüssel für die Bestätigung in zwei Schritten eingerichtet. Bitten Sie die Administration, ihn zu hinterlegen.',
     setupIntro:

@@ -3066,6 +3066,7 @@ export const en: UiText = {
       loadFailed: 'Your e-mail choices could not be read.',
       retry: 'Try again',
     },
+    securityNothingToSet: 'There is nothing to set on this page for your account.',
     securityUnavailable:
       'This server has no encryption key for two-step verification. Ask its administrator to set one.',
     setupIntro:

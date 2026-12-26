@@ -2537,6 +2537,7 @@ export const pt: UiText = {
       loadFailed: 'Não foi possível ler as escolhas de e-mail.',
       retry: 'Tentar novamente',
     },
+    securityNothingToSet: 'Sua conta não tem nada para configurar nesta página.',
     securityUnavailable:
       'Este servidor não tem chave de criptografia para a verificação em duas etapas. Peça ao administrador que a configure.',
     setupIntro:

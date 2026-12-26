@@ -3145,6 +3145,7 @@ export const fr = {
       loadFailed: 'Les choix d’e-mails n’ont pas pu être lus.',
       retry: 'Réessayer',
     },
+    securityNothingToSet: 'Votre compte n’a rien à régler sur cette page.',
     securityUnavailable:
       'Ce serveur n’a pas de clé de chiffrement pour la vérification en deux étapes. Demandez à son administrateur de la configurer.',
     setupIntro:
