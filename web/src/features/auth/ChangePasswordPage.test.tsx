@@ -79,7 +79,15 @@ describe('ChangePasswordPage', () => {
       Reflect.deleteProperty(navigator, 'serviceWorker')
     })
     window.localStorage.setItem('eventslide.push.fete', 'https://fcm.googleapis.com/fcm/send/abc')
-    const api = fakeApi()
+    let accept = (): void => undefined
+    const api = fakeApi({
+      changePassword: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            accept = resolve
+          }),
+      ),
+    })
 
     renderPage(api)
     await fill({
@@ -87,6 +95,10 @@ describe('ChangePasswordPage', () => {
       next: 'une-phrase-de-passe-solide',
       confirmation: 'une-phrase-de-passe-solide',
     })
+    // The change deletes every subscription: one sent before its answer would be deleted with them.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(api.subscribePush).not.toHaveBeenCalled()
+    accept()
 
     await waitFor(() =>
       expect(api.subscribePush).toHaveBeenCalledWith('fete', {

@@ -526,3 +526,57 @@ describe('sending this browser’s subscription again', () => {
     expect(api.subscribePush).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('unticking while the subscription is being sent again', () => {
+  /** A browser that ticked "fete" and "gala", with a server that is slow to take the renewal. */
+  const slow = () => {
+    const { registration } = aRegistration(aSubscription())
+    const env = anEnv({
+      permission: () => 'granted',
+      existingWorker: async () => registration,
+    })
+    env.remember('fete', ENDPOINT)
+    env.remember('gala', ENDPOINT)
+    let release = (): void => undefined
+    const api = anApi({
+      subscribePush: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve
+          }),
+      ),
+    })
+    return { env, api, release: () => release() }
+  }
+
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('forgets the event on the server only once the renewal has been answered', async () => {
+    const { env, api, release } = slow()
+    const renewal = renewPush(api, 'fete', env)
+    await vi.waitFor(() => expect(api.subscribePush).toHaveBeenCalled())
+
+    const off = disablePush(api, 'fete', env)
+    await settled()
+    expect(api.unsubscribePush).not.toHaveBeenCalled()
+    release()
+
+    expect(await off).toBe(true)
+    await renewal
+    expect(api.unsubscribePush).toHaveBeenCalledWith('fete', ENDPOINT)
+    expect(env.remembered('fete')).toBeNull()
+  })
+
+  it('takes the row back, and stays off, when the box was unticked elsewhere meanwhile', async () => {
+    const { env, api, release } = slow()
+    const renewal = renewPush(api, 'fete', env)
+    await vi.waitFor(() => expect(api.subscribePush).toHaveBeenCalled())
+
+    env.remember('fete', null)
+    release()
+    await renewal
+
+    expect(api.unsubscribePush).toHaveBeenCalledWith('fete', ENDPOINT)
+    expect(env.remembered('fete')).toBeNull()
+  })
+})

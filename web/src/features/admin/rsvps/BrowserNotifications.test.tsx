@@ -235,13 +235,17 @@ describe('the notification checkbox', () => {
     const held = {
       endpoint: ENDPOINT,
       options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },
+      toJSON: aSubscription().toJSON,
     }
     env.existingWorker = async () =>
       ({
         pushManager: { getSubscription: async () => held },
       }) as unknown as ServiceWorkerRegistration
-    render(env)
+    const api = render(env)
 
     expect(await screen.findByRole('checkbox', { name: t.label })).not.toBeChecked()
+    // Nor is it sent again: no push service would accept it.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(api.subscribePush).not.toHaveBeenCalled()
   })
 })
