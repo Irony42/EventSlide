@@ -128,7 +128,8 @@ describe('initialsOf', () => {
 
 describe('a lone « Y » or « E »', () => {
   it('is an initial in a title written with capitals and lower case, not « and »', () => {
-    expect(initialsOf('Marie Y Luna')).toBe('MY')
+    // An « and » there would pair the first name with the surname: « M » and « D ».
+    expect(initialsOf('Marie Lou E Durand')).toBe('ML')
   })
 
   it('is « and » in a title written in capitals', () => {
