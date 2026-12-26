@@ -300,6 +300,39 @@ describe('MissionsPanel', () => {
     await waitFor(() => expect(screen.getByLabelText(fr.admin.missionPrompt)).toHaveFocus())
   })
 
+  it('does not take the keyboard back from a host who has moved on before the list is read', async () => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let deleted = false
+    render(
+      fakeApi({
+        listMissions: vi.fn(async () => {
+          if (!deleted) return { items: [aMission({ id: 'm1', prompt: 'un selfie' })] }
+          await held
+          return { items: [] }
+        }),
+        deleteMission: vi.fn(async () => {
+          deleted = true
+        }),
+      }),
+    )
+    await screen.findByRole('listitem')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.missionDelete('un selfie') }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: fr.admin.missionDeleteAction }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(screen.getByLabelText(fr.admin.missionScope))
+
+    release()
+    await screen.findByText(fr.admin.missionsEmpty)
+
+    expect(screen.getByLabelText(fr.admin.missionScope)).toHaveFocus()
+  })
+
   it('stops offering a thirteenth prompt, and says why', async () => {
     const full = Array.from({ length: 12 }, (_, index) =>
       aMission({ id: `m${index}`, prompt: `consigne ${index}` }),
