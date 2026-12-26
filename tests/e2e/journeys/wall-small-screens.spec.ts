@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { csrfHeaders, expect, signInAsHost, test, wallUrl } from '../fixtures/app'
-import type { Surfaces, TestApp } from '../fixtures/app'
+import type { Surfaces } from '../fixtures/app'
+import type { TestApp } from '../fixtures/startTestApp'
 import { aPhoto } from '../fixtures/media'
 import { changeUntil, openWallFrozen } from '../fixtures/wallClock'
 
