@@ -3,6 +3,7 @@ import { LocaleOverride } from '../../../../lib/i18n/LocaleProvider'
 import { translationsFor } from '../../../../lib/i18n/translations'
 import { readableLink } from '../../../../lib/invite/cardTexts'
 import { dayMonthLabel } from '../../../../lib/invite/inviteTexts'
+import { capital } from '../../../../lib/print/invitationLines'
 import { PrintCard } from '../../print/PrintCard'
 import { SheetQr } from '../../print/PrintSheet'
 import { isInvitationOnlyDesign } from '../../../../lib/print/printDesigns'
@@ -122,7 +123,7 @@ export function ShotCard({
           <header className={styles['top']}>
             <p className={styles['topLine']}>{card.storyTop}</p>
             <p className={styles['topDay']}>
-              {dayMonthLabel(new Date(startsAt), view.lang, view.zone)}
+              {capital(dayMonthLabel(new Date(startsAt), view.lang, view.zone))}
             </p>
           </header>
         ) : null}

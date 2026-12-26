@@ -102,7 +102,8 @@ describe('ImageTab', () => {
     expect(size).toEqual({ width: 1080, height: 1920 })
     expect((node as HTMLElement).dataset['inviteShot']).toBe('story')
     expect(node).toHaveTextContent(fr.guestInvite.card.storyTop)
-    expect(node).toHaveTextContent('samedi 11 décembre')
+    // Capitalised in the text: a capture drops what a stylesheet does to a first letter.
+    expect(node).toHaveTextContent('Samedi 11 décembre')
     expect(node).toHaveTextContent(fr.guestInvite.card.infos)
     expect(JSON.parse(window.localStorage.getItem(KEY) ?? '{}')).toMatchObject({ shot: 'story' })
   })
