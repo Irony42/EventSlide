@@ -88,6 +88,11 @@ export class SqlitePushSubscriptionRepository implements PushSubscriptionReposit
     )
   }
 
+  async removeAllForAccount(userId: UserId): Promise<number> {
+    return this.db.prepare<[string]>(`DELETE FROM push_subscriptions WHERE user_id = ?`).run(userId)
+      .changes
+  }
+
   async removeAllForUser(userId: UserId, endpoint: string): Promise<number> {
     return this.db
       .prepare<[string, string]>(

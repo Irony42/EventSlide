@@ -3,8 +3,10 @@ import type { UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import { Password, passwordContextFor } from '../../../domain/users/password'
 import type { Clock } from '../../ports/clock'
+import type { AccountTokenRepository } from '../../ports/accountTokenRepository'
 import type { AccountNoticeHook } from '../notices/accountNotice'
 import type { PasswordHasher } from '../../ports/passwordHasher'
+import type { PushSubscriptionRepository } from '../../ports/pushSubscriptionRepository'
 import type { UserRepository } from '../../ports/userRepository'
 
 export interface ChangePasswordInput {
@@ -19,6 +21,10 @@ export interface ChangePasswordDeps {
   readonly hasher: PasswordHasher
   /** The instant of the credentials epoch this change raises. */
   readonly clock: Clock
+  /** A reset link mailed before the change must not undo it. */
+  readonly tokens: Pick<AccountTokenRepository, 'revokeOutstanding'>
+  /** The account's browser notifications end with its sessions: a browser still in use subscribes again. */
+  readonly pushSubscriptions: Pick<PushSubscriptionRepository, 'removeAllForAccount'>
   /**
    * Tells the holder by mail what was done (spec 32, A1), **after the write succeeded** and without waiting for it, and **not for the forced first change** (the password an invitation handed over, which is no security event).
    * Optional: absent in a composition that sends none.
@@ -43,11 +49,21 @@ export type ChangePassword = (input: ChangePasswordInput) => Promise<Result<void
  * the account still holds the hash it was read with and is still enabled. Otherwise the change
  * is refused with `auth.invalidCredentials`, and nothing is written.
  *
+ * **It also ends what was handed out on the strength of the old password**: the reset links still
+ * waiting for the account, and its browser notifications.
+ *
  * The *current* session is the caller's to renew: the route regenerates it with a fresh
  * `issuedAt`, which is why this use case needs to say nothing about it.
  */
 export const makeChangePassword =
-  ({ users, hasher, clock, notice }: ChangePasswordDeps): ChangePassword =>
+  ({
+    users,
+    hasher,
+    clock,
+    tokens,
+    pushSubscriptions,
+    notice,
+  }: ChangePasswordDeps): ChangePassword =>
   async ({ userId, currentPassword, newPassword }) => {
     const user = await users.findById(userId)
     // The id came from a session, so a miss means the account was deleted underneath it.
@@ -87,6 +103,8 @@ export const makeChangePassword =
     if (!(await users.replacePasswordHash(user.id, user.passwordHash, newHash, at))) {
       return err(DomainError.unauthenticated('auth.invalidCredentials'))
     }
+    await tokens.revokeOutstanding(user.email, 'passwordReset', at)
+    await pushSubscriptions.removeAllForAccount(user.id)
     if (!user.mustChangePassword) notice?.notify(user.id, 'passwordChanged')
     return ok(undefined)
   }

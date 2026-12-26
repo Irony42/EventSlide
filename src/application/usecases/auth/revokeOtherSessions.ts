@@ -2,6 +2,7 @@ import { DomainError } from '../../../domain/shared/errors'
 import type { UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { Clock } from '../../ports/clock'
+import type { PushSubscriptionRepository } from '../../ports/pushSubscriptionRepository'
 import type { UserRepository } from '../../ports/userRepository'
 
 export interface RevokeOtherSessionsInput {
@@ -12,6 +13,8 @@ export interface RevokeOtherSessionsInput {
 export interface RevokeOtherSessionsDeps {
   readonly users: UserRepository
   readonly clock: Clock
+  /** The account's browser notifications end with its sessions: a browser still in use subscribes again. */
+  readonly pushSubscriptions: Pick<PushSubscriptionRepository, 'removeAllForAccount'>
 }
 
 export type RevokeOtherSessions = (
@@ -23,7 +26,7 @@ export type RevokeOtherSessions = (
  * stops being valid, on every device — the lost laptop, the shared office machine, the
  * cookie someone else may hold.
  *
- * It raises the account's credentials epoch and nothing else. There is no list of sessions
+ * It raises the account's credentials epoch and forgets the account's browser notifications. There is no list of sessions
  * to walk, because the store has no `user_id` to walk it by; `enforceSessionAge` refuses
  * each stale session on its next request, and a cookie that is never used again simply
  * ages out of the store.
@@ -35,12 +38,13 @@ export type RevokeOtherSessions = (
  * somebody could forget to pass.
  */
 export const makeRevokeOtherSessions =
-  ({ users, clock }: RevokeOtherSessionsDeps): RevokeOtherSessions =>
+  ({ users, clock, pushSubscriptions }: RevokeOtherSessionsDeps): RevokeOtherSessions =>
   async ({ userId }) => {
     const user = await users.findById(userId)
     // The id came from a session, so a miss means the account was deleted underneath it.
     if (user === null) return err(DomainError.notFound('user.notFound'))
 
     await users.save(user.revokeSessionsBefore(clock.now()))
+    await pushSubscriptions.removeAllForAccount(user.id)
     return ok(undefined)
   }

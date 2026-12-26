@@ -3,6 +3,7 @@ import { asAccountTokenId, asEventId, asUserId } from '../../../domain/shared/id
 import { issueAccountToken } from '../../../domain/users/accountToken'
 import type { AccountTokenRepository } from '../../ports/accountTokenRepository'
 import { AT, aUser, anAccountToken } from '../../testing/builders'
+import { subscribedBrowsers } from '../../testing/subscribedBrowsers'
 import { FakeAccountTokenRepository } from '../../testing/fakeAccountTokenRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeSecretTokens } from '../../testing/fakeSecretTokens'
@@ -18,6 +19,7 @@ describe('resetPassword', () => {
   let tokens: FakeAccountTokenRepository
   let secrets: FakeSecretTokens
   let clock: FakeClock
+  let browsers: Awaited<ReturnType<typeof subscribedBrowsers>>
 
   /** The link `requestPasswordReset` would have mailed: token `secret-1` for `user-1`. */
   const issueLink = async (overrides: Parameters<typeof anAccountToken>[0] = {}) => {
@@ -37,12 +39,14 @@ describe('resetPassword', () => {
       secrets,
       hasher: new FakePasswordHasher(),
       clock,
+      pushSubscriptions: browsers.repo,
     })({ token, newPassword })
 
   const epochOf = async (id = 'user-1'): Promise<string | undefined> =>
     (await users.authStateFor(asUserId(id))).credentialsChangedAt?.toISOString()
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    browsers = await subscribedBrowsers()
     users = new FakeUserRepository().seed(
       aUser({ id: 'user-1', email: 'hote@example.test', passwordHash: 'hash:ancien-mot-de-passe' }),
     )
@@ -277,7 +281,14 @@ describe('resetPassword', () => {
       },
     })
 
-    await makeResetPassword({ users, tokens, secrets, hasher: slow, clock })({
+    await makeResetPassword({
+      users,
+      tokens,
+      secrets,
+      hasher: slow,
+      clock,
+      pushSubscriptions: browsers.repo,
+    })({
       token,
       newPassword: NEW_PASSWORD,
     })
@@ -299,6 +310,7 @@ describe('resetPassword', () => {
       secrets,
       hasher: stuck,
       clock,
+      pushSubscriptions: browsers.repo,
     })({ token, newPassword: NEW_PASSWORD })
 
     expect(!result.ok && result.error.code).toBe('user.passwordUnchanged')
@@ -318,6 +330,18 @@ describe('resetPassword', () => {
     await reset(used)
 
     expect(await tokens.findUsable(otherDigest, 'passwordReset', clock.now())).toBeNull()
+  })
+
+  it('forgets the browsers that were told about the account’s events, and nobody else’s', async () => {
+    await reset(await issueLink())
+
+    expect(await browsers.remaining()).toEqual(['s-3'])
+  })
+
+  it('keeps the browsers when the link is refused', async () => {
+    await reset('secret-999')
+
+    expect(await browsers.remaining()).toHaveLength(3)
   })
 
   it('leaves another account’s link alone', async () => {
@@ -351,7 +375,14 @@ describe('resetPassword', () => {
       },
     })
 
-    const result = await makeResetPassword({ users, tokens, secrets, hasher, clock })({
+    const result = await makeResetPassword({
+      users,
+      tokens,
+      secrets,
+      hasher,
+      clock,
+      pushSubscriptions: browsers.repo,
+    })({
       token,
       newPassword: NEW_PASSWORD,
     })
@@ -376,7 +407,14 @@ describe('resetPassword', () => {
       },
     })
 
-    const result = await makeResetPassword({ users, tokens, secrets, hasher, clock })({
+    const result = await makeResetPassword({
+      users,
+      tokens,
+      secrets,
+      hasher,
+      clock,
+      pushSubscriptions: browsers.repo,
+    })({
       token,
       newPassword: NEW_PASSWORD,
     })

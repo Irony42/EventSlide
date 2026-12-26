@@ -1,3 +1,4 @@
+import { FakePushSubscriptionRepository } from '../../../application/testing/fakePushSubscriptionRepository'
 import type { RequestHandler } from 'express'
 import request from '../testing/request'
 import { describe, expect, it, vi } from 'vitest'
@@ -153,7 +154,13 @@ const harness = ({
               hasher,
               clock: deps.clock,
             }),
-            changePassword: makeChangePassword({ users, hasher, clock: deps.clock }),
+            changePassword: makeChangePassword({
+              users,
+              hasher,
+              clock: deps.clock,
+              tokens,
+              pushSubscriptions: new FakePushSubscriptionRepository(),
+            }),
             deleteOwnAccount: makeDeleteOwnAccount({
               stepUp: makeStepUp({
                 users,
@@ -173,7 +180,11 @@ const harness = ({
                 clock: deps.clock,
               }),
             }),
-            revokeOtherSessions: makeRevokeOtherSessions({ users, clock: deps.clock }),
+            revokeOtherSessions: makeRevokeOtherSessions({
+              users,
+              clock: deps.clock,
+              pushSubscriptions: new FakePushSubscriptionRepository(),
+            }),
             markTourSeen: makeMarkTourSeen({ tours, clock: deps.clock }),
             requestPasswordReset: makeRequestPasswordReset({
               users,
@@ -191,6 +202,7 @@ const harness = ({
               secrets,
               hasher,
               clock: deps.clock,
+              pushSubscriptions: new FakePushSubscriptionRepository(),
             }),
             // The second factor has its own suite (`secondFactorRoutes.test.ts`); these
             // routes are not what this one is about, and an unwired call fails loudly.
