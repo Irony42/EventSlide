@@ -594,3 +594,56 @@ for (const design of ['bocal', 'cuvee'] as const)
       }
     })
   }
+
+// Cahier Seyès gives a venue at its 80 characters a second ruled line, taken from the date's: nothing
+// is cut, and the host's word stays above the code.
+test('seyes: a long venue is whole, and the word stays clear of the code', async ({
+  app,
+  surfaces,
+}) => {
+  const { host: page } = surfaces
+  const event = await app.seedEvent({ slug: 'fit-long-venue', name: 'Camille & Sacha' })
+  const headers = await csrfHeaders(page.request, app)
+  const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+  const message = 'Venez avec un sourire.'
+  const saved = await saveInvitation(page.request, app, event.slug, {
+    title: 'Mariage de Camille & Sacha',
+    startsAt: '2027-04-17T17:00:00Z',
+    timeZone: 'Europe/Paris',
+    venueName: 'Domaine de la Grande Chartreuse Saint-Hugues, salle des Orangers, Vaulx-en-Velin',
+    address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
+    message,
+    language: 'fr',
+  })
+  expect(saved.status()).toBe(200)
+  await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+    headers,
+    data: {},
+  })
+  await page.goto(url)
+  await page.evaluate(
+    (slug) =>
+      window.localStorage.setItem(
+        `eventslide.invite.${slug}`,
+        JSON.stringify({ design: 'seyes', showAddress: true }),
+      ),
+    event.slug,
+  )
+  await page.goto(url)
+  const card = page.locator('[data-print-card="seyes"]').first()
+  await expect(card).toContainText('Vaulx-en-Velin')
+  await fittedCopy(page, 'preview')
+
+  expect(await fitViolations(page)).toEqual([])
+  const overlap = await card.evaluate((face) => {
+    const word = [...face.querySelectorAll('[data-text]')].find((each) =>
+      (each.textContent ?? '').includes('Venez'),
+    )
+    const code = face.querySelector('svg[role="img"]')
+    if (!word || !code) return 'not drawn'
+    const under = word.getBoundingClientRect()
+    const qr = code.getBoundingClientRect()
+    return under.bottom > qr.top && under.right > qr.left ? under.bottom - qr.top : ''
+  })
+  expect(overlap).toBe('')
+})
