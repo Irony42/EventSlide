@@ -57,3 +57,15 @@
 .icon {
   flex: none;
 }
+
+/* A short screen: the mission gives the invitation's column its height back first (`JoinInvite`). */
+@media (max-height: 850px) {
+  .prompt {
+    font-size: var(--wall-short-text);
+  }
+
+  .eyebrow,
+  .state {
+    font-size: var(--wall-short-text-small);
+  }
+}
