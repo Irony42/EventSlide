@@ -225,7 +225,7 @@ requires the session to end a week after the sign-in.
 | switching the account off                                       | `disableAccount` → `User.disable`                   | not applicable                                                        |
 
 **What ends with the sessions.** The first three rows also delete the account's browser-notification
-subscriptions (§29): a browser that is still in use subscribes again. The password change and the reset
+subscriptions (§29, which says when a browser still in use subscribes again). The password change and the reset
 also revoke every reset link still waiting for the account, the ones waiting for an owner's approval
 included, so a link mailed before the change cannot replace the new password. Held by
 `changePassword.test.ts`, `resetPassword.test.ts`, `revokeOtherSessions.test.ts` and the push
@@ -4256,7 +4256,7 @@ The endpoint is judged **twice** (when it is stored and when it is called) and t
    **at most 4 KB of the answer is read**.
 5. **A subscription that can never work is removed**: the push service says `404` or `410`, the browser's key is not a point of the curve, or
    the endpoint no longer passes the allowlist. One that merely failed (a timeout, a 5xx, a refused signature) is kept until it has failed **five times in a row** (a delivery starts the count again), then pruned. The browsers of an account that is no longer a member or an owner of the event are removed at the next message, and with the membership when an owner revokes it.
-6. **Forgotten with the credentials**: a password change, a reset and "sign out everywhere" delete every subscription of the account (§2). The console sends this browser's subscription again after a password change, and when the replies page of an event it had ticked is opened.
+6. **Forgotten with the credentials**: a password change, a reset and "sign out everywhere" delete every subscription of the account (§2). The console sends this browser's subscription again after a password change made in it, and when the replies page of an event it had ticked is opened. Signing in does not send it: a browser signed out by a reset or from elsewhere stays silent until that page is opened. What was ticked is kept per browser, not per account: on a browser shared by two co-hosts whose session ended without a sign-out, the second one opening that page takes over the ticked box, and can untick it.
 7. **Bounded and never overlapping**: the connection uses an agent of its own (no keep-alive, no global agent), at most 50 browsers are told per message (shared round-robin between the owners, newest first), and two deliveries of one event never run at once.
 
 ### Keys and logs

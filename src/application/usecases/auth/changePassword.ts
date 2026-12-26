@@ -23,7 +23,7 @@ export interface ChangePasswordDeps {
   readonly clock: Clock
   /** A reset link mailed before the change must not undo it. */
   readonly tokens: Pick<AccountTokenRepository, 'revokeOutstanding'>
-  /** The account's browser notifications end with its sessions: a browser still in use subscribes again. */
+  /** The account's browser notifications end with its sessions (SECURITY.md §29). */
   readonly pushSubscriptions: Pick<PushSubscriptionRepository, 'removeAllForAccount'>
   /**
    * Tells the holder by mail what was done (spec 32, A1), **after the write succeeded** and without waiting for it, and **not for the forced first change** (the password an invitation handed over, which is no security event).

@@ -3797,7 +3797,7 @@ are deleted, and no session is started — the person signs in with the password
 works once.
 
 **Errors** — `400 auth.invalidToken` for every way a link can be dead (never issued, expired,
-already used, replaced by a newer one, issued for another purpose, for an account that is now
+already used, replaced by a newer one, revoked by a password change, issued for another purpose, for an account that is now
 switched off or uses another address), always the same answer. `400 password.*` for a password
 the policy refuses — and **the link is not spent by it**, so the form can be corrected and
 resubmitted. `400 request.invalid`, `429 rate.limited` and the CSRF codes. Responses are

@@ -13,7 +13,7 @@ export interface RevokeOtherSessionsInput {
 export interface RevokeOtherSessionsDeps {
   readonly users: UserRepository
   readonly clock: Clock
-  /** The account's browser notifications end with its sessions: a browser still in use subscribes again. */
+  /** The account's browser notifications end with its sessions (SECURITY.md §29). */
   readonly pushSubscriptions: Pick<PushSubscriptionRepository, 'removeAllForAccount'>
 }
 

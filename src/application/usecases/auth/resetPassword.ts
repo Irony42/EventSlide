@@ -21,7 +21,7 @@ export interface ResetPasswordDeps {
   readonly secrets: SecretTokens
   readonly hasher: PasswordHasher
   readonly clock: Clock
-  /** The account's browser notifications end with its sessions: a browser still in use subscribes again. */
+  /** The account's browser notifications end with its sessions (SECURITY.md §29). */
   readonly pushSubscriptions: Pick<PushSubscriptionRepository, 'removeAllForAccount'>
   /**
    * Tells the holder by mail what was done (spec 32, A1), **after the write succeeded** and without waiting for it.
