@@ -399,6 +399,16 @@ describe('MissionsPanel', () => {
       expect(screen.queryByRole('heading', { name: fr.admin.missionIdeas.title })).toBeNull()
     })
 
+    it('does not call a full list full: it is archived, which the notice says', async () => {
+      const twelve = Array.from({ length: 12 }, (_, i) =>
+        aMission({ id: `m${i}`, prompt: `consigne ${i}` }),
+      )
+      renderArchived(fakeApi(withMissions(...twelve)))
+      await screen.findAllByRole('listitem')
+
+      expect(screen.queryByText(fr.admin.missionsFull(12))).toBeNull()
+    })
+
     it('offers no starter set on an empty list', async () => {
       renderArchived(fakeApi())
       await screen.findByText(fr.admin.missionsEmpty)

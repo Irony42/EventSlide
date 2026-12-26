@@ -4707,6 +4707,8 @@ export const en: UiText = {
     listLabel: 'Announcements of the event',
     empty: 'No announcements yet.',
     loadFailed: 'The announcements could not be loaded.',
+    eventOver:
+      'The evening is over: announcements can no longer be changed. Reopen the event to launch one.',
     notLive:
       'The event is not open yet: the announcement will only be shown once the screen is open.',
     /** The state the row is in, in words: never by colour alone. */

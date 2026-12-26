@@ -4770,6 +4770,8 @@ export const it: UiText = {
     listLabel: 'Annunci della serata',
     empty: 'Ancora nessun annuncio.',
     loadFailed: 'Impossibile caricare gli annunci.',
+    eventOver:
+      'La serata è finita: gli annunci non si possono più modificare. Riapra l’evento per lanciarne uno.',
     notLive:
       'La serata non è ancora aperta: l’annuncio sarà mostrato solo quando lo schermo sarà aperto.',
     /** The state the row is in, in words: never by colour alone. */

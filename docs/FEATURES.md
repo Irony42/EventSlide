@@ -128,7 +128,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
 - **The wall is meant to be looked at.** One photo at a time, whole and with a slow
   zoom, or one of six other layouts; captions and the sender's name, a join code in the
   corner for whoever arrives late.
-- **Your own words and logo.** The host writes a **Welcome message** (280 characters over at most four lines, not translated; saved as it is written, like the other settings) and uploads an **Event logo**
+- **Your own words and logo.** The host writes a **Welcome message** (280 characters over at most four lines, not translated) and uploads an **Event logo**
   (PNG, JPEG or WebP, re-encoded; SVG is refused; a phone photograph is fine). They appear on the guests' join and upload pages, on
   the room's screen before the first photograph, on the invitation and in the centre of the printed QR code, never on the photographs.
 - **A checklist to get ready, and a dress rehearsal.** The "Get ready" page of a draft event, **Prepare the evening**, is its owner's checklist: date and time, look, who sees the photos first, invitations, replies, cards and poster,
@@ -219,7 +219,8 @@ And the parts that only show up on the night:
   middle of the screen for 10 to 120 seconds, after an optional countdown band; a **Discreet** one stays as a small
   pill over the photographs for 5 to 30 minutes. The text is the host's own and is never translated. A running
   photo challenge's banner takes precedence over the band. Once an event is archived, its Missions, Announcements and
-  Moderators pages show what there is and offer no change; an access or a waiting invitation can still be withdrawn.
+  Moderators pages show what there is and offer no change; an access or a waiting invitation can still be withdrawn, and a member's role
+  changed. The Announcements page of a closed event is read-only in the same way, until the event is reopened.
 - **A disposable camera, if you want one.** Turn on "Disposable camera" (or start from its template) and the
   guests photograph without seeing the result: the pictures stay hidden from the other guests and from the room until
   an hour you choose, or until you press "Reveal now". You still see everything as it arrives, so you can

@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Notice } from '../../../design-system/components/Notice'
-import { allowsModeration, canManageEvent, isMutable } from '../../../lib/eventLifecycle'
+import {
+  allowsAnnouncementWrites,
+  allowsModeration,
+  canManageEvent,
+  isMutable,
+} from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { AnnouncementsPanel } from '../AnnouncementsPanel'
 import { BestOfPanel } from '../BestOfPanel'
@@ -58,7 +63,13 @@ const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => React
       slug={event.slug}
       live={event.status === 'live'}
       opensAt={event.scheduledOpenAt}
-      readOnly={!isMutable(event.status)}
+      closedBy={
+        allowsAnnouncementWrites(event.status)
+          ? null
+          : isMutable(event.status)
+            ? 'closed'
+            : 'archived'
+      }
     />
   ),
   challenge: ({ event }) => <ChallengePanel slug={event.slug} live={event.status === 'live'} />,

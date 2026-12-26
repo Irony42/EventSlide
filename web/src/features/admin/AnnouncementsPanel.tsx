@@ -7,27 +7,27 @@ import { AnnouncementControls } from '../../app/AnnouncementControls'
 export interface AnnouncementsPanelProps {
   readonly slug: string
   readonly live: boolean
-  /** An archived event: the list is read, and every control is off. */
-  readonly readOnly: boolean
+  /** Why the event takes no write any more: the list is read, and every control is off. */
+  readonly closedBy: 'closed' | 'archived' | null
   /** The event's scheduled opening, when it has one: it decides which night a time like "00:30" means. */
   readonly opensAt: string | null
 }
 
 /** The event page's panel: the controls in a card, refusals as toasts. Any moderator's (spec 21). */
-export function AnnouncementsPanel({ slug, live, opensAt, readOnly }: AnnouncementsPanelProps) {
+export function AnnouncementsPanel({ slug, live, opensAt, closedBy }: AnnouncementsPanelProps) {
   const t = useTranslations()
   const toast = useToast()
 
   return (
     <Card as="h2" title={t.announcement.title}>
-      {readOnly ? (
+      {closedBy === null ? null : (
         <Notice tone="neutral" role="status" variant="boxed">
-          {t.errors['event.immutable']}
+          {closedBy === 'closed' ? t.announcement.eventOver : t.errors['event.immutable']}
         </Notice>
-      ) : null}
+      )}
       <AnnouncementControls
         slug={slug}
-        readOnly={readOnly}
+        readOnly={closedBy !== null}
         live={live}
         opensAt={opensAt}
         pinnedActions

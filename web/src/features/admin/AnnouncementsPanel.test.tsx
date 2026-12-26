@@ -11,11 +11,17 @@ const SLUG = 'camille-et-sacha'
 describe('AnnouncementsPanel', () => {
   it('on an archived event, shows the list with every control off and says why', async () => {
     const past = anAnnouncement({ text: 'Le gâteau arrive' })
-    renderWithProviders(<AnnouncementsPanel slug={SLUG} readOnly live={false} opensAt={null} />, {
-      api: fakeApi({
-        listAnnouncements: vi.fn(async () => ({ announcements: [past], serverNowMs: Date.now() })),
-      }),
-    })
+    renderWithProviders(
+      <AnnouncementsPanel slug={SLUG} closedBy="archived" live={false} opensAt={null} />,
+      {
+        api: fakeApi({
+          listAnnouncements: vi.fn(async () => ({
+            announcements: [past],
+            serverNowMs: Date.now(),
+          })),
+        }),
+      },
+    )
     const row = await screen.findByRole('group', { name: past.text })
 
     expect(screen.getByText(fr.errors['event.immutable'])).toBeVisible()
@@ -26,7 +32,7 @@ describe('AnnouncementsPanel', () => {
   })
 
   it('is a card named "Annonces", with the form in it', async () => {
-    renderWithProviders(<AnnouncementsPanel slug={SLUG} readOnly={false} live opensAt={null} />, {
+    renderWithProviders(<AnnouncementsPanel slug={SLUG} closedBy={null} live opensAt={null} />, {
       api: fakeApi(),
     })
 
@@ -39,7 +45,7 @@ describe('AnnouncementsPanel', () => {
     const createAnnouncement = vi.fn(async () => {
       throw new ApiError(409, 'announcement.showing')
     })
-    renderWithProviders(<AnnouncementsPanel slug={SLUG} readOnly={false} live opensAt={null} />, {
+    renderWithProviders(<AnnouncementsPanel slug={SLUG} closedBy={null} live opensAt={null} />, {
       api: fakeApi({ createAnnouncement }),
     })
     const user = userEvent.setup()
@@ -53,7 +59,7 @@ describe('AnnouncementsPanel', () => {
   it('says an event that is not open yet will not show it', async () => {
     const opensAt = new Date(2026, 5, 25, 18, 0).toISOString()
     renderWithProviders(
-      <AnnouncementsPanel slug={SLUG} readOnly={false} live={false} opensAt={opensAt} />,
+      <AnnouncementsPanel slug={SLUG} closedBy={null} live={false} opensAt={opensAt} />,
       {
         api: fakeApi(),
       },

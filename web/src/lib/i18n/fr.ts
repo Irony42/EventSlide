@@ -5498,6 +5498,8 @@ export const fr = {
     listLabel: 'Annonces de la soirée',
     empty: 'Aucune annonce pour le moment.',
     loadFailed: 'Les annonces n’ont pas pu être chargées.',
+    eventOver:
+      'La soirée est terminée : les annonces ne peuvent plus être modifiées. Rouvrez l’évènement pour en lancer une.',
     notLive:
       'L’évènement n’est pas encore ouvert : l’annonce ne sera montrée qu’une fois l’écran ouvert.',
     /** The state the row is in, in words: never by colour alone. */

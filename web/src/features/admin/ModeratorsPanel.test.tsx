@@ -84,6 +84,8 @@ describe('ModeratorsPanel', () => {
     // What the server still accepts stays: withdrawing an invitation, removing somebody.
     expect(screen.getByRole('button', { name: fr.admin.invitationCancel })).toBeEnabled()
     expect(screen.getByRole('button', { name: fr.admin.revokeModerator })).toBeEnabled()
+    // And a member's role, which the server still changes.
+    expect(screen.getByRole('button', { name: fr.admin.makeCohost })).toBeEnabled()
   })
 
   it('says it is working while the memberships load', () => {

@@ -4843,6 +4843,8 @@ export const de: UiText = {
     listLabel: 'Ansagen der Feier',
     empty: 'Noch keine Ansagen.',
     loadFailed: 'Die Ansagen konnten nicht geladen werden.',
+    eventOver:
+      'Die Feier ist beendet: Ansagen lassen sich nicht mehr ändern. Öffnen Sie die Veranstaltung erneut, um eine zu starten.',
     notLive:
       'Die Feier ist noch nicht geöffnet: Die Ansage wird erst gezeigt, sobald der Bildschirm geöffnet ist.',
     /** The state the row is in, in words: never by colour alone. */

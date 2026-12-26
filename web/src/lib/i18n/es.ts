@@ -4800,6 +4800,8 @@ export const es: UiText = {
     listLabel: 'Anuncios de la fiesta',
     empty: 'Todavía no hay anuncios.',
     loadFailed: 'No se han podido cargar los anuncios.',
+    eventOver:
+      'La fiesta ha terminado: los anuncios ya no se pueden modificar. Vuelva a abrir el evento para lanzar uno.',
     notLive:
       'La fiesta aún no está abierta: el anuncio solo se mostrará cuando se abra la pantalla.',
     /** The state the row is in, in words: never by colour alone. */

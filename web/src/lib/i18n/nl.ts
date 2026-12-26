@@ -4679,6 +4679,8 @@ export const nl: UiText = {
     listLabel: 'Mededelingen van het feest',
     empty: 'Nog geen mededelingen.',
     loadFailed: 'De mededelingen konden niet worden geladen.',
+    eventOver:
+      'Het feest is voorbij: mededelingen kunnen niet meer worden gewijzigd. Heropen het evenement om er een te starten.',
     notLive:
       'Het evenement is nog niet open: de mededeling wordt pas getoond zodra het scherm open is.',
     states: {
