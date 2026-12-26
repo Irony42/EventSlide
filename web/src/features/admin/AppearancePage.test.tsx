@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AppearancePage } from './AppearancePage'
+import { SAVE_DEBOUNCE_MS } from '../../lib/useSettingsAutosave'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
@@ -394,81 +395,33 @@ describe('AppearancePage', () => {
     })
   })
 
-  describe('a welcome message saved while it is written', () => {
+  describe('a welcome message still in the field', () => {
     const field = () => screen.getByRole('textbox', { name: new RegExp(fr.admin.welcomeMessage) })
-    const answered = (welcomeMessage: string | null) =>
-      anEventDto({ settings: eventSettings({ brand: { welcomeMessage, logoUrl: null } }) })
 
-    /** Saves that answer only when the test says so, in the order they were sent. */
-    const heldSaves = () => {
-      const saves: Array<{ answer: (event: EventDto) => void; refuse: (cause: Error) => void }> = []
-      const updateSettings = vi.fn(
-        () =>
-          new Promise<EventDto>((answer, refuse) => {
-            saves.push({ answer, refuse })
-          }),
-      )
-      return { saves, updateSettings }
-    }
-
-    it('is sent without the host leaving the field', async () => {
-      const api = neverAnswers(answered(null))
+    it('is not sent while the host writes, so the room never reads half of it', async () => {
+      const api = neverAnswers(anEventDto())
       renderPage(api)
       await page()
 
       await userEvent.type(field(), 'Bienvenue')
+      await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 100))
 
-      expect(await firstSave(api)).toMatchObject({ welcomeMessage: 'Bienvenue' })
-      expect(field()).toHaveFocus()
+      expect(api.updateSettings).not.toHaveBeenCalled()
     })
 
-    it('is sent when the page is left before the pause, as Back does', async () => {
-      const api = neverAnswers(answered(null))
+    it('is sent at once when the page is left, as Back does', async () => {
+      const api = neverAnswers(anEventDto())
       const view = renderPage(api)
       await page()
       await userEvent.type(field(), 'Bienvenue')
 
       view.unmount()
 
-      expect(vi.mocked(api.updateSettings).mock.calls.at(-1)?.[1]).toMatchObject({
+      // At once: not after a pause, and in one request.
+      expect(api.updateSettings).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(api.updateSettings).mock.calls[0]?.[1]).toMatchObject({
         welcomeMessage: 'Bienvenue',
       })
-    })
-
-    it('is not replaced by the answer to an earlier part of it, and takes the server’s word on the last', async () => {
-      const { saves, updateSettings } = heldSaves()
-      renderPage(apiFor(answered(null), { updateSettings }))
-      await page()
-      await userEvent.type(field(), 'Bienvenue')
-      await waitFor(() => expect(saves).toHaveLength(1))
-      await userEvent.type(field(), ' chez  nous')
-      await userEvent.tab()
-      await waitFor(() => expect(saves).toHaveLength(2))
-
-      await act(async () => saves[0]?.answer(answered('Bienvenue')))
-
-      expect(field()).toHaveValue('Bienvenue chez  nous')
-
-      await act(async () => saves[1]?.answer(answered('Bienvenue chez nous')))
-
-      expect(field()).toHaveValue('Bienvenue chez nous')
-    })
-
-    it('stays in the field when the server refuses it after keeping an earlier part', async () => {
-      const { saves, updateSettings } = heldSaves()
-      renderPage(apiFor(answered(null), { updateSettings }))
-      await page()
-      await userEvent.type(field(), 'Bienvenue')
-      await waitFor(() => expect(saves).toHaveLength(1))
-      await userEvent.type(field(), ' à tous')
-      await userEvent.tab()
-      await waitFor(() => expect(saves).toHaveLength(2))
-      await act(async () => saves[0]?.answer(answered('Bienvenue')))
-
-      await act(async () => saves[1]?.refuse(new ApiError(400, 'validation.failed')))
-
-      expect(screen.getByRole('alert')).toHaveTextContent(fr.admin.settingsPage.saveFailed)
-      expect(field()).toHaveValue('Bienvenue à tous')
     })
   })
 

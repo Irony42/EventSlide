@@ -22,7 +22,7 @@ test('a host writes a welcome message and the guest and the empty wall show it',
   await expect(projector.getByTestId('wall-welcome')).toHaveCount(0)
 
   await openAppearance(host, app.url(`/admin/events/${event.slug}/appearance`))
-  // The welcome message is saved once the host pauses, like the other settings.
+  // The welcome message is saved when the field loses focus, not per keystroke.
   await saved(host, async () => {
     await host
       .getByRole('textbox', { name: /Message d’accueil/ })

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Field } from '../../../design-system/components/Field'
 import { Textarea } from '../../../design-system/components/Textarea'
@@ -12,12 +12,11 @@ export interface WelcomeMessageFieldProps {
   /** The text the event holds; `null` is "no message". */
   readonly value: string | null
   /**
-   * The text as the host writes it: called on every key (and when they clear it). The page's autosave
-   * waits for a pause before sending, and sends what is left when the page is closed.
+   * The text the host settled on: called when they leave the field (or clear it), not on every key,
+   * because the page saves what it is given, and an open event shows the message to the room as soon
+   * as it is saved. Also called when the field is taken off the screen with text still in it.
    */
   readonly onChange: (value: string | null) => void
-  /** A save of the message is waiting or on its way: what comes back meanwhile may be an earlier part. */
-  readonly unsaved: boolean
   readonly disabled: boolean
   /** A heading above already names the field: its label stays for assistive technology only. */
   readonly hideLabel?: boolean
@@ -30,14 +29,15 @@ export interface WelcomeMessageFieldProps {
  * refusals come back by code in the host's language. The counter only tells the host where they
  * stand, counted in code points as the domain counts.
  *
- * The field keeps its own copy while the host types. A new `value` from the server replaces it once
- * nothing is `unsaved`; a refused save leaves `value` where it was, so what the host typed stays in
- * front of them to fix.
+ * The field keeps its own copy while the host types. A new `value` from the server replaces it; a
+ * refused save leaves `value` where it was, so what the host typed stays in front of them to fix.
+ *
+ * Nothing typed is lost without a word: leaving the page from inside the app (a link, Back) hands the
+ * text over, and a reload or a closed tab is asked about while the event does not hold the text.
  */
 export function WelcomeMessageField({
   value,
   onChange,
-  unsaved,
   disabled,
   hideLabel = false,
 }: WelcomeMessageFieldProps) {
@@ -50,9 +50,37 @@ export function WelcomeMessageField({
   const [focused, setFocused] = useState(false)
   if (value !== syncedFrom && !focused) {
     setSyncedFrom(value)
-    if (!unsaved) setText(value ?? '')
+    setText(value ?? '')
   }
   const count = [...text].length
+
+  // What was typed and not handed over yet. Back removes the field without a blur.
+  const unsent = useRef<string | null>(null)
+  const latest = useRef({ value, onChange })
+  useLayoutEffect(() => {
+    latest.current = { value, onChange }
+  })
+  // A layout cleanup: it runs before the page's autosave sends what is left on its way out.
+  useLayoutEffect(
+    () => () => {
+      const left = unsent.current
+      if (left !== null && left !== (latest.current.value ?? '')) latest.current.onChange(left)
+    },
+    [],
+  )
+
+  // The server trims what it keeps: blanks at the ends alone are nothing to lose.
+  const atRisk = text.trim() !== (value ?? '').trim()
+  useEffect(() => {
+    if (!atRisk) return
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      // Some browsers still want a value to show the prompt at all.
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [atRisk])
 
   return (
     <div className={styles['field']}>
@@ -72,14 +100,15 @@ export function WelcomeMessageField({
             dir="auto"
             aria-describedby={`${control['aria-describedby'] ?? ''} ${counterId}`.trim()}
             onChange={(changed) => {
+              unsent.current = changed.target.value
               setText(changed.target.value)
-              onChange(changed.target.value)
             }}
             onFocus={() => setFocused(true)}
             onBlur={() => {
               setFocused(false)
-              // What the host typed wins over a value that arrived while they were in the field: it is
-              // sent again, and the server's answer to it is what replaces the text next.
+              unsent.current = null
+              // What the host typed wins over the value that arrived while they typed: it is sent, and
+              // the server's answer to it is what replaces the text next.
               setSyncedFrom(value)
               if (text !== (value ?? '')) onChange(text)
             }}
@@ -98,6 +127,7 @@ export function WelcomeMessageField({
           size="sm"
           disabled={disabled}
           onClick={() => {
+            unsent.current = null
             setText('')
             onChange(null)
           }}

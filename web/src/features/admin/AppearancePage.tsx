@@ -114,7 +114,7 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
   const theme = settings.theme
   const brand = {
     logoUrl: event.settings.brand?.logoUrl ?? null,
-    // The pending overlay, so the preview follows what the host writes, ahead of the answer.
+    // The pending overlay, so the message shows once the host leaves the field, before the answer.
     welcomeMessage: settings.brand?.welcomeMessage ?? null,
   }
   const join = { code: event.joinCode, url: event.joinUrl }
@@ -190,7 +190,6 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
           // The server's answer, not the pending overlay: a refused message must not be swapped
           // back into the field over what the host typed.
           value={event.settings.brand?.welcomeMessage ?? null}
-          unsaved={brand.welcomeMessage !== (event.settings.brand?.welcomeMessage ?? null)}
           disabled={readOnly}
           hideLabel
           onChange={(welcomeMessage) =>
