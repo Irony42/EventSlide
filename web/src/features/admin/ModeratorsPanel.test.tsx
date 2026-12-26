@@ -64,6 +64,7 @@ describe('ModeratorsPanel', () => {
       email: 'nouveau@example.com',
       role: 'moderator',
       delivery: 'mail',
+      createdAt: '2026-06-20T10:00:00.000Z',
       expiresAt: '2026-07-01T10:00:00.000Z',
     }
     renderPanel(
