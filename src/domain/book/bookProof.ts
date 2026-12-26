@@ -7,6 +7,7 @@ import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
 import { heroSlotOf, isHeroTemplate } from './bookHeroPage'
 import { printedChapterTextsOf } from './bookHostTexts'
+import { resolveStyleDef } from './bookStyleResolve'
 import { dropsEmoji, dropsLetters } from './pdfSafeText'
 import { planForPrint, printSourceFor } from './bookPrint'
 import { printPresetOf } from './bookPrintPresets'
@@ -180,7 +181,8 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     }
   } else sharp = seen.size
 
-  const printed = printedChapterTextsOf(plan, style)
+  // The cover the host chose decides what is printed, as in the editor.
+  const printed = printedChapterTextsOf(plan, resolveStyleDef(options.style, options))
   // The host's own texts: one that does not fit its box at the floor size blocks.
   const hostTexts = new Set<string>([
     ...Object.keys(edits.texts),

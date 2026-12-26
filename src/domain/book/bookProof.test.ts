@@ -325,6 +325,29 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     )
   })
 
+  it('reads the cover the host chose to know which chapter texts are printed', () => {
+    // One chapter, no opening page: only « Une de journal » prints its subtitle.
+    const unopened = (style: 'gazette' | 'classique', cover: 'plain' | 'masthead'): BookDraft => {
+      const d = must(draft, {
+        op: 'setChapterText',
+        chapter: 0,
+        field: 'subtitle',
+        text: 'Sous-titre',
+      })
+      return {
+        ...d,
+        options: { ...d.options, style, cover },
+        plan: { ...d.plan, pages: d.plan.pages.filter((page) => page.template !== 'chapter') },
+      }
+    }
+    const fits: BookFits = { texts: { 'chapter:0:subtitle': 'overflow' }, captions: {} }
+    const blocked = (of: BookDraft) =>
+      proofBook(of, facts, fits).block.some((i) => i.textKey === 'chapter:0:subtitle')
+
+    expect(blocked(unopened('gazette', 'plain'))).toBe(false)
+    expect(blocked(unopened('classique', 'masthead'))).toBe(true)
+  })
+
   it('blocks an empty page of text and one whose text does not fit', () => {
     const withPage: BookDraft = {
       ...draft,
@@ -611,6 +634,17 @@ describe('the letters the book cannot print', () => {
     )
     expect(point({ ...draft, acks: [item.key] }, losing())).toBeUndefined()
     expect(point(draft, facts)).toBeUndefined()
+  })
+
+  it('counts a guest who only signs a message of the guest book', () => {
+    const writer = asGuestId('writer')
+    const messages = new Map(facts.messages)
+    messages.set(message, { ...facts.messages.get(message)!, guestId: writer })
+
+    const item = point(draft, { ...facts, messages, guestsLosingLetters: new Set([writer]) })!
+
+    expect(item.count).toBe(1)
+    expect(item.pageId).toBeDefined()
   })
 
   it('counts no name when the book prints none', () => {
