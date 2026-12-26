@@ -78,14 +78,14 @@ export const it: UiText = {
 
   upload: {
     intro: 'Aggiunga le sue foto. Appariranno sullo schermo dopo l’approvazione.',
-    addPhotos: 'Scegli tra le sue foto',
+    addPhotos: 'Scegli tra le foto',
     takePhoto: 'Scatta una foto',
     captionPlaceholder:
       'Due parole per accompagnare le sue foto? Appariranno con loro sullo schermo.',
     captionPlaceholderClip:
       'Due parole per accompagnare il suo video? Appariranno con lui sullo schermo.',
     takePhotoOrClip: 'Scatta una foto o un video',
-    addPhotosOrClips: 'Scegli tra le sue foto e i suoi video',
+    addPhotosOrClips: 'Scegli tra le foto e i video',
     clipLimitLine: (seconds: number) =>
       `Video: ${t.number(seconds)}\u00a0s al massimo, mostrato senza audio.`,
     sendWithClip: (count: number) =>
@@ -867,8 +867,8 @@ export const it: UiText = {
     'rsvp.emailInvalid': 'Questo indirizzo e-mail non è valido.',
     'rsvp.emailOff': 'Questo invito per ora non invia e-mail.',
     'rsvp.emailTooManyChanges': 'Oggi ha cambiato indirizzo troppe volte. Riprovi domani.',
-    'rsvp.inviteRequired': 'Salva prima l’invito.',
-    'rsvp.nameEmpty': 'Indica il suo nome e cognome.',
+    'rsvp.inviteRequired': 'Salvi prima l’invito.',
+    'rsvp.nameEmpty': 'Indichi il suo nome e cognome.',
     'rsvp.nameInvalid': 'Questo nome non è valido.',
     'rsvp.nameTooLong': 'Questo nome è troppo lungo: al massimo 60 caratteri.',
     'rsvp.answerInvalid': 'Scelga una risposta.',
@@ -883,7 +883,7 @@ export const it: UiText = {
     'rsvp.messageTooManyLines': 'Questo testo sta al massimo su quattro righe.',
     'rsvp.enabledInvalid': 'Questa impostazione non è valida.',
     'rsvp.deadlineInvalid': 'Questa scadenza non è valida.',
-    'rsvp.deadlineNeedsDate': 'Aggiungi prima la data dell’evento.',
+    'rsvp.deadlineNeedsDate': 'Aggiunga prima la data dell’evento.',
     'rsvp.deadlineAfterStart': 'La scadenza non può essere dopo il giorno della festa.',
     'rsvp.formInvalid': 'Questa impostazione del modulo non è valida.',
     'rsvp.partyMaxInvalid': 'Il numero di persone va da 1 a 10.',
@@ -919,8 +919,9 @@ export const it: UiText = {
     'rsvp.momentsRequired': 'Scelga almeno un momento.',
     'household.momentsInvalid': 'Questi momenti non sono validi per questo nucleo.',
     'rsvp.capacityInvalid': 'Il numero di posti va da 1 a 2000.',
-    'rsvp.full': 'Non ci sono abbastanza posti per questo numero: riducilo o avvisa chi organizza.',
-    'household.nameEmpty': 'Indica un nome per il nucleo.',
+    'rsvp.full':
+      'Non ci sono abbastanza posti per questo numero: lo riduca o avvisi chi organizza.',
+    'household.nameEmpty': 'Indichi un nome per il nucleo.',
     'household.nameInvalid': 'Questo nome di nucleo non è valido.',
     'household.nameTooLong': 'Questo nome è troppo lungo: al massimo 80 caratteri.',
     'household.placesInvalid': 'Il numero di posti va da 1 a 10.',
@@ -5148,7 +5149,7 @@ export const it: UiText = {
       stubLine: 'Tutti i dettagli e, la sera stessa, il muro foto.',
       startLabel: 'Inizio',
       endLabel: 'Fine',
-      storyTop: 'È invitato/a',
+      storyTop: 'Lei è invitato/a',
       /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
       subject: 'Oggetto:',
       replyBefore: 'Rispondere entro il',
@@ -5185,7 +5186,7 @@ export const it: UiText = {
       replyLink: 'Rispondere: ',
       detailsLink: 'Dettagli: ',
       infos: 'Info e muro foto',
-      shareIntro: (title: string) => `${title}: è invitato/a.`,
+      shareIntro: (title: string) => `${title}: Lei è invitato/a.`,
       mailHello: 'Buongiorno,',
       mailIntro: (title: string) => `${title}, e Lei è invitato/a.`,
       whenLabel: 'Quando',
@@ -5356,7 +5357,7 @@ export const it: UiText = {
       needsInvite:
         'Salva prima l’invito (titolo e data): le risposte si chiedono sulla sua pagina.',
       askLabel: 'Chiedere una risposta',
-      askHint: 'Il blocco «Ci sarai?» compare sulla pagina dell’invito.',
+      askHint: 'Il blocco «Ci sarà?» compare sulla pagina dell’invito.',
       deadlineLabel: 'Scadenza',
       deadlineHint:
         'Mostrata agli invitati. Le risposte restano aperte fino alla fine di quel giorno, poi si chiudono: cambia la data per riaprirle.',
@@ -5792,7 +5793,7 @@ export const it: UiText = {
         deadline: string | null,
         link: string | null,
       ) =>
-        `Ciao ${name}, un piccolo promemoria: ${title}. Ci dite se venite${deadline === null ? '' : ` entro il ${deadline}`}? Bastano due tocchi:${link === null ? '' : `\n${link}`}`,
+        `Buongiorno ${name}, un piccolo promemoria: ${title}. Potete dirci se venite${deadline === null ? '' : ` entro il ${deadline}`}? Bastano due tocchi:${link === null ? '' : `\n${link}`}`,
     },
   },
 

@@ -5385,7 +5385,7 @@ export const es: UiText = {
       needsInvite:
         'Guarda primero la invitación (título y fecha): las respuestas se piden en su página.',
       askLabel: 'Pedir una respuesta',
-      askHint: 'El bloque «¿Vendrás?» aparece en la página de la invitación.',
+      askHint: 'El bloque «¿Vendrá?» aparece en la página de la invitación.',
       deadlineLabel: 'Fecha límite',
       deadlineHint:
         'Se muestra a los invitados. Las respuestas siguen abiertas hasta el final de ese día y luego se cierran: cambia la fecha para reabrirlas.',
@@ -5825,7 +5825,7 @@ export const es: UiText = {
         deadline: string | null,
         link: string | null,
       ) =>
-        `Hola ${name}, un pequeño recordatorio: ${title}. ¿Podéis decirnos si venís${deadline === null ? '' : ` antes del ${deadline}`}? Bastan dos clics:${link === null ? '' : `\n${link}`}`,
+        `Hola ${name}, un pequeño recordatorio: ${title}. ¿Pueden decirnos si vienen${deadline === null ? '' : ` antes del ${deadline}`}? Bastan dos clics:${link === null ? '' : `\n${link}`}`,
     },
   },
 

@@ -5260,7 +5260,7 @@ export const nl: UiText = {
       needsInvite:
         'Sla eerst de uitnodiging op (titel en datum): antwoorden worden op haar pagina gevraagd.',
       askLabel: 'Om een antwoord vragen',
-      askHint: 'Het blok “Ben je erbij?” verschijnt op de pagina van de uitnodiging.',
+      askHint: 'Het blok “Bent u erbij?” verschijnt op de pagina van de uitnodiging.',
       deadlineLabel: 'Uiterste datum',
       deadlineHint:
         'Getoond aan de gasten. Antwoorden blijft mogelijk tot het einde van die dag en sluit dan: wijzig de datum om weer te openen.',
@@ -5705,7 +5705,7 @@ export const nl: UiText = {
         deadline: string | null,
         link: string | null,
       ) =>
-        `Hoi ${name}, een kleine herinnering: ${title}. Laat je ons weten of je komt${deadline === null ? '' : ` vóór ${deadline}`}? Twee klikken is genoeg:${link === null ? '' : `\n${link}`}`,
+        `Hallo ${name}, een kleine herinnering: ${title}. Laat u ons weten of u komt${deadline === null ? '' : ` vóór ${deadline}`}? Twee klikken is genoeg:${link === null ? '' : `\n${link}`}`,
     },
   },
 
