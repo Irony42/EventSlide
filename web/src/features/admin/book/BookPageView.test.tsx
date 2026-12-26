@@ -1537,6 +1537,22 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
   })
 
+  it('writes the closing words on the Riso end page without a photograph, above the notes', () => {
+    const preview = aBookPreview({
+      style: 'riso',
+      closingNotes: ['2 vidéos ne figurent pas dans ce livre'],
+      endNote: { text: 'Merci à tous\nLou & Sam', box: { x: 7, y: 52, w: 87, h: 9 } },
+    })
+    const { container } = draw(preview, page(preview, 'end'))
+
+    const words = [...container.querySelectorAll('p')].find((p) => p.textContent?.includes('Lou'))!
+    expect(words.textContent).toBe('Merci à tous\nLou & Sam')
+    expect(words.className).toMatch(/pre/)
+    // The notes leave it the room, as `draw/riso.ts` does: 130 mm down the 210 mm page.
+    const notes = screen.getByText('2 vidéos ne figurent pas dans ce livre').closest('p')!
+    expect(Number(notes.style.getPropertyValue('--y'))).toBeCloseTo((130 / 210) * 100)
+  })
+
   it('draws a 2x crop as the cover crop scaled about the frame and clipped to the box, with no object-view-box', () => {
     const slot = {
       x: 8,
