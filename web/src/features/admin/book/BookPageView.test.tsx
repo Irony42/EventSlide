@@ -1532,6 +1532,7 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     })
     draw(preview, page(preview, 'end'))
 
+    expect(screen.getByText('À l’année prochaine').className).toMatch(/pre/)
     expect(screen.getByText('À l’année prochaine')).toBeVisible()
     expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
   })
