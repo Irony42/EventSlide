@@ -11,21 +11,29 @@ import { changeUntil, openWallFrozen } from '../fixtures/wallClock'
  */
 
 const HD = { width: 1280, height: 720 }
+const LONGEST_NAME = 'Maximilienne-Wolfeschlegelsteinhausen'
 const NAMES = [
-  'Maximilienne-Wolfeschlegelsteinhausen',
   'Jean-Baptiste Lefebvre',
   'Peggy Jacquy gpqj',
   'Charlotte Vandenberghe',
   'Alexandra & Maximilien',
+  LONGEST_NAME,
 ]
 
 /** One guest through the API: joins, sends one photo, and the host publishes it. */
-const publish = async (surfaces: Surfaces, app: TestApp, slug: string, code: string, n: number) => {
+const publish = async (
+  surfaces: Surfaces,
+  app: TestApp,
+  slug: string,
+  code: string,
+  n: number,
+  name = NAMES[n],
+) => {
   const { guest, host } = surfaces
   await guest.context().clearCookies()
   const send = async (path: string, data: object) =>
     guest.request.post(app.url(path), { headers: await csrfHeaders(guest.request, app), data })
-  await send('/api/join', { joinCode: code, displayName: NAMES[n], locale: 'fr' })
+  await send('/api/join', { joinCode: code, displayName: name, locale: 'fr' })
   await send(`/api/events/${slug}/privacy-notice/acknowledgement`, {})
   const uploaded = await guest.request.post(app.url(`/api/events/${slug}/photos`), {
     headers: await csrfHeaders(guest.request, app),
@@ -187,8 +195,31 @@ test('the sound button and the reveal screen stay clear on a small projector', a
     expect(answer.ok()).toBe(true)
   }
   await settings({ wall: { soundEnabled: true, showTime: true } })
-  for (const n of [0, 1]) await publish(surfaces, app, event.slug, event.joinCode, n)
+  // Both guests carry the longest name a guest may have, so every photograph on screen does.
+  for (const n of [0, 1]) await publish(surfaces, app, event.slug, event.joinCode, n, LONGEST_NAME)
   await projector.setViewportSize(HD)
+
+  // It stays inside its own photograph, in a split pane and on a print.
+  for (const layout of ['split', 'clothesline']) {
+    await projector.goto(wallUrl(app, event.slug, { layout, intervalMs: 0 }))
+    await expect(projector.locator('figcaption', { hasText: LONGEST_NAME }).first()).toBeVisible()
+    await projector.evaluate(() => document.fonts.ready.then(() => undefined))
+    expect(await spills(projector, '[data-testid="wall-slide"]', 'figcaption p'), layout).toEqual(
+      [],
+    )
+  }
+
+  // The last wall is the clothesline: on a print the name takes a second line, sized to the screen.
+  const mat = await projector
+    .locator('figcaption p', { hasText: LONGEST_NAME })
+    .first()
+    .evaluate((name) => {
+      const style = getComputedStyle(name)
+      const size = parseFloat(style.fontSize)
+      return { size, lines: name.clientHeight / parseFloat(style.lineHeight) }
+    })
+  expect(mat.lines).toBeGreaterThan(1.5)
+  expect(mat.size).toBeLessThanOrEqual(HD.height * 0.027)
 
   // While the sound button is up, no caption is under it.
   for (const layout of ['spotlight', 'mosaic']) {

@@ -2,8 +2,6 @@
   position: absolute;
   z-index: var(--z-wall-caption);
   display: grid;
-  /* One column no wider than the caption: a long name is ellipsised in it, not drawn past it. */
-  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-md);

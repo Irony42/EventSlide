@@ -437,8 +437,6 @@
   min-inline-size: 0;
   margin: 0;
   display: grid;
-  /* The column is the print's width: a long name wraps inside it instead of widening it. */
-  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-6) var(--space-3) var(--space-5);
   border-radius: var(--radius-sm);
@@ -548,8 +546,6 @@
 .pane {
   margin: 0;
   display: grid;
-  /* The pane's width, not the longest name's: the caption's ellipsis has something to cut at. */
-  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto;
   align-content: center;
   gap: var(--space-3);
