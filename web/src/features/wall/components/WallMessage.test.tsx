@@ -26,4 +26,14 @@ describe('WallMessage', () => {
 
     expect(container.querySelector('[data-ornament]')?.getAttribute('aria-hidden')).toBe('true')
   })
+
+  it('marks a long message, which takes a wider carton on a short screen', () => {
+    const marked = (text: string) =>
+      render(<WallMessage message={aWallGuestbookMessage({ text })} />).container.querySelector(
+        'figure',
+      )?.dataset['long']
+
+    expect(marked('a'.repeat(201))).toBe('')
+    expect(marked('a'.repeat(200))).toBeUndefined()
+  })
 })

@@ -62,3 +62,17 @@
   font-size: var(--text-xl);
   color: var(--accent);
 }
+
+/* A short screen (720p, 768p): a long message spreads over a wider, tighter carton, so the heading and
+   the signature stay on screen. From 850 px up, and for a short message, nothing changes. */
+@media (max-height: 850px) {
+  .card[data-long] {
+    gap: var(--space-3);
+  }
+
+  .card[data-long] .carton {
+    inline-size: min(100%, calc(var(--container-guest) * 2));
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-6);
+  }
+}
