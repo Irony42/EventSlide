@@ -73,6 +73,14 @@ describe('story texts', () => {
       'photographe',
       'Merci à notre photographe',
     ])
+    // French and Portuguese put zero in the singular, as `formatters.ts` says for the app.
+    for (const language of ['fr', 'pt'] as const) {
+      const t = BOOK_TEXTS[language]
+      for (const label of [t.statPhotos, t.statPhotographers, t.statHearts, t.statMessages]) {
+        expect(label(0), language).toBe(label(1))
+      }
+    }
+    expect(BOOK_TEXTS.en.statHearts(0)).toBe('hearts sent')
   })
 
   it('puts a non-breaking space before the colon of the French mission label', () => {
