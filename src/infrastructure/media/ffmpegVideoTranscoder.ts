@@ -312,7 +312,9 @@ export const buildPosterArgs = (request: PosterRequest): string[] => {
     '-vf',
     request.hdr === null
       ? scale
-      : [...HDR_TO_SRGB(request.hdr), scale, 'format=yuvj420p'].join(','),
+      : // A JPEG is read with the BT.601 matrix, not the source's BT.2020 one, which would
+        // shift saturated colours. 4:2:0, or the encoder keeps 4:4:4 at twice the weight.
+        [...HDR_TO_SRGB(request.hdr), `${scale}:out_color_matrix=bt601`, 'format=yuvj420p'].join(','),
     '-an',
     '-dn',
     '-sn',

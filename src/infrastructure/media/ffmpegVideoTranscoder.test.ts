@@ -198,6 +198,41 @@ const hdrSource = (
   ])
 }
 
+/**
+ * Flat HLG patches side by side, written as 10-bit code values, for light above reference
+ * white that an sRGB scene cannot hold.
+ */
+const hlgValues = (
+  paths: FfmpegPaths,
+  directory: string,
+  name: string,
+  patches: readonly (readonly [y: number, cb: number, cr: number])[],
+): Promise<Uint8Array> => {
+  const inputs = patches.flatMap(([y, cb, cr]) => [
+    '-f',
+    'lavfi',
+    '-i',
+    `color=c=black:s=64x64:r=15:d=1,format=yuv420p10le,geq=lum=${y}:cb=${cb}:cr=${cr}`,
+  ])
+  return generate(paths, directory, name, [
+    ...inputs,
+    '-filter_complex',
+    `hstack=inputs=${patches.length}`,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'ultrafast',
+    '-qp',
+    '0',
+    '-color_primaries',
+    'bt2020',
+    '-color_trc',
+    'arib-std-b67',
+    '-colorspace',
+    'bt2020nc',
+  ])
+}
+
 /** The colour at the middle of each patch of a poster, decoded the way a viewer would. */
 const patchColours = async (jpeg: Uint8Array): Promise<Record<keyof typeof PATCHES, Rgb>> => {
   const { data, info } = await sharp(jpeg).raw().toBuffer({ resolveWithObject: true })
@@ -209,12 +244,12 @@ const patchColours = async (jpeg: Uint8Array): Promise<Record<keyof typeof PATCH
   return { white: at(0), red: at(1), green: at(2), skin: at(3) }
 }
 
-/** JPEG, a tone curve and 4:2:0 chroma leave a few levels of play, not a washed out image. */
+/** JPEG, a tone curve and 4:2:0 chroma leave a few levels of play, not a shifted colour. */
 const expectSceneColours = (colours: Record<keyof typeof PATCHES, Rgb>): void => {
   for (const [name, expected] of Object.entries(PATCHES)) {
     const actual = colours[name as keyof typeof PATCHES]
     const worst = Math.max(...expected.map((v, i) => Math.abs(v - (actual[i] ?? -1))))
-    expect(worst, `${name}: ${actual.join(',')} instead of ${expected.join(',')}`).toBeLessThan(36)
+    expect(worst, `${name}: ${actual.join(',')} instead of ${expected.join(',')}`).toBeLessThan(18)
   }
 }
 
@@ -760,6 +795,49 @@ describe('the poster of an HDR clip', () => {
     },
     120_000,
   )
+
+  it('rolls the highlights off instead of clipping or washing them out', async () => {
+    // A bright orange, then greys at 75 % and 80 % of the HLG signal: all above white.
+    const source = await hlgValues(harness.paths, harness.scratch, 'highlights.mp4', [
+      [760, 400, 600],
+      [721, 512, 512],
+      [765, 512, 512],
+      [765, 512, 512],
+    ])
+
+    const colours = await patchColours(await posterOf(harness.transcoder, source))
+
+    const [red, green, blue] = colours.white
+    expect(red).toBeGreaterThan(230)
+    expect(green).toBeLessThan(160)
+    expect(blue).toBeLessThan(110)
+    // Clipped, both greys would be the white of the file.
+    expect(colours.red[0]).toBeLessThan(252)
+    expect(colours.green[0]).toBeGreaterThan(colours.red[0])
+  }, 120_000)
+
+  it('stores the poster with 4:2:0 chroma, half the weight of 4:4:4 on venue Wi-Fi', async () => {
+    const source = await hdrSource(harness.paths, harness.scratch, 'arib-std-b67')
+
+    const poster = await posterOf(harness.transcoder, source)
+
+    expect((await sharp(poster).metadata()).chromaSubsampling).toBe('4:2:0')
+  }, 120_000)
+
+  it('is checked in the published image with the very chain the app runs', async () => {
+    const size = Dimensions.create(64, 64)
+    if (!size.ok) throw new Error('unreachable')
+    const args = buildPosterArgs({
+      ffmpegInput: 'in.mp4',
+      output: 'poster.jpg',
+      atMs: 0,
+      size: size.value,
+      hdr: 'arib-std-b67',
+    })
+    const script = await readFile(join(__dirname, '../../../scripts/verify-image.sh'), 'utf8')
+
+    expect(script).toContain(`,${args[args.indexOf('-vf') + 1]}"`)
+  })
 
   it('keeps them when the poster has odd edges', async () => {
     const source = await hdrSource(harness.paths, harness.scratch, 'arib-std-b67')
