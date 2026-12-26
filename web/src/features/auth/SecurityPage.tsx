@@ -395,6 +395,17 @@ export function SecurityPage() {
   }
 
   const { available, enrolled } = session.user.secondFactor
+  // The second factor is the operator's: the server refuses anybody else's enrolment, so the form
+  // is not offered to them. An account that already has one still manages it.
+  if (!enrolled && !session.user.canOperateSite) {
+    return (
+      <>
+        {back}
+        <h1 className={styles['heading']}>{t.auth.securityMenu}</h1>
+        <MailPreferencesSection />
+      </>
+    )
+  }
 
   if (!enrolled && !available) {
     return (

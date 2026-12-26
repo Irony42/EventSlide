@@ -37,6 +37,39 @@ describe('SecurityPage', () => {
     expect(screen.queryByRole('button', { name: fr.auth.setupStart })).toBeNull()
   })
 
+  describe('an account that does not operate the box', () => {
+    const host = (secondFactor: SecondFactorStatusDto): SessionResponse => ({
+      authenticated: true,
+      user: aSessionUser({ secondFactor }),
+    })
+
+    it('is not offered an enrolment the server would refuse, and keeps its e-mail switches', async () => {
+      render(fakeApi({ session: vi.fn(async () => host(status())) }))
+
+      expect(
+        await screen.findByRole('heading', { name: fr.auth.mailPreferences.title }),
+      ).toBeVisible()
+      expect(screen.getByRole('heading', { level: 1, name: fr.auth.securityMenu })).toBeVisible()
+      expect(screen.queryByRole('button', { name: fr.auth.setupStart })).toBeNull()
+      expect(screen.queryByLabelText(fr.auth.password)).toBeNull()
+    })
+
+    it('is told nothing about a key it could not use anyway', async () => {
+      render(fakeApi({ session: vi.fn(async () => host(status({ available: false }))) }))
+
+      expect(
+        await screen.findByRole('heading', { name: fr.auth.mailPreferences.title }),
+      ).toBeVisible()
+      expect(screen.queryByText(fr.auth.securityUnavailable)).toBeNull()
+    })
+
+    it('still manages an authenticator it already has', async () => {
+      render(fakeApi({ session: vi.fn(async () => host(status({ enrolled: true }))) }))
+
+      expect(await screen.findByRole('button', { name: fr.auth.stepUpSubmit })).toBeVisible()
+    })
+  })
+
   describe('the e-mails section (spec 32)', () => {
     const heading = () => screen.queryByRole('heading', { name: fr.auth.mailPreferences.title })
 
