@@ -1849,7 +1849,12 @@ const toClientAuditEntryDto = (record: AuditPage['items'][number]): ClientAuditE
   seq: record.seq,
   at: iso(record.at),
   action: record.action,
-  actor: { kind: record.actor.kind, label: record.actor.label },
+  actor: {
+    kind: record.actor.kind,
+    // An integration's name is something the owner can act on; a system label names one of the
+    // server's own processes and says nothing to them.
+    label: record.actor.kind === 'integration' ? record.actor.label : null,
+  },
   subject:
     record.subject.type === 'account'
       ? { type: record.subject.type }
