@@ -507,6 +507,9 @@ const execute = async (
       media,
       // Deleted with the album, as the timer does: the book PDF is the album's own file.
       bookFiles: createFsBookFileStore(mediaRoot),
+      // An archive never outlives the album it copies, and the report says what state it left in.
+      exportFiles: createFsExportFileStore(mediaRoot),
+      archiveStateOf: async (eventId) => archiveStateOf(await archives.find(eventId)),
       clock: systemClock,
       capNoticeDays,
     })
