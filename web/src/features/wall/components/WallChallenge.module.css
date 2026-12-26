@@ -2,9 +2,11 @@
  * The timed challenge's banner, top centre, inside the overscan inset (spec 10).
  *
  * The zone is the banner's while a challenge runs: the layouts reserve its height
- * (`--wall-chrome-block-start`, set by `data-wall-chrome~='top'` on the wall root), and its width
- * is capped to what the corners beside it leave, so it never passes under the mission panel at
- * the top left or the notices at the top right. Text on the scrim ground, at the projector's
+ * (`--wall-chrome-block-start`, set by `data-wall-chrome~='top'` on the wall root). Its width is
+ * what the corners leave: a side is given up only while something stands in it
+ * (`--wall-top-centre-start` / `-end`: the mission column or panel, a card in a top corner). The
+ * prompt is never cut: where the columns leave little room it wraps and the banner grows, over
+ * the full-frame photograph of the spotlight. Text on the scrim ground, at the projector's
  * type scale: legible at ten metres, digits tabular so they do not jitter as they change.
  */
 .banner {
@@ -14,9 +16,12 @@
   /* The column above takes no pointer, so this one asks for it back: it is a layer a hit test finds. */
   pointer-events: auto;
   inline-size: fit-content;
-  max-inline-size: calc(100% - 2 * (var(--wall-safe) + var(--wall-mission-panel) + var(--space-6)));
-  max-block-size: var(--wall-challenge-height);
-  overflow: hidden;
+  margin-inline-start: calc(var(--wall-safe) + var(--wall-top-centre-start, 0px));
+  margin-inline-end: calc(var(--wall-safe) + var(--wall-top-centre-end, 0px));
+  max-inline-size: calc(
+    100% - 2 * var(--wall-safe) - var(--wall-top-centre-start, 0px) -
+      var(--wall-top-centre-end, 0px)
+  );
   display: grid;
   gap: var(--space-1);
   justify-items: center;
