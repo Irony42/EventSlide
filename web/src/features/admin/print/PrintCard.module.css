@@ -422,11 +422,7 @@
   inset: 0;
 }
 
-/* The initials sit at the foot of their panel, under the speech bubble: the panel keeps room for both. */
-.bdMain:has(> .bdMono) {
-  min-block-size: 40cqw;
-}
-
+/* The initials sit at the foot of their panel, under the speech bubble. */
 .bdMono {
   position: absolute;
   inset: 0;
