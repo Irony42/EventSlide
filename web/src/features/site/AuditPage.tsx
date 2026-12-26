@@ -57,7 +57,7 @@ function AuditLog({ clientId }: { readonly clientId: string | undefined }) {
       <h1 className={styles['title']}>{t.site.auditTitle}</h1>
       <p className={styles['hint']}>{t.site.auditHint}</p>
       {clientId === undefined ? null : (
-        <p>
+        <p className={styles['filtered']}>
           {/* Says **which** client, not only that there is a filter: the address carries an id,
               and an operator who followed a link here would otherwise have to guess. The name
               is the one the listing gives; until it arrives, or if it cannot, the id stands in. */}
@@ -97,7 +97,7 @@ function AuditLog({ clientId }: { readonly clientId: string | undefined }) {
                     : `${t.site.actors[entry.actor.kind]} · ${t.site.auditAccount(shortId(entry.actor.userId))}`}
                 </Badge>
                 {entry.clientId === null ? null : (
-                  <Link className={styles['link']} to={`/admin/site/clients/${entry.clientId}`}>
+                  <Link className={styles['client']} to={`/admin/site/clients/${entry.clientId}`}>
                     {nameOf.get(entry.clientId) ?? shortId(entry.clientId)}
                   </Link>
                 )}
