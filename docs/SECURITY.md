@@ -1182,7 +1182,7 @@ on a restart loop)**.
 | `GET /api/gallery/:token`, `…/photos`, unlock        | 120          | —                      | —                             | 1 min  |
 | `GET /api/gallery-media/…`                           | 3000         | —                      | —                             | 1 min  |
 | `POST /api/gallery/:token/unlock` (failures)         | 10           | 50 per link            | —                             | 15 min |
-| `GET /api/gallery-media/:linkId/album.zip`           | 2 concurrent | 4 concurrent, box-wide | —                             | —      |
+| `GET /api/gallery-media/:linkId/album.zip` ¤         | 2 concurrent | 4 concurrent, box-wide | —                             | —      |
 | `GET /api/events/:slug/album.zip`, `…/best-of.zip` ‡ | 2 concurrent | 4 concurrent, box-wide | —                             | —      |
 
 **Doors that compare the password of a signed-in account** (`/api/auth/password`, `/api/auth/account/delete`, and the second-step doors `login/2fa`, `step-up`, `2fa/enroll`, `2fa/confirm`): the sign-in budget per address (a limiter of its own on each route), and **one** budget per account shared by all six, 10 wrong attempts per 15 minutes from every address together (`auth.tooManySecondFactorAttempts`, with `Retry-After`). Failures only; on the password change a failure is the wrong current password alone, not a new password the policy refuses (a `400`), so an invited moderator who must choose a password is not locked out by their own typos. The budget can also be spent by whoever holds a stolen session: the owner is then refused those six doors for a quarter of an hour, as step-up already allowed; accepted, because the alternative is unlimited guessing. Before, `/api/auth/password` had no limiter and a stolen session could guess the current password at bcrypt speed (review 2026-11-13, SEC-01).
@@ -1200,10 +1200,12 @@ once in `server.ts`; SEC-04, review 13/11/2026). They read the same files as the
 already bounded, and a moderator invited by a client could start dozens at once and saturate the disk every other
 event on the box shares, a live wall included. The box-wide four is its **own counter**, not the gallery's: a
 shared one would let anybody holding a public link fill it and refuse every host's export. Two accounts at their two can therefore fill the box's four and every other host is
-answered `503` until one ends: a trade accepted, the disk before the availability of an export. Worst case on the disk is
+answered `503` until one ends: a trade accepted, the disk before the availability of an export. It does end: a place whose reader stops reading is taken back (**¤**). Worst case on the disk is
 eight archives, each read one photograph at a time. The slot is released when the response closes, whichever way it
 ended, so an export the use case refuses (`404`, `409 highlight.empty`) gives it back at once. The reel and the
 photo book are single files served with `Range`, not archives, and are not counted. A `HEAD` on either export (the console's preflight) is answered by the same limiter **without taking a slot** (`preflight`): `204` or the same `429` / `503`, and no use case runs.
+
+**¤** A download that no longer advances (`middleware/transferPace.ts`, where every figure and its reason are). The gallery's archive and the host's exports (ZIPs and the replies spreadsheet) hold their place only while their reader takes something: with bytes waiting and none leaving for **5 minutes** (`DOWNLOAD_STALL_MS`), the connection is closed, so the body arrives visibly incomplete, and the place is given back. Time the server spends preparing is not counted, and a slow reader that keeps reading is never ended. Five minutes is long because progress shows in lumps: the kernel accepts more only once a good part of its send buffer has drained. One **gallery link** also holds at most **2** of the box's 4 archives (`ARCHIVES_PER_LINK`, counted by the link whatever the address), past which it is the same `429 rate.limited`, so one shared link cannot take every other event's places.
 
 **§** Saving a photograph from the feed (spec 24, the section "Saving from the feed" below): a flood ceiling per client address and event, ahead of the token check (600 a minute, a venue being one address); 40 a minute per **guest**, right after it; and the saves **open at once**, counted **per guest and never per address** (two) with a ceiling for the box (64). All three are constants in `middleware/rateLimit.ts` (`SAVES_PER_ADDRESS_PER_MINUTE`, `SAVES_PER_GUEST_PER_MINUTE`, `SAVES_OPEN_PER_GUEST`, `SAVES_OPEN_TOTAL`), not settings, and **starting values that were not measured on a real box**; `docs/OPERATING.md` says how to measure them. A room shares the venue's address, so a concurrency ceiling per address would refuse most of two hundred guests at the end of the evening. The concurrency counters are the route's own, apart from the gallery's ZIP and the host's exports: guests cannot fill the places of a host's export. The refusals carry `Retry-After: 30`, and the client never retries on its own.
 
@@ -1311,7 +1313,12 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   single event can use 3 of the 4 slots, so a self-hosted box keeps most of its throughput; a
   box run for other people should lower it, and raise the global one as far as memory allows.
   What it does not do: with few slots, a few events can still fill them together (four slots
-  are four slots), which is why the next guard exists. `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600) ends an upload body
+  are four slots), which is why the next guards exist. **One guest** holds at most 3 places of one bucket, and
+  never all of their event's (`placesPerGuest`, `middleware/transferPace.ts`): 2 at the defaults, same `429 upload.busy`.
+  **A body that stops arriving** is answered like the deadline below, without waiting for it: fewer than
+  16 KiB over the last minute (`UPLOAD_MIN_BYTES_PER_WINDOW`, `UPLOAD_STALL_WINDOW_MS`; under 300 bytes a second, at which
+  no photograph would arrive within the deadline). A slow phone that keeps sending is not concerned, and the web app keeps
+  the photo in its outbox and sends it again. `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600) ends an upload body
   that is not fully received in time with `408 upload.timedOut`, closes the connection and frees
   the slot; the reverse proxy's body read timeout must be at least as long. Every other request
   is bounded too: Node's `requestTimeout` (how long a request may take to _arrive_, headers and

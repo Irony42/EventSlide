@@ -10,6 +10,7 @@ import {
 } from '../../../domain/users/secondFactor'
 import { sendError, sendErrorAt } from '../presenters/send'
 import type { SessionPayload } from '../types'
+import { DOWNLOAD_STALL_MS, placesPerGuest, watchDownload, watchUpload } from './transferPace'
 
 /**
  * Per-IP limits on the endpoints an outsider can reach.
@@ -848,6 +849,12 @@ export interface StreamConnectionLimits {
    * moderator on a venue's shared wifi, and the right one for a stranger with a link.
    */
   readonly key?: (req: Request) => string
+  /**
+   * For a slot held by a download: how long its reader may take nothing before the connection is
+   * closed and the slot given back ({@link DOWNLOAD_STALL_MS}). Omitted for a stream that is
+   * meant to sit quiet.
+   */
+  readonly stallMs?: number
 }
 
 /**
@@ -877,6 +884,7 @@ export const streamConnectionLimiter = ({
   perClient = MAX_STREAMS_PER_CLIENT,
   total = MAX_STREAMS_TOTAL,
   key: keyOf = clientKey,
+  stallMs,
 }: StreamConnectionLimits = {}): StreamLimiter => {
   const openPerClient = new Map<string, number>()
   let openTotal = 0
@@ -920,6 +928,7 @@ export const streamConnectionLimiter = ({
     const held = openPerClient.get(key) ?? 0
     openPerClient.set(key, held + 1)
     openTotal += 1
+    const unwatch = stallMs === undefined ? undefined : watchDownload(req, stallMs)
 
     let released = false
     const release = (): void => {
@@ -928,6 +937,7 @@ export const streamConnectionLimiter = ({
       // ceiling drift upwards over an eight-hour run.
       if (released) return
       released = true
+      unwatch?.()
 
       openTotal -= 1
       const current = openPerClient.get(key) ?? 0
@@ -1001,7 +1011,12 @@ export const hostExportLimiter = ({
   perAccount = HOST_EXPORTS_PER_ACCOUNT,
   total = HOST_EXPORTS_TOTAL,
 }: { readonly perAccount?: number; readonly total?: number } = {}): StreamLimiter =>
-  streamConnectionLimiter({ perClient: perAccount, total, key: accountKey })
+  streamConnectionLimiter({
+    perClient: perAccount,
+    total,
+    key: accountKey,
+    stallMs: DOWNLOAD_STALL_MS,
+  })
 
 // ------------------------------------------------------- upload concurrency --
 
@@ -1046,6 +1061,9 @@ export const UPLOAD_BUSY_RETRY_AFTER_SECONDS = 2
  * held, not a count per minute — and a slot is released when the response closes,
  * whichever way the request ended: accepted, refused downstream, failed, or cut off by
  * {@link uploadBodyDeadline}.
+ *
+ * **One guest holds only some of their event's places** (`placesPerGuest`), so one phone cannot
+ * keep the others of the room from sending. Same refusal, same `429 upload.busy`.
  */
 export interface UploadConcurrencyLimits {
   /** The process-wide ceiling: what bounds memory. */
@@ -1066,6 +1084,7 @@ export const uploadConcurrencyLimiter = ({
 }: UploadConcurrencyLimits): UploadConcurrencyLimiter => {
   let inFlight = 0
   const heldByEvent = new Map<string, number>()
+  const heldByGuest = new Map<string, number>()
 
   const handler: RequestHandler = (req, res, next) => {
     const eventId = req.context.event?.id
@@ -1077,7 +1096,10 @@ export const uploadConcurrencyLimiter = ({
     }
 
     const held = heldByEvent.get(eventId) ?? 0
-    if (inFlight >= max || held >= perEvent) {
+    // Absent on the host's uploads (logo, venue photograph), which have no guest to count.
+    const guestId = req.context.guest?.guest.id
+    const heldByThisGuest = guestId === undefined ? 0 : (heldByGuest.get(guestId) ?? 0)
+    if (inFlight >= max || held >= perEvent || heldByThisGuest >= placesPerGuest(perEvent)) {
       sendError(
         res,
         DomainError.rateLimited('upload.busy', {
@@ -1089,6 +1111,7 @@ export const uploadConcurrencyLimiter = ({
 
     inFlight += 1
     heldByEvent.set(eventId, held + 1)
+    if (guestId !== undefined) heldByGuest.set(guestId, heldByThisGuest + 1)
     let released = false
     const release = (): void => {
       // `close` is the only event wired below, and today's Express/Node fires it once
@@ -1106,6 +1129,10 @@ export const uploadConcurrencyLimiter = ({
       const current = heldByEvent.get(eventId) ?? 0
       if (current <= 1) heldByEvent.delete(eventId)
       else heldByEvent.set(eventId, current - 1)
+      if (guestId === undefined) return
+      const own = heldByGuest.get(guestId) ?? 0
+      if (own <= 1) heldByGuest.delete(guestId)
+      else heldByGuest.set(guestId, own - 1)
     }
 
     res.on('close', release)
@@ -1135,20 +1162,29 @@ export const uploadConcurrencyLimiter = ({
  * like every other way out. A body that arrived in time is left alone (`req.complete`), so
  * the work after it (the decode, the transcode queue) is never cut off.
  *
+ * **A body that stops arriving does not wait for that deadline**: below the pace of
+ * `transferPace.ts` it gets the same answer at once, so a phone that left the Wi-Fi gives its
+ * place back after a minute. A slow one that keeps sending has the whole deadline.
+ *
  * At least the same ten minutes is also what Caddy's `read_body` has to be (infra), or the proxy
  * would cut a slow phone off before this does.
  */
 export const uploadBodyDeadline =
   (timeoutMs: number): RequestHandler =>
   (req, res, next) => {
-    const timer = setTimeout(() => {
+    const giveUp = (): void => {
       if (req.complete || res.headersSent) return
       res.setHeader('Connection', 'close')
       sendError(res, DomainError.timedOut('upload.timedOut'))
-    }, timeoutMs)
+    }
+    const timer = setTimeout(giveUp, timeoutMs)
     // A pending deadline must never be what keeps the process alive at shutdown.
     timer.unref()
+    const unwatch = watchUpload(req, res, giveUp)
 
-    res.once('close', () => clearTimeout(timer))
+    res.once('close', () => {
+      clearTimeout(timer)
+      unwatch()
+    })
     next()
   }

@@ -1209,7 +1209,8 @@ process-wide semaphore, `MAX_CONCURRENT_UPLOAD_REQUESTS` (default 4), bounds how
 photo upload requests — and voice messages, which share that bucket — may be in flight at once (the body arriving, then the wait for the
 photograph gate below, then the processing), and `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` (default one
 less than that, never below 1) bounds how many one event may hold, so that one event cannot
-take every slot from the others: past either, **429** `upload.busy` with a short
+take every slot from the others. One guest holds at most 3 places of a bucket and never all of their
+event's (2 at the defaults). Past any of the three, **429** `upload.busy` with a short
 `Retry-After`, because a slot frees the moment one of the requests ahead of it finishes,
 seconds away rather than the clip queue's "about a minute". **Clips have their own bucket**
 (`MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT`; with both unset they are
@@ -1230,7 +1231,8 @@ the slots plus the gate (8 + 4 + 2 = 14 at the defaults). The Telegram worker's 
 never refused. Clips and voice messages are not refused by it. The web app waits and sends again on its own (about two
 minutes of patience), then shows the refusal with a retry button.
 A slot is held while the body arrives, which must be complete within
-`UPLOAD_BODY_TIMEOUT_SECONDS` (default 600): past it the request is answered **408**
+`UPLOAD_BODY_TIMEOUT_SECONDS` (default 600): past it, or as soon as a body stops arriving (under 16 KiB over
+the last minute; a slow one that keeps sending has the whole deadline), the request is answered **408**
 `upload.timedOut` with `Connection: close`, its slot is freed and the client may send
 again. The deadline covers reception only, never the processing that follows. And below
 `MIN_FREE_DISK_BYTES` free — `statfs` on the directory holding `DATABASE_PATH` and on
@@ -2081,7 +2083,10 @@ Every published photograph and clip, as their downloads, in one streamed ZIP:
 no-store`. The link is re-checked **before every entry**: revoked mid-download, the
 response is aborted rather than ended cleanly, because a well-formed ZIP that stops early
 looks exactly like a complete album. The photographs are written one at a time, and a
-client that disconnects part-way leaves nothing open on the server. `404 gallery.notAvailable`
+client that disconnects part-way leaves nothing open on the server. **Concurrency**: at most
+2 archives at once per client address, 2 per link and 4 on the box; past the first two,
+`429 rate.limited`, past the box's, `503 service.notReady`, each with `Retry-After: 30`. A
+client that takes nothing for 5 minutes has its connection closed and its place given back. `404 gallery.notAvailable`
 otherwise.
 
 ---
@@ -2376,8 +2381,10 @@ caption is sent to an event with captions off; `413 event.photoLimitReached` whe
 guest is already at the event's `maxPhotosPerGuest` (a batch that only partly fits stores what fits and
 refuses the rest file by file, with the same code, since a duplicate creates no row); `429 rate.limited`;
 **`429 upload.busy` with `Retry-After`** when the box's upload concurrency cap is
-spent (the photographs' bucket, shared with voice messages and not with clips, §1) or the event's own share of it is; **`408 upload.timedOut`** when the
-body was not fully received within `UPLOAD_BODY_TIMEOUT_SECONDS`; **`413 storage.boxFull`** when the box is nearly out of
+spent (the photographs' bucket, shared with voice messages and not with clips, §1), or the event's own share of it, or this
+guest's (at most 3 places and never all of the event's); **`408 upload.timedOut`** when the
+body was not fully received within `UPLOAD_BODY_TIMEOUT_SECONDS`, or stopped arriving (under 16 KiB over a minute);
+both are worth sending again; **`413 storage.boxFull`** when the box is nearly out of
 disk space, decided before multer reads a byte (G3-06 / P4-10).
 `400 upload.noFiles` when the request carries no `photos` part at all — a 201 with an
 empty `results` array would tell a guest whose picker silently failed that their upload
@@ -2895,9 +2902,9 @@ is written;
 will accept — a condition that clears in about a minute, and deliberately not the
 quota's `413`, which tells a guest the gallery is full and to go and find the organiser;
 **`408 upload.timedOut`** when the body was not fully received within
-`UPLOAD_BODY_TIMEOUT_SECONDS` (§1);
+`UPLOAD_BODY_TIMEOUT_SECONDS` (§1), or stopped arriving (under 16 KiB over a minute);
 **`429 upload.busy` with `Retry-After`** when the box's upload concurrency cap, or the event's share
-of it, is spent (the clips' own bucket, not shared with photos, §1; a slot is held until a clip has
+of it, or this guest's (at most 3 places and never all of the event's), is spent (the clips' own bucket, not shared with photos, §1; a slot is held until a clip has
 fully arrived, which on venue Wi-Fi can be minutes) — a different condition from the queue (`clip.queueFull`); **`413 storage.boxFull`** when the box is
 nearly out of disk space, decided before anything is written to it (G3-06 / P4-10);
 `500 clip.stageFailed`; and `500 clip.transcoderUnavailable` when this deployment has no
@@ -3324,6 +3331,8 @@ several gigabytes. Streamed, never buffered.
 **Concurrency.** At most **2** exports open at once per account and **4** on the box, counting `album.zip` and
 `best-of.zip` together: past the account's two, `429 rate.limited` with `Retry-After: 30`; with the box's four
 open, `503 service.notReady` with `Retry-After: 30`. A slot is given back when the response ends, however it ends.
+A client that takes nothing for 5 minutes has its connection closed, so the file arrives incomplete (the same holds
+for the replies spreadsheet).
 
 **`HEAD /api/events/:slug/album.zip`** (and `best-of.zip`) is the question the console's link asks before it
 starts the download, so that a refusal reaches the host as a sentence and not as a saved JSON file. Same role
@@ -4706,16 +4715,16 @@ All of it is decided before a byte is buffered.
 is identified from the bytes: the part's filename and `Content-Type` are never read. It answers
 the full event, whose `settings.theme.groundUrl` is now the photograph's URL.
 
-| Status | `error.code`                                                     | When                                                                                |
-| ------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 400    | `upload.noFiles`                                                 | no `photo` part                                                                     |
-| 400    | `image.unsupportedFormat` \| `image.corrupt` \| `image.animated` | the bytes are not one still image the pipeline reads                                |
-| 413    | `upload.tooLarge`                                                | above `MAX_UPLOAD_BYTES`, cut off at the byte that crosses it                       |
-| 413    | `photo.pixelBudgetExceeded` \| `venuePhoto.tooLarge`             | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 1 MiB                     |
-| 429    | `rate.limited`                                                   | more than ten uploads an hour from one account (`VENUE_PHOTO_RATE_LIMIT_PER_HOUR`)  |
-| 429    | `upload.busy`                                                    | the brand uploads' slots are taken (`Retry-After: 2`; retry at once)                |
-| 408    | `upload.timedOut`                                                | the body did not arrive within `UPLOAD_BODY_TIMEOUT_SECONDS`; the connection closes |
-| 413    | `storage.boxFull`                                                | the disk guard, as for every upload                                                 |
+| Status | `error.code`                                                     | When                                                                                                     |
+| ------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 400    | `upload.noFiles`                                                 | no `photo` part                                                                                          |
+| 400    | `image.unsupportedFormat` \| `image.corrupt` \| `image.animated` | the bytes are not one still image the pipeline reads                                                     |
+| 413    | `upload.tooLarge`                                                | above `MAX_UPLOAD_BYTES`, cut off at the byte that crosses it                                            |
+| 413    | `photo.pixelBudgetExceeded` \| `venuePhoto.tooLarge`             | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 1 MiB                                          |
+| 429    | `rate.limited`                                                   | more than ten uploads an hour from one account (`VENUE_PHOTO_RATE_LIMIT_PER_HOUR`)                       |
+| 429    | `upload.busy`                                                    | the brand uploads' slots are taken (`Retry-After: 2`; retry at once)                                     |
+| 408    | `upload.timedOut`                                                | the body did not arrive within `UPLOAD_BODY_TIMEOUT_SECONDS`, or stopped arriving; the connection closes |
+| 413    | `storage.boxFull`                                                | the disk guard, as for every upload                                                                      |
 
 The stored file is the pipeline's output and never the upload: rotated upright, **every metadata
 block stripped** (the GPS position of the venue included), resized to at most 1600 px on its long
@@ -4763,7 +4772,7 @@ an AVIF, a HEIF or a GIF is `400 image.unsupportedFormat`. It answers the full e
 | 413    | `storage.boxFull`           | the disk guard                                                                             |
 | 429    | `rate.limited`              | more than ten logos an hour from one account (its own counter; `LOGO_RATE_LIMIT_PER_HOUR`) |
 | 429    | `upload.busy`               | the brand uploads' slots are taken (`Retry-After: 2`)                                      |
-| 408    | `upload.timedOut`           | the body did not arrive within `UPLOAD_BODY_TIMEOUT_SECONDS`                               |
+| 408    | `upload.timedOut`           | the body did not arrive in time, or stopped arriving (§1)                                  |
 | 500    | `logo.saveFailed`           | `photo.mediaWriteFailed`                                                                   | a failed save; **also** `PUT` and `DELETE` under a purge hold     |
 
 The stored file is the pipeline's output: rotated upright, **every metadata block stripped**, at most

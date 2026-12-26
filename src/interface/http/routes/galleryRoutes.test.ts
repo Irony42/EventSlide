@@ -1,3 +1,5 @@
+import { once } from 'node:events'
+import net, { type AddressInfo } from 'node:net'
 import request from '../testing/request'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ArchiveWriter } from '../../../application/ports/archiveWriter'
@@ -19,6 +21,7 @@ import {
   type GalleryHarness,
 } from '../testing/galleryHarness'
 import { CSRF_COOKIE } from '../middleware/csrf'
+import { DOWNLOAD_STALL_MS } from '../middleware/transferPace'
 import { buildHarness } from '../testing/middlewareHarness'
 import { GALLERY_UNLOCK_COOKIE, galleryRoutes } from './galleryRoutes'
 
@@ -849,8 +852,14 @@ describe('the shared gallery over HTTP', () => {
         return { writer, state, release }
       }
 
-      const archiveUrlOf = async (harness: GalleryHarness): Promise<string> => {
-        const { token } = harness.seedLink()
+      /** A second link needs a second event: an event has one link at a time. */
+      const ofTheGala = { eventId: GALA, createdBy: GALA_OWNER }
+
+      const archiveUrlOf = async (
+        harness: GalleryHarness,
+        link?: Parameters<GalleryHarness['seedLink']>[0],
+      ): Promise<string> => {
+        const { token } = harness.seedLink(link)
         const body = (await request(harness.app).get(`/api/gallery/${token}`).expect(200)).body as {
           archiveUrl: string
         }
@@ -880,17 +889,100 @@ describe('the shared gallery over HTTP', () => {
         expect((await request(holding.app).get(url)).status).toBe(200)
       })
 
-      it('holds the whole box to four, whoever is asking', async () => {
+      it('gives the places back once their readers stop reading', async () => {
+        // Far more than the two ends of a loopback connection buffer between them.
+        const writer: ArchiveWriter = {
+          stream: () =>
+            (async function* () {
+              const chunk = Buffer.alloc(64 * 1024)
+              for (let i = 0; i < 4_096; i += 1) yield chunk
+            })(),
+        }
+        const holding = buildGalleryHarness({}, { archive: writer })
+        const url = await archiveUrlOf(holding)
+        const server = holding.app.listen(0, '127.0.0.1')
+        await once(server, 'listening')
+        const { port } = server.address() as AddressInfo
+        const sockets: net.Socket[] = []
+        /** Asks, reads the status line, then takes nothing more. */
+        const ask = async () => {
+          const socket = net.connect(port, '127.0.0.1')
+          sockets.push(socket)
+          socket.on('error', () => undefined)
+          socket.write(`GET ${url} HTTP/1.1\r\nHost: x\r\n\r\n`)
+          const [head] = (await once(socket, 'data')) as [Buffer]
+          socket.pause()
+          return head.toString('latin1').slice(0, 12)
+        }
+        // Only the watch's clock: sockets and the test's own waits run for real.
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+        try {
+          expect([await ask(), await ask(), await ask()]).toEqual([
+            'HTTP/1.1 200',
+            'HTTP/1.1 200',
+            'HTTP/1.1 429',
+          ])
+
+          // Each look moves the watches one step on, until the buffers are full and stay so.
+          await expect
+            .poll(
+              async () => {
+                vi.advanceTimersByTime(DOWNLOAD_STALL_MS / 10)
+                return vi.getTimerCount()
+              },
+              { timeout: 20_000, interval: 50 },
+            )
+            .toBe(0)
+
+          expect(await ask()).toBe('HTTP/1.1 200')
+        } finally {
+          vi.useRealTimers()
+          for (const socket of sockets) socket.destroy()
+          server.closeAllConnections()
+          server.close()
+        }
+      }, 30_000)
+
+      it('holds one link to two downloads, so it cannot take the places of another', async () => {
         const hold = holdingWriter()
         const holding = buildGalleryHarness({ trustProxyHops: 1 }, { archive: hold.writer })
-        const url = await archiveUrlOf(holding)
-        const from = (client: string) =>
+        const [one, other] = [await archiveUrlOf(holding), await archiveUrlOf(holding, ofTheGala)]
+        const from = (client: string, url: string) =>
           request(holding.app)
             .get(url)
             .set('X-Forwarded-For', client)
             .then((response) => response)
 
-        const held = ['203.0.113.1', '203.0.113.2', '203.0.113.3', '203.0.113.4'].map(from)
+        const held = [from('203.0.113.1', one), from('203.0.113.2', one)]
+        await vi.waitFor(() => expect(hold.state.open).toBe(2))
+        const third = await from('203.0.113.3', one)
+        expect(third.status).toBe(429)
+        expect(third.body.error.code).toBe('rate.limited')
+        expect(third.headers['retry-after']).toBe('30')
+
+        held.push(from('203.0.113.3', other))
+        await vi.waitFor(() => expect(hold.state.open).toBe(3))
+
+        hold.release()
+        expect((await Promise.all(held)).map((response) => response.status)).toEqual([
+          200, 200, 200,
+        ])
+      })
+
+      it('holds the whole box to four, whoever is asking', async () => {
+        const hold = holdingWriter()
+        const holding = buildGalleryHarness({ trustProxyHops: 1 }, { archive: hold.writer })
+        // Two links, because one link may only take two of the four.
+        const urls = [await archiveUrlOf(holding), await archiveUrlOf(holding, ofTheGala)]
+        const from = (client: string, link = Number(client.slice(-1)) % 2) =>
+          request(holding.app)
+            .get(urls[link] as string)
+            .set('X-Forwarded-For', client)
+            .then((response) => response)
+
+        const held = ['203.0.113.1', '203.0.113.2', '203.0.113.3', '203.0.113.4'].map((client) =>
+          from(client),
+        )
         await vi.waitFor(() => expect(hold.state.open).toBe(4))
         const fifth = await from('203.0.113.5')
 
