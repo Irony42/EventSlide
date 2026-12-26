@@ -105,7 +105,7 @@ the administration of it.
 | `GET`/`POST /api/events`, `POST /api/auth/password` | `requireUser` reads `UserRepository.authStateFor` and answers **401 `auth.required`**, the same as no session at all. These routes name no event, so no role lookup would have noticed |
 | the operator's own surface                          | `siteRoleFor` already answered `none`; unchanged                                                                                                                                       |
 | the login form                                      | `authenticateUser` refuses with `auth.invalidCredentials`, after the hash comparison so a switched-off account stays unobservable                                                      |
-| an SSE stream **already open**                      | nothing — it was authorized when the socket opened and is not asked again. It reads; it decides nothing. See the residual below                                                        |
+| an SSE stream **already open**                      | at the next heartbeat (fifteen seconds at most) `roleFor` answers `null` and the stream is ended. The session is not re-read: see the residual below                                   |
 
 Two deliberate non-changes. The membership row is **kept**, and `listForEvent` and
 `countByRole` still report it: the owner looking at their moderator list needs to see who
