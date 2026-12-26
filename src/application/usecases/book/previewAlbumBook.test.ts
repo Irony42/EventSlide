@@ -152,6 +152,19 @@ describe('previewAlbumBook', () => {
   })
 
   describe('what it refuses', () => {
+    it('writes the figures and the thanks of one photograph in the singular', async () => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Jo' }))
+      seed({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
+
+      const book = await preview()
+
+      expect(book.texts).toMatchObject({
+        statPhotos: 'photo partagée',
+        statPhotographers: 'photographe',
+      })
+      expect(book.thanks.heading).toBe('Merci à notre photographe')
+    })
+
     it('answers event.notFound for an event that does not exist', async () => {
       const result = await world.preview({ ...INPUT, eventId: OTHER })
       expect(result).toMatchObject({ ok: false, error: { code: 'event.notFound' } })
@@ -373,11 +386,11 @@ describe('previewAlbumBook', () => {
       world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
       seed({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
       expect((await preview()).thanks).toMatchObject({
-        heading: 'Merci à nos 1 photographes',
+        heading: 'Merci à notre photographe',
         names: ['Zoë'],
       })
       expect((await preview({ showAuthors: false })).thanks.heading).toBe(
-        'Merci aux 1 photographes de la soirée',
+        'Merci au photographe de la soirée',
       )
     })
 

@@ -50,10 +50,10 @@ export const drawStats = (ctx: DrawContext): void => {
   })
   const { counts } = input.plan
   const cells: [number, string][] = [
-    [counts.photos, input.texts.statPhotos],
-    [counts.photographers, input.texts.statPhotographers],
-    [counts.hearts, input.texts.statHearts],
-    [input.plan.includedMessages, input.texts.statMessages],
+    [counts.photos, input.texts.statPhotos(counts.photos)],
+    [counts.photographers, input.texts.statPhotographers(counts.photographers)],
+    [counts.hearts, input.texts.statHearts(counts.hearts)],
+    [input.plan.includedMessages, input.texts.statMessages(input.plan.includedMessages)],
   ]
   cells.forEach(([value, label], i) => {
     const box = textBox(ctx, 'stats', i)

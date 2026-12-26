@@ -32,10 +32,10 @@ export interface BookTexts {
   readonly photoCount: (count: number) => string
   readonly contents: string
   readonly statsTitle: string
-  readonly statPhotos: string
-  readonly statPhotographers: string
-  readonly statHearts: string
-  readonly statMessages: string
+  readonly statPhotos: (count: number) => string
+  readonly statPhotographers: (count: number) => string
+  readonly statHearts: (count: number) => string
+  readonly statMessages: (count: number) => string
   readonly favourites: string
   readonly guestbook: string
   readonly thanksTo: (photographers: number) => string
@@ -91,14 +91,15 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Sommaire',
     statsTitle: 'La soirée en chiffres',
-    statPhotos: 'photos partagées',
-    statPhotographers: 'photographes',
-    statHearts: 'cœurs envoyés',
-    statMessages: 'mots dans le livre d’or',
+    statPhotos: (n) => (n === 1 ? 'photo partagée' : 'photos partagées'),
+    statPhotographers: (n) => (n === 1 ? 'photographe' : 'photographes'),
+    statHearts: (n) => (n === 1 ? 'cœur envoyé' : 'cœurs envoyés'),
+    statMessages: (n) => (n === 1 ? 'mot dans le livre d’or' : 'mots dans le livre d’or'),
     favourites: 'Les coups de cœur',
     guestbook: 'Le livre d’or',
-    thanksTo: (n) => `Merci à nos ${n} photographes`,
-    thanksAnonymous: (n) => `Merci aux ${n} photographes de la soirée`,
+    thanksTo: (n) => (n === 1 ? 'Merci à notre photographe' : `Merci à nos ${n} photographes`),
+    thanksAnonymous: (n) =>
+      n === 1 ? 'Merci au photographe de la soirée' : `Merci aux ${n} photographes de la soirée`,
     extraMessages: (n) =>
       n === 1
         ? '1 autre mot du livre d’or est dans l’export de l’album'
@@ -140,14 +141,15 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     photoCount: (n) => (n === 1 ? '1 Foto' : `${n} Fotos`),
     contents: 'Inhalt',
     statsTitle: 'Der Abend in Zahlen',
-    statPhotos: 'geteilte Fotos',
-    statPhotographers: 'Fotografen',
-    statHearts: 'gesendete Herzen',
-    statMessages: 'Einträge im Gästebuch',
+    statPhotos: (n) => (n === 1 ? 'geteiltes Foto' : 'geteilte Fotos'),
+    statPhotographers: (n) => (n === 1 ? 'Fotograf' : 'Fotografen'),
+    statHearts: (n) => (n === 1 ? 'gesendetes Herz' : 'gesendete Herzen'),
+    statMessages: (n) => (n === 1 ? 'Eintrag im Gästebuch' : 'Einträge im Gästebuch'),
     favourites: 'Die Lieblingsfotos',
     guestbook: 'Das Gästebuch',
-    thanksTo: (n) => `Danke an unsere ${n} Fotografen`,
-    thanksAnonymous: (n) => `Danke an die ${n} Fotografen des Abends`,
+    thanksTo: (n) => (n === 1 ? 'Danke an unseren Fotografen' : `Danke an unsere ${n} Fotografen`),
+    thanksAnonymous: (n) =>
+      n === 1 ? 'Danke an den Fotografen des Abends' : `Danke an die ${n} Fotografen des Abends`,
     extraMessages: (n) =>
       n === 1
         ? 'Ein weiterer Gästebucheintrag steht im Export des Albums'
@@ -190,14 +192,18 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Contents',
     statsTitle: 'The evening in numbers',
-    statPhotos: 'photos shared',
-    statPhotographers: 'photographers',
-    statHearts: 'hearts sent',
-    statMessages: 'guest book messages',
+    statPhotos: (n) => (n === 1 ? 'photo shared' : 'photos shared'),
+    statPhotographers: (n) => (n === 1 ? 'photographer' : 'photographers'),
+    statHearts: (n) => (n === 1 ? 'heart sent' : 'hearts sent'),
+    statMessages: (n) => (n === 1 ? 'guest book message' : 'guest book messages'),
     favourites: 'Favourites',
     guestbook: 'The guest book',
-    thanksTo: (n) => `Thank you to our ${n} photographers`,
-    thanksAnonymous: (n) => `Thank you to the ${n} photographers of the evening`,
+    thanksTo: (n) =>
+      n === 1 ? 'Thank you to our photographer' : `Thank you to our ${n} photographers`,
+    thanksAnonymous: (n) =>
+      n === 1
+        ? 'Thank you to the photographer of the evening'
+        : `Thank you to the ${n} photographers of the evening`,
     extraMessages: (n) =>
       n === 1
         ? '1 more guest book message is in the album export'
@@ -239,14 +245,17 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Índice',
     statsTitle: 'La fiesta en cifras',
-    statPhotos: 'fotos compartidas',
-    statPhotographers: 'fotógrafos',
-    statHearts: 'corazones enviados',
-    statMessages: 'mensajes en el libro de visitas',
+    statPhotos: (n) => (n === 1 ? 'foto compartida' : 'fotos compartidas'),
+    statPhotographers: (n) => (n === 1 ? 'fotógrafo' : 'fotógrafos'),
+    statHearts: (n) => (n === 1 ? 'corazón enviado' : 'corazones enviados'),
+    statMessages: (n) =>
+      n === 1 ? 'mensaje en el libro de visitas' : 'mensajes en el libro de visitas',
     favourites: 'Los favoritos',
     guestbook: 'El libro de visitas',
-    thanksTo: (n) => `Gracias a nuestros ${n} fotógrafos`,
-    thanksAnonymous: (n) => `Gracias a los ${n} fotógrafos de la fiesta`,
+    thanksTo: (n) =>
+      n === 1 ? 'Gracias a nuestro fotógrafo' : `Gracias a nuestros ${n} fotógrafos`,
+    thanksAnonymous: (n) =>
+      n === 1 ? 'Gracias al fotógrafo de la fiesta' : `Gracias a los ${n} fotógrafos de la fiesta`,
     extraMessages: (n) =>
       n === 1
         ? 'Otro mensaje del libro de visitas está en la exportación del álbum'
@@ -288,14 +297,16 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto`),
     contents: 'Indice',
     statsTitle: 'La serata in numeri',
-    statPhotos: 'foto condivise',
-    statPhotographers: 'fotografi',
-    statHearts: 'cuori inviati',
-    statMessages: 'messaggi nel libro degli ospiti',
+    statPhotos: (n) => (n === 1 ? 'foto condivisa' : 'foto condivise'),
+    statPhotographers: (n) => (n === 1 ? 'fotografo' : 'fotografi'),
+    statHearts: (n) => (n === 1 ? 'cuore inviato' : 'cuori inviati'),
+    statMessages: (n) =>
+      n === 1 ? 'messaggio nel libro degli ospiti' : 'messaggi nel libro degli ospiti',
     favourites: 'I preferiti',
     guestbook: 'Il libro degli ospiti',
-    thanksTo: (n) => `Grazie ai nostri ${n} fotografi`,
-    thanksAnonymous: (n) => `Grazie ai ${n} fotografi della serata`,
+    thanksTo: (n) => (n === 1 ? 'Grazie al nostro fotografo' : `Grazie ai nostri ${n} fotografi`),
+    thanksAnonymous: (n) =>
+      n === 1 ? 'Grazie al fotografo della serata' : `Grazie ai ${n} fotografi della serata`,
     extraMessages: (n) =>
       n === 1
         ? 'Un altro messaggio del libro degli ospiti è nell’esportazione dell’album'
@@ -337,14 +348,15 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto’s`),
     contents: 'Inhoud',
     statsTitle: 'Het feest in cijfers',
-    statPhotos: 'gedeelde foto’s',
-    statPhotographers: 'fotografen',
-    statHearts: 'verstuurde hartjes',
-    statMessages: 'berichten in het gastenboek',
+    statPhotos: (n) => (n === 1 ? 'gedeelde foto' : 'gedeelde foto’s'),
+    statPhotographers: (n) => (n === 1 ? 'fotograaf' : 'fotografen'),
+    statHearts: (n) => (n === 1 ? 'verstuurd hartje' : 'verstuurde hartjes'),
+    statMessages: (n) => (n === 1 ? 'bericht in het gastenboek' : 'berichten in het gastenboek'),
     favourites: 'De favorieten',
     guestbook: 'Het gastenboek',
-    thanksTo: (n) => `Dank aan onze ${n} fotografen`,
-    thanksAnonymous: (n) => `Dank aan de ${n} fotografen van het feest`,
+    thanksTo: (n) => (n === 1 ? 'Dank aan onze fotograaf' : `Dank aan onze ${n} fotografen`),
+    thanksAnonymous: (n) =>
+      n === 1 ? 'Dank aan de fotograaf van het feest' : `Dank aan de ${n} fotografen van het feest`,
     extraMessages: (n) =>
       n === 1
         ? 'Nog 1 bericht uit het gastenboek staat in de export van het album'
@@ -394,14 +406,17 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Sumário',
     statsTitle: 'A festa em números',
-    statPhotos: 'fotos compartilhadas',
-    statPhotographers: 'fotógrafos',
-    statHearts: 'corações enviados',
-    statMessages: 'mensagens no livro de recados',
+    statPhotos: (n) => (n === 1 ? 'foto compartilhada' : 'fotos compartilhadas'),
+    statPhotographers: (n) => (n === 1 ? 'fotógrafo' : 'fotógrafos'),
+    statHearts: (n) => (n === 1 ? 'coração enviado' : 'corações enviados'),
+    statMessages: (n) =>
+      n === 1 ? 'mensagem no livro de recados' : 'mensagens no livro de recados',
     favourites: 'Os favoritos',
     guestbook: 'O livro de recados',
-    thanksTo: (n) => `Obrigado aos nossos ${n} fotógrafos`,
-    thanksAnonymous: (n) => `Obrigado aos ${n} fotógrafos da festa`,
+    thanksTo: (n) =>
+      n === 1 ? 'Obrigado ao nosso fotógrafo' : `Obrigado aos nossos ${n} fotógrafos`,
+    thanksAnonymous: (n) =>
+      n === 1 ? 'Obrigado ao fotógrafo da festa' : `Obrigado aos ${n} fotógrafos da festa`,
     extraMessages: (n) =>
       n === 1
         ? 'Mais 1 mensagem do livro de recados está na exportação do álbum'

@@ -30,10 +30,10 @@ describe('story texts', () => {
       for (const text of [
         t.contents,
         t.statsTitle,
-        t.statPhotos,
-        t.statPhotographers,
-        t.statHearts,
-        t.statMessages,
+        t.statPhotos(3),
+        t.statPhotographers(3),
+        t.statHearts(3),
+        t.statMessages(3),
         t.favourites,
         t.guestbook,
       ]) {
@@ -56,6 +56,23 @@ describe('story texts', () => {
       expect(t.mission('boire')).toContain('boire')
       expect(t.photoBy('Léa')).toMatch(/^\S+ Léa$/)
     }
+  })
+
+  it('agrees with a count of one on the figures and thanks pages', () => {
+    for (const language of EVENT_LANGUAGES) {
+      const t = BOOK_TEXTS[language]
+      for (const label of [t.statPhotos, t.statPhotographers, t.statHearts, t.statMessages]) {
+        expect(label(1), language).not.toBe(label(2))
+      }
+      expect(t.thanksTo(1), language).not.toContain('1')
+      expect(t.thanksAnonymous(1), language).not.toContain('1')
+    }
+    const fr = BOOK_TEXTS.fr
+    expect([fr.statPhotos(1), fr.statPhotographers(1), fr.thanksTo(1)]).toEqual([
+      'photo partagée',
+      'photographe',
+      'Merci à notre photographe',
+    ])
   })
 
   it('puts a non-breaking space before the colon of the French mission label', () => {
