@@ -10,7 +10,8 @@ import { GUESTBOOK_STATUS_TONE, useGuestbookRowFormat } from '../../../app/guest
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { VoiceMessageBody } from './VoiceMessageBody'
-import { decisionWording, inDisplayOrder } from './decisionWording'
+import { retryOf } from '../lib/suspended'
+import { decisionWording, inDisplayOrder, offWallDecisionWording } from './decisionWording'
 import styles from './GuestbookMessages.module.css'
 import type { GuestbookFilter, GuestbookModeration } from '../hooks/useGuestbookModeration'
 import type { QueueSelection } from '../hooks/useQueueSelection'
@@ -28,6 +29,10 @@ export interface GuestbookMessagesProps {
   readonly archived?: boolean
   /** The reveal is on for this evening: a secret voice opens with it (spec 25 section 7). */
   readonly opensWithReveal?: boolean
+  /** Whether the event shows written messages on the wall (`guestbookOnWall`). */
+  readonly onWall?: boolean
+  /** Whether the event takes voice messages, which are never on the wall. */
+  readonly voiceEnabled?: boolean
   readonly onDecide: (entryId: string, decision: ModerationDecision) => void
 }
 
@@ -44,6 +49,8 @@ export function GuestbookMessages({
   publishedOnArrival = false,
   archived = false,
   opensWithReveal = false,
+  onWall = true,
+  voiceEnabled = false,
   onDecide,
 }: GuestbookMessagesProps) {
   const t = useTranslations()
@@ -66,10 +73,16 @@ export function GuestbookMessages({
     }
   }, [items.length])
 
+  // « À l'écran » holds only where every published message is on it.
+  const allOnWall = onWall && !voiceEnabled && items.every((item) => item.voice === null)
+  const publishedFilter = allOnWall
+    ? t.moderation.filterPublished
+    : t.moderation.filterPublishedMessages
+
   const FILTERS: readonly { readonly value: GuestbookFilter; readonly label: string }[] = [
     { value: 'pending', label: t.moderation.filterPending },
     { value: 'all', label: t.moderation.filterAll },
-    { value: 'published', label: t.moderation.filterPublished },
+    { value: 'published', label: publishedFilter },
     { value: 'rejected', label: t.moderation.filterRejected },
     { value: 'hidden', label: t.moderation.filterHidden },
   ]
@@ -94,7 +107,7 @@ export function GuestbookMessages({
         as="h2"
         title={t.moderation.messagesLoadFailed}
         message={messageForError(guestbook.error, t)}
-        onRetry={guestbook.refresh}
+        {...retryOf(guestbook.error, guestbook.refresh)}
       />
     )
   } else if (items.length === 0) {
@@ -110,7 +123,9 @@ export function GuestbookMessages({
               : {
                   description:
                     publishedOnArrival && filter === 'pending'
-                      ? t.moderation.messagesEmptyHintAuto
+                      ? allOnWall
+                        ? t.moderation.messagesEmptyHintAuto
+                        : t.moderation.messagesEmptyHintAutoOffWall
                       : t.moderation.messagesEmptyHint,
                 })}
         />
@@ -151,7 +166,9 @@ export function GuestbookMessages({
               <p className={styles['meta']}>
                 <span translate={item.authorName === null ? undefined : 'no'}>{author}</span>
                 <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
-                <Badge tone={GUESTBOOK_STATUS_TONE[item.status]}>{statusLabel(item.status)}</Badge>
+                <Badge tone={GUESTBOOK_STATUS_TONE[item.status]}>
+                  {statusLabel(item.status, { voice: item.voice !== null, onWall })}
+                </Badge>
                 {/* What the operator's take-down asks for: only a message the room can see is reported. */}
                 {item.status === 'published' ? (
                   <button
@@ -167,7 +184,9 @@ export function GuestbookMessages({
               {canDecide ? (
                 <div className={styles['actions']}>
                   {inDisplayOrder(item.allowedDecisions).map((decision) => {
-                    const wording = decisionWording(decision, item.status, author, t)
+                    const word =
+                      item.voice === null && !onWall ? offWallDecisionWording : decisionWording
+                    const wording = word(decision, item.status, author, t)
                     return (
                       <Button
                         key={decision}

@@ -22,7 +22,8 @@ export function Pending({ label }: PendingProps) {
 export interface LoadFailureProps {
   /** The server's own verdict, in the language the reader is using. */
   readonly message: string
-  readonly onRetry: () => void
+  /** Left out where no second read can change the answer: no button is drawn then. */
+  readonly onRetry?: () => void
   readonly as?: EmptyStateHeadingLevel
   /** What is named as not loaded, for a screen with a better word than the generic one. */
   readonly title?: string
@@ -51,6 +52,12 @@ export function LoadFailure({
   secondaryAction,
 }: LoadFailureProps) {
   const t = useTranslations()
+  const retry =
+    onRetry === undefined ? null : (
+      <Button variant="primary" onClick={onRetry}>
+        {t.app.retry}
+      </Button>
+    )
 
   return (
     <EmptyState
@@ -60,14 +67,10 @@ export function LoadFailure({
       description={message}
       action={
         secondaryAction === undefined ? (
-          <Button variant="primary" onClick={onRetry}>
-            {t.app.retry}
-          </Button>
+          retry
         ) : (
           <div className={styles['actions']}>
-            <Button variant="primary" onClick={onRetry}>
-              {t.app.retry}
-            </Button>
+            {retry}
             {secondaryAction}
           </div>
         )

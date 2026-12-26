@@ -246,4 +246,21 @@ describe('MobileModerationPage, messages tab', () => {
 
     expect(api.decideGuestbookEntry).toHaveBeenCalledWith(SLUG, 'm9', 'hide')
   })
+
+  it('names the strip after what was published, not the screen, when messages stay off the wall', async () => {
+    const published = aMessage({ id: 'm9', status: 'published', allowedDecisions: ['hide'] })
+    const api = apiWith([published], { moderation: 'auto', guestbookOnWall: false })
+    renderPhone(api)
+
+    expect(
+      await screen.findByRole('heading', { name: fr.moderation.publishedMessagesTitle }),
+    ).toBeVisible()
+    expect(screen.queryByText(fr.moderation.onScreenMessagesTitle)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.readMessageOf('Léa') }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: fr.guestbookHost.removeFromBookOf('Léa') }),
+    )
+
+    expect(api.decideGuestbookEntry).toHaveBeenCalledWith(SLUG, 'm9', 'hide')
+  })
 })

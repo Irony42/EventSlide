@@ -17,9 +17,16 @@ export interface OnScreenMessagesProps {
   readonly messages: readonly GuestbookQueueItemDto[]
   readonly busy: boolean
   readonly onRemove: (entryId: string) => void
+  /** `guestbookOnWall`: off, the strip is the latest published messages and speaks of no screen. */
+  readonly onWall?: boolean
 }
 
-export function OnScreenMessages({ messages, busy, onRemove }: OnScreenMessagesProps) {
+export function OnScreenMessages({
+  messages,
+  busy,
+  onRemove,
+  onWall = true,
+}: OnScreenMessagesProps) {
   const t = useTranslations()
   const [openId, setOpenId] = useState<string | null>(null)
   const open = messages.find((message) => message.id === openId) ?? null
@@ -29,10 +36,12 @@ export function OnScreenMessages({ messages, busy, onRemove }: OnScreenMessagesP
   return (
     <section className={styles['strip']} aria-labelledby="on-screen-messages-title">
       <h2 id="on-screen-messages-title" className={styles['title']}>
-        {t.moderation.onScreenMessagesTitle}
+        {onWall ? t.moderation.onScreenMessagesTitle : t.moderation.publishedMessagesTitle}
       </h2>
       {messages.length === 0 ? (
-        <p className={styles['hint']}>{t.moderation.onScreenMessagesEmpty}</p>
+        <p className={styles['hint']}>
+          {onWall ? t.moderation.onScreenMessagesEmpty : t.moderation.publishedMessagesEmpty}
+        </p>
       ) : (
         <ul className={styles['list']}>
           {messages.map((message) => (
@@ -64,13 +73,17 @@ export function OnScreenMessages({ messages, busy, onRemove }: OnScreenMessagesP
               size="lg"
               block
               loading={busy}
-              aria-label={t.moderation.hidePhoto(authorOf(open))}
+              aria-label={
+                onWall
+                  ? t.moderation.hidePhoto(authorOf(open))
+                  : t.guestbookHost.removeFromBookOf(authorOf(open))
+              }
               onClick={() => {
                 onRemove(open.id)
                 setOpenId(null)
               }}
             >
-              {t.moderation.hide}
+              {onWall ? t.moderation.hide : t.guestbookHost.removeFromBook}
             </Button>
           )
         }

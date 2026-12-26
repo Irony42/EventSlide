@@ -42,6 +42,28 @@ export const decisionWording = (
   }
 }
 
+/**
+ * The same buttons on a written message of an event that keeps messages off the wall: nothing is
+ * on a screen to be taken off it or put back.
+ */
+export const offWallDecisionWording = (
+  decision: ModerationDecision,
+  status: PhotoStatus,
+  author: string,
+  text: UiText,
+): DecisionWording => {
+  if (decision === 'hide') {
+    return {
+      label: text.guestbookHost.removeFromBook,
+      ariaLabel: text.guestbookHost.removeFromBookOf(author),
+    }
+  }
+  if (decision === 'publish' && status === 'hidden') {
+    return { label: text.moderation.publish, ariaLabel: text.moderation.publishMessageOf(author) }
+  }
+  return decisionWording(decision, status, author, text)
+}
+
 const DISPLAY_ORDER: readonly ModerationDecision[] = ['publish', 'hide', 'reject']
 
 /**

@@ -387,4 +387,40 @@ describe('ModerationPage, messages tab', () => {
       await screen.findByRole('button', { name: fr.moderation.filterPublished }),
     ).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('speaks of no screen for a written message of an event that keeps messages off the wall', async () => {
+    const published = aMessage({ status: 'published', allowedDecisions: ['hide'] })
+    const api = apiWith([published], eventWith({ guestbookOnWall: false }), {
+      decideGuestbookEntry: vi.fn(async () => undefined),
+    })
+    renderConsole(api, '?vue=messages')
+
+    expect(
+      await screen.findByRole('button', { name: fr.moderation.filterPublishedMessages }),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.moderation.filterPublished })).toBeNull()
+    expect(await screen.findByText(fr.guestbook.statusPublishedNotOnWall)).toBeVisible()
+    const list = screen.getByRole('list', { name: fr.moderation.messagesListLabel })
+    expect(within(list).queryByText(fr.guestbookHost.statusPublished)).toBeNull()
+    await userEvent.click(
+      screen.getByRole('button', { name: fr.guestbookHost.removeFromBookOf('Léa') }),
+    )
+    expect(await screen.findByText(fr.moderation.messageRemoved('Léa'))).toBeInTheDocument()
+    expect(screen.queryByText(fr.moderation.messageHidden('Léa'))).toBeNull()
+  })
+
+  it.each([
+    ['keeps messages off the wall', { guestbookOnWall: false }],
+    ['takes voice messages', { guestbookVoice: { enabled: true } }],
+  ])(
+    'does not call its published list « on screen » when the event %s',
+    async (_name, settings) => {
+      const api = apiWith([], eventWith(settings as Parameters<typeof eventSettings>[0]))
+      renderConsole(api, '?vue=messages')
+
+      expect(
+        await screen.findByRole('button', { name: fr.moderation.filterPublishedMessages }),
+      ).toBeVisible()
+    },
+  )
 })
