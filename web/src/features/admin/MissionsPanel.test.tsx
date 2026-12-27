@@ -13,7 +13,7 @@ import {
 import { missionIdeas, type MISSION_OCCASIONS } from './missions/missionIdeas'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import type { Locale } from '../../lib/i18n/locale'
-import type { ThemeAmbiance } from '../../lib/api/dto'
+import type { EventStatus, ThemeAmbiance } from '../../lib/api/dto'
 import { MissionsPanel } from './MissionsPanel'
 import type { Api, MissionInput } from '../../lib/api/client'
 import type { MissionDto } from '../../lib/api/dto'
@@ -30,12 +30,14 @@ const render = (
     readonly wallLanguage?: Locale
     readonly ambiance?: ThemeAmbiance
     readonly ui?: Locale
+    readonly status?: EventStatus
   } = {},
 ) =>
   renderWithProviders(
     <MissionsPanel
       event={anEventDto({
         slug: SLUG,
+        status: look.status ?? 'live',
         settings: eventSettings({
           wallLanguage: look.wallLanguage ?? 'fr',
           theme: { ...DEFAULT_EVENT_THEME, ambiance: look.ambiance ?? 'eventslide' },
@@ -222,6 +224,115 @@ describe('MissionsPanel', () => {
     await waitFor(() => expect(api.deleteMission).toHaveBeenCalledWith(SLUG, 'm1'))
   })
 
+  /** A list the server really removes from, so a row can go from the screen. */
+  const deletableMissions = (...prompts: readonly string[]) => {
+    let items = prompts.map((prompt, index) => aMission({ id: `m${index + 1}`, prompt }))
+    return fakeApi({
+      listMissions: vi.fn(async () => ({ items })),
+      deleteMission: vi.fn(async (_slug: string, id: string) => {
+        items = items.filter((mission) => mission.id !== id)
+      }),
+    })
+  }
+
+  const deleteMission = async (prompt: string): Promise<void> => {
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.missionDelete(prompt) }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: fr.admin.missionDeleteAction }),
+    )
+    await waitFor(() => expect(screen.queryByText(prompt)).toBeNull())
+  }
+
+  it('keeps what the host is typing when another mission is deleted', async () => {
+    render(deletableMissions('un selfie', 'la danse'))
+    await screen.findAllByRole('listitem')
+    await type(fr.admin.missionPrompt, 'le gâteau')
+
+    await deleteMission('la danse')
+
+    expect(screen.getByLabelText(fr.admin.missionPrompt)).toHaveValue('le gâteau')
+  })
+
+  it('keeps the correction under way when another mission is deleted', async () => {
+    render(deletableMissions('un selfie', 'la danse'))
+    await screen.findAllByRole('listitem')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.missionEdit('un selfie') }))
+    await type(fr.admin.missionPrompt, 'un selfie flou')
+
+    await deleteMission('la danse')
+
+    expect(screen.getByLabelText(fr.admin.missionPrompt)).toHaveValue('un selfie flou')
+    expect(screen.getByRole('button', { name: fr.admin.missionSave })).toBeVisible()
+  })
+
+  it('leaves the correction of a mission that is deleted', async () => {
+    render(deletableMissions('un selfie', 'la danse'))
+    await screen.findAllByRole('listitem')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.missionEdit('un selfie') }))
+
+    await deleteMission('un selfie')
+
+    expect(screen.getByLabelText(fr.admin.missionPrompt)).toHaveValue('')
+    expect(screen.queryByRole('button', { name: fr.admin.missionSave })).toBeNull()
+  })
+
+  it.each([
+    ['la danse', 'les chaussures'],
+    ['les chaussures', 'la danse'],
+  ])('puts the keyboard on a neighbour after %s is deleted', async (deleted, neighbour) => {
+    render(deletableMissions('un selfie', 'la danse', 'les chaussures'))
+    await screen.findAllByRole('listitem')
+
+    await deleteMission(deleted)
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: fr.admin.missionEdit(neighbour) })).toHaveFocus(),
+    )
+  })
+
+  it('puts the keyboard in the form after the last mission is deleted', async () => {
+    render(deletableMissions('un selfie'))
+    await screen.findAllByRole('listitem')
+
+    await deleteMission('un selfie')
+
+    await waitFor(() => expect(screen.getByLabelText(fr.admin.missionPrompt)).toHaveFocus())
+  })
+
+  it('does not take the keyboard back from a host who has moved on before the list is read', async () => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let deleted = false
+    render(
+      fakeApi({
+        listMissions: vi.fn(async () => {
+          if (!deleted) return { items: [aMission({ id: 'm1', prompt: 'un selfie' })] }
+          await held
+          return { items: [] }
+        }),
+        deleteMission: vi.fn(async () => {
+          deleted = true
+        }),
+      }),
+    )
+    await screen.findByRole('listitem')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.missionDelete('un selfie') }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: fr.admin.missionDeleteAction }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(screen.getByLabelText(fr.admin.missionScope))
+
+    release()
+    await screen.findByText(fr.admin.missionsEmpty)
+
+    expect(screen.getByLabelText(fr.admin.missionScope)).toHaveFocus()
+  })
+
   it('stops offering a thirteenth prompt, and says why', async () => {
     const full = Array.from({ length: 12 }, (_, index) =>
       aMission({ id: `m${index}`, prompt: `consigne ${index}` }),
@@ -267,6 +378,42 @@ describe('MissionsPanel', () => {
       const row = screen.getByRole('listitem')
       expect(row).toHaveTextContent('<b>gras</b>')
       expect(row.querySelector('b')).toBeNull()
+    })
+  })
+
+  describe('on an archived event', () => {
+    const renderArchived = (api: Api) => render(api, { status: 'archived' })
+
+    it('shows the missions with every control off, says why and offers no ideas', async () => {
+      renderArchived(fakeApi(withMissions(aMission({ id: 'm1', prompt: 'un selfie' }))))
+      await screen.findByRole('listitem')
+
+      expect(screen.getByText(fr.errors['event.immutable'])).toBeVisible()
+      expect(screen.getByLabelText(fr.admin.missionPrompt)).toBeDisabled()
+      expect(screen.getByLabelText(fr.admin.missionScope)).toBeDisabled()
+      expect(screen.getByRole('button', { name: fr.admin.missionAdd })).toBeDisabled()
+      expect(screen.getByRole('button', { name: fr.admin.missionEdit('un selfie') })).toBeDisabled()
+      expect(
+        screen.getByRole('button', { name: fr.admin.missionDelete('un selfie') }),
+      ).toBeDisabled()
+      expect(screen.queryByRole('heading', { name: fr.admin.missionIdeas.title })).toBeNull()
+    })
+
+    it('does not call a full list full: it is archived, which the notice says', async () => {
+      const twelve = Array.from({ length: 12 }, (_, i) =>
+        aMission({ id: `m${i}`, prompt: `consigne ${i}` }),
+      )
+      renderArchived(fakeApi(withMissions(...twelve)))
+      await screen.findAllByRole('listitem')
+
+      expect(screen.queryByText(fr.admin.missionsFull(12))).toBeNull()
+    })
+
+    it('offers no starter set on an empty list', async () => {
+      renderArchived(fakeApi())
+      await screen.findByText(fr.admin.missionsEmpty)
+
+      expect(screen.queryByRole('button', { name: fr.admin.missionIdeas.addSix })).toBeNull()
     })
   })
 

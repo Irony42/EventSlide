@@ -166,6 +166,10 @@ export const linksToWall = (status: EventStatus): boolean => status !== 'archive
 export const isAfterEvening = (status: EventStatus): boolean =>
   status === 'closed' || status === 'archived'
 
+/** Mirrors `allowsAnnouncementWrites`: a closed or archived event's list is read. */
+export const allowsAnnouncementWrites = (status: EventStatus): boolean =>
+  status === 'draft' || status === 'live'
+
 /** Mirrors `isMutable`: settings, name and join code are frozen once archived. */
 export const isMutable = (status: EventStatus): boolean => status !== 'archived'
 
