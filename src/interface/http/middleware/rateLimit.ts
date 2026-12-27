@@ -402,13 +402,19 @@ export const saveGuestLimiter = (perMinute: number): RateLimitRequestHandler =>
  * on the box, with **counters of its own** so that guests cannot fill the places of the shared
  * gallery's ZIP or of the host's exports, nor the reverse. Mount it **after `requireGuest`**, which
  * is what puts the guest on the request; a slot goes back when the response closes, a refusal by
- * the use case included.
+ * the use case included. A phone that takes nothing for {@link DOWNLOAD_STALL_MS} has its connection
+ * closed and its place given back.
  */
 export const saveConcurrencyLimiter = ({
   perGuest = SAVES_OPEN_PER_GUEST,
   total = SAVES_OPEN_TOTAL,
 }: { readonly perGuest?: number; readonly total?: number } = {}): StreamLimiter =>
-  streamConnectionLimiter({ perClient: perGuest, total, key: guestKey })
+  streamConnectionLimiter({
+    perClient: perGuest,
+    total,
+    key: guestKey,
+    stallMs: DOWNLOAD_STALL_MS,
+  })
 
 /**
  * How many guest feed streams (`GET /events/:slug/feed/stream`) one guest holds open. Two covers a
