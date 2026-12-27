@@ -110,6 +110,8 @@ const entriesOf = (value: unknown, at: string): Entry[] => {
     return [
       [1, 'X', true, 'Y'],
       [3, 'Z', false, null],
+      // « None » has a sentence of its own.
+      [0, 0, 0, 0],
       [2, 2, 2, 2],
       // The sentences that are handed a list.
       [['X'], ['Z']],
