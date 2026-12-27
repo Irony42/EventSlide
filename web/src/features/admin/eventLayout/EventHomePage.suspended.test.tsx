@@ -109,6 +109,13 @@ describe('EventHomePage of a suspended client, once the evening is over', () => 
     expectNothingRefused()
   })
 
+  it('offers no card to send an album the server would not serve', async () => {
+    const api = renderHome({ ...CLOSED, publishedCount: 5 }, account)
+
+    await screen.findByText(fr.clientSpace.suspendedTitle)
+    expect(api.shareLink).not.toHaveBeenCalled()
+  })
+
   it('draws no reveal to press and no screen to take a photo off', async () => {
     const reveal = { ...aRevealBlock(), readyCount: 3 }
     const api = renderHome(
