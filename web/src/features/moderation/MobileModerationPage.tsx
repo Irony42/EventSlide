@@ -22,6 +22,8 @@ import { MessageSwipeCard } from './components/MessageSwipeCard'
 import { GuestbookMessages } from './components/GuestbookMessages'
 import { ModerationModeLead } from './components/ModerationModeLead'
 import { useConsoleEvent } from './hooks/useConsoleEvent'
+import { EventOutOfReach } from './components/EventOutOfReach'
+import { retryOf } from './lib/suspended'
 import { OnScreenRemover } from '../../app/OnScreenRemover'
 import { OnScreenMessages } from './components/OnScreenMessages'
 import { DeletePhotoDialog } from './components/DeletePhotoDialog'
@@ -79,7 +81,13 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
   // The messages tab (spec 15): offered when the event has a guestbook. One stream serves the
   // photo queue and both message readings.
   const api = useApi()
-  const { event, onSignal: onEventSignal, onReconnect: onEventReconnect } = useConsoleEvent(slug)
+  const {
+    event,
+    gone,
+    onSignal: onEventSignal,
+    onReconnect: onEventReconnect,
+    onDrop,
+  } = useConsoleEvent(slug)
   const guestbookEnabled = event?.settings.allowGuestbook === true
   const canDecideMessages = event !== null && allowsModeration(event.status)
   const autoModeration = event?.settings.moderation === 'auto'
@@ -129,13 +137,15 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
     onEventReconnect()
   }, [onQueueReconnect, onMessagesReconnect, onWallReconnect, onEventReconnect])
   const streamUrl = useMemo(
-    () => (slug === undefined ? null : api.moderationStreamUrl(slug)),
-    [api, slug],
+    // Closed for good once the event is out of reach: there is nothing left to retry.
+    () => (slug === undefined || gone ? null : api.moderationStreamUrl(slug)),
+    [api, slug, gone],
   )
   const { connected } = useEventStream({
     url: streamUrl,
     onSignal,
     onReconnect,
+    onDrop,
     // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
     onFirstOpen: onReconnect,
   })
@@ -349,6 +359,8 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
     return <EmptyState as="h1" title={t.shell.notFoundTitle} description={t.shell.notFoundHint} />
   }
 
+  if (gone) return <EventOutOfReach slug={slug} page="mobileModeration" />
+
   return (
     // `data-ornament-free`: the ambiance's strips and their padding stay off a one-thumb screen.
     <div className={styles['page']} data-ornament-free="">
@@ -394,7 +406,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
         ) : (
           status
         )}
-        {event?.status === 'live' ? (
+        {event?.status === 'live' && event.suspended !== true ? (
           <Link className={styles['remoteLink']} to={`/admin/events/${slug}/remote`}>
             {t.wallRemote.title}
           </Link>
@@ -431,6 +443,8 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
             canDecide={false}
             archived
             opensWithReveal={event?.settings.reveal?.enabled === true}
+            onWall={event?.settings.guestbookOnWall !== false}
+            voiceEnabled={event?.settings.guestbookVoice.enabled === true}
             onDecide={() => undefined}
           />
         ) : onMessages ? (
@@ -443,7 +457,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
               as="h2"
               title={t.moderation.messagesLoadFailed}
               message={messageForError(messages.error, t)}
-              onRetry={messages.refresh}
+              {...retryOf(messages.error, messages.refresh)}
               secondaryAction={<HostEventsLink />}
             />
           ) : currentMessage === null ? (
@@ -475,7 +489,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
             as="h2"
             title={t.moderation.loadFailed}
             message={messageForError(queue.error, t)}
-            onRetry={queue.refresh}
+            {...retryOf(queue.error, queue.refresh)}
             secondaryAction={<HostEventsLink />}
           />
         ) : current === null ? (
@@ -522,6 +536,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
         // Same rule as the photo strip: not before its own reading has answered.
         onWallMessages.loading && onWallMessages.items.length === 0 ? null : (
           <OnScreenMessages
+            onWall={event?.settings.guestbookOnWall !== false}
             messages={onWallMessages.items
               // A voice is never on the wall: it has nothing to take down from a screen.
               .filter((message) => message.status === 'published' && message.voice === null)

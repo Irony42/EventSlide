@@ -92,6 +92,7 @@ describe('the scope', () => {
         'challenge',
         'channels',
         'clientSpace',
+        'consoleErrors',
         'errors',
         'eveningDate',
         'eventMenu',

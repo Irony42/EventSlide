@@ -189,3 +189,51 @@ describe('momentOf', () => {
     expect(momentOf('archived')).toBe('after')
   })
 })
+
+describe('the menu of a suspended client’s event', () => {
+  it('has neither the queue, nor the wall, nor its remote, which are all refused', () => {
+    for (const role of ['owner', 'moderator'] as const) {
+      const suspended = facts({ role, status: 'live', suspended: true })
+
+      for (const section of ['moderation', 'wall', 'remote'] as const) {
+        expect(offersSection(suspended, section)).toBe(false)
+        expect(offersSection(facts({ role, status: 'live' }), section)).toBe(true)
+      }
+    }
+  })
+})
+
+describe('the pages a suspended client’s event still has', () => {
+  const REFUSED = [
+    'invitations',
+    'announcements',
+    'challenge',
+    'guestbook',
+    'bestOf',
+    'book',
+    'share',
+    'stats',
+  ] as const
+
+  it('has none that reads what is refused, nor the album download', () => {
+    const suspended = facts({ role: 'owner', status: 'closed', suspended: true })
+    const served = facts({ role: 'owner', status: 'closed' })
+
+    for (const section of [...REFUSED, 'album'] as const) {
+      expect(offersSection(served, section), section).toBe(true)
+      expect(offersSection(suspended, section), section).toBe(false)
+    }
+  })
+
+  it('keeps the album of a client being offboarded, and nothing else of those', () => {
+    const offboarded = facts({
+      role: 'owner',
+      status: 'closed',
+      suspended: true,
+      offboarding: true,
+    })
+
+    expect(offersSection(offboarded, 'album')).toBe(true)
+    for (const section of REFUSED) expect(offersSection(offboarded, section), section).toBe(false)
+  })
+})

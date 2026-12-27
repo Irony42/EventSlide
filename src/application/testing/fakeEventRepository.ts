@@ -282,6 +282,7 @@ export class FakeEventRepository implements EventRepository {
       timeZone: event.timeZone,
       scheduledOpenAt: event.scheduledOpenAt,
       theme: event.settings.theme,
+      clientSuspended: this.withClientStanding(event)?.isClientSuspended() ?? false,
     }
   }
 

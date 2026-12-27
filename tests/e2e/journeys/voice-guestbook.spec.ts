@@ -157,8 +157,10 @@ test('a wedding turns voice on, a guest leaves a message, the host hears it and 
 
   await host.getByRole('button', { name: fr.moderation.publishPhoto('Léa') }).click()
   // A voice is never hidden from the screen it never reaches: once published, its card (listed
-  // under "À l’écran" for the host) still offers no wall button.
-  await host.getByRole('button', { name: fr.moderation.filterPublished, exact: true }).click()
+  // under "Dans le livre d’or" for the host) still offers no wall button.
+  await host
+    .getByRole('button', { name: fr.moderation.filterPublishedMessages, exact: true })
+    .click()
   await expect(player).toBeVisible()
   await expect(host.getByRole('button', { name: fr.moderation.hidePhoto('Léa') })).toHaveCount(0)
   await expect(host.getByRole('button', { name: fr.moderation.hide, exact: true })).toHaveCount(0)

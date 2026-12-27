@@ -272,6 +272,7 @@ export const fr = {
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable:
       'Cette soirée n’est plus disponible. Vous ne pouvez plus y envoyer de photos.',
+    rowUnavailable: 'Soirée indisponible.',
     galleryUnavailableAction: 'Saisir à nouveau le code',
 
     /* ---- Added by photo missions (ROADMAP 2.1). Keep additions inside this block. ---- */
@@ -894,6 +895,7 @@ export const fr = {
     filterAll: 'Toutes',
     filterPending: 'En attente',
     filterPublished: 'À l’écran',
+    filterPublishedMessages: 'Dans le livre d’or',
     filterRejected: 'Refusées',
     filterHidden: 'Retirées',
     by: (name: string) => `par ${name}`,
@@ -996,6 +998,9 @@ export const fr = {
     /** A key that has nothing to do on this photo, and says why. */
     alreadyOnScreen: 'Cette photo est déjà à l’écran.',
     alreadyRefused: 'Cette photo est déjà refusée.',
+    messageAlreadyPublished: 'Ce message est déjà publié.',
+    messageAlreadyRefused: 'Ce message est déjà refusé.',
+    messageNotPublished: 'Ce message n’est pas publié.',
     notOnScreen: 'Cette photo n’est pas à l’écran.',
     /** Under the viewer's buttons: what the two verbs cost a guest. */
     decisionsExplained:
@@ -1069,15 +1074,20 @@ export const fr = {
     messagesEmptyHint: 'Les mots laissés par vos invités arrivent ici automatiquement.',
     messagesEmptyHintAuto:
       'Les nouveaux messages sont publiés sans validation\u00a0: retrouvez-les sous «\u00a0À l’écran\u00a0».',
+    messagesEmptyHintAutoOffWall:
+      'Les nouveaux messages sont publiés sans validation : retrouvez-les sous « Publiés ».',
     messagePublished: (author: string) => `Message de ${author} publié.`,
     messageRejected: (author: string) => `Message de ${author} refusé.`,
     messageHidden: (author: string) => `Message de ${author} retiré de l’écran.`,
+    messageRemoved: (author: string) => `Message de ${author} retiré du livre d’or.`,
     messagesListLabel: 'Messages du livre d’or',
     messagesLoadFailed: 'Les messages n’ont pas pu être chargés.',
     /* Spec 15, phone console: messages. */
     messageOf: (author: string) => `Message de ${author}`,
     onScreenMessagesTitle: 'Derniers messages à l’écran',
     onScreenMessagesEmpty: 'Aucun message à l’écran pour l’instant.',
+    publishedMessagesTitle: 'Derniers messages publiés',
+    publishedMessagesEmpty: 'Aucun message publié pour l’instant.',
     publishMessageOf: (author: string) => `Publier le message de ${author}`,
     rejectMessageOf: (author: string) => `Refuser le message de ${author}`,
     readMessage: 'Lire',
@@ -2938,7 +2948,7 @@ export const fr = {
       'Toutes les teintes sont permises, y compris celles qui rappellent le vert, le jaune ou le rouge de l’application : le texte du bouton reste lisible sur chacune, et une alerte garde toujours une icône et un mot.',
     customFaces: 'Typographie',
     customFacesHint:
-      'Les polices et les angles des boutons de l’une des six ambiances, chacune montrée dans sa propre police.',
+      'Les polices et les angles des boutons de l’une des ambiances, chacune montrée dans sa propre police.',
     customPreview: 'Aperçu',
     customPreviewHint:
       'Illustration de ce que verront vos invités et la salle, avec des photos d’exemple.',
@@ -2960,6 +2970,9 @@ export const fr = {
     statusPublished: 'À l’écran',
     statusRejected: 'Non retenu',
     statusHidden: 'Retiré de l’écran',
+    statusRemoved: 'Retiré',
+    removeFromBook: 'Retirer du livre d’or',
+    removeFromBookOf: (author: string) => `Retirer du livre d’or le message de ${author}`,
     copyId: 'Copier l’identifiant',
     idCopied: 'Identifiant copié.',
     copyFailed: (id: string) => `Copie impossible. Identifiant\u00a0: ${id}`,
@@ -2990,10 +3003,10 @@ export const fr = {
     cannotHide: 'Un message vocal ne se masque pas : il n’est jamais à l’écran.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Garder le message en attente',
-        other: `Garder les ${t.number(count)} messages en attente`,
+        one: 'Garder le message vocal en attente',
+        other: `Garder les ${t.number(count)} messages vocaux en attente`,
       }),
-    keepConfirm: 'Vous n’avez pas écouté tous ces messages. Les garder dans l’album ?',
+    keepConfirm: 'Vous n’avez pas écouté tous ces messages vocaux. Les garder dans l’album\u00a0?',
     keepConfirmLabel: 'Les garder',
     kept: (count: number) =>
       t.count(count, {
@@ -3251,6 +3264,14 @@ export const fr = {
   },
 
   /**
+   * The host’s words for a code whose sentence in `errors` speaks to a guest. `ConsoleWording`
+   * lays them over `errors` for the signed-in console; a guest’s screens never read them.
+   */
+  consoleErrors: {
+    'event.notFound': 'Vous n’avez pas accès à cet évènement, ou il n’existe plus.',
+  },
+
+  /**
    * Server error codes to French. The key is the `error.code` the API returns.
    *
    * Each message says what the reader can do next. `unknown` is the fallback and is
@@ -3380,6 +3401,8 @@ export const fr = {
       'La copie n’a pas pu être terminée. Rien n’a été créé, vous pouvez réessayer.',
     'event.creationNotAllowed': 'Votre compte ne peut pas créer d’évènement sur ce serveur.',
     'client.notFound': 'Ce compte client est introuvable.',
+    'client.suspended':
+      'Le compte dont dépend cet évènement est suspendu : cette action n’est pas possible.',
     'client.ownerRequired': 'Seul un propriétaire du compte peut consulter cette page.',
     'client.ceilingReached': 'Votre compte a atteint le nombre d’évènements autorisé.',
     'client.storageFull': 'La soirée a atteint sa capacité. Prévenez l’organisateur.',
@@ -3468,6 +3491,7 @@ export const fr = {
     'eventName.empty': 'Donnez un nom à votre évènement.',
     'eventName.tooShort': 'Ce nom est trop court.',
     'eventName.tooLong': 'Ce nom est trop long.',
+    'eventName.malformed': 'Le nom doit contenir au moins une lettre ou un chiffre.',
     'slug.tooShort': 'L’adresse doit comporter au moins deux caractères.',
     'slug.tooLong': 'Cette adresse est trop longue.',
     'slug.malformed':
@@ -4020,7 +4044,7 @@ export const fr = {
     contactAction: 'Contacter l’opérateur',
     suspendedTitle: 'Votre compte est suspendu',
     suspendedBody:
-      'Vos albums restent consultables et exportables. Tant que la suspension dure, vous ne pouvez ni créer, ni ouvrir, ni modifier un évènement, et le public ne voit plus vos murs.',
+      'Tant que la suspension dure, vous ne pouvez ni créer, ni ouvrir, ni modifier un évènement, les photos ne sont plus consultables et le public ne voit plus vos murs. Si une fin de service est annoncée, la page de chaque soirée permet de télécharger son album.',
     spaceLink: 'Espace client',
     spaceTitle: 'Espace client',
     limitsTitle: 'Limites et usage',
@@ -6790,6 +6814,11 @@ export const fr = {
       qrLabel: 'QR code du lien de test',
       linkLost:
         'Un test est en cours, mais son lien n’est affiché qu’une fois. Recommencez pour en obtenir un nouveau.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Trop de tests démarrés. Réessayez dans ${t.number(minutes)} minute.`,
+          other: `Trop de tests démarrés. Réessayez dans ${t.number(minutes)} minutes.`,
+        }),
       moderationTitle: 'Voyez-la passer la modération',
       waitingPhoto: 'En attente de votre photo…',
       pendingPhoto: 'La photo attend votre décision. C’est ce que verront vos modérateurs.',

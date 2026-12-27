@@ -210,6 +210,7 @@ export const es: UiText = {
     notJoinedAction: 'Introducir el código',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'Esta fiesta ya no está disponible. Ya no puede enviar fotos.',
+    rowUnavailable: 'Fiesta no disponible.',
     galleryUnavailableAction: 'Introducir de nuevo el código',
 
     missionsTitle: 'Misiones',
@@ -459,6 +460,10 @@ export const es: UiText = {
     crashAutoRetry: 'Se volverá a intentar automáticamente en un momento…',
   },
 
+  consoleErrors: {
+    'event.notFound': 'No tiene acceso a esta fiesta, o ya no existe.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'Ya ha dado su opinión. ¡Gracias!',
     'feedback.notPublishable': 'Su autor no aceptó la publicación.',
@@ -581,6 +586,8 @@ export const es: UiText = {
       'No se pudo terminar la copia. No se ha creado nada, puede volver a intentarlo.',
     'event.creationNotAllowed': 'Su cuenta no puede crear eventos en este servidor.',
     'client.notFound': 'No se encuentra esta cuenta de cliente.',
+    'client.suspended':
+      'La cuenta de la que depende esta fiesta está suspendida: esta acción no es posible.',
     'client.ownerRequired': 'Solo un propietario de la cuenta puede consultar esto.',
     'client.ceilingReached': 'Su cuenta ha alcanzado el número de eventos permitido.',
     'client.storageFull': 'La fiesta ha alcanzado su capacidad. Avise al organizador.',
@@ -665,6 +672,7 @@ export const es: UiText = {
     'eventName.empty': 'Póngale un nombre a su evento.',
     'eventName.tooShort': 'Este nombre es demasiado corto.',
     'eventName.tooLong': 'Este nombre es demasiado largo.',
+    'eventName.malformed': 'El nombre necesita al menos una letra o una cifra.',
     'slug.tooShort': 'La dirección debe tener al menos dos caracteres.',
     'slug.tooLong': 'Esta dirección es demasiado larga.',
     'slug.malformed': 'La dirección solo admite letras sin acento, números y guiones.',
@@ -1122,6 +1130,7 @@ export const es: UiText = {
     filterAll: 'Todas',
     filterPending: 'Pendientes',
     filterPublished: 'En pantalla',
+    filterPublishedMessages: 'En el libro de honor',
     filterRejected: 'Rechazadas',
     filterHidden: 'Retiradas',
     by: (name: string) => `por ${name}`,
@@ -1209,6 +1218,9 @@ export const es: UiText = {
     publishAnywayPhoto: (author: string) => `Publicar de todos modos la foto de ${author}`,
     alreadyOnScreen: 'Esta foto ya está en pantalla.',
     alreadyRefused: 'Esta foto ya está rechazada.',
+    messageAlreadyPublished: 'Este mensaje ya está publicado.',
+    messageAlreadyRefused: 'Este mensaje ya está rechazado.',
+    messageNotPublished: 'Este mensaje no está publicado.',
     notOnScreen: 'Esta foto no está en pantalla.',
     decisionsExplained:
       'Retirar de la pantalla: la foto sigue en su álbum. Rechazar: sale del álbum y su autor la ve como «No seleccionada».',
@@ -1246,15 +1258,20 @@ export const es: UiText = {
     messagesEmptyHint: 'Las notas de sus invitados llegan aquí automáticamente.',
     messagesEmptyHintAuto:
       'Los mensajes nuevos se publican sin aprobación: los encontrará en «En pantalla».',
+    messagesEmptyHintAutoOffWall:
+      'Los mensajes nuevos se publican sin validación: los encontrará en «Publicados».',
     messagePublished: (author: string) => `Mensaje de ${author} publicado.`,
     messageRejected: (author: string) => `Mensaje de ${author} rechazado.`,
     messageHidden: (author: string) => `Mensaje de ${author} retirado de la pantalla.`,
+    messageRemoved: (author: string) => `Mensaje de ${author} retirado del libro de firmas.`,
     messagesListLabel: 'Mensajes del libro de oro',
     messagesLoadFailed: 'No se pudieron cargar los mensajes.',
     /* Spec 15, phone console: messages. */
     messageOf: (author: string) => `Mensaje de ${author}`,
     onScreenMessagesTitle: 'Últimos mensajes en pantalla',
     onScreenMessagesEmpty: 'Todavía no hay mensajes en pantalla.',
+    publishedMessagesTitle: 'Últimos mensajes publicados',
+    publishedMessagesEmpty: 'Todavía no hay mensajes publicados.',
     publishMessageOf: (author: string) => `Publicar el mensaje de ${author}`,
     rejectMessageOf: (author: string) => `Rechazar el mensaje de ${author}`,
     readMessage: 'Leer',
@@ -2942,7 +2959,7 @@ export const es: UiText = {
       'Se permite cualquier matiz, incluso los que recuerdan al verde, el amarillo o el rojo de la aplicación: el texto del botón sigue siendo legible en todos, y una alerta siempre lleva un icono y una palabra.',
     customFaces: 'Tipografía',
     customFacesHint:
-      'Las fuentes y las esquinas de los botones de uno de los seis ambientes, cada uno mostrado con su propia fuente.',
+      'Las fuentes y las esquinas de los botones de uno de los ambientes, cada uno mostrado con su propia fuente.',
     customPreview: 'Vista previa',
     customPreviewHint:
       'Una ilustración de lo que verán sus invitados y la sala, con fotos de ejemplo.',
@@ -2963,6 +2980,9 @@ export const es: UiText = {
     statusPublished: 'En pantalla',
     statusRejected: 'No aceptado',
     statusHidden: 'Retirado de la pantalla',
+    statusRemoved: 'Retirado',
+    removeFromBook: 'Retirar del libro de firmas',
+    removeFromBookOf: (author: string) => `Retirar del libro de firmas el mensaje de ${author}`,
     copyId: 'Copiar el identificador',
     idCopied: 'Identificador copiado.',
     copyFailed: (id: string) => `No se pudo copiar. Identificador: ${id}`,
@@ -2993,10 +3013,10 @@ export const es: UiText = {
     cannotHide: 'Un mensaje de voz no se oculta: nunca está en la pantalla.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Conservar el mensaje en espera',
-        other: `Conservar los ${t.number(count)} mensajes en espera`,
+        one: 'Conservar el mensaje de voz en espera',
+        other: `Conservar los ${t.number(count)} mensajes de voz en espera`,
       }),
-    keepConfirm: 'No ha escuchado todos estos mensajes. ¿Conservarlos en el álbum?',
+    keepConfirm: 'No ha escuchado todos estos mensajes de voz. ¿Conservarlos en el álbum?',
     keepConfirmLabel: 'Conservarlos',
     kept: (count: number) =>
       t.count(count, {
@@ -3338,7 +3358,7 @@ export const es: UiText = {
     contactAction: 'Contactar con el operador',
     suspendedTitle: 'Su cuenta está suspendida',
     suspendedBody:
-      'Sus álbumes siguen siendo consultables y exportables. Mientras dure la suspensión, no puede crear, abrir ni modificar un evento, y el público ya no ve sus pantallas.',
+      'Mientras dure la suspensión, no puede crear, abrir ni modificar un evento, las fotos ya no se pueden consultar y el público ya no ve sus pantallas. Si se anuncia un fin de servicio, la página de cada evento permite descargar su álbum.',
     spaceLink: 'Espacio de cliente',
     spaceTitle: 'Espacio de cliente',
     limitsTitle: 'Límites y uso',
@@ -6066,6 +6086,11 @@ export const es: UiText = {
       qrLabel: 'Código QR del enlace de prueba',
       linkLost:
         'Hay una prueba en curso, pero su enlace solo se muestra una vez. Empiece de nuevo para obtener otro.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Se han iniciado demasiadas pruebas. Inténtelo de nuevo en ${t.number(minutes)} minuto.`,
+          other: `Se han iniciado demasiadas pruebas. Inténtelo de nuevo en ${t.number(minutes)} minutos.`,
+        }),
       moderationTitle: 'Véala pasar por la moderación',
       waitingPhoto: 'Esperando su foto…',
       pendingPhoto: 'La foto espera su decisión. Es lo que verán sus moderadores.',
