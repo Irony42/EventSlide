@@ -61,6 +61,8 @@ describe('proofBook: a text the host wrote that loses letters in print is told, 
       edits: { ...chosen.edits, texts: { title: 'Léa', subtitle: 'Juin' } },
     }
     expect(lost(over)).toEqual([])
+    const emptied: BookDraft = { ...chosen, edits: { ...chosen.edits, texts: { title: ' ' } } }
+    expect(textKeys(emptied)).toContain('title')
   })
 
   it('names the dedication, its signature, an added page’s title and text', () => {
@@ -141,6 +143,14 @@ describe('proofBook: a text the host wrote that loses letters in print is told, 
   it('says nothing of a mission whose answers are on pages that write no prompt', () => {
     expect(missionPages(paged('classique', ['heroTwo', first]), answered(first))).toEqual([])
     expect(missionPages(paged('planche', ['single', first]), answered(first))).toEqual([])
+  })
+
+  it('says nothing of a mission whose prompt prints in full', () => {
+    const whole: BookFacts = {
+      ...facts,
+      missions: new Map([[mission, { createdAt: new Date(0), answers: [first] }]]),
+    }
+    expect(missionPages(paged('classique', ['single', first]), whole)).toEqual([])
   })
 
   it('counts Magazine’s pages of several, unless the photograph prints a caption there', () => {
