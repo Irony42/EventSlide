@@ -16,8 +16,26 @@
   color: var(--accent);
 }
 
+/* Widths of their own, or the columns beside them squeeze an address and a name to a few
+   letters a line. Either may still break anywhere once it has that room. */
+.address {
+  display: block;
+  min-inline-size: 22ch;
+  overflow-wrap: anywhere;
+}
+
+/* The acts on an account, one under the other: side by side they ran past the edge of a laptop. */
+.acts {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
 /* The clients an account belongs to, one link each, stacked: a name can be long. */
 .clients {
+  min-inline-size: 16ch;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

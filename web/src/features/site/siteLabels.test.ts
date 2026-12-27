@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { CLIENT_AUDIT_ACTIONS, OPERATOR_ONLY_AUDIT_ACTIONS } from '../../lib/api/auditActions'
+import { de } from '../../lib/i18n/de'
+import { en } from '../../lib/i18n/en'
+import { es } from '../../lib/i18n/es'
 import { fr } from '../../lib/i18n/fr'
+import { it as italian } from '../../lib/i18n/it'
+import { nl } from '../../lib/i18n/nl'
+import { pt } from '../../lib/i18n/pt'
 import { aSiteAuditEntry, aSiteClient } from '../../testing/siteFixtures'
 import { auditSentence, reasonOf, shortId, standingOf } from './siteLabels'
 
@@ -90,6 +97,21 @@ describe('a line of the log, in words', () => {
     expect(reasonOf(aSiteAuditEntry({ details: { reason: 3 } }))).toBeNull()
     expect(reasonOf(aSiteAuditEntry())).toBeNull()
   })
+})
+
+describe('the operator’s log', () => {
+  it.each(Object.entries({ fr, en, de, es, it: italian, nl, pt }))(
+    'has a sentence for every action the server can record (%s)',
+    (_language, t) => {
+      const every = [...CLIENT_AUDIT_ACTIONS, ...OPERATOR_ONLY_AUDIT_ACTIONS]
+
+      const unnamed = every.filter(
+        (action) => auditSentence(aSiteAuditEntry({ action }), t) === t.site.actionOther,
+      )
+
+      expect(unnamed).toEqual([])
+    },
+  )
 })
 
 describe('an id, shortened', () => {

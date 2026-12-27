@@ -7,6 +7,7 @@ import type { OperatorPasswordResetDto } from '../../../lib/api/dto'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useOperatorAction } from '../hooks/useOperatorAction'
 import { LinkNotice } from './LinkNotice'
+import styles from './ResetOutcome.module.css'
 
 export interface ResetOutcomeProps {
   readonly userId: string
@@ -24,7 +25,7 @@ export interface ResetOutcomeProps {
  * guard's R2):
  *
  * - **Waiting**: another owner of the account's client has to approve the request first. The
- *   operator is told so, and asks again with the approval's id (an id, never a secret) once told it
+ *   operator is told so, shown the request's id and the call that approves it, and asks again with the approval's id (an id, never a secret) once told it
  *   is done; until then the server answers `reset.requestNotFound` and says so.
  * - **A link**: the one this route ever returns, spent once, held in a box the operator closes once
  *   it has been passed on.
@@ -86,6 +87,17 @@ export function ResetOutcome({ userId, reset, onDismiss }: ResetOutcomeProps) {
         }
       >
         <p>{t.site.resetPendingBody}</p>
+        {/* The id and the call are what the owner needs: approving has no screen (SECURITY §20). */}
+        <dl className={styles['request']}>
+          <dt>{t.site.resetRequestId}</dt>
+          <dd>
+            <code>{approvalId}</code>
+          </dd>
+        </dl>
+        <p>{t.site.resetHowToApprove}</p>
+        <code className={styles['call']}>
+          {`POST /api/client/password-resets/${approvalId}/approve`}
+        </code>
       </Card>
     )
   }

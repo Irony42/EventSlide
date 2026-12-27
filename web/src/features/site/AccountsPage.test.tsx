@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { de } from '../../lib/i18n/de'
+import { en } from '../../lib/i18n/en'
+import { es } from '../../lib/i18n/es'
 import { fr } from '../../lib/i18n/fr'
+import { it as italian } from '../../lib/i18n/it'
+import { nl } from '../../lib/i18n/nl'
+import { pt } from '../../lib/i18n/pt'
 import { ApiError } from '../../lib/http'
 import type { Api } from '../../lib/api/client'
 import type { SiteAccountDto } from '../../lib/api/dto'
@@ -29,6 +35,8 @@ import {
  * screen's side: where a mailer delivers the console is never shown the link, and where none can
  * it is handed the one link the server returns, once, in a box the operator closes.
  */
+import styles from './AccountsPage.module.css'
+import tables from './components/Table.module.css'
 
 const withAccounts = (accounts: readonly SiteAccountDto[], extra: Partial<Api> = {}) =>
   consoleApi({ siteAccounts: vi.fn(async () => ({ items: accounts, next: null })), ...extra })
@@ -94,6 +102,22 @@ describe('the console’s accounts: leading to their clients (H17)', () => {
 })
 
 describe('the console’s accounts: reading them', () => {
+  it('hangs on the table the classes that keep its columns on a laptop screen', async () => {
+    open(withAccounts([aSiteAccount()]))
+
+    const table = await screen.findByRole('table')
+
+    // jsdom lays nothing out: `consoleLayout.test.ts` holds the rules, this holds who wears them.
+    expect(table).toHaveClass(tables['wrapping'] ?? 'missing')
+    expect(within(table).getByText('camille@example.com')).toHaveClass(
+      styles['address'] ?? 'missing',
+    )
+    expect(
+      within(table).getByRole('button', { name: fr.site.resetPassword }).parentElement,
+    ).toHaveClass(styles['acts'] ?? 'missing')
+    expect(table.querySelector(`.${styles['clients']} a`)).not.toBeNull()
+  })
+
   it('waits, saying so, while the first page is on its way', async () => {
     open(consoleApi({ siteAccounts: vi.fn(() => new Promise<never>(() => {})) }))
 
@@ -288,6 +312,31 @@ describe('the console’s accounts: resetting a password', () => {
       approvalId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
     })
   })
+
+  it('shows the id of a waiting request and the call an owner approves it with', async () => {
+    const approvalId = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+    const siteResetPassword = vi.fn<Api['siteResetPassword']>().mockResolvedValue({
+      delivery: 'pendingApproval',
+      approvalId,
+      expiresAt: '2026-06-20T22:00:00.000Z',
+    })
+    open(withAccounts([aSiteAccount()], { siteResetPassword }))
+
+    await pressReset()
+
+    // The operator hands the id to the owner: it has to be on screen, not only in the answer.
+    expect(await screen.findByText(approvalId)).toBeVisible()
+    expect(screen.getByText(fr.site.resetRequestId)).toBeVisible()
+    expect(screen.getByText(fr.site.resetHowToApprove)).toBeVisible()
+    expect(screen.getByText(`POST /api/client/password-resets/${approvalId}/approve`)).toBeVisible()
+  })
+
+  it.each(Object.entries({ fr, en, de, es, it: italian, nl, pt }))(
+    'names the header without which that call is refused (%s)',
+    (_language, t) => {
+      expect(t.site.resetHowToApprove).toContain('X-CSRF-Token')
+    },
+  )
 
   it('asks again with the id of the request it is showing, not of an earlier one for the same account', async () => {
     const siteResetPassword = vi

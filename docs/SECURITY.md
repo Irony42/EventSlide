@@ -3642,7 +3642,7 @@ reset.tooManyForAddress`.
   channel it already uses with them. **There is no list of pending reset requests for an owner to read**, as
   there is for invitations: an owner is shown an invitation's address, and a reset request is a request about
   somebody else's password, which an operator who wanted to surprise an owner would otherwise have put in front
-  of them unasked. The console does not list one either (G2-15, §23): it shows the request's state to the operator who made it, and nothing else.
+  of them unasked. The console does not list one either (G2-15, §23): it shows the operator who made a request its id and the call that approves it, to pass on to the owner.
 - **Disabling the last owner is not one of the six rules.** An operator can switch an account off
   (`disableAccount`). If that is the only owner of a client, nothing that waits for an owner can be
   approved, which is a lock and not an escalation: R1 and R2 fail closed. Who may disable whom, and the

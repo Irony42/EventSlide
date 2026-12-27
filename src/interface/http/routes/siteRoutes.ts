@@ -203,6 +203,16 @@ const ceilingsPatchOf = (body: CeilingsBody): ClientCeilingsInput => ({
   ...(body.periodStartedAt === undefined ? {} : { periodStartedAt: body.periodStartedAt }),
 })
 
+/**
+ * How many times a minute one operator account may read each of the three signup listings.
+ *
+ * **Not the lookup's budget.** `/events/lookup` answers about a credential and keeps ten a minute; these
+ * answer the console's own pages, where one visit of "Signups" reads the listing more than once (the
+ * navigation's badge, the page) and an operator moves between tabs freely. The figure is far above what
+ * a person can browse and still ends a runaway client. Each route has its own counter.
+ */
+export const SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE = 300
+
 export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
   const router = Router()
   const inviteLimiter = invitationIssueLimiter(deps.config.rateLimits.invitationsPerHour)
@@ -402,7 +412,7 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
    */
   router.get(
     '/signups',
-    siteLookupAccountLimiter(SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE),
+    siteLookupAccountLimiter(SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE),
     asyncHandler(async (req, res) => {
       const query = siteSignupsQuery.parse(req.query)
 
@@ -423,7 +433,7 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
    */
   router.get(
     '/signups/origins',
-    siteLookupAccountLimiter(SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE),
+    siteLookupAccountLimiter(SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE),
     asyncHandler(async (_req, res) => {
       const result = await usecases.getSignupOrigins()
 
@@ -440,7 +450,7 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
    */
   router.get(
     '/signups/pages',
-    siteLookupAccountLimiter(SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE),
+    siteLookupAccountLimiter(SITE_SIGNUP_READS_PER_ACCOUNT_PER_MINUTE),
     asyncHandler(async (_req, res) => {
       const result = await usecases.getSiteSignupPages()
 

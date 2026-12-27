@@ -86,7 +86,12 @@ export const auditSentence = (entry: SiteAuditEntryDto, t: UiText): string => {
   const signup = Object.hasOwn(t.siteSignups.actions, entry.action)
     ? signups[entry.action]
     : undefined
-  return known ?? signup ?? t.site.actionOther
+  // What happens inside a client's events is said in the words its owner reads.
+  const clients: Readonly<Record<string, string | undefined>> = t.clientSpace.actions
+  const owner = Object.hasOwn(t.clientSpace.actions, entry.action)
+    ? clients[entry.action]
+    : undefined
+  return known ?? signup ?? owner ?? t.site.actionOther
 }
 
 /** The operator's own words for a change of ceilings, or `null` when the line carries none. */

@@ -36,8 +36,12 @@ export const auditSentence = (entry: ClientAuditEntryDto, t: UiText): string => 
       return text.actionTermsAccepted
     case 'account.resetIssued':
       return entry.details['linkShown'] === true ? text.actionResetShown : text.actionResetMailed
-    default:
-      return text.actionOther
+    default: {
+      // `hasOwn` and not a bare lookup: `constructor` must not resolve to `Object`.
+      const sentences: Readonly<Record<string, string | undefined>> = text.actions
+      const known = Object.hasOwn(text.actions, entry.action) ? sentences[entry.action] : undefined
+      return known ?? text.actionOther
+    }
   }
 }
 

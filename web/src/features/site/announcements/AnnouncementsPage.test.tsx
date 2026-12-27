@@ -6,6 +6,8 @@ import { ApiError } from '../../../lib/http'
 import type { Api } from '../../../lib/api/client'
 import type { SiteAnnouncementDto } from '../../../lib/api/dto'
 import { consoleApi, openConsole, stepUpRequired } from '../../../testing/siteConsole'
+import tables from '../components/Table.module.css'
+import styles from './AnnouncementsPage.module.css'
 
 /**
  * The operator's page of announcements to the hosts (spec 32, A8), through the route table: the form with its preview and the size of
@@ -276,6 +278,22 @@ describe('the announcements page', () => {
       within(rows[0] as HTMLElement).getByText(/^En cours\s*:\s*12 sur 40 envoyés$/),
     ).toBeVisible()
     expect(within(rows[1] as HTMLElement).getByText(/^Terminée le .*40 envoyés$/)).toBeVisible()
+  })
+
+  it('keeps the past announcements in the console’s scrolling wrapper, so a phone is not widened', async () => {
+    open(
+      consoleApi({
+        siteAnnouncements: vi.fn(async () => ({ recipients: 3, items: [anAnnouncement()] })),
+      }),
+    )
+
+    const table = await screen.findByRole('table', { name: t.pastCaption })
+
+    expect(tables['wrap']).toBeTruthy()
+    expect(table.parentElement).toHaveClass(tables['wrap'] ?? '')
+    expect(within(table).getByText(anAnnouncement().subject)).toHaveClass(
+      styles['subject'] ?? 'missing',
+    )
   })
 
   it('reads the list again on request, and says when it could not be read', async () => {
