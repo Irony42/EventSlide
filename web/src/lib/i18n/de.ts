@@ -2362,6 +2362,8 @@ export const de: UiText = {
     moderatorEmail: 'E-Mail-Adresse des Moderators',
     moderatorEmailHint:
       'Die Person erhält eine Einladung, sieben Tage gültig, nur für diese Veranstaltung.',
+    moderatorsArchived:
+      'Diese Veranstaltung ist archiviert: Sie können niemanden mehr einladen. Zugriffe können Sie weiterhin entziehen.',
     moderatorEmailCohost: 'E-Mail-Adresse des Mitveranstalters',
     moderatorEmailCohostHint:
       'Die Person erhält eine Einladung, sieben Tage gültig, um diese Veranstaltung mit Ihnen zu verwalten.',
@@ -3104,6 +3106,9 @@ export const de: UiText = {
     spentTitle: 'Dieser Link wurde schon benutzt',
     spent:
       'Dieser Link wurde bereits verwendet. Wenn Ihr Konto eröffnet ist, melden Sie sich an; andernfalls erhalten Sie eine E-Mail, sobald es bereit ist.',
+    invalidTitle: 'Dieser Link ist ungültig',
+    invalid:
+      'Vielleicht ist er unvollständig: Öffnen Sie ihn noch einmal aus der E-Mail. Sonst beginnen Sie die Registrierung neu, um einen neuen zu erhalten.',
     expiredTitle: 'Dieser Link ist abgelaufen',
     expired:
       'Ein Bestätigungslink gilt 24 Stunden. Beginnen Sie die Registrierung neu, um einen neuen zu erhalten.',
@@ -3177,6 +3182,7 @@ export const de: UiText = {
       loadFailed: 'Ihre E-Mail-Auswahl konnte nicht gelesen werden.',
       retry: 'Erneut versuchen',
     },
+    securityNothingToSet: 'Für Ihr Konto gibt es auf dieser Seite nichts einzustellen.',
     securityUnavailable:
       'Auf diesem Server ist kein Schlüssel für die Bestätigung in zwei Schritten eingerichtet. Bitten Sie die Administration, ihn zu hinterlegen.',
     setupIntro:
@@ -3406,8 +3412,48 @@ export const de: UiText = {
     actionResetApproved: 'Ein Zurücksetzen des Passworts wurde genehmigt.',
     actionResetMailed: 'Ein Link zum Zurücksetzen wurde an das Mitglied gesendet.',
     actionResetShown: 'Ein Link zum Zurücksetzen wurde dem Betreiber übergeben.',
-    actionTermsAccepted:
-      'Eine Person hat die Nutzungsbedingungen akzeptiert, indem sie eine Einladung angenommen hat.',
+    actionTermsAccepted: 'Eine Person hat die Nutzungsbedingungen akzeptiert.',
+    actions: {
+      'client.created': 'Ihr Bereich wurde eröffnet.',
+      'client.renamed': 'Ihr Bereich wurde umbenannt.',
+      'client.suspended': 'Ihr Bereich wurde gesperrt.',
+      'client.resumed': 'Die Sperre Ihres Bereichs wurde aufgehoben.',
+      'client.offboarded':
+        'Das Ende der Zusammenarbeit wurde eingeleitet: Die Alben werden gelöscht.',
+      'client.finalized': 'Der Bereich wurde am Ende der Zusammenarbeit gelöscht.',
+      'client.erased': 'Der Bereich wurde vom Betreiber gelöscht.',
+      'account.disabled': 'Das Konto eines Mitglieds wurde deaktiviert.',
+      'account.enabled': 'Das Konto eines Mitglieds wurde wieder aktiviert.',
+      'account.deleted': 'Das Konto eines Mitglieds wurde gelöscht.',
+      'event.memberRoleChanged': 'Die Rolle eines Mitglieds einer Veranstaltung wurde geändert.',
+      'event.memberRemoved': 'Ein Mitglied hat eine Veranstaltung verlassen oder wurde entfernt.',
+      'event.revealed': 'Die Fotos eines Abends wurden enthüllt.',
+      'event.voiceOpened':
+        'Das Anhören der Sprachnachrichten einer Veranstaltung wurde freigegeben.',
+      'event.voicesKept': 'Wartende Sprachnachrichten wurden behalten.',
+      'event.shareLinkRevoked': 'Der Albumlink einer Veranstaltung wurde zurückgezogen.',
+      'event.albumMailed': 'Der Versand des Albumlinks an die Gäste wurde angefordert.',
+      'event.guestInviteSaved': 'Die Einladung einer Veranstaltung wurde gespeichert.',
+      'event.guestInviteEnabled': 'Der Einladungslink einer Veranstaltung wurde aktiviert.',
+      'event.guestInviteDisabled': 'Der Einladungslink einer Veranstaltung wurde deaktiviert.',
+      'event.guestInviteRotated': 'Der Einladungslink einer Veranstaltung wurde ersetzt.',
+      'event.guestMailsSwitched': 'Die Einstellung für E-Mails an die Gäste wurde geändert.',
+      'event.guestInviteCancelled': 'Eine Feier wurde abgesagt.',
+      'event.guestInviteRestored': 'Eine abgesagte Feier wurde wieder angesetzt.',
+      'event.menuSaved': 'Die Speisekarte einer Veranstaltung wurde gespeichert.',
+      'event.dateSaved': 'Das Datum einer Veranstaltung wurde gespeichert.',
+      'event.rsvpFormSaved':
+        'Die Einstellungen für die Rückmeldungen einer Veranstaltung wurden gespeichert.',
+      'event.rsvpsClosed': 'Die Rückmeldungen zu einer Einladung wurden geschlossen.',
+      'event.rsvpsReopened': 'Die Rückmeldungen zu einer Einladung wurden wieder geöffnet.',
+      'event.rsvpHostAdded': 'Eine Rückmeldung wurde von Hand eingetragen.',
+      'event.rsvpHostEdited': 'Eine Rückmeldung wurde von Hand geändert.',
+      'event.rsvpHostDeleted': 'Eine Rückmeldung wurde gelöscht.',
+      'event.rsvpsExported': 'Die Liste der Rückmeldungen wurde heruntergeladen.',
+      'event.householdsImported': 'Eine Haushaltsliste wurde importiert.',
+      'event.householdDeleted': 'Ein Haushalt wurde gelöscht.',
+      'event.householdTokenRotated': 'Der Link eines Haushalts wurde ersetzt.',
+    },
     actionOther: 'Eine Aktion wurde aufgezeichnet.',
     liveWindowEnd: (date: string) => `Die Veranstaltung endet am ${date}.`,
   },
@@ -4179,6 +4225,9 @@ export const de: UiText = {
     resetPending: 'Wartet auf einen Inhaber',
     resetPendingBody:
       'Diese Instanz sendet keine E-Mails. Ein anderer Inhaber des Kunden muss die Anfrage genehmigen, bevor Ihnen der Link übergeben wird.',
+    resetRequestId: 'Kennung der Anfrage',
+    resetHowToApprove:
+      'Geben Sie diese Kennung an einen anderen Inhaber des Kunden weiter, der die Instanz nicht betreibt. Er genehmigt die Anfrage über die API, mit seinem Konto angemeldet und mit dem Header X-CSRF-Token (siehe docs/API.md), denn keine Seite bietet das an:',
     resetFetch: 'Genehmigten Link abrufen',
     resetLinkTitle: 'Link zum Zurücksetzen',
     resetLinkBody:
@@ -4236,6 +4285,14 @@ export const de: UiText = {
       'account.recoveryCodesRegenerated': 'Wiederherstellungscodes erneuert.',
       'account.recoveryCodeUsed': 'Ein Wiederherstellungscode wurde verwendet.',
       'account.mailPreferencesChanged': 'E-Mail-Auswahl geändert.',
+      'photo.takenDown': 'Foto entfernt.',
+      'photo.restored': 'Foto wieder online gestellt.',
+      'guestbook.takenDown': 'Gästebuch-Nachricht entfernt.',
+      'guestbook.restored': 'Gästebuch-Nachricht wieder online gestellt.',
+      'event.takenDown': 'Veranstaltung entfernt.',
+      'event.restored': 'Veranstaltung wieder online gestellt.',
+      'event.purgeHeld': 'Löschung einer Veranstaltung gesperrt.',
+      'event.purgeReleased': 'Löschung einer Veranstaltung freigegeben.',
     },
     actionInvitationIssuedPending:
       'Einladung ausgestellt; sie wartet auf die Zustimmung eines Inhabers.',
@@ -4841,6 +4898,8 @@ export const de: UiText = {
     listLabel: 'Ansagen der Feier',
     empty: 'Noch keine Ansagen.',
     loadFailed: 'Die Ansagen konnten nicht geladen werden.',
+    eventOver:
+      'Die Feier ist beendet: Ansagen lassen sich nicht mehr ändern. Öffnen Sie die Veranstaltung erneut, um eine zu starten.',
     notLive:
       'Die Feier ist noch nicht geöffnet: Die Ansage wird erst gezeigt, sobald der Bildschirm geöffnet ist.',
     /** The state the row is in, in words: never by colour alone. */

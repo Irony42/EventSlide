@@ -218,7 +218,9 @@ And the parts that only show up on the night:
   room and schedule it (up to 60 days ahead, 50 per event) or "Launch now". A **Full screen** one shows a card in the
   middle of the screen for 10 to 120 seconds, after an optional countdown band; a **Discreet** one stays as a small
   pill over the photographs for 5 to 30 minutes. The text is the host's own and is never translated. A running
-  photo challenge's banner takes precedence over the band.
+  photo challenge's banner takes precedence over the band. Once an event is archived, its Missions, Announcements and
+  Moderators pages show what there is and offer no change; an access or a waiting invitation can still be withdrawn, and a member's role
+  changed. The Announcements page of a closed event is read-only in the same way, until the event is reopened.
 - **A disposable camera, if you want one.** Turn on "Disposable camera" (or start from its template) and the
   guests photograph without seeing the result: the pictures stay hidden from the other guests and from the room until
   an hour you choose, or until you press "Reveal now". You still see everything as it arrives, so you can
@@ -237,7 +239,8 @@ And the parts that only show up on the night:
   the page is open on a network again. It needs an https address, and a browser that has a microphone for
   a web page (Safari or Chrome, not the browser inside a messaging app).
 - **Short video clips too**, not only photographs. Fifteen seconds by default (`MAX_CLIP_SECONDS`), transcoded on the
-  box, played on the wall without sound — because a room already has music.
+  box, played on the wall without sound — because a room already has music. The still picture of a phone's HDR video is
+  converted to standard colours, so it does not come out grey.
 - **Moderate from your phone.** One photograph at a time, swipe right to publish, left
   to refuse. The person deciding is usually standing up with a drink, not sitting at a
   laptop.

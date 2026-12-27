@@ -12,6 +12,10 @@
   color: var(--text-secondary);
 }
 
+.filtered {
+  overflow-wrap: anywhere;
+}
+
 .link {
   color: var(--accent);
 }
@@ -32,6 +36,12 @@
   gap: var(--space-2) var(--space-3);
   padding-block-end: var(--space-3);
   border-block-end: 1px solid var(--border-subtle);
+}
+
+/* A client's name may be one very long word: it breaks rather than widening the page. */
+.client {
+  color: var(--accent);
+  overflow-wrap: anywhere;
 }
 
 .when {

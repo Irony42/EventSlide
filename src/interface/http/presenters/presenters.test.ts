@@ -697,6 +697,15 @@ describe('toClientAuditPageDto', () => {
     expect(JSON.stringify(dto)).not.toContain('user-operator')
   })
 
+  it('keeps the server’s own name for one of its processes out of what an owner reads', () => {
+    const dto = toClientAuditPageDto({
+      items: [record({ actor: { kind: 'system', userId: null, label: 'provision-client-owner' } })],
+      next: null,
+    })
+
+    expect(dto.items[0]?.actor).toEqual({ kind: 'system', label: null })
+  })
+
   it('keeps the label of an integration, which is a constant and not a person', () => {
     const dto = toClientAuditPageDto({
       items: [

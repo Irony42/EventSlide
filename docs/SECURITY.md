@@ -105,7 +105,7 @@ the administration of it.
 | `GET`/`POST /api/events`, `POST /api/auth/password` | `requireUser` reads `UserRepository.authStateFor` and answers **401 `auth.required`**, the same as no session at all. These routes name no event, so no role lookup would have noticed |
 | the operator's own surface                          | `siteRoleFor` already answered `none`; unchanged                                                                                                                                       |
 | the login form                                      | `authenticateUser` refuses with `auth.invalidCredentials`, after the hash comparison so a switched-off account stays unobservable                                                      |
-| an SSE stream **already open**                      | nothing — it was authorized when the socket opened and is not asked again. It reads; it decides nothing. See the residual below                                                        |
+| an SSE stream **already open**                      | at the next heartbeat (fifteen seconds at most) `roleFor` answers `null` and the stream is ended. The session is not re-read: see the residual below                                   |
 
 Two deliberate non-changes. The membership row is **kept**, and `listForEvent` and
 `countByRole` still report it: the owner looking at their moderator list needs to see who
@@ -119,15 +119,16 @@ cookies that were out in the world while the account was off stay dead after it 
 back on, instead of quietly working again.
 
 **The residual, stated plainly: a connection already open is not a request.** Both SSE
-streams are authorized once, when the socket is opened, and then held — the wall's is
-public, and the moderation one sits behind `requireCapability` on `GET
-/api/events/:eventSlug/moderation/stream`. Nothing re-asks while it is open, so a
-moderator disabled at 19:00 keeps **reading** the live queue until the socket drops, and a
-session that crosses the absolute cap keeps streaming. They can act on nothing: every
-decision is its own request and answers 404. This is the case a session-revocation design
-would have closed and a per-request read does not, and it is written down rather than
-quietly excluded from the sentence above — re-checking on the stream's own heartbeat is the
-fix, and it belongs with the stream rather than at the end of this branch.
+streams are authorized when the socket is opened, and then held: the wall's is public, and the
+moderation one sits behind `requireCapability` on `GET
+/api/events/:eventSlug/moderation/stream`. An open stream is asked again at every heartbeat
+(fifteen seconds, plan item A-22): the moderation stream re-reads the account's place in the
+event, so a moderator disabled, deleted or removed from the event is ended within one beat. What
+the beat does **not** read is the session. A moderation stream already open survives the end of
+the session that opened it (logout, a password change, « sign out everywhere », the absolute
+cap) until the socket drops. It carries signals that name a kind of change and no content, and
+whoever holds it can act on nothing: every read and every decision is its own request, refused
+once the session has ended. Ending it too would mean re-checking the session on the heartbeat.
 
 **`roleFor` is authority; `membershipFor` is the row**, and the split is what keeps the
 paragraph above true. Two callers ask about the row rather than about what anybody may do,
@@ -223,6 +224,13 @@ requires the session to end a week after the sign-in.
 | `POST /api/auth/sessions/revoke-others` ("sign out everywhere") | `revokeOtherSessions` → `User.revokeSessionsBefore` | regenerated, likewise                                                 |
 | `POST /api/auth/password-reset/confirm`                         | `resetPassword` → `User.changePassword`             | none to renew: nobody is signed in by a reset                         |
 | switching the account off                                       | `disableAccount` → `User.disable`                   | not applicable                                                        |
+
+**What ends with the sessions.** The first three rows also delete the account's browser-notification
+subscriptions (§29, which says when a browser still in use subscribes again). The password change and the reset
+also revoke every reset link still waiting for the account, the ones waiting for an owner's approval
+included, so a link mailed before the change cannot replace the new password. Held by
+`changePassword.test.ts`, `resetPassword.test.ts`, `revokeOtherSessions.test.ts` and the push
+subscription contract.
 
 **What does not raise it, on purpose.** The login's opportunistic re-hash (`authenticateUser`
 upgrading a bcrypt hash to the current cost) goes through `User.withPasswordHash`, not
@@ -1182,7 +1190,7 @@ on a restart loop)**.
 | `GET /api/gallery/:token`, `…/photos`, unlock        | 120          | —                      | —                             | 1 min  |
 | `GET /api/gallery-media/…`                           | 3000         | —                      | —                             | 1 min  |
 | `POST /api/gallery/:token/unlock` (failures)         | 10           | 50 per link            | —                             | 15 min |
-| `GET /api/gallery-media/:linkId/album.zip`           | 2 concurrent | 4 concurrent, box-wide | —                             | —      |
+| `GET /api/gallery-media/:linkId/album.zip` ¤         | 2 concurrent | 4 concurrent, box-wide | —                             | —      |
 | `GET /api/events/:slug/album.zip`, `…/best-of.zip` ‡ | 2 concurrent | 4 concurrent, box-wide | —                             | —      |
 
 **Doors that compare the password of a signed-in account** (`/api/auth/password`, `/api/auth/account/delete`, and the second-step doors `login/2fa`, `step-up`, `2fa/enroll`, `2fa/confirm`): the sign-in budget per address (a limiter of its own on each route), and **one** budget per account shared by all six, 10 wrong attempts per 15 minutes from every address together (`auth.tooManySecondFactorAttempts`, with `Retry-After`). Failures only; on the password change a failure is the wrong current password alone, not a new password the policy refuses (a `400`), so an invited moderator who must choose a password is not locked out by their own typos. The budget can also be spent by whoever holds a stolen session: the owner is then refused those six doors for a quarter of an hour, as step-up already allowed; accepted, because the alternative is unlimited guessing. Before, `/api/auth/password` had no limiter and a stolen session could guess the current password at bcrypt speed (review 2026-11-13, SEC-01).
@@ -1200,10 +1208,12 @@ once in `server.ts`; SEC-04, review 13/11/2026). They read the same files as the
 already bounded, and a moderator invited by a client could start dozens at once and saturate the disk every other
 event on the box shares, a live wall included. The box-wide four is its **own counter**, not the gallery's: a
 shared one would let anybody holding a public link fill it and refuse every host's export. Two accounts at their two can therefore fill the box's four and every other host is
-answered `503` until one ends: a trade accepted, the disk before the availability of an export. Worst case on the disk is
+answered `503` until one ends: a trade accepted, the disk before the availability of an export. It does end: a place whose reader stops reading is taken back (**¤**). Worst case on the disk is
 eight archives, each read one photograph at a time. The slot is released when the response closes, whichever way it
 ended, so an export the use case refuses (`404`, `409 highlight.empty`) gives it back at once. The reel and the
 photo book are single files served with `Range`, not archives, and are not counted. A `HEAD` on either export (the console's preflight) is answered by the same limiter **without taking a slot** (`preflight`): `204` or the same `429` / `503`, and no use case runs.
+
+**¤** A download that no longer advances (`middleware/transferPace.ts`, where every figure and its reason are). The gallery's archive and the host's exports (ZIPs and the replies spreadsheet) hold their place only while their reader takes something: with bytes waiting and none leaving for **5 minutes** (`DOWNLOAD_STALL_MS`), the connection is closed, so the body arrives visibly incomplete, and the place is given back. Time the server spends preparing is not counted, and a slow reader that keeps reading is never ended. Five minutes is long because progress shows in lumps: the kernel accepts more only once a good part of its send buffer has drained. One **gallery link** also holds at most **3** of the box's 4 archives (`ARCHIVES_PER_LINK`, counted by the link whatever the address), past which it is the same `429 rate.limited`, so one shared link cannot take every place from the other events.
 
 **§** Saving a photograph from the feed (spec 24, the section "Saving from the feed" below): a flood ceiling per client address and event, ahead of the token check (600 a minute, a venue being one address); 40 a minute per **guest**, right after it; and the saves **open at once**, counted **per guest and never per address** (two) with a ceiling for the box (64). All three are constants in `middleware/rateLimit.ts` (`SAVES_PER_ADDRESS_PER_MINUTE`, `SAVES_PER_GUEST_PER_MINUTE`, `SAVES_OPEN_PER_GUEST`, `SAVES_OPEN_TOTAL`), not settings, and **starting values that were not measured on a real box**; `docs/OPERATING.md` says how to measure them. A room shares the venue's address, so a concurrency ceiling per address would refuse most of two hundred guests at the end of the evening. The concurrency counters are the route's own, apart from the gallery's ZIP and the host's exports: guests cannot fill the places of a host's export. The refusals carry `Retry-After: 30`, and the client never retries on its own.
 
@@ -1311,7 +1321,12 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   single event can use 3 of the 4 slots, so a self-hosted box keeps most of its throughput; a
   box run for other people should lower it, and raise the global one as far as memory allows.
   What it does not do: with few slots, a few events can still fill them together (four slots
-  are four slots), which is why the next guard exists. `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600) ends an upload body
+  are four slots), which is why the next guards exist. **One guest** holds at most 3 places of one bucket, and
+  never all of their event's (`placesPerGuest`, `middleware/transferPace.ts`): 2 at the defaults, same `429 upload.busy`.
+  **A body that stops arriving** is answered like the deadline below, without waiting for it: fewer than
+  16 KiB over the last minute (`UPLOAD_MIN_BYTES_PER_WINDOW`, `UPLOAD_STALL_WINDOW_MS`; under 300 bytes a second, at which
+  no photograph would arrive within the deadline). A slow phone that keeps sending is not concerned, and the web app keeps
+  the photo in its outbox and sends it again. `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600) ends an upload body
   that is not fully received in time with `408 upload.timedOut`, closes the connection and frees
   the slot; the reverse proxy's body read timeout must be at least as long. Every other request
   is bounded too: Node's `requestTimeout` (how long a request may take to _arrive_, headers and
@@ -3413,6 +3428,8 @@ primitive is not the weak point. Ten recovery codes of 80 random bits are minted
 | Removing a factor closes `/api/site` and ends every session                                                                                                                                                                | `secondFactorRoutes.test.ts`, `disableSecondFactor.test.ts`                                                                                                                                                        |
 | **Nothing secret is logged**: not the secret, the URI, the sealed text, the key, a code, a recovery code, the password or the address                                                                                      | `secondFactorLogCanary.test.ts` runs the whole journey against a real logger, a real access log, the real engine, vault and digests, and reads every byte written                                                  |
 | Enrolment, removal, regeneration and the use of a recovery code are audited, with no secret in the entry                                                                                                                   | `auditAction.test.ts`, the use-case tests, `secondFactorLogCanary.test.ts`                                                                                                                                         |
+| The recovery codes stay on screen until the person says they noted them: confirming the authenticator updates the shared session in place, so no gate takes the page away                                                  | `securityEnrolment.router.test.tsx` (the page under the real router and gates), `SecurityPage.test.tsx`                                                                                                            |
+| Enrolment is offered to operators only, the accounts the server accepts it from; an account that already has a factor still manages it                                                                                     | `SecurityPage.test.tsx` ("an account that does not operate the box"), `AccountMenu.test.tsx`                                                                                                                       |
 
 **What the session carries.** `secondFactorAt` (when it passed the factor), `stepUpAt` (when it last
 confirmed) and, only between the password and the code, `pendingSecondFactor`. All three are written
@@ -3625,7 +3642,7 @@ reset.tooManyForAddress`.
   channel it already uses with them. **There is no list of pending reset requests for an owner to read**, as
   there is for invitations: an owner is shown an invitation's address, and a reset request is a request about
   somebody else's password, which an operator who wanted to surprise an owner would otherwise have put in front
-  of them unasked. The console does not list one either (G2-15, §23): it shows the request's state to the operator who made it, and nothing else.
+  of them unasked. The console does not list one either (G2-15, §23): it shows the operator who made a request its id and the call that approves it, to pass on to the owner.
 - **Disabling the last owner is not one of the six rules.** An operator can switch an account off
   (`disableAccount`). If that is the only owner of a client, nothing that waits for an owner can be
   approved, which is a lock and not an escalation: R1 and R2 fail closed. Who may disable whom, and the
@@ -4131,7 +4148,8 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   it is a host's reader (the album ZIP, the best-of, the book, a writer).
 - **Before the hour** the wall answers no photograph, no identifier, no address and no credit, `souvenirCount: null` and only an
   aggregate `readyCount` (the `published` count, no author); the media route answers somebody else's photograph as an unknown
-  one; a reaction is `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
+  one; a reaction, and the counts under somebody else's
+  photograph, are `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
   error code** (`gallery.notAvailable` stays reserved for dead links).
 - **What is not hidden, on purpose.** The guest's **own** photographs and their real status (the secret is against the others,
   not against oneself); the host's and the moderators' reads (the console is the review period); the public stream's frames,
@@ -4143,7 +4161,7 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   idempotent, with an instant that is the server's. It is one way: a reveal that is done cannot be moved to the future.
 
 Named tests: `eventRevealSettings.test.ts` (ring 1), `getWallPlaylist.reveal.test.ts`, `gallery.reveal.test.ts`,
-`reactToPhoto.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
+`reactToPhoto.test.ts`, `getPhotoReactions.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
 `sqliteEventRepository.test.ts` and `sqlitePhotoRepository.test.ts` (ring 3), the wall, media, gallery, guest and event route
 suites and `revealView.contract.test.ts` (ring 4), `container.test.ts` (the composition root over a database that predates it,
 in both modes of `SITE_ADMIN`) and `suspension.container.test.ts` (a frozen client cannot reveal).
@@ -4247,7 +4265,8 @@ The endpoint is judged **twice** (when it is stored and when it is called) and t
    **at most 4 KB of the answer is read**.
 5. **A subscription that can never work is removed**: the push service says `404` or `410`, the browser's key is not a point of the curve, or
    the endpoint no longer passes the allowlist. One that merely failed (a timeout, a 5xx, a refused signature) is kept until it has failed **five times in a row** (a delivery starts the count again), then pruned. The browsers of an account that is no longer a member or an owner of the event are removed at the next message, and with the membership when an owner revokes it.
-6. **Bounded and never overlapping**: the connection uses an agent of its own (no keep-alive, no global agent), at most 50 browsers are told per message (shared round-robin between the owners, newest first), and two deliveries of one event never run at once.
+6. **Forgotten with the credentials**: a password change, a reset and "sign out everywhere" delete every subscription of the account (§2). The console sends this browser's subscription again after a password change made in it, and when the replies page of an event it had ticked is opened. Signing in does not send it: a browser signed out by a reset or from elsewhere stays silent until that page is opened. What was ticked is kept per browser, not per account: on a browser shared by two co-hosts whose session ended without a sign-out, the second one opening that page takes over the ticked box, and can untick it.
+7. **Bounded and never overlapping**: the connection uses an agent of its own (no keep-alive, no global agent), at most 50 browsers are told per message (shared round-robin between the owners, newest first), and two deliveries of one event never run at once.
 
 ### Keys and logs
 

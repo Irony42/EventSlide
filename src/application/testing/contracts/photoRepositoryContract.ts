@@ -17,6 +17,7 @@ import type {
   PhotoQuery,
   PhotoRepository,
 } from '../../ports/photoRepository'
+import { UnreadableCursorError } from '../../ports/photoRepository'
 import { ContentHash } from '../../../domain/photos/contentHash'
 import { AT, aClip, aPhoto, atPlus } from '../builders'
 
@@ -713,11 +714,20 @@ export const photoRepositoryContract = (
       expect(second.items.map((photo) => photo.id)).toEqual(['p1'])
     })
 
-    it('rejects a cursor it did not issue', async () => {
-      // Silently restarting from page one would show a guest an album that repeats
-      // itself forever instead of surfacing the paging bug.
-      await expect(repo.list(WEDDING, { cursor: 'not-a-cursor' })).rejects.toThrow()
-    })
+    it.each(['not-a-cursor', 'e30', 'bnVsbA', String.fromCharCode(0)])(
+      'rejects a cursor it did not issue with its own error, without quoting it (%j)',
+      async (cursor) => {
+        // Silently restarting from page one would show a guest an album that repeats
+        // itself forever instead of surfacing the paging bug.
+        const refusal = await repo.list(WEDDING, { cursor }).catch((error: unknown) => error)
+
+        expect(refusal).toBeInstanceOf(UnreadableCursorError)
+        // The whole message: it has no room for what the caller sent.
+        expect(refusal).toMatchObject({
+          message: 'PhotoRepository.list received a cursor it did not issue',
+        })
+      },
+    )
 
     it.each([0, -1, 1.5])('rejects a limit of %s', async (limit) => {
       // `LIMIT 0` would answer with an empty page and no cursor, which a caller reads

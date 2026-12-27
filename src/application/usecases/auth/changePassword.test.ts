@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asUserId } from '../../../domain/shared/ids'
 import type { PasswordHash } from '../../../domain/users/user'
-import { AT, aUser } from '../../testing/builders'
+import { AT, aUser, anAccountToken } from '../../testing/builders'
+import { FakeAccountTokenRepository } from '../../testing/fakeAccountTokenRepository'
+import { subscribedBrowsers } from '../../testing/subscribedBrowsers'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeUserRepository } from '../../testing/fakeUserRepository'
 import { makeChangePassword, type ChangePasswordInput } from './changePassword'
@@ -17,9 +19,11 @@ describe('changePassword', () => {
   let users: FakeUserRepository
   let hasher: FakePasswordHasher
   let clock: FakeClock
+  let tokens: FakeAccountTokenRepository
+  let browsers: Awaited<ReturnType<typeof subscribedBrowsers>>
 
   const change = (overrides: Partial<ChangePasswordInput> = {}) =>
-    makeChangePassword({ users, hasher, clock })({
+    makeChangePassword({ users, hasher, clock, tokens, pushSubscriptions: browsers.repo })({
       userId: asUserId('user-1'),
       currentPassword: CURRENT,
       newPassword: NEW,
@@ -28,11 +32,41 @@ describe('changePassword', () => {
 
   const stored = () => users.findById(asUserId('user-1'))
 
-  beforeEach(() => {
+  const resetLink = async () => {
+    const link = anAccountToken({ id: 'tok-1', email: (await stored())!.email.value })
+    await tokens.save(link)
+    return () => tokens.findUsable(link.tokenDigest, 'passwordReset', clock.now())
+  }
+
+  beforeEach(async () => {
     users = new FakeUserRepository()
     hasher = new FakePasswordHasher()
     clock = new FakeClock(AT)
     users.seed(aUser({ id: 'user-1' }))
+    tokens = new FakeAccountTokenRepository().withAccounts(asUserId('user-1'))
+    browsers = await subscribedBrowsers()
+  })
+
+  it('ends the reset links the account had waiting', async () => {
+    const usable = await resetLink()
+
+    await change()
+
+    expect(await usable()).toBeNull()
+  })
+
+  it('forgets the browsers that were told about the account’s events, and nobody else’s', async () => {
+    await change()
+
+    expect(await browsers.remaining()).toEqual(['s-3'])
+  })
+
+  it('keeps the reset links and the browsers when the change is refused', async () => {
+    const usable = await resetLink()
+    await change({ currentPassword: 'pas-le-bon-mot-de-passe' })
+
+    expect(await usable()).not.toBeNull()
+    expect(await browsers.remaining()).toHaveLength(3)
   })
 
   it('replaces the stored hash for a caller who proves the current password', async () => {
@@ -143,6 +177,8 @@ describe('changePassword', () => {
 
     expect(!result.ok && result.error.code).toBe('auth.invalidCredentials')
     expect((await stored())?.passwordHash).toBe(hashOf('le-mot-de-passe-de-la-reinitialisation'))
+    // A change that wrote nothing ends nothing else either.
+    expect(await browsers.remaining()).toHaveLength(3)
   })
 
   it('raises the epoch to the instant after the hashing, so a session issued meanwhile does not survive', async () => {

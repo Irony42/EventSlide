@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
@@ -93,6 +93,48 @@ describe('WelcomeMessageField', () => {
     await userEvent.tab()
     expect(onChange).toHaveBeenLastCalledWith('AB')
     expect(field).toHaveValue('AB')
+  })
+
+  it('hands over what was typed when it is taken off the screen, as Back does', async () => {
+    const onChange = vi.fn()
+    const view = renderWithProviders(
+      <WelcomeMessageField value={null} onChange={onChange} disabled={false} />,
+    )
+    await userEvent.type(screen.getByLabelText(new RegExp(fr.admin.welcomeMessage)), 'Salut')
+    expect(onChange).not.toHaveBeenCalled()
+
+    view.unmount()
+
+    expect(onChange.mock.calls).toEqual([['Salut']])
+  })
+
+  it('hands nothing over twice when the field was left before the page', async () => {
+    const onChange = vi.fn()
+    const view = renderWithProviders(
+      <WelcomeMessageField value={null} onChange={onChange} disabled={false} />,
+    )
+    await userEvent.type(screen.getByLabelText(new RegExp(fr.admin.welcomeMessage)), 'Salut')
+    await userEvent.tab()
+
+    view.unmount()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before a reload for as long as the event does not hold the text', async () => {
+    const asked = () => !fireEvent(window, new Event('beforeunload', { cancelable: true }))
+    const { rerender } = renderWithProviders(
+      <WelcomeMessageField value={null} onChange={() => {}} disabled={false} />,
+    )
+    expect(asked()).toBe(false)
+
+    await userEvent.type(screen.getByLabelText(new RegExp(fr.admin.welcomeMessage)), 'Salut ')
+    expect(asked()).toBe(true)
+    await userEvent.tab()
+    expect(asked()).toBe(true)
+
+    rerender(<WelcomeMessageField value="Salut" onChange={() => {}} disabled={false} />)
+    expect(asked()).toBe(false)
   })
 
   it('offers no clear button when there is nothing to clear', () => {

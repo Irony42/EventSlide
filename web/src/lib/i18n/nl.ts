@@ -1763,6 +1763,8 @@ export const nl: UiText = {
     moderatorEmail: 'E-mailadres van de moderator',
     moderatorEmailHint:
       'De moderator krijgt een uitnodiging, zeven dagen geldig, om alleen dit evenement te modereren.',
+    moderatorsArchived:
+      'Dit evenement is gearchiveerd: u kunt niemand meer uitnodigen. U kunt nog wel een toegang intrekken.',
     moderatorEmailCohost: 'E-mailadres van de medeorganisator',
     moderatorEmailCohostHint:
       'De medeorganisator krijgt een uitnodiging, zeven dagen geldig, om dit evenement samen met u te beheren.',
@@ -2478,6 +2480,9 @@ export const nl: UiText = {
     spentTitle: 'Deze link is al gebruikt',
     spent:
       'Deze link is al gebruikt. Is je account geopend, log dan in; anders ontvang je een e-mail zodra het klaar is.',
+    invalidTitle: 'Deze link is niet geldig',
+    invalid:
+      'Misschien is hij onvolledig: open hem opnieuw vanuit de e-mail. Begin anders de registratie opnieuw om een nieuwe te krijgen.',
     expiredTitle: 'Deze link is verlopen',
     expired:
       'Een bevestigingslink is 24 uur geldig. Begin opnieuw met het aanmaken van je account om een nieuwe te ontvangen.',
@@ -2547,6 +2552,7 @@ export const nl: UiText = {
       loadFailed: 'De e-mailkeuzes konden niet worden gelezen.',
       retry: 'Opnieuw proberen',
     },
+    securityNothingToSet: 'Voor uw account valt er op deze pagina niets in te stellen.',
     securityUnavailable:
       'Deze server heeft geen versleutelingssleutel voor de verificatie in twee stappen. Vraag de beheerder die in te stellen.',
     setupIntro:
@@ -3270,8 +3276,46 @@ export const nl: UiText = {
     actionResetApproved: 'Een wachtwoordherstel is goedgekeurd.',
     actionResetMailed: 'Er is een herstellink naar het lid gestuurd.',
     actionResetShown: 'Er is een herstellink aan de beheerder overhandigd.',
-    actionTermsAccepted:
-      'Iemand heeft de gebruiksvoorwaarden geaccepteerd door een uitnodiging te accepteren.',
+    actionTermsAccepted: 'Iemand heeft de gebruiksvoorwaarden aanvaard.',
+    actions: {
+      'client.created': 'Je omgeving is geopend.',
+      'client.renamed': 'Je omgeving is hernoemd.',
+      'client.suspended': 'Je omgeving is opgeschort.',
+      'client.resumed': 'De opschorting van je omgeving is opgeheven.',
+      'client.offboarded': 'Het einde van de samenwerking is gestart: de albums worden gewist.',
+      'client.finalized': 'De omgeving is verwijderd aan het einde van de samenwerking.',
+      'client.erased': 'De omgeving is door de beheerder verwijderd.',
+      'account.disabled': 'Het account van een lid is uitgeschakeld.',
+      'account.enabled': 'Het account van een lid is weer ingeschakeld.',
+      'account.deleted': 'Het account van een lid is verwijderd.',
+      'event.memberRoleChanged': 'De rol van een lid van een evenement is gewijzigd.',
+      'event.memberRemoved': 'Een lid heeft een evenement verlaten of is eruit verwijderd.',
+      'event.revealed': 'De foto’s van een avond zijn onthuld.',
+      'event.voiceOpened':
+        'Het beluisteren van de spraakberichten van een evenement is vrijgegeven.',
+      'event.voicesKept': 'Wachtende spraakberichten zijn bewaard.',
+      'event.shareLinkRevoked': 'De albumlink van een evenement is ingetrokken.',
+      'event.albumMailed': 'Er is gevraagd de albumlink naar de gasten te sturen.',
+      'event.guestInviteSaved': 'De uitnodiging van een evenement is opgeslagen.',
+      'event.guestInviteEnabled': 'De uitnodigingslink van een evenement is aangezet.',
+      'event.guestInviteDisabled': 'De uitnodigingslink van een evenement is uitgezet.',
+      'event.guestInviteRotated': 'De uitnodigingslink van een evenement is vervangen.',
+      'event.guestMailsSwitched': 'De instelling voor e-mails aan de gasten is gewijzigd.',
+      'event.guestInviteCancelled': 'Een feest is geannuleerd.',
+      'event.guestInviteRestored': 'Een geannuleerd feest is hersteld.',
+      'event.menuSaved': 'Het menu van een evenement is opgeslagen.',
+      'event.dateSaved': 'De datum van een evenement is opgeslagen.',
+      'event.rsvpFormSaved': 'De instellingen voor de reacties van een evenement zijn opgeslagen.',
+      'event.rsvpsClosed': 'De reacties op een uitnodiging zijn gesloten.',
+      'event.rsvpsReopened': 'De reacties op een uitnodiging zijn heropend.',
+      'event.rsvpHostAdded': 'Een reactie is met de hand ingevoerd.',
+      'event.rsvpHostEdited': 'Een reactie is met de hand gewijzigd.',
+      'event.rsvpHostDeleted': 'Een reactie is verwijderd.',
+      'event.rsvpsExported': 'De lijst met reacties is gedownload.',
+      'event.householdsImported': 'Een lijst met huishoudens is geïmporteerd.',
+      'event.householdDeleted': 'Een huishouden is verwijderd.',
+      'event.householdTokenRotated': 'De link van een huishouden is vervangen.',
+    },
     actionOther: 'Er is een actie vastgelegd.',
     liveWindowEnd: (date: string) => `Het evenement eindigt op ${date}.`,
   },
@@ -4037,6 +4081,9 @@ export const nl: UiText = {
     resetPending: 'Wacht op een eigenaar',
     resetPendingBody:
       'Deze instantie verstuurt geen e-mail. Een andere eigenaar van de klant moet het verzoek goedkeuren voordat de link aan jou wordt overhandigd.',
+    resetRequestId: 'Id van het verzoek',
+    resetHowToApprove:
+      'Geef dit id door aan een andere eigenaar van de klant die de instantie niet beheert. Die keurt het verzoek goed via de API, ingelogd op het eigen account en met de header X-CSRF-Token (zie docs/API.md), want geen scherm biedt dit aan:',
     resetFetch: 'De goedgekeurde link ophalen',
     resetLinkTitle: 'Herstellink',
     resetLinkBody:
@@ -4093,6 +4140,14 @@ export const nl: UiText = {
       'account.recoveryCodesRegenerated': 'Herstelcodes vernieuwd.',
       'account.recoveryCodeUsed': 'Er is een herstelcode gebruikt.',
       'account.mailPreferencesChanged': 'E-mailvoorkeuren gewijzigd.',
+      'photo.takenDown': 'Foto verwijderd.',
+      'photo.restored': 'Foto weer online gezet.',
+      'guestbook.takenDown': 'Gastenboekbericht verwijderd.',
+      'guestbook.restored': 'Gastenboekbericht weer online gezet.',
+      'event.takenDown': 'Evenement verwijderd.',
+      'event.restored': 'Evenement weer online gezet.',
+      'event.purgeHeld': 'Wissen van een evenement bevroren.',
+      'event.purgeReleased': 'Wissen van een evenement hervat.',
     },
     actionInvitationIssuedPending:
       'Uitnodiging verstuurd; ze wacht op het akkoord van een eigenaar.',
@@ -4677,6 +4732,8 @@ export const nl: UiText = {
     listLabel: 'Mededelingen van het feest',
     empty: 'Nog geen mededelingen.',
     loadFailed: 'De mededelingen konden niet worden geladen.',
+    eventOver:
+      'Het feest is voorbij: mededelingen kunnen niet meer worden gewijzigd. Heropen het evenement om er een te starten.',
     notLive:
       'Het evenement is nog niet open: de mededeling wordt pas getoond zodra het scherm open is.',
     states: {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  allowsAnnouncementWrites,
   allowsModeration,
   canArchiveEvent,
   canDeleteEvent,
@@ -91,6 +92,11 @@ describe('what each status still allows', () => {
   it('freezes settings, name and join code once archived', () => {
     expect(isMutable('live')).toBe(true)
     expect(isMutable('archived')).toBe(false)
+
+    // Announcements alone are frozen as soon as the evening is over, as the server has it.
+    expect(
+      (['draft', 'live', 'closed', 'archived'] as const).filter(allowsAnnouncementWrites),
+    ).toEqual(['draft', 'live'])
   })
 })
 

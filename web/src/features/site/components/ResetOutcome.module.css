@@ -1,0 +1,22 @@
+/* An id and a request line are long unbroken strings: they break rather than widening a phone. */
+.request {
+  margin: 0;
+}
+
+.request dt {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.request dd {
+  margin: 0;
+}
+
+.request code,
+.call {
+  overflow-wrap: anywhere;
+}
+
+.call {
+  display: block;
+}

@@ -2330,6 +2330,8 @@ export const es: UiText = {
     moderatorEmail: 'Correo del moderador',
     moderatorEmailHint:
       'Recibirá una invitación, válida durante siete días, solo para este evento.',
+    moderatorsArchived:
+      'Este evento está archivado: ya no puede invitar a nadie. Todavía puede retirar un acceso.',
     moderatorEmailCohost: 'Correo del coorganizador',
     moderatorEmailCohostHint:
       'Recibirá una invitación, válida durante siete días, para gestionar este evento con usted.',
@@ -3066,6 +3068,9 @@ export const es: UiText = {
     spentTitle: 'Este enlace ya se ha usado',
     spent:
       'Este enlace ya se ha usado. Si su cuenta está abierta, inicie sesión; si no, recibirá un correo en cuanto esté lista.',
+    invalidTitle: 'Este enlace no es válido',
+    invalid:
+      'Puede que esté incompleto: ábralo de nuevo desde el correo. Si no, empiece de nuevo el registro para recibir otro.',
     expiredTitle: 'Este enlace ha caducado',
     expired: 'Un enlace de confirmación vale 24 h. Empiece de nuevo el registro para recibir otro.',
     restart: 'Empezar de nuevo el registro',
@@ -3138,6 +3143,7 @@ export const es: UiText = {
       loadFailed: 'No se pudieron leer sus opciones de correo.',
       retry: 'Reintentar',
     },
+    securityNothingToSet: 'Su cuenta no tiene nada que configurar en esta página.',
     securityUnavailable:
       'Este servidor no tiene una clave de cifrado para la verificación en dos pasos. Pida a su administrador que la configure.',
     setupIntro:
@@ -3367,7 +3373,45 @@ export const es: UiText = {
     actionResetApproved: 'Se ha aprobado un restablecimiento de contraseña.',
     actionResetMailed: 'Se ha enviado un enlace de restablecimiento al miembro.',
     actionResetShown: 'Se ha entregado un enlace de restablecimiento al operador.',
-    actionTermsAccepted: 'Una persona aceptó las condiciones de uso al aceptar una invitación.',
+    actionTermsAccepted: 'Una persona aceptó las condiciones de uso.',
+    actions: {
+      'client.created': 'Se ha abierto su espacio.',
+      'client.renamed': 'Se ha cambiado el nombre de su espacio.',
+      'client.suspended': 'Se ha suspendido su espacio.',
+      'client.resumed': 'Se ha levantado la suspensión de su espacio.',
+      'client.offboarded': 'Se ha iniciado el fin del compromiso: los álbumes se purgarán.',
+      'client.finalized': 'El espacio se ha eliminado al finalizar el compromiso.',
+      'client.erased': 'El operador ha eliminado el espacio.',
+      'account.disabled': 'Se ha desactivado la cuenta de un miembro.',
+      'account.enabled': 'Se ha reactivado la cuenta de un miembro.',
+      'account.deleted': 'Se ha eliminado la cuenta de un miembro.',
+      'event.memberRoleChanged': 'Se ha cambiado el papel de un miembro de un evento.',
+      'event.memberRemoved': 'Un miembro ha salido de un evento o ha sido retirado de él.',
+      'event.revealed': 'Se han revelado las fotos de una velada.',
+      'event.voiceOpened': 'Se ha abierto la escucha de los mensajes de voz de un evento.',
+      'event.voicesKept': 'Se han conservado mensajes de voz pendientes.',
+      'event.shareLinkRevoked': 'Se ha retirado el enlace al álbum de un evento.',
+      'event.albumMailed': 'Se ha pedido enviar a los invitados el enlace del álbum.',
+      'event.guestInviteSaved': 'Se ha guardado la invitación de un evento.',
+      'event.guestInviteEnabled': 'Se ha activado el enlace de invitación de un evento.',
+      'event.guestInviteDisabled': 'Se ha desactivado el enlace de invitación de un evento.',
+      'event.guestInviteRotated': 'Se ha sustituido el enlace de invitación de un evento.',
+      'event.guestMailsSwitched': 'Se ha cambiado el ajuste de los correos a los invitados.',
+      'event.guestInviteCancelled': 'Se ha cancelado una fiesta.',
+      'event.guestInviteRestored': 'Se ha restablecido una fiesta cancelada.',
+      'event.menuSaved': 'Se ha guardado el menú de un evento.',
+      'event.dateSaved': 'Se ha guardado la fecha de un evento.',
+      'event.rsvpFormSaved': 'Se han guardado los ajustes de las respuestas de un evento.',
+      'event.rsvpsClosed': 'Se han cerrado las respuestas a una invitación.',
+      'event.rsvpsReopened': 'Se han reabierto las respuestas a una invitación.',
+      'event.rsvpHostAdded': 'Se ha anotado una respuesta a mano.',
+      'event.rsvpHostEdited': 'Se ha modificado una respuesta a mano.',
+      'event.rsvpHostDeleted': 'Se ha eliminado una respuesta.',
+      'event.rsvpsExported': 'Se ha descargado la lista de respuestas.',
+      'event.householdsImported': 'Se ha importado una lista de hogares.',
+      'event.householdDeleted': 'Se ha eliminado un hogar.',
+      'event.householdTokenRotated': 'Se ha sustituido el enlace de un hogar.',
+    },
     actionOther: 'Se ha registrado una acción.',
     liveWindowEnd: (date: string) => `El evento termina el ${date}.`,
   },
@@ -4138,6 +4182,9 @@ export const es: UiText = {
     resetPending: 'A la espera de un propietario',
     resetPendingBody:
       'Esta instancia no envía correo. Otro propietario del cliente debe aprobar la solicitud antes de que se le entregue el enlace.',
+    resetRequestId: 'Identificador de la solicitud',
+    resetHowToApprove:
+      'Comunique este identificador a otro propietario del cliente que no administre la instancia. Aprueba la solicitud a través de la API, con su cuenta iniciada y con la cabecera X-CSRF-Token (véase docs/API.md), ya que ninguna pantalla lo ofrece:',
     resetFetch: 'Obtener el enlace aprobado',
     resetLinkTitle: 'Enlace de restablecimiento',
     resetLinkBody:
@@ -4195,6 +4242,14 @@ export const es: UiText = {
       'account.recoveryCodesRegenerated': 'Códigos de recuperación renovados.',
       'account.recoveryCodeUsed': 'Se ha usado un código de recuperación.',
       'account.mailPreferencesChanged': 'Elección de correos modificada.',
+      'photo.takenDown': 'Foto retirada.',
+      'photo.restored': 'Foto puesta de nuevo en línea.',
+      'guestbook.takenDown': 'Mensaje del libro de visitas retirado.',
+      'guestbook.restored': 'Mensaje del libro de visitas puesto de nuevo en línea.',
+      'event.takenDown': 'Evento retirado.',
+      'event.restored': 'Evento puesto de nuevo en línea.',
+      'event.purgeHeld': 'Purga de un evento congelada.',
+      'event.purgeReleased': 'Purga de un evento reanudada.',
     },
     actionInvitationIssuedPending: 'Invitación emitida; espera la aprobación de un propietario.',
     actionOther: 'Se ha registrado una acción.',
@@ -4798,6 +4853,8 @@ export const es: UiText = {
     listLabel: 'Anuncios de la fiesta',
     empty: 'Todavía no hay anuncios.',
     loadFailed: 'No se han podido cargar los anuncios.',
+    eventOver:
+      'La fiesta ha terminado: los anuncios ya no se pueden modificar. Vuelva a abrir el evento para lanzar uno.',
     notLive:
       'La fiesta aún no está abierta: el anuncio solo se mostrará cuando se abra la pantalla.',
     /** The state the row is in, in words: never by colour alone. */

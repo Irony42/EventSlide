@@ -191,6 +191,19 @@ export const pushSubscriptionRepositoryContract = (
       expect(await repo.listByEvent(GALA)).toHaveLength(1)
     })
 
+    it('removes every subscription of an account, whatever the event or the browser, and nobody else’s', async () => {
+      await repo.upsert(sub({ id: 's-1' }), 10)
+      await repo.upsert(sub({ id: 's-2', endpoint: 'https://a.example/2' }), 10)
+      await repo.upsert(sub({ id: 's-3', event: GALA }), 10)
+      await repo.upsert(sub({ id: 's-4', user: TWO }), 10)
+
+      expect(await repo.removeAllForAccount(ONE)).toBe(3)
+      expect(await repo.removeAllForAccount(ONE)).toBe(0)
+
+      expect((await repo.listByEvent(WEDDING)).map((row) => row.id)).toEqual(['s-4'])
+      expect(await repo.listByEvent(GALA)).toHaveLength(0)
+    })
+
     it('lists the oldest first, and nothing of another event', async () => {
       await repo.upsert(
         sub({ id: 's-late', createdAt: T1, endpoint: 'https://a.example/late' }),

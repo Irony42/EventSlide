@@ -1751,6 +1751,8 @@ export const pt: UiText = {
     moderatorEmail: 'E-mail do moderador',
     moderatorEmailHint:
       'Ele receberá um convite, válido por sete dias, para moderar somente este evento.',
+    moderatorsArchived:
+      'Este evento está arquivado: já não é possível convidar ninguém. Ainda é possível remover um acesso.',
     moderatorEmailCohost: 'E-mail do coanfitrião',
     moderatorEmailCohostHint:
       'Ele receberá um convite, válido por sete dias, para gerir este evento com você.',
@@ -2465,6 +2467,9 @@ export const pt: UiText = {
     spentTitle: 'Este link já foi usado',
     spent:
       'Este link já foi usado. Se sua conta está aberta, entre; senão, você receberá um e-mail assim que ela estiver pronta.',
+    invalidTitle: 'Este link não é válido',
+    invalid:
+      'Talvez esteja incompleto: abra-o de novo pelo e-mail. Se não, refaça o cadastro para receber um novo.',
     expiredTitle: 'Este link expirou',
     expired: 'Um link de confirmação vale 24 h. Refaça o cadastro para receber um novo.',
     restart: 'Refazer o cadastro',
@@ -2534,6 +2539,7 @@ export const pt: UiText = {
       loadFailed: 'Não foi possível ler as escolhas de e-mail.',
       retry: 'Tentar novamente',
     },
+    securityNothingToSet: 'Sua conta não tem nada para configurar nesta página.',
     securityUnavailable:
       'Este servidor não tem chave de criptografia para a verificação em duas etapas. Peça ao administrador que a configure.',
     setupIntro:
@@ -3208,7 +3214,45 @@ export const pt: UiText = {
     actionResetApproved: 'Uma redefinição de senha foi aprovada.',
     actionResetMailed: 'Um link de redefinição foi enviado ao membro.',
     actionResetShown: 'Um link de redefinição foi entregue ao operador.',
-    actionTermsAccepted: 'Uma pessoa aceitou os termos de uso ao aceitar um convite.',
+    actionTermsAccepted: 'Uma pessoa aceitou os termos de uso.',
+    actions: {
+      'client.created': 'Seu espaço foi aberto.',
+      'client.renamed': 'Seu espaço foi renomeado.',
+      'client.suspended': 'Seu espaço foi suspenso.',
+      'client.resumed': 'A suspensão do seu espaço foi retirada.',
+      'client.offboarded': 'O encerramento do contrato foi iniciado: os álbuns serão excluídos.',
+      'client.finalized': 'O espaço foi excluído ao fim do contrato.',
+      'client.erased': 'O espaço foi excluído pelo operador.',
+      'account.disabled': 'A conta de um membro foi desativada.',
+      'account.enabled': 'A conta de um membro foi reativada.',
+      'account.deleted': 'A conta de um membro foi excluída.',
+      'event.memberRoleChanged': 'O papel de um membro de um evento foi alterado.',
+      'event.memberRemoved': 'Um membro saiu de um evento ou foi removido dele.',
+      'event.revealed': 'As fotos de uma noite foram reveladas.',
+      'event.voiceOpened': 'A escuta das mensagens de voz de um evento foi liberada.',
+      'event.voicesKept': 'Mensagens de voz em espera foram mantidas.',
+      'event.shareLinkRevoked': 'O link do álbum de um evento foi retirado.',
+      'event.albumMailed': 'O envio do link do álbum aos convidados foi solicitado.',
+      'event.guestInviteSaved': 'O convite de um evento foi salvo.',
+      'event.guestInviteEnabled': 'O link de convite de um evento foi ativado.',
+      'event.guestInviteDisabled': 'O link de convite de um evento foi desativado.',
+      'event.guestInviteRotated': 'O link de convite de um evento foi substituído.',
+      'event.guestMailsSwitched': 'O ajuste dos e-mails aos convidados foi alterado.',
+      'event.guestInviteCancelled': 'Uma festa foi cancelada.',
+      'event.guestInviteRestored': 'Uma festa cancelada foi restabelecida.',
+      'event.menuSaved': 'O cardápio de um evento foi salvo.',
+      'event.dateSaved': 'A data de um evento foi salva.',
+      'event.rsvpFormSaved': 'Os ajustes das respostas de um evento foram salvos.',
+      'event.rsvpsClosed': 'As respostas a um convite foram encerradas.',
+      'event.rsvpsReopened': 'As respostas a um convite foram reabertas.',
+      'event.rsvpHostAdded': 'Uma resposta foi registrada à mão.',
+      'event.rsvpHostEdited': 'Uma resposta foi alterada à mão.',
+      'event.rsvpHostDeleted': 'Uma resposta foi excluída.',
+      'event.rsvpsExported': 'A lista de respostas foi baixada.',
+      'event.householdsImported': 'Uma lista de famílias foi importada.',
+      'event.householdDeleted': 'Uma família foi excluída.',
+      'event.householdTokenRotated': 'O link de uma família foi substituído.',
+    },
     actionOther: 'Uma ação foi registrada.',
     liveWindowEnd: (date: string) => `O evento termina em ${date}.`,
   },
@@ -3967,6 +4011,9 @@ export const pt: UiText = {
     resetPending: 'Aguardando um proprietário',
     resetPendingBody:
       'Esta instância não envia e-mails. Outro proprietário do cliente deve aprovar o pedido antes que o link seja entregue a você.',
+    resetRequestId: 'Identificador do pedido',
+    resetHowToApprove:
+      'Passe este identificador a outro proprietário do cliente que não opere a instância. Ele aprova o pedido pela API, conectado à própria conta e com o cabeçalho X-CSRF-Token (ver docs/API.md), pois nenhuma tela oferece isso:',
     resetFetch: 'Obter o link aprovado',
     resetLinkTitle: 'Link de redefinição',
     resetLinkBody:
@@ -4021,6 +4068,14 @@ export const pt: UiText = {
       'account.recoveryCodesRegenerated': 'Códigos de recuperação renovados.',
       'account.recoveryCodeUsed': 'Um código de recuperação foi usado.',
       'account.mailPreferencesChanged': 'Preferências de e-mail alteradas.',
+      'photo.takenDown': 'Foto removida.',
+      'photo.restored': 'Foto recolocada no ar.',
+      'guestbook.takenDown': 'Recado do livro de recados removido.',
+      'guestbook.restored': 'Recado do livro de recados recolocado no ar.',
+      'event.takenDown': 'Evento removido.',
+      'event.restored': 'Evento recolocado no ar.',
+      'event.purgeHeld': 'Exclusão de um evento congelada.',
+      'event.purgeReleased': 'Exclusão de um evento retomada.',
     },
     actionInvitationIssuedPending: 'Convite emitido; ele aguarda a aprovação de um proprietário.',
     actionOther: 'Uma ação foi registrada.',
@@ -4598,6 +4653,8 @@ export const pt: UiText = {
     listLabel: 'Avisos da festa',
     empty: 'Nenhum aviso por enquanto.',
     loadFailed: 'Não foi possível carregar os avisos.',
+    eventOver:
+      'A festa acabou: os avisos não podem mais ser alterados. Reabra o evento para lançar um.',
     notLive:
       'O evento ainda não está aberto: o aviso só será exibido depois que o telão for aberto.',
     states: {

@@ -20,6 +20,9 @@ import { buildServerHarness } from './testing/serverHarness'
  * beside the one the photographs and the voice messages share. Which route is handed which
  * instance is wiring, and only this ring sees it: a router test builds its own limiter.
  *
+ * A guest holds only part of their event's places, so the wedding's requests come from several
+ * guests in turn: what is under test here is the buckets, not one guest's share of them.
+ *
  * Every test holds requests *inside the use case*, so a slot is demonstrably taken, and waits on
  * a signal (the use case was reached, a probe was admitted), never on a fixed sleep.
  */
@@ -147,16 +150,20 @@ describe('the upload buckets of buildServer', () => {
     harness.events.seed(anEvent({ id: 'event-2', slug: 'fete', joinCode: 'K9X4TP' }))
     harness.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1' }))
     harness.guests.seed(aGuest({ id: 'guest-2', eventId: 'event-2' }))
+    harness.guests.seed(aGuest({ id: 'guest-3', eventId: 'event-1' }))
     const listener = http.createServer(harness.app)
     server = listener
     await new Promise<void>((resolve) => listener.listen(0, '127.0.0.1', resolve))
     const a = await cookiesFor(listener, harness.issueGuestToken('event-1', 'guest-1'))
     const b = await cookiesFor(listener, harness.issueGuestToken('event-2', 'guest-2'))
+    const a2 = await cookiesFor(listener, harness.issueGuestToken('event-1', 'guest-3'))
+    let sentToTheWedding = 0
 
     /** Fired with `.end()`: a bare supertest call never reaches the server unless something ends it. */
     const send = (kind: Kind, slug: 'mariage' | 'fete' = 'mariage'): Promise<request.Response> =>
       new Promise((resolve, reject) => {
-        const auth = slug === 'mariage' ? a : b
+        const wedding = slug === 'mariage' && sentToTheWedding++ % 2 === 1 ? a2 : a
+        const auth = slug === 'mariage' ? wedding : b
         const call = request(listener)
           .post(`/api/events/${slug}/${ROUTE[kind]}`)
           .set('Cookie', auth.cookieHeader)

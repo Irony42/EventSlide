@@ -9,6 +9,7 @@ import type {
   PhotoRepository,
   PhotoStatusCounts,
 } from '../../application/ports/photoRepository'
+import { UnreadableCursorError } from '../../application/ports/photoRepository'
 import { photoRefusalFor } from '../../domain/events/admission'
 import { ClipDuration } from '../../domain/clips/clipDuration'
 import { Caption } from '../../domain/photos/caption'
@@ -413,7 +414,7 @@ const encodeCursor = (row: PhotoRow): string =>
 const decodeCursor = (raw: string): Cursor => {
   // Restarting from page one on an unreadable cursor would show a guest an album that
   // repeats itself forever instead of surfacing the paging bug.
-  const rejected = new Error(`PhotoRepository.list received a cursor it did not issue: ${raw}`)
+  const rejected = new UnreadableCursorError()
 
   let parsed: unknown
   try {
