@@ -54,6 +54,8 @@ export interface AnnouncementControlsProps {
   readonly onFailure: (message: string | null) => void
   /** The event page: the buttons stay at the foot of the window at every width, above the phone's tab bar. */
   readonly pinnedActions?: boolean
+  /** The event takes no write any more: every control is off, the list stays. */
+  readonly readOnly?: boolean
 }
 
 /** The longest the clock waits before it looks again: the line that resolves the typed time stays honest. */
@@ -154,6 +156,7 @@ export function AnnouncementControls({
   opensAt = null,
   onFailure,
   pinnedActions = false,
+  readOnly = false,
 }: AnnouncementControlsProps) {
   const { text: t, locale } = useLocale()
   const copy = t.announcement
@@ -350,7 +353,8 @@ export function AnnouncementControls({
   ]
 
   return (
-    <>
+    // Disables every control inside at once, and draws no box of its own.
+    <fieldset className={styles['scope']} disabled={readOnly}>
       <p className={styles['hint']}>{copy.hint}</p>
 
       <form
@@ -459,44 +463,50 @@ export function AnnouncementControls({
           onChange={(value) => setDraft({ ...draft, durationSeconds: Number(value) })}
         />
 
-        {/* "Lancer maintenant" is the gesture of the evening, forward only while the screen is open to
+        {/* Not drawn on a read-only event: two dead buttons stuck at the foot would only hide the list.
+            "Lancer maintenant" is the gesture of the evening, forward only while the screen is open to
             guests; "Programmer" comes forward once a time is typed. Their order does not change, so
             neither moves under a thumb. */}
-        <div ref={actionsRef} className={cx(styles['actions'], pinnedActions && styles['pinned'])}>
-          {editing === null ? (
-            <>
-              <Button
-                variant={live && draft.time === '' ? 'primary' : 'secondary'}
-                loading={create.isPending('launch')}
-                disabled={!hasText(draft) || busy}
-                onClick={launchNow}
-              >
-                {copy.launchNow}
-              </Button>
-              <Button
-                type="submit"
-                variant={draft.time === '' ? 'secondary' : 'primary'}
-                loading={create.isPending('create')}
-                disabled={!hasText(draft) || resolved === null || busy}
-              >
-                {copy.schedule}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                type="submit"
-                variant="primary"
-                loading={update.isPending(editing.id)}
-                disabled={!hasText(draft) || busy || (timeTouched && resolved === null)}
-              >
-                {copy.save}
-              </Button>
-              <Button onClick={cancelEditing}>{copy.cancel}</Button>
-            </>
-          )}
-        </div>
-        {!live ? <p className={styles['hint']}>{copy.notLive}</p> : null}
+        {readOnly ? null : (
+          <div
+            ref={actionsRef}
+            className={cx(styles['actions'], pinnedActions && styles['pinned'])}
+          >
+            {editing === null ? (
+              <>
+                <Button
+                  variant={live && draft.time === '' ? 'primary' : 'secondary'}
+                  loading={create.isPending('launch')}
+                  disabled={!hasText(draft) || busy}
+                  onClick={launchNow}
+                >
+                  {copy.launchNow}
+                </Button>
+                <Button
+                  type="submit"
+                  variant={draft.time === '' ? 'secondary' : 'primary'}
+                  loading={create.isPending('create')}
+                  disabled={!hasText(draft) || resolved === null || busy}
+                >
+                  {copy.schedule}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={update.isPending(editing.id)}
+                  disabled={!hasText(draft) || busy || (timeTouched && resolved === null)}
+                >
+                  {copy.save}
+                </Button>
+                <Button onClick={cancelEditing}>{copy.cancel}</Button>
+              </>
+            )}
+          </div>
+        )}
+        {!live && !readOnly ? <p className={styles['hint']}>{copy.notLive}</p> : null}
       </form>
 
       {announcements.error !== null ? (
@@ -566,6 +576,6 @@ export function AnnouncementControls({
           })}
         </ul>
       )}
-    </>
+    </fieldset>
   )
 }

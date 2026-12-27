@@ -114,9 +114,11 @@
   border-radius: var(--radius-sm);
 }
 
+/* A long label wraps its own words beside the box: the row would otherwise send it whole to the next line. */
 .rowLabel {
   display: inline-flex;
   align-items: center;
+  max-inline-size: calc(100% - var(--space-4) - var(--space-3));
   min-block-size: var(--touch-min);
   font-weight: 600;
 }

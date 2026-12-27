@@ -1751,6 +1751,8 @@ export const pt: UiText = {
     moderatorEmail: 'E-mail do moderador',
     moderatorEmailHint:
       'Ele receberá um convite, válido por sete dias, para moderar somente este evento.',
+    moderatorsArchived:
+      'Este evento está arquivado: já não é possível convidar ninguém. Ainda é possível remover um acesso.',
     moderatorEmailCohost: 'E-mail do coanfitrião',
     moderatorEmailCohostHint:
       'Ele receberá um convite, válido por sete dias, para gerir este evento com você.',
@@ -4602,6 +4604,8 @@ export const pt: UiText = {
     listLabel: 'Avisos da festa',
     empty: 'Nenhum aviso por enquanto.',
     loadFailed: 'Não foi possível carregar os avisos.',
+    eventOver:
+      'A festa acabou: os avisos não podem mais ser alterados. Reabra o evento para lançar um.',
     notLive:
       'O evento ainda não está aberto: o aviso só será exibido depois que o telão for aberto.',
     states: {

@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
 import { ConfirmDialog } from '../../design-system/components/ConfirmDialog'
 import { EmptyState } from '../../design-system/components/EmptyState'
+import { Notice } from '../../design-system/components/Notice'
 import { Field } from '../../design-system/components/Field'
 import { TextInput } from '../../design-system/components/TextInput'
 import { useToast } from '../../design-system/components/useToast'
@@ -14,13 +15,17 @@ import { useMissions } from './hooks/useEventData'
 import { useCreateMission, useDeleteMission, useUpdateMission } from './hooks/useEventActions'
 import styles from './MissionsPanel.module.css'
 import { DEFAULT_LOCALE, parseLocale } from '../../lib/i18n/locale'
+import { isMutable } from '../../lib/eventLifecycle'
 import { MissionIdeasBlock } from './missions/MissionIdeasBlock'
 import { occasionForAmbiance } from './missions/missionIdeas'
 import type { EventDto, MissionDto, MissionScope } from '../../lib/api/dto'
 
 export interface MissionsPanelProps {
-  /** The evening: its address, the language its missions are written in, and the look that hints at the occasion. */
-  readonly event: Pick<EventDto, 'slug' | 'settings'>
+  /**
+   * The evening: its address, its state (an archived one is read, not written), the language its
+   * missions are written in, and the look that hints at the occasion.
+   */
+  readonly event: Pick<EventDto, 'slug' | 'status' | 'settings'>
 }
 
 /**
@@ -67,6 +72,27 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
   /** The row being corrected, or `null` while the form is adding a new one. */
   const [editing, setEditing] = useState<MissionDto | null>(null)
   const [selected, setSelected] = useState<MissionDto | null>(null)
+  const readOnly = !isMutable(eventInfo.status)
+
+  const listRef = useRef<HTMLUListElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  /** A deleted row and its place: where the keyboard goes once the list is read without it. */
+  const refocus = useRef<{ readonly id: string; readonly index: number } | null>(null)
+
+  // The row's button goes with its row, and the focus with it: it moves to the row now in that place,
+  // or to the form when none is left. Waits for the new list, which replaces the old one on screen.
+  useEffect(() => {
+    const wanted = refocus.current
+    if (wanted === null || missions.loading) return
+    if (missions.error === null && missions.data?.some((mission) => mission.id === wanted.id))
+      return
+    refocus.current = null
+    if (document.activeElement !== document.body) return
+    const rows = listRef.current?.querySelectorAll('li') ?? []
+    const row = rows[Math.min(wanted.index, rows.length - 1)]
+    const next = row?.querySelector('button') ?? formRef.current?.querySelector('input')
+    next?.focus()
+  }, [missions.loading, missions.data, missions.error])
 
   const scopeOptions = [
     { value: 'guest', label: t.admin.missionScopeGuest },
@@ -85,7 +111,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
   const ideasBelow = !noneYet
   // Not offered while the list could not be read: nothing would show as added.
   const ideasBlock =
-    missions.error !== null || missions.data === null ? null : (
+    readOnly || missions.error !== null || missions.data === null ? null : (
       <MissionIdeasBlock
         slug={slug}
         locale={ideasLocale}
@@ -160,8 +186,9 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
         return
       }
       toast.show(t.admin.missionDeleted, { tone: 'success' })
-      // The row being corrected may be the row just deleted.
-      resetForm()
+      // The form is left alone unless it was correcting the row just deleted.
+      if (editing?.id === selected.id) resetForm()
+      refocus.current = { id: selected.id, index: list.findIndex((row) => row.id === selected.id) }
       reload()
     })
   }
@@ -169,10 +196,15 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
   return (
     <Card as="h2" title={t.admin.missionsTitle}>
       <p className={styles['hint']}>{t.admin.missionsHint}</p>
+      {readOnly ? (
+        <Notice tone="neutral" role="status" variant="boxed">
+          {t.errors['event.immutable']}
+        </Notice>
+      ) : null}
 
       <Async state={missions} as="h3" empty={<EmptyState as="h3" title={t.admin.missionsEmpty} />}>
         {(rows) => (
-          <ul className={styles['list']}>
+          <ul ref={listRef} className={styles['list']}>
             {rows.map((mission) => (
               <li key={mission.id} className={styles['row']}>
                 <div className={styles['identity']}>
@@ -196,6 +228,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
                 <div className={styles['controls']}>
                   <Button
                     size="sm"
+                    disabled={readOnly}
                     aria-label={t.admin.missionEdit(mission.prompt)}
                     onClick={() => startEditing(mission)}
                   >
@@ -205,7 +238,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
                     variant="danger"
                     size="sm"
                     loading={remove.isPending(mission.id)}
-                    disabled={remove.busy}
+                    disabled={readOnly || remove.busy}
                     aria-label={t.admin.missionDelete(mission.prompt)}
                     onClick={() => setSelected(mission)}
                   >
@@ -222,7 +255,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
           then follows what the eye reads. The occasion lives here, so the move forgets nothing. */}
       {ideasBelow ? null : ideasBlock}
 
-      <form className={styles['form']} onSubmit={submit} noValidate>
+      <form ref={formRef} className={styles['form']} onSubmit={submit} noValidate>
         <Field
           label={t.admin.missionPrompt}
           hint={t.admin.missionPromptHint(60)}
@@ -235,7 +268,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
               autoComplete="off"
               required
               value={prompt}
-              disabled={full}
+              disabled={readOnly || full}
               onChange={(event) => setPrompt(event.target.value)}
             />
           )}
@@ -245,13 +278,13 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
           hint={t.admin.missionScopeHint}
           value={scope}
           options={scopeOptions}
-          disabled={full}
+          disabled={readOnly || full}
           onChange={(value) => {
             if (isScope(value)) setScope(value)
           }}
         />
         <div className={styles['actions']}>
-          <Button type="submit" loading={create.busy || update.busy} disabled={full}>
+          <Button type="submit" loading={create.busy || update.busy} disabled={readOnly || full}>
             {editing === null ? t.admin.missionAdd : t.admin.missionSave}
           </Button>
           {editing === null ? null : (
@@ -262,7 +295,9 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
         </div>
         {/* Said once the list is full rather than as a permanent warning: it is the
             answer to a disabled control, not a rule the host needs while there is room. */}
-        {full ? <p className={styles['full']}>{t.admin.missionsFull(MAX_MISSIONS)}</p> : null}
+        {full && !readOnly ? (
+          <p className={styles['full']}>{t.admin.missionsFull(MAX_MISSIONS)}</p>
+        ) : null}
       </form>
 
       {ideasBelow ? ideasBlock : null}
