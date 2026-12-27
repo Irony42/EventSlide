@@ -1,4 +1,5 @@
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
+import { useSquarerScreen } from '../../hooks/useSquarerScreen'
 import { useTranslations } from '../../../../lib/i18n/useTranslations'
 import { photoAlt } from '../../../../lib/photoAlt'
 import { PhotoPreload } from '../PhotoPreload'
@@ -12,16 +13,17 @@ import {
   saysFirstPhoto,
   nextPhotoUrl,
   CLOTHESLINE_PRINTS,
+  SQUARER_CLOTHESLINE_PRINTS,
 } from '../wallLayoutMath'
 import { JoinInvite } from '../JoinInvite'
 import styles from '../WallLayouts.module.css'
 
 /**
- * Three to five prints pegged to a string, swaying a little.
+ * Up to five prints pegged to a string (three on a 4:3 screen), swaying a little.
  *
  * The polaroid's cousin for a garden party: the same cream-bordered paper, the same tilt
  * derived from the photo id, hung by a wooden clothespin from a string that crosses the
- * wall. It shows up to five prints and fewer while the playlist is shorter, so the string
+ * wall. It shows up to five prints, three on a 4:3 or narrower screen, and fewer while the playlist is shorter, so the string
  * is never longer than what hangs on it.
  *
  * The newest print is the one the room should look at, so it hangs a little larger and
@@ -43,8 +45,10 @@ export function ClotheslineLayout({
 }: LayoutViewProps) {
   const text = useTranslations()
   const reducedMotion = usePrefersReducedMotion()
-  const prints = rotatingSlots(items, slideshow, CLOTHESLINE_PRINTS)
+  const count = useSquarerScreen() ? SQUARER_CLOTHESLINE_PRINTS : CLOTHESLINE_PRINTS
+  const prints = rotatingSlots(items, slideshow, count)
   const newest = newestOf(prints)
+  const lean = count === CLOTHESLINE_PRINTS ? 1 : 0.5
   const sways = !reducedMotion && slideshow.intervalMs > 0
 
   return (
@@ -52,10 +56,11 @@ export function ClotheslineLayout({
       className={styles['clothesline']}
       style={stageStyleFor(transitionMs)}
       data-motion={sways ? 'swaying' : 'still'}
+      data-prints={count}
     >
       <div className={styles['line']}>
         {prints.map((item, slot) => {
-          const tilt: TiltStyle = { '--wall-tilt': `${leans ? tiltFor(item.id) : 0}deg` }
+          const tilt: TiltStyle = { '--wall-tilt': `${leans ? tiltFor(item.id) * lean : 0}deg` }
 
           return (
             <figure

@@ -473,6 +473,51 @@ describe('the polaroid layout', () => {
  * motion and for a wall that is not advancing.
  */
 describe('the clothesline layout', () => {
+  /** A 4:3 wall (1024x768): the aspect ratio's query matches, and nothing else does. */
+  const onASquarerScreen = (): void => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          media: query,
+          matches: query === '(max-aspect-ratio: 3/2)',
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    )
+  }
+
+  it('hangs three prints on a 4:3 screen, where five leave no room for a name', () => {
+    onASquarerScreen()
+    const { container } = renderWall('clothesline', somePhotos(8))
+
+    expect(photoIdsOnScreen()).toEqual(['photo-0', 'photo-1', 'photo-2'])
+    expect(container.firstElementChild).toHaveAttribute('data-prints', '3')
+  })
+
+  it('leans the three prints half as far, so their feet clear each other', () => {
+    const wide = renderWall('clothesline', somePhotos(3))
+    const usual = tiltOf(wide.container)
+    wide.unmount()
+    onASquarerScreen()
+    const { container } = renderWall('clothesline', somePhotos(3))
+
+    expect(tiltOf(container)).toEqual(usual.map((degrees) => degrees / 2))
+  })
+
+  it('still hangs every photograph in its turn on a 4:3 screen', () => {
+    onASquarerScreen()
+    const seen = new Set<string | null>()
+    for (let index = 0; index < 8; index += 1) {
+      const { unmount } = renderWall('clothesline', somePhotos(8), { index })
+      const ids = photoIdsOnScreen()
+      expect(ids).toHaveLength(3)
+      expect(ids).toContain(`photo-${index}`)
+      for (const id of ids) seen.add(id)
+      unmount()
+    }
+    expect(seen.size).toBe(8)
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
   })

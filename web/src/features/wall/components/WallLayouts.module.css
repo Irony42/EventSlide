@@ -378,7 +378,7 @@
 /* ---------------------------------------------------------------------------------- */
 
 /**
- * Clothesline: up to five prints pegged to a string.
+ * Clothesline: up to five prints pegged to a string, three on a 4:3 or narrower screen.
  *
  * The stage owns the ground and the clipping; `.line` is the row, and it is the string's
  * containing block, so the twine sits exactly where the pins are whatever the screen. The
@@ -445,6 +445,19 @@
   box-shadow: var(--shadow-md);
   transform: rotate(var(--wall-tilt, 0deg));
   transform-origin: 50% 0;
+}
+
+/* Three on a 4:3 or narrower screen (`ClotheslineLayout`): each takes a third of the line, so that
+   a sender's name can be read. */
+.clothesline[data-prints='3'] .line {
+  gap: var(--space-8);
+}
+
+/* Taller prints swing further at the foot: half the sway (and half the lean, in the layout), so that
+   one never comes over its neighbour's name. */
+.clothesline[data-prints='3'] .hung {
+  flex-basis: calc((100% - var(--space-8) * 2) / 3);
+  --sway-angle: var(--sway-angle-close);
 }
 
 /* A short screen: five prints are narrow there, and their words are sized to them. */

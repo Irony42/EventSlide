@@ -346,6 +346,34 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await invitationFits('1080p, large QR, wide', [FULL_HD], true)
 })
 
+// Five prints on a 4:3 line left a few letters of each name: three hang there, five on a wide wall.
+test('a 4:3 wall hangs fewer prints on the line, and writes each name in full', async ({
+  app,
+  surfaces,
+}) => {
+  const { host, projector } = surfaces
+  const event = await app.seedEvent({ slug: 'petit-fil', name: 'Camille & Sacha' })
+  await signInAsHost(host, app)
+  for (const n of [0, 1, 2, 3]) await publish(surfaces, app, event.slug, event.joinCode, n)
+
+  const names = projector.locator('[data-testid="wall-slide"] figcaption p:last-of-type')
+  for (const [size, prints] of [
+    [XGA, 3],
+    [SQUARER, 3],
+    [HD, 4],
+  ] as const) {
+    await projector.setViewportSize(size)
+    await projector.goto(wallUrl(app, event.slug, { layout: 'clothesline', intervalMs: 0 }))
+    await expect(names, `${size.width}x${size.height}`).toHaveCount(prints)
+    await projector.evaluate(() => document.fonts.ready.then(() => undefined))
+    if (prints === 4) continue
+    const cut = await names.evaluateAll((lines) =>
+      lines.filter((line) => line.scrollHeight > line.clientHeight).map((line) => line.textContent),
+    )
+    expect(cut, `${size.width}x${size.height}`).toEqual([])
+  }
+})
+
 const LONG_BLOCK = 'Merci pour cette journée absolument magique. '.repeat(11).slice(0, 494)
 const LETTER = [
   'Chers Camille et Sacha,',
