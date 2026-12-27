@@ -48,6 +48,8 @@ export interface PhotoReactionsState {
   /** A sentence in the guest's current language, ready to render. `null` when nothing failed. */
   readonly error: string | null
   readonly toggle: (kind: ReactionKind) => void
+  /** The photograph is no longer readable, so there is nothing to try again. */
+  readonly gone: boolean
   /** Reads the row again after the first read failed. */
   readonly retry: () => void
 }
@@ -57,7 +59,10 @@ export interface PhotoReactionsState {
  * gives: the sentence is composed at render, so changing language re-words a refusal that
  * is on screen instead of re-reading anything.
  */
-type Failure = { readonly kind: 'load' } | { readonly kind: 'action'; readonly cause: unknown }
+type Failure =
+  | { readonly kind: 'load' }
+  | { readonly kind: 'gone'; readonly cause: unknown }
+  | { readonly kind: 'action'; readonly cause: unknown }
 
 interface Loaded {
   readonly phase: ReactionsPhase
@@ -94,6 +99,9 @@ const withReaction = (
 const leavesScreenUncertain = (cause: unknown): boolean =>
   cause instanceof ApiError &&
   (cause.isNetwork || cause.code === 'reaction.alreadyExists' || cause.code === 'reaction.notFound')
+
+const isGone = (cause: unknown): boolean =>
+  cause instanceof ApiError && cause.code === 'photo.notFound'
 
 export const usePhotoReactions = (slug: string, photoId: string): PhotoReactionsState => {
   const t = useTranslations()
@@ -143,7 +151,12 @@ export const usePhotoReactions = (slug: string, photoId: string): PhotoReactions
         setState((previous) =>
           previous.known
             ? { ...previous, phase: 'ready' }
-            : { ...previous, phase: 'failed', failure: { kind: 'load' } },
+            : {
+                ...previous,
+                phase: 'failed',
+                // Taken down or held back since the list was read: asking again cannot succeed.
+                failure: isGone(cause) ? { kind: 'gone', cause } : { kind: 'load' },
+              },
         )
       },
     )
@@ -238,5 +251,7 @@ export const usePhotoReactions = (slug: string, photoId: string): PhotoReactions
     return messageForError(state.failure.cause, t)
   }, [state.failure, t])
 
-  return { phase: state.phase, mine, counts, error, toggle, retry }
+  const gone = state.failure?.kind === 'gone'
+
+  return { phase: state.phase, mine, counts, error, toggle, retry, gone }
 }

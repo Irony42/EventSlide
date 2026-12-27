@@ -144,6 +144,22 @@ describe('listEventPhotos', () => {
     expect(pageOf(result).items.map((photo) => photo.eventId)).toEqual(['event-2'])
   })
 
+  it('answers a cursor it did not issue as an invalid request: it came with the request', async () => {
+    const result = await listEventPhotos({ eventId: EVENT, cursor: 'not-a-cursor' })
+
+    expect(!result.ok && result.error).toMatchObject({
+      kind: 'invalid',
+      code: 'request.invalid',
+      details: { fields: 'cursor' },
+    })
+  })
+
+  it('lets any other failure of the listing through, to be logged as ours', async () => {
+    photos.list = () => Promise.reject(new Error('disk I/O error'))
+
+    await expect(listEventPhotos({ eventId: EVENT })).rejects.toThrow('disk I/O error')
+  })
+
   it('reads nothing of an event the operator took down, or of a suspended client (launch review S5)', async () => {
     photos.seed(aPhoto({ id: 'p1' }))
     await events.setTakenDown(EVENT, AT)

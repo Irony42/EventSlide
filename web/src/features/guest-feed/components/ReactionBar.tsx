@@ -87,16 +87,18 @@ export function ReactionBar({ slug, photoId, position }: ReactionBarProps) {
           <Notice tone="danger" variant="inline">
             {reactions.error}
           </Notice>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              root.current?.focus({ preventScroll: true })
-              reactions.retry()
-            }}
-          >
-            {t.app.retry}
-          </Button>
+          {reactions.gone ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                root.current?.focus({ preventScroll: true })
+                reactions.retry()
+              }}
+            >
+              {t.app.retry}
+            </Button>
+          )}
         </div>
       ) : (
         <>

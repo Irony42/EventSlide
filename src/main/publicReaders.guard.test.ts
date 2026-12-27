@@ -75,6 +75,7 @@ const PUBLIC_READERS: readonly string[] = [
   'photos/listGuestPhotos.ts', // the guest's own list: it asks `isRevealed` to say `awaitsReveal`
   'reactions/getTopPhotos.ts', // the podium
   'reactions/reactToPhoto.ts', // the reactions
+  'reactions/getPhotoReactions.ts', // the counts under one photograph
   'gallery/openGallery.ts', // the shared gallery: count
   'gallery/listGalleryPhotos.ts', // the grid and its signed addresses
   'gallery/getGalleryMedia.ts', // the bytes behind a signed address
