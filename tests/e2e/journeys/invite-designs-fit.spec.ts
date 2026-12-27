@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { fittedCopy } from '../fixtures/paperCopy'
 import { fitViolations } from '../fixtures/textFit'
@@ -126,6 +127,21 @@ const withMoments = (design: string): boolean =>
 const DESIGNS = ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const
 
 /**
+ * Whether the host is told that the card has no room. The notice follows the fit (two frames, the
+ * faces, then one render per block given up), so it is waited for: on a loaded runner the cards can
+ * be measured before it is there.
+ */
+const toldNoRoom = (page: Page): Promise<boolean> =>
+  page
+    .getByText(host.degradedTooLong)
+    .first()
+    .waitFor({ state: 'attached', timeout: 10_000 })
+    .then(
+      () => true,
+      () => false,
+    )
+
+/**
  * One test per (design, language, programme, colour, surface): the same matrix as one long loop,
  * split so that each test loads six pages (one per vector) instead of hundreds, stays far under the
  * timeout on a loaded runner and lets the shards balance. The colour and the surface are set once,
@@ -221,7 +237,7 @@ for (const design of DESIGNS) {
               if (
                 (vector.noRoom === true ||
                   (vector.noRoomOnSquare === true && surface === 'square')) &&
-                (await page.getByText(host.degradedTooLong).count()) > 0
+                (await toldNoRoom(page))
               )
                 continue
               for (const violation of violations) {
@@ -300,8 +316,7 @@ for (const design of DESIGNS) {
         )
         const violations = await fitViolations(page)
         if (violations.length === 0) continue
-        if (vector.noRoom === true && (await page.getByText(host.degradedTooLong).count()) > 0)
-          continue
+        if (vector.noRoom === true && (await toldNoRoom(page))) continue
         for (const violation of violations) {
           failures.push(
             `${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
