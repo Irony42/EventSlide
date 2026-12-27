@@ -5,7 +5,7 @@ import { ENDING_TEXTS } from './bookEndingTexts'
 
 /**
  * The names of the thanks page (spec 53, P8): first names in the order of the book's language, no count beside them
- * (Pierre, 23/12: the counts of 3.x read as a ranking), and the guests who gave none said last. The lines are laid out
+ * (Pierre, 23/12: the counts of 3.x read as a ranking), and the guests it cannot name said last. The lines are laid out
  * here, for the PDF and for the preview alike: a name is never broken, the list first shrinks, then takes columns.
  */
 
@@ -15,17 +15,17 @@ export const sortedNames = (names: readonly string[], language: EventLanguage): 
   return [...names].sort((a, b) => collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0))
 }
 
-/** The list as it is said: the sorted names, then the guests without one. Empty when no name is shown at all. */
+/** The list as it is said: the sorted names, then how many others there were. Empty when no name is shown at all. */
 export const thankedItems = (
   names: readonly string[],
   photographers: number,
   language: EventLanguage,
 ): string[] => {
   if (names.length === 0) return []
-  const unnamed = photographers - names.length
+  const others = photographers - names.length
   return [
     ...sortedNames(names, language),
-    ...(unnamed > 0 ? [ENDING_TEXTS[language].unnamed(unnamed)] : []),
+    ...(others > 0 ? [ENDING_TEXTS[language].others(others)] : []),
   ]
 }
 

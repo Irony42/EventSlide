@@ -39,12 +39,8 @@ describe('the names of the thanks page (spec 53, P8)', () => {
   })
 
   it('says the guests without a first name last, after the sorted names', () => {
-    expect(thankedItems(['Zoé', 'Alice'], 3, 'fr')).toEqual([
-      'Alice',
-      'Zoé',
-      'un invité sans prénom',
-    ])
-    expect(thankedItems(['Alice'], 4, 'de')).toEqual(['Alice', '3 Gäste ohne Vornamen'])
+    expect(thankedItems(['Zoé', 'Alice'], 3, 'fr')).toEqual(['Alice', 'Zoé', 'un autre invité'])
+    expect(thankedItems(['Alice'], 4, 'de')).toEqual(['Alice', '3 weitere Gäste'])
     expect(thankedItems(['Alice'], 1, 'fr')).toEqual(['Alice'])
   })
 
