@@ -734,21 +734,24 @@ Three rules hold in every slot:
 
 #### Short screens (720p and 768p projectors, 1024x768)
 
-Up to 850 px of height the wall sizes itself from the screen's height, so that nothing is cut; above
-it nothing changes.
+Up to 850 px of height the wall sizes itself from the screen's height.
 
-- **The invitation** (`tile`, `cell`, and any dress carrying a mission) takes `--wall-short-qr` (22vh,
-  times the host's scale: about the share of the picture the QR has on a 1080p wall) and
-  `--wall-short-text`. The mosaic tile stands up, QR over its words, so the address has the cell's whole
-  width; the mission is sized down first. The mosaic's two rows are equal at every size.
+- **The invitation** takes `--wall-short-qr` (22vh, times the host's scale: about the share of the
+  picture the QR has on a 1080p wall) and `--wall-short-text`, and the mission is sized down first. The
+  collage's cell and the mosaic's tile are size containers: a larger QR grows only as far as the cell
+  leaves once the words have their room. The mosaic tile stands up, QR over its words; under the
+  challenge banner it stands side by side on a wide screen, and on a 4:3 one it drops its sentence.
+  A 4:3 or 5:4 screen above 850 px (1280x960, 1280x1024) dresses the cell and the tile the same way.
 - **Names.** A caption is never wider than its photograph's box: one line and an ellipsis, two lines on a
   print's mat. The clothesline's five prints take `--wall-short-text-small`.
-- **A long guestbook message** takes a wider, tighter carton, so its heading and signature stay on screen.
-- **The reveal waiting screen** gives the QR's height back to the lines under it.
+- **A long guestbook message** (length and line breaks) takes a wider carton and type sized from the
+  height.
+- **The reveal waiting screen** sizes its QR and every line of its column from the height.
 
-At every size, the timed challenge's banner gives up a side only while something stands in it, and its
-prompt wraps rather than being cut. While the sound button is up (spec 12), the bottom-start caption
-moves aside.
+At every size, the mosaic's two rows are equal. The timed challenge's banner gives up both sides while
+the missions stand at the start, the end side while a notice is up top right, and a card's side while
+one stands in a top corner; its prompt wraps rather than being cut. While the sound button is up
+(spec 12), the bottom-start caption moves aside.
 
 #### The reserved corner (spotlight only)
 

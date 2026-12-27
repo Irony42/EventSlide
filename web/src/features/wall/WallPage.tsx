@@ -522,6 +522,8 @@ export function WallPage() {
   // Spec 21: the challenge banner keeps the top centre; the announcement's countdown gives way to it.
   const announcementBand = shownChallenge === null ? announcementLayers.band : null
 
+  const noticeShown = outage === 'text' || slideshow.paused || removal.notice !== null
+
   /** One region for the whole concern, mounted once. Stacked under the card when it is top-end. */
   const noticesRegion = (
     <div className={cx(styles['notices'], stackEnd && styles['noticesStacked'])} aria-live="polite">
@@ -702,6 +704,8 @@ export function WallPage() {
       data-wall-missions={missionColumn ? missionPlace : undefined}
       // The sound button is up, bottom start: the caption there makes way for it.
       data-wall-sound={soundButtonShown ? 'true' : undefined}
+      // A notice stands top right, outside any corner stack: the top centre keeps clear of it.
+      data-wall-notice={noticeShown && !stackEnd ? 'true' : undefined}
       // The arrow is taken off the photo after a few idle seconds (MUR-2), and is back at the
       // first movement. An attribute, so the rule that hides it is one selector in CSS.
       data-idle={cursorIdle ? 'true' : undefined}

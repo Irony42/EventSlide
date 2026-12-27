@@ -243,9 +243,21 @@
 }
 
 /* A live evening waiting for its reveal stacks the same lines under the QR: on a short screen (720p,
-   768p) the QR gives their room back, so the column stays inside the overscan inset. */
+   768p, 1024x768) the QR and every line of the column are sized from the screen's height, which leaves
+   room for the lines that wrap (a wider font, a long address, a dated reveal, another language). The
+   wall's text token is re-pointed for this column only, so the eyebrow and the reveal's own lines
+   follow without a rule each. */
 @media (orientation: landscape) and (max-height: 850px) {
   .empty[data-reveal] {
-    --wall-qr-lg-max: min(calc(var(--container-guest) * 0.75), 40vh);
+    --wall-qr-lg-max: min(calc(var(--container-guest) * 0.75), 32vh);
+  }
+
+  .empty[data-reveal] .side {
+    --text-xl: var(--wall-short-text);
+    gap: var(--space-2);
+  }
+
+  .empty[data-reveal] .prompt {
+    margin-block-start: var(--space-1);
   }
 }

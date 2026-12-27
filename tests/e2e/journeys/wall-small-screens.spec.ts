@@ -21,6 +21,28 @@ const NAMES = [
   LONGEST_NAME,
 ]
 
+/** A projector of 4:3, where a mosaic cell is narrow. */
+const SQUARER = { width: 1280, height: 960 }
+const XGA = { width: 1024, height: 768 }
+
+/** A wide face, so that a machine with narrow fonts meets the lines that wrap on another. */
+const WIDE_FONT = "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }"
+
+/** Whether two boxes of the page cross, the first visible element of each selector. */
+const crosses = async (page: Page, a: string, b: string) => {
+  const [one, two] = [
+    await page.locator(a).first().boundingBox(),
+    await page.locator(b).first().boundingBox(),
+  ]
+  if (one === null || two === null) throw new Error(`no box for ${a} or ${b}`)
+  return (
+    one.x < two.x + two.width &&
+    two.x < one.x + one.width &&
+    one.y < two.y + two.height &&
+    two.y < one.y + one.height
+  )
+}
+
 /** One guest through the API: joins, sends one photo, and the host publishes it. */
 const publish = async (
   surfaces: Surfaces,
@@ -107,6 +129,17 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     .locator('[data-wall-layout="mosaic"] [data-testid="wall-slide"]')
     .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().height))
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(2)
+  // A longer address than this box's, as a hosted one is.
+  const longAddress = () =>
+    projector
+      .getByTestId('wall-invite')
+      .locator('p', { hasText: '127.0.0.1' })
+      .evaluate((line) => (line.textContent = 'sur app.eventslide.fr'))
+  await projector.setViewportSize(SQUARER)
+  await open('mosaic')
+  await longAddress()
+  expect(await spills(projector, '[data-testid="wall-invite"]', '*'), '4:3 tile').toEqual([])
+  await projector.setViewportSize(HD)
 
   await hostSend(`/api/events/${event.slug}/missions`, {
     prompt: 'Une photo avec les mariés sur la piste de danse',
@@ -134,11 +167,35 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     expect(sliced, layout).toBe(0)
   }
 
+  const scaleQr = async (qrScale: number) => {
+    const answer = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+      headers: await csrfHeaders(host.request, app),
+      data: { wall: { qrScale } },
+    })
+    expect(answer.ok()).toBe(true)
+  }
+  const invitationFits = async (label: string) => {
+    for (const size of [HD, XGA]) {
+      await projector.setViewportSize(size)
+      for (const layout of ['mosaic', 'collage']) {
+        await open(layout)
+        await expect(projector.getByTestId('wall-invite')).toBeVisible()
+        const at = `${label} ${layout} ${size.width}`
+        expect(await spills(projector, '[data-testid="wall-invite"]', '*'), at).toEqual([])
+      }
+    }
+  }
+  await scaleQr(1.5)
+  await invitationFits('large QR')
+  await scaleQr(1)
+
   await hostSend(`/api/events/${event.slug}/challenge`, {
     prompt: 'Un selfie avec la personne la plus chic de la salle !',
     durationSeconds: 600,
   })
-  for (const size of [HD, { width: 1024, height: 768 }]) {
+  await invitationFits('challenge and mission')
+
+  for (const size of [HD, XGA]) {
     await projector.setViewportSize(size)
     await open('spotlight')
     const banner = projector.locator('[data-wall-challenge]')
@@ -146,40 +203,66 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     expect(await spills(projector, '[data-wall-challenge]', 'p'), `${size.width}`).toEqual([])
     const hidden = await banner.evaluate((node) => node.scrollHeight - node.clientHeight)
     expect(hidden, `${size.width}`).toBeLessThanOrEqual(1)
+    const mission = '[data-testid="wall-mission-fold"], [data-wall-keep-clear]:has(ul, ol)'
+    if ((await projector.locator(mission).count()) > 0)
+      expect(await crosses(projector, '[data-wall-challenge]', mission), 'mission').toBe(false)
+    // A paused wall says so top right, and the banner leaves it its words.
+    await projector.keyboard.press('Space')
+    const notice = projector.getByText('Mur en pause')
+    await expect(notice).toBeVisible()
+    expect(await spills(projector, '[data-wall-challenge]', 'p'), 'paused').toEqual([])
+    const [a, b] = [await banner.boundingBox(), await notice.boundingBox()]
+    expect((a?.x ?? 0) + (a?.width ?? 0), 'notice').toBeLessThanOrEqual(b?.x ?? 0)
   }
 })
 
-test('a long guestbook message keeps its heading and signature on a small projector', async ({
-  app,
-  surfaces,
-}) => {
-  const { host, projector, guest } = surfaces
-  const event = await app.seedEvent({ slug: 'petit-livre', name: 'Camille & Sacha' })
-  await signInAsHost(host, app)
-  for (const n of [0, 1, 2]) await publish(surfaces, app, event.slug, event.joinCode, n)
+const LONG_BLOCK = 'Merci pour cette journée absolument magique. '.repeat(11).slice(0, 494)
+const LETTER = [
+  'Chers Camille et Sacha,',
+  '',
+  'Merci pour cette journée absolument magique, pour la cérémonie sous les arbres, le dîner et la danse jusqu’au matin.',
+  '',
+  'Nous vous souhaitons une très belle vie à deux, pleine de voyages et de rires.',
+  '',
+  'Avec toute notre affection,',
+  'Jeanne et Paul',
+].join('\n')
 
-  await guest.context().clearCookies()
-  const written = await guest.request.post(app.url('/api/join'), {
-    headers: await csrfHeaders(guest.request, app),
-    data: { joinCode: event.joinCode, displayName: 'Grand-mère Jacqueline' },
+for (const [slug, text] of [
+  ['petit-livre', LONG_BLOCK],
+  ['petite-lettre', LETTER],
+] as const)
+  test(`a guestbook message keeps its heading and signature on a small projector (${slug})`, async ({
+    app,
+    surfaces,
+  }) => {
+    const { host, projector, guest } = surfaces
+    const event = await app.seedEvent({ slug, name: 'Camille & Sacha' })
+    await signInAsHost(host, app)
+    for (const n of [0, 1, 2]) await publish(surfaces, app, event.slug, event.joinCode, n)
+
+    await guest.context().clearCookies()
+    const written = await guest.request.post(app.url('/api/join'), {
+      headers: await csrfHeaders(guest.request, app),
+      data: { joinCode: event.joinCode, displayName: 'Grand-mère Jacqueline' },
+    })
+    expect(written.ok()).toBe(true)
+    const message = await guest.request.post(app.url(`/api/events/${event.slug}/guestbook`), {
+      headers: await csrfHeaders(guest.request, app),
+      data: { text },
+    })
+    const { id } = (await message.json()) as { id: string }
+    const shown = await host.request.patch(
+      app.url(`/api/events/${event.slug}/guestbook/${id}/status`),
+      { headers: await csrfHeaders(host.request, app), data: { decision: 'publish' } },
+    )
+    expect(shown.ok()).toBe(true)
+    await projector.setViewportSize(HD)
+    await openWallFrozen(projector, wallUrl(app, event.slug, { decor: 'off' }))
+    const card = projector.locator('[data-wall-message]')
+    await changeUntil(projector, 'the guestbook card', () => card.isVisible(), 10)
+    expect(await spills(projector, 'body', '[data-wall-message] :is(p, figcaption)')).toEqual([])
   })
-  expect(written.ok()).toBe(true)
-  const message = await guest.request.post(app.url(`/api/events/${event.slug}/guestbook`), {
-    headers: await csrfHeaders(guest.request, app),
-    data: { text: 'Merci pour cette journée absolument magique. '.repeat(11).slice(0, 494) },
-  })
-  const { id } = (await message.json()) as { id: string }
-  const shown = await host.request.patch(
-    app.url(`/api/events/${event.slug}/guestbook/${id}/status`),
-    { headers: await csrfHeaders(host.request, app), data: { decision: 'publish' } },
-  )
-  expect(shown.ok()).toBe(true)
-  await projector.setViewportSize(HD)
-  await openWallFrozen(projector, wallUrl(app, event.slug, { decor: 'off' }))
-  const card = projector.locator('[data-wall-message]')
-  await changeUntil(projector, 'the guestbook card', () => card.isVisible(), 10)
-  expect(await spills(projector, 'body', '[data-wall-message] :is(p, figcaption)')).toEqual([])
-})
 
 test('the sound button and the reveal screen stay clear on a small projector', async ({
   app,
@@ -239,14 +322,78 @@ test('the sound button and the reveal screen stay clear on a small projector', a
     expect(covered, layout).toBe(0)
   }
 
-  // Disposable camera, waiting: the whole column is inside the projector's safe area.
-  await settings({ reveal: { enabled: true, at: null } })
-  await projector.goto(wallUrl(app, event.slug))
-  const side = projector.getByTestId('wall-join').locator('..')
-  await expect(side).toBeVisible()
-  await projector.evaluate(() => document.fonts.ready.then(() => undefined))
-  const box = await side.boundingBox()
-  const safe = HD.width * 0.04
-  expect(box?.y ?? 0).toBeGreaterThanOrEqual(safe - 1)
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(HD.height - safe + 1)
+  // With a mission the mosaic's bottom-start cell is the third photograph, and it moves aside too.
+  const mission = await host.request.post(app.url(`/api/events/${event.slug}/missions`), {
+    headers: await csrfHeaders(host.request, app),
+    data: { prompt: 'Une photo sur la piste de danse', scope: 'guest' },
+  })
+  expect(mission.ok()).toBe(true)
+  for (const n of [2, 3]) await publish(surfaces, app, event.slug, event.joinCode, n, LONGEST_NAME)
+  await projector.goto(wallUrl(app, event.slug, { layout: 'mosaic', intervalMs: 0 }))
+  await expect(projector.locator('figcaption')).toHaveCount(4)
+  await projector.mouse.move(300, 300)
+  const sound = projector.getByRole('button', { name: 'Activer le son sur cet écran' })
+  await expect(sound).toBeVisible()
+  const soundBox = await sound.boundingBox()
+  for (const caption of await projector.locator('figcaption').all()) {
+    const box = await caption.boundingBox()
+    if (soundBox === null || box === null) throw new Error('no box')
+    expect(
+      soundBox.x < box.x + box.width &&
+        box.x < soundBox.x + soundBox.width &&
+        soundBox.y < box.y + box.height &&
+        box.y < soundBox.y + soundBox.height,
+    ).toBe(false)
+  }
+
+  // And the spotlight's caption still stops before the invitation card on a narrow wall.
+  await projector.setViewportSize(XGA)
+  await projector.goto(wallUrl(app, event.slug, { layout: 'spotlight', intervalMs: 0 }))
+  await expect(projector.locator('figcaption').first()).toBeVisible()
+  await projector.mouse.move(300, 300)
+  await expect(sound).toBeVisible()
+  expect(await crosses(projector, 'figcaption', '[data-testid="wall-invite"]')).toBe(false)
+})
+
+// Disposable camera, waiting: the whole column is inside the projector's safe area, with a reveal by
+// hand or at an hour, before and after the first photograph, and in a wider face than this box's.
+test('the reveal waiting screen stays inside a small projector', async ({ app, surfaces }) => {
+  const { host, projector } = surfaces
+  const event = await app.seedEvent({ slug: 'petite-attente', name: 'Camille & Sacha' })
+  await signInAsHost(host, app)
+  const reveal = async (at: string | null) => {
+    const answer = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+      headers: await csrfHeaders(host.request, app),
+      data: { reveal: { enabled: true, at } },
+    })
+    expect(answer.ok()).toBe(true)
+  }
+  const fits = async (label: string) => {
+    for (const size of [HD, XGA])
+      for (const wide of [false, true]) {
+        await projector.setViewportSize(size)
+        await projector.goto(wallUrl(app, event.slug))
+        const side = projector.getByTestId('wall-join').locator('..')
+        await expect(side).toBeVisible()
+        if (wide) await projector.addStyleTag({ content: WIDE_FONT })
+        await side
+          .locator('p', { hasText: '127.0.0.1' })
+          .evaluate((line) => (line.textContent = 'ou tapez le code sur photos.mariage-camille.fr'))
+        await projector.evaluate(() => document.fonts.ready.then(() => undefined))
+        const box = await side.boundingBox()
+        const safe = size.width * 0.04
+        const where = `${label} ${size.width}${wide ? ' wide' : ''}`
+        expect(box?.y ?? 0, where).toBeGreaterThanOrEqual(safe - 1)
+        expect((box?.y ?? 0) + (box?.height ?? 0), where).toBeLessThanOrEqual(
+          size.height - safe + 1,
+        )
+      }
+  }
+  const nextWeek = new Date(Date.now() + 7 * 24 * 3_600_000).toISOString()
+  await reveal(nextWeek)
+  await fits('dated, no photo')
+  await publish(surfaces, app, event.slug, event.joinCode, 0)
+  await fits('dated')
+  await reveal(null)
+  await fits('by hand')
 })

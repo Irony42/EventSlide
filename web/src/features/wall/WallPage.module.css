@@ -334,6 +334,12 @@
   --wall-top-centre-end: var(--wall-mission-reserve);
 }
 
+/* A notice is up, top right ("Mur en pause", a lost connection): the top centre gives up that side,
+   so the banner never covers its words. */
+.wall[data-wall-notice] {
+  --wall-top-centre-end: min(var(--container-guest), 36vw);
+}
+
 /* Unfolded, the list runs down the start side: the caption and the owner's controls start after it. The
    folded card holds the top corner only, and they keep their places. */
 .wall[data-wall-missions='wings'],

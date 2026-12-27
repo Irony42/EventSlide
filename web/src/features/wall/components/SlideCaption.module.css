@@ -141,7 +141,6 @@
 .print .text {
   max-inline-size: 100%;
   overflow-wrap: anywhere;
-  hyphens: auto;
   color: var(--text-print);
 }
 
@@ -172,7 +171,11 @@
   max-inline-size: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-  hyphens: auto;
+  /* Looser lines instead of the padding above: inside a two-line clamp it would show the top of the
+     hidden third line. */
+  padding-block-end: 0;
+  margin-block-end: 0;
+  line-height: var(--leading-snug);
   color: var(--text-print-secondary);
   /* The shared `.author` rule leans on weight to sit apart from the caption, which works
      on a scrim where both are light on dark. On paper it fought the lighter ink and won:

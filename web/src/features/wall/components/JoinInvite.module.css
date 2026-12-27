@@ -355,13 +355,10 @@
 /*
  * A short screen (720p and 768p projectors, 1024x768). The invitation's column or cell is shorter than
  * the dress at its full size, so the dress is sized from the screen's height: the QR and the type
- * keep about the share of the picture they have on a 1080p wall, the mosaic tile stands up (QR over
- * its words) so the address has the cell's whole width, and the mission gives way first
- * (`WallMissionTurn.module.css`). From 850 px up nothing changes.
+ * keep about the share of the picture they have on a 1080p wall, and the mission gives way first
+ * (`WallMissionTurn.module.css`).
  */
 @media (max-height: 850px) {
-  .tile,
-  .cell,
   .withMission:is(.print, .tag, .seam) {
     --invite-qr: min(
       calc(var(--space-10) * 3.5 * var(--wall-join-scale, 1)),
@@ -370,9 +367,46 @@
     gap: var(--space-2);
   }
 
+  .withMission.tag {
+    padding-block-start: var(--space-8);
+  }
+
+  :is(.withMission) .prompt,
+  :is(.withMission) .code,
+  :is(.withMission) .address,
+  .withMission.tile .code {
+    font-size: var(--wall-short-text);
+  }
+
+  .withMission > .mission {
+    padding-block-end: var(--space-2);
+  }
+}
+
+/*
+ * The collage's cell and the mosaic's tile have a height of their own, which the dress may not
+ * leave: on a short screen, and on a 4:3 or 5:4 one, where the mosaic's cell is narrow. They are
+ * size containers, so the QR takes the host's scale as far as the cell allows once the words have
+ * their room (`--invite-words`). The mosaic tile stands up (QR over its words), so the address has
+ * the cell's whole width.
+ */
+@media (max-height: 850px), (orientation: landscape) and (max-aspect-ratio: 3/2) {
   .tile,
   .cell {
+    --invite-words: 18vh;
+    --invite-qr: min(
+      calc(var(--space-10) * 3.5 * var(--wall-join-scale, 1)),
+      calc(var(--wall-short-qr) * var(--wall-join-scale, 1)),
+      100cqi,
+      max(12vh, calc(100cqb - var(--invite-words)))
+    );
+    container-type: size;
+    gap: var(--space-2);
     padding: var(--space-3);
+  }
+
+  .withMission:is(.tile, .cell) {
+    --invite-words: 46vh;
   }
 
   .tile {
@@ -380,23 +414,46 @@
     text-align: center;
   }
 
-  .withMission.tag {
-    padding-block-start: var(--space-8);
-  }
-
   :is(.tile, .cell) .body {
     gap: var(--space-1);
     max-inline-size: 100%;
   }
 
-  :is(.tile, .cell, .withMission) .prompt,
-  :is(.tile, .cell, .withMission) .code,
-  :is(.tile, .cell, .withMission) .address,
+  :is(.tile, .cell) .prompt,
+  :is(.tile, .cell) .code,
+  :is(.tile, .cell) .address,
   .withMission.tile .code {
     font-size: var(--wall-short-text);
   }
 
-  :is(.tile, .cell, .withMission) > .mission {
+  :is(.tile, .cell) > .mission {
     padding-block-end: var(--space-2);
+  }
+
+  /* Under the challenge banner the mosaic's rows are shorter still, and the banner already says
+     what to do: on a 4:3 screen the sentence gives its room to the QR. */
+  [data-wall-chrome~='top'] .tile:not(.withMission) {
+    --invite-words: 12vh;
+  }
+
+  [data-wall-chrome~='top'] .tile:not(.withMission) .prompt {
+    display: none;
+  }
+}
+
+/* On a wide screen that shorter cell is wide: the QR and its words stand side by side instead. */
+@media (max-height: 850px) and (min-aspect-ratio: 8/5) {
+  [data-wall-chrome~='top'] .tile:not(.withMission) {
+    --invite-words: 0px;
+    flex-direction: row;
+    text-align: start;
+  }
+
+  [data-wall-chrome~='top'] .tile:not(.withMission) .qr {
+    max-inline-size: 45cqi;
+  }
+
+  [data-wall-chrome~='top'] .tile:not(.withMission) .prompt {
+    display: block;
   }
 }
