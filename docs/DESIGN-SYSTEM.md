@@ -723,8 +723,9 @@ and pushed the split off centre. Each layout now gives it a place in its own voc
 
 Three rules hold in every slot:
 
-- **The QR never gives way.** It is `JoinQr` at the host's scale (spec 14) everywhere (measured against
-  the screen's height on a short one, below), and no container clips it: a slot that runs short lets its words wrap. That is why the collage's block
+- **The words give way before the code.** It is `JoinQr` at the host's scale (spec 14) on a tall wall
+  (measured against the screen's height and its cell on a short or 4:3 one, below), and no container
+  clips it: a slot that runs short lets its words wrap. That is why the collage's block
   is the whole last column — two rows (about 650 px at 1080p, 410 px at 720p) are shorter than the QR and its words at scale 1.5.
 - **The QR never moves.** No sway, no drift, no landing: a code in motion is a scan that fails.
 - **The close button is the host's.** On a screen with a pointer it shows only while the pointer
@@ -738,19 +739,22 @@ Up to 850 px of height the wall sizes itself from the screen's height.
 
 - **The invitation** takes `--wall-short-qr` (22vh, times the host's scale: about the share of the
   picture the QR has on a 1080p wall) and `--wall-short-text`, and the mission is sized down first. The
-  collage's cell and the mosaic's tile are size containers: a larger QR grows only as far as the cell
-  leaves once the words have their room. The mosaic tile stands up, QR over its words; under the
-  challenge banner it stands side by side on a wide screen, and on a 4:3 one it drops its sentence.
+  collage's cell and the mosaic's tile are size containers: the QR takes the host's scale as far as
+  the cell leaves once the words have their room, never under 17.5vh. In a narrow or short cell that
+  carries a mission, the invitation's own sentence goes, then « your turn », then the mission's
+  eyebrow. The mosaic tile stands up, QR over its words; under the challenge banner, without a
+  mission, it stands side by side on a wide screen, and on a 4:3 one it drops its sentence.
   A 4:3 or 5:4 screen above 850 px (1280x960, 1280x1024) dresses the cell and the tile the same way.
 - **Names.** A caption is never wider than its photograph's box: one line and an ellipsis, two lines on a
-  print's mat. The clothesline's five prints take `--wall-short-text-small`.
+  print's mat (also on a 4:3 screen). The clothesline's five prints take `--wall-short-text-small`.
 - **A long guestbook message** (length and line breaks) takes a wider carton and type sized from the
   height.
 - **The reveal waiting screen** sizes its QR and every line of its column from the height.
 
-At every size, the mosaic's two rows are equal. The timed challenge's banner gives up both sides while
-the missions stand at the start, the end side while a notice is up top right, and a card's side while
-one stands in a top corner; its prompt wraps rather than being cut. While the sound button is up
+On a short or a 4:3 screen the mosaic's two rows are equal; on a tall one the invitation's row grows
+for its words. The timed challenge's banner gives up both sides while the missions stand at the start
+or while a notice is up top right (the notice keeps to that width and wraps, the banner stays
+centred), and a card's side while one stands in a top corner; its prompt wraps rather than being cut. While the sound button is up
 (spec 12), the bottom-start caption moves aside.
 
 #### The reserved corner (spotlight only)
