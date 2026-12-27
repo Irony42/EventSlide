@@ -110,7 +110,7 @@ describe('the pages of a suspended client’s event', () => {
   })
 
   it('offers no early reveal', async () => {
-    renderAt('reveal', { reveal: { ...aRevealBlock(), readyCount: 1, pendingCount: 0 } })
+    renderAt('reveal', { reveal: { ...aRevealBlock(), readyCount: 1 } })
 
     expect(await suspendedSentence()).toBeVisible()
     expect(screen.getByRole('heading', { name: fr.reveal.title })).toBeVisible()
@@ -122,6 +122,7 @@ describe('the pages of a suspended client’s event', () => {
       status: 'closed',
       purge: {
         at: '2027-02-01T00:00:00.000Z',
+        notice: null,
         offboarding: true,
         voices: { secret: 0, pending: 0 },
         serverNowMs: Date.now(),
