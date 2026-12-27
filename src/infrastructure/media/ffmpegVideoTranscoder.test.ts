@@ -786,6 +786,111 @@ describe('frameRateOf', () => {
   })
 })
 
+describe('what a guest’s clip may make ffmpeg open (docs/SECURITY.md §4.1)', () => {
+  const mp4 = new Uint8Array([
+    0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0, 0x6d, 0x70, 0x34,
+    0x32, 0x69, 0x73, 0x6f, 0x6d,
+  ])
+
+  /** An EBML header: the other container a guest may send, WebM from a browser recorder. */
+  const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0])
+  const MP4_DEMUXER = 'mov,mp4,m4a,3gp,3g2,mj2'
+
+  /** Every command of one transcode (the header read, the encode, the output read, the poster). */
+  const commandsOfATranscode = async (
+    clip: Uint8Array = mp4,
+  ): Promise<ReadonlyArray<readonly string[]>> => {
+    const argv: Array<readonly string[]> = []
+    const scratchRoot = await mkdtemp(join(tmpdir(), 'eventslide-protocols-'))
+    const start = (options: RunProcessOptions): RunningProcess => {
+      argv.push(options.args)
+      // The encoder's children write their last argument, as ffmpeg would.
+      const output = options.args.at(-1) ?? ''
+      const written =
+        options.binary === 'ffmpeg-fake'
+          ? writeFile(output.replace(/^file:/, ''), new Uint8Array([1]))
+          : Promise.resolve()
+      return {
+        kill: () => undefined,
+        finished: written.then(() => ({
+          ok: true,
+          failure: null,
+          code: 0,
+          signal: null,
+          stdout:
+            '{"streams":[{"codec_type":"video","width":"320","height":"240","duration":"2"}],"format":{"duration":"2"}}',
+          stdoutTruncated: false,
+          stderr: '',
+        })),
+      }
+    }
+    const transcoder = createFfmpegVideoTranscoder({
+      paths: { ffmpeg: 'ffmpeg-fake', ffprobe: 'ffprobe-fake' },
+      scratchRoot,
+      env: {},
+      cores: 2,
+      start,
+    })
+    const result = await transcoder.transcode(clip, CONTRACT_SPEC)
+    await rm(scratchRoot, { recursive: true, force: true })
+    expect(result.ok).toBe(true)
+    return argv
+  }
+
+  /** ffmpeg names its input after `-i`; ffprobe takes it as its last argument. */
+  const inputIndexOf = (args: readonly string[]): number =>
+    args.includes('-i') ? args.indexOf('-i') + 1 : args.length - 1
+
+  it.each([
+    ['an mp4 clip', mp4, MP4_DEMUXER],
+    ['a WebM or Matroska clip', webm, 'matroska,webm'],
+  ])(
+    'allows no protocol but the local file, addresses files as file: and pins the demuxer, on all four commands: %s',
+    async (_name, clip, demuxer) => {
+      const commands = await commandsOfATranscode(clip)
+
+      expect(commands).toHaveLength(4)
+      // The header read and the encode open the guest's file; the output read and the poster
+      // open the mp4 the encoder wrote.
+      expect(commands.map((args) => args[args.indexOf('-f') + 1])).toEqual([
+        demuxer,
+        demuxer,
+        MP4_DEMUXER,
+        MP4_DEMUXER,
+      ])
+      for (const args of commands) {
+        const input = inputIndexOf(args)
+        expect(args[input]).toMatch(/^file:/)
+        // ffmpeg's last argument is what it writes.
+        if (args.includes('-i')) expect(args.at(-1)).toMatch(/^file:/)
+        // Before the input they guard, where they are input options.
+        const whitelist = args.indexOf('-protocol_whitelist')
+        expect(whitelist).toBeGreaterThan(-1)
+        expect(args[whitelist + 1]).toBe('file')
+        expect(whitelist).toBeLessThan(input)
+        expect(args.indexOf('-f')).toBeLessThan(input)
+        // The header scan is bounded on the reads of the guest's file as on the encode.
+        if (args.includes('-show_streams') || args.includes('libx264')) {
+          expect(args.indexOf('-probesize')).toBeGreaterThan(-1)
+          expect(args.indexOf('-analyzeduration')).toBeGreaterThan(-1)
+        }
+      }
+    },
+  )
+
+  it('keeps the first picture and at most one sound, and no data, subtitle, metadata or chapter', async () => {
+    const encode = (await commandsOfATranscode()).find((args) => args.includes('libx264')) ?? []
+
+    const maps = encode.flatMap((value, at) => (value === '-map' ? [encode[at + 1]] : []))
+    expect(maps).toEqual(['0:v:0', '0:a:0?'])
+    expect(encode).toContain('-dn')
+    expect(encode).toContain('-sn')
+    expect(encode[encode.indexOf('-map_metadata') + 1]).toBe('-1')
+    expect(encode).toContain('-map_chapters')
+    expect(encode[encode.indexOf('-map_chapters') + 1]).toBe('-1')
+  })
+})
+
 describe('the poster of an HDR clip', () => {
   const posterOf = async (
     transcoder: FfmpegVideoTranscoder,
