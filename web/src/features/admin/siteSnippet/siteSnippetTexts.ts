@@ -32,11 +32,11 @@ export const SITE_SNIPPET_TEXTS: Readonly<Record<Locale, SiteSnippetTexts>> = {
     noApp: 'Eine App brauchen Sie nicht. Der Code der Feier:',
   },
   es: {
-    lead: 'El día de la fiesta, comparte tus fotos con nosotros:',
+    lead: 'El día de la fiesta, comparta sus fotos con nosotros:',
     noApp: 'No hace falta ninguna aplicación. El código de la fiesta:',
   },
   it: {
-    lead: 'Il giorno della festa, condividi le tue foto con noi:',
+    lead: 'Il giorno della festa, condivida le sue foto con noi:',
     noApp: 'Non serve nessuna app. Il codice della festa:',
   },
   nl: {

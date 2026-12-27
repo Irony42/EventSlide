@@ -101,8 +101,8 @@ describe('eventClosedMail (A3), the album to send', () => {
     fr: 'Vous pouvez envoyer l’album à vos invités depuis cette page.',
     en: 'You can send the album to your guests from this page.',
     de: 'Sie können das Album von dieser Seite aus an Ihre Gäste schicken.',
-    es: 'Puedes enviar el álbum a tus invitados desde esta página.',
-    it: 'Puoi inviare l’album ai tuoi ospiti da questa pagina.',
+    es: 'Puede enviar el álbum a sus invitados desde esta página.',
+    it: 'Può inviare l’album ai suoi ospiti da questa pagina.',
     nl: 'Je kunt het album vanaf deze pagina naar je gasten sturen.',
     pt: 'Você pode enviar o álbum aos seus convidados a partir desta página.',
   }

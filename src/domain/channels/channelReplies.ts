@@ -246,28 +246,28 @@ const DE: Phrasebook = {
 
 const ES: Phrasebook = {
   blind:
-    'Atención: todavía no veo las fotos de este grupo. Nómbrame administrador del grupo (no hace falta ningún permiso especial) y luego publica tus fotos.',
+    'Atención: todavía no veo las fotos de este grupo. Nómbreme administrador del grupo (no hace falta ningún permiso especial) y luego publique sus fotos.',
   plain: {
     notBound:
-      'Este grupo no está vinculado a ningún evento. Envía /evento seguido del código del evento.',
+      'Este grupo no está vinculado a ningún evento. Envíe /evento seguido del código del evento.',
     noCode:
       'Falta el código del evento: /evento seguido del código, por ejemplo /evento ABCD-1234.',
-    unknownCode: 'No conozco este código. Compruébalo con quien organiza.',
+    unknownCode: 'No conozco este código. Compruébelo con quien organiza.',
     notAllowed: 'El envío de fotos por Telegram no está activado para este evento.',
     eventNotOpen: 'Este evento no acepta fotos por ahora.',
     conversationBusy:
       'Este grupo ya envía sus fotos a otro evento que no ha terminado. Quien organiza puede desvincularlo desde EventSlide.',
-    forgotten: 'Listo, se han retirado tus fotos.',
+    forgotten: 'Listo, se han retirado sus fotos.',
     forgetAnonymous:
-      'Un mensaje enviado en nombre del grupo no tiene autor, así que no puedo retirar sus fotos. Escribe desde tu propia cuenta.',
-    mediaTooLarge: 'Este archivo pesa demasiado. Envía uno más ligero.',
+      'Un mensaje enviado en nombre del grupo no tiene autor, así que no puedo retirar sus fotos. Escriba desde su propia cuenta.',
+    mediaTooLarge: 'Este archivo pesa demasiado. Envíe uno más ligero.',
     videoNotAccepted: 'Los vídeos no se aceptan en este evento, solo las fotos.',
     unsupportedFormat: 'Este formato de archivo no se acepta: admito fotos y vídeos.',
     eventClosed: 'El evento ha terminado y ya no acepta fotos.',
-    quotaReached: 'Has enviado el número máximo de fotos para este evento.',
+    quotaReached: 'Ha enviado el número máximo de fotos para este evento.',
     albumFull: 'El álbum de este evento está lleno: no puede recibir más fotos.',
     tooFast: 'Más despacio: demasiados archivos a la vez, algunos no se han recogido.',
-    forgetFailed: 'No he podido retirar tus fotos ahora mismo. Inténtalo de nuevo en un momento.',
+    forgetFailed: 'No he podido retirar sus fotos ahora mismo. Inténtelo de nuevo en un momento.',
     nowSeesMedia: 'Gracias, ahora veo las fotos de este grupo.',
     channelOff: 'El envío de fotos por Telegram se ha desactivado para este evento.',
   },
@@ -276,42 +276,42 @@ const ES: Phrasebook = {
       moderated
         ? 'Pasan por quien organiza antes de aparecer.'
         : 'Aparecen directamente en la pantalla.'
-    }\nPara retirar tus fotos: /olvidar\nQué se guarda y durante cuánto tiempo: ${noticeUrl}`,
+    }\nPara retirar sus fotos: /olvidar\nQué se guarda y durante cuánto tiempo: ${noticeUrl}`,
   unbound: (eventName) => `Este grupo ya no envía fotos a «${eventName}».`,
   privacy: (noticeUrl) => `Qué se guarda y durante cuánto tiempo: ${noticeUrl}`,
 }
 
 const IT: Phrasebook = {
   blind:
-    'Attenzione: non vedo ancora le foto di questo gruppo. Nominami amministratore del gruppo (non serve alcun permesso particolare), poi pubblica le tue foto.',
+    'Attenzione: non vedo ancora le foto di questo gruppo. Mi nomini amministratore del gruppo (non serve alcun permesso particolare), poi pubblichi le sue foto.',
   plain: {
     notBound:
-      "Questo gruppo non è collegato a nessun evento. Invia /evento seguito dal codice dell'evento.",
+      "Questo gruppo non è collegato a nessun evento. Invii /evento seguito dal codice dell'evento.",
     noCode:
       "Manca il codice dell'evento: /evento seguito dal codice, ad esempio /evento ABCD-1234.",
-    unknownCode: 'Non conosco questo codice. Controllalo con chi organizza.',
+    unknownCode: 'Non conosco questo codice. Lo controlli con chi organizza.',
     notAllowed: "L'invio di foto tramite Telegram non è attivo per questo evento.",
     eventNotOpen: 'Questo evento al momento non accetta foto.',
     conversationBusy:
       'Questo gruppo invia già le sue foto a un altro evento non ancora concluso. Chi organizza può scollegarlo da EventSlide.',
-    forgotten: 'Fatto, le tue foto sono state rimosse.',
+    forgotten: 'Fatto, le sue foto sono state rimosse.',
     forgetAnonymous:
-      'Un messaggio inviato a nome del gruppo non ha un autore, quindi non posso rimuovere le sue foto. Scrivi dal tuo account.',
-    mediaTooLarge: 'Questo file è troppo pesante. Inviane uno più leggero.',
+      'Un messaggio inviato a nome del gruppo non ha un autore, quindi non posso rimuovere le sue foto. Scriva dal suo account.',
+    mediaTooLarge: 'Questo file è troppo pesante. Ne invii uno più leggero.',
     videoNotAccepted: 'I video non sono accettati per questo evento, solo le foto.',
     unsupportedFormat: 'Questo formato di file non è accettato: accetto foto e video.',
     eventClosed: "L'evento è finito e non accetta più foto.",
-    quotaReached: 'Hai inviato il numero massimo di foto per questo evento.',
+    quotaReached: 'Ha inviato il numero massimo di foto per questo evento.',
     albumFull: "L'album di questo evento è pieno: non può ricevere altre foto.",
     tooFast: 'Piano: troppi file insieme, alcuni non sono stati presi.',
-    forgetFailed: 'Non sono riuscito a rimuovere le tue foto in questo momento. Riprova tra poco.',
+    forgetFailed: 'Non sono riuscito a rimuovere le sue foto in questo momento. Riprovi tra poco.',
     nowSeesMedia: 'Grazie, ora vedo le foto di questo gruppo.',
     channelOff: "L'invio di foto tramite Telegram è stato disattivato per questo evento.",
   },
   bound: (eventName, moderated, noticeUrl) =>
     `Questo gruppo ora invia le sue foto e i suoi video a «${eventName}». ${
       moderated ? 'Passano da chi organizza prima di comparire.' : 'Compaiono subito sullo schermo.'
-    }\nPer rimuovere le tue foto: /dimentica\nCosa viene conservato e per quanto tempo: ${noticeUrl}`,
+    }\nPer rimuovere le sue foto: /dimentica\nCosa viene conservato e per quanto tempo: ${noticeUrl}`,
   unbound: (eventName) => `Questo gruppo non invia più foto a «${eventName}».`,
   privacy: (noticeUrl) => `Cosa viene conservato e per quanto tempo: ${noticeUrl}`,
 }

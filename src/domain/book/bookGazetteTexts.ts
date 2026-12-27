@@ -130,7 +130,7 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
     ],
     ours: 'Ficha técnica',
     made: 'Maquetación: EventSlide, formato cuadrado de 21 cm.',
-    circulation: 'Tirada: un solo ejemplar, el que tienes en las manos.',
+    circulation: 'Tirada: un solo ejemplar, el que tiene en las manos.',
     signoff: 'Hasta la próxima.',
     briefArrived: (n, when) =>
       n === 1
@@ -156,7 +156,7 @@ export const GAZETTE_TEXTS: Readonly<Record<EventLanguage, GazetteTexts>> = {
     ],
     ours: 'Colophon',
     made: 'Realizzazione: impaginato da EventSlide, formato quadrato di 21 cm.',
-    circulation: 'Tiratura: una sola copia, quella che tenete in mano.',
+    circulation: 'Tiratura: una sola copia, quella che ha tra le mani.',
     signoff: 'Alla prossima.',
     briefArrived: (n, when) =>
       n === 1

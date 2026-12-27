@@ -131,10 +131,10 @@ const ALLOWED: Readonly<
 > = {
   'design-system/base.css': {
     kind: 'duration',
-    lines: 2,
+    lines: 1,
     reason:
-      'the reduced-motion rule collapses every animation and transition to 0.01ms on purpose: ' +
-      'a hair above zero, so `animationend` still fires and nothing waits for a motion that is off',
+      'the reduced-motion rule collapses every animation to 0.01ms on purpose: a hair above zero, ' +
+      'so `animationend` still fires and nothing waits for a motion that is off',
   },
   'features/admin/book/BookGuestbook.module.css': {
     kind: 'colour',

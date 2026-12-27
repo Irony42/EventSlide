@@ -550,13 +550,16 @@ case, so under the query animation is removed, not shortened:
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
 ```
+
+Transitions are `none` rather than very short: with any duration, a style just written still reads as
+the old one, and what sizes by measuring (the printed cards' texts) would measure the previous size.
 
 Slides cut instead of crossfading and Ken Burns does not run, but the slideshow still
 advances — content never depends on motion. This is the only permitted `!important`.
@@ -783,6 +786,9 @@ corner choice (spec 14) moves, and the one the wall reserves room around:
   `web/src/lib/i18n/` — no French literal in a component.
 - **Vouvoiement everywhere, admin included.** Decided once: wedding guests span every
   age, and mixing registers between screens reads as sloppy. Do not reopen per feature.
+  It holds in Italian (`Lei`; a control stays the bare imperative, `Riprova`) and in Spanish
+  (`usted`; a control is an infinitive), in the consoles, the printed cards, the mails and the bot
+  as much as on the guest’s pages (`formalAddress.guard.test.ts`).
 - **Sentence case**, and at most one exclamation mark per surface — reserved for the
   confirmation a guest sees once.
 - **An error says what happened, then what to do next**, and never shows a status code.
