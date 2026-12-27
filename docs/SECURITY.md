@@ -94,9 +94,9 @@ unbounded session behind.
 ### Disabling an account
 
 `users.disabled_at` is the switch, and what it switches off is **authority, not just the
-next login**. Until roadmap §10 ships a console for it, setting the column is the
-operation (`UPDATE users SET disabled_at = ...`); this branch built the enforcement, not
-the administration of it.
+next login**. The operator console does it (`POST /api/site/accounts/:userId/disable`); on a
+box that runs without the console, setting the column is the operation
+(`UPDATE users SET disabled_at = ...`).
 
 | On the next **request**                             | What answers, and how                                                                                                                                                                  |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -303,9 +303,9 @@ new one (a password change sets one at once, having just proved the password); n
 
 An invitation is a password reset for an account that does not exist yet, so one table holds
 every link that proves control of a mailbox (`account_tokens`, migration 010 and 012; purposes
-`invitation`, `passwordReset`, `emailVerification`). `passwordReset` is spent by its routes;
-`invitation` is spent by use cases that no route reaches yet (roadmap §10.3, G2-09), and
-`emailVerification` by nothing. The rules, each with the test that holds it:
+`invitation`, `passwordReset`, `emailVerification`). `passwordReset` and `invitation` are spent
+by their routes, `emailVerification` by the open sign-up's. The rules, each with the test that
+holds it:
 
 - **Stored as a digest, never as the token.** 256 random bits (`SecretTokens.mint`, base64url,
   43 characters) are in the mail; the row holds their SHA-256. A backup archive resets nothing.
@@ -380,8 +380,9 @@ and the service worker, which only answers from a precache of the shell's own fi
 of either address. "Sign out everywhere" revokes the other sessions and then ends this one, in
 that order, and leaves the page only once the server has answered.
 
-**Residuals.** A successful reset does not set `email_verified_at` and does not mail the account holder that
-their password changed; both are possible later without a schema change. Expired token rows
+**Residuals.** A successful reset does not set `email_verified_at`, which is possible later without a
+schema change. The account holder is mailed that their password changed, when the box can send
+mail. Expired token rows
 are deleted opportunistically by the next reset request, a day after they expire — there is no
 dedicated sweep, because a reset token cascades with its account and holds no address the
 `users` table does not.
@@ -914,16 +915,8 @@ file (`stored`, `duplicate`, or `refused` with its code). A guest who picked fiv
 and one screenshot of a PDF is told which one was refused and why. 1.0 failed the whole
 request, and the guest re-picked six files on venue Wi-Fi.
 
-Two steps that used to be here are gone because the **photo** path does not work that
-way: multer writes to **memory**, not a temp directory, so there is no temp file to name
-safely and none to unlink in a `finally`. `fileSize` is what bounds the memory that
-costs, and the pipeline re-encodes every byte it accepts anyway, so a disk-backed upload
-would write a file and read it straight back — then need cleanup on every exit path,
-which is precisely where 1.0 leaked.
-
-**A clip is the exception, and it is a separate route with a separate multer** (§4.1). It
-does stage to disk, deliberately, and therefore does carry the cleanup obligation that
-sentence describes.
+**A clip is a separate route with a separate multer** (§4.1). It stages to disk too, and carries
+the same cleanup obligation.
 
 Details that are load-bearing:
 
@@ -980,8 +973,7 @@ Details that are load-bearing:
 
 A short video clip (docs/ROADMAP.md 1.4) is a second ingest path with a different shape,
 and the differences are what this section is for. It is a **separate route with its own
-multer, its own byte limit and its own queue**; it stages to disk rather than to the heap;
-and the expensive work happens **after** the response, in a worker.
+multer, its own byte limit and its own queue**; and the expensive work happens **after** the response, in a worker.
 
 The single sentence that carries most of the security of this path: **the stored bytes
 are always the encoder's output.** Never `-c copy`.
@@ -1147,11 +1139,9 @@ purge`, which is the _only_ place it runs when an operator has moved the schedul
 `ClipJobRepository.stage` takes the queue depth and the event's byte total — `photos`
 plus the sources still staged, in one statement — and inserts the row, all in the same
 `.immediate()` transaction; `PhotoRepository.saveManyWithinLimits` does the same for the
-transcoded output when it lands. The upload path also reads both numbers before it writes
-sixty megabytes to the disk, but that read is **advisory**: it exists so a full queue is
-refused before the bytes are written, and two requests in flight can both pass it. Only
-one of them can pass `stage`, and the loser's staged source is deleted before the
-response goes out.
+transcoded output when it lands. Nothing reads those numbers ahead of `stage` to decide: the
+row is reserved before the source is written to the media store, so of two requests in flight
+only one can take the last place, and the other has stored nothing.
 
 What remains is bounded and worth stating: the staged source is charged from the moment
 it lands and released when the job reaches `done` or `failed`, so an event's usage
@@ -1643,7 +1633,7 @@ which is also built, applies no default and writes no line, and no route calls i
 | Property                       | Value                                                                                                                                                                                        | Why                                                                                                           |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Store                          | `src/infrastructure/db/sqliteSessionStore.ts`, a `Store` over `better-sqlite3`, table `sessions(sid TEXT PRIMARY KEY, expires_at TEXT NOT NULL, data TEXT NOT NULL)`                         | 1.0's `MemoryStore` leaked memory and logged every moderator out on restart — mid-event                       |
-| Pruning                        | `DELETE FROM sessions WHERE expires_at < ?` on an interval and on boot                                                                                                                       | an unpruned session table is both a growth and a replay problem                                               |
+| Pruning                        | `DELETE FROM sessions WHERE expires_at <= ?` on an interval and on boot                                                                                                                      | an unpruned session table is both a growth and a replay problem                                               |
 | Regeneration                   | `req.session.regenerate()` on **successful login**, before the user id is written                                                                                                            | defeats session fixation: a pre-set `es_sid` from an attacker is discarded                                    |
 | Timeouts                       | idle 12 h (`rolling: true`), **and 7 days absolute** from login — `enforceSessionAge`, ahead of `attachUser`; see §2                                                                         | a projector laptop is left unlocked at a venue, and `rolling` alone never expires an active session           |
 | `resave` / `saveUninitialized` | `false` / `false`                                                                                                                                                                            | no row for an anonymous visitor; no write amplification                                                       |
@@ -1947,7 +1937,7 @@ leave the microphone blocked in two real cases, with a guest who can do nothing 
 the client redirects, and **the service worker's offline fallback** (`respondFromShell`), which answers a failed navigation
 with the cached `/` and the headers stored for it, which is the bad-Wi-Fi scenario a voice message exists to serve. So
 `microphoneOpenOn` (`src/interface/http/middleware/securityHeaders.ts`) **names what is closed**: `/admin/**`, `/login`,
-`/g/**`, `/invite/**`, `/password/**`, the wall (`/e/<slug>/display`) and `/api/**` answer `microphone=()`, and **everything
+`/signup`, `/g/**`, `/invite/**`, `/password/**`, the wall (`/e/<slug>/display`) and `/api/**` answer `microphone=()`, and **everything
 else** `microphone=(self)`. The match ignores case, empty and `.` segments and percent-encoding, as the router does, and a path
 that does not decode is closed. The guard against the list being widened is not the list: `scripts/microphoneGuard.test.ts`
 fails the build on any call that asks for the microphone outside `web/src/features/guest-upload/`, so a page of the console, the
@@ -3399,8 +3389,8 @@ self-hosted box keeps exactly the sign-in it had: with neither variable set the 
 still mounted (they answer `401`, `404 feature.unavailable` or `409` rather than the unknown-route
 `404`), but no account is asked for a second factor, no gate is applied, and `GET /api/auth/me`
 reports `secondFactor.available: false`. `POST /api/auth/step-up` is the one route that does
-something on such a box — it stamps the session once the password is confirmed again — and
-nothing reads the stamp yet.
+something on such a box — it stamps the session once the password is confirmed again, which is
+what the operator console's writes ask for where `SITE_ADMIN=on`.
 The routes are in docs/API.md §5; this is the argument and the tests that hold it.
 
 **What it is.** TOTP, RFC 6238: HMAC-SHA1, thirty seconds, six digits, one step of drift either way,
@@ -3686,12 +3676,11 @@ exposes nothing here and its other answers are byte-for-byte what they were.
   switched off loses these three routes on their next request.
 
 **What the log holds, and what it does not.** It holds the lines that carry the client's id: the
-operator's acts on the client (ceilings, a period renewal, an invitation), the owners' own approvals, and
-the reset lines, which are written once per client of the account. **Account-level lines are not in it
-today**: `disableAccount` and a member's own second-factor lines are written with no client, so an owner
-does not read them. `disableAccount` has no route yet; making it write one line per client, as the
-reset use case does, belongs with the route that mounts it (G2-14), and the plan's "every operator
-action on the client" is complete only then. `seq` and `next` are the box-wide counter, so an owner can
+operator's acts on the client (ceilings, a period renewal, an invitation), the owners' own approvals, the
+reset lines, and the lines for an account disabled, enabled or deleted. Those last ones are written once
+per client of the account, so each of those clients' owners reads them. **A member's own second-factor
+lines are not in it**: enrolling, disabling, spending or regenerating recovery codes is written with no
+client, so an owner does not read it. `seq` and `next` are the box-wide counter, so an owner can
 see gaps between their own lines: they say that other lines were written, never what or for whom.
 The **details** an owner reads are checked again at the door (`readableDetails`): only numbers,
 switches, instants and objects of those, whatever an older row holds.
