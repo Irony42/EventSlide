@@ -10,7 +10,12 @@ export const fittedTexts = async (page: Page): Promise<readonly string[]> => {
   let last = ''
   let read: readonly string[] = []
   for (let same = 0, tries = 0; same < 3 && tries < 40; tries += 1) {
-    await page.waitForTimeout(150)
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 150),
+        ),
+    )
     read = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>('[data-print-card] [data-fit]'), (text) => {
         const width = text.closest<HTMLElement>('[data-print-card]')?.offsetWidth ?? 0
