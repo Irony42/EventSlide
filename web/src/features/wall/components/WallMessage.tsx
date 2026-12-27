@@ -5,6 +5,13 @@ import { HandNote } from '../../../design-system/components/HandNote'
 import { Ornament } from '../../../design-system/components/Ornament'
 import styles from './WallMessage.module.css'
 
+/** Past this weight the note no longer fits a short screen at the carton's usual width. */
+const LONG_MESSAGE = 200
+/** What a line break weighs, in characters: it ends a line the carton would have filled. */
+const LINE_BREAK = 22
+
+const weightOf = (text: string) => text.length + LINE_BREAK * (text.split('\n').length - 1)
+
 export interface WallMessageProps {
   readonly message: WallGuestbookMessageDto
 }
@@ -27,7 +34,12 @@ export function WallMessage({ message }: WallMessageProps) {
   const text = useTranslations()
 
   return (
-    <figure className={styles['card']} data-wall-message={message.id}>
+    <figure
+      className={styles['card']}
+      data-wall-message={message.id}
+      // A long message takes a wider carton on a short screen (`WallMessage.module.css`).
+      data-long={weightOf(message.text) > LONG_MESSAGE ? '' : undefined}
+    >
       <div className={styles['carton']}>
         <Eyebrow size="xl">{text.guestbook.title}</Eyebrow>
         {/* The text is the guest's: a text node in a `blockquote`, the quote marks drawn by CSS. */}

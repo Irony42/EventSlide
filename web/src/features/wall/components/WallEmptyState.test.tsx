@@ -177,3 +177,20 @@ describe('WallEmptyState', () => {
     })
   })
 })
+
+describe('the waiting screen of a disposable-camera evening', () => {
+  it('says it is waiting for a reveal, so a short screen can give the room back', () => {
+    const draw = (waiting: boolean) =>
+      render(
+        <WallEmptyState
+          eventName="Camille & Sacha"
+          join={JOIN}
+          acceptsGuests
+          reveal={waiting ? { atMs: null, readyCount: 3, offsetMs: 0 } : null}
+        />,
+      ).container.querySelector('[data-testid="wall-empty"]')
+
+    expect(draw(true)?.hasAttribute('data-reveal')).toBe(true)
+    expect(draw(false)?.hasAttribute('data-reveal')).toBe(false)
+  })
+})

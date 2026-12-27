@@ -463,6 +463,11 @@
      fill the screen reserve while it is up. Declared for the reason the panel above is: a height
      that followed a long prompt would move the photographs every time a host reworded one. */
   --wall-challenge-height: 7.5rem;
+  /* The invitation on a short screen (720p, 768p), sized from the screen's height so its QR and its
+     words keep the share of the picture they have on a 1080p wall and still fit their column. */
+  --wall-short-qr: 22vh;
+  --wall-short-text: min(var(--text-xl), 3.2vh);
+  --wall-short-text-small: min(var(--text-lg), 2.6vh);
   /* A fullscreen announcement card (spec 21): one sentence of 80 characters at most, set very large so
      the room reads it from ten metres; the measure keeps it to two or three lines. */
   --wall-announcement-measure: 22ch;

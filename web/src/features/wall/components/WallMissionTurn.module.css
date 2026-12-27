@@ -57,3 +57,35 @@
 .icon {
   flex: none;
 }
+
+/* A short screen: the mission gives the invitation's column its height back first (`JoinInvite`). */
+@media (max-height: 850px) {
+  .prompt {
+    font-size: var(--wall-short-text);
+  }
+
+  .eyebrow,
+  .state {
+    font-size: var(--wall-short-text-small);
+  }
+}
+
+/* Inside the collage's cell or the mosaic's tile on a short screen (size containers, `JoinInvite`): a
+   narrow one gives the prompt a fourth line, the narrowest keeps the prompt alone. */
+@container (width < 400px) {
+  .prompt {
+    -webkit-line-clamp: 4;
+  }
+}
+
+@container (width < 340px) or (height < 480px) {
+  .state {
+    display: none;
+  }
+}
+
+@container (width < 240px) {
+  .eyebrow {
+    display: none;
+  }
+}

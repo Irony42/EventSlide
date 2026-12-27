@@ -16,8 +16,9 @@ import type { WallLayout } from '../../lib/api/dto'
  * - `band`: a ticket under the filmstrip, in the band the strip leaves empty.
  * - `seam`: a medallion in the split's middle column, so the two panes stay a symmetric pair.
  *
- * Whatever the slot, the QR itself is the same `JoinQr` at the same scale: the readability floor
- * of `joinCardScale.ts` is a promise about the code, and no slot may draw it smaller or crop it.
+ * Whatever the slot, the QR itself is the same `JoinQr` at the host's scale and no slot crops it. A
+ * short or a 4:3 screen sizes it from the screen's height and from its cell (`JoinInvite.module.css`),
+ * where it may be smaller than at 1080p: the words give way before the code does.
  */
 export type JoinSlot = 'corner' | 'tile' | 'cell' | 'print' | 'tag' | 'band' | 'seam'
 

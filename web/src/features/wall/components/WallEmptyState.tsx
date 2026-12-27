@@ -119,6 +119,7 @@ export function WallEmptyState({
       className={styles['empty']}
       data-testid="wall-empty"
       data-preparation={preparation ? (reveal === null ? 'true' : 'held') : undefined}
+      data-reveal={reveal === null ? undefined : ''}
     >
       <div className={styles['carton']} data-testid="wall-empty-copy">
         {isEventLogoUrl(logoUrl) ? (
