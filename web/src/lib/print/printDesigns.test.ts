@@ -89,6 +89,11 @@ describe('the stand-in for a missing photograph', () => {
     expect(monogramOf('🎉')).toBe('★')
   })
 
+  it('prints no couple for a place to stay, where « en » is « in »', () => {
+    expect(monogramOf('Week-end en Normandie')).toBe('WN')
+    expect(monogramOf('Séjour en Italie')).toBe('SI')
+  })
+
   it('gives a birthday its number', () => {
     expect(monogramOf('Les 40 ans de Léa')).toBe('40')
     expect(monogramOf('Les 50 ans de l’AS Saint-Romain')).toBe('50')
