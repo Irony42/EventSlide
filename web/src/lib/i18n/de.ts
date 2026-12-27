@@ -3335,6 +3335,22 @@ export const de: UiText = {
     availableUntil: (date: string) => `Verfügbar bis ${date}`,
     privacyNote: 'Die Fotos werden in voller Auflösung heruntergeladen, ohne ihre Standortdaten.',
     downloadAll: 'Alles herunterladen (.zip)',
+    downloadBusy: (seconds: number | null) =>
+      seconds === null
+        ? 'Es laufen bereits zu viele Downloads dieses Albums. Versuchen Sie es gleich noch einmal.'
+        : `Es laufen bereits zu viele Downloads dieses Albums. ${t.count(seconds, {
+            one: `Versuchen Sie es in ${t.number(seconds)} Sekunde erneut.`,
+            other: `Versuchen Sie es in ${t.number(seconds)} Sekunden erneut.`,
+          })}`,
+    downloadNotReady: (seconds: number | null) =>
+      seconds === null
+        ? 'Der Server ist gerade stark ausgelastet. Versuchen Sie es gleich noch einmal.'
+        : `Der Server ist gerade stark ausgelastet. ${t.count(seconds, {
+            one: `Versuchen Sie es in ${t.number(seconds)} Sekunde erneut.`,
+            other: `Versuchen Sie es in ${t.number(seconds)} Sekunden erneut.`,
+          })}`,
+    downloadFailed:
+      'Der Download konnte nicht gestartet werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.',
     download: 'Original herunterladen',
     downloadClip: 'Video herunterladen',
     openPhoto: (position: number) => `Foto ${t.number(position)} vergrößern`,

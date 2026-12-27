@@ -5,7 +5,12 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import express, { type Request, type RequestHandler, type Response } from 'express'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { hostExportLimiter, streamConnectionLimiter, uploadBodyDeadline } from './rateLimit'
+import {
+  hostExportLimiter,
+  saveConcurrencyLimiter,
+  streamConnectionLimiter,
+  uploadBodyDeadline,
+} from './rateLimit'
 import {
   DOWNLOAD_STALL_MS,
   UPLOAD_MIN_BYTES_PER_WINDOW,
@@ -123,6 +128,7 @@ describe('a download slot whose reader stops reading', () => {
       (req, _res, next) => {
         req.context = {
           user: { userId: 'host' },
+          guest: { guest: { id: 'guest' }, eventId: 'event' },
           logger: { info: () => undefined },
         } as unknown as typeof req.context
         next()
@@ -152,6 +158,7 @@ describe('a download slot whose reader stops reading', () => {
 
   it.each([
     ['a host export', () => hostExportLimiter({ perAccount: 1 })],
+    ['a guest saving a photograph', () => saveConcurrencyLimiter({ perGuest: 1 })],
     [
       'any limiter given a figure',
       () => streamConnectionLimiter({ perClient: 1, stallMs: DOWNLOAD_STALL_MS }),

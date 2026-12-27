@@ -252,7 +252,10 @@ import type { ListMissions } from '../../application/usecases/missions/listMissi
 import type { UpdateMission } from '../../application/usecases/missions/updateMission'
 
 import type { CreateShareLink } from '../../application/usecases/gallery/createShareLink'
-import type { DownloadGalleryArchive } from '../../application/usecases/gallery/downloadGalleryArchive'
+import type {
+  CheckGalleryArchive,
+  DownloadGalleryArchive,
+} from '../../application/usecases/gallery/downloadGalleryArchive'
 import type { GetGalleryMedia } from '../../application/usecases/gallery/getGalleryMedia'
 import type { GetGuestAlbumMails } from '../../application/usecases/gallery/getGuestAlbumMails'
 import type { GetShareLink } from '../../application/usecases/gallery/getShareLink'
@@ -570,6 +573,7 @@ export interface HttpUseCases {
   readonly unlockGallery: UnlockGallery
   readonly listGalleryPhotos: ListGalleryPhotos
   readonly getGalleryMedia: GetGalleryMedia
+  readonly checkGalleryArchive: CheckGalleryArchive
   readonly downloadGalleryArchive: DownloadGalleryArchive
 
   // reactions

@@ -18,7 +18,10 @@ import { FakeShareLinkRepository } from '../../../application/testing/fakeShareL
 import { FakeArchiveWriter } from '../../../application/testing/fakeArchiveWriter'
 import { CapturingLogger } from '../../../application/testing/galleryWorld'
 import { InMemoryMediaStore } from '../../../application/testing/inMemoryMediaStore'
-import { makeDownloadGalleryArchive } from '../../../application/usecases/gallery/downloadGalleryArchive'
+import {
+  makeCheckGalleryArchive,
+  makeDownloadGalleryArchive,
+} from '../../../application/usecases/gallery/downloadGalleryArchive'
 import { makeGetGalleryMedia } from '../../../application/usecases/gallery/getGalleryMedia'
 import { makeListGalleryPhotos } from '../../../application/usecases/gallery/listGalleryPhotos'
 import { makeOpenGallery } from '../../../application/usecases/gallery/openGallery'
@@ -112,6 +115,7 @@ export const buildGalleryHarness = (
       unlockGallery: (input) => makeUnlockGallery({ ...access(), hasher })(input),
       listGalleryPhotos: (input) => makeListGalleryPhotos({ ...access(), photos })(input),
       getGalleryMedia: (input) => makeGetGalleryMedia({ ...access(), photos, media })(input),
+      checkGalleryArchive: (input) => makeCheckGalleryArchive(access())(input),
       downloadGalleryArchive: (input) =>
         makeDownloadGalleryArchive({
           ...access(),

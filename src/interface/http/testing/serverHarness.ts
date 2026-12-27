@@ -288,6 +288,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   unlockGallery: notWired('unlockGallery'),
   listGalleryPhotos: notWired('listGalleryPhotos'),
   getGalleryMedia: notWired('getGalleryMedia'),
+  checkGalleryArchive: notWired('checkGalleryArchive'),
   downloadGalleryArchive: notWired('downloadGalleryArchive'),
 
   reactToPhoto: notWired('reactToPhoto'),

@@ -3269,6 +3269,21 @@ export const it: UiText = {
     availableUntil: (date: string) => `Disponibile fino al ${date}`,
     privacyNote: 'Le foto si scaricano a piena risoluzione, senza i loro dati di posizione.',
     downloadAll: 'Scarica tutto (.zip)',
+    downloadBusy: (seconds: number | null) =>
+      seconds === null
+        ? 'Ci sono già troppi download di questo album in corso. Riprovi tra poco.'
+        : `Ci sono già troppi download di questo album in corso. ${t.count(seconds, {
+            one: `Riprovi tra ${t.number(seconds)} secondo.`,
+            other: `Riprovi tra ${t.number(seconds)} secondi.`,
+          })}`,
+    downloadNotReady: (seconds: number | null) =>
+      seconds === null
+        ? 'Il server è molto impegnato in questo momento. Riprovi tra poco.'
+        : `Il server è molto impegnato in questo momento. ${t.count(seconds, {
+            one: `Riprovi tra ${t.number(seconds)} secondo.`,
+            other: `Riprovi tra ${t.number(seconds)} secondi.`,
+          })}`,
+    downloadFailed: 'Non è stato possibile avviare il download. Ricarichi la pagina e riprovi.',
     download: 'Scarica l’originale',
     downloadClip: 'Scarica il video',
     openPhoto: (position: number) => `Ingrandisci la foto ${t.number(position)}`,

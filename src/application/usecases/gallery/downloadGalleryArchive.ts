@@ -70,19 +70,39 @@ export type DownloadGalleryArchive = (
   input: DownloadGalleryArchiveInput,
 ) => Promise<Result<GalleryArchive, DomainError>>
 
+/**
+ * The link and the event behind a signed archive address, or `null` when it grants nothing.
+ * The same order as a single photograph: signature, expiry, then storage.
+ */
+const grantedBy = async (
+  deps: GalleryAccessDeps,
+  { linkId, expiresAtMs, signature }: DownloadGalleryArchiveInput,
+) => {
+  if (!isArchiveGrantSigned(deps.signer, { linkId, expiresAtMs }, signature)) return null
+  if (expiresAtMs <= deps.clock.now().getTime()) return null
+
+  const link = await deps.shareLinks.findById(linkId)
+  if (link === null) return null
+  const event = await eventBehind(deps, link, deps.clock.now())
+  return event === null ? null : { link, event }
+}
+
+export type CheckGalleryArchive = (
+  input: DownloadGalleryArchiveInput,
+) => Promise<Result<void, DomainError>>
+
+/** Whether the download would be granted: it reads no photograph and counts no launch. */
+export const makeCheckGalleryArchive =
+  (deps: GalleryAccessDeps): CheckGalleryArchive =>
+  async (input) =>
+    (await grantedBy(deps, input)) === null ? err(notAvailable()) : ok(undefined)
+
 export const makeDownloadGalleryArchive =
   (deps: DownloadGalleryArchiveDeps): DownloadGalleryArchive =>
-  async ({ linkId, expiresAtMs, signature }) => {
-    // The same order as a single photograph: signature, expiry, then storage.
-    if (!isArchiveGrantSigned(deps.signer, { linkId, expiresAtMs }, signature)) {
-      return err(notAvailable())
-    }
-    if (expiresAtMs <= deps.clock.now().getTime()) return err(notAvailable())
-
-    const link = await deps.shareLinks.findById(linkId)
-    if (link === null) return err(notAvailable())
-    const event = await eventBehind(deps, link, deps.clock.now())
-    if (event === null) return err(notAvailable())
+  async (input) => {
+    const found = await grantedBy(deps, input)
+    if (found === null) return err(notAvailable())
+    const { link, event } = found
 
     /**
      * One entry's bytes — opened, and the link re-read, only when the writer pulls them.

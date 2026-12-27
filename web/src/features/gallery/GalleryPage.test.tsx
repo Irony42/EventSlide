@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
@@ -91,6 +91,71 @@ describe('GalleryPage', () => {
     const link = await screen.findByRole('link', { name: fr.gallery.downloadAll })
     expect(link).toHaveAttribute('href', '/api/gallery-media/l/album.zip?e=1&s=x')
     expect(link).toHaveAttribute('download')
+  })
+
+  describe('when the server refuses the archive', () => {
+    const ZIP = '/api/gallery-media/l/album.zip?e=1&s=x'
+    const answers = (status: number, headers: Record<string, string> = {}) => {
+      const fetchMock = vi.fn(
+        async (_url: string, _init?: RequestInit) => new Response(null, { status, headers }),
+      )
+      vi.stubGlobal('fetch', fetchMock)
+      return fetchMock
+    }
+    const started = () => {
+      const clicked = vi.fn()
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        clicked(this.getAttribute('href'), this.hasAttribute('download'))
+      })
+      return clicked
+    }
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    const open = async (locale: 'fr' | 'en' = 'fr') => {
+      render(fakeApi({ gallery: vi.fn(async () => aGallery({ archiveUrl: ZIP })) }), locale)
+      const table = locale === 'fr' ? fr : en
+      return screen.findByRole('link', { name: table.gallery.downloadAll })
+    }
+
+    it.each([
+      [429, { 'Retry-After': '30' }, fr.gallery.downloadBusy(30)],
+      [503, { 'Retry-After': '30' }, fr.gallery.downloadNotReady(30)],
+      [404, {}, fr.gallery.downloadFailed],
+    ])('says a sentence on %i and starts no download', async (status, headers, sentence) => {
+      const fetchMock = answers(status, headers as Record<string, string>)
+      const link = await open()
+      const clicked = started()
+
+      await userEvent.click(link)
+
+      expect(await screen.findByText(sentence)).toBeVisible()
+      expect(fetchMock).toHaveBeenCalledWith(ZIP, expect.objectContaining({ method: 'HEAD' }))
+      expect(clicked).not.toHaveBeenCalled()
+    })
+
+    it('says it in the reader’s language', async () => {
+      answers(429)
+      const link = await open('en')
+
+      await userEvent.click(link)
+
+      expect(await screen.findByText(en.gallery.downloadBusy(null))).toBeVisible()
+    })
+
+    it('lets the browser save the archive itself when the server agrees', async () => {
+      answers(204)
+      const link = await open()
+      const clicked = started()
+
+      await userEvent.click(link)
+
+      await waitFor(() => expect(clicked).toHaveBeenCalledExactlyOnceWith(ZIP, true))
+    })
   })
 
   it('tells the grid how many tiles it holds, so a short album is centred (spec 55, 4.7)', async () => {

@@ -3204,6 +3204,22 @@ export const nl: UiText = {
     availableUntil: (date: string) => `Beschikbaar tot ${date}`,
     privacyNote: 'De foto’s worden in volledige resolutie gedownload, zonder locatiegegevens.',
     downloadAll: 'Alles downloaden (.zip)',
+    downloadBusy: (seconds: number | null) =>
+      seconds === null
+        ? 'Er lopen al te veel downloads van dit album. Probeer het zo nog eens.'
+        : `Er lopen al te veel downloads van dit album. ${t.count(seconds, {
+            one: `Probeer het over ${t.number(seconds)} seconde opnieuw.`,
+            other: `Probeer het over ${t.number(seconds)} seconden opnieuw.`,
+          })}`,
+    downloadNotReady: (seconds: number | null) =>
+      seconds === null
+        ? 'De server heeft het op dit moment erg druk. Probeer het zo nog eens.'
+        : `De server heeft het op dit moment erg druk. ${t.count(seconds, {
+            one: `Probeer het over ${t.number(seconds)} seconde opnieuw.`,
+            other: `Probeer het over ${t.number(seconds)} seconden opnieuw.`,
+          })}`,
+    downloadFailed:
+      'De download kon niet worden gestart. Herlaad de pagina en probeer het opnieuw.',
     download: 'Origineel downloaden',
     downloadClip: 'Video downloaden',
     openPhoto: (position: number) => `Foto ${t.number(position)} vergroten`,

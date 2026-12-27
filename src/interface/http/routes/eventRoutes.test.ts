@@ -582,6 +582,7 @@ const buildWorld = ({
         unlockGallery: absent('unlockGallery'),
         listGalleryPhotos: absent('listGalleryPhotos'),
         getGalleryMedia: absent('getGalleryMedia'),
+        checkGalleryArchive: absent('checkGalleryArchive'),
         downloadGalleryArchive: absent('downloadGalleryArchive'),
 
         reactToPhoto: absent('reactToPhoto'),

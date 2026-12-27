@@ -3924,6 +3924,21 @@ export const fr = {
     privacyNote:
       'Les photos se téléchargent en pleine résolution, sans leurs données de localisation.',
     downloadAll: 'Tout télécharger (.zip)',
+    downloadBusy: (seconds: number | null) =>
+      seconds === null
+        ? 'Trop de téléchargements de l’album sont déjà en cours. Réessayez dans un instant.'
+        : `Trop de téléchargements de l’album sont déjà en cours. ${t.count(seconds, {
+            one: `Réessayez dans ${t.number(seconds)} seconde.`,
+            other: `Réessayez dans ${t.number(seconds)} secondes.`,
+          })}`,
+    downloadNotReady: (seconds: number | null) =>
+      seconds === null
+        ? 'Le serveur est très sollicité pour l’instant. Réessayez dans un instant.'
+        : `Le serveur est très sollicité pour l’instant. ${t.count(seconds, {
+            one: `Réessayez dans ${t.number(seconds)} seconde.`,
+            other: `Réessayez dans ${t.number(seconds)} secondes.`,
+          })}`,
+    downloadFailed: 'Le téléchargement n’a pas pu démarrer. Rechargez la page, puis réessayez.',
     download: 'Télécharger l’original',
     downloadClip: 'Télécharger la vidéo',
     /** The accessible name of a tile: sixty tiles must not share one. */

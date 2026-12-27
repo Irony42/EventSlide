@@ -3143,6 +3143,21 @@ export const pt: UiText = {
     availableUntil: (date: string) => `Disponível até ${date}`,
     privacyNote: 'As fotos são baixadas em resolução máxima, sem os dados de localização.',
     downloadAll: 'Baixar tudo (.zip)',
+    downloadBusy: (seconds: number | null) =>
+      seconds === null
+        ? 'Já há downloads demais deste álbum em andamento. Tente de novo daqui a pouco.'
+        : `Já há downloads demais deste álbum em andamento. ${t.count(seconds, {
+            one: `Tente de novo em ${t.number(seconds)} segundo.`,
+            other: `Tente de novo em ${t.number(seconds)} segundos.`,
+          })}`,
+    downloadNotReady: (seconds: number | null) =>
+      seconds === null
+        ? 'O servidor está muito ocupado no momento. Tente de novo daqui a pouco.'
+        : `O servidor está muito ocupado no momento. ${t.count(seconds, {
+            one: `Tente de novo em ${t.number(seconds)} segundo.`,
+            other: `Tente de novo em ${t.number(seconds)} segundos.`,
+          })}`,
+    downloadFailed: 'Não foi possível iniciar o download. Recarregue a página e tente de novo.',
     download: 'Baixar o original',
     downloadClip: 'Baixar o vídeo',
     openPhoto: (position: number) => `Ampliar a foto ${t.number(position)}`,
