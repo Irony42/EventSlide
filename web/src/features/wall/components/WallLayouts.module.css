@@ -28,8 +28,9 @@
      2.7:1 (and a 2x2 hero), and a photograph cropped to 2.7:1 keeps a quarter to a half of its
      area: the flat cells showed almost nothing of a portrait. */
   grid-template-columns: repeat(3, 1fr);
-  /* `minmax(0, …)`: the invitation in one cell never takes height from the other row. */
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  /* `1fr`, not `minmax(0, 1fr)`: on a tall wall the invitation's row grows for its words. On a short
+     or a 4:3 screen the tile is a size container (`JoinInvite`), asks for no height and the rows are equal. */
+  grid-template-rows: repeat(2, 1fr);
   grid-template-areas:
     'a b c'
     'd e f';
