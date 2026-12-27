@@ -420,7 +420,8 @@
      little more. */
   .withMission:is(.tile, .cell) {
     --invite-words: calc(
-      36vh + (var(--wall-join-scale, 1) - 1) * 2 * clamp(0px, 320px - 100cqi, 6vh)
+      var(--invite-words-base) + (var(--wall-join-scale, 1) - 1) * 2 *
+        clamp(0px, 320px - 100cqi, 6vh)
     );
     --invite-words-base: 36vh;
   }
@@ -475,7 +476,7 @@
    they wrap on. */
 @media (min-height: 851px) and (orientation: landscape) and (max-aspect-ratio: 3/2) {
   .withMission:is(.tile, .cell) {
-    --invite-words: calc(36vh + (var(--wall-join-scale, 1) - 1) * 24vh);
+    --invite-words: calc(var(--invite-words-base) + (var(--wall-join-scale, 1) - 1) * 24vh);
   }
 }
 
