@@ -636,6 +636,20 @@ describe('when it does not work', () => {
     expect(result.current.retryable).toBe(true)
   })
 
+  it('offers to send a video again when its body reached the server incomplete', async () => {
+    const api = fakeApi({
+      uploadClip: vi.fn(() => Promise.reject(new ApiError(400, 'upload.rejected'))),
+    })
+    const { result } = mount(api)
+
+    act(() => result.current.choose(aClipFile()))
+    await waitFor(() => expect(result.current.stage).toBe('ready'))
+    act(() => result.current.send(null))
+
+    await waitFor(() => expect(result.current.stage).toBe('failed'))
+    expect(result.current.retryable).toBe(true)
+  })
+
   it('offers no retry when the box has no video encoder at all', async () => {
     // `500 clip.transcoderUnavailable` is not a client fault, so the generic rule reads
     // it as worth another press — and every press re-uploads the whole clip to fail

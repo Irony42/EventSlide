@@ -284,8 +284,10 @@ export const wallUseCases = (
   }),
   withdrawReaction: makeWithdrawReaction({ reactions: adapters.reactions }),
   getPhotoReactions: makeGetPhotoReactions({
+    events: adapters.events,
     photos: adapters.photos,
     reactions: adapters.reactions,
+    clock: adapters.clock,
   }),
   getTopPhotos: makeGetTopPhotos({
     events: adapters.events,

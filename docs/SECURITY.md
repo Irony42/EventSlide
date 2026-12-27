@@ -105,7 +105,7 @@ box that runs without the console, setting the column is the operation
 | `GET`/`POST /api/events`, `POST /api/auth/password` | `requireUser` reads `UserRepository.authStateFor` and answers **401 `auth.required`**, the same as no session at all. These routes name no event, so no role lookup would have noticed |
 | the operator's own surface                          | `siteRoleFor` already answered `none`; unchanged                                                                                                                                       |
 | the login form                                      | `authenticateUser` refuses with `auth.invalidCredentials`, after the hash comparison so a switched-off account stays unobservable                                                      |
-| an SSE stream **already open**                      | nothing — it was authorized when the socket opened and is not asked again. It reads; it decides nothing. See the residual below                                                        |
+| an SSE stream **already open**                      | at the next heartbeat (fifteen seconds at most) `roleFor` answers `null` and the stream is ended. The session is not re-read: see the residual below                                   |
 
 Two deliberate non-changes. The membership row is **kept**, and `listForEvent` and
 `countByRole` still report it: the owner looking at their moderator list needs to see who
@@ -119,15 +119,16 @@ cookies that were out in the world while the account was off stay dead after it 
 back on, instead of quietly working again.
 
 **The residual, stated plainly: a connection already open is not a request.** Both SSE
-streams are authorized once, when the socket is opened, and then held — the wall's is
-public, and the moderation one sits behind `requireCapability` on `GET
-/api/events/:eventSlug/moderation/stream`. Nothing re-asks while it is open, so a
-moderator disabled at 19:00 keeps **reading** the live queue until the socket drops, and a
-session that crosses the absolute cap keeps streaming. They can act on nothing: every
-decision is its own request and answers 404. This is the case a session-revocation design
-would have closed and a per-request read does not, and it is written down rather than
-quietly excluded from the sentence above — re-checking on the stream's own heartbeat is the
-fix, and it belongs with the stream rather than at the end of this branch.
+streams are authorized when the socket is opened, and then held: the wall's is public, and the
+moderation one sits behind `requireCapability` on `GET
+/api/events/:eventSlug/moderation/stream`. An open stream is asked again at every heartbeat
+(fifteen seconds, plan item A-22): the moderation stream re-reads the account's place in the
+event, so a moderator disabled, deleted or removed from the event is ended within one beat. What
+the beat does **not** read is the session. A moderation stream already open survives the end of
+the session that opened it (logout, a password change, « sign out everywhere », the absolute
+cap) until the socket drops. It carries signals that name a kind of change and no content, and
+whoever holds it can act on nothing: every read and every decision is its own request, refused
+once the session has ended. Ending it too would mean re-checking the session on the heartbeat.
 
 **`roleFor` is authority; `membershipFor` is the row**, and the split is what keeps the
 paragraph above true. Two callers ask about the row rather than about what anybody may do,
@@ -4136,7 +4137,8 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   it is a host's reader (the album ZIP, the best-of, the book, a writer).
 - **Before the hour** the wall answers no photograph, no identifier, no address and no credit, `souvenirCount: null` and only an
   aggregate `readyCount` (the `published` count, no author); the media route answers somebody else's photograph as an unknown
-  one; a reaction is `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
+  one; a reaction, and the counts under somebody else's
+  photograph, are `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
   error code** (`gallery.notAvailable` stays reserved for dead links).
 - **What is not hidden, on purpose.** The guest's **own** photographs and their real status (the secret is against the others,
   not against oneself); the host's and the moderators' reads (the console is the review period); the public stream's frames,
@@ -4148,7 +4150,7 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   idempotent, with an instant that is the server's. It is one way: a reveal that is done cannot be moved to the future.
 
 Named tests: `eventRevealSettings.test.ts` (ring 1), `getWallPlaylist.reveal.test.ts`, `gallery.reveal.test.ts`,
-`reactToPhoto.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
+`reactToPhoto.test.ts`, `getPhotoReactions.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
 `sqliteEventRepository.test.ts` and `sqlitePhotoRepository.test.ts` (ring 3), the wall, media, gallery, guest and event route
 suites and `revealView.contract.test.ts` (ring 4), `container.test.ts` (the composition root over a database that predates it,
 in both modes of `SITE_ADMIN`) and `suspension.container.test.ts` (a frozen client cannot reveal).

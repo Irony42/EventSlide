@@ -54,6 +54,18 @@ export interface PhotoQuery {
   readonly tests?: 'exclude' | 'include' | 'only'
 }
 
+/**
+ * `list` was given a cursor it did not issue. A plain `Error` on purpose: nearly every caller pages
+ * with the cursor of the page before, where this is a bug and must stay a logged 500. The one use
+ * case that takes a cursor from a request turns it into the caller's `400`. The value is not quoted.
+ */
+export class UnreadableCursorError extends Error {
+  constructor() {
+    super('PhotoRepository.list received a cursor it did not issue')
+    this.name = 'UnreadableCursorError'
+  }
+}
+
 export interface PhotoPage {
   readonly items: readonly Photo[]
   readonly nextCursor: string | null

@@ -346,8 +346,24 @@ const BODY_PARSER_TYPES: ReadonlyMap<string, () => DomainError> = new Map([
   ['stream.not.readable', () => DomainError.invalid('request.invalid')],
 ])
 
+/**
+ * A compressed body that does not decompress: garbage under `Content-Encoding: gzip`, or a stream
+ * cut short. body-parser passes zlib's own error on with no `type`, so it is known by the two
+ * things it does carry: the `400` body-parser stamped on it, and zlib's code for **bad data**. Both,
+ * as for `isUndecodablePath`: an inflate of ours that fails has no status and stays a bug, and so
+ * does a decompressor that ran out of memory, whatever stamped it.
+ */
+const BAD_COMPRESSED_DATA =
+  /^(Z_DATA_ERROR|Z_BUF_ERROR|Z_NEED_DICT|ERR__ERROR_FORMAT_|ZSTD_error_(?!memory))/
+
+const isUndecompressableBody = (error: Error): boolean => {
+  const { status, code } = error as { status?: unknown; code?: unknown }
+  return status === 400 && typeof code === 'string' && BAD_COMPRESSED_DATA.test(code)
+}
+
 const bodyParserToDomain = (error: unknown): DomainError | null => {
   if (!(error instanceof Error)) return null
+  if (isUndecompressableBody(error)) return DomainError.invalid('request.invalid')
   const type: unknown = (error as { type?: unknown }).type
   if (typeof type !== 'string') return null
   return BODY_PARSER_TYPES.get(type)?.() ?? null
@@ -365,6 +381,9 @@ const MULTER_CODES = new Set([
   'LIMIT_FIELD_COUNT',
   'LIMIT_FIELD_KEY',
   'LIMIT_FIELD_VALUE',
+  // Not limits: a part with no name, and a field name that cannot be read as one.
+  'MISSING_FIELD_NAME',
+  'INVALID_FIELD_NAME',
 ])
 
 const isMulterError = (error: unknown): error is MulterLikeError =>

@@ -116,6 +116,19 @@ describe('ReactionBar', () => {
     expect(buttonFor('laugh')).toHaveAccessibleDescription('4')
   })
 
+  it('says a photograph is gone, with nothing to try again', async () => {
+    renderBar(
+      bar({
+        reactions: vi.fn(async () => {
+          throw new ApiError(404, 'photo.notFound')
+        }),
+      }),
+    )
+
+    expect(await screen.findByText(fr.errors['photo.notFound'])).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
+  })
+
   it('shows which reactions this phone already sent', async () => {
     renderBar(bar({ reactions: vi.fn(async () => holding('love', 'cheers')) }))
 

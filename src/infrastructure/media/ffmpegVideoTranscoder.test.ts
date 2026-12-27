@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   CONTRACT_SPEC,
@@ -11,6 +12,8 @@ import { probeFfmpegCapability, type FfmpegPaths } from './ffmpegBinaries'
 import {
   createFfmpegVideoTranscoder,
   buildEncodeArgs,
+  buildPosterArgs,
+  hdrTransferOf,
   encoderThreads,
   durationSecondsOf,
   frameRateOf,
@@ -19,7 +22,13 @@ import {
   type FfmpegVideoTranscoder,
 } from './ffmpegVideoTranscoder'
 import { Dimensions } from '../../domain/photos/dimensions'
-import { minimalChildEnv, runProcess, type RunningProcess, type RunProcessOptions } from './runProcess'
+import {
+  minimalChildEnv,
+  runProcess,
+  startProcess,
+  type RunningProcess,
+  type RunProcessOptions,
+} from './runProcess'
 
 /**
  * Ring 3: the real encoder, real files, real subprocesses.
@@ -132,6 +141,126 @@ const tenBitSource = async (paths: FfmpegPaths, directory: string): Promise<Uint
       '-pix_fmt',
       'yuv420p10le',
     ])
+  }
+}
+
+type Rgb = readonly [number, number, number]
+
+/** The four patches of the HDR fixtures, as the scene has them in sRGB. */
+const PATCHES: Readonly<Record<'white' | 'red' | 'green' | 'skin', Rgb>> = {
+  white: [255, 255, 255],
+  red: [255, 0, 0],
+  green: [18, 176, 5],
+  skin: [234, 196, 159],
+}
+
+/**
+ * The four patches filmed in HDR: 10-bit BT.2020, HLG or PQ, with reference white at
+ * 203 nits, which is where a camera puts it.
+ */
+const hdrSource = (
+  paths: FfmpegPaths,
+  directory: string,
+  transfer: 'arib-std-b67' | 'smpte2084',
+): Promise<Uint8Array> => {
+  const inputs = Object.values(PATCHES).flatMap((rgb) => [
+    '-f',
+    'lavfi',
+    '-i',
+    `color=c=0x${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}:s=64x64:r=15:d=1`,
+  ])
+  const film = [
+    'hstack=inputs=4',
+    'format=gbrp',
+    'setparams=color_primaries=bt709:color_trc=iec61966-2-1:colorspace=gbr:range=pc',
+    'zscale=t=linear:npl=203',
+    'format=gbrpf32le',
+    'zscale=p=bt2020',
+    `zscale=t=${transfer}:m=2020_ncl:r=tv:npl=203`,
+    'format=yuv420p10le',
+  ].join(',')
+  return generate(paths, directory, `hdr-${transfer}.mp4`, [
+    ...inputs,
+    '-filter_complex',
+    film,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'ultrafast',
+    '-qp',
+    '0',
+    '-color_primaries',
+    'bt2020',
+    '-color_trc',
+    transfer,
+    '-colorspace',
+    'bt2020nc',
+  ])
+}
+
+/**
+ * Flat HLG patches side by side, written as 10-bit code values, for light above reference
+ * white that an sRGB scene cannot hold.
+ */
+const hlgValues = (
+  paths: FfmpegPaths,
+  directory: string,
+  name: string,
+  patches: readonly (readonly [y: number, cb: number, cr: number])[],
+): Promise<Uint8Array> => {
+  const inputs = patches.flatMap(([y, cb, cr]) => [
+    '-f',
+    'lavfi',
+    '-i',
+    `color=c=black:s=64x64:r=15:d=1,format=yuv420p10le,geq=lum=${y}:cb=${cb}:cr=${cr}`,
+  ])
+  return generate(paths, directory, name, [
+    ...inputs,
+    '-filter_complex',
+    `hstack=inputs=${patches.length}`,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'ultrafast',
+    '-qp',
+    '0',
+    '-color_primaries',
+    'bt2020',
+    '-color_trc',
+    'arib-std-b67',
+    '-colorspace',
+    'bt2020nc',
+  ])
+}
+
+/** The colour at the middle of each patch of a poster, decoded the way a viewer would. */
+const patchColours = async (jpeg: Uint8Array): Promise<Record<keyof typeof PATCHES, Rgb>> => {
+  const { data, info } = await sharp(jpeg).raw().toBuffer({ resolveWithObject: true })
+  const at = (index: number): Rgb => {
+    const x = Math.floor(((index + 0.5) * info.width) / 4)
+    const offset = (Math.floor(info.height / 2) * info.width + x) * info.channels
+    return [data[offset] ?? -1, data[offset + 1] ?? -1, data[offset + 2] ?? -1]
+  }
+  return { white: at(0), red: at(1), green: at(2), skin: at(3) }
+}
+
+/**
+ * How many luma samples share one chroma sample, across and down, read from the JPEG's
+ * frame header. Not `sharp`'s metadata, which calls ffmpeg's 4:4:4 "4:2:0".
+ */
+const chromaShare = (jpeg: Uint8Array): number[] => {
+  const header = Buffer.from(jpeg).indexOf(Buffer.from([0xff, 0xc0]))
+  // Marker, length, precision, height, width, count, then (id, factors, table) per plane.
+  const [luma = 0, chroma = 0] = [jpeg[header + 11], jpeg[header + 14]]
+  return [(luma >> 4) / (chroma >> 4), (luma & 15) / (chroma & 15)]
+}
+
+/** JPEG, a tone curve and 4:2:0 chroma leave a few levels of play, not a shifted colour. */
+const expectSceneColours = (colours: Record<keyof typeof PATCHES, Rgb>): void => {
+  for (const [name, expected] of Object.entries(PATCHES)) {
+    const actual = colours[name as keyof typeof PATCHES]
+    const worst = Math.max(...expected.map((v, i) => Math.abs(v - (actual[i] ?? -1))))
+    expect(worst, `${name}: ${actual.join(',')} instead of ${expected.join(',')}`).toBeLessThan(18)
   }
 }
 
@@ -759,5 +888,166 @@ describe('what a guest’s clip may make ffmpeg open (docs/SECURITY.md §4.1)', 
     expect(encode[encode.indexOf('-map_metadata') + 1]).toBe('-1')
     expect(encode).toContain('-map_chapters')
     expect(encode[encode.indexOf('-map_chapters') + 1]).toBe('-1')
+  })
+})
+
+describe('the poster of an HDR clip', () => {
+  const posterOf = async (
+    transcoder: FfmpegVideoTranscoder,
+    bytes: Uint8Array,
+    posterMaxEdge = CONTRACT_SPEC.posterMaxEdge,
+  ): Promise<Uint8Array> => {
+    const result = await transcoder.transcode(bytes, { ...CONTRACT_SPEC, posterMaxEdge })
+    if (!result.ok) throw new Error(result.error.code)
+    return result.value.poster.bytes
+  }
+
+  it.each(['arib-std-b67', 'smpte2084'] as const)(
+    'keeps the colours of the scene (%s)',
+    async (transfer) => {
+      const source = await hdrSource(harness.paths, harness.scratch, transfer)
+
+      expectSceneColours(await patchColours(await posterOf(harness.transcoder, source)))
+    },
+    120_000,
+  )
+
+  it('rolls the highlights off instead of clipping or washing them out', async () => {
+    // A bright orange, then greys at 75 % and 80 % of the HLG signal: all above white.
+    const source = await hlgValues(harness.paths, harness.scratch, 'highlights.mp4', [
+      [760, 400, 600],
+      [721, 512, 512],
+      [765, 512, 512],
+      [765, 512, 512],
+    ])
+
+    const colours = await patchColours(await posterOf(harness.transcoder, source))
+
+    const [red, green, blue] = colours.white
+    expect(red).toBeGreaterThan(230)
+    expect(green).toBeLessThan(160)
+    expect(blue).toBeLessThan(110)
+    // Clipped, both greys would be the white of the file.
+    expect(colours.red[0]).toBeLessThan(252)
+    expect(colours.green[0]).toBeGreaterThan(colours.red[0])
+  }, 120_000)
+
+  it('stores the poster with 4:2:0 chroma, half the weight of 4:4:4 on venue Wi-Fi', async () => {
+    const source = await hdrSource(harness.paths, harness.scratch, 'arib-std-b67')
+
+    const poster = await posterOf(harness.transcoder, source)
+
+    expect(chromaShare(poster)).toEqual([2, 2])
+  }, 120_000)
+
+  it('is checked in the published image with the very chain the app runs', async () => {
+    const size = Dimensions.create(64, 64)
+    if (!size.ok) throw new Error('unreachable')
+    const args = buildPosterArgs({
+      ffmpegInput: 'in.mp4',
+      output: 'poster.jpg',
+      atMs: 0,
+      size: size.value,
+      hdr: 'arib-std-b67',
+    })
+    const script = await readFile(join(__dirname, '../../../scripts/verify-image.sh'), 'utf8')
+
+    expect(script).toContain(`,${args[args.indexOf('-vf') + 1]}"`)
+  })
+
+  it('keeps them when the poster has odd edges', async () => {
+    const source = await hdrSource(harness.paths, harness.scratch, 'arib-std-b67')
+
+    const poster = await posterOf(harness.transcoder, source, 101)
+
+    const { width, height } = await sharp(poster).metadata()
+    expect([width, height]).toEqual([101, 25])
+    expectSceneColours(await patchColours(poster))
+  }, 120_000)
+
+  it('does not depend on the colour tags of the re-encoded file', async () => {
+    await hdrSource(harness.paths, harness.scratch, 'arib-std-b67')
+    // The same HDR values with every colour tag set to "unspecified".
+    await generate(harness.paths, harness.scratch, 'untagged.mp4', [
+      '-i',
+      join(harness.scratch, 'hdr-arib-std-b67.mp4'),
+      '-c',
+      'copy',
+      '-bsf:v',
+      'h264_metadata=colour_primaries=2:transfer_characteristics=2:matrix_coefficients=2',
+    ])
+    const size = Dimensions.create(256, 64)
+    if (!size.ok) throw new Error('unreachable')
+    const poster = join(harness.scratch, 'untagged.jpg')
+
+    const framed = await runProcess({
+      binary: harness.paths.ffmpeg,
+      args: buildPosterArgs({
+        ffmpegInput: join(harness.scratch, 'untagged.mp4'),
+        output: poster,
+        atMs: 0,
+        size: size.value,
+        hdr: 'arib-std-b67',
+      }),
+      env: MACHINE_ENV,
+      timeoutMs: 60_000,
+      stallMs: 30_000,
+    })
+
+    expect(framed.stderr).toBe('')
+    expectSceneColours(await patchColours(new Uint8Array(await readFile(poster))))
+  }, 120_000)
+
+  it('is still cut, unconverted, by a build that cannot convert the colours', async () => {
+    const source = await hdrSource(harness.paths, harness.scratch, 'arib-std-b67')
+    // A real ffmpeg asked for a filter it does not have: what a build without zscale says.
+    const withoutZscale = createFfmpegVideoTranscoder({
+      paths: harness.paths,
+      scratchRoot: join(harness.scratch, 'no-zscale'),
+      env: MACHINE_ENV,
+      start: (options) =>
+        startProcess({
+          ...options,
+          args: options.args.map((arg) => arg.replaceAll('zscale=', 'no_such_filter=')),
+        }),
+    })
+
+    const colours = await patchColours(await posterOf(withoutZscale, source))
+
+    // The dull picture, not a refused clip.
+    expect(colours.white[0]).toBeLessThan(220)
+  }, 120_000)
+
+  it('leaves the arguments of an SDR poster exactly as they were', () => {
+    const size = Dimensions.create(320, 240)
+    if (!size.ok) throw new Error('unreachable')
+
+    const args = buildPosterArgs({
+      ffmpegInput: 'in.mp4',
+      output: 'poster.jpg',
+      atMs: 750,
+      size: size.value,
+      hdr: null,
+    })
+
+    expect(args.join(' ')).toBe(
+      '-nostdin -hide_banner -loglevel error -y -protocol_whitelist file ' +
+        '-f mov,mp4,m4a,3gp,3g2,mj2 -ss 0.750 -i file:in.mp4 -frames:v 1 -vf scale=320:240 ' +
+        '-an -dn -sn -map_metadata -1 -map_chapters -1 -q:v 4 -f image2 file:poster.jpg',
+    )
+  })
+
+  it('treats only HLG and PQ on BT.2020 as HDR', () => {
+    const of = (color_transfer?: string, color_primaries?: string): string | null =>
+      hdrTransferOf({ color_transfer, color_primaries })
+
+    expect(of('arib-std-b67', 'bt2020')).toBe('arib-std-b67')
+    expect(of('smpte2084', 'bt2020')).toBe('smpte2084')
+    expect(of('arib-std-b67')).toBe('arib-std-b67')
+    expect(of('arib-std-b67', 'unknown')).toBe('arib-std-b67')
+    expect(of('arib-std-b67', 'bt709')).toBeNull()
+    expect(of('bt709', 'bt709')).toBeNull()
+    expect(of('bt2020-10', 'bt2020')).toBeNull()
+    expect(of()).toBeNull()
   })
 })

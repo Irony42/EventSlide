@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { DomainError } from '../../../domain/shared/errors'
 import { asGuestbookEntryId } from '../../../domain/shared/ids'
 import type { StagedUploadStore } from '../../../application/ports/stagedUploadStore'
+import { multipartBody } from '../middleware/multipartBody'
 import { requireGuest, requireCapability } from '../middleware/authz'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
 import {
@@ -146,7 +147,7 @@ export const guestbookVoiceRoutes = ({
     concurrencyLimiter,
     bodyDeadline,
     diskSpaceGuard,
-    uploads.single(VOICE_FIELD),
+    multipartBody(uploads.single(VOICE_FIELD)),
     withGuest(async ({ event, guest }, req, res) => {
       const file = req.file
       if (file === undefined) {

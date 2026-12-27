@@ -25,6 +25,7 @@ import type {
   PhotoRepository,
   PhotoStatusCounts,
 } from '../ports/photoRepository'
+import { UnreadableCursorError } from '../ports/photoRepository'
 import { compareIds } from './ordering'
 
 /**
@@ -266,7 +267,7 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     if (query.cursor !== undefined && cursor === null) {
       // Silently restarting from page one would hide a paging bug behind an album that
       // simply repeats itself forever.
-      throw new Error(`PhotoRepository.list received a cursor it did not issue: ${query.cursor}`)
+      throw new UnreadableCursorError()
     }
     if (query.limit !== undefined) requirePositive(query.limit, 'list')
 

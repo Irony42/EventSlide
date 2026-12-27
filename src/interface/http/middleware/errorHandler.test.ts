@@ -581,6 +581,34 @@ describe('errorHandler', () => {
   })
 })
 
+describe('a zlib failure', () => {
+  const failing = (fields: { status?: number; code: string }): express.Express => {
+    const app = express()
+    app.get('/zlib', (_req, _res, next) => {
+      next(Object.assign(new Error('zlib'), fields))
+    })
+    app.use(errorHandler())
+    return app
+  }
+
+  it('is the caller’s bad body only with the 400 body-parser stamps and a code for bad data', async () => {
+    const response = await request(failing({ status: 400, code: 'Z_DATA_ERROR' })).get('/zlib')
+
+    expect(response.status).toBe(400)
+  })
+
+  it.each([
+    ['with no status, an inflate of ours that failed', { code: 'Z_DATA_ERROR' }],
+    ['a decompressor out of memory', { status: 400, code: 'Z_MEM_ERROR' }],
+    ['a brotli decoder out of memory', { status: 400, code: 'ERR__ERROR_ALLOC_CONTEXT_MODES' }],
+    ['a zstd decoder out of memory', { status: 400, code: 'ZSTD_error_memory_allocation' }],
+  ])('stays a 500 %s', async (_, fields) => {
+    const response = await request(failing(fields)).get('/zlib')
+
+    expect(response.status).toBe(500)
+  })
+})
+
 describe('the stack trace of an unhandled error, as logged', () => {
   /** Every call `errorHandler` made on the logger it was handed. */
   const errorCallsFrom = async (): Promise<LogContext[]> => {
