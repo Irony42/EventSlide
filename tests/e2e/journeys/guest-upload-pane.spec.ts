@@ -792,3 +792,28 @@ test('a scroll up never folds the pane: only its chevron does', async ({
   await expect(page.getByTestId('folded-bar')).toBeVisible()
   await context.close()
 })
+
+// WebKit sized the empty box to its placeholder without the padding, and sliced the last line.
+for (const width of [390, 360]) {
+  test(`the empty caption field shows its whole question at ${width}px`, async ({
+    app,
+    browser,
+  }, testInfo) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      locale: SUITE_LOCALE,
+      baseURL: app.baseUrl,
+    })
+    const page = await context.newPage()
+    await openUploadScreen(page, app, `pane-caption-${testInfo.workerIndex}-${width}`)
+
+    const caption = page.getByRole('textbox', { name: fr.upload.captionLabel })
+    await expect
+      .poll(() => caption.evaluate((box) => box.scrollHeight - box.clientHeight))
+      .toBeLessThanOrEqual(0)
+
+    await context.close()
+  })
+}

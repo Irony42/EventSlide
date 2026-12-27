@@ -461,12 +461,23 @@ export function RisoThanks({
 }
 
 export function RisoEnd({ preview }: { readonly preview: BookPreviewDto }) {
+  const endNote = preview.endNote ?? null
+  const body = Math.max(7, preview.look.minBodySize)
   return (
     <>
       <DoubledTitle text={preview.riso?.bye ?? ''} box={mm(14, 52, 182, 44)} big={40} small={24} />
+      {/* The host's line takes the room under the goodbye; the notes move down to leave it, as in the PDF. */}
+      {endNote === null ? null : (
+        <p
+          className={cx(styles['text'], styles['body'], styles['left'], styles['pre'])}
+          style={at(endNote.box, fitSize(endNote.text, endNote.box, Math.max(11, body), body))}
+        >
+          {endNote.text}
+        </p>
+      )}
       <p
         className={cx(styles['text'], styles['body'], styles['left'], styles['notes'])}
-        style={at(mm(14, 110, 182, 60), 11)}
+        style={at(endNote === null ? mm(14, 110, 182, 60) : mm(14, 130, 182, 44), 11)}
       >
         {preview.closingNotes.map((note) => (
           <span key={note}>{note}</span>

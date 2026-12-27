@@ -12,6 +12,7 @@ import {
   notTheOperator,
   openConsole,
 } from '../../testing/siteConsole'
+import styles from './AuditPage.module.css'
 
 /**
  * The box's log, newest first, and one client's slice of it.
@@ -81,6 +82,19 @@ describe('the console’s log', () => {
       `/admin/site/clients/${CLIENT_ID}`,
     )
     expect(line.getByText(/2026|26/)).toBeVisible()
+  })
+
+  it('lets a client’s name break, in a line and in the filter above the list', async () => {
+    openConsole(`/admin/site/audit?clientId=${CLIENT_ID}`, withLog([aSiteAuditEntry()]))
+
+    const line = within(await screen.findByRole('listitem'))
+
+    expect(line.getByRole('link', { name: /Atelier Alpha/ })).toHaveClass(
+      styles['client'] ?? 'missing',
+    )
+    expect(
+      screen.getByText(fr.site.auditFilteredFor('Atelier Alpha'), { exact: false }),
+    ).toHaveClass(styles['filtered'] ?? 'missing')
   })
 
   it('names the kind of actor alone for a line no account wrote', async () => {

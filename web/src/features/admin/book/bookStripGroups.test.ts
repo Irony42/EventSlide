@@ -16,6 +16,7 @@ const preview = aBookPreview({
     subtitle: '',
     firstPage: 1,
     brief: [],
+    printed: { title: true, subtitle: true },
     series: '',
     stickers: '',
   })),

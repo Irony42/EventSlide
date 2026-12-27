@@ -61,58 +61,65 @@ export function DashboardPage() {
         className={styles['eventCard']}
         role="region"
         aria-labelledby={`event-name-${event.id}`}
+        // Nothing for a suspended client's event: the queue, the wall and every change are refused.
         footer={
-          <>
-            {/* A draft has nothing to moderate and no wall to open: its card offers only what works
+          event.suspended === true ? undefined : (
+            <>
+              {/* A draft has nothing to moderate and no wall to open: its card offers only what works
                           (the rehearsal, going live, archiving), revue UX 07/12, H14. */}
-            {allowsModeration(event.status) && event.status !== 'draft' ? (
-              <Link className={styles['actionLink']} to={`/admin/events/${event.slug}/moderation`}>
-                {t.admin.openModeration}
-              </Link>
-            ) : null}
-            {event.status === 'draft' ? (
-              /* The owner of a draft: its wall exists only while a rehearsal runs, so the way in
-                            is the rehearsal. */
-              canManageEvent(event.role) ? (
-                <Link className={styles['actionLink']} to={`/admin/events/${event.slug}/test`}>
-                  {t.preparation.testLink}
-                </Link>
-              ) : null
-            ) : linksToWall(event.status) ? (
-              <>
-                {/* A tab of its own, like the event page's tile: the wall has no way back to
-                              the console. The hint describes the link without joining its name. */}
+              {allowsModeration(event.status) && event.status !== 'draft' ? (
                 <Link
                   className={styles['actionLink']}
-                  to={`/e/${event.slug}/display`}
-                  target="_blank"
-                  rel="noopener"
-                  aria-describedby={`wall-hint-${event.id}`}
+                  to={`/admin/events/${event.slug}/moderation`}
                 >
-                  {t.admin.openWall}
+                  {t.admin.openModeration}
                 </Link>
-                <VisuallyHidden id={`wall-hint-${event.id}`}>
-                  {t.about.opensInNewTab}
-                </VisuallyHidden>
-              </>
-            ) : null}
-            {/* Starting the next evening from this one: the owner's, and not offered to a frozen
+              ) : null}
+              {event.status === 'draft' ? (
+                /* The owner of a draft: its wall exists only while a rehearsal runs, so the way in
+                            is the rehearsal. */
+                canManageEvent(event.role) ? (
+                  <Link className={styles['actionLink']} to={`/admin/events/${event.slug}/test`}>
+                    {t.preparation.testLink}
+                  </Link>
+                ) : null
+              ) : linksToWall(event.status) ? (
+                <>
+                  {/* A tab of its own, like the event page's tile: the wall has no way back to
+                              the console. The hint describes the link without joining its name. */}
+                  <Link
+                    className={styles['actionLink']}
+                    to={`/e/${event.slug}/display`}
+                    target="_blank"
+                    rel="noopener"
+                    aria-describedby={`wall-hint-${event.id}`}
+                  >
+                    {t.admin.openWall}
+                  </Link>
+                  <VisuallyHidden id={`wall-hint-${event.id}`}>
+                    {t.about.opensInNewTab}
+                  </VisuallyHidden>
+                </>
+              ) : null}
+              {/* Starting the next evening from this one: the owner's, and not offered to a frozen
                           account, whose new-event page would only tell it so. The server decides. */}
-            {canDuplicateEvent(event.role) && !suspended ? (
-              <Link
-                className={styles['actionLink']}
-                to={`${NEW_EVENT_PATH}?from=${encodeURIComponent(event.slug)}`}
-                aria-describedby={`event-name-${event.id}`}
-              >
-                {t.admin.duplicate.link}
-              </Link>
-            ) : null}
-            {/* Last, and after the ways in: the thumb that aims at "Moderate" must not land on
+              {canDuplicateEvent(event.role) && !suspended ? (
+                <Link
+                  className={styles['actionLink']}
+                  to={`${NEW_EVENT_PATH}?from=${encodeURIComponent(event.slug)}`}
+                  aria-describedby={`event-name-${event.id}`}
+                >
+                  {t.admin.duplicate.link}
+                </Link>
+              ) : null}
+              {/* Last, and after the ways in: the thumb that aims at "Moderate" must not land on
                           a button that closes the evening (revue UX 30/10, NAV-1). The owner's: a
                           moderator's request to change the lifecycle is answered 403, so the buttons
                           are not offered to them. The server still decides. */}
-            {(canManageEvent(event.role) ? lifecycleActions(event.status, t, event.role) : []).map(
-              (action) => (
+              {(canManageEvent(event.role)
+                ? lifecycleActions(event.status, t, event.role)
+                : []
+              ).map((action) => (
                 <Button
                   key={action.to}
                   variant={action.primary ? 'primary' : 'secondary'}
@@ -131,9 +138,9 @@ export function DashboardPage() {
                 >
                   {action.label}
                 </Button>
-              ),
-            )}
-          </>
+              ))}
+            </>
+          )
         }
       >
         <div className={styles['identity']}>

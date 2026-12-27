@@ -833,6 +833,11 @@ export interface EventSummaryDto {
    */
   readonly theme: EventThemeDto
   /**
+   * `true` while the client that owns the event is suspended (roadmap §10.7): a member still reads
+   * the event and every change is refused `403 client.suspended`. **Absent** otherwise.
+   */
+  readonly suspended?: boolean
+  /**
    * What the caller is **in this event**: the one fact the dashboard needs to leave out the
    * lifecycle buttons a moderator's request would be refused (`403`). Whether a role may do a
    * thing stays the domain's call (`can(role, capability)`; `owner`, `cohost` or `moderator`); the console holds a hand-kept transcription of
@@ -889,6 +894,11 @@ export interface EventDto extends Omit<
    * with no window to announce: no client, no `max_live_days`, or one that has not opened yet.
    */
   readonly liveWindowEnd?: string
+  /**
+   * `true` while the client that owns the event is suspended (roadmap §10.7): a member still reads
+   * the event and every change is refused `403 client.suspended`. **Absent** otherwise.
+   */
+  readonly suspended?: boolean
   /**
    * When the album will be deleted, and the last warning its owners were sent (spec 22). Never on a
    * guest's answer and never on the wall's: a host's own page only. `at` is an ISO-8601 instant, the
@@ -3097,6 +3107,8 @@ export interface BookPreviewDto {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    /** Whether the book prints the chapter title and subtitle anywhere. */
+    readonly printed: { readonly title: boolean; readonly subtitle: boolean }
     readonly brief: readonly string[]
     /** La Gazette's front page: the section's hours and count, without the place. */
     readonly gridSubtitle?: string

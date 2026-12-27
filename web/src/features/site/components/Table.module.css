@@ -1,6 +1,9 @@
 /* The console's listings are tables, because they are: rows of one kind of thing with the same
    facts about each. The wrapper scrolls on a narrow screen instead of squeezing the columns. */
+/* Positioned, so that an absolutely positioned child (the `.visually-hidden` label of a column) is
+   clipped by the scroll like everything else, instead of escaping it and widening the page. */
 .wrap {
+  position: relative;
   inline-size: 100%;
   overflow-x: auto;
 }
@@ -24,6 +27,11 @@
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
+}
+
+/* A listing with many columns: its headings may take two lines rather than widen it. */
+.table.wrapping thead th {
+  white-space: normal;
 }
 
 .table tbody th {

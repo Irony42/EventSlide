@@ -2211,11 +2211,6 @@
   white-space: nowrap;
 }
 
-/* The weekday starts the line: the formatter writes it in lower case. */
-.esWhen::first-letter {
-  text-transform: uppercase;
-}
-
 .esHours {
   font-size: 3.9cqw;
   font-weight: 500;

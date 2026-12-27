@@ -5,7 +5,9 @@ import type { UiText } from './translations'
  * Dutch, for every surface: the guest’s phone, the host’s and the moderators’ consoles, and
  * the projected wall.
  *
- * Register: `je` / `jij` throughout, never `u`, as a Dutch consumer app writes. Sentence
+ * Register: `u` on the invitation and on what follows from it (the reply form, the card sent
+ * to guests, the page that stops the mails, as the mails themselves write); `je` / `jij`
+ * everywhere else, as a Dutch consumer app writes. `guestAddress.test.ts` pins the first. Sentence
  * case, no exclamation marks the French does not have, and a refusal names the next step.
  * Dutch compounds run long: on a button or a tab the shortest natural word wins.
  *
@@ -34,7 +36,8 @@ export const nl: UiText = {
     codeLabel: 'Feestcode',
     codeHint: 'De code op het kaartje of op het scherm.',
     nameLabel: 'Je voornaam',
-    nameHint: 'Je naam staat onder je foto’s. Je mag dit veld ook leeg laten.',
+    nameHint: (max: number) =>
+      `Je naam staat onder je foto’s (maximaal ${t.number(max)} tekens). Je mag dit veld ook leeg laten.`,
     submit: 'Deelnemen',
     submitting: 'Verbinden…',
     welcome: (eventName: string) => `Welkom bij ${eventName}`,
@@ -191,6 +194,7 @@ export const nl: UiText = {
     notJoinedAction: 'Code invoeren',
     galleryUnavailable:
       'Dit feest is niet meer beschikbaar. Je kunt er geen foto’s meer naartoe sturen.',
+    rowUnavailable: 'Feest niet beschikbaar.',
     galleryUnavailableAction: 'Code opnieuw invoeren',
 
     missionsTitle: 'Opdrachten',
@@ -601,6 +605,7 @@ export const nl: UiText = {
     filterAll: 'Alle',
     filterPending: 'In afwachting',
     filterPublished: 'Op het scherm',
+    filterPublishedMessages: 'In het gastenboek',
     filterRejected: 'Afgewezen',
     filterHidden: 'Weggehaald',
     by: (name: string) => `door ${name}`,
@@ -680,6 +685,9 @@ export const nl: UiText = {
     publishAnywayPhoto: (author: string) => `Foto van ${author} toch goedkeuren`,
     alreadyOnScreen: 'Deze foto staat al op het scherm.',
     alreadyRefused: 'Deze foto is al afgewezen.',
+    messageAlreadyPublished: 'Dit bericht is al geplaatst.',
+    messageAlreadyRefused: 'Dit bericht is al afgewezen.',
+    messageNotPublished: 'Dit bericht is niet geplaatst.',
     notOnScreen: 'Deze foto staat niet op het scherm.',
     decisionsExplained:
       'Van het scherm halen: de foto blijft in je album. Afwijzen: hij verdwijnt uit het album en de gast ziet “Niet gekozen”.',
@@ -720,14 +728,19 @@ export const nl: UiText = {
     messagesEmptyHint: 'De berichten van je gasten komen hier vanzelf binnen.',
     messagesEmptyHintAuto:
       'Nieuwe berichten worden zonder goedkeuring gepubliceerd: je vindt ze onder “Op het scherm”.',
+    messagesEmptyHintAutoOffWall:
+      'Nieuwe berichten worden zonder goedkeuring geplaatst: je vindt ze onder ‘Geplaatst’.',
     messagePublished: (author: string) => `Bericht van ${author} goedgekeurd.`,
     messageRejected: (author: string) => `Bericht van ${author} afgewezen.`,
     messageHidden: (author: string) => `Bericht van ${author} van het scherm gehaald.`,
+    messageRemoved: (author: string) => `Bericht van ${author} uit het gastenboek gehaald.`,
     messagesListLabel: 'Gastenboekberichten',
     messagesLoadFailed: 'De berichten konden niet worden geladen.',
     messageOf: (author: string) => `Bericht van ${author}`,
     onScreenMessagesTitle: 'Laatste berichten op het scherm',
     onScreenMessagesEmpty: 'Er staan op dit moment geen berichten op het scherm.',
+    publishedMessagesTitle: 'Laatst geplaatste berichten',
+    publishedMessagesEmpty: 'Nog geen geplaatste berichten.',
     publishMessageOf: (author: string) => `Bericht van ${author} goedkeuren`,
     rejectMessageOf: (author: string) => `Bericht van ${author} afwijzen`,
     readMessage: 'Lezen',
@@ -2360,7 +2373,7 @@ export const nl: UiText = {
       'Alle tinten zijn toegestaan, ook die aan het groen, geel of rood van de app doen denken: de tekst van de knop blijft op elke tint leesbaar en bij een waarschuwing staan altijd een icoon en een woord.',
     customFaces: 'Lettertype',
     customFacesHint:
-      'De lettertypes en hoeken van de knoppen van een van de zes sferen, elk getoond in zijn eigen lettertype.',
+      'De lettertypes en hoeken van de knoppen van een van de sferen, elk getoond in zijn eigen lettertype.',
     customPreview: 'Voorbeeld',
     customPreviewHint: 'Illustratie van wat je gasten en de zaal zullen zien, met voorbeeldfoto’s.',
     customPreviewPhone: 'Scherm van je gasten',
@@ -2380,6 +2393,9 @@ export const nl: UiText = {
     statusPublished: 'Op het scherm',
     statusRejected: 'Niet gekozen',
     statusHidden: 'Van het scherm gehaald',
+    statusRemoved: 'Verwijderd',
+    removeFromBook: 'Uit het gastenboek halen',
+    removeFromBookOf: (author: string) => `Het bericht van ${author} uit het gastenboek halen`,
     copyId: 'Id kopiëren',
     idCopied: 'Id gekopieerd.',
     copyFailed: (id: string) => `Kopiëren lukt niet. Id: ${id}`,
@@ -2404,10 +2420,10 @@ export const nl: UiText = {
     cannotHide: 'Een spraakbericht kun je niet verbergen: het staat nooit op het scherm.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Het wachtende bericht bewaren',
-        other: `De ${t.number(count)} wachtende berichten bewaren`,
+        one: 'Het wachtende spraakbericht bewaren',
+        other: `De ${t.number(count)} wachtende spraakberichten bewaren`,
       }),
-    keepConfirm: 'Je hebt niet al deze berichten beluisterd. Ze toch in het album bewaren?',
+    keepConfirm: 'Je hebt niet al deze spraakberichten beluisterd. Ze toch in het album bewaren?',
     keepConfirmLabel: 'Bewaren',
     kept: (count: number) =>
       t.count(count, {
@@ -2646,6 +2662,10 @@ export const nl: UiText = {
       'Je bent al ingelogd: als je hem met dit account hebt geaccepteerd, staan je evenementen daar.',
   },
 
+  consoleErrors: {
+    'event.notFound': 'Je hebt geen toegang tot dit feest, of het bestaat niet meer.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'U hebt uw mening al gegeven. Dank u wel!',
     'feedback.notPublishable': 'De schrijver heeft niet ingestemd met publicatie.',
@@ -2771,6 +2791,8 @@ export const nl: UiText = {
       'De kopie kon niet worden voltooid. Er is niets aangemaakt, je kunt het opnieuw proberen.',
     'event.creationNotAllowed': 'Met je account kun je op deze server geen evenement maken.',
     'client.notFound': 'Dit klantaccount is niet gevonden.',
+    'client.suspended':
+      'Het account waar dit feest bij hoort is opgeschort: deze actie is niet mogelijk.',
     'client.ownerRequired': 'Alleen een eigenaar van het account kan deze pagina bekijken.',
     'client.ceilingReached': 'Je account heeft het toegestane aantal evenementen bereikt.',
     'client.storageFull': 'Het feest heeft zijn capaciteit bereikt. Laat het de organisator weten.',
@@ -2860,6 +2882,7 @@ export const nl: UiText = {
     'eventName.empty': 'Geef je evenement een naam.',
     'eventName.tooShort': 'Deze naam is te kort.',
     'eventName.tooLong': 'Deze naam is te lang.',
+    'eventName.malformed': 'De naam moet minstens één letter of cijfer bevatten.',
     'slug.tooShort': 'Het adres moet uit minstens twee tekens bestaan.',
     'slug.tooLong': 'Dit adres is te lang.',
     'slug.malformed': 'Het adres accepteert alleen letters zonder accent, cijfers en streepjes.',
@@ -3053,15 +3076,15 @@ export const nl: UiText = {
     'rsvp.emailInvalid': 'Dit e-mailadres is niet geldig.',
     'rsvp.emailOff': 'Deze uitnodiging verstuurt op dit moment geen e-mails.',
     'rsvp.emailTooManyChanges':
-      'Je hebt vandaag te vaak van adres gewisseld. Probeer het morgen opnieuw.',
+      'U hebt vandaag te vaak van adres gewisseld. Probeer het morgen opnieuw.',
     'rsvp.inviteRequired': 'Sla eerst de uitnodiging op.',
-    'rsvp.nameEmpty': 'Vul je voor- en achternaam in.',
+    'rsvp.nameEmpty': 'Vul uw voor- en achternaam in.',
     'rsvp.nameInvalid': 'Deze naam is niet geldig.',
     'rsvp.nameTooLong': 'Deze naam is te lang: maximaal 60 tekens.',
     'rsvp.answerInvalid': 'Kies een antwoord.',
     'rsvp.maybeNotOffered': '“Misschien” wordt voor dit feest niet aangeboden.',
     'rsvp.adultsRequired': 'Er is minstens één volwassene nodig.',
-    'rsvp.partyTooBig': 'Jullie zijn met te veel voor dit formulier.',
+    'rsvp.partyTooBig': 'U bent met te veel voor dit formulier.',
     'rsvp.countInvalid': 'Dit aantal personen is niet geldig.',
     'rsvp.dietInvalid': 'Deze tekst is niet geldig.',
     'rsvp.dietTooLong': 'Deze tekst is te lang: maximaal 120 tekens.',
@@ -3241,7 +3264,7 @@ export const nl: UiText = {
     contactAction: 'Contact opnemen met de beheerder',
     suspendedTitle: 'Je account is opgeschort',
     suspendedBody:
-      'Je albums blijven te bekijken en te exporteren. Zolang de opschorting duurt, kun je geen evenement maken, openen of wijzigen, en zien bezoekers je schermen niet meer.',
+      'Zolang de opschorting duurt, kun je geen evenement maken, openen of wijzigen, zijn de foto’s niet meer te bekijken en zien bezoekers je schermen niet meer. Wordt het einde van de dienst aangekondigd, dan kun je op de pagina van elk evenement het album downloaden.',
     spaceLink: 'Klantomgeving',
     spaceTitle: 'Klantomgeving',
     limitsTitle: 'Limieten en gebruik',
@@ -3276,8 +3299,46 @@ export const nl: UiText = {
     actionResetApproved: 'Een wachtwoordherstel is goedgekeurd.',
     actionResetMailed: 'Er is een herstellink naar het lid gestuurd.',
     actionResetShown: 'Er is een herstellink aan de beheerder overhandigd.',
-    actionTermsAccepted:
-      'Iemand heeft de gebruiksvoorwaarden geaccepteerd door een uitnodiging te accepteren.',
+    actionTermsAccepted: 'Iemand heeft de gebruiksvoorwaarden aanvaard.',
+    actions: {
+      'client.created': 'Je omgeving is geopend.',
+      'client.renamed': 'Je omgeving is hernoemd.',
+      'client.suspended': 'Je omgeving is opgeschort.',
+      'client.resumed': 'De opschorting van je omgeving is opgeheven.',
+      'client.offboarded': 'Het einde van de samenwerking is gestart: de albums worden gewist.',
+      'client.finalized': 'De omgeving is verwijderd aan het einde van de samenwerking.',
+      'client.erased': 'De omgeving is door de beheerder verwijderd.',
+      'account.disabled': 'Het account van een lid is uitgeschakeld.',
+      'account.enabled': 'Het account van een lid is weer ingeschakeld.',
+      'account.deleted': 'Het account van een lid is verwijderd.',
+      'event.memberRoleChanged': 'De rol van een lid van een evenement is gewijzigd.',
+      'event.memberRemoved': 'Een lid heeft een evenement verlaten of is eruit verwijderd.',
+      'event.revealed': 'De foto’s van een avond zijn onthuld.',
+      'event.voiceOpened':
+        'Het beluisteren van de spraakberichten van een evenement is vrijgegeven.',
+      'event.voicesKept': 'Wachtende spraakberichten zijn bewaard.',
+      'event.shareLinkRevoked': 'De albumlink van een evenement is ingetrokken.',
+      'event.albumMailed': 'Er is gevraagd de albumlink naar de gasten te sturen.',
+      'event.guestInviteSaved': 'De uitnodiging van een evenement is opgeslagen.',
+      'event.guestInviteEnabled': 'De uitnodigingslink van een evenement is aangezet.',
+      'event.guestInviteDisabled': 'De uitnodigingslink van een evenement is uitgezet.',
+      'event.guestInviteRotated': 'De uitnodigingslink van een evenement is vervangen.',
+      'event.guestMailsSwitched': 'De instelling voor e-mails aan de gasten is gewijzigd.',
+      'event.guestInviteCancelled': 'Een feest is geannuleerd.',
+      'event.guestInviteRestored': 'Een geannuleerd feest is hersteld.',
+      'event.menuSaved': 'Het menu van een evenement is opgeslagen.',
+      'event.dateSaved': 'De datum van een evenement is opgeslagen.',
+      'event.rsvpFormSaved': 'De instellingen voor de reacties van een evenement zijn opgeslagen.',
+      'event.rsvpsClosed': 'De reacties op een uitnodiging zijn gesloten.',
+      'event.rsvpsReopened': 'De reacties op een uitnodiging zijn heropend.',
+      'event.rsvpHostAdded': 'Een reactie is met de hand ingevoerd.',
+      'event.rsvpHostEdited': 'Een reactie is met de hand gewijzigd.',
+      'event.rsvpHostDeleted': 'Een reactie is verwijderd.',
+      'event.rsvpsExported': 'De lijst met reacties is gedownload.',
+      'event.householdsImported': 'Een lijst met huishoudens is geïmporteerd.',
+      'event.householdDeleted': 'Een huishouden is verwijderd.',
+      'event.householdTokenRotated': 'De link van een huishouden is vervangen.',
+    },
     actionOther: 'Er is een actie vastgelegd.',
     liveWindowEnd: (date: string) => `Het evenement eindigt op ${date}.`,
   },
@@ -4043,6 +4104,9 @@ export const nl: UiText = {
     resetPending: 'Wacht op een eigenaar',
     resetPendingBody:
       'Deze instantie verstuurt geen e-mail. Een andere eigenaar van de klant moet het verzoek goedkeuren voordat de link aan jou wordt overhandigd.',
+    resetRequestId: 'Id van het verzoek',
+    resetHowToApprove:
+      'Geef dit id door aan een andere eigenaar van de klant die de instantie niet beheert. Die keurt het verzoek goed via de API, ingelogd op het eigen account en met de header X-CSRF-Token (zie docs/API.md), want geen scherm biedt dit aan:',
     resetFetch: 'De goedgekeurde link ophalen',
     resetLinkTitle: 'Herstellink',
     resetLinkBody:
@@ -4099,6 +4163,14 @@ export const nl: UiText = {
       'account.recoveryCodesRegenerated': 'Herstelcodes vernieuwd.',
       'account.recoveryCodeUsed': 'Er is een herstelcode gebruikt.',
       'account.mailPreferencesChanged': 'E-mailvoorkeuren gewijzigd.',
+      'photo.takenDown': 'Foto verwijderd.',
+      'photo.restored': 'Foto weer online gezet.',
+      'guestbook.takenDown': 'Gastenboekbericht verwijderd.',
+      'guestbook.restored': 'Gastenboekbericht weer online gezet.',
+      'event.takenDown': 'Evenement verwijderd.',
+      'event.restored': 'Evenement weer online gezet.',
+      'event.purgeHeld': 'Wissen van een evenement bevroren.',
+      'event.purgeReleased': 'Wissen van een evenement hervat.',
     },
     actionInvitationIssuedPending:
       'Uitnodiging verstuurd; ze wacht op het akkoord van een eigenaar.',
@@ -4749,11 +4821,11 @@ export const nl: UiText = {
   /** The page a mail's "stop" link opens (spec 45). */
   guestMailStop: {
     title: 'Geen e-mails meer ontvangen',
-    sub: 'Er wordt voor dit feest geen e-mail meer naar je adres gestuurd. Je antwoord blijft bewaard.',
+    sub: 'Er wordt voor dit feest geen e-mail meer naar uw adres gestuurd. Uw antwoord blijft bewaard.',
     button: 'Geen e-mails meer ontvangen',
-    done: 'Klaar. Je ontvangt geen e-mails meer over dit feest.',
+    done: 'Klaar. U ontvangt geen e-mails meer over dit feest.',
     failed: 'Dat is niet gelukt. Probeer het zo opnieuw.',
-    missing: 'Deze link is onvolledig. Open hem vanuit de e-mail die je hebt ontvangen.',
+    missing: 'Deze link is onvolledig. Open hem vanuit de e-mail die u hebt ontvangen.',
   },
 
   guestInvite: {
@@ -4767,9 +4839,9 @@ export const nl: UiText = {
       answer: 'Op de uitnodiging antwoorden',
       live: 'Het feest is begonnen',
       tonight:
-        'Kom op de avond zelf terug naar deze pagina om je foto’s te delen op de fotowand van het feest.',
+        'Kom op de avond zelf terug naar deze pagina om uw foto’s te delen op de fotowand van het feest.',
       notOpen: 'De fotowand is nog niet open.',
-      over: 'Dit feest is afgelopen. Bedankt voor je komst.',
+      over: 'Dit feest is afgelopen. Bedankt voor uw komst.',
       cancelled: 'Het feest is afgelast. De antwoorden zijn gesloten.',
       gone: 'Deze uitnodiging is niet meer beschikbaar',
       goneSub:
@@ -4778,7 +4850,7 @@ export const nl: UiText = {
       madeWith: 'Uitnodiging gemaakt met EventSlide',
       otherTz: (when: string, place: string) => `Dus ${when} in ${place}`,
       loading: 'Uitnodiging laden',
-      failed: 'De uitnodiging kon niet worden geladen. Controleer je verbinding.',
+      failed: 'De uitnodiging kon niet worden geladen. Controleer uw verbinding.',
       busy: 'Veel mensen openen deze uitnodiging nu tegelijk. Probeer het zo meteen opnieuw.',
       retry: 'Opnieuw proberen',
       logoAlt: (title: string) => `Logo van ${title}`,
@@ -4795,8 +4867,8 @@ export const nl: UiText = {
       openLink: 'Link openen',
       addressAfterReply: (maybe: boolean) =>
         maybe
-          ? 'Het adres verschijnt zodra je antwoordt “Ik kom” of “Misschien”.'
-          : 'Het adres verschijnt zodra je antwoordt “Ik kom”.',
+          ? 'Het adres verschijnt zodra u antwoordt “Ik kom” of “Misschien”.'
+          : 'Het adres verschijnt zodra u antwoordt “Ik kom”.',
     },
     host: {
       crumb: 'Uitnodigingen',
@@ -5055,13 +5127,13 @@ export const nl: UiText = {
       eyebrow: 'Uitnodiging',
       more: 'Alle details op de pagina van de uitnodiging.',
       link: (link: string) => `Info en fotowand: ${link}`,
-      entry: 'Toegang: jij',
+      entry: 'Toegang: u',
       hourLabel: 'Tijd',
       placeLabel: 'Plek',
       stubLine: 'Alle details, en op de avond zelf de fotowand.',
       startLabel: 'Begin',
       endLabel: 'Einde',
-      storyTop: 'Je bent uitgenodigd',
+      storyTop: 'U bent uitgenodigd',
       /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
       subject: 'Onderwerp:',
       replyBefore: 'Antwoord vóór',
@@ -5098,9 +5170,9 @@ export const nl: UiText = {
       replyLink: 'Reageren: ',
       detailsLink: 'Details: ',
       infos: 'Info en fotowand',
-      shareIntro: (title: string) => `${title}: je bent uitgenodigd.`,
+      shareIntro: (title: string) => `${title}: u bent uitgenodigd.`,
       mailHello: 'Hallo,',
-      mailIntro: (title: string) => `${title}, en je bent uitgenodigd.`,
+      mailIntro: (title: string) => `${title}, en u bent uitgenodigd.`,
       whenLabel: 'Wanneer',
       whereLabel: 'Waar',
       mailDetails: 'Alle details, en op de avond zelf de fotowand van het feest:',
@@ -5110,15 +5182,15 @@ export const nl: UiText = {
   },
   rsvp: {
     guest: {
-      title: 'Ben je erbij?',
+      title: 'Bent u erbij?',
       deadline: (day: string) => `Antwoord graag vóór ${day}.`,
       yes: 'Ik kom',
       maybe: 'Misschien',
       no: 'Ik kan niet',
-      nameLabel: 'Je voor- en achternaam',
-      namePlaceholder: 'Zodat de organisator je herkent',
-      howManyLabel: 'Met hoeveel komen jullie?',
-      howManyHint: (max: number) => `jezelf meegerekend, maximaal ${max}`,
+      nameLabel: 'Uw voor- en achternaam',
+      namePlaceholder: 'Zodat de organisator u herkent',
+      howManyLabel: 'Met hoeveel komt u?',
+      howManyHint: (max: number) => `uzelf meegerekend, maximaal ${max}`,
       adults: 'Volwassenen',
       people: 'Personen',
       kids: 'Kinderen',
@@ -5134,17 +5206,17 @@ export const nl: UiText = {
       save: 'Mijn wijzigingen opslaan',
       cancel: 'Annuleren',
       notice:
-        'Je antwoord is alleen zichtbaar voor de organisator. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. Je kunt het wijzigen of verwijderen met je link.',
+        'Uw antwoord is alleen zichtbaar voor de organisator. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. U kunt het wijzigen of verwijderen met uw link.',
       showNameLabel: 'Mijn voornaam tonen aan de andere gasten',
       mailLabel: 'Mijn link en het nieuws over het feest per e-mail ontvangen',
-      mailAddressLabel: 'Je e-mailadres',
+      mailAddressLabel: 'Uw e-mailadres',
       mailHint:
-        'Je krijgt meteen een e-mail met je link. De organisator ziet je adres nooit, en met elke e-mail kun je met één klik stoppen.',
+        'U krijgt meteen een e-mail met uw link. De organisator ziet uw adres nooit, en met elke e-mail kunt u met één klik stoppen.',
       mailHeld: (masked: string) => `De e-mails over dit feest gaan naar ${masked}.`,
       mailChangeLabel: 'Een ander adres',
       mailStopLabel: 'Geen e-mails meer ontvangen over dit feest',
       recoverAsk: 'Al geantwoord? Mijn link ontvangen',
-      recoverLabel: 'Het e-mailadres dat je bij je antwoord hebt opgegeven',
+      recoverLabel: 'Het e-mailadres dat u bij uw antwoord hebt opgegeven',
       recoverSend: 'Stuur me mijn link',
       recoverDone: 'Als dit adres bij een antwoord is opgegeven, is er een e-mail onderweg.',
       recoverBusy: 'Op dit moment te veel aanvragen. Probeer het later opnieuw.',
@@ -5154,20 +5226,20 @@ export const nl: UiText = {
         'De link kon niet worden geopend: de verbinding is mislukt. Probeer het opnieuw.',
       recoverRetry: 'Opnieuw proberen',
       recoverEmpty: 'Vul het adres in dat u bij uw antwoord hebt opgegeven.',
-      mailSent: (masked: string) => `Er is een e-mail met je link onderweg naar ${masked}.`,
+      mailSent: (masked: string) => `Er is een e-mail met uw link onderweg naar ${masked}.`,
       noticeNames:
-        'Je antwoord is zichtbaar voor de organisator. Alleen je voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als je het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. Je kunt het wijzigen of verwijderen met je link.',
+        'Uw antwoord is zichtbaar voor de organisator. Alleen uw voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als u het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. U kunt het wijzigen of verwijderen met uw link.',
       noticeCount:
-        'Je antwoord is zichtbaar voor de organisator. Het aantal personen dat komt, wordt getoond aan iedereen met de link van de uitnodiging. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. Je kunt het wijzigen of verwijderen met je link.',
-      showNameShown: (first: string) => `Wordt getoond: “${first}” (het eerste woord van je naam)`,
-      recapShowName: 'Je voornaam wordt getoond aan de andere gasten',
+        'Uw antwoord is zichtbaar voor de organisator. Het aantal personen dat komt, wordt getoond aan iedereen met de link van de uitnodiging. Het wordt uiterlijk twee maanden na het feest (of na de laatste wijziging van de datum, als die later valt) gewist. U kunt het wijzigen of verwijderen met uw link.',
+      showNameShown: (first: string) => `Wordt getoond: “${first}” (het eerste woord van uw naam)`,
+      recapShowName: 'Uw voornaam wordt getoond aan de andere gasten',
       doneYes: (first: string) => `Genoteerd, ${first}`,
       doneMaybe: 'Genoteerd: misschien',
       doneNo: (first: string) => `Jammer, ${first}`,
       maybeSub: 'De organisator rekent vóór het feest op een definitief antwoord.',
       noSub:
-        'De organisator heeft je antwoord ontvangen. Je kunt van gedachten veranderen zolang antwoorden nog kan.',
-      recapYes: 'Je komt',
+        'De organisator heeft uw antwoord ontvangen. U kunt van gedachten veranderen zolang antwoorden nog kan.',
+      recapYes: 'U komt',
       recapMaybe: 'Misschien',
       person: { one: 'persoon', other: 'personen' },
       child: { one: 'kind', other: 'kinderen' },
@@ -5178,81 +5250,81 @@ export const nl: UiText = {
       proofNames: (names: string) => `${names} komen`,
       proofNamesAndOne: (names: string) => `${names} en 1 ander komen`,
       proofNamesAndMany: (names: string, others: number) => `${names} en ${others} anderen komen`,
-      recapNo: 'Je komt niet',
+      recapNo: 'U komt niet',
       recapDiet: (diet: string) => `Dieet: ${diet}`,
-      recapMessage: (message: string) => `Je bericht: ${message}`,
+      recapMessage: (message: string) => `Uw bericht: ${message}`,
       edit: 'Mijn antwoord wijzigen',
       delete: 'Mijn antwoord verwijderen',
       deleteAsk: 'Mijn antwoord verwijderen?',
       deleteSub:
-        'De organisator ziet het niet meer. Je kunt opnieuw antwoorden zolang antwoorden nog kan.',
+        'De organisator ziet het niet meer. U kunt opnieuw antwoorden zolang antwoorden nog kan.',
       deleteYes: 'Ja, verwijderen',
-      deleted: 'Je antwoord is verwijderd.',
+      deleted: 'Uw antwoord is verwijderd.',
       linkTitle: 'Om te wijzigen vanaf een ander apparaat',
       copy: 'Kopiëren',
       copied: 'Link gekopieerd',
       closedTitle: 'Antwoorden is niet meer mogelijk',
       closedSub: 'Iets wijzigen? Laat het de organisator rechtstreeks weten.',
-      earlier: (summary: string) => `Je had geantwoord: ${summary}`,
+      earlier: (summary: string) => `U had geantwoord: ${summary}`,
       failed:
-        'Het antwoord kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw.',
+        'Het antwoord kon niet worden verstuurd. Controleer uw verbinding en probeer het opnieuw.',
       busy: 'Veel mensen antwoorden nu tegelijk. Probeer het zo meteen opnieuw.',
       householdGreeting: (name: string) => `Hallo ${name}`,
       householdPlaces: (n: number) =>
         n === 1
-          ? 'Er is één plaats voor je gereserveerd'
-          : `Er zijn ${n} plaatsen voor je gereserveerd`,
+          ? 'Er is één plaats voor u gereserveerd'
+          : `Er zijn ${n} plaatsen voor u gereserveerd`,
       householdFailed:
-        'De link van je huishouden kon niet worden gelezen. Controleer je verbinding en probeer het opnieuw.',
+        'De link van uw huishouden kon niet worden gelezen. Controleer uw verbinding en probeer het opnieuw.',
       householdRetry: 'Opnieuw proberen',
       householdIncomplete:
         'Deze huishoudlink is onvolledig: hij is waarschijnlijk onderweg afgekapt. Kopieer hem helemaal, of vraag hem aan de organisator.',
-      householdNotYours: 'Is dit jouw huishouden niet?',
-      replyNotYours: 'Is dit jouw antwoord niet?',
+      householdNotYours: 'Is dit uw huishouden niet?',
+      replyNotYours: 'Is dit uw antwoord niet?',
       olderReply: (name: string) =>
         `Dit apparaat bewaart ook een antwoord dat is opgeslagen onder de naam “${name}”.`,
       olderReplyDelete: 'Dit antwoord verwijderen',
       householdGone:
         'Deze huishoudlink werkt niet meer. Vraag de organisator om een nieuwe, of antwoord hieronder.',
       forgotten:
-        'Dit apparaat vindt je antwoord niet meer: het is verwijderd of de link is veranderd.',
-      companionsLabel: 'Voornamen van wie met je meekomt',
+        'Dit apparaat vindt uw antwoord niet meer: het is verwijderd of de link is veranderd.',
+      companionsLabel: 'Voornamen van wie met u meekomt',
       companionLabel: (n: number) => `Meekomer ${n}`,
       companionPlaceholder: 'Voornaam',
-      you: 'Jij',
+      you: 'U',
       personLabel: (n: number) => `Persoon ${n}`,
       peopleLabel: 'Voornamen en menu’s',
-      firstNameLabel: 'Je voornaam',
+      firstNameLabel: 'Uw voornaam',
       householdNameHint: (name: string) =>
         `Zonder voornaam staat het antwoord op naam van ${name}.`,
       mealPick: 'Kies een menu',
-      myMeal: 'Je menu',
+      myMeal: 'Uw menu',
       mealsLabel: 'Menu’s',
       mealFor: (who: string) => `Menu van ${who}`,
       personFallback: (n: number) => `persoon ${n}`,
       answerPick: 'Kiezen',
-      recapCompanions: (names: string) => `Met jou: ${names}`,
+      recapCompanions: (names: string) => `Met u: ${names}`,
       recapMeals: (meals: string) => `Menu’s: ${meals}`,
       recapAnswer: (label: string, value: string) => `${label}: ${value}`,
       recapAsked: (question: string, value: string) => `${question} ${value}`,
-      momentsLabel: 'Bij welke momenten ben je erbij?',
+      momentsLabel: 'Bij welke momenten bent u erbij?',
       momentsHint: 'minstens één',
       recapMoments: (moments: string) => `Momenten: ${moments}`,
-      momentsGone: 'Het moment dat je had gekozen bestaat niet meer: kies een ander.',
+      momentsGone: 'Het moment dat u had gekozen bestaat niet meer: kies een ander.',
       fullTitle: 'Het is vol',
       fullSub:
-        'Er zijn geen plaatsen meer. Je kunt je op de wachtlijst zetten: de organisator laat het je weten als er een plaats vrijkomt.',
+        'Er zijn geen plaatsen meer. U kunt zich op de wachtlijst zetten: de organisator laat het u weten als er een plaats vrijkomt.',
       waitlistJoin: 'Mij op de wachtlijst zetten',
-      doneWaitlist: 'Je staat op de wachtlijst',
+      doneWaitlist: 'U staat op de wachtlijst',
       waitlistSub:
-        'De organisator laat het je weten als er een plaats vrijkomt. Je kunt van gedachten veranderen zolang antwoorden nog kan.',
+        'De organisator laat het u weten als er een plaats vrijkomt. U kunt van gedachten veranderen zolang antwoorden nog kan.',
       recapWaitlist: 'Op de wachtlijst',
       limitedPlaces: 'Beperkt aantal plaatsen.',
       stayWaitlist:
-        'Je blijft op de wachtlijst staan tot de organisator je heeft laten doorschuiven.',
+        'U blijft op de wachtlijst staan tot de organisator u heeft laten doorschuiven.',
       stayWaitlistChoice: 'Op de wachtlijst blijven',
       trap: 'Dit veld niet invullen',
-      tooLarge: 'Je antwoord is te lang om te worden verstuurd. Kort je teksten in.',
+      tooLarge: 'Uw antwoord is te lang om te worden verstuurd. Kort uw teksten in.',
     },
     host: {
       absentNote: 'Afwezigen een bericht in het gastenboek laten schrijven',
@@ -5265,7 +5337,7 @@ export const nl: UiText = {
       needsInvite:
         'Sla eerst de uitnodiging op (titel en datum): antwoorden worden op haar pagina gevraagd.',
       askLabel: 'Om een antwoord vragen',
-      askHint: 'Het blok “Ben je erbij?” verschijnt op de pagina van de uitnodiging.',
+      askHint: 'Het blok “Bent u erbij?” verschijnt op de pagina van de uitnodiging.',
       deadlineLabel: 'Uiterste datum',
       deadlineHint:
         'Getoond aan de gasten. Antwoorden blijft mogelijk tot het einde van die dag en sluit dan: wijzig de datum om weer te openen.',
@@ -5398,17 +5470,17 @@ export const nl: UiText = {
     absent: {
       offer: 'Een bericht in het gastenboek achterlaten',
       title: 'Een bericht in het gastenboek',
-      hint: 'Je bericht wordt met je voornaam ondertekend en gaat via de moderatie van het evenement voordat het wordt gelezen.',
-      label: 'Je bericht',
+      hint: 'Uw bericht wordt met uw voornaam ondertekend en gaat via de moderatie van het evenement voordat het wordt gelezen.',
+      label: 'Uw bericht',
       signatureLabel: 'Ondertekend',
       signatureHint:
-        'Je voornaam, die je kunt wijzigen. Maak het veld leeg om te ondertekenen met “Een afwezige gast”.',
+        'Uw voornaam, die u kunt wijzigen. Maak het veld leeg om te ondertekenen met “Een afwezige gast”.',
       anonymous: 'Een afwezige gast',
       send: 'Mijn bericht versturen',
-      sent: 'Bedankt, je bericht is verstuurd.',
+      sent: 'Bedankt, uw bericht is verstuurd.',
       sentSub: 'Het wordt gelezen door de organisator.',
       unavailable: 'Het gastenboek neemt op dit moment geen berichten meer aan.',
-      already: 'Je hebt al een bericht achtergelaten.',
+      already: 'U hebt al een bericht achtergelaten.',
     },
     digest: {
       label: 'Een samenvatting per e-mail ontvangen (hooguit één per dag)',
@@ -5710,7 +5782,7 @@ export const nl: UiText = {
         deadline: string | null,
         link: string | null,
       ) =>
-        `Hoi ${name}, een kleine herinnering: ${title}. Laat je ons weten of je komt${deadline === null ? '' : ` vóór ${deadline}`}? Twee klikken is genoeg:${link === null ? '' : `\n${link}`}`,
+        `Hallo ${name}, een kleine herinnering: ${title}. Laat u ons weten of u komt${deadline === null ? '' : ` vóór ${deadline}`}? Twee klikken is genoeg:${link === null ? '' : `\n${link}`}`,
     },
   },
 
@@ -5897,6 +5969,11 @@ export const nl: UiText = {
       qrLabel: 'QR-code van de testlink',
       linkLost:
         'Er loopt een test, maar de link ervan wordt maar één keer getoond. Begin opnieuw om een nieuwe te krijgen.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Te veel tests gestart. Probeer het over ${t.number(minutes)} minuut opnieuw.`,
+          other: `Te veel tests gestart. Probeer het over ${t.number(minutes)} minuten opnieuw.`,
+        }),
       moderationTitle: 'Zie de foto door de moderatie gaan',
       waitingPhoto: 'Wachten op je foto…',
       pendingPhoto: 'De foto wacht op je beslissing. Dit is wat je moderators zullen zien.',
@@ -6137,6 +6214,11 @@ export const nl: UiText = {
       count === 1
         ? 'Eén tekst verliest zijn emoji: het boek drukt ze niet af.'
         : `${count} teksten verliezen hun emoji: het boek drukt ze niet af.`,
+    lettersDroppedTitle: 'Tekens niet gedrukt',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'Eén voornaam of tekst bevat tekens die het boek niet kan afdrukken (bijvoorbeeld Arabisch, Hebreeuws of Chinees): ze worden weggelaten.'
+        : `${count} voornamen of teksten bevatten tekens die het boek niet kan afdrukken (bijvoorbeeld Arabisch, Hebreeuws of Chinees): ze worden weggelaten.`,
     guestbookOutTitle: 'Gastenboekberichten niet gedrukt',
     guestbookOutBody: (count: number) =>
       t.count(count, {

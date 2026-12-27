@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GuestbookEntryId, PhotoId } from '../shared/ids'
+import { asGuestId, type GuestbookEntryId, type PhotoId } from '../shared/ids'
 import { idOf, type BookDraft, type BookFacts, type PhotoFact } from './bookDraft'
 import { applyBookEdit, proofDigest, proofKey, type BookEdit } from './bookEditPlan'
 import {
@@ -308,6 +308,46 @@ describe('proofBook: texts, captions, guest book, repairs', () => {
     expect(proofBook(d, facts, calm).ok.find((i) => i.kind === 'textsFit')!.count).toBe(3)
   })
 
+  it('never blocks a chapter text the book prints nowhere: the host is not offered it', () => {
+    const d = must(draft, {
+      op: 'setChapterText',
+      chapter: 0,
+      field: 'subtitle',
+      text: 'Sous-titre',
+    })
+    const unopened: BookDraft = {
+      ...d,
+      plan: { ...d.plan, pages: d.plan.pages.filter((page) => page.template !== 'chapter') },
+    }
+    const fits: BookFits = { texts: { 'chapter:0:subtitle': 'overflow' }, captions: {} }
+    expect(proofBook(unopened, facts, fits).block.filter((i) => i.kind === 'textOverflow')).toEqual(
+      [],
+    )
+  })
+
+  it('reads the cover the host chose to know which chapter texts are printed', () => {
+    // One chapter, no opening page: only « Une de journal » prints its subtitle.
+    const unopened = (style: 'gazette' | 'classique', cover: 'plain' | 'masthead'): BookDraft => {
+      const d = must(draft, {
+        op: 'setChapterText',
+        chapter: 0,
+        field: 'subtitle',
+        text: 'Sous-titre',
+      })
+      return {
+        ...d,
+        options: { ...d.options, style, cover },
+        plan: { ...d.plan, pages: d.plan.pages.filter((page) => page.template !== 'chapter') },
+      }
+    }
+    const fits: BookFits = { texts: { 'chapter:0:subtitle': 'overflow' }, captions: {} }
+    const blocked = (of: BookDraft) =>
+      proofBook(of, facts, fits).block.some((i) => i.textKey === 'chapter:0:subtitle')
+
+    expect(blocked(unopened('gazette', 'plain'))).toBe(false)
+    expect(blocked(unopened('classique', 'masthead'))).toBe(true)
+  })
+
   it('blocks an empty page of text and one whose text does not fit', () => {
     const withPage: BookDraft = {
       ...draft,
@@ -566,5 +606,67 @@ describe('the emoji the book cannot print (spec 53, P9)', () => {
     expect(point(hidden, withEmoji())!.count).toBe(1)
     expect(point(off, withEmoji())!.count).toBe(1)
     expect(point(draft, facts)).toBeUndefined()
+  })
+})
+
+describe('the letters the book cannot print', () => {
+  const id = draft.plan.pages.find((p) => p.template === 'grid4')?.slots[0]!.photoId ?? loneId
+  const message = draft.plan.pages.find((p) => p.template === 'messages')!.messageIds![0]!
+  const guest = facts.photos.get(id)!.guestId!
+  const losing = (): BookFacts => {
+    const photos = new Map(facts.photos)
+    photos.set(id, { ...facts.photos.get(id)!, hasCaption: true, captionLosesLetters: true })
+    const messages = new Map(facts.messages)
+    messages.set(message, { ...facts.messages.get(message)!, losesLetters: true })
+    return { ...facts, photos, messages, guestsLosingLetters: new Set([guest]) }
+  }
+  const point = (of: BookDraft, among: BookFacts) =>
+    proofBook(of, among, calm).check.find((i) => i.kind === 'lettersDropped')
+
+  it('is one point to look at for the names, captions and messages that lose some', () => {
+    const item = point(draft, losing())!
+
+    expect(item.count).toBe(3)
+    expect(item.photoIds).toContain(id)
+    expect(item.pageId).toBeDefined()
+    expect(proofBook(draft, losing(), calm).block.some((i) => i.kind === 'lettersDropped')).toBe(
+      false,
+    )
+    expect(point({ ...draft, acks: [item.key] }, losing())).toBeUndefined()
+    expect(point(draft, facts)).toBeUndefined()
+  })
+
+  it('counts a guest who only signs a message of the guest book', () => {
+    const writer = asGuestId('writer')
+    const messages = new Map(facts.messages)
+    messages.set(message, { ...facts.messages.get(message)!, guestId: writer })
+
+    const item = point(draft, { ...facts, messages, guestsLosingLetters: new Set([writer]) })!
+
+    expect(item.count).toBe(1)
+    expect(item.pageId).toBeDefined()
+  })
+
+  it('counts no name when the book prints none', () => {
+    const quiet: BookDraft = { ...draft, options: { ...draft.options, showAuthors: false } }
+    expect(point(quiet, losing())!.count).toBe(2)
+  })
+
+  it('counts the host’s own caption by its words, and no caption the book leaves out', () => {
+    const own = (text: string): BookDraft => ({
+      ...draft,
+      edits: { ...draft.edits, captions: { [id]: { mode: 'own', text } } },
+    })
+    const only: BookFacts = { ...facts, photos: losing().photos }
+    expect(point(own('Le gâteau'), only)).toBeUndefined()
+    expect(point(own('王秀英'), facts)!.count).toBe(1)
+    expect(
+      point({ ...draft, options: { ...draft.options, showCaptions: false } }, only),
+    ).toBeUndefined()
+  })
+
+  it('says nothing of a guest whose words and photographs are not in the book', () => {
+    const elsewhere: BookFacts = { ...facts, guestsLosingLetters: new Set([asGuestId('nobody')]) }
+    expect(point(draft, elsewhere)).toBeUndefined()
   })
 })

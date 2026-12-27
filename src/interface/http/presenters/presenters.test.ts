@@ -4,6 +4,7 @@ import {
   mediaUrl,
   toClientAuditPageDto,
   toEventDto,
+  toEventSummaryDto,
   toEventBrandDto,
   toCreatedGuestbookEntryDto,
   toCreatedGuestbookVoiceDto,
@@ -34,10 +35,11 @@ import {
   anEvent,
 } from '../../../application/testing/builders'
 import type { AuthenticatedUser } from '../../../application/usecases/auth/authenticateUser'
+import { Event } from '../../../domain/events/event'
 import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { ContentHash } from '../../../domain/photos/contentHash'
 import { DomainError } from '../../../domain/shared/errors'
-import { asClientId, asUserId } from '../../../domain/shared/ids'
+import { asClientId, asEventId, asUserId } from '../../../domain/shared/ids'
 
 const context: PresenterContext = {
   publicUrl: 'https://photos.example.com',
@@ -258,6 +260,31 @@ describe('toPublicEventDto', () => {
   )
 })
 
+describe('toEventSummaryDto', () => {
+  const row = {
+    id: asEventId('event-1'),
+    slug: 'mariage',
+    name: 'Camille & Sacha',
+    status: 'live' as const,
+    photoCount: 0,
+    pendingCount: 0,
+    publishedCount: 0,
+    guestCount: 0,
+    usedBytes: 0,
+    createdAt: AT,
+    startsAt: null,
+    timeZone: null,
+    scheduledOpenAt: null,
+    theme: DEFAULT_EVENT_THEME,
+    role: 'owner' as const,
+  }
+
+  it('marks the dashboard row of a suspended client, and no other', () => {
+    expect(toEventSummaryDto({ ...row, clientSuspended: true }).suspended).toBe(true)
+    expect(toEventSummaryDto({ ...row, clientSuspended: false })).not.toHaveProperty('suspended')
+  })
+})
+
 describe('toEventDto', () => {
   const input = {
     event: anEvent({
@@ -282,6 +309,13 @@ describe('toEventDto', () => {
     readyCount: null,
     purge: { at: null, notice: null, offboarding: false, voices: { secret: 0, pending: 0 } },
   }
+
+  it('says an event of a suspended client is suspended, and says nothing of any other', () => {
+    const suspended = Event.restore({ ...input.event.toProps(), clientSuspendedAt: AT })
+
+    expect(toEventDto({ ...input, event: suspended }, context).suspended).toBe(true)
+    expect(toEventDto(input, context)).not.toHaveProperty('suspended')
+  })
 
   it('gives a host the join code and the link behind the QR code', () => {
     const dto = toEventDto(input, context)
@@ -695,6 +729,15 @@ describe('toClientAuditPageDto', () => {
 
     expect(dto.items[0]?.actor).toEqual({ kind: 'operator', label: null })
     expect(JSON.stringify(dto)).not.toContain('user-operator')
+  })
+
+  it('keeps the server’s own name for one of its processes out of what an owner reads', () => {
+    const dto = toClientAuditPageDto({
+      items: [record({ actor: { kind: 'system', userId: null, label: 'provision-client-owner' } })],
+      next: null,
+    })
+
+    expect(dto.items[0]?.actor).toEqual({ kind: 'system', label: null })
   })
 
   it('keeps the label of an integration, which is a constant and not a person', () => {

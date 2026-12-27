@@ -39,7 +39,8 @@ export const de: UiText = {
     codeLabel: 'Code der Feier',
     codeHint: 'Der Code, der auf der Karte oder auf dem Bildschirm steht.',
     nameLabel: 'Ihr Vorname',
-    nameHint: 'Er erscheint unter Ihren Fotos. Sie können das Feld auch leer lassen.',
+    nameHint: (max: number) =>
+      `Er erscheint unter Ihren Fotos (höchstens ${t.number(max)} Zeichen). Sie können das Feld auch leer lassen.`,
     submit: 'Beitreten',
     submitting: 'Wird verbunden…',
     welcome: (eventName: string) => `Willkommen bei ${eventName}`,
@@ -208,6 +209,7 @@ export const de: UiText = {
     notJoinedAction: 'Code eingeben',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'Diese Feier ist nicht mehr verfügbar. Sie können keine Fotos mehr senden.',
+    rowUnavailable: 'Feier nicht verfügbar.',
     galleryUnavailableAction: 'Code erneut eingeben',
 
     missionsTitle: 'Missionen',
@@ -460,6 +462,10 @@ export const de: UiText = {
     crashAutoRetry: 'Ein neuer Versuch startet automatisch in Kürze…',
   },
 
+  consoleErrors: {
+    'event.notFound': 'Sie haben keinen Zugriff auf diese Feier, oder sie existiert nicht mehr.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'Sie haben Ihre Meinung bereits abgegeben. Vielen Dank!',
     'feedback.notPublishable': 'Die Person hat der Veröffentlichung nicht zugestimmt.',
@@ -595,6 +601,8 @@ export const de: UiText = {
     'event.creationNotAllowed':
       'Mit Ihrem Konto können auf diesem Server keine Veranstaltungen erstellt werden.',
     'client.notFound': 'Dieses Kundenkonto wurde nicht gefunden.',
+    'client.suspended':
+      'Das Konto, zu dem diese Feier gehört, ist gesperrt: Diese Aktion ist nicht möglich.',
     'client.ownerRequired': 'Nur ein Inhaber des Kontos kann das einsehen.',
     'client.ceilingReached': 'Ihr Konto hat die zulässige Anzahl an Veranstaltungen erreicht.',
     'client.storageFull':
@@ -685,6 +693,7 @@ export const de: UiText = {
     'eventName.empty': 'Geben Sie Ihrer Veranstaltung einen Namen.',
     'eventName.tooShort': 'Dieser Name ist zu kurz.',
     'eventName.tooLong': 'Dieser Name ist zu lang.',
+    'eventName.malformed': 'Der Name braucht mindestens einen Buchstaben oder eine Ziffer.',
     'slug.tooShort': 'Die Adresse muss mindestens zwei Zeichen haben.',
     'slug.tooLong': 'Diese Adresse ist zu lang.',
     'slug.malformed':
@@ -1173,6 +1182,7 @@ export const de: UiText = {
     filterAll: 'Alle',
     filterPending: 'Wartend',
     filterPublished: 'Auf dem Bildschirm',
+    filterPublishedMessages: 'Im Gästebuch',
     filterRejected: 'Abgelehnt',
     filterHidden: 'Entfernt',
     by: (name: string) => `von ${name}`,
@@ -1253,6 +1263,9 @@ export const de: UiText = {
     publishAnywayPhoto: (author: string) => `Foto von ${author} trotzdem freigeben`,
     alreadyOnScreen: 'Dieses Foto ist schon auf dem Bildschirm.',
     alreadyRefused: 'Dieses Foto ist schon abgelehnt.',
+    messageAlreadyPublished: 'Diese Nachricht ist schon veröffentlicht.',
+    messageAlreadyRefused: 'Diese Nachricht ist schon abgelehnt.',
+    messageNotPublished: 'Diese Nachricht ist nicht veröffentlicht.',
     notOnScreen: 'Dieses Foto ist nicht auf dem Bildschirm.',
     decisionsExplained:
       'Vom Bildschirm nehmen: Das Foto bleibt in Ihrem Album. Ablehnen: Es verlässt das Album, und der Gast sieht „Nicht ausgewählt“.',
@@ -1290,15 +1303,20 @@ export const de: UiText = {
     messagesEmptyHint: 'Die Zeilen Ihrer Gäste erscheinen hier automatisch.',
     messagesEmptyHintAuto:
       'Neue Nachrichten werden ohne Freigabe veröffentlicht: Sie finden sie unter „Auf dem Bildschirm“.',
+    messagesEmptyHintAutoOffWall:
+      'Neue Nachrichten werden ohne Freigabe veröffentlicht: Sie finden sie unter „Veröffentlicht“.',
     messagePublished: (author: string) => `Nachricht von ${author} veröffentlicht.`,
     messageRejected: (author: string) => `Nachricht von ${author} abgelehnt.`,
     messageHidden: (author: string) => `Nachricht von ${author} vom Bildschirm genommen.`,
+    messageRemoved: (author: string) => `Nachricht von ${author} aus dem Gästebuch entfernt.`,
     messagesListLabel: 'Gästebuch-Nachrichten',
     messagesLoadFailed: 'Die Nachrichten konnten nicht geladen werden.',
     /* Spec 15, phone console: messages. */
     messageOf: (author: string) => `Nachricht von ${author}`,
     onScreenMessagesTitle: 'Letzte Nachrichten auf dem Bildschirm',
     onScreenMessagesEmpty: 'Noch keine Nachricht auf dem Bildschirm.',
+    publishedMessagesTitle: 'Zuletzt veröffentlichte Nachrichten',
+    publishedMessagesEmpty: 'Noch keine veröffentlichte Nachricht.',
     publishMessageOf: (author: string) => `Nachricht von ${author} veröffentlichen`,
     rejectMessageOf: (author: string) => `Nachricht von ${author} ablehnen`,
     readMessage: 'Lesen',
@@ -2979,7 +2997,7 @@ export const de: UiText = {
       'Alle Farbtöne sind erlaubt, auch solche, die an das Grün, Gelb oder Rot der Anwendung erinnern: Die Schrift auf der Schaltfläche bleibt bei jedem lesbar, und eine Warnung trägt immer ein Symbol und ein Wort.',
     customFaces: 'Schrift',
     customFacesHint:
-      'Die Schriften und Schaltflächenecken einer der sechs Stimmungen, jede in ihrer eigenen Schrift gezeigt.',
+      'Die Schriften und Schaltflächenecken einer der Stimmungen, jede in ihrer eigenen Schrift gezeigt.',
     customPreview: 'Vorschau',
     customPreviewHint:
       'Eine Illustration dessen, was Ihre Gäste und der Saal sehen werden, mit Beispielfotos.',
@@ -3001,6 +3019,9 @@ export const de: UiText = {
     statusPublished: 'Auf dem Bildschirm',
     statusRejected: 'Nicht übernommen',
     statusHidden: 'Vom Bildschirm genommen',
+    statusRemoved: 'Entfernt',
+    removeFromBook: 'Aus dem Gästebuch entfernen',
+    removeFromBookOf: (author: string) => `Nachricht von ${author} aus dem Gästebuch entfernen`,
     copyId: 'Kennung kopieren',
     idCopied: 'Kennung kopiert.',
     copyFailed: (id: string) => `Kopieren nicht möglich. Kennung: ${id}`,
@@ -3031,10 +3052,10 @@ export const de: UiText = {
     cannotHide: 'Eine Sprachnachricht lässt sich nicht ausblenden: Sie ist nie auf dem Bildschirm.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Die wartende Nachricht behalten',
-        other: `Die ${t.number(count)} wartenden Nachrichten behalten`,
+        one: 'Die wartende Sprachnachricht behalten',
+        other: `Die ${t.number(count)} wartenden Sprachnachrichten behalten`,
       }),
-    keepConfirm: 'Sie haben nicht alle diese Nachrichten angehört. Im Album behalten?',
+    keepConfirm: 'Sie haben nicht alle diese Sprachnachrichten angehört. Im Album behalten?',
     keepConfirmLabel: 'Behalten',
     kept: (count: number) =>
       t.count(count, {
@@ -3375,7 +3396,7 @@ export const de: UiText = {
     contactAction: 'Betreiber kontaktieren',
     suspendedTitle: 'Ihr Konto ist gesperrt',
     suspendedBody:
-      'Ihre Alben bleiben einsehbar und exportierbar. Solange die Sperre dauert, können Sie keine Veranstaltung anlegen, öffnen oder ändern, und das Publikum sieht Ihre Bildschirme nicht mehr.',
+      'Solange die Sperre dauert, können Sie keine Veranstaltung anlegen, öffnen oder ändern, die Fotos sind nicht mehr einsehbar und das Publikum sieht Ihre Bildschirme nicht mehr. Wird ein Ende des Dienstes angekündigt, lässt sich das Album auf der Seite jeder Veranstaltung herunterladen.',
     spaceLink: 'Kundenbereich',
     spaceTitle: 'Kundenbereich',
     limitsTitle: 'Grenzen und Nutzung',
@@ -3412,8 +3433,48 @@ export const de: UiText = {
     actionResetApproved: 'Ein Zurücksetzen des Passworts wurde genehmigt.',
     actionResetMailed: 'Ein Link zum Zurücksetzen wurde an das Mitglied gesendet.',
     actionResetShown: 'Ein Link zum Zurücksetzen wurde dem Betreiber übergeben.',
-    actionTermsAccepted:
-      'Eine Person hat die Nutzungsbedingungen akzeptiert, indem sie eine Einladung angenommen hat.',
+    actionTermsAccepted: 'Eine Person hat die Nutzungsbedingungen akzeptiert.',
+    actions: {
+      'client.created': 'Ihr Bereich wurde eröffnet.',
+      'client.renamed': 'Ihr Bereich wurde umbenannt.',
+      'client.suspended': 'Ihr Bereich wurde gesperrt.',
+      'client.resumed': 'Die Sperre Ihres Bereichs wurde aufgehoben.',
+      'client.offboarded':
+        'Das Ende der Zusammenarbeit wurde eingeleitet: Die Alben werden gelöscht.',
+      'client.finalized': 'Der Bereich wurde am Ende der Zusammenarbeit gelöscht.',
+      'client.erased': 'Der Bereich wurde vom Betreiber gelöscht.',
+      'account.disabled': 'Das Konto eines Mitglieds wurde deaktiviert.',
+      'account.enabled': 'Das Konto eines Mitglieds wurde wieder aktiviert.',
+      'account.deleted': 'Das Konto eines Mitglieds wurde gelöscht.',
+      'event.memberRoleChanged': 'Die Rolle eines Mitglieds einer Veranstaltung wurde geändert.',
+      'event.memberRemoved': 'Ein Mitglied hat eine Veranstaltung verlassen oder wurde entfernt.',
+      'event.revealed': 'Die Fotos eines Abends wurden enthüllt.',
+      'event.voiceOpened':
+        'Das Anhören der Sprachnachrichten einer Veranstaltung wurde freigegeben.',
+      'event.voicesKept': 'Wartende Sprachnachrichten wurden behalten.',
+      'event.shareLinkRevoked': 'Der Albumlink einer Veranstaltung wurde zurückgezogen.',
+      'event.albumMailed': 'Der Versand des Albumlinks an die Gäste wurde angefordert.',
+      'event.guestInviteSaved': 'Die Einladung einer Veranstaltung wurde gespeichert.',
+      'event.guestInviteEnabled': 'Der Einladungslink einer Veranstaltung wurde aktiviert.',
+      'event.guestInviteDisabled': 'Der Einladungslink einer Veranstaltung wurde deaktiviert.',
+      'event.guestInviteRotated': 'Der Einladungslink einer Veranstaltung wurde ersetzt.',
+      'event.guestMailsSwitched': 'Die Einstellung für E-Mails an die Gäste wurde geändert.',
+      'event.guestInviteCancelled': 'Eine Feier wurde abgesagt.',
+      'event.guestInviteRestored': 'Eine abgesagte Feier wurde wieder angesetzt.',
+      'event.menuSaved': 'Die Speisekarte einer Veranstaltung wurde gespeichert.',
+      'event.dateSaved': 'Das Datum einer Veranstaltung wurde gespeichert.',
+      'event.rsvpFormSaved':
+        'Die Einstellungen für die Rückmeldungen einer Veranstaltung wurden gespeichert.',
+      'event.rsvpsClosed': 'Die Rückmeldungen zu einer Einladung wurden geschlossen.',
+      'event.rsvpsReopened': 'Die Rückmeldungen zu einer Einladung wurden wieder geöffnet.',
+      'event.rsvpHostAdded': 'Eine Rückmeldung wurde von Hand eingetragen.',
+      'event.rsvpHostEdited': 'Eine Rückmeldung wurde von Hand geändert.',
+      'event.rsvpHostDeleted': 'Eine Rückmeldung wurde gelöscht.',
+      'event.rsvpsExported': 'Die Liste der Rückmeldungen wurde heruntergeladen.',
+      'event.householdsImported': 'Eine Haushaltsliste wurde importiert.',
+      'event.householdDeleted': 'Ein Haushalt wurde gelöscht.',
+      'event.householdTokenRotated': 'Der Link eines Haushalts wurde ersetzt.',
+    },
     actionOther: 'Eine Aktion wurde aufgezeichnet.',
     liveWindowEnd: (date: string) => `Die Veranstaltung endet am ${date}.`,
   },
@@ -4185,6 +4246,9 @@ export const de: UiText = {
     resetPending: 'Wartet auf einen Inhaber',
     resetPendingBody:
       'Diese Instanz sendet keine E-Mails. Ein anderer Inhaber des Kunden muss die Anfrage genehmigen, bevor Ihnen der Link übergeben wird.',
+    resetRequestId: 'Kennung der Anfrage',
+    resetHowToApprove:
+      'Geben Sie diese Kennung an einen anderen Inhaber des Kunden weiter, der die Instanz nicht betreibt. Er genehmigt die Anfrage über die API, mit seinem Konto angemeldet und mit dem Header X-CSRF-Token (siehe docs/API.md), denn keine Seite bietet das an:',
     resetFetch: 'Genehmigten Link abrufen',
     resetLinkTitle: 'Link zum Zurücksetzen',
     resetLinkBody:
@@ -4242,6 +4306,14 @@ export const de: UiText = {
       'account.recoveryCodesRegenerated': 'Wiederherstellungscodes erneuert.',
       'account.recoveryCodeUsed': 'Ein Wiederherstellungscode wurde verwendet.',
       'account.mailPreferencesChanged': 'E-Mail-Auswahl geändert.',
+      'photo.takenDown': 'Foto entfernt.',
+      'photo.restored': 'Foto wieder online gestellt.',
+      'guestbook.takenDown': 'Gästebuch-Nachricht entfernt.',
+      'guestbook.restored': 'Gästebuch-Nachricht wieder online gestellt.',
+      'event.takenDown': 'Veranstaltung entfernt.',
+      'event.restored': 'Veranstaltung wieder online gestellt.',
+      'event.purgeHeld': 'Löschung einer Veranstaltung gesperrt.',
+      'event.purgeReleased': 'Löschung einer Veranstaltung freigegeben.',
     },
     actionInvitationIssuedPending:
       'Einladung ausgestellt; sie wartet auf die Zustimmung eines Inhabers.',
@@ -6088,6 +6160,11 @@ export const de: UiText = {
       qrLabel: 'QR-Code des Testlinks',
       linkLost:
         'Ein Test läuft, aber sein Link wird nur einmal angezeigt. Beginnen Sie neu, um einen neuen zu erhalten.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Zu viele Tests gestartet. Versuchen Sie es in ${t.number(minutes)} Minute erneut.`,
+          other: `Zu viele Tests gestartet. Versuchen Sie es in ${t.number(minutes)} Minuten erneut.`,
+        }),
       moderationTitle: 'Sehen Sie es durch die Moderation gehen',
       waitingPhoto: 'Warten auf Ihr Foto…',
       pendingPhoto: 'Das Foto wartet auf Ihre Entscheidung. Das sehen Ihre Moderatoren.',
@@ -6335,6 +6412,11 @@ export const de: UiText = {
       count === 1
         ? 'Ein Text verliert seine Emojis: Das Buch druckt sie nicht.'
         : `${count} Texte verlieren ihre Emojis: Das Buch druckt sie nicht.`,
+    lettersDroppedTitle: 'Zeichen werden nicht gedruckt',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'Ein Vorname oder Text enthält Zeichen, die das Buch nicht drucken kann (zum Beispiel arabische, hebräische oder chinesische): Sie werden weggelassen.'
+        : `${count} Vornamen oder Texte enthalten Zeichen, die das Buch nicht drucken kann (zum Beispiel arabische, hebräische oder chinesische): Sie werden weggelassen.`,
     guestbookOutTitle: 'Gästebuchtexte werden nicht gedruckt',
     guestbookOutBody: (count: number) =>
       t.count(count, {

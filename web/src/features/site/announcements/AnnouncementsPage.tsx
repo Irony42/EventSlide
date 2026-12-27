@@ -205,37 +205,39 @@ export function AnnouncementsPage() {
         ) : list.data.items.length === 0 ? (
           <EmptyState title={t.siteAnnouncements.none} />
         ) : (
-          <table className={tables['table']}>
-            <caption className={styles['caption']}>{t.siteAnnouncements.pastCaption}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t.siteAnnouncements.colSubject}</th>
-                <th scope="col">{t.siteAnnouncements.colWritten}</th>
-                <th scope="col">{t.siteAnnouncements.colProgress}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.items.map((item) => (
-                <tr key={item.id}>
-                  <th scope="row" className={styles['rowSubject']}>
-                    {item.subject}
-                  </th>
-                  <td>{date(item.createdAt)}</td>
-                  <td>
-                    {item.finishedAt === null ? (
-                      <Badge tone="warning">
-                        {t.siteAnnouncements.going(item.delivered, item.owed)}
-                      </Badge>
-                    ) : (
-                      <Badge tone="success">
-                        {t.siteAnnouncements.done(item.delivered, date(item.finishedAt))}
-                      </Badge>
-                    )}
-                  </td>
+          <div className={tables['wrap']}>
+            <table className={tables['table']}>
+              <caption className={styles['caption']}>{t.siteAnnouncements.pastCaption}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t.siteAnnouncements.colSubject}</th>
+                  <th scope="col">{t.siteAnnouncements.colWritten}</th>
+                  <th scope="col">{t.siteAnnouncements.colProgress}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {list.data.items.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row" className={styles['rowSubject']}>
+                      <span className={styles['subject']}>{item.subject}</span>
+                    </th>
+                    <td>{date(item.createdAt)}</td>
+                    <td>
+                      {item.finishedAt === null ? (
+                        <Badge tone="warning">
+                          {t.siteAnnouncements.going(item.delivered, item.owed)}
+                        </Badge>
+                      ) : (
+                        <Badge tone="success">
+                          {t.siteAnnouncements.done(item.delivered, date(item.finishedAt))}
+                        </Badge>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

@@ -75,6 +75,12 @@
   clip-path: inset(50%);
 }
 
+/* A width of its own, or the other two columns squeeze a subject to fragments of words. */
+.subject {
+  display: block;
+  min-inline-size: 18ch;
+}
+
 .rowSubject {
   font-weight: 500;
   overflow-wrap: anywhere;

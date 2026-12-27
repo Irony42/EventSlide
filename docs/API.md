@@ -674,8 +674,9 @@ with the rest of `/api/site` (`SITE_ADMIN=on`); a box with `SIGNUP=off` has no r
 **`GET /api/site/signups?status=pending|approved|refused&limit=50&before=<cursor>`**: the **confirmed**
 requests of one state, newest first (`status` defaults to `pending`; an address nobody proved is never listed
 and `unconfirmed` is not a status). `limit` is 1 to 100 (default 50). Approved and refused requests are the
-last 30 days; pending ones are not windowed by date, but one older than 30 days can no longer be decided and is neither listed nor counted. Limited like the other lookups of the namespace
-(`siteLookupAccountLimiter`, ten a minute per account). **200**, `Cache-Control: no-store`
+last 30 days; pending ones are not windowed by date, but one older than 30 days can no longer be decided and is neither listed nor counted. Limited per account,
+300 a minute, each of the three signup listings (this one, `/origins`, `/pages`) with its own counter: far above what browsing
+the console spends, and **429** `rate.limited` past it. **200**, `Cache-Control: no-store`
 
 ```json
 {
@@ -730,7 +731,7 @@ never shown an unproven address, so it cannot name one), **400** `request.invali
 
 #### `GET /api/site/signups/origins` (the "Create your wall" line)
 
-Where signup requests come from, for the operator's card on the signups page. Same limiter as the other site reads, `Cache-Control: no-store`. **200**:
+Where signup requests come from, for the operator's card on the signups page. Limited like the signup listing above, `Cache-Control: no-store`. **200**:
 
 ```json
 {
@@ -751,7 +752,7 @@ keyed by day and origin, because the requests are erased after 60 days at most a
 
 #### `GET /api/site/signups/pages` (which page of the site)
 
-Which pages of the showcase site the signup requests start from, for the operator's "site pages" list. Same limiter as the other site reads, `Cache-Control: no-store`. **200**:
+Which pages of the showcase site the signup requests start from, for the operator's "site pages" list. Limited like the signup listing above, `Cache-Control: no-store`. **200**:
 
 ```json
 {
@@ -827,6 +828,7 @@ What a suspended client is told, per surface (docs/SECURITY.md §22):
 | a member creating an event, or attaching one to the client                                                            | `403 client.suspended`, under either `EVENT_CREATION` policy                                                                                   |
 | an owner approving an operator's invitation or reset request                                                          | `403 client.suspended`; a stranger is still told `404`                                                                                         |
 | `GET /api/me/limits`                                                                                                  | `suspended: true`, so the screen can say so                                                                                                    |
+| `GET /api/events` and `GET /api/events/:slug`, a member                                                               | `suspended: true` on the event, for the owner and the invited moderator alike: the dashboard and the event page leave out what is refused      |
 
 #### The notice to the host on an operator act (spec 32, A4)
 
@@ -3476,6 +3478,13 @@ ask for the book may edit it), `no-store`, and refuse a guest. A draft holds **i
 }
 ```
 
+The dedication's words, an added page's words and the closing words (`endNote`) keep their line breaks in the preview, in the
+fit verdicts and in the PDF (any way of writing a new line counts, at most one blank line in a row). Every other text is one line.
+
+A book does not print every chapter text: one of a single part names it in few styles. Each entry of the preview's `chapters`
+carries `printed: { title, subtitle }`; the editor offers those texts only, and a chapter text the book prints nowhere never
+blocks the validation. The text stays stored, and shows again with a style or a plan that prints it.
+
 `revision` starts at 1 and grows by one at every write (an edit, a recomposition, a repair); every write names the revision it read and
 is refused with `409 book.draftConflict` when it moved, so two organisers never overwrite each other in silence. `proof` is the proof of the
 draft read against what is published now (red points `block` the validation, `check` may be left as they are by an `ackProof`).
@@ -4317,6 +4326,12 @@ writes the owner's membership) is listed as the owner's, though the event's own 
 membership alone and would answer it `404`. The console reads it to leave
 out the lifecycle buttons (go live, close, archive) that a moderator's request would be
 refused with `403 auth.forbidden`; the server still decides every one of those requests.
+
+`suspended` is `true` while the client that owns the event is suspended, and **absent** otherwise. The event's
+`EventDto` carries it too. The console reads it to say so. It leaves out the lifecycle buttons, the join code, the queue, the wall and its
+remote, and from the event's menu the pages whose reads are refused (guestbook, announcements, challenge,
+invitations, best-of, photo book, share, figures) as well as, unless the client is being offboarded, the album
+download. Other pages may still show a control the server refuses: it decides every one of those requests.
 
 `usedBytes` is **the same sum the upload paths enforce the event's quota against**:
 photographs of every status **plus** the staged sources of clips still waiting to be

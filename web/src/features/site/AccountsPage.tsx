@@ -184,7 +184,7 @@ export function AccountsPage() {
 
       {list.items.length > 0 ? (
         <div className={tables['wrap']}>
-          <table className={tables['table']}>
+          <table className={`${tables['table']} ${tables['wrapping']}`}>
             <caption className="visually-hidden">{t.site.accountsTableLabel}</caption>
             <thead>
               <tr>
@@ -204,7 +204,7 @@ export function AccountsPage() {
               {list.items.map((account) => (
                 <tr key={account.id}>
                   <th scope="row" className={tables['name']} id={`account-${account.id}`}>
-                    {account.email}
+                    <span className={styles['address']}>{account.email}</span>
                   </th>
                   <td>
                     {account.siteRole === 'operator' ? (
@@ -253,7 +253,7 @@ export function AccountsPage() {
                     )}
                   </td>
                   <td>
-                    <div className={tables['actions']}>
+                    <div className={styles['acts']}>
                       {account.disabledAt === null ? (
                         <Button
                           variant="secondary"

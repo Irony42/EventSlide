@@ -135,6 +135,7 @@ interface SummaryRow {
   readonly scheduled_open_at: string | null
   /** json_extract(settings, '$.theme'): the theme alone, so a list never parses a whole blob. */
   readonly theme: string | null
+  readonly client_suspended_at: string | null
   readonly photo_count: number
   readonly pending_count: number
   readonly published_count: number
@@ -635,6 +636,7 @@ const toSummary = (row: SummaryRow): EventSummary => ({
   }).timeZone,
   scheduledOpenAt: fromNullableIsoText(row.scheduled_open_at),
   theme: summaryThemeOf(row.theme),
+  clientSuspended: row.client_suspended_at !== null,
 })
 
 /**
@@ -754,6 +756,7 @@ export class SqliteEventRepository implements EventRepository {
       `SELECT e.id, e.slug, e.name, e.status, e.created_at, e.starts_at, e.time_zone,
               e.scheduled_open_at,
               json_extract(e.settings, '$.theme') AS theme,
+              (SELECT c.suspended_at FROM clients c WHERE c.id = e.client_id) AS client_suspended_at,
               ${COUNT_COLUMNS}
          FROM events e
         WHERE (e.owner_id = ?

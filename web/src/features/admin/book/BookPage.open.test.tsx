@@ -203,6 +203,7 @@ describe('BookPage, a choice on the book opens the editor', () => {
             subtitle: '',
             firstPage: 4,
             brief: [],
+            printed: { title: true, subtitle: true },
             series: '',
             stickers: '',
           },

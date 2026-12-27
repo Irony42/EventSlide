@@ -124,6 +124,39 @@ describe('BestOfPanel, the highlight video', () => {
   })
 
   it.each([
+    ['ready', null, reel('done', { updatedAt: '2026-11-02T10:01:00.000Z' })],
+    ['ready again', reel('done'), reel('done', { updatedAt: '2026-11-02T10:05:00.000Z' })],
+    ['failed', null, reel('failed', { updatedAt: '2026-11-02T10:01:00.000Z' })],
+    ['out of date', null, reel('stale', { updatedAt: '2026-11-02T10:01:00.000Z' })],
+  ])(
+    'no longer says the video was started once it is %s',
+    async (_, before, after) => {
+      let current: unknown = before
+      const requestReel = vi.fn(async () => {
+        current = reel('queued', { updatedAt: '2026-11-02T10:00:30.000Z' })
+        return current
+      })
+      const highlights = vi.fn(async () => ({ count: 5, reel: current }))
+      const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+      try {
+        render(fakeApi({ highlights, requestReel } as Partial<Api>))
+        const name = before === null ? fr.admin.reelCreate : fr.admin.reelRedo
+        await userEvent.click(await screen.findByRole('button', { name }))
+        expect(await screen.findByText(fr.admin.reelAsked)).toBeVisible()
+
+        current = after
+
+        await waitFor(() => expect(screen.queryByText(fr.admin.reelAsked)).toBeNull(), {
+          timeout: 5000,
+        })
+      } finally {
+        visible.mockRestore()
+      }
+    },
+    10000,
+  )
+
+  it.each([
     ['queued', fr.admin.reelQueued],
     ['running', fr.admin.reelRunning],
     ['stale', fr.admin.reelStale],

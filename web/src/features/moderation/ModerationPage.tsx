@@ -23,6 +23,8 @@ import { DeletePhotoDialog } from './components/DeletePhotoDialog'
 import { PhotoLightbox } from './components/PhotoLightbox'
 import { useArrivals } from './hooks/useArrivals'
 import { useConsoleEvent } from './hooks/useConsoleEvent'
+import { EventOutOfReach } from './components/EventOutOfReach'
+import { retryOf } from './lib/suspended'
 import { useGuestbookModeration } from './hooks/useGuestbookModeration'
 import { useModerationQueue } from './hooks/useModerationQueue'
 import { useModerationShortcuts } from './hooks/useModerationShortcuts'
@@ -48,6 +50,13 @@ const NOT_ALLOWED_MESSAGE: Readonly<Record<ModerationDecision, (text: UiText) =>
   hide: (text) => text.moderation.notOnScreen,
 }
 
+/** The same on the messages tab: a message is not a photo, and may be published without being on a screen. */
+const MESSAGE_NOT_ALLOWED: Readonly<Record<ModerationDecision, (text: UiText) => string>> = {
+  publish: (text) => text.moderation.messageAlreadyPublished,
+  reject: (text) => text.moderation.messageAlreadyRefused,
+  hide: (text) => text.moderation.messageNotPublished,
+}
+
 export interface ModerationPageProps {
   /** Opens the phone's screen of the same queue, on this same address (`ModerationRoute`). */
   readonly onSwitchView: () => void
@@ -66,7 +75,13 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
 
   // The guestbook is only offered when the event has one; a failed read of the event means
   // no tab rather than a console that cannot open.
-  const { event, onSignal: onEventSignal, onReconnect: onEventReconnect } = useConsoleEvent(slug)
+  const {
+    event,
+    gone,
+    onSignal: onEventSignal,
+    onReconnect: onEventReconnect,
+    onDrop,
+  } = useConsoleEvent(slug)
   const guestbookEnabled = event?.settings.allowGuestbook === true
   const autoModeration = event?.settings.moderation === 'auto'
   const canDecideMessages = event !== null && allowsModeration(event.status)
@@ -120,13 +135,15 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     onEventReconnect()
   }, [onQueueReconnect, onGuestbookReconnect, onEventReconnect])
   const streamUrl = useMemo(
-    () => (slug === undefined ? null : api.moderationStreamUrl(slug)),
-    [api, slug],
+    // Closed for good once the event is out of reach: there is nothing left to retry.
+    () => (slug === undefined || gone ? null : api.moderationStreamUrl(slug)),
+    [api, slug, gone],
   )
   const { connected } = useEventStream({
     url: streamUrl,
     onSignal,
     onReconnect,
+    onDrop,
     // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
     onFirstOpen: onReconnect,
   })
@@ -274,7 +291,7 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
         const refusal =
           item.voice !== null && decision === 'hide'
             ? t.guestbookVoiceHost.cannotHide
-            : NOT_ALLOWED_MESSAGE[decision](t)
+            : MESSAGE_NOT_ALLOWED[decision](t)
         toast.show(refusal, { tone: 'neutral', durationMs: 2_500 })
         return
       }
@@ -284,7 +301,10 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
       {
         publish: t.moderation.messagePublished,
         reject: t.moderation.messageRejected,
-        hide: t.moderation.messageHidden,
+        hide:
+          item.voice === null && event?.settings.guestbookOnWall === false
+            ? t.moderation.messageRemoved
+            : t.moderation.messageHidden,
       }[decision](author),
     )
     void guestbook.decide(entryId, decision)
@@ -370,6 +390,8 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
 
   const messagesBadge = autoModeration ? guestbook.freshPublishedCount : guestbook.pendingCount
 
+  if (gone && slug !== undefined) return <EventOutOfReach slug={slug} page="moderation" />
+
   return (
     <div className={styles['page']}>
       <HostBreadcrumb slug={slug} page="moderation" />
@@ -446,7 +468,7 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
             as="h2"
             title={t.moderation.loadFailed}
             message={messageForError(queue.error, t)}
-            onRetry={queue.refresh}
+            {...retryOf(queue.error, queue.refresh)}
             secondaryAction={<HostEventsLink />}
           />
         ) : queue.items.length === 0 ? (
@@ -484,6 +506,8 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
             publishedOnArrival={autoModeration}
             archived={event?.status === 'archived'}
             opensWithReveal={event?.settings.reveal?.enabled === true}
+            onWall={event?.settings.guestbookOnWall !== false}
+            voiceEnabled={event?.settings.guestbookVoice.enabled === true}
             onDecide={(entryId, decision) => decideMessage(entryId, decision, false)}
           />
         </div>

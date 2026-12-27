@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
+import { capital } from '../../../lib/print/invitationLines'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { INVITATION_DESIGNS, type TableInvitationDesign } from '../../../lib/print/printDesigns'
 import type { DesignProps, PrintCardInvitation } from './PrintCard'
@@ -60,7 +61,7 @@ export function EssentielInvitation(props: DesignProps) {
       <div className={styles['esRule']} />
       <div className={styles['esMoment']}>
         <p className={styles['esWhen']} data-fit>
-          {invitation.day}
+          {capital(invitation.day)}
         </p>
         {invitation.hours === '' ? null : <p className={styles['esHours']}>{invitation.hours}</p>}
       </div>
@@ -352,7 +353,7 @@ export function GuirlandeInvitation(props: DesignProps) {
           {texts.title}
         </h2>
         <p className={styles['glWhen']} data-fit data-fit-floor={FLOOR_WORD}>
-          {[invitation.day, invitation.hours].filter((part) => part !== '').join(' · ')}
+          {[capital(invitation.day), invitation.hours].filter((part) => part !== '').join(' · ')}
         </p>
         {invitation.venue === null && invitation.address === null ? null : (
           <p className={styles['glWhere']} data-fit data-fit-floor={FLOOR_WORD}>

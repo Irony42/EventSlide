@@ -49,7 +49,8 @@ export const it: UiText = {
     codeLabel: 'Codice della serata',
     codeHint: 'Il codice indicato sul cartoncino o sullo schermo.',
     nameLabel: 'Il suo nome',
-    nameHint: 'Apparirà sotto le sue foto. Può lasciarlo vuoto.',
+    nameHint: (max: number) =>
+      `Apparirà sotto le sue foto (al massimo ${t.number(max)} caratteri). Può lasciarlo vuoto.`,
     submit: 'Entra',
     submitting: 'Connessione…',
     welcome: (eventName: string) => `Benvenuti a ${eventName}`,
@@ -77,14 +78,14 @@ export const it: UiText = {
 
   upload: {
     intro: 'Aggiunga le sue foto. Appariranno sullo schermo dopo l’approvazione.',
-    addPhotos: 'Scegli tra le tue foto',
+    addPhotos: 'Scegli tra le foto',
     takePhoto: 'Scatta una foto',
     captionPlaceholder:
       'Due parole per accompagnare le sue foto? Appariranno con loro sullo schermo.',
     captionPlaceholderClip:
       'Due parole per accompagnare il suo video? Appariranno con lui sullo schermo.',
     takePhotoOrClip: 'Scatta una foto o un video',
-    addPhotosOrClips: 'Scegli tra le tue foto e i tuoi video',
+    addPhotosOrClips: 'Scegli tra le foto e i video',
     clipLimitLine: (seconds: number) =>
       `Video: ${t.number(seconds)}\u00a0s al massimo, mostrato senza audio.`,
     sendWithClip: (count: number) =>
@@ -212,6 +213,7 @@ export const it: UiText = {
     notJoinedAction: 'Inserisci il codice',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'Questa serata non è più disponibile. Non può più inviare foto.',
+    rowUnavailable: 'Serata non disponibile.',
     galleryUnavailableAction: 'Inserisci di nuovo il codice',
 
     missionsTitle: 'Missioni',
@@ -463,6 +465,10 @@ export const it: UiText = {
     crashAutoRetry: 'Un nuovo tentativo partirà automaticamente tra un istante…',
   },
 
+  consoleErrors: {
+    'event.notFound': 'Non ha accesso a questa serata, o non esiste più.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'Ha già dato la sua opinione. Grazie!',
     'feedback.notPublishable': 'L’autore non ha accettato la pubblicazione.',
@@ -589,6 +595,8 @@ export const it: UiText = {
       'La copia non ha potuto essere completata. Non è stato creato nulla, può riprovare.',
     'event.creationNotAllowed': 'Il tuo account non può creare eventi su questo server.',
     'client.notFound': 'Questo account cliente non è stato trovato.',
+    'client.suspended':
+      'L’account a cui appartiene questa serata è sospeso: questa azione non è possibile.',
     'client.ownerRequired': 'Solo un proprietario dell’account può consultarlo.',
     'client.ceilingReached': 'Il tuo account ha raggiunto il numero di eventi consentito.',
     'client.storageFull': 'La serata ha raggiunto la capacità massima. Avvisi l’organizzatore.',
@@ -675,6 +683,7 @@ export const it: UiText = {
     'eventName.empty': 'Dia un nome al suo evento.',
     'eventName.tooShort': 'Questo nome è troppo corto.',
     'eventName.tooLong': 'Questo nome è troppo lungo.',
+    'eventName.malformed': 'Il nome deve contenere almeno una lettera o una cifra.',
     'slug.tooShort': 'L’indirizzo deve avere almeno due caratteri.',
     'slug.tooLong': 'Questo indirizzo è troppo lungo.',
     'slug.malformed': 'L’indirizzo accetta solo lettere senza accento, cifre e trattini.',
@@ -865,12 +874,12 @@ export const it: UiText = {
     'rsvp.tooMany': 'Questo invito ha raggiunto il numero massimo di risposte.',
     'rsvp.emailInvalid': 'Questo indirizzo e-mail non è valido.',
     'rsvp.emailOff': 'Questo invito per ora non invia e-mail.',
-    'rsvp.emailTooManyChanges': 'Oggi hai cambiato indirizzo troppe volte. Riprova domani.',
-    'rsvp.inviteRequired': 'Salva prima l’invito.',
-    'rsvp.nameEmpty': 'Indica il tuo nome e cognome.',
+    'rsvp.emailTooManyChanges': 'Oggi ha cambiato indirizzo troppe volte. Riprovi domani.',
+    'rsvp.inviteRequired': 'Salvi prima l’invito.',
+    'rsvp.nameEmpty': 'Indichi il suo nome e cognome.',
     'rsvp.nameInvalid': 'Questo nome non è valido.',
     'rsvp.nameTooLong': 'Questo nome è troppo lungo: al massimo 60 caratteri.',
-    'rsvp.answerInvalid': 'Scegli una risposta.',
+    'rsvp.answerInvalid': 'Scelga una risposta.',
     'rsvp.maybeNotOffered': '«Forse» non è previsto per questa festa.',
     'rsvp.adultsRequired': 'Serve almeno un adulto.',
     'rsvp.partyTooBig': 'Siete troppi per questo modulo.',
@@ -882,7 +891,7 @@ export const it: UiText = {
     'rsvp.messageTooManyLines': 'Questo testo sta al massimo su quattro righe.',
     'rsvp.enabledInvalid': 'Questa impostazione non è valida.',
     'rsvp.deadlineInvalid': 'Questa scadenza non è valida.',
-    'rsvp.deadlineNeedsDate': 'Aggiungi prima la data dell’evento.',
+    'rsvp.deadlineNeedsDate': 'Aggiunga prima la data dell’evento.',
     'rsvp.deadlineAfterStart': 'La scadenza non può essere dopo il giorno della festa.',
     'rsvp.formInvalid': 'Questa impostazione del modulo non è valida.',
     'rsvp.partyMaxInvalid': 'Il numero di persone va da 1 a 10.',
@@ -892,11 +901,11 @@ export const it: UiText = {
     'rsvp.mealsInvalid': 'Questi menu non sono validi: da 2 a 6 menu, tutti diversi.',
     'rsvp.mealsTooMany': 'Ci sono più menu che persone.',
     'rsvp.mealNotOffered':
-      'I menu sono cambiati: la pagina è appena stata aggiornata. Scegli di nuovo.',
+      'I menu sono cambiati: la pagina è appena stata aggiornata. Scelga di nuovo.',
     'rsvp.answersInvalid': 'Queste risposte non sono valide.',
     'rsvp.answerTooLong': 'Una risposta è troppo lunga: al massimo 120 caratteri.',
     'rsvp.answerNotAnOption':
-      'Le scelte sono cambiate: la pagina è appena stata aggiornata. Scegli di nuovo.',
+      'Le scelte sono cambiate: la pagina è appena stata aggiornata. Scelga di nuovo.',
     'eventMenu.invalid': 'Questo menù non è valido: al massimo 7 portate.',
     'eventMenu.courseLabelInvalid': 'Il nome di una portata è di 30 caratteri al massimo.',
     'eventMenu.dishInvalid': 'Un piatto è di 80 caratteri al massimo.',
@@ -915,11 +924,12 @@ export const it: UiText = {
     'rsvp.questionsInvalid':
       'Queste domande non sono valide: al massimo tre, e da 2 a 6 scelte per una domanda a scelta.',
     'rsvp.momentsInvalid': 'Questi momenti non sono validi: al massimo quattro, tutti diversi.',
-    'rsvp.momentsRequired': 'Scegli almeno un momento.',
+    'rsvp.momentsRequired': 'Scelga almeno un momento.',
     'household.momentsInvalid': 'Questi momenti non sono validi per questo nucleo.',
     'rsvp.capacityInvalid': 'Il numero di posti va da 1 a 2000.',
-    'rsvp.full': 'Non ci sono abbastanza posti per questo numero: riducilo o avvisa chi organizza.',
-    'household.nameEmpty': 'Indica un nome per il nucleo.',
+    'rsvp.full':
+      'Non ci sono abbastanza posti per questo numero: lo riduca o avvisi chi organizza.',
+    'household.nameEmpty': 'Indichi un nome per il nucleo.',
     'household.nameInvalid': 'Questo nome di nucleo non è valido.',
     'household.nameTooLong': 'Questo nome è troppo lungo: al massimo 80 caratteri.',
     'household.placesInvalid': 'Il numero di posti va da 1 a 10.',
@@ -1137,6 +1147,7 @@ export const it: UiText = {
     filterAll: 'Tutte',
     filterPending: 'In attesa',
     filterPublished: 'Sullo schermo',
+    filterPublishedMessages: 'Nel libro degli ospiti',
     filterRejected: 'Rifiutate',
     filterHidden: 'Rimosse',
     by: (name: string) => `di ${name}`,
@@ -1217,6 +1228,9 @@ export const it: UiText = {
     publishAnywayPhoto: (author: string) => `Pubblica comunque la foto di ${author}`,
     alreadyOnScreen: 'Questa foto è già sullo schermo.',
     alreadyRefused: 'Questa foto è già rifiutata.',
+    messageAlreadyPublished: 'Questo messaggio è già pubblicato.',
+    messageAlreadyRefused: 'Questo messaggio è già rifiutato.',
+    messageNotPublished: 'Questo messaggio non è pubblicato.',
     notOnScreen: 'Questa foto non è sullo schermo.',
     decisionsExplained:
       'Rimuovi dallo schermo: la foto resta nel vostro album. Rifiuta: esce dall’album e chi l’ha inviata la vede come «Non selezionata».',
@@ -1254,15 +1268,20 @@ export const it: UiText = {
     messagesEmptyHint: 'I biglietti lasciati dai vostri ospiti arrivano qui automaticamente.',
     messagesEmptyHintAuto:
       'I nuovi messaggi vengono pubblicati senza approvazione: li trova in «Sullo schermo».',
+    messagesEmptyHintAutoOffWall:
+      'I nuovi messaggi sono pubblicati senza approvazione: li trova sotto «Pubblicati».',
     messagePublished: (author: string) => `Messaggio di ${author} pubblicato.`,
     messageRejected: (author: string) => `Messaggio di ${author} rifiutato.`,
     messageHidden: (author: string) => `Messaggio di ${author} tolto dallo schermo.`,
+    messageRemoved: (author: string) => `Messaggio di ${author} rimosso dal libro degli ospiti.`,
     messagesListLabel: 'Messaggi del libro degli ospiti',
     messagesLoadFailed: 'Impossibile caricare i messaggi.',
     /* Spec 15, phone console: messages. */
     messageOf: (author: string) => `Messaggio di ${author}`,
     onScreenMessagesTitle: 'Ultimi messaggi sullo schermo',
     onScreenMessagesEmpty: 'Nessun messaggio sullo schermo per ora.',
+    publishedMessagesTitle: 'Ultimi messaggi pubblicati',
+    publishedMessagesEmpty: 'Nessun messaggio pubblicato per ora.',
     publishMessageOf: (author: string) => `Pubblica il messaggio di ${author}`,
     rejectMessageOf: (author: string) => `Rifiuta il messaggio di ${author}`,
     readMessage: 'Leggi',
@@ -2921,7 +2940,7 @@ export const it: UiText = {
       'Ogni tinta è permessa, comprese quelle vicine al verde, al giallo o al rosso dell’applicazione: il testo del pulsante resta leggibile su ciascuna, e un avviso porta sempre un’icona e una parola.',
     customFaces: 'Carattere',
     customFacesHint:
-      'I font e gli angoli dei pulsanti di una delle sei atmosfere, ciascuna mostrata nel proprio font.',
+      'I font e gli angoli dei pulsanti di una delle atmosfere, ciascuna mostrata nel proprio font.',
     customPreview: 'Anteprima',
     customPreviewHint:
       'Un’illustrazione di ciò che vedranno i tuoi ospiti e la sala, con foto di esempio.',
@@ -2942,6 +2961,10 @@ export const it: UiText = {
     statusPublished: 'Sullo schermo',
     statusRejected: 'Non accettato',
     statusHidden: 'Tolto dallo schermo',
+    statusRemoved: 'Rimosso',
+    removeFromBook: 'Rimuovi dal libro degli ospiti',
+    removeFromBookOf: (author: string) =>
+      `Rimuovi dal libro degli ospiti il messaggio di ${author}`,
     copyId: 'Copia l’identificativo',
     idCopied: 'Identificativo copiato.',
     copyFailed: (id: string) => `Copia impossibile. Identificativo: ${id}`,
@@ -2972,10 +2995,10 @@ export const it: UiText = {
     cannotHide: 'Un messaggio vocale non si nasconde: non è mai sullo schermo.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Tenere il messaggio in attesa',
-        other: `Tenere i ${t.number(count)} messaggi in attesa`,
+        one: 'Tenere il messaggio vocale in attesa',
+        other: `Tenere i ${t.number(count)} messaggi vocali in attesa`,
       }),
-    keepConfirm: 'Non ha ascoltato tutti questi messaggi. Tenerli nell’album?',
+    keepConfirm: 'Non ha ascoltato tutti questi messaggi vocali. Tenerli nell’album?',
     keepConfirmLabel: 'Tienili',
     kept: (count: number) =>
       t.count(count, {
@@ -3309,7 +3332,7 @@ export const it: UiText = {
     contactAction: 'Contatta l’operatore',
     suspendedTitle: 'Il suo account è sospeso',
     suspendedBody:
-      'I suoi album restano consultabili ed esportabili. Finché la sospensione dura, non può creare, aprire né modificare un evento, e il pubblico non vede più i suoi schermi.',
+      'Finché la sospensione dura, non può creare, aprire né modificare un evento, le foto non sono più consultabili e il pubblico non vede più i suoi schermi. Se viene annunciata una fine del servizio, la pagina di ogni evento permette di scaricare il suo album.',
     spaceLink: 'Area cliente',
     spaceTitle: 'Area cliente',
     limitsTitle: 'Limiti e utilizzo',
@@ -3345,7 +3368,45 @@ export const it: UiText = {
     actionResetApproved: 'Un ripristino della password è stato approvato.',
     actionResetMailed: 'Un link di ripristino è stato inviato al membro.',
     actionResetShown: 'Un link di ripristino è stato consegnato all’operatore.',
-    actionTermsAccepted: 'Una persona ha accettato le condizioni d’uso accettando un invito.',
+    actionTermsAccepted: 'Una persona ha accettato le condizioni d’uso.',
+    actions: {
+      'client.created': 'Il suo spazio è stato aperto.',
+      'client.renamed': 'Il suo spazio è stato rinominato.',
+      'client.suspended': 'Il suo spazio è stato sospeso.',
+      'client.resumed': 'La sospensione del suo spazio è stata revocata.',
+      'client.offboarded': 'È stata avviata la fine del rapporto: gli album saranno cancellati.',
+      'client.finalized': 'Lo spazio è stato eliminato alla fine del rapporto.',
+      'client.erased': 'Lo spazio è stato eliminato dall’operatore.',
+      'account.disabled': 'L’account di un membro è stato disattivato.',
+      'account.enabled': 'L’account di un membro è stato riattivato.',
+      'account.deleted': 'L’account di un membro è stato eliminato.',
+      'event.memberRoleChanged': 'È stato cambiato il ruolo di un membro di un evento.',
+      'event.memberRemoved': 'Un membro ha lasciato un evento o ne è stato rimosso.',
+      'event.revealed': 'Le foto di una serata sono state rivelate.',
+      'event.voiceOpened': 'È stato aperto l’ascolto dei messaggi vocali di un evento.',
+      'event.voicesKept': 'Sono stati conservati dei messaggi vocali in attesa.',
+      'event.shareLinkRevoked': 'È stato ritirato il link dell’album di un evento.',
+      'event.albumMailed': 'È stato richiesto l’invio del link dell’album agli invitati.',
+      'event.guestInviteSaved': 'L’invito di un evento è stato salvato.',
+      'event.guestInviteEnabled': 'È stato attivato il link di invito di un evento.',
+      'event.guestInviteDisabled': 'È stato disattivato il link di invito di un evento.',
+      'event.guestInviteRotated': 'È stato sostituito il link di invito di un evento.',
+      'event.guestMailsSwitched': 'È stata cambiata l’impostazione delle e-mail agli invitati.',
+      'event.guestInviteCancelled': 'Una festa è stata annullata.',
+      'event.guestInviteRestored': 'Una festa annullata è stata ripristinata.',
+      'event.menuSaved': 'Il menù di un evento è stato salvato.',
+      'event.dateSaved': 'La data di un evento è stata salvata.',
+      'event.rsvpFormSaved': 'Sono state salvate le impostazioni delle risposte di un evento.',
+      'event.rsvpsClosed': 'Le risposte a un invito sono state chiuse.',
+      'event.rsvpsReopened': 'Le risposte a un invito sono state riaperte.',
+      'event.rsvpHostAdded': 'Una risposta è stata inserita a mano.',
+      'event.rsvpHostEdited': 'Una risposta è stata modificata a mano.',
+      'event.rsvpHostDeleted': 'Una risposta è stata eliminata.',
+      'event.rsvpsExported': 'L’elenco delle risposte è stato scaricato.',
+      'event.householdsImported': 'È stato importato un elenco di nuclei familiari.',
+      'event.householdDeleted': 'Un nucleo familiare è stato eliminato.',
+      'event.householdTokenRotated': 'È stato sostituito il link di un nucleo familiare.',
+    },
     actionOther: 'È stata registrata un’azione.',
     liveWindowEnd: (date: string) => `L’evento termina il ${date}.`,
   },
@@ -4114,6 +4175,9 @@ export const it: UiText = {
     resetPending: 'In attesa di un proprietario',
     resetPendingBody:
       'Questa istanza non invia posta. Un altro proprietario del cliente deve approvare la richiesta prima che il link le venga consegnato.',
+    resetRequestId: 'Identificativo della richiesta',
+    resetHowToApprove:
+      'Comunichi questo identificativo a un altro proprietario del cliente che non gestisca l’istanza. Approva la richiesta tramite l’API, collegato al suo account e con l’intestazione X-CSRF-Token (vedi docs/API.md), perché nessuna schermata lo propone:',
     resetFetch: 'Recupera il link approvato',
     resetLinkTitle: 'Link di reimpostazione',
     resetLinkBody:
@@ -4171,6 +4235,14 @@ export const it: UiText = {
       'account.recoveryCodesRegenerated': 'Codici di recupero rinnovati.',
       'account.recoveryCodeUsed': 'È stato usato un codice di recupero.',
       'account.mailPreferencesChanged': 'Scelta delle e-mail modificata.',
+      'photo.takenDown': 'Foto rimossa.',
+      'photo.restored': 'Foto rimessa online.',
+      'guestbook.takenDown': 'Messaggio del libro degli ospiti rimosso.',
+      'guestbook.restored': 'Messaggio del libro degli ospiti rimesso online.',
+      'event.takenDown': 'Evento rimosso.',
+      'event.restored': 'Evento rimesso online.',
+      'event.purgeHeld': 'Cancellazione di un evento bloccata.',
+      'event.purgeReleased': 'Cancellazione di un evento ripresa.',
     },
     actionInvitationIssuedPending: 'Invito emesso; attende il consenso di un proprietario.',
     actionOther: 'È stata registrata un’azione.',
@@ -4611,19 +4683,19 @@ export const it: UiText = {
     /* The guest's phone (spec 23): the roll, the veiled photographs, the hour and the moment of the reveal. */
     poses: (count: number) =>
       t.count(count, {
-        one: `Ti resta ${t.number(count)} scatto`,
-        other: `Ti restano ${t.number(count)} scatti`,
+        one: `Le resta ${t.number(count)} scatto`,
+        other: `Le restano ${t.number(count)} scatti`,
       }),
     freshRoll: (count: number) =>
       t.count(count, {
         one: `Rullino nuovo: ${t.number(count)} scatto`,
         other: `Rullino nuovo: ${t.number(count)} scatti`,
       }),
-    rollEmpty: 'Rullino finito: la tua macchina è vuota',
+    rollEmpty: 'Rullino finito: la sua macchina è vuota',
     rollKept: (kept: number) =>
       t.count(kept, {
-        one: 'Ti restava 1 scatto, quindi si tiene la prima foto.',
-        other: `Ti restavano ${t.number(kept)} scatti, quindi si tengono le prime ${t.number(kept)} foto.`,
+        one: 'Le restava 1 scatto, quindi si tiene la prima foto.',
+        other: `Le restavano ${t.number(kept)} scatti, quindi si tengono le prime ${t.number(kept)} foto.`,
       }),
     undeveloped: 'Verrà sviluppata alla rivelazione',
     guestAt: (time: string) => `Rivelazione alle ${time}`,
@@ -4663,13 +4735,13 @@ export const it: UiText = {
     wallDeveloping: 'Le foto verranno sviluppate alla rivelazione',
     developedNow: (count: number) =>
       t.count(count, {
-        one: 'La tua foto è appena stata sviluppata.',
-        other: `Le tue ${t.number(count)} foto sono appena state sviluppate.`,
+        one: 'La sua foto è appena stata sviluppata.',
+        other: `Le sue ${t.number(count)} foto sono appena state sviluppate.`,
       }),
     feedAt: (time: string) => `Le foto saranno rivelate alle ${time}`,
     feedOn: (when: string) => `Le foto saranno rivelate il ${when}`,
     feedSoon: 'Le foto saranno rivelate a breve',
-    feedHint: 'Appariranno qui alla rivelazione. Le tue foto restano nella tua lista.',
+    feedHint: 'Appariranno qui alla rivelazione. Le sue foto restano nella sua lista.',
     /* The shared gallery (spec 23): a link that opens before the reveal, and what a download is. */
     galleryHeld: (when: string) => `Le foto saranno rivelate il ${when}.`,
     galleryHeldSoon: 'Le foto saranno rivelate a breve.',
@@ -4842,11 +4914,11 @@ export const it: UiText = {
   /** The page a mail's "stop" link opens (spec 45). */
   guestMailStop: {
     title: 'Non ricevere più e-mail',
-    sub: 'Non verrà più inviata nessuna e-mail al tuo indirizzo per questa festa. La tua risposta resta salvata.',
+    sub: 'Non verrà più inviata nessuna e-mail al suo indirizzo per questa festa. La sua risposta resta salvata.',
     button: 'Non ricevere più e-mail',
-    done: 'Fatto. Non riceverai più e-mail per questa festa.',
-    failed: 'Non è stato possibile. Riprova tra un momento.',
-    missing: 'Questo link è incompleto. Aprilo dall’e-mail che hai ricevuto.',
+    done: 'Fatto. Non riceverà più e-mail per questa festa.',
+    failed: 'Non è stato possibile. Riprovi tra un momento.',
+    missing: 'Questo link è incompleto. Lo apra dall’e-mail che ha ricevuto.',
   },
 
   guestInvite: {
@@ -4887,8 +4959,8 @@ export const it: UiText = {
       openLink: 'Apri il link',
       addressAfterReply: (maybe: boolean) =>
         maybe
-          ? 'L’indirizzo compare quando rispondi «Ci sarò» o «Forse».'
-          : 'L’indirizzo compare quando rispondi «Ci sarò».',
+          ? 'L’indirizzo compare quando risponde «Ci sarò» o «Forse».'
+          : 'L’indirizzo compare quando risponde «Ci sarò».',
     },
     host: {
       crumb: 'Inviti',
@@ -5149,13 +5221,13 @@ export const it: UiText = {
       eyebrow: 'Invito',
       more: 'Tutti i dettagli nella pagina dell’invito.',
       link: (link: string) => `Info e muro fotografico: ${link}`,
-      entry: 'Ingresso: tu',
+      entry: 'Ingresso: Lei',
       hourLabel: 'Ora',
       placeLabel: 'Luogo',
       stubLine: 'Tutti i dettagli e, la sera stessa, il muro foto.',
       startLabel: 'Inizio',
       endLabel: 'Fine',
-      storyTop: 'Sei invitato/a',
+      storyTop: 'Lei è invitato/a',
       /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
       subject: 'Oggetto:',
       replyBefore: 'Rispondere entro il',
@@ -5192,9 +5264,9 @@ export const it: UiText = {
       replyLink: 'Rispondere: ',
       detailsLink: 'Dettagli: ',
       infos: 'Info e muro foto',
-      shareIntro: (title: string) => `${title}: sei invitato/a.`,
-      mailHello: 'Ciao,',
-      mailIntro: (title: string) => `${title}, e sei invitato/a.`,
+      shareIntro: (title: string) => `${title}: Lei è invitato/a.`,
+      mailHello: 'Buongiorno,',
+      mailIntro: (title: string) => `${title}, e Lei è invitato/a.`,
       whenLabel: 'Quando',
       whereLabel: 'Dove',
       mailDetails: 'Tutti i dettagli e, la sera stessa, il muro foto della festa:',
@@ -5214,15 +5286,15 @@ export const it: UiText = {
    */
   rsvp: {
     guest: {
-      title: 'Ci sarai?',
-      deadline: (day: string) => `Rispondi entro il ${day}, grazie.`,
+      title: 'Ci sarà?',
+      deadline: (day: string) => `Risponda entro il ${day}, grazie.`,
       yes: 'Vengo',
       maybe: 'Forse',
       no: 'Non posso',
-      nameLabel: 'Il tuo nome e cognome',
-      namePlaceholder: 'Così chi organizza ti riconosce',
-      howManyLabel: 'Quanti sarete?',
-      howManyHint: (max: number) => `te compreso, al massimo ${max}`,
+      nameLabel: 'Il suo nome e cognome',
+      namePlaceholder: 'Così chi organizza la riconosce',
+      howManyLabel: 'In quanti sarete?',
+      howManyHint: (max: number) => `lei compreso, al massimo ${max}`,
       adults: 'Adulti',
       people: 'Persone',
       kids: 'Bambini',
@@ -5238,39 +5310,39 @@ export const it: UiText = {
       save: 'Salva le modifiche',
       cancel: 'Annulla',
       notice:
-        'La tua risposta la vede solo chi organizza. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Puoi modificarla o eliminarla con il tuo link.',
+        'La sua risposta la vede solo chi organizza. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Può modificarla o eliminarla con il suo link.',
       showNameLabel: 'Mostra il mio nome agli altri invitati',
       mailLabel: 'Ricevere il mio link e le novità della festa per e-mail',
-      mailAddressLabel: 'Il tuo indirizzo e-mail',
+      mailAddressLabel: 'Il suo indirizzo e-mail',
       mailHint:
-        'Ti mandiamo subito un’e-mail con il tuo link. Chi organizza non vede mai il tuo indirizzo, e ogni e-mail permette di non riceverne più con un clic.',
+        'Le mandiamo subito un’e-mail con il suo link. Chi organizza non vede mai il suo indirizzo, e ogni e-mail permette di non riceverne più con un clic.',
       mailHeld: (masked: string) => `Le e-mail di questa festa vanno a ${masked}.`,
       mailChangeLabel: 'Un altro indirizzo',
       mailStopLabel: 'Non ricevere più e-mail per questa festa',
-      recoverAsk: 'Hai già risposto? Ricevi il tuo link',
-      recoverLabel: 'L’indirizzo e-mail che hai dato con la tua risposta',
+      recoverAsk: 'Ha già risposto? Riceva il suo link',
+      recoverLabel: 'L’indirizzo e-mail che ha dato con la sua risposta',
       recoverSend: 'Inviami il link',
       recoverDone: 'Se questo indirizzo è stato dato con una risposta, parte un’e-mail.',
-      recoverBusy: 'Troppe richieste al momento. Riprova più tardi.',
-      recoverFailed: 'Non è stato possibile inviare la richiesta. Riprova.',
-      recoverExpired: 'Questo link non è più valido. Chiedine uno nuovo.',
-      recoverOpenFailed: 'Non è stato possibile aprire il link: connessione non riuscita. Riprova.',
+      recoverBusy: 'Troppe richieste al momento. Riprovi più tardi.',
+      recoverFailed: 'Non è stato possibile inviare la richiesta. Riprovi.',
+      recoverExpired: 'Questo link non è più valido. Ne chieda uno nuovo.',
+      recoverOpenFailed: 'Non è stato possibile aprire il link: connessione non riuscita. Riprovi.',
       recoverRetry: 'Riprova',
-      recoverEmpty: 'Inserisci l’indirizzo dato con la tua risposta.',
-      mailSent: (masked: string) => `Un’e-mail con il tuo link sta arrivando a ${masked}.`,
+      recoverEmpty: 'Inserisca l’indirizzo dato con la sua risposta.',
+      mailSent: (masked: string) => `Un’e-mail con il suo link sta arrivando a ${masked}.`,
       noticeNames:
-        'La tua risposta la vede chi organizza. Solo il tuo nome (la prima parola del tuo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunti la casella. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Puoi modificarla o eliminarla con il tuo link.',
+        'La sua risposta la vede chi organizza. Solo il suo nome (la prima parola del suo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunta la casella. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Può modificarla o eliminarla con il suo link.',
       noticeCount:
-        'La tua risposta la vede chi organizza. Il numero di persone che vengono è mostrato a chiunque abbia il link dell’invito. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Puoi modificarla o eliminarla con il tuo link.',
-      showNameShown: (first: string) => `Verrà mostrato: «${first}» (la prima parola del tuo nome)`,
-      recapShowName: 'Il tuo nome è mostrato agli altri invitati',
+        'La sua risposta la vede chi organizza. Il numero di persone che vengono è mostrato a chiunque abbia il link dell’invito. Viene cancellata al più tardi due mesi dopo la festa (o dopo l’ultima modifica della sua data, se successiva). Può modificarla o eliminarla con il suo link.',
+      showNameShown: (first: string) => `Verrà mostrato: «${first}» (la prima parola del suo nome)`,
+      recapShowName: 'Il suo nome è mostrato agli altri invitati',
       doneYes: (first: string) => `Segnato, ${first}`,
       doneMaybe: 'Segnato: forse',
       doneNo: (first: string) => `Peccato, ${first}`,
       maybeSub: 'Chi organizza conta su una risposta definitiva prima della festa.',
       noSub:
-        'Chi organizza ha ricevuto la tua risposta. Puoi cambiare idea finché le risposte sono aperte.',
-      recapYes: 'Vieni',
+        'Chi organizza ha ricevuto la sua risposta. Può cambiare idea finché le risposte sono aperte.',
+      recapYes: 'Viene',
       recapMaybe: 'Forse',
       person: { one: 'persona', other: 'persone' },
       child: { one: 'bambino', other: 'bambini' },
@@ -5281,76 +5353,76 @@ export const it: UiText = {
       proofNames: (names: string) => `${names} vengono`,
       proofNamesAndOne: (names: string) => `${names} e 1 altro vengono`,
       proofNamesAndMany: (names: string, others: number) => `${names} e altri ${others} vengono`,
-      recapNo: 'Non vieni',
+      recapNo: 'Non viene',
       recapDiet: (diet: string) => `Dieta: ${diet}`,
-      recapMessage: (message: string) => `Le tue parole: ${message}`,
+      recapMessage: (message: string) => `Le sue parole: ${message}`,
       edit: 'Modifica la mia risposta',
       delete: 'Elimina la mia risposta',
       deleteAsk: 'Eliminare la mia risposta?',
       deleteSub:
-        'Chi organizza non la vedrà più. Potrai rispondere di nuovo finché le risposte sono aperte.',
+        'Chi organizza non la vedrà più. Potrà rispondere di nuovo finché le risposte sono aperte.',
       deleteYes: 'Sì, elimina',
-      deleted: 'La tua risposta è stata eliminata.',
+      deleted: 'La sua risposta è stata eliminata.',
       linkTitle: 'Per modificare da un altro dispositivo',
       copy: 'Copia',
       copied: 'Link copiato',
       closedTitle: 'Le risposte sono chiuse',
-      closedSub: 'Un cambiamento? Avvisa direttamente chi organizza.',
-      earlier: (summary: string) => `Avevi risposto: ${summary}`,
-      failed: 'Non è stato possibile inviare la risposta. Controlla la connessione e riprova.',
-      busy: 'In questo momento stanno rispondendo in tanti. Riprova tra un attimo.',
-      householdGreeting: (name: string) => `Ciao ${name}`,
+      closedSub: 'Un cambiamento? Avvisi direttamente chi organizza.',
+      earlier: (summary: string) => `Aveva risposto: ${summary}`,
+      failed: 'Non è stato possibile inviare la risposta. Controlli la connessione e riprovi.',
+      busy: 'In questo momento stanno rispondendo in tanti. Riprovi tra un attimo.',
+      householdGreeting: (name: string) => `Buongiorno ${name}`,
       householdPlaces: (n: number) =>
-        n === 1 ? 'Un posto riservato per te' : `${n} posti riservati per te`,
+        n === 1 ? 'Un posto riservato per lei' : `${n} posti riservati per lei`,
       householdFailed:
-        'Non è stato possibile leggere il link del tuo nucleo. Controlla la connessione e riprova.',
+        'Non è stato possibile leggere il link del suo nucleo. Controlli la connessione e riprovi.',
       householdRetry: 'Riprova',
       householdIncomplete:
-        'Questo link del nucleo è incompleto: probabilmente è stato tagliato lungo la strada. Copialo per intero, oppure chiedilo all’organizzatore.',
-      householdNotYours: 'Non è il tuo nucleo?',
-      replyNotYours: 'Non è la tua risposta?',
+        'Questo link del nucleo è incompleto: probabilmente è stato tagliato lungo la strada. Lo copi per intero, oppure lo chieda all’organizzatore.',
+      householdNotYours: 'Non è il suo nucleo?',
+      replyNotYours: 'Non è la sua risposta?',
       olderReply: (name: string) =>
         `Questo dispositivo conserva anche una risposta salvata con il nome «${name}».`,
       olderReplyDelete: 'Elimina questa risposta',
       householdGone:
-        'Questo link del nucleo non funziona più. Chiedine uno nuovo all’organizzatore, oppure rispondi qui sotto.',
+        'Questo link del nucleo non funziona più. Ne chieda uno nuovo all’organizzatore, oppure risponda qui sotto.',
       forgotten:
-        'Questo dispositivo non trova più la tua risposta: è stata eliminata o il link è cambiato.',
-      companionsLabel: 'Nomi di chi viene con te',
+        'Questo dispositivo non trova più la sua risposta: è stata eliminata o il link è cambiato.',
+      companionsLabel: 'Nomi di chi viene con lei',
       companionLabel: (n: number) => `Accompagnatore ${n}`,
       companionPlaceholder: 'Nome',
-      you: 'Tu',
+      you: 'Lei',
       personLabel: (n: number) => `Persona ${n}`,
       peopleLabel: 'Nomi e menu',
-      firstNameLabel: 'Il tuo nome',
+      firstNameLabel: 'Il suo nome',
       householdNameHint: (name: string) => `Senza nome, la risposta va a nome di ${name}.`,
       mealPick: 'Scegli un menu',
-      myMeal: 'Il tuo menu',
+      myMeal: 'Il suo menu',
       mealsLabel: 'Menu',
       mealFor: (who: string) => `Menu di ${who}`,
       personFallback: (n: number) => `Persona ${n}`,
       answerPick: 'Scegli',
-      recapCompanions: (names: string) => `Con te: ${names}`,
+      recapCompanions: (names: string) => `Con lei: ${names}`,
       recapMeals: (meals: string) => `Menu: ${meals}`,
       recapAnswer: (label: string, value: string) => `${label}: ${value}`,
       recapAsked: (question: string, value: string) => `${question} ${value}`,
-      momentsLabel: 'A quali momenti ci sarai?',
+      momentsLabel: 'A quali momenti ci sarà?',
       momentsHint: 'almeno uno',
       recapMoments: (moments: string) => `Momenti: ${moments}`,
-      momentsGone: 'Il momento che avevi scelto non esiste più: scegline uno.',
+      momentsGone: 'Il momento che aveva scelto non esiste più: ne scelga uno.',
       fullTitle: 'È al completo',
       fullSub:
-        'Non ci sono più posti. Puoi iscriverti alla lista d’attesa: chi organizza ti avvisa se si libera un posto.',
+        'Non ci sono più posti. Può iscriversi alla lista d’attesa: chi organizza la avvisa se si libera un posto.',
       waitlistJoin: 'Iscrivimi alla lista d’attesa',
-      doneWaitlist: 'Sei nella lista d’attesa',
+      doneWaitlist: 'È nella lista d’attesa',
       waitlistSub:
-        'Chi organizza ti avvisa se si libera un posto. Puoi cambiare idea finché le risposte sono aperte.',
+        'Chi organizza la avvisa se si libera un posto. Può cambiare idea finché le risposte sono aperte.',
       recapWaitlist: 'Nella lista d’attesa',
       limitedPlaces: 'I posti sono limitati.',
-      stayWaitlist: 'Resti nella lista d’attesa finché chi organizza non ti fa passare.',
+      stayWaitlist: 'Resta nella lista d’attesa finché chi organizza non la fa passare.',
       stayWaitlistChoice: 'Resta nella lista d’attesa',
-      trap: 'Lascia vuoto questo campo',
-      tooLarge: 'La tua risposta è troppo lunga per essere inviata. Accorcia i testi.',
+      trap: 'Lasci vuoto questo campo',
+      tooLarge: 'La sua risposta è troppo lunga per essere inviata. Accorci i testi.',
     },
     host: {
       absentNote: 'Lascia che chi non può venire scriva un messaggio nel libro degli ospiti',
@@ -5363,7 +5435,7 @@ export const it: UiText = {
       needsInvite:
         'Salva prima l’invito (titolo e data): le risposte si chiedono sulla sua pagina.',
       askLabel: 'Chiedere una risposta',
-      askHint: 'Il blocco «Ci sarai?» compare sulla pagina dell’invito.',
+      askHint: 'Il blocco «Ci sarà?» compare sulla pagina dell’invito.',
       deadlineLabel: 'Scadenza',
       deadlineHint:
         'Mostrata agli invitati. Le risposte restano aperte fino alla fine di quel giorno, poi si chiudono: cambia la data per riaprirle.',
@@ -5799,7 +5871,7 @@ export const it: UiText = {
         deadline: string | null,
         link: string | null,
       ) =>
-        `Ciao ${name}, un piccolo promemoria: ${title}. Ci dite se venite${deadline === null ? '' : ` entro il ${deadline}`}? Bastano due tocchi:${link === null ? '' : `\n${link}`}`,
+        `Buongiorno ${name}, un piccolo promemoria: ${title}. Potete dirci se venite${deadline === null ? '' : ` entro il ${deadline}`}? Bastano due tocchi:${link === null ? '' : `\n${link}`}`,
     },
   },
 
@@ -5984,6 +6056,11 @@ export const it: UiText = {
       qrLabel: 'Codice QR del link di prova',
       linkLost:
         'Una prova è in corso, ma il suo link viene mostrato una sola volta. Ricomincia per ottenerne uno nuovo.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Troppe prove avviate. Riprovi tra ${t.number(minutes)} minuto.`,
+          other: `Troppe prove avviate. Riprovi tra ${t.number(minutes)} minuti.`,
+        }),
       moderationTitle: 'Guardala passare dalla moderazione',
       waitingPhoto: 'In attesa della tua foto…',
       pendingPhoto: 'La foto attende la tua decisione. È ciò che vedranno i tuoi moderatori.',
@@ -6228,6 +6305,11 @@ export const it: UiText = {
       count === 1
         ? 'Un testo perderà le sue emoji: il libro non le stampa.'
         : `${count} testi perderanno le loro emoji: il libro non le stampa.`,
+    lettersDroppedTitle: 'Caratteri non stampati',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un nome o un testo contiene caratteri che il libro non può stampare (arabo, ebraico o cinese, per esempio): verranno omessi.'
+        : `${count} nomi o testi contengono caratteri che il libro non può stampare (arabo, ebraico o cinese, per esempio): verranno omessi.`,
     guestbookOutTitle: 'Messaggi del libro degli ospiti non stampati',
     guestbookOutBody: (count: number) =>
       t.count(count, {

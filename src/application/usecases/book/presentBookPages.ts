@@ -14,6 +14,7 @@ import type { AutoFocal } from '../../../domain/photos/autoFocal'
 import type { ProgrammeLabels } from '../../../domain/book/bookProgramme'
 import {
   chapterSubtitleWith,
+  printedChapterTextsOf,
   chapterTitleWith,
   dedicationOf,
   effectiveCoverTexts,
@@ -70,7 +71,7 @@ import {
   printsNamesOnly,
 } from '../../../domain/book/bookCaptionLayout'
 import type { CaptionPlace } from '../../../domain/book/bookCaptionLayout'
-import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
+import { keepPunctuationWithWord, printedMessageOf } from '../../../domain/book/bookPunctuation'
 import {
   creditedPairs,
   openingCredit,
@@ -259,7 +260,7 @@ export const presentBookPages = (
       if (source.kind === 'message') {
         // As the guest book's own page: every message of the plan was read.
         const entry = entryById.get(source.messageId)!
-        return [{ text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }]
+        return [{ text: printedMessageOf(entry.text), author: nameOf(entry.guestId) }]
       }
       const text = captionOf(source.photoId)
       return text === null
@@ -435,7 +436,7 @@ export const presentBookPages = (
           }
     const messages = (page.messageIds ?? []).map((id) => {
       const entry = entryById.get(id)!
-      return { text: pdfSafeText(entry.text, 500), author: nameOf(entry.guestId) }
+      return { text: printedMessageOf(entry.text), author: nameOf(entry.guestId) }
     })
     // Spec 53, P7: the guest's photograph under a message alone on its page.
     const signer = messages.length === 1 ? messages[0]!.author : null
@@ -767,8 +768,9 @@ export const presentBookPages = (
     pageCount: pageCountOf(plan.pages),
     photoCount: plan.selectedCount,
     albumPhotos: rows.length,
-    chapters: plan.chapters.map((chapter) => ({
+    chapters: plan.chapters.map((chapter, position) => ({
       index: chapter.index,
+      printed: printedChapterTextsOf(plan, style)[position]!,
       numeral: chapterNumeral(chapter.index),
       hour: chapterHourOf(chapter.startMs, timeZone),
       title: chapterTitleWith(chapter, language, host, facts.programme),
@@ -790,10 +792,10 @@ export const presentBookPages = (
     texts: {
       contents: texts.contents,
       statsTitle: texts.statsTitle,
-      statPhotos: texts.statPhotos,
-      statPhotographers: texts.statPhotographers,
-      statHearts: texts.statHearts,
-      statMessages: texts.statMessages,
+      statPhotos: texts.statPhotos(plan.counts.photos),
+      statPhotographers: texts.statPhotographers(plan.counts.photographers),
+      statHearts: texts.statHearts(plan.counts.hearts),
+      statMessages: texts.statMessages(plan.includedMessages),
       favourites: texts.favourites,
       guestbook: texts.guestbook,
       createdWith: texts.createdWith,
@@ -824,7 +826,7 @@ export const presentBookPages = (
           standfirst: standfirst(plan, language),
           inIssue: texts.gazette.inIssue,
           letters: texts.gazette.letters,
-          lettersCount: `${plan.includedMessages.toLocaleString(language)} ${texts.statMessages}`,
+          lettersCount: `${plan.includedMessages.toLocaleString(language)} ${texts.statMessages(plan.includedMessages)}`,
           classifieds: texts.gazette.classifieds,
           ads: texts.gazette.ads,
           ours: texts.gazette.ours,

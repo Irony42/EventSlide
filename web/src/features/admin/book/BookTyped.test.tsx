@@ -27,6 +27,7 @@ const chapterPreview = (opener: BookPreviewDto['look']['chapterOpener']): BookPr
           title: 'Le dîner',
           subtitle: 'de 21 h à 23 h · 40 photos',
           firstPage: 4,
+          printed: { title: true, subtitle: true },
           series: 'Série 1',
           stickers: '12 vignettes',
           brief: [],

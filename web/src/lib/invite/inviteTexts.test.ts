@@ -48,6 +48,15 @@ describe('the hour as a person says it', () => {
     expect(hourLabel(new Date('2026-12-12T18:00:00Z'), 'de', 'Europe/Paris')).toBe('19 Uhr')
   })
 
+  it.each(['es', 'it', 'nl', 'pt'] as const)(
+    'writes a round hour in full in %s, whose hour alone is a bare number',
+    (lang) => {
+      expect(hourLabel(new Date('2026-12-12T14:00:00Z'), lang, 'Europe/Paris')).toBe('15:00')
+      expect(hourLabel(new Date('2026-12-13T02:00:00Z'), lang, 'Europe/Paris')).toMatch(/^0?3:00$/)
+      expect(hourLabel(new Date('2026-12-12T18:30:00Z'), lang, 'Europe/Paris')).toBe('19:30')
+    },
+  )
+
   it('is read in the zone it is given, not the reader’s', () => {
     expect(hourLabel(new Date('2026-12-12T18:00:00Z'), 'fr', 'America/Montreal')).toBe('13 h')
     expect(hourLabel(new Date('2026-07-12T18:00:00Z'), 'fr', 'Europe/Paris')).toBe('20 h')

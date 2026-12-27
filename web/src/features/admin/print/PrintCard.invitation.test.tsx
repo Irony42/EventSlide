@@ -56,11 +56,24 @@ const card = (
   )
 
 describe('PrintCard, as an invitation', () => {
+  it.each(INVITATION_DESIGNS)(
+    '%s writes the capital of a day that starts a line in the text itself',
+    (design) => {
+      // The image is made from this text, and drops what a stylesheet does to a first letter.
+      const { container } = card(design)
+
+      const lowercased = [...container.querySelectorAll('*')].filter((element) =>
+        element.textContent?.startsWith('samedi'),
+      )
+      expect(lowercased.map((element) => element.outerHTML)).toEqual([])
+    },
+  )
+
   it.each(INVITATION_DESIGNS)('%s prints every line the invitation carries', (design) => {
     const { container } = card(design)
 
     // The day is said long or short (month in letters) depending on the room the design has, never both missing.
-    expect(container.textContent).toMatch(/samedi 11 décembre 2027|11 déc. 2027/)
+    expect(container.textContent).toMatch(/[Ss]amedi 11 décembre 2027|11 déc. 2027/)
     for (const line of [
       'Léa',
       '19 h',
@@ -332,7 +345,7 @@ describe('PrintCard, an invitation with no hour', () => {
   it.each(INVITATION_DESIGNS)('%s prints the day and no trace of an hour', (design) => {
     const { container } = card(design, DAY_ONLY)
 
-    expect(container.textContent).toMatch(/samedi 11 décembre 2027|11 déc. 2027/)
+    expect(container.textContent).toMatch(/[Ss]amedi 11 décembre 2027|11 déc. 2027/)
     expect(container.textContent).not.toMatch(/\d\s?h\b|Heure|Début|Fin\b/)
     expect(container.textContent).not.toMatch(/·\s*$/)
     for (const element of container.querySelectorAll('p, b, span')) {

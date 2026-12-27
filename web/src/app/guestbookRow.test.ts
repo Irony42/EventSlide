@@ -3,11 +3,30 @@ import { fr } from '../lib/i18n/fr'
 import { GUESTBOOK_STATUS_TONE, guestbookDateFormat, guestbookStatusLabel } from './guestbookRow'
 
 describe('guestbookRow', () => {
+  const onWall = { voice: false, onWall: true }
+
   it('words each status in the host copy', () => {
-    expect(guestbookStatusLabel('pending', fr)).toBe(fr.guestbookHost.statusPending)
-    expect(guestbookStatusLabel('published', fr)).toBe(fr.guestbookHost.statusPublished)
-    expect(guestbookStatusLabel('rejected', fr)).toBe(fr.guestbookHost.statusRejected)
-    expect(guestbookStatusLabel('hidden', fr)).toBe(fr.guestbookHost.statusHidden)
+    expect(guestbookStatusLabel('pending', fr, onWall)).toBe(fr.guestbookHost.statusPending)
+    expect(guestbookStatusLabel('published', fr, onWall)).toBe(fr.guestbookHost.statusPublished)
+    expect(guestbookStatusLabel('rejected', fr, onWall)).toBe(fr.guestbookHost.statusRejected)
+    expect(guestbookStatusLabel('hidden', fr, onWall)).toBe(fr.guestbookHost.statusHidden)
+  })
+
+  it('never says a voice message is on screen, wall or no wall', () => {
+    for (const wall of [true, false]) {
+      expect(guestbookStatusLabel('published', fr, { voice: true, onWall: wall })).toBe(
+        fr.guestbookVoice.statusPublished,
+      )
+    }
+  })
+
+  it('speaks of no screen for a written message of an event that keeps messages off the wall', () => {
+    const offWall = { voice: false, onWall: false }
+
+    expect(guestbookStatusLabel('published', fr, offWall)).toBe(
+      fr.guestbook.statusPublishedNotOnWall,
+    )
+    expect(guestbookStatusLabel('hidden', fr, offWall)).toBe(fr.guestbookHost.statusRemoved)
   })
 
   it('gives each status its tone', () => {

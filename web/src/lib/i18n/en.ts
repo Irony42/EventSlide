@@ -38,7 +38,8 @@ export const en: UiText = {
     codeLabel: 'Event code',
     codeHint: 'The code printed on the card or shown on the screen.',
     nameLabel: 'Your first name',
-    nameHint: 'It will appear under your photos. You can leave it empty.',
+    nameHint: (max: number) =>
+      `It will appear under your photos (${t.number(max)} characters at most). You can leave it empty.`,
     submit: 'Join',
     submitting: 'Connecting…',
     welcome: (eventName: string) => `Welcome to ${eventName}`,
@@ -196,6 +197,7 @@ export const en: UiText = {
     notJoinedAction: 'Enter the code',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'This event is no longer available. You can no longer send photos to it.',
+    rowUnavailable: 'Event unavailable.',
     galleryUnavailableAction: 'Enter the code again',
 
     missionsTitle: 'Missions',
@@ -442,6 +444,10 @@ export const en: UiText = {
     crashAutoRetry: 'Trying again automatically in a moment…',
   },
 
+  consoleErrors: {
+    'event.notFound': 'You do not have access to this event, or it no longer exists.',
+  },
+
   errors: {
     'feedback.alreadyGiven': 'You have already given your feedback. Thank you!',
     'feedback.notPublishable': 'Its author did not agree to publication.',
@@ -557,6 +563,8 @@ export const en: UiText = {
       'The copy could not be completed. Nothing was created, you can try again.',
     'event.creationNotAllowed': 'Your account cannot create events on this server.',
     'client.notFound': 'This client account could not be found.',
+    'client.suspended':
+      'The account this event belongs to is suspended: this action is not possible.',
     'client.ownerRequired': 'Only an owner of the account can read this.',
     'client.ceilingReached': 'Your account has reached the number of events it is allowed.',
     'client.storageFull': 'The event is full. Let the organiser know.',
@@ -640,6 +648,7 @@ export const en: UiText = {
     'eventName.empty': 'Give your event a name.',
     'eventName.tooShort': 'This name is too short.',
     'eventName.tooLong': 'This name is too long.',
+    'eventName.malformed': 'The name needs at least one letter or digit.',
     'slug.tooShort': 'The address must be at least two characters.',
     'slug.tooLong': 'This address is too long.',
     'slug.malformed': 'The address accepts only unaccented letters, digits and hyphens.',
@@ -1089,6 +1098,7 @@ export const en: UiText = {
     filterAll: 'All',
     filterPending: 'Waiting',
     filterPublished: 'On the screen',
+    filterPublishedMessages: 'In the guestbook',
     filterRejected: 'Rejected',
     filterHidden: 'Off the screen',
     by: (name: string) => `by ${name}`,
@@ -1171,6 +1181,9 @@ export const en: UiText = {
     publishAnywayPhoto: (author: string) => `Publish the photo by ${author} anyway`,
     alreadyOnScreen: 'This photo is already on the screen.',
     alreadyRefused: 'This photo is already rejected.',
+    messageAlreadyPublished: 'This message is already published.',
+    messageAlreadyRefused: 'This message is already rejected.',
+    messageNotPublished: 'This message is not published.',
     notOnScreen: 'This photo is not on the screen.',
     decisionsExplained:
       'Take off the screen: the photo stays in your album. Reject: it leaves the album and its guest sees “Not selected”.',
@@ -1207,15 +1220,20 @@ export const en: UiText = {
     messagesEmptyHint: 'The notes your guests leave arrive here automatically.',
     messagesEmptyHintAuto:
       'New messages are published without approval: find them under “On the screen”.',
+    messagesEmptyHintAutoOffWall:
+      'New messages are published without approval: find them under “Published”.',
     messagePublished: (author: string) => `Message from ${author} published.`,
     messageRejected: (author: string) => `Message from ${author} rejected.`,
     messageHidden: (author: string) => `Message from ${author} taken off the screen.`,
+    messageRemoved: (author: string) => `Message from ${author} removed from the guestbook.`,
     messagesListLabel: 'Guestbook messages',
     messagesLoadFailed: 'The messages could not be loaded.',
     /* Spec 15, phone console: messages. */
     messageOf: (author: string) => `Message from ${author}`,
     onScreenMessagesTitle: 'Latest messages on screen',
     onScreenMessagesEmpty: 'No message on screen yet.',
+    publishedMessagesTitle: 'Latest published messages',
+    publishedMessagesEmpty: 'No published message yet.',
     publishMessageOf: (author: string) => `Publish the message from ${author}`,
     rejectMessageOf: (author: string) => `Reject the message from ${author}`,
     readMessage: 'Read',
@@ -2869,7 +2887,7 @@ export const en: UiText = {
       'Every hue is allowed, including ones close to the application’s green, yellow or red: the label on the button stays readable on each, and an alert always carries an icon and a word.',
     customFaces: 'Typeface',
     customFacesHint:
-      'The fonts and button corners of one of the six ambiances, each shown in its own font.',
+      'The fonts and button corners of one of the ambiances, each shown in its own font.',
     customPreview: 'Preview',
     customPreviewHint:
       'An illustration of what your guests and the room will see, with sample photos.',
@@ -2890,6 +2908,9 @@ export const en: UiText = {
     statusPublished: 'On screen',
     statusRejected: 'Not kept',
     statusHidden: 'Taken off screen',
+    statusRemoved: 'Removed',
+    removeFromBook: 'Remove from the guestbook',
+    removeFromBookOf: (author: string) => `Remove the message from ${author} from the guestbook`,
     copyId: 'Copy the identifier',
     idCopied: 'Identifier copied.',
     copyFailed: (id: string) => `Could not copy. Identifier: ${id}`,
@@ -2920,10 +2941,10 @@ export const en: UiText = {
     cannotHide: 'A voice message cannot be hidden: it is never on the screen.',
     keepPending: (count: number) =>
       t.count(count, {
-        one: 'Keep the waiting message',
-        other: `Keep the ${t.number(count)} waiting messages`,
+        one: 'Keep the waiting voice message',
+        other: `Keep the ${t.number(count)} waiting voice messages`,
       }),
-    keepConfirm: 'You have not listened to all of these messages. Keep them in the album?',
+    keepConfirm: 'You have not listened to all of these voice messages. Keep them in the album?',
     keepConfirmLabel: 'Keep them',
     kept: (count: number) =>
       t.count(count, {
@@ -3256,7 +3277,7 @@ export const en: UiText = {
     contactAction: 'Contact the operator',
     suspendedTitle: 'Your account is suspended',
     suspendedBody:
-      'Your albums can still be viewed and exported. While the suspension lasts, you cannot create, open or edit an event, and the public no longer sees your screens.',
+      'While the suspension lasts, you cannot create, open or edit an event, the photos can no longer be viewed and the public no longer sees your screens. If an end of service is announced, each event page lets you download its album.',
     spaceLink: 'Client space',
     spaceTitle: 'Client space',
     limitsTitle: 'Limits and usage',
@@ -3292,7 +3313,45 @@ export const en: UiText = {
     actionResetApproved: 'A password reset was approved.',
     actionResetMailed: 'A reset link was sent to the member.',
     actionResetShown: 'A reset link was handed to the operator.',
-    actionTermsAccepted: 'A person accepted the terms of use by accepting an invitation.',
+    actionTermsAccepted: 'A person accepted the terms of use.',
+    actions: {
+      'client.created': 'Your space was opened.',
+      'client.renamed': 'Your space was renamed.',
+      'client.suspended': 'Your space was suspended.',
+      'client.resumed': 'The suspension of your space was lifted.',
+      'client.offboarded': 'The end of the engagement was started: the albums will be purged.',
+      'client.finalized': 'The space was deleted at the end of the engagement.',
+      'client.erased': 'The space was deleted by the operator.',
+      'account.disabled': 'A member’s account was disabled.',
+      'account.enabled': 'A member’s account was enabled again.',
+      'account.deleted': 'A member’s account was deleted.',
+      'event.memberRoleChanged': 'The role of a member of an event was changed.',
+      'event.memberRemoved': 'A member left an event or was removed from it.',
+      'event.revealed': 'The photos of an evening were revealed.',
+      'event.voiceOpened': 'Listening to the voice messages of an event was opened.',
+      'event.voicesKept': 'Waiting voice messages were kept.',
+      'event.shareLinkRevoked': 'The album link of an event was withdrawn.',
+      'event.albumMailed': 'Sending the album link to the guests was requested.',
+      'event.guestInviteSaved': 'The invitation of an event was saved.',
+      'event.guestInviteEnabled': 'The invitation link of an event was switched on.',
+      'event.guestInviteDisabled': 'The invitation link of an event was switched off.',
+      'event.guestInviteRotated': 'The invitation link of an event was replaced.',
+      'event.guestMailsSwitched': 'The setting for e-mails to the guests was changed.',
+      'event.guestInviteCancelled': 'A party was cancelled.',
+      'event.guestInviteRestored': 'A cancelled party was reinstated.',
+      'event.menuSaved': 'The menu of an event was saved.',
+      'event.dateSaved': 'The date of an event was saved.',
+      'event.rsvpFormSaved': 'The reply settings of an event were saved.',
+      'event.rsvpsClosed': 'Replies to an invitation were closed.',
+      'event.rsvpsReopened': 'Replies to an invitation were reopened.',
+      'event.rsvpHostAdded': 'A reply was entered by hand.',
+      'event.rsvpHostEdited': 'A reply was changed by hand.',
+      'event.rsvpHostDeleted': 'A reply was deleted.',
+      'event.rsvpsExported': 'The list of replies was downloaded.',
+      'event.householdsImported': 'A list of households was imported.',
+      'event.householdDeleted': 'A household was deleted.',
+      'event.householdTokenRotated': 'A household’s link was replaced.',
+    },
     actionOther: 'An action was recorded.',
     liveWindowEnd: (date: string) => `The event ends on ${date}.`,
   },
@@ -4058,6 +4117,9 @@ export const en: UiText = {
     resetPending: 'Waiting for an owner',
     resetPendingBody:
       'This instance does not send mail. Another owner of the client must approve the request before the link is handed to you.',
+    resetRequestId: 'Request identifier',
+    resetHowToApprove:
+      'Give this identifier to another owner of the client who does not operate the instance. They approve the request through the API, signed in to their account and with the X-CSRF-Token header (see docs/API.md), as no screen offers it:',
     resetFetch: 'Get the approved link',
     resetLinkTitle: 'Reset link',
     resetLinkBody: 'It works once. Pass it on to the account’s holder, then close this box.',
@@ -4114,6 +4176,14 @@ export const en: UiText = {
       'account.recoveryCodesRegenerated': 'Recovery codes renewed.',
       'account.recoveryCodeUsed': 'A recovery code was used.',
       'account.mailPreferencesChanged': 'E-mail choices changed.',
+      'photo.takenDown': 'Photograph taken down.',
+      'photo.restored': 'Photograph put back online.',
+      'guestbook.takenDown': 'Guestbook message taken down.',
+      'guestbook.restored': 'Guestbook message put back online.',
+      'event.takenDown': 'Event taken down.',
+      'event.restored': 'Event put back online.',
+      'event.purgeHeld': 'Purge of an event held.',
+      'event.purgeReleased': 'Purge of an event released.',
     },
     actionInvitationIssuedPending: 'Invitation issued; it is waiting for an owner’s approval.',
     actionOther: 'An action was recorded.',
@@ -5907,6 +5977,11 @@ export const en: UiText = {
       validUntil: (when: string) => `This link is valid until ${when}.`,
       qrLabel: 'QR code of the test link',
       linkLost: 'A test is running, but its link is only shown once. Start again to get a new one.',
+      startLimited: (minutes: number) =>
+        t.count(minutes, {
+          one: `Too many tests started. Try again in ${t.number(minutes)} minute.`,
+          other: `Too many tests started. Try again in ${t.number(minutes)} minutes.`,
+        }),
       moderationTitle: 'Watch it go through moderation',
       waitingPhoto: 'Waiting for your photo…',
       pendingPhoto:
@@ -6151,6 +6226,11 @@ export const en: UiText = {
       count === 1
         ? 'One text will lose its emoji: the book does not print them.'
         : `${count} texts will lose their emoji: the book does not print them.`,
+    lettersDroppedTitle: 'Characters not printed',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'One name or text has characters the book cannot print (Arabic, Hebrew or Chinese, for example): they will be left out.'
+        : `${count} names or texts have characters the book cannot print (Arabic, Hebrew or Chinese, for example): they will be left out.`,
     guestbookOutTitle: 'Guest book words not printed',
     guestbookOutBody: (count: number) =>
       t.count(count, {

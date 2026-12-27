@@ -41,6 +41,13 @@ describe('the sentence of a point of the proof', () => {
     },
   )
 
+  it('says how many names or texts lose characters in print', () => {
+    expect(read(item('lettersDropped', { count: 2 }))).toEqual({
+      title: e.lettersDroppedTitle,
+      body: e.lettersDroppedBody(2),
+    })
+  })
+
   it('says nothing it does not know: a figure it was not given is a zero, a kind it does not know has no body', () => {
     for (const kind of ['emojiDropped', 'guestbookOut', 'printTooLong'] as const) {
       expect(read(item(kind)).body).toBe(read(item(kind, { count: 0 })).body)

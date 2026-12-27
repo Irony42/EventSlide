@@ -585,7 +585,13 @@ function PlanPage({
           )}
           {preview.endNote == null ? null : (
             <p
-              className={cx(styles['text'], styles['body'], styles['center'], styles['middle'])}
+              className={cx(
+                styles['text'],
+                styles['body'],
+                styles['center'],
+                styles['middle'],
+                styles['pre'],
+              )}
               style={at(
                 preview.endNote.box,
                 fitSize(preview.endNote.text, preview.endNote.box, body(11), body(7)),
@@ -652,6 +658,7 @@ function PlanPage({
               styles['center'],
               styles['middle'],
               styles['italic'],
+              styles['pre'],
             )}
             style={at(words, size)}
           >
@@ -688,7 +695,7 @@ function PlanPage({
             {textPage.title}
           </p>
           <p
-            className={cx(styles['text'], styles['body'])}
+            className={cx(styles['text'], styles['body'], styles['pre'])}
             style={at(
               text,
               fitSize(textPage.text, text, body(12), Math.max(8, preview.look.minBodySize)),

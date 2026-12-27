@@ -27,6 +27,30 @@
   min-block-size: var(--touch-min);
   padding-block: var(--space-2);
   line-height: var(--leading-snug);
+  align-self: stretch;
+}
+
+/* The empty field is as tall as its whole placeholder, in every engine (see `CaptionField.tsx`):
+   an unseen copy of the words, boxed like the textarea, shares its grid cell. */
+.field [data-caption-sizer] {
+  display: grid;
+}
+
+.field [data-caption-sizer] > textarea,
+.field [data-caption-sizer]::after {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.field [data-placeholder]::after {
+  content: attr(data-placeholder);
+  visibility: hidden;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  font-size: max(1rem, var(--text-base));
+  line-height: var(--leading-snug);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 
 .send {

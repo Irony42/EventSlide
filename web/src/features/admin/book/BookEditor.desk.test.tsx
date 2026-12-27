@@ -129,6 +129,7 @@ describe('BookEditor, a text that does not fit', () => {
           subtitle: '15 h',
           firstPage: 3,
           brief: [],
+          printed: { title: true, subtitle: true },
           series: '',
           stickers: '',
         },

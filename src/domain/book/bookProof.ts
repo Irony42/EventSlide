@@ -1,12 +1,14 @@
-import type { GuestbookEntryId, PhotoId } from '../shared/ids'
+import type { GuestbookEntryId, GuestId, PhotoId } from '../shared/ids'
 import { zoomOf } from './bookFocal'
 import { proofDigest, proofKey, repairDraft } from './bookEditPlan'
-import type { BookDraft, BookFacts } from './bookDraft'
+import type { BookDraft, BookFacts, MessageFact, PhotoFact } from './bookDraft'
 import { idOf } from './bookDraft'
 import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
 import { heroSlotOf, isHeroTemplate } from './bookHeroPage'
-import { dropsEmoji } from './pdfSafeText'
+import { printedChapterTextsOf } from './bookHostTexts'
+import { resolveStyleDef } from './bookStyleResolve'
+import { dropsEmoji, dropsLetters } from './pdfSafeText'
 import { planForPrint, printSourceFor } from './bookPrint'
 import { printPresetOf } from './bookPrintPresets'
 import { isContained, slotBoxMm, slotForStyle } from './bookSlots'
@@ -179,6 +181,8 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     }
   } else sharp = seen.size
 
+  // The cover the host chose decides what is printed, as in the editor.
+  const printed = printedChapterTextsOf(plan, resolveStyleDef(options.style, options))
   // The host's own texts: one that does not fit its box at the floor size blocks.
   const hostTexts = new Set<string>([
     ...Object.keys(edits.texts),
@@ -186,8 +190,11 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     ...(edits.dedication === null || edits.dedication.signature === ''
       ? []
       : ['dedicationSignature']),
+    // A chapter text the book prints nowhere is not offered to the host, so it never blocks.
     ...Object.entries(edits.chapters).flatMap(([index, texts]) =>
-      Object.keys(texts).map((field) => `chapter:${index}:${field}`),
+      Object.keys(texts)
+        .filter((field) => printed[Number(index)]?.[field as 'title' | 'subtitle'] === true)
+        .map((field) => `chapter:${index}:${field}`),
     ),
     ...edits.textPages.flatMap((textPage) => [
       `textPage:${textPage.id}`,
@@ -234,32 +241,79 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     }
   }
 
-  // Emoji the fonts do not carry are left out of the printed words: the host is told, the words are never rewritten.
-  const emojiPhotos = new Map<PhotoId, string>()
-  for (const { page, photoId } of placements(plan.pages)) {
-    const caption = edits.captions[photoId]
-    const loses =
-      caption === undefined
-        ? options.showCaptions && facts.photos.get(photoId)!.captionLosesEmoji === true
-        : caption.mode === 'own' && dropsEmoji(caption.text)
-    if (loses) emojiPhotos.set(photoId, idOf(page))
+  // What the fonts do not carry is left out of the printed words: the host is told, the words are never rewritten.
+  /** The captions on a page and the messages of the plan that lose something in print, with where each is. */
+  const losing = (
+    captionFlag: (fact: PhotoFact) => boolean,
+    messageFlag: (fact: MessageFact) => boolean,
+    loses: (own: string) => boolean,
+  ) => {
+    const photos = new Map<PhotoId, string>()
+    for (const { page, photoId } of placements(plan.pages)) {
+      const caption = edits.captions[photoId]
+      const lost =
+        caption === undefined
+          ? options.showCaptions && captionFlag(facts.photos.get(photoId)!)
+          : caption.mode === 'own' && loses(caption.text)
+      if (lost) photos.set(photoId, idOf(page))
+    }
+    const messages = plan.pages.flatMap((page) =>
+      (page.messageIds ?? [])
+        .filter((id) => {
+          const fact = facts.messages.get(id)
+          return fact !== undefined && messageFlag(fact)
+        })
+        .map((id) => ({ id, pageId: idOf(page) })),
+    )
+    return { photos, messages }
   }
-  const emojiMessages = plan.pages.flatMap((page) =>
-    (page.messageIds ?? [])
-      .filter((id) => facts.messages.get(id)?.losesEmoji === true)
-      .map((id) => ({ id, pageId: idOf(page) })),
-  )
-  const emojiCount = emojiPhotos.size + emojiMessages.length
-  if (emojiCount > 0) {
-    const ids = [...emojiPhotos.keys(), ...emojiMessages.map((m) => m.id)].sort()
+  /** One point for all of them; `names` are guests, each with the first page their photograph or message is on. */
+  const tell = (
+    kind: 'emojiDropped' | 'lettersDropped',
+    { photos, messages }: ReturnType<typeof losing>,
+    names: ReadonlyMap<GuestId, string> = new Map(),
+  ): void => {
+    const count = photos.size + messages.length + names.size
+    if (count === 0) return
+    const ids = [...photos.keys(), ...messages.map((m) => m.id), ...names.keys()].sort()
     check.push({
-      key: proofKey('emojiDropped', [String(emojiCount), proofDigest(ids)]),
-      kind: 'emojiDropped',
-      count: emojiCount,
-      pageId: [...emojiPhotos.values()][0] ?? emojiMessages[0]!.pageId,
-      ...(emojiPhotos.size === 0 ? {} : { photoIds: [...emojiPhotos.keys()] }),
+      key: proofKey(kind, [String(count), proofDigest(ids)]),
+      kind,
+      count,
+      pageId: [...photos.values()][0] ?? messages[0]?.pageId ?? [...names.values()][0],
+      ...(photos.size === 0 ? {} : { photoIds: [...photos.keys()] }),
     })
   }
+  tell(
+    'emojiDropped',
+    losing(
+      (fact) => fact.captionLosesEmoji === true,
+      (fact) => fact.losesEmoji === true,
+      dropsEmoji,
+    ),
+  )
+  const names = new Map<GuestId, string>()
+  if (options.showAuthors) {
+    for (const page of plan.pages) {
+      const guests = [
+        ...page.slots.map((slot) => facts.photos.get(slot.photoId)?.guestId),
+        ...(page.messageIds ?? []).map((id) => facts.messages.get(id)?.guestId),
+      ]
+      for (const guest of guests) {
+        if (guest == null || facts.guestsLosingLetters?.has(guest) !== true) continue
+        if (!names.has(guest)) names.set(guest, idOf(page))
+      }
+    }
+  }
+  tell(
+    'lettersDropped',
+    losing(
+      (fact) => fact.captionLosesLetters === true,
+      (fact) => fact.losesLetters === true,
+      dropsLetters,
+    ),
+    names,
+  )
 
   // Words of the guest book outside the book: unticked, or past the ceiling.
   const inBook = new Set<GuestbookEntryId>(plan.pages.flatMap((page) => page.messageIds ?? []))

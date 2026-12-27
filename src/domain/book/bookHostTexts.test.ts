@@ -7,6 +7,7 @@ import {
   effectiveCoverTexts,
   focalOf,
   hostTextsOf,
+  printedChapterTextsOf,
   textPageOf,
 } from './bookHostTexts'
 import { chapterSubtitleText, chapterTitleText } from './bookChapters'
@@ -109,5 +110,61 @@ describe('what the host wrote, as the renderer reads it', () => {
     expect(textPageOf({ template: 'textPage', id: 'p9' }, host)).toBeNull()
     expect(textPageOf({ template: 'textPage' }, host)).toBeNull()
     expect(textPageOf({ template: 'single', id: 'p4' }, host)).toBeNull()
+  })
+})
+
+describe('the line breaks of the host’s words', () => {
+  const typed = 'Chers amis,\n\nMerci pour tout.\nLou & Sam'
+  const host = hostTextsOf(
+    edits({
+      texts: { back: typed, endNote: typed, thanksTitle: typed, title: typed },
+      dedication: { text: typed, signature: 'Lou\nSam' },
+      textPages: [{ id: 'p4', chapter: null, title: 'Menu\ndu soir', text: typed }],
+      chapters: { 0: { title: 'Le\ncocktail', subtitle: 'au\njardin' } },
+    }),
+  )
+
+  it('are kept in the dedication, the added pages and the closing words', () => {
+    expect(host.dedication!.text).toBe(typed)
+    expect(host.textPages['p4']!.text).toBe(typed)
+    expect(host.endNote).toBe(typed)
+  })
+
+  it('are folded into one line everywhere else', () => {
+    const one = 'Chers amis, Merci pour tout. Lou & Sam'
+    expect(host.back).toBe(one)
+    expect(host.thanksTitle).toBe(one)
+    expect(host.dedication!.signature).toBe('Lou Sam')
+    expect(host.textPages['p4']!.title).toBe('Menu du soir')
+    expect(host.chapters[0]).toEqual({ title: 'Le cocktail', subtitle: 'au jardin' })
+  })
+})
+
+describe('the chapter texts a book prints', () => {
+  const chapters = [{ index: 0 }, { index: 1 }] as never
+  const printed = (pages: readonly object[], cover = 'photo') =>
+    printedChapterTextsOf({ chapters, pages: pages as never }, { cover: cover as never })
+  const none = { title: false, subtitle: false }
+  const both = { title: true, subtitle: true }
+  const titleOnly = { title: true, subtitle: false }
+
+  it('are none for a chapter nothing opens, lists or heads', () => {
+    expect(printed([{ template: 'single', chapter: 0 }])).toEqual([none, none])
+  })
+
+  it('are both for the chapter with an opening page or a double page over its photograph', () => {
+    expect(printed([{ template: 'chapter', chapter: 1 }])).toEqual([none, both])
+    expect(printed([{ template: 'wide', chapter: 0 }])).toEqual([both, none])
+    // A page that names no chapter is drawn as the first one's.
+    expect(printed([{ template: 'wide' }])).toEqual([both, none])
+  })
+
+  it('are the title alone on the contents page and on a contact sheet', () => {
+    expect(printed([{ template: 'contents' }])).toEqual([titleOnly, titleOnly])
+    expect(printed([{ template: 'contactSheet', chapter: 1 }])).toEqual([none, titleOnly])
+  })
+
+  it('are both on La Gazette’s front page, which lists every chapter', () => {
+    expect(printed([], 'masthead')).toEqual([both, both])
   })
 })
