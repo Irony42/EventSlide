@@ -27,7 +27,7 @@ export function WelcomePage() {
   const t = useTranslations()
   const { slug = '' } = useParams()
   const navigate = useNavigate()
-  const { data: event, loading, error, reload, replace } = useEvent(slug)
+  const { data: event, loading, error, reload, replace, gone } = useEvent(slug)
   const [uploading, setUploading] = useState(false)
   const home = `/admin/events/${encodeURIComponent(slug)}`
 
@@ -37,7 +37,7 @@ export function WelcomePage() {
       <div className={styles['page']}>
         <LoadFailure
           message={error ?? t.errors.unknown}
-          onRetry={reload}
+          {...(gone ? {} : { onRetry: reload })}
           as="h1"
           secondaryAction={<HostEventsLink />}
         />
