@@ -441,6 +441,8 @@ export const en: UiText = {
     hostHome: 'Go to your events',
     sessionExpired: 'Your session has expired.',
     sessionExpiredAction: 'Sign in again',
+    sessionExpiredKeeps:
+      'Sign-in opens in a new tab: come back here afterwards, what you typed is still there.',
     crashAutoRetry: 'Trying again automatically in a moment…',
   },
 

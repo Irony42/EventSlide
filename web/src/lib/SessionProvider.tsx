@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { asError, isAbortError } from './http'
 import { onSessionExpired } from './sessionExpiry'
 import { SessionContext, type SessionData } from './sessionContext'
@@ -43,7 +43,8 @@ const UNKNOWN: SessionData = { session: null, loading: true, error: null }
  * **It also hears the session end** (`lib/sessionExpiry.ts`): a `401 auth.required` from any
  * request raises `expired`, which `useSessionExpired` reads. The cached answer is deliberately
  * not dropped then: `RequireAuth` would redirect to the sign-in form and the page, and whatever
- * the host had typed into it, would be gone. Crossing the scope or `forget` clears the flag.
+ * the host had typed into it, would be gone. Crossing the scope or `forget` clears the flag, and
+ * so does coming back to the page once somebody has signed in again.
  *
  * Mounted by `HostLayout`: every reader is on the host's screens (`/login`, `/invite/:token` and
  * `/admin/**`), and the guest and the wall have no account to ask about.
@@ -55,6 +56,8 @@ export function SessionProvider({ scope, children }: SessionProviderProps) {
   const [attempt, setAttempt] = useState(0)
   const [seenScope, setSeenScope] = useState(scope)
   const [expired, setExpired] = useState(false)
+  // Which account the screens below belong to: a new number mounts them afresh.
+  const [holder, setHolder] = useState(0)
 
   // Derived during render and not in an effect, on purpose: an effect would run after the
   // readers of the new scope had already rendered the old answer, and `RequireAuth` acts on
@@ -94,6 +97,36 @@ export function SessionProvider({ scope, children }: SessionProviderProps) {
 
   useEffect(() => onSessionExpired(() => setExpired(true)), [])
 
+  // The host signs in again beside this page (`SessionExpiredBanner`) and comes back to it. The
+  // same account finds it as it was left; another one gets it mounted afresh, so nothing typed
+  // by the first is ever shown to them.
+  useEffect(() => {
+    // Nothing to do where no account was ever held: nothing on screen belongs to anybody.
+    if (!expired || data.session?.authenticated !== true) return
+    const owner = data.session.user.userId
+    let current = true
+    const cameBack = () => {
+      if (document.visibilityState !== 'visible') return
+      api.session().then(
+        (session) => {
+          if (!current || !session.authenticated) return
+          if (session.user.userId !== owner) setHolder((count) => count + 1)
+          setData({ session, loading: false, error: null })
+          setExpired(false)
+        },
+        // Still unreachable: the banner stays and the next return asks again.
+        () => undefined,
+      )
+    }
+    window.addEventListener('focus', cameBack)
+    document.addEventListener('visibilitychange', cameBack)
+    return () => {
+      current = false
+      window.removeEventListener('focus', cameBack)
+      document.removeEventListener('visibilitychange', cameBack)
+    }
+  }, [api, expired, data.session])
+
   useEffect(() => {
     if (!requested) return
 
@@ -128,5 +161,9 @@ export function SessionProvider({ scope, children }: SessionProviderProps) {
     [data, requested, expired, request, refresh, forget, amend],
   )
 
-  return <SessionContext.Provider value={store}>{children}</SessionContext.Provider>
+  return (
+    <SessionContext.Provider value={store}>
+      <Fragment key={holder}>{children}</Fragment>
+    </SessionContext.Provider>
+  )
 }

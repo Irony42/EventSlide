@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, onTestFinished, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
@@ -130,7 +130,7 @@ describe('an expired session (H2)', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.parentElement?.textContent).toBe(
-      `${fr.shell.sessionExpired} ${fr.shell.sessionExpiredAction}`,
+      `${fr.shell.sessionExpired} ${fr.shell.sessionExpiredAction}. ${fr.shell.sessionExpiredKeeps}`,
     )
   })
 
@@ -143,7 +143,70 @@ describe('an expired session (H2)', () => {
     expect(screen.queryByText(fr.shell.sessionExpired)).toBeNull()
   })
 
-  it('takes the host to sign in and brings them back to the page they were on', async () => {
+  /** Coming back to this tab, as after signing in in the other one. */
+  const comeBack = async () => {
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'))
+    })
+  }
+
+  /** The new event's form with a name typed, then the session found over. */
+  const typedThenExpired = async () => {
+    let answer: SessionResponse = signedIn()
+    const api = fakeApi({ session: vi.fn(async () => answer) })
+    renderWithProviders(<AppRoutes />, { api, route: '/admin/events/new' })
+    await userEvent.type(await screen.findByLabelText(fr.admin.eventName), 'Les 30 ans de Zoé')
+    answer = NOBODY
+    act(() => announceSessionExpired())
+    await screen.findByRole('alert')
+    return {
+      signInElsewhere: (next: SessionResponse) => {
+        answer = next
+      },
+    }
+  }
+
+  it('signs in in a new tab, so that what was typed stays on the page', async () => {
+    await typedThenExpired()
+
+    const link = screen.getByRole('link', { name: fr.shell.sessionExpiredAction })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('href', '/login')
+  })
+
+  it('drops the banner and keeps what was typed once the same account is back', async () => {
+    const { signInElsewhere } = await typedThenExpired()
+    signInElsewhere(signedIn())
+
+    await comeBack()
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText(fr.admin.eventName)).toHaveValue('Les 30 ans de Zoé')
+  })
+
+  it('keeps the banner while nobody has signed in again', async () => {
+    await typedThenExpired()
+
+    await comeBack()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(fr.shell.sessionExpired)
+    expect(screen.getByLabelText(fr.admin.eventName)).toHaveValue('Les 30 ans de Zoé')
+  })
+
+  it('never shows what was typed to another account', async () => {
+    const { signInElsewhere } = await typedThenExpired()
+    signInElsewhere({ authenticated: true, user: aSessionUser({ userId: 'somebody-else' }) })
+
+    await comeBack()
+
+    expect(await screen.findByLabelText(fr.admin.eventName)).toHaveValue('')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('takes the installed app to sign in and back to the page, in the one window it has', async () => {
+    // An installed app's second window does not always share the session (iOS).
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'standalone'))
     // The session really is over by the time the sign-in page asks (it asks, to send on somebody
     // who is still in), and is a good one again once the form has been sent.
     let valid = true
@@ -174,6 +237,9 @@ describe('the sign-in link of the expired-session banner', () => {
   const Arrival = () => <p data-testid="arrival">{JSON.stringify(useLocation().state)}</p>
 
   it('carries the path and the query of the page, in the `from` the sign-in already reads', async () => {
+    // In this window, that is in the installed app.
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'standalone'))
     renderWithProviders(
       <Routes>
         <Route path="/login" element={<Arrival />} />

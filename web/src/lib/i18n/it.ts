@@ -462,6 +462,8 @@ export const it: UiText = {
     hostHome: 'Vai ai suoi eventi',
     sessionExpired: 'La sua sessione è scaduta.',
     sessionExpiredAction: 'Acceda di nuovo',
+    sessionExpiredKeeps:
+      'L’accesso si apre in una nuova scheda: poi torni qui, ciò che ha scritto è rimasto.',
     crashAutoRetry: 'Un nuovo tentativo partirà automaticamente tra un istante…',
   },
 

@@ -459,6 +459,8 @@ export const de: UiText = {
     hostHome: 'Zu Ihren Veranstaltungen',
     sessionExpired: 'Ihre Sitzung ist abgelaufen.',
     sessionExpiredAction: 'Melden Sie sich erneut an',
+    sessionExpiredKeeps:
+      'Die Anmeldung öffnet sich in einem neuen Tab: Kommen Sie danach hierher zurück, Ihre Eingaben sind noch da.',
     crashAutoRetry: 'Ein neuer Versuch startet automatisch in Kürze…',
   },
 

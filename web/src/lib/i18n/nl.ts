@@ -3175,6 +3175,8 @@ export const nl: UiText = {
     hostHome: 'Naar je evenementen',
     sessionExpired: 'Je sessie is verlopen.',
     sessionExpiredAction: 'Log opnieuw in',
+    sessionExpiredKeeps:
+      'Het inloggen opent in een nieuw tabblad: kom daarna hier terug, wat je had getypt staat er nog.',
     crashAutoRetry: 'Zo meteen volgt automatisch een nieuwe poging…',
   },
 

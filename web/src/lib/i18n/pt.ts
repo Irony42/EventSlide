@@ -3115,6 +3115,8 @@ export const pt: UiText = {
     hostHome: 'Ir para seus eventos',
     sessionExpired: 'Sua sessão expirou.',
     sessionExpiredAction: 'Entre novamente',
+    sessionExpiredKeeps:
+      'O login abre em uma nova aba: depois volte aqui, o que você digitou continua aqui.',
     crashAutoRetry: 'Nova tentativa automática em instantes…',
   },
   mobileModeration: {

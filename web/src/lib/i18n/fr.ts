@@ -3842,6 +3842,9 @@ export const fr = {
     hostHome: 'Aller à vos évènements',
     sessionExpired: 'Votre session a expiré.',
     sessionExpiredAction: 'Reconnectez-vous',
+    /** Under the banner, where sign-in opens beside the page instead of in its place. */
+    sessionExpiredKeeps:
+      'La connexion s’ouvre dans un nouvel onglet\u00a0: revenez ensuite ici, ce que vous avez saisi est resté.',
     crashAutoRetry: 'Nouvelle tentative automatique dans un instant…',
   },
 
