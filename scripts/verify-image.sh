@@ -124,6 +124,17 @@ else
   fail "ffmpeg cannot encode AAC audio"
 fi
 
+# The poster of an HDR phone video is tone-mapped with `zscale` (libzimg) and `tonemap`.
+# The app falls back to a dull poster without them, so nothing else would say they are gone.
+# Run, not listed: one HLG frame through the app's own chain (a unit test keeps them equal).
+if in_image 'ffmpeg -hide_banner -loglevel error -nostdin -f lavfi -i color=c=white:s=64x64 -frames:v 1 \
+  -vf "format=yuv420p,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc,zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:param=0.9:desat=0:peak=4.9,zscale=t=iec61966-2-1:r=pc,format=gbrp,scale=64:64:out_color_matrix=bt601,format=yuvj420p" \
+  -f null -'; then
+  pass "ffmpeg can convert an HDR frame to sRGB"
+else
+  fail "ffmpeg cannot convert HDR colours — the posters of HDR phone videos would look washed out"
+fi
+
 # The design decision recorded against roadmap 1.4: the system binaries, with the static
 # packages as devDependencies only. Ninety megabytes, and the half of this promise that
 # is easiest to break by accident.
