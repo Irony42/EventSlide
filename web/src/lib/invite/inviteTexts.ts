@@ -26,6 +26,9 @@ export interface InviteWhen {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+/** The languages whose platform writes an hour alone as a number with nothing beside it: "19". */
+const BARE_WITHOUT_MINUTES: readonly Locale[] = ['es', 'it', 'nl', 'pt']
+
 const partsOf = (at: Date, lang: Locale, timeZone: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(lang, { timeZone, ...options }).formatToParts(at)
 
@@ -34,7 +37,9 @@ const numberPart = (parts: readonly Intl.DateTimeFormatPart[], type: string): nu
 
 /**
  * "19 h", "19 h 30" in French; the platform's own way elsewhere (`7 PM`, `19 Uhr`, `19:30`).
- * The minute is left out when it is zero, so a round hour never reads `19:00`.
+ * A round hour drops its minutes only where what is left still reads as an hour (`19 h`, `7 PM`,
+ * `19 Uhr`): in Spanish, Italian, Dutch and Portuguese it would be a bare number, so it keeps them
+ * (`19:00`).
  */
 export const hourLabel = (at: Date, lang: Locale, timeZone: string): string => {
   const parts = partsOf(at, lang, timeZone, {
@@ -49,7 +54,7 @@ export const hourLabel = (at: Date, lang: Locale, timeZone: string): string => {
   return new Intl.DateTimeFormat(lang, {
     timeZone,
     hour: 'numeric',
-    ...(minute === 0 ? {} : { minute: '2-digit' }),
+    ...(minute === 0 && !BARE_WITHOUT_MINUTES.includes(lang) ? {} : { minute: '2-digit' }),
   }).format(at)
 }
 

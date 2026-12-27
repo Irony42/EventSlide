@@ -36,7 +36,8 @@ export const pt: UiText = {
     codeLabel: 'Código da festa',
     codeHint: 'O código indicado no cartão ou no telão.',
     nameLabel: 'Seu nome',
-    nameHint: 'Ele aparecerá sob suas fotos. Você pode deixar em branco.',
+    nameHint: (max: number) =>
+      `Ele aparecerá sob suas fotos (no máximo ${t.number(max)} caracteres). Você pode deixar em branco.`,
     submit: 'Entrar',
     submitting: 'Conectando…',
     welcome: (eventName: string) => `Bem-vindo à festa ${eventName}`,

@@ -98,7 +98,8 @@ export const fr = {
     codeLabel: 'Code de la soirée',
     codeHint: 'Le code indiqué sur le carton ou à l’écran.',
     nameLabel: 'Votre prénom',
-    nameHint: 'Il apparaîtra sous vos photos. Vous pouvez le laisser vide.',
+    nameHint: (max: number) =>
+      `Il apparaîtra sous vos photos (${t.number(max)} caractères au plus). Vous pouvez le laisser vide.`,
     submit: 'Rejoindre',
     submitting: 'Connexion…',
     welcome: (eventName: string) => `Bienvenue à ${eventName}`,

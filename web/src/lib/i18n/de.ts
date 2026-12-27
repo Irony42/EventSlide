@@ -39,7 +39,8 @@ export const de: UiText = {
     codeLabel: 'Code der Feier',
     codeHint: 'Der Code, der auf der Karte oder auf dem Bildschirm steht.',
     nameLabel: 'Ihr Vorname',
-    nameHint: 'Er erscheint unter Ihren Fotos. Sie können das Feld auch leer lassen.',
+    nameHint: (max: number) =>
+      `Er erscheint unter Ihren Fotos (höchstens ${t.number(max)} Zeichen). Sie können das Feld auch leer lassen.`,
     submit: 'Beitreten',
     submitting: 'Wird verbunden…',
     welcome: (eventName: string) => `Willkommen bei ${eventName}`,

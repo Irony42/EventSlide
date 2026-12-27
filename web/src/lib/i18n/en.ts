@@ -38,7 +38,8 @@ export const en: UiText = {
     codeLabel: 'Event code',
     codeHint: 'The code printed on the card or shown on the screen.',
     nameLabel: 'Your first name',
-    nameHint: 'It will appear under your photos. You can leave it empty.',
+    nameHint: (max: number) =>
+      `It will appear under your photos (${t.number(max)} characters at most). You can leave it empty.`,
     submit: 'Join',
     submitting: 'Connecting…',
     welcome: (eventName: string) => `Welcome to ${eventName}`,
