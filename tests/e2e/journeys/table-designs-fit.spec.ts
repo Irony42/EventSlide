@@ -1,5 +1,6 @@
 import { csrfHeaders, expect, signInAsHost, test } from '../fixtures/app'
 import { fitViolations } from '../fixtures/textFit'
+import { fittedTexts } from '../fixtures/fittedTexts'
 import { seedTableEvent } from '../fixtures/tableEvent'
 import { fr } from '../../../web/src/lib/i18n/fr'
 import { tableFloorCqw } from '../../../web/src/lib/print/tableDesigns'
@@ -42,6 +43,27 @@ test('the realistic evening fits on every object', async ({ app, surfaces }) => 
   await host.goto(app.url(`/admin/events/${event.slug}/print/table`))
   await expect(host.getByRole('tablist', { name: fr.admin.tablePanelLabel })).toBeVisible()
   await measureAll(host)
+})
+
+test('with reduced motion, the table objects are fitted as they are without it', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  await signInAsHost(host, app)
+  const event = await seedTableEvent(host, app, 'table-fit-reduced-motion')
+  const url = app.url(`/admin/events/${event.slug}/print/table`)
+  await host.goto(url)
+  for (const [object, label] of [OBJECTS[0], OBJECTS[2]]) {
+    const read = async (reducedMotion: 'no-preference' | 'reduce') => {
+      await host.emulateMedia({ media: 'screen', reducedMotion })
+      await host.goto(url)
+      await choose(host, label)
+      return fittedTexts(host)
+    }
+    const usual = await read('no-preference')
+    expect(await read('reduce'), object).toEqual(usual)
+  }
 })
 
 test('the paper copy is measured at the size of the paper', async ({ app, surfaces }) => {

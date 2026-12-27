@@ -550,13 +550,16 @@ case, so under the query animation is removed, not shortened:
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
 ```
+
+Transitions are `none` rather than very short: with any duration, a style just written still reads as
+the old one, and what sizes by measuring (the printed cards' texts) would measure the previous size.
 
 Slides cut instead of crossfading and Ken Burns does not run, but the slideshow still
 advances — content never depends on motion. This is the only permitted `!important`.
