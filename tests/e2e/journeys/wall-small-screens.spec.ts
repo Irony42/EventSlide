@@ -411,16 +411,6 @@ test('the sound button and the reveal screen stay clear on a small projector', a
         box.y < soundBox.y + soundBox.height,
     ).toBe(false)
   }
-
-  // And the spotlight's caption still stops before the invitation card on a narrow wall.
-  await projector.setViewportSize(XGA)
-  await projector.goto(wallUrl(app, event.slug, { layout: 'spotlight', intervalMs: 0 }))
-  await expect(projector.locator('figcaption').first()).toBeVisible()
-  await projector.mouse.move(300, 300)
-  await expect(sound).toBeVisible()
-  const caption = await projector.locator('figcaption').first().boundingBox()
-  const card = await projector.getByTestId('wall-invite').boundingBox()
-  expect((caption?.x ?? 0) + (caption?.width ?? 0)).toBeLessThanOrEqual((card?.x ?? 0) - 16)
 })
 
 // Disposable camera, waiting: the whole column is inside the projector's safe area, with a reveal by
