@@ -889,6 +889,37 @@ describe('the shared gallery over HTTP', () => {
         expect((await request(holding.app).get(url)).status).toBe(200)
       })
 
+      it('answers a HEAD with what the download would get, taking no place and building nothing', async () => {
+        const hold = holdingWriter()
+        const holding = buildGalleryHarness({}, { archive: hold.writer })
+        const url = await archiveUrlOf(holding)
+        const ask = () => request(holding.app).head(url)
+
+        // Asked more often than there are places.
+        for (const answer of [await ask(), await ask(), await ask()]) {
+          expect(answer.status).toBe(204)
+          expectGalleryHeaders(answer)
+        }
+        expect(hold.state.open).toBe(0)
+        expect(await holding.stats.readCounters(WEDDING)).not.toContainEqual(
+          expect.objectContaining({ metric: 'galleryArchiveDownloads' }),
+        )
+
+        const open = () =>
+          request(holding.app)
+            .get(url)
+            .then((response) => response)
+        const held = [open(), open()]
+        await vi.waitFor(() => expect(hold.state.open).toBe(2))
+        const refused = await ask()
+
+        expect(refused.status).toBe(429)
+        expect(refused.headers['retry-after']).toBe('30')
+
+        hold.release()
+        await Promise.all(held)
+      })
+
       it('gives the places back once their readers stop reading', async () => {
         // Far more than the two ends of a loopback connection buffer between them.
         const writer: ArchiveWriter = {
@@ -958,6 +989,8 @@ describe('the shared gallery over HTTP', () => {
         )
         await vi.waitFor(() => expect(hold.state.open).toBe(3))
         const fourth = await from('203.0.113.4', one)
+        const asked = await request(holding.app).head(one).set('X-Forwarded-For', '203.0.113.4')
+        expect(asked.status).toBe(429)
         expect(fourth.status).toBe(429)
         expect(fourth.body.error.code).toBe('rate.limited')
         expect(fourth.headers['retry-after']).toBe('30')

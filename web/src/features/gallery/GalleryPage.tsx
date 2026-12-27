@@ -30,6 +30,7 @@ import { initialsOf } from '../../lib/initials'
 import { awaitsReveal } from '../../lib/revealGate'
 import { messageForError } from '../../lib/i18n/translations'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
+import { useProbedDownload } from '../../lib/useProbedDownload'
 import { useRevealSwitch } from '../../lib/useRevealSwitch'
 import { GalleryViewer } from './components/GalleryViewer'
 import { useGallery } from './hooks/useGallery'
@@ -121,6 +122,14 @@ export function GalleryPage() {
   useEffect(() => {
     closing.current = false
   }, [open])
+  // The archive's own refusal, said in a sentence instead of the server's raw answer.
+  const downloadArchive = useProbedDownload((refusal) =>
+    refusal.reason === 'busy'
+      ? t.gallery.downloadBusy(refusal.retryAfterSeconds)
+      : refusal.reason === 'notReady'
+        ? t.gallery.downloadNotReady(refusal.retryAfterSeconds)
+        : t.gallery.downloadFailed,
+  )
   const closePhoto = () => {
     if (closing.current) return
     closing.current = true
@@ -307,7 +316,12 @@ export function GalleryPage() {
       {items.length === 0 ? null : (
         <div className={styles['bar']}>
           {/* A link, not a fetch: the archive is streamed and can be gigabytes. */}
-          <a className={styles['downloadAll']} href={gallery.archiveUrl} download>
+          <a
+            className={styles['downloadAll']}
+            href={gallery.archiveUrl}
+            download
+            onClick={downloadArchive}
+          >
             {t.gallery.downloadAll}
           </a>
         </div>

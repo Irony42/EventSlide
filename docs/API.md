@@ -2098,6 +2098,12 @@ client that disconnects part-way leaves nothing open on the server. **Concurrenc
 client that takes nothing for 5 minutes has its connection closed and its place given back. `404 gallery.notAvailable`
 otherwise.
 
+**`HEAD`** on the same address is the question the gallery's page asks before it hands the link to the browser,
+so that a refusal reaches the guest as a sentence and not as a saved JSON file: `204` when the download would
+start, else the same `429` / `503` with its `Retry-After`. It takes no place, reads nothing and counts no download,
+so it does not tell whether the link still grants: that is the `GET`'s answer. As any check made before an act, a
+place can be taken between the two, and the `GET` is then refused as before.
+
 ---
 
 ### Guest invitation, the page a guest opens (spec 29): `GET /api/i/:token`, `GET /api/i/:token/logo`

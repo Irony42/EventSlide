@@ -148,6 +148,20 @@ export const galleryRoutes = ({ deps, usecases, limits }: GalleryRouteDeps): Rou
     key: (req) => String(req.params['linkId']),
   })
 
+  /**
+   * A `HEAD` asks whether the download would start: `204`, or the refusal the `GET` would get.
+   * It takes no place and never reaches the use case, so it reads and counts nothing. The guest's
+   * page asks it before handing the link to the browser, to say a refusal in a sentence.
+   */
+  const answerArchiveHead: RequestHandler = (req, res, next) => {
+    if (req.method !== 'HEAD') return next()
+    archives.preflight(req, res, () => {
+      archivesPerLink.preflight(req, res, () => {
+        res.status(204).end()
+      })
+    })
+  }
+
   /** What the album is, before the grid: its name, its size, its archive, its expiry. */
   router.get(
     '/gallery/:token',
@@ -222,6 +236,7 @@ export const galleryRoutes = ({ deps, usecases, limits }: GalleryRouteDeps): Rou
   router.get(
     '/gallery-media/:linkId/album.zip',
     bytes,
+    answerArchiveHead,
     archives,
     archivesPerLink,
     asyncHandler(async (req, res) => {

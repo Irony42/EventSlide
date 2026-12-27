@@ -3216,6 +3216,21 @@ export const en: UiText = {
     availableUntil: (date: string) => `Available until ${date}`,
     privacyNote: 'Photos download at full resolution, without their location data.',
     downloadAll: 'Download everything (.zip)',
+    downloadBusy: (seconds: number | null) =>
+      seconds === null
+        ? 'Too many downloads of this album are already running. Try again in a moment.'
+        : `Too many downloads of this album are already running. ${t.count(seconds, {
+            one: `Try again in ${t.number(seconds)} second.`,
+            other: `Try again in ${t.number(seconds)} seconds.`,
+          })}`,
+    downloadNotReady: (seconds: number | null) =>
+      seconds === null
+        ? 'The server is very busy at the moment. Try again in a moment.'
+        : `The server is very busy at the moment. ${t.count(seconds, {
+            one: `Try again in ${t.number(seconds)} second.`,
+            other: `Try again in ${t.number(seconds)} seconds.`,
+          })}`,
+    downloadFailed: 'The download could not start. Try again in a moment.',
     download: 'Download the original',
     downloadClip: 'Download the video',
     openPhoto: (position: number) => `Enlarge photo ${t.number(position)}`,
