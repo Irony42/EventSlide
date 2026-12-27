@@ -112,7 +112,7 @@ describe('PrintTab', () => {
 
     const card = sheet()
     expect(card).toHaveTextContent('Léa fête ses 40 ans')
-    expect(card).toHaveTextContent('samedi 11 décembre 2027')
+    expect(card).toHaveTextContent('Samedi 11 décembre 2027')
     expect(card).toHaveTextContent('19 h – 2 h')
     expect(card).toHaveTextContent('La Guinguette du Port')
     expect(card).toHaveTextContent('12 quai de la Loire')

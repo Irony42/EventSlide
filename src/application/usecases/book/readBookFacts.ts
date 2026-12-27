@@ -8,9 +8,10 @@ import { Caption } from '../../../domain/photos/caption'
 import { totalReactions } from '../../../domain/reactions/reactionTally'
 import type { EventId, GuestId, GuestbookEntryId, PhotoId } from '../../../domain/shared/ids'
 import { missionFactsOf } from '../../../domain/book/bookDraft'
-import { dropsEmoji, pdfSafeText } from '../../../domain/book/pdfSafeText'
+import { dropsEmoji, dropsLetters, pdfSafeText } from '../../../domain/book/pdfSafeText'
 import type { MissionRepository } from '../../ports/missionRepository'
 import { readBookMissions } from './readBookMissions'
+import type { GuestRepository } from '../../ports/guestRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
 import type { ReactionRepository } from '../../ports/reactionRepository'
@@ -20,6 +21,8 @@ const PAGE_SIZE = 200
 export interface ReadBookFactsDeps {
   readonly photos: Pick<PhotoRepository, 'list'>
   readonly reactions: Pick<ReactionRepository, 'countsForEvent'>
+  /** For the names alone: which of them the book cannot print in full. */
+  readonly guests: Pick<GuestRepository, 'findNamesByIds'>
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenForBook' | 'listByStatuses'>
   /** Spec 49: the missions the photographs answer. Absent (a test): none has a chapter. */
   readonly missions?: Pick<MissionRepository, 'findByIds'> | undefined
@@ -49,7 +52,7 @@ export type ReadBookFacts = (
 
 /** Published photographs (clips left out) and written guest-book messages up to `until`, with their hearts. */
 export const makeReadBookFacts =
-  ({ photos, reactions, guestbook, missions }: ReadBookFactsDeps): ReadBookFacts =>
+  ({ photos, reactions, guests, guestbook, missions }: ReadBookFactsDeps): ReadBookFacts =>
   async (eventId, until, maxMessages) => {
     const hearts = await reactions.countsForEvent(eventId)
     const photoFacts = new Map<PhotoId, PhotoFact>()
@@ -101,6 +104,9 @@ export const makeReadBookFacts =
           ...(photo.caption !== null && dropsEmoji(photo.caption.toString())
             ? { captionLosesEmoji: true }
             : {}),
+          ...(photo.caption !== null && dropsLetters(photo.caption.toString())
+            ? { captionLosesLetters: true }
+            : {}),
         })
         if (photo.caption !== null) {
           // May be empty once made drawable: the measure leaves an empty text out.
@@ -119,6 +125,7 @@ export const makeReadBookFacts =
           guestId: entry.guestId,
           createdAt: entry.createdAt,
           ...(dropsEmoji(entry.text.value) ? { losesEmoji: true } : {}),
+          ...(dropsLetters(entry.text.value) ? { losesLetters: true } : {}),
         },
       ]),
     )
@@ -135,6 +142,13 @@ export const makeReadBookFacts =
       createdAt: entry.createdAt,
       length: entry.text.value.length,
     }))
+    const guestIds = [...rows, ...kept].flatMap((row) =>
+      row.guestId === null ? [] : [row.guestId],
+    )
+    const names = await guests.findNamesByIds(eventId, [...new Set(guestIds)])
+    const guestsLosingLetters = new Set(
+      [...names].flatMap(([id, name]) => (dropsLetters(name) ? [id] : [])),
+    )
     const bookMissions = await readBookMissions(missions, eventId, rows)
     const input: BookInput = {
       missions: bookMissions,
@@ -154,7 +168,7 @@ export const makeReadBookFacts =
       kept.map((entry) => [entry.id, { text: entry.text.value, guestId: entry.guestId }] as const),
     )
     return {
-      facts: { photos: photoFacts, messages, missions: missionFactsOf(input) },
+      facts: { photos: photoFacts, messages, missions: missionFactsOf(input), guestsLosingLetters },
       captions,
       input,
       messageTexts,

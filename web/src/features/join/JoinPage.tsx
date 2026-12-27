@@ -14,6 +14,7 @@ import { Spinner } from '../../design-system/components/Spinner'
 import { Stack } from '../../design-system/components/Stack'
 import { TextInput } from '../../design-system/components/TextInput'
 import { isEventLogoUrl } from '../../lib/brand'
+import { clampCharacters, DISPLAY_NAME_MAX } from '../../lib/characters'
 import { formatEventStart } from '../../lib/format'
 import { initialsOf } from '../../lib/initials'
 import { dayLabel } from '../../lib/invite/inviteTexts'
@@ -148,12 +149,12 @@ function JoinScreen() {
   }
 
   const nameField = (
-    <Field label={t.join.nameLabel} hint={t.join.nameHint} optional>
+    <Field label={t.join.nameLabel} hint={t.join.nameHint(DISPLAY_NAME_MAX)} optional>
       {(control) => (
         <TextInput
           {...control}
           value={name}
-          onChange={(changed) => setName(changed.target.value)}
+          onChange={(changed) => setName(clampCharacters(changed.target.value, DISPLAY_NAME_MAX))}
           autoComplete="given-name"
           enterKeyHint="go"
         />

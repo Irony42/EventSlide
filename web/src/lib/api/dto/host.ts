@@ -1250,6 +1250,8 @@ export interface BookPreviewDto {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    /** Whether the book prints the chapter title and subtitle anywhere. */
+    readonly printed: { readonly title: boolean; readonly subtitle: boolean }
     readonly brief: readonly string[]
     /** La Gazette's front page: the section's hours and count, without the place. */
     readonly gridSubtitle?: string

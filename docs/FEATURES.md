@@ -3,7 +3,7 @@
 The long version of the [README](../README.md#what-it-does): every feature, by who it is for.
 
 - **Guests join by scanning.** A QR code, a six-character code, a first name if they
-  feel like it, or a link on the couple's wedding site. No account, no download, no email.
+  feel like it (40 characters at most, said under the field), or a link on the couple's wedding site. No account, no download, no email.
 - **Table cards and a poster, ready to print.** From the event page, "Cartes et
   affiche" lays out A6 cards (four to a sheet), an A5 or an A4 poster with the QR code, the
   backup code and three lines of instructions, in the language of the evening, and prints it
@@ -181,10 +181,13 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   evening, the most liked photographs given the room, a contents page, quotes, the evening in
   figures and a closing page, in your language. Every photograph, or a selection of about 60, 120
   or 200 (the starred ones, at least one per photographer, then the most liked). First names and
-  captions if you wish, and the words of your guest book. A **printer version** (two more files:
+  captions if you wish, and the words of your guest book. Your dedication, your own pages of text and
+  your closing words keep their line breaks. A **printer version** (two more files:
   interior and cover, with bleed) goes to an online printer. It is kept for a week; removing a
-  photograph or a printed message afterwards retires it. Non-Latin names are embedded, but not
-  right-to-left scripts or emojis, which are left out rather than drawn as boxes.
+  photograph or a printed message afterwards retires it. The book prints the Latin,
+  Cyrillic and Greek alphabets. Emoji and other writing systems (Arabic, Hebrew or Chinese, for
+  example) are left out rather than drawn as boxes, and the editor's list of points to check says
+  so for first names, captions and guest book messages.
 - **The album is yours afterwards.** One ZIP, full resolution, and an automatic purge
   when you choose one.
 - **And your guests', with one link.** The morning after, make a shared gallery link on

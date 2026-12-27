@@ -1023,6 +1023,18 @@ describe('buildNextAlbumBook', () => {
         expect(texts).toEqual(['Mot m-before'])
       })
 
+      it('keeps a guillemet with its word in a message page', async () => {
+        await photosOf(3)
+        world.guestbook.seed(written('m1', 5, 'On dit « bravo » !'))
+        await askForBook({ includeGuestbook: true }, atPlus(60_000))
+
+        await world.build()
+
+        const texts = world.renderer.books[0]?.texts.flatMap((t) => t.messages.map((m) => m.text))
+        const kept = String.fromCharCode(0xa0)
+        expect(texts).toEqual([`On dit «${kept}bravo${kept}»${kept}!`])
+      })
+
       it('reads no message when the host did not ask for the guest book', async () => {
         await photosOf(3)
         world.guestbook.seed(written('m1', 5))
@@ -2020,7 +2032,7 @@ describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, 
           id: 'entry-1',
           eventId: 'event-1',
           guestId: 'guest-1',
-          text: 'Quelle fête',
+          text: 'Quelle « fête »',
           createdAt: atPlus(60_000),
           moderation,
         })
@@ -2029,7 +2041,8 @@ describe("buildNextAlbumBook: the words of La Gazette's opening pages (spec 53, 
       world.guestbook.findById = async () => (after === null ? null : entry(after))
       await world.build()
 
-      expect(words().some((word) => word.text === 'Quelle fête')).toBe(printed)
+      const kept = String.fromCharCode(0xa0)
+      expect(words().some((word) => word.text === `Quelle «${kept}fête${kept}»`)).toBe(printed)
     },
   )
 

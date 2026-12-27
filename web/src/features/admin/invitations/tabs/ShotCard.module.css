@@ -73,10 +73,6 @@
   line-height: 1.05;
 }
 
-.topDay::first-letter {
-  text-transform: uppercase;
-}
-
 .bottomLine {
   font-size: 34px;
   font-weight: 600;

@@ -84,7 +84,7 @@ test('the printed card carries the invitation link as a QR, the address, and not
 
     // The card says the hours of the zone of the party (Tokyo), not the browser's and not Paris's.
     await expect(sheet.first()).toContainText('12 quai de la Loire')
-    await expect(sheet.first()).toContainText('dimanche 12 décembre 2027')
+    await expect(sheet.first()).toContainText('Dimanche 12 décembre 2027')
     await expect(sheet.first()).toContainText('3 h – 10 h')
     await expect(sheet.first()).not.toContainText('19 h')
 

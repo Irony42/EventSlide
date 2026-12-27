@@ -38,7 +38,8 @@ export const en: UiText = {
     codeLabel: 'Event code',
     codeHint: 'The code printed on the card or shown on the screen.',
     nameLabel: 'Your first name',
-    nameHint: 'It will appear under your photos. You can leave it empty.',
+    nameHint: (max: number) =>
+      `It will appear under your photos (${t.number(max)} characters at most). You can leave it empty.`,
     submit: 'Join',
     submitting: 'Connecting…',
     welcome: (eventName: string) => `Welcome to ${eventName}`,
@@ -6200,6 +6201,11 @@ export const en: UiText = {
       count === 1
         ? 'One text will lose its emoji: the book does not print them.'
         : `${count} texts will lose their emoji: the book does not print them.`,
+    lettersDroppedTitle: 'Characters not printed',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'One name or text has characters the book cannot print (Arabic, Hebrew or Chinese, for example): they will be left out.'
+        : `${count} names or texts have characters the book cannot print (Arabic, Hebrew or Chinese, for example): they will be left out.`,
     guestbookOutTitle: 'Guest book words not printed',
     guestbookOutBody: (count: number) =>
       t.count(count, {

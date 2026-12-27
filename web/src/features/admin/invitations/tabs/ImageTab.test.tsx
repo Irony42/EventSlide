@@ -11,6 +11,8 @@ import {
   renderWithProviders,
 } from '../../../../testing/renderWithProviders'
 import { fr } from '../../../../lib/i18n/fr'
+import { cls } from '../../../../testing/classesOf'
+import shotStyles from './ShotCard.module.css'
 import type { GuestInviteDto } from '../../../../lib/api/dto'
 import type { RenderPng } from './imageRender'
 import type * as ImageRender from './imageRender'
@@ -102,7 +104,11 @@ describe('ImageTab', () => {
     expect(size).toEqual({ width: 1080, height: 1920 })
     expect((node as HTMLElement).dataset['inviteShot']).toBe('story')
     expect(node).toHaveTextContent(fr.guestInvite.card.storyTop)
-    expect(node).toHaveTextContent('samedi 11 décembre')
+    // Capitalised in the text: a capture drops what a stylesheet does to a first letter.
+    // The story's own line above the card, not the card's date.
+    expect((node as HTMLElement).querySelector(`.${cls(shotStyles, 'topDay')}`)?.textContent).toBe(
+      'Samedi 11 décembre',
+    )
     expect(node).toHaveTextContent(fr.guestInvite.card.infos)
     expect(JSON.parse(window.localStorage.getItem(KEY) ?? '{}')).toMatchObject({ shot: 'story' })
   })

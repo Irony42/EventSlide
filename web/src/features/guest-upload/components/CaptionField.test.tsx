@@ -34,6 +34,18 @@ describe('CaptionField', () => {
     expect(screen.queryByText(fr.upload.captionHint(140))).toBeNull()
   })
 
+  it('hands the empty box’s words to the copy that sizes it, and takes them back once written', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Harness />)
+    const box = screen.getByLabelText(new RegExp(fr.upload.captionLabel))
+
+    expect(box.parentElement).toHaveAttribute('data-placeholder', fr.upload.captionPlaceholder)
+
+    await user.type(box, 'Santé')
+
+    expect(box.parentElement).not.toHaveAttribute('data-placeholder')
+  })
+
   it('counts down from the first letter, as the field’s description', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Harness />)

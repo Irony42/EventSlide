@@ -63,15 +63,21 @@ export function CaptionField({
       className={className}
     >
       {(control) => (
-        <Textarea
-          {...control}
-          ref={inputRef}
-          value={value}
-          placeholder={placeholder}
-          onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
-            onChange(clampCharacters(event.target.value, MAX_LENGTH))
-          }
-        />
+        // WebKit sizes an empty `field-sizing: content` box to its placeholder without the padding
+        // or the border, and cuts the last line. The wrapper carries the same words so that
+        // `CaptionSendRow.module.css` can lay an unseen copy of them behind the box, which
+        // stretches to it.
+        <div data-caption-sizer="" data-placeholder={value === '' ? placeholder : undefined}>
+          <Textarea
+            {...control}
+            ref={inputRef}
+            value={value}
+            placeholder={placeholder}
+            onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+              onChange(clampCharacters(event.target.value, MAX_LENGTH))
+            }
+          />
+        </div>
       )}
     </Field>
   )

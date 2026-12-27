@@ -160,7 +160,7 @@ describe('editionsLine and standfirst', () => {
     const t = BOOK_TEXTS.en
 
     expect(standfirst({ ...plan, includedMessages: 6 }, 'en')).toBe(
-      `16 photos, 7 guests, 12 ${t.statHearts}, 6 ${t.statMessages}.`,
+      `16 photos, 7 guests, 12 ${t.statHearts(12)}, 6 ${t.statMessages(6)}.`,
     )
   })
 

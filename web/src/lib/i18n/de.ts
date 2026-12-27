@@ -39,7 +39,8 @@ export const de: UiText = {
     codeLabel: 'Code der Feier',
     codeHint: 'Der Code, der auf der Karte oder auf dem Bildschirm steht.',
     nameLabel: 'Ihr Vorname',
-    nameHint: 'Er erscheint unter Ihren Fotos. Sie können das Feld auch leer lassen.',
+    nameHint: (max: number) =>
+      `Er erscheint unter Ihren Fotos (höchstens ${t.number(max)} Zeichen). Sie können das Feld auch leer lassen.`,
     submit: 'Beitreten',
     submitting: 'Wird verbunden…',
     welcome: (eventName: string) => `Willkommen bei ${eventName}`,
@@ -6386,6 +6387,11 @@ export const de: UiText = {
       count === 1
         ? 'Ein Text verliert seine Emojis: Das Buch druckt sie nicht.'
         : `${count} Texte verlieren ihre Emojis: Das Buch druckt sie nicht.`,
+    lettersDroppedTitle: 'Zeichen werden nicht gedruckt',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'Ein Vorname oder Text enthält Zeichen, die das Buch nicht drucken kann (zum Beispiel arabische, hebräische oder chinesische): Sie werden weggelassen.'
+        : `${count} Vornamen oder Texte enthalten Zeichen, die das Buch nicht drucken kann (zum Beispiel arabische, hebräische oder chinesische): Sie werden weggelassen.`,
     guestbookOutTitle: 'Gästebuchtexte werden nicht gedruckt',
     guestbookOutBody: (count: number) =>
       t.count(count, {

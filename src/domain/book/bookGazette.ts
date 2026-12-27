@@ -94,7 +94,9 @@ export const standfirst = (plan: BookPlan, language: EventLanguage): string => {
     texts.photoCount(plan.counts.photos),
     texts.gazette.guests(plan.counts.photographers),
   ]
-  if (plan.counts.hearts > 1) items.push(`${n(plan.counts.hearts)} ${texts.statHearts}`)
-  if (plan.includedMessages > 1) items.push(`${n(plan.includedMessages)} ${texts.statMessages}`)
+  if (plan.counts.hearts > 1)
+    items.push(`${n(plan.counts.hearts)} ${texts.statHearts(plan.counts.hearts)}`)
+  if (plan.includedMessages > 1)
+    items.push(`${n(plan.includedMessages)} ${texts.statMessages(plan.includedMessages)}`)
   return items.join(', ').replace(/'/g, '\u2019') + '.'
 }

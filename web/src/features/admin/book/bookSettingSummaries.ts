@@ -57,7 +57,11 @@ export const textsSummary = (t: UiText, preview: BookPreviewDto | null | undefin
     ]),
   )
   const dedication = preview.pages.some((page) => page.template === 'dedication')
-  return t.bookPage.groupTextsSummary(preview.chapters.length, captioned.size, dedication)
+  // A chapter whose two texts are printed nowhere has nothing to write.
+  const chapters = preview.chapters.filter(
+    (chapter) => chapter.printed.title || chapter.printed.subtitle,
+  ).length
+  return t.bookPage.groupTextsSummary(chapters, captioned.size, dedication)
 }
 
 export const printSummary = (t: UiText, choices: BookChoices, limits: BookLimits): string =>

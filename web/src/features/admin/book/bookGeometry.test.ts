@@ -10,6 +10,7 @@ import {
   drawnBox,
   fitColumnsSize,
   fitSize,
+  usedPct,
   framedAspect,
   framedStyle,
   polaroidFrame,
@@ -79,6 +80,14 @@ describe('fitSize', () => {
     expect(long).toBeLessThan(34)
     expect(long).toBeGreaterThanOrEqual(16)
     expect(fitSize('x'.repeat(4000), box, 34, 16)).toBe(16)
+  })
+})
+
+describe('a text typed on several lines', () => {
+  it('is estimated by its lines, a short one as much as a long one', () => {
+    const box = { w: 60, h: 22 }
+    expect(fitSize('a\n'.repeat(11) + 'a', box, 34, 16)).toBe(16)
+    expect(usedPct('a\n\nb', 60, 20)).toBeCloseTo(3 * usedPct('a', 60, 20), 9)
   })
 })
 

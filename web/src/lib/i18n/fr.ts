@@ -98,7 +98,8 @@ export const fr = {
     codeLabel: 'Code de la soirée',
     codeHint: 'Le code indiqué sur le carton ou à l’écran.',
     nameLabel: 'Votre prénom',
-    nameHint: 'Il apparaîtra sous vos photos. Vous pouvez le laisser vide.',
+    nameHint: (max: number) =>
+      `Il apparaîtra sous vos photos (${t.number(max)} caractères au plus). Vous pouvez le laisser vide.`,
     submit: 'Rejoindre',
     submitting: 'Connexion…',
     welcome: (eventName: string) => `Bienvenue à ${eventName}`,
@@ -7034,6 +7035,11 @@ export const fr = {
       count === 1
         ? 'Un texte perdra ses emoji\u00a0: le livre ne les imprime pas.'
         : `${count} textes perdront leurs emoji\u00a0: le livre ne les imprime pas.`,
+    lettersDroppedTitle: 'Caractères non imprimés',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un prénom ou un texte contient des caractères que le livre ne sait pas imprimer (arabe, hébreu ou chinois, par exemple)\u00a0: ils seront retirés.'
+        : `${count} prénoms ou textes contiennent des caractères que le livre ne sait pas imprimer (arabe, hébreu ou chinois, par exemple)\u00a0: ils seront retirés.`,
     guestbookOutTitle: 'Mots du livre d’or non imprimés',
     guestbookOutBody: (count: number) =>
       t.count(count, {

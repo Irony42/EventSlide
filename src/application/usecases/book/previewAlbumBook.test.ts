@@ -152,6 +152,19 @@ describe('previewAlbumBook', () => {
   })
 
   describe('what it refuses', () => {
+    it('writes the figures and the thanks of one photograph in the singular', async () => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Jo' }))
+      seed({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
+
+      const book = await preview()
+
+      expect(book.texts).toMatchObject({
+        statPhotos: 'photo partagée',
+        statPhotographers: 'photographe',
+      })
+      expect(book.thanks.heading).toBe('Merci à notre photographe')
+    })
+
     it('answers event.notFound for an event that does not exist', async () => {
       const result = await world.preview({ ...INPUT, eventId: OTHER })
       expect(result).toMatchObject({ ok: false, error: { code: 'event.notFound' } })
@@ -373,11 +386,11 @@ describe('previewAlbumBook', () => {
       world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
       seed({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
       expect((await preview()).thanks).toMatchObject({
-        heading: 'Merci à nos 1 photographes',
+        heading: 'Merci à notre photographe',
         names: ['Zoë'],
       })
       expect((await preview({ showAuthors: false })).thanks.heading).toBe(
-        'Merci aux 1 photographes de la soirée',
+        'Merci au photographe de la soirée',
       )
     })
 
@@ -429,6 +442,26 @@ describe('previewAlbumBook', () => {
       expect(withIt.pageCount).toBeGreaterThanOrEqual(without.pageCount)
       expect(withIt.stats.messages).toBe(1)
       expect(withIt.contents.map((c) => c.label)).toContain('Le livre d’or')
+    })
+
+    it('keeps a guillemet with its word, in a message page and in La Gazette\u2019s columns', async () => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+      for (let i = 0; i < 28; i += 1) {
+        seed({
+          id: `p-${String(i).padStart(2, '0')}`,
+          createdAt: atPlus((i < 14 ? 0 : 5) * 3_600_000 + i * 60_000),
+          author: { kind: 'guest', id: 'guest-1' },
+        })
+      }
+      world.guestbook.seed(written('m1', 5, 'On dit « bravo » !'))
+      const kept = String.fromCharCode(0xa0)
+      const printed = `On dit «${kept}bravo${kept}»${kept}!`
+      const classique = await preview({ includeGuestbook: true })
+      const gazette = await preview({ includeGuestbook: true, style: 'gazette' })
+
+      expect(classique.pages.flatMap((p) => p.messages.map((m) => m.text))).toEqual([printed])
+      const words = gazette.pages.flatMap((p) => p.lead?.words ?? [])
+      expect(words.map((word) => word.text)).toContain(printed)
     })
 
     it('tells where each message sits when the guest book is an object, and nothing otherwise (spec 49)', async () => {
@@ -507,6 +540,20 @@ describe('previewAlbumBook', () => {
       expect(book.contents[0]!.label.startsWith('I · ')).toBe(true)
       expect(book.pages[1]!.template).toBe('contents')
       expect(book.pages.some((p) => p.chapter === 1)).toBe(true)
+      expect(book.chapters.map((chapter) => chapter.printed)).toEqual([
+        { title: true, subtitle: true },
+        { title: true, subtitle: true },
+      ])
+    })
+
+    it('says that a book of one moment prints neither of its chapter texts', async () => {
+      for (let i = 0; i < 14; i += 1) seed({ id: `a-${i}`, createdAt: atPlus(i * 60_000) })
+
+      const book = await preview()
+
+      expect(book.chapters.map((chapter) => chapter.printed)).toEqual([
+        { title: false, subtitle: false },
+      ])
     })
   })
 })

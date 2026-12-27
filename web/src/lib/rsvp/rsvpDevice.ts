@@ -11,6 +11,8 @@
  * removed from the address bar**, so it is not left in the history, a screenshot or a copied URL.
  */
 
+import { DISPLAY_NAME_MAX } from '../characters'
+
 const KEY = (inviteToken: string): string => `eventslide.rsvp.${inviteToken}`
 
 /** The token of the reply this device holds for the invitation, or `null`. */
@@ -203,7 +205,6 @@ export const ownReplyLink = (origin: string, inviteToken: string, editToken: str
   `${origin}/i/${encodeURIComponent(inviteToken)}#r=${editToken}`
 
 const JOIN_NAME_KEY = 'eventslide.joinNamePrefill'
-const JOIN_NAME_MAX_CHARS = 40
 /** How long an offered name stays: a guest who does not go straight on to the join screen is not offered it. */
 export const JOIN_NAME_TTL_MS = 120_000
 
@@ -230,9 +231,7 @@ const codeOfJoinUrl = (joinUrl: string): string | null => {
  * when the page goes away. Wrapped like the rest: without storage the guest types their name.
  */
 export const writeJoinNamePrefill = (fullName: string, joinUrl: string): void => {
-  const first = [...(fullName.trim().split(/\s+/, 1)[0] ?? '')]
-    .slice(0, JOIN_NAME_MAX_CHARS)
-    .join('')
+  const first = [...(fullName.trim().split(/\s+/, 1)[0] ?? '')].slice(0, DISPLAY_NAME_MAX).join('')
   const code = codeOfJoinUrl(joinUrl)
   if (first === '' || code === null) return
   try {
