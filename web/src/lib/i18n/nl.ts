@@ -6240,7 +6240,7 @@ export const nl: UiText = {
       dedication: 'De opdracht',
       chapterTitle: (chapter: number) => `De titel van hoofdstuk ${chapter}`,
       chapterSubtitle: (chapter: number) => `De ondertitel van hoofdstuk ${chapter}`,
-      dedicationSignature: 'De ondertekening van de opdracht',
+      dedicationSignature: 'De handtekening onder de opdracht',
       textPageTitle: 'De titel van een tekstpagina',
       textPage: 'De tekst van een toegevoegde pagina',
       mission: 'De tekst van een foto-opdracht',

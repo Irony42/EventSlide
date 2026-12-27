@@ -6137,7 +6137,7 @@ export const pt: UiText = {
       dedicationSignature: 'A assinatura da dedicatória',
       textPageTitle: 'O título de uma página de texto',
       textPage: 'O texto de uma página adicionada',
-      mission: 'O desafio de uma missão',
+      mission: 'A instrução de uma missão',
       programmeLabel: 'O nome de um momento do programa do convite',
       programmePlace: 'O local de um momento do programa do convite',
       other: 'Um texto',
