@@ -92,7 +92,9 @@ describe('ModerationPage, messages tab', () => {
   it('speaks of messages, not photos, when a filter shows none', async () => {
     renderConsole(apiWith([]), '?vue=messages')
 
-    await userEvent.click(await screen.findByRole('button', { name: fr.moderation.filterRejected }))
+    await screen.findByRole('heading', { name: fr.moderation.messagesEmpty })
+
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.filterRejected }))
 
     expect(await screen.findByText(fr.moderation.messagesEmptyFiltered)).toBeInTheDocument()
     expect(screen.getByText(fr.moderation.messagesEmptyFilteredHint)).toBeInTheDocument()
