@@ -67,7 +67,13 @@ const seed = async (
 }
 
 const readFacts = () =>
-  makeReadBookFacts({ guests: new FakeGuestRepository(), photos, reactions, guestbook })
+  makeReadBookFacts({
+    invites: new FakeGuestInviteRepository(),
+    guests: new FakeGuestRepository(),
+    photos,
+    reactions,
+    guestbook,
+  })
 
 /** A draft made the way PR 3c-api will: composed from what is published, then edited. */
 const draftOf = async (edit: (draft: BookDraft) => BookDraft = (d) => d): Promise<BookDraft> => {

@@ -7,6 +7,7 @@ import { captionLayout } from './bookCaptionLayout'
 import type { PlanPage } from './bookPlan'
 import { heroSlotOf, isHeroTemplate } from './bookHeroPage'
 import { printedChapterTextsOf } from './bookHostTexts'
+import { hostTextsLosingLetters } from './bookHostLetters'
 import { resolveStyleDef } from './bookStyleResolve'
 import { dropsEmoji, dropsLetters } from './pdfSafeText'
 import { planForPrint, printSourceFor } from './bookPrint'
@@ -314,6 +315,16 @@ export const proofBook = (stored: BookDraft, facts: BookFacts, fits: BookFits): 
     ),
     names,
   )
+
+  // The host's own texts are told one by one: each can be found and rewritten.
+  for (const { textKey, content, pageId } of hostTextsLosingLetters(draft, facts, printed)) {
+    check.push({
+      key: proofKey('hostLettersDropped', [textKey, proofDigest([content])]),
+      kind: 'hostLettersDropped',
+      textKey,
+      pageId,
+    })
+  }
 
   // Words of the guest book outside the book: unticked, or past the ceiling.
   const inBook = new Set<GuestbookEntryId>(plan.pages.flatMap((page) => page.messageIds ?? []))

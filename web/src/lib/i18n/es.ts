@@ -6363,6 +6363,8 @@ export const es: UiText = {
       count === 1
         ? 'Un nombre o un texto tiene caracteres que el libro no puede imprimir (árabe, hebreo o chino, por ejemplo): se omitirán.'
         : `${count} nombres o textos tienen caracteres que el libro no puede imprimir (árabe, hebreo o chino, por ejemplo): se omitirán.`,
+    hostLettersBody: (name: string) =>
+      `${name} contiene caracteres que el libro no puede imprimir (árabe, hebreo o chino, por ejemplo): se eliminarán.`,
     guestbookOutTitle: 'Mensajes del libro de visitas sin imprimir',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6382,6 +6384,12 @@ export const es: UiText = {
       dedication: 'La dedicatoria',
       chapterTitle: (chapter: number) => `El título del capítulo ${chapter}`,
       chapterSubtitle: (chapter: number) => `El subtítulo del capítulo ${chapter}`,
+      dedicationSignature: 'La firma de la dedicatoria',
+      textPageTitle: 'El título de una página de texto',
+      textPage: 'El texto de una página añadida',
+      mission: 'La consigna de una misión',
+      programmeLabel: 'El nombre de un momento del programa de la invitación',
+      programmePlace: 'El lugar de un momento del programa de la invitación',
       other: 'Un texto',
     },
     editHint: 'Elija una foto del libro. Arrastre una foto sobre otro sitio para intercambiarlas.',

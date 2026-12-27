@@ -216,7 +216,7 @@ export interface BookPreviewThanks {
   readonly heading: string
   /** The heading's place on the plain page; the other styles set theirs where they always did. */
   readonly headingBox: PreviewBox
-  /** Sorted in the book's language, the guests without a name last; empty when no name is shown. */
+  /** Sorted in the book's language, the other guests, counted, last; empty when no name is shown. */
   readonly names: readonly string[]
   /** Points. */
   readonly size: number

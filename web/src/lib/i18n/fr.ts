@@ -7089,6 +7089,8 @@ export const fr = {
       count === 1
         ? 'Un prénom ou un texte contient des caractères que le livre ne sait pas imprimer (arabe, hébreu ou chinois, par exemple)\u00a0: ils seront retirés.'
         : `${count} prénoms ou textes contiennent des caractères que le livre ne sait pas imprimer (arabe, hébreu ou chinois, par exemple)\u00a0: ils seront retirés.`,
+    hostLettersBody: (name: string) =>
+      `${name} contient des caractères que le livre ne sait pas imprimer (arabe, hébreu ou chinois, par exemple)\u00a0: ils seront retirés.`,
     guestbookOutTitle: 'Mots du livre d’or non imprimés',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -7108,6 +7110,12 @@ export const fr = {
       dedication: 'La dédicace',
       chapterTitle: (chapter: number) => `Le titre du chapitre ${chapter}`,
       chapterSubtitle: (chapter: number) => `Le sous-titre du chapitre ${chapter}`,
+      dedicationSignature: 'La signature de la dédicace',
+      textPageTitle: 'Le titre d’une page de texte',
+      textPage: 'Le texte d’une page ajoutée',
+      mission: 'La consigne d’une mission',
+      programmeLabel: 'Le nom d’un moment du programme de l’invitation',
+      programmePlace: 'Le lieu d’un moment du programme de l’invitation',
       other: 'Un texte',
     },
     editHint:

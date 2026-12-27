@@ -19,6 +19,7 @@ import { RecordingEventBus } from '../../testing/recordingEventBus'
 import type { BookDraftSettings } from './bookDraftOptions'
 import { makeCreateBookDraft } from './createBookDraft'
 import { makeEditBookDraft } from './editBookDraft'
+import { makeGetBookDraft } from './getBookDraft'
 import { makePreviewAlbumBook } from './previewAlbumBook'
 import { makePreviewBookDraft } from './previewBookDraft'
 import { makeReadBookFacts } from './readBookFacts'
@@ -73,6 +74,7 @@ const makeWorld = () => {
     guests,
     missions,
     readFacts: makeReadBookFacts({
+      invites,
       guests: new FakeGuestRepository(),
       photos,
       reactions,
@@ -202,6 +204,23 @@ describe('a draft of an evening in another zone (spec 54)', () => {
       new Intl.DateTimeFormat('en-GB', { hour: '2-digit', timeZone: 'Pacific/Auckland' }).format(
         AT,
       ),
+    )
+  })
+})
+
+describe('the draft’s proof reads the programme as it stands', () => {
+  it('names a moment whose words the book cannot print, on the chapter it titles', async () => {
+    world.invites.seed(aGuestInvite({ startsAt: AT.toISOString(), timeZone: 'Europe/Paris' }))
+    await world.invites.saveRsvpSettings(EVENT, {
+      ...DEFAULT_RSVP_SETTINGS,
+      form: { ...DEFAULT_RSVP_FORM, moments: [{ ...MOMENT, label: 'Dîner \u665a\u5bb4' }] },
+    })
+    await create()
+
+    const result = await makeGetBookDraft(world.deps)({ eventId: EVENT })
+    if (!result.ok) throw new Error(`refused: ${result.error.code}`)
+    expect(result.value.proof.check).toContainEqual(
+      expect.objectContaining({ kind: 'hostLettersDropped', textKey: 'programme:1:label' }),
     )
   })
 })

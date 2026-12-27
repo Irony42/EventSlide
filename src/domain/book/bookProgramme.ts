@@ -2,7 +2,7 @@ import { addLocalDays, localDayOf, startOfLocalDay } from '../shared/localDay'
 import type { RsvpMoment } from '../guestRsvps/rsvpForm'
 import { MOMENT_LABEL_MAX_CHARS } from '../guestRsvps/rsvpFormMoments'
 import { localParts } from './bookTime'
-import { pdfSafeText } from './pdfSafeText'
+import { dropsLetters, pdfSafeText } from './pdfSafeText'
 
 /**
  * Spec 47, PR 6: the programme of the invitation as chapter titles.
@@ -91,6 +91,18 @@ export const programmeLabelsOf = (moments: readonly RsvpMoment[]): ProgrammeLabe
   }
   return labels
 }
+
+/** The moments whose name or place loses letters in print, by id; the others are not listed. */
+export const momentsLosingLetters = (
+  moments: readonly RsvpMoment[],
+): ReadonlyMap<string, { readonly label: boolean; readonly place: boolean }> =>
+  new Map(
+    moments.flatMap((moment) => {
+      const label = dropsLetters(moment.label)
+      const place = moment.place !== undefined && dropsLetters(moment.place)
+      return label || place ? [[moment.id, { label, place }] as const] : []
+    }),
+  )
 
 /**
  * The moment each chapter takes, by the instant its first photograph arrived: the id, or `null`.

@@ -132,6 +132,8 @@ export interface MessageFact {
 export interface MissionFact {
   readonly createdAt: Date
   readonly answers: readonly PhotoId[]
+  /** Its prompt carries letters the book cannot print. */
+  readonly promptLosesLetters?: boolean
 }
 
 export interface BookFacts {
@@ -140,6 +142,11 @@ export interface BookFacts {
   readonly messages: ReadonlyMap<GuestbookEntryId, MessageFact>
   /** The guests whose first name loses letters in print. Absent: none. */
   readonly guestsLosingLetters?: ReadonlySet<GuestId>
+  /** The programme's moments whose name or place loses letters in print, by moment id. Absent: none. */
+  readonly momentsLosingLetters?: ReadonlyMap<
+    string,
+    { readonly label: boolean; readonly place: boolean }
+  >
 }
 
 export const missionFactsOf = (input: BookInput): Map<MissionId, MissionFact> =>
@@ -148,6 +155,7 @@ export const missionFactsOf = (input: BookInput): Map<MissionId, MissionFact> =>
       mission.id,
       {
         createdAt: mission.createdAt,
+        ...(mission.promptLosesLetters === true ? { promptLosesLetters: true } : {}),
         answers: input.photos
           .filter((photo) => photo.missionId === mission.id)
           .map((photo) => photo.id),

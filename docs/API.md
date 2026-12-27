@@ -3494,6 +3494,7 @@ blocks the validation. The text stays stored, and shows again with a style or a 
 `revision` starts at 1 and grows by one at every write (an edit, a recomposition, a repair); every write names the revision it read and
 is refused with `409 book.draftConflict` when it moved, so two organisers never overwrite each other in silence. `proof` is the proof of the
 draft read against what is published now (red points `block` the validation, `check` may be left as they are by an `ackProof`).
+A `check` of kind `hostLettersDropped` names one text of the host's that loses letters in print, by `textKey`: a key of the draft (`title`, `subtitle`, `back`, `thanksTitle`, `endNote`, `dedication`, `dedicationSignature`, `textPageTitle:<id>`, `textPage:<id>`, `chapter:<i>:title`, `chapter:<i>:subtitle`), `mission` (a prompt), or `programme:<i>:label` and `programme:<i>:place` (the invitation's moment that names chapter `<i>`). A text the book prints nowhere is not named (`back` only with the printer version). It carries a `pageId` for a mission (a page that prints its prompt) or a moment, never the words.
 `tray` lists the published photographs the plan does not place, most loved first, sixty at a time (`?tray=60` for the next sixty).
 A photograph that leaves the evening (deleted, hidden, rejected, taken down, erased with its guest) is taken out of the draft by the removal
 path itself, with up to five tries when the revision moves meanwhile, and a failure is logged without any text; the fail-closed read is the net.

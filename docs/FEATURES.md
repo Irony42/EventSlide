@@ -189,7 +189,9 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   photograph or a printed message afterwards retires it. The book prints the Latin,
   Cyrillic and Greek alphabets. Emoji and other writing systems (Arabic, Hebrew or Chinese, for
   example) are left out rather than drawn as boxes, and the editor's list of points to check says
-  so for first names, captions and guest book messages.
+  so for first names, captions and guest book messages. It names each of your own texts in that
+  case too (titles, dedication, added pages, closing words, back cover, mission prompts, programme
+  moments). The thanks page counts the guests it cannot name as "other guests".
 - **The album is yours afterwards.** One ZIP, full resolution, and an automatic purge
   when you choose one.
 - **And your guests', with one link.** The morning after, make a shared gallery link on

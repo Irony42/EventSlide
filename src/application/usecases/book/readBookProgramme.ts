@@ -1,6 +1,7 @@
 import {
   programmeLabelsOf,
   programmeSlotsOf,
+  momentsLosingLetters,
   type ProgrammeLabels,
   type ProgrammeSlot,
 } from '../../../domain/book/bookProgramme'
@@ -18,9 +19,11 @@ export interface BookProgramme {
   readonly slots: readonly ProgrammeSlot[]
   /** Their words, for the drawing. */
   readonly labels: ProgrammeLabels
+  /** The moments whose words the fonts do not carry in full: told in the proof. */
+  readonly losingLetters: ReturnType<typeof momentsLosingLetters>
 }
 
-const NONE: BookProgramme = { slots: [], labels: new Map() }
+const NONE: BookProgramme = { slots: [], labels: new Map(), losingLetters: new Map() }
 
 /**
  * The programme of the event's invitation as it stands **now**. No invitation, a cancelled one, one
@@ -40,5 +43,6 @@ export const readBookProgramme = async (
   return {
     slots: programmeSlotsOf(invite.content, moments),
     labels: programmeLabelsOf(moments),
+    losingLetters: momentsLosingLetters(moments),
   }
 }

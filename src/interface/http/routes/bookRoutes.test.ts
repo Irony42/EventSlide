@@ -94,6 +94,7 @@ const draftUseCases = (input: {
     drafts: input.drafts,
     invites: new FakeGuestInviteRepository(),
     readFacts: makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       guests: new FakeGuestRepository(),
       photos: input.photos,
       reactions: new FakeReactionRepository(),
@@ -153,6 +154,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             books,
             drafts,
             readFacts: makeReadBookFacts({
+              invites: new FakeGuestInviteRepository(),
               guests: new FakeGuestRepository(),
               photos,
               reactions: new FakeReactionRepository(),

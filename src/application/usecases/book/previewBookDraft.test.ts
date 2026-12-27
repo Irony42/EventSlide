@@ -56,6 +56,7 @@ const world = () => {
     photos,
     drafts: new FakeAlbumBookDraftRepository(),
     readFacts: makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       guests: new FakeGuestRepository(),
       photos,
       reactions: new FakeReactionRepository(),

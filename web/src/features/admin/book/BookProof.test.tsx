@@ -54,6 +54,25 @@ describe('pointText, the sentence of every kind of point', () => {
     expect(pointText(fr, point, null).title).toBe(title)
   })
 
+  it.each([
+    ['title', e.texts.title],
+    ['back', e.texts.back],
+    ['chapter:1:subtitle', e.texts.chapterSubtitle(2)],
+    ['dedication', e.texts.dedication],
+    ['dedicationSignature', e.texts.dedicationSignature],
+    ['textPageTitle:p7', e.texts.textPageTitle],
+    ['textPage:p7', e.texts.textPage],
+    ['mission', e.texts.mission],
+    ['programme:0:label', e.texts.programmeLabel],
+    ['programme:0:place', e.texts.programmePlace],
+  ])('names the host’s text %s that the book cannot print in full', (textKey, name) => {
+    expect(name).toBeTruthy()
+    const said = pointText(fr, item('hostLettersDropped', { textKey }), preview())
+    expect(said.title).toBe(e.lettersDroppedTitle)
+    expect(said.body).toBe(e.hostLettersBody(name))
+    expect(said.body.startsWith(name)).toBe(true)
+  })
+
   it('speaks of « votre légende », not of a guest, when the caption is the host’s own', () => {
     const point = item('captionNoBox', { photoIds: [photo] })
     expect(
@@ -119,6 +138,24 @@ describe('BookProof, what each point offers', () => {
     await user.click(await screen.findByRole('button', { name: e.proofEditText }))
     expect(onEditText).toHaveBeenCalledWith('title')
   })
+
+  it('offers « Modifier ce texte » on a host’s text that loses letters', async () => {
+    const { onEditText, user } = setup({
+      ...empty,
+      check: [item('hostLettersDropped', { textKey: 'dedication' })],
+    })
+    await user.click(await screen.findByRole('button', { name: e.proofEditText }))
+    expect(onEditText).toHaveBeenCalledWith('dedication')
+  })
+
+  it.each(['mission', 'programme:0:label'])(
+    'offers no « Modifier ce texte » on %s, which is written outside the book',
+    async (textKey) => {
+      setup({ ...empty, check: [item('hostLettersDropped', { textKey })] })
+      await screen.findByRole('heading', { name: e.proofTitle })
+      expect(screen.queryByRole('button', { name: e.proofEditText })).toBeNull()
+    },
+  )
 
   it('offers no « Modifier ce texte » on a point that is not about a text, nor on a validated book', async () => {
     setup({ ...empty, block: [item('dpiBlock', { photoIds: ['p1'], dpi: 79 })] })

@@ -4,7 +4,7 @@ import type { BookDraftDto, BookPreviewDto, BookProofItemDto } from '../../../li
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { ProofLevel } from './BookPageEdit'
 import { faceOfPageId, faceOfText, placeOf } from './bookEditorModel'
-import { pointText } from './bookProofText'
+import { editableTextKey, pointText } from './bookProofText'
 import styles from './BookProof.module.css'
 
 export interface BookProofProps {
@@ -56,7 +56,7 @@ export function BookProof({
               ? null
               : placeOf(preview, item.photoIds[0])
     const place = page === null ? null : page.number
-    const textKey = item.kind === 'textOverflow' ? item.textKey : undefined
+    const textKey = editableTextKey(item)
     const fixes = fixesOf(item, preview)
     const shown =
       preview === null || item.photoIds?.[0] === undefined

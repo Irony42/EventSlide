@@ -55,6 +55,7 @@ const deps = (): BookDraftDeps => ({
   drafts: store,
   invites: new FakeGuestInviteRepository(),
   readFacts: makeReadBookFacts({
+    invites: new FakeGuestInviteRepository(),
     guests: new FakeGuestRepository(),
     photos,
     reactions,

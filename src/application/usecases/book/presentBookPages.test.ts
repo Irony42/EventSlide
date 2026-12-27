@@ -986,9 +986,9 @@ describe('presentBookPages: the two last pages (spec 53, P8)', () => {
       new FakeBookTextMeasurer(),
     )
 
-    expect(preview.thanks.names).toEqual(['Émile', 'Zoé', 'un invité sans prénom'])
+    expect(preview.thanks.names).toEqual(['Émile', 'Zoé', 'un autre invité'])
     expect(preview.thanks.lines.map((line) => line.text).join(' ')).toBe(
-      'Émile, Zoé et un invité sans prénom',
+      'Émile, Zoé et un autre invité',
     )
   })
 })

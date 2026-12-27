@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { asEventId, asGuestbookEntryId, asPhotoId } from '../../../domain/shared/ids'
-import { aClip, aGuest, aReaction, aGuestbookEntry, aPhoto, atPlus } from '../../testing/builders'
+import {
+  aClip,
+  aGuest,
+  aGuestInvite,
+  aMission,
+  aReaction,
+  aGuestbookEntry,
+  aPhoto,
+  atPlus,
+} from '../../testing/builders'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
+import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
+import { DEFAULT_RSVP_FORM } from '../../../domain/guestRsvps/rsvpForm'
+import { DEFAULT_RSVP_SETTINGS } from '../../../domain/guestRsvps/rsvpSettings'
+import { asMissionId } from '../../../domain/shared/ids'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
@@ -27,6 +41,7 @@ describe('readBookFacts', () => {
     reactions.seed(aReaction({ id: 'r1', photoId: 'q001', guestId: 'guest-a' }))
 
     const read = await makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       guests: new FakeGuestRepository(),
       photos,
       reactions,
@@ -67,6 +82,7 @@ describe('readBookFacts', () => {
     )
 
     const read = await makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       guests: new FakeGuestRepository(),
       photos,
       reactions: new FakeReactionRepository(),
@@ -95,6 +111,7 @@ describe('readBookFacts', () => {
     )
 
     const read = await makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       guests: new FakeGuestRepository(),
       photos: new FakePhotoRepository(),
       reactions: new FakeReactionRepository(),
@@ -132,6 +149,7 @@ describe('readBookFacts', () => {
     )
 
     const { input } = await makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       guests: new FakeGuestRepository(),
       photos,
       reactions,
@@ -172,6 +190,7 @@ describe('readBookFacts', () => {
     )
 
     const read = await makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       guests: new FakeGuestRepository(),
       photos,
       reactions: new FakeReactionRepository(),
@@ -232,6 +251,7 @@ describe('readBookFacts: the letters the book cannot print', () => {
     )
 
     const { facts } = await makeReadBookFacts({
+      invites: new FakeGuestInviteRepository(),
       photos,
       guests,
       reactions: new FakeReactionRepository(),
@@ -242,5 +262,56 @@ describe('readBookFacts: the letters the book cannot print', () => {
     expect(facts.photos.get(asPhotoId('p1'))?.captionLosesLetters).toBe(true)
     expect(facts.photos.get(asPhotoId('p2'))?.captionLosesLetters).toBeUndefined()
     expect(facts.messages.get(asGuestbookEntryId('m1'))?.losesLetters).toBe(true)
+  })
+})
+
+describe('readBookFacts: the host’s words the book is told it cannot print', () => {
+  const HAN = '\u5a5a\u793c'
+  const read = async () => {
+    const photos = new FakePhotoRepository()
+    const missions = new FakeMissionRepository(photos)
+    missions.seed(
+      aMission({ id: 'm-han', eventId: 'event-1', prompt: `Photo ${HAN}` }),
+      aMission({ id: 'm-ok', eventId: 'event-1', prompt: 'Un sourire' }),
+    )
+    photos.seed(
+      aPhoto({ id: 'p1', eventId: 'event-1', status: 'published', missionId: 'm-han' }),
+      aPhoto({ id: 'p2', eventId: 'event-1', status: 'published', missionId: 'm-ok' }),
+    )
+    const invites = new FakeGuestInviteRepository()
+    invites.seed(aGuestInvite({ eventId: 'event-1' }))
+    await invites.saveRsvpSettings(EVENT, {
+      ...DEFAULT_RSVP_SETTINGS,
+      form: {
+        ...DEFAULT_RSVP_FORM,
+        moments: [
+          { id: 'aaaaaaaa', label: HAN, place: 'La grange' },
+          { id: 'bbbbbbbb', label: 'Le bal', place: `Chez ${HAN}` },
+          { id: 'cccccccc', label: 'Le brunch' },
+        ],
+      },
+    })
+    return makeReadBookFacts({
+      guests: new FakeGuestRepository(),
+      photos,
+      reactions: new FakeReactionRepository(),
+      guestbook: new FakeGuestbookRepository(),
+      missions,
+      invites,
+    })(EVENT, atPlus(60_000), 0)
+  }
+
+  it('flags the mission whose prompt loses letters, and it alone', async () => {
+    const { facts } = await read()
+    expect(facts.missions.get(asMissionId('m-han'))?.promptLosesLetters).toBe(true)
+    expect(facts.missions.get(asMissionId('m-ok'))?.promptLosesLetters).toBeUndefined()
+  })
+
+  it('flags the programme’s moments whose name or place loses letters', async () => {
+    const { facts } = await read()
+    expect([...(facts.momentsLosingLetters ?? [])]).toEqual([
+      ['aaaaaaaa', { label: true, place: false }],
+      ['bbbbbbbb', { label: false, place: true }],
+    ])
   })
 })
