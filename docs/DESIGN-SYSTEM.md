@@ -740,7 +740,8 @@ Up to 850 px of height the wall sizes itself from the screen's height.
 - **The invitation** takes `--wall-short-qr` (22vh, times the host's scale: about the share of the
   picture the QR has on a 1080p wall) and `--wall-short-text`, and the mission is sized down first. The
   collage's cell and the mosaic's tile are size containers: the QR takes the host's scale as far as
-  the cell leaves once the words have their room, never under 17.5vh. In a narrow or short cell that
+  the cell leaves once the words have their room, never under 17.5vh, and a larger scale never draws a
+  smaller code than the usual one. In a narrow or short cell that
   carries a mission, the invitation's own sentence goes, then « your turn », then the mission's
   eyebrow. The mosaic tile stands up, QR over its words; under the challenge banner, without a
   mission, it stands side by side on a wide screen, and on a 4:3 one it drops its sentence.
