@@ -6,6 +6,8 @@ import {
   forgetPushOnSignOut,
   keyBytes,
   readPushState,
+  renewAllPush,
+  renewPush,
   supportOf,
   usesKey,
   type PushApi,
@@ -457,5 +459,124 @@ describe('the browser, for real', () => {
     expect(env.apple).toBe(true)
     expect(env.standalone).toBe(true)
     vi.restoreAllMocks()
+  })
+})
+
+describe('sending this browser’s subscription again', () => {
+  /** A browser that ticked "fete", still allowed and still holding its subscription. */
+  const ticked = (overrides: Partial<PushEnv> = {}, held = aSubscription()) => {
+    const { registration } = aRegistration(held)
+    const env = anEnv({
+      permission: () => 'granted',
+      existingWorker: async () => registration,
+      ...overrides,
+    })
+    env.remember('fete', ENDPOINT)
+    return env
+  }
+
+  it('tells the server of it again, for every event the browser had ticked', async () => {
+    const api = anApi()
+    const env = ticked()
+    env.remember('gala', ENDPOINT)
+
+    await renewAllPush(api, env)
+
+    const sent = { endpoint: ENDPOINT, keys: { p256dh: P256DH, auth: AUTH } }
+    expect(api.subscribePush).toHaveBeenNthCalledWith(1, 'fete', sent)
+    expect(api.subscribePush).toHaveBeenNthCalledWith(2, 'gala', sent)
+    expect(env.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing for an event that was not ticked', async () => {
+    const api = anApi()
+
+    await renewPush(api, 'gala', ticked())
+
+    expect(api.subscribePush).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing without the permission, and never asks for it', async () => {
+    const api = anApi()
+    const env = ticked({ permission: () => 'default' })
+
+    await renewPush(api, 'fete', env)
+
+    expect(api.subscribePush).not.toHaveBeenCalled()
+    expect(env.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing when the browser dropped its subscription, or made it with another key', async () => {
+    const api = anApi()
+    const none = aRegistration(null).registration
+
+    await renewPush(api, 'fete', ticked({ existingWorker: async () => none }))
+    await renewPush(api, 'fete', ticked({}, aSubscription(KEY_A)), KEY_B)
+
+    expect(api.subscribePush).not.toHaveBeenCalled()
+  })
+
+  it('never rejects, and goes on to the next event when the server refuses one', async () => {
+    const api = anApi({ subscribePush: refusing() })
+    const env = ticked()
+    env.remember('gala', ENDPOINT)
+
+    await renewAllPush(api, env)
+
+    expect(api.subscribePush).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('unticking while the subscription is being sent again', () => {
+  /** A browser that ticked "fete" and "gala", with a server that is slow to take the renewal. */
+  const slow = () => {
+    const { registration } = aRegistration(aSubscription())
+    const env = anEnv({
+      permission: () => 'granted',
+      existingWorker: async () => registration,
+    })
+    env.remember('fete', ENDPOINT)
+    env.remember('gala', ENDPOINT)
+    let release = (): void => undefined
+    const api = anApi({
+      subscribePush: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve
+          }),
+      ),
+    })
+    return { env, api, release: () => release() }
+  }
+
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('forgets the event on the server only once the renewal has been answered', async () => {
+    const { env, api, release } = slow()
+    const renewal = renewPush(api, 'fete', env)
+    await vi.waitFor(() => expect(api.subscribePush).toHaveBeenCalled())
+
+    const off = disablePush(api, 'fete', env)
+    await settled()
+    expect(api.unsubscribePush).not.toHaveBeenCalled()
+    release()
+
+    expect(await off).toBe(true)
+    await renewal
+    expect(api.unsubscribePush).toHaveBeenCalledWith('fete', ENDPOINT)
+    expect(env.remembered('fete')).toBeNull()
+  })
+
+  it('takes the row back, and stays off, when the box was unticked elsewhere meanwhile', async () => {
+    const { env, api, release } = slow()
+    const renewal = renewPush(api, 'fete', env)
+    await vi.waitFor(() => expect(api.subscribePush).toHaveBeenCalled())
+
+    env.remember('fete', null)
+    release()
+    await renewal
+
+    expect(api.unsubscribePush).toHaveBeenCalledWith('fete', ENDPOINT)
+    expect(env.remembered('fete')).toBeNull()
   })
 })

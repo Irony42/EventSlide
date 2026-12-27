@@ -41,11 +41,14 @@ export const authUseCases = (
     users: adapters.users,
     hasher: adapters.passwordHasher,
     clock: adapters.clock,
+    tokens: adapters.accountTokens,
+    pushSubscriptions: adapters.pushSubscriptions,
     notice: accountNotice,
   }),
   revokeOtherSessions: makeRevokeOtherSessions({
     users: adapters.users,
     clock: adapters.clock,
+    pushSubscriptions: adapters.pushSubscriptions,
   }),
   markTourSeen: makeMarkTourSeen({
     tours: adapters.tours,
@@ -62,6 +65,7 @@ export const authUseCases = (
     publicUrl: policy.publicUrl,
   }),
   resetPassword: makeResetPassword({
+    pushSubscriptions: adapters.pushSubscriptions,
     users: adapters.users,
     tokens: adapters.accountTokens,
     secrets: adapters.secretTokens,

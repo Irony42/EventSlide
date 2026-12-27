@@ -6,6 +6,7 @@ import { DomainError } from '../../../domain/shared/errors'
 import type { UserId } from '../../../domain/shared/ids'
 import { asAccountTokenId, asClientId, asGuestId, asUserId } from '../../../domain/shared/ids'
 import type { Result } from '../../../domain/shared/result'
+import { multipartBody } from '../middleware/multipartBody'
 import { asyncHandler } from '../middleware/asyncHandler'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
 import { requireCapability, requireUser } from '../middleware/authz'
@@ -606,7 +607,7 @@ export const eventRoutes = ({
     brandConcurrencyLimiter,
     bodyDeadline,
     venuePhotoDiskGuard,
-    venuePhotoUpload.single(VENUE_PHOTO_FIELD),
+    multipartBody(venuePhotoUpload.single(VENUE_PHOTO_FIELD)),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -679,7 +680,7 @@ export const eventRoutes = ({
     brandConcurrencyLimiter,
     bodyDeadline,
     venuePhotoDiskGuard,
-    logoUpload.single(LOGO_FIELD),
+    multipartBody(logoUpload.single(LOGO_FIELD)),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 

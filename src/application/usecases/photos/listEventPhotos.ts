@@ -4,7 +4,12 @@ import type { EventId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { EventRepository } from '../../ports/eventRepository'
 import { requireReadable } from '../shared/eventRole'
-import type { PhotoPage, PhotoQuery, PhotoRepository } from '../../ports/photoRepository'
+import {
+  UnreadableCursorError,
+  type PhotoPage,
+  type PhotoQuery,
+  type PhotoRepository,
+} from '../../ports/photoRepository'
 
 /**
  * The moderation console's read: one event's photos, newest first, filterable by status
@@ -61,6 +66,14 @@ export const makeListEventPhotos = ({
       ...(cursor == null ? {} : { cursor }),
     }
 
-    return ok(await photos.list(eventId, query))
+    try {
+      return ok(await photos.list(eventId, query))
+    } catch (error) {
+      // The console's cursor comes from the request, so an unreadable one is the caller's mistake.
+      if (error instanceof UnreadableCursorError) {
+        return err(DomainError.invalid('request.invalid', { fields: 'cursor' }))
+      }
+      throw error
+    }
   }
 }

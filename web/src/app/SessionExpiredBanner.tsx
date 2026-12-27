@@ -10,7 +10,8 @@ import styles from './SessionExpiredBanner.module.css'
  * Surface: **the host and the moderator**, on `/admin/**`. A moderator at 21:00 whose session
  * ended used to be left on a 401 message with a Retry that could never work; a redirect to the
  * form would have lost the screen and any unsaved form. The banner keeps both and offers the
- * way back in.
+ * way back in. **Only until the link is followed**: signing in unmounts the page, and what was typed
+ * in a form and not yet saved does not come back with it.
  *
  * The link carries where the host is, path **and query**, in the navigation state under `from`:
  * that is the contract `RequireAuth` already uses and `LoginPage` already reads (`redirectTarget`),

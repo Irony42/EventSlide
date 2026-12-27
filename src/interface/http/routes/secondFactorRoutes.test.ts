@@ -1,3 +1,5 @@
+import { FakePushSubscriptionRepository } from '../../../application/testing/fakePushSubscriptionRepository'
+import { FakeAccountTokenRepository } from '../../../application/testing/fakeAccountTokenRepository'
 import session from 'express-session'
 import type request from 'supertest'
 import { describe, expect, it } from 'vitest'
@@ -78,8 +80,18 @@ const aServer = ({
       stepUp: world.stepUp,
       regenerateRecoveryCodes: world.regenerateRecoveryCodes,
       disableSecondFactor: world.disableSecondFactor,
-      changePassword: makeChangePassword({ users, hasher: world.hasher, clock }),
-      revokeOtherSessions: makeRevokeOtherSessions({ users, clock }),
+      changePassword: makeChangePassword({
+        users,
+        hasher: world.hasher,
+        clock,
+        tokens: new FakeAccountTokenRepository(),
+        pushSubscriptions: new FakePushSubscriptionRepository(),
+      }),
+      revokeOtherSessions: makeRevokeOtherSessions({
+        users,
+        clock,
+        pushSubscriptions: new FakePushSubscriptionRepository(),
+      }),
     },
   })
   return { world, clock, users, factors, app: harness.app }

@@ -105,7 +105,7 @@ the administration of it.
 | `GET`/`POST /api/events`, `POST /api/auth/password` | `requireUser` reads `UserRepository.authStateFor` and answers **401 `auth.required`**, the same as no session at all. These routes name no event, so no role lookup would have noticed |
 | the operator's own surface                          | `siteRoleFor` already answered `none`; unchanged                                                                                                                                       |
 | the login form                                      | `authenticateUser` refuses with `auth.invalidCredentials`, after the hash comparison so a switched-off account stays unobservable                                                      |
-| an SSE stream **already open**                      | nothing — it was authorized when the socket opened and is not asked again. It reads; it decides nothing. See the residual below                                                        |
+| an SSE stream **already open**                      | at the next heartbeat (fifteen seconds at most) `roleFor` answers `null` and the stream is ended. The session is not re-read: see the residual below                                   |
 
 Two deliberate non-changes. The membership row is **kept**, and `listForEvent` and
 `countByRole` still report it: the owner looking at their moderator list needs to see who
@@ -119,15 +119,16 @@ cookies that were out in the world while the account was off stay dead after it 
 back on, instead of quietly working again.
 
 **The residual, stated plainly: a connection already open is not a request.** Both SSE
-streams are authorized once, when the socket is opened, and then held — the wall's is
-public, and the moderation one sits behind `requireCapability` on `GET
-/api/events/:eventSlug/moderation/stream`. Nothing re-asks while it is open, so a
-moderator disabled at 19:00 keeps **reading** the live queue until the socket drops, and a
-session that crosses the absolute cap keeps streaming. They can act on nothing: every
-decision is its own request and answers 404. This is the case a session-revocation design
-would have closed and a per-request read does not, and it is written down rather than
-quietly excluded from the sentence above — re-checking on the stream's own heartbeat is the
-fix, and it belongs with the stream rather than at the end of this branch.
+streams are authorized when the socket is opened, and then held: the wall's is public, and the
+moderation one sits behind `requireCapability` on `GET
+/api/events/:eventSlug/moderation/stream`. An open stream is asked again at every heartbeat
+(fifteen seconds, plan item A-22): the moderation stream re-reads the account's place in the
+event, so a moderator disabled, deleted or removed from the event is ended within one beat. What
+the beat does **not** read is the session. A moderation stream already open survives the end of
+the session that opened it (logout, a password change, « sign out everywhere », the absolute
+cap) until the socket drops. It carries signals that name a kind of change and no content, and
+whoever holds it can act on nothing: every read and every decision is its own request, refused
+once the session has ended. Ending it too would mean re-checking the session on the heartbeat.
 
 **`roleFor` is authority; `membershipFor` is the row**, and the split is what keeps the
 paragraph above true. Two callers ask about the row rather than about what anybody may do,
@@ -223,6 +224,13 @@ requires the session to end a week after the sign-in.
 | `POST /api/auth/sessions/revoke-others` ("sign out everywhere") | `revokeOtherSessions` → `User.revokeSessionsBefore` | regenerated, likewise                                                 |
 | `POST /api/auth/password-reset/confirm`                         | `resetPassword` → `User.changePassword`             | none to renew: nobody is signed in by a reset                         |
 | switching the account off                                       | `disableAccount` → `User.disable`                   | not applicable                                                        |
+
+**What ends with the sessions.** The first three rows also delete the account's browser-notification
+subscriptions (§29, which says when a browser still in use subscribes again). The password change and the reset
+also revoke every reset link still waiting for the account, the ones waiting for an owner's approval
+included, so a link mailed before the change cannot replace the new password. Held by
+`changePassword.test.ts`, `resetPassword.test.ts`, `revokeOtherSessions.test.ts` and the push
+subscription contract.
 
 **What does not raise it, on purpose.** The login's opportunistic re-hash (`authenticateUser`
 upgrading a bcrypt hash to the current cost) goes through `User.withPasswordHash`, not
@@ -3420,6 +3428,8 @@ primitive is not the weak point. Ten recovery codes of 80 random bits are minted
 | Removing a factor closes `/api/site` and ends every session                                                                                                                                                                | `secondFactorRoutes.test.ts`, `disableSecondFactor.test.ts`                                                                                                                                                        |
 | **Nothing secret is logged**: not the secret, the URI, the sealed text, the key, a code, a recovery code, the password or the address                                                                                      | `secondFactorLogCanary.test.ts` runs the whole journey against a real logger, a real access log, the real engine, vault and digests, and reads every byte written                                                  |
 | Enrolment, removal, regeneration and the use of a recovery code are audited, with no secret in the entry                                                                                                                   | `auditAction.test.ts`, the use-case tests, `secondFactorLogCanary.test.ts`                                                                                                                                         |
+| The recovery codes stay on screen until the person says they noted them: confirming the authenticator updates the shared session in place, so no gate takes the page away                                                  | `securityEnrolment.router.test.tsx` (the page under the real router and gates), `SecurityPage.test.tsx`                                                                                                            |
+| Enrolment is offered to operators only, the accounts the server accepts it from; an account that already has a factor still manages it                                                                                     | `SecurityPage.test.tsx` ("an account that does not operate the box"), `AccountMenu.test.tsx`                                                                                                                       |
 
 **What the session carries.** `secondFactorAt` (when it passed the factor), `stepUpAt` (when it last
 confirmed) and, only between the password and the code, `pendingSecondFactor`. All three are written
@@ -4138,7 +4148,8 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   it is a host's reader (the album ZIP, the best-of, the book, a writer).
 - **Before the hour** the wall answers no photograph, no identifier, no address and no credit, `souvenirCount: null` and only an
   aggregate `readyCount` (the `published` count, no author); the media route answers somebody else's photograph as an unknown
-  one; a reaction is `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
+  one; a reaction, and the counts under somebody else's
+  photograph, are `404 photo.notFound`; the podium is empty; a valid gallery link opens with an empty grid and **no new
   error code** (`gallery.notAvailable` stays reserved for dead links).
 - **What is not hidden, on purpose.** The guest's **own** photographs and their real status (the secret is against the others,
   not against oneself); the host's and the moderators' reads (the console is the review period); the public stream's frames,
@@ -4150,7 +4161,7 @@ when it is `published` **and** `isRevealed(reveal, now)` (the server's clock, th
   idempotent, with an instant that is the server's. It is one way: a reveal that is done cannot be moved to the future.
 
 Named tests: `eventRevealSettings.test.ts` (ring 1), `getWallPlaylist.reveal.test.ts`, `gallery.reveal.test.ts`,
-`reactToPhoto.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
+`reactToPhoto.test.ts`, `getPhotoReactions.test.ts`, `getTopPhotos.test.ts`, `getPhotoMedia.test.ts`, `saveGuestPhoto.test.ts`, `revealEvent.test.ts` (ring 2),
 `sqliteEventRepository.test.ts` and `sqlitePhotoRepository.test.ts` (ring 3), the wall, media, gallery, guest and event route
 suites and `revealView.contract.test.ts` (ring 4), `container.test.ts` (the composition root over a database that predates it,
 in both modes of `SITE_ADMIN`) and `suspension.container.test.ts` (a frozen client cannot reveal).
@@ -4254,7 +4265,8 @@ The endpoint is judged **twice** (when it is stored and when it is called) and t
    **at most 4 KB of the answer is read**.
 5. **A subscription that can never work is removed**: the push service says `404` or `410`, the browser's key is not a point of the curve, or
    the endpoint no longer passes the allowlist. One that merely failed (a timeout, a 5xx, a refused signature) is kept until it has failed **five times in a row** (a delivery starts the count again), then pruned. The browsers of an account that is no longer a member or an owner of the event are removed at the next message, and with the membership when an owner revokes it.
-6. **Bounded and never overlapping**: the connection uses an agent of its own (no keep-alive, no global agent), at most 50 browsers are told per message (shared round-robin between the owners, newest first), and two deliveries of one event never run at once.
+6. **Forgotten with the credentials**: a password change, a reset and "sign out everywhere" delete every subscription of the account (§2). The console sends this browser's subscription again after a password change made in it, and when the replies page of an event it had ticked is opened. Signing in does not send it: a browser signed out by a reset or from elsewhere stays silent until that page is opened. What was ticked is kept per browser, not per account: on a browser shared by two co-hosts whose session ended without a sign-out, the second one opening that page takes over the ticked box, and can untick it.
+7. **Bounded and never overlapping**: the connection uses an agent of its own (no keep-alive, no global agent), at most 50 browsers are told per message (shared round-robin between the owners, newest first), and two deliveries of one event never run at once.
 
 ### Keys and logs
 

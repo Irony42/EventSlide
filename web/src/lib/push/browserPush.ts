@@ -115,6 +115,20 @@ export const keyBytes = (publicKey: string): Uint8Array<ArrayBuffer> => {
   return Uint8Array.from(raw, (char) => char.charCodeAt(0))
 }
 
+/** Tells the server of one event's subscription. `null` when the browser gave nothing to send. */
+const sendSubscription = async (
+  api: PushApi,
+  slug: string,
+  subscription: PushSubscription,
+): Promise<string | null> => {
+  const json = subscription.toJSON()
+  const p256dh = json.keys?.['p256dh']
+  const auth = json.keys?.['auth']
+  if (json.endpoint === undefined || p256dh === undefined || auth === undefined) return null
+  await api.subscribePush(slug, { endpoint: json.endpoint, keys: { p256dh, auth } })
+  return json.endpoint
+}
+
 export type EnableOutcome = 'on' | 'denied' | 'failed'
 
 /**
@@ -149,12 +163,9 @@ export const enablePush = async (
         userVisibleOnly: true,
         applicationServerKey: keyBytes(publicKey),
       }))
-    const json = subscription.toJSON()
-    const p256dh = json.keys?.['p256dh']
-    const auth = json.keys?.['auth']
-    if (json.endpoint === undefined || p256dh === undefined || auth === undefined) return 'failed'
-    await api.subscribePush(slug, { endpoint: json.endpoint, keys: { p256dh, auth } })
-    env.remember(slug, json.endpoint)
+    const endpoint = await sendSubscription(api, slug, subscription)
+    if (endpoint === null) return 'failed'
+    env.remember(slug, endpoint)
     return 'on'
   } catch {
     return 'failed'
@@ -168,6 +179,8 @@ export const enablePush = async (
  */
 export const disablePush = async (api: PushApi, slug: string, env: PushEnv): Promise<boolean> => {
   try {
+    // A renewal still on its way would put back the row this is about to remove.
+    await renewing.get(slug)
     const registration = await env.existingWorker()
     const subscription = await registration?.pushManager.getSubscription()
     const endpoint = env.remembered(slug) ?? subscription?.endpoint
@@ -180,6 +193,55 @@ export const disablePush = async (api: PushApi, slug: string, env: PushEnv): Pro
   } catch {
     return false
   }
+}
+
+/** The latest renewal of each event, for {@link disablePush} to wait for. None of them rejects. */
+const renewing = new Map<string, Promise<void>>()
+
+/**
+ * Sends the server, again, the subscription this browser holds for an event it had ticked: the server
+ * forgets an account's browsers when its credentials change, and a ticked box has to stay true. **Never
+ * asks for the permission and never subscribes the browser anew.** Never rejects.
+ */
+export const renewPush = (
+  api: PushApi,
+  slug: string,
+  env: PushEnv,
+  publicKey?: string,
+): Promise<void> => {
+  const send = () => sendAgain(api, slug, env, publicKey)
+  const running = renewing.get(slug)?.then(send) ?? send()
+  renewing.set(slug, running)
+  return running
+}
+
+const sendAgain = async (
+  api: PushApi,
+  slug: string,
+  env: PushEnv,
+  publicKey: string | undefined,
+): Promise<void> => {
+  if (supportOf(env) !== 'supported' || env.remembered(slug) === null) return
+  if (env.permission() !== 'granted') return
+  try {
+    const registration = await env.existingWorker()
+    const held = await registration?.pushManager.getSubscription()
+    if (held === null || held === undefined) return
+    if (publicKey !== undefined && !usesKey(held, publicKey)) return
+    const endpoint = await sendSubscription(api, slug, held)
+    if (endpoint === null) return
+    // Unticked or signed out while this was on its way (another tab): the box stays off, and the
+    // row just written is taken back.
+    if (env.remembered(slug) === null) await api.unsubscribePush(slug, endpoint)
+    else env.remember(slug, endpoint)
+  } catch {
+    // The box stays as it is; opening the replies page tries again.
+  }
+}
+
+/** {@link renewPush} for every event this browser had ticked, one after the other. */
+export const renewAllPush = async (api: PushApi, env: PushEnv): Promise<void> => {
+  for (const slug of env.rememberedSlugs()) await renewPush(api, slug, env)
 }
 
 /**

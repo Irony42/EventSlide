@@ -6,6 +6,7 @@ import type { Guest } from '../../../domain/guests/guest'
 import type { Photo, PhotoActor } from '../../../domain/photos/photo'
 import { DomainError } from '../../../domain/shared/errors'
 import { asChallengeId, asGuestId, asMissionId, asPhotoId } from '../../../domain/shared/ids'
+import { multipartBody } from '../middleware/multipartBody'
 import { withGuest } from '../middleware/scope'
 import { GUEST_COOKIE, deferToHostSurface, requireGuest } from '../middleware/authz'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
@@ -342,7 +343,7 @@ export const guestRoutes = ({
     photoQueueGuard,
     bodyDeadline,
     diskSpaceGuard,
-    uploads.array(PHOTOS_FIELD),
+    multipartBody(uploads.array(PHOTOS_FIELD)),
     withGuest(async ({ event, guest }, req, res) => {
       // Absent when the request was not multipart at all, which to a guest is the same
       // thing as an empty picker.

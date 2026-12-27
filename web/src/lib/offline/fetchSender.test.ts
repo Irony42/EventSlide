@@ -149,3 +149,16 @@ describe('fetchOutboxSender', () => {
     expect(await sender(anEntry())).toEqual({ kind: 'deferred' })
   })
 })
+
+describe('a send the server could not read', () => {
+  it('keeps the photo on the phone: nothing has been said about the file', async () => {
+    const send = fetchOutboxSender({
+      fetch: vi.fn<typeof fetch>(async () =>
+        jsonResponse(400, { error: { code: 'upload.rejected' } }),
+      ),
+      readCsrf,
+    })
+
+    expect(await send(anEntry())).toMatchObject({ kind: 'deferred' })
+  })
+})

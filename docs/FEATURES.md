@@ -239,7 +239,8 @@ And the parts that only show up on the night:
   the page is open on a network again. It needs an https address, and a browser that has a microphone for
   a web page (Safari or Chrome, not the browser inside a messaging app).
 - **Short video clips too**, not only photographs. Fifteen seconds by default (`MAX_CLIP_SECONDS`), transcoded on the
-  box, played on the wall without sound — because a room already has music.
+  box, played on the wall without sound — because a room already has music. The still picture of a phone's HDR video is
+  converted to standard colours, so it does not come out grey.
 - **Moderate from your phone.** One photograph at a time, swipe right to publish, left
   to refuse. The person deciding is usually standing up with a drink, not sitting at a
   laptop.

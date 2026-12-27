@@ -5,6 +5,7 @@ import type { AccountTokenRepository } from '../../ports/accountTokenRepository'
 import type { Clock } from '../../ports/clock'
 import type { AccountNoticeHook } from '../notices/accountNotice'
 import type { PasswordHasher } from '../../ports/passwordHasher'
+import type { PushSubscriptionRepository } from '../../ports/pushSubscriptionRepository'
 import type { SecretTokens } from '../../ports/secretTokens'
 import type { UserRepository } from '../../ports/userRepository'
 
@@ -20,6 +21,8 @@ export interface ResetPasswordDeps {
   readonly secrets: SecretTokens
   readonly hasher: PasswordHasher
   readonly clock: Clock
+  /** The account's browser notifications end with its sessions (SECURITY.md §29). */
+  readonly pushSubscriptions: Pick<PushSubscriptionRepository, 'removeAllForAccount'>
   /**
    * Tells the holder by mail what was done (spec 32, A1), **after the write succeeded** and without waiting for it.
    * Optional: absent in a composition that sends none.
@@ -61,13 +64,22 @@ const invalidToken = (): DomainError => DomainError.invalid(INVALID_TOKEN_CODE)
  *    `auth.invalidToken`: the link stays spent and nothing else is revoked), which clears a forced change and raises the credentials epoch
  *    (`User.changePassword`): every session issued before this moment stops being valid, the
  *    one the thief may be holding included. Then every other reset link for the address is
- *    revoked — the one just spent is the only one that was ever meant to work.
+ *    revoked — the one just spent is the only one that was ever meant to work — and the account's
+ *    browser notifications are forgotten.
  *
  * Nobody is signed in by it. The person has just proved a mailbox, not a password, and
  * signing in is one step away with the password they chose.
  */
 export const makeResetPassword =
-  ({ users, tokens, secrets, hasher, clock, notice }: ResetPasswordDeps): ResetPassword =>
+  ({
+    users,
+    tokens,
+    secrets,
+    hasher,
+    clock,
+    pushSubscriptions,
+    notice,
+  }: ResetPasswordDeps): ResetPassword =>
   async ({ token, newPassword }) => {
     const now = clock.now()
 
@@ -101,6 +113,7 @@ export const makeResetPassword =
       return err(invalidToken())
     }
     await tokens.revokeOutstanding(user.email, 'passwordReset', now)
+    await pushSubscriptions.removeAllForAccount(user.id)
     notice?.notify(user.id, 'passwordReset')
     return ok(undefined)
   }

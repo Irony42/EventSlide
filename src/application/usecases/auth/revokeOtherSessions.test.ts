@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asUserId } from '../../../domain/shared/ids'
 import { AT, aUser } from '../../testing/builders'
+import { subscribedBrowsers } from '../../testing/subscribedBrowsers'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeUserRepository } from '../../testing/fakeUserRepository'
 import { makeRevokeOtherSessions } from './revokeOtherSessions'
@@ -8,14 +9,18 @@ import { makeRevokeOtherSessions } from './revokeOtherSessions'
 describe('revokeOtherSessions', () => {
   let users: FakeUserRepository
   let clock: FakeClock
+  let browsers: Awaited<ReturnType<typeof subscribedBrowsers>>
 
   const run = (userId = 'user-1') =>
-    makeRevokeOtherSessions({ users, clock })({ userId: asUserId(userId) })
+    makeRevokeOtherSessions({ users, clock, pushSubscriptions: browsers.repo })({
+      userId: asUserId(userId),
+    })
 
   const epochOf = async (userId: string): Promise<string | undefined> =>
     (await users.authStateFor(asUserId(userId))).credentialsChangedAt?.toISOString()
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    browsers = await subscribedBrowsers()
     users = new FakeUserRepository().seed(
       aUser({ id: 'user-1', email: 'camille@example.test' }),
       aUser({ id: 'user-2', email: 'sacha@example.test' }),
@@ -57,6 +62,12 @@ describe('revokeOtherSessions', () => {
     expect(after?.mustChangePassword).toBe(before?.mustChangePassword)
     expect(after?.lastLoginAt).toEqual(before?.lastLoginAt)
     expect(after?.disabledAt).toBeNull()
+  })
+
+  it('forgets the browsers that were told about the account’s events, and nobody else’s', async () => {
+    await run()
+
+    expect(await browsers.remaining()).toEqual(['s-3'])
   })
 
   it('refuses an account that no longer exists', async () => {

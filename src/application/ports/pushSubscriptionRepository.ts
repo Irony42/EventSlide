@@ -22,6 +22,9 @@ export interface PushSubscriptionRepository {
   /** Removes this account's subscription of this browser for the event. Says whether one existed. */
   remove(eventId: EventId, userId: UserId, endpoint: string): Promise<boolean>
 
+  /** Removes every subscription of this account, whatever the event or the browser (its credentials changed). Says how many. */
+  removeAllForAccount(userId: UserId): Promise<number>
+
   /** Removes this account's subscriptions of this browser, **for every event** (a sign-out). Says how many. */
   removeAllForUser(userId: UserId, endpoint: string): Promise<number>
 

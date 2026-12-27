@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../../../lib/useApi'
 import { ApiError, isAbortError } from '../../../lib/http'
+import { isUnreadSend } from '../../../lib/offline/outboxPolicy'
 import { messageForCode, messageForError, type UiText } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import {
@@ -623,7 +624,10 @@ export const useClipUpload = (options: UseClipUploadOptions): ClipUpload => {
              */
             retryable:
               mayAnswerDifferently(cause instanceof ApiError ? cause.code : null) &&
-              (networkFault || !(cause instanceof ApiError) || !cause.isClientFault),
+              (networkFault ||
+                !(cause instanceof ApiError) ||
+                !cause.isClientFault ||
+                isUnreadSend(cause)),
           }))
         }
         // **No `finally` clearing the controller**, deliberately. The upload settling is
