@@ -753,7 +753,8 @@ Up to 850 px of height the wall sizes itself from the screen's height.
 - **The reveal waiting screen** sizes its QR and every line of its column from the height.
 
 On a short or a 4:3 screen the mosaic's two rows are equal; on a tall one the invitation's row grows
-for its words. The timed challenge's banner gives up both sides while the missions stand at the start
+for its words. With the missions the tile is the whole column, and there, as in the collage's cell, a
+larger QR scale grows the code alone: its words keep their usual size. The timed challenge's banner gives up both sides while the missions stand at the start
 or while a notice is up top right (the notice keeps to that width and wraps, the banner stays
 centred), and a card's side while one stands in a top corner; its prompt wraps rather than being cut. While the sound button is up
 (spec 12), the bottom-start caption moves aside.
