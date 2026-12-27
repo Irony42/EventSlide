@@ -422,8 +422,10 @@ session), and a moderator on an owner's route is a `403 auth.forbidden`.
 
 ## Special cases
 
-**Uploads** — every body goes through `multer` to disk, under `MEDIA_ROOT/.uploads`, never into the
-heap. Photographs are staged by a spool (`middleware/spoolStorage.ts`, wired in `guestRoutes.ts`),
+**Uploads** — guests' uploads (photographs, clips, voice messages) go through `multer` to disk, under
+`MEDIA_ROOT/.uploads`, never into the heap. The host's venue photograph and logo (`eventRoutes.ts`) are
+the exception: one file each in `multer.memoryStorage()`, bounded by `MAX_UPLOAD_BYTES`, the account's
+budget and a concurrency slot. Photographs are staged by a spool (`middleware/spoolStorage.ts`, wired in `guestRoutes.ts`),
 which also bounds what the whole request may write; clips and voice messages use
 `multer.diskStorage` (`clipRoutes.ts`, `guestbookVoiceRoutes.ts`). Staged files are removed on every
 exit path. The use
