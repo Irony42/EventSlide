@@ -139,6 +139,35 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await open('mosaic')
   await longAddress()
   expect(await spills(projector, '[data-testid="wall-invite"]', '*'), '4:3 tile').toEqual([])
+  // The tile stands up there, the address under the code rather than in what the code leaves beside it.
+  const squarerTile = projector.getByTestId('wall-invite')
+  const code = await squarerTile.getByRole('img').boundingBox()
+  const under = await squarerTile.locator('p', { hasText: 'app.eventslide.fr' }).boundingBox()
+  expect(under?.y ?? 0).toBeGreaterThanOrEqual((code?.y ?? 0) + (code?.height ?? 0))
+  await projector.setViewportSize(HD)
+
+  const scaleQr = async (qrScale: number) => {
+    const answer = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+      headers: await csrfHeaders(host.request, app),
+      data: { wall: { qrScale } },
+    })
+    expect(answer.ok()).toBe(true)
+  }
+  const invitationFits = async (label: string) => {
+    for (const size of [HD, XGA]) {
+      await projector.setViewportSize(size)
+      for (const layout of ['mosaic', 'collage']) {
+        await open(layout)
+        await expect(projector.getByTestId('wall-invite')).toBeVisible()
+        const at = `${label} ${layout} ${size.width}`
+        expect(await spills(projector, '[data-testid="wall-invite"]', '*'), at).toEqual([])
+      }
+    }
+  }
+  // At the host's largest QR, a cell without a mission: the code grows as far as the cell allows.
+  await scaleQr(1.5)
+  await invitationFits('large QR, no mission')
+  await scaleQr(1)
   await projector.setViewportSize(HD)
 
   await hostSend(`/api/events/${event.slug}/missions`, {
@@ -167,24 +196,6 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     expect(sliced, layout).toBe(0)
   }
 
-  const scaleQr = async (qrScale: number) => {
-    const answer = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
-      headers: await csrfHeaders(host.request, app),
-      data: { wall: { qrScale } },
-    })
-    expect(answer.ok()).toBe(true)
-  }
-  const invitationFits = async (label: string) => {
-    for (const size of [HD, XGA]) {
-      await projector.setViewportSize(size)
-      for (const layout of ['mosaic', 'collage']) {
-        await open(layout)
-        await expect(projector.getByTestId('wall-invite')).toBeVisible()
-        const at = `${label} ${layout} ${size.width}`
-        expect(await spills(projector, '[data-testid="wall-invite"]', '*'), at).toEqual([])
-      }
-    }
-  }
   await scaleQr(1.5)
   await invitationFits('large QR')
   await scaleQr(1)
@@ -214,6 +225,32 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     const [a, b] = [await banner.boundingBox(), await notice.boundingBox()]
     expect((a?.x ?? 0) + (a?.width ?? 0), 'notice').toBeLessThanOrEqual(b?.x ?? 0)
   }
+
+  // With no mission nothing stands at the start: a notice alone keeps the banner off its words,
+  // and the mosaic's tile, shorter under the banner, keeps a code to scan beside its words.
+  const listed = await host.request.get(app.url(`/api/events/${event.slug}/missions`))
+  const { items } = (await listed.json()) as { items: { id: string }[] }
+  for (const { id } of items) {
+    const gone = await host.request.delete(app.url(`/api/events/${event.slug}/missions/${id}`), {
+      headers: await csrfHeaders(host.request, app),
+    })
+    expect(gone.ok()).toBe(true)
+  }
+  await invitationFits('challenge, no mission')
+  await projector.setViewportSize(HD)
+  await open('mosaic')
+  const tile = projector.getByTestId('wall-invite')
+  const qr = await tile.getByRole('img').boundingBox()
+  const address = await tile.locator('p', { hasText: '127.0.0.1' }).boundingBox()
+  expect(qr?.width ?? 0).toBeGreaterThanOrEqual(125)
+  expect((qr?.x ?? 0) + (qr?.width ?? 0)).toBeLessThanOrEqual(address?.x ?? 0)
+  await open('spotlight')
+  await projector.keyboard.press('Space')
+  const paused = projector.getByText('Mur en pause')
+  await expect(paused).toBeVisible()
+  const banner = await projector.locator('[data-wall-challenge]').boundingBox()
+  const words = await paused.boundingBox()
+  expect((banner?.x ?? 0) + (banner?.width ?? 0), 'notice').toBeLessThanOrEqual(words?.x ?? 0)
 })
 
 const LONG_BLOCK = 'Merci pour cette journée absolument magique. '.repeat(11).slice(0, 494)
@@ -228,9 +265,37 @@ const LETTER = [
   'Jeanne et Paul',
 ].join('\n')
 
-for (const [slug, text] of [
-  ['petit-livre', LONG_BLOCK],
-  ['petite-lettre', LETTER],
+/** A few short lines: far under the length of a long block, as tall as one. */
+const SHORT_LINES = [
+  'Chers amis,',
+  '',
+  'Quelle fête !',
+  'Quelle joie !',
+  'Merci pour tout.',
+  '',
+  'Bises,',
+  'Jeanne',
+  'et Paul',
+].join('\n')
+
+/** The tallest a message gets: nine lines, up to the limit's length. */
+const FULL_LETTER = [
+  'Chers Camille et Sacha,',
+  '',
+  'Merci pour cette journée absolument magique, pour la cérémonie sous les arbres, le dîner, les discours, les chansons et la danse jusqu’au matin avec toute la famille réunie.',
+  '',
+  'Nous vous souhaitons une très belle vie à deux, pleine de voyages, de rires, de dimanches paresseux et de grandes tablées comme celle-ci, où personne ne veut partir.',
+  '',
+  'Avec toute notre affection et mille baisers,',
+  'Jeanne, Paul,',
+  'et les enfants',
+].join('\n')
+
+for (const [slug, text, wide] of [
+  ['petit-livre', LONG_BLOCK, false],
+  ['petite-lettre', LETTER, false],
+  ['petites-lignes', SHORT_LINES, false],
+  ['grande-lettre', FULL_LETTER, true],
 ] as const)
   test(`a guestbook message keeps its heading and signature on a small projector (${slug})`, async ({
     app,
@@ -260,6 +325,7 @@ for (const [slug, text] of [
     await projector.setViewportSize(HD)
     await openWallFrozen(projector, wallUrl(app, event.slug, { decor: 'off' }))
     const card = projector.locator('[data-wall-message]')
+    if (wide) await projector.addStyleTag({ content: WIDE_FONT })
     await changeUntil(projector, 'the guestbook card', () => card.isVisible(), 10)
     expect(await spills(projector, 'body', '[data-wall-message] :is(p, figcaption)')).toEqual([])
   })
@@ -352,7 +418,9 @@ test('the sound button and the reveal screen stay clear on a small projector', a
   await expect(projector.locator('figcaption').first()).toBeVisible()
   await projector.mouse.move(300, 300)
   await expect(sound).toBeVisible()
-  expect(await crosses(projector, 'figcaption', '[data-testid="wall-invite"]')).toBe(false)
+  const caption = await projector.locator('figcaption').first().boundingBox()
+  const card = await projector.getByTestId('wall-invite').boundingBox()
+  expect((caption?.x ?? 0) + (caption?.width ?? 0)).toBeLessThanOrEqual((card?.x ?? 0) - 16)
 })
 
 // Disposable camera, waiting: the whole column is inside the projector's safe area, with a reveal by
