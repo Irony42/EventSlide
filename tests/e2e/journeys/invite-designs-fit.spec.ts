@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { fittedCopy } from '../fixtures/paperCopy'
 import { fitViolations } from '../fixtures/textFit'
+import { fittedTexts } from '../fixtures/fittedTexts'
 import { orangePhoto } from '../fixtures/invitationImage'
 import { invitedHost, saveInvitation } from '../fixtures/invitation'
 import { fr } from '../../../web/src/lib/i18n/fr'
@@ -140,6 +141,41 @@ const toldNoRoom = (page: Page): Promise<boolean> =>
       () => true,
       () => false,
     )
+
+/**
+ * A reader who asks for less motion gets the same cards: the texts are sized by measuring them right
+ * after each change of size, so no style may still be on its way when they are read.
+ */
+test('with reduced motion, the cards are fitted as they are without it', async ({
+  app,
+  surfaces,
+}) => {
+  const { host: page } = surfaces
+  const { event } = await invitedHost(page, app, 'fit-reduced-motion')
+  const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+  await page.goto(url)
+  for (const design of ['seyes', 'bocal', 'cuvee'] as const) {
+    await page.evaluate(
+      ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+      [event.slug, JSON.stringify({ design, showAddress: true, shot: 'square' })] as const,
+    )
+    // The sheet of the print tab, the one the panel opens on, then the image.
+    for (const surface of ['paper', 'square'] as const) {
+      const read = async (reducedMotion: 'no-preference' | 'reduce') => {
+        await page.emulateMedia({ reducedMotion })
+        await page.goto(url)
+        await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+        if (surface === 'square') await page.getByRole('tab', { name: host.tabImage }).click()
+        await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
+        return fittedTexts(page)
+      }
+      const usual = await read('no-preference')
+      expect(await read('reduce'), `${design} ${surface}`).toEqual(usual)
+      expect(await fitViolations(page), `${design} ${surface}`).toEqual([])
+      await expect(page.getByText(host.degradedTooLong), design).toHaveCount(0)
+    }
+  }
+})
 
 /**
  * One test per (design, language, programme, colour, surface): the same matrix as one long loop,

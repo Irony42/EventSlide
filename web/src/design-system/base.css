@@ -145,8 +145,13 @@ a {
 
 /**
  * Reduced motion is a health requirement, not a preference: Ken Burns, crossfades and
- * the reaction animations can trigger vestibular symptoms. Everything is reduced to a
- * near-instant transition rather than removed, so state changes are still perceivable.
+ * the reaction animations can trigger vestibular symptoms. Animations are reduced to a
+ * near-instant run, so their end state and their `animationend` are kept.
+ *
+ * Transitions are removed, not shortened: with any duration above zero, a style just written is still
+ * the old one when it is read back (`transition-property` is `all` by default), so anything that
+ * sizes by measuring (the printed cards' texts) would measure the previous size. No code waits for a
+ * `transitionend`.
  */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -154,7 +159,7 @@ a {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
