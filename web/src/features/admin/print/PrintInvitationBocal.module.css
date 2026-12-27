@@ -350,3 +350,15 @@ article[data-print-card='bocal'] {
   font-size: 4.8cqw;
   overflow-wrap: anywhere;
 }
+
+/*
+ * Paper with a programme: the mentions close up. The preview lays the card out about half the paper's size, where a
+ * line's height rounds to the pixel, so a label full to the last one was cut on screen and not on paper.
+ */
+.page[data-surface='paper'][data-programme] .value {
+  margin-block-end: 1cqw;
+}
+
+.page[data-surface='paper'][data-programme] .composition .moment {
+  margin-block-end: 0.5cqw;
+}
