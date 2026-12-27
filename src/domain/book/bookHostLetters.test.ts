@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { asMissionId, type MissionId } from '../shared/ids'
 import { idOf, type BookDraft, type BookFacts } from './bookDraft'
 import { applyBookEdit, type BookEdit } from './bookEditPlan'
+import { hostTextsLosingLetters } from './bookHostLetters'
 import { proofBook, type BookFits } from './bookProof'
 import { findCase } from './testing/draftFixtures'
 
@@ -122,5 +123,22 @@ describe('proofBook: a text the host wrote that loses letters in print is told, 
       edits: { ...programmed.edits, chapters: { 1: { title: 'Le bal', subtitle: 'Minuit' } } },
     }
     expect(lost(over, among)).toEqual([])
+  })
+})
+
+describe('hostTextsLosingLetters: a text the plan prints nowhere is not named', () => {
+  const written: BookDraft = {
+    ...draft,
+    plan: { ...draft.plan, pages: [] },
+    edits: {
+      ...draft.edits,
+      texts: { thanksTitle: HAN, endNote: HAN },
+      chapters: { 0: { title: HAN, subtitle: HAN } },
+    },
+  }
+
+  it('leaves out a chapter’s texts, the thanks title and the closing words with no place', () => {
+    const nowhere = [{ title: false, subtitle: false }]
+    expect(hostTextsLosingLetters(written, facts, nowhere)).toEqual([])
   })
 })
