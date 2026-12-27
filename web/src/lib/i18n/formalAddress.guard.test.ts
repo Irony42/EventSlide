@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { es } from './es'
+import { fr } from './fr'
 import { it as italian } from './it'
 
 /**
@@ -14,6 +15,8 @@ import { it as italian } from './it'
  * not a form of address: the imperative is only refused in prose, a string that closes with a
  * sentence mark, and on the printed cards. Spanish controls are infinitives, so there it is
  * refused anywhere.
+ *
+ * The lists are closed: a form nobody wrote down here passes. Add it when one is found.
  */
 
 /** A word on its own: letters on either side, accented or not, are another word. */
@@ -28,20 +31,21 @@ const opening = (list: string): RegExp =>
 
 const FAMILIAR = {
   es: word(
-    'tú|tu|tus|ti|te|tuyos?|tuyas?|contigo|puedes|quieres|tienes|eres|estás|has|vas|haces|debes|sabes|ves|pides|eliges|elijas|quieras|reveles|reanudes|confirmes|guardas de|vosotros|vuestr[oa]s?|venid|sois|\\p{L}+[áé]is|pégalo|cópialo|ábrelo|pídelo|pídeselo|inténtalo|acórtalos?|corrígelos?|créalo|selecciónalo|nómbrame|compruébalo',
+    'tú|tu|tus|ti|te|tuyos?|tuyas?|contigo|puedes|quieres|tienes|eres|estás|has|vas|haces|debes|sabes|ves|pides|eliges|elijas|quieras|reveles|reanudes|confirmes|guardas de|vosotros|vuestr[oa]s?|venid|sois|\\p{L}+[áé]is|pégalo|cópialo|ábrelo|pídelo|pídeselo|inténtalo|acórtalos?|corrígelos?|créalo|selecciónalo|nómbrame|compruébalo|rehazlo|ponle|ordenaste|escribiste',
   ),
   it: word(
-    'tu|tuo|tua|tuoi|tue|te|ti|puoi|hai|vuoi|devi|sai|avevi|vieni|ciao|sei (?:un|una|il|già|stato|stata)|\\p{L}{2,}(?:[ae]rai|irai)|scegline|aggiungine|incollalo|selezionalo|accorcialo|modificala|nominami|ricaricala|controllalo|inviane',
+    'tu|tuo|tua|tuoi|tue|te|ti|puoi|hai|vuoi|devi|sai|avevi|vieni|ciao|sei (?:un|una|il|già|stato|stata)|\\p{L}{2,}(?:[ae]rai|irai)|scegline|aggiungine|incollalo|selezionalo|accorcialo|modificala|nominami|ricaricala|controllalo|inviane|rifallo|guardala|portala|ciò che conservi|quando lasci',
   ),
 } as const
 
+const IMPERATIVE_VERBS = {
+  es: 'elige|indica|escribe|comprueba|vuelve|pulsa|toca|abre|cierra|haz|añade|borra|quita|copia|pega|descarga|sube|activa|desactiva|envía|deja|revisa|recarga|actualiza|selecciona|responde|sigue|pide|avisa|imprime|comparte|escanea|enfoca|muestra|pon|mira|rellena|introduce|publica|prueba|pasa|renombra|apunta',
+  it: 'scegli|inserisci|controlla|aggiungi|tocca(?! a )|spunta|apri|chiudi|clicca|invia|salva|incolla|scarica|attiva|disattiva|crea|elimina|rimuovi|usa|scrivi|lascia|indica|riprova|accedi|torna|chiedi|stampa|condividi|inquadra|mostra|togli|guarda|rispondi|digita|manda|spunta|accendi|annulla|avvia|ricomincia|dai|passa|rinomina|promuovi|avanza|timbra',
+} as const
+
 const IMPERATIVE = {
-  es: opening(
-    'elige|indica|escribe|comprueba|vuelve|pulsa|toca|abre|cierra|haz|añade|borra|quita|copia|pega|descarga|sube|activa|desactiva|envía|deja|revisa|recarga|actualiza|selecciona|responde|sigue|pide|avisa|imprime|comparte|escanea|enfoca|muestra|pon|mira|rellena|introduce|publica|prueba',
-  ),
-  it: opening(
-    'scegli|inserisci|controlla|aggiungi|tocca(?! a )|spunta|apri|chiudi|clicca|invia|salva|incolla|scarica|attiva|disattiva|crea|elimina|rimuovi|usa|scrivi|lascia|indica|riprova|accedi|torna|chiedi|stampa|condividi|inquadra|mostra|togli|guarda|rispondi|digita|manda|spunta|accendi|annulla|avvia|ricomincia|dai',
-  ),
+  es: opening(IMPERATIVE_VERBS.es),
+  it: opening(IMPERATIVE_VERBS.it),
 } as const
 
 /** The plural of several people: right towards a household or a whole room, not towards one host. */
@@ -50,6 +54,8 @@ const PLURAL_IT = [
   opening(
     'cliccate|scrivete|lasciate|scegliete|toccate|riprovate|ricaricate|usate|fate|controllate|inviate|inquadrate|selezionate|deselezionate|salvate|eliminate',
   ),
+  // An imperative with its pronoun attached (toglietelo, provatene).
+  word('\\p{L}+[aei]te(?:lo|la|li|le|ne|ci|mi)'),
 ]
 
 /** Read by several people at once, or typed by the host into an example: by key. */
@@ -85,8 +91,9 @@ const NOT_AN_ADDRESS: Record<'es' | 'it', readonly RegExp[]> = {
   it: [
     // Third person: what the action does.
     /^site\.eraseIntro$/,
-    // It names the two buttons by their labels, each before a colon.
+    // They name two buttons by their labels, each before a colon.
     /^moderation\.decisionsExplained$/,
+    /^admin\.tourEveningBody(Manual|Auto)$/,
   ],
 }
 
@@ -163,6 +170,18 @@ const tablesIn = (path: string, lang: 'es' | 'it'): Entry[] => {
   })
 }
 
+/**
+ * Where the French asks the reader to do something (`-ez`), a clause that follows a comma is an
+ * instruction too (« pour corriger un nom, renommez le moment »).
+ */
+const AFTER_COMMA: Record<'es' | 'it', RegExp> = {
+  es: new RegExp(`[,;]\\s+(${IMPERATIVE_VERBS.es})(?![\\p{L}])`, 'iu'),
+  it: new RegExp(`[,;]\\s+(${IMPERATIVE_VERBS.it})(?![\\p{L}])`, 'iu'),
+}
+
+/** Headings that are an instruction to the reader and close without a mark: held as prose. */
+const INSTRUCTION_HEADINGS = /^(printKit\.|preparation\.test\.\w+Title$)/
+
 const LANGUAGES = [
   ['es', es],
   ['it', italian],
@@ -182,8 +201,30 @@ describe('Italian and Spanish are formal everywhere', () => {
       ({ at }) => !NOT_AN_ADDRESS[lang].some((known) => known.test(at)),
     )
     expect(entries.length).toBeGreaterThan(3000)
-    const cards = entries.filter(({ at }) => at.startsWith('printKit.'))
-    expect([...familiarIn(lang, entries, false), ...familiarIn(lang, cards, true)]).toEqual([])
+    const headings = entries.filter(({ at }) => INSTRUCTION_HEADINGS.test(at))
+    expect([...familiarIn(lang, entries, false), ...familiarIn(lang, headings, true)]).toEqual([])
+  })
+
+  it.each(LANGUAGES)('%s: no familiar imperative after a comma', (lang, table) => {
+    const asked = new Set(
+      entriesOf(fr, '')
+        .filter(({ text }) => /\p{L}ez(?!\p{L})/u.test(text))
+        .map(({ at }) => at),
+    )
+    expect(asked.size).toBeGreaterThan(300)
+    const familiar = entriesOf(table, '').filter(
+      ({ at, text }) =>
+        asked.has(at) &&
+        AFTER_COMMA[lang].test(text) &&
+        !NOT_AN_ADDRESS[lang].some((known) => known.test(at)),
+    )
+    expect(familiar.map(({ at, text }) => `${at}: ${text}`)).toEqual([])
+  })
+
+  it.each(LANGUAGES)('%s: the guided tour names its two buttons by their labels', (_, table) => {
+    for (const body of [table.admin.tourEveningBodyManual, table.admin.tourEveningBodyAuto]) {
+      expect(body).toContain(`${table.admin.openWall}: `)
+    }
   })
 
   it('it: one person is not addressed in the plural', () => {

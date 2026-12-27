@@ -619,8 +619,8 @@ export const es: UiText = {
     'book.dailyLimitReached': 'Ha alcanzado el límite de libros de hoy. Inténtelo mañana.',
     'book.unavailable': 'Los libros de fotos no están disponibles por ahora.',
     'book.notAllowed': 'Su espacio no incluye libros de fotos.',
-    'book.notFound': 'Este libro ya no está disponible. Rehazlo.',
-    'book.titleEmpty': 'Ponle un título al libro.',
+    'book.notFound': 'Este libro ya no está disponible. Vuelva a hacerlo.',
+    'book.titleEmpty': 'Póngale un título al libro.',
     'book.titleTooLong': 'Este título es demasiado largo.',
     'book.subtitleTooLong': 'Este subtítulo es demasiado largo.',
     'export.alreadyRunning': 'Ya se está preparando un archivo.',
@@ -3770,7 +3770,7 @@ export const es: UiText = {
       daily: {
         title: 'Lo que llega, día a día',
         intro:
-          'Fotos y clips recibidos cada día. Pasa el cursor por una barra para ver el detalle.',
+          'Fotos y clips recibidos cada día. Pase el cursor por una barra para ver el detalle.',
         photos: 'Fotos',
         clips: 'Clips',
         label: (days: number, photos: string, clips: string, busiest: string | null) =>
@@ -4556,7 +4556,7 @@ export const es: UiText = {
       hotel: {
         serviceTitle: 'Servicio a la mesa',
         conciergeTitle: 'La conserjería',
-        conciergeText: 'guarda sus fotos: escanee y irán al muro.',
+        conciergeText: 'guarda sus fotos: escanee e irán al muro.',
         defisTitle: 'Retos de la noche',
         defisAsk: 'Marque cada reto fotografiado.',
         deskTitle: 'La recepción',
@@ -5259,7 +5259,7 @@ export const es: UiText = {
       /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
       subject: 'Asunto:',
       replyBefore: 'Respuesta antes del',
-      noted: 'Apunta la fecha',
+      noted: 'Para apuntar',
       stampVenez: 'Vengan todos',
       stampFree: 'Gratis',
       programme: 'Programa:',
@@ -5569,10 +5569,10 @@ export const es: UiText = {
       momentRemoveTitle: (label: string) => `¿Quitar el momento «${label}»?`,
       momentRemoveBody: (count: number) =>
         count === 0
-          ? 'Ninguna respuesta ha elegido este momento. Para corregir un nombre, renombra el momento en lugar de quitarlo.'
-          : `${count} ${count === 1 ? 'respuesta ha elegido' : 'respuestas han elegido'} este momento y perderán esa elección. Para corregir un nombre, renombra el momento en lugar de quitarlo.`,
+          ? 'Ninguna respuesta ha elegido este momento. Para corregir un nombre, cambie el nombre del momento en lugar de quitarlo.'
+          : `${count} ${count === 1 ? 'respuesta ha elegido' : 'respuestas han elegido'} este momento y perderán esa elección. Para corregir un nombre, cambie el nombre del momento en lugar de quitarlo.`,
       momentRemoveUnknown:
-        'Las respuestas ya dadas perderán la elección de este momento. Para corregir un nombre, renombra el momento en lugar de quitarlo.',
+        'Las respuestas ya dadas perderán la elección de este momento. Para corregir un nombre, cambie el nombre del momento en lugar de quitarlo.',
       momentRemoveYes: 'Quitar el momento',
       momentDayLabel: 'Día',
       momentDaySame: 'El día de la fiesta',
@@ -6472,11 +6472,11 @@ export const es: UiText = {
     settingsPlanKept: 'La maquetación se conserva: solo cambia el dibujo.',
     settingsRearranged: (pages: number) =>
       t.count(pages, {
-        one: 'La página que ordenaste a mano se rehace.',
-        other: `${t.number(pages)} páginas que ordenaste a mano se rehacen.`,
+        one: 'La página que ordenó a mano se rehace.',
+        other: `${t.number(pages)} páginas que ordenó a mano se rehacen.`,
       }),
     settingsLostTitles: (chapters: string) =>
-      `Los títulos de capítulo que escribiste se pierden (capítulos ${chapters}).`,
+      `Los títulos de capítulo que escribió se pierden (capítulos ${chapters}).`,
     settingsNoUndo: 'Sus cambios anteriores ya no se podrán deshacer.',
     settingsApplied: 'Ajustes aplicados.',
     textsSaved: 'Cambio guardado.',

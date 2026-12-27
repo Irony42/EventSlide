@@ -629,7 +629,7 @@ export const it: UiText = {
     'book.dailyLimitReached': 'Ha raggiunto il limite di libri per oggi. Riprovi domani.',
     'book.unavailable': 'I libri fotografici non sono disponibili al momento.',
     'book.notAllowed': 'Il suo spazio non include i libri fotografici.',
-    'book.notFound': 'Questo libro non è più disponibile. Rifallo.',
+    'book.notFound': 'Questo libro non è più disponibile. Lo rifaccia.',
     'book.titleEmpty': 'Dia un titolo al libro.',
     'book.titleTooLong': 'Questo titolo è troppo lungo.',
     'book.subtitleTooLong': 'Questo sottotitolo è troppo lungo.',
@@ -646,7 +646,7 @@ export const it: UiText = {
     'export.notFound': 'Questo archivio non è più disponibile. Lo prepari di nuovo.',
 
     'reel.notEnoughPhotos': 'Servono almeno tre preferiti pubblicati per fare un video.',
-    'reel.tooManyPhotos': 'Troppi preferiti per un video: toglietene alcuni.',
+    'reel.tooManyPhotos': 'Troppi preferiti per un video: ne tolga alcuni.',
     'reel.alreadyRunning': 'Un video è già in preparazione.',
     'reel.queueFull': 'Molti video sono in attesa. Riprovi tra qualche minuto.',
     'reel.notAllowed': 'Il video non è incluso nel suo piano.',
@@ -688,7 +688,7 @@ export const it: UiText = {
     'slug.tooLong': 'Questo indirizzo è troppo lungo.',
     'slug.malformed': 'L’indirizzo accetta solo lettere senza accento, cifre e trattini.',
     'slug.reserved': 'Questo indirizzo è riservato. Ne scelga un altro.',
-    'logo.tooLarge': 'Questo logo è troppo pesante, anche ridotto. Provatene un altro.',
+    'logo.tooLarge': 'Questo logo è troppo pesante, anche ridotto. Ne provi un altro.',
     'logo.notFound': 'Questo logo non esiste più.',
     'logo.saveFailed': 'Non è stato possibile salvare il logo. Riprovi.',
     'eventSettings.welcomeInvalid': 'Questo messaggio non è valido.',
@@ -810,7 +810,7 @@ export const it: UiText = {
     'announcement.notFound': 'Questo annuncio non esiste più. Ricarichi la pagina.',
     'announcement.overlap': 'È già previsto un altro annuncio in quel momento.',
     'announcement.showing': 'C’è già un annuncio sullo schermo.',
-    'announcement.locked': 'Questo annuncio è sullo schermo: toglietelo per correggerlo.',
+    'announcement.locked': 'Questo annuncio è sullo schermo: lo tolga per correggerlo.',
     'announcement.limit': 'Ha raggiunto 50 annunci. Ne elimini qualcuno.',
     'announcement.eventNotOpen': 'La serata non è aperta: l’annuncio non sarà mostrato.',
     'wallRemote.eventNotOpen': 'Il telecomando funziona durante la serata.',
@@ -839,8 +839,7 @@ export const it: UiText = {
     'upload.timedOut': 'L’invio ha richiesto troppo tempo. Riprovi.',
     'storage.boxFull': 'Non c’è più spazio per salvare questo file. Avvisi l’organizzatore.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
-    'venuePhoto.tooLarge':
-      'Questa foto è troppo pesante, anche ridimensionata. Provatene un’altra.',
+    'venuePhoto.tooLarge': 'Questa foto è troppo pesante, anche ridimensionata. Ne provi un’altra.',
     'venuePhoto.notFound': 'Questa foto non esiste più.',
     'venuePhoto.saveFailed': 'Non è stato possibile salvare la foto. Riprovi.',
     /* ---- Added by spec 29: the host's invitation form. ---- */
@@ -2504,9 +2503,9 @@ export const it: UiText = {
       'La serata è finita: non si può più inviare nulla. La riapra se serve, oppure la archivi una volta salvato l’album.',
     tourEveningTitle: 'I due gesti del giorno della festa',
     tourEveningBodyManual:
-      'Modera: ogni foto attende la sua approvazione prima di apparire, dal computer o dal telefono. Apra lo schermo: è la pagina da mostrare a schermo intero sul proiettore.',
+      'Modera: ogni foto attende la sua approvazione prima di apparire, dal computer o dal telefono. Apri lo schermo: la pagina da mostrare a schermo intero sul proiettore.',
     tourEveningBodyAuto:
-      'Modera: le foto appaiono appena arrivano, e lei toglie con un gesto quelle che non devono stare sullo schermo. Apra lo schermo: è la pagina da mostrare a schermo intero sul proiettore.',
+      'Modera: le foto appaiono appena arrivano, e lei toglie con un gesto quelle che non devono stare sullo schermo. Apri lo schermo: la pagina da mostrare a schermo intero sul proiettore.',
     tourOverviewTitle: 'Tutto il resto è qui',
     tourOverviewBody:
       'Libro degli ospiti, sfida fotografica, invitati, album… Il menu ordina tutto l’evento in tre momenti: preparare, la festa, dopo. Ogni argomento ha la sua pagina.',
@@ -3741,7 +3740,7 @@ export const it: UiText = {
       },
       daily: {
         title: 'Quello che arriva, giorno per giorno',
-        intro: 'Foto e clip ricevute ogni giorno. Passa sopra una barra per il dettaglio.',
+        intro: 'Foto e clip ricevute ogni giorno. Passi sopra una barra per il dettaglio.',
         photos: 'Foto',
         clips: 'Clip',
         label: (days: number, photos: string, clips: string, busiest: string | null) =>
@@ -4474,7 +4473,7 @@ export const it: UiText = {
       bistrot: {
         loyaltyTitle: 'Tessera fedeltà',
         stampWords: 'Buono per una foto',
-        stampHere: 'Timbra qui',
+        stampHere: 'Timbri qui',
         loyaltyHow: 'Una foto pubblicata, una casella timbrata: inquadri e scelga la sfida.',
         bill: 'Il conto',
         billTotal: 'Totale da pagare',
@@ -4555,7 +4554,7 @@ export const it: UiText = {
         finish: 'Arrivo',
         finishText: 'Tutte le foto sul muro',
         goose: 'L’oca: rifaccia una foto',
-        bridge: 'Il ponte: avanza di due caselle',
+        bridge: 'Il ponte: avanzi di due caselle',
         well: 'Il pozzo: aspetti che la fotografino',
         familyIn: 'Nella famiglia',
         iAsk: 'chiedo…',
@@ -5077,7 +5076,7 @@ export const it: UiText = {
       photoHint:
         'La foto resta in questo browser: EventSlide non la invia da nessuna parte e un altro dispositivo non la vedrà.',
       photoNotKept:
-        'La foto non è stata salvata su questo dispositivo: sparirà quando lasci la pagina.',
+        'La foto non è stata salvata su questo dispositivo: sparirà quando lascia la pagina.',
       printButton: 'Stampa',
       previewLabel: 'Anteprima della cartolina',
       printPerHouseholdLegend: 'Cartoline per i nuclei',
@@ -5541,10 +5540,10 @@ export const it: UiText = {
       momentRemoveTitle: (label: string) => `Togliere il momento «${label}»?`,
       momentRemoveBody: (count: number) =>
         count === 0
-          ? 'Nessuna risposta ha scelto questo momento. Per correggere un nome, rinomina il momento invece di toglierlo.'
-          : `${count} ${count === 1 ? 'risposta ha scelto' : 'risposte hanno scelto'} questo momento e perderanno quella scelta. Per correggere un nome, rinomina il momento invece di toglierlo.`,
+          ? 'Nessuna risposta ha scelto questo momento. Per correggere un nome, rinomini il momento invece di toglierlo.'
+          : `${count} ${count === 1 ? 'risposta ha scelto' : 'risposte hanno scelto'} questo momento e perderanno quella scelta. Per correggere un nome, rinomini il momento invece di toglierlo.`,
       momentRemoveUnknown:
-        'Le risposte già date perderanno la scelta di questo momento. Per correggere un nome, rinomina il momento invece di toglierlo.',
+        'Le risposte già date perderanno la scelta di questo momento. Per correggere un nome, rinomini il momento invece di toglierlo.',
       momentRemoveYes: 'Togli il momento',
       momentDayLabel: 'Giorno',
       momentDaySame: 'Il giorno della festa',
@@ -5752,7 +5751,7 @@ export const it: UiText = {
       promoteMailUnsent:
         'Non è stato possibile inviare l’e-mail all’invitato. La risposta è comunque confermata.',
       overCapacity: (capacity: number) => `oltre la capacità di ${capacity}`,
-      waitlistOrderHint: 'Dalla più vecchia alla più recente: promuovi in quest’ordine.',
+      waitlistOrderHint: 'Dalla più vecchia alla più recente: promuova in quest’ordine.',
       tileNoReply: 'Senza risposta',
       tileNoReplyDetail: (households: string, places: number) => `${households} · ${places} posti`,
       household: { one: 'nucleo', other: 'nuclei', zero: 'nuclei' },
@@ -6029,7 +6028,7 @@ export const it: UiText = {
       moderatorOnly: 'La prova è riservata a chi organizza l’evento.',
       starting: 'Preparazione della prova…',
       stepName: (n: number) => `Passo ${n}`,
-      wallTitle: 'Apri lo schermo su un monitor',
+      wallTitle: 'Apra lo schermo su un monitor',
       wallSeen: 'Lo schermo è aperto su un monitor.',
       wallOpen: 'Apri lo schermo',
       wallCopy: 'Copia il link dello schermo',
@@ -6060,14 +6059,14 @@ export const it: UiText = {
           one: `Troppe prove avviate. Riprovi tra ${t.number(minutes)} minuto.`,
           other: `Troppe prove avviate. Riprovi tra ${t.number(minutes)} minuti.`,
         }),
-      moderationTitle: 'Guardala passare dalla moderazione',
+      moderationTitle: 'La guardi passare dalla moderazione',
       waitingPhoto: 'In attesa della sua foto…',
       pendingPhoto: 'La foto attende la sua decisione. È ciò che vedranno i suoi moderatori.',
       validate: 'Approva la foto di prova',
       publishedPhoto: 'È pubblicata.',
       autoPublished: 'La moderazione è automatica: la foto viene pubblicata subito.',
       rejectedPhoto: 'L’ha rifiutata. La prova si ferma qui: non arriverà sullo schermo.',
-      lookTitle: 'Guarda lo schermo',
+      lookTitle: 'Guardi lo schermo',
       needWall: 'Apra prima lo schermo.',
       notYetOnWall: 'La foto non è ancora sullo schermo.',
       onWall: 'La sua foto è sullo schermo. La vede?',
@@ -6075,7 +6074,7 @@ export const it: UiText = {
       no: 'No, non la vedo',
       causesTitle: 'Le cause più comuni',
       causeOtherEvent: 'Lo schermo è aperto su un altro evento.',
-      causeSleeping: 'La scheda dello schermo è in pausa: portala in primo piano un attimo.',
+      causeSleeping: 'La scheda dello schermo è in pausa: la porti in primo piano un attimo.',
       causeBlocker: 'Un blocco dei contenuti impedisce allo schermo di aggiornarsi.',
       abandon: 'Cancella e rinuncia',
       eraseTest: 'Cancella la prova',
@@ -6119,7 +6118,7 @@ export const it: UiText = {
     momentIntros: {
       before: 'Ciò che si prepara prima dell’arrivo degli invitati.',
       during: 'Ciò che succede durante la festa.',
-      after: 'Ciò che conservi della festa.',
+      after: 'Ciò che resta della festa.',
     },
     /** Beside an entry whose line of the preparation is done (read out, never alone). */
     prepared: 'fatto',
