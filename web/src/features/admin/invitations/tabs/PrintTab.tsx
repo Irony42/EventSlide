@@ -72,6 +72,7 @@ export function PrintTab({
   // (spec 46 §4.2.3): what it gave up is said to the host, and shared by every card printed.
   // Measured on the copy the paper takes, at its real size; on the card's own screen, on the card shown.
   const sheetRef = useRef<HTMLDivElement>(null)
+  const previewRef = useRef<HTMLDivElement>(null)
   // One card per household: the list is part of what is measured (a name, the moments it is invited to).
   const cardsKey = useMemo(
     () =>
@@ -84,7 +85,7 @@ export function PrintTab({
     sheetRef,
     view.invitation,
     `${format}|${design}|${cardOnly}|${photoUrl === null}|${perHousehold}|${texts.title}`,
-    { keepProgramme: design === 'carnet', cardsKey },
+    { keepProgramme: design === 'carnet', cardsKey, preview: previewRef },
   )
   const invitation = degraded.invitation
 
@@ -304,7 +305,7 @@ export function PrintTab({
 
   const preview = (
     <div
-      ref={cardOnly ? sheetRef : undefined}
+      ref={cardOnly ? sheetRef : previewRef}
       className={styles['sheet']}
       {...(cardOnly ? {} : { 'data-invite-sheet': '' })}
     >

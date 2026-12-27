@@ -64,6 +64,9 @@ const cutIn = (root: HTMLElement): { readonly text: boolean; readonly name: stri
  * What was given up holds for the card, the `fitKey` and the `cardsKey` it was measured with: another design,
  * a shorter title or a shorter list is measured again from the host's whole card.
  *
+ * A card already short of a block is full to the pixel, and the small preview can then cut a text that the paper
+ * holds: the host is told the card has no room (`preview`), and the paper gives up nothing more for it.
+ *
  * A household's name has a box of its own that nothing optional shares: one that has no room is told
  * (`longName`), and gives nothing up. (The designs that write it in their margin end it with an ellipsis.)
  */
@@ -80,6 +83,11 @@ export const useDegradedInvitation = (
      * before printing, and the browser's dialog opens next.
      */
     readonly cardsKey?: string
+    /**
+     * The same cards as the host sees them, when `root` is the copy the paper takes: laid out smaller, and
+     * fitted by their own sheet. Read only for a card that has already given something up.
+     */
+    readonly preview?: RefObject<HTMLElement | null>
     /**
      * Told what the card gave up once a measure is **over**, for a caller that says it elsewhere than in its own
      * render. What this hook returns passes through the whole card at every new measure (a face that arrives);
@@ -131,7 +139,7 @@ export const useDegradedInvitation = (
   }, [])
 
   const keepProgramme = options.keepProgramme === true
-  const { onMeasured } = options
+  const { onMeasured, preview } = options
   useLayoutEffect(() => {
     const element = root.current
     if (element === null || settled !== cardKey) return
@@ -141,7 +149,9 @@ export const useDegradedInvitation = (
     /* eslint-disable react-hooks/set-state-in-effect */
     if (next !== null) setStep({ key, degraded: next, stuck: false, longName: cut.name })
     else {
-      const stuck = cut.text || (measured && step.stuck)
+      const shown = preview?.current
+      const cutOnScreen = current.dropped.length > 0 && shown != null && cutIn(shown).text
+      const stuck = cut.text || cutOnScreen || (measured && step.stuck)
       // Already said: setting it again would render again, for ever.
       if (stuck !== (measured && step.stuck) || cut.name !== longName)
         setStep({ key, degraded: current, stuck, longName: cut.name })
