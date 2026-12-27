@@ -3,7 +3,7 @@ import { useApi } from '../../../lib/useApi'
 import { ApiError, isAbortError } from '../../../lib/http'
 import { messageForCode, type UiText } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { shouldQueue } from '../../../lib/offline/outboxPolicy'
+import { isUnreadSend, shouldQueue } from '../../../lib/offline/outboxPolicy'
 import { busyWaitMs, NO_BUSY_WAITS, pauseFor, type BusyWaits } from './busyWait'
 import { downscaleImage } from './downscaleImage'
 import { pressProgress, summarizeBatch, type BatchSummary } from './queueBatch'
@@ -439,7 +439,8 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
         // fault, so it is kept rather than reported. This is the whole feature: the
         // photo now arrives whether or not the guest is still looking at their phone.
         const status = cause instanceof ApiError ? cause.status : 0
-        if (shouldQueue(status) && (await storeForLater(id, shrunk))) return
+        const unread = isUnreadSend(cause)
+        if ((shouldQueue(status) || unread) && (await storeForLater(id, shrunk))) return
 
         patch(id, {
           state: 'failed',
@@ -447,7 +448,7 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
           error: rowReason(cause instanceof ApiError ? cause.code : undefined, t),
           // A dropped connection is worth another press. A request the server refused
           // on its merits is not: it fails identically the second time.
-          retryable: !(cause instanceof ApiError && cause.isClientFault),
+          retryable: unread || !(cause instanceof ApiError && cause.isClientFault),
         })
       } finally {
         controllers.current.delete(id)

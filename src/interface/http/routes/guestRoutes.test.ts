@@ -16,6 +16,7 @@ import {
   aPhoto,
   aReaction,
   anEvent,
+  atPlus,
 } from '../../../application/testing/builders'
 import { FakeChallengeRepository } from '../../../application/testing/fakeChallengeRepository'
 import { FakeMissionRepository } from '../../../application/testing/fakeMissionRepository'
@@ -295,7 +296,12 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
               bus: deps.bus,
               clock: deps.clock,
             }),
-            getPhotoReactions: makeGetPhotoReactions({ photos, reactions }),
+            getPhotoReactions: makeGetPhotoReactions({
+              events: deps.events,
+              photos,
+              reactions,
+              clock: deps.clock,
+            }),
             saveGuestPhoto: makeSaveGuestPhoto({
               events: deps.events,
               photos,
@@ -1735,6 +1741,30 @@ describe('GET /api/events/:eventSlug/photos/:photoId/reactions', () => {
 
     expect(response.status).toBe(200)
     expect(Object.keys(response.body).sort()).toEqual(['counts', 'mine'])
+  })
+
+  it('answers another guest photograph that is not on the wall like an unknown one', async () => {
+    const subject = buildSubject()
+
+    const response = await request(subject.app)
+      .get(`${BASE}/photos/${ANOTHER_GUESTS}/reactions`)
+      .set('Cookie', cookie(subject.token))
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('photo.notFound')
+  })
+
+  it('opens nobody else photograph before the reveal, and keeps the guest own one', async () => {
+    const subject = buildSubject({
+      settings: { reveal: { enabled: true, at: atPlus(3_600_000) } },
+    })
+    const read = (photo: string) =>
+      request(subject.app)
+        .get(`${BASE}/photos/${photo}/reactions`)
+        .set('Cookie', cookie(subject.token))
+
+    expect((await read(OTHERS_PUBLISHED)).status).toBe(404)
+    expect((await read(PUBLISHED)).status).toBe(200)
   })
 })
 

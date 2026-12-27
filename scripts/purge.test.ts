@@ -418,6 +418,40 @@ describe('npm run purge', () => {
       expect(existsSync(join(books, 'live-event.pdf'))).toBe(true)
     })
 
+    it('deletes the purged album archive with it, and says what state it left in (spec 22)', async () => {
+      await inDatabase(async (db) => {
+        const archives = new SqliteAlbumExportRepository(db)
+        const id = asEventId('due-event')
+        await archives.request(requestExport(id, null, LONG_AGO))
+        await archives.claimNext(LONG_AGO)
+        await archives.finish(
+          id,
+          {
+            kind: 'sealed',
+            seal: {
+              entries: 2,
+              skipped: 0,
+              bytes: 10,
+              sha256: 'a'.repeat(64),
+              expiresAt: FAR_AHEAD,
+            },
+          },
+          LONG_AGO,
+        )
+      })
+      const exports = join(mediaRoot, '.exports')
+      await mkdir(exports, { recursive: true })
+      await writeFile(join(exports, 'due-event.zip'), 'pretend zip')
+      await writeFile(join(exports, 'live-event.zip'), 'pretend zip')
+
+      const { code, out } = await capture(() => run([], env()))
+
+      expect(code).toBe(0)
+      expect(existsSync(join(exports, 'due-event.zip'))).toBe(false)
+      expect(existsSync(join(exports, 'live-event.zip'))).toBe(true)
+      expect(out).toContain('  due-event  archive=sealed')
+    })
+
     it('finalises an offboarded client and prunes old audit rows, as the timer does', async () => {
       await inDatabase(async (db) => {
         await new SqliteClientRepository(db).save(
