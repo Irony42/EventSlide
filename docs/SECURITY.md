@@ -972,8 +972,7 @@ Details that are load-bearing:
 
 A short video clip (docs/ROADMAP.md 1.4) is a second ingest path with a different shape,
 and the differences are what this section is for. It is a **separate route with its own
-multer, its own byte limit and its own queue**; it stages to disk rather than to the heap;
-and the expensive work happens **after** the response, in a worker.
+multer, its own byte limit and its own queue**; and the expensive work happens **after** the response, in a worker.
 
 The single sentence that carries most of the security of this path: **the stored bytes
 are always the encoder's output.** Never `-c copy`.
@@ -3676,12 +3675,11 @@ exposes nothing here and its other answers are byte-for-byte what they were.
   switched off loses these three routes on their next request.
 
 **What the log holds, and what it does not.** It holds the lines that carry the client's id: the
-operator's acts on the client (ceilings, a period renewal, an invitation), the owners' own approvals, and
-the reset lines, which are written once per client of the account. **Account-level lines are not in it
-today**: `disableAccount` and a member's own second-factor lines are written with no client, so an owner
-does not read them. `disableAccount` has no route yet; making it write one line per client, as the
-reset use case does, belongs with the route that mounts it (G2-14), and the plan's "every operator
-action on the client" is complete only then. `seq` and `next` are the box-wide counter, so an owner can
+operator's acts on the client (ceilings, a period renewal, an invitation), the owners' own approvals, the
+reset lines, and the lines for an account disabled, enabled or deleted. Those last ones are written once
+per client of the account, so each of those clients' owners reads them. **A member's own second-factor
+lines are not in it**: enrolling, disabling, spending or regenerating recovery codes is written with no
+client, so an owner does not read it. `seq` and `next` are the box-wide counter, so an owner can
 see gaps between their own lines: they say that other lines were written, never what or for whom.
 The **details** an owner reads are checked again at the door (`readableDetails`): only numbers,
 switches, instants and objects of those, whatever an older row holds.
