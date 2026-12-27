@@ -422,10 +422,11 @@ session), and a moderator on an owner's route is a `403 auth.forbidden`.
 
 ## Special cases
 
-**Uploads** — photos go through `multer` into a bounded in-memory storage
-(`boundedMemoryStorage` in `guestRoutes.ts`: a per-request byte ceiling, so the heap a request
-may hold is a number somebody calculated); clips go to a temp dir on disk
-(`clipRoutes.ts`, `clipUploadTempDir`), and the file is removed on every exit path. The use
+**Uploads** — every body goes through `multer` to disk, under `MEDIA_ROOT/.uploads`, never into the
+heap. Photographs are staged by a spool (`middleware/spoolStorage.ts`, wired in `guestRoutes.ts`),
+which also bounds what the whole request may write; clips and voice messages use
+`multer.diskStorage` (`clipRoutes.ts`, `guestbookVoiceRoutes.ts`). Staged files are removed on every
+exit path. The use
 case then validates magic bytes, re-encodes with `sharp` (rotate → strip metadata →
 resize), verifies the result, and only then inserts. Never move a client-named file into
 the media root.
