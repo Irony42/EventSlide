@@ -34,8 +34,9 @@ import styles from './AccountMenu.module.css'
  *   deliberately.
  * - **Change password**: the page that already existed and had no link to it.
  *
- * **Security and e-mails** (the second factor, H7, and the e-mail switches of spec 32) is offered when the box has a key to enrol with, or the
- * account has already enrolled (`secondFactor.available || enrolled`), or the box writes to its hosts (`features.hostMail`). Until then the page was
+ * **Security and e-mails** (the second factor, H7, and the e-mail switches of spec 32) is offered to the operator when the box has a key to
+ * enrol with (`secondFactor.available && canOperateSite`: nobody else may enrol), to an account that has already enrolled, and to everybody
+ * where the box writes to its hosts (`features.hostMail`). Until then the page was
  * reachable only by typing its address, and for an operator the console's gate was the one link to it.
  *
  * **While the password must be changed** (`mustChangePassword`, H15) every address of the console
@@ -207,7 +208,7 @@ export function AccountMenu() {
                   {t.clientSpace.spaceLink}
                 </Link>
               ) : null}
-              {session.user.secondFactor.available ||
+              {(session.user.secondFactor.available && session.user.canOperateSite) ||
               session.user.secondFactor.enrolled ||
               hostMail ? (
                 <Link

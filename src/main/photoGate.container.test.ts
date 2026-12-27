@@ -167,13 +167,20 @@ const scene = async (extra: Record<string, string> = {}): Promise<Scene> => {
     )
     .run(new Date().toISOString(), created.value.id)
 
-  const agent = request.agent(booted.app)
-  const csrf = csrfOf((await agent.get('/api/auth/me')).headers) ?? ''
-  const joined = await agent
-    .post('/api/join')
-    .set(CSRF_HEADER, csrf)
-    .send({ joinCode: created.value.joinCode.value, displayName: 'Léa' })
-  expect(joined.status, JSON.stringify(joined.body)).toBe(200)
+  // Three guests, sending in turn: one guest may hold only some of the upload places.
+  const guests = await Promise.all(
+    ['Léa', 'Noé', 'Zoé'].map(async (displayName) => {
+      const agent = request.agent(booted.app)
+      const csrf = csrfOf((await agent.get('/api/auth/me')).headers) ?? ''
+      const joined = await agent
+        .post('/api/join')
+        .set(CSRF_HEADER, csrf)
+        .send({ joinCode: created.value.joinCode.value, displayName })
+      expect(joined.status, JSON.stringify(joined.body)).toBe(200)
+      return { agent, csrf }
+    }),
+  )
+  let sent = 0
 
   return {
     booted,
@@ -185,6 +192,7 @@ const scene = async (extra: Record<string, string> = {}): Promise<Scene> => {
     slug,
     joinCode: created.value.joinCode.value,
     send: async (red) => {
+      const { agent, csrf } = guests[sent++ % guests.length] as (typeof guests)[number]
       const photo = await aJpeg(red)
       return agent
         .post(`/api/events/${slug}/photos`)

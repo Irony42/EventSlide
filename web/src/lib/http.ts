@@ -70,9 +70,12 @@ export class ApiError extends Error {
     return this.status === 403
   }
 
-  /** Retrying will not help: the request itself is wrong. */
+  /**
+   * Retrying will not help: the request itself is wrong. Not a `429`, nor a `408` (the box stopped
+   * waiting for a body that had stopped arriving).
+   */
   get isClientFault(): boolean {
-    return this.status >= 400 && this.status < 500 && this.status !== 429
+    return this.status >= 400 && this.status < 500 && this.status !== 429 && this.status !== 408
   }
 }
 

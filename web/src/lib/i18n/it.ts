@@ -3067,6 +3067,9 @@ export const it: UiText = {
     spentTitle: 'Questo link è già stato usato',
     spent:
       'Questo link è già stato usato. Se il suo account è aperto, acceda; altrimenti riceverà un’e-mail non appena sarà pronto.',
+    invalidTitle: 'Questo link non è valido',
+    invalid:
+      'Forse è incompleto: lo apra di nuovo dall’e-mail. Altrimenti, ricominci la registrazione per riceverne uno nuovo.',
     expiredTitle: 'Questo link è scaduto',
     expired: 'Un link di conferma vale 24 ore. Ricominci la registrazione per riceverne uno nuovo.',
     restart: 'Ricominciare la registrazione',
@@ -3137,6 +3140,7 @@ export const it: UiText = {
       loadFailed: 'Non è stato possibile leggere le sue scelte e-mail.',
       retry: 'Riprova',
     },
+    securityNothingToSet: 'Per il suo account non c’è nulla da impostare in questa pagina.',
     securityUnavailable:
       'Questo server non ha una chiave di cifratura per la verifica in due passaggi. Chieda al suo amministratore di configurarla.',
     setupIntro:

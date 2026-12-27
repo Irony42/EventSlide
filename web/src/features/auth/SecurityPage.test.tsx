@@ -5,6 +5,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import type { SecondFactorStatusDto, SessionResponse } from '../../lib/api/dto'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
+import { useSession } from '../../lib/useSession'
 import { aSessionUser, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import { SecurityPage } from './SecurityPage'
@@ -34,6 +35,50 @@ describe('SecurityPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: fr.auth.securityMenu })).toBeVisible()
     expect(screen.getByRole('heading', { level: 2, name: fr.auth.securityTitle })).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.auth.setupStart })).toBeNull()
+  })
+
+  describe('an account that does not operate the box', () => {
+    const host = (secondFactor: SecondFactorStatusDto): SessionResponse => ({
+      authenticated: true,
+      user: aSessionUser({ secondFactor }),
+    })
+
+    it('is not offered an enrolment the server would refuse, and keeps its e-mail switches', async () => {
+      render(fakeApi({ session: vi.fn(async () => host(status())) }))
+
+      expect(
+        await screen.findByRole('heading', { name: fr.auth.mailPreferences.title }),
+      ).toBeVisible()
+      expect(screen.getByRole('heading', { level: 1, name: fr.auth.securityMenu })).toBeVisible()
+      expect(screen.queryByRole('button', { name: fr.auth.setupStart })).toBeNull()
+      expect(screen.queryByLabelText(fr.auth.password)).toBeNull()
+    })
+
+    it('is told nothing about a key it could not use anyway', async () => {
+      render(fakeApi({ session: vi.fn(async () => host(status({ available: false }))) }))
+
+      expect(
+        await screen.findByRole('heading', { name: fr.auth.mailPreferences.title }),
+      ).toBeVisible()
+      expect(screen.queryByText(fr.auth.securityUnavailable)).toBeNull()
+    })
+
+    it('is told there is nothing to set on a box that writes to nobody', async () => {
+      render(
+        fakeApi({
+          session: vi.fn(async () => host(status())),
+          mailPreferences: vi.fn(async () => ({ rsvp: true, event: true, available: false })),
+        }),
+      )
+
+      expect(await screen.findByText(fr.auth.securityNothingToSet)).toBeVisible()
+    })
+
+    it('still manages an authenticator it already has', async () => {
+      render(fakeApi({ session: vi.fn(async () => host(status({ enrolled: true }))) }))
+
+      expect(await screen.findByRole('button', { name: fr.auth.stepUpSubmit })).toBeVisible()
+    })
   })
 
   describe('the e-mails section (spec 32)', () => {
@@ -142,14 +187,11 @@ describe('SecurityPage', () => {
       expect(screen.queryByRole('checkbox')).toBeNull()
     })
 
-    it('keeps the codes on screen across a refresh of the session, and clears them only when saved', async () => {
+    it('keeps the codes on screen until they are saved, then shows the account’s authenticator', async () => {
       const api = enrolling()
       render(api)
       await start()
       await userEvent.type(await screen.findByLabelText(fr.auth.secondFactorCode), '123456')
-      // The server has the authenticator from the moment the code is accepted, and the page reads
-      // its session again then; the codes stay on screen across that read.
-      vi.mocked(api.session).mockResolvedValue(signedIn(status({ enrolled: true, verified: true })))
       await userEvent.click(screen.getByRole('button', { name: fr.auth.setupConfirm }))
       await screen.findByText(CODE)
 
@@ -373,6 +415,18 @@ describe('SecurityPage', () => {
   })
 })
 
+/** What a page reached afterwards is told about the account's second factor. */
+function FactorProbe() {
+  const { session } = useSession()
+  if (session === null || !session.authenticated) return null
+  const { enrolled, verified } = session.user.secondFactor
+  return (
+    <p>
+      enrolled: {String(enrolled)}, verified: {String(verified)}
+    </p>
+  )
+}
+
 /**
  * Navigation pass, batch D (H7, H8): the page leads back, finishing the enrolment returns the
  * person to where they were, and the recovery codes are not lost by leaving.
@@ -396,7 +450,15 @@ describe('SecurityPage: coming and going', () => {
           }
         />
         <Route path="/admin/site/audit" element={<p>{AUDIT}</p>} />
-        <Route path="/admin/elsewhere" element={<p>{ELSEWHERE} atteint</p>} />
+        <Route
+          path="/admin/elsewhere"
+          element={
+            <>
+              <p>{ELSEWHERE} atteint</p>
+              <FactorProbe />
+            </>
+          }
+        />
         <Route path="/admin" element={<p>Tableau de bord</p>} />
       </Routes>,
       { api, route: '/depart' },
@@ -542,7 +604,7 @@ describe('SecurityPage: coming and going', () => {
       expect(await screen.findByText(`${ELSEWHERE} atteint`)).toBeVisible()
     })
 
-    it('reads the session again as soon as the code is accepted, whatever is done with the codes', async () => {
+    it('tells the next page the account is enrolled and verified as soon as the code is accepted', async () => {
       const api = enrolling()
       enter(api)
       await enrol()
@@ -555,7 +617,7 @@ describe('SecurityPage: coming and going', () => {
       )
 
       await screen.findByText(`${ELSEWHERE} atteint`)
-      expect(vi.mocked(api.session).mock.calls.length).toBeGreaterThanOrEqual(2)
+      expect(screen.getByText('enrolled: true, verified: true')).toBeVisible()
     })
 
     it('asks nothing once the codes are noted', async () => {

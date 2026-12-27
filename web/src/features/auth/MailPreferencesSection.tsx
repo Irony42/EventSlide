@@ -25,7 +25,12 @@ const FAMILIES: readonly Family[] = ['rsvp', 'event']
  * - What the page read is not re-read while it is open: a second tab that changes a switch is not followed (accepted, the next
  *   visit reads the truth).
  */
-export function MailPreferencesSection() {
+export function MailPreferencesSection({
+  whenNobodyIsWritten,
+}: {
+  /** Said instead of the hidden section, on a page that would otherwise hold nothing. */
+  readonly whenNobodyIsWritten?: string
+}) {
   const t = useTranslations().auth.mailPreferences
   const api = useApi()
   const headingId = useId()
@@ -52,7 +57,9 @@ export function MailPreferencesSection() {
       </section>
     )
   }
-  if (!loaded.available) return null
+  if (!loaded.available) {
+    return whenNobodyIsWritten === undefined ? null : <p>{whenNobodyIsWritten}</p>
+  }
 
   const value = (family: Family): boolean => shown[family] ?? loaded[family]
   const anySaving = FAMILIES.some((family) => saving[family] === true)

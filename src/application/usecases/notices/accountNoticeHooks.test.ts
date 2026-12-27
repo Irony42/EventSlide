@@ -1,3 +1,4 @@
+import { FakePushSubscriptionRepository } from '../../testing/fakePushSubscriptionRepository'
 import { describe, expect, it } from 'vitest'
 import { asUserId } from '../../../domain/shared/ids'
 import { AT, aUser, anAccountToken } from '../../testing/builders'
@@ -44,6 +45,8 @@ describe('changePassword tells the holder', () => {
         hasher: new FakePasswordHasher(),
         clock: new FakeClock(AT),
         notice,
+        tokens: new FakeAccountTokenRepository(),
+        pushSubscriptions: new FakePushSubscriptionRepository(),
       })({ userId: HOST, currentPassword: current, newPassword })
     return { change, notice }
   }
@@ -92,6 +95,7 @@ describe('resetPassword tells the holder', () => {
         hasher: new FakePasswordHasher(),
         clock: new FakeClock(AT),
         notice,
+        pushSubscriptions: new FakePushSubscriptionRepository(),
       })({ token: given, newPassword })
     return { reset, notice, token }
   }

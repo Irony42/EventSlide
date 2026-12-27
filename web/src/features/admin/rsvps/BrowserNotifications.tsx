@@ -7,6 +7,7 @@ import {
   disablePush,
   enablePush,
   readPushState,
+  renewPush,
   type PushEnv,
   type PushState,
 } from '../../../lib/push/browserPush'
@@ -23,6 +24,7 @@ import styles from './RsvpsPage.module.css'
  * - On an iPhone the notification exists only for an app added to the home screen: the page says so
  *   instead of offering a box that cannot work.
  * - Unticking tells the server to forget this browser for this event.
+ * - A box already ticked sends its subscription again on opening (`renewPush`).
  */
 export function BrowserNotifications({
   slug,
@@ -52,6 +54,12 @@ export function BrowserNotifications({
   useEffect(() => {
     if (offered) void read()
   }, [offered, read])
+
+  // The server forgets an account's browsers when its credentials change: a box ticked here is made
+  // true again as the page opens.
+  useEffect(() => {
+    if (offered) void renewPush(api, slug, env, publicKey)
+  }, [offered, api, slug, env, publicKey])
 
   if (!offered || state === null) return null
 

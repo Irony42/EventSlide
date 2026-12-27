@@ -3077,6 +3077,9 @@ export const fr = {
     spentTitle: 'Ce lien a déjà servi',
     spent:
       'Ce lien a déjà servi. Si votre compte est ouvert, connectez-vous\u00a0; sinon, vous recevrez un e-mail dès qu’il est prêt.',
+    invalidTitle: 'Ce lien n’est pas valable',
+    invalid:
+      'Il est peut-être incomplet\u00a0: ouvrez-le de nouveau depuis l’e-mail. Sinon, recommencez l’inscription pour en recevoir un nouveau.',
     expiredTitle: 'Ce lien a expiré',
     expired:
       'Un lien de confirmation vaut 24 h. Recommencez l’inscription pour en recevoir un nouveau.',
@@ -3155,6 +3158,7 @@ export const fr = {
       loadFailed: 'Les choix d’e-mails n’ont pas pu être lus.',
       retry: 'Réessayer',
     },
+    securityNothingToSet: 'Votre compte n’a rien à régler sur cette page.',
     securityUnavailable:
       'Ce serveur n’a pas de clé de chiffrement pour la vérification en deux étapes. Demandez à son administrateur de la configurer.',
     setupIntro:

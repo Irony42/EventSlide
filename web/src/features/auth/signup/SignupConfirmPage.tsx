@@ -51,8 +51,17 @@ export function SignupConfirmPage() {
   const toast = useToast()
   const forgetSession = useForgetSession()
   useLangParam()
-  const { preview, loading, loadError, unavailable, reload, confirm, confirming, error } =
-    useSignupConfirmation(token)
+  const {
+    preview,
+    loading,
+    loadError,
+    unavailable,
+    unknownLink,
+    reload,
+    confirm,
+    confirming,
+    error,
+  } = useSignupConfirmation(token)
   const [next, setNext] = useState<Exclude<SignupConfirmedDto['next'], 'signedIn'> | null>(null)
 
   const [displayName, setDisplayName] = useState('')
@@ -99,6 +108,16 @@ export function SignupConfirmPage() {
       <AuthPage title={t.signup.confirmTitle} intro={t.signup.unavailable} focusTitle>
         <AuthActions>
           <Link to="/login">{t.auth.backToLogin}</Link>
+        </AuthActions>
+      </AuthPage>
+    )
+  }
+
+  if (unknownLink) {
+    return (
+      <AuthPage title={t.signup.invalidTitle} intro={t.signup.invalid} focusTitle>
+        <AuthActions>
+          <Link to="/signup">{t.signup.restart}</Link>
         </AuthActions>
       </AuthPage>
     )

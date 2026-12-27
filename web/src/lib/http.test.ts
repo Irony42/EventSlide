@@ -412,6 +412,8 @@ describe('what an ApiError tells the UI', () => {
     // The guest surface offers "Réessayer" on a 429 and explains the refusal on a 400;
     // one flag decides which, so the 429 exclusion is the whole rule.
     expect(new ApiError(429, 'rate.limited').isClientFault).toBe(false)
+    // An upload that stopped arriving: the same bytes go through on a better connection.
+    expect(new ApiError(408, 'upload.timedOut').isClientFault).toBe(false)
     expect(new ApiError(400, 'request.invalid').isClientFault).toBe(true)
     expect(new ApiError(500, 'server.unexpected').isClientFault).toBe(false)
   })

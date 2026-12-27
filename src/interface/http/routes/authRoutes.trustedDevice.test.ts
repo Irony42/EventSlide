@@ -1,3 +1,4 @@
+import { FakePushSubscriptionRepository } from '../../../application/testing/fakePushSubscriptionRepository'
 import { createServer, type Server } from 'node:http'
 import request from '../testing/request'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -139,10 +140,20 @@ const subjectOf = ({
               hasher,
               clock: deps.clock,
             }),
-            changePassword: makeChangePassword({ users, hasher, clock: deps.clock }),
+            changePassword: makeChangePassword({
+              users,
+              hasher,
+              clock: deps.clock,
+              tokens,
+              pushSubscriptions: new FakePushSubscriptionRepository(),
+            }),
             // Not what this suite is about: an unwired call fails loudly.
             deleteOwnAccount: () => Promise.reject(new Error('deleteOwnAccount is not wired here')),
-            revokeOtherSessions: makeRevokeOtherSessions({ users, clock: deps.clock }),
+            revokeOtherSessions: makeRevokeOtherSessions({
+              users,
+              clock: deps.clock,
+              pushSubscriptions: new FakePushSubscriptionRepository(),
+            }),
             markTourSeen: makeMarkTourSeen({ tours: new FakeTourLedger(), clock: deps.clock }),
             requestPasswordReset: makeRequestPasswordReset({
               users,
@@ -154,7 +165,14 @@ const subjectOf = ({
               logger: deps.logger,
               publicUrl: deps.config.publicUrl,
             }),
-            resetPassword: makeResetPassword({ users, tokens, secrets, hasher, clock: deps.clock }),
+            resetPassword: makeResetPassword({
+              users,
+              tokens,
+              secrets,
+              hasher,
+              clock: deps.clock,
+              pushSubscriptions: new FakePushSubscriptionRepository(),
+            }),
             ...unusedSecondFactorUseCases,
           },
           throttleHold: async (ms) => {

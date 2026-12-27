@@ -541,14 +541,21 @@ describe('AccountMenu: security, the current page and a forced password change',
       { api, route },
     )
 
-  it('offers the security page where the box has a key to enrol with', async () => {
-    renderAt(as({ secondFactor: FACTOR }), '/admin')
+  it('offers the security page to the operator, where the box has a key to enrol with', async () => {
+    renderAt(as({ canOperateSite: true, secondFactor: FACTOR }), '/admin')
     await open()
 
     expect(screen.getByRole('link', { name: fr.auth.securityMenu })).toHaveAttribute(
       'href',
       '/admin/security',
     )
+  })
+
+  it('does not offer it to an ordinary host for the key alone: the server refuses their enrolment', async () => {
+    renderAt(as({ secondFactor: FACTOR }), '/admin')
+    await open()
+
+    expect(screen.queryByRole('link', { name: fr.auth.securityMenu })).toBeNull()
   })
 
   it('offers it to an account that has enrolled, whatever the box says now', async () => {
@@ -593,7 +600,7 @@ describe('AccountMenu: security, the current page and a forced password change',
   })
 
   it('marks the entry of the page you are on, and only that one', async () => {
-    renderAt(as({ secondFactor: FACTOR }), '/admin/security')
+    renderAt(as({ canOperateSite: true, secondFactor: FACTOR }), '/admin/security')
     await open()
 
     expect(screen.getByRole('link', { name: fr.auth.securityMenu })).toHaveAttribute(
