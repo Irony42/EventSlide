@@ -20,6 +20,134 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.28.0] - 2026-12-28
+
+Everything merged to `main` after the tag `v3.27.1`: pull requests #880 to #950. This is a minor release with four
+themes: one date for the evening, shared by the event and its invitation; a photo book redrawn from cover to last page,
+with a workshop that also works on a phone; host and guest screens that put the next action in sight; and many
+corrections to printed cards, to the wall on small projectors and to uploads and downloads on a poor network. Two
+migrations, 062 (`photo_auto_focal`) and 063 (`one_evening_date`), applied at start-up; no new environment variable.
+A few changes to the API and new transfer limits are exceptions to what a minor release promises: they are listed under
+"Behaviour changes to check before upgrading".
+See [Upgrading to 3.28](docs/UPGRADING.md#upgrading-to-328) before you go.
+
+### The room
+
+- **The wall stays readable on small projectors** (#942, #949). On 720p, 768p, 4:3 and 5:4 screens, challenge prompts,
+  long guest book messages, names, the invitation with its QR code and the reveal waiting screen stay whole. On 4:3,
+  5:4 and upright screens the clothesline layout hangs three photos instead of five, so names can be read. Very long
+  names can still be cut at 1080p and 720p.
+- **A rehearsal wall welcomes instead of saying goodbye** (#885). An empty draft wall showed the end-of-evening thanks;
+  it now shows the welcome screen with the QR code and the code, under the preparation banner. The mission card says
+  where to type the code, and leaving a custom ambiance saves without an error.
+- **HDR clips keep their colours in their still picture** (#933). It came out grey and flat. The clip itself is not
+  converted, and clips already processed keep their picture.
+
+### Guests
+
+- **The next step is easier to see** (#896, #920). "Stay anonymous" is a small link under "Join", a reply for a
+  household takes one line per person, and writing a guestbook message folds the photo pane away. The first privacy
+  notice gives three short answers with its button above the details, and shared-album photos can be swiped.
+- **Seven languages, more carefully** (#936, #946). Italian and Spanish now address the reader formally everywhere, and
+  so do the Spanish, Italian and Dutch invitation pages. The first-name field says its limit, round hours keep their
+  minutes and the caption question shows in full on small iPhones.
+- **Join page, replies and privacy notice say what is true** (#883, #927, #929). The join page no longer says the code
+  has six characters; a household with a name of 61 to 80 characters can reply without typing a first name; the notice
+  under a reply states when it is erased under the new single date.
+- **A transfer that fails says why** (#947, #935). "Download everything (.zip)" explains why it cannot start instead of
+  saving a raw file, and a photo whose upload arrived incomplete stays on the phone with "Try again".
+
+### Hosts and moderators
+
+- **One date for the evening, and the hour is optional** (#903). The event and its invitation had a date each; they now
+  share one, saved with its own button: "Save the date", or "Save and tell 12 guests" when that many will be e-mailed.
+  No hour is shown anywhere when none was given. Where your two dates differed, the invitation's is kept.
+- **The printed book is redrawn** (#897, #898, #899, #900, #904, #905, #906, #907, #913, #914, #891). Fuller covers,
+  captions and names under the photos on pages with several of them ("Classic" and "Magazine"), an evening timeline on
+  the contents pages from 40 photos (a large list instead in "Magazine"), large chapter openings and one double page
+  ("Classic" and "Black album"), guest book words sized by their length, "The Gazette" front pages, page numbers that
+  match the contents, a thank-you page without photo counts and a full-page photo to end on. A book made again will
+  look different.
+- **The book workshop and editor work on a phone** (#908, #909, #915, #890, #893). Settings come in five groups, in
+  place of the editor's old tabs, a tap on a photo or a text opens its editor, and the button that approves the book
+  now reads "Create the book". On a phone the book is read one page at a time, with the settings in tabs at the foot
+  of the screen. A finished book says which PDF you hold and when it is out of date.
+- **The preview shows what the PDF prints** (#888, #894, #889, #924, #928). Same crop, aimed at what matters in the
+  photo; Souvenir missions no longer hidden; chapters named from the programme keep their names; an edited book shows
+  today's counts; and arrow keys inside a caption move the cursor instead of turning the page.
+- **The book warns about what it cannot print** (#944, #948). It cannot print emoji, nor Arabic, Hebrew or Chinese,
+  for example. The check now counts the guests' names, captions and messages that will lose characters, and names each
+  of your own texts that will lose letters; emoji in guests' names and in your own texts are still left out without a
+  warning. Line breaks are kept in the dedication, the added text pages and the closing words. "The video has been
+  started." goes away once the video is ready.
+- **Printed cards come out as you see them** (#916, #917, #919, #925, #941, #945, #930). Cut or wrongly sized text from
+  printing at the wrong size, before the fonts had loaded, with "reduce motion" on or on a later household sheet is
+  fixed; what a design had to give up is said above "Print". Full event names on table objects, the couple's initials
+  from both names, and the phone's preview button is no longer under the card.
+- **Table cards, likewise** (#881, #882, #884, #892). Another print language gets its own words and sizes, landscape
+  sheets no longer cut their titles, and the loyalty card stamp is no longer cut mid-word.
+- **The next action is in sight, before and during the evening** (#921, #923, #901, #902). "New event" asks the
+  essentials first and folds the rest; "Launch now" stays at the foot of the window; the phone screen remote shows a
+  grid of 12 photos; households and invitations keep rarer actions in menus; the navigation menu of an event folds into
+  "Get ready", "During the party" and "After the party".
+- **After the evening, the album comes first** (#922, #895). A finished event shows one card, "The album", with
+  download and share; favourites show as thumbnails. The event list, settings and guest list are quieter, with a guest
+  search.
+- **The console says what is really the case** (#886, #939, #943, #950). Moderation says whether photos reach the
+  screen without approval; an archived or suspended event is read-only and says why; a welcome message is no longer
+  lost when you leave the page; in a browser, "Sign in again" opens a new tab, so what you typed stays.
+- **Sign-up asks for your name or your club's** (#887), and the date given there is filled in on your first event.
+- **Changing your password ends pending reset links** (#938). Browser notifications also stop on your other
+  browsers, until you open the event's replies page there.
+
+### Operators
+
+- **Stalled transfers give their place back** (#934). An upload or download that has stopped moving is ended. One
+  gallery link can no longer hold every archive place, nor one guest every upload place of an event that has several.
+- **Unreadable requests are answered as such** (#935). A compressed or multipart body that cannot be read, and a
+  photo list cursor the server did not issue, were answered `500`; they are now `400`. `npm run purge` deletes an
+  album's archive with the album.
+- **Operator pages** (#918, #937). The Clients list sorts on every column; the signup pages no longer run into a
+  request limit; every line of a client's log has its own sentence.
+- **Two-step sign-in is offered to operators only** (#938), the accounts the server accepts it from, and the recovery
+  codes stay on screen until you say you have noted them.
+
+### Under the hood
+
+- Tests, documentation and fixes to work not yet released: #880, #926, #931, #932, #940.
+
+### Dependencies and security
+
+- fontkit 3.1.1, nodemailer 10.6.8, react-router-dom 7.18.8, vite 8.4.4 and release-please-action 5.0.4
+  (#910, #911, #912).
+
+### Behaviour changes to check before upgrading
+
+- Two migrations, applied at start-up and forward-only: 062 (two empty columns on `photos`, filled in afterwards in the
+  background) and 063 (one date per event, which removes three columns of `guest_invites`). Going back needs the backup
+  taken before the upgrade. No new environment variable.
+- Where an event and its invitation had different dates, **the invitation's wins**. Guest replies are erased
+  30 days after the event closes, or 60 days after the party or after the last change of its date if later,
+  whichever comes first. An invitation whose start was exactly the event's, with no end, now shows a day without an
+  hour: if the party does start at that hour, type it again and save.
+- **For API clients.** `PUT /api/events/:slug/guest-invite` no longer writes the date: a different one is answered
+  `409 guestInvite.dateBelongsToEvent`. `POST /api/events` and duplication keep only the day of `startsAt` unless the
+  body also sends `startTimeKnown: true`, and refuse a year outside 2000 to 2100. `pageCount` of a photo book, in the
+  book and in its preview, now counts the inside pages only: two fewer than before, since the covers are not counted.
+- An upload that stops arriving is answered `408 upload.timedOut` after a minute; an archive, an export or a photo
+  saved from the feed whose reader takes nothing for five minutes has its connection closed. One guest holds at most 3
+  upload places of one kind and, where the event has several, never all of them (2 at default settings); one gallery
+  link streams at most 3 of the 4 archive places. None of this is a setting.
+- A compressed or multipart body the server cannot read, or a photo list cursor it did not issue, is answered `400`
+  instead of `500`, and the reaction count of a photo that is not yours and not on the wall is answered `404`.
+- A photo book is written in the time zone of the event's date. An event that had a date but none on its invitation is
+  read in `Europe/Paris`: if the party was elsewhere, save its date once with the right zone before making its book.
+- Changing or resetting a password, or "Sign out everywhere", ends the account's browser notifications. The browser
+  used to change the password gets its own back at once; any other gets them back when the event's replies page is
+  opened there. Changing the password also ends pending reset links.
+- A draft event's wall now receives the join code and link, for rehearsals. The code joins nothing until the event
+  opens.
+
 ## [3.27.1] - 2026-12-23
 
 Everything merged to `main` after the tag `v3.27.0`: pull requests #870, #871, #872, #873, #874, #875, #876, #877 and

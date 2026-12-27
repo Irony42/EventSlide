@@ -1651,9 +1651,14 @@ automatic book again afterwards.
 
 ## Upgrading to 3.28
 
-3.28.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
-applies **two migrations** at start-up, 062 (`photo_auto_focal`, two empty columns on `photos`) and 063 (`one_evening_date`,
-below), and adds no setting. Back up before upgrading, as for any release.
+3.28.0 is a minor release, with exceptions to the [policy above](#what-a-version-number-promises): the date is no longer
+written through the invitation ([One date per event](#one-date-per-event)), creating or duplicating an event keeps only
+the day unless the hour is declared, and new limits on stalled or parallel
+[transfers](#uploads-and-downloads-that-stop-moving) are on from the start. Check them if a client of yours uses the API.
+It applies **two migrations** at start-up, 062 (`photo_auto_focal`, two empty columns on `photos`) and 063 (`one_evening_date`,
+below), and adds no setting. Take the steps of [Upgrading with Docker](#upgrading-with-docker), or
+[without](#without-docker), with `vX.Y.Z` as `v3.28.0`; the image is `ghcr.io/irony42/eventslide:3.28.0`. Back up
+before upgrading, as for any release.
 
 ### One date per event
 
@@ -1670,16 +1675,71 @@ The event and its invitation each had their own date; there is now one, the even
 Anything of yours that reads those three columns (a report, a script) has to read them from `events`. An event that had
 a date but none on its invitation is read in `Europe/Paris`, and its start names no hour until the host saves one.
 
+An invitation whose start was exactly the event's, with no end, is also read as a day without an hour, because the old
+invitation form filled in the event's own start by itself. If your party does start at that hour, type it again and save.
+
+From then on the date is written with `PATCH /api/events/:slug/date`. A client of yours that sends a different date to
+`PUT /api/events/:slug/guest-invite` is answered `409 guestInvite.dateBelongsToEvent` and nothing is written.
+Switching an invitation on still needs a date (`400 guestInvite.needsDate`), which is now the event's. Guest replies are erased 30
+days after the event closes, or 60 days after the party or the last save of its date if later, whichever comes first.
+
+`POST /api/events` now keeps only the day of `startsAt`, stored at noon, unless the body also sends
+`startTimeKnown: true`. The day and noon are those of `timeZone`, `Europe/Paris` when absent. Duplicating an event
+follows the same rule, with the source's zone when the body names none. Both now refuse a year outside 2000 to 2100
+(`400 guestInvite.startsAtInvalid`).
+
+### Uploads and downloads that stop moving
+
+- An upload that brings less than 16 KiB in a minute is answered `408 upload.timedOut`.
+  `UPLOAD_BODY_TIMEOUT_SECONDS` still bounds the whole upload.
+- A download of an archive, an export or the replies spreadsheet, or a photo saved from the feed, whose reader takes
+  nothing for five minutes has its connection closed.
+- One guest holds at most 3 upload places of one kind, and never all of their event's (unless the event has only one):
+  2 with the default `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT`. One more is answered `429 upload.busy`, which the app retries.
+- One gallery link streams at most 3 of the 4 archive places (`429 rate.limited`).
+
+None of these figures is a setting.
+
+### Answers that changed
+
+- A compressed body that does not decompress, a multipart body that cannot be parsed and a photo list cursor the server
+  did not issue are answered `400` (`request.invalid`, or `upload.rejected` for a multipart body), no longer `500`.
+- `pageCount` of a photo book, in the book and in its preview, counts the inside pages only, without the covers: two
+  fewer than before for the same book, books made before the upgrade included. In the preview, `thanks.names` is now a
+  list of names, without a count beside each.
+- The reaction count of a photo that is neither the guest's own nor one the wall shows is answered
+  `404 photo.notFound`.
+- `npm run purge` now deletes an album's archive together with the album.
+- Changing or resetting a password, and "Sign out everywhere", delete the account's browser notification
+  subscriptions. The web app registers again the browser used to change the password, and any other one when the event's
+  replies page is opened there. Changing the password also ends its pending reset links.
+- A draft event's wall now receives the join code and link, so that a rehearsal can show them. The code joins nothing
+  until the event opens.
+
+### Photographs, clips and books
+
+- **The point each photograph is cropped around** is found at upload. For older photographs a background pass does it
+  after start-up, one at a time, and waits while uploads are being processed; a PDF made again may crop differently.
+- **The still picture of an HDR clip** is converted to standard colours. It needs an `ffmpeg` with the `zscale` filter,
+  which the image has; without it the picture is made as before. Clips already processed keep theirs.
+- **A book made again looks different**: the printed book was redrawn. A draft made before the upgrade keeps its
+  chapter titles.
+- **A book is written in the zone of the event's date**; the `timeZone` a request sends counts only for an event without
+  a date. An event dated before the upgrade with no date on its invitation is read in `Europe/Paris`: if it was held
+  elsewhere, save its date once with the right zone before making the book.
+
 ### Going back
 
-The old build refuses a database that has 063 applied ("downgrading is not supported"), and removed columns do not come
+The old build refuses a database that has 062 or 063 applied ("downgrading is not supported"), and removed columns do not come
 back by themselves: **the only way back is the archive taken before the upgrade** ([Going back](#going-back)).
 Restoring it loses everything done since: events, photos, replies, settings and the dates saved on the new screen.
 
-A photo book or draft made on 3.28 may hold pages 3.27 does not know (`bleedPage`, `bleedSpread`, in the Classique
-and Black album styles). A 3.27 build run over such a database answers 500 on the book page, the draft and the download
+A photo book or draft made on 3.28 may hold pages 3.27 does not know (`bleedPage`, `bleedSpread`, in the "Classic"
+and "Black album" styles). A 3.27 build run over such a database answers 500 on the book page, the draft and the download
 of the PDF, and a queued book of that kind stops the queue for every event. Restoring the archive avoids it. If someone
-has taken the guard off instead (unsupported), delete those rows first, with the server stopped:
+has taken the guard off instead (unsupported), deleting those rows, with the server stopped, repairs the book only. With
+063 applied, a 3.27 build still fails to read or save any invitation and no longer erases expired guest replies, because
+it reads the removed columns:
 
 ```sql
 DELETE FROM album_books WHERE plan_json LIKE '%"bleed%' OR validated_plan_json LIKE '%"bleed%';
