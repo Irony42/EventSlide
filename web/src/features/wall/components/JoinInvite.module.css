@@ -395,19 +395,34 @@
   .tile,
   .cell {
     --invite-words: 18vh;
+    /* What the words are sure of at the usual scale: a larger scale never draws a smaller code. */
+    --invite-words-base: var(--invite-words);
     --invite-qr: min(
       calc(var(--space-10) * 3.5 * var(--wall-join-scale, 1)),
       calc(var(--wall-short-qr) * var(--wall-join-scale, 1)),
       100cqi,
-      max(17.5vh, calc(100cqb - var(--invite-words)))
+      max(
+        17.5vh,
+        calc(100cqb - var(--invite-words)),
+        min(
+          calc(var(--space-10) * 3.5),
+          var(--wall-short-qr),
+          calc(100cqb - var(--invite-words-base))
+        )
+      )
     );
     container-type: size;
     gap: var(--space-2);
     padding: var(--space-3);
   }
 
+  /* A column narrower than 320px wraps the same words on more lines: a larger code leaves them a
+     little more. */
   .withMission:is(.tile, .cell) {
-    --invite-words: 36vh;
+    --invite-words: calc(
+      36vh + (var(--wall-join-scale, 1) - 1) * 2 * clamp(0px, 320px - 100cqi, 6vh)
+    );
+    --invite-words-base: 36vh;
   }
 
   /* The words take the cell's whole width, not a multiple of the QR: fewer lines, so a taller code. */
@@ -450,9 +465,17 @@
 /* A narrow or short cell that also carries a mission: the words give way before the code does. The
    mission already says what to photograph, so the invitation's own sentence goes first. These queries
    match only inside the two size containers above. */
-@container (width < 340px) or (height < 440px) {
+@container (width < 340px) or (height < 480px) {
   .withMission > .body > .prompt {
     display: none;
+  }
+}
+
+/* A tall 4:3 or 5:4 screen sets the words at their full size: a larger code leaves them the lines
+   they wrap on. */
+@media (min-height: 851px) and (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  .withMission:is(.tile, .cell) {
+    --invite-words: calc(36vh + (var(--wall-join-scale, 1) - 1) * 24vh);
   }
 }
 

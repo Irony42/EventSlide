@@ -179,12 +179,13 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     })
     expect(answer.ok()).toBe(true)
   }
-  const invitationFits = async (label: string, sizes = [HD, XGA]) => {
+  const invitationFits = async (label: string, sizes = [HD, XGA], wide = false) => {
     for (const size of sizes) {
       await projector.setViewportSize(size)
       for (const layout of ['mosaic', 'collage']) {
         await open(layout)
         await expect(projector.getByTestId('wall-invite')).toBeVisible()
+        if (wide) await projector.addStyleTag({ content: WIDE_FONT })
         const at = `${label} ${layout} ${size.width}`
         expect(await spills(projector, '[data-testid="wall-invite"]', '*', FRAME), at).toEqual([])
       }
@@ -258,10 +259,26 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     })
     expect(answer.ok()).toBe(true)
   }
+  const removeMissions = async () => {
+    const listed = await host.request.get(app.url(`/api/events/${event.slug}/missions`))
+    const { items } = (await listed.json()) as { items: { id: string }[] }
+    for (const { id } of items) {
+      const gone = await host.request.delete(app.url(`/api/events/${event.slug}/missions/${id}`), {
+        headers: await csrfHeaders(host.request, app),
+      })
+      expect(gone.ok()).toBe(true)
+    }
+  }
+  await removeMissions()
+  for (const prompt of [
+    'Ein Gruppenfoto mit der ganzen Tischgesellschaft beim Essen',
+    'Ein Foto mit dem Brautpaar auf der Tanzfläche heute',
+  ])
+    await hostSend(`/api/events/${event.slug}/missions`, { prompt, scope: 'guest' })
   await patch({ wallLanguage: 'de' })
-  await invitationFits('German', [HD, XGA, SHORT])
+  await invitationFits('German', [HD, XGA, SHORT], true)
   await scaleQr(1.5)
-  await invitationFits('German, large QR', [HD, XGA, SHORT])
+  await invitationFits('German, large QR', [HD, XGA, SHORT], true)
   await patch({ wallLanguage: 'fr' })
   await scaleQr(1)
 
@@ -296,14 +313,7 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
 
   // With no mission nothing stands at the start: a notice alone keeps the banner off its words,
   // and the mosaic's tile, shorter under the banner, keeps a code to scan beside its words.
-  const listed = await host.request.get(app.url(`/api/events/${event.slug}/missions`))
-  const { items } = (await listed.json()) as { items: { id: string }[] }
-  for (const { id } of items) {
-    const gone = await host.request.delete(app.url(`/api/events/${event.slug}/missions/${id}`), {
-      headers: await csrfHeaders(host.request, app),
-    })
-    expect(gone.ok()).toBe(true)
-  }
+  await removeMissions()
   await invitationFits('challenge, no mission')
   await projector.setViewportSize(HD)
   await open('mosaic')

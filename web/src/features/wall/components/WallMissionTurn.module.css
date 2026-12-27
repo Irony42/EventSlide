@@ -78,7 +78,7 @@
   }
 }
 
-@container (width < 340px) {
+@container (width < 340px) or (height < 480px) {
   .state {
     display: none;
   }
