@@ -200,6 +200,16 @@ describe('NewEventPage', () => {
 
     expect(await screen.findByText(fr.errors['eventName.malformed'])).toBeVisible()
     expect(screen.queryByText(fr.errors.unknown)).toBeNull()
+    // Said under the field, which takes the focus: the end of the form is out of a phone's sight.
+    const field = screen.getByLabelText(fr.admin.eventName)
+    expect(field).toHaveAccessibleDescription(
+      expect.stringContaining(fr.errors['eventName.malformed']),
+    )
+    expect(field).toBeInvalid()
+    expect(field).toHaveFocus()
+
+    await userEvent.type(field, ' 2026')
+    expect(screen.queryByText(fr.errors['eventName.malformed'])).toBeNull()
   })
 
   it('previews the address as the host types the name', async () => {
