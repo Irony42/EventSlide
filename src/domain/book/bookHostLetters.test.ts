@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { asMissionId, type MissionId } from '../shared/ids'
-import { idOf, type BookDraft, type BookFacts } from './bookDraft'
+import { asMissionId, type MissionId, type PhotoId } from '../shared/ids'
+import type { BookDraft, BookFacts, BookCaptionEdit } from './bookDraft'
 import { applyBookEdit, type BookEdit } from './bookEditPlan'
 import { hostTextsLosingLetters } from './bookHostLetters'
+import type { BookStyle } from './bookOptionsV2'
 import { proofBook, type BookFits } from './bookProof'
+import type { TemplateId } from './bookTemplates'
 import { findCase } from './testing/draftFixtures'
 
 const calm: BookFits = { texts: {}, captions: {} }
@@ -30,13 +32,23 @@ describe('proofBook: a text the host wrote that loses letters in print is told, 
     expect(lost(draft)).toEqual([])
   })
 
-  it.each(['title', 'subtitle', 'back', 'thanksTitle', 'endNote'] as const)(
+  it.each(['title', 'subtitle', 'thanksTitle', 'endNote'] as const)(
     'names the %s the host wrote, lost whole or in part',
     (key) => {
       expect(textKeys(edited({ op: 'setText', key, text: HAN }))).toEqual([key])
       expect(textKeys(edited({ op: 'setText', key, text: `Marie ${HAN}` }))).toEqual([key])
     },
   )
+
+  it('names the back cover only when the printer version draws it', () => {
+    const backed = edited({ op: 'setText', key: 'back', text: HAN })
+    const printer = (printVersion: boolean): BookDraft => ({
+      ...backed,
+      options: { ...backed.options, printVersion },
+    })
+    expect(textKeys(printer(true))).toEqual(['back'])
+    expect(lost(printer(false))).toEqual([])
+  })
 
   it('names the title and subtitle chosen with the book’s options, unless the draft wrote over them', () => {
     const chosen: BookDraft = {
@@ -76,31 +88,94 @@ describe('proofBook: a text the host wrote that loses letters in print is told, 
   })
 
   it('is left as it is once acknowledged, and raised again when the text changes', () => {
-    const written = edited({ op: 'setText', key: 'back', text: HAN })
+    const written = edited({ op: 'setText', key: 'endNote', text: HAN })
     const [item] = lost(written)
     expect(lost({ ...written, acks: [item!.key] })).toEqual([])
     const rewritten: BookDraft = {
       ...written,
       acks: [item!.key],
-      edits: { ...written.edits, texts: { back: `${HAN}!` } },
+      edits: { ...written.edits, texts: { endNote: `${HAN}!` } },
     }
     expect(lost(rewritten)).toHaveLength(1)
   })
 
-  it('names the prompt of a mission the book shows, with the page', () => {
-    const answer = draft.plan.pages.flatMap((page) => page.slots)[0]!.photoId
-    const mission: MissionId = asMissionId('m1')
-    const among: BookFacts = {
-      ...facts,
-      missions: new Map([
-        [mission, { createdAt: new Date(0), answers: [answer], promptLosesLetters: true }],
+  const mission: MissionId = asMissionId('m1')
+  const [first, second] = draft.plan.pages.flatMap((page) => page.slots).map((s) => s.photoId) as [
+    PhotoId,
+    PhotoId,
+  ]
+  /** The facts with these photographs, uncaptioned, answering one mission whose prompt loses letters. */
+  const answered = (...answers: PhotoId[]): BookFacts => ({
+    ...facts,
+    photos: new Map(
+      [...facts.photos].map(([id, fact]) => [
+        id,
+        answers.includes(id) ? { ...fact, hasCaption: false } : fact,
       ]),
+    ),
+    missions: new Map([[mission, { createdAt: new Date(0), answers, promptLosesLetters: true }]]),
+  })
+  /** A book of the given pages, one photograph each: as far as the mission's point reads a plan. */
+  const paged = (style: BookStyle, ...pages: (readonly [TemplateId, PhotoId])[]): BookDraft => ({
+    ...draft,
+    options: { ...draft.options, style, showCaptions: true },
+    plan: {
+      ...draft.plan,
+      pages: pages.map(([template, photoId], i) => ({
+        id: `m${i}`,
+        template,
+        slots: [{ photoId }],
+      })),
+    },
+  })
+  const missionPages = (of: BookDraft, among: BookFacts) =>
+    hostTextsLosingLetters(of, among, [])
+      .filter((item) => item.textKey === 'mission')
+      .map((item) => item.pageId)
+
+  it('names a mission’s prompt at the first page that writes it beside an answer', () => {
+    const book = paged('classique', ['heroTwo', first], ['single', second])
+    expect(missionPages(book, answered(first, second))).toEqual(['m1'])
+  })
+
+  it('says nothing of a mission whose answers are on pages that write no prompt', () => {
+    expect(missionPages(paged('classique', ['heroTwo', first]), answered(first))).toEqual([])
+    expect(missionPages(paged('planche', ['single', first]), answered(first))).toEqual([])
+  })
+
+  it('counts Magazine’s pages of several, unless the photograph prints a caption there', () => {
+    const book = paged('magazine', ['heroTwo', first])
+    const bare = answered(first)
+    expect(missionPages(book, bare)).toEqual(['m0'])
+
+    const captioned: BookFacts = {
+      ...bare,
+      photos: new Map([...bare.photos, [first, { ...bare.photos.get(first)!, hasCaption: true }]]),
     }
-    const [item] = lost(draft, among)
-    expect(item).toMatchObject({ textKey: 'mission' })
-    expect(item!.pageId).toBe(
-      idOf(draft.plan.pages.find((page) => page.slots.some((s) => s.photoId === answer))!),
-    )
+    expect(missionPages(book, captioned)).toEqual([])
+    const hiddenByOption = { ...book, options: { ...book.options, showCaptions: false } }
+    expect(missionPages(hiddenByOption, captioned)).toEqual(['m0'])
+    const captionedByHost = (caption: BookCaptionEdit): BookDraft => ({
+      ...book,
+      edits: { ...book.edits, captions: { [first]: caption } },
+    })
+    expect(missionPages(captionedByHost({ mode: 'own', text: 'Santé' }), bare)).toEqual([])
+    expect(missionPages(captionedByHost({ mode: 'hidden' }), captioned)).toEqual(['m0'])
+  })
+
+  it('names a mission’s own page before any photograph’s', () => {
+    const book = paged('classique', ['single', first])
+    const opened: BookDraft = {
+      ...book,
+      plan: {
+        ...book.plan,
+        pages: [
+          ...book.plan.pages,
+          { id: 'open', template: 'missionOpen', missionId: mission, slots: [{ photoId: second }] },
+        ],
+      },
+    }
+    expect(missionPages(opened, answered(first, second))).toEqual(['open'])
   })
 
   it('names the programme’s moment that titles a chapter, and its place, unless the host wrote over them', () => {

@@ -1,7 +1,10 @@
 import type { BookDraft, BookFacts } from './bookDraft'
 import { idOf } from './bookDraft'
 import { effectiveCoverTexts, type PrintedChapterTexts } from './bookHostTexts'
+import { printsMissionBeside } from './bookMissionPrint'
 import type { PlanPage } from './bookPlan'
+import { BOOK_STYLE_DEFS } from './bookStyles'
+import type { PhotoId } from '../shared/ids'
 import { dropsLetters } from './pdfSafeText'
 
 /** A text of the host's that loses letters in print: the name the proof gives it, and what tells two states of it apart. */
@@ -19,7 +22,7 @@ export interface HostTextLosingLetters {
  */
 export const hostTextsLosingLetters = (
   draft: Pick<BookDraft, 'options' | 'plan' | 'edits'>,
-  facts: Pick<BookFacts, 'missions' | 'momentsLosingLetters'>,
+  facts: Pick<BookFacts, 'photos' | 'missions' | 'momentsLosingLetters'>,
   printed: readonly PrintedChapterTexts[],
 ): readonly HostTextLosingLetters[] => {
   const { options, plan, edits } = draft
@@ -34,7 +37,8 @@ export const hostTextsLosingLetters = (
   // An emptied title gives way to the options' one, as in print.
   written('title', cover.title.trim() === '' ? options.title : cover.title)
   written('subtitle', cover.subtitle)
-  written('back', edits.texts.back)
+  // Only the printer's cover draws the back's words.
+  if (options.printVersion) written('back', edits.texts.back)
   if (has('thanks')) written('thanksTitle', edits.texts.thanksTitle)
   if (has('end')) written('endNote', edits.texts.endNote)
   written('dedication', edits.dedication?.text)
@@ -50,12 +54,24 @@ export const hostTextsLosingLetters = (
     }
   }
 
+  const style = BOOK_STYLE_DEFS[options.style]
+  const captioned = (photoId: PhotoId): boolean => {
+    const own = edits.captions[photoId]
+    if (own !== undefined) return own.mode === 'own' && own.text.trim() !== ''
+    return options.showCaptions && facts.photos.get(photoId)?.hasCaption === true
+  }
   for (const [missionId, mission] of facts.missions) {
     if (mission.promptLosesLetters !== true) continue
     const answers = new Set(mission.answers)
     const page =
       plan.pages.find((candidate) => candidate.missionId === missionId) ??
-      plan.pages.find((candidate) => candidate.slots.some((slot) => answers.has(slot.photoId)))
+      plan.pages.find((candidate) =>
+        candidate.slots.some(
+          ({ photoId }) =>
+            answers.has(photoId) &&
+            printsMissionBeside(style, candidate.template, captioned(photoId)),
+        ),
+      )
     if (page !== undefined) {
       found.push({ textKey: 'mission', content: missionId, pageId: idOf(page) })
     }
