@@ -179,10 +179,15 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     })
     expect(answer.ok()).toBe(true)
   }
-  const invitationFits = async (label: string, sizes = [HD, XGA], wide = false) => {
+  const invitationFits = async (
+    label: string,
+    sizes = [HD, XGA],
+    wide = false,
+    layouts = ['mosaic', 'collage'],
+  ) => {
     for (const size of sizes) {
       await projector.setViewportSize(size)
-      for (const layout of ['mosaic', 'collage']) {
+      for (const layout of layouts) {
         await open(layout)
         await expect(projector.getByTestId('wall-invite')).toBeVisible()
         if (wide) await projector.addStyleTag({ content: WIDE_FONT })
@@ -283,6 +288,8 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await invitationFits('German', [HD, XGA, SHORT], true)
   await scaleQr(1.5)
   await invitationFits('German, large QR', [HD, XGA, SHORT, SQUARER], true)
+  // On a 1080p wall the mosaic's column, shorter under the banner, grows the code alone.
+  await invitationFits('German, large QR', [FULL_HD], true, ['mosaic'])
   // A larger code asked for is never a smaller one drawn.
   await codeReadable('large QR')
   await patch({ wallLanguage: 'fr' })
