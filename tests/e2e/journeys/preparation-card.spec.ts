@@ -45,10 +45,10 @@ test('on a narrow phone, every line of the checklist keeps its label beside its 
   const { host } = surfaces
   await host.setViewportSize({ width: 320, height: 720 })
   await host.goto(app.url('/admin/events/new'))
-  await host.getByLabel('Nom de l’évènement').fill('Noces de Jade')
+  await host.getByLabel('Nom de l’évènement').fill('Noces de Corail')
   await host.getByRole('button', { name: 'Créer l’évènement' }).click()
   await host.getByRole('button', { name: 'Plus tard' }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-jade$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-corail$/)
 
   const rows = host.locator('[data-tour="now"] li[data-key]')
   await expect(rows.getByRole('link', { name: fr.preparation.lines.moderation })).toBeVisible()
