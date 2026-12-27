@@ -263,6 +263,8 @@ export function WallPage() {
   // The owner steers with the mouse while the drawer is open: the arrow never leaves then, and
   // the bar and the sound icon that follow it stay too, whatever the idle count says.
   const cursorIdle = pointerIdle && !panelOpen
+  // Read by the button and by the root, which moves the bottom-start caption aside for it.
+  const soundButtonShown = wallSound.enabled && !wallSound.active && (!canHover || !cursorIdle)
   const panelOpener = useRef<HTMLButtonElement>(null)
   const closePanel = useCallback(() => setPanelOpen(false), [])
 
@@ -520,6 +522,8 @@ export function WallPage() {
   // Spec 21: the challenge banner keeps the top centre; the announcement's countdown gives way to it.
   const announcementBand = shownChallenge === null ? announcementLayers.band : null
 
+  const noticeShown = outage === 'text' || slideshow.paused || removal.notice !== null
+
   /** One region for the whole concern, mounted once. Stacked under the card when it is top-end. */
   const noticesRegion = (
     <div className={cx(styles['notices'], stackEnd && styles['noticesStacked'])} aria-live="polite">
@@ -698,6 +702,10 @@ export function WallPage() {
       // The spotlight's mission column, unfolded beside the photograph or folded in its corner: what
       // the caption, the controls and the top centre keep clear of (`WallPage.module.css`).
       data-wall-missions={missionColumn ? missionPlace : undefined}
+      // The sound button is up, bottom start: the caption there makes way for it.
+      data-wall-sound={soundButtonShown ? 'true' : undefined}
+      // A notice stands top right, outside any corner stack: the top centre keeps clear of it.
+      data-wall-notice={noticeShown && !stackEnd ? 'true' : undefined}
       // The arrow is taken off the photo after a few idle seconds (MUR-2), and is back at the
       // first movement. An attribute, so the rule that hides it is one selector in CSS.
       data-idle={cursorIdle ? 'true' : undefined}
@@ -899,10 +907,7 @@ export function WallPage() {
       <NewPhotoSignal bubble={newPhotoSignal.bubble} />
 
       {/* Spec 12: public and harmless, it only lets this browser play; it writes nothing. */}
-      <WallSoundButton
-        visible={wallSound.enabled && !wallSound.active && (!canHover || !cursorIdle)}
-        onActivate={wallSound.activate}
-      />
+      <WallSoundButton visible={soundButtonShown} onActivate={wallSound.activate} />
 
       {cornerCardShown &&
       invitation !== null &&

@@ -108,6 +108,11 @@
   position: static;
 }
 
+/* The sound button stands bottom start (spec 12): what the caption there gives up while it is up. */
+.wall[data-wall-sound] {
+  --wall-sound-room: calc(var(--touch-min) + var(--space-3));
+}
+
 .wall[data-wall-chrome~='top'] {
   --wall-chrome-block-start: calc(var(--wall-challenge-height) + var(--space-4));
 }
@@ -122,6 +127,7 @@
 
 /* Top-right, opposite the caption, inside the overscan inset. */
 .notices {
+  max-inline-size: var(--wall-notice-room, none);
   position: absolute;
   inset-inline-end: var(--wall-safe);
   inset-block-start: var(--wall-safe);
@@ -136,7 +142,8 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
+  /* More than half the height of one line: a pill; a sentence that wraps keeps its words inside. */
+  border-radius: var(--space-6);
   background: var(--surface-scrim);
   font-size: var(--text-xl);
   line-height: var(--leading-tight);
@@ -327,6 +334,14 @@
      on the photograph's axis rather than on the axis of what the column leaves. */
   --wall-top-centre-start: var(--wall-mission-reserve);
   --wall-top-centre-end: var(--wall-mission-reserve);
+}
+
+/* A notice is up, top right ("Mur en pause", a lost connection): it keeps to a width of its own, its
+   words wrapping, and the top centre gives up that width on both sides, so the banner never covers
+   them and stays where it was, in the middle. */
+.wall[data-wall-notice] {
+  --wall-notice-room: min(var(--container-guest), 24vw);
+  --wall-top-centre-notice: calc(var(--wall-notice-room) + var(--space-4));
 }
 
 /* Unfolded, the list runs down the start side: the caption and the owner's controls start after it. The

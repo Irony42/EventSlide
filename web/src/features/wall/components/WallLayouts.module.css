@@ -28,6 +28,8 @@
      2.7:1 (and a 2x2 hero), and a photograph cropped to 2.7:1 keeps a quarter to a half of its
      area: the flat cells showed almost nothing of a portrait. */
   grid-template-columns: repeat(3, 1fr);
+  /* `1fr`, not `minmax(0, 1fr)`: on a tall wall the invitation's row grows for its words. On a short
+     or a 4:3 screen the tile is a size container (`JoinInvite`), asks for no height and the rows are equal. */
   grid-template-rows: repeat(2, 1fr);
   grid-template-areas:
     'a b c'
@@ -65,6 +67,13 @@
 
 .slot5 {
   grid-area: f;
+}
+
+/* The bottom-start cell's caption makes way for the sound button while it is up (spec 12): the
+   fourth photograph, or the third beside the invitation's column. */
+.mosaic:not([data-missions='true']) .slot3 figcaption,
+.mosaic[data-missions='true'] .slot2 figcaption {
+  margin-inline-start: var(--wall-sound-room, 0px);
 }
 
 /* `--wall-frame-radius` rather than a radius of its own: the corner of a framed photo is
@@ -436,6 +445,13 @@
   box-shadow: var(--shadow-md);
   transform: rotate(var(--wall-tilt, 0deg));
   transform-origin: 50% 0;
+}
+
+/* A short screen: five prints are narrow there, and their words are sized to them. */
+@media (max-height: 850px) {
+  .hung figcaption p {
+    font-size: var(--wall-short-text-small);
+  }
 }
 
 .hung[data-newest='true'] {

@@ -1,11 +1,13 @@
 /**
  * The invitation's dresses, one per slot (`joinSlot.ts`).
  *
- * One rule holds across all of them: **the QR is never the thing that gives way.** It is sized
- * from the host's scale alone (`--invite-qr`, the 224 px plate of 1080p at scale 1, whose 200 px
- * inside is what `joinCardScale.ts` measures a module against) and no container clips it: a slot
- * that runs short of room lets its text wrap, never the code shrink or get cut. A cropped QR is
- * not a slightly worse QR, it is one that never scans.
+ * One rule holds across all of them: **the words give way before the code does, and the code is
+ * never cut.** On a tall wall the QR is sized from the host's scale alone (`--invite-qr`, the
+ * 224 px plate of 1080p at scale 1, whose 200 px inside is what `joinCardScale.ts` measures a module
+ * against). On a short or a 4:3 screen (at the foot of this file) it is measured against the
+ * screen's height and against what its cell leaves once the words have their room, down to a floor a
+ * phone still reads: the words wrap, then give up their lines, rather than take the code under it.
+ * A cropped QR is not a slightly worse QR, it is one that never scans.
  *
  * The dark-on-light plate is `JoinQr`'s own in every dress, even on the print's cream mat: the
  * plate's field is the token that guarantees the contrast in every ambiance, the mat is not.
@@ -154,6 +156,13 @@
 .cell {
   flex-direction: column;
   text-align: center;
+}
+
+/* Where the challenge banner or a mission takes height from the column, a larger QR scale grows the
+   code alone: its words keep their usual size. `:where`, so that the short-screen sizes below win. */
+:where([data-wall-chrome~='top']) .cell :is(.prompt, .code, .address),
+.cell:where(.withMission) :is(.prompt, .code, .address) {
+  font-size: var(--text-xl);
 }
 
 /* ---- print: one more polaroid, its window holding the QR ---- */
@@ -349,4 +358,148 @@
      it (the spotlight's mission column), the QR stands in its middle. */
   inline-size: fit-content;
   justify-content: center;
+}
+
+/*
+ * A short screen (720p and 768p projectors, 1024x768). The invitation's column or cell is shorter than
+ * the dress at its full size, so the dress is sized from the screen's height: the QR and the type
+ * keep about the share of the picture they have on a 1080p wall, and the mission gives way first
+ * (`WallMissionTurn.module.css`).
+ */
+@media (max-height: 850px) {
+  .withMission:is(.print, .tag, .seam) {
+    --invite-qr: min(
+      calc(var(--space-10) * 3.5 * var(--wall-join-scale, 1)),
+      calc(var(--wall-short-qr) * var(--wall-join-scale, 1))
+    );
+    gap: var(--space-2);
+  }
+
+  .withMission.tag {
+    padding-block-start: var(--space-8);
+  }
+
+  :is(.withMission) .prompt,
+  :is(.withMission) .code,
+  :is(.withMission) .address,
+  .withMission.tile .code {
+    font-size: var(--wall-short-text);
+  }
+
+  .withMission > .mission {
+    padding-block-end: var(--space-2);
+  }
+}
+
+/*
+ * The collage's cell and the mosaic's tile have a height of their own, which the dress may not
+ * leave: on a short screen, and on a 4:3 or 5:4 one, where the mosaic's cell is narrow. They are
+ * size containers, so the QR takes the host's scale as far as the cell allows once the words have
+ * their room (`--invite-words`). The mosaic tile stands up (QR over its words), so the address has
+ * the cell's whole width.
+ */
+@media (max-height: 850px), (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  .tile,
+  .cell {
+    --invite-words: 18vh;
+    /* What the words are sure of at the usual scale: a larger scale never draws a smaller code. */
+    --invite-words-base: var(--invite-words);
+    --invite-qr: min(
+      calc(var(--space-10) * 3.5 * var(--wall-join-scale, 1)),
+      calc(var(--wall-short-qr) * var(--wall-join-scale, 1)),
+      100cqi,
+      max(
+        17.5vh,
+        calc(100cqb - var(--invite-words)),
+        min(
+          calc(var(--space-10) * 3.5),
+          var(--wall-short-qr),
+          calc(100cqb - var(--invite-words-base))
+        )
+      )
+    );
+    container-type: size;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  /* A column narrower than 320px wraps the same words on more lines: a larger code leaves them a
+     little more. */
+  .withMission:is(.tile, .cell) {
+    --invite-words: calc(
+      var(--invite-words-base) + (var(--wall-join-scale, 1) - 1) * 2 *
+        clamp(0px, 320px - 100cqi, 6vh)
+    );
+    --invite-words-base: 36vh;
+  }
+
+  /* The words take the cell's whole width, not a multiple of the QR: fewer lines, so a taller code. */
+  .withMission:is(.tile, .cell) > :is(.mission, .body) {
+    max-inline-size: 100%;
+  }
+
+  .tile {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  :is(.tile, .cell) .body {
+    gap: var(--space-1);
+    max-inline-size: 100%;
+  }
+
+  :is(.tile, .cell) .prompt,
+  :is(.tile, .cell) .code,
+  :is(.tile, .cell) .address,
+  .withMission.tile .code {
+    font-size: var(--wall-short-text);
+  }
+
+  :is(.tile, .cell) > .mission {
+    padding-block-end: var(--space-2);
+  }
+
+  /* Under the challenge banner the mosaic's rows are shorter still, and the banner already says
+     what to do: on a 4:3 screen the sentence gives its room to the QR. */
+  [data-wall-chrome~='top'] .tile:not(.withMission) {
+    --invite-words: 15vh;
+  }
+
+  [data-wall-chrome~='top'] .tile:not(.withMission) .prompt {
+    display: none;
+  }
+}
+
+/* A narrow or short cell that also carries a mission: the words give way before the code does. The
+   mission already says what to photograph, so the invitation's own sentence goes first. These queries
+   match only inside the two size containers above. */
+@container (width < 340px) or (height < 480px) {
+  .withMission > .body > .prompt {
+    display: none;
+  }
+}
+
+/* A tall 4:3 or 5:4 screen sets the words at their full size: a larger code leaves them the lines
+   they wrap on. */
+@media (min-height: 851px) and (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  .withMission:is(.tile, .cell) {
+    --invite-words: calc(var(--invite-words-base) + (var(--wall-join-scale, 1) - 1) * 24vh);
+  }
+}
+
+/* On a wide screen that shorter cell is wide: the QR and its words stand side by side instead. */
+@media (max-height: 850px) and (min-aspect-ratio: 8/5) {
+  [data-wall-chrome~='top'] .tile:not(.withMission) {
+    --invite-words: 0px;
+    flex-direction: row;
+    text-align: start;
+  }
+
+  [data-wall-chrome~='top'] .tile:not(.withMission) .qr {
+    max-inline-size: 45cqi;
+  }
+
+  [data-wall-chrome~='top'] .tile:not(.withMission) .prompt {
+    display: block;
+  }
 }
