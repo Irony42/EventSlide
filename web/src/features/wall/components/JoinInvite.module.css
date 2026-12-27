@@ -433,7 +433,7 @@
   /* Under the challenge banner the mosaic's rows are shorter still, and the banner already says
      what to do: on a 4:3 screen the sentence gives its room to the QR. */
   [data-wall-chrome~='top'] .tile:not(.withMission) {
-    --invite-words: 12vh;
+    --invite-words: 15vh;
   }
 
   [data-wall-chrome~='top'] .tile:not(.withMission) .prompt {
