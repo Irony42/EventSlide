@@ -186,7 +186,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'vídeo', 'vídeos')}`,
     messages: (n) => `${n} ${plural(n, 'mensaje', 'mensajes')} en el libro de visitas`,
     closedTail: 'El álbum, el libro de fotos y la película están en la consola.',
-    albumTail: 'Puedes enviar el álbum a tus invitados desde esta página.',
+    albumTail: 'Puede enviar el álbum a sus invitados desde esta página.',
     deleteOn: (date) => `El álbum se eliminará el ${date}.`,
     windowSubject: (name) => `El muro de «${name}» se cierra pronto`,
     windowBody: (name, date) =>
@@ -223,7 +223,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'video', 'video')}`,
     messages: (n) => `${n} ${plural(n, 'messaggio', 'messaggi')} nel libro degli ospiti`,
     closedTail: 'L’album, il libro fotografico e il film sono nella console.',
-    albumTail: 'Puoi inviare l’album ai tuoi ospiti da questa pagina.',
+    albumTail: 'Può inviare l’album ai suoi ospiti da questa pagina.',
     deleteOn: (date) => `L’album verrà eliminato il ${date}.`,
     windowSubject: (name) => `Il muro di «${name}» chiude presto`,
     windowBody: (name, date) =>

@@ -3,7 +3,7 @@ import { evening, guest, type IdeaTable } from '../ideaTypes'
 export const esIdeas: IdeaTable = {
   any: [
     guest('Un selfi con alguien recién conocido'),
-    guest('El detalle de la decoración que más te gusta'),
+    guest('El detalle de la decoración que más le gusta'),
     guest('Dos personas riéndose a carcajadas'),
     guest('El plato antes del primer bocado'),
     guest('Alguien bailando como si nadie mirara'),
