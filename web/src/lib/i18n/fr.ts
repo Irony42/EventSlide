@@ -1070,6 +1070,8 @@ export const fr = {
         one: `${t.number(count)} message en attente`,
         other: `${t.number(count)} messages en attente`,
       }),
+    messagesEmptyFiltered: 'Aucun message dans cette catégorie.',
+    messagesEmptyFilteredHint: 'Changez de filtre pour voir les autres messages.',
     messagesEmpty: 'Aucun message à valider pour l’instant.',
     messagesEmptyHint: 'Les mots laissés par vos invités arrivent ici automatiquement.',
     messagesEmptyHintAuto:

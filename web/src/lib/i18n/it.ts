@@ -1264,6 +1264,8 @@ export const it: UiText = {
         one: `${t.number(count)} messaggio in attesa`,
         other: `${t.number(count)} messaggi in attesa`,
       }),
+    messagesEmptyFiltered: 'Nessun messaggio in questa categoria.',
+    messagesEmptyFilteredHint: 'Cambi filtro per vedere gli altri messaggi.',
     messagesEmpty: 'Nessun messaggio da rivedere per ora.',
     messagesEmptyHint: 'I biglietti lasciati dai vostri ospiti arrivano qui automaticamente.',
     messagesEmptyHintAuto:

@@ -1299,6 +1299,8 @@ export const de: UiText = {
         one: `${t.number(count)} Nachricht wartet`,
         other: `${t.number(count)} Nachrichten warten`,
       }),
+    messagesEmptyFiltered: 'Keine Nachrichten in dieser Kategorie.',
+    messagesEmptyFilteredHint: 'Wechseln Sie den Filter, um die anderen Nachrichten zu sehen.',
     messagesEmpty: 'Im Moment ist nichts zu prüfen.',
     messagesEmptyHint: 'Die Zeilen Ihrer Gäste erscheinen hier automatisch.',
     messagesEmptyHintAuto:

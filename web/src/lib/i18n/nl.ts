@@ -724,6 +724,8 @@ export const nl: UiText = {
         one: `${t.number(count)} bericht wacht op goedkeuring`,
         other: `${t.number(count)} berichten wachten op goedkeuring`,
       }),
+    messagesEmptyFiltered: 'Geen berichten in deze categorie.',
+    messagesEmptyFilteredHint: 'Kies een ander filter om de andere berichten te zien.',
     messagesEmpty: 'Er zijn op dit moment geen berichten goed te keuren.',
     messagesEmptyHint: 'De berichten van je gasten komen hier vanzelf binnen.',
     messagesEmptyHintAuto:
