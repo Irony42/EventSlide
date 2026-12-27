@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { Notice } from '../../../design-system/components/Notice'
 import { allowsModeration, canManageEvent } from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { messageForCode } from '../../../lib/i18n/translations'
 import { AnnouncementsPanel } from '../AnnouncementsPanel'
 import { BestOfPanel } from '../BestOfPanel'
 import { ChallengePanel } from '../ChallengePanel'
@@ -102,11 +103,16 @@ export function EventSectionPage({ section }: { readonly section: PanelSection }
   if (!offersSection(facts, section)) {
     // Withheld for the role, or absent for the event? An owner would have it: it is a question of right.
     const ownerOnly = offersSection({ ...facts, role: 'owner' }, section)
+    const frozen = offersSection({ ...facts, role: 'owner', suspended: false }, section)
     return (
       <div className={styles['page']}>
         <h1 className={styles['missingTitle']}>{t.eventMenu.sections[section]}</h1>
         <Notice tone="neutral" role="status" variant="boxed">
-          {ownerOnly ? t.eventMenu.ownerOnly : t.eventMenu.notHere}
+          {ownerOnly
+            ? t.eventMenu.ownerOnly
+            : facts.suspended === true && frozen
+              ? messageForCode('client.suspended', t)
+              : t.eventMenu.notHere}
         </Notice>
         <Link to={eventBase(event.slug)}>{t.eventMenu.backHome}</Link>
       </div>

@@ -271,6 +271,7 @@ export const fr = {
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable:
       'Cette soirée n’est plus disponible. Vous ne pouvez plus y envoyer de photos.',
+    rowUnavailable: 'Soirée indisponible.',
     galleryUnavailableAction: 'Saisir à nouveau le code',
 
     /* ---- Added by photo missions (ROADMAP 2.1). Keep additions inside this block. ---- */
@@ -893,7 +894,7 @@ export const fr = {
     filterAll: 'Toutes',
     filterPending: 'En attente',
     filterPublished: 'À l’écran',
-    filterPublishedMessages: 'Publiés',
+    filterPublishedMessages: 'Dans le livre d’or',
     filterRejected: 'Refusées',
     filterHidden: 'Retirées',
     by: (name: string) => `par ${name}`,
@@ -996,6 +997,9 @@ export const fr = {
     /** A key that has nothing to do on this photo, and says why. */
     alreadyOnScreen: 'Cette photo est déjà à l’écran.',
     alreadyRefused: 'Cette photo est déjà refusée.',
+    messageAlreadyPublished: 'Ce message est déjà publié.',
+    messageAlreadyRefused: 'Ce message est déjà refusé.',
+    messageNotPublished: 'Ce message n’est pas publié.',
     notOnScreen: 'Cette photo n’est pas à l’écran.',
     /** Under the viewer's buttons: what the two verbs cost a guest. */
     decisionsExplained:
@@ -4033,7 +4037,7 @@ export const fr = {
     contactAction: 'Contacter l’opérateur',
     suspendedTitle: 'Votre compte est suspendu',
     suspendedBody:
-      'Vos albums restent consultables et exportables. Tant que la suspension dure, vous ne pouvez ni créer, ni ouvrir, ni modifier un évènement, et le public ne voit plus vos murs.',
+      'Tant que la suspension dure, vous ne pouvez ni créer, ni ouvrir, ni modifier un évènement, les photos ne sont plus consultables et le public ne voit plus vos murs. Si une fin de service est annoncée, la page de chaque soirée permet de télécharger son album.',
     spaceLink: 'Espace client',
     spaceTitle: 'Espace client',
     limitsTitle: 'Limites et usage',

@@ -4297,8 +4297,10 @@ out the lifecycle buttons (go live, close, archive) that a moderator's request w
 refused with `403 auth.forbidden`; the server still decides every one of those requests.
 
 `suspended` is `true` while the client that owns the event is suspended, and **absent** otherwise. The event's
-`EventDto` carries it too. The console reads it to say so and to leave out what such an event refuses (every
-change, the moderation queue, the wall); the server still decides every one of those requests.
+`EventDto` carries it too. The console reads it to say so. It leaves out the lifecycle buttons, the join code, the queue, the wall and its
+remote, and from the event's menu the pages whose reads are refused (guestbook, announcements, challenge,
+invitations, best-of, photo book, share, figures) as well as, unless the client is being offboarded, the album
+download. Other pages may still show a control the server refuses: it decides every one of those requests.
 
 `usedBytes` is **the same sum the upload paths enforce the event's quota against**:
 photographs of every status **plus** the staged sources of clips still waiting to be

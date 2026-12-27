@@ -19,14 +19,14 @@ import { FakeEventSource } from '../../testing/fakeEventSource'
 /** Both views of the queue, when the console is no longer allowed to be where it is. */
 const SLUG = 'camille-et-sacha'
 
-const render = (Page: typeof ModerationPage, api: Api) =>
+const render = (Page: typeof ModerationPage, api: Api, search = '') =>
   renderWithProviders(
     <ConsoleWording active>
       <Page onSwitchView={vi.fn()} />
     </ConsoleWording>,
     {
       api,
-      route: `/admin/events/${SLUG}/moderation`,
+      route: `/admin/events/${SLUG}/moderation${search}`,
       path: '/admin/events/:slug/moderation',
     },
   )
@@ -139,6 +139,40 @@ describe.each([
     await act(async () => vi.advanceTimersByTimeAsync(ACCESS_CHECK_MS + 5_000))
 
     expect(box.api.getEvent).toHaveBeenCalledTimes(reads)
+  })
+
+  it('says nothing of the connection to a console nobody is looking at', async () => {
+    const box = server()
+    render(Page, box.api)
+    await settle()
+    await openStream()
+    box.becomes('offline')
+    await dropStream()
+    const reads = vi.mocked(box.api.getEvent).mock.calls.length
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+
+    await act(async () => vi.advanceTimersByTimeAsync(ACCESS_CHECK_MS * 2))
+
+    expect(box.api.getEvent).toHaveBeenCalledTimes(reads)
+    hidden.mockRestore()
+  })
+
+  it('offers no retry either on a suspended account’s messages', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ suspended: true })),
+      moderationQueue: vi.fn(async () => {
+        throw new ApiError(403, 'client.suspended')
+      }),
+      guestbookQueue: vi.fn(async () => {
+        throw new ApiError(403, 'client.suspended')
+      }),
+    })
+
+    render(Page, api, '?vue=messages')
+    await settle()
+
+    expect(screen.getByText(fr.moderation.messagesLoadFailed)).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
   })
 
   it('offers no retry that a suspended account could never pass', async () => {

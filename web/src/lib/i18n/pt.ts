@@ -194,6 +194,7 @@ export const pt: UiText = {
     notJoinedAction: 'Digitar o código',
     galleryUnavailable:
       'Esta festa não está mais disponível. Você não pode mais enviar fotos para ela.',
+    rowUnavailable: 'Festa indisponível.',
     galleryUnavailableAction: 'Digitar o código de novo',
 
     missionsTitle: 'Missões',
@@ -596,7 +597,7 @@ export const pt: UiText = {
     filterAll: 'Todas',
     filterPending: 'Aguardando',
     filterPublished: 'No telão',
-    filterPublishedMessages: 'Publicadas',
+    filterPublishedMessages: 'No livro de recados',
     filterRejected: 'Recusadas',
     filterHidden: 'Retiradas',
     by: (name: string) => `por ${name}`,
@@ -676,6 +677,9 @@ export const pt: UiText = {
     publishAnywayPhoto: (author: string) => `Publicar mesmo assim a foto de ${author}`,
     alreadyOnScreen: 'Esta foto já está no telão.',
     alreadyRefused: 'Esta foto já foi recusada.',
+    messageAlreadyPublished: 'Este recado já foi publicado.',
+    messageAlreadyRefused: 'Este recado já foi recusado.',
+    messageNotPublished: 'Este recado não está publicado.',
     notOnScreen: 'Esta foto não está no telão.',
     decisionsExplained:
       'Retirar do telão: a foto continua no seu álbum. Recusar: ela sai do álbum e quem a enviou a vê como “Não aprovada”.',
@@ -3189,7 +3193,7 @@ export const pt: UiText = {
     contactAction: 'Falar com o operador',
     suspendedTitle: 'Sua conta está suspensa',
     suspendedBody:
-      'Seus álbuns continuam disponíveis para consulta e exportação. Enquanto a suspensão durar, você não pode criar, abrir nem alterar um evento, e o público não vê mais seus telões.',
+      'Enquanto a suspensão durar, você não pode criar, abrir nem alterar um evento, as fotos não podem mais ser vistas e o público não vê mais seus telões. Se um encerramento do serviço for anunciado, a página de cada evento permite baixar o álbum.',
     spaceLink: 'Espaço do cliente',
     spaceTitle: 'Espaço do cliente',
     limitsTitle: 'Limites e uso',

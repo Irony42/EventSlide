@@ -166,7 +166,7 @@ export interface UploadQueue {
  * code that opens nothing; here the guest typed none, and the evening is no longer served.
  */
 const rowReason = (code: string | undefined, t: UiText): string =>
-  code === 'event.notFound' ? t.upload.galleryUnavailable : messageForCode(code, t)
+  code === 'event.notFound' ? t.upload.rowUnavailable : messageForCode(code, t)
 
 const SETTLED: readonly UploadItemState[] = ['done', 'duplicate']
 

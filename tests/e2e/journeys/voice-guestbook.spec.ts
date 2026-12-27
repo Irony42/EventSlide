@@ -157,7 +157,7 @@ test('a wedding turns voice on, a guest leaves a message, the host hears it and 
 
   await host.getByRole('button', { name: fr.moderation.publishPhoto('Léa') }).click()
   // A voice is never hidden from the screen it never reaches: once published, its card (listed
-  // under "Publiés" for the host) still offers no wall button.
+  // under "Dans le livre d’or" for the host) still offers no wall button.
   await host
     .getByRole('button', { name: fr.moderation.filterPublishedMessages, exact: true })
     .click()

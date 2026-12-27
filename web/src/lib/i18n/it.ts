@@ -212,6 +212,7 @@ export const it: UiText = {
     notJoinedAction: 'Inserisci il codice',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'Questa serata non è più disponibile. Non può più inviare foto.',
+    rowUnavailable: 'Serata non disponibile.',
     galleryUnavailableAction: 'Inserisci di nuovo il codice',
 
     missionsTitle: 'Missioni',
@@ -1144,7 +1145,7 @@ export const it: UiText = {
     filterAll: 'Tutte',
     filterPending: 'In attesa',
     filterPublished: 'Sullo schermo',
-    filterPublishedMessages: 'Pubblicati',
+    filterPublishedMessages: 'Nel libro degli ospiti',
     filterRejected: 'Rifiutate',
     filterHidden: 'Rimosse',
     by: (name: string) => `di ${name}`,
@@ -1225,6 +1226,9 @@ export const it: UiText = {
     publishAnywayPhoto: (author: string) => `Pubblica comunque la foto di ${author}`,
     alreadyOnScreen: 'Questa foto è già sullo schermo.',
     alreadyRefused: 'Questa foto è già rifiutata.',
+    messageAlreadyPublished: 'Questo messaggio è già pubblicato.',
+    messageAlreadyRefused: 'Questo messaggio è già rifiutato.',
+    messageNotPublished: 'Questo messaggio non è pubblicato.',
     notOnScreen: 'Questa foto non è sullo schermo.',
     decisionsExplained:
       'Rimuovi dallo schermo: la foto resta nel vostro album. Rifiuta: esce dall’album e chi l’ha inviata la vede come «Non selezionata».',
@@ -3320,7 +3324,7 @@ export const it: UiText = {
     contactAction: 'Contatta l’operatore',
     suspendedTitle: 'Il suo account è sospeso',
     suspendedBody:
-      'I suoi album restano consultabili ed esportabili. Finché la sospensione dura, non può creare, aprire né modificare un evento, e il pubblico non vede più i suoi schermi.',
+      'Finché la sospensione dura, non può creare, aprire né modificare un evento, le foto non sono più consultabili e il pubblico non vede più i suoi schermi. Se viene annunciata una fine del servizio, la pagina di ogni evento permette di scaricare il suo album.',
     spaceLink: 'Area cliente',
     spaceTitle: 'Area cliente',
     limitsTitle: 'Limiti e utilizzo',

@@ -50,6 +50,13 @@ const NOT_ALLOWED_MESSAGE: Readonly<Record<ModerationDecision, (text: UiText) =>
   hide: (text) => text.moderation.notOnScreen,
 }
 
+/** The same on the messages tab: a message is not a photo, and may be published without being on a screen. */
+const MESSAGE_NOT_ALLOWED: Readonly<Record<ModerationDecision, (text: UiText) => string>> = {
+  publish: (text) => text.moderation.messageAlreadyPublished,
+  reject: (text) => text.moderation.messageAlreadyRefused,
+  hide: (text) => text.moderation.messageNotPublished,
+}
+
 export interface ModerationPageProps {
   /** Opens the phone's screen of the same queue, on this same address (`ModerationRoute`). */
   readonly onSwitchView: () => void
@@ -284,7 +291,7 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
         const refusal =
           item.voice !== null && decision === 'hide'
             ? t.guestbookVoiceHost.cannotHide
-            : NOT_ALLOWED_MESSAGE[decision](t)
+            : MESSAGE_NOT_ALLOWED[decision](t)
         toast.show(refusal, { tone: 'neutral', durationMs: 2_500 })
         return
       }

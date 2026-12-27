@@ -204,8 +204,10 @@ describe('the caption once a batch has been sent (INV-5)', () => {
     await userEvent.click(screen.getByRole('button', { name: /Envoyer/ }))
 
     await waitFor(() =>
-      expect(screen.getByTestId('upload-item-0')).toHaveTextContent(fr.upload.galleryUnavailable),
+      expect(screen.getByTestId('upload-item-0')).toHaveTextContent(fr.upload.rowUnavailable),
     )
+    // The page's own notice says the rest: the row does not repeat it.
+    expect(screen.getByTestId('upload-item-0')).not.toHaveTextContent(fr.upload.galleryUnavailable)
     expect(screen.queryByText(fr.errors['event.notFound'])).toBeNull()
   })
 

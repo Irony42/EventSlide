@@ -209,6 +209,7 @@ export const es: UiText = {
     notJoinedAction: 'Introducir el código',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'Esta fiesta ya no está disponible. Ya no puede enviar fotos.',
+    rowUnavailable: 'Fiesta no disponible.',
     galleryUnavailableAction: 'Introducir de nuevo el código',
 
     missionsTitle: 'Misiones',
@@ -1128,7 +1129,7 @@ export const es: UiText = {
     filterAll: 'Todas',
     filterPending: 'Pendientes',
     filterPublished: 'En pantalla',
-    filterPublishedMessages: 'Publicados',
+    filterPublishedMessages: 'En el libro de honor',
     filterRejected: 'Rechazadas',
     filterHidden: 'Retiradas',
     by: (name: string) => `por ${name}`,
@@ -1216,6 +1217,9 @@ export const es: UiText = {
     publishAnywayPhoto: (author: string) => `Publicar de todos modos la foto de ${author}`,
     alreadyOnScreen: 'Esta foto ya está en pantalla.',
     alreadyRefused: 'Esta foto ya está rechazada.',
+    messageAlreadyPublished: 'Este mensaje ya está publicado.',
+    messageAlreadyRefused: 'Este mensaje ya está rechazado.',
+    messageNotPublished: 'Este mensaje no está publicado.',
     notOnScreen: 'Esta foto no está en pantalla.',
     decisionsExplained:
       'Retirar de la pantalla: la foto sigue en su álbum. Rechazar: sale del álbum y su autor la ve como «No seleccionada».',
@@ -3347,7 +3351,7 @@ export const es: UiText = {
     contactAction: 'Contactar con el operador',
     suspendedTitle: 'Su cuenta está suspendida',
     suspendedBody:
-      'Sus álbumes siguen siendo consultables y exportables. Mientras dure la suspensión, no puede crear, abrir ni modificar un evento, y el público ya no ve sus pantallas.',
+      'Mientras dure la suspensión, no puede crear, abrir ni modificar un evento, las fotos ya no se pueden consultar y el público ya no ve sus pantallas. Si se anuncia un fin de servicio, la página de cada evento permite descargar su álbum.',
     spaceLink: 'Espacio de cliente',
     spaceTitle: 'Espacio de cliente',
     limitsTitle: 'Límites y uso',

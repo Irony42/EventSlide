@@ -24,11 +24,26 @@ const VOICE: Readonly<Record<string, RegExp>> = {
   pt: /de voz/u,
 }
 
+/** How each language says that the photographs can no longer be seen. */
+const UNSEEN: Readonly<Record<string, RegExp>> = {
+  fr: /ne sont plus consultables/u,
+  en: /no longer be viewed/u,
+  de: /nicht mehr einsehbar/u,
+  es: /ya no se pueden consultar/u,
+  it: /non sono più consultabili/u,
+  nl: /niet meer te bekijken/u,
+  pt: /não podem mais ser vistas/u,
+}
+
 describe.each(SUPPORTED_LOCALES)('the console in %s', (locale) => {
   const table = TRANSLATIONS[locale]
 
   it('counts no ambiances in the custom ambiance’s hint: there are more than it once said', () => {
     expect(table.admin.customFacesHint).not.toMatch(NUMBER_SIX[locale] ?? /$^/u)
+  })
+
+  it('promises no album to look at to a suspended account', () => {
+    expect(table.clientSpace.suspendedBody).toMatch(UNSEEN[locale] ?? /$^/u)
   })
 
   it('says it keeps voice messages, and not the written ones waiting beside them', () => {

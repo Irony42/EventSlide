@@ -424,3 +424,74 @@ describe('ModerationPage, messages tab', () => {
     },
   )
 })
+
+describe('ModerationPage, what a message is called when nothing is on a screen', () => {
+  beforeEach(() => {
+    FakeEventSource.reset()
+    vi.stubGlobal('EventSource', FakeEventSource)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const voice = {
+    state: 'ready',
+    durationMs: 12_000,
+  } as GuestbookQueueItemDto['voice']
+
+  it.each([
+    ['written', 'p', null, 'published', fr.moderation.messageAlreadyPublished],
+    ['voice', 'p', voice, 'published', fr.moderation.messageAlreadyPublished],
+    ['written', 'r', null, 'rejected', fr.moderation.messageAlreadyRefused],
+    ['written', 'h', null, 'pending', fr.moderation.messageNotPublished],
+  ] as const)(
+    'answers the key of a %s message (%s) in the words of a message',
+    async (_kind, key, voiceOfIt, status, said) => {
+      const item = aMessage({
+        status,
+        voice: voiceOfIt,
+        text: voiceOfIt === null ? 'Bravo les mariés' : '',
+        allowedDecisions: key === 'h' ? ['publish'] : ['hide'],
+      })
+      const api = apiWith([], eventWith({ guestbookOnWall: false }), {
+        guestbookQueue: vi.fn(async () => ({
+          items: [item],
+          pendingCount: 0,
+          ...QUIET_VOICE_BOOK,
+        })),
+      })
+      renderConsole(api, '?vue=messages')
+      await screen.findByRole('list', { name: fr.moderation.messagesListLabel })
+
+      await userEvent.keyboard('j')
+      await userEvent.keyboard(key)
+
+      expect(await screen.findByText(said)).toBeVisible()
+    },
+  )
+
+  it('promises no screen to the next message of an empty queue', async () => {
+    const api = apiWith([], eventWith({ moderation: 'auto', guestbookOnWall: false }))
+    renderConsole(api)
+    await openMessages()
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.filterPending }))
+
+    expect(await screen.findByText(fr.moderation.messagesEmptyHintAutoOffWall)).toBeVisible()
+    expect(screen.queryByText(fr.moderation.messagesEmptyHintAuto)).toBeNull()
+  })
+
+  it('offers to publish, not to put back on screen, a message taken off the book', async () => {
+    const removed = aMessage({ status: 'hidden', allowedDecisions: ['publish'] })
+    const api = apiWith([], eventWith({ guestbookOnWall: false }), {
+      guestbookQueue: vi.fn(async () => ({
+        items: [removed],
+        pendingCount: 0,
+        ...QUIET_VOICE_BOOK,
+      })),
+    })
+    renderConsole(api, '?vue=messages')
+
+    expect(
+      await screen.findByRole('button', { name: fr.moderation.publishMessageOf('Léa') }),
+    ).toHaveTextContent(fr.moderation.publish)
+    expect(screen.queryByText(fr.moderation.republish)).toBeNull()
+  })
+})

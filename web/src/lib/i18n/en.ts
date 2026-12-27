@@ -196,6 +196,7 @@ export const en: UiText = {
     notJoinedAction: 'Enter the code',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'This event is no longer available. You can no longer send photos to it.',
+    rowUnavailable: 'Event unavailable.',
     galleryUnavailableAction: 'Enter the code again',
 
     missionsTitle: 'Missions',
@@ -1096,7 +1097,7 @@ export const en: UiText = {
     filterAll: 'All',
     filterPending: 'Waiting',
     filterPublished: 'On the screen',
-    filterPublishedMessages: 'Published',
+    filterPublishedMessages: 'In the guestbook',
     filterRejected: 'Rejected',
     filterHidden: 'Off the screen',
     by: (name: string) => `by ${name}`,
@@ -1179,6 +1180,9 @@ export const en: UiText = {
     publishAnywayPhoto: (author: string) => `Publish the photo by ${author} anyway`,
     alreadyOnScreen: 'This photo is already on the screen.',
     alreadyRefused: 'This photo is already rejected.',
+    messageAlreadyPublished: 'This message is already published.',
+    messageAlreadyRefused: 'This message is already rejected.',
+    messageNotPublished: 'This message is not published.',
     notOnScreen: 'This photo is not on the screen.',
     decisionsExplained:
       'Take off the screen: the photo stays in your album. Reject: it leaves the album and its guest sees “Not selected”.',
@@ -3266,7 +3270,7 @@ export const en: UiText = {
     contactAction: 'Contact the operator',
     suspendedTitle: 'Your account is suspended',
     suspendedBody:
-      'Your albums can still be viewed and exported. While the suspension lasts, you cannot create, open or edit an event, and the public no longer sees your screens.',
+      'While the suspension lasts, you cannot create, open or edit an event, the photos can no longer be viewed and the public no longer sees your screens. If an end of service is announced, each event page lets you download its album.',
     spaceLink: 'Client space',
     spaceTitle: 'Client space',
     limitsTitle: 'Limits and usage',

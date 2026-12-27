@@ -208,6 +208,7 @@ export const de: UiText = {
     notJoinedAction: 'Code eingeben',
     /* Navigation pass, batch A: a gallery the server no longer serves. */
     galleryUnavailable: 'Diese Feier ist nicht mehr verfügbar. Sie können keine Fotos mehr senden.',
+    rowUnavailable: 'Feier nicht verfügbar.',
     galleryUnavailableAction: 'Code erneut eingeben',
 
     missionsTitle: 'Missionen',
@@ -1180,7 +1181,7 @@ export const de: UiText = {
     filterAll: 'Alle',
     filterPending: 'Wartend',
     filterPublished: 'Auf dem Bildschirm',
-    filterPublishedMessages: 'Veröffentlicht',
+    filterPublishedMessages: 'Im Gästebuch',
     filterRejected: 'Abgelehnt',
     filterHidden: 'Entfernt',
     by: (name: string) => `von ${name}`,
@@ -1261,6 +1262,9 @@ export const de: UiText = {
     publishAnywayPhoto: (author: string) => `Foto von ${author} trotzdem freigeben`,
     alreadyOnScreen: 'Dieses Foto ist schon auf dem Bildschirm.',
     alreadyRefused: 'Dieses Foto ist schon abgelehnt.',
+    messageAlreadyPublished: 'Diese Nachricht ist schon veröffentlicht.',
+    messageAlreadyRefused: 'Diese Nachricht ist schon abgelehnt.',
+    messageNotPublished: 'Diese Nachricht ist nicht veröffentlicht.',
     notOnScreen: 'Dieses Foto ist nicht auf dem Bildschirm.',
     decisionsExplained:
       'Vom Bildschirm nehmen: Das Foto bleibt in Ihrem Album. Ablehnen: Es verlässt das Album, und der Gast sieht „Nicht ausgewählt“.',
@@ -3385,7 +3389,7 @@ export const de: UiText = {
     contactAction: 'Betreiber kontaktieren',
     suspendedTitle: 'Ihr Konto ist gesperrt',
     suspendedBody:
-      'Ihre Alben bleiben einsehbar und exportierbar. Solange die Sperre dauert, können Sie keine Veranstaltung anlegen, öffnen oder ändern, und das Publikum sieht Ihre Bildschirme nicht mehr.',
+      'Solange die Sperre dauert, können Sie keine Veranstaltung anlegen, öffnen oder ändern, die Fotos sind nicht mehr einsehbar und das Publikum sieht Ihre Bildschirme nicht mehr. Wird ein Ende des Dienstes angekündigt, lässt sich das Album auf der Seite jeder Veranstaltung herunterladen.',
     spaceLink: 'Kundenbereich',
     spaceTitle: 'Kundenbereich',
     limitsTitle: 'Grenzen und Nutzung',

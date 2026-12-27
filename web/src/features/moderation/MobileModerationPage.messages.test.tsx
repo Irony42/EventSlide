@@ -266,3 +266,30 @@ describe('MobileModerationPage, messages tab', () => {
     expect(api.decideGuestbookEntry).toHaveBeenCalledWith(SLUG, 'm9', 'hide')
   })
 })
+
+describe('MobileModerationPage, the archived book of an event that keeps messages off the wall', () => {
+  beforeEach(() => {
+    FakeEventSource.reset()
+    vi.stubGlobal('EventSource', FakeEventSource)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('speaks of no screen', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () =>
+        anEventDto({
+          status: 'archived',
+          settings: eventSettings({ guestbookOnWall: false }),
+        }),
+      ),
+      guestbookQueue: vi.fn(async () => ({
+        items: [aMessage({ status: 'published', allowedDecisions: [] })],
+        pendingCount: 0,
+        ...QUIET_VOICE_BOOK,
+      })),
+    })
+    renderPhone(api)
+
+    expect(await screen.findByText(fr.guestbook.statusPublishedNotOnWall)).toBeVisible()
+  })
+})

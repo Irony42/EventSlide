@@ -191,6 +191,7 @@ export const nl: UiText = {
     notJoinedAction: 'Code invoeren',
     galleryUnavailable:
       'Dit feest is niet meer beschikbaar. Je kunt er geen foto’s meer naartoe sturen.',
+    rowUnavailable: 'Feest niet beschikbaar.',
     galleryUnavailableAction: 'Code opnieuw invoeren',
 
     missionsTitle: 'Opdrachten',
@@ -601,7 +602,7 @@ export const nl: UiText = {
     filterAll: 'Alle',
     filterPending: 'In afwachting',
     filterPublished: 'Op het scherm',
-    filterPublishedMessages: 'Geplaatst',
+    filterPublishedMessages: 'In het gastenboek',
     filterRejected: 'Afgewezen',
     filterHidden: 'Weggehaald',
     by: (name: string) => `door ${name}`,
@@ -681,6 +682,9 @@ export const nl: UiText = {
     publishAnywayPhoto: (author: string) => `Foto van ${author} toch goedkeuren`,
     alreadyOnScreen: 'Deze foto staat al op het scherm.',
     alreadyRefused: 'Deze foto is al afgewezen.',
+    messageAlreadyPublished: 'Dit bericht is al geplaatst.',
+    messageAlreadyRefused: 'Dit bericht is al afgewezen.',
+    messageNotPublished: 'Dit bericht is niet geplaatst.',
     notOnScreen: 'Deze foto staat niet op het scherm.',
     decisionsExplained:
       'Van het scherm halen: de foto blijft in je album. Afwijzen: hij verdwijnt uit het album en de gast ziet “Niet gekozen”.',
@@ -3251,7 +3255,7 @@ export const nl: UiText = {
     contactAction: 'Contact opnemen met de beheerder',
     suspendedTitle: 'Je account is opgeschort',
     suspendedBody:
-      'Je albums blijven te bekijken en te exporteren. Zolang de opschorting duurt, kun je geen evenement maken, openen of wijzigen, en zien bezoekers je schermen niet meer.',
+      'Zolang de opschorting duurt, kun je geen evenement maken, openen of wijzigen, zijn de foto’s niet meer te bekijken en zien bezoekers je schermen niet meer. Wordt het einde van de dienst aangekondigd, dan kun je op de pagina van elk evenement het album downloaden.',
     spaceLink: 'Klantomgeving',
     spaceTitle: 'Klantomgeving',
     limitsTitle: 'Limieten en gebruik',
