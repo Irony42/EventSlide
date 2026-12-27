@@ -106,7 +106,7 @@ export function EventAccessCard({
         // All the owner's, and for an event still in use: a moderator, or an archived event, gets no
         // empty row under the card.
         extraActions={
-          event.status === 'archived' || !isOwner ? undefined : (
+          event.status === 'archived' || !isOwner || event.suspended === true ? undefined : (
             <>
               {event.status === 'draft' || event.status === 'live' ? (
                 // The rehearsal (spec 38): a draft, and a live event whose host checks an hour before.

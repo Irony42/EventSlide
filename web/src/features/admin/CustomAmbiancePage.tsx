@@ -14,6 +14,7 @@ import {
   THEME_GROUNDS,
 } from '../../design-system/eventTheme'
 import { useTranslations } from '../../lib/i18n/useTranslations'
+import { messageForCode } from '../../lib/i18n/translations'
 import { AmbiancePreview } from '../../app/AmbiancePreview'
 import { VenuePhotoField } from './components/VenuePhotoField'
 import { draftIdentity, draftTheme, HUE_MAX, HUE_MIN, initialCustom } from './customAmbianceDraft'
@@ -114,7 +115,8 @@ export function CustomAmbiancePage() {
 
   const archived = !isMutable(event.status)
   const ownerOnly = !canManageEvent(event.role)
-  const readOnly = archived || ownerOnly
+  const frozen = event.suspended === true
+  const readOnly = archived || ownerOnly || frozen
   // Back to the page that offers it: the appearance page, where « Sur mesure » is a card.
   const appearancePath = `/admin/events/${encodeURIComponent(slug)}/appearance`
   const theme = draftTheme(event.settings.theme, draft.custom, draft.accentHue)
@@ -166,7 +168,11 @@ export function CustomAmbiancePage() {
 
       {readOnly ? (
         <p className={styles['notice']}>
-          {archived ? t.admin.settingsReadOnly : t.admin.settingsOwnerOnly}
+          {frozen
+            ? messageForCode('client.suspended', t)
+            : archived
+              ? t.admin.settingsReadOnly
+              : t.admin.settingsOwnerOnly}
         </p>
       ) : null}
 

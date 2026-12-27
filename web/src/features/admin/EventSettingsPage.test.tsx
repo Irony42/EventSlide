@@ -1799,3 +1799,18 @@ describe('EventSettingsPage: one sentence in view, the rest folded (spec 54, 5.6
     expect(fr.admin.allowGuestSaveHint).toContain('relire la notice')
   })
 })
+
+describe('EventSettingsPage of a suspended client', () => {
+  it('reads the settings and offers no change', async () => {
+    renderPage(
+      fakeApi({
+        getEvent: vi.fn(async () => anEventDto({ status: 'live', suspended: true })),
+      }),
+      'guests',
+    )
+
+    expect(await screen.findByText(fr.errors['client.suspended'])).toBeVisible()
+    expect(screen.getByRole('checkbox', { name: fr.admin.allowCaptions })).toBeDisabled()
+    expect(screen.queryByText(fr.admin.settingsPage.autosaveExceptDate)).toBeNull()
+  })
+})

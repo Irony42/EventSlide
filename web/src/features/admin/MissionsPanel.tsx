@@ -25,7 +25,7 @@ export interface MissionsPanelProps {
    * The evening: its address, its state (an archived one is read, not written), the language its
    * missions are written in, and the look that hints at the occasion.
    */
-  readonly event: Pick<EventDto, 'slug' | 'status' | 'settings'>
+  readonly event: Pick<EventDto, 'slug' | 'status' | 'settings' | 'suspended'>
 }
 
 /**
@@ -72,7 +72,8 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
   /** The row being corrected, or `null` while the form is adding a new one. */
   const [editing, setEditing] = useState<MissionDto | null>(null)
   const [selected, setSelected] = useState<MissionDto | null>(null)
-  const readOnly = !isMutable(eventInfo.status)
+  const archived = !isMutable(eventInfo.status)
+  const readOnly = archived || eventInfo.suspended === true
 
   const listRef = useRef<HTMLUListElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -196,7 +197,7 @@ export function MissionsPanel({ event: eventInfo }: MissionsPanelProps) {
   return (
     <Card as="h2" title={t.admin.missionsTitle}>
       <p className={styles['hint']}>{t.admin.missionsHint}</p>
-      {readOnly ? (
+      {archived ? (
         <Notice tone="neutral" role="status" variant="boxed">
           {t.errors['event.immutable']}
         </Notice>

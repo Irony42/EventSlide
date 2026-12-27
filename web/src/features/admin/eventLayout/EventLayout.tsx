@@ -6,6 +6,8 @@ import { HostBreadcrumb } from '../../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../../app/HostEventsLink'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { AmbianceMarker } from '../../../design-system/components/AmbianceMarker'
+import { Notice } from '../../../design-system/components/Notice'
+import { messageForCode } from '../../../lib/i18n/translations'
 import { useApi } from '../../../lib/useApi'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { EventStatusBadge } from '../components/EventStatusBadge'
@@ -25,6 +27,19 @@ import type { EventPageContext } from './useEventPage'
 import styles from './EventLayout.module.css'
 
 const SECTION_KEYS = Object.keys(SECTION_PATH) as readonly Exclude<EventSection, 'wall'>[]
+
+/**
+ * The pages a suspended client is refused from their first read (`403 client.suspended`): there is
+ * nothing to draw and nothing a retry could change, so the layout says why in their place.
+ */
+const REFUSED_WHEN_SUSPENDED: readonly Exclude<EventSection, 'wall'>[] = [
+  'invitations',
+  'rsvps',
+  'rehearsal',
+  'remote',
+  'book',
+  'stats',
+]
 
 /** The pages with a preview of their own and a bar of tools: a « Menu » button instead of the column. */
 const WORKSHOPS = [SECTION_PATH.print, SECTION_PATH.invitations, SECTION_PATH.book] as const
@@ -51,7 +66,12 @@ const WIDE = [SECTION_PATH.appearance, SECTION_PATH.rsvps, `${SECTION_PATH.rsvps
 export function EventLayout() {
   const t = useTranslations()
   const { slug = '' } = useParams()
-  const { data: event, loading, error, reload, replace: store, offsetMs } = useEvent(slug)
+  const { data: read, loading, error, reload, replace: store, offsetMs } = useEvent(slug)
+  // What waits on a suspended client's event cannot be decided or read: no menu or tab counts it.
+  const event = useMemo(
+    () => (read?.suspended === true ? { ...read, pendingCount: 0, unseenRsvps: 0 } : read),
+    [read],
+  )
   const api = useApi()
   const albumUrl = useAlbumUrl(slug)
   const { pathname } = useLocation()
@@ -96,7 +116,10 @@ export function EventLayout() {
   const reloadPreparation = preparation.reload
   const messages = useWaitingMessages(
     slug,
-    event !== null && event.settings.allowGuestbook && allowsModeration(event.status),
+    event !== null &&
+      event.suspended !== true &&
+      event.settings.allowGuestbook &&
+      allowsModeration(event.status),
   )
   const reloadMessages = messages.reload
   // The guided tour of the home page: the menu unfolds what it lights.
@@ -149,6 +172,10 @@ export function EventLayout() {
   )
   // The list is a draft's, and only its owner's: the doors opening drops it from the menu at once, whatever the hook still holds.
   const listData = event.status === 'draft' && canManageEvent(event.role) ? preparation.data : null
+  const refused =
+    event.suspended === true
+      ? REFUSED_WHEN_SUSPENDED.find((section) => SECTION_PATH[section] === pageSegment)
+      : undefined
   const home = pathname === base || pathname === `${base}/`
   // The pages where the host composes something to print or send, each with its own preview.
   const workshop = WORKSHOPS.some((page) => pathname.startsWith(`${base}/${page}`))
@@ -203,7 +230,17 @@ export function EventLayout() {
             bar
           )}
           <Suspense fallback={<Pending label={t.admin.eventLoading} />}>
-            <Outlet context={context} />
+            {refused === undefined ? (
+              <Outlet context={context} />
+            ) : (
+              <div className={styles['refused']}>
+                <h1 className={styles['refusedTitle']}>{t.eventMenu.sections[refused]}</h1>
+                <Notice tone="warning" role="status" variant="boxed">
+                  {messageForCode('client.suspended', t)}
+                </Notice>
+                <Link to={base}>{t.eventMenu.backHome}</Link>
+              </div>
+            )}
           </Suspense>
         </div>
       </div>

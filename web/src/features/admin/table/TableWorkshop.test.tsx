@@ -197,3 +197,21 @@ describe('the Table screen', () => {
     expect(screen.getByRole('button', { name: fr.admin.printKitPrint })).toBeDisabled()
   })
 })
+
+describe('the Table screen of a suspended client', () => {
+  it('says the account is suspended, asks for nothing it would be refused and offers no retry', async () => {
+    const fake = api({
+      getEvent: vi.fn(async () =>
+        anEventDto({ slug: 'camille-et-sacha', status: 'live', suspended: true, role: 'owner' }),
+      ),
+    })
+    renderTable(fake)
+
+    expect(await screen.findByText(fr.errors['client.suspended'])).toBeVisible()
+    await flushPromises()
+    expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.printKitPrint })).toBeNull()
+    expect(fake.rsvps).not.toHaveBeenCalled()
+    expect(fake.getEventMenu).not.toHaveBeenCalled()
+  })
+})

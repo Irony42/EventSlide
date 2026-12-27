@@ -32,6 +32,8 @@ export interface ModeratorsPanelProps {
   readonly role: EventRole
   /** False on an archived event: the server refuses a new invitation, and still removes an access. */
   readonly canInvite: boolean
+  /** A suspended client's event: who is there is read, and nobody is added, changed or removed. */
+  readonly frozen?: boolean
 }
 
 const roleLabel = (moderator: ModeratorDto, text: UiText): string =>
@@ -49,7 +51,7 @@ const roleLabel = (moderator: ModeratorDto, text: UiText): string =>
  * and the rows and invitations of co-hosts carry no button for them. The server decides each of
  * these again (ADR 0028), so a hidden button is a courtesy and never the rule.
  */
-export function ModeratorsPanel({ slug, role, canInvite }: ModeratorsPanelProps) {
+export function ModeratorsPanel({ slug, role, canInvite, frozen = false }: ModeratorsPanelProps) {
   const owner = canManageCohosts(role)
   const t = useTranslations()
   const { locale } = useLocale()
@@ -232,7 +234,7 @@ export function ModeratorsPanel({ slug, role, canInvite }: ModeratorsPanelProps)
                       )}
                     </span>
                   </div>
-                  {lastOwner ? (
+                  {frozen ? null : lastOwner ? (
                     <span className={styles['locked']}>{t.admin.lastOwnerHint}</span>
                   ) : canPromote || canRevoke ? (
                     <div className={styles['controls']}>
@@ -286,7 +288,7 @@ export function ModeratorsPanel({ slug, role, canInvite }: ModeratorsPanelProps)
                         : t.admin.invitationLinkUntil(until)}
                     </span>
                   </div>
-                  {owner || invitation.role === 'moderator' ? (
+                  {!frozen && (owner || invitation.role === 'moderator') ? (
                     <div className={styles['controls']}>
                       <Button
                         size="sm"
@@ -343,58 +345,66 @@ export function ModeratorsPanel({ slug, role, canInvite }: ModeratorsPanelProps)
         </div>
       )}
 
-      {canInvite ? null : (
-        <Notice tone="neutral" role="status" variant="boxed">
-          {t.admin.moderatorsArchived}
-        </Notice>
-      )}
-
-      <form className={styles['invite']} onSubmit={submitInvite} noValidate>
-        <Field
-          label={inviteRole === 'cohost' ? t.admin.moderatorEmailCohost : t.admin.moderatorEmail}
-          hint={
-            inviteRole === 'cohost' ? t.admin.moderatorEmailCohostHint : t.admin.moderatorEmailHint
-          }
-          {...(inviteFailure === null ? {} : { error: inviteFailure })}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              type="email"
-              name="moderatorEmail"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              required
-              disabled={!canInvite}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
+      {frozen ? null : (
+        <>
+          {canInvite ? null : (
+            <Notice tone="neutral" role="status" variant="boxed">
+              {t.admin.moderatorsArchived}
+            </Notice>
           )}
-        </Field>
-        {owner ? (
-          <SelectField
-            label={t.admin.inviteRole}
-            hint={
-              inviteRole === 'cohost'
-                ? t.admin.inviteRoleCohostHint
-                : t.admin.inviteRoleModeratorHint
-            }
-            value={inviteRole}
-            disabled={!canInvite}
-            options={[
-              { value: 'moderator', label: t.admin.inviteRoleModerator },
-              { value: 'cohost', label: t.admin.inviteRoleCohost },
-            ]}
-            onChange={(value) => setInviteRole(value === 'cohost' ? 'cohost' : 'moderator')}
-          />
-        ) : null}
-        <div>
-          <Button type="submit" loading={invite.busy} disabled={!canInvite}>
-            {t.admin.inviteSubmit}
-          </Button>
-        </div>
-      </form>
+
+          <form className={styles['invite']} onSubmit={submitInvite} noValidate>
+            <Field
+              label={
+                inviteRole === 'cohost' ? t.admin.moderatorEmailCohost : t.admin.moderatorEmail
+              }
+              hint={
+                inviteRole === 'cohost'
+                  ? t.admin.moderatorEmailCohostHint
+                  : t.admin.moderatorEmailHint
+              }
+              {...(inviteFailure === null ? {} : { error: inviteFailure })}
+            >
+              {(control) => (
+                <TextInput
+                  {...control}
+                  type="email"
+                  name="moderatorEmail"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  required
+                  disabled={!canInvite}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              )}
+            </Field>
+            {owner ? (
+              <SelectField
+                label={t.admin.inviteRole}
+                hint={
+                  inviteRole === 'cohost'
+                    ? t.admin.inviteRoleCohostHint
+                    : t.admin.inviteRoleModeratorHint
+                }
+                value={inviteRole}
+                disabled={!canInvite}
+                options={[
+                  { value: 'moderator', label: t.admin.inviteRoleModerator },
+                  { value: 'cohost', label: t.admin.inviteRoleCohost },
+                ]}
+                onChange={(value) => setInviteRole(value === 'cohost' ? 'cohost' : 'moderator')}
+              />
+            ) : null}
+            <div>
+              <Button type="submit" loading={invite.busy} disabled={!canInvite}>
+                {t.admin.inviteSubmit}
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
 
       <ConfirmDialog
         open={promoting !== null}

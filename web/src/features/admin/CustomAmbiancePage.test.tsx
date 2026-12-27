@@ -325,3 +325,14 @@ describe('CustomAmbiancePage', () => {
     expect(within(phoneFrame() as HTMLElement).queryByTestId('host-greeting')).toBeNull()
   })
 })
+
+describe('CustomAmbiancePage of a suspended client', () => {
+  it('offers nothing to save', async () => {
+    renderPage(
+      fakeApi({ getEvent: vi.fn(async () => eventWith(CUSTOM_THEME, { suspended: true })) }),
+    )
+
+    expect(await screen.findByText(fr.errors['client.suspended'])).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.app.save })).toBeDisabled()
+  })
+})
