@@ -298,6 +298,8 @@
      a slide. */
   --duration-sway: 6s;
   --sway-angle: 1.5deg;
+  /* The three taller prints of a 4:3 clothesline, whose feet swing further. */
+  --sway-angle-close: 0.75deg;
 
   /* ---- Festive effects (lib/particles): the palette of the sparks, bubbles, bulbs and flakes ----
      Not an ambiance palette: the four festive ambiances (veillee, flocons, minuit, champagne) draw

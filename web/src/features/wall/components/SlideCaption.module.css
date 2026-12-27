@@ -170,9 +170,9 @@
   font-weight: 400;
 }
 
-/* A short or a 4:3 screen: a print is narrower than an ordinary name there, so the name takes two
-   lines, then the ellipsis. On a tall 16:9 wall it keeps its one line: the string does not move. */
-@media (max-height: 850px), (orientation: landscape) and (max-aspect-ratio: 3/2) {
+/* A short screen, a 4:3 one or an upright one: a print is narrower than an ordinary name there, so
+   the name takes two lines, then the ellipsis. On a tall 16:9 wall it keeps its one line: the string does not move. */
+@media (max-height: 850px), (max-aspect-ratio: 3/2) {
   .print .author {
     display: -webkit-box;
     -webkit-box-orient: vertical;

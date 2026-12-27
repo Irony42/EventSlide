@@ -158,10 +158,12 @@
   text-align: center;
 }
 
-/* Where the challenge banner or a mission takes height from the column, a larger QR scale grows the
-   code alone: its words keep their usual size. `:where`, so that the short-screen sizes below win. */
+/* Where the challenge banner or a mission takes height from the column (the collage's cell, the
+   mosaic's tile with the missions), a larger QR scale grows the code alone: its words keep their
+   usual size. `:where`, so that the short-screen sizes below win. */
 :where([data-wall-chrome~='top']) .cell :is(.prompt, .code, .address),
-.cell:where(.withMission) :is(.prompt, .code, .address) {
+.cell:where(.withMission) :is(.prompt, .code, .address),
+.tile:where(.withMission) :is(.prompt, .code, .address) {
   font-size: var(--text-xl);
 }
 
@@ -192,6 +194,11 @@
 
 /* ---- tag: a tag threaded on the clothesline, in the ambiance's ticket paper ---- */
 .tag {
+  /* The line says how large the code may be (`--tag-qr-max`, a 4:3 clothesline). */
+  --invite-qr: min(
+    calc(var(--space-10) * 3.5 * var(--wall-join-scale, 1)),
+    var(--tag-qr-max, 100vw)
+  );
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-10) var(--space-5) var(--space-5);
@@ -219,9 +226,25 @@
 /* These three are a little wider than their QR so the short prompt ("Accrochez la vôtre") and the
    host name keep their words together. */
 .print .body,
-.tag .body,
 .seam .body {
   max-inline-size: calc(var(--invite-qr) * 1.3);
+}
+
+.tag .body {
+  max-inline-size: calc(var(--invite-qr) * var(--tag-words-share, 1.3));
+}
+
+/* Where the line bounds them, a larger QR scale grows the code alone (a 4:3 clothesline). */
+.tag .prompt,
+.tag .address {
+  font-size: min(
+    max(var(--text-xl), calc(var(--text-xl) * var(--wall-join-scale, 1))),
+    var(--tag-type-max, 100vw)
+  );
+}
+
+.tag .code {
+  font-size: min(calc(var(--text-xl) * var(--wall-join-scale, 1)), var(--tag-type-max, 100vw));
 }
 
 .tag .address {
@@ -287,9 +310,12 @@
 }
 
 .print > .mission,
-.tag > .mission,
 .seam > .mission {
   max-inline-size: calc(var(--invite-qr) * 1.3);
+}
+
+.tag > .mission {
+  max-inline-size: calc(var(--invite-qr) * var(--tag-words-share, 1.3));
 }
 
 /* On the ticket, a third part after its body, behind a second tear: the band keeps its height. */
@@ -309,10 +335,6 @@
 .withMission.tile {
   flex-direction: column;
   text-align: center;
-}
-
-.withMission.tile .code {
-  font-size: calc(var(--text-xl) * var(--wall-join-scale, 1));
 }
 
 .withMission.tile > .mission,

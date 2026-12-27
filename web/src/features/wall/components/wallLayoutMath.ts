@@ -20,6 +20,8 @@ export const FILMSTRIP_FRAMES = 5
 export const COLLAGE_CELLS = 12
 export const SPLIT_PANES = 2
 export const CLOTHESLINE_PRINTS = 5
+/** On a 4:3 or a narrower screen: five prints there are too narrow for a sender's name. */
+export const SQUARER_CLOTHESLINE_PRINTS = 3
 
 /**
  * Which photos a rotating layout is holding right now.

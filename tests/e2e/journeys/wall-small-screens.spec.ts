@@ -179,10 +179,15 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     })
     expect(answer.ok()).toBe(true)
   }
-  const invitationFits = async (label: string, sizes = [HD, XGA], wide = false) => {
+  const invitationFits = async (
+    label: string,
+    sizes = [HD, XGA],
+    wide = false,
+    layouts = ['mosaic', 'collage'],
+  ) => {
     for (const size of sizes) {
       await projector.setViewportSize(size)
-      for (const layout of ['mosaic', 'collage']) {
+      for (const layout of layouts) {
         await open(layout)
         await expect(projector.getByTestId('wall-invite')).toBeVisible()
         if (wide) await projector.addStyleTag({ content: WIDE_FONT })
@@ -283,6 +288,8 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await invitationFits('German', [HD, XGA, SHORT], true)
   await scaleQr(1.5)
   await invitationFits('German, large QR', [HD, XGA, SHORT, SQUARER], true)
+  // On a 1080p wall the mosaic's column, shorter under the banner, grows the code alone.
+  await invitationFits('German, large QR', [FULL_HD], true, ['mosaic'])
   // A larger code asked for is never a smaller one drawn.
   await codeReadable('large QR')
   await patch({ wallLanguage: 'fr' })
@@ -344,6 +351,95 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await invitationFits('1080p, large QR', [FULL_HD])
   // The CI's faces are wider than Windows's: the same wall, in a wide one.
   await invitationFits('1080p, large QR, wide', [FULL_HD], true)
+})
+
+// Five prints on a 4:3 line left a few letters of each name: three hang there, five on a wide wall.
+test('a 4:3 wall hangs fewer prints on the line, and writes each name in full', async ({
+  app,
+  surfaces,
+}) => {
+  // A dozen walls opened, one after the other.
+  test.slow()
+  const { host, projector } = surfaces
+  const event = await app.seedEvent({ slug: 'petit-fil', name: 'Camille & Sacha' })
+  await signInAsHost(host, app)
+  for (const n of [0, 1, 2, 3]) await publish(surfaces, app, event.slug, event.joinCode, n)
+  const settings = async (wall: object) => {
+    const answer = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+      headers: await csrfHeaders(host.request, app),
+      data: { wall },
+    })
+    expect(answer.ok()).toBe(true)
+  }
+
+  const prints = projector.locator('[data-wall-layout="clothesline"] [data-testid="wall-slide"]')
+  // The sender's name: the print's last line while the time is not shown.
+  const names = prints.locator('figcaption p:last-of-type')
+  const open = async (size: { width: number; height: number }, count: number, wide: boolean) => {
+    await projector.setViewportSize(size)
+    await projector.goto(wallUrl(app, event.slug, { layout: 'clothesline', intervalMs: 0 }))
+    await expect(prints, `${size.width}x${size.height}`).toHaveCount(count)
+    if (wide) await projector.addStyleTag({ content: WIDE_FONT })
+    await projector.evaluate(() => document.fonts.ready.then(() => undefined))
+  }
+  const cut = () =>
+    names.evaluateAll((lines) =>
+      lines.filter((line) => line.scrollHeight > line.clientHeight).map((line) => line.textContent),
+    )
+
+  await open(HD, 4, false)
+  // At the usual code and at the host's largest, in the machine's face and in a wide one.
+  for (const qrScale of [1, 1.5]) {
+    await settings({ qrScale })
+    for (const size of [XGA, SQUARER]) {
+      for (const wide of [false, true]) {
+        await open(size, 3, wide)
+        const at = `${size.width} QR ${qrScale}${wide ? ' wide' : ''}`
+        expect(await cut(), at).toEqual([])
+        // In full, and not by being written too small: 18 px at 1024 wide.
+        const smallest = await names.evaluateAll((lines) =>
+          Math.min(...lines.map((line) => parseFloat(getComputedStyle(line).fontSize))),
+        )
+        expect(smallest, at).toBeGreaterThan(size.width * 0.0175)
+        expect(await spills(projector, 'body', '[data-testid="wall-invite"]'), at).toEqual([])
+      }
+    }
+  }
+
+  // Leant as far as they go, towards each other, no print comes over its neighbour.
+  await settings({ qrScale: 1 })
+  await open(XGA, 3, false)
+  for (const first of [-1, 1]) {
+    const overlaps = await prints.evaluateAll((figures, side) => {
+      const boxes = figures.map((figure, at) => {
+        const sway = parseFloat(getComputedStyle(figure).getPropertyValue('--sway-angle'))
+        // Half of the four degrees a print leans at most, and its swing.
+        const degrees = (at % 2 === 0 ? side : -side) * (2 + sway)
+        ;(figure as HTMLElement).style.animation = 'none'
+        ;(figure as HTMLElement).style.transform = `rotate(${degrees}deg)`
+        return figure.getBoundingClientRect()
+      })
+      return boxes.slice(1).filter((box, at) => box.left < (boxes[at]?.right ?? 0)).length
+    }, first)
+    expect(overlaps, `leant ${first}`).toBe(0)
+  }
+
+  // With the invitation away and a challenge up, the prints stop above the projector's margin.
+  await settings({ qrVisible: false, showTime: true })
+  const challenge = await host.request.post(app.url(`/api/events/${event.slug}/challenge`), {
+    headers: await csrfHeaders(host.request, app),
+    data: { prompt: 'Un selfie avec la personne la plus chic de la salle !', durationSeconds: 600 },
+  })
+  expect(challenge.ok()).toBe(true)
+  for (const size of [XGA, SQUARER]) {
+    await open(size, 3, true)
+    await expect(projector.locator('[data-wall-challenge]')).toBeVisible()
+    const lowest = await prints
+      .locator('figcaption p')
+      .evaluateAll((lines) => Math.max(...lines.map((line) => line.getBoundingClientRect().bottom)))
+    // The wall's safe inset is 4 % of its width.
+    expect(lowest, `${size.width}`).toBeLessThanOrEqual(size.height - size.width * 0.04)
+  }
 })
 
 const LONG_BLOCK = 'Merci pour cette journée absolument magique. '.repeat(11).slice(0, 494)
