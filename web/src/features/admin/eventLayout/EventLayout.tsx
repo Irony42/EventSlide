@@ -66,7 +66,7 @@ const WIDE = [SECTION_PATH.appearance, SECTION_PATH.rsvps, `${SECTION_PATH.rsvps
 export function EventLayout() {
   const t = useTranslations()
   const { slug = '' } = useParams()
-  const { data: read, loading, error, reload, replace: store, offsetMs } = useEvent(slug)
+  const { data: read, loading, error, reload, replace: store, offsetMs, gone } = useEvent(slug)
   // What waits on a suspended client's event cannot be decided or read: no menu or tab counts it.
   const event = useMemo(
     () => (read?.suspended === true ? { ...read, pendingCount: 0, unseenRsvps: 0 } : read),
@@ -145,7 +145,7 @@ export function EventLayout() {
         <HostBreadcrumb slug={slug} page="event" eventName={null} />
         <LoadFailure
           message={error ?? t.errors.unknown}
-          onRetry={reload}
+          {...(gone ? {} : { onRetry: reload })}
           as="h1"
           secondaryAction={<HostEventsLink />}
         />
