@@ -6417,6 +6417,8 @@ export const de: UiText = {
       count === 1
         ? 'Ein Vorname oder Text enthält Zeichen, die das Buch nicht drucken kann (zum Beispiel arabische, hebräische oder chinesische): Sie werden weggelassen.'
         : `${count} Vornamen oder Texte enthalten Zeichen, die das Buch nicht drucken kann (zum Beispiel arabische, hebräische oder chinesische): Sie werden weggelassen.`,
+    hostLettersBody: (name: string) =>
+      `${name} enthält Zeichen, die das Buch nicht drucken kann (zum Beispiel Arabisch, Hebräisch oder Chinesisch): Sie werden entfernt.`,
     guestbookOutTitle: 'Gästebuchtexte werden nicht gedruckt',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6436,6 +6438,12 @@ export const de: UiText = {
       dedication: 'Die Widmung',
       chapterTitle: (chapter: number) => `Der Titel von Kapitel ${chapter}`,
       chapterSubtitle: (chapter: number) => `Der Untertitel von Kapitel ${chapter}`,
+      dedicationSignature: 'Die Unterschrift der Widmung',
+      textPageTitle: 'Der Titel einer Textseite',
+      textPage: 'Der Text einer hinzugefügten Seite',
+      mission: 'Die Aufgabe einer Mission',
+      programmeLabel: 'Der Name eines Programmpunkts der Einladung',
+      programmePlace: 'Der Ort eines Programmpunkts der Einladung',
       other: 'Ein Text',
     },
     editHint:

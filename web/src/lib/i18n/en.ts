@@ -6231,6 +6231,8 @@ export const en: UiText = {
       count === 1
         ? 'One name or text has characters the book cannot print (Arabic, Hebrew or Chinese, for example): they will be left out.'
         : `${count} names or texts have characters the book cannot print (Arabic, Hebrew or Chinese, for example): they will be left out.`,
+    hostLettersBody: (name: string) =>
+      `${name} contains characters the book cannot print (Arabic, Hebrew or Chinese, for example): they will be removed.`,
     guestbookOutTitle: 'Guest book words not printed',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6250,6 +6252,12 @@ export const en: UiText = {
       dedication: 'The dedication',
       chapterTitle: (chapter: number) => `The title of chapter ${chapter}`,
       chapterSubtitle: (chapter: number) => `The subtitle of chapter ${chapter}`,
+      dedicationSignature: 'The dedication’s signature',
+      textPageTitle: 'The title of a text page',
+      textPage: 'The text of an added page',
+      mission: 'The prompt of a mission',
+      programmeLabel: 'The name of a moment in the invitation’s programme',
+      programmePlace: 'The place of a moment in the invitation’s programme',
       other: 'A text',
     },
     editHint: 'Choose a photo in the book. Drag a photo onto another spot to swap them.',

@@ -23,7 +23,8 @@ describe('the sentence of a point of the proof', () => {
     ['chapter:2:subtitle', e.texts.chapterSubtitle(3)],
     ['dedication', e.texts.dedication],
     ['back', e.texts.back],
-    ['textPage:t1', e.texts.other],
+    ['textPage:t1', e.texts.textPage],
+    ['unknown', e.texts.other],
     [undefined, e.texts.other],
   ])('names the text that does not fit: %s', (textKey, label) => {
     const over = textKey === undefined ? {} : { textKey }

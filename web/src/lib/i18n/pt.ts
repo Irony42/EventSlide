@@ -6113,6 +6113,8 @@ export const pt: UiText = {
       count === 1
         ? 'Um nome ou um texto tem caracteres que o livro não consegue imprimir (árabe, hebraico ou chinês, por exemplo): serão omitidos.'
         : `${count} nomes ou textos têm caracteres que o livro não consegue imprimir (árabe, hebraico ou chinês, por exemplo): serão omitidos.`,
+    hostLettersBody: (name: string) =>
+      `${name} contém caracteres que o livro não consegue imprimir (árabe, hebraico ou chinês, por exemplo): serão retirados.`,
     guestbookOutTitle: 'Mensagens do livro de visitas não impressas',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6132,6 +6134,12 @@ export const pt: UiText = {
       dedication: 'A dedicatória',
       chapterTitle: (chapter: number) => `O título do capítulo ${chapter}`,
       chapterSubtitle: (chapter: number) => `O subtítulo do capítulo ${chapter}`,
+      dedicationSignature: 'A assinatura da dedicatória',
+      textPageTitle: 'O título de uma página de texto',
+      textPage: 'O texto de uma página adicionada',
+      mission: 'O desafio de uma missão',
+      programmeLabel: 'O nome de um momento do programa do convite',
+      programmePlace: 'O local de um momento do programa do convite',
       other: 'Um texto',
     },
     editHint: 'Escolha uma foto no fotolivro. Arraste uma foto para outro lugar para trocá-las.',

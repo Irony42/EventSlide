@@ -6219,6 +6219,8 @@ export const nl: UiText = {
       count === 1
         ? 'Eén voornaam of tekst bevat tekens die het boek niet kan afdrukken (bijvoorbeeld Arabisch, Hebreeuws of Chinees): ze worden weggelaten.'
         : `${count} voornamen of teksten bevatten tekens die het boek niet kan afdrukken (bijvoorbeeld Arabisch, Hebreeuws of Chinees): ze worden weggelaten.`,
+    hostLettersBody: (name: string) =>
+      `${name} bevat tekens die het boek niet kan drukken (bijvoorbeeld Arabisch, Hebreeuws of Chinees): ze worden verwijderd.`,
     guestbookOutTitle: 'Gastenboekberichten niet gedrukt',
     guestbookOutBody: (count: number) =>
       t.count(count, {
@@ -6238,6 +6240,12 @@ export const nl: UiText = {
       dedication: 'De opdracht',
       chapterTitle: (chapter: number) => `De titel van hoofdstuk ${chapter}`,
       chapterSubtitle: (chapter: number) => `De ondertitel van hoofdstuk ${chapter}`,
+      dedicationSignature: 'De ondertekening van de opdracht',
+      textPageTitle: 'De titel van een tekstpagina',
+      textPage: 'De tekst van een toegevoegde pagina',
+      mission: 'De tekst van een foto-opdracht',
+      programmeLabel: 'De naam van een programmaonderdeel van de uitnodiging',
+      programmePlace: 'De plaats van een programmaonderdeel van de uitnodiging',
       other: 'Een tekst',
     },
     editHint: 'Kies een foto in het boek. Sleep een foto naar een andere plek om ze te wisselen.',

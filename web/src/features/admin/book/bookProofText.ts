@@ -9,6 +9,12 @@ const textLabel = (e: UiText['bookEditor'], key: string): string => {
     const number = Number(chapter[1]) + 1
     return chapter[2] === 'title' ? e.texts.chapterTitle(number) : e.texts.chapterSubtitle(number)
   }
+  const programme = /^programme:\d+:(label|place)$/.exec(key)
+  if (programme !== null) {
+    return programme[1] === 'label' ? e.texts.programmeLabel : e.texts.programmePlace
+  }
+  if (key.startsWith('textPageTitle:')) return e.texts.textPageTitle
+  if (key.startsWith('textPage:')) return e.texts.textPage
   switch (key) {
     case 'title':
     case 'subtitle':
@@ -16,11 +22,21 @@ const textLabel = (e: UiText['bookEditor'], key: string): string => {
     case 'thanksTitle':
     case 'endNote':
     case 'dedication':
+    case 'dedicationSignature':
+    case 'mission':
       return e.texts[key]
     default:
       return e.texts.other
   }
 }
+
+/** Whether the point is about a text of the draft, which the Textes tab can open: not a mission's, not the programme's. */
+export const editableTextKey = (item: BookProofItemDto): string | undefined =>
+  (item.kind === 'textOverflow' || item.kind === 'hostLettersDropped') &&
+  item.textKey !== 'mission' &&
+  item.textKey?.startsWith('programme:') !== true
+    ? item.textKey
+    : undefined
 
 /** The sentence of a point: its title and what it says, from the ids and numbers the proof carries. */
 export const pointText = (
@@ -67,6 +83,11 @@ export const pointText = (
       return { title: e.emojiDroppedTitle, body: e.emojiDroppedBody(item.count ?? 0) }
     case 'lettersDropped':
       return { title: e.lettersDroppedTitle, body: e.lettersDroppedBody(item.count ?? 0) }
+    case 'hostLettersDropped':
+      return {
+        title: e.lettersDroppedTitle,
+        body: e.hostLettersBody(textLabel(e, item.textKey ?? '')),
+      }
     case 'guestbookOut':
       return { title: e.guestbookOutTitle, body: e.guestbookOutBody(item.count ?? 0) }
     case 'printTooLong':
