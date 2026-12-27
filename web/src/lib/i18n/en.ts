@@ -3230,7 +3230,7 @@ export const en: UiText = {
             one: `Try again in ${t.number(seconds)} second.`,
             other: `Try again in ${t.number(seconds)} seconds.`,
           })}`,
-    downloadFailed: 'The download could not start. Try again in a moment.',
+    downloadFailed: 'The download could not start. Reload the page, then try again.',
     download: 'Download the original',
     downloadClip: 'Download the video',
     openPhoto: (position: number) => `Enlarge photo ${t.number(position)}`,

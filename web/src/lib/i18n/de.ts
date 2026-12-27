@@ -3350,7 +3350,7 @@ export const de: UiText = {
             other: `Versuchen Sie es in ${t.number(seconds)} Sekunden erneut.`,
           })}`,
     downloadFailed:
-      'Der Download konnte nicht gestartet werden. Versuchen Sie es gleich noch einmal.',
+      'Der Download konnte nicht gestartet werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.',
     download: 'Original herunterladen',
     downloadClip: 'Video herunterladen',
     openPhoto: (position: number) => `Foto ${t.number(position)} vergrößern`,

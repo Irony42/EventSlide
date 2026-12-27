@@ -324,6 +324,7 @@ const usecasesFor = (
     unlockGallery: notWired,
     listGalleryPhotos: notWired,
     getGalleryMedia: notWired,
+    checkGalleryArchive: notWired,
     downloadGalleryArchive: notWired,
     reactToPhoto: notWired,
     withdrawReaction: notWired,

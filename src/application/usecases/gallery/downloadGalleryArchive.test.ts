@@ -12,6 +12,7 @@ import type { ArchiveEntry, ArchiveWriter } from '../../ports/archiveWriter'
 import type { MediaStore } from '../../ports/mediaStore'
 import { grantArchive } from './galleryAccess'
 import {
+  makeCheckGalleryArchive,
   makeDownloadGalleryArchive,
   ShareLinkWithdrawnError,
   type DownloadGalleryArchiveInput,
@@ -209,5 +210,31 @@ describe('downloadGalleryArchive', () => {
     const result = await download(signed(atPlus(HOUR), ghost))
 
     expect(!result.ok && result.error.code).toBe('gallery.notAvailable')
+  })
+
+  describe('asked whether it would be sent', () => {
+    const check = (input: DownloadGalleryArchiveInput) => makeCheckGalleryArchive(world)(input)
+
+    it('agrees to a link that grants', async () => {
+      expect((await check(signed())).ok).toBe(true)
+    })
+
+    it.each([
+      ['a forged signature', () => ({ ...signed(), signature: 'forged' })],
+      ['an expired address', () => signed(atPlus(-HOUR))],
+    ])('refuses %s as the download does', async (_case, input) => {
+      const answer = await check(input())
+
+      expect(answer).toEqual(await download(input()))
+      expect(answer.ok).toBe(false)
+    })
+
+    it('refuses a link revoked since the address was signed', async () => {
+      const input = signed()
+      await world.shareLinks.revokeCurrent(WEDDING, world.clock.now())
+
+      expect(await check(input)).toEqual(await download(input))
+      expect((await check(input)).ok).toBe(false)
+    })
   })
 })

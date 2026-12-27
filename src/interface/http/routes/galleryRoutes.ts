@@ -105,6 +105,7 @@ export interface GalleryRouteDeps {
     | 'unlockGallery'
     | 'listGalleryPhotos'
     | 'getGalleryMedia'
+    | 'checkGalleryArchive'
     | 'downloadGalleryArchive'
   >
   readonly limits: Pick<
@@ -148,16 +149,30 @@ export const galleryRoutes = ({ deps, usecases, limits }: GalleryRouteDeps): Rou
     key: (req) => String(req.params['linkId']),
   })
 
+  const checkArchive = asyncHandler(async (req, res) => {
+    const params = galleryArchiveParams.safeParse(req.params)
+    const grant = galleryGrantQuery.safeParse(req.query)
+    if (!params.success || !grant.success) return sendError(res, notAvailable())
+
+    const result = await usecases.checkGalleryArchive({
+      linkId: asShareLinkId(params.data.linkId),
+      expiresAtMs: grant.data.e,
+      signature: grant.data.s,
+    })
+    if (!result.ok) return sendError(res, result.error)
+    res.status(204).end()
+  })
+
   /**
    * A `HEAD` asks whether the download would start: `204`, or the refusal the `GET` would get.
-   * It takes no place and never reaches the use case, so it reads and counts nothing. The guest's
-   * page asks it before handing the link to the browser, to say a refusal in a sentence.
+   * It takes no place, reads no photograph and counts no download. The guest's page asks it before
+   * handing the link to the browser, to say a refusal in a sentence.
    */
   const answerArchiveHead: RequestHandler = (req, res, next) => {
     if (req.method !== 'HEAD') return next()
     archives.preflight(req, res, () => {
       archivesPerLink.preflight(req, res, () => {
-        res.status(204).end()
+        checkArchive(req, res, next)
       })
     })
   }

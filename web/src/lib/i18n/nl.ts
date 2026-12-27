@@ -3218,7 +3218,8 @@ export const nl: UiText = {
             one: `Probeer het over ${t.number(seconds)} seconde opnieuw.`,
             other: `Probeer het over ${t.number(seconds)} seconden opnieuw.`,
           })}`,
-    downloadFailed: 'De download kon niet worden gestart. Probeer het zo nog eens.',
+    downloadFailed:
+      'De download kon niet worden gestart. Herlaad de pagina en probeer het opnieuw.',
     download: 'Origineel downloaden',
     downloadClip: 'Video downloaden',
     openPhoto: (position: number) => `Foto ${t.number(position)} vergroten`,

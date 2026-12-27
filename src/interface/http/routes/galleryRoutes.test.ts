@@ -920,6 +920,16 @@ describe('the shared gallery over HTTP', () => {
         await Promise.all(held)
       })
 
+      it('answers a HEAD on a link revoked since with the refusal of the download', async () => {
+        const url = await archiveUrlOf(subject)
+        await subject.shareLinks.revokeCurrent(WEDDING, subject.clock.now())
+
+        const asked = await request(subject.app).head(url)
+
+        expect(asked.status).toBe(404)
+        expectGalleryHeaders(asked)
+      })
+
       it('gives the places back once their readers stop reading', async () => {
         // Far more than the two ends of a loopback connection buffer between them.
         const writer: ArchiveWriter = {
@@ -1086,6 +1096,7 @@ describe('the gallery router on its own', () => {
               unlockGallery: refuse,
               listGalleryPhotos: refuse,
               getGalleryMedia: refuse,
+              checkGalleryArchive: refuse,
               downloadGalleryArchive: refuse,
             },
             limits: limits(),

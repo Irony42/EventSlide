@@ -2100,9 +2100,9 @@ otherwise.
 
 **`HEAD`** on the same address is the question the gallery's page asks before it hands the link to the browser,
 so that a refusal reaches the guest as a sentence and not as a saved JSON file: `204` when the download would
-start, else the same `429` / `503` with its `Retry-After`. It takes no place, reads nothing and counts no download,
-so it does not tell whether the link still grants: that is the `GET`'s answer. As any check made before an act, a
-place can be taken between the two, and the `GET` is then refused as before.
+start, else the same `429` / `503` with its `Retry-After`, or `404` for an address that grants nothing (signature,
+expiry, link). It takes no place, reads no photograph and counts no download. As any check made before an act, a
+place can be taken or the link revoked between the two, and the `GET` is then refused as before.
 
 ---
 

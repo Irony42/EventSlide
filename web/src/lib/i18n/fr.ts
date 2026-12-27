@@ -3938,7 +3938,7 @@ export const fr = {
             one: `Réessayez dans ${t.number(seconds)} seconde.`,
             other: `Réessayez dans ${t.number(seconds)} secondes.`,
           })}`,
-    downloadFailed: 'Le téléchargement n’a pas pu démarrer. Réessayez dans un instant.',
+    downloadFailed: 'Le téléchargement n’a pas pu démarrer. Rechargez la page, puis réessayez.',
     download: 'Télécharger l’original',
     downloadClip: 'Télécharger la vidéo',
     /** The accessible name of a tile: sixty tiles must not share one. */

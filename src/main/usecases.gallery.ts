@@ -1,5 +1,8 @@
 import { makeCreateShareLink } from '../application/usecases/gallery/createShareLink'
-import { makeDownloadGalleryArchive } from '../application/usecases/gallery/downloadGalleryArchive'
+import {
+  makeCheckGalleryArchive,
+  makeDownloadGalleryArchive,
+} from '../application/usecases/gallery/downloadGalleryArchive'
 import { makeGetGalleryMedia } from '../application/usecases/gallery/getGalleryMedia'
 import { makeGetGuestAlbumMails } from '../application/usecases/gallery/getGuestAlbumMails'
 import { makeGetShareLink } from '../application/usecases/gallery/getShareLink'
@@ -71,6 +74,7 @@ export const galleryUseCases = (
     photos: adapters.photos,
     media: adapters.media,
   }),
+  checkGalleryArchive: makeCheckGalleryArchive(galleryAccess(adapters)),
   downloadGalleryArchive: makeDownloadGalleryArchive({
     ...galleryAccess(adapters),
     photos: adapters.photos,

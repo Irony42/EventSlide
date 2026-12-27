@@ -3157,7 +3157,7 @@ export const pt: UiText = {
             one: `Tente de novo em ${t.number(seconds)} segundo.`,
             other: `Tente de novo em ${t.number(seconds)} segundos.`,
           })}`,
-    downloadFailed: 'Não foi possível iniciar o download. Tente de novo daqui a pouco.',
+    downloadFailed: 'Não foi possível iniciar o download. Recarregue a página e tente de novo.',
     download: 'Baixar o original',
     downloadClip: 'Baixar o vídeo',
     openPhoto: (position: number) => `Ampliar a foto ${t.number(position)}`,

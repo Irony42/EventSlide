@@ -3285,7 +3285,7 @@ export const it: UiText = {
             one: `Riprovi tra ${t.number(seconds)} secondo.`,
             other: `Riprovi tra ${t.number(seconds)} secondi.`,
           })}`,
-    downloadFailed: 'Non è stato possibile avviare il download. Riprovi tra poco.',
+    downloadFailed: 'Non è stato possibile avviare il download. Ricarichi la pagina e riprovi.',
     download: 'Scarica l’originale',
     downloadClip: 'Scarica il video',
     openPhoto: (position: number) => `Ingrandisci la foto ${t.number(position)}`,
