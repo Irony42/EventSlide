@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ApiError, RETRY_AFTER_DETAIL } from '../../../lib/http'
 import { Outlet, Route, Routes } from 'react-router-dom'
 import { EventTestPage } from './EventTestPage'
 import type { Api } from '../../../lib/api/client'
@@ -188,6 +189,39 @@ describe('EventTestPage', () => {
 
     expect(api.endTestSession).toHaveBeenCalledWith('camille-et-sacha')
     expect((await screen.findByRole('status')).textContent).toBe(fr.preparation.test.abandoned)
+  })
+
+  it('says how long to wait when the hourly limit of test starts is reached', async () => {
+    scene(
+      { status: 'draft' },
+      {
+        startTestSession: vi.fn(async () => {
+          throw new ApiError(429, 'rate.limited', { [RETRY_AFTER_DETAIL]: 3593 })
+        }),
+      },
+      'waiting',
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.preparation.test.newLink }))
+
+    expect(await screen.findByText(fr.preparation.test.startLimited(60))).toBeVisible()
+    expect(screen.queryByText(fr.errors['rate.limited'])).toBeNull()
+  })
+
+  it('keeps the ordinary sentence when the server names no delay', async () => {
+    scene(
+      { status: 'draft' },
+      {
+        startTestSession: vi.fn(async () => {
+          throw new ApiError(429, 'rate.limited')
+        }),
+      },
+      'waiting',
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.preparation.test.newLink }))
+
+    expect(await screen.findByText(fr.errors['rate.limited'])).toBeVisible()
   })
 
   it('says the link is shown once when a test is running that this page did not start', async () => {

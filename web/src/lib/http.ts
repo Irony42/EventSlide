@@ -205,7 +205,19 @@ const settle = <T>(status: number, text: string, onAuthRequired?: () => void): T
 
 const parse = async <T>(response: Response): Promise<T> => {
   if (response.status === 204) return undefined as T
-  return settle<T>(response.status, await response.text(), announceSessionExpired)
+  const text = await response.text()
+  try {
+    return settle<T>(response.status, text, announceSessionExpired)
+  } catch (cause) {
+    throw withRetryAfter(response, cause)
+  }
+}
+
+/** A refusal that came with a `Retry-After` carries it: see {@link RETRY_AFTER_DETAIL}. */
+const withRetryAfter = (response: Response, cause: unknown): unknown => {
+  const wait = retryAfterOf(response)
+  if (!(cause instanceof ApiError) || wait === null) return cause
+  return new ApiError(cause.status, cause.code, { ...cause.details, [RETRY_AFTER_DETAIL]: wait })
 }
 
 /**
@@ -581,14 +593,7 @@ const download = async (path: string, signal?: AbortSignal): Promise<DownloadedF
       try {
         settle<never>(response.status, text)
       } catch (cause) {
-        const wait = retryAfterOf(response)
-        if (cause instanceof ApiError && wait !== null) {
-          throw new ApiError(cause.status, cause.code, {
-            ...cause.details,
-            [RETRY_AFTER_DETAIL]: wait,
-          })
-        }
-        throw cause
+        throw withRetryAfter(response, cause)
       }
       throw new ApiError(response.status, 'unknown')
     }

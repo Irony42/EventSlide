@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useApi } from '../../../lib/useApi'
 import { ApiError, isAbortError } from '../../../lib/http'
-import { messageForCode, messageForError } from '../../../lib/i18n/translations'
+import { messageForCode, type UiText } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { isUnreadSend, shouldQueue } from '../../../lib/offline/outboxPolicy'
 import { busyWaitMs, NO_BUSY_WAITS, pauseFor, type BusyWaits } from './busyWait'
@@ -160,6 +160,13 @@ export interface UploadQueue {
    */
   readonly settle: (report: DrainReport) => void
 }
+
+/**
+ * Why a row failed, in the words of a guest sending a photo. `event.notFound` is worded for a
+ * code that opens nothing; here the guest typed none, and the evening is no longer served.
+ */
+const rowReason = (code: string | undefined, t: UiText): string =>
+  code === 'event.notFound' ? t.upload.rowUnavailable : messageForCode(code, t)
 
 const SETTLED: readonly UploadItemState[] = ['done', 'duplicate']
 
@@ -413,7 +420,7 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
         if (outcome.status === 'rejected') {
           // The server judged the file itself: an unsupported format, too many pixels.
           // The same bytes fail the same way, so no retry is offered for it.
-          patch(id, { state: 'failed', error: messageForCode(outcome.code, t), retryable: false })
+          patch(id, { state: 'failed', error: rowReason(outcome.code, t), retryable: false })
           return
         }
         patch(id, {
@@ -438,7 +445,7 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
         patch(id, {
           state: 'failed',
           progress: 0,
-          error: messageForError(cause, t),
+          error: rowReason(cause instanceof ApiError ? cause.code : undefined, t),
           // A dropped connection is worth another press. A request the server refused
           // on its merits is not: it fails identically the second time.
           retryable: unread || !(cause instanceof ApiError && cause.isClientFault),

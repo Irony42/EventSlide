@@ -103,6 +103,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   const [failure, setFailure] = useState<{
     readonly message: string
     readonly aboutAddress: boolean
+    readonly aboutName: boolean
   } | null>(null)
 
   // Starting from one of the host's own evenings ("Repartir d'une de vos soirées"). The list is the
@@ -183,6 +184,16 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
     field.scrollIntoView?.({ block: 'center', behavior: 'instant' })
   }, [addressRefusal])
 
+  // A refusal about the name is said under its field too: the end of the form is out of a phone's sight.
+  const nameRefusal = failure?.aboutName === true ? failure : null
+  const nameRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const field = nameRef.current
+    if (nameRefusal === null || field === null) return
+    field.focus({ preventScroll: true })
+    field.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }, [nameRefusal])
+
   /** The refusal was about that address: once it changes, it says nothing any more. */
   const forgetAddressRefusal = () => {
     if (failure?.aboutAddress === true) setFailure(null)
@@ -261,6 +272,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
         setFailure({
           message: tooShort ? t.errors['slug.tooShort'] : result.message,
           aboutAddress: tooShort || isAboutAddress(result.code),
+          aboutName: result.code?.startsWith('eventName.') === true,
         })
         return
       }
@@ -285,10 +297,15 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
           ))}
 
           <form className={styles['form']} onSubmit={handleSubmit} noValidate>
-            <Field label={t.admin.eventName} hint={t.admin.eventNameHint}>
+            <Field
+              label={t.admin.eventName}
+              hint={t.admin.eventNameHint}
+              {...(nameRefusal === null ? {} : { error: nameRefusal.message })}
+            >
               {(control) => (
                 <TextInput
                   {...control}
+                  ref={nameRef}
                   name="name"
                   autoComplete="off"
                   required
@@ -296,6 +313,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   onChange={(event) => {
                     setTypedName(event.target.value)
                     forgetAddressRefusal()
+                    if (nameRefusal !== null) setFailure(null)
                   }}
                 />
               )}
@@ -472,7 +490,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
               </div>
             </details>
 
-            {failure === null || addressRefusal !== null ? null : (
+            {failure === null || addressRefusal !== null || nameRefusal !== null ? null : (
               <Notice tone="danger" role="alert" variant="boxed">
                 {failure.message}
               </Notice>

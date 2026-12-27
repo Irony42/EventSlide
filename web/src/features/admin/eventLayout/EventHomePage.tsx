@@ -11,6 +11,8 @@ import { cx } from '../../../design-system/classNames'
 import { removerFacts } from '../../../lib/removerFacts'
 import { revealBandOf } from '../revealBand'
 import { useAbout } from '../../../lib/useAbout'
+import { useClientLimits } from '../../../lib/useClientLimits'
+import { messageForCode } from '../../../lib/i18n/translations'
 import { useServerNow } from '../../../lib/useServerNow'
 import { formatDateTime, formatDay } from '../../../lib/format'
 import { eveningZone } from '../../../lib/invite/timeZones'
@@ -29,6 +31,7 @@ import { EventNowCard } from '../components/EventNowCard'
 import { EventStatusBadge } from '../components/EventStatusBadge'
 import { LifecycleConfirmDialog } from '../components/LifecycleConfirmDialog'
 import { RemoveFromScreenBlock } from '../components/RemoveFromScreenBlock'
+import { SuspensionScreen } from '../components/SuspensionScreen'
 import { StorageMeter } from '../components/StorageMeter'
 import { SupportCard } from '../components/SupportCard'
 import { RevealBanner } from '../RevealBanner'
@@ -76,6 +79,12 @@ export function EventHomePage() {
   const transition = useLifecycleTransition(replace)
   const navigate = useNavigate()
   const { links } = useAbout()
+  // A suspended client's event is read and nothing else (`403 client.suspended`): the page says so
+  // and leaves out what the server would refuse.
+  const suspended = event.suspended === true
+  const { clients, contact } = useClientLimits()
+  /** The reader is of the frozen account, and not only invited to one of its events. */
+  const ownAccount = clients.some((client) => client.suspended)
 
   // When the album goes, on the server's clock (spec 22): the band is on the page from 30 days before.
   const nowMs = useServerNow(offsetMs)
@@ -86,10 +95,11 @@ export function EventHomePage() {
   const tour = useEventTour({ status: event.status, pendingCount: event.pendingCount })
   const tourButton = useRef<HTMLButtonElement>(null)
   // Before the paint, so the tour's first measure finds the menu's entries on screen.
+  const touring = tour.open && !suspended
   useLayoutEffect(() => {
-    setTouring(tour.open)
+    setTouring(touring)
     return () => setTouring(false)
-  }, [tour.open, setTouring])
+  }, [touring, setTouring])
 
   const remover = removerFacts({
     status: event.status,
@@ -189,7 +199,7 @@ export function EventHomePage() {
             <Badge tone="warning">{t.moderation.pending(event.pendingCount)}</Badge>
           ) : null}
           {/* The next evening from this one ("Repartir d'une de vos soirées"): the owner's. */}
-          {canDuplicateEvent(event.role) ? (
+          {canDuplicateEvent(event.role) && !suspended ? (
             <Link
               className={styles['duplicateLink']}
               to={`/admin/events/new?from=${encodeURIComponent(event.slug)}`}
@@ -197,19 +207,22 @@ export function EventHomePage() {
               {t.admin.duplicate.link}
             </Link>
           ) : null}
-          <Button
-            ref={tourButton}
-            size="sm"
-            variant="ghost"
-            onClick={tour.replay}
-            aria-haspopup="dialog"
-            data-tour="tourButton"
-            className={styles['tourButton']}
-          >
-            {t.admin.tourButton}
-          </Button>
+          {suspended ? null : (
+            <Button
+              ref={tourButton}
+              size="sm"
+              variant="ghost"
+              onClick={tour.replay}
+              aria-haspopup="dialog"
+              data-tour="tourButton"
+              className={styles['tourButton']}
+            >
+              {t.admin.tourButton}
+            </Button>
+          )}
         </div>
         {isAfterEvening(event.status) &&
+        !suspended &&
         event.pendingCount > 0 &&
         allowsModeration(event.status) ? (
           // The queue is not for the screen any more: what is not approved is not in the album (revue UX 07/12, H9).
@@ -221,20 +234,33 @@ export function EventHomePage() {
         {discardedAt === null ? null : (
           <Notice tone="warning" role="status" variant="boxed">
             {t.admin.scheduleDiscarded(discardedAt)}{' '}
-            {isOwner ? <Link to={settingsPath}>{t.admin.scheduleDiscardedAction}</Link> : null}
+            {isOwner && !suspended ? (
+              <Link to={settingsPath}>{t.admin.scheduleDiscardedAction}</Link>
+            ) : null}
           </Notice>
         )}
       </header>
 
+      {!suspended ? null : ownAccount ? (
+        <SuspensionScreen contact={contact} />
+      ) : (
+        <Notice tone="warning" role="status" variant="boxed">
+          {messageForCode('client.suspended', t)}
+        </Notice>
+      )}
+
       {/* The disposable camera's reveal, where the host looks first (spec 23b): nothing while the
           mode is off or once the evening is revealed. */}
-      <div className={styles['screenOnly']}>
-        <RevealBanner control={revealControl} />
-      </div>
+      {suspended ? null : (
+        <div className={styles['screenOnly']}>
+          <RevealBanner control={revealControl} />
+        </div>
+      )}
 
       {/* The day after: the album to take and to share, with its date (specs 22 and 55). Any
           moderator takes it; the share is the owner's. Also on any event with a date in reach. */}
-      {isAfterEvening(event.status) || moment !== null ? (
+      {(!suspended || event.purge?.offboarding === true) &&
+      (isAfterEvening(event.status) || moment !== null) ? (
         // The tour's "now" card after the evening: it is the card that follows the evening.
         <div className={styles['screenOnly']} data-tour="now">
           <AlbumDeletionBand
@@ -243,7 +269,7 @@ export function EventHomePage() {
             moment={moment}
             archive={archive}
             albumUrl={albumUrl}
-            shareHref={isOwner ? sectionHref(event.slug, 'share') : undefined}
+            shareHref={isOwner && !suspended ? sectionHref(event.slug, 'share') : undefined}
             {...(event.purge === undefined ? {} : { voices: event.purge.voices })}
           />
         </div>
@@ -251,7 +277,7 @@ export function EventHomePage() {
 
       {/* Send the album to the guests, before the favour asked of the host below. Only for an owner of
           a finished event with something to show, so the link is read for no one else. */}
-      {isAlbumCardCandidate(event) ? (
+      {!suspended && isAlbumCardCandidate(event) ? (
         <div className={styles['screenOnly']}>
           <AlbumCard event={event} />
         </div>
@@ -264,27 +290,30 @@ export function EventHomePage() {
         </div>
       ) : null}
 
-      <div className={styles['leadContainer']}>
-        <div className={styles['lead']}>
-          <div className={styles['screenOnly']}>
-            <EventNowCard
-              event={event}
-              onOpenPanel={openPanel}
-              tourNow={!isAfterEvening(event.status) && moment === null}
-              {...(isOwner && event.status === 'draft' ? { preparation } : {})}
-              schedule={schedule}
-              lifecycle={lifecycle}
-            />
-          </div>
-          {/* Wrapped for the guided tour: the card is the grid's second track, and takes the whole row when
+      {/* No queue, no screen, no next step, and no code to hand out: all of it is refused. */}
+      {suspended ? null : (
+        <div className={styles['leadContainer']}>
+          <div className={styles['lead']}>
+            <div className={styles['screenOnly']}>
+              <EventNowCard
+                event={event}
+                onOpenPanel={openPanel}
+                tourNow={!isAfterEvening(event.status) && moment === null}
+                {...(isOwner && event.status === 'draft' ? { preparation } : {})}
+                schedule={schedule}
+                lifecycle={lifecycle}
+              />
+            </div>
+            {/* Wrapped for the guided tour: the card is the grid's second track, and takes the whole row when
               there is no "Maintenant" card to draw. */}
-          <div className={styles['access']} data-tour="access">
-            <EventAccessCard event={event} onChanged={replace} summary />
+            <div className={styles['access']} data-tour="access">
+              <EventAccessCard event={event} onChanged={replace} summary />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {remover.shown ? (
+      {remover.shown && !suspended ? (
         <div className={styles['screenOnly']}>
           <RemoveFromScreenBlock slug={event.slug} facts={remover} />
         </div>
@@ -320,7 +349,7 @@ export function EventHomePage() {
       />
 
       <GuidedTour
-        open={tour.open}
+        open={touring}
         steps={eventTourSteps(
           {
             name: event.name,

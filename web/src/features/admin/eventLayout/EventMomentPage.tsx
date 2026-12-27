@@ -1,3 +1,5 @@
+import { Notice } from '../../../design-system/components/Notice'
+import { messageForCode } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { eventMenu, hasSettings, momentOf, type EventMoment } from './eventSections'
 import { SectionLink } from './EventNav'
@@ -31,6 +33,11 @@ export function EventMomentPage({ moment }: { readonly moment: EventMoment }) {
         </h1>
         <p className={styles['intro']}>{t.eventMenu.momentIntros[moment]}</p>
       </header>
+      {event.suspended === true && sections.length === 0 ? (
+        <Notice tone="warning" role="status" variant="boxed">
+          {messageForCode('client.suspended', t)}
+        </Notice>
+      ) : null}
       <ul className={styles['list']}>
         {sections.map((section) => (
           <li key={section}>

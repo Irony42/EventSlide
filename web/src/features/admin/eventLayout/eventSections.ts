@@ -51,6 +51,10 @@ export interface EventSectionFacts {
   readonly allowTelegram: boolean
   /** The disposable camera's reveal is on (spec 23). */
   readonly revealEnabled: boolean
+  /** The client that owns the event is suspended: what reads photographs or content is refused. */
+  readonly suspended?: boolean
+  /** That client is being offboarded: its albums can still be downloaded. */
+  readonly offboarding?: boolean
 }
 
 /**
@@ -169,6 +173,8 @@ const catalogue = (
 ): readonly (readonly [Exclude<EventSection, 'settings'>, boolean])[] => {
   const owner = canManageEvent(facts.role)
   const inUse = facts.status !== 'archived'
+  const served = facts.suspended !== true
+  const exportable = served || facts.offboarding === true
   return [
     // Getting ready: how the event looks (the owner's), the way in for the guests, then what is
     // printed and sent, then the helpers.
@@ -177,28 +183,28 @@ const catalogue = (
     ['print', inUse],
     // The rehearsal (spec 41): the owner's, while the event is being prepared and during the evening.
     ['rehearsal', owner && (facts.status === 'draft' || facts.status === 'live')],
-    ['invitations', owner && inUse],
+    ['invitations', served && owner && inUse],
     // The replies to the invitation (spec 30): the owner's, and read for as long as the event is kept.
     ['rsvps', owner],
     ['missions', owner],
     ['moderators', owner],
     // The evening: the two doors first, then what is done to the room, then the people.
-    ['moderation', allowsModeration(facts.status)],
-    ['wall', linksToWall(facts.status)],
+    ['moderation', served && allowsModeration(facts.status)],
+    ['wall', served && linksToWall(facts.status)],
     // The wall's remote (spec 40): the same people who moderate, and only while there is a live wall to command.
-    ['remote', facts.status === 'live'],
-    ['announcements', true],
-    ['challenge', true],
-    ['guestbook', facts.allowGuestbook],
+    ['remote', served && facts.status === 'live'],
+    ['announcements', served],
+    ['challenge', served],
+    ['guestbook', served && facts.allowGuestbook],
     ['reveal', facts.revealEnabled],
     ['telegram', facts.allowTelegram],
     ['guests', true],
     // Afterwards: the album first, then what is made of it, then the figures.
-    ['album', true],
-    ['bestOf', true],
-    ['book', true],
-    ['share', owner],
-    ['stats', true],
+    ['album', exportable],
+    ['bestOf', served],
+    ['book', served],
+    ['share', served && owner],
+    ['stats', served],
   ]
 }
 

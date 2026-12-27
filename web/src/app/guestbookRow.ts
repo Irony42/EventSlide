@@ -25,13 +25,30 @@ export const GUESTBOOK_STATUS_TONE: Readonly<Record<Status, BadgeTone>> = {
   hidden: 'neutral',
 }
 
-export const guestbookStatusLabel = (status: Status, text: UiText): string =>
-  ({
-    pending: text.guestbookHost.statusPending,
-    published: text.guestbookHost.statusPublished,
-    rejected: text.guestbookHost.statusRejected,
-    hidden: text.guestbookHost.statusHidden,
-  })[status]
+/**
+ * Where a message can be seen. A voice message is never on the wall (spec 25), and a written one
+ * only where the event puts messages on it, so « À l'écran » is said of nothing else.
+ */
+export interface MessagePlace {
+  readonly voice: boolean
+  /** `guestbookOnWall`: the event shows written messages on the wall. */
+  readonly onWall: boolean
+}
+
+export const guestbookStatusLabel = (
+  status: Status,
+  text: UiText,
+  { voice, onWall }: MessagePlace,
+): string => {
+  if (status === 'published') {
+    if (voice) return text.guestbookVoice.statusPublished
+    return onWall ? text.guestbookHost.statusPublished : text.guestbook.statusPublishedNotOnWall
+  }
+  if (status === 'hidden') {
+    return onWall ? text.guestbookHost.statusHidden : text.guestbookHost.statusRemoved
+  }
+  return status === 'pending' ? text.guestbookHost.statusPending : text.guestbookHost.statusRejected
+}
 
 /** A message's date and time, short, in the reader's language. */
 export const guestbookDateFormat = (locale: string): ((iso: string) => string) => {
@@ -40,7 +57,7 @@ export const guestbookDateFormat = (locale: string): ((iso: string) => string) =
 }
 
 export interface GuestbookRowFormat {
-  readonly statusLabel: (status: Status) => string
+  readonly statusLabel: (status: Status, place: MessagePlace) => string
   readonly formatDate: (iso: string) => string
   /** Copies a message id and says whether it worked; the id is spelled out only when it did not. */
   readonly copyId: (id: string) => void
@@ -53,7 +70,10 @@ export const useGuestbookRowFormat = (): GuestbookRowFormat => {
   const { locale } = useLocale()
   const toast = useToast()
   const formatDate = useMemo(() => guestbookDateFormat(locale), [locale])
-  const statusLabel = useCallback((status: Status) => guestbookStatusLabel(status, text), [text])
+  const statusLabel = useCallback(
+    (status: Status, place: MessagePlace) => guestbookStatusLabel(status, text, place),
+    [text],
+  )
   const copyId = useCallback(
     (id: string) => {
       void copyToClipboard(id).then((copied) =>

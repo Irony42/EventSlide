@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-r
 import { PageTitle } from '../design-system/components/PageTitle'
 import { Spinner } from '../design-system/components/Spinner'
 import { ToastProvider } from '../design-system/components/ToastProvider'
+import { ConsoleWording } from '../lib/i18n/ConsoleWording'
 import { DeferredLocale } from '../lib/i18n/LocaleProvider'
 import { useAbout, useAboutAnswered } from '../lib/useAbout'
 import type { UiText } from '../lib/i18n/translations'
@@ -417,26 +418,29 @@ const HostLayout = () => {
   const { pathname } = useLocation()
   return (
     <ErrorBoundary surface="host" resetKey={pathname}>
-      <ToastProvider>
-        {/* Around the shell and not inside the gate: the account menu in the header and the
+      {/* A host's words where a code's sentence speaks to a guest. */}
+      <ConsoleWording active={signedInArea}>
+        <ToastProvider>
+          {/* Around the shell and not inside the gate: the account menu in the header and the
             gates under the outlet read the same answer, and that is the whole point. */}
-        <SessionProvider scope={signedInArea ? 'signed-in' : 'open'}>
-          <AppShell
-            surface="host"
-            header={<HostHeader />}
-            // The one footer that may carry "Soutenir le projet" (roadmap G4-02) and the
-            // operator's help page (G2-17), and only on the host's own screens: nobody on them
-            // is mid-upload or in front of the room.
-            footer={<SiteFooter supportLink={hostScreen} helpLink={hostScreen} />}
-          >
-            {/* Where the session's end is shown: over the page, which stays (decision 6). */}
-            {signedInArea ? <SessionExpiredBanner /> : null}
-            <Suspense fallback={<RouteFallback />}>
-              <Outlet />
-            </Suspense>
-          </AppShell>
-        </SessionProvider>
-      </ToastProvider>
+          <SessionProvider scope={signedInArea ? 'signed-in' : 'open'}>
+            <AppShell
+              surface="host"
+              header={<HostHeader />}
+              // The one footer that may carry "Soutenir le projet" (roadmap G4-02) and the
+              // operator's help page (G2-17), and only on the host's own screens: nobody on them
+              // is mid-upload or in front of the room.
+              footer={<SiteFooter supportLink={hostScreen} helpLink={hostScreen} />}
+            >
+              {/* Where the session's end is shown: over the page, which stays (decision 6). */}
+              {signedInArea ? <SessionExpiredBanner /> : null}
+              <Suspense fallback={<RouteFallback />}>
+                <Outlet />
+              </Suspense>
+            </AppShell>
+          </SessionProvider>
+        </ToastProvider>
+      </ConsoleWording>
     </ErrorBoundary>
   )
 }

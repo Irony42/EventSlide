@@ -363,6 +363,8 @@ export interface EventSummaryDto {
    * transcription of the domain's rule.
    */
   readonly role: EventRole
+  /** The client that owns the event is suspended: changes are refused. **Absent** otherwise. */
+  readonly suspended?: boolean
 }
 export interface EventPurgeDto {
   readonly at: string | null
@@ -395,6 +397,8 @@ export interface EventDto extends Omit<
   readonly quotaBytes: number
   /** When the live window closes, an ISO-8601 instant. **Absent** when there is none to announce. */
   readonly liveWindowEnd?: string
+  /** The client that owns the event is suspended: changes are refused. **Absent** otherwise. */
+  readonly suspended?: boolean
   /**
    * When the album will be deleted (an ISO-8601 instant, or `null` when it is not on a clock) and
    * the threshold of the last warning e-mail (14, 3 or 1 day before, or `null`). Says nothing of the
