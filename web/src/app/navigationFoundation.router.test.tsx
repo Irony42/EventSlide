@@ -4,10 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { announceSessionExpired } from '../lib/sessionExpiry'
 import { fr } from '../lib/i18n/fr'
+import { ApiError } from '../lib/http'
 import { rememberGuestSession } from '../lib/guestSession'
 import {
+  anEventDto,
   aPublicEvent,
   aSessionUser,
+  eventSettings,
   fakeApi,
   renderWithProviders,
 } from '../testing/renderWithProviders'
@@ -201,6 +204,48 @@ describe('an expired session (H2)', () => {
 
     expect(await screen.findByLabelText(fr.admin.eventName)).toHaveValue('')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    ['photo', ''],
+    ['message', '?vue=messages'],
+  ])('reads the %s queue again once the same account is back', async (_queue, search) => {
+    let over = false
+    const answer = <T,>(value: T): T => {
+      if (over) throw new ApiError(401, 'auth.required')
+      return value
+    }
+    const api = fakeApi({
+      session: vi.fn(async () => signedIn()),
+      getEvent: vi.fn(async () =>
+        anEventDto({ status: 'live', settings: eventSettings({ allowGuestbook: true }) }),
+      ),
+      moderationQueue: vi.fn(async () => answer({ items: [], pendingCount: 0 })),
+      guestbookQueue: vi.fn(async () =>
+        answer({
+          items: [],
+          pendingCount: 0,
+          voiceProcessing: 0,
+          voiceSealed: false,
+          voiceOpensAtMs: null,
+        }),
+      ),
+    })
+    renderWithProviders(<AppRoutes />, {
+      api,
+      route: `/admin/events/camille-et-sacha/moderation${search}`,
+    })
+    const all = await screen.findByRole('button', { name: fr.moderation.filterAll })
+    over = true
+    await userEvent.click(all)
+    expect(await screen.findByRole('button', { name: fr.app.retry })).toBeVisible()
+    act(() => announceSessionExpired())
+    await screen.findByText(fr.shell.sessionExpired, { exact: false })
+    over = false
+
+    await comeBack()
+
+    expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
   })
 
   it('takes the installed app to sign in and back to the page, in the one window it has', async () => {

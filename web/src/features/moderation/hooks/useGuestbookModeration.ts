@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useApi } from '../../../lib/useApi'
+import { useReadAgainOnSignIn } from '../../../lib/useSession'
 import { useToast } from '../../../design-system/components/useToast'
 import { asError, isAbortError } from '../../../lib/http'
 import { messageForError } from '../../../lib/i18n/translations'
@@ -342,6 +343,8 @@ export const useGuestbookModeration = (
     setLoading(true)
     read(true)
   }, [read])
+
+  useReadAgainOnSignIn(error, refresh)
 
   return useMemo(
     () => ({

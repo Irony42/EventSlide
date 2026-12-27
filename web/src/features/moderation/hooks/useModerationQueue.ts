@@ -4,6 +4,7 @@ import { useToast } from '../../../design-system/components/useToast'
 import { ApiError, asError, isAbortError } from '../../../lib/http'
 import { messageForCode, type UiText } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { useReadAgainOnSignIn } from '../../../lib/useSession'
 import { useReadScheduler } from '../../../lib/realtime/useReadScheduler'
 import { useEventStream, type StreamSignal } from '../../../lib/realtime/useEventStream'
 import type { ModerationDecision, ModerationPhotoDto, PhotoStatus } from '../../../lib/api/dto'
@@ -350,6 +351,8 @@ export const useModerationQueue = (
     setState((previous) => ({ ...previous, loading: true, error: null }))
     setAttempt((current) => current + 1)
   }, [])
+
+  useReadAgainOnSignIn(state.error, refresh)
 
   /**
    * A refetch nobody asked for. No spinner: blanking the grid every time a guest
