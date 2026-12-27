@@ -1,7 +1,8 @@
 /*
  * One A4 sheet of cards (spec 28). Every length is in millimetres, multiplied by --u: a screen
- * millimetre in the preview (the stage's width over the sheet's), a real one in the paper's copy. No
- * transform, so the preview stays sharp at 320 px. The cards draw themselves in their own `cqw`
+ * millimetre in the preview (the stage's width over the sheet's), a real one in the paper's copy. This
+ * file uses no transform, so the print kit's preview stays sharp at 320 px (the invitation's sheet is
+ * laid out at the paper's size and scaled by its tab). The cards draw themselves in their own `cqw`
  * (`PrintCard.module.css`); this file only cuts the sheet. The `@page` rules are in
  * `printPage.css`, which the page links only while it is mounted.
  */

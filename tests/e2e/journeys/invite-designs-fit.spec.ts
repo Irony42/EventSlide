@@ -464,15 +464,17 @@ for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
     }
   }
 
-// The preview of the share panel shows a whole sheet, at about 40 % of its size (A6) or 57 % (A5): the
-// texts fitted there are not those of the paper, which has a copy of its own.
+// The preview of the share panel shows a whole sheet much smaller than paper. It is laid out at the size
+// of the paper and shrunk whole, so that its texts are fitted as those of the copy the paper takes.
 test('the paper copy of the invitations is measured at the size of the paper, in both formats', async ({
   app,
   surfaces,
 }) => {
   const { host: page } = surfaces
   const { event } = await invitedHost(page, app, 'fit-invite-true-size')
-  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+  // Through the panel's own door: the card alone is on the page first, then the sheet takes its place.
+  await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+  await page.getByRole('button', { name: host.sharePanelTitle }).click()
   for (const format of [host.printFormatCard, host.printFormatA5]) {
     await page.getByRole('radio', { name: format }).check()
     const preview = await fittedCopy(page, 'preview')
@@ -484,8 +486,17 @@ test('the paper copy of the invitations is measured at the size of the paper, in
     expect(printed.sizes.length, format).toBeGreaterThan(0)
     expect(onScreen.card, format).toBe(printed.card)
     expect(onScreen.sizes, format).toEqual(printed.sizes)
-    expect(preview.sheet, format).toBeGreaterThan(0)
-    expect(preview.sheet, format).toBeLessThanOrEqual(preview.room + 1)
+    expect(preview.card, format).toBe(printed.card)
+    expect(preview.sizes, format).toEqual(printed.sizes)
+
+    // What the host sees of it stays in the room of the preview.
+    const room = page.getByRole('region', { name: host.previewLabel })
+    const shown = await room.locator('[data-format]').first().boundingBox()
+    const around = await room.boundingBox()
+    const box = await room.locator(':scope > div').boundingBox()
+    expect(shown?.width, format).toBeCloseTo(box?.width ?? 0, 0)
+    expect(shown?.width, format).toBeLessThanOrEqual((around?.width ?? 0) + 1)
+    expect(shown?.height, format).toBeLessThanOrEqual((around?.height ?? 0) + 1)
   }
 })
 

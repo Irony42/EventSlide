@@ -19,12 +19,38 @@ import { inviteCardOf } from './inviteCard'
 import { withoutBlocks } from '../../../../lib/print/degradeInvitation'
 import { DegradeNotice } from './DegradeNotice'
 import { PreviewBox } from './PreviewBox'
+import { useFitScale } from './useFitScale'
 import { useDegradedInvitation } from './useDegradedInvitation'
 import { duotonePending, whenDuotoneReady } from '../../../../lib/print/duotoneReady'
 import { openPrintDialog } from '../../../../lib/print/openPrintDialog'
 import type { OutputProps } from './tabProps'
 import printStyles from '../../PrintKitPage.module.css'
 import styles from './PrintTab.module.css'
+
+/**
+ * The sheet laid out at the size of the paper and shrunk whole to the room, so that every text is on
+ * the same lines in the preview and on paper. A component of its own: the frame comes and goes with
+ * the panel, and the hook starts to measure when it mounts.
+ */
+function PaperPreview({
+  width,
+  children,
+}: {
+  readonly width: number
+  readonly children: ReactNode
+}) {
+  const [frame, scale] = useFitScale(width)
+  return (
+    <div ref={frame} className={styles['frame']}>
+      <div
+        className={styles['scaled']}
+        style={{ transform: `scale(${scale})`, width: `${width}px` }}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
 
 /**
  * The printed card: A6 four to a sheet or A5 two to a sheet (spec 29, PR 4). It hands the page two
@@ -119,6 +145,8 @@ export function PrintTab({
   const { perSheet } = PRINT_FORMAT_SPECS[format]
   const firstCards = useMemo(() => cards.slice(0, perSheet), [cards, perSheet])
   const oneEach = !cardOnly && perHousehold && cards.length > 0
+  // The width of the sheet on paper, in CSS pixels: an A4, turned landscape for the A5.
+  const paperWidth = ((format === 'a5' ? 297 : 210) * 96) / 25.4
 
   const setShort = (value: string) => {
     const { short: _dropped, ...rest } = preferences
@@ -319,8 +347,13 @@ export function PrintTab({
               : [210, 297]
         }
         label={text.previewLabel}
+        {...(cardOnly ? {} : { maxWidth: paperWidth })}
       >
-        {sheet(firstCards, setTotalModules)}
+        {cardOnly ? (
+          sheet(firstCards, setTotalModules)
+        ) : (
+          <PaperPreview width={paperWidth}>{sheet(firstCards, setTotalModules)}</PaperPreview>
+        )}
       </PreviewBox>
       {cardOnly ? null : (
         // What the paper takes, never the preview: laid out at the size of the paper, so the texts are
