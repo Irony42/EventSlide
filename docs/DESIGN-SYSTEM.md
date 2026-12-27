@@ -747,7 +747,10 @@ Up to 850 px of height the wall sizes itself from the screen's height.
   mission, it stands side by side on a wide screen, and on a 4:3 one it drops its sentence.
   A 4:3 or 5:4 screen above 850 px (1280x960, 1280x1024) dresses the cell and the tile the same way.
 - **Names.** A caption is never wider than its photograph's box: one line and an ellipsis, two lines on a
-  print's mat (also on a 4:3 screen). The clothesline's prints take `--wall-short-text-small`.
+  print's mat (also on a 4:3 or an upright screen). The clothesline's prints take `--wall-short-text-small`.
+  On a 4:3 clothesline the three prints size their words from their own width, give up width where
+  the screen's height would not hold them, and the tag beside them keeps its words at their usual
+  size under a code that stops at 27 % of the screen's width.
 - **A long guestbook message** (length and line breaks) takes a wider carton and type sized from the
   height.
 - **The reveal waiting screen** sizes its QR and every line of its column from the height.

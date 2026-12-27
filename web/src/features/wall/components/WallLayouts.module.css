@@ -453,17 +453,51 @@
   gap: var(--space-8);
 }
 
-/* Taller prints swing further at the foot: half the sway (and half the lean, in the layout), so that
-   one never comes over its neighbour's name. */
+/* A size container, so that a print knows what height the banner and the safe area leave it. */
+.clothesline[data-prints='3'] {
+  container-type: size;
+}
+
+/* A third of the line, or less where a print that wide would run past the bottom (no invitation, a
+   banner up): its height is about 1.25 times its width plus its words. Never under a fifth. Taller
+   prints swing further at the foot: half the sway (and half the lean, in the layout), so that one
+   never comes over its neighbour's name. */
 .clothesline[data-prints='3'] .hung {
-  flex-basis: calc((100% - var(--space-8) * 2) / 3);
+  --hung-text: var(--text-xl);
+  flex-basis: max(
+    calc((100% - var(--space-6) * 4) / 5),
+    min(
+      calc((100% - var(--space-8) * 2) / 3),
+      calc((100cqb - var(--space-8)) * 0.74 - var(--space-10) - var(--hung-text) * 6.4)
+    )
+  );
+  padding-inline: var(--space-2);
+  /* Its words are sized from its width (below). */
+  container-type: inline-size;
   --sway-angle: var(--sway-angle-close);
+}
+
+/* A surname of twelve letters holds on one line of the print, in a wide face too. */
+.clothesline[data-prints='3'] .hung figcaption p {
+  font-size: min(var(--hung-text), 13cqi);
+}
+
+/* The tag leaves the prints their width: its words wrap under its code, and a code enlarged by the
+   host stops at a little over a quarter of the screen. */
+.clothesline[data-prints='3'] .tagHolder {
+  --tag-qr-max: 27vw;
+  --tag-words-share: 1;
+  --tag-type-max: var(--text-xl);
 }
 
 /* A short screen: five prints are narrow there, and their words are sized to them. */
 @media (max-height: 850px) {
   .hung figcaption p {
     font-size: var(--wall-short-text-small);
+  }
+
+  .clothesline[data-prints='3'] .hung {
+    --hung-text: var(--wall-short-text-small);
   }
 }
 
