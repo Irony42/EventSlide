@@ -41,6 +41,7 @@ const renderAt = (path: string, event: Partial<EventDto> = {}) => {
       bindings: [
         {
           id: 'binding-1',
+          channel: 'telegram' as const,
           title: 'Les cousins',
           boundAt: '2026-06-01T10:00:00.000Z',
           photoCount: 4,

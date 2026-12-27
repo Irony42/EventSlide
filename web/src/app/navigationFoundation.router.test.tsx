@@ -220,7 +220,7 @@ describe('an expired session (H2)', () => {
       getEvent: vi.fn(async () =>
         anEventDto({ status: 'live', settings: eventSettings({ allowGuestbook: true }) }),
       ),
-      moderationQueue: vi.fn(async () => answer({ items: [], pendingCount: 0 })),
+      moderationQueue: vi.fn(async () => answer({ items: [], pendingCount: 0, nextCursor: null })),
       guestbookQueue: vi.fn(async () =>
         answer({
           items: [],
@@ -228,6 +228,7 @@ describe('an expired session (H2)', () => {
           voiceProcessing: 0,
           voiceSealed: false,
           voiceOpensAtMs: null,
+          serverNowMs: Date.now(),
         }),
       ),
     })
