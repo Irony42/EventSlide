@@ -1,3 +1,4 @@
+import { FakePushSubscriptionRepository } from './fakePushSubscriptionRepository'
 import type { OperatorResetLinks } from '../../domain/clients/operatorGuard'
 import { asClientId, asEventId, asUserId } from '../../domain/shared/ids'
 import { makeAcceptInvitation } from '../usecases/auth/acceptInvitation'
@@ -184,7 +185,14 @@ export const makeOperatorGuardWorld = (options: OperatorGuardWorldOptions = {}) 
       ids,
       clock,
     }),
-    resetPassword: makeResetPassword({ users, tokens, secrets, hasher, clock }),
+    resetPassword: makeResetPassword({
+      users,
+      tokens,
+      secrets,
+      hasher,
+      clock,
+      pushSubscriptions: new FakePushSubscriptionRepository(),
+    }),
     registerModerator: makeRegisterModerator({
       events,
       users,

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { browserEnv, forgetPushOnSignOut } from '../../../lib/push/browserPush'
+import { browserEnv, forgetPushOnSignOut, renewAllPush } from '../../../lib/push/browserPush'
 import { useForgetSession } from '../../../lib/useSession'
 import { useApi } from '../../../lib/useApi'
 import type { SecondFactorProof } from '../../../lib/api/dto'
@@ -157,6 +157,9 @@ export const useChangePassword = (): AuthActionState<PasswordChange> => {
       setError(null)
       try {
         await api.changePassword(currentPassword, newPassword)
+        // The server forgot the account's notifications with the old password; this browser is
+        // still the host's. Not waited for: the change is done.
+        void renewAllPush(api, browserEnv())
         // The session read before this said the account must choose a password, and the gate
         // holds every admin address shut on that answer: without a new read the host would be
         // sent back to the screen they have just finished.

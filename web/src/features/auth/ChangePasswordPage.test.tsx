@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Navigate, Route, Routes } from 'react-router-dom'
@@ -54,6 +54,58 @@ describe('ChangePasswordPage', () => {
     )
     expect(await screen.findByText(fr.auth.passwordSaved)).toBeVisible()
     expect(await screen.findByText(DASHBOARD)).toBeVisible()
+  })
+
+  it('sends this browser’s notifications again, which the change made the server forget', async () => {
+    const registration = {
+      pushManager: {
+        getSubscription: async () => ({
+          endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+          toJSON: () => ({
+            endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+            keys: { p256dh: 'p', auth: 'a' },
+          }),
+        }),
+      },
+    }
+    vi.stubGlobal('PushManager', class {})
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { getRegistration: async () => registration },
+    })
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(navigator, 'serviceWorker')
+    })
+    window.localStorage.setItem('eventslide.push.fete', 'https://fcm.googleapis.com/fcm/send/abc')
+    let accept = (): void => undefined
+    const api = fakeApi({
+      changePassword: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            accept = resolve
+          }),
+      ),
+    })
+
+    renderPage(api)
+    await fill({
+      current: 'le-mot-de-passe-actuel',
+      next: 'une-phrase-de-passe-solide',
+      confirmation: 'une-phrase-de-passe-solide',
+    })
+    // The change deletes every subscription: one sent before its answer would be deleted with them.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(api.subscribePush).not.toHaveBeenCalled()
+    accept()
+
+    await waitFor(() =>
+      expect(api.subscribePush).toHaveBeenCalledWith('fete', {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+        keys: { p256dh: 'p', auth: 'a' },
+      }),
+    )
   })
 
   it('catches two boxes that disagree without asking the server', async () => {

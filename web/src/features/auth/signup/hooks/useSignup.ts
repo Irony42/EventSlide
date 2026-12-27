@@ -62,6 +62,8 @@ export interface SignupConfirmationState {
   readonly loadError: string | null
   /** The box answered `404 feature.unavailable`: signup is off, whatever the link. */
   readonly unavailable: boolean
+  /** No request answers to this link: asking again will not change it. */
+  readonly unknownLink: boolean
   readonly reload: () => void
   /**
    * Spends the link, with the name and password chosen on the page or with nothing (the button alone, or
@@ -75,6 +77,9 @@ export interface SignupConfirmationState {
 
 /** What the preview read comes to when the box has signup switched off. */
 const UNAVAILABLE = { state: 'unavailable' } as const
+
+/** What it comes to when no request answers to the link: cut short on the way, or long gone. */
+const UNKNOWN_LINK = { state: 'unknown' } as const
 
 const isUnavailable = (cause: unknown): boolean =>
   cause instanceof ApiError && cause.code === 'feature.unavailable'
@@ -95,9 +100,12 @@ export const useSignupConfirmation = (token: string): SignupConfirmationState =>
   const api = useApi()
   const t = useTranslations()
   const read = useCallback(
-    (signal: AbortSignal): Promise<SignupPreviewDto | typeof UNAVAILABLE> =>
+    (signal: AbortSignal): Promise<SignupPreviewDto | typeof UNAVAILABLE | typeof UNKNOWN_LINK> =>
       api.signupPreview(token, signal).catch((cause: unknown) => {
         if (isUnavailable(cause)) return UNAVAILABLE
+        if (cause instanceof ApiError && cause.code === 'signup.confirmationNotFound') {
+          return UNKNOWN_LINK
+        }
         throw cause
       }),
     [api, token],
@@ -126,7 +134,18 @@ export const useSignupConfirmation = (token: string): SignupConfirmationState =>
   )
 
   const unavailable = data !== null && 'state' in data && data.state === 'unavailable'
-  const preview = data === null || unavailable ? null : (data as SignupPreviewDto)
+  const unknownLink = data !== null && 'state' in data && data.state === 'unknown'
+  const preview = data === null || unavailable || unknownLink ? null : (data as SignupPreviewDto)
 
-  return { preview, loading, loadError, unavailable, reload, confirm, confirming, error }
+  return {
+    preview,
+    loading,
+    loadError,
+    unavailable,
+    unknownLink,
+    reload,
+    confirm,
+    confirming,
+    error,
+  }
 }

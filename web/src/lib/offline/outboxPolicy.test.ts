@@ -202,6 +202,11 @@ describe('shouldQueue', () => {
     expect(shouldQueue(502)).toBe(true)
   })
 
+  it('stores a photo the server stopped waiting for', () => {
+    // 408: the bytes stopped arriving, which says nothing about the photograph.
+    expect(shouldQueue(408)).toBe(true)
+  })
+
   it('does not store a photo the server refused on its merits', () => {
     // An unsupported format, a revoked guest, a closed event: identical on the tenth
     // attempt as on the first, so queueing it would only spend the guest's battery.
