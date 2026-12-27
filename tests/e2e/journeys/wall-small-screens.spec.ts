@@ -24,6 +24,14 @@ const NAMES = [
 /** A projector of 4:3, where a mosaic cell is narrow. */
 const SQUARER = { width: 1280, height: 960 }
 const XGA = { width: 1024, height: 768 }
+const FULL_HD = { width: 1920, height: 1080 }
+/** A laptop plugged into the room's screen: the shortest wall the guards hold. */
+const SHORT = { width: 1366, height: 650 }
+/** The longest sentence a notice can be, in any of the seven languages. */
+const LONGEST_NOTICE =
+  'Deze foto is ondertussen gewijzigd: hij wordt niet teruggezet op het scherm.'
+/** The collage's and the mosaic's dashed frame runs this far inside the invitation's box. */
+const FRAME = 12
 
 /** A wide face, so that a machine with narrow fonts meets the lines that wrap on another. */
 const WIDE_FONT = "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }"
@@ -78,12 +86,18 @@ const publish = async (
 }
 
 /** Descendants of every `root` that leave it or the screen, or that hide part of their own text. */
-const spills = (page: Page, root: string, parts: string) =>
+const spills = (page: Page, root: string, parts: string, inset = 0) =>
   page.evaluate(
-    ([rootSelector, partSelector]) =>
-      [...document.querySelectorAll(rootSelector ?? '')].flatMap((box) => {
-        const outer = box.getBoundingClientRect()
-        return [...box.querySelectorAll(partSelector ?? '')].flatMap((part) => {
+    ([rootSelector, partSelector, frame]) =>
+      [...document.querySelectorAll(rootSelector)].flatMap((box) => {
+        const rect = box.getBoundingClientRect()
+        const outer = {
+          left: rect.left + frame,
+          right: rect.right - frame,
+          top: rect.top + frame,
+          bottom: rect.bottom - frame,
+        }
+        return [...box.querySelectorAll(partSelector)].flatMap((part) => {
           const inner = part.getBoundingClientRect()
           const text = (part.textContent ?? '').slice(0, 30)
           if (inner.width === 0 || part.closest('button, svg, .visually-hidden')) return []
@@ -95,13 +109,25 @@ const spills = (page: Page, root: string, parts: string) =>
           return out ? [`outside: ${text}`] : []
         })
       }),
-    [root, parts],
+    [root, parts, inset] as const,
   )
+
+/** The code's size on screen over its number of modules, quiet zone included. */
+const pixelsPerModule = (page: Page) =>
+  page
+    .getByTestId('wall-invite')
+    .getByRole('img')
+    .evaluate((svg) => {
+      const modules = (svg as unknown as SVGSVGElement).viewBox.baseVal.width
+      return svg.getBoundingClientRect().width / modules
+    })
 
 test('a small projector cuts no name, no mission, no invitation and no challenge', async ({
   app,
   surfaces,
 }) => {
+  // Some thirty walls opened, one after the other.
+  test.slow()
   const { host, projector } = surfaces
   const event = await app.seedEvent({ slug: 'petit-ecran', name: 'Camille & Sacha' })
   await signInAsHost(host, app)
@@ -153,14 +179,14 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     })
     expect(answer.ok()).toBe(true)
   }
-  const invitationFits = async (label: string) => {
-    for (const size of [HD, XGA]) {
+  const invitationFits = async (label: string, sizes = [HD, XGA]) => {
+    for (const size of sizes) {
       await projector.setViewportSize(size)
       for (const layout of ['mosaic', 'collage']) {
         await open(layout)
         await expect(projector.getByTestId('wall-invite')).toBeVisible()
         const at = `${label} ${layout} ${size.width}`
-        expect(await spills(projector, '[data-testid="wall-invite"]', '*'), at).toEqual([])
+        expect(await spills(projector, '[data-testid="wall-invite"]', '*', FRAME), at).toEqual([])
       }
     }
   }
@@ -200,12 +226,60 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await invitationFits('large QR')
   await scaleQr(1)
 
+  // The longest prompts a host is likely to write, several of them.
+  for (const prompt of [
+    'Une photo de toute votre tablée en train de trinquer ce soir',
+    'Votre plus beau selfie de table',
+  ])
+    await hostSend(`/api/events/${event.slug}/missions`, { prompt, scope: 'guest' })
   await hostSend(`/api/events/${event.slug}/challenge`, {
     prompt: 'Un selfie avec la personne la plus chic de la salle !',
     durationSeconds: 600,
   })
-  await invitationFits('challenge and mission')
+  await invitationFits('challenge and mission', [HD, XGA, SHORT])
+  // Under a challenge and a mission the words give way, not the code: a phone still reads it from a
+  // table. The floors are just under what the cell leaves (3.6 and 3.2 pixels a module).
+  for (const [size, floor] of [
+    [HD, 3.4],
+    [SHORT, 3],
+  ] as const) {
+    await projector.setViewportSize(size)
+    for (const layout of ['mosaic', 'collage']) {
+      await open(layout)
+      await expect(projector.getByTestId('wall-invite')).toBeVisible()
+      expect(await pixelsPerModule(projector), `${layout} ${size.height}`).toBeGreaterThan(floor)
+    }
+  }
+  // The same wall in German, whose words are longer, at both ends of the host's scale.
+  const patch = async (data: object) => {
+    const answer = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+      headers: await csrfHeaders(host.request, app),
+      data,
+    })
+    expect(answer.ok()).toBe(true)
+  }
+  await patch({ wallLanguage: 'de' })
+  await invitationFits('German', [HD, XGA, SHORT])
+  await scaleQr(1.5)
+  await invitationFits('German, large QR', [HD, XGA, SHORT])
+  await patch({ wallLanguage: 'fr' })
+  await scaleQr(1)
 
+  // A paused wall says so top right: the banner leaves it its words, whatever their length, and
+  // stays in the middle of the screen.
+  const noticeKeptClear = async (width: number) => {
+    const banner = projector.locator('[data-wall-challenge]')
+    await projector.keyboard.press('Space')
+    await expect(projector.getByText('Mur en pause')).toBeVisible()
+    const notice = projector.locator('p[data-wall-keep-clear]').first()
+    await notice.evaluate((p, words) => {
+      if (p.lastChild !== null) p.lastChild.textContent = words
+    }, LONGEST_NOTICE)
+    expect(await spills(projector, '[data-wall-challenge]', 'p'), 'paused').toEqual([])
+    const [a, b] = [await banner.boundingBox(), await notice.boundingBox()]
+    expect((a?.x ?? 0) + (a?.width ?? 0), `notice ${width}`).toBeLessThanOrEqual(b?.x ?? 0)
+    expect(Math.abs((a?.x ?? 0) + (a?.width ?? 0) / 2 - width / 2), 'centred').toBeLessThan(2)
+  }
   for (const size of [HD, XGA]) {
     await projector.setViewportSize(size)
     await open('spotlight')
@@ -217,13 +291,7 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
     const mission = '[data-testid="wall-mission-fold"], [data-wall-keep-clear]:has(ul, ol)'
     if ((await projector.locator(mission).count()) > 0)
       expect(await crosses(projector, '[data-wall-challenge]', mission), 'mission').toBe(false)
-    // A paused wall says so top right, and the banner leaves it its words.
-    await projector.keyboard.press('Space')
-    const notice = projector.getByText('Mur en pause')
-    await expect(notice).toBeVisible()
-    expect(await spills(projector, '[data-wall-challenge]', 'p'), 'paused').toEqual([])
-    const [a, b] = [await banner.boundingBox(), await notice.boundingBox()]
-    expect((a?.x ?? 0) + (a?.width ?? 0), 'notice').toBeLessThanOrEqual(b?.x ?? 0)
+    await noticeKeptClear(size.width)
   }
 
   // With no mission nothing stands at the start: a notice alone keeps the banner off its words,
@@ -245,12 +313,19 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   expect(qr?.width ?? 0).toBeGreaterThanOrEqual(125)
   expect((qr?.x ?? 0) + (qr?.width ?? 0)).toBeLessThanOrEqual(address?.x ?? 0)
   await open('spotlight')
-  await projector.keyboard.press('Space')
-  const paused = projector.getByText('Mur en pause')
-  await expect(paused).toBeVisible()
-  const banner = await projector.locator('[data-wall-challenge]').boundingBox()
-  const words = await paused.boundingBox()
-  expect((banner?.x ?? 0) + (banner?.width ?? 0), 'notice').toBeLessThanOrEqual(words?.x ?? 0)
+  await noticeKeptClear(HD.width)
+  await projector.setViewportSize(FULL_HD)
+  await open('spotlight')
+  await noticeKeptClear(FULL_HD.width)
+
+  // On a 4:3 screen under the banner the tile keeps no sentence: the banner says it already.
+  await projector.setViewportSize(SQUARER)
+  await open('mosaic')
+  await expect(projector.getByTestId('wall-invite').getByRole('heading')).toBeHidden()
+
+  // On a 1080p wall at the host's largest QR, the invitation's row grows and keeps its words.
+  await scaleQr(1.5)
+  await invitationFits('1080p, large QR', [FULL_HD])
 })
 
 const LONG_BLOCK = 'Merci pour cette journée absolument magique. '.repeat(11).slice(0, 494)
@@ -370,6 +445,15 @@ test('the sound button and the reveal screen stay clear on a small projector', a
     })
   expect(mat.lines).toBeGreaterThan(1.5)
   expect(mat.size).toBeLessThanOrEqual(HD.height * 0.027)
+
+  // On a 1080p wall a print keeps its one line: the string of prints stays where it was.
+  await projector.setViewportSize(FULL_HD)
+  const lines = await projector
+    .locator('figcaption p', { hasText: LONGEST_NAME })
+    .first()
+    .evaluate((name) => name.clientHeight / parseFloat(getComputedStyle(name).lineHeight))
+  expect(lines).toBeLessThan(1.5)
+  await projector.setViewportSize(HD)
 
   // While the sound button is up, no caption is under it.
   for (const layout of ['spotlight', 'mosaic']) {
