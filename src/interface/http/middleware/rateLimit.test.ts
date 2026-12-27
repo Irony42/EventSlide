@@ -1,4 +1,4 @@
-import { EventEmitter } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import http from 'node:http'
 import net from 'node:net'
 import type { AddressInfo } from 'node:net'
@@ -10,7 +10,7 @@ import express, {
   type Response,
 } from 'express'
 import request from '../testing/request'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Logger } from '../../../application/ports/logger'
 import type { UserId } from '../../../domain/shared/ids'
 import { asUserId } from '../../../domain/shared/ids'
@@ -52,6 +52,8 @@ import {
   uploadGuestLimiter,
   uploadLimiter,
 } from './rateLimit'
+import { countUploadRefusals } from './uploadRefusalCounter'
+import { UPLOAD_MIN_BYTES_PER_WINDOW, UPLOAD_STALL_WINDOW_MS } from './transferPace'
 import type { GuestPrincipal } from '../types'
 
 /** A logger nobody reads: these tests are about keying, never about what gets logged. */
@@ -1295,6 +1297,94 @@ describe('uploadConcurrencyLimiter', () => {
     expect((await again).status).toBe(204)
   })
 
+  describe('one guest holds only some of the places of their event', () => {
+    /** The same stand-in as `asGuestOfEvent`, with the guest `requireGuest` would have set. */
+    const asNamedGuest: RequestHandler = (req, _res, next) => {
+      req.context = {
+        event: { id: 'a' },
+        guest: { guest: { id: String(req.query['guest']) } },
+      } as unknown as typeof req.context
+      next()
+    }
+
+    const guestRoute = (perEvent: number) => {
+      routeCount += 1
+      const path = `/upload-guest-${routeCount}`
+      const held: Array<() => void> = []
+      app.get(path, asNamedGuest, uploadConcurrencyLimiter({ max: 20, perEvent }), (_req, res) => {
+        held.push(() => res.status(204).end())
+      })
+      return { path, held }
+    }
+
+    it('is left out of the busy count, unlike a refusal for want of room', async () => {
+      routeCount += 1
+      const path = `/upload-counted-${routeCount}`
+      const counted: string[] = []
+      const held: Array<() => void> = []
+      app.get(
+        path,
+        asNamedGuest,
+        countUploadRefusals((_eventId, metric) => counted.push(metric)),
+        uploadConcurrencyLimiter({ max: 20, perEvent: 3 }),
+        (_req, res) => {
+          held.push(() => res.status(204).end())
+        },
+      )
+      const accepted = [fetch(`${path}?guest=x`), fetch(`${path}?guest=x`)]
+      await expect.poll(() => held.length).toBe(2)
+
+      expect((await fetch(`${path}?guest=x`)).status).toBe(429)
+      expect(counted).toEqual([])
+
+      accepted.push(fetch(`${path}?guest=y`))
+      await expect.poll(() => held.length).toBe(3)
+      expect((await fetch(`${path}?guest=z`)).status).toBe(429)
+      await expect.poll(() => counted).toEqual(['uploadBusy'])
+
+      for (const answer of held) answer()
+      await Promise.all(accepted)
+    })
+
+    it.each([
+      [10, 3],
+      [3, 2],
+      [2, 1],
+      [1, 1],
+    ])('of %i places for the event, lets one guest hold %i', async (perEvent, own) => {
+      const route = guestRoute(perEvent)
+
+      const held = Array.from({ length: own }, () => fetch(`${route.path}?guest=x`))
+      await expect.poll(() => route.held.length).toBe(own)
+      const refused = await fetch(`${route.path}?guest=x`)
+
+      expect(refused.status).toBe(429)
+      expect(JSON.parse(refused.body).error.code).toBe('upload.busy')
+      expect(refused.headers['retry-after']).toBe('2')
+
+      for (const release of route.held.splice(0)) release()
+      await Promise.all(held)
+    })
+
+    it('leaves the rest of the places to the other guests, and counts a slot back', async () => {
+      const route = guestRoute(4)
+
+      const held = [1, 2, 3].map(() => fetch(`${route.path}?guest=x`))
+      await expect.poll(() => route.held.length).toBe(3)
+      held.push(fetch(`${route.path}?guest=y`))
+      await expect.poll(() => route.held.length).toBe(4)
+
+      // Both of x's and the event's places come back with x's answers.
+      for (const release of route.held.splice(0)) release()
+      await Promise.all(held)
+      const again = [1, 2, 3].map(() => fetch(`${route.path}?guest=x`))
+      await expect.poll(() => route.held.length).toBe(3)
+
+      for (const release of route.held.splice(0)) release()
+      expect((await Promise.all(again)).map((answer) => answer.status)).toEqual([204, 204, 204])
+    })
+  })
+
   it('gives the slot back whether the request succeeded, was refused downstream or failed', async () => {
     routeCount += 1
     const path = `/upload-outcomes-${routeCount}`
@@ -1505,6 +1595,117 @@ describe('uploadBodyDeadline', () => {
     const answer = await post(path, 'x'.repeat(10), 150, 'y'.repeat(90))
 
     expect(answer.status).toBe(201)
+  })
+
+  describe('a body that stops arriving', () => {
+    beforeEach(() => {
+      // Only the watch's clock: sockets and the test's own waits run for real.
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    const STEP = UPLOAD_STALL_WINDOW_MS / 10
+
+    /** A held upload on a raw socket, whose arrival at the server each call waits for. */
+    const upload = async (length: number) => {
+      routeCount += 1
+      const path = `/stall-${routeCount}`
+      let received = 0
+      // Signals, not polls: `expect.poll` moves a faked clock on between two looks, so a slow
+      // machine would add to the watch's window.
+      const arrivals = new EventEmitter()
+      const reached = once(arrivals, 'reached')
+      app.post(
+        path,
+        withEvent,
+        uploadConcurrencyLimiter({ max: 1, perEvent: 1 }),
+        uploadBodyDeadline(10 * 60_000),
+        (req, res) => {
+          req.on('data', (chunk: Buffer) => {
+            received += chunk.length
+            arrivals.emit('data')
+          })
+          req.on('end', () => {
+            if (req.query['slow'] === undefined) res.status(201).end()
+          })
+          arrivals.emit('reached')
+        },
+      )
+      const socket = net.connect(port, '127.0.0.1')
+      let answer = ''
+      let sent = 0
+      socket.setEncoding('utf8')
+      socket.on('data', (chunk: string) => {
+        answer += chunk
+      })
+      socket.write(
+        `POST ${path}?${length < 100 ? 'slow=1' : ''} HTTP/1.1\r\nHost: x\r\nContent-Length: ${length}\r\n\r\n`,
+      )
+      // The watch counts from here, so nothing of the body is sent before.
+      await reached
+      return {
+        answer: () => answer,
+        send: async (bytes: number) => {
+          sent += bytes
+          socket.write('x'.repeat(bytes))
+          while (received < sent) await once(arrivals, 'data')
+        },
+        close: () => socket.destroy(),
+      }
+    }
+
+    it('is answered 408 upload.timedOut after a minute without a byte', async () => {
+      const slow = await upload(1_000_000)
+      await slow.send(100_000)
+
+      // The window that holds the bytes just sent is not a stalled one.
+      vi.advanceTimersByTime(UPLOAD_STALL_WINDOW_MS)
+      expect(slow.answer()).toBe('')
+
+      vi.advanceTimersByTime(STEP)
+      await expect.poll(() => slow.answer()).toContain('upload.timedOut')
+      expect(slow.answer()).toContain('HTTP/1.1 408')
+      expect(slow.answer().toLowerCase()).toContain('connection: close')
+      slow.close()
+    })
+
+    it('is answered the same when it trickles far below the least pace', async () => {
+      const slow = await upload(1_000_000)
+
+      for (let step = 0; step < 10; step += 1) {
+        await slow.send(100)
+        vi.advanceTimersByTime(STEP)
+      }
+
+      await expect.poll(() => slow.answer()).toContain('upload.timedOut')
+      slow.close()
+    })
+
+    it('is left alone while it advances, however slowly', async () => {
+      const slow = await upload(10_000_000)
+      const perStep = Math.ceil(UPLOAD_MIN_BYTES_PER_WINDOW / 10)
+
+      // Five windows at the least pace.
+      for (let step = 0; step < 50; step += 1) {
+        await slow.send(perStep)
+        vi.advanceTimersByTime(STEP)
+      }
+
+      expect(slow.answer()).toBe('')
+      slow.close()
+    })
+
+    it('is not a concern once the whole body is in, however long the answer takes', async () => {
+      const done = await upload(10)
+      await done.send(10)
+
+      vi.advanceTimersByTime(3 * UPLOAD_STALL_WINDOW_MS)
+
+      expect(done.answer()).toBe('')
+      done.close()
+    })
   })
 
   it('does not cut off the work done after the body has fully arrived', async () => {
