@@ -1773,6 +1773,8 @@ export const nl: UiText = {
     moderatorEmail: 'E-mailadres van de moderator',
     moderatorEmailHint:
       'De moderator krijgt een uitnodiging, zeven dagen geldig, om alleen dit evenement te modereren.',
+    moderatorsArchived:
+      'Dit evenement is gearchiveerd: u kunt niemand meer uitnodigen. U kunt nog wel een toegang intrekken.',
     moderatorEmailCohost: 'E-mailadres van de medeorganisator',
     moderatorEmailCohostHint:
       'De medeorganisator krijgt een uitnodiging, zeven dagen geldig, om dit evenement samen met u te beheren.',
@@ -4701,6 +4703,8 @@ export const nl: UiText = {
     listLabel: 'Mededelingen van het feest',
     empty: 'Nog geen mededelingen.',
     loadFailed: 'De mededelingen konden niet worden geladen.',
+    eventOver:
+      'Het feest is voorbij: mededelingen kunnen niet meer worden gewijzigd. Heropen het evenement om er een te starten.',
     notLive:
       'Het evenement is nog niet open: de mededeling wordt pas getoond zodra het scherm open is.',
     states: {

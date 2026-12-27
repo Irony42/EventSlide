@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AppearancePage } from './AppearancePage'
+import { SAVE_DEBOUNCE_MS } from '../../lib/useSettingsAutosave'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
@@ -391,6 +392,36 @@ describe('AppearancePage', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(fr.admin.settingsPage.saveFailed)
       expect(field).toHaveValue('Bienvenue à toutes et à tous')
+    })
+  })
+
+  describe('a welcome message still in the field', () => {
+    const field = () => screen.getByRole('textbox', { name: new RegExp(fr.admin.welcomeMessage) })
+
+    it('is not sent while the host writes, so the room never reads half of it', async () => {
+      const api = neverAnswers(anEventDto())
+      renderPage(api)
+      await page()
+
+      await userEvent.type(field(), 'Bienvenue')
+      await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 100))
+
+      expect(api.updateSettings).not.toHaveBeenCalled()
+    })
+
+    it('is sent at once when the page is left, as Back does', async () => {
+      const api = neverAnswers(anEventDto())
+      const view = renderPage(api)
+      await page()
+      await userEvent.type(field(), 'Bienvenue')
+
+      view.unmount()
+
+      // At once: not after a pause, and in one request.
+      expect(api.updateSettings).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(api.updateSettings).mock.calls[0]?.[1]).toMatchObject({
+        welcomeMessage: 'Bienvenue',
+      })
     })
   })
 

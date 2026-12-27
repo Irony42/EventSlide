@@ -4,6 +4,7 @@ import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
 import { ConfirmDialog } from '../../design-system/components/ConfirmDialog'
 import { EmptyState } from '../../design-system/components/EmptyState'
+import { Notice } from '../../design-system/components/Notice'
 import { Field } from '../../design-system/components/Field'
 import { SelectField } from '../../design-system/components/SelectField'
 import { TextInput } from '../../design-system/components/TextInput'
@@ -29,6 +30,8 @@ export interface ModeratorsPanelProps {
   readonly slug: string
   /** The viewer's own role: what the panel offers is what the server would accept from them. */
   readonly role: EventRole
+  /** False on an archived event: the server refuses a new invitation, and still removes an access. */
+  readonly canInvite: boolean
 }
 
 const roleLabel = (moderator: ModeratorDto, text: UiText): string =>
@@ -46,7 +49,7 @@ const roleLabel = (moderator: ModeratorDto, text: UiText): string =>
  * and the rows and invitations of co-hosts carry no button for them. The server decides each of
  * these again (ADR 0028), so a hidden button is a courtesy and never the rule.
  */
-export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
+export function ModeratorsPanel({ slug, role, canInvite }: ModeratorsPanelProps) {
   const owner = canManageCohosts(role)
   const t = useTranslations()
   const { locale } = useLocale()
@@ -288,7 +291,7 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
                       <Button
                         size="sm"
                         loading={invite.busy}
-                        disabled={cancelInvitation.busy}
+                        disabled={!canInvite || cancelInvitation.busy}
                         onClick={() => renew(invitation)}
                       >
                         {invitation.delivery === 'mail'
@@ -340,6 +343,12 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
         </div>
       )}
 
+      {canInvite ? null : (
+        <Notice tone="neutral" role="status" variant="boxed">
+          {t.admin.moderatorsArchived}
+        </Notice>
+      )}
+
       <form className={styles['invite']} onSubmit={submitInvite} noValidate>
         <Field
           label={inviteRole === 'cohost' ? t.admin.moderatorEmailCohost : t.admin.moderatorEmail}
@@ -357,6 +366,7 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
               autoCapitalize="off"
               spellCheck={false}
               required
+              disabled={!canInvite}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -371,6 +381,7 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
                 : t.admin.inviteRoleModeratorHint
             }
             value={inviteRole}
+            disabled={!canInvite}
             options={[
               { value: 'moderator', label: t.admin.inviteRoleModerator },
               { value: 'cohost', label: t.admin.inviteRoleCohost },
@@ -379,7 +390,7 @@ export function ModeratorsPanel({ slug, role }: ModeratorsPanelProps) {
           />
         ) : null}
         <div>
-          <Button type="submit" loading={invite.busy}>
+          <Button type="submit" loading={invite.busy} disabled={!canInvite}>
             {t.admin.inviteSubmit}
           </Button>
         </div>

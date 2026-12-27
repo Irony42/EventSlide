@@ -2285,6 +2285,8 @@ export const fr = {
     moderatorEmail: 'Adresse e-mail du modérateur',
     moderatorEmailHint:
       'Il recevra une invitation, valable sept jours, pour modérer cet évènement uniquement.',
+    moderatorsArchived:
+      'Cet évènement est archivé : vous ne pouvez plus inviter personne. Vous pouvez encore retirer un accès.',
     moderatorEmailCohost: 'Adresse e-mail du co-organisateur',
     moderatorEmailCohostHint:
       'Il recevra une invitation, valable sept jours, pour gérer cet évènement avec vous.',
@@ -5524,6 +5526,8 @@ export const fr = {
     listLabel: 'Annonces de la soirée',
     empty: 'Aucune annonce pour le moment.',
     loadFailed: 'Les annonces n’ont pas pu être chargées.',
+    eventOver:
+      'La soirée est terminée : les annonces ne peuvent plus être modifiées. Rouvrez l’évènement pour en lancer une.',
     notLive:
       'L’évènement n’est pas encore ouvert : l’annonce ne sera montrée qu’une fois l’écran ouvert.',
     /** The state the row is in, in words: never by colour alone. */

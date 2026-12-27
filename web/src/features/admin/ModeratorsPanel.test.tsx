@@ -28,11 +28,14 @@ const A_MODERATOR = aModerator({
   role: 'moderator',
 })
 
-const renderPanel = (api: Api) =>
-  renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role="owner" />, {
-    api,
-    route: '/admin/events/camille-et-sacha',
-  })
+const renderPanel = (api: Api, canInvite = true) =>
+  renderWithProviders(
+    <ModeratorsPanel slug="camille-et-sacha" role="owner" canInvite={canInvite} />,
+    {
+      api,
+      route: '/admin/events/camille-et-sacha',
+    },
+  )
 
 const listOf = (...items: readonly ModeratorDto[]) => vi.fn(async () => ({ items }))
 
@@ -55,6 +58,36 @@ const lastRevokeButton = (): HTMLElement => {
 }
 
 describe('ModeratorsPanel', () => {
+  it('on an archived event, offers no new invitation and still takes an access away', async () => {
+    const waiting: ModeratorInvitationDto = {
+      id: 'inv-1',
+      email: 'nouveau@example.com',
+      role: 'moderator',
+      delivery: 'mail',
+      createdAt: '2026-06-20T10:00:00.000Z',
+      expiresAt: '2026-07-01T10:00:00.000Z',
+    }
+    renderPanel(
+      fakeApi({
+        listModerators: listOf(aModerator(), A_MODERATOR),
+        listModeratorInvitations: vi.fn(async () => ({ items: [waiting] })),
+      }),
+      false,
+    )
+    await screen.findByText(waiting.email)
+
+    expect(screen.getByText(fr.admin.moderatorsArchived)).toBeVisible()
+    expect(screen.getByLabelText(fr.admin.moderatorEmail)).toBeDisabled()
+    expect(screen.getByLabelText(fr.admin.inviteRole)).toBeDisabled()
+    expect(screen.getByRole('button', { name: fr.admin.inviteSubmit })).toBeDisabled()
+    expect(screen.getByRole('button', { name: fr.admin.invitationResend })).toBeDisabled()
+    // What the server still accepts stays: withdrawing an invitation, removing somebody.
+    expect(screen.getByRole('button', { name: fr.admin.invitationCancel })).toBeEnabled()
+    expect(screen.getByRole('button', { name: fr.admin.revokeModerator })).toBeEnabled()
+    // And a member's role, which the server still changes.
+    expect(screen.getByRole('button', { name: fr.admin.makeCohost })).toBeEnabled()
+  })
+
   it('says it is working while the memberships load', () => {
     const api = fakeApi({
       listModerators: vi.fn(() => new Promise<{ items: readonly ModeratorDto[] }>(() => {})),
@@ -142,7 +175,7 @@ describe('ModeratorsPanel', () => {
 
   it('writes to the invitee in the language of the page it was sent from', async () => {
     const api = fakeApi({ listModerators: listOf(aModerator()) })
-    renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role="owner" />, {
+    renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role="owner" canInvite />, {
       api,
       route: '/admin/events/camille-et-sacha',
       locale: 'de',
@@ -271,7 +304,7 @@ describe('ModeratorsPanel', () => {
         const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
         renderWithProviders(
           <>
-            <ModeratorsPanel slug="camille-et-sacha" role="owner" />
+            <ModeratorsPanel slug="camille-et-sacha" role="owner" canInvite />
             <Link to="/admin">Vos évènements</Link>
           </>,
           { api: noMail(), route: '/', path: '/' },
@@ -496,7 +529,7 @@ const A_COHOST = aModerator({
 
 describe('ModeratorsPanel, the co-organiser role', () => {
   const renderAs = (role: 'owner' | 'cohost', api: Api) =>
-    renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role={role} />, {
+    renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role={role} canInvite />, {
       api,
       route: '/admin/events/camille-et-sacha',
     })

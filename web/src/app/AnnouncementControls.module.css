@@ -192,3 +192,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+.scope {
+  display: contents;
+}
