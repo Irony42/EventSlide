@@ -313,6 +313,7 @@ describe('BookPageView, the pages', () => {
           title: 'La nuit',
           subtitle: 'de 23 h à 2 h · 40 photos',
           firstPage: 20,
+          printed: { title: true, subtitle: true },
           series: 'Série 1',
           stickers: '12 vignettes',
           brief: [],
@@ -616,6 +617,7 @@ describe('BookPageView, Album noir', () => {
           title: 'La soirée',
           subtitle: 'de 19 h à 22 h · 4 photos',
           firstPage: 3,
+          printed: { title: true, subtitle: true },
           series: 'Série 1',
           stickers: '12 vignettes',
           brief: [],
@@ -784,6 +786,7 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     title: 'La soirée',
     subtitle: 'de 19 h à 22 h · 4 photos',
     firstPage: 3,
+    printed: { title: true, subtitle: true },
     series: 'Série 1',
     stickers: '12 vignettes',
     brief: ['Arrivée : 19 h 02.', 'Le plus aimé : 4 cœurs.'],
@@ -1179,6 +1182,7 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
     title: 'La soirée',
     subtitle: 'de 19 h à 22 h · 4 photos',
     firstPage: 3,
+    printed: { title: true, subtitle: true },
     series: 'Série 2',
     stickers: '12 vignettes',
     brief: [],
@@ -1492,6 +1496,35 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     expect(draw(preview, page(preview, 'textPage')).container.querySelector('p')).toBeNull()
   })
 
+  it('keeps the lines of the dedication and of a page of text, as the PDF sets them', () => {
+    const typed = 'Chers amis,\n\nMerci.'
+    for (const [template, preview] of [
+      [
+        'dedication',
+        aBookPreview({
+          pages: [
+            aPreviewPage('dedication', [], boxes, [], {
+              dedication: { text: typed, signature: '' },
+            }),
+          ],
+        }),
+      ],
+      [
+        'textPage',
+        aBookPreview({
+          pages: [
+            aPreviewPage('textPage', [], boxes, [], { textPage: { title: '', text: typed } }),
+          ],
+        }),
+      ],
+    ] as const) {
+      const { container, unmount } = draw(preview, page(preview, template))
+      const words = [...container.querySelectorAll('p')].find((p) => p.textContent === typed)!
+      expect(words.className).toMatch(/pre/)
+      unmount()
+    }
+  })
+
   it('writes the host line of the closing page, above the notes', () => {
     const preview = aBookPreview({
       closingNotes: ['2 vidéos ne figurent pas dans ce livre'],
@@ -1499,8 +1532,25 @@ describe('BookPageView, the pages the host adds (spec 47, 4.9)', () => {
     })
     draw(preview, page(preview, 'end'))
 
+    expect(screen.getByText('À l’année prochaine').className).toMatch(/pre/)
     expect(screen.getByText('À l’année prochaine')).toBeVisible()
     expect(screen.getByText('2 vidéos ne figurent pas dans ce livre')).toBeVisible()
+  })
+
+  it('writes the closing words on the Riso end page without a photograph, above the notes', () => {
+    const preview = aBookPreview({
+      style: 'riso',
+      closingNotes: ['2 vidéos ne figurent pas dans ce livre'],
+      endNote: { text: 'Merci à tous\nLou & Sam', box: { x: 7, y: 52, w: 87, h: 9 } },
+    })
+    const { container } = draw(preview, page(preview, 'end'))
+
+    const words = [...container.querySelectorAll('p')].find((p) => p.textContent?.includes('Lou'))!
+    expect(words.textContent).toBe('Merci à tous\nLou & Sam')
+    expect(words.className).toMatch(/pre/)
+    // The notes leave it the room, as `draw/riso.ts` does: 130 mm down the 210 mm page.
+    const notes = screen.getByText('2 vidéos ne figurent pas dans ce livre').closest('p')!
+    expect(Number(notes.style.getPropertyValue('--y'))).toBeCloseTo((130 / 210) * 100)
   })
 
   it('draws a 2x crop as the cover crop scaled about the frame and clipped to the box, with no object-view-box', () => {

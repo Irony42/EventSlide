@@ -6189,6 +6189,11 @@ export const nl: UiText = {
       count === 1
         ? 'Eén tekst verliest zijn emoji: het boek drukt ze niet af.'
         : `${count} teksten verliezen hun emoji: het boek drukt ze niet af.`,
+    lettersDroppedTitle: 'Tekens niet gedrukt',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'Eén voornaam of tekst bevat tekens die het boek niet kan afdrukken (bijvoorbeeld Arabisch, Hebreeuws of Chinees): ze worden weggelaten.'
+        : `${count} voornamen of teksten bevatten tekens die het boek niet kan afdrukken (bijvoorbeeld Arabisch, Hebreeuws of Chinees): ze worden weggelaten.`,
     guestbookOutTitle: 'Gastenboekberichten niet gedrukt',
     guestbookOutBody: (count: number) =>
       t.count(count, {

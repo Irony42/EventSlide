@@ -101,6 +101,14 @@ describe('fitBookPage (the preview shrinks a text as the PDF does)', () => {
     expect(el.style.whiteSpace).toBe('nowrap')
   })
 
+  it('keeps the lines typed when it lets a text wrap', () => {
+    const page = aPage()
+    const el = box(page, 20, 1)
+    el.style.whiteSpace = 'pre-line'
+    fitBookPage(page)
+    expect(el.style.whiteSpace).toBe('pre-line')
+  })
+
   it('breaks a word still wider than its box at the floor, as the PDF does', () => {
     const page = aPage()
     const el = box(page, 20, 20)

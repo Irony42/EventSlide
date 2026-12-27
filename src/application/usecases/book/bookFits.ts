@@ -1,6 +1,7 @@
 import type { PhotoId } from '../../../domain/shared/ids'
 import type { BookDraft } from '../../../domain/book/bookDraft'
 import type { BookFits, TextFit } from '../../../domain/book/bookProof'
+import { drawnTextOf } from '../../../domain/book/bookHostTexts'
 import { captionLayout } from '../../../domain/book/bookCaptionLayout'
 import { resolveStyleDef } from '../../../domain/book/bookStyleResolve'
 import { captionSpec, hostTextSpec, type TextSpec } from '../../../domain/book/bookTextBoxes'
@@ -55,7 +56,7 @@ export const measureBookFits = (
   ]
   for (const [key, text] of named) {
     const spec = hostTextSpec(style, key, look)
-    if (spec !== null) texts[key] = measure(spec, text)
+    if (spec !== null) texts[key] = measure(spec, drawnTextOf(key, text))
   }
 
   const captions: Record<string, TextFit> = {}

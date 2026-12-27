@@ -113,11 +113,15 @@ export interface PhotoFact {
   readonly autoFocal?: AutoFocal | null | undefined
   /** Spec 53, P9: the guest's caption carries an emoji the book cannot print. */
   readonly captionLosesEmoji?: boolean
+  /** The guest's caption carries letters the book cannot print. */
+  readonly captionLosesLetters?: boolean
 }
 
 export interface MessageFact {
   /** Spec 53, P9: the message carries an emoji the book cannot print. */
   readonly losesEmoji?: boolean
+  /** The message carries letters the book cannot print. */
+  readonly losesLetters?: boolean
   readonly length: number
   readonly guestId: GuestId | null
   readonly createdAt: Date
@@ -134,6 +138,8 @@ export interface BookFacts {
   readonly photos: ReadonlyMap<PhotoId, PhotoFact>
   readonly missions: ReadonlyMap<MissionId, MissionFact>
   readonly messages: ReadonlyMap<GuestbookEntryId, MessageFact>
+  /** The guests whose first name loses letters in print. Absent: none. */
+  readonly guestsLosingLetters?: ReadonlySet<GuestId>
 }
 
 export const missionFactsOf = (input: BookInput): Map<MissionId, MissionFact> =>

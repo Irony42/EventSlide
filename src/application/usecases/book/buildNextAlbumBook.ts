@@ -3,7 +3,7 @@ import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme
 import { autoRetouchOf } from '../../../domain/book/bookOptionsV2'
 import { leadAspect, leadSources } from '../../../domain/book/bookGazetteLead'
 import { creditedPairs, openingCredit } from '../../../domain/book/bookOpening'
-import { keepPunctuationWithWord } from '../../../domain/book/bookPunctuation'
+import { keepPunctuationWithWord, printedMessageOf } from '../../../domain/book/bookPunctuation'
 import { isHeroTemplate } from '../../../domain/book/bookHeroPage'
 import { lostItsCopy, type AlbumBook, type BookResult } from '../../../domain/book/albumBook'
 import type { AutoFocal } from '../../../domain/photos/autoFocal'
@@ -560,7 +560,7 @@ export const makeBuildNextAlbumBook = ({
             const text = entry?.status === 'published' ? entry.text!.value : undefined
             return text === undefined
               ? null
-              : { text: pdfSafeText(text, 500), guestId: entry!.guestId }
+              : { text: printedMessageOf(text), guestId: entry!.guestId }
           }
           const photo = await photos.findById(eventId, source.photoId)
           const text = captionFor(source.photoId, photo?.caption ?? null)
@@ -643,7 +643,7 @@ export const makeBuildNextAlbumBook = ({
           const value = entry?.text?.value
           return value === undefined
             ? []
-            : [{ text: pdfSafeText(value, 500), author: nameOf(entry?.guestId) }]
+            : [{ text: printedMessageOf(value), author: nameOf(entry?.guestId) }]
         }),
         photographers:
           page.template === 'thanks'

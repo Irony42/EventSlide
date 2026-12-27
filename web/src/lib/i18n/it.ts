@@ -6279,6 +6279,11 @@ export const it: UiText = {
       count === 1
         ? 'Un testo perderà le sue emoji: il libro non le stampa.'
         : `${count} testi perderanno le loro emoji: il libro non le stampa.`,
+    lettersDroppedTitle: 'Caratteri non stampati',
+    lettersDroppedBody: (count: number) =>
+      count === 1
+        ? 'Un nome o un testo contiene caratteri che il libro non può stampare (arabo, ebraico o cinese, per esempio): verranno omessi.'
+        : `${count} nomi o testi contengono caratteri che il libro non può stampare (arabo, ebraico o cinese, per esempio): verranno omessi.`,
     guestbookOutTitle: 'Messaggi del libro degli ospiti non stampati',
     guestbookOutBody: (count: number) =>
       t.count(count, {

@@ -563,7 +563,7 @@ export const drawLetters = (ctx: DrawContext, first: boolean): void => {
     ctx,
     at(ctx, 12.6, 12.6, 184.8, 9),
     input.texts.gazette.letters,
-    first ? `${input.plan.includedMessages.toLocaleString(input.language)} ${input.texts.statMessages}` : null,
+    first ? `${input.plan.includedMessages.toLocaleString(input.language)} ${input.texts.statMessages(input.plan.includedMessages)}` : null,
   )
   doubleRule(ctx, at(ctx, 12.6, 24, 184.8, 2))
   const names = new Set(texts.messages.flatMap((message) => (message.author === null ? [] : [`— ${message.author}`])))

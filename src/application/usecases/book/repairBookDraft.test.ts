@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { createDraft, type BookDraft } from '../../../domain/book/bookDraft'
 import type { BookOptionsV2 } from '../../../domain/book/bookOptionsV2'
 import { asEventId, asPhotoId } from '../../../domain/shared/ids'
@@ -41,6 +42,7 @@ const repairer = (store: AlbumBookDraftRepository = drafts) =>
   makeBookDraftRepairer({
     drafts: store,
     readFacts: makeReadBookFacts({
+      guests: new FakeGuestRepository(),
       photos,
       reactions: new FakeReactionRepository(),
       guestbook: new FakeGuestbookRepository(),
@@ -54,6 +56,7 @@ const repairer = (store: AlbumBookDraftRepository = drafts) =>
 /** A draft of the three photographs, saved at revision 1. */
 const seedDraft = async (): Promise<BookDraft> => {
   const { input } = await makeReadBookFacts({
+    guests: new FakeGuestRepository(),
     photos,
     reactions: new FakeReactionRepository(),
     guestbook: new FakeGuestbookRepository(),

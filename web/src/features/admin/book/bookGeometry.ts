@@ -130,7 +130,7 @@ export const fitSize = (
   let current = size
   const height = (s: number): number => {
     const perLine = Math.max(1, Math.floor(widthPt / (s * 0.5)))
-    return Math.max(1, Math.ceil(text.length / perLine)) * s * 1.2
+    return linesOf(text, perLine) * s * 1.2
   }
   while (height(current) > heightPt && current > minSize) current -= 0.5
   return current
@@ -163,10 +163,14 @@ export const fitColumnsSize = (
 /** A length in points as a percent of the page. */
 export const ptPct = (points: number): number => (points / TRIM_PT) * 100
 
+/** The lines a text takes: each line typed is one at least, a long one wraps (an estimate). */
+const linesOf = (text: string, perLine: number): number =>
+  text.split('\n').reduce((total, line) => total + Math.max(1, Math.ceil(line.length / perLine)), 0)
+
 /** The height, in percent of the page, a text takes at this size in a box of this width (an estimate). */
 export const usedPct = (text: string, widthPct: number, size: number): number => {
   const perLine = Math.max(1, Math.floor(((widthPct / 100) * TRIM_PT) / (size * 0.5)))
-  return ptPct(Math.max(1, Math.ceil(text.length / perLine)) * size * 1.2)
+  return ptPct(linesOf(text, perLine) * size * 1.2)
 }
 
 /** The tilt of a photograph on its corners (Album noir), in degrees: the Souvenir hash, a quarter as wide. Same as the PDF's `cornersRotation`. */

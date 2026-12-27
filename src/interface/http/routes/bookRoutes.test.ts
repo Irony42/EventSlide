@@ -1,4 +1,5 @@
 import { BOOK_DOWNLOADS_PER_ACCOUNT_PER_MINUTE } from '../middleware/rateLimit'
+import { FakeGuestRepository } from '../../../application/testing/fakeGuestRepository'
 import request from '../testing/request'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { bookRoutes } from './bookRoutes'
@@ -93,6 +94,7 @@ const draftUseCases = (input: {
     drafts: input.drafts,
     invites: new FakeGuestInviteRepository(),
     readFacts: makeReadBookFacts({
+      guests: new FakeGuestRepository(),
       photos: input.photos,
       reactions: new FakeReactionRepository(),
       guestbook: new FakeGuestbookRepository(),
@@ -151,6 +153,7 @@ const world = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
             books,
             drafts,
             readFacts: makeReadBookFacts({
+              guests: new FakeGuestRepository(),
               photos,
               reactions: new FakeReactionRepository(),
               guestbook: new FakeGuestbookRepository(),

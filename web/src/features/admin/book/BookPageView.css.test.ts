@@ -20,6 +20,14 @@ describe('BookPageView.module.css', () => {
   })
 })
 
+describe('the closing words', () => {
+  it('keep their lines on the closing page that carries a photograph', () => {
+    const ending = readFileSync(join(__dirname, 'BookEnding.module.css'), 'utf8')
+
+    expect(/^p\.row \{[^}]*\}/m.exec(ending)![0]).toContain('white-space: pre-line;')
+  })
+})
+
 describe('the white band of a Polaroid', () => {
   it('is as wide as the photograph, in the page’s own width, so a name stays off the card’s edge', () => {
     // `--pad` is a share of the face; a CSS percentage would be of the card, and the names touched its edge.

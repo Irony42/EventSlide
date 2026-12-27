@@ -4,12 +4,14 @@ import { BOOK_EDIT_LIMITS, type BookEdits, type BookFocal } from './bookDraft'
 import { chapterNameText, chapterSubtitleText, type PlanChapter } from './bookChapters'
 import type { ProgrammeLabels } from './bookProgramme'
 import type { BookOptionsV2 } from './bookOptionsV2'
-import type { PlanPage } from './bookPlan'
-import { pdfSafeText } from './pdfSafeText'
+import type { BookPlan, PlanPage } from './bookPlan'
+import type { BookStyleDef } from './bookStyles'
+import { pdfSafeParagraphs, pdfSafeText } from './pdfSafeText'
 
 /**
  * Spec 47, 4.2 and 4.9: what the host wrote, as the renderer and the preview read it. Every text has gone through `pdfSafeText`
  * (the host's words are drawn like the guests': never a box where a glyph is missing); a missing entry is "automatic".
+ * The dedication, the added pages and the closing words keep their line breaks; every other text is one line.
  */
 export interface BookHostTexts {
   /** The fourth of the printer cover. */
@@ -29,9 +31,13 @@ export interface BookHostTexts {
   readonly focal: Readonly<Record<string, BookFocal>>
 }
 
-const safe = (text: string | undefined, max: number): string | null => {
+const safe = (
+  text: string | undefined,
+  max: number,
+  clean: (raw: string, maxLength: number) => string = pdfSafeText,
+): string | null => {
   if (text === undefined) return null
-  const drawable = pdfSafeText(text, max)
+  const drawable = clean(text, max)
   return drawable === '' ? null : drawable
 }
 
@@ -52,18 +58,18 @@ export const hostTextsOf = (edits: BookEdits): BookHostTexts => {
   for (const page of edits.textPages) {
     textPages[page.id] = {
       title: pdfSafeText(page.title, BOOK_EDIT_LIMITS.textPageTitle),
-      text: pdfSafeText(page.text, BOOK_EDIT_LIMITS.textPageText),
+      text: pdfSafeParagraphs(page.text, BOOK_EDIT_LIMITS.textPageText),
     }
   }
   return {
     back: safe(edits.texts.back, BOOK_EDIT_LIMITS.back),
     thanksTitle: safe(edits.texts.thanksTitle, BOOK_EDIT_LIMITS.thanksTitle),
-    endNote: safe(edits.texts.endNote, BOOK_EDIT_LIMITS.endNote),
+    endNote: safe(edits.texts.endNote, BOOK_EDIT_LIMITS.endNote, pdfSafeParagraphs),
     dedication:
       edits.dedication === null
         ? null
         : {
-            text: pdfSafeText(edits.dedication.text, BOOK_EDIT_LIMITS.dedicationText),
+            text: pdfSafeParagraphs(edits.dedication.text, BOOK_EDIT_LIMITS.dedicationText),
             signature: pdfSafeText(
               edits.dedication.signature,
               BOOK_EDIT_LIMITS.dedicationSignature,
@@ -74,6 +80,15 @@ export const hostTextsOf = (edits: BookEdits): BookHostTexts => {
     focal: edits.focal,
   }
 }
+
+/**
+ * A text of the draft as the book draws it, by the key the proof names it by: what the measure must read, so that it
+ * counts the lines the PDF sets. The same line rules as `hostTextsOf`.
+ */
+export const drawnTextOf = (key: string, raw: string): string =>
+  key === 'endNote' || key === 'dedication' || key.startsWith('textPage:')
+    ? pdfSafeParagraphs(raw, Number.POSITIVE_INFINITY)
+    : pdfSafeText(raw, Number.POSITIVE_INFINITY)
 
 /**
  * The title and the subtitle that are printed (4.2, "one source per text"): the host's text over `options`'. The
@@ -108,6 +123,32 @@ export const chapterSubtitleWith = (
 ): string =>
   host?.chapters[chapter.index]?.subtitle ??
   chapterSubtitleText(chapter, timeZone, language, programme)
+
+/** Which of a chapter's two texts a book of this plan and style prints somewhere. */
+export interface PrintedChapterTexts {
+  readonly title: boolean
+  readonly subtitle: boolean
+}
+
+/**
+ * One entry a chapter, in the order of `plan.chapters`. A chapter is named, with its subtitle, by its opening page (or
+ * the double page that stands for it) and by La Gazette's front page; its title alone by the contents page and by a
+ * contact sheet. A book of one part has no opening and no contents: in most styles neither text is printed.
+ */
+export const printedChapterTextsOf = (
+  plan: Pick<BookPlan, 'pages' | 'chapters'>,
+  style: Pick<BookStyleDef, 'cover'>,
+): readonly PrintedChapterTexts[] => {
+  const contents = plan.pages.some((page) => page.template === 'contents')
+  return plan.chapters.map((chapter) => {
+    const on = (...templates: readonly PlanPage['template'][]): boolean =>
+      plan.pages.some(
+        (page) => (page.chapter ?? 0) === chapter.index && templates.includes(page.template),
+      )
+    const opened = style.cover === 'masthead' || on('chapter', 'wide')
+    return { title: opened || contents || on('contactSheet'), subtitle: opened }
+  })
+}
 
 /** The centre of a photograph's crop, `null` when the host chose none. */
 export const focalOf = (host: BookHostTexts | undefined, id: PhotoId): BookFocal | null =>

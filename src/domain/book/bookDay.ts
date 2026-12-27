@@ -674,10 +674,10 @@ const figuresPage = (input: BookDayInput, size: number): DayPage => {
   const words = BOOK_TEXTS[language]
   const cells = (
     [
-      [plan.counts.photos, words.statPhotos],
-      [plan.counts.photographers, words.statPhotographers],
-      [plan.counts.hearts, words.statHearts],
-      [plan.includedMessages, words.statMessages],
+      [plan.counts.photos, words.statPhotos(plan.counts.photos)],
+      [plan.counts.photographers, words.statPhotographers(plan.counts.photographers)],
+      [plan.counts.hearts, words.statHearts(plan.counts.hearts)],
+      [plan.includedMessages, words.statMessages(plan.includedMessages)],
     ] as const
   ).filter(([value]) => value > 0)
   const across = (WIDTH - 4) / 2

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asEventId, asGuestbookEntryId, asPhotoId } from '../../../domain/shared/ids'
-import { aClip, aReaction, aGuestbookEntry, aPhoto, atPlus } from '../../testing/builders'
+import { aClip, aGuest, aReaction, aGuestbookEntry, aPhoto, atPlus } from '../../testing/builders'
+import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
@@ -26,6 +27,7 @@ describe('readBookFacts', () => {
     reactions.seed(aReaction({ id: 'r1', photoId: 'q001', guestId: 'guest-a' }))
 
     const read = await makeReadBookFacts({
+      guests: new FakeGuestRepository(),
       photos,
       reactions,
       guestbook: new FakeGuestbookRepository(),
@@ -65,6 +67,7 @@ describe('readBookFacts', () => {
     )
 
     const read = await makeReadBookFacts({
+      guests: new FakeGuestRepository(),
       photos,
       reactions: new FakeReactionRepository(),
       guestbook,
@@ -92,6 +95,7 @@ describe('readBookFacts', () => {
     )
 
     const read = await makeReadBookFacts({
+      guests: new FakeGuestRepository(),
       photos: new FakePhotoRepository(),
       reactions: new FakeReactionRepository(),
       guestbook,
@@ -127,11 +131,12 @@ describe('readBookFacts', () => {
       }),
     )
 
-    const { input } = await makeReadBookFacts({ photos, reactions, guestbook })(
-      EVENT,
-      atPlus(60_000),
-      60,
-    )
+    const { input } = await makeReadBookFacts({
+      guests: new FakeGuestRepository(),
+      photos,
+      reactions,
+      guestbook,
+    })(EVENT, atPlus(60_000), 60)
 
     expect(input.photos.map((p) => p.id)).toEqual([asPhotoId('p1'), asPhotoId('p2')])
     expect(input.photos[0]).toMatchObject({ reactions: 1, hasCaption: true, missionId: null })
@@ -167,6 +172,7 @@ describe('readBookFacts', () => {
     )
 
     const read = await makeReadBookFacts({
+      guests: new FakeGuestRepository(),
       photos,
       reactions: new FakeReactionRepository(),
       guestbook,
@@ -175,5 +181,66 @@ describe('readBookFacts', () => {
     expect(read.facts.photos.get(asPhotoId('p1'))?.captionLosesEmoji).toBe(true)
     expect(read.facts.photos.get(asPhotoId('p2'))?.captionLosesEmoji).toBeUndefined()
     expect(read.facts.messages.get(asGuestbookEntryId('m1'))?.losesEmoji).toBe(true)
+  })
+})
+
+describe('readBookFacts: the letters the book cannot print', () => {
+  it('marks the guests, captions and messages that lose some, and only those', async () => {
+    const photos = new FakePhotoRepository()
+    const guests = new FakeGuestRepository()
+    const guestbook = new FakeGuestbookRepository()
+    guests.seed(
+      aGuest({ id: 'guest-wang', eventId: 'event-1', displayName: '王秀英' }),
+      aGuest({ id: 'guest-zoe', eventId: 'event-1', displayName: 'Zoë' }),
+      // Writes in the guest book and sends no photograph.
+      aGuest({ id: 'guest-li', eventId: 'event-1', displayName: '李娜' }),
+    )
+    photos.seed(
+      aPhoto({
+        id: 'p1',
+        eventId: 'event-1',
+        status: 'published',
+        caption: 'Santé 乾杯',
+        author: { kind: 'guest', id: 'guest-zoe' },
+      }),
+      aPhoto({
+        id: 'p2',
+        eventId: 'event-1',
+        status: 'published',
+        caption: 'Santé',
+        createdAt: atPlus(1),
+        author: { kind: 'guest', id: 'guest-wang' },
+      }),
+    )
+    guestbook.seed(
+      aGuestbookEntry({
+        id: 'm1',
+        eventId: 'event-1',
+        guestId: 'guest-zoe',
+        text: 'مبروك',
+        createdAt: atPlus(2),
+        moderation: 'auto',
+      }),
+      aGuestbookEntry({
+        id: 'm2',
+        eventId: 'event-1',
+        guestId: 'guest-li',
+        text: 'Bravo',
+        createdAt: atPlus(3),
+        moderation: 'auto',
+      }),
+    )
+
+    const { facts } = await makeReadBookFacts({
+      photos,
+      guests,
+      reactions: new FakeReactionRepository(),
+      guestbook,
+    })(EVENT, atPlus(60_000), 60)
+
+    expect([...facts.guestsLosingLetters!].sort()).toEqual(['guest-li', 'guest-wang'])
+    expect(facts.photos.get(asPhotoId('p1'))?.captionLosesLetters).toBe(true)
+    expect(facts.photos.get(asPhotoId('p2'))?.captionLosesLetters).toBeUndefined()
+    expect(facts.messages.get(asGuestbookEntryId('m1'))?.losesLetters).toBe(true)
   })
 })

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import type { BookDraft } from '../../../domain/book/bookDraft'
 import type { BookEdit } from '../../../domain/book/bookEditPlan'
 import { asEventId, asPhotoId } from '../../../domain/shared/ids'
@@ -54,6 +55,7 @@ const deps = (): BookDraftDeps => ({
   drafts: store,
   invites: new FakeGuestInviteRepository(),
   readFacts: makeReadBookFacts({
+    guests: new FakeGuestRepository(),
     photos,
     reactions,
     guestbook: new FakeGuestbookRepository(),
