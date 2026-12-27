@@ -1,12 +1,13 @@
 /**
  * The invitation's dresses, one per slot (`joinSlot.ts`).
  *
- * One rule holds across all of them: **the QR is never the thing that gives way.** It is sized
- * from the host's scale (`--invite-qr`, the 224 px plate of 1080p at scale 1, whose 200 px
- * inside is what `joinCardScale.ts` measures a module against; on a short screen, at the foot of
- * this file, from the screen's height too) and no container clips it: a slot
- * that runs short of room lets its text wrap, never the code shrink or get cut. A cropped QR is
- * not a slightly worse QR, it is one that never scans.
+ * One rule holds across all of them: **the words give way before the code does, and the code is
+ * never cut.** On a tall wall the QR is sized from the host's scale alone (`--invite-qr`, the
+ * 224 px plate of 1080p at scale 1, whose 200 px inside is what `joinCardScale.ts` measures a module
+ * against). On a short or a 4:3 screen (at the foot of this file) it is measured against the
+ * screen's height and against what its cell leaves once the words have their room, down to a floor a
+ * phone still reads: the words wrap, then give up their lines, rather than take the code under it.
+ * A cropped QR is not a slightly worse QR, it is one that never scans.
  *
  * The dark-on-light plate is `JoinQr`'s own in every dress, even on the print's cream mat: the
  * plate's field is the token that guarantees the contrast in every ambiance, the mat is not.
@@ -398,7 +399,7 @@
       calc(var(--space-10) * 3.5 * var(--wall-join-scale, 1)),
       calc(var(--wall-short-qr) * var(--wall-join-scale, 1)),
       100cqi,
-      max(12vh, calc(100cqb - var(--invite-words)))
+      max(17.5vh, calc(100cqb - var(--invite-words)))
     );
     container-type: size;
     gap: var(--space-2);
@@ -406,7 +407,12 @@
   }
 
   .withMission:is(.tile, .cell) {
-    --invite-words: 46vh;
+    --invite-words: 36vh;
+  }
+
+  /* The words take the cell's whole width, not a multiple of the QR: fewer lines, so a taller code. */
+  .withMission:is(.tile, .cell) > :is(.mission, .body) {
+    max-inline-size: 100%;
   }
 
   .tile {
@@ -437,6 +443,15 @@
   }
 
   [data-wall-chrome~='top'] .tile:not(.withMission) .prompt {
+    display: none;
+  }
+}
+
+/* A narrow or short cell that also carries a mission: the words give way before the code does. The
+   mission already says what to photograph, so the invitation's own sentence goes first. These queries
+   match only inside the two size containers above. */
+@container (width < 340px) or (height < 440px) {
+  .withMission > .body > .prompt {
     display: none;
   }
 }
