@@ -80,7 +80,7 @@ const buildDraftBook = async (style: BookOptions['style']): Promise<BookRenderIn
     photos.seed(photo)
     await media.put(photo.eventId, photo.hashFor('display'), 'display', new TextEncoder().encode('jpeg'))
   }
-  const readFacts = makeReadBookFacts({ guests: new FakeGuestRepository(), photos, reactions, guestbook })
+  const readFacts = makeReadBookFacts({ invites: new FakeGuestInviteRepository(), guests: new FakeGuestRepository(), photos, reactions, guestbook })
   const { facts } = await readFacts(EVENT, clock.now(), 60)
   const rows = [...facts.photos].map(([id, fact]) => bookPhotoOf(id, fact))
   const options = { ...OPTIONS, style }

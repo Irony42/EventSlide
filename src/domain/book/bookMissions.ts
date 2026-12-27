@@ -19,6 +19,8 @@ export const MISSION_MAX_SHEET = 12
 export interface BookMission {
   readonly id: MissionId
   readonly createdAt: Date
+  /** Its prompt carries letters the book cannot print. */
+  readonly promptLosesLetters?: boolean
 }
 
 /** A mission that has its pair: the photograph of its opening, the answers of its sheet, and how many there were in all. */

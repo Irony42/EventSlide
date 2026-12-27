@@ -682,6 +682,7 @@ export const createContainer = async (
           guests: new SqliteGuestRepository(db),
           missions: new SqliteMissionRepository(db),
           guestbook: guestbookRepository,
+          invites: new SqliteGuestInviteRepository(db),
         }),
         bus,
         clock: options.clock ?? systemClock,

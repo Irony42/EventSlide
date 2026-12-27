@@ -1,3 +1,4 @@
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { legacyBookOptions } from '../../../domain/book/bookOptionsV2'
@@ -89,6 +90,7 @@ let drafts: FakeAlbumBookDraftRepository
 const draftDeps = () => ({
   drafts,
   readFacts: makeReadBookFacts({
+    invites: new FakeGuestInviteRepository(),
     guests: new FakeGuestRepository(),
     photos,
     reactions: new FakeReactionRepository(),

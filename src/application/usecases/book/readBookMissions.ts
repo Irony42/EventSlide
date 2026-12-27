@@ -1,5 +1,6 @@
 import type { BookMission } from '../../../domain/book/bookMissions'
 import type { BookPhoto } from '../../../domain/book/bookInput'
+import { dropsLetters } from '../../../domain/book/pdfSafeText'
 import type { EventId, MissionId } from '../../../domain/shared/ids'
 import type { MissionRepository } from '../../ports/missionRepository'
 
@@ -19,5 +20,6 @@ export const readBookMissions = async (
   return (await missions.findByIds(eventId, ids as MissionId[])).map((mission) => ({
     id: mission.id,
     createdAt: mission.createdAt,
+    ...(dropsLetters(mission.prompt.toString()) ? { promptLosesLetters: true } : {}),
   }))
 }

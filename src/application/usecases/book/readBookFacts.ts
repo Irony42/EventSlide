@@ -11,6 +11,7 @@ import { missionFactsOf } from '../../../domain/book/bookDraft'
 import { dropsEmoji, dropsLetters, pdfSafeText } from '../../../domain/book/pdfSafeText'
 import type { MissionRepository } from '../../ports/missionRepository'
 import { readBookMissions } from './readBookMissions'
+import { readBookProgramme, type BookProgrammeSource } from './readBookProgramme'
 import type { GuestRepository } from '../../ports/guestRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
@@ -26,6 +27,8 @@ export interface ReadBookFactsDeps {
   readonly guestbook: Pick<GuestbookRepository, 'listWrittenForBook' | 'listByStatuses'>
   /** Spec 49: the missions the photographs answer. Absent (a test): none has a chapter. */
   readonly missions?: Pick<MissionRepository, 'findByIds'> | undefined
+  /** The invitation's programme, for the words of it the book cannot print. */
+  readonly invites: BookProgrammeSource
 }
 
 /** What is published now, as a draft is read against it (spec 47, section 5): ids and numbers, plus the guests' captions to measure. */
@@ -52,7 +55,7 @@ export type ReadBookFacts = (
 
 /** Published photographs (clips left out) and written guest-book messages up to `until`, with their hearts. */
 export const makeReadBookFacts =
-  ({ photos, reactions, guests, guestbook, missions }: ReadBookFactsDeps): ReadBookFacts =>
+  ({ photos, reactions, guests, guestbook, missions, invites }: ReadBookFactsDeps): ReadBookFacts =>
   async (eventId, until, maxMessages) => {
     const hearts = await reactions.countsForEvent(eventId)
     const photoFacts = new Map<PhotoId, PhotoFact>()
@@ -164,11 +167,18 @@ export const makeReadBookFacts =
         videos,
       },
     }
+    const programme = await readBookProgramme(invites, eventId)
     const messageTexts = new Map(
       kept.map((entry) => [entry.id, { text: entry.text.value, guestId: entry.guestId }] as const),
     )
     return {
-      facts: { photos: photoFacts, messages, missions: missionFactsOf(input), guestsLosingLetters },
+      facts: {
+        photos: photoFacts,
+        messages,
+        missions: missionFactsOf(input),
+        guestsLosingLetters,
+        momentsLosingLetters: programme.losingLetters,
+      },
       captions,
       input,
       messageTexts,
