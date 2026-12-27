@@ -616,11 +616,11 @@ export const es: UiText = {
     'book.draftConflict': 'El borrador ha cambiado mientras tanto: recárguelo antes de continuar.',
     'book.proofBlocking': 'Quedan puntos rojos por corregir antes de validar el libro.',
     'book.editInvalid': 'Este cambio no es posible en este libro.',
-    'book.dailyLimitReached': 'Has alcanzado el límite de libros de hoy. Inténtalo mañana.',
+    'book.dailyLimitReached': 'Ha alcanzado el límite de libros de hoy. Inténtelo mañana.',
     'book.unavailable': 'Los libros de fotos no están disponibles por ahora.',
-    'book.notAllowed': 'Tu espacio no incluye libros de fotos.',
-    'book.notFound': 'Este libro ya no está disponible. Rehazlo.',
-    'book.titleEmpty': 'Ponle un título al libro.',
+    'book.notAllowed': 'Su espacio no incluye libros de fotos.',
+    'book.notFound': 'Este libro ya no está disponible. Vuelva a hacerlo.',
+    'book.titleEmpty': 'Póngale un título al libro.',
     'book.titleTooLong': 'Este título es demasiado largo.',
     'book.subtitleTooLong': 'Este subtítulo es demasiado largo.',
     'export.alreadyRunning': 'Ya se está preparando un archivo.',
@@ -901,7 +901,7 @@ export const es: UiText = {
       'Esta información práctica no es válida: seis bloques como máximo, uno de cada tipo.',
     'guestInvite.practicalTextInvalid':
       'El texto de un bloque tiene de 1 a 300 caracteres, en cuatro líneas como máximo.',
-    'guestInvite.practicalTitleInvalid': 'Pon un título al bloque, 40 caracteres como máximo.',
+    'guestInvite.practicalTitleInvalid': 'Ponga un título al bloque, 40 caracteres como máximo.',
     'guestInvite.practicalUrlInvalid':
       'Este enlace no es válido: debe empezar por https:// y nombrar un sitio web.',
     'guestInvite.addressAfterReplyInvalid': 'Este ajuste no es válido.',
@@ -2675,19 +2675,19 @@ export const es: UiText = {
     bestOfDownload: 'Descargar las favoritas (ZIP)',
     exportBusy: (seconds: number | null) =>
       seconds === null
-        ? 'Ya hay una exportación en curso en tu cuenta.'
-        : `Ya hay una exportación en curso en tu cuenta. ${t.count(seconds, {
-            one: `Inténtalo de nuevo en ${t.number(seconds)} segundo.`,
-            other: `Inténtalo de nuevo en ${t.number(seconds)} segundos.`,
+        ? 'Ya hay una exportación en curso en su cuenta.'
+        : `Ya hay una exportación en curso en su cuenta. ${t.count(seconds, {
+            one: `Inténtelo de nuevo en ${t.number(seconds)} segundo.`,
+            other: `Inténtelo de nuevo en ${t.number(seconds)} segundos.`,
           })}`,
     exportNotReady: (seconds: number | null) =>
       seconds === null
         ? 'El servidor ya está preparando otras exportaciones.'
         : `El servidor ya está preparando otras exportaciones. ${t.count(seconds, {
-            one: `Inténtalo de nuevo en ${t.number(seconds)} segundo.`,
-            other: `Inténtalo de nuevo en ${t.number(seconds)} segundos.`,
+            one: `Inténtelo de nuevo en ${t.number(seconds)} segundo.`,
+            other: `Inténtelo de nuevo en ${t.number(seconds)} segundos.`,
           })}`,
-    exportFailed: 'No se pudo iniciar la descarga. Inténtalo de nuevo en un momento.',
+    exportFailed: 'No se pudo iniciar la descarga. Inténtelo de nuevo en un momento.',
     // Spec 04: the photo book (a PDF of the published album) on the event page.
     book: 'Libro de fotos',
     bookHint: 'Un libro en PDF con el álbum, listo para enviar o para imprimir.',
@@ -3031,8 +3031,8 @@ export const es: UiText = {
     settingsSealedHint:
       'No podrá escucharlos antes. Aun así puede decidir conservarlos o rechazarlos.',
     settingsSealedRevealHint:
-      'En una velada que se revela más tarde, se abren cuando reveles la velada, o al terminar. No podrás escucharlos antes.',
-    settingsSealedRevealMore: 'Aun así puedes decidir conservarlos o rechazarlos.',
+      'En una velada que se revela más tarde, se abren cuando usted revele la velada, o al terminar. No podrá escucharlos antes.',
+    settingsSealedRevealMore: 'Aun así puede decidir conservarlos o rechazarlos.',
     openNow: 'Abrir ahora',
     openConfirmTitle: '¿Abrir los mensajes de voz?',
     openConfirmBody: 'Podrá escucharlos ahora mismo. Esta acción es definitiva.',
@@ -3441,7 +3441,7 @@ export const es: UiText = {
   siteAnnouncements: {
     nav: 'Anuncios',
     title: 'Anuncios a los anfitriones',
-    hint: 'Un cambio de condiciones, de subencargado, el fin del servicio: escríbalo aquí y llegará a cada propietario de un espacio, una vez por dirección. Escribe en el idioma que elija: nada se traduce.',
+    hint: 'Un cambio de condiciones, de subencargado, el fin del servicio: escríbalo aquí y llegará a cada propietario de un espacio, una vez por dirección. Escriba en el idioma que prefiera: nada se traduce.',
     subject: 'Asunto',
     subjectHint: 'Una línea, 150 caracteres como máximo.',
     text: 'Mensaje',
@@ -3731,7 +3731,7 @@ export const es: UiText = {
       periodLegend: 'Periodo',
       period: { '7d': '7 días', '30d': '30 días', '90d': '90 días', all: 'Desde el principio' },
       scope:
-        'Cifras de toda la instancia: tus propios eventos y las fotos de prueba quedan excluidos.',
+        'Cifras de toda la instancia: sus propios eventos y las fotos de prueba quedan excluidos.',
       range: (from: string, to: string) => `Del ${from} al ${to}.`,
       rangeAll: (to: string) => `Desde el principio, hasta el ${to}.`,
       loadFailed: 'No se pudieron cargar las estadísticas.',
@@ -3770,7 +3770,7 @@ export const es: UiText = {
       daily: {
         title: 'Lo que llega, día a día',
         intro:
-          'Fotos y clips recibidos cada día. Pasa el cursor por una barra para ver el detalle.',
+          'Fotos y clips recibidos cada día. Pase el cursor por una barra para ver el detalle.',
         photos: 'Fotos',
         clips: 'Clips',
         label: (days: number, photos: string, clips: string, busiest: string | null) =>
@@ -4556,7 +4556,7 @@ export const es: UiText = {
       hotel: {
         serviceTitle: 'Servicio a la mesa',
         conciergeTitle: 'La conserjería',
-        conciergeText: 'guarda sus fotos: escanee y irán al muro.',
+        conciergeText: 'guarda sus fotos: escanee e irán al muro.',
         defisTitle: 'Retos de la noche',
         defisAsk: 'Marque cada reto fotografiado.',
         deskTitle: 'La recepción',
@@ -4691,7 +4691,7 @@ export const es: UiText = {
     definitive: 'Esta acción es definitiva.',
     closeTitle: (name: string) => `¿Terminar «${name}»?`,
     closeHeld:
-      'Las fotos aún no se han revelado. Al terminar el evento siguen ocultas hasta que las reveles, y la conservación de las fotos cuenta desde el cierre.',
+      'Las fotos aún no se han revelado. Al terminar el evento siguen ocultas hasta que usted las revele, y la conservación de las fotos cuenta desde el cierre.',
     closedNotRevealed:
       'Las fotos no se han revelado. El evento está cerrado: siguen ocultas mientras no las revele.',
     closesBefore:
@@ -5079,7 +5079,7 @@ export const es: UiText = {
       /* Spec 46 (Ronéo): the stamp's choice. */
       stampLegend: 'Sello',
       stampHint:
-        'El sello de la tarjeta Ciclostil. «Gratis» es una afirmación: elígelo solo si la entrada lo es.',
+        'El sello de la tarjeta Ciclostil. «Gratis» es una afirmación: elíjalo solo si la entrada lo es.',
       /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
       ecoLegend: 'Modo eco',
       ecoLabel: 'Imprimir el vichy en trama al 25\u00a0%',
@@ -5129,14 +5129,14 @@ export const es: UiText = {
       colourAll: 'Todos los colores',
       sharePanelTitle: 'Compartir e imprimir',
       entryShareSummary: 'Tarjeta, imagen, correo, página del invitado',
-      shareLocked: 'Añade la fecha y activa la invitación para poder compartir e imprimir.',
+      shareLocked: 'Añada la fecha y active la invitación para poder compartir e imprimir.',
       repliesSummary: (until: string | null, options: number) =>
         `${until === null ? 'Pedidas' : `Pedidas hasta el ${until}`}\u00a0·\u00a0${options} ${options === 1 ? 'opción' : 'opciones'}`,
       fieldProblem: (field: string, message: string) => `${field}: ${message}`,
       practicalTitle: 'Información práctica',
       practicalNone: 'ninguna',
       practicalHint:
-        'Lo que los invitados suelen preguntar: qué ponerse, dónde dormir, cómo llegar. Seis bloques como máximo, en el orden que elijas.',
+        'Lo que los invitados suelen preguntar: qué ponerse, dónde dormir, cómo llegar. Seis bloques como máximo, en el orden que prefiera.',
       practicalAdd: 'Añadir un bloque',
       practicalKinds: {
         dress: 'Vestimenta',
@@ -5159,7 +5159,7 @@ export const es: UiText = {
       addressAfterReplyLabel: 'Mostrar la dirección solo a quienes respondan «Voy»',
       addressAfterReplyHint:
         'El nombre del lugar sigue visible. Cuando se cierran las respuestas, la dirección se muestra a todos. El correo y la tarjeta impresa la conservan.',
-      addressAfterReplyNeedsReplies: 'Activa primero las respuestas de los invitados.',
+      addressAfterReplyNeedsReplies: 'Active primero las respuestas de los invitados.',
       repliesUnavailable: 'Ajustes no cargados',
       statusOn: 'Invitación activa',
       statusOff: 'Invitación desactivada',
@@ -5259,8 +5259,8 @@ export const es: UiText = {
       /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
       subject: 'Asunto:',
       replyBefore: 'Respuesta antes del',
-      noted: 'Apunta la fecha',
-      stampVenez: 'Venid muchos',
+      noted: 'Para apuntar',
+      stampVenez: 'Vengan todos',
       stampFree: 'Gratis',
       programme: 'Programa:',
       forHousehold: 'Para: ',
@@ -5460,12 +5460,12 @@ export const es: UiText = {
       stateOpen: 'Se piden',
       stateClosed: 'Cerradas',
       needsInvite:
-        'Guarda primero la invitación (título y fecha): las respuestas se piden en su página.',
+        'Guarde primero la invitación (título y fecha): las respuestas se piden en su página.',
       askLabel: 'Pedir una respuesta',
       askHint: 'El bloque «¿Vendrá?» aparece en la página de la invitación.',
       deadlineLabel: 'Fecha límite',
       deadlineHint:
-        'Se muestra a los invitados. Las respuestas siguen abiertas hasta el final de ese día y luego se cierran: cambia la fecha para reabrirlas.',
+        'Se muestra a los invitados. Las respuestas siguen abiertas hasta el final de ese día y luego se cierran: cambie la fecha para reabrirlas.',
       deadlineClear: 'Quitar la fecha límite',
       closeAction: 'Cerrar las respuestas',
       reopenAction: 'Reabrir las respuestas',
@@ -5476,13 +5476,13 @@ export const es: UiText = {
       offNote: 'Los invitados ven la tarjeta sin formulario de respuesta.',
       presetPartyNote: 'quizá, número de personas',
       presetWeddingNote: 'menús, nombres',
-      presetCustomNote: 'tus ajustes',
+      presetCustomNote: 'sus ajustes',
       essentialsTitle: 'Lo esencial',
       moreOptionsTitle: 'Más opciones',
       groupMeals: 'Comida y acompañantes',
       groupPlaces: 'Plazas y visibilidad',
       groupAbsent: 'Mensaje de los ausentes',
-      groupData: 'Tus datos y los de los invitados',
+      groupData: 'Sus datos y los de los invitados',
       summaryCompanions: 'nombres',
       summaryMeals: (count: number) => `${count} menús`,
       summaryNone: 'no',
@@ -5511,7 +5511,8 @@ export const es: UiText = {
       kidsLabel: 'Contar los niños aparte',
       kidsHint: 'Útil para el catering y los menús infantiles.',
       dietLabel: 'Alergias y dietas',
-      dietHint: 'Texto libre opcional. Dato de salud: solo lo ves tú, se borra con las respuestas.',
+      dietHint:
+        'Texto libre opcional. Dato de salud: solo lo ve usted, se borra con las respuestas.',
       saving: 'Guardando…',
       saved: 'Guardado',
       retry: 'Reintentar',
@@ -5520,20 +5521,20 @@ export const es: UiText = {
       few: 'El nombre y la respuesta bastan. Cada campo de más pierde respuestas: las preguntas vienen después del «sí», en la misma pantalla.',
       noContactTitle: 'Sin dirección, sin número',
       noContact:
-        'EventSlide no envía correos ni SMS. El invitado guarda su enlace privado; tú lo recuerdas desde tus propias aplicaciones.',
+        'EventSlide no envía correos ni SMS. El invitado guarda su enlace privado; el recordatorio lo envía usted desde sus propias aplicaciones.',
       erasedTitle: 'Borradas tras la fiesta',
       erased:
-        'Las respuestas desaparecen 30 días después de cerrar la velada, o 60 días después de su inicio (o después del último cambio de su fecha, si es posterior). Expórtalas antes.',
+        'Las respuestas desaparecen 30 días después de cerrar la velada, o 60 días después de su inicio (o después del último cambio de su fecha, si es posterior). Expórtelas antes.',
       previewName: 'Camille',
       archived: 'El evento está archivado: los ajustes ya no pueden cambiar.',
       openUntil: (day: string) => `Respuestas abiertas hasta el ${day}, incluido.`,
-      closedByDate: 'Cerradas por la fecha límite: cámbiala para reabrir las respuestas.',
-      reopenNeedsDate: 'La fecha límite ha pasado: cámbiala para poder reabrir.',
+      closedByDate: 'Cerradas por la fecha límite: cámbiela para reabrir las respuestas.',
+      reopenNeedsDate: 'La fecha límite ha pasado: cámbiela para poder reabrir.',
       stateFull: 'Completo',
       companionsLabel: 'Nombres de los acompañantes',
       companionsHint: 'El invitado anota el nombre de cada persona que viene con él.',
       companionsNeedSize:
-        'Los nombres se piden por cada persona además del invitado: activa también el número de personas.',
+        'Los nombres se piden por cada persona además del invitado: active también el número de personas.',
       visibilityLabel: 'Quién viene',
       visibilityHint:
         'Lo que la página de la invitación dice de las respuestas, a cualquiera que tenga el enlace. Nunca los «no», los «quizás», las notas ni las dietas. En una fiesta pequeña, el número puede revelar la respuesta de una sola persona. Salir de «nombres» retira las casillas marcadas: los invitados tendrán que marcar de nuevo.',
@@ -5544,7 +5545,7 @@ export const es: UiText = {
       mealsHint: 'Un menú por persona, solo para quienes vienen.',
       mealsOptionsLabel: 'Los menús',
       mealsOptionsHint: 'Uno por línea, de 2 a 6.',
-      questionsTitle: 'Tus preguntas',
+      questionsTitle: 'Sus preguntas',
       questionsHint:
         'Tres como máximo, para quienes responden «sí» o «quizás». Quitar una pregunta no borra las respuestas ya dadas.',
       questionAdd: 'Añadir una pregunta',
@@ -5568,10 +5569,10 @@ export const es: UiText = {
       momentRemoveTitle: (label: string) => `¿Quitar el momento «${label}»?`,
       momentRemoveBody: (count: number) =>
         count === 0
-          ? 'Ninguna respuesta ha elegido este momento. Para corregir un nombre, renombra el momento en lugar de quitarlo.'
-          : `${count} ${count === 1 ? 'respuesta ha elegido' : 'respuestas han elegido'} este momento y perderán esa elección. Para corregir un nombre, renombra el momento en lugar de quitarlo.`,
+          ? 'Ninguna respuesta ha elegido este momento. Para corregir un nombre, cambie el nombre del momento en lugar de quitarlo.'
+          : `${count} ${count === 1 ? 'respuesta ha elegido' : 'respuestas han elegido'} este momento y perderán esa elección. Para corregir un nombre, cambie el nombre del momento en lugar de quitarlo.`,
       momentRemoveUnknown:
-        'Las respuestas ya dadas perderán la elección de este momento. Para corregir un nombre, renombra el momento en lugar de quitarlo.',
+        'Las respuestas ya dadas perderán la elección de este momento. Para corregir un nombre, cambie el nombre del momento en lugar de quitarlo.',
       momentRemoveYes: 'Quitar el momento',
       momentDayLabel: 'Día',
       momentDaySame: 'El día de la fiesta',
@@ -5584,9 +5585,9 @@ export const es: UiText = {
         'Por encima del número de personas fijado, un «sí» pasa a la lista de espera y usted lo promueve a mano. Lo que anota usted mismo no tiene límite.',
       capacityField: 'Personas como máximo',
       capacityFieldHint: 'de 1 a 2000, niños incluidos',
-      presetConfirmTitle: '¿Sustituir tus ajustes?',
+      presetConfirmTitle: '¿Sustituir sus ajustes?',
       presetConfirm: (kind: string) =>
-        `Tus opciones de «Quizás», número de personas, niños y nombres de acompañantes serán sustituidas por las de ${kind}.`,
+        `Sus opciones de «Quizás», número de personas, niños y nombres de acompañantes serán sustituidas por las de ${kind}.`,
       presetConfirmYes: 'Sustituir',
       presetKindParty: 'una fiesta',
       presetKindWedding: 'una boda',
@@ -5687,8 +5688,8 @@ export const es: UiText = {
       noneHere: 'Ninguna respuesta aquí.',
       emptyTitle: 'Aún no hay respuestas',
       emptyBody:
-        'Las respuestas aparecen aquí en cuanto tus invitados contestan, sin recargar la página.',
-      emptyOff: 'Todavía no pides respuestas. Actívalas en los ajustes de la invitación.',
+        'Las respuestas aparecen aquí en cuanto sus invitados contestan, sin recargar la página.',
+      emptyOff: 'Todavía no pide respuestas. Actívelas en los ajustes de la invitación.',
       detailPeople: 'Personas',
       detailDiet: 'Dieta',
       detailCompanions: 'Acompañantes',
@@ -5698,7 +5699,7 @@ export const es: UiText = {
       detailMessage: 'Nota',
       detailReceived: 'Recibida',
       sourceOpen: 'enlace común',
-      sourceHost: 'introducida por ti',
+      sourceHost: 'introducida por usted',
       sourceHousehold: 'enlace del hogar',
       receivedVia: (d: string, s: string) => `${d} · ${s}`,
       edit: 'Editar',
@@ -5709,7 +5710,7 @@ export const es: UiText = {
       formAddTitle: 'Añadir una respuesta',
       formEditTitle: 'Editar la respuesta',
       formHint:
-        'El mismo formulario del invitado, rellenado por ti: para una respuesta recibida por teléfono o en persona. Los límites de plazas no te frenan.',
+        'El mismo formulario del invitado, rellenado por usted: para una respuesta recibida por teléfono o en persona. Los límites de plazas no le afectan.',
       formName: 'Nombre',
       formAnswer: 'Respuesta',
       formAdults: 'Adultos',
@@ -5738,14 +5739,14 @@ export const es: UiText = {
       notifyNoEmail: 'La instancia no envía correos a los invitados.',
       mailToggleLabel: 'Ofrecer a los invitados recibir correos',
       mailToggleHint:
-        'Aparece una casilla en el formulario de respuesta. Nunca ves las direcciones, solo cuántos invitados han dado una.',
+        'Aparece una casilla en el formulario de respuesta. Usted nunca ve las direcciones, solo cuántos invitados han dado una.',
       mailCountNone: 'Ningún invitado ha pedido recibir las novedades por correo.',
       mailCountOne: '1 invitado recibirá las novedades por correo.',
       mailCount: (count: number) => `${count} invitados recibirán las novedades por correo.`,
       mailUnsentOne: '1 correo a un invitado no pudo enviarse a tiempo.',
       mailUnsent: (count: number) => `${count} correos a invitados no pudieron enviarse a tiempo.`,
       mailIcon: 'Recibirá correos',
-      mailFailed: 'No se ha podido guardar la elección. Inténtalo de nuevo en un momento.',
+      mailFailed: 'No se ha podido guardar la elección. Inténtelo de nuevo en un momento.',
       catererTitle: 'Catering',
       catererHint: 'Lo que hay que decirle: quienes vienen, sin los «quizás».',
       catererAdults: 'Adultos',
@@ -5754,7 +5755,7 @@ export const es: UiText = {
       catererMeals: 'Menús',
       catererNoMeals: 'Aún no se ha elegido ningún menú.',
       catererDiets: 'Dietas y alergias',
-      catererPrivate: 'Datos de salud: solo los ves tú, nunca en la página de los invitados.',
+      catererPrivate: 'Datos de salud: solo los ve usted, nunca en la página de los invitados.',
       catererExport: 'Exportar para el catering (CSV)',
       catererPrint: 'Imprimir la lista',
       printTitle: (event: string) => `Invitados que vienen · ${event}`,
@@ -6151,7 +6152,7 @@ export const es: UiText = {
     momentIntros: {
       before: 'Lo que se prepara antes de que lleguen los invitados.',
       during: 'Lo que pasa durante la fiesta.',
-      after: 'Lo que guardas de la fiesta.',
+      after: 'Lo que queda de la fiesta.',
     },
     /** Beside an entry whose line of the preparation is done (read out, never alone). */
     prepared: 'hecho',
@@ -6195,12 +6196,12 @@ export const es: UiText = {
       remote: 'Pausa, foto destacada, código QR',
       announcements: 'Un mensaje para toda la sala',
       challenge: 'Un reto fotográfico con tiempo',
-      guestbook: 'Las palabras de tus invitados',
+      guestbook: 'Las palabras de sus invitados',
       reveal: 'Cuándo aparecen las fotos',
       telegram: 'El grupo vinculado a la fiesta',
       guests: 'Quién se ha unido a la fiesta',
       album: 'Todas las fotos, en un archivo',
-      bestOf: 'Tus fotos favoritas',
+      bestOf: 'Sus fotos favoritas',
       book: 'Un libro de fotos para imprimir',
       share: 'Un enlace para quien no estuvo',
       stats: 'Quién publicó qué, y cuándo',
@@ -6394,7 +6395,7 @@ export const es: UiText = {
     fsRemoveMission: 'Quitar misión',
     fsClose: 'Cerrar',
     fsMissions: 'Misiones retiradas',
-    fsSwapping: 'Toca la foto con la que intercambiarla.',
+    fsSwapping: 'Toque la foto con la que intercambiarla.',
     closeSheet: 'Cerrar el panel de la foto',
     photoOf: (name: string) => `Foto de ${name}`,
     photoPage: (page: number) => `página ${page}`,
@@ -6458,7 +6459,7 @@ export const es: UiText = {
     settingsHeading: 'Ajustes del libro',
     coverTitles: 'Cambiar el título y el subtítulo',
     settingsHint:
-      'Estilo, fotos, nombres, libro de visitas, versión para imprenta. Nada cambia hasta que confirmes.',
+      'Estilo, fotos, nombres, libro de visitas, versión para imprenta. Nada cambia hasta que confirme.',
     settingsUnapplied: 'Ajustes sin aplicar.',
     settingsUnappliedSee: 'Verlos',
     settingsUnappliedValidate:
@@ -6467,20 +6468,20 @@ export const es: UiText = {
     settingsPending: 'Calculando qué cambia…',
     settingsConfirmTitle: '¿Aplicar estos ajustes?',
     settingsConfirm: 'Aplicar',
-    settingsKept: 'Tus textos, tus pies de foto y las fotos que quitaste se conservan.',
+    settingsKept: 'Sus textos, sus pies de foto y las fotos que quitó se conservan.',
     settingsPlanKept: 'La maquetación se conserva: solo cambia el dibujo.',
     settingsRearranged: (pages: number) =>
       t.count(pages, {
-        one: 'La página que ordenaste a mano se rehace.',
-        other: `${t.number(pages)} páginas que ordenaste a mano se rehacen.`,
+        one: 'La página que ordenó a mano se rehace.',
+        other: `${t.number(pages)} páginas que ordenó a mano se rehacen.`,
       }),
     settingsLostTitles: (chapters: string) =>
-      `Los títulos de capítulo que escribiste se pierden (capítulos ${chapters}).`,
-    settingsNoUndo: 'Tus gestos anteriores ya no se podrán deshacer.',
+      `Los títulos de capítulo que escribió se pierden (capítulos ${chapters}).`,
+    settingsNoUndo: 'Sus cambios anteriores ya no se podrán deshacer.',
     settingsApplied: 'Ajustes aplicados.',
     textsSaved: 'Cambio guardado.',
     txIntro:
-      'Todas las palabras impresas en el libro, en un solo lugar. Lo escrito en gris es el texto automático: escribe encima para sustituirlo.',
+      'Todas las palabras impresas en el libro, en un solo lugar. Lo escrito en gris es el texto automático: escriba encima para sustituirlo.',
     txCover: 'Portada y título',
     txCount: (count: number) =>
       t.count(count, { one: 'un texto', other: `${t.number(count)} textos` }),
@@ -6526,7 +6527,7 @@ export const es: UiText = {
     txGuestbookLoading: 'Cargando las palabras…',
     txGuestbookEmpty: 'Ninguna palabra publicada en el libro de honor.',
     txGuestbookNote:
-      'Las palabras de los invitados se imprimen tal como las escribieron. Tú eliges cuáles entran y cuál se convierte en la cita grande, no lo que dicen.',
+      'Las palabras de los invitados se imprimen tal como las escribieron. Usted elige cuáles entran y cuál se convierte en la cita grande, no lo que dicen.',
     txGuestbookCount: (inBook: number, total: number) =>
       `${t.number(inBook)} de ${t.number(total)} palabras en el libro`,
     txGuestbookQuote: 'Como cita',
@@ -6545,27 +6546,27 @@ export const es: UiText = {
     captionGuest: (name: string) => `El de ${name}`,
     captionNone: 'Ninguno',
     captionOwn: 'El mío',
-    captionYours: 'Tu pie de foto',
+    captionYours: 'Su pie de foto',
     captionFitOk: 'Cabe en la página',
     captionFitSmaller: 'Cabe, en letra más pequeña',
     captionFitOver: 'Demasiado largo',
-    captionOverHint: 'Acórtalo: el libro no se puede crear con un pie de foto que no cabe.',
+    captionOverHint: 'Acórtelo: el libro no se puede crear con un pie de foto que no cabe.',
     captionCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
     captionChanged: 'Pie de foto guardado.',
     captionBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un pie de foto es demasiado largo: acórtalo para crear el libro.',
-        other: `${t.number(count)} pies de foto son demasiado largos: acórtalos para crear el libro.`,
+        one: 'Un pie de foto es demasiado largo: acórtelo para crear el libro.',
+        other: `${t.number(count)} pies de foto son demasiado largos: acórtelos para crear el libro.`,
       }),
     captionSee: 'Ver el pie de foto',
     validateBlocked: (count: number) =>
       t.count(count, {
-        one: 'Un punto rojo impide crear el libro: corrígelo primero.',
-        other: `${t.number(count)} puntos rojos impiden crear el libro: corrígelos primero.`,
+        one: 'Un punto rojo impide crear el libro: corríjalo primero.',
+        other: `${t.number(count)} puntos rojos impiden crear el libro: corríjalos primero.`,
       }),
     proofEditText: 'Editar este texto',
-    captionNoBoxBodyOwn: 'Este diseño no tiene sitio para tu pie de foto.',
-    captionLongBodyOwn: 'Tu pie de foto se imprimirá más pequeño que los demás.',
+    captionNoBoxBodyOwn: 'Este diseño no tiene sitio para su pie de foto.',
+    captionLongBodyOwn: 'Su pie de foto se imprimirá más pequeño que los demás.',
     removed: 'Foto quitada del libro.',
     replaced: 'Foto reemplazada.',
     swapped: 'Fotos intercambiadas.',
@@ -6729,12 +6730,13 @@ export const es: UiText = {
     },
     pause: 'Poner todas las pantallas en pausa',
     resume: 'Reanudar todas las pantallas',
-    pauseHint: 'El muro sigue en pausa hasta que lo reanudes. Los anuncios se muestran igualmente.',
+    pauseHint:
+      'El muro sigue en pausa hasta que usted lo reanude. Los anuncios se muestran igualmente.',
     resumeHint:
-      'Toca el botón para que el muro vuelva a avanzar. Los anuncios se muestran igualmente.',
-    gridHint: 'Toca una foto para retirarla de la pantalla o destacarla.',
+      'Toque el botón para que el muro vuelva a avanzar. Los anuncios se muestran igualmente.',
+    gridHint: 'Toque una foto para retirarla de la pantalla o destacarla.',
     gridHintBeforeReveal:
-      'Estas fotos se guardan para la revelación. Toca la que no quieras mostrar.',
+      'Estas fotos se guardan para la revelación. Toque la que no quiera mostrar.',
     photoGone: 'Esta foto ya no está en la pantalla.',
     photoGoneBeforeReveal: 'Esta foto ya se había apartado.',
     openPhoto: (author: string, time: string) => `Foto de ${author}, enviada a las ${time}`,
