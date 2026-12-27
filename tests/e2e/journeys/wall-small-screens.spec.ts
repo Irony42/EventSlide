@@ -282,7 +282,7 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await patch({ wallLanguage: 'de' })
   await invitationFits('German', [HD, XGA, SHORT], true)
   await scaleQr(1.5)
-  await invitationFits('German, large QR', [HD, XGA, SHORT], true)
+  await invitationFits('German, large QR', [HD, XGA, SHORT, SQUARER], true)
   // A larger code asked for is never a smaller one drawn.
   await codeReadable('large QR')
   await patch({ wallLanguage: 'fr' })
@@ -342,6 +342,8 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   // On a 1080p wall at the host's largest QR, the invitation's row grows and keeps its words.
   await scaleQr(1.5)
   await invitationFits('1080p, large QR', [FULL_HD])
+  // The CI's faces are wider than Windows's: the same wall, in a wide one.
+  await invitationFits('1080p, large QR, wide', [FULL_HD], true)
 })
 
 const LONG_BLOCK = 'Merci pour cette journée absolument magique. '.repeat(11).slice(0, 494)

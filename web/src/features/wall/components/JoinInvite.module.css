@@ -158,6 +158,13 @@
   text-align: center;
 }
 
+/* Where the challenge banner or a mission takes height from the column, a larger QR scale grows the
+   code alone: its words keep their usual size. `:where`, so that the short-screen sizes below win. */
+:where([data-wall-chrome~='top']) .cell :is(.prompt, .code, .address),
+.cell:where(.withMission) :is(.prompt, .code, .address) {
+  font-size: var(--text-xl);
+}
+
 /* ---- print: one more polaroid, its window holding the QR ---- */
 .print {
   flex-direction: column;
