@@ -2260,6 +2260,8 @@ export const en: UiText = {
     moderatorEmail: 'Moderator’s email address',
     moderatorEmailHint:
       'They will get an invitation, valid for seven days, to moderate this event only.',
+    moderatorsArchived:
+      'This event is archived: you can no longer invite anyone. You can still remove someone’s access.',
     moderatorEmailCohost: 'Co-organiser’s email address',
     moderatorEmailCohostHint:
       'They will get an invitation, valid for seven days, to run this event with you.',
@@ -4709,6 +4711,8 @@ export const en: UiText = {
     listLabel: 'Announcements of the event',
     empty: 'No announcements yet.',
     loadFailed: 'The announcements could not be loaded.',
+    eventOver:
+      'The evening is over: announcements can no longer be changed. Reopen the event to launch one.',
     notLive:
       'The event is not open yet: the announcement will only be shown once the screen is open.',
     /** The state the row is in, in words: never by colour alone. */
