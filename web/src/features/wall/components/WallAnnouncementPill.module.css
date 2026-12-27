@@ -18,13 +18,18 @@
   box-sizing: border-box;
   /* The margins are the inset and the room a top-corner card takes; a flex item is centred by its
      margin box, so the pill sits in the middle of what is left, and the cap keeps it inside. */
-  margin-inline-start: calc(var(--wall-safe) + var(--wall-top-centre-start, 0px));
-  margin-inline-end: calc(var(--wall-safe) + var(--wall-top-centre-end, 0px));
+  margin-inline-start: calc(
+    var(--wall-safe) + max(var(--wall-top-centre-start, 0px), var(--wall-top-centre-notice, 0px))
+  );
+  margin-inline-end: calc(
+    var(--wall-safe) + max(var(--wall-top-centre-end, 0px), var(--wall-top-centre-notice, 0px))
+  );
   max-inline-size: min(
     40%,
     calc(
-      100% - 2 * var(--wall-safe) - var(--wall-top-centre-start, 0px) -
-        var(--wall-top-centre-end, 0px)
+      100% - 2 * var(--wall-safe) -
+        max(var(--wall-top-centre-start, 0px), var(--wall-top-centre-notice, 0px)) -
+        max(var(--wall-top-centre-end, 0px), var(--wall-top-centre-notice, 0px))
     )
   );
   padding: var(--space-2) var(--space-4);

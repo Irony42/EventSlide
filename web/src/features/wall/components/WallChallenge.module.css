@@ -16,11 +16,16 @@
   /* The column above takes no pointer, so this one asks for it back: it is a layer a hit test finds. */
   pointer-events: auto;
   inline-size: fit-content;
-  margin-inline-start: calc(var(--wall-safe) + var(--wall-top-centre-start, 0px));
-  margin-inline-end: calc(var(--wall-safe) + var(--wall-top-centre-end, 0px));
+  margin-inline-start: calc(
+    var(--wall-safe) + max(var(--wall-top-centre-start, 0px), var(--wall-top-centre-notice, 0px))
+  );
+  margin-inline-end: calc(
+    var(--wall-safe) + max(var(--wall-top-centre-end, 0px), var(--wall-top-centre-notice, 0px))
+  );
   max-inline-size: calc(
-    100% - 2 * var(--wall-safe) - var(--wall-top-centre-start, 0px) -
-      var(--wall-top-centre-end, 0px)
+    100% - 2 * var(--wall-safe) -
+      max(var(--wall-top-centre-start, 0px), var(--wall-top-centre-notice, 0px)) -
+      max(var(--wall-top-centre-end, 0px), var(--wall-top-centre-notice, 0px))
   );
   display: grid;
   gap: var(--space-1);
