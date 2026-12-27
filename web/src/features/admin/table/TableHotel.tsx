@@ -74,7 +74,7 @@ function Defis({ measure, qr, title, missions }: DefisFaceProps) {
         <Txt as="h3" className={styles['defisTitle']}>
           {text.defisTitle}
         </Txt>
-        <Txt className={styles['defisEvent']}>{title}</Txt>
+        <Txt className={styles['defisEvent']}>{keepHyphens(title)}</Txt>
       </div>
       <div className={styles['body']}>
         <Txt className={styles['ask']}>{text.defisAsk}</Txt>
@@ -142,7 +142,7 @@ function Menu({ measure, qr, title, mark, courses }: MenuFaceProps) {
   return (
     <TableFace className={cx(styles['menu'])} kind="menu" measure={measure}>
       <Crest initial={mark} />
-      <Txt className={styles['menuEvent']}>{title}</Txt>
+      <Txt className={styles['menuEvent']}>{keepHyphens(title)}</Txt>
       <Txt className={styles['menuSub']}>{hotel.serviceTitle}</Txt>
       <div className={styles['rule']} aria-hidden="true" />
       {courses.length === 0 ? (

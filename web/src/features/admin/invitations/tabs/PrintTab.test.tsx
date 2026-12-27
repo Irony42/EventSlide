@@ -89,6 +89,24 @@ describe('PrintTab', () => {
     expect(paper?.textContent).toBe(preview?.textContent)
   })
 
+  it('lays the previewed sheet out at the width of the paper, and shrinks it to the room', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 300, 200),
+    )
+    renderTab()
+    const scaled = () => sheet().closest<HTMLElement>('[style*="scale"]') as HTMLElement
+
+    const factor = () => Number(/scale\(([\d.]+)\)/.exec(scaled().style.transform)?.[1])
+
+    // An A4 is 210 mm wide, 297 mm once turned for the A5.
+    expect(parseFloat(scaled().style.width)).toBeCloseTo(793.7, 1)
+    expect(factor()).toBeCloseTo(300 / 793.7, 4)
+
+    await userEvent.click(screen.getByRole('radio', { name: text.printFormatA5 }))
+    expect(parseFloat(scaled().style.width)).toBeCloseTo(1122.5, 1)
+    expect(factor()).toBeCloseTo(300 / 1122.5, 4)
+  })
+
   it('tells the host of a text with no room on the paper, not of one cut in the preview only', async () => {
     renderTab()
     const [preview, paper] = Array.from(document.querySelectorAll('[data-format]'))

@@ -100,7 +100,7 @@ function Defis({ measure, qr, mark, title, tableLabel, missions }: DefisFaceProp
       <div className={styles['band']}>
         <Stamp words={kit.stampWords} table={tableLabel} mark={mark} />
         <Txt className={styles['bandTitle']}>{kit.loyaltyTitle}</Txt>
-        <Txt className={styles['bandEvent']}>{title}</Txt>
+        <Txt className={styles['bandEvent']}>{keepHyphens(title)}</Txt>
       </div>
       <div className={styles['frame']}>
         <Txt as="ol" grow className={styles['cases']}>
@@ -129,7 +129,7 @@ function Carte({ measure, qr, prompt, title, tableLabel }: CarteFaceProps) {
     <TableFace className={cx(styles['carte'])} kind="carte" measure={measure}>
       <Txt className={styles['bill']}>{kit.bill}</Txt>
       <div className={styles['meta']}>
-        <Txt className={styles['metaTitle']}>{title}</Txt>
+        <Txt className={styles['metaTitle']}>{keepHyphens(title)}</Txt>
         {tableLabel === null ? null : <Txt className={styles['metaTable']}>{tableLabel}</Txt>}
       </div>
       <div className={styles['dots']} />
@@ -155,7 +155,7 @@ function Menu({ measure, qr, title, courses }: MenuFaceProps) {
   return (
     <TableFace className={cx(styles['menu'])} kind="menu" measure={measure}>
       <Txt className={styles['menuBig']}>{text.menuTitle}</Txt>
-      <Txt className={styles['menuEvent']}>{title}</Txt>
+      <Txt className={styles['menuEvent']}>{keepHyphens(title)}</Txt>
       <svg className={styles['ornament']} viewBox="0 0 120 10" aria-hidden="true">
         <path d="M2 5h44M74 5h44" stroke="currentColor" strokeWidth="0.8" />
         <path

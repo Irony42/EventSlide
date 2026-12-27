@@ -62,6 +62,18 @@
   min-width: 0;
 }
 
+/* The sheet is laid out at the size of the paper and shrunk whole to the room. */
+.frame {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+.scaled {
+  composes: scaled from './ImageTab.module.css';
+}
+
 /* What the cards gave up, in the panel's footer with the print button. Several sentences can add up: past a fifth of
    the screen they scroll, so there is room left for the options above. */
 .told {

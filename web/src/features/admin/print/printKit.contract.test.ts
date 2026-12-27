@@ -3,6 +3,10 @@ import TOKENS from '../../../design-system/tokens.css?raw'
 import CARD_CSS from './PrintCard.module.css?raw'
 import NEW_CSS from './PrintCardNew.module.css?raw'
 import INVITATION_NEW_CSS from './PrintInvitationNew.module.css?raw'
+import BOCAL_CSS from './PrintInvitationBocal.module.css?raw'
+import CARNET_CSS from './PrintInvitationCarnet.module.css?raw'
+import CUVEE_CSS from './PrintInvitationCuvee.module.css?raw'
+import RONEO_CSS from './PrintInvitationRoneo.module.css?raw'
 import {
   INVITATION_ONLY_DESIGNS,
   PRINT_DESIGNS,
@@ -126,5 +130,26 @@ describe('printKit against tokens.css', () => {
   it('has constants worth contracting', () => {
     expect(QUIET_ZONE_MODULES).toBe(4)
     expect(MIN_MODULE_MM).toBe(0.6)
+  })
+})
+
+describe('a compound name inside an invitation', () => {
+  // `setText` wraps « Saint-Exupéry » in a span of its own, inside whatever span holds the text: a
+  // rule that makes every descendant span a block would put each such name on a line by itself.
+  it.each([
+    ['New', INVITATION_NEW_CSS],
+    ['Bocal', BOCAL_CSS],
+    ['Carnet', CARNET_CSS],
+    ['Cuvée', CUVEE_CSS],
+    ['Ronéo', RONEO_CSS],
+  ])('is never turned into a block by a descendant rule (%s)', (_sheet, css) => {
+    const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    const offending = rules
+      .filter(([, , body]) => /display:\s*(block|flex|grid)/.test(body ?? ''))
+      .flatMap(([, selectors]) => (selectors ?? '').split(','))
+      .map((selector) => selector.trim())
+      .filter((selector) => /[^\s>+~]\s+span(?::[\w-]+(?:\([^)]*\))?)*$/.test(selector))
+
+    expect(offending).toEqual([])
   })
 })

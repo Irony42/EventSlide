@@ -80,7 +80,7 @@ function Defis({ measure, qr, title, tableLabel, missions }: DefisFaceProps) {
       <div className={styles['paper']}>
         <Txt className={cx(styles['listTitle'])}>{text.listTitle}</Txt>
         <Txt className={cx(styles['listEvent'], scriptClass(eventLine(title, tableLabel)))}>
-          {eventLine(title, tableLabel)}
+          {keepHyphens(eventLine(title, tableLabel))}
         </Txt>
         <Txt as="ol" grow className={styles['items']}>
           {missions.map((mission, index) => (
@@ -109,7 +109,7 @@ function Carte({ measure, qr, title, tableLabel, prompt, number }: CarteFaceProp
       <div className={styles['head']}>
         <Txt className={styles['recipeNumber']}>{text.recipeNumber(number)}</Txt>
         <Txt className={cx(styles['recipeEvent'], scriptClass(eventLine(title, tableLabel)))}>
-          {eventLine(title, tableLabel)}
+          {keepHyphens(eventLine(title, tableLabel))}
         </Txt>
       </div>
       <div className={styles['lines']}>
@@ -135,7 +135,7 @@ function Menu({ measure, qr, title, courses }: MenuFaceProps) {
       <div className={styles['stripes']} aria-hidden="true" />
       <div className={styles['body']}>
         <Stitched word={text.marche.stitchedMenu} label={text.menuTitle} />
-        <Txt className={styles['menuEvent']}>{title}</Txt>
+        <Txt className={styles['menuEvent']}>{keepHyphens(title)}</Txt>
         {courses.length === 0 ? (
           <div className={styles['blanks']} aria-hidden="true">
             <span />

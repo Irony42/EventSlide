@@ -422,11 +422,14 @@
   inset: 0;
 }
 
+/* The initials sit at the foot of their panel, under the speech bubble. */
 .bdMono {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: end center;
+  padding-block-end: 1.4cqw;
+  line-height: 1;
   background: var(--pd-comic-mono);
   color: var(--pd-paper);
   font-family: var(--pd-font-comic);
@@ -467,6 +470,17 @@
   inline-size: 6.4cqw;
   block-size: 5.4cqw;
   background: var(--pd-paper);
+}
+
+/* Over the initials the tail is shorter, or a long title would bring its tip down onto an accent. */
+.bdMono ~ .bdBubble::before {
+  inset-block-end: -4.6cqw;
+  block-size: 5.4cqw;
+}
+
+.bdMono ~ .bdBubble::after {
+  inset-block-end: -3cqw;
+  block-size: 3.4cqw;
 }
 
 .bdBubble p {

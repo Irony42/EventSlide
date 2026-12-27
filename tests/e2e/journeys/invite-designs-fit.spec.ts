@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { fittedCopy } from '../fixtures/paperCopy'
 import { fitViolations } from '../fixtures/textFit'
@@ -24,6 +25,8 @@ interface Vector {
   readonly message: string
   /** Made to have no room: the card may say so instead of fitting. */
   readonly noRoom?: true
+  /** The same on the square image only: every other surface must hold it whole. */
+  readonly noRoomOnSquare?: true
 }
 
 const VECTORS: readonly Vector[] = [
@@ -56,6 +59,14 @@ const VECTORS: readonly Vector[] = [
     message: 'Les Jean-Michel et Marie-Claire vous attendent.',
   },
   { title: 'Camille & Sacha', venueName: '', address: '', message: '' },
+  // A venue at its 80 characters, with compound names: it wraps and is never cut.
+  {
+    title: 'Mariage de Camille & Sacha',
+    venueName: 'Domaine de la Grande Chartreuse Saint-Hugues, salle des Orangers, Vaulx-en-Velin',
+    address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
+    message: 'Venez avec un sourire.',
+    noRoomOnSquare: true,
+  },
   {
     title: 'Straße Ñandú Ĳsselmeer Ação',
     venueName: 'Café Ñoño à Ĳmuiden',
@@ -114,6 +125,21 @@ const withMoments = (design: string): boolean =>
   design === 'carnet' || design === 'bocal' || design === 'cuvee'
 
 const DESIGNS = ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const
+
+/**
+ * Whether the host is told that the card has no room. The notice follows the fit (two frames, the
+ * faces, then one render per block given up), so it is waited for: on a loaded runner the cards can
+ * be measured before it is there.
+ */
+const toldNoRoom = (page: Page): Promise<boolean> =>
+  page
+    .getByText(host.degradedTooLong)
+    .first()
+    .waitFor({ state: 'attached', timeout: 10_000 })
+    .then(
+      () => true,
+      () => false,
+    )
 
 /**
  * One test per (design, language, programme, colour, surface): the same matrix as one long loop,
@@ -209,8 +235,9 @@ for (const design of DESIGNS) {
               if (violations.length === 0) continue
               // A vector made to have no room says so, to the host: that is the one allowed outcome.
               if (
-                vector.noRoom === true &&
-                (await page.getByText(host.degradedTooLong).count()) > 0
+                (vector.noRoom === true ||
+                  (vector.noRoomOnSquare === true && surface === 'square')) &&
+                (await toldNoRoom(page))
               )
                 continue
               for (const violation of violations) {
@@ -289,8 +316,7 @@ for (const design of DESIGNS) {
         )
         const violations = await fitViolations(page)
         if (violations.length === 0) continue
-        if (vector.noRoom === true && (await page.getByText(host.degradedTooLong).count()) > 0)
-          continue
+        if (vector.noRoom === true && (await toldNoRoom(page))) continue
         for (const violation of violations) {
           failures.push(
             `${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
@@ -438,15 +464,17 @@ for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
     }
   }
 
-// The preview of the share panel shows a whole sheet, at about 40 % of its size (A6) or 57 % (A5): the
-// texts fitted there are not those of the paper, which has a copy of its own.
+// The preview of the share panel shows a whole sheet much smaller than paper. It is laid out at the size
+// of the paper and shrunk whole, so that its texts are fitted as those of the copy the paper takes.
 test('the paper copy of the invitations is measured at the size of the paper, in both formats', async ({
   app,
   surfaces,
 }) => {
   const { host: page } = surfaces
   const { event } = await invitedHost(page, app, 'fit-invite-true-size')
-  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+  // Through the panel's own door: the card alone is on the page first, then the sheet takes its place.
+  await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+  await page.getByRole('button', { name: host.sharePanelTitle }).click()
   for (const format of [host.printFormatCard, host.printFormatA5]) {
     await page.getByRole('radio', { name: format }).check()
     const preview = await fittedCopy(page, 'preview')
@@ -458,8 +486,17 @@ test('the paper copy of the invitations is measured at the size of the paper, in
     expect(printed.sizes.length, format).toBeGreaterThan(0)
     expect(onScreen.card, format).toBe(printed.card)
     expect(onScreen.sizes, format).toEqual(printed.sizes)
-    expect(preview.sheet, format).toBeGreaterThan(0)
-    expect(preview.sheet, format).toBeLessThanOrEqual(preview.room + 1)
+    expect(preview.card, format).toBe(printed.card)
+    expect(preview.sizes, format).toEqual(printed.sizes)
+
+    // What the host sees of it stays in the room of the preview.
+    const room = page.getByRole('region', { name: host.previewLabel })
+    const shown = await room.locator('[data-format]').first().boundingBox()
+    const around = await room.boundingBox()
+    const box = await room.locator(':scope > div').boundingBox()
+    expect(shown?.width, format).toBeCloseTo(box?.width ?? 0, 0)
+    expect(shown?.width, format).toBeLessThanOrEqual((around?.width ?? 0) + 1)
+    expect(shown?.height, format).toBeLessThanOrEqual((around?.height ?? 0) + 1)
   }
 })
 
@@ -511,7 +548,7 @@ for (const design of ['bocal', 'cuvee'] as const)
       const { host: page } = surfaces
       const event = await app.seedEvent({ slug: `floor-${design}-${withPhoto}`, name: 'Chez Inès' })
       const headers = await csrfHeaders(page.request, app)
-      await saveInvitation(page.request, app, event.slug, {
+      const saved = await saveInvitation(page.request, app, event.slug, {
         title: design === 'bocal' ? 'Crémaillère chez Inès et Malo' : 'Cuvée des 40 ans de Léa',
         startsAt: '2027-04-17T17:00:00Z',
         endsAt: null,
@@ -521,6 +558,8 @@ for (const design of ['bocal', 'cuvee'] as const)
         message: 'Venez avec un sourire.',
         language: 'fr',
       })
+      // A refused body would leave a card with nothing on it, which fits whatever the design does.
+      expect(saved.status()).toBe(200)
       await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
         headers,
         data: {},
@@ -582,3 +621,56 @@ for (const design of ['bocal', 'cuvee'] as const)
       }
     })
   }
+
+// Cahier Seyès gives a venue at its 80 characters a second ruled line, taken from the date's: nothing
+// is cut, and the host's word stays above the code.
+test('seyes: a long venue is whole, and the word stays clear of the code', async ({
+  app,
+  surfaces,
+}) => {
+  const { host: page } = surfaces
+  const event = await app.seedEvent({ slug: 'fit-long-venue', name: 'Camille & Sacha' })
+  const headers = await csrfHeaders(page.request, app)
+  const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+  const message = 'Venez avec un sourire.'
+  const saved = await saveInvitation(page.request, app, event.slug, {
+    title: 'Mariage de Camille & Sacha',
+    startsAt: '2027-04-17T17:00:00Z',
+    timeZone: 'Europe/Paris',
+    venueName: 'Domaine de la Grande Chartreuse Saint-Hugues, salle des Orangers, Vaulx-en-Velin',
+    address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
+    message,
+    language: 'fr',
+  })
+  expect(saved.status()).toBe(200)
+  await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+    headers,
+    data: {},
+  })
+  await page.goto(url)
+  await page.evaluate(
+    (slug) =>
+      window.localStorage.setItem(
+        `eventslide.invite.${slug}`,
+        JSON.stringify({ design: 'seyes', showAddress: true }),
+      ),
+    event.slug,
+  )
+  await page.goto(url)
+  const card = page.locator('[data-print-card="seyes"]').first()
+  await expect(card).toContainText('Vaulx-en-Velin')
+  await fittedCopy(page, 'preview')
+
+  expect(await fitViolations(page)).toEqual([])
+  const overlap = await card.evaluate((face) => {
+    const word = [...face.querySelectorAll('[data-text]')].find((each) =>
+      (each.textContent ?? '').includes('Venez'),
+    )
+    const code = face.querySelector('svg[role="img"]')
+    if (!word || !code) return 'not drawn'
+    const under = word.getBoundingClientRect()
+    const qr = code.getBoundingClientRect()
+    return under.bottom > qr.top && under.right > qr.left ? under.bottom - qr.top : ''
+  })
+  expect(overlap).toBe('')
+})

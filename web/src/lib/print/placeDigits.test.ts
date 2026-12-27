@@ -13,6 +13,16 @@ describe('the figure of the Grille card', () => {
     expect(digitOf('élodie')).toBe('É')
   })
 
+  it.each([
+    ['Mariage de Camille & Sacha', 'C'],
+    ['Hochzeit von Anna und Tom', 'A'],
+    ['Boda de Ana y Juan', 'A'],
+    ["Mariage d'Anne", 'A'],
+    ['Mariage', 'M'],
+  ])('takes the person « %s » names, not the word for the day', (title, figure) => {
+    expect(digitOf(title)).toBe(figure)
+  })
+
   it('keeps a very long number to four signs and answers a star for no letter at all', () => {
     expect(digitOf('Le 123456789 club')).toBe('1234')
     expect(digitOf('!!!')).toBe('★')

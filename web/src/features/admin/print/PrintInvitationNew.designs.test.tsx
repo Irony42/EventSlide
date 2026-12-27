@@ -131,6 +131,26 @@ describe('the invitation-only designs', () => {
 })
 
 describe('Cahier Seyès', () => {
+  const venueRow = (container: HTMLElement, venue: string): HTMLElement =>
+    [...cardOf(container).querySelectorAll<HTMLElement>('[data-text]')].find((row) =>
+      (row.textContent ?? '').startsWith(venue.slice(0, 12)),
+    ) as HTMLElement
+
+  it.each(['paper', 'square', 'story'] as const)(
+    'gives a long venue two ruled lines of the %s composition, so it is not cut at the edge',
+    (surface) => {
+      const venue =
+        'Domaine de la Grande Chartreuse Saint-Hugues, salle des Orangers, Vaulx-en-Velin'
+      const { container } = draw({ ...INVITATION, venue }, { surface })
+      expect(venueRow(container, venue).style.getPropertyValue('--n')).toBe('2')
+    },
+  )
+
+  it('keeps a short venue on one line', () => {
+    const { container } = draw({ ...INVITATION, venue: 'La Guinguette du Port' })
+    expect(venueRow(container, 'La Guinguette').style.getPropertyValue('--n')).toBe('1')
+  })
+
   it.each(['paper', 'square', 'story'] as const)(
     'puts every text of the %s composition in a box that fits it and watches it',
     (surface) => {

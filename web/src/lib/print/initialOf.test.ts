@@ -22,6 +22,19 @@ describe('initialOf', () => {
   })
 })
 
+describe('the initial of an evening', () => {
+  it.each([
+    ['Mariage de Camille & Sacha', 'C'],
+    ['Noces de Marie & Paul', 'M'],
+    ['Hochzeit von Anna und Tom', 'A'],
+    ['Boda de Ana y Juan', 'A'],
+    ['Casamento de Ana e João', 'A'],
+    ["Mariage d'Anne", 'A'],
+  ])('is that of the person « %s » names, not of the word for the day', (title, initial) => {
+    expect(tableMarkOf('', title)).toBe(initial)
+  })
+})
+
 describe('tableNumberOf', () => {
   it('reads a number from 1 to 99 and nothing else', () => {
     expect(tableNumberOf('4')).toBe(4)
