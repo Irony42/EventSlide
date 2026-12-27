@@ -224,6 +224,13 @@ requires the session to end a week after the sign-in.
 | `POST /api/auth/password-reset/confirm`                         | `resetPassword` → `User.changePassword`             | none to renew: nobody is signed in by a reset                         |
 | switching the account off                                       | `disableAccount` → `User.disable`                   | not applicable                                                        |
 
+**What ends with the sessions.** The first three rows also delete the account's browser-notification
+subscriptions (§29, which says when a browser still in use subscribes again). The password change and the reset
+also revoke every reset link still waiting for the account, the ones waiting for an owner's approval
+included, so a link mailed before the change cannot replace the new password. Held by
+`changePassword.test.ts`, `resetPassword.test.ts`, `revokeOtherSessions.test.ts` and the push
+subscription contract.
+
 **What does not raise it, on purpose.** The login's opportunistic re-hash (`authenticateUser`
 upgrading a bcrypt hash to the current cost) goes through `User.withPasswordHash`, not
 `changePassword`: the person has the same password, and treating the upgrade as a change would
@@ -3420,6 +3427,8 @@ primitive is not the weak point. Ten recovery codes of 80 random bits are minted
 | Removing a factor closes `/api/site` and ends every session                                                                                                                                                                | `secondFactorRoutes.test.ts`, `disableSecondFactor.test.ts`                                                                                                                                                        |
 | **Nothing secret is logged**: not the secret, the URI, the sealed text, the key, a code, a recovery code, the password or the address                                                                                      | `secondFactorLogCanary.test.ts` runs the whole journey against a real logger, a real access log, the real engine, vault and digests, and reads every byte written                                                  |
 | Enrolment, removal, regeneration and the use of a recovery code are audited, with no secret in the entry                                                                                                                   | `auditAction.test.ts`, the use-case tests, `secondFactorLogCanary.test.ts`                                                                                                                                         |
+| The recovery codes stay on screen until the person says they noted them: confirming the authenticator updates the shared session in place, so no gate takes the page away                                                  | `securityEnrolment.router.test.tsx` (the page under the real router and gates), `SecurityPage.test.tsx`                                                                                                            |
+| Enrolment is offered to operators only, the accounts the server accepts it from; an account that already has a factor still manages it                                                                                     | `SecurityPage.test.tsx` ("an account that does not operate the box"), `AccountMenu.test.tsx`                                                                                                                       |
 
 **What the session carries.** `secondFactorAt` (when it passed the factor), `stepUpAt` (when it last
 confirmed) and, only between the password and the code, `pendingSecondFactor`. All three are written
@@ -4254,7 +4263,8 @@ The endpoint is judged **twice** (when it is stored and when it is called) and t
    **at most 4 KB of the answer is read**.
 5. **A subscription that can never work is removed**: the push service says `404` or `410`, the browser's key is not a point of the curve, or
    the endpoint no longer passes the allowlist. One that merely failed (a timeout, a 5xx, a refused signature) is kept until it has failed **five times in a row** (a delivery starts the count again), then pruned. The browsers of an account that is no longer a member or an owner of the event are removed at the next message, and with the membership when an owner revokes it.
-6. **Bounded and never overlapping**: the connection uses an agent of its own (no keep-alive, no global agent), at most 50 browsers are told per message (shared round-robin between the owners, newest first), and two deliveries of one event never run at once.
+6. **Forgotten with the credentials**: a password change, a reset and "sign out everywhere" delete every subscription of the account (§2). The console sends this browser's subscription again after a password change made in it, and when the replies page of an event it had ticked is opened. Signing in does not send it: a browser signed out by a reset or from elsewhere stays silent until that page is opened. What was ticked is kept per browser, not per account: on a browser shared by two co-hosts whose session ended without a sign-out, the second one opening that page takes over the ticked box, and can untick it.
+7. **Bounded and never overlapping**: the connection uses an agent of its own (no keep-alive, no global agent), at most 50 browsers are told per message (shared round-robin between the owners, newest first), and two deliveries of one event never run at once.
 
 ### Keys and logs
 

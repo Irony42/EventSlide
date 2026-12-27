@@ -38,13 +38,19 @@
   word-break: break-all;
 }
 
+/* As many to a line as fit whole: a code copied by hand is never broken over two lines, so a
+   phone shows one to a line. */
 .codes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
   padding: 0;
   list-style: none;
   font-size: var(--text-lg);
+}
+
+.codes li {
+  white-space: nowrap;
 }
 
 .actions {

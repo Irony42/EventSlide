@@ -1,3 +1,4 @@
+import { FakePushSubscriptionRepository } from '../../../application/testing/fakePushSubscriptionRepository'
 import request from './request'
 import { describe, expect, it, vi } from 'vitest'
 import { AT, aUser } from '../../../application/testing/builders'
@@ -64,6 +65,7 @@ const journey = async (mailer: FakeMailer): Promise<{ token: string; link: strin
         secrets,
         hasher: new FakePasswordHasher(),
         clock,
+        pushSubscriptions: new FakePushSubscriptionRepository(),
       }),
     },
   })

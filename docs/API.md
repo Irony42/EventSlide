@@ -3714,7 +3714,8 @@ one host's session to whoever asks next.
 ```
 
 **204**, and **every other session of the account is signed out** (the credentials epoch, SECURITY.md
-§2): a cookie that was stolen before the change stops working on its next request. The
+§2): a cookie that was stolen before the change stops working on its next request. The reset links
+still waiting for the account are revoked, and its browser-notification subscriptions are deleted. The
 response replaces the caller's own session — a new `es_session` and a new `es_csrf`, so the
 client must read the CSRF cookie again — and the caller stays signed in. The response also sets a fresh
 `es_device` (the sign-in throttle's trusted-device cookie, `POST /api/auth/login`), because the request
@@ -3755,7 +3756,8 @@ address (until the expiry sweep).
 No body. **204**, and every session of this account issued before now is refused from its next
 request on — the lost laptop, the shared office machine, the cookie someone else may hold.
 The caller's own session is replaced (a new `es_session`, a new `es_csrf`) and stays signed
-in. It changes nothing else: not the password, not the flags. **Errors** — `401 auth.required`
+in. The account's browser-notification subscriptions are deleted. It changes nothing else: not the
+password, not the flags. **Errors** — `401 auth.required`
 (no session, or the account is switched off), `403 auth.passwordChangeRequired` while the
 account must still choose a password.
 
@@ -3799,11 +3801,12 @@ and the CSRF codes like every write. Responses are `Cache-Control: no-store`.
 ```
 
 `token` is the last segment of the mailed link. **204**: the password is set, a forced change
-is cleared, **every session the account had is signed out**, and no session is started — the
-person signs in with the password they chose. The link works once.
+is cleared, **every session the account had is signed out**, its browser-notification subscriptions
+are deleted, and no session is started — the person signs in with the password they chose. The link
+works once.
 
 **Errors** — `400 auth.invalidToken` for every way a link can be dead (never issued, expired,
-already used, replaced by a newer one, issued for another purpose, for an account that is now
+already used, replaced by a newer one, revoked by a password change, issued for another purpose, for an account that is now
 switched off or uses another address), always the same answer. `400 password.*` for a password
 the policy refuses — and **the link is not spent by it**, so the form can be corrected and
 resubmitted. `400 request.invalid`, `429 rate.limited` and the CSRF codes. Responses are

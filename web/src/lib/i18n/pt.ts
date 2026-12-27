@@ -2465,6 +2465,9 @@ export const pt: UiText = {
     spentTitle: 'Este link já foi usado',
     spent:
       'Este link já foi usado. Se sua conta está aberta, entre; senão, você receberá um e-mail assim que ela estiver pronta.',
+    invalidTitle: 'Este link não é válido',
+    invalid:
+      'Talvez esteja incompleto: abra-o de novo pelo e-mail. Se não, refaça o cadastro para receber um novo.',
     expiredTitle: 'Este link expirou',
     expired: 'Um link de confirmação vale 24 h. Refaça o cadastro para receber um novo.',
     restart: 'Refazer o cadastro',
@@ -2534,6 +2537,7 @@ export const pt: UiText = {
       loadFailed: 'Não foi possível ler as escolhas de e-mail.',
       retry: 'Tentar novamente',
     },
+    securityNothingToSet: 'Sua conta não tem nada para configurar nesta página.',
     securityUnavailable:
       'Este servidor não tem chave de criptografia para a verificação em duas etapas. Peça ao administrador que a configure.',
     setupIntro:

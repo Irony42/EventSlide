@@ -1,3 +1,5 @@
+import { FakePushSubscriptionRepository } from '../../../application/testing/fakePushSubscriptionRepository'
+import { FakeAccountTokenRepository } from '../../../application/testing/fakeAccountTokenRepository'
 import { describe, expect, it } from 'vitest'
 import { AT } from '../../../application/testing/builders'
 import { FakeClock } from '../../../application/testing/fakeClock'
@@ -93,7 +95,13 @@ const journey = async (): Promise<readonly string[]> => {
       stepUp: world.stepUp,
       regenerateRecoveryCodes: world.regenerateRecoveryCodes,
       disableSecondFactor: world.disableSecondFactor,
-      changePassword: makeChangePassword({ users, hasher: world.hasher, clock }),
+      changePassword: makeChangePassword({
+        users,
+        hasher: world.hasher,
+        clock,
+        tokens: new FakeAccountTokenRepository(),
+        pushSubscriptions: new FakePushSubscriptionRepository(),
+      }),
     },
   })
 
