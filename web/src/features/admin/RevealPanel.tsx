@@ -81,16 +81,19 @@ export function RevealPanel({ control, settingsPath, frozen = false }: RevealPan
               </Notice>
             ) : null}
 
-            <div className={styles['actions']} hidden={frozen}>
-              <Button variant="primary" loading={busy} onClick={request} aria-haspopup="dialog">
-                {t.reveal.revealNow}
-              </Button>
-              {settingsPath === null ? null : (
-                <Link className={styles['link']} to={settingsPath}>
-                  {t.reveal.editTime}
-                </Link>
-              )}
-            </div>
+            {/* Not drawn when frozen: the row's `display: flex` would beat the `hidden` attribute. */}
+            {frozen ? null : (
+              <div className={styles['actions']}>
+                <Button variant="primary" loading={busy} onClick={request} aria-haspopup="dialog">
+                  {t.reveal.revealNow}
+                </Button>
+                {settingsPath === null ? null : (
+                  <Link className={styles['link']} to={settingsPath}>
+                    {t.reveal.editTime}
+                  </Link>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

@@ -1801,6 +1801,27 @@ describe('EventSettingsPage: one sentence in view, the rest folded (spec 54, 5.6
 })
 
 describe('EventSettingsPage of a suspended client', () => {
+  it('offers no early opening of the sealed voice messages', async () => {
+    renderPage(
+      fakeApi({
+        getEvent: vi.fn(async () =>
+          anEventDto({
+            status: 'live',
+            suspended: true,
+            settings: eventSettings({
+              allowGuestbook: true,
+              guestbookVoice: { enabled: true, sealed: true, opensAtMs: null },
+            }),
+          }),
+        ),
+      }),
+      'guestbook',
+    )
+
+    expect(await screen.findByText(fr.errors['client.suspended'])).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.guestbookVoiceHost.openNow })).toBeNull()
+  })
+
   it('reads the settings and offers no change', async () => {
     renderPage(
       fakeApi({

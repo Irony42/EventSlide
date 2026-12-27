@@ -32,6 +32,33 @@ const renderAt = (path: string, event: Partial<EventDto> = {}) => {
       ],
       activeCount: 0,
     })),
+    // An available bot and a linked group: without them there is nothing to take away.
+    channels: vi.fn(async () => ({
+      available: true,
+      botUsername: 'fete_bot',
+      allowed: true,
+      readsAllMessages: true,
+      bindings: [
+        {
+          id: 'binding-1',
+          title: 'Les cousins',
+          boundAt: '2026-06-01T10:00:00.000Z',
+          photoCount: 4,
+        },
+      ],
+    })),
+    listModeratorInvitations: vi.fn(async () => ({
+      items: [
+        {
+          id: 'inv-1',
+          email: 'nouveau@example.com',
+          delivery: 'link' as const,
+          role: 'moderator' as const,
+          createdAt: '2026-06-20T10:00:00.000Z',
+          expiresAt: '2026-06-27T10:00:00.000Z',
+        },
+      ],
+    })),
     listModerators: vi.fn(async () => ({
       items: [
         {
@@ -89,6 +116,9 @@ describe('the pages of a suspended client’s event', () => {
     expect(screen.queryByRole('button', { name: fr.admin.revokeModerator })).toBeNull()
     expect(screen.queryByRole('button', { name: fr.admin.makeCohost })).toBeNull()
     expect(screen.queryByLabelText(fr.admin.moderatorEmail)).toBeNull()
+    expect(screen.getByText('nouveau@example.com')).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.admin.invitationNewLink })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.invitationCancel })).toBeNull()
   })
 
   it('lists the guests with no way to remove one', async () => {
@@ -103,7 +133,7 @@ describe('the pages of a suspended client’s event', () => {
     renderAt('telegram', { settings: eventSettings({ allowTelegram: true }) })
 
     expect(await suspendedSentence()).toBeVisible()
-    await flushPromises()
+    expect(await screen.findByText('Les cousins')).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.channels.unlink })).toBeNull()
     expect(screen.queryByText(fr.channels.step2)).toBeNull()
     expect(screen.queryByText(fr.channels.notLive)).toBeNull()
@@ -114,7 +144,9 @@ describe('the pages of a suspended client’s event', () => {
 
     expect(await suspendedSentence()).toBeVisible()
     expect(screen.getByRole('heading', { name: fr.reveal.title })).toBeVisible()
-    expect(screen.queryByRole('button', { name: fr.reveal.revealNow })).toBeNull()
+    // By its text, not its role: a button only marked `hidden` still shows on screen.
+    expect(screen.queryByText(fr.reveal.revealNow)).toBeNull()
+    expect(screen.queryByText(fr.reveal.editTime)).toBeNull()
   })
 
   it('offers neither the deletion nor the shared link beside an offboarded album', async () => {
@@ -166,9 +198,22 @@ describe('the pages of a suspended client’s event', () => {
 
     await screen.findByRole('heading', { name: new RegExp(fr.eventMenu.moments.during) })
     await flushPromises()
-    for (const link of screen.getAllByRole('link')) {
+    // The phone's tab bar is hidden at this width, and a hidden landmark has no name to ask for.
+    const bar = document.querySelector<HTMLElement>(`nav[aria-label="${fr.eventMenu.tabBar}"]`)
+    const tabs = within(bar!).getAllByRole('link', { hidden: true })
+    expect(tabs).toHaveLength(4)
+    for (const link of [...screen.getAllByRole('link'), ...tabs]) {
       expect(link).not.toHaveTextContent(/[23]/)
     }
     expect(api.guestbookQueue).not.toHaveBeenCalled()
+  })
+
+  it('counts no reply as new beside the menu entry', async () => {
+    renderAt('rsvps', { unseenRsvps: 3 })
+
+    await suspendedSentence()
+    const menu = within(screen.getByRole('navigation', { name: fr.eventMenu.label }))
+    const entry = menu.getByRole('link', { name: new RegExp(fr.eventMenu.sections.rsvps) })
+    expect(entry).not.toHaveTextContent(/3/)
   })
 })
