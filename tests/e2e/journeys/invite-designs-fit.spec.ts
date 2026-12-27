@@ -159,17 +159,21 @@ test('with reduced motion, the cards are fitted as they are without it', async (
       ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
       [event.slug, JSON.stringify({ design, showAddress: true, shot: 'square' })] as const,
     )
-    const read = async (reducedMotion: 'no-preference' | 'reduce') => {
-      await page.emulateMedia({ reducedMotion })
-      await page.goto(url)
-      await page.getByRole('tab', { name: host.tabImage }).click()
-      await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
-      return fittedTexts(page)
+    // The sheet of the print tab, the one the panel opens on, then the image.
+    for (const surface of ['paper', 'square'] as const) {
+      const read = async (reducedMotion: 'no-preference' | 'reduce') => {
+        await page.emulateMedia({ reducedMotion })
+        await page.goto(url)
+        await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+        if (surface === 'square') await page.getByRole('tab', { name: host.tabImage }).click()
+        await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
+        return fittedTexts(page)
+      }
+      const usual = await read('no-preference')
+      expect(await read('reduce'), `${design} ${surface}`).toEqual(usual)
+      expect(await fitViolations(page), `${design} ${surface}`).toEqual([])
+      await expect(page.getByText(host.degradedTooLong), design).toHaveCount(0)
     }
-    const usual = await read('no-preference')
-    expect(await read('reduce'), design).toEqual(usual)
-    expect(await fitViolations(page), design).toEqual([])
-    await expect(page.getByText(host.degradedTooLong), design).toHaveCount(0)
   }
 })
 
