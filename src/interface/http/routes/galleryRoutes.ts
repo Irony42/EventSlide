@@ -10,6 +10,7 @@ import {
   galleryUnlockLimiters,
   streamConnectionLimiter,
 } from '../middleware/rateLimit'
+import { ARCHIVES_PER_LINK, DOWNLOAD_STALL_MS } from '../middleware/transferPace'
 import { toGalleryDto, toGalleryPageDto } from '../presenters/presenters'
 import { sendError, sendJson, sendNoContent, sendResult } from '../presenters/send'
 import {
@@ -89,7 +90,9 @@ export const galleryHeaders: RequestHandler = (_req, res, next) => {
  *
  * A ZIP of a wedding is gigabytes and minutes of disk reads, so a rate per minute is the
  * wrong quantity: two requests a minute is nothing, two hundred concurrent ones is the box.
- * The same concurrency limiter the wall's stream uses, with numbers for a download.
+ * The same concurrency limiter the wall's stream uses, with numbers for a download, and a place
+ * given back when its reader stops reading. One link has its own ceiling too
+ * (`ARCHIVES_PER_LINK`).
  */
 const ARCHIVES_PER_CLIENT = 2
 const ARCHIVES_TOTAL = 4
@@ -135,6 +138,14 @@ export const galleryRoutes = ({ deps, usecases, limits }: GalleryRouteDeps): Rou
   const archives = streamConnectionLimiter({
     perClient: ARCHIVES_PER_CLIENT,
     total: ARCHIVES_TOTAL,
+    stallMs: DOWNLOAD_STALL_MS,
+  })
+  // A second count over the same downloads, by link. A request for a link it cannot sign for is
+  // answered at once by the use case, so it holds nothing here.
+  const archivesPerLink = streamConnectionLimiter({
+    perClient: ARCHIVES_PER_LINK,
+    total: Number.POSITIVE_INFINITY,
+    key: (req) => String(req.params['linkId']),
   })
 
   /** What the album is, before the grid: its name, its size, its archive, its expiry. */
@@ -212,6 +223,7 @@ export const galleryRoutes = ({ deps, usecases, limits }: GalleryRouteDeps): Rou
     '/gallery-media/:linkId/album.zip',
     bytes,
     archives,
+    archivesPerLink,
     asyncHandler(async (req, res) => {
       const params = galleryArchiveParams.safeParse(req.params)
       const grant = galleryGrantQuery.safeParse(req.query)
