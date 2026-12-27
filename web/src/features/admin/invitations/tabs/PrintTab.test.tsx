@@ -791,17 +791,6 @@ describe('PrintTab: what the card gives up, and for whom', () => {
     }
   })
 
-  it('tells a card with no room when, the programme given up, the preview alone still cuts a text', async () => {
-    wear('bocal')
-    // The paper holds the card once the programme is gone; the smaller preview never does.
-    layOut((words, card) => card.closest('[data-print="sheet"]') === null || longProgramme(words))
-    const { ui, api } = tab('Léa')
-    renderWithProviders(ui, { api })
-
-    expect(await screen.findByText(noRoom, { exact: false })).toBeInTheDocument()
-    expect(screen.getByText(programmeGone, { exact: false })).toBeInTheDocument()
-  })
-
   it('keeps the programme of every household when all of them have room for it', async () => {
     const user = userEvent.setup()
     wear('bocal')

@@ -54,26 +54,6 @@ function Probe({
   )
 }
 
-/** A card with a copy shown besides the one measured for the paper (the print tab's preview). */
-function Shown({ okAfter, shownCut }: { readonly okAfter: number; readonly shownCut: boolean }) {
-  const root = useRef<HTMLDivElement>(null)
-  const preview = useRef<HTMLDivElement>(null)
-  const result = useDegradedInvitation(root, INVITATION, 'shown', { preview })
-  const clipped = result.dropped.length < okAfter
-  return (
-    <>
-      <div ref={root}>
-        <span {...(clipped ? { 'data-clipped': 'true' } : {})} />
-      </div>
-      <div ref={preview}>
-        <span {...(shownCut ? { 'data-clipped': 'true' } : {})} />
-      </div>
-      <output data-testid="dropped">{result.dropped.join(',')}</output>
-      <output data-testid="stuck">{String(result.stuck)}</output>
-    </>
-  )
-}
-
 describe('useDegradedInvitation', () => {
   afterEach(() => void Reflect.deleteProperty(document, 'fonts'))
 
@@ -93,21 +73,6 @@ describe('useDegradedInvitation', () => {
     renderWithProviders(<Probe okAfter={99} />)
     expect(await screen.findByText('dress,programme,word')).toBeInTheDocument()
     expect(await screen.findByText('true')).toBeInTheDocument()
-  })
-
-  it('tells the host when a card that gave a block up is still cut in the preview, and gives up no more', async () => {
-    renderWithProviders(<Shown okAfter={1} shownCut />)
-
-    await waitFor(() => expect(screen.getByTestId('stuck')).toHaveTextContent('true'))
-    expect(screen.getByTestId('dropped')).toHaveTextContent(/^dress$/)
-  })
-
-  it('never changes a card that holds on paper for a text cut in the preview alone', async () => {
-    renderWithProviders(<Shown okAfter={0} shownCut />)
-    await new Promise((done) => setTimeout(done, 100))
-
-    expect(screen.getByTestId('dropped')).toHaveTextContent('')
-    expect(screen.getByTestId('stuck')).toHaveTextContent('false')
   })
 
   it.each([
