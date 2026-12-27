@@ -8,7 +8,7 @@ import styles from './WallMessage.module.css'
 /** Past this weight the note no longer fits a short screen at the carton's usual width. */
 const LONG_MESSAGE = 200
 /** What a line break weighs, in characters: it ends a line the carton would have filled. */
-const LINE_BREAK = 30
+const LINE_BREAK = 22
 
 const weightOf = (text: string) => text.length + LINE_BREAK * (text.split('\n').length - 1)
 
