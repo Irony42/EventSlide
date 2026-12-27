@@ -21,6 +21,8 @@ export interface ChannelsPanelProps {
   readonly canUnlink: boolean
   /** A group can only be linked while the event is live (the server refuses it otherwise). */
   readonly canBind: boolean
+  /** A suspended client's event: the linked groups are read, and none is linked or unlinked. */
+  readonly frozen?: boolean
 }
 
 /**
@@ -34,7 +36,13 @@ export interface ChannelsPanelProps {
  * The steps appear only when they can work: the box has a bot, the plan includes the channel, and the event is live.
  * Otherwise the reason is said instead, and the list stays, so an owner can still dissociate a group.
  */
-export function ChannelsPanel({ slug, joinCode, canUnlink, canBind }: ChannelsPanelProps) {
+export function ChannelsPanel({
+  slug,
+  joinCode,
+  canUnlink,
+  canBind,
+  frozen = false,
+}: ChannelsPanelProps) {
   const t = useTranslations()
   const { locale } = useLocale()
   const channels = useChannels(slug)
@@ -78,7 +86,7 @@ export function ChannelsPanel({ slug, joinCode, canUnlink, canBind }: ChannelsPa
                 <Notice tone="warning" variant="boxed">
                   {t.channels.notAllowed}
                 </Notice>
-              ) : !canBind ? (
+              ) : frozen ? null : !canBind ? (
                 <Notice tone="neutral" variant="boxed">
                   {t.channels.notLive}
                 </Notice>
@@ -125,7 +133,7 @@ export function ChannelsPanel({ slug, joinCode, canUnlink, canBind }: ChannelsPa
                             {t.channels.photos(binding.photoCount)}
                           </p>
                         </div>
-                        {canUnlink ? (
+                        {canUnlink && !frozen ? (
                           <Button variant="secondary" onClick={() => setUnlinking(binding)}>
                             {t.channels.unlink}
                           </Button>
@@ -133,7 +141,7 @@ export function ChannelsPanel({ slug, joinCode, canUnlink, canBind }: ChannelsPa
                       </li>
                     ))}
                   </ul>
-                  {canUnlink ? null : (
+                  {canUnlink || frozen ? null : (
                     <p className={styles['meta']}>{t.channels.ownerOnlyUnlink}</p>
                   )}
                 </>

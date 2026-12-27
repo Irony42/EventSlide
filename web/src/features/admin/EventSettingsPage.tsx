@@ -13,7 +13,7 @@ import { EveningDateForm } from './components/EveningDateForm'
 import { useEveningDate } from './hooks/useEveningDate'
 import { useLeaveWarning } from './hooks/useLeaveWarning'
 import { LOCALE_NAMES, SUPPORTED_LOCALES, parseLocale, type Locale } from '../../lib/i18n/locale'
-import { messageForError } from '../../lib/i18n/translations'
+import { messageForError, messageForCode } from '../../lib/i18n/translations'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { CheckboxField } from '../../design-system/components/CheckboxField'
@@ -338,7 +338,8 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   // page whose every change fails is worse than none, so the controls are there to read and not to press.
   const archived = !isMutable(event.status)
   const ownerOnly = !canManageEvent(event.role)
-  const readOnly = archived || ownerOnly
+  const frozen = event.suspended === true
+  const readOnly = archived || ownerOnly || frozen
 
   // The evening's date (spec 54) is saved by its own button, never as typed; kept here so that
   // closing the section keeps what was typed.
@@ -367,6 +368,7 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   const voice = settings.guestbookVoice
   const voiceOn = settings.allowGuestbook && voice.enabled
   const canOpenVoice =
+    !frozen &&
     canManageEvent(event.role) &&
     event.status === 'live' &&
     voiceOn &&
@@ -494,7 +496,11 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
 
       {readOnly ? (
         <p className={styles['notice']}>
-          {archived ? t.admin.settingsReadOnly : t.admin.settingsOwnerOnly}
+          {frozen
+            ? messageForCode('client.suspended', t)
+            : archived
+              ? t.admin.settingsReadOnly
+              : t.admin.settingsOwnerOnly}
         </p>
       ) : null}
 

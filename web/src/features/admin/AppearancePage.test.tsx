@@ -849,3 +849,12 @@ describe('AppearancePage', () => {
     })
   })
 })
+
+describe('AppearancePage of a suspended client', () => {
+  it('shows the appearance and offers no change', async () => {
+    renderPage(apiFor(anEventDto({ suspended: true })))
+
+    expect(await screen.findByText(fr.errors['client.suspended'])).toBeVisible()
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled()
+  })
+})

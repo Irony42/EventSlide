@@ -12,7 +12,7 @@ import { MomentSetting } from '../../design-system/components/MomentSetting'
 import { accentHueLeavingCustom } from '../../design-system/eventTheme'
 import { Notice } from '../../design-system/components/Notice'
 import { canManageEvent, isMutable } from '../../lib/eventLifecycle'
-import { messageForError } from '../../lib/i18n/translations'
+import { messageForError, messageForCode } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useSettingsAutosave } from '../../lib/useSettingsAutosave'
 import { AccentSwatches } from './components/AccentSwatches'
@@ -100,7 +100,8 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
   // settings route.
   const archived = !isMutable(event.status)
   const ownerOnly = !canManageEvent(event.role)
-  const readOnly = archived || ownerOnly
+  const frozen = event.suspended === true
+  const readOnly = archived || ownerOnly || frozen
 
   // Every control is disabled while the page is read-only, so nothing calls this then.
   const update = (patch: Partial<EventSettingsDto>) =>
@@ -251,7 +252,11 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
 
       {readOnly ? (
         <p className={styles['notice']}>
-          {archived ? t.admin.settingsReadOnly : t.admin.settingsOwnerOnly}
+          {frozen
+            ? messageForCode('client.suspended', t)
+            : archived
+              ? t.admin.settingsReadOnly
+              : t.admin.settingsOwnerOnly}
         </p>
       ) : null}
 

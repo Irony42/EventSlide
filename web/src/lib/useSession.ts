@@ -1,6 +1,7 @@
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { SessionContext, type SessionStore } from './sessionContext'
 import type { SessionResponse } from './api/dto'
+import { ApiError } from './http'
 
 export interface SessionState {
   /** `null` until the first answer arrives. Absence is not "logged out". */
@@ -52,6 +53,22 @@ export const useSession = (): SessionState => {
  * signing in again does.
  */
 export const useSessionExpired = (): boolean => useStore().expired
+
+/**
+ * Reads again what the ended session refused, once the same account is back beside the page: the
+ * banner goes, and nothing on screen should still ask the host to sign in. Outside a provider
+ * there is no session to lose.
+ */
+export const useReadAgainOnSignIn = (error: Error | null, readAgain: () => void): void => {
+  const expired = useContext(SessionContext)?.expired ?? false
+  const wasExpired = useRef(expired)
+
+  useEffect(() => {
+    const back = wasExpired.current && !expired
+    wasExpired.current = expired
+    if (back && error instanceof ApiError && error.code === 'auth.required') readAgain()
+  }, [expired, error, readAgain])
+}
 
 /**
  * Says the shared answer may be wrong now: somebody signed in or out, or changed what the

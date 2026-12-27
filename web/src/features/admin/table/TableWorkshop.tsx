@@ -9,6 +9,7 @@ import { cx } from '../../../design-system/classNames'
 import { canManageEvent } from '../../../lib/eventLifecycle'
 import { parseLocale } from '../../../lib/i18n/locale'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { messageForCode } from '../../../lib/i18n/translations'
 import {
   DEFAULT_DEFIS_FORMAT,
   DEFAULT_TABLE_COLLECTION,
@@ -131,7 +132,8 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
   const api = useApi()
   const { data: event, loading, error, reload } = useEvent(slug)
   const [params] = useSearchParams()
-  const canManage = event !== null && canManageEvent(event.role)
+  // A suspended client's replies, menu and invitation are refused: they are not asked for.
+  const canManage = event !== null && canManageEvent(event.role) && event.suspended !== true
   const data = useTableData(slug, canManage)
   const { reload: reloadData } = data
 
@@ -600,10 +602,12 @@ function EventTable({ slug, nav }: { readonly slug: string; readonly nav: ReactN
         {nav}
       </div>
 
-      {availability === 'unavailable' ? (
+      {availability === 'unavailable' || event.suspended === true ? (
         <div className={printStyles['screenOnly']}>
           <Notice tone="warning" role="status" variant="boxed">
-            {t.admin.printKitArchived}
+            {event.suspended === true
+              ? messageForCode('client.suspended', t)
+              : t.admin.printKitArchived}
           </Notice>
           <Link className={printStyles['back']} to={`/admin/events/${slug}`}>
             {t.admin.printKitBack}

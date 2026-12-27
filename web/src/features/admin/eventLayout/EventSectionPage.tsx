@@ -57,7 +57,12 @@ const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => React
   access: ({ event, replace }) => <EventAccessCard event={event} onChanged={replace} />,
   missions: ({ event }) => <MissionsPanel event={event} />,
   moderators: ({ event }) => (
-    <ModeratorsPanel slug={event.slug} role={event.role} canInvite={isMutable(event.status)} />
+    <ModeratorsPanel
+      slug={event.slug}
+      role={event.role}
+      canInvite={isMutable(event.status)}
+      frozen={event.suspended === true}
+    />
   ),
   announcements: ({ event }) => (
     <AnnouncementsPanel
@@ -79,6 +84,7 @@ const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => React
   reveal: ({ event, revealControl }) => (
     <RevealPanel
       control={revealControl}
+      frozen={event.suspended === true}
       settingsPath={canManageEvent(event.role) ? sectionHref(event.slug, 'settings') : null}
     />
   ),
@@ -88,10 +94,14 @@ const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => React
       joinCode={event.joinCode}
       canUnlink={canManageEvent(event.role)}
       canBind={event.status === 'live'}
+      frozen={event.suspended === true}
     />
   ),
   guests: ({ event }) => (
-    <GuestListPanel slug={event.slug} canRevoke={allowsModeration(event.status)} />
+    <GuestListPanel
+      slug={event.slug}
+      canRevoke={allowsModeration(event.status) && event.suspended !== true}
+    />
   ),
   album: () => <EventAlbumSection />,
   bestOf: ({ event }) => <BestOfPanel slug={event.slug} canStar={allowsModeration(event.status)} />,
@@ -137,6 +147,12 @@ export function EventSectionPage({ section }: { readonly section: PanelSection }
     <div className={styles['page']}>
       <p className={styles['eyebrow']}>{t.eventMenu.moments[SECTION_MOMENT[section]]}</p>
       <h1 className="visually-hidden">{event.name}</h1>
+      {/* Said once, above whatever the panel still shows to read. */}
+      {facts.suspended === true ? (
+        <Notice tone="warning" role="status" variant="boxed">
+          {messageForCode('client.suspended', t)}
+        </Notice>
+      ) : null}
       {PANELS[section](context)}
     </div>
   )

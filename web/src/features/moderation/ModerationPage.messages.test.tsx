@@ -89,6 +89,18 @@ describe('ModerationPage, messages tab', () => {
     expect(api.guestbookQueue).not.toHaveBeenCalled()
   })
 
+  it('speaks of messages, not photos, when a filter shows none', async () => {
+    renderConsole(apiWith([]), '?vue=messages')
+
+    await screen.findByRole('heading', { name: fr.moderation.messagesEmpty })
+
+    await userEvent.click(screen.getByRole('button', { name: fr.moderation.filterRejected }))
+
+    expect(await screen.findByText(fr.moderation.messagesEmptyFiltered)).toBeInTheDocument()
+    expect(screen.getByText(fr.moderation.messagesEmptyFilteredHint)).toBeInTheDocument()
+    expect(screen.queryByText(fr.moderation.emptyFiltered)).toBeNull()
+  })
+
   it('opens one stream for the whole console, photos and messages', async () => {
     renderConsole(apiWith([aMessage()]))
 

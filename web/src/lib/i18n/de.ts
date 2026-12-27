@@ -459,6 +459,8 @@ export const de: UiText = {
     hostHome: 'Zu Ihren Veranstaltungen',
     sessionExpired: 'Ihre Sitzung ist abgelaufen.',
     sessionExpiredAction: 'Melden Sie sich erneut an',
+    sessionExpiredKeeps:
+      'Die Anmeldung öffnet sich in einem neuen Tab: Kommen Sie danach hierher zurück, Ihre Eingaben sind noch da.',
     crashAutoRetry: 'Ein neuer Versuch startet automatisch in Kürze…',
   },
 
@@ -1299,6 +1301,8 @@ export const de: UiText = {
         one: `${t.number(count)} Nachricht wartet`,
         other: `${t.number(count)} Nachrichten warten`,
       }),
+    messagesEmptyFiltered: 'Keine Nachrichten in dieser Kategorie.',
+    messagesEmptyFilteredHint: 'Wechseln Sie den Filter, um die anderen Nachrichten zu sehen.',
     messagesEmpty: 'Im Moment ist nichts zu prüfen.',
     messagesEmptyHint: 'Die Zeilen Ihrer Gäste erscheinen hier automatisch.',
     messagesEmptyHintAuto:

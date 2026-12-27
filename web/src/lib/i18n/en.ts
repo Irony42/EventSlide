@@ -441,6 +441,8 @@ export const en: UiText = {
     hostHome: 'Go to your events',
     sessionExpired: 'Your session has expired.',
     sessionExpiredAction: 'Sign in again',
+    sessionExpiredKeeps:
+      'Sign-in opens in a new tab: come back here afterwards, what you typed is still there.',
     crashAutoRetry: 'Trying again automatically in a moment…',
   },
 
@@ -1216,6 +1218,8 @@ export const en: UiText = {
         one: `${t.number(count)} message waiting`,
         other: `${t.number(count)} messages waiting`,
       }),
+    messagesEmptyFiltered: 'No messages in this category.',
+    messagesEmptyFilteredHint: 'Change the filter to see the other messages.',
     messagesEmpty: 'No message to review right now.',
     messagesEmptyHint: 'The notes your guests leave arrive here automatically.',
     messagesEmptyHintAuto:

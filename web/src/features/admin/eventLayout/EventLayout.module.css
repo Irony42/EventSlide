@@ -154,3 +154,14 @@
     display: none;
   }
 }
+
+/* A page a suspended client is refused: its name, why, and the way back. */
+.refused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.refusedTitle {
+  font-size: var(--text-xl);
+}

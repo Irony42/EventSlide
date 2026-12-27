@@ -1070,6 +1070,8 @@ export const fr = {
         one: `${t.number(count)} message en attente`,
         other: `${t.number(count)} messages en attente`,
       }),
+    messagesEmptyFiltered: 'Aucun message dans cette catégorie.',
+    messagesEmptyFilteredHint: 'Changez de filtre pour voir les autres messages.',
     messagesEmpty: 'Aucun message à valider pour l’instant.',
     messagesEmptyHint: 'Les mots laissés par vos invités arrivent ici automatiquement.',
     messagesEmptyHintAuto:
@@ -3840,6 +3842,9 @@ export const fr = {
     hostHome: 'Aller à vos évènements',
     sessionExpired: 'Votre session a expiré.',
     sessionExpiredAction: 'Reconnectez-vous',
+    /** Under the banner, where sign-in opens beside the page instead of in its place. */
+    sessionExpiredKeeps:
+      'La connexion s’ouvre dans un nouvel onglet\u00a0: revenez ensuite ici, ce que vous avez saisi est resté.',
     crashAutoRetry: 'Nouvelle tentative automatique dans un instant…',
   },
 

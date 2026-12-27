@@ -26,6 +26,8 @@ describe('AnnouncementsPanel', () => {
 
     expect(screen.getByText(fr.errors['event.immutable'])).toBeVisible()
     expect(screen.queryByText(fr.announcement.notLive)).toBeNull()
+    // The time field's hint names a button nobody may press here.
+    expect(screen.queryByText(fr.announcement.timeHint)).toBeNull()
     expect(screen.getByLabelText(fr.announcement.text)).toBeDisabled()
     for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled()
     expect(within(row).getAllByRole('button').length).toBeGreaterThan(0)

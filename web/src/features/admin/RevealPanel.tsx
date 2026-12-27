@@ -15,6 +15,8 @@ export interface RevealPanelProps {
   readonly control: RevealControl
   /** The settings page, where the owner moves the hour; a moderator has no such page. */
   readonly settingsPath: string | null
+  /** A suspended client's event: the evening is read, and nothing moves it. */
+  readonly frozen?: boolean
 }
 
 const countdownText = (leftMs: number, text: UiText): string => {
@@ -43,7 +45,7 @@ const revealedLine = (atMs: number | null, serverNowMs: number, locale: Locale, 
  * raises. At the hour the band reads the event again, because the end of the countdown announces
  * nothing (the reveal is a function of the server's clock, there is no sweep to signal it).
  */
-export function RevealPanel({ control, settingsPath }: RevealPanelProps) {
+export function RevealPanel({ control, settingsPath, frozen = false }: RevealPanelProps) {
   const t = useTranslations()
   const { locale } = useLocale()
   const { band, offsetMs, now, busy, request } = control
@@ -79,16 +81,19 @@ export function RevealPanel({ control, settingsPath }: RevealPanelProps) {
               </Notice>
             ) : null}
 
-            <div className={styles['actions']}>
-              <Button variant="primary" loading={busy} onClick={request} aria-haspopup="dialog">
-                {t.reveal.revealNow}
-              </Button>
-              {settingsPath === null ? null : (
-                <Link className={styles['link']} to={settingsPath}>
-                  {t.reveal.editTime}
-                </Link>
-              )}
-            </div>
+            {/* Not drawn when frozen: the row's `display: flex` would beat the `hidden` attribute. */}
+            {frozen ? null : (
+              <div className={styles['actions']}>
+                <Button variant="primary" loading={busy} onClick={request} aria-haspopup="dialog">
+                  {t.reveal.revealNow}
+                </Button>
+                {settingsPath === null ? null : (
+                  <Link className={styles['link']} to={settingsPath}>
+                    {t.reveal.editTime}
+                  </Link>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

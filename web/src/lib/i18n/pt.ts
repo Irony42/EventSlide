@@ -716,6 +716,8 @@ export const pt: UiText = {
         one: `${t.number(count)} mensagem aguardando`,
         other: `${t.number(count)} mensagens aguardando`,
       }),
+    messagesEmptyFiltered: 'Nenhuma mensagem nesta categoria.',
+    messagesEmptyFilteredHint: 'Mude de filtro para ver as outras mensagens.',
     messagesEmpty: 'Nenhuma mensagem para aprovar por enquanto.',
     messagesEmptyHint: 'Os recados deixados pelos seus convidados chegam aqui automaticamente.',
     messagesEmptyHintAuto:
@@ -3113,6 +3115,8 @@ export const pt: UiText = {
     hostHome: 'Ir para seus eventos',
     sessionExpired: 'Sua sessão expirou.',
     sessionExpiredAction: 'Entre novamente',
+    sessionExpiredKeeps:
+      'O login abre em uma nova aba: depois volte aqui, o que você digitou continua aqui.',
     crashAutoRetry: 'Nova tentativa automática em instantes…',
   },
   mobileModeration: {

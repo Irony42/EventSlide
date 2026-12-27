@@ -724,6 +724,8 @@ export const nl: UiText = {
         one: `${t.number(count)} bericht wacht op goedkeuring`,
         other: `${t.number(count)} berichten wachten op goedkeuring`,
       }),
+    messagesEmptyFiltered: 'Geen berichten in deze categorie.',
+    messagesEmptyFilteredHint: 'Kies een ander filter om de andere berichten te zien.',
     messagesEmpty: 'Er zijn op dit moment geen berichten goed te keuren.',
     messagesEmptyHint: 'De berichten van je gasten komen hier vanzelf binnen.',
     messagesEmptyHintAuto:
@@ -3173,6 +3175,8 @@ export const nl: UiText = {
     hostHome: 'Naar je evenementen',
     sessionExpired: 'Je sessie is verlopen.',
     sessionExpiredAction: 'Log opnieuw in',
+    sessionExpiredKeeps:
+      'Het inloggen opent in een nieuw tabblad: kom daarna hier terug, wat je had getypt staat er nog.',
     crashAutoRetry: 'Zo meteen volgt automatisch een nieuwe poging…',
   },
 

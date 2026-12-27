@@ -115,9 +115,9 @@ export function GuestbookMessages({
       <div ref={emptyRef} tabIndex={-1} className={styles['emptyFocus']}>
         <EmptyState
           as="h2"
-          title={unfiltered ? t.moderation.messagesEmpty : t.moderation.emptyFiltered}
+          title={unfiltered ? t.moderation.messagesEmpty : t.moderation.messagesEmptyFiltered}
           {...(!unfiltered
-            ? { description: t.moderation.emptyFilteredHint }
+            ? { description: t.moderation.messagesEmptyFilteredHint }
             : archived
               ? {}
               : {

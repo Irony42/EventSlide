@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { ApiError } from '../../../lib/http'
 import { useApi } from '../../../lib/useApi'
 import { serverOffsetMs } from '../../../lib/serverClock'
 import { useLoader, type LoaderState } from '../../../lib/useLoader'
@@ -35,13 +36,30 @@ export const useEventList = (): LoaderState<readonly EventSummaryDto[]> => {
  * One event, with the gap between this machine's clock and the server's, measured at each read (half
  * the round trip is taken off): the album's deletion date is counted down against the server's.
  */
-export const useEvent = (slug: string): LoaderState<EventDto> & { readonly offsetMs: number } => {
+export const useEvent = (
+  slug: string,
+): LoaderState<EventDto> & {
+  readonly offsetMs: number
+  /**
+   * The read was answered `404 event.notFound`: the event is missing or out of this reader's
+   * reach (the server says both alike), and asking again cannot change it.
+   */
+  readonly gone: boolean
+} => {
   const api = useApi()
   const [offsetMs, setOffsetMs] = useState(0)
+  const [goneSlug, setGoneSlug] = useState<string | null>(null)
   const load = useCallback(
     async (signal: AbortSignal) => {
       const sentAt = Date.now()
-      const event = await api.getEvent(slug, signal)
+      let event: EventDto
+      try {
+        event = await api.getEvent(slug, signal)
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.code === 'event.notFound') setGoneSlug(slug)
+        throw cause
+      }
+      setGoneSlug(null)
       if (event.purge !== undefined) {
         setOffsetMs(serverOffsetMs(event.purge.serverNowMs, sentAt, Date.now()))
       }
@@ -64,7 +82,7 @@ export const useEvent = (slug: string): LoaderState<EventDto> & { readonly offse
     },
     [store],
   )
-  return { ...loader, replace, offsetMs }
+  return { ...loader, replace, offsetMs, gone: goneSlug === slug }
 }
 
 export const useGuests = (slug: string): LoaderState<GuestListResponse> => {

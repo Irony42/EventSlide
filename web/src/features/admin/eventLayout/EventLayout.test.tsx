@@ -118,17 +118,18 @@ describe('EventPage', () => {
     expect(await screen.findByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
   })
 
-  it('offers the list of events inside the failure itself, beside the retry', async () => {
+  it('offers the way back to the events, and no retry, for an event that is missing or forbidden', async () => {
     renderPage(
       fakeApi({ getEvent: vi.fn(() => Promise.reject(new ApiError(404, 'event.notFound'))) }),
     )
 
     await screen.findByRole('alert')
 
-    // The failure's own way out, beside Réessayer and not only in the trail above it: an address
-    // that does not exist or an access that was withdrawn is not mended by asking again.
+    // The server answers both alike (404), and so does the page. Asking again cannot change that
+    // answer: the failure's own way out is the list, not only the trail above it.
     const failure = screen.getByRole('alert')
-    expect(within(failure).getByRole('button', { name: fr.app.retry })).toBeVisible()
+    expect(failure).toHaveTextContent(fr.errors['event.notFound'])
+    expect(within(failure).queryByRole('button', { name: fr.app.retry })).toBeNull()
     expect(within(failure).getByRole('link', { name: fr.admin.events })).toHaveAttribute(
       'href',
       '/admin',

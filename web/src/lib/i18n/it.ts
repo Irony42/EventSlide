@@ -462,6 +462,8 @@ export const it: UiText = {
     hostHome: 'Vai ai suoi eventi',
     sessionExpired: 'La sua sessione è scaduta.',
     sessionExpiredAction: 'Acceda di nuovo',
+    sessionExpiredKeeps:
+      'L’accesso si apre in una nuova scheda: poi torni qui, ciò che ha scritto è rimasto.',
     crashAutoRetry: 'Un nuovo tentativo partirà automaticamente tra un istante…',
   },
 
@@ -1263,6 +1265,8 @@ export const it: UiText = {
         one: `${t.number(count)} messaggio in attesa`,
         other: `${t.number(count)} messaggi in attesa`,
       }),
+    messagesEmptyFiltered: 'Nessun messaggio in questa categoria.',
+    messagesEmptyFilteredHint: 'Cambi filtro per vedere gli altri messaggi.',
     messagesEmpty: 'Nessun messaggio da rivedere per ora.',
     messagesEmptyHint: 'I biglietti lasciati dai suoi ospiti arrivano qui automaticamente.',
     messagesEmptyHintAuto:

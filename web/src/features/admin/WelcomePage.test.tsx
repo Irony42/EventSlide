@@ -16,6 +16,7 @@ import {
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { EventDto } from '../../lib/api/dto'
+import { ApiError } from '../../lib/http'
 
 /**
  * The screen a new event opens on: the logo is asked for once, early, and can be left for later.
@@ -62,6 +63,20 @@ describe('WelcomePage', () => {
       }),
     ).toBeVisible()
     expect(screen.getByText(text(fr.admin.welcome.lead))).toBeVisible()
+  })
+
+  // The server says the same of a missing event and of one this account may not reach.
+  it('offers only the way back for a missing event, with no retry', async () => {
+    renderPage(
+      fakeApi({
+        getEvent: vi.fn(async () => {
+          throw new ApiError(404, 'event.notFound')
+        }),
+      }),
+    )
+
+    expect(await screen.findByRole('link', { name: fr.admin.events })).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
   })
 
   // Revue UX 07/12, H12: a short "what next", the date first while there is none, nothing said twice.

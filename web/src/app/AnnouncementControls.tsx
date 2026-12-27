@@ -416,7 +416,12 @@ export function AnnouncementControls({
           ))}
         </fieldset>
 
-        <Field label={copy.time} hint={copy.timeHint} optional>
+        <Field
+          label={copy.time}
+          // The hint names « Lancer maintenant », which a read-only page does not let anybody press.
+          {...(readOnly ? {} : { hint: copy.timeHint })}
+          optional
+        >
           {(control) => (
             <TextInput
               {...control}

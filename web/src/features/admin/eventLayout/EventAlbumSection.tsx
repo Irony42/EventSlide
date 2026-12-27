@@ -47,7 +47,9 @@ export function EventAlbumSection() {
   const api = useApi()
   // How many guests a cancellation would tell (spec 45), for the deletion dialog. Only the owner may cancel: the others read
   // nothing. An event with no invitation answers 404, which reads as nobody to warn: that is an answer, not a failure.
-  const owner = canDeleteEvent(event.role)
+  // A suspended client's member deletes nothing and is served no shared link: neither is offered.
+  const frozen = event.suspended === true
+  const owner = canDeleteEvent(event.role) && !frozen
   const readGuests = useCallback(
     async (signal: AbortSignal): Promise<GuestInviteCancellationDto> => {
       if (!owner) return NOBODY_TO_WARN
@@ -107,7 +109,9 @@ export function EventAlbumSection() {
           archive={archive}
           albumUrl={albumUrl}
           subtitle={t.eventMenu.albumIntro}
-          shareHref={canManageEvent(event.role) ? sectionHref(event.slug, 'share') : undefined}
+          shareHref={
+            canManageEvent(event.role) && !frozen ? sectionHref(event.slug, 'share') : undefined
+          }
           revealRequest={revealRequest}
           {...(event.purge === undefined ? {} : { voices: event.purge.voices })}
         >
@@ -126,7 +130,7 @@ export function EventAlbumSection() {
         </Card>
       )}
 
-      {canDeleteEvent(event.role) ? (
+      {owner ? (
         <Card as="h2" title={t.eventMenu.dangerTitle} className={styles['danger']}>
           <div className={styles['actions']}>
             {gate.kind === 'open' ? (
