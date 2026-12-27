@@ -240,17 +240,21 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await invitationFits('challenge and mission', [HD, XGA, SHORT])
   // Under a challenge and a mission the words give way, not the code: a phone still reads it from a
   // table. The floors are just under what the cell leaves (3.6 and 3.2 pixels a module).
-  for (const [size, floor] of [
-    [HD, 3.4],
-    [SHORT, 3],
-  ] as const) {
-    await projector.setViewportSize(size)
-    for (const layout of ['mosaic', 'collage']) {
-      await open(layout)
-      await expect(projector.getByTestId('wall-invite')).toBeVisible()
-      expect(await pixelsPerModule(projector), `${layout} ${size.height}`).toBeGreaterThan(floor)
+  const codeReadable = async (label: string) => {
+    for (const [size, floor] of [
+      [HD, 3.4],
+      [SHORT, 3],
+    ] as const) {
+      await projector.setViewportSize(size)
+      for (const layout of ['mosaic', 'collage']) {
+        await open(layout)
+        await expect(projector.getByTestId('wall-invite')).toBeVisible()
+        const at = `${label} ${layout} ${size.height}`
+        expect(await pixelsPerModule(projector), at).toBeGreaterThan(floor)
+      }
     }
   }
+  await codeReadable('usual QR')
   // The same wall in German, whose words are longer, at both ends of the host's scale.
   const patch = async (data: object) => {
     const answer = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
@@ -279,6 +283,8 @@ test('a small projector cuts no name, no mission, no invitation and no challenge
   await invitationFits('German', [HD, XGA, SHORT], true)
   await scaleQr(1.5)
   await invitationFits('German, large QR', [HD, XGA, SHORT], true)
+  // A larger code asked for is never a smaller one drawn.
+  await codeReadable('large QR')
   await patch({ wallLanguage: 'fr' })
   await scaleQr(1)
 
