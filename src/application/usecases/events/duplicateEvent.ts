@@ -64,7 +64,7 @@ export interface DuplicateEventInput {
   readonly name: string
   readonly slug?: string
   readonly startsAt?: Date | null
-  /** As on create: absent is `false`. */
+  /** As on create: absent is `true`. */
   readonly startTimeKnown?: boolean
   /** Absent: the source's zone (spec 54), the copy being most often held in the same place. */
   readonly timeZone?: string | null

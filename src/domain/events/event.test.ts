@@ -80,6 +80,16 @@ describe('Event.create', () => {
     expect(event.status).toBe('draft')
   })
 
+  it('reads a start given alone as an hour, a day alone when told so, and no start as neither', () => {
+    const startsAt = new Date('2026-06-20T16:00:00Z')
+    const known = (overrides: Partial<NewEvent>): boolean =>
+      unwrap(Event.create(newEvent(overrides), EVENT_ID, CREATED_AT)).startTimeKnown
+
+    expect(known({ startsAt })).toBe(true)
+    expect(known({ startsAt, startTimeKnown: false })).toBe(false)
+    expect(known({ startsAt: null })).toBe(false)
+  })
+
   it('stamps the creation time from the injected clock and nothing else', () => {
     const event = unwrap(Event.create(newEvent(), EVENT_ID, CREATED_AT))
 
