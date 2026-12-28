@@ -5,15 +5,13 @@ import {
   purgeNoticeLedgerContract,
 } from '../../application/testing/contracts/purgeNoticeLedgerContract'
 import { asEventId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqlitePurgeNoticeLedger } from './sqlitePurgeNoticeLedger'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /** `event_purge_notices` references `events`, so the events the contract names must exist. */
 const seededDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at)
           VALUES ('user-host', 'hote@example.test', 'hash:x', ?)`,

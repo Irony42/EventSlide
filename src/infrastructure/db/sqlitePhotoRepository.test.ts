@@ -21,6 +21,7 @@ import { closeDatabase, openDatabase, type Db } from './connection'
 import { migrate } from './migrator'
 import { migrations } from './migrations'
 import { SqlitePhotoRepository } from './sqlitePhotoRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
@@ -66,8 +67,7 @@ const seedForeignRows = (db: Db): void => {
 }
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   seedForeignRows(db)
   return db
 }

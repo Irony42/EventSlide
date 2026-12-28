@@ -5,16 +5,14 @@ import { FakeMailBudget } from '../../application/testing/fakeMailBudget'
 import { FakeMailer } from '../../application/testing/fakeMailer'
 import { makeSweepHostAnnouncements } from '../../application/usecases/notices/sweepHostAnnouncements'
 import { hostAnnouncementRepositoryContract } from '../../application/testing/contracts/hostAnnouncementRepositoryContract'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteHostAnnouncementRepository } from './sqliteHostAnnouncementRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const AT = '2026-11-27T10:00:00.000Z'
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

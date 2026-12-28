@@ -1,11 +1,10 @@
 import type { SessionData } from 'express-session'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteSessionStore } from './sqliteSessionStore'
 import { silentLogger } from '../../application/testing/capturingLogger'
 import { FakeClock } from '../../application/testing/fakeClock'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const sessionWith = (maxAge: number, extra: Record<string, unknown> = {}): SessionData =>
   ({
@@ -48,8 +47,7 @@ describe('SqliteSessionStore', () => {
   let store: SqliteSessionStore
 
   beforeEach(() => {
-    db = openDatabase({ path: ':memory:' })
-    migrate(db, migrations)
+    db = copyMigratedDb()
     clock = new FakeClock()
     store = new SqliteSessionStore({ db, logger: silentLogger(), clock })
   })

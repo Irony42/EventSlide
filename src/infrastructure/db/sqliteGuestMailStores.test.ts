@@ -3,20 +3,18 @@ import {
   guestMailStoresContract,
 } from '../../application/testing/contracts/guestMailStoresContract'
 import { aGuestInvite } from '../../application/testing/builders'
-import { closeDatabase, openDatabase } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase } from './connection'
 import { SqliteGuestContactRepository } from './sqliteGuestContactRepository'
 import { SqliteGuestInviteRepository } from './sqliteGuestInviteRepository'
 import { SqliteGuestMailLedger } from './sqliteGuestMailLedger'
 import { SqliteGuestMailThrottle } from './sqliteGuestMailThrottle'
 import { SqliteGuestRsvpRepository } from './sqliteGuestRsvpRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const AT = '2027-05-01T10:00:00.000Z'
 
 guestMailStoresContract('sqlite', async () => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   for (const id of GUEST_MAIL_CONTRACT_FIXTURES.userIds) {
     db.prepare(
       `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ? || '@example.test', 'hash:x', ?)`,

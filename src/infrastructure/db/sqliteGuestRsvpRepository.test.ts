@@ -7,18 +7,16 @@ import { aRsvp, RSVP_AT } from '../../domain/guestRsvps/testing/rsvpFixtures'
 import { asEventId, asGuestRsvpId } from '../../domain/shared/ids'
 import { SqliteEventRepository } from './sqliteEventRepository'
 import { SqliteEventStatsRepository } from './sqliteEventStatsRepository'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteGuestRsvpRepository } from './sqliteGuestRsvpRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const ISO_AT = RSVP_AT.toISOString()
 const NONE = { capacity: null } as const
 
 /** The parents the contract's rows point at; `PRAGMA foreign_keys` is ON for every connection. */
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   for (const id of GUEST_RSVP_CONTRACT_FIXTURES.userIds) {
     db.prepare(
       `INSERT INTO users (id, email, password_hash, created_at)

@@ -8,15 +8,14 @@ import {
   invitationAcceptanceContract,
 } from '../../application/testing/contracts/invitationAcceptanceContract'
 import { asAccountTokenId, asUserId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteAccountTokenRepository } from './sqliteAccountTokenRepository'
 import { SqliteAuditLog } from './sqliteAuditLog'
 import { SqliteClientRepository } from './sqliteClientRepository'
 import { SqliteInvitationAcceptance } from './sqliteInvitationAcceptance'
 import { SqliteMembershipRepository } from './sqliteMembershipRepository'
 import { SqliteUserRepository } from './sqliteUserRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * The shared contract over the real tables, plus what it cannot state about them: that the
@@ -25,8 +24,7 @@ import { SqliteUserRepository } from './sqliteUserRepository'
  */
 
 const seededDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
 
   const insertUser = db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'hash:x', ?)`,

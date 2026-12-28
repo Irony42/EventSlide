@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteAccountTokenRepository } from './sqliteAccountTokenRepository'
 import { AT, anAccountToken, atPlus } from '../../application/testing/builders'
 import {
@@ -11,14 +9,14 @@ import {
   CONTRACT_EVENTS,
 } from '../../application/testing/contracts/accountTokenRepositoryContract'
 import { asAccountTokenId } from '../../domain/shared/ids'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * `account_tokens` references `users` and `events`, and the contract names accounts and an
  * event the real table must hold. Seeded here with the minimum the foreign keys need.
  */
 const seededDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
 
   const insertUser = db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'hash:x', ?)`,

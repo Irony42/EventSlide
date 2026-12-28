@@ -4,17 +4,15 @@ import {
   reelRepositoryContract,
 } from '../../application/testing/contracts/reelRepositoryContract'
 import { AT } from '../../application/testing/builders'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqlitePhotoRepository } from './sqlitePhotoRepository'
 import { SqliteReelRepository } from './sqliteReelRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const ISO_AT = AT.toISOString()
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   for (const id of REEL_CONTRACT_FIXTURES.userIds) {
     db.prepare(
       `INSERT INTO users (id, email, password_hash, created_at)

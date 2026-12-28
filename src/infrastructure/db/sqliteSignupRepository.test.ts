@@ -7,16 +7,14 @@ import {
 import { signupRepositoryContract } from '../../application/testing/contracts/signupRepositoryContract'
 import { createSignupRequest } from '../../domain/signups/signupRequest'
 import { EmailAddress } from '../../domain/users/emailAddress'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteAccountTokenRepository } from './sqliteAccountTokenRepository'
 import { SqliteSignupRepository } from './sqliteSignupRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /** The accounts and clients the foreign keys of `signup_requests` and `account_tokens` need. */
 const seededDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   const insertUser = db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'hash:x', ?)`,
   )
