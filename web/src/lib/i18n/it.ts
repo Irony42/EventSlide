@@ -6262,6 +6262,7 @@ export const it: UiText = {
     opening: 'Apertura della bozza…',
     gone: 'La bozza non esiste più.',
     goneBack: 'Torna al libro',
+    noPhotoLeft: 'In questo libro non c’è più nessuna foto.',
     saved: 'Modifiche salvate',
     saving: 'Salvataggio…',
     textUnsaved: 'Testo non salvato',

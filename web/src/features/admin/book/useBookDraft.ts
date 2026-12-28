@@ -61,7 +61,9 @@ export interface BookDraftState {
   readonly draft: BookDraftDto | null
   /** The pages of `draft` as the book draws them. Kept on screen while the next ones are made. */
   readonly preview: BookPreviewDto | null
-  /** Whether `preview` is the one of `draft`'s revision. */
+  /** The draft holds no photograph any more: there are no pages to draw, and nothing failed. */
+  readonly empty: boolean
+  /** Whether `preview` (or `empty`) is what the server said of `draft`'s revision. */
   readonly settled: boolean
   readonly error: string | null
   /** A write is on its way (the line « Modifications enregistrées » says it is not). */
@@ -130,7 +132,11 @@ export const useBookDraft = (slug: string): BookDraftState => {
 
   const [phase, setPhase] = useState<BookDraftPhase>('loading')
   const [draft, setDraft] = useState<BookDraftDto | null>(null)
-  const [preview, setPreview] = useState<{ revision: number; value: BookPreviewDto } | null>(null)
+  const [preview, setPreview] = useState<{
+    revision: number
+    /** `null`: the server said that revision has no photograph left. */
+    value: BookPreviewDto | null
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(0)
   const [changedElsewhere, setChangedElsewhere] = useState(0)
@@ -227,6 +233,10 @@ export const useBookDraft = (slug: string): BookDraftState => {
         (cause: unknown) => {
           if (isAbortError(cause)) return
           if (cause instanceof ApiError && cause.code === 'book.notFound') return
+          if (cause instanceof ApiError && cause.code === 'book.empty') {
+            setPreview({ revision: shown, value: null })
+            return
+          }
           setError(fail(cause))
         },
       )
@@ -502,6 +512,7 @@ export const useBookDraft = (slug: string): BookDraftState => {
     phase,
     draft,
     preview: preview?.value ?? null,
+    empty: preview !== null && preview.value === null,
     settled: preview !== null && draft !== null && preview.revision === draft.revision,
     error,
     saving: saving > 0,

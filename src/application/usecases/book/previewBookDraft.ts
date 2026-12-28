@@ -1,3 +1,4 @@
+import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import { bookZoneOf } from '../../../domain/book/bookTime'
 import { DomainError } from '../../../domain/shared/errors'
 import type { EventId } from '../../../domain/shared/ids'
@@ -15,7 +16,8 @@ import { repairDraft, withPresentCounts } from '../../../domain/book/bookEditPla
  * `GET /book/draft/preview` (spec 47, section 6): the pages of the host's draft as the preview draws them, with the host's
  * words applied, where each text comes from, and which texts fit. The draft is repaired against what is published now
  * first (fail closed, like `GET /book/draft`): a photograph or a message that left is never shown. Writes nothing.
- * `book.notFound` when the event has no draft. A moderator reads it: it carries captions, first names and guest-book words.
+ * `book.notFound` when the event has no draft, `book.empty` when every photograph has left it (the host took them out, or
+ * the guests did): there is no cover to draw. A moderator reads it: it carries captions, first names and guest-book words.
  */
 export type PreviewBookDraft = (input: {
   readonly eventId: EventId
@@ -40,6 +42,7 @@ export const makePreviewBookDraft =
       messagesWanted(stored.options, deps.policy.maxMessages),
     )
     const draft = repairDraft(stored, read.facts)
+    if (pickCoverPhoto(draft.plan) === null) return err(DomainError.conflict('book.empty'))
     const programme = await readBookProgramme(deps.invites, eventId)
     // A draft made before the evening had its date is still drawn in the evening's zone.
     const options = {

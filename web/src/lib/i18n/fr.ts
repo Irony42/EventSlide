@@ -7024,6 +7024,7 @@ export const fr = {
     opening: 'Ouverture du brouillon…',
     gone: 'Le brouillon n’existe plus.',
     goneBack: 'Revenir au livre',
+    noPhotoLeft: 'Il n’y a plus de photo dans ce livre.',
     saved: 'Modifications enregistrées',
     saving: 'Enregistrement…',
     textUnsaved: 'Texte non enregistré',

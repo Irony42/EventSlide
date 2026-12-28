@@ -655,6 +655,41 @@ describe('BookEditor, the tray and the failures of a read', () => {
     expect(await screen.findByRole('alert')).toBeVisible()
   })
 
+  it('says no photograph is left on an emptied book, without an error, and draws the pages again after the undo', async () => {
+    let photographs = 1
+    const { api, user } = open({
+      bookDraftPreview: vi.fn(async () => {
+        if (photographs === 0) throw new ApiError(409, 'book.empty')
+        return preview()
+      }),
+    })
+    const tools = () =>
+      [new RegExp(`^${e.trayTitle}`), e.browse, e.fsEnter].map((name) =>
+        screen.getByRole('button', { name }),
+      )
+    await goToPhotoPage(user)
+    expect(tools()).toHaveLength(3)
+    photographs = 0
+    await user.click(screen.getByRole('button', { name: 'Photo de Auteur p1' }))
+    await user.click(screen.getByRole('button', { name: e.remove }))
+
+    expect(await screen.findByText(e.noPhotoLeft)).toBeVisible()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Photo de Auteur p1' })).toBeNull()
+    // The drawer's button stays where it was, beside the two that have nothing to open.
+    const [tray, browse, full] = tools()
+    expect(tray).toBeEnabled()
+    expect(browse).toBeDisabled()
+    expect(full).toBeDisabled()
+    expect(screen.getByRole('button', { name: e.validate })).toBeDisabled()
+
+    photographs = 1
+    await user.click(screen.getAllByRole('button', { name: e.undo })[0]!)
+    expect(await screen.findByRole('button', { name: 'Photo de Auteur p1' })).toBeVisible()
+    expect(screen.queryByText(e.noPhotoLeft)).toBeNull()
+    expect(api.editBookDraft).toHaveBeenCalledTimes(2)
+  })
+
   it('drops the draft from the screen when it is deleted elsewhere', async () => {
     let gone = false
     const { api } = open({

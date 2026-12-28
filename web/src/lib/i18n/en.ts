@@ -6186,6 +6186,7 @@ export const en: UiText = {
     opening: 'Opening the draft…',
     gone: 'The draft no longer exists.',
     goneBack: 'Back to the book',
+    noPhotoLeft: 'There is no photo left in this book.',
     saved: 'Changes saved',
     saving: 'Saving…',
     textUnsaved: 'Text not saved',

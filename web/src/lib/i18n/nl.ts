@@ -6174,6 +6174,7 @@ export const nl: UiText = {
     opening: 'Concept wordt geopend…',
     gone: 'Het concept bestaat niet meer.',
     goneBack: 'Terug naar het boek',
+    noPhotoLeft: 'Er staat geen foto meer in dit boek.',
     saved: 'Wijzigingen opgeslagen',
     saving: 'Opslaan…',
     textUnsaved: 'Tekst niet opgeslagen',

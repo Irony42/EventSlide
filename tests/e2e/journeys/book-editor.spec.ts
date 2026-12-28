@@ -69,6 +69,8 @@ test('a host edits the draft of the book, undoes a removal, validates it and get
   await host.getByRole('button', { name: e.remove }).click()
   const toast = host.getByText(e.removed)
   await expect(toast).toBeVisible()
+  // It was the only one: the book says so in place of its pages.
+  await expect(host.getByText(e.noPhotoLeft)).toBeVisible()
   // The photograph is in the drawer of those left out, opened from its button under the book; Escape shuts it.
   await host.getByRole('button', { name: new RegExp(`^${e.trayTitle}`) }).click()
   await expect(host.getByRole('heading', { name: e.trayTitle })).toBeVisible()

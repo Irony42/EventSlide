@@ -57,8 +57,7 @@ export function BookStatusLine({
       )}
       <p className={styles['info']}>
         <span className={cx(styles['badge'], validated && styles['done'])}>{badge}</span>
-        {' · '}
-        {summary}
+        {summary === '' ? null : ` · ${summary}`}
         <span className={styles['busy']} role="status">
           {busy}
         </span>

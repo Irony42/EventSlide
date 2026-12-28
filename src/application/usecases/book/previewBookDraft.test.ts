@@ -14,6 +14,7 @@ import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
 import { RecordingEventBus } from '../../testing/recordingEventBus'
 import { makeCreateBookDraft } from './createBookDraft'
+import { makeEditBookDraft } from './editBookDraft'
 import { makePreviewBookDraft } from './previewBookDraft'
 import { makeReadBookFacts } from './readBookFacts'
 import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
@@ -104,6 +105,48 @@ describe('previewBookDraft', () => {
       messages: [{ text: 'Bravo', author: 'Zoë' }],
     })
     expect(preview?.thanks.names).toEqual(['Zoë'])
+  })
+})
+
+describe('previewBookDraft: a book with no photograph left', () => {
+  const drafted = async () => {
+    const deps = world()
+    const created = await makeCreateBookDraft(deps)({
+      eventId: EVENT,
+      title: 'Livre',
+      subtitle: '',
+      style: 'classique',
+      selection: { kind: 'all' },
+      showAuthors: true,
+      showCaptions: true,
+      includeGuestbook: true,
+      printVersion: false,
+      timeZone: 'Europe/Paris',
+    })
+    expect(created.ok).toBe(true)
+    return deps
+  }
+
+  it('says the book is empty once the host has taken every photograph out, not before', async () => {
+    const deps = await drafted()
+    const edit = makeEditBookDraft(deps)
+    const preview = async () => {
+      const result = await makePreviewBookDraft(deps)({ eventId: EVENT })
+      return result.ok ? 'drawn' : [result.error.kind, result.error.code]
+    }
+    const seen: unknown[] = []
+    for (const id of ['p1', 'p2', 'p3']) {
+      const { revision } = (await deps.drafts.find(EVENT))!
+      const edited = await edit({
+        eventId: EVENT,
+        revision,
+        edit: { op: 'removePhoto', photoId: asPhotoId(id) },
+      })
+      expect(edited.ok).toBe(true)
+      seen.push(await preview())
+    }
+
+    expect(seen).toEqual(['drawn', 'drawn', ['conflict', 'book.empty']])
   })
 })
 
