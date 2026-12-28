@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../../lib/http'
@@ -482,6 +482,14 @@ describe('InvitationsPage', () => {
   })
 
   describe('the evening’s date (spec 54)', () => {
+    // Before the party of these tests: once its day is behind, the page says other things.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T18:00:00.000Z') })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
     const date = fr.eveningDate
     const DATED = anEventDto({
       startsAt: '2027-12-11T18:00:00.000Z',

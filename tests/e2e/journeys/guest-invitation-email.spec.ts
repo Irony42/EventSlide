@@ -55,7 +55,7 @@ test('the link opens a draft to nobody with the moment, the place, the word and 
   expect(link.href.length).toBeLessThanOrEqual(1800)
   expect(link.subject).toBe('Invitation : Léa fête ses 40 ans, samedi 11 décembre')
   expect(link.body).toContain('Léa fête ses 40 ans, et vous êtes invité·e.')
-  expect(link.body).toContain('Quand : Samedi 11 décembre 2027, 19 h – 2 h')
+  expect(link.body).toContain('Quand : Samedi 11 décembre 2032, 19 h – 2 h')
   expect(link.body).toContain('Où : La Guinguette du Port, 12 quai de la Loire, 44000 Nantes')
   expect(link.body).toContain('Apéro à 19 h, venez comme vous êtes.')
   expect(link.body.endsWith(url)).toBe(true)

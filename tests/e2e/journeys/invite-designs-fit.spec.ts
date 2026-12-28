@@ -232,8 +232,8 @@ for (const design of DESIGNS) {
             for (const vector of VECTORS) {
               const saved = await saveInvitation(page.request, app, event.slug, {
                 title: vector.title,
-                startsAt: '2027-12-11T18:00:00Z',
-                endsAt: '2027-12-12T01:00:00Z',
+                startsAt: '2032-12-11T18:00:00Z',
+                endsAt: '2032-12-12T01:00:00Z',
                 timeZone: 'Europe/Paris',
                 venueName: vector.venueName === '' ? null : vector.venueName,
                 address: vector.address === '' ? null : vector.address,
@@ -309,7 +309,7 @@ for (const design of DESIGNS) {
       for (const vector of [VECTORS[0], VECTORS[1], VECTORS[3]] as Vector[]) {
         const saved = await saveInvitation(page.request, app, event.slug, {
           title: vector.title,
-          startsAt: '2027-12-11T18:00:00Z',
+          startsAt: '2032-12-11T18:00:00Z',
           startTimeKnown: false,
           venueName: vector.venueName,
           address: vector.address,
@@ -586,7 +586,7 @@ for (const design of ['bocal', 'cuvee'] as const)
       const headers = await csrfHeaders(page.request, app)
       const saved = await saveInvitation(page.request, app, event.slug, {
         title: design === 'bocal' ? 'Crémaillère chez Inès et Malo' : 'Cuvée des 40 ans de Léa',
-        startsAt: '2027-04-17T17:00:00Z',
+        startsAt: '2032-04-17T17:00:00Z',
         endsAt: null,
         timeZone: 'Europe/Paris',
         venueName: 'Maison de Saint-Jean-de-Luz',
@@ -671,7 +671,7 @@ test('seyes: a long venue is whole, and the word stays clear of the code', async
   const message = 'Venez avec un sourire.'
   const saved = await saveInvitation(page.request, app, event.slug, {
     title: 'Mariage de Camille & Sacha',
-    startsAt: '2027-04-17T17:00:00Z',
+    startsAt: '2032-04-17T17:00:00Z',
     timeZone: 'Europe/Paris',
     venueName: 'Domaine de la Grande Chartreuse Saint-Hugues, salle des Orangers, Vaulx-en-Velin',
     address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
