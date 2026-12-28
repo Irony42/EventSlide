@@ -20,6 +20,7 @@ import {
 } from '../../../testing/renderWithProviders'
 import { BookEditor } from './BookEditor'
 import { BOOK_PHONE_QUERY } from './useBookPhone'
+import { historyGivenBack } from '../../../testing/historyGivenBack'
 
 installDialogStub()
 
@@ -49,7 +50,7 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup()
   window.matchMedia = original
-  await new Promise((resolve) => setTimeout(resolve, 150))
+  await historyGivenBack()
 })
 
 const slot = {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useWallKeyboard } from './useWallKeyboard'
 
 /**
@@ -192,7 +192,8 @@ describe('useWallKeyboard', () => {
     }
     try {
       root.render(<Wall invited={false} />)
-      await new Promise((resolve) => setTimeout(resolve, 50))
+      // Committed: React runs what that commit left pending before it renders the next one.
+      await vi.waitFor(() => expect(host.textContent).toBe('empty'))
       const pressed = new Promise<void>((resolve) => {
         const observer = new MutationObserver(() => {
           if (host.querySelector('[data-testid="invite"]') === null) return

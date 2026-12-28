@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import type { Api, UploadInput } from '../../../lib/api/client'
 import type { UploadResponse } from '../../../lib/api/dto'
 import type { NewOutboxEntry, OutboxAddition } from '../../../lib/offline/outbox'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
 
 /**
  * A guest who leaves the upload screen while photos are on their way (INV-1).
@@ -224,10 +225,9 @@ describe('leaving the upload screen while photos are on their way', () => {
     act(() => result.current.queue.send(null, null))
     await waitFor(() => expect(calls).toHaveLength(1))
 
+    holdTimers()
     rerender()
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20))
-    })
+    await passTime(20)
     expect(store.written).toEqual([])
 
     unmount()
@@ -269,10 +269,9 @@ describe('leaving the upload screen while a photo is being written to the outbox
     act(() => result.current.queue.send(null, null))
     await waitFor(() => expect(store.started).toBe(true))
 
+    holdTimers()
     unmount()
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20))
-    })
+    await passTime(20)
     expect(store.writtenWhenClosed).toBeNull()
     store.letWriteLand()
 

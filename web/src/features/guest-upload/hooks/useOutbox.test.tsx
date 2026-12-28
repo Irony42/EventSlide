@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import type { Api } from '../../../lib/api/client'
 import type { DrainReport } from '../../../lib/offline/drainOutbox'
 import type { OutboxStore } from '../../../lib/offline/outbox'
+import { flushPromises } from '../../../testing/flushPromises'
 
 /**
  * The photos the device is holding, and the moments it is worth trying again.
@@ -361,7 +362,7 @@ describe('useOutbox', () => {
     ])
 
     unmount()
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await flushPromises()
 
     expect(await store.list(SLUG)).toHaveLength(1)
   })

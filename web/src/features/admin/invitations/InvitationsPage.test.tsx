@@ -22,6 +22,8 @@ import { InvitationsPage } from './InvitationsPage'
 import { evictLocale, localeLoaders } from '../../../lib/i18n/localeTables'
 import { TRANSLATIONS, registerAllTables } from '../../../lib/i18n/testing/allTables'
 import type { UiText } from '../../../lib/i18n/translations'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
+import { flushPromises } from '../../../testing/flushPromises'
 
 const text = fr.guestInvite.host
 
@@ -103,7 +105,7 @@ describe('InvitationsPage', () => {
       const guestInvite = vi.fn(async () => ({ guestInvite: ON }))
       render(answering(ON, { guestInvite }))
 
-      await new Promise((settle) => setTimeout(settle, 50))
+      await flushPromises()
       expect(screen.getByRole('status')).toHaveTextContent(fr.admin.eventLoading)
       expect(guestInvite).not.toHaveBeenCalled()
 
@@ -458,8 +460,9 @@ describe('InvitationsPage', () => {
       await touch(form)
       await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
 
+      holdTimers()
       await touch(form)
-      await new Promise((resolve) => setTimeout(resolve, 600))
+      await passTime(600)
       expect(save).toHaveBeenCalledTimes(1)
       finish()
 
@@ -524,11 +527,13 @@ describe('InvitationsPage', () => {
       const setEventDate = vi.fn(async () => anEventDto({ ...DATED }))
       const api = dated({ setEventDate })
       render(api)
+      await day()
+      holdTimers()
       await userEvent.click(await day())
       await moveTo('2027-12-18')
       await userEvent.tab()
       await userEvent.click(document.body)
-      await new Promise((settle) => setTimeout(settle, 600))
+      await passTime(600)
       expect(setEventDate).not.toHaveBeenCalled()
       expect(api.saveGuestInvite).not.toHaveBeenCalled()
 

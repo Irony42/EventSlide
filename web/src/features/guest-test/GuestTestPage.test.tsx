@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom'
 import { GuestTestPage } from './GuestTestPage'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
+import { flushPromises } from '../../testing/flushPromises'
 import { fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 
@@ -117,7 +118,8 @@ describe('GuestTestPage', () => {
 
     // Nothing has expired here: it does not say so.
     expect(screen.getByRole('alert')).toHaveTextContent(fr.preparation.guest.noLink)
-    await waitFor(() => expect(api.uploadPhotos).not.toHaveBeenCalled())
+    await flushPromises()
+    expect(api.uploadPhotos).not.toHaveBeenCalled()
   })
 
   // Spec 54, 1.3: a reload used to find the address bare and call a brand-new link expired.

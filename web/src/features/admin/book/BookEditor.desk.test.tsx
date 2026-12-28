@@ -24,6 +24,7 @@ import { BookEditor } from './BookEditor'
 import { BookViewer } from './BookViewer'
 import { faceOfText, photosOf, textKeysOfSheet } from './bookEditorModel'
 import { sheetsOf } from './bookSpreads'
+import { flushPromises } from '../../../testing/flushPromises'
 
 /** The desktop editor, UAT round (spec 47): what the host sees when a text is too long, and the small things around it. */
 const SLUG = 'camille-et-sacha'
@@ -146,7 +147,7 @@ describe('BookEditor, a text that does not fit', () => {
     const button = await screen.findByRole('button', { name: e.validate })
     // Once the pages are drawn the button would be on, were it not for the red point.
     await waitFor(() => expect(screen.getByRole('button', { name: e.browse })).toBeEnabled())
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
     expect(button).toBeDisabled()
     expect(button).toHaveAccessibleDescription(e.validateBlocked(1))
   })

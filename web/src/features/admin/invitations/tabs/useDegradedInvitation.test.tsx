@@ -4,6 +4,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../../../testing/renderWithProviders'
 import type { PrintCardInvitation } from '../../../../lib/print/cardInvitation'
 import { useDegradedInvitation } from './useDegradedInvitation'
+import { holdTimers, passTime } from '../../../../testing/fakeTime'
 
 const LONG =
   'Apportez un plat à partager, une chaise pliante, et beaucoup de bonne humeur pour ce soir-là.'
@@ -64,8 +65,9 @@ describe('useDegradedInvitation', () => {
   })
 
   it('keeps everything on a card that fits', async () => {
+    holdTimers()
     renderWithProviders(<Probe okAfter={0} />)
-    await new Promise((done) => setTimeout(done, 100))
+    await passTime(100)
     expect(screen.getByTestId('dropped')).toHaveTextContent('')
   })
 

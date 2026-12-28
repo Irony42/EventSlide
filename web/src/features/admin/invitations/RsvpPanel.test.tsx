@@ -8,6 +8,8 @@ import type { Api } from '../../../lib/api/client'
 import { aRsvpSettings, fakeApi, renderWithProviders } from '../../../testing/renderWithProviders'
 import { RsvpPanel } from './RsvpPanel'
 import { useRsvpSettings } from './useRsvpSettings'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
+import { flushPromises } from '../../../testing/flushPromises'
 
 const t = fr.rsvp.host
 const plain = (sentence: string): string => sentence.replaceAll(' ', ' ')
@@ -203,17 +205,20 @@ describe('the replies settings panel: choosing', () => {
   })
 
   describe('"au plus par réponse", typed', () => {
-    const sizeField = () => screen.findByLabelText(`${t.sizeMax} ${t.sizeUnit}`)
+    const findSizeField = () => screen.findByLabelText(`${t.sizeMax} ${t.sizeUnit}`)
+    /** The field, with the timers held before the typing that arms its debounce. Once per test. */
+    const sizeFieldOnHeldTimers = async () => {
+      const field = await findSizeField()
+      holdTimers()
+      return field
+    }
     const sizeSaved = () => vi.fn(async () => ({ rsvpForm: aRsvpSettings() }))
     /** Longer than the autosave's debounce: a value that was going to be sent has been. */
-    const pastDebounce = () =>
-      act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 1500))
-      })
+    const pastDebounce = () => passTime(1500)
 
     it('is a text field with a numeric keypad: the wheel cannot change it', async () => {
       render({ ...answering(), saveRsvpForm: sizeSaved() })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       expect(field).toHaveAttribute('type', 'text')
       expect(field).toHaveAttribute('inputmode', 'numeric')
@@ -224,7 +229,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '7')
@@ -237,7 +242,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '10')
@@ -261,7 +266,7 @@ describe('the replies settings panel: choosing', () => {
         const user = userEvent.setup()
         const saveRsvpForm = sizeSaved()
         render({ ...answering(), saveRsvpForm })
-        const field = await sizeField()
+        const field = await sizeFieldOnHeldTimers()
 
         await user.clear(field)
         await user.type(field, typed)
@@ -282,7 +287,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       expect(field).toHaveValue('')
@@ -298,7 +303,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, 'abc')
@@ -313,7 +318,7 @@ describe('the replies settings panel: choosing', () => {
     it('describes the range as a hint, turns it into an error when the size is not one, and back once it is typed again', async () => {
       const user = userEvent.setup()
       render({ ...answering(), saveRsvpForm: sizeSaved() })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
       expect(screen.getByText(t.sizeRange(1, 10))).toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       expect(field).not.toHaveAttribute('aria-invalid')
@@ -335,7 +340,7 @@ describe('the replies settings panel: choosing', () => {
         const user = userEvent.setup()
         const saveRsvpForm = sizeSaved()
         render({ ...answering(), saveRsvpForm })
-        const field = await sizeField()
+        const field = await sizeFieldOnHeldTimers()
 
         await user.clear(field)
         await user.type(field, typed)
@@ -351,7 +356,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       const { unmount } = render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '9')
@@ -368,7 +373,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = vi.fn().mockRejectedValue(new ApiError(400, 'rsvp.partyMaxInvalid'))
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '7')
@@ -381,7 +386,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
       await user.clear(field)
       await user.type(field, '7')
       await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
@@ -398,7 +403,7 @@ describe('the replies settings panel: choosing', () => {
     it('is read-only for an archived event', async () => {
       render({ ...answering(), saveRsvpForm: sizeSaved() }, { archived: true })
 
-      expect(await sizeField()).toBeDisabled()
+      expect(await sizeFieldOnHeldTimers()).toBeDisabled()
     })
   })
 
@@ -429,8 +434,9 @@ describe('the replies settings panel: choosing', () => {
     await user.click(await screen.findByRole('checkbox', { name: t.askLabel }))
     await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
 
+    holdTimers()
     await user.click(screen.getByRole('checkbox', { name: t.dietLabel }))
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    await passTime(600)
     expect(saveRsvpForm).toHaveBeenCalledTimes(1)
     release()
 
@@ -604,7 +610,7 @@ describe('the replies settings panel: acts and saves in flight', () => {
     await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
 
     await user.click(screen.getByRole('button', { name: t.closeAction }))
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
     expect(closeRsvps).not.toHaveBeenCalled()
     slow.release()
 
@@ -654,7 +660,7 @@ describe('the replies settings panel: acts and saves in flight', () => {
     await user.click(screen.getByRole('button', { name: t.closeAction }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['rsvp.deadlineAfterStart'])
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
     expect(closeRsvps).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
@@ -709,7 +715,7 @@ describe('the replies settings panel: answers out of order', () => {
     await user.click(screen.getByRole('checkbox', { name: t.dietLabel }))
     expect(await screen.findByText(t.stateFull)).toBeInTheDocument()
     slow.release()
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
 
     expect(screen.getByText(t.stateFull)).toBeInTheDocument()
     expect(screen.queryByText(t.stateClosed)).not.toBeInTheDocument()
@@ -740,9 +746,10 @@ describe('the replies settings panel: the deadline field', () => {
     render({ ...answering(), saveRsvpForm })
     const field = await screen.findByLabelText(new RegExp(t.deadlineLabel))
 
+    holdTimers()
     fireEvent.change(field, { target: { value: '0020-12-01' } })
     fireEvent.change(field, { target: { value: '' } })
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    await passTime(600)
     expect(saveRsvpForm).not.toHaveBeenCalled()
 
     fireEvent.change(field, { target: { value: '2099-12-01' } })
@@ -847,11 +854,13 @@ describe('the replies settings panel: the preset', () => {
       const saveRsvpForm = vi.fn(async () => ({ rsvpForm: aRsvpSettings() }))
       render({ ...custom(), saveRsvpForm })
 
-      await user.click(await screen.findByRole('button', { name: /^Mariage/ }))
+      const preset = await screen.findByRole('button', { name: /^Mariage/ })
+      holdTimers()
+      await user.click(preset)
       await user.click(
         within(await screen.findByRole('dialog')).getByRole('button', { name: fr.app.cancel }),
       )
-      await new Promise((resolve) => setTimeout(resolve, 600))
+      await passTime(600)
 
       expect(saveRsvpForm).not.toHaveBeenCalled()
     })

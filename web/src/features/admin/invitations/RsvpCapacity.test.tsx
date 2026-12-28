@@ -7,6 +7,7 @@ import type { Api } from '../../../lib/api/client'
 import { aRsvpSettings, fakeApi, renderWithProviders } from '../../../testing/renderWithProviders'
 import { RsvpPanel } from './RsvpPanel'
 import { useRsvpSettings } from './useRsvpSettings'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
 
 /**
  * Limited places in the host's settings (spec 30, lot 4, PR 14): a switch and a number of people,
@@ -70,12 +71,13 @@ describe('limited places', () => {
     render(limited(40), { saveRsvpForm })
 
     const field = await screen.findByLabelText(t.capacityField)
+    holdTimers()
     await user.click(field)
     await user.tab()
     await user.clear(field)
     await user.tab()
     // The save is debounced: wait past it before saying nothing was sent.
-    await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 200))
+    await passTime(SAVE_DEBOUNCE_MS + 200)
 
     expect(saveRsvpForm).not.toHaveBeenCalled()
   })

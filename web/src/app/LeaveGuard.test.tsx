@@ -6,6 +6,7 @@ import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-do
 import { fr } from '../lib/i18n/fr'
 import { renderWithProviders } from '../testing/renderWithProviders'
 import { LeaveGuard } from './LeaveGuard'
+import { historyGivenBack } from '../testing/historyGivenBack'
 
 /**
  * The guard behind "this page holds something you cannot get again" (H8, H10), on its own: which
@@ -302,7 +303,7 @@ describe('LeaveGuard: the browser’s Back button (BUG-07)', () => {
     const { unmount } = renderGuard(true)
     unmount()
     // Letting the guard take its own entry off the stack.
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await historyGivenBack()
 
     window.history.back()
 

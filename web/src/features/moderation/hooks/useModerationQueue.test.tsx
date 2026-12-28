@@ -17,6 +17,7 @@ import type {
 } from '../../../lib/api/dto'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import { deferred } from '../../../testing/deferred'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
 
 /** The query `api.moderationQueue` takes, which defaults to `{}` in the client. */
 type ModerationQuery = Parameters<Api['moderationQueue']>[1]
@@ -298,18 +299,14 @@ describe('useModerationQueue', () => {
     expect(api.moderate).not.toHaveBeenCalled()
   })
 
-  const settle = (ms: number) =>
-    act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ms))
-    })
-
   it('coalesces a burst of photo signals into one read', async () => {
     const moderationQueue = vi.fn(async () => queueOf([aModerationPhoto({ id: 'photo-1' })]))
     const { result } = mount(fakeApi({ moderationQueue }))
     await waitFor(() => expect(result.current.items).toHaveLength(1))
 
+    holdTimers()
     for (let i = 0; i < 10; i += 1) emitSignal('photo.uploaded')
-    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+    await passTime(MODERATION_READ_DEBOUNCE_MS + 100)
 
     expect(moderationQueue).toHaveBeenCalledTimes(2)
   })
@@ -323,10 +320,11 @@ describe('useModerationQueue', () => {
       .mockResolvedValue(queueOf([aModerationPhoto({ id: 'photo-3' })]))
     const { result } = mount(fakeApi({ moderationQueue }))
     await waitFor(() => expect(result.current.items).toHaveLength(1))
+    holdTimers()
     emitSignal('photo.uploaded')
-    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+    await passTime(MODERATION_READ_DEBOUNCE_MS + 100)
     emitSignal('photo.uploaded')
-    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+    await passTime(MODERATION_READ_DEBOUNCE_MS + 100)
 
     expect(moderationQueue.mock.calls[1]?.[2]?.aborted).toBe(false)
     await act(async () => {
@@ -348,8 +346,9 @@ describe('useModerationQueue', () => {
     const { result } = mount(fakeApi({ moderationQueue }))
     await waitFor(() => expect(moderationQueue).toHaveBeenCalledTimes(1))
 
+    holdTimers()
     emitSignal('photo.uploaded')
-    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+    await passTime(MODERATION_READ_DEBOUNCE_MS + 100)
 
     expect(moderationQueue).toHaveBeenCalledTimes(1)
     expect(moderationQueue.mock.calls[0]?.[2]?.aborted).toBe(false)
@@ -365,8 +364,9 @@ describe('useModerationQueue', () => {
     const { result } = mount(fakeApi({ moderationQueue }))
     await waitFor(() => expect(result.current.items).toHaveLength(1))
 
+    holdTimers()
     emitSignal('reaction.added')
-    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+    await passTime(MODERATION_READ_DEBOUNCE_MS + 100)
 
     expect(moderationQueue).toHaveBeenCalledTimes(1)
   })
@@ -381,8 +381,9 @@ describe('useModerationQueue', () => {
     await waitFor(() => expect(moderationQueue).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(result.current.loading).toBe(false))
 
+    holdTimers()
     act(() => FakeEventSource.latest('the console').emitOpen())
-    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+    await passTime(MODERATION_READ_DEBOUNCE_MS + 100)
 
     await waitFor(() => expect(result.current.items[0]?.id).toBe('photo-late'))
     expect(moderationQueue).toHaveBeenCalledTimes(2)
@@ -393,9 +394,10 @@ describe('useModerationQueue', () => {
     const { result } = mount(fakeApi({ moderationQueue }))
     await waitFor(() => expect(result.current.items).toHaveLength(1))
 
+    holdTimers()
     act(() => FakeEventSource.latest('the console').emitOpen())
     act(() => FakeEventSource.latest('the console').emitOpen())
-    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+    await passTime(MODERATION_READ_DEBOUNCE_MS + 100)
 
     expect(moderationQueue).toHaveBeenCalledTimes(2)
   })

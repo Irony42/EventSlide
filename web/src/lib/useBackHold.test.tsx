@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useBackHold } from './useBackHold'
 
 /**
@@ -38,10 +38,15 @@ describe('useBackHold and the scroll position', () => {
     const { rerender } = hold()
     rerender({ when: true })
 
+    // The hold's own listener comes first, and puts the mode back one turn after the event: that turn is run.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(() => void vi.useRealTimers())
     await new Promise<void>((resolve) => {
-      window.addEventListener('popstate', () => window.setTimeout(resolve, 10), { once: true })
+      window.addEventListener('popstate', () => resolve(), { once: true })
       window.history.back()
     })
+    await vi.advanceTimersByTimeAsync(0)
+    vi.useRealTimers()
     expect(window.history.scrollRestoration).toBe('manual')
 
     rerender({ when: false })
@@ -82,6 +87,8 @@ describe('useBackHold, let go then taken again before the browser has moved', ()
   })
 
   afterEach(async () => {
+    // A test that failed with its own clock installed: `turn` would wait on it for ever.
+    vi.useRealTimers()
     // What the test let go asks for its move first; the browser's answer never comes, so the hold gives up on it.
     await turn()
     vi.restoreAllMocks()
@@ -100,11 +107,18 @@ describe('useBackHold, let go then taken again before the browser has moved', ()
     const onBack = vi.fn()
     const { rerender, unmount } = hold(onBack)
 
+    // The wait is the hold's own: it gives up on an unanswered move after a second, not before.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     rerender({ when: false })
-    await turn()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     expect(window.history.back).toHaveBeenCalledTimes(1)
     rerender({ when: true })
-    await act(() => new Promise<void>((done) => setTimeout(done, wait)))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(wait)
+    })
+    vi.useRealTimers()
     await goBack(realBack)
 
     expect(onBack).not.toHaveBeenCalled()
