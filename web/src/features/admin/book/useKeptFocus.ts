@@ -97,7 +97,13 @@ const restore = (all: readonly Held[]): void => {
   const book = document.querySelector<HTMLElement>(
     `:is(${SCREENS}) [aria-roledescription="carousel"]`,
   )
-  if (book !== null) give(book)
+  if (book !== null) {
+    give(book)
+    return
+  }
+  // A book emptied of its last photograph has no pages: what says so stands in their place.
+  const emptied = document.querySelector<HTMLElement>(`:is(${SCREENS}) [data-book-emptied]`)
+  if (emptied !== null) give(emptied)
 }
 
 /**

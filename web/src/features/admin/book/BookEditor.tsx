@@ -278,6 +278,7 @@ export function BookEditor({
   const fsActive = fullscreen && !locked && d.preview !== null
   // A book emptied in full screen has nothing to show there: it is left, not reopened by the undo.
   if (d.empty && fullscreen) setFullscreen(false)
+  if (d.empty && big) setBig(false)
   // The button that asked takes the focus back once the page's own editor is in sight again.
   const wasFullscreen = useRef(false)
   useEffect(() => {
@@ -751,7 +752,7 @@ export function BookEditor({
   )
   // In place of the pages once the last photograph is out: the undo brings it back, and so does the automatic book.
   const emptied = (
-    <div className={styles['emptied']}>
+    <div className={styles['emptied']} data-book-emptied tabIndex={-1}>
       <Notice tone="warning" variant="boxed" role="status">
         {e.noPhotoLeft}{' '}
         <span className={styles['noticeActions']}>
@@ -1196,7 +1197,9 @@ export function BookEditor({
                             setTrayOpen(true)
                           },
                         },
-                        { label: e.fsEnter, onSelect: () => setFullscreen(true) },
+                        ...(preview === null
+                          ? []
+                          : [{ label: e.fsEnter, onSelect: () => setFullscreen(true) }]),
                         { label: t.bookPage.groupPrint, onSelect: () => openTab('print') },
                         { label: e.revert, onSelect: () => setReverting(true) },
                       ]),
