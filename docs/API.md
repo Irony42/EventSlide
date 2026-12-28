@@ -4369,8 +4369,8 @@ slug I got" happens. `startsAt` is an ISO-8601 string or `null`; `quotaBytes` is
 positive integer or `null`, and `null` or absent takes the configured default. **201**
 with the full event including its join code.
 
-Two optional fields go with `startsAt` (spec 54). `startTimeKnown` is a boolean, **absent meaning `false`**: only the day is
-kept, stored at noon where the party is. `timeZone` is the venue's `UTC` or `Area/Location` IANA identifier
+Two optional fields go with `startsAt` (spec 54). `startTimeKnown` is a boolean, **absent meaning `true`**:
+`startsAt` is kept as sent. With `false` only its day is kept, stored at noon where the party is. `timeZone` is the venue's `UTC` or `Area/Location` IANA identifier
 (`400 guestInvite.badTimeZone`), absent meaning `Europe/Paris`.
 
 An explicit `quotaBytes` is bounded by `MAX_EVENT_QUOTA_BYTES` (roadmap §10.5 / G3-02),
@@ -4548,7 +4548,7 @@ from the source's instead of a template's.
 {
   "name": "Noces de Jade, la suite",
   "slug": "noces-2",
-  "startsAt": "2027-06-12T00:00:00.000Z"
+  "startsAt": "2027-06-12T16:00:00.000Z"
 }
 ```
 

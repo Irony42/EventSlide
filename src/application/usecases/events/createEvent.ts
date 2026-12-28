@@ -51,7 +51,7 @@ export interface CreateEventInput {
   /** Absent means "derive it from the name", which is what the host-facing form does. */
   readonly slug?: string
   readonly startsAt?: Date | null
-  /** Whether `startsAt` names an hour (spec 54); absent is `false`, and only its day is kept. */
+  /** Whether `startsAt` names an hour (spec 54). Absent is `true`: an instant sent alone, as before that field, is kept. */
   readonly startTimeKnown?: boolean
   /** The venue's zone; absent with a date, `Europe/Paris`. */
   readonly timeZone?: string | null
@@ -387,7 +387,7 @@ export const makeCreateEvent =
 
     const date = parseEveningDate({
       startsAt: input.startsAt?.toISOString() ?? null,
-      startTimeKnown: input.startTimeKnown ?? false,
+      startTimeKnown: input.startTimeKnown ?? true,
       timeZone: input.timeZone ?? (input.startsAt ? DEFAULT_NOTICE_TIME_ZONE : null),
       endsAt: null,
     })

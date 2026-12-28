@@ -1354,6 +1354,37 @@ describe('the host event routes', () => {
       })
     })
 
+    it('keeps the hour of a start sent without `startTimeKnown`, the body of a 3.27 client', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent
+        .post('/api/events')
+        .send({ name: 'Un mariage en juin', startsAt: '2026-06-20T19:00:00.000Z' })
+
+      expect(response.status).toBe(201)
+      expect(response.body).toMatchObject({
+        startsAt: '2026-06-20T19:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+      })
+    })
+
+    it('keeps the day alone when the form says the hour is not known', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.post('/api/events').send({
+        name: 'Un mariage en juin',
+        startsAt: '2026-06-20T19:00:00.000Z',
+        startTimeKnown: false,
+      })
+
+      expect(response.status).toBe(201)
+      expect(response.body).toMatchObject({
+        startsAt: '2026-06-20T10:00:00.000Z',
+        startTimeKnown: false,
+      })
+    })
+
     it('reads an explicit null as "not set", which is what the form sends', async () => {
       const agent = await signedIn(world, 'owner')
 
@@ -1581,6 +1612,27 @@ describe('the host event routes', () => {
       expect(copy?.settings.retentionDays).toBe(30)
       expect(copy?.settings.maxPhotosPerGuest).toBe(20)
       expect(dashboard.body.items.map((item: { slug: string }) => item.slug)).toContain('la-suite')
+    })
+
+    it.each([
+      ['its hour when sent alone', {}, '2027-06-20T19:00:00.000Z', true],
+      [
+        'its day when no hour is known',
+        { startTimeKnown: false },
+        '2027-06-20T10:00:00.000Z',
+        false,
+      ],
+    ])('keeps of a start %s', async (_what, extra, startsAt, startTimeKnown) => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await duplicate(agent, {
+        name: 'La suite',
+        startsAt: '2027-06-20T19:00:00.000Z',
+        ...extra,
+      })
+
+      expect(response.status).toBe(201)
+      expect(response.body).toMatchObject({ startsAt, startTimeKnown })
     })
 
     it('takes the start the host typed, and no schedule', async () => {
