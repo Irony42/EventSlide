@@ -3,7 +3,7 @@
  * What is shared is frozen, so a test that wrote into it would fail instead of changing what the next one reads.
  */
 
-/** Freezes objects and arrays all the way down. Bytes and functions are left as they are: tests only read them. */
+/** Freezes objects and arrays all the way down. Bytes, functions and what a `Date`, a `Map` or a `Set` holds stay writable: tests only read them. */
 export const deepFreeze = <T>(value: T): T => {
   if (typeof value !== 'object' || value === null || ArrayBuffer.isView(value) || Object.isFrozen(value)) return value
   Object.freeze(value)

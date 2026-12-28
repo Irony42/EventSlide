@@ -20,6 +20,7 @@ describe.each(BOOK_STYLES)('%s: the endpapers', { timeout: 60_000 }, (style) => 
     }
     const images = (pdf: Buffer): number => (pdf.toString('latin1').match(/\/Subtype \/Image/g) ?? []).length
     // The paper's own texture (kraft, fibres) is a raster too: a flat or marbled face carries only that, a mosaic adds its 30 tiles.
+    // For `colour` it is the same book: that case states what the two others are counted from.
     const base = await books(`${style} colour`)
     const paper = images(base.find((page) => page.name.endsWith(':endpaper'))!.pdf)
     expect(images(faces[0]!.pdf)).toBe(kind === 'mosaic' ? paper + 30 : paper)
