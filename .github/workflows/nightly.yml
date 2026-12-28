@@ -1,10 +1,15 @@
-name: Nightly Firefox
+name: Nightly
 
-# Every end-to-end journey on Firefox, once a night on `main`.
+# Two runs that are too slow or too early for a pull request, once a night on `main`: every end-to-end
+# journey on Firefox, and the web tests with the clock two months ahead.
 #
 # A pull request runs the `@smoke` subset on Firefox (`firefox-desktop` in ci.yml): the browser is
 # covered without tripling every run, and what the subset leaves out was never run anywhere. Here it
 # is. The rest of the suite runs at night too, from the schedule of ci.yml.
+#
+# A test that compares a written date with the real clock is green until that date is behind, then
+# turns `main` and every pull request red on the same morning (28/12/2026: two of them were days away).
+# The `clock-ahead` job meets that date two months early.
 #
 # It gates nothing: no required check names it, and it starts after the merge. A failure is a red
 # scheduled run, which GitHub mails to the maintainer. What it finds is fixed, or skipped on Firefox
@@ -35,6 +40,32 @@ env:
   E2E_HOOKS: '1'
 
 jobs:
+  clock-ahead:
+    name: The web tests, two months ahead
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        # Retried once for the reason given in ci.yml.
+        run: npm ci || npm ci
+
+      # A red test here holds a date that is about to expire: freeze its clock, or count the date from
+      # now. See tools/shiftClock.mjs.
+      - name: Run the web tests on that day
+        env:
+          CLOCK_SHIFT_DAYS: '60'
+          NODE_OPTIONS: --import=./tools/shiftClock.mjs
+        run: npx vitest run --project web
+
   firefox:
     name: Every journey on Firefox (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
