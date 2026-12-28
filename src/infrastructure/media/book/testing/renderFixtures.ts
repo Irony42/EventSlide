@@ -30,7 +30,6 @@ import {
 } from '../../../../domain/book/testing/bookFixtures'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { facesOf, type Faces } from '../bookFonts'
-import type { Prepared } from '../bookImages'
 import {
   TRIM_PT,
   drawBackCover,
@@ -56,41 +55,6 @@ export const jpeg = (width: number, height: number, shade = 120): Promise<Uint8A
     jpegs.set(key, made)
   }
   return made
-}
-
-/** For each `photo` port built by `renderInputOf`: the size of the flat JPEG it answers for each photograph. */
-const flatSources = new WeakMap<BookRenderInput['photo'], ReadonlyMap<string, string>>()
-
-/** Screen images already prepared from a flat JPEG, by its size instead of the photograph's id. */
-const preparedScreens = new Map<string, Prepared>()
-
-/**
- * The `prepared` map of one page, backed by what earlier pages (and books) of this test file prepared. Two flat JPEGs
- * of one size are the same bytes, so a screen image (`screen|id|box|fit|crop`, `draw/images.ts`) depends on nothing
- * else: `drawOne` passes no `luma` (no lift) and a screen image is never sharpened. Only those keys are shared: the
- * others (Riso's tones) also depend on the style's inks. A test that gives its own `photo` port shares nothing.
- */
-class PagePrepared extends Map<string, Prepared> {
-  constructor(private readonly sizes: ReadonlyMap<string, string> | undefined) {
-    super()
-  }
-
-  private sharedKey(key: string): string | null {
-    const [kind, id, ...rest] = key.split('|')
-    const size = this.sizes?.get(id ?? '')
-    return kind !== 'screen' || size === undefined ? null : [size, ...rest].join('|')
-  }
-
-  override get(key: string): Prepared | undefined {
-    const shared = this.sharedKey(key)
-    return super.get(key) ?? (shared === null ? undefined : preparedScreens.get(shared))
-  }
-
-  override set(key: string, value: Prepared): this {
-    const shared = this.sharedKey(key)
-    if (shared !== null) preparedScreens.set(shared, Object.freeze(value))
-    return super.set(key, value)
-  }
 }
 
 /** Landscape, portrait and square photographs a minute apart, each by its own guest. */
@@ -150,13 +114,8 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     options,
   )
   const bytes = new Map<string, Uint8Array>()
-  const sizes = new Map<string, string>()
-  for (const photo of setup.photos) {
+  for (const photo of setup.photos)
     bytes.set(photo.id, await jpeg(photo.width / 10, photo.height / 10))
-    sizes.set(photo.id, `${photo.width / 10}x${photo.height / 10}`)
-  }
-  const photoOf: BookRenderInput['photo'] = async (id) => bytes.get(id) as Uint8Array
-  flatSources.set(photoOf, sizes)
   const texts = BOOK_TEXTS[options.language]
   const style = resolveStyleDef(options.style, options)
   const headAspectOf = (page: PlanPage): number | null => {
@@ -247,7 +206,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       'event-test',
       pickCoverPhoto(plan),
     ),
-    photo: photoOf,
+    photo: async (id) => bytes.get(id) as Uint8Array,
     thumb: async (id) => bytes.get(id) as Uint8Array,
     pageTexts,
     closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
@@ -321,7 +280,7 @@ export const drawOne = async (
     faces: facesOf(input.style),
     has: (id) => ids.has(id),
     source: (id) => input.photo(id, 'display'),
-    prepared: new PagePrepared(flatSources.get(input.photo)),
+    prepared: new Map(),
     quoted: options.quoted,
     texts:
       options.page !== undefined
