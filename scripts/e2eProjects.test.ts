@@ -1,12 +1,14 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import config from '../playwright.config'
+import config, { NO_PHONE_IN_IT } from '../playwright.config'
 
 /**
- * `chromium-mobile` leaves out the specs that hold no phone (`NO_PHONE_IN_IT` in
- * `playwright.config.ts`). What it leaves out has to be run by somebody else, and a name that no
- * longer matches a file would leave nothing out without a word.
+ * `chromium-mobile` leaves out the specs of `NO_PHONE_IN_IT` (`playwright.config.ts`). What it leaves
+ * out has to be run by the two other large projects, and a name that no longer matches a file would
+ * leave nothing out without a word. Whether a spec belongs on the list is a reader's decision; the one
+ * mistake a machine can see is a page with no width of its own, which is the project's phone: a context
+ * opened with no viewport, or Playwright's `page` fixture.
  */
 const ROOT = resolve(import.meta.dirname, '..')
 
@@ -16,27 +18,30 @@ const ignoredBy = (name: string): string[] => {
   return [project.testIgnore ?? []].flat().map(String)
 }
 
-const onlyMobile = ignoredBy('chromium-mobile').filter(
-  (glob) => !ignoredBy('chromium-desktop').includes(glob),
-)
-
 describe('the specs chromium-mobile leaves to the other projects', () => {
   it('has something to check, rather than an empty list', () => {
-    expect(onlyMobile.length).toBeGreaterThan(20)
+    expect(NO_PHONE_IN_IT.length).toBeGreaterThan(20)
+    expect(ignoredBy('chromium-mobile')).toEqual(expect.arrayContaining(NO_PHONE_IN_IT))
   })
 
-  it.each(onlyMobile)('%s names one spec that is there', (glob) => {
+  it.each(NO_PHONE_IN_IT)('%s names one spec that is there', (glob) => {
     expect(glob).toMatch(/^\*\*\/journeys\/[a-z-]+\.spec\.ts$/)
     expect(existsSync(join(ROOT, glob.replace('**', 'tests/e2e')))).toBe(true)
   })
 
   it.each(['chromium-desktop', 'webkit-mobile'])('runs every one of them on %s', (project) => {
-    expect(ignoredBy(project).filter((glob) => onlyMobile.includes(glob))).toEqual([])
+    expect(ignoredBy(project).filter((glob) => NO_PHONE_IN_IT.includes(glob))).toEqual([])
   })
 
-  it('never leaves out a spec whose name says a guest or a phone', () => {
-    expect(onlyMobile.filter((glob) => /\/(guest|phone|voice|video)-|-phone\./.test(glob))).toEqual(
+  it.each(NO_PHONE_IN_IT)('%s opens no page that takes its width from the project', (glob) => {
+    const source = readFileSync(join(ROOT, glob.replace('**', 'tests/e2e')), 'utf8')
+    const opened = [...source.matchAll(/\.newContext\(([^;]*?)\)\n/g)].map(
+      (match) => match[1] ?? '',
+    )
+    expect(opened.filter((options) => !/viewport|projectorContextOptions/.test(options))).toEqual(
       [],
     )
+    // `{ page }` is the fixture; `{ host: page }` is a surface under another name.
+    expect(source).not.toMatch(/test\([^=]*?async \(\{[^}]*?[{,\s]page\s*[,}]/)
   })
 })

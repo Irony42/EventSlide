@@ -605,10 +605,11 @@ tests/e2e/
   names, `End-to-end (<check>)`: that is the `e2e` job, which waits for every shard of the projects it
   `expects` and fails (never skips) unless all of them passed. `End-to-end (chromium-desktop)` answers for
   `chromium-designs-fit` too. `failOnFlaky` runs inside each shard.
-- **`chromium-mobile` leaves out the specs with no phone in them** (`NO_PHONE_IN_IT` in
+- **`chromium-mobile` leaves out the specs that assert nothing on a phone** (`NO_PHONE_IN_IT` in
   `playwright.config.ts`): the wall and the host's laptop open at their own widths whatever the project,
   so it repeated `chromium-desktop` there. `webkit-mobile` still runs them all. A new spec runs
-  everywhere until it is listed; `scripts/e2eProjects.test.ts` holds the list.
+  everywhere until somebody has read it and listed it; `scripts/e2eProjects.test.ts` checks that the
+  other two projects run what is listed.
 - **At night, on `main`.** `ci.yml` has a schedule, so the whole suite runs every night whether or not
   something merged, and `nightly.yml` runs every journey on Firefox, of which a pull request runs the
   `@smoke` subset (locally: `E2E_FIREFOX=full npx playwright test --project=firefox-desktop`), and the web

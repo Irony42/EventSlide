@@ -447,6 +447,7 @@ for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
         }
         const card = page.locator(`[data-print-card="${design}"]`).first()
         await expect(card).toBeVisible()
+        if (withPhoto) await card.locator('img, image, canvas').first().waitFor()
         await cardsStill(page)
         // Bocal's lid and Cuvée's panels are full-bleed grounds, as the cards of spec 28 are: only their texts keep the margin.
         const bleed = design === 'bocal' || design === 'cuvee'

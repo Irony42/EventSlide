@@ -616,7 +616,7 @@ jobs:
         # rate reads. A spec that is a matrix of its own (invite-designs-fit: about 90 tests of 20 s) takes
         # longer five times over than the job allows; once, with no retry, it still fails on a flake.
         if: steps.select.outputs.once == 'true' && steps.build.outcome == 'success' && !cancelled()
-        # Two shards of about ten minutes in `e2e-shard`, and a pull request may have made it slower.
+        # Two shards of fifteen minutes at most in `e2e-shard`, and a pull request may have made it slower.
         timeout-minutes: 50
         env:
           PROJECT: ${{ matrix.project }}
