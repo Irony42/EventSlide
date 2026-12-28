@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import { AppRoutes } from './router'
 import ROUTER from './router.tsx?raw'
@@ -26,6 +26,16 @@ import type { SessionResponse } from '../lib/api/dto'
  */
 
 const TOKEN = 'Q'.repeat(43)
+
+/**
+ * The router's pages are `lazy()` chunks, and the first import of one in a cold worker is transformed
+ * on the spot: under load that alone outlasted a test's wait (the book's page did). All of them are
+ * imported once, here, on a budget of its own.
+ */
+const PAGES = import.meta.glob(['../features/**/*.tsx', '!../features/**/*.test.tsx'])
+beforeAll(async () => {
+  await Promise.all(Object.values(PAGES).map((load) => load()))
+}, 60_000)
 
 type Key = keyof typeof fr.titles
 
