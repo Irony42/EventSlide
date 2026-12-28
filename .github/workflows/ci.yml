@@ -256,7 +256,7 @@ jobs:
         # the same numbers and checks it heard from every one, so change both together.
         # `--shard` splits by test count, not by time, so a count here is a promise about time only
         # while the tests of a project cost about the same. The matrix specs that did not
-        # (`*-designs-fit*`, 13 s a test) have a project of their own, chromium-designs-fit. The counts
+        # (`*-designs-fit*`, 20 s a test) have a project of their own, chromium-designs-fit. The counts
         # aim at ten minutes a shard, from the durations of the JSON reports of December 2026, and the
         # longest projects come first.
         # firefox-desktop is `grep: /@smoke/` in playwright.config.ts (22 tests), so it runs a few
@@ -282,13 +282,11 @@ jobs:
           - { project: webkit-mobile, shard: 3, shards: 5, workers: 1 }
           - { project: webkit-mobile, shard: 4, shards: 5, workers: 1 }
           - { project: webkit-mobile, shard: 5, shards: 5, workers: 1 }
-          - { project: chromium-designs-fit, shard: 1, shards: 3, workers: 2 }
-          - { project: chromium-designs-fit, shard: 2, shards: 3, workers: 2 }
-          - { project: chromium-designs-fit, shard: 3, shards: 3, workers: 2 }
+          - { project: chromium-designs-fit, shard: 1, shards: 2, workers: 2 }
+          - { project: chromium-designs-fit, shard: 2, shards: 2, workers: 2 }
           - { project: chromium-desktop, shard: 1, shards: 2, workers: 2 }
           - { project: chromium-desktop, shard: 2, shards: 2, workers: 2 }
-          - { project: chromium-mobile, shard: 1, shards: 2, workers: 2 }
-          - { project: chromium-mobile, shard: 2, shards: 2, workers: 2 }
+          - { project: chromium-mobile, shard: 1, shards: 1, workers: 2 }
           - { project: firefox-desktop, shard: 1, shards: 1, workers: 2 }
           - { project: chromium-offline, shard: 1, shards: 1, workers: 2 }
           - { project: chromium-client-members, shard: 1, shards: 1, workers: 2 }
@@ -386,8 +384,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { check: chromium-desktop, expects: chromium-desktop=2 chromium-designs-fit=3 }
-          - { check: chromium-mobile, expects: chromium-mobile=2 }
+          - { check: chromium-desktop, expects: chromium-desktop=2 chromium-designs-fit=2 }
+          - { check: chromium-mobile, expects: chromium-mobile=1 }
           - { check: webkit-mobile, expects: webkit-mobile=5 }
           - { check: firefox-desktop, expects: firefox-desktop=1 }
           - { check: chromium-offline, expects: chromium-offline=1 }
@@ -615,10 +613,10 @@ jobs:
 
       - name: Run the matrix specs once
         # It goes first so that the report of the repeated specs, written last, is the one the flake
-        # rate reads. A spec that is a matrix of its own (invite-designs-fit: about 120 tests of 16 s) takes
+        # rate reads. A spec that is a matrix of its own (invite-designs-fit: about 90 tests of 20 s) takes
         # longer five times over than the job allows; once, with no retry, it still fails on a flake.
         if: steps.select.outputs.once == 'true' && steps.build.outcome == 'success' && !cancelled()
-        # Three shards of about nine minutes in `e2e-shard`: thirty was cut before the end.
+        # Two shards of fifteen minutes at most in `e2e-shard`, and a pull request may have made it slower.
         timeout-minutes: 50
         env:
           PROJECT: ${{ matrix.project }}

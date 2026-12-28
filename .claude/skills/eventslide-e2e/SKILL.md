@@ -60,7 +60,8 @@ npm run test:e2e -- --grep @smoke     # the CI-on-every-push subset
 npm run test:e2e:update-snapshots     # after an intentional visual change
 ```
 
-Projects: `chromium-desktop` (host + projector), `chromium-mobile` (Pixel 7, guest),
+Projects: `chromium-desktop` (host + projector), `chromium-mobile` (Pixel 7, guest: it leaves out the wall and laptop specs listed in
+`NO_PHONE_IN_IT`, `playwright.config.ts`),
 `webkit-mobile` (iPhone 14 — the browser most guests actually use), `firefox-desktop`,
 `chromium-designs-fit` (the `journeys/*-designs-fit*.spec.ts` text-fit matrices, ignored by every other
 project: `--project=chromium-desktop` does not run them), `chromium-offline`, `perf` (the frame-rate specs of `tests/e2e/perf/`, one worker, ignored by every other project) and `chromium-client-members` — `tenant-isolation.spec.ts` alone, on a

@@ -94,8 +94,9 @@ export default defineConfig({
         // lives beside the port it describes (web/src/lib/offline/testing/), exactly as
         // src/application/testing/contracts/ does on the server side.
         'web/src/**/testing/**',
-        // Composition root and bootstrap: wiring with no branches worth asserting.
-        // Covered end to end by the Playwright suite instead.
+        // The composition root and the bootstrap, run end to end by the Playwright suite. The workers and
+        // sweepers beside them do have branches and tests of their own, but no gate here: a test of
+        // theirs that goes missing shows nowhere.
         'src/main/**',
         'web/src/main.tsx',
         // Barrel files re-export only.

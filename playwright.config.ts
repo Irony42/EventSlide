@@ -39,6 +39,46 @@ const DESIGNS_FIT = '**/journeys/*-designs-fit*.spec.ts'
 const NOT_A_JOURNEY = [OFFLINE_JOURNEYS, PERF_SPECS, DESIGNS_FIT]
 
 /**
+ * The specs about the projector or the host's laptop, which `chromium-mobile` leaves out.
+ *
+ * Every screen they assert something on has the same width in every project: it comes from
+ * `openSurfaces` (1920 and 1440 px) or from the spec itself. On `chromium-mobile` they ran the engine
+ * and the widths of `chromium-desktop` a second time, on a projector that said it was an Android phone.
+ * `chromium-desktop` runs them as they are, and `webkit-mobile` still runs them with a touch pointer.
+ *
+ * A guest's phone may be in one, to bring a photo in. A spec does not belong here when it asserts what a
+ * phone shows (the guest's, the host's, the wall's remote), when it opens a context with no width of its
+ * own (`telegram-channel`, `host-mails`: that one is the project's phone), or when a touch pointer has
+ * already broken it (`moderation`). Listed by name, so a new spec runs everywhere until somebody has read
+ * it and put it here. scripts/e2eProjects.test.ts checks that the other two projects run every one of them.
+ */
+export const NO_PHONE_IN_IT = [
+  'announcements-console',
+  'appearance-page',
+  'book-editor',
+  'book-style-fits',
+  'display-wall',
+  'festive-wall',
+  'host-main-buttons',
+  'logo-after-creation',
+  'mixed-wall',
+  'photo-book',
+  'seasonal-ambiance-creation',
+  'settings-moderation-cards',
+  'template-theme-preview',
+  'wall-announcement-pill',
+  'wall-announcements',
+  'wall-empty-fit',
+  'wall-guestbook',
+  'wall-mission-wings',
+  'wall-portrait-fit',
+  'wall-reveal',
+  'wall-small-screens',
+  'wall-sound',
+  'wall-souvenir-counter',
+].map((name) => `**/journeys/${name}.spec.ts`)
+
+/**
  * `@quarantine`: a test known to be flaky, kept running but out of the gate (policy and exit
  * criteria: docs/TESTING.md §9). Tag it in its title like `@smoke`:
  * `test('does the thing @quarantine', ...)`.
@@ -197,7 +237,7 @@ export default defineConfig<object, { eventCreation: EventCreation }>({
       // runs the upload journeys.
       name: 'chromium-mobile',
       ...selection(),
-      testIgnore: NOT_A_JOURNEY,
+      testIgnore: [...NOT_A_JOURNEY, ...NO_PHONE_IN_IT],
       use: { ...devices['Pixel 7'] },
     },
     {

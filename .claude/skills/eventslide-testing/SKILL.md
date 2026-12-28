@@ -178,13 +178,13 @@ These have their own dedicated tests and are never folded into a happy path:
 
 `vitest.config.ts`, enforced in CI:
 
-| Scope                   | Statements | Branches |
-| ----------------------- | ---------- | -------- |
-| `src/domain/**`         | 100%       | 100%     |
-| `src/application/**`    | 100%       | 100%     |
-| `src/infrastructure/**` | 90%        | 85%      |
-| `src/interface/**`      | 95%        | 90%      |
-| `web/src/**`            | 85%        | 80%      |
+| Scope                   | Statements | Branches | Functions | Lines |
+| ----------------------- | ---------- | -------- | --------- | ----- |
+| `src/domain/**`         | 100%       | 100%     | 100%      | 100%  |
+| `src/application/**`    | 100%       | 100%     | 100%      | 100%  |
+| `src/infrastructure/**` | 97%        | 91%      | 98%       | 98%   |
+| `src/interface/**`      | 98%        | 95%      | 98%       | 98%   |
+| `web/src/**`            | 97%        | 92%      | 97%       | 98%   |
 
 Domain and application are at 100% because they are pure or fake-driven — there is no
 excuse, and the gate catches the rule you forgot to handle. Adapters are lower on
