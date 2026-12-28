@@ -96,13 +96,10 @@ const A_PHOTO = '33333333-3333-4333-8333-333333333333'
 const PUBLIC_ROUTES: Readonly<Record<string, string>> = {
   'get /api/events/:eventSlug/wall': 'the wall itself: a projector has no credential at all',
   'get /api/events/:eventSlug/stream':
-    'the same channel the wall opens, and the same handler behind it — `streamRoutes` ' +
-    'mounts one `streamHandler` for both, so the frames are the moderator channel’s ' +
-    'frames: every `photo.*`, `guest.*`, `event.*` and `clip.*` type on the event’s bus, ' +
-    'moderation activity included. They carry a type and nothing else — no id, no caption, ' +
-    'no bytes — so what the operator learns here is what anybody holding the slug learns, ' +
-    'which is the ground for the exemption. That the moderator channel is therefore no ' +
-    'more private than this one predates §10.1 and is not this sweep’s to fix',
+    'the same channel the wall opens. Its frames are the public ones: the types the host’s ' +
+    'console alone may hear (`MODERATION_ONLY_SIGNALS`, `signalAudience.ts`) never reach it. ' +
+    'They carry a type and nothing else — no id, no caption, no bytes — so what the operator ' +
+    'learns here is what anybody holding the slug learns, which is the ground for the exemption',
   'get /api/events/:eventSlug/photos/:photoId/:variant':
     'the bytes of a published photo, which the public wall renders; the policy for every ' +
     'other status is `getPhotoMedia`’s, and the operator arrives there as a member of the public',
