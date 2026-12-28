@@ -395,7 +395,7 @@ describe('duplicateEvent', () => {
       ])
     })
 
-    it('reads the typed day in the source’s zone when the copy names none', async () => {
+    it('reads the typed start in the source’s zone when the copy names none, hour or day alone', async () => {
       const world = await worldOf()
       const source = await world.events.findById(SOURCE)
       if (source === null) throw new Error('no source')
@@ -405,10 +405,17 @@ describe('duplicateEvent', () => {
         STARTS_AT,
       )
 
-      const copy = unwrap(await world.asOwner({ name: 'La suite', startsAt: STARTS_AT }))
+      const timed = unwrap(await world.asOwner({ name: 'La suite', startsAt: STARTS_AT }))
+      const dayOnly = unwrap(
+        await world.asOwner({ name: 'Le jour', startsAt: STARTS_AT, startTimeKnown: false }),
+      )
 
-      expect(copy.timeZone).toBe('America/Toronto')
-      expect(copy.startTimeKnown).toBe(false)
+      expect(timed.date).toMatchObject({
+        startsAt: STARTS_AT,
+        startTimeKnown: true,
+        timeZone: 'America/Toronto',
+      })
+      expect(dayOnly.date).toMatchObject({ startTimeKnown: false, timeZone: 'America/Toronto' })
     })
 
     it('makes the caller the owner of the new event', async () => {

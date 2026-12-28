@@ -449,8 +449,8 @@ export const createEventBody = z.strictObject({
   // Optional: derived from the name by the same function the UI previews with.
   slug: slug.optional(),
   startsAt: instant({ offset: false }).nullish(),
-  // Spec 54: whether that start names an hour (absent is **no**, so a form opened before gives a day),
-  // and the venue's zone (absent: Europe/Paris, or the source's on a copy). The domain judges the zone.
+  // Spec 54: whether that start names an hour (absent is **yes**: a client that only knows `startsAt` keeps
+  // the hour it sent, docs/UPGRADING.md), and the venue's zone (absent: Europe/Paris, or the source's on a copy). The domain judges the zone.
   startTimeKnown: z.boolean().optional(),
   timeZone: z.string().max(100).nullish(),
   quotaBytes: z.number().int().positive().nullish(),

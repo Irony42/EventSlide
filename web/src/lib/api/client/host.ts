@@ -94,7 +94,7 @@ export interface CreateEventInput {
   readonly name: string
   readonly slug?: string
   readonly startsAt?: string | null
-  /** Spec 54: whether `startsAt` names an hour (absent: only its day), and the venue's zone. */
+  /** Spec 54: whether `startsAt` names an hour (absent: it does), and the venue's zone. */
   readonly startTimeKnown?: boolean
   readonly timeZone?: string
   readonly quotaBytes?: number | null

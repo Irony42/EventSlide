@@ -1354,6 +1354,21 @@ describe('the host event routes', () => {
       })
     })
 
+    it('keeps the hour of a start sent without `startTimeKnown`, the body of a 3.27 client', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent
+        .post('/api/events')
+        .send({ name: 'Un mariage en juin', startsAt: '2026-06-20T19:00:00.000Z' })
+
+      expect(response.status).toBe(201)
+      expect(response.body).toMatchObject({
+        startsAt: '2026-06-20T19:00:00.000Z',
+        startTimeKnown: true,
+        timeZone: 'Europe/Paris',
+      })
+    })
+
     it('reads an explicit null as "not set", which is what the form sends', async () => {
       const agent = await signedIn(world, 'owner')
 

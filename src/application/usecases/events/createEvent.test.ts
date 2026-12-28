@@ -603,11 +603,27 @@ describe('createEvent', () => {
     expect(unwrap(result).date).toMatchObject({ startTimeKnown: true, timeZone: 'Europe/Paris' })
   })
 
-  it('keeps only the day when nothing says the hour is known, at noon in the venue’s zone', async () => {
+  it('keeps the hour of a start sent alone, as a client older than spec 54 does', async () => {
+    const result = await createEvent({
+      ownerId: OWNER,
+      name: 'Camille & Sacha',
+      startsAt: STARTS_AT,
+    })
+
+    expect(unwrap(result).date).toEqual({
+      startsAt: STARTS_AT,
+      startTimeKnown: true,
+      timeZone: 'Europe/Paris',
+      endsAt: null,
+    })
+  })
+
+  it('keeps only the day when the host says the hour is not known, at noon in the venue’s zone', async () => {
     const result = await createEvent({
       ownerId: OWNER,
       name: 'Camille & Sacha',
       startsAt: new Date('2026-06-20T23:30:00Z'),
+      startTimeKnown: false,
       timeZone: 'America/Toronto',
     })
 
