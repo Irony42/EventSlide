@@ -4,6 +4,7 @@ import type { BookMission } from '../../../../domain/book/bookMissions'
 import type { MissionId } from '../../../../domain/shared/ids'
 import type { EndpaperAssets } from '../draw/endpapers'
 import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
+import { openSync, type Font } from 'fontkit'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
@@ -28,7 +29,7 @@ import {
   makePhoto,
 } from '../../../../domain/book/testing/bookFixtures'
 import type { PhotoId } from '../../../../domain/shared/ids'
-import { facesOf } from '../bookFonts'
+import { facesOf, type Faces } from '../bookFonts'
 import {
   TRIM_PT,
   drawBackCover,
@@ -38,11 +39,23 @@ import {
   type TextTrace,
 } from '../drawBook'
 
-/** A real JPEG of a flat colour: the renderer decodes, crops and embeds it like a guest's photograph. */
-export const jpeg = async (width: number, height: number, shade = 120): Promise<Uint8Array> =>
-  sharp({ create: { width, height, channels: 3, background: { r: shade, g: 80, b: 60 } } })
-    .jpeg()
-    .toBuffer()
+const jpegs = new Map<string, Promise<Uint8Array>>()
+
+/**
+ * A real JPEG of a flat colour: the renderer decodes, crops and embeds it like a guest's photograph. Encoded once per
+ * size and shade; every caller gets the same bytes, which nothing may write into (`sharp` and `pdfkit` only read them).
+ */
+export const jpeg = (width: number, height: number, shade = 120): Promise<Uint8Array> => {
+  const key = `${width}x${height}:${shade}`
+  let made = jpegs.get(key)
+  if (made === undefined) {
+    made = sharp({ create: { width, height, channels: 3, background: { r: shade, g: 80, b: 60 } } })
+      .jpeg()
+      .toBuffer()
+    jpegs.set(key, made)
+  }
+  return made
+}
 
 /** Landscape, portrait and square photographs a minute apart, each by its own guest. */
 export const album = (
@@ -208,6 +221,25 @@ export interface DrawnPage {
   readonly pdf: Buffer
 }
 
+const parsedFaces = new Map<string, Font>()
+
+/**
+ * Gives a page's document the faces already parsed: `pdfkit` otherwise reads and parses each font file again for every
+ * document, which was most of what drawing a page cost. Registered under the very path the drawing asks `doc.font` for,
+ * so the drawing is unchanged; each document still makes its own subset of the face.
+ */
+const registerFaces = (doc: PDFKit.PDFDocument, faces: Faces): void => {
+  for (const path of new Set([...Object.values(faces.paths), faces.fallback.regular, faces.fallback.bold])) {
+    let font = parsedFaces.get(path)
+    if (font === undefined) {
+      font = openSync(path)
+      parsedFaces.set(path, font)
+    }
+    // `pdfkit` takes an opened `fontkit` face as it takes a path; its types do not say so.
+    doc.registerFont(path, font as unknown as Buffer)
+  }
+}
+
 /** Draws one page of the plan (or a cover) on a document of its own, tracing every text. */
 export const drawOne = async (
   input: BookRenderInput,
@@ -228,6 +260,7 @@ export const drawOne = async (
     compress: false,
   })
   const chunks: Buffer[] = []
+  registerFaces(doc, facesOf(input.style))
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
   const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...[input.cover.photoId, ...(input.cover.roll ?? []), input.cover.backPhotoId].filter(

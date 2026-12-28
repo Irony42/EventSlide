@@ -7,6 +7,7 @@ import { makeMessage } from '../../../domain/book/testing/bookFixtures'
 import { MM, TRIM_PT, type OrnamentTrace } from './draw/context'
 import { sectionBand } from './draw/gazette'
 import { album, drawAll, drawOne, facesShipped, renderInputOf, type DrawnPage } from './testing/renderFixtures'
+import { onceBy } from './testing/sharedDraws'
 
 /**
  * The bench of spec 46 (section 12): every page of a book of every style, drawn **strict**, with the
@@ -38,6 +39,9 @@ const SETUP = async (style: BookStyle) => {
     messageTexts: { [messages[0]!.id]: long, [messages[4]!.id]: 'Longue vie aux mariés dans la lumière du soir qui descend, et merci.' },
   })
 }
+
+/** Each style's bench book, drawn strict once for all the tests that read it. */
+const strictBook = onceBy(async (style: BookStyle) => drawAll(await SETUP(style), { strict: true }))
 
 const inside = (text: DrawnPage['trace'][number], o: OrnamentTrace): boolean =>
   text.x >= o.x - 0.5 && text.x + text.w <= o.x + o.w + 0.5 && text.y >= o.y - 0.5 && text.y + text.h <= o.y + o.h + 0.5
@@ -123,7 +127,7 @@ describe('gazette, an Ĳ its Source Serif faces cannot draw', () => {
 
 describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => {
   it('draws every page without cutting a text', async () => {
-    const pages = await drawAll(await SETUP(style), { strict: true })
+    const pages = await strictBook(style)
 
     expect(pages.length).toBeGreaterThan(10)
     for (const page of pages) {
@@ -134,7 +138,7 @@ describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => 
   })
 
   it('lets no text cross an ornament: it sits wholly on it or wholly off it', async () => {
-    const pages = await drawAll(await SETUP(style), { strict: true })
+    const pages = await strictBook(style)
 
     for (const page of pages) {
       for (const t of page.trace) {
@@ -145,23 +149,22 @@ describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => 
   })
 
   it('keeps the text of the front cover inside the page, above its bottom margin', async () => {
-    const pages = await drawAll(await SETUP(style), { strict: true })
+    const pages = await strictBook(style)
     const front = pages.find((p) => p.name === 'front')!
 
     for (const t of front.trace)
       expect(t.y + t.h, `"${t.text.slice(0, 30)}"`).toBeLessThanOrEqual(TRIM_PT * (1 - COVER_BOTTOM_MARGIN))
   })
 
-  it('records an ornament when the style mounts its photographs', async () => {
-    const pages = await drawAll(await SETUP(style), { strict: true })
+  it.runIf(BOOK_STYLE_DEFS[style].mount !== 'none')('records an ornament when the style mounts its photographs', async () => {
+    const pages = await strictBook(style)
 
-    if (BOOK_STYLE_DEFS[style].mount !== 'none')
-      expect(pages.flatMap((p) => p.ornaments).length, 'a mount that notes no ornament would pass the crossing test for nothing').toBeGreaterThan(0)
+    expect(pages.flatMap((p) => p.ornaments).length, 'a mount that notes no ornament would pass the crossing test for nothing').toBeGreaterThan(0)
   })
 
   it('draws a story text at the style minimum or more', async () => {
     const floor = BOOK_STYLE_DEFS[style].minBodySize
-    const pages = await drawAll(await SETUP(style), { strict: true })
+    const pages = await strictBook(style)
 
     for (const page of pages.filter((p) => /:(stats|thanks|end|contents)$/.test(p.name))) {
       for (const t of page.trace) expect(t.fitted, `${page.name}: "${t.text.slice(0, 24)}"`).toBeGreaterThanOrEqual(floor)
@@ -169,9 +172,15 @@ describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => 
   })
 })
 
+describe('the styles without a mount', () => {
+  it('are La Classique and La Magazine only: every other style has its mounting checked above', () => {
+    expect(BOOK_STYLES.filter((style) => BOOK_STYLE_DEFS[style].mount === 'none')).toEqual(['classique', 'magazine'])
+  })
+})
+
 describe('riso, the figures behind the pages', () => {
   it('keeps the chapter figure wholly above its title, with a margin', async () => {
-    const pages = await drawAll(await SETUP('riso'), { strict: true })
+    const pages = await strictBook('riso')
     const openers = pages.filter((p) => p.ornaments.some((o) => o.kind === 'flat'))
 
     expect(openers.length, 'a chapter opener is expected in the bench book').toBeGreaterThan(0)

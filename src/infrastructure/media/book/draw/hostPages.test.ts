@@ -8,6 +8,7 @@ import { measureBookFits } from '../../../../application/usecases/book/bookFits'
 import { createPdfkitTextMeasurer } from '../bookTextMeasurer'
 import { hostTextsOf } from '../../../../domain/book/bookHostTexts'
 import { TRIM_PT } from './context'
+import { onceBy } from '../testing/sharedDraws'
 
 /** Spec 47, 4.9: the pages and texts a host adds, drawn in each of the eight styles. */
 
@@ -19,10 +20,21 @@ const setupOf = (style: BookStyle) => ({
   author: 'Léa',
 })
 
+/** Each style's book at the usual lengths, drawn strict: a text that did not fit would fail every test that reads it. */
+const usualBook = onceBy(async (style: BookStyle) => {
+  const { input } = await hostInputOf(setupOf(style), USUAL)
+  return { input, pages: await drawAll(input, { strict: true }) }
+})
+
+/** The same at the longest lengths, where some texts overflow: not strict. */
+const longestBook = onceBy(async (style: BookStyle) => {
+  const { input, edits, draft } = await hostInputOf(setupOf(style), MAXIMUM)
+  return { input, edits, draft, pages: await drawAll(input) }
+})
+
 describe.each(BOOK_STYLES)('%s: the host pages', { timeout: 60_000 }, (style) => {
   it('draws the dedication, the page of text, the end note, the back and the thanks in strict mode at usual lengths', async () => {
-    const { input } = await hostInputOf(setupOf(style), USUAL)
-    const pages = await drawAll(input, { strict: true })
+    const { input, pages } = await usualBook(style)
     const drawn = pages.flatMap((p) => p.trace.map((t) => t.text))
     const host = input.host!
     expect(pages.some((p) => p.name.endsWith(':dedication'))).toBe(true)
@@ -38,8 +50,7 @@ describe.each(BOOK_STYLES)('%s: the host pages', { timeout: 60_000 }, (style) =>
   })
 
   it('draws every host text of the dedication and of the page of text inside the page and the safe zone', async () => {
-    const { input } = await hostInputOf(setupOf(style), MAXIMUM)
-    const pages = await drawAll(input)
+    const { pages } = await longestBook(style)
     for (const page of pages.filter((p) => /:(dedication|textPage)$/.test(p.name))) {
       for (const trace of page.trace) {
         expect(trace.x, page.name).toBeGreaterThanOrEqual(10 * (72 / 25.4) - 0.01)
@@ -50,8 +61,7 @@ describe.each(BOOK_STYLES)('%s: the host pages', { timeout: 60_000 }, (style) =>
   })
 
   it('agrees with the proof: a text the measure says fits is drawn without overflow, whole', async () => {
-    const { input } = await hostInputOf(setupOf(style), MAXIMUM)
-    const pages = await drawAll(input)
+    const { input, pages } = await longestBook(style)
     const traces = pages.flatMap((p) => p.trace)
     for (const key of ['dedication', 'back', 'endNote'] as const) {
       const text = key === 'dedication' ? input.host!.dedication!.text : input.host![key]!
@@ -64,8 +74,7 @@ describe.each(BOOK_STYLES)('%s: the host pages', { timeout: 60_000 }, (style) =>
   })
 
   it.skipIf(!facesShipped(BOOK_STYLE_DEFS[style]))('draws a page whose texts fit at the sizes the measure assumed', async () => {
-    const { input } = await hostInputOf(setupOf(style), USUAL)
-    const pages = await drawAll(input)
+    const { pages } = await usualBook(style)
     const dedication = pages.find((p) => p.name.endsWith(':dedication'))!
     expect(dedication.trace.every((t) => !t.overflowed)).toBe(true)
     const text = pages.find((p) => p.name.endsWith(':textPage'))!
@@ -84,9 +93,9 @@ describe('an automatic book draws no host page', { timeout: 60_000 }, () => {
 
 describe.each(BOOK_STYLES)('%s: the proof measures what the drawing draws', { timeout: 60_000 }, (style) => {
   it('says "overflow" for exactly the host texts the PDF draws past their box, at the longest lengths', async () => {
-    const { input, edits, draft } = await hostInputOf(setupOf(style), MAXIMUM)
+    const { input, edits, draft, pages } = await longestBook(style)
     const fits = measureBookFits(draft, new Map(), createPdfkitTextMeasurer())
-    const traces = (await drawAll(input)).flatMap((p) => p.trace)
+    const traces = pages.flatMap((p) => p.trace)
     const host = input.host!
     const pairs: [string, string][] = [
       ['dedication', host.dedication!.text],
@@ -107,8 +116,7 @@ describe.each(BOOK_STYLES)('%s: the proof measures what the drawing draws', { ti
 
 describe('the host back and end note in the styles that lay them out on their own', { timeout: 60_000 }, () => {
   it('draws the Gazette end note once, in its sign-off, and the host back in place of the three ads', async () => {
-    const { input } = await hostInputOf(setupOf('gazette'), USUAL)
-    const pages = await drawAll(input, { strict: true })
+    const { input, pages } = await usualBook('gazette')
     const traces = pages.flatMap((p) => p.trace)
     expect(traces.filter((t) => t.text === input.host!.endNote)).toHaveLength(1)
     const back = pages.find((p) => p.name === 'back')!
@@ -124,8 +132,8 @@ describe('the host back and end note in the styles that lay them out on their ow
   })
 
   it('moves the notes of the Riso last page down to make room for the host line', async () => {
-    const { input } = await hostInputOf(setupOf('riso'), USUAL)
-    const end = (await drawAll(input, { strict: true })).find((p) => p.name.endsWith(':end'))!
+    const { input, pages } = await usualBook('riso')
+    const end = pages.find((p) => p.name.endsWith(':end'))!
     const note = end.trace.find((t) => t.text === input.host!.endNote)!
     const notes = end.trace.find((t) => t.text.includes(input.closing.videosNote!))!
     expect(notes.y).toBeGreaterThan(note.y + note.h)
@@ -150,9 +158,10 @@ describe('the sizes the measure assumes are the ones the drawing starts from', (
 describe.each(BOOK_STYLES)('%s: the dedication signature', (style) => {
   it.each([5, 60, 400])('sits a short fixed distance under the words (%i characters), inside the safe zone', async (length) => {
     const { input } = await hostInputOf(setupOf(style), { ...USUAL, dedication: length })
-    const page = (await drawAll(input)).find((p) => p.name.endsWith(':dedication'))!
-    const words = page.trace.find((t) => t.text === input.host!.dedication!.text)!
-    const signature = page.trace.find((t) => t.text === input.host!.dedication!.signature)!
+    const [page] = await drawAll(input, { only: (p) => p.template === 'dedication' })
+    expect(page!.name).toMatch(/:dedication$/)
+    const words = page!.trace.find((t) => t.text === input.host!.dedication!.text)!
+    const signature = page!.trace.find((t) => t.text === input.host!.dedication!.signature)!
     const gap = signature.y - (words.y + words.h)
     // 12 pt to the rule, 8 pt to the signature (the old page left up to a third of the page between them).
     expect(gap).toBeGreaterThanOrEqual(19.9)
