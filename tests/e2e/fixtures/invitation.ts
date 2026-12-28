@@ -35,6 +35,9 @@ export const saveInvitation = async (
  * An event with a switched-on invitation, through the API exactly as the host's own page does
  * (spec 29): the party of Léa, in Paris, with a venue, a two-line address and a short word.
  * Returns the event and the invitation's link as the host sees it.
+ *
+ * The server runs on the real clock, so the party has to stay ahead of it: 2032, whose days fall on the
+ * same weekdays as in 2027 from March on. To move it again, take a year with the same calendar.
  */
 export const invitedHost = async (
   page: Page,
@@ -45,8 +48,8 @@ export const invitedHost = async (
   const headers = await csrfHeaders(page.request, app)
   await saveInvitation(page.request, app, event.slug, {
     title: 'Léa fête ses 40 ans',
-    startsAt: '2027-12-11T18:00:00Z',
-    endsAt: '2027-12-12T01:00:00Z',
+    startsAt: '2032-12-11T18:00:00Z',
+    endsAt: '2032-12-12T01:00:00Z',
     timeZone: 'Europe/Paris',
     venueName: 'La Guinguette du Port',
     address: '12 quai de la Loire\n44000 Nantes',

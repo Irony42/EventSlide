@@ -159,7 +159,7 @@ test('the answering form fits a 320 px phone, its targets are 44 px and axe find
   const { event, url } = await invitedHost(host, app, 'fete-reponses-etroite')
   const asked = await host.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
     headers: await csrfHeaders(host.request, app),
-    data: { enabled: true, deadline: '2027-12-01' },
+    data: { enabled: true, deadline: '2032-12-01' },
   })
   expect(asked.status()).toBe(200)
 

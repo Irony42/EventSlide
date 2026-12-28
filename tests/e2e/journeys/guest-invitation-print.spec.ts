@@ -38,8 +38,8 @@ test('the printed card carries the invitation link as a QR, the address, and not
   const headers = await csrfHeaders(host.request, app)
   const saved = await saveInvitation(host.request, app, event.slug, {
     title: 'Léa fête ses 40 ans',
-    startsAt: '2027-12-11T18:00:00Z',
-    endsAt: '2027-12-12T01:00:00Z',
+    startsAt: '2032-12-11T18:00:00Z',
+    endsAt: '2032-12-12T01:00:00Z',
     // Far from Paris and from UTC: the hours on the card are those of THIS zone, or of nobody's.
     timeZone: 'Asia/Tokyo',
     venueName: 'La Guinguette du Port',
@@ -84,7 +84,7 @@ test('the printed card carries the invitation link as a QR, the address, and not
 
     // The card says the hours of the zone of the party (Tokyo), not the browser's and not Paris's.
     await expect(sheet.first()).toContainText('12 quai de la Loire')
-    await expect(sheet.first()).toContainText('Dimanche 12 décembre 2027')
+    await expect(sheet.first()).toContainText('Dimanche 12 décembre 2032')
     await expect(sheet.first()).toContainText('3 h – 10 h')
     await expect(sheet.first()).not.toContainText('19 h')
 
@@ -110,8 +110,8 @@ test('every design of the first lot reads back the invitation link, prints its a
   const headers = await csrfHeaders(host.request, app)
   await saveInvitation(host.request, app, event.slug, {
     title: 'Léa fête ses 40 ans',
-    startsAt: '2027-12-11T18:00:00Z',
-    endsAt: '2027-12-12T01:00:00Z',
+    startsAt: '2032-12-11T18:00:00Z',
+    endsAt: '2032-12-12T01:00:00Z',
     timeZone: 'Europe/Paris',
     venueName: 'La Guinguette du Port',
     address: '12 quai de la Loire\n44000 Nantes',
@@ -167,8 +167,8 @@ test('every design of the first lot reads back the invitation link, prints its a
 
 const LONG = {
   title: 'Mariage de Camille et Sacha au Domaine',
-  startsAt: '2027-12-11T18:30:00Z',
-  endsAt: '2027-12-13T01:30:00Z',
+  startsAt: '2032-12-11T18:30:00Z',
+  endsAt: '2032-12-13T01:30:00Z',
   timeZone: 'Europe/Paris',
   venueName: 'Domaine des Grands Tilleuls et de la Vallée',
   address:
@@ -337,7 +337,7 @@ test('on another tab, or while locked, Ctrl+P prints the page as it is, not a he
   await host.emulateMedia({ media: 'screen' })
   const headers = await csrfHeaders(host.request, app)
   const saved = await saveInvitation(host.request, app, event.slug, {
-    startsAt: '2027-12-11T18:00:00Z',
+    startsAt: '2032-12-11T18:00:00Z',
     timeZone: 'Europe/Paris',
     language: 'fr',
   })
