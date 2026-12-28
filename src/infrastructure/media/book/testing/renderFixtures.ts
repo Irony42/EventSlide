@@ -4,6 +4,7 @@ import type { BookMission } from '../../../../domain/book/bookMissions'
 import type { MissionId } from '../../../../domain/shared/ids'
 import type { EndpaperAssets } from '../draw/endpapers'
 import { resolveEndpapers } from '../../../../domain/book/bookEndpapers'
+import { openSync, type Font } from 'fontkit'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
@@ -28,7 +29,8 @@ import {
   makePhoto,
 } from '../../../../domain/book/testing/bookFixtures'
 import type { PhotoId } from '../../../../domain/shared/ids'
-import { facesOf } from '../bookFonts'
+import { facesOf, type Faces } from '../bookFonts'
+import type { Prepared } from '../bookImages'
 import {
   TRIM_PT,
   drawBackCover,
@@ -38,11 +40,58 @@ import {
   type TextTrace,
 } from '../drawBook'
 
-/** A real JPEG of a flat colour: the renderer decodes, crops and embeds it like a guest's photograph. */
-export const jpeg = async (width: number, height: number, shade = 120): Promise<Uint8Array> =>
-  sharp({ create: { width, height, channels: 3, background: { r: shade, g: 80, b: 60 } } })
-    .jpeg()
-    .toBuffer()
+const jpegs = new Map<string, Promise<Uint8Array>>()
+
+/**
+ * A real JPEG of a flat colour: the renderer decodes, crops and embeds it like a guest's photograph. Encoded once per
+ * size and shade; every caller gets the same bytes, which nothing may write into (`sharp` and `pdfkit` only read them).
+ */
+export const jpeg = (width: number, height: number, shade = 120): Promise<Uint8Array> => {
+  const key = `${width}x${height}:${shade}`
+  let made = jpegs.get(key)
+  if (made === undefined) {
+    made = sharp({ create: { width, height, channels: 3, background: { r: shade, g: 80, b: 60 } } })
+      .jpeg()
+      .toBuffer()
+    jpegs.set(key, made)
+  }
+  return made
+}
+
+/** For each `photo` port built by `renderInputOf`: the size of the flat JPEG it answers for each photograph. */
+const flatSources = new WeakMap<BookRenderInput['photo'], ReadonlyMap<string, string>>()
+
+/** Screen images already prepared from a flat JPEG, by its size instead of the photograph's id. */
+const preparedScreens = new Map<string, Prepared>()
+
+/**
+ * The `prepared` map of one page, backed by what earlier pages (and books) of this test file prepared. Two flat JPEGs
+ * of one size are the same bytes, so a screen image (`screen|id|box|fit|crop`, `draw/images.ts`) depends on nothing
+ * else: `drawOne` passes no `luma` (no lift) and a screen image is never sharpened. Only those keys are shared: the
+ * others (Riso's tones) also depend on the style's inks. A test that gives its own `photo` port shares nothing.
+ */
+class PagePrepared extends Map<string, Prepared> {
+  constructor(private readonly sizes: ReadonlyMap<string, string> | undefined) {
+    super()
+  }
+
+  private sharedKey(key: string): string | null {
+    const [kind, id, ...rest] = key.split('|')
+    const size = this.sizes?.get(id ?? '')
+    return kind !== 'screen' || size === undefined ? null : [size, ...rest].join('|')
+  }
+
+  override get(key: string): Prepared | undefined {
+    const shared = this.sharedKey(key)
+    return super.get(key) ?? (shared === null ? undefined : preparedScreens.get(shared))
+  }
+
+  override set(key: string, value: Prepared): this {
+    const shared = this.sharedKey(key)
+    if (shared !== null) preparedScreens.set(shared, Object.freeze(value))
+    return super.set(key, value)
+  }
+}
 
 /** Landscape, portrait and square photographs a minute apart, each by its own guest. */
 export const album = (
@@ -101,8 +150,13 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     options,
   )
   const bytes = new Map<string, Uint8Array>()
-  for (const photo of setup.photos)
+  const sizes = new Map<string, string>()
+  for (const photo of setup.photos) {
     bytes.set(photo.id, await jpeg(photo.width / 10, photo.height / 10))
+    sizes.set(photo.id, `${photo.width / 10}x${photo.height / 10}`)
+  }
+  const photoOf: BookRenderInput['photo'] = async (id) => bytes.get(id) as Uint8Array
+  flatSources.set(photoOf, sizes)
   const texts = BOOK_TEXTS[options.language]
   const style = resolveStyleDef(options.style, options)
   const headAspectOf = (page: PlanPage): number | null => {
@@ -193,7 +247,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
       'event-test',
       pickCoverPhoto(plan),
     ),
-    photo: async (id) => bytes.get(id) as Uint8Array,
+    photo: photoOf,
     thumb: async (id) => bytes.get(id) as Uint8Array,
     pageTexts,
     closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
@@ -206,6 +260,25 @@ export interface DrawnPage {
   readonly ornaments: OrnamentTrace[]
   /** The bytes of the PDF the page was drawn into (uncompressed). */
   readonly pdf: Buffer
+}
+
+const parsedFaces = new Map<string, Font>()
+
+/**
+ * Gives a page's document the faces already parsed: `pdfkit` otherwise reads and parses each font file again for every
+ * document, which was most of what drawing a page cost. Registered under the very path the drawing asks `doc.font` for,
+ * so the drawing is unchanged; each document still makes its own subset of the face.
+ */
+const registerFaces = (doc: PDFKit.PDFDocument, faces: Faces): void => {
+  for (const path of new Set([...Object.values(faces.paths), faces.fallback.regular, faces.fallback.bold])) {
+    let font = parsedFaces.get(path)
+    if (font === undefined) {
+      font = openSync(path)
+      parsedFaces.set(path, font)
+    }
+    // `pdfkit` takes an opened `fontkit` face as it takes a path; its types do not say so.
+    doc.registerFont(path, font as unknown as Buffer)
+  }
 }
 
 /** Draws one page of the plan (or a cover) on a document of its own, tracing every text. */
@@ -228,6 +301,7 @@ export const drawOne = async (
     compress: false,
   })
   const chunks: Buffer[] = []
+  registerFaces(doc, facesOf(input.style))
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
   const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...[input.cover.photoId, ...(input.cover.roll ?? []), input.cover.backPhotoId].filter(
@@ -247,7 +321,7 @@ export const drawOne = async (
     faces: facesOf(input.style),
     has: (id) => ids.has(id),
     source: (id) => input.photo(id, 'display'),
-    prepared: new Map(),
+    prepared: new PagePrepared(flatSources.get(input.photo)),
     quoted: options.quoted,
     texts:
       options.page !== undefined
