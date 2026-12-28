@@ -23,8 +23,8 @@ import { fr } from '../../../web/src/lib/i18n/fr'
 
 const PARTY = {
   title: 'Léa fête ses 40 ans',
-  startsAt: '2027-12-11T18:00:00Z',
-  endsAt: '2027-12-12T01:00:00Z',
+  startsAt: '2032-12-11T18:00:00Z',
+  endsAt: '2032-12-12T01:00:00Z',
   timeZone: 'Europe/Paris',
   venueName: 'La Guinguette du Port',
   address: '12 quai de la Loire\n44000 Nantes',
@@ -120,7 +120,7 @@ test('the page follows the evening: details, then the way into the wall, then ov
     await expect(guest.getByText(fr.guestInvite.page.when, { exact: true })).toBeVisible()
     await expect(guest.getByText('La Guinguette du Port')).toBeVisible()
     await expect(guest.getByText(/12 quai de la Loire/)).toBeVisible()
-    await expect(guest.getByText('samedi 11 décembre 2027', { exact: false })).toBeVisible()
+    await expect(guest.getByText('samedi 11 décembre 2032', { exact: false })).toBeVisible()
     await expect(guest.getByText('19 h – 2 h')).toBeVisible()
     await expect(guest.locator('meta[name="robots"]')).toHaveAttribute(
       'content',
@@ -141,8 +141,8 @@ test('the page follows the evening: details, then the way into the wall, then ov
     expect(file.suggestedFilename()).toBe('invitation.ics')
     const ics = await readFile(await file.path(), 'utf8')
     expect(ics).toContain('SUMMARY:Léa fête ses 40 ans')
-    expect(ics).toContain('DTSTART:20271211T180000Z')
-    expect(ics).toContain('DTEND:20271212T010000Z')
+    expect(ics).toContain('DTSTART:20321211T180000Z')
+    expect(ics).toContain('DTEND:20321212T010000Z')
     // The link rides in the description, which is meant; the event's own name is a digest of the token.
     const token = link.split('/i/')[1] ?? '#'
     expect(ics.replace(/\r\n /g, '')).toContain(`/i/${token}`)
@@ -157,10 +157,10 @@ test('the page follows the evening: details, then the way into the wall, then ov
     const join = guest.getByRole('link', { name: fr.guestInvite.page.join })
     await expect(join).toBeVisible()
     await expect(join).toHaveAttribute('href', `/join/${event.joinCode}`)
-    // Opened a year ahead of its hour: the way in, but "La soirée a commencé" would be false.
+    // Opened years ahead of its hour: the way in, but "La soirée a commencé" would be false.
     await expect(guest.getByText(fr.guestInvite.page.live)).toHaveCount(0)
     // The evening's hour comes: the next read says it has begun.
-    await guest.clock.setSystemTime(new Date('2027-12-11T19:30:00Z'))
+    await guest.clock.setSystemTime(new Date('2032-12-11T19:30:00Z'))
     await returnToTheTab(guest)
     await expect(guest.getByText(fr.guestInvite.page.live)).toBeVisible()
 
@@ -188,7 +188,7 @@ test('the page follows the evening: details, then the way into the wall, then ov
     expect(closed.status).toBe(200)
     await returnToTheTab(guest)
     await expect(guest.getByText(fr.guestInvite.page.over)).toBeVisible()
-    await expect(guest.getByText('samedi 11 décembre 2027', { exact: false })).toBeVisible()
+    await expect(guest.getByText('samedi 11 décembre 2032', { exact: false })).toBeVisible()
     await expect(guest.getByText(/quai de la Loire/)).toHaveCount(0)
     await expect(guest.getByText(/Tout est sur/)).toHaveCount(0)
     await expect(guest.getByRole('link', { name: fr.guestInvite.page.join })).toHaveCount(0)

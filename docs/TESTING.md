@@ -609,7 +609,9 @@ tests/e2e/
   `chromium-designs-fit` too. `failOnFlaky` runs inside each shard.
 - **At night, on `main`.** `ci.yml` has a schedule, so the whole suite runs every night whether or not
   something merged, and `nightly.yml` runs every journey on Firefox, of which a pull request runs the
-  `@smoke` subset (locally: `E2E_FIREFOX=full npx playwright test --project=firefox-desktop`). Neither gates
+  `@smoke` subset (locally: `E2E_FIREFOX=full npx playwright test --project=firefox-desktop`), and the web
+  component tests with the clock 60 days ahead (`tools/shiftClock.mjs`), which finds a test holding a
+  date about to expire before it turns every pull request red. Neither workflow gates
   anything; a red scheduled run is mailed to the maintainer by GitHub.
 - **The `perf` project is the frame-rate check, alone.** `tests/e2e/perf/` holds the specs that read a
   frame rate off a running wall (`frame-budget.spec.ts`). They run in the `perf` project (Chromium,

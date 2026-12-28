@@ -21,7 +21,7 @@ test('a day with no hour shows no hour on the invitation, and its correction rea
   // --- Created with a day only.
   await host.goto(app.url('/admin/events/new'))
   await host.getByLabel(fr.admin.eventName).fill('Les noces de porcelaine')
-  await host.getByLabel(fr.admin.startsAtLabel).fill('2027-12-11')
+  await host.getByLabel(fr.admin.startsAtLabel).fill('2032-12-11')
   await host.getByRole('button', { name: fr.admin.create }).click()
   await host.waitForURL(/\/admin\/events\/les-noces-de-porcelaine\/welcome$/)
 
@@ -45,22 +45,22 @@ test('a day with no hour shows no hour on the invitation, and its correction rea
     // --- The guest reads the day, and no hour.
     await guest.goto(guestInvite.url)
     const invitation = guest.getByRole('article')
-    await expect(invitation.getByText('samedi 11 décembre 2027')).toBeVisible()
+    await expect(invitation.getByText('samedi 11 décembre 2032')).toBeVisible()
     await expect(invitation).not.toContainText(/\d\s?h\b|\d:\d\d/)
 
     // --- The host corrects the date in the settings: nothing is sent until the button.
     await host.goto(app.url('/admin/events/les-noces-de-porcelaine/settings#schedule'))
-    await host.getByLabel(text.dayLabel).fill('2027-12-18')
+    await host.getByLabel(text.dayLabel).fill('2032-12-18')
     await host.getByRole('button', { name: text.save }).click()
     await expect(host.getByText(text.saved)).toBeVisible()
 
     // --- Both screens follow.
     await guest.reload()
-    await expect(invitation.getByText('samedi 18 décembre 2027')).toBeVisible()
+    await expect(invitation.getByText('samedi 18 décembre 2032')).toBeVisible()
     await expect(invitation).not.toContainText(/\d\s?h\b|\d:\d\d/)
 
     await projector.goto(app.url('/e/les-noces-de-porcelaine/display'))
-    await expect(projector.getByTestId('wall-empty-date')).toHaveText('18 décembre 2027')
+    await expect(projector.getByTestId('wall-empty-date')).toHaveText('18 décembre 2032')
   } finally {
     await context.close()
   }

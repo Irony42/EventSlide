@@ -50,11 +50,11 @@ test('the host switches replies on, chooses the form and a deadline, closes and 
   await expect(frame.getByRole('button', { name: guest.maybe })).toBeVisible()
   await panel.getByRole('button', { name: /^Mariage/ }).click()
   await expect(frame.getByRole('button', { name: guest.maybe })).toHaveCount(0)
-  await panel.getByLabel(new RegExp(asked.deadlineLabel)).fill('2027-12-01')
+  await panel.getByLabel(new RegExp(asked.deadlineLabel)).fill('2032-12-01')
   await expect(panel.getByText(asked.saved)).toBeVisible()
 
   // --- What the server holds is what was chosen, and survives a reload.
-  await expect.poll(async () => (await stored())['deadline']).toBe('2027-12-01')
+  await expect.poll(async () => (await stored())['deadline']).toBe('2032-12-01')
   expect(await stored()).toMatchObject({
     enabled: true,
     form: { maybe: false, partySize: { enabled: true, max: 6 } },

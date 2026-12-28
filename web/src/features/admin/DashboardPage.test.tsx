@@ -1,5 +1,5 @@
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DashboardPage } from './DashboardPage'
@@ -624,6 +624,14 @@ describe('DashboardPage: a client’s limits', () => {
 })
 
 describe('DashboardPage: the order of the list (spec 54, 5.3)', () => {
+  // The page asks the real clock which drafts are still to come: these dates are read from here.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T18:00:00.000Z') })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   const evening = (name: string, overrides: Partial<EventSummaryDto>) =>
     aSummary({ id: name, slug: name, name, ...overrides })
   const list = [

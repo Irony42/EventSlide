@@ -3,7 +3,7 @@ import { removeName } from '../../../testing/removeNames'
 import { screen, within } from '@testing-library/react'
 import { EventRoutes } from '../testing/eventRoutes'
 import { fr } from '../../../lib/i18n/fr'
-import { aRevealBlock } from '../../../testing/revealFixtures'
+import { REVEAL_NOW_MS, aRevealBlock } from '../../../testing/revealFixtures'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import {
   aModerationPhoto,
@@ -31,10 +31,15 @@ const renderHome = (event: Partial<EventDto>) => {
 const photoButton = () => screen.findByRole('button', { name: removeName('Léa') })
 
 beforeEach(() => {
+  // The reveal's hour is a fixed instant, and the page compares it with the clock.
+  vi.useFakeTimers({ toFake: ['Date'], now: REVEAL_NOW_MS })
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('EventHomePage: Retirer de l’écran', () => {
   it('is open in a live event that publishes by itself', async () => {
