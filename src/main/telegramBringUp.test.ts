@@ -99,11 +99,22 @@ describe('telegramBringUp', () => {
   })
 
   it('does not warn about a menu it was stopped in the middle of', async () => {
-    const { bringUp, logger } = build()
+    const real = new TelegramBotApi({ token: TOKEN, baseUrl: server.baseUrl, timeoutMs: 2_000 })
+    let menusSettled = 0
+    const api = {
+      getMe: real.getMe.bind(real),
+      setMyCommands: async (...args: Parameters<TelegramBotApi['setMyCommands']>) => {
+        const done = await real.setMyCommands(...args)
+        menusSettled += 1
+        return done
+      },
+    } as unknown as TelegramBotApi
+    const { bringUp, logger } = build({ api })
     bringUp.start()
     await until(() => bringUp.state === 'ready')
     bringUp.stop()
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    // Every language is still asked for and answered: each answer is where a warning would come from.
+    await until(() => menusSettled === 7)
 
     expect(logger.lines.filter((line) => /menu could not/u.test(line.message))).toEqual([])
   })
@@ -269,21 +280,26 @@ describe('telegramBringUp', () => {
       release = resolve
     })
     const real = new TelegramBotApi({ token: TOKEN, baseUrl: server.baseUrl, timeoutMs: 2_000 })
+    let answered = false
     const api = {
-      getMe: async (signal: AbortSignal) => {
+      getMe: async () => {
         await gate
-        return real.getMe(signal)
+        // An answer that raced the stop: it says yes, and must still change nothing.
+        const me = await real.getMe(new AbortController().signal)
+        answered = true
+        return me
       },
       setMyCommands: real.setMyCommands.bind(real),
     } as unknown as TelegramBotApi
-    const { bringUp, channels } = build({ api })
+    const { bringUp, channels, calls } = build({ api })
 
     bringUp.start()
     bringUp.stop()
     release()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await until(() => answered)
 
     expect(channels.size).toBe(0)
+    expect(calls).not.toContain('worker:start')
     expect(bringUp.state).toBe('stopped')
   })
 

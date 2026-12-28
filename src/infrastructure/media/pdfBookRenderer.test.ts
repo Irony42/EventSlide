@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookChunk } from '../../application/ports/bookFileStore'
@@ -1034,13 +1034,23 @@ describe('the printer presets (spec 48, A5), read back from the PDF', () => {
 
   it('reads an absent preset as standard: the same pages, byte for byte', async () => {
     const photos = album(14)
-    const before = await render(await inputOf({ photos, options: { printVersion: true } }), false)
-    // Past a second, so that a date left in would show.
-    await new Promise((resolve) => setTimeout(resolve, 1100))
-    const after = await render(
-      await inputOf({ photos, options: { printVersion: true, printPreset: 'standard' } }),
-      false,
-    )
+    // Only `Date` is faked, to set the two renders a minute apart: a date left in would show.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    let before: Files
+    let after: Files
+    try {
+      vi.setSystemTime(new Date('2026-06-20T12:00:00Z'))
+      before = await render(await inputOf({ photos, options: { printVersion: true } }), false)
+      vi.setSystemTime(new Date('2026-06-20T12:01:00Z'))
+      after = await render(
+        await inputOf({ photos, options: { printVersion: true, printPreset: 'standard' } }),
+        false,
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+    // The clock did reach the renderer.
+    expect(after.interior!.equals(before.interior!)).toBe(false)
     // What differs between two renders is the creation date (a string object of its own, and in the XMP packet), the document id and what follows from
     // them (the cross-reference table): never the pages.
     const pages = (pdf: Buffer): string =>

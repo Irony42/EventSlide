@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { aFeedback } from '../application/testing/contracts/hostFeedbackRepositoryContract'
 import { aClient, aUser } from '../application/testing/builders'
 import { SqliteClientRepository } from '../infrastructure/db/sqliteClientRepository'
@@ -105,10 +105,11 @@ describe('createContainer: the hosts feedback (spec 43)', () => {
       text: '',
       status: 'withdrawn',
     })
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    expect(mails()).toEqual([
-      { to: [OPERATOR_MAIL], subject: expect.stringContaining('Avis retiré') },
-    ])
+    await vi.waitFor(() =>
+      expect(mails()).toEqual([
+        { to: [OPERATOR_MAIL], subject: expect.stringContaining('Avis retiré') },
+      ]),
+    )
   })
 
   it('applies the same rule to the feedback of a client that is erased at once', async () => {

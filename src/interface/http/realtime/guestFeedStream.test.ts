@@ -560,22 +560,24 @@ const openOnWire = (
     const request = http.get({ port, path, headers }, (response) => {
       const frames: string[] = []
       response.setEncoding('utf8')
-      response.on('data', (chunk: string) => frames.push(chunk))
+      const settle = (): void =>
+        resolve({
+          frames,
+          statusCode: response.statusCode ?? 0,
+          headers: response.headers,
+          close: () => {
+            request.destroy()
+            response.destroy()
+          },
+        })
+      response.on('data', (chunk: string) => {
+        frames.push(chunk)
+        // A served stream stays open: it is ready once its first comment frame has arrived.
+        if (response.statusCode === 200 && frames.join('').includes(': connected')) settle()
+      })
       response.on('error', () => undefined)
-      // a refused request carries a JSON body and ends: give it a moment to arrive
-      setTimeout(
-        () =>
-          resolve({
-            frames,
-            statusCode: response.statusCode ?? 0,
-            headers: response.headers,
-            close: () => {
-              request.destroy()
-              response.destroy()
-            },
-          }),
-        50,
-      )
+      // A refused request carries a JSON body and ends.
+      response.on('end', settle)
     })
     request.on('error', reject)
   })
@@ -643,8 +645,7 @@ describe('the guest feed stream (route)', () => {
   it('a stream of another event’s guest is refused (tenant isolation)', async () => {
     const crossed = await open('mariage', cookieOf(GALA, 'gala-guest'))
 
-    expect(crossed.statusCode).toBeGreaterThanOrEqual(400)
-    expect(crossed.statusCode).toBeLessThan(500)
+    expect(crossed.statusCode).toBe(404)
     expect(crossed.frames.join('')).not.toContain(': connected')
   })
 
@@ -701,8 +702,9 @@ describe('the guest feed stream (route)', () => {
   it('writes the frame to a real socket', async () => {
     const stream = await open('mariage', cookieOf(WEDDING, 'lea'))
     subject.bus.publish(moderated())
-    await new Promise((r) => setTimeout(r, COALESCE_MS + 150))
 
-    expect(stream.frames.join('')).toContain('"type":"feed.changed"')
+    await vi.waitFor(() => expect(stream.frames.join('')).toContain('"type":"feed.changed"'), {
+      timeout: 5_000,
+    })
   })
 })

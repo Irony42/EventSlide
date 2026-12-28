@@ -672,15 +672,40 @@ describe('POST /api/events/:eventSlug/photos', () => {
   })
 
   it('counts nothing for a refusal that is not the box being busy or the file being too large', async () => {
-    const subject = buildSubject()
+    const subject = buildSubject({
+      config: {
+        uploads: {
+          maxBytes: 8,
+          maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
+          maxConcurrentRequests: 1000,
+          maxConcurrentRequestsPerEvent: 1_000,
+          maxConcurrentClipRequests: 1000,
+          maxConcurrentClipRequestsPerEvent: 1_000,
+          bodyTimeoutMs: 600_000,
+        },
+      },
+    })
 
     const response = await request(subject.app)
       .post(`${BASE}/photos`)
       .set('Cookie', cookie(subject.token))
 
     expect(response.status).toBe(400)
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(subject.engagements).toEqual([])
+    // A counted refusal sent afterwards: once it is in, anything the first one counted is too.
+    const tooLarge = await request(subject.app)
+      .post(`${BASE}/photos`)
+      .set('Cookie', cookie(subject.token))
+      .attach('photos', Buffer.alloc(64, 0x41), 'huge.jpg')
+    expect(tooLarge.status).toBe(413)
+    await vi.waitFor(() =>
+      expect(subject.engagements).toContainEqual({
+        eventId: WEDDING,
+        metric: 'uploadTooLarge',
+        delta: 1,
+      }),
+    )
+    expect(subject.engagements).toEqual([{ eventId: WEDDING, metric: 'uploadTooLarge', delta: 1 }])
   })
 
   it('answers 413 for a batch whose files are each inside the per-file limit but together are not', async () => {

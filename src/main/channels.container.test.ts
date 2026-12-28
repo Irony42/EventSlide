@@ -2,9 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { anEventSettings } from '../application/testing/builders'
 import { loadConfig } from '../infrastructure/config/env'
+import { TelegramBotApi } from '../infrastructure/channels/telegram/telegramBotApi'
 import { FakeBotApiServer } from '../infrastructure/channels/telegram/testing/fakeBotApiServer'
 import { createContainer, type Container } from './container'
 
@@ -29,6 +30,7 @@ afterEach(async () => {
   container = null
   await server?.stop()
   server = null
+  vi.restoreAllMocks()
   if (workDir !== null) await rm(workDir, { recursive: true, force: true })
   workDir = null
 })
@@ -114,6 +116,7 @@ describe('the Telegram channel in the composition root', () => {
   })
 
   it('does not wait for Telegram at boot, and keeps trying when it cannot be reached', async () => {
+    const getMe = vi.spyOn(TelegramBotApi.prototype, 'getMe')
     const startedAt = Date.now()
     const booted = await boot({
       TELEGRAM_BOT_TOKEN: TOKEN,
@@ -122,8 +125,13 @@ describe('the Telegram channel in the composition root', () => {
     expect(Date.now() - startedAt).toBeLessThan(10_000)
 
     booted.telegram?.start()
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    // The first attempt has failed and been judged, not merely been sent.
+    await until(() => getMe.mock.settledResults[0]?.type === 'fulfilled', 'the first answer')
 
+    expect(await getMe.mock.results[0]?.value).toMatchObject({
+      ok: false,
+      error: { code: 'telegram.unreachable' },
+    })
     // Not refused: a network that blinked is no reason to stay off until the next restart.
     expect(booted.telegram?.state).toBe('identifying')
   })
