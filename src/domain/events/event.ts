@@ -189,7 +189,7 @@ export interface NewEvent {
   readonly settings: EventSettings
   readonly quotaBytes: number
   readonly startsAt: Date | null
-  /** Absent is `false`: a date given without an hour. */
+  /** Absent is `true`: a start given alone names its hour. */
   readonly startTimeKnown?: boolean
   /** Absent with a date: {@link DEFAULT_NOTICE_TIME_ZONE}. */
   readonly timeZone?: string | null
@@ -230,7 +230,7 @@ export class Event {
         quotaBytes: input.quotaBytes,
         createdAt: now,
         startsAt: input.startsAt,
-        startTimeKnown: input.startsAt !== null && (input.startTimeKnown ?? false),
+        startTimeKnown: input.startsAt !== null && (input.startTimeKnown ?? true),
         timeZone: input.startsAt === null ? null : (input.timeZone ?? DEFAULT_NOTICE_TIME_ZONE),
         endsAt: null,
         // A date given at creation counts as saved now (spec 54): a mistyped year erases no reply or

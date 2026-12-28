@@ -45,7 +45,7 @@ export interface TestApp {
     wallLanguage?: EventLanguage
     /** The preset the create form's "Modèle" picker sends, in the create body as the form does (the wedding turns voice on, spec 25). */
     template?: 'wedding' | 'birthday' | 'conference' | 'party'
-    /** The printed start, in the create body as the form sends it (spec 42: the wall's carton prints the day). */
+    /** The printed start, sent alone as an API client does: its hour is known (spec 42: the wall's carton prints the day). */
     startsAt?: string
   }): Promise<SeededEvent>
   /**

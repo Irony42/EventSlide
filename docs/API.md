@@ -4548,7 +4548,7 @@ from the source's instead of a template's.
 {
   "name": "Noces de Jade, la suite",
   "slug": "noces-2",
-  "startsAt": "2027-06-12T00:00:00.000Z"
+  "startsAt": "2027-06-12T16:00:00.000Z"
 }
 ```
 
