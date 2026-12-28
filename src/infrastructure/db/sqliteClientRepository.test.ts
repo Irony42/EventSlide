@@ -5,10 +5,9 @@ import {
   clientRepositoryContract,
 } from '../../application/testing/contracts/clientRepositoryContract'
 import { asClientId, asEventId, asUserId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteClientRepository } from './sqliteClientRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * The shared contract, plus what it cannot state: the foreign keys are enforced, a
@@ -20,8 +19,7 @@ import { SqliteClientRepository } from './sqliteClientRepository'
 const OWNER = asUserId('user-owner')
 
 const migratedDb = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

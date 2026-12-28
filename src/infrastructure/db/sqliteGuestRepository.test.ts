@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteGuestRepository } from './sqliteGuestRepository'
 import { AT, aGuest, atPlus } from '../../application/testing/builders'
 import {
@@ -10,6 +8,7 @@ import {
   type AuthoredPhoto,
 } from '../../application/testing/contracts/guestRepositoryContract'
 import { asEventId, asGuestId } from '../../domain/shared/ids'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
@@ -18,8 +17,7 @@ const LEA = asGuestId('guest-lea')
 const OWNER_ID = 'user-owner'
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

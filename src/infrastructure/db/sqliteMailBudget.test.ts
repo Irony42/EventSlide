@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { mailBudgetContract } from '../../application/testing/contracts/mailBudgetContract'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteMailBudget } from './sqliteMailBudget'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

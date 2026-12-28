@@ -7,16 +7,14 @@ import { requestBook } from '../../domain/book/albumBook'
 import { emptyEdits, type BookEdits } from '../../domain/book/bookDraft'
 import type { BookPlan } from '../../domain/book/bookPlan'
 import { asEventId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteAlbumBookRepository } from './sqliteAlbumBookRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const AT = '2026-11-01T10:00:00.000Z'
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at)
           VALUES ('user-host', 'host@example.test', 'hash:x', ?)`,

@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteReactionRepository } from './sqliteReactionRepository'
 import { AT, aReaction } from '../../application/testing/builders'
 import {
@@ -9,6 +7,7 @@ import {
   reactionRepositoryContract,
 } from '../../application/testing/contracts/reactionRepositoryContract'
 import { asEventId, asGuestId, asPhotoId } from '../../domain/shared/ids'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const WEDDING = asEventId('evt-wedding')
 const P1 = asPhotoId('p1')
@@ -36,8 +35,7 @@ const PHOTO_AUTHORS: Readonly<Record<string, PhotoFixture>> = {
 }
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

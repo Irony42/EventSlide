@@ -2,14 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AT, aClipJob, aPhoto, aVoiceEntry, anEvent } from '../../application/testing/builders'
 import type { ClipJobStatus } from '../../domain/clips/clipJobStatus'
 import { asClientId, asClipJobId, asEventId, asUserId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteClipJobRepository } from './sqliteClipJobRepository'
 import { SqliteGuestbookVoiceRepository } from './sqliteGuestbookVoiceRepository'
 import { SqliteEventRepository } from './sqliteEventRepository'
 import { SqlitePhotoRepository } from './sqlitePhotoRepository'
 import { SqliteSiteOverview } from './sqliteSiteOverview'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * Ring 3. **One answer to "how many bytes has this event spent", from every reader.**
@@ -162,8 +161,7 @@ describe('the event byte sum', () => {
   }
 
   beforeEach(async () => {
-    db = openDatabase({ path: ':memory:' })
-    migrate(db, migrations)
+    db = copyMigratedDb()
     db.prepare(`INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)`).run(
       HOST,
       'host@example.test',

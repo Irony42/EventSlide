@@ -3,17 +3,15 @@ import {
   PUSH_CONTRACT_FIXTURES,
   pushSubscriptionRepositoryContract,
 } from '../../application/testing/contracts/pushSubscriptionRepositoryContract'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqlitePushSubscriptionRepository } from './sqlitePushSubscriptionRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const AT = '2026-11-23T10:00:00.000Z'
 
 /** The parents the contract's rows point at; `PRAGMA foreign_keys` is ON for every connection. */
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   for (const id of PUSH_CONTRACT_FIXTURES.userIds) {
     db.prepare(
       `INSERT INTO users (id, email, password_hash, created_at)

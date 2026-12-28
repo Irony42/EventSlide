@@ -1,19 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteUserRepository } from './sqliteUserRepository'
 import { AT, aUser } from '../../application/testing/builders'
 import { userRepositoryContract } from '../../application/testing/contracts/userRepositoryContract'
 import { asUserId } from '../../domain/shared/ids'
 import { EmailAddress } from '../../domain/users/emailAddress'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const HOST = asUserId('user-host')
 
 /** `users` has no outbound foreign key, so the contract needs nothing seeded. */
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

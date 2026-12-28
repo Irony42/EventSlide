@@ -5,15 +5,13 @@ import {
   mailPreferenceRepositoryContract,
 } from '../../application/testing/contracts/mailPreferenceRepositoryContract'
 import { asEventId, asUserId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteMailPreferenceRepository } from './sqliteMailPreferenceRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /** The accounts, the events and the memberships the contract names must exist: they are foreign keys. */
 const seededDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   const { eventId, otherEventId, userIds } = MAIL_PREFERENCE_CONTRACT_FIXTURES
   for (const id of userIds) {
     db.prepare(

@@ -14,6 +14,7 @@ import { migrate } from './migrator'
 import { migrations } from './migrations'
 import type { ClipJob } from '../../domain/clips/clipJob'
 import { SqliteClipJobRepository } from './sqliteClipJobRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const ISO_AT = AT.toISOString()
 const WEDDING = asEventId('evt-wedding')
@@ -58,8 +59,7 @@ const seedForeignRows = (db: Db): void => {
 }
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   seedForeignRows(db)
   return db
 }

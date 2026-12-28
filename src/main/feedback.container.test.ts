@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { aFeedback } from '../application/testing/contracts/hostFeedbackRepositoryContract'
 import { aClient, aUser } from '../application/testing/builders'
 import { SqliteClientRepository } from '../infrastructure/db/sqliteClientRepository'
@@ -10,6 +10,7 @@ import { asClientId, asUserId } from '../domain/shared/ids'
 import { loadConfig } from '../infrastructure/config/env'
 import { SqliteHostFeedbackRepository } from '../infrastructure/db/sqliteHostFeedbackRepository'
 import { parseMessage, startSmtpSink, type SmtpSink } from '../infrastructure/mail/testing/smtpSink'
+import type * as SmtpMailer from '../infrastructure/mail/smtpMailer'
 import { createContainer, type Container } from './container'
 
 /**
@@ -24,6 +25,28 @@ const CUSTOMER = '22222222-2222-4222-8222-222222222222'
 const CLIENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const PASSWORD = 'un-mot-de-passe-solide'
 
+/**
+ * Every call of the box's mailer, noted as it is made: a second notice shows here even when
+ * nobody awaits it, which the relay alone could only tell after a wait.
+ */
+const sends = vi.hoisted((): string[] => [])
+vi.mock('../infrastructure/mail/smtpMailer', async (importOriginal) => {
+  const real = await importOriginal<typeof SmtpMailer>()
+  return {
+    ...real,
+    createSmtpMailer: (...args: Parameters<typeof real.createSmtpMailer>) => {
+      const mailer = real.createSmtpMailer(...args)
+      return {
+        ...mailer,
+        send: (mail: Parameters<typeof mailer.send>[0]) => {
+          sends.push(mail.subject)
+          return mailer.send(mail)
+        },
+      }
+    },
+  }
+})
+
 let workDir: string | null = null
 let container: Container | null = null
 let relay: SmtpSink | null = null
@@ -33,6 +56,7 @@ afterEach(async () => {
   await relay?.close()
   container = null
   relay = null
+  sends.length = 0
   if (workDir !== null) await rm(workDir, { recursive: true, force: true, maxRetries: 5 })
   workDir = null
 })
@@ -105,10 +129,12 @@ describe('createContainer: the hosts feedback (spec 43)', () => {
       text: '',
       status: 'withdrawn',
     })
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    expect(mails()).toEqual([
-      { to: [OPERATOR_MAIL], subject: expect.stringContaining('Avis retiré') },
-    ])
+    expect(sends).toEqual([expect.stringContaining('Avis retiré')])
+    await vi.waitFor(() =>
+      expect(mails()).toEqual([
+        { to: [OPERATOR_MAIL], subject: expect.stringContaining('Avis retiré') },
+      ]),
+    )
   })
 
   it('applies the same rule to the feedback of a client that is erased at once', async () => {

@@ -6,18 +6,16 @@ import {
 import { requestExport } from '../../domain/exports/albumExport'
 import { EXPORT_FAILURE_CODES, EXPORT_STALE_REASONS } from '../../domain/exports/albumExportStatus'
 import { asEventId, asUserId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteAlbumExportRepository } from './sqliteAlbumExportRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const AT = '2026-12-01T10:00:00.000Z'
 const WEDDING = asEventId('evt-wedding')
 const HOST = asUserId(ALBUM_EXPORT_CONTRACT_FIXTURES.userId)
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at)
           VALUES ('user-host', 'host@example.test', 'hash:x', ?)`,

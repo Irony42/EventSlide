@@ -7,11 +7,10 @@ import { guestbookVoiceRepositoryContract } from '../../application/testing/cont
 import { AT, aGuestbookEntry, aVoiceEntry } from '../../application/testing/builders'
 import { ContentHash } from '../../domain/photos/contentHash'
 import { asClientId, asEventId, asGuestbookEntryId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteGuestbookRepository } from './sqliteGuestbookRepository'
 import { SqliteGuestbookVoiceRepository } from './sqliteGuestbookVoiceRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const ISO_AT = AT.toISOString()
 const WEDDING = asEventId('evt-wedding')
@@ -48,8 +47,7 @@ const seedForeignRows = (db: Db): void => {
 }
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   seedForeignRows(db)
   return db
 }

@@ -12,12 +12,12 @@ import { SqliteEventStatsRepository, STATS_SQL } from './sqliteEventStatsReposit
 import { SqliteGuestRepository } from './sqliteGuestRepository'
 import { SqlitePhotoRepository } from './sqlitePhotoRepository'
 import { SqliteReactionRepository } from './sqliteReactionRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const ISO_AT = '2026-06-20T21:00:00.000Z'
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   for (const id of STATS_CONTRACT_FIXTURES.userIds) {
     db.prepare(
       `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ? || '@example.test', 'hash:x', ?)`,

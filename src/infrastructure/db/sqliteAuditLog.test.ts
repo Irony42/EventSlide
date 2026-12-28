@@ -7,10 +7,9 @@ import {
 import { FakeClock } from '../../application/testing/fakeClock'
 import { makePruneAuditLog } from '../../application/usecases/audit/pruneAuditLog'
 import { asClientId, asUserId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteAuditLog } from './sqliteAuditLog'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * The shared contract, plus what it cannot state: the log refuses to be changed by anything
@@ -20,8 +19,7 @@ import { SqliteAuditLog } from './sqliteAuditLog'
  */
 
 const migratedDb = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

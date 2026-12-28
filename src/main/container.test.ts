@@ -16,6 +16,7 @@ import { SqliteAuditLog } from '../infrastructure/db/sqliteAuditLog'
 import { SqliteEventRepository } from '../infrastructure/db/sqliteEventRepository'
 import { SqlitePhotoRepository } from '../infrastructure/db/sqlitePhotoRepository'
 import { createContainer, type Container } from './container'
+import { migratedDb, writeMigratedDatabase } from '../infrastructure/db/testing/migratedDatabase'
 import { appVersion } from './version'
 import type { OutgoingMail } from '../application/ports/mailer'
 import { decodeBase32 } from '../domain/users/base32'
@@ -43,9 +44,8 @@ import { ContentHash } from '../domain/photos/contentHash'
  * written, and the old database stays at the version the test is about.
  */
 const seedEventOnto = async (old: Db, event: Event): Promise<void> => {
-  const head = openDatabase({ path: ':memory:' })
+  const head = migratedDb()
   try {
-    migrate(head, migrations)
     const owner = event.toProps().ownerId
     head
       .prepare(
@@ -120,8 +120,16 @@ const NEVER_A_SITE_ROUTE = '/api/site/__never-a-route__'
 let workDir: string | null = null
 let container: Container | null = null
 
-const boot = async (source: Record<string, string>): Promise<Container> => {
+/**
+ * A box over a throwaway directory. Its database starts as a copy at the head of the schema, so
+ * the boot has no migration to apply; `fromEmpty` is for a case about what the boot migrates.
+ */
+const boot = async (
+  source: Record<string, string>,
+  { fromEmpty = false }: { readonly fromEmpty?: boolean } = {},
+): Promise<Container> => {
   workDir = await mkdtemp(join(tmpdir(), 'eventslide-container-'))
+  if (!fromEmpty) await writeMigratedDatabase(join(workDir, 'eventslide.sqlite'))
   container = await createContainer(
     loadConfig({
       NODE_ENV: 'test',
@@ -294,7 +302,7 @@ describe('createContainer: SITE_ADMIN decides surface, never schema', () => {
   it.each(['off', 'on'] as const)(
     'applies every migration with SITE_ADMIN=%s, so turning it on later needs no other schema',
     async (mode) => {
-      const { db } = await boot({ SITE_ADMIN: mode })
+      const { db } = await boot({ SITE_ADMIN: mode }, { fromEmpty: true })
 
       expect(status(db, migrations).applied.map((row) => row.id)).toEqual(
         migrations.map((migration) => migration.id),

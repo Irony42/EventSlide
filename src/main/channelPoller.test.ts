@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createChannelPoller, MAX_MESSAGE_ATTEMPTS } from './channelPoller'
 import type { ChannelInbox, InboundBatch } from '../application/ports/channelInbox'
 import type { ChannelFailure } from '../application/ports/messagingChannel'
@@ -136,10 +136,9 @@ describe('channelPoller', () => {
     ])
 
     h.poller.start()
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await vi.waitFor(() => expect(h.poller.running).toBe(false))
 
     expect(h.handled).toEqual([])
-    expect(h.poller.running).toBe(false)
     expect(h.logger.lines.some((line) => line.level === 'error')).toBe(true)
   })
 

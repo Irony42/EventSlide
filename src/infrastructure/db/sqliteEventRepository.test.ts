@@ -24,6 +24,7 @@ import { migrate } from './migrator'
 import { SqliteClientRepository } from './sqliteClientRepository'
 import { SqliteEventRepository } from './sqliteEventRepository'
 import { SqliteMembershipRepository } from './sqliteMembershipRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * The shared contract, plus what only the adapter can be asked: the cascade, the unique
@@ -46,8 +47,7 @@ const FIXTURE_USER_IDS: readonly string[] = [
 ]
 
 const migratedDb = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

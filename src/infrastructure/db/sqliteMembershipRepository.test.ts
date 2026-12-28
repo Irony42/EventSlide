@@ -5,10 +5,9 @@ import {
   membershipRepositoryContract,
 } from '../../application/testing/contracts/membershipRepositoryContract'
 import { asEventId, asUserId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteMembershipRepository } from './sqliteMembershipRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * The shared contract, plus the two things it cannot state: the identity columns come
@@ -21,8 +20,7 @@ const HOST = asUserId('user-host')
 const MOD = asUserId('user-mod')
 
 const migratedDb = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

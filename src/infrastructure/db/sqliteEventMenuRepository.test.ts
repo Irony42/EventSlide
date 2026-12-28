@@ -5,14 +5,12 @@ import {
   eventMenuRepositoryContract,
 } from '../../application/testing/contracts/eventMenuRepositoryContract'
 import { asEventId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteEventMenuRepository } from './sqliteEventMenuRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const seededDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at) VALUES ('user-host', 'h@example.test', 'hash:x', ?)`,
   ).run(AT.toISOString())

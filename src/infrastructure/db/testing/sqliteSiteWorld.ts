@@ -1,7 +1,5 @@
 import type { SiteWorld } from '../../../application/testing/fakeSiteOverview'
-import { openDatabase, type Db } from '../connection'
-import { migrations } from '../migrations'
-import { migrate } from '../migrator'
+import type { Db } from '../connection'
 import { SqliteClientRepository } from '../sqliteClientRepository'
 import { SqliteClipJobRepository } from '../sqliteClipJobRepository'
 import { SqliteEventRepository } from '../sqliteEventRepository'
@@ -11,12 +9,7 @@ import { SqlitePhotoRepository } from '../sqlitePhotoRepository'
 import { SqliteSignupRepository } from '../sqliteSignupRepository'
 import { SqliteUserRepository } from '../sqliteUserRepository'
 
-/** A migrated in-memory database. */
-export const migratedDb = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
-  return db
-}
+export { migratedDb } from './migratedDatabase'
 
 /**
  * Every row of every table, as one string. Not through any repository: it is how a test

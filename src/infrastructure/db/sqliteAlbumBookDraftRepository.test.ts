@@ -4,17 +4,15 @@ import {
   albumBookDraftRepositoryContract,
 } from '../../application/testing/contracts/albumBookDraftRepositoryContract'
 import { asEventId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteAlbumBookDraftRepository } from './sqliteAlbumBookDraftRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const AT = '2026-12-19T10:00:00.000Z'
 const WEDDING = asEventId('evt-wedding')
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at)
           VALUES ('user-host', 'host@example.test', 'hash:x', ?)`,

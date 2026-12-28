@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteChannelBindingRepository } from './sqliteChannelBindingRepository'
 import { SqliteChannelCursorStore } from './sqliteChannelCursorStore'
 import { SqliteChannelMediaJobRepository } from './sqliteChannelMediaJobRepository'
@@ -24,6 +22,7 @@ import {
   asEventId,
   asGuestId,
 } from '../../domain/shared/ids'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /**
  * The SQLite adapters of spec 27, held to the shared contracts, plus what only a real database can
@@ -35,8 +34,7 @@ const WEDDING = asEventId('evt-wedding')
 const OWNER_ID = 'user-owner'
 
 const migratedDatabase = (eventIds: readonly string[]): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   db.prepare<[string, string, string]>(
     `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'hash:seed', ?)`,
   ).run(OWNER_ID, 'proprietaire@example.test', AT.toISOString())

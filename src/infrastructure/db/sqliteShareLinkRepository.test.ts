@@ -5,10 +5,9 @@ import {
 } from '../../application/testing/contracts/shareLinkRepositoryContract'
 import { AT, aShareLink } from '../../application/testing/builders'
 import { asEventId, asShareLinkId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteShareLinkRepository } from './sqliteShareLinkRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const ISO_AT = AT.toISOString()
 
@@ -28,8 +27,7 @@ const seedForeignRows = (db: Db): void => {
 }
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   seedForeignRows(db)
   return db
 }

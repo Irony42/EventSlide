@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { siteMetricsDailyContract } from '../../application/testing/contracts/siteMetricsDailyContract'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteSiteMetricsDaily } from './sqliteSiteMetricsDaily'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   return db
 }
 

@@ -5,11 +5,10 @@ import {
 } from '../../application/testing/contracts/missionRepositoryContract'
 import { AT, aMission, aPhoto } from '../../application/testing/builders'
 import { asEventId, asMissionId, asPhotoId } from '../../domain/shared/ids'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrate } from './migrator'
-import { migrations } from './migrations'
+import { closeDatabase, type Db } from './connection'
 import { SqliteMissionRepository } from './sqliteMissionRepository'
 import { SqlitePhotoRepository } from './sqlitePhotoRepository'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 const ISO_AT = AT.toISOString()
 const WEDDING = asEventId('evt-wedding')
@@ -52,8 +51,7 @@ const seedForeignRows = (db: Db): void => {
 }
 
 const migratedDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
   seedForeignRows(db)
   return db
 }

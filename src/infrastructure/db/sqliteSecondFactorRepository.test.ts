@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { closeDatabase, openDatabase, type Db } from './connection'
-import { migrations } from './migrations'
-import { migrate } from './migrator'
+import { closeDatabase, type Db } from './connection'
 import { SqliteSecondFactorRepository } from './sqliteSecondFactorRepository'
 import { AT, atPlus } from '../../application/testing/builders'
 import {
@@ -9,11 +7,11 @@ import {
   secondFactorRepositoryContract,
 } from '../../application/testing/contracts/secondFactorRepositoryContract'
 import { asUserId } from '../../domain/shared/ids'
+import { migratedDb as copyMigratedDb } from './testing/migratedDatabase'
 
 /** `user_totp` references `users`, so the accounts the contract names must exist. */
 const seededDatabase = (): Db => {
-  const db = openDatabase({ path: ':memory:' })
-  migrate(db, migrations)
+  const db = copyMigratedDb()
 
   const insertUser = db.prepare(
     `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'hash:x', ?)`,
