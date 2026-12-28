@@ -9,9 +9,11 @@
  *
  * Only the real clock moves. `Date.now` is replaced on the original object and never through the
  * proxy, so a test that spies on it, or installs fake timers, still gets exactly the date it asked for.
- * SQLite and the file system keep today's date: that is why the run is the web project's.
+ * SQLite and the file system keep today's date: that is why the run is the web project's. So does
+ * `Intl.DateTimeFormat().format()` with no date given, which nothing in `web/src` calls.
  */
-const days = Number(process.env['CLOCK_SHIFT_DAYS'] ?? 0)
+const asked = (process.env['CLOCK_SHIFT_DAYS'] ?? '').trim()
+const days = asked === '' ? Number.NaN : Number(asked)
 if (!Number.isFinite(days)) throw new Error('CLOCK_SHIFT_DAYS must be a number of days')
 
 if (days !== 0) {
@@ -29,5 +31,7 @@ if (days !== 0) {
       ),
     apply: (target) => new target(shiftedNow()).toString(),
   })
+  // `new (aDate.constructor)()` asks for now as well.
+  RealDate.prototype.constructor = Shifted
   globalThis.Date = Shifted
 }
