@@ -22,7 +22,7 @@ In an entry:
 
 ## [3.28.0] - 2026-12-28
 
-Everything merged to `main` after the tag `v3.27.1`: pull requests #880 to #950. This is a minor release with four
+Everything merged to `main` after the tag `v3.27.1`: pull requests #880 to #950, and #952. This is a minor release with four
 themes: one date for the evening, shared by the event and its invitation; a photo book redrawn from cover to last page,
 with a workshop that also works on a phone; host and guest screens that put the next action in sight; and many
 corrections to printed cards, to the wall on small projectors and to uploads and downloads on a poor network. Two
@@ -114,7 +114,7 @@ See [Upgrading to 3.28](docs/UPGRADING.md#upgrading-to-328) before you go.
 
 ### Under the hood
 
-- Tests, documentation and fixes to work not yet released: #880, #926, #931, #932, #940.
+- Tests, documentation and fixes to work not yet released: #880, #926, #931, #932, #940, #952.
 
 ### Dependencies and security
 
@@ -131,8 +131,8 @@ See [Upgrading to 3.28](docs/UPGRADING.md#upgrading-to-328) before you go.
   whichever comes first. An invitation whose start was exactly the event's, with no end, now shows a day without an
   hour: if the party does start at that hour, type it again and save.
 - **For API clients.** `PUT /api/events/:slug/guest-invite` no longer writes the date: a different one is answered
-  `409 guestInvite.dateBelongsToEvent`. `POST /api/events` and duplication keep only the day of `startsAt` unless the
-  body also sends `startTimeKnown: true`, and refuse a year outside 2000 to 2100. `pageCount` of a photo book, in the
+  `409 guestInvite.dateBelongsToEvent`. `POST /api/events` and duplication keep the hour of `startsAt` as before, or its
+  day alone with the new `startTimeKnown: false`, and refuse a year outside 2000 to 2100. `pageCount` of a photo book, in the
   book and in its preview, now counts the inside pages only: two fewer than before, since the covers are not counted.
 - An upload that stops arriving is answered `408 upload.timedOut` after a minute; an archive, an export or a photo
   saved from the feed whose reader takes nothing for five minutes has its connection closed. One guest holds at most 3

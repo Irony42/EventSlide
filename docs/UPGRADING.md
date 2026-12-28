@@ -1652,8 +1652,7 @@ automatic book again afterwards.
 ## Upgrading to 3.28
 
 3.28.0 is a minor release, with exceptions to the [policy above](#what-a-version-number-promises): the date is no longer
-written through the invitation ([One date per event](#one-date-per-event)), creating or duplicating an event keeps only
-the day unless the hour is declared, and new limits on stalled or parallel
+written through the invitation ([One date per event](#one-date-per-event)), and new limits on stalled or parallel
 [transfers](#uploads-and-downloads-that-stop-moving) are on from the start. Check them if a client of yours uses the API.
 It applies **two migrations** at start-up, 062 (`photo_auto_focal`, two empty columns on `photos`) and 063 (`one_evening_date`,
 below), and adds no setting. Take the steps of [Upgrading with Docker](#upgrading-with-docker), or
@@ -1683,10 +1682,11 @@ From then on the date is written with `PATCH /api/events/:slug/date`. A client o
 Switching an invitation on still needs a date (`400 guestInvite.needsDate`), which is now the event's. Guest replies are erased 30
 days after the event closes, or 60 days after the party or the last save of its date if later, whichever comes first.
 
-`POST /api/events` now keeps only the day of `startsAt`, stored at noon, unless the body also sends
-`startTimeKnown: true`. The day and noon are those of `timeZone`, `Europe/Paris` when absent. Duplicating an event
-follows the same rule, with the source's zone when the body names none. Both now refuse a year outside 2000 to 2100
-(`400 guestInvite.startsAtInvalid`).
+`POST /api/events` keeps the instant of `startsAt` as before. A body that also sends `startTimeKnown: false` gives a day
+without an hour, stored at noon; the day and noon are those of `timeZone`, `Europe/Paris` when absent. Duplicating an
+event follows the same rule, with the source's zone when the body names none. Both now refuse a year outside 2000 to 2100
+(`400 guestInvite.startsAtInvalid`). A create page left open since 3.27 sends noon: reload it after the upgrade, or
+correct the hour on the event's page.
 
 ### Uploads and downloads that stop moving
 
