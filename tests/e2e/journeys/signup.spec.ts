@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Browser, type Page, type TestInfo } from '@playwright/test'
+import { test } from '../fixtures/base'
 import { SUITE_LOCALE } from '../fixtures/suiteLocale'
 import { currentStep, enrolOperator, totp, type OperatorFactor } from '../fixtures/operatorFactor'
 import { sessionOn, succeeded } from '../fixtures/session'

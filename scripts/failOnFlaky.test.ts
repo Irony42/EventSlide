@@ -15,9 +15,10 @@ import FailOnFlaky, { flakyTests } from '../tests/e2e/reporters/failOnFlaky'
 
 type Outcome = ReturnType<TestCase['outcome']>
 
-const aTest = (title: string, outcome: Outcome): TestCase =>
+const aTest = (title: string, outcome: Outcome, annotated: readonly string[] = []): TestCase =>
   ({
     outcome: () => outcome,
+    results: [{ annotations: annotated.map((type) => ({ type })) }],
     titlePath: () => ['', 'chromium-desktop', 'spec.ts', title],
     location: { file: '/repo/tests/e2e/spec.ts', line: 12, column: 1 },
   }) as unknown as TestCase
@@ -64,6 +65,19 @@ describe('FailOnFlaky', () => {
     reporter.onBegin(undefined, aSuite(...tests))
     return reporter.onEnd({ status: 'passed', startTime: new Date(0), duration: 0 })
   }
+
+  it('lists the WebKit navigations asked again in the job summary, without failing the run', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    const verdict = await run(
+      aTest('stalled', 'expected', ['webkit-stall']),
+      aTest('other', 'expected', ['issue']),
+    )
+
+    expect(verdict).toBeUndefined()
+    expect(readFileSync(summary, 'utf8')).toContain('chromium-desktop > spec.ts > stalled')
+    expect(readFileSync(summary, 'utf8')).not.toContain('other')
+  })
 
   it('fails the run and names the test in the job summary when one only passed on a retry', async () => {
     const verdict = await run(aTest('passed', 'expected'), aTest('wobbles', 'flaky'))

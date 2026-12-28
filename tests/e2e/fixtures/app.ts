@@ -1,16 +1,16 @@
 import {
-  test as base,
+  expect,
   type APIRequestContext,
   type Browser,
   type BrowserContext,
   type Page,
 } from '@playwright/test'
-import { expect } from '@playwright/test'
 import { startTestApp, type EventCreation, type TestApp } from './startTestApp'
 import { SUITE_LOCALE } from './suiteLocale'
 import { SUPPORTED_LOCALES } from '../../../web/src/lib/i18n/locale'
 import { TRANSLATIONS } from '../../../web/src/lib/i18n/testing/allTables'
 import type { UiText } from '../../../web/src/lib/i18n/translations'
+import { test as base } from './base'
 
 /**
  * One server per Playwright worker, torn down with it.

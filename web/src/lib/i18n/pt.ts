@@ -6068,6 +6068,7 @@ export const pt: UiText = {
     opening: 'Abrindo o rascunho…',
     gone: 'O rascunho não existe mais.',
     goneBack: 'Voltar ao fotolivro',
+    noPhotoLeft: 'Não há mais nenhuma foto neste fotolivro.',
     saved: 'Alterações salvas',
     saving: 'Salvando…',
     textUnsaved: 'Texto não salvo',

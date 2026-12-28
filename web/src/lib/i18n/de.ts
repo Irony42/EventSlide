@@ -6370,6 +6370,7 @@ export const de: UiText = {
     opening: 'Entwurf wird geöffnet…',
     gone: 'Der Entwurf existiert nicht mehr.',
     goneBack: 'Zurück zum Buch',
+    noPhotoLeft: 'In diesem Buch ist kein Foto mehr.',
     saved: 'Änderungen gespeichert',
     saving: 'Wird gespeichert…',
     textUnsaved: 'Text nicht gespeichert',

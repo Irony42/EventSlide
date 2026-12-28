@@ -1276,6 +1276,32 @@ describe('GET /api/events/:eventSlug/book/draft/preview', () => {
     expect(response.body.cover.photo.thumbUrl).toContain('/api/events/mariage/photos/')
   })
 
+  it('answers 409 book.empty once every photograph has been taken out, and draws again after the undo', async () => {
+    const { agent, created } = await withDraft()
+    const ids = new Set<string>(
+      (await agent.get(PREVIEW_URL)).body.pages.flatMap((page: { photos: { id: string }[] }) =>
+        page.photos.map((photo) => photo.id),
+      ),
+    )
+    expect(ids.size).toBeGreaterThan(0)
+    let revision: number = created.body.revision
+    let inverse: unknown
+    for (const photoId of ids) {
+      const edited = await agent
+        .post(`${DRAFT_URL}/edits`)
+        .send({ revision, edit: { op: 'removePhoto', photoId } })
+        .expect(200)
+      revision = edited.body.revision
+      inverse = edited.body.inverse
+    }
+
+    const emptied = await agent.get(PREVIEW_URL)
+    await agent.post(`${DRAFT_URL}/edits`).send({ revision, edit: inverse }).expect(200)
+
+    expect([emptied.status, emptied.body.error.code]).toEqual([409, 'book.empty'])
+    expect((await agent.get(PREVIEW_URL)).status).toBe(200)
+  })
+
   it('gives back what the guest wrote even when the host hid it, and the automatic preview does not', async () => {
     const { agent, created } = await withDraft()
     const first = (await agent.get(PREVIEW_URL)).body.pages.find(

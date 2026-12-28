@@ -538,6 +538,13 @@
   display: none;
 }
 
+/* What stands in place of the pages of a book with no photograph left. */
+.emptied {
+  align-self: start;
+  width: 100%;
+  padding: var(--space-4);
+}
+
 .fsButton {
   display: inline-flex;
   align-items: center;
@@ -551,6 +558,11 @@
   font: inherit;
   font-size: var(--text-sm);
   cursor: pointer;
+}
+
+.fsButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .fsButton:hover:not(:disabled) {

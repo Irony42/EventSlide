@@ -685,6 +685,18 @@ tests/e2e/
   `scripts/e2eDocker.ts` builds the command and `scripts/e2eDocker.test.ts` pins it. It needs Docker; it is the way
   to reproduce a CI-only failure from Windows or macOS. It sets `CI=1`, so retries, `failOnFlaky` and the JSON report are
   those of CI.
+- **A WebKit page may never receive its first answer, and the fixtures ask again.** The server sends
+  `Cross-Origin-Opener-Policy: same-origin`, so the first document a blank page opens makes WebKit change web process;
+  on Linux, under load, that handover sometimes cancels the navigation. The trace shows the document request with no
+  response (status `-1`) while the server answered it in a millisecond, and `goto` waits for the test's timeout
+  whatever its `waitUntil`. It is WebKit's defect ([bug 325840](https://bugs.webkit.org/show_bug.cgi?id=325840), not
+  fixed in the build we run), not the page's. `tests/e2e/fixtures/webkitStall.ts` repeats that first `goto` once
+  when nothing at all came back in eight seconds, says so in the log and in a `webkit-stall` annotation, and stops after
+  three in one worker; the job summary lists them. A page that was answered and is slow or broken keeps its own failure. Delete it with the first Playwright whose WebKit has the fix.
+- **A `500` fails the test that caused it.** Every page of every context is watched, and a `500` fails the test at its
+  end even when the page recovered and every assertion passed. The other `5xx` are answers the server means. This and
+  the retry above live in `tests/e2e/fixtures/base.ts`, which every `test` of the suite is built on: import `test` from
+  the fixtures, never from `@playwright/test` (`scripts/e2eBase.test.ts` checks).
 - **Timers of the wall are driven, not waited for.** The wall's slide clock, a guestbook card's stay and the like are
   `setTimeout`s, and a spec that waits "fifteen seconds for fifteen changes" measures its runner.
   `tests/e2e/fixtures/wallClock.ts` freezes `page.clock` before the page loads (`openWallFrozen`) and moves it one

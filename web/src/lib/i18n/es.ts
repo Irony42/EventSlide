@@ -6298,6 +6298,7 @@ export const es: UiText = {
     opening: 'Abriendo el borrador…',
     gone: 'El borrador ya no existe.',
     goneBack: 'Volver al libro',
+    noPhotoLeft: 'Ya no queda ninguna foto en este libro.',
     saved: 'Cambios guardados',
     saving: 'Guardando…',
     textUnsaved: 'Texto sin guardar',

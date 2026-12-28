@@ -276,6 +276,9 @@ export function BookEditor({
   const leaveFullscreen = useCallback((): void => setFullscreen(false), [])
   // Up only while it can be drawn: a validated book or a plan being read again puts it away, whatever asked for it.
   const fsActive = fullscreen && !locked && d.preview !== null
+  // A book emptied in full screen has nothing to show there: it is left, not reopened by the undo.
+  if (d.empty && fullscreen) setFullscreen(false)
+  if (d.empty && big) setBig(false)
   // The button that asked takes the focus back once the page's own editor is in sight again.
   const wasFullscreen = useRef(false)
   useEffect(() => {
@@ -747,6 +750,19 @@ export function BookEditor({
       onRevert={null}
     />
   )
+  // In place of the pages once the last photograph is out: the undo brings it back, and so does the automatic book.
+  const emptied = (
+    <div className={styles['emptied']} data-book-emptied tabIndex={-1}>
+      <Notice tone="warning" variant="boxed" role="status">
+        {e.noPhotoLeft}{' '}
+        <span className={styles['noticeActions']}>
+          <button type="button" className={styles['link']} onClick={() => setReverting(true)}>
+            {e.revert}
+          </button>
+        </span>
+      </Notice>
+    </div>
+  )
   const working = madeFromThis && asked !== null && asked.status !== 'done'
 
   // Said until that text is saved: under the header, and in a phone's open sheet, which hides what is under it.
@@ -1181,7 +1197,9 @@ export function BookEditor({
                             setTrayOpen(true)
                           },
                         },
-                        { label: e.fsEnter, onSelect: () => setFullscreen(true) },
+                        ...(preview === null
+                          ? []
+                          : [{ label: e.fsEnter, onSelect: () => setFullscreen(true) }]),
                         { label: t.bookPage.groupPrint, onSelect: () => openTab('print') },
                         { label: e.revert, onSelect: () => setReverting(true) },
                       ]),
@@ -1218,7 +1236,9 @@ export function BookEditor({
             </>
           }
           book={
-            preview === null ? (
+            d.empty ? (
+              emptied
+            ) : preview === null ? (
               <p role="status">{t.bookPage.refreshing}</p>
             ) : (
               <BookViewer
@@ -1361,10 +1381,16 @@ export function BookEditor({
           aria-label={t.bookPage.previewLabel}
           aria-busy={!d.settled}
         >
-          {preview === null ? null : (
+          {preview === null && !d.empty ? null : (
+            // The same buttons at the same places on an emptied book: none moves under the pointer.
             <div className={styles['tools']}>
               {statusLine}
-              <Button variant="secondary" size="sm" onClick={() => setBig(true)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={preview === null}
+                onClick={() => setBig(true)}
+              >
                 {e.browse}
               </Button>
               {locked ? null : (
@@ -1374,6 +1400,7 @@ export function BookEditor({
                   className={styles['fsButton']}
                   aria-label={e.fsEnter}
                   title={e.fsEnter}
+                  disabled={preview === null}
                   onClick={() => setFullscreen(true)}
                 >
                   <EnterIcon />
@@ -1383,7 +1410,9 @@ export function BookEditor({
             </div>
           )}
           <div className={styles['viewer']}>
-            {preview === null ? (
+            {d.empty ? (
+              emptied
+            ) : preview === null ? (
               <>
                 <p role="status">{t.bookPage.refreshing}</p>
                 {statusLine}

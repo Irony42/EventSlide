@@ -1,4 +1,5 @@
-import { test as base, type APIRequestContext } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
+import { test as base } from './fixtures/base'
 import { expect, joinAsGuest, test } from './fixtures/app'
 import { startTestApp, type TestApp } from './fixtures/startTestApp'
 import { fr } from '../../web/src/lib/i18n/fr'
