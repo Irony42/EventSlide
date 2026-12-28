@@ -209,104 +209,6 @@ test('with reduced motion, the cards are fitted as they are without it', async (
 })
 
 /**
- * One test per (design, language, programme, colour): the same matrix as one long loop, split so that
- * each test loads one page per vector instead of hundreds, stays far under the timeout on a loaded
- * runner and lets the shards balance. The colour is set once, in the browser's storage; each vector
- * is then saved, the page reloaded, and the four surfaces read on it. Only the Carnet de bal, Bocal
- * and Cuvée have a programme (the moments of the replies' form); the other designs run one test per cell.
- */
-for (const design of DESIGNS) {
-  for (const language of LANGUAGES) {
-    for (const set of withMoments(design)
-      ? language === 'fr'
-        ? MOMENT_SETS
-        : MOMENT_SETS.slice(0, 1)
-      : [null]) {
-      for (const colour of language === 'fr' && (set === null || set.name === 'four')
-        ? COLOURS
-        : COLOURS.slice(1, 2)) {
-        test(`${[design + ',', language, set?.name, colour].filter(Boolean).join(' ')}: no text is cut on any surface, whatever the words`, async ({
-          app,
-          surfaces,
-        }) => {
-          test.setTimeout(180_000)
-          const { host: page } = surfaces
-          // One slug per test: a shared one made seedEvent retry past every earlier test's event
-          // (`fit-cuvee-2`, `-3` ...), one POST each, until the worker's server answered 429.
-          const event = await app.seedEvent({
-            slug: ['fit', design, language, set?.name, colour.slice(1)].filter(Boolean).join('-'),
-            name: 'Léa fête ses 40 ans',
-          })
-          const headers = await csrfHeaders(page.request, app)
-          const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
-          const failures: string[] = []
-
-          await page.goto(url)
-          await page.evaluate(
-            ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-            [
-              event.slug,
-              JSON.stringify({
-                design,
-                colour,
-                showAddress: true,
-                // Bocal and Cuvée print the programme when the host asks; Carnet always does.
-                ...(design === 'bocal' || design === 'cuvee' ? { programme: set !== null } : {}),
-              }),
-            ] as const,
-          )
-
-          for (const vector of VECTORS) {
-            const saved = await saveInvitation(page.request, app, event.slug, {
-              title: vector.title,
-              startsAt: '2032-12-11T18:00:00Z',
-              endsAt: '2032-12-12T01:00:00Z',
-              timeZone: 'Europe/Paris',
-              venueName: vector.venueName === '' ? null : vector.venueName,
-              address: vector.address === '' ? null : vector.address,
-              message: vector.message === '' ? null : vector.message,
-              language,
-            })
-            expect(saved.status()).toBe(200)
-            await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
-              headers,
-              data: {},
-            })
-            if (set !== null) {
-              const form = await page.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
-                headers,
-                data: { enabled: true, form: { moments: set.moments, diet: false } },
-              })
-              expect(form.status()).toBe(200)
-            }
-
-            await page.goto(url)
-            for (const surface of SURFACES) {
-              await show(page, design, surface)
-              const violations = await fitViolations(page)
-              if (violations.length === 0) continue
-              // A vector made to have no room says so, to the host: that is the one allowed outcome.
-              if (
-                (vector.noRoom === true ||
-                  (vector.noRoomOnSquare === true && surface === 'square')) &&
-                (await toldNoRoom(page))
-              )
-                continue
-              for (const violation of violations) {
-                failures.push(
-                  `${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
-                )
-              }
-            }
-          }
-          expect(failures).toEqual([])
-        })
-      }
-    }
-  }
-}
-
-/**
  * A party given as a day only (spec 54): the date line loses its hour, so every design is measured
  * again without one, in German (the longest words), with an ordinary, a full and a long-named vector.
  */
@@ -701,3 +603,104 @@ test('seyes: a long venue is whole, and the word stays clear of the code', async
   })
   expect(overlap).toBe('')
 })
+
+/**
+ * Kept last in the file: `--shard` cuts the project's list of tests in the middle, and these are the slow
+ * ones. After the others they fall on both sides of the cut; first, they all went to one runner.
+ *
+ * One test per (design, language, programme, colour): the same matrix as one long loop, split so that
+ * each test loads one page per vector instead of hundreds, stays far under the timeout on a loaded
+ * runner and lets the shards balance. The colour is set once, in the browser's storage; each vector
+ * is then saved, the page reloaded, and the four surfaces read on it. Only the Carnet de bal, Bocal
+ * and Cuvée have a programme (the moments of the replies' form); the other designs run one test per cell.
+ */
+for (const design of DESIGNS) {
+  for (const language of LANGUAGES) {
+    for (const set of withMoments(design)
+      ? language === 'fr'
+        ? MOMENT_SETS
+        : MOMENT_SETS.slice(0, 1)
+      : [null]) {
+      for (const colour of language === 'fr' && (set === null || set.name === 'four')
+        ? COLOURS
+        : COLOURS.slice(1, 2)) {
+        test(`${[design + ',', language, set?.name, colour].filter(Boolean).join(' ')}: no text is cut on any surface, whatever the words`, async ({
+          app,
+          surfaces,
+        }) => {
+          test.setTimeout(180_000)
+          const { host: page } = surfaces
+          // One slug per test: a shared one made seedEvent retry past every earlier test's event
+          // (`fit-cuvee-2`, `-3` ...), one POST each, until the worker's server answered 429.
+          const event = await app.seedEvent({
+            slug: ['fit', design, language, set?.name, colour.slice(1)].filter(Boolean).join('-'),
+            name: 'Léa fête ses 40 ans',
+          })
+          const headers = await csrfHeaders(page.request, app)
+          const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+          const failures: string[] = []
+
+          await page.goto(url)
+          await page.evaluate(
+            ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+            [
+              event.slug,
+              JSON.stringify({
+                design,
+                colour,
+                showAddress: true,
+                // Bocal and Cuvée print the programme when the host asks; Carnet always does.
+                ...(design === 'bocal' || design === 'cuvee' ? { programme: set !== null } : {}),
+              }),
+            ] as const,
+          )
+
+          for (const vector of VECTORS) {
+            const saved = await saveInvitation(page.request, app, event.slug, {
+              title: vector.title,
+              startsAt: '2032-12-11T18:00:00Z',
+              endsAt: '2032-12-12T01:00:00Z',
+              timeZone: 'Europe/Paris',
+              venueName: vector.venueName === '' ? null : vector.venueName,
+              address: vector.address === '' ? null : vector.address,
+              message: vector.message === '' ? null : vector.message,
+              language,
+            })
+            expect(saved.status()).toBe(200)
+            await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+              headers,
+              data: {},
+            })
+            if (set !== null) {
+              const form = await page.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
+                headers,
+                data: { enabled: true, form: { moments: set.moments, diet: false } },
+              })
+              expect(form.status()).toBe(200)
+            }
+
+            await page.goto(url)
+            for (const surface of SURFACES) {
+              await show(page, design, surface)
+              const violations = await fitViolations(page)
+              if (violations.length === 0) continue
+              // A vector made to have no room says so, to the host: that is the one allowed outcome.
+              if (
+                (vector.noRoom === true ||
+                  (vector.noRoomOnSquare === true && surface === 'square')) &&
+                (await toldNoRoom(page))
+              )
+                continue
+              for (const violation of violations) {
+                failures.push(
+                  `${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+                )
+              }
+            }
+          }
+          expect(failures).toEqual([])
+        })
+      }
+    }
+  }
+}
