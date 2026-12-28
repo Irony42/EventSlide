@@ -50,11 +50,11 @@ test('the host writes the invitation, switches it on, and a guest opens it at th
 
   // --- The date, saved by its own button. The zone is the party's: Paris, whatever the laptop's.
   const form = host.getByRole('form', { name: text.formTitle })
-  await form.getByLabel(fr.eveningDate.dayLabel).fill('2027-12-11')
+  await form.getByLabel(fr.eveningDate.dayLabel).fill('2032-12-11')
   await form.getByLabel(/^Heure/).fill('19:00')
   await form.getByRole('button', { name: fr.eveningDate.zoneChange }).click()
   await form.getByLabel(fr.eveningDate.zoneLabel).selectOption('Europe/Paris')
-  await form.getByLabel(/^Fin/).fill('2027-12-12T02:00')
+  await form.getByLabel(/^Fin/).fill('2032-12-12T02:00')
   await form.getByRole('button', { name: fr.eveningDate.save }).click()
   await expect(form.getByText(fr.eveningDate.saved)).toBeVisible()
 
@@ -73,7 +73,7 @@ test('the host writes the invitation, switches it on, and a guest opens it at th
     .poll(async () => (await storedInvite(host, guestInviteUrl)).message)
     .toBe('Apéro à 19 h, venez comme vous êtes.')
   const stored = await storedInvite(host, guestInviteUrl)
-  expect(stored.startsAt).toBe('2027-12-11T18:00:00.000Z')
+  expect(stored.startsAt).toBe('2032-12-11T18:00:00.000Z')
   expect(stored.timeZone).toBe('Europe/Paris')
   expect(stored.enabled).toBe(false)
 
@@ -96,7 +96,7 @@ test('the host writes the invitation, switches it on, and a guest opens it at th
     await expect(
       guest.getByRole('heading', { level: 1, name: 'Léa fête ses 40 ans' }),
     ).toBeVisible()
-    await expect(guest.getByText('samedi 11 décembre 2027')).toBeVisible()
+    await expect(guest.getByText('samedi 11 décembre 2032')).toBeVisible()
     await expect(guest.getByText('19 h – 2 h')).toBeVisible()
     await expect(guest.getByText('La Guinguette du Port')).toBeVisible()
 
@@ -175,20 +175,20 @@ test('the zone is taken from the browser on the first save: a host in Auckland t
     await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
     const form = page.getByRole('form', { name: text.formTitle })
 
-    await form.getByLabel(fr.eveningDate.dayLabel).fill('2027-12-11')
+    await form.getByLabel(fr.eveningDate.dayLabel).fill('2032-12-11')
     await form.getByLabel(/^Heure/).fill('19:00')
     await form.getByRole('button', { name: fr.eveningDate.save }).click()
     const guestInviteUrl = app.url(`/api/events/${event.slug}/guest-invite`)
     await expect
       .poll(async () => (await storedInvite(page, guestInviteUrl)).startsAt)
-      .toBe('2027-12-11T06:00:00.000Z')
+      .toBe('2032-12-11T06:00:00.000Z')
     // 19:00 at +13:00 (New Zealand summer time) is 06:00 UTC, and the zone the invitation keeps is the laptop's.
     expect((await storedInvite(page, guestInviteUrl)).timeZone).toBe('Pacific/Auckland')
 
     // Opened again from the same laptop, it reads what was typed; the zone is the saved one.
     await page.reload()
     const reopened = page.getByRole('form', { name: text.formTitle })
-    await expect(reopened.getByLabel(fr.eveningDate.dayLabel)).toHaveValue('2027-12-11')
+    await expect(reopened.getByLabel(fr.eveningDate.dayLabel)).toHaveValue('2032-12-11')
     await expect(reopened.getByLabel(/^Heure/)).toHaveValue('19:00')
   } finally {
     await context.close()

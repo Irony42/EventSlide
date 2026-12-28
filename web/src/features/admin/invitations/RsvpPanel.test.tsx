@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../../lib/http'
@@ -34,7 +34,12 @@ const answering = (overrides = {}) => ({
   rsvpForm: vi.fn(async () => ({ rsvpForm: aRsvpSettings(overrides) })),
 })
 
+// The deadline field takes no day older than last year: the days typed here are read from a fixed one.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T12:00:00.000Z') })
+})
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 

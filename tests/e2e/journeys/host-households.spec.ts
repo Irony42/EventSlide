@@ -35,7 +35,7 @@ test('the host pastes a guest list, reminds a household, files a reply under it 
   const headers = await csrfHeaders(host.request, app)
   const asked = await host.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
     headers,
-    data: { enabled: true, deadline: '2027-12-01' },
+    data: { enabled: true, deadline: '2032-12-01' },
   })
   expect(asked.status()).toBe(200)
 

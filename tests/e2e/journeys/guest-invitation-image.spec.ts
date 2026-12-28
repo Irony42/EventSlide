@@ -83,7 +83,7 @@ test('the words that go with the image say the moment and the link, and the addr
   const words = host.getByRole('textbox', { name: new RegExp(text.textLabel) })
 
   await expect(words).toHaveValue(
-    /vous êtes invité·e\.\nSamedi 11 décembre 2027, 19 h – 2 h · La Guinguette du Port\n\n/,
+    /vous êtes invité·e\.\nSamedi 11 décembre 2032, 19 h – 2 h · La Guinguette du Port\n\n/,
   )
   await expect(words).toHaveValue(new RegExp(`${url}$`))
   await expect(words).not.toHaveValue(/quai de la Loire/)

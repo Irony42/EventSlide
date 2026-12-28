@@ -180,18 +180,24 @@ describe('SignupPage', () => {
   })
 
   it('sends the occasion and the date when they are given', async () => {
-    const api = fakeApi()
-    renderSignup(api)
-    await fill()
-    await userEvent.type(screen.getByLabelText(new RegExp(fr.signup.note)), 'Quarante invités')
-    await userEvent.type(screen.getByLabelText(new RegExp(fr.signup.eventDate)), '2027-06-12')
-    await submit()
+    // The box takes yesterday to two years ahead: the day typed is read from a fixed one.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-27T12:00:00.000Z') })
+    try {
+      const api = fakeApi()
+      renderSignup(api)
+      await fill()
+      await userEvent.type(screen.getByLabelText(new RegExp(fr.signup.note)), 'Quarante invités')
+      await userEvent.type(screen.getByLabelText(new RegExp(fr.signup.eventDate)), '2027-06-12')
+      await submit()
 
-    await waitFor(() =>
-      expect(api.requestSignup).toHaveBeenCalledWith(
-        expect.objectContaining({ note: 'Quarante invités', eventDate: '2027-06-12' }),
-      ),
-    )
+      await waitFor(() =>
+        expect(api.requestSignup).toHaveBeenCalledWith(
+          expect.objectContaining({ note: 'Quarante invités', eventDate: '2027-06-12' }),
+        ),
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows the busy variant when the day is full', async () => {
