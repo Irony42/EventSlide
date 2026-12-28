@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from '../fixtures/webkitStall'
 import { base32, currentStep, HOSTED, totp } from '../fixtures/operatorFactor'
 import { OWNER_SETTLED_PASSWORD, startTestApp, type TestApp } from '../fixtures/startTestApp'
 

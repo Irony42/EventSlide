@@ -1,4 +1,5 @@
-import { test as base, type APIRequestContext, type Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
+import { test as base } from '../fixtures/webkitStall'
 import { expect, openSurfaces, test as stock, type Surfaces } from '../fixtures/app'
 import { startTestApp, type TestApp } from '../fixtures/startTestApp'
 import { fr } from '../../../web/src/lib/i18n/fr'

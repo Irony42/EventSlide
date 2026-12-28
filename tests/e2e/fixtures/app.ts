@@ -1,16 +1,16 @@
 import {
-  test as base,
+  expect,
   type APIRequestContext,
   type Browser,
   type BrowserContext,
   type Page,
 } from '@playwright/test'
-import { expect } from '@playwright/test'
 import { startTestApp, type EventCreation, type TestApp } from './startTestApp'
 import { SUITE_LOCALE } from './suiteLocale'
 import { SUPPORTED_LOCALES } from '../../../web/src/lib/i18n/locale'
 import { TRANSLATIONS } from '../../../web/src/lib/i18n/testing/allTables'
 import type { UiText } from '../../../web/src/lib/i18n/translations'
+import { test as base } from './webkitStall'
 
 /**
  * One server per Playwright worker, torn down with it.
@@ -46,8 +46,10 @@ export const test = base.extend<
 
   surfaces: async ({ browser, app }, use) => {
     const surfaces = await openSurfaces(browser, app)
+    const crashes = unexpectedAnswers(surfaces)
     await use(surfaces)
     await surfaces.dispose()
+    expect(crashes, 'the server answered 500 to a page of this journey').toEqual([])
   },
 })
 
@@ -214,6 +216,25 @@ export const projectorContextOptions = (app: TestApp) =>
     // are exercised as a room would see them.
     reducedMotion: 'no-preference',
   }) as const
+
+/**
+ * The `500`s the server answers to the three surfaces, filled as they come.
+ *
+ * A `500` is a defect of the server whatever the journey was looking at, and a page may recover from
+ * one before any assertion sees it. The draft preview of an emptied book answered one in every run of
+ * `book-editor.spec.ts`: it only showed as a rare click that missed its button, because the error's
+ * bar pushed the page down under it. The other `5xx` are answers the server means (`503`).
+ */
+const unexpectedAnswers = (surfaces: Surfaces): readonly string[] => {
+  const seen: string[] = []
+  for (const page of [surfaces.guest, surfaces.host, surfaces.projector]) {
+    page.context().on('response', (response) => {
+      if (response.status() !== 500) return
+      seen.push(`${response.request().method()} ${new URL(response.url()).pathname}`)
+    })
+  }
+  return seen
+}
 
 export const openSurfaces = async (browser: Browser, app: TestApp): Promise<Surfaces> => {
   const guestContext = await browser.newContext({

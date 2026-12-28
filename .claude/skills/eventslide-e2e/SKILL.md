@@ -83,7 +83,7 @@ assertion depends on it.
 
 ```ts
 // tests/e2e/fixtures/app.ts
-import { test as base } from '@playwright/test'
+import { test as base } from './webkitStall' // never bare from Playwright: docs/TESTING.md §9
 import { startTestApp, type TestApp } from './startTestApp'
 
 export const test = base.extend<{ app: TestApp }>({
