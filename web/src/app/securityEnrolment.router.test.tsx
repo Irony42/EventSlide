@@ -5,6 +5,7 @@ import type { SessionResponse } from '../lib/api/dto'
 import { fr } from '../lib/i18n/fr'
 import { aSessionUser, fakeApi, renderWithProviders } from '../testing/renderWithProviders'
 import { AppRoutes } from './router'
+import { flushPromises } from '../testing/flushPromises'
 
 /**
  * Enrolling a second factor **under the real gates** (router, shared session, `RequireAuth`,
@@ -38,9 +39,6 @@ const enrol = async () => {
   await userEvent.click(screen.getByRole('button', { name: fr.auth.setupConfirm }))
 }
 
-/** Lets a session read that the confirmation may have started come back, and the gates redraw. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
-
 describe('/admin/security under the real gates', () => {
   it('keeps the recovery codes on screen until the person says they noted them', async () => {
     const api = operator()
@@ -48,7 +46,8 @@ describe('/admin/security under the real gates', () => {
     await enrol()
 
     await waitFor(() => expect(api.confirmSecondFactor).toHaveBeenCalled())
-    await settle()
+    // Lets a session read that the confirmation may have started come back, and the gates redraw.
+    await flushPromises()
 
     const region = screen.getByRole('region', { name: fr.auth.recoveryCodesTitle })
     expect(within(region).getByText(CODE)).toBeVisible()

@@ -19,6 +19,8 @@ import {
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
 import { RsvpsPage } from './RsvpsPage'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
+import { flushPromises } from '../../../testing/flushPromises'
 
 const text = fr.rsvp.list
 const host = fr.rsvp.host
@@ -694,12 +696,13 @@ describe('the replies page: live', () => {
     await screen.findByRole('table')
     expect(rsvps).toHaveBeenCalledTimes(1)
 
+    holdTimers()
     signal('rsvp.changed')
     signal('rsvp.changed')
     signal('rsvp.changed')
 
     await waitFor(() => expect(rsvps).toHaveBeenCalledTimes(2))
-    await new Promise((resolve) => setTimeout(resolve, 700))
+    await passTime(700)
     expect(rsvps).toHaveBeenCalledTimes(2)
   })
 
@@ -722,8 +725,9 @@ describe('the replies page: live', () => {
     render(fakeApi({ rsvps }))
     await screen.findByRole('table')
 
+    holdTimers()
     signal('photo.uploaded')
-    await new Promise((resolve) => setTimeout(resolve, 700))
+    await passTime(700)
 
     expect(rsvps).toHaveBeenCalledTimes(1)
   })
@@ -760,7 +764,7 @@ describe('the replies page: live', () => {
     render(fakeApi({ rsvps: vi.fn(async () => list({ unseen: 0 })), markRsvpsSeen }))
     await screen.findByRole('table')
 
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
 
     expect(markRsvpsSeen).not.toHaveBeenCalled()
   })
@@ -812,7 +816,7 @@ describe('the replies page: the menu’s badge', () => {
     )
     await screen.findByRole('table')
 
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
 
     expect(refresh).not.toHaveBeenCalled()
   })
@@ -904,10 +908,11 @@ describe('the replies page: what it owes the host', () => {
     await screen.findByRole('table')
     expect(rsvps).toHaveBeenCalledTimes(1)
 
+    holdTimers()
     act(() => FakeEventSource.latest('the page').emitOpen())
 
     await waitFor(() => expect(rsvps).toHaveBeenCalledTimes(2))
-    await new Promise((resolve) => setTimeout(resolve, 700))
+    await passTime(700)
     expect(rsvps).toHaveBeenCalledTimes(2)
   })
 })

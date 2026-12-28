@@ -14,6 +14,7 @@ import {
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { EventDto, EventThemeDto, ThemeAmbiance } from '../../lib/api/dto'
+import { holdTimers, passTime } from '../../testing/fakeTime'
 
 /**
  * « Apparence » (spec of 25/11, mock-up B1): the look of an event in one page, with its preview.
@@ -403,8 +404,9 @@ describe('AppearancePage', () => {
       renderPage(api)
       await page()
 
+      holdTimers()
       await userEvent.type(field(), 'Bienvenue')
-      await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 100))
+      await passTime(SAVE_DEBOUNCE_MS + 100)
 
       expect(api.updateSettings).not.toHaveBeenCalled()
     })

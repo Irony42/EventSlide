@@ -18,6 +18,7 @@ import type { RenderPng } from './imageRender'
 import type * as ImageRender from './imageRender'
 import { ImageTab } from './ImageTab'
 import { OutputHarness } from './outputHarness'
+import { holdTimers, passTime } from '../../../../testing/fakeTime'
 
 const blur = vi.hoisted(() => vi.fn<(url: string) => Promise<string | null>>())
 vi.mock('./imageRender', async (original) => ({
@@ -530,10 +531,11 @@ describe('ImageTab', () => {
     const ground = deferred<string | null>()
     blur.mockReturnValue(ground.promise)
     const render = ready()
+    holdTimers()
     renderTab(render)
 
     // Longer than the image waits after the last change: it would have been made by now.
-    await new Promise((resolve) => setTimeout(resolve, 900))
+    await passTime(900)
     expect(render).not.toHaveBeenCalled()
 
     ground.resolve('data:image/jpeg;base64,BBBB')
@@ -569,8 +571,9 @@ describe('ImageTab', () => {
     renderTab(render)
     await waitFor(() => expect(render).toHaveBeenCalledTimes(1))
 
+    holdTimers()
     await user.click(screen.getByRole('radio', { name: text.formatStory }))
-    await new Promise((resolve) => setTimeout(resolve, 900))
+    await passTime(900)
     expect(render).toHaveBeenCalledTimes(1)
 
     first.resolve(png())

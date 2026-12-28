@@ -17,6 +17,7 @@ import {
   prefersReducedMotion,
   useWallPageEnvironment,
 } from './testing/wallPageHarness'
+import { holdTimers, passTime } from '../../testing/fakeTime'
 
 describe('WallPage', () => {
   useWallPageEnvironment()
@@ -234,13 +235,14 @@ describe('WallPage', () => {
     renderWithProviders(<WallPage />, { api: fakeApi({ wall }), route: ROUTE, path: PATH })
     const photo = within(await screen.findByTestId('wall-slide')).getByRole('img')
 
+    holdTimers()
     fireEvent.error(photo)
     await waitFor(() => expect(wall).toHaveBeenCalledTimes(2))
     fireEvent.error(photo)
     fireEvent.error(photo)
 
     // The same address failing again asks for nothing more: no loop on a photo that is gone.
-    await new Promise((done) => setTimeout(done, 400))
+    await passTime(400)
     expect(wall).toHaveBeenCalledTimes(2)
   })
 

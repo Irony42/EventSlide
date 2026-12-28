@@ -5,13 +5,14 @@ import userEvent from '@testing-library/user-event'
 import { installDialogStub } from '../../../testing/dialogStub'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 import { BookPhoneScreen } from './BookPhoneScreen'
+import { historyGivenBack } from '../../../testing/historyGivenBack'
 
 installDialogStub()
 
 // A hold let go takes its history entry off a moment later: not during the next test.
 afterEach(async () => {
   cleanup()
-  await new Promise((resolve) => setTimeout(resolve, 150))
+  await historyGivenBack()
 })
 
 const TABS = [

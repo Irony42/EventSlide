@@ -49,6 +49,7 @@ afterEach(() => {
 })
 
 import { buildAlbumHtml } from '../siteSnippet/siteSnippet'
+import { flushPromises } from '../../../testing/flushPromises'
 
 describe('AlbumCard', () => {
   it('creates the link with the default lifetime and no password (POST body is empty)', async () => {
@@ -338,7 +339,7 @@ describe('AlbumCard', () => {
       render(api, { ...FINISHED, role: 'moderator' })
       render(api, { ...FINISHED, status: 'live' })
 
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await flushPromises()
 
       expect(api.shareLink).not.toHaveBeenCalled()
       expect(screen.queryByRole('button', { name: fr.albumCard.create })).toBeNull()
@@ -359,7 +360,7 @@ describe('AlbumCard', () => {
         },
       })
 
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await flushPromises()
 
       expect(api.shareLink).not.toHaveBeenCalled()
     })
@@ -377,7 +378,7 @@ describe('AlbumCard', () => {
       first.unmount()
       api.shareLink = vi.fn(async () => ({ link: null }))
       render(api)
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await flushPromises()
       expect(screen.queryByRole('button', { name: fr.albumCard.create })).toBeNull()
       expect(api.shareLink).not.toHaveBeenCalled()
     })

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { duotonePending, whenDuotoneReady } from './duotoneReady'
 
 const photo = (state: string): HTMLElement => {
@@ -8,7 +8,12 @@ const photo = (state: string): HTMLElement => {
   return element
 }
 
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   document.body.innerHTML = ''
 })
 
@@ -25,16 +30,20 @@ describe('whenDuotoneReady', () => {
     const element = photo('pending')
     setTimeout(() => (element.dataset['duotone'] = 'ready'), 80)
     const started = Date.now()
-    await whenDuotoneReady(document, 2_000)
-    expect(Date.now() - started).toBeGreaterThanOrEqual(70)
+    const readyAt = whenDuotoneReady(document, 2_000).then(() => Date.now())
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect((await readyAt) - started).toBeGreaterThanOrEqual(80)
+    expect((await readyAt) - started).toBeLessThan(2_000)
     expect(duotonePending()).toBe(false)
   })
 
   it('gives up after its timeout', async () => {
     photo('pending')
     const started = Date.now()
-    await whenDuotoneReady(document, 120)
-    expect(Date.now() - started).toBeLessThan(1_000)
+    const readyAt = whenDuotoneReady(document, 120).then(() => Date.now())
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect((await readyAt) - started).toBeGreaterThanOrEqual(120)
+    expect((await readyAt) - started).toBeLessThan(1_000)
     expect(duotonePending()).toBe(true)
   })
 })

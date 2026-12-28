@@ -21,6 +21,7 @@ import {
 } from '../../../testing/renderWithProviders'
 import { BookEditor } from './BookEditor'
 import { BOOK_DRAFT_TEXT_MS } from './useBookDraft'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
 
 const SLUG = 'camille-et-sacha'
 const e = fr.bookEditor
@@ -320,9 +321,10 @@ describe('BookEditor, the caption chooser', () => {
     const { api, user } = open({}, draft)
     await selectFirstPhoto(user)
     const field = await screen.findByRole('textbox', { name: e.captionYours })
+    holdTimers()
     await user.type(field, 'c')
     await user.clear(field)
-    await new Promise((resolve) => setTimeout(resolve, BOOK_DRAFT_TEXT_MS + 300))
+    await passTime(BOOK_DRAFT_TEXT_MS + 300)
     expect(api.editBookDraft).not.toHaveBeenCalled()
   })
 
@@ -333,9 +335,10 @@ describe('BookEditor, the caption chooser', () => {
     const { api, user } = open({}, draft)
     await selectFirstPhoto(user)
     const field = await screen.findByRole('textbox', { name: e.captionYours })
+    holdTimers()
     await user.type(field, 'c')
     fireEvent.click(screen.getByRole('button', { name: e.captionNone }))
-    await new Promise((resolve) => setTimeout(resolve, BOOK_DRAFT_TEXT_MS + 300))
+    await passTime(BOOK_DRAFT_TEXT_MS + 300)
     const sent = vi.mocked(api.editBookDraft).mock.calls.map((call) => call[2])
     expect(sent).toEqual([{ op: 'setCaption', photoId: 'p1', caption: { mode: 'hidden' } }])
   })

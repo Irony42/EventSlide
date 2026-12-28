@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EventLayout } from '../../features/admin/eventLayout/EventLayout'
 import { ApiError } from '../../lib/http'
@@ -178,9 +178,10 @@ describe('the remote page: open screens (spec 40, 2.8)', () => {
     await bannerText()
     const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
 
-    await vi.advanceTimersByTimeAsync(65_000)
-    // React flushes a state change on a real timer: give it the time a read would have needed.
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    // In `act`, so a state change and the read it would start are flushed before the assertion.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(65_000)
+    })
 
     expect(reads).toHaveBeenCalledTimes(1)
     hidden.mockRestore()

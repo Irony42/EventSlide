@@ -8,6 +8,8 @@ import type { Api } from '../../../lib/api/client'
 import { aRsvpSettings, fakeApi, renderWithProviders } from '../../../testing/renderWithProviders'
 import { RsvpPanel } from './RsvpPanel'
 import { useRsvpSettings } from './useRsvpSettings'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
+import { flushPromises } from '../../../testing/flushPromises'
 
 const t = fr.rsvp.host
 const plain = (sentence: string): string => sentence.replaceAll(' ', ' ')
@@ -203,13 +205,15 @@ describe('the replies settings panel: choosing', () => {
   })
 
   describe('"au plus par réponse", typed', () => {
-    const sizeField = () => screen.findByLabelText(`${t.sizeMax} ${t.sizeUnit}`)
+    const sizeField = async () => {
+      const field = await screen.findByLabelText(`${t.sizeMax} ${t.sizeUnit}`)
+      // Before the typing that arms the debounce.
+      holdTimers()
+      return field
+    }
     const sizeSaved = () => vi.fn(async () => ({ rsvpForm: aRsvpSettings() }))
     /** Longer than the autosave's debounce: a value that was going to be sent has been. */
-    const pastDebounce = () =>
-      act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 1500))
-      })
+    const pastDebounce = () => passTime(1500)
 
     it('is a text field with a numeric keypad: the wheel cannot change it', async () => {
       render({ ...answering(), saveRsvpForm: sizeSaved() })
@@ -429,8 +433,9 @@ describe('the replies settings panel: choosing', () => {
     await user.click(await screen.findByRole('checkbox', { name: t.askLabel }))
     await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
 
+    holdTimers()
     await user.click(screen.getByRole('checkbox', { name: t.dietLabel }))
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    await passTime(600)
     expect(saveRsvpForm).toHaveBeenCalledTimes(1)
     release()
 
@@ -604,7 +609,7 @@ describe('the replies settings panel: acts and saves in flight', () => {
     await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
 
     await user.click(screen.getByRole('button', { name: t.closeAction }))
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
     expect(closeRsvps).not.toHaveBeenCalled()
     slow.release()
 
@@ -654,7 +659,7 @@ describe('the replies settings panel: acts and saves in flight', () => {
     await user.click(screen.getByRole('button', { name: t.closeAction }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['rsvp.deadlineAfterStart'])
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
     expect(closeRsvps).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
@@ -709,7 +714,7 @@ describe('the replies settings panel: answers out of order', () => {
     await user.click(screen.getByRole('checkbox', { name: t.dietLabel }))
     expect(await screen.findByText(t.stateFull)).toBeInTheDocument()
     slow.release()
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await flushPromises()
 
     expect(screen.getByText(t.stateFull)).toBeInTheDocument()
     expect(screen.queryByText(t.stateClosed)).not.toBeInTheDocument()
@@ -740,9 +745,10 @@ describe('the replies settings panel: the deadline field', () => {
     render({ ...answering(), saveRsvpForm })
     const field = await screen.findByLabelText(new RegExp(t.deadlineLabel))
 
+    holdTimers()
     fireEvent.change(field, { target: { value: '0020-12-01' } })
     fireEvent.change(field, { target: { value: '' } })
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    await passTime(600)
     expect(saveRsvpForm).not.toHaveBeenCalled()
 
     fireEvent.change(field, { target: { value: '2099-12-01' } })
@@ -847,11 +853,13 @@ describe('the replies settings panel: the preset', () => {
       const saveRsvpForm = vi.fn(async () => ({ rsvpForm: aRsvpSettings() }))
       render({ ...custom(), saveRsvpForm })
 
-      await user.click(await screen.findByRole('button', { name: /^Mariage/ }))
+      const preset = await screen.findByRole('button', { name: /^Mariage/ })
+      holdTimers()
+      await user.click(preset)
       await user.click(
         within(await screen.findByRole('dialog')).getByRole('button', { name: fr.app.cancel }),
       )
-      await new Promise((resolve) => setTimeout(resolve, 600))
+      await passTime(600)
 
       expect(saveRsvpForm).not.toHaveBeenCalled()
     })

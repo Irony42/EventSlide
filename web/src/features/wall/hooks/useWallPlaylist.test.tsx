@@ -14,6 +14,7 @@ import { useWallPlaylist } from './useWallPlaylist'
 import { deferred } from '../../../testing/deferred'
 import { FakeEventSource } from '../../../testing/fakeEventSource'
 import { WALL_READ_DEBOUNCE_MS } from './useWallPlaylist'
+import { holdTimers, passTime } from '../../../testing/fakeTime'
 
 /**
  * The playlist, kept current over an evening on a venue's network.
@@ -325,15 +326,11 @@ describe('useWallPlaylist and the event stream', () => {
   beforeEach(() => {
     FakeEventSource.reset()
     vi.stubGlobal('EventSource', FakeEventSource)
+    holdTimers()
   })
   afterEach(() => {
     vi.unstubAllGlobals()
   })
-
-  const settle = (ms: number) =>
-    act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ms))
-    })
 
   const signal = (type: string) => act(() => FakeEventSource.latest('the wall').emitSignal(type))
 
@@ -348,10 +345,10 @@ describe('useWallPlaylist and the event stream', () => {
     await screen.findByText('révision rev-1')
 
     signal('photo.moderated')
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
     expect(wall).toHaveBeenCalledTimes(2)
     signal('guest.joined')
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
     const inFlight = wall.mock.calls[1]?.[1]
     // The read that was running is left to finish, not aborted by the next signal.
     expect(inFlight?.aborted).toBe(false)
@@ -380,10 +377,10 @@ describe('useWallPlaylist and the event stream', () => {
     await screen.findByText('révision rev-1')
 
     signal('photo.moderated')
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
     for (let i = 0; i < 5; i += 1) {
       signal('guest.joined')
-      await settle(WALL_READ_DEBOUNCE_MS + 50)
+      await passTime(WALL_READ_DEBOUNCE_MS + 50)
     }
     await act(async () => {
       reads[1]?.resolve(aWall('Camille & Sacha', 'rev-2'))
@@ -402,7 +399,7 @@ describe('useWallPlaylist and the event stream', () => {
     await waitFor(() => expect(wall).toHaveBeenCalledTimes(1))
 
     signal('photo.moderated')
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
 
     expect(wall).toHaveBeenCalledTimes(1)
     expect(wall.mock.calls[0]?.[1]?.aborted).toBe(false)
@@ -419,7 +416,7 @@ describe('useWallPlaylist and the event stream', () => {
     await screen.findByText('révision rev-1')
 
     signal('reaction.added')
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
 
     expect(wall).toHaveBeenCalledTimes(1)
   })
@@ -430,7 +427,7 @@ describe('useWallPlaylist and the event stream', () => {
     await screen.findByText('révision rev-1')
 
     for (let i = 0; i < 10; i += 1) signal('photo.uploaded')
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
 
     expect(wall).toHaveBeenCalledTimes(2)
   })
@@ -444,7 +441,7 @@ describe('useWallPlaylist and the event stream', () => {
     expect(wall).toHaveBeenCalledTimes(1)
 
     act(() => FakeEventSource.latest('the wall').emitOpen())
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
 
     expect(await screen.findByText('révision rev-2')).toBeInTheDocument()
     expect(wall).toHaveBeenCalledTimes(2)
@@ -460,7 +457,7 @@ describe('useWallPlaylist and the event stream', () => {
     await waitFor(() => expect(wall).toHaveBeenCalledTimes(1))
 
     act(() => FakeEventSource.latest('the wall').emitOpen())
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
 
     // Never two reads at once, and the first one is not aborted.
     expect(wall).toHaveBeenCalledTimes(1)
@@ -478,11 +475,11 @@ describe('useWallPlaylist and the event stream', () => {
     await screen.findByText('révision rev-1')
     act(() => FakeEventSource.latest('the wall').emitOpen())
     act(() => FakeEventSource.latest('the wall').emitDrop())
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
     const afterDrop = wall.mock.calls.length
 
     act(() => FakeEventSource.latest('the wall').emitOpen())
-    await settle(WALL_READ_DEBOUNCE_MS + 50)
+    await passTime(WALL_READ_DEBOUNCE_MS + 50)
 
     expect(wall.mock.calls.length).toBeGreaterThan(afterDrop)
   })

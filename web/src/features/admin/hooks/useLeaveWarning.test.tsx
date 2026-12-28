@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useLeaveWarning } from './useLeaveWarning'
+import { historyGivenBack } from '../../../testing/historyGivenBack'
 
 /**
  * Leaving a page that holds something shown nowhere else: the browser's own prompt for closing
@@ -188,7 +189,7 @@ describe('useLeaveWarning: the browser’s Back button', () => {
     arrive()
     const { rerender } = render(<Page active />)
     rerender(<Page active={false} />)
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await historyGivenBack()
 
     window.history.back()
 
@@ -207,13 +208,17 @@ describe('useLeaveWarning: the browser’s Back button', () => {
     confirm.mockReturnValue(false)
 
     window.history.back()
+    // Both holds hear the same `popstate`, one after the other: a second question is already asked.
     await waitFor(() => expect(confirm).toHaveBeenCalledWith('premier'))
-    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(confirm).toHaveBeenCalledTimes(1)
 
     // The first secret was copied: the second still has to be held.
+    const back = vi.spyOn(window.history, 'back')
     rerender(<Two first={false} />)
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    // A hold let go decides one turn later whether to take the entry off: not while another holds.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(back).not.toHaveBeenCalled()
+    back.mockRestore()
     // Taking the first one off asked nothing by itself.
     expect(confirm).toHaveBeenCalledTimes(1)
     window.history.back()
