@@ -32,7 +32,12 @@ const TOKEN = 'Q'.repeat(43)
  * on the spot: under load that alone outlasted a test's wait (the book's page did). All of them are
  * imported once, here, on a budget of its own.
  */
-const PAGES = import.meta.glob(['../features/**/*.tsx', '!../features/**/*.test.tsx'])
+const PAGES = import.meta.glob([
+  '../features/**/*.tsx',
+  './remote/WallRemotePage.tsx',
+  '!../features/**/*.test.tsx',
+  '!../features/**/testing/**',
+])
 beforeAll(async () => {
   await Promise.all(Object.values(PAGES).map((load) => load()))
 }, 60_000)

@@ -7,6 +7,9 @@ import { onTestFinished, vi } from 'vitest'
  * Call it before the gesture that arms the timer: one armed earlier stays on the real clock. The
  * date carries on from where it is, frozen or not, and `shouldAdvanceTime` keeps `findBy*`,
  * `waitFor` and user-event moving. The real clock comes back when the test ends.
+ *
+ * `setInterval` stays real (`waitFor` polls with it): this proves nothing about a poll. A test of
+ * one fakes the interval itself, before the page is drawn.
  */
 export const holdTimers = (): void => {
   const now = new Date()

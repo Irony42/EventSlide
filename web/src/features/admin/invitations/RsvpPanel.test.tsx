@@ -205,9 +205,10 @@ describe('the replies settings panel: choosing', () => {
   })
 
   describe('"au plus par réponse", typed', () => {
-    const sizeField = async () => {
-      const field = await screen.findByLabelText(`${t.sizeMax} ${t.sizeUnit}`)
-      // Before the typing that arms the debounce.
+    const findSizeField = () => screen.findByLabelText(`${t.sizeMax} ${t.sizeUnit}`)
+    /** The field, with the timers held before the typing that arms its debounce. Once per test. */
+    const sizeFieldOnHeldTimers = async () => {
+      const field = await findSizeField()
       holdTimers()
       return field
     }
@@ -217,7 +218,7 @@ describe('the replies settings panel: choosing', () => {
 
     it('is a text field with a numeric keypad: the wheel cannot change it', async () => {
       render({ ...answering(), saveRsvpForm: sizeSaved() })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       expect(field).toHaveAttribute('type', 'text')
       expect(field).toHaveAttribute('inputmode', 'numeric')
@@ -228,7 +229,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '7')
@@ -241,7 +242,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '10')
@@ -265,7 +266,7 @@ describe('the replies settings panel: choosing', () => {
         const user = userEvent.setup()
         const saveRsvpForm = sizeSaved()
         render({ ...answering(), saveRsvpForm })
-        const field = await sizeField()
+        const field = await sizeFieldOnHeldTimers()
 
         await user.clear(field)
         await user.type(field, typed)
@@ -286,7 +287,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       expect(field).toHaveValue('')
@@ -302,7 +303,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, 'abc')
@@ -317,7 +318,7 @@ describe('the replies settings panel: choosing', () => {
     it('describes the range as a hint, turns it into an error when the size is not one, and back once it is typed again', async () => {
       const user = userEvent.setup()
       render({ ...answering(), saveRsvpForm: sizeSaved() })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
       expect(screen.getByText(t.sizeRange(1, 10))).toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       expect(field).not.toHaveAttribute('aria-invalid')
@@ -339,7 +340,7 @@ describe('the replies settings panel: choosing', () => {
         const user = userEvent.setup()
         const saveRsvpForm = sizeSaved()
         render({ ...answering(), saveRsvpForm })
-        const field = await sizeField()
+        const field = await sizeFieldOnHeldTimers()
 
         await user.clear(field)
         await user.type(field, typed)
@@ -355,7 +356,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       const { unmount } = render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '9')
@@ -372,7 +373,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = vi.fn().mockRejectedValue(new ApiError(400, 'rsvp.partyMaxInvalid'))
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
 
       await user.clear(field)
       await user.type(field, '7')
@@ -385,7 +386,7 @@ describe('the replies settings panel: choosing', () => {
       const user = userEvent.setup()
       const saveRsvpForm = sizeSaved()
       render({ ...answering(), saveRsvpForm })
-      const field = await sizeField()
+      const field = await sizeFieldOnHeldTimers()
       await user.clear(field)
       await user.type(field, '7')
       await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
@@ -402,7 +403,7 @@ describe('the replies settings panel: choosing', () => {
     it('is read-only for an archived event', async () => {
       render({ ...answering(), saveRsvpForm: sizeSaved() }, { archived: true })
 
-      expect(await sizeField()).toBeDisabled()
+      expect(await sizeFieldOnHeldTimers()).toBeDisabled()
     })
   })
 

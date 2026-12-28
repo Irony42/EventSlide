@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useBackHold } from './useBackHold'
 
 /**
@@ -40,6 +40,7 @@ describe('useBackHold and the scroll position', () => {
 
     // The hold's own listener comes first, and puts the mode back one turn after the event: that turn is run.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(() => void vi.useRealTimers())
     await new Promise<void>((resolve) => {
       window.addEventListener('popstate', () => resolve(), { once: true })
       window.history.back()
@@ -86,6 +87,8 @@ describe('useBackHold, let go then taken again before the browser has moved', ()
   })
 
   afterEach(async () => {
+    // A test that failed with its own clock installed: `turn` would wait on it for ever.
+    vi.useRealTimers()
     // What the test let go asks for its move first; the browser's answer never comes, so the hold gives up on it.
     await turn()
     vi.restoreAllMocks()
