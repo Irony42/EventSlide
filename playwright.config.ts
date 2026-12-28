@@ -39,6 +39,47 @@ const DESIGNS_FIT = '**/journeys/*-designs-fit*.spec.ts'
 const NOT_A_JOURNEY = [OFFLINE_JOURNEYS, PERF_SPECS, DESIGNS_FIT]
 
 /**
+ * The specs about the projector or the host's laptop, which `chromium-mobile` leaves out.
+ *
+ * They open those screens through `openSurfaces`, at 1920 and 1440 px whatever the project, so on
+ * `chromium-mobile` they ran the engine and the widths of `chromium-desktop` a second time, on a
+ * projector that said it was an Android phone: 16 of the 37 minutes of that project (28/12/2026).
+ * `chromium-desktop` runs them as they are, and `webkit-mobile` still runs them with a touch pointer.
+ *
+ * Left out by name, so a new spec runs everywhere until somebody lists it here. A spec with a phone in
+ * it (a guest, the host's phone, the wall's remote) or one that a touch pointer has already broken
+ * (`moderation`) does not belong here. Held by scripts/e2eProjects.test.ts.
+ */
+const NO_PHONE_IN_IT = [
+  'announcements-console',
+  'appearance-page',
+  'book-editor',
+  'book-style-fits',
+  'display-wall',
+  'festive-wall',
+  'host-mails',
+  'host-main-buttons',
+  'logo-after-creation',
+  'mixed-wall',
+  'photo-book',
+  'seasonal-ambiance-creation',
+  'settings-moderation-cards',
+  'telegram-channel',
+  'template-theme-preview',
+  'wall-announcement-pill',
+  'wall-announcements',
+  'wall-empty-fit',
+  'wall-guestbook',
+  'wall-mission-wings',
+  'wall-moment',
+  'wall-portrait-fit',
+  'wall-reveal',
+  'wall-small-screens',
+  'wall-sound',
+  'wall-souvenir-counter',
+].map((name) => `**/journeys/${name}.spec.ts`)
+
+/**
  * `@quarantine`: a test known to be flaky, kept running but out of the gate (policy and exit
  * criteria: docs/TESTING.md §9). Tag it in its title like `@smoke`:
  * `test('does the thing @quarantine', ...)`.
@@ -197,7 +238,7 @@ export default defineConfig<object, { eventCreation: EventCreation }>({
       // runs the upload journeys.
       name: 'chromium-mobile',
       ...selection(),
-      testIgnore: NOT_A_JOURNEY,
+      testIgnore: [...NOT_A_JOURNEY, ...NO_PHONE_IN_IT],
       use: { ...devices['Pixel 7'] },
     },
     {

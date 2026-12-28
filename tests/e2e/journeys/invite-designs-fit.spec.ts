@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { csrfHeaders, expect, test } from '../fixtures/app'
+import { cardsStill } from '../fixtures/cardsSettled'
 import { fittedCopy } from '../fixtures/paperCopy'
 import { fitViolations } from '../fixtures/textFit'
 import { fittedTexts } from '../fixtures/fittedTexts'
@@ -17,6 +18,10 @@ import { fr } from '../../../web/src/lib/i18n/fr'
  * A vector is read without a single violation. The one allowed exception is a vector made to have
  * no room (`noRoom`: a 40-letter title, a 30-letter place): the card then says so, to the host
  * (`degradedTooLong`); a text silently cut, on any other vector, is the failure. Chromium desktop only (the font metrics are the browser's).
+ *
+ * Each set of words loads the page once and the four surfaces are read on it, one after the other (`show`): the load is
+ * the cost here, and one for each surface was three quarters of the time of this file. The loops wait with `waitFor` and
+ * `cardsStill` rather than `expect(…).toBeVisible()` and a fixed delay, which ask late or wait for nothing.
  */
 
 interface Vector {
@@ -143,6 +148,32 @@ const toldNoRoom = (page: Page): Promise<boolean> =>
     )
 
 /**
+ * Puts one surface of the invitation on the page, by the host's own switches, and waits until it is that one, drawn and still.
+ * The four of them on one load of the page: a load for each was three quarters of the time of this file.
+ */
+const show = async (
+  page: Page,
+  design: string,
+  surface: (typeof SURFACES)[number],
+): Promise<void> => {
+  const image = surface === 'square' || surface === 'story'
+  await page.getByRole('tab', { name: image ? host.tabImage : host.tabPrint }).click()
+  const choice = {
+    'paper-card': host.printFormatCard,
+    'paper-a5': host.printFormatA5,
+    square: fr.guestInvite.image.formatSquare,
+    story: fr.guestInvite.image.formatStory,
+  }[surface]
+  await page.getByRole('radio', { name: choice }).check()
+  const card = `[data-print-card="${design}"]`
+  const drawn = image
+    ? `${card}[data-surface="${surface}"], ${card} [data-surface="${surface}"]`
+    : `[data-format="${surface === 'paper-a5' ? 'a5' : 'card'}"] ${card}`
+  await page.locator(drawn).first().waitFor()
+  await cardsStill(page)
+}
+
+/**
  * A reader who asks for less motion gets the same cards: the texts are sized by measuring them right
  * after each change of size, so no style may still be on its way when they are read.
  */
@@ -164,9 +195,9 @@ test('with reduced motion, the cards are fitted as they are without it', async (
       const read = async (reducedMotion: 'no-preference' | 'reduce') => {
         await page.emulateMedia({ reducedMotion })
         await page.goto(url)
-        await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+        await page.getByRole('region', { name: host.sharePanelTitle }).waitFor()
         if (surface === 'square') await page.getByRole('tab', { name: host.tabImage }).click()
-        await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
+        await page.locator(`[data-print-card="${design}"]`).first().waitFor()
         return fittedTexts(page)
       }
       const usual = await read('no-preference')
@@ -178,10 +209,10 @@ test('with reduced motion, the cards are fitted as they are without it', async (
 })
 
 /**
- * One test per (design, language, programme, colour, surface): the same matrix as one long loop,
- * split so that each test loads six pages (one per vector) instead of hundreds, stays far under the
- * timeout on a loaded runner and lets the shards balance. The colour and the surface are set once,
- * in the browser's storage; each vector is then saved and the page reloaded. Only the Carnet de bal, Bocal
+ * One test per (design, language, programme, colour): the same matrix as one long loop, split so that
+ * each test loads one page per vector instead of hundreds, stays far under the timeout on a loaded
+ * runner and lets the shards balance. The colour is set once, in the browser's storage; each vector
+ * is then saved, the page reloaded, and the four surfaces read on it. Only the Carnet de bal, Bocal
  * and Cuvée have a programme (the moments of the replies' form); the other designs run one test per cell.
  */
 for (const design of DESIGNS) {
@@ -194,79 +225,64 @@ for (const design of DESIGNS) {
       for (const colour of language === 'fr' && (set === null || set.name === 'four')
         ? COLOURS
         : COLOURS.slice(1, 2)) {
-        for (const surface of SURFACES) {
-          test(`${[design + ',', language, set?.name, colour, surface].filter(Boolean).join(' ')}: no text is cut, whatever the words`, async ({
-            app,
-            surfaces,
-          }) => {
-            const { host: page } = surfaces
-            // One slug per test: a shared one made seedEvent retry past every earlier test's event
-            // (`fit-cuvee-2`, `-3` ...), one POST each, until the worker's server answered 429.
-            const event = await app.seedEvent({
-              slug: ['fit', design, language, set?.name, colour.slice(1), surface]
-                .filter(Boolean)
-                .join('-'),
-              name: 'Léa fête ses 40 ans',
+        test(`${[design + ',', language, set?.name, colour].filter(Boolean).join(' ')}: no text is cut on any surface, whatever the words`, async ({
+          app,
+          surfaces,
+        }) => {
+          test.setTimeout(180_000)
+          const { host: page } = surfaces
+          // One slug per test: a shared one made seedEvent retry past every earlier test's event
+          // (`fit-cuvee-2`, `-3` ...), one POST each, until the worker's server answered 429.
+          const event = await app.seedEvent({
+            slug: ['fit', design, language, set?.name, colour.slice(1)].filter(Boolean).join('-'),
+            name: 'Léa fête ses 40 ans',
+          })
+          const headers = await csrfHeaders(page.request, app)
+          const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+          const failures: string[] = []
+
+          await page.goto(url)
+          await page.evaluate(
+            ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+            [
+              event.slug,
+              JSON.stringify({
+                design,
+                colour,
+                showAddress: true,
+                // Bocal and Cuvée print the programme when the host asks; Carnet always does.
+                ...(design === 'bocal' || design === 'cuvee' ? { programme: set !== null } : {}),
+              }),
+            ] as const,
+          )
+
+          for (const vector of VECTORS) {
+            const saved = await saveInvitation(page.request, app, event.slug, {
+              title: vector.title,
+              startsAt: '2032-12-11T18:00:00Z',
+              endsAt: '2032-12-12T01:00:00Z',
+              timeZone: 'Europe/Paris',
+              venueName: vector.venueName === '' ? null : vector.venueName,
+              address: vector.address === '' ? null : vector.address,
+              message: vector.message === '' ? null : vector.message,
+              language,
             })
-            const headers = await csrfHeaders(page.request, app)
-            const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
-            const failures: string[] = []
+            expect(saved.status()).toBe(200)
+            await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+              headers,
+              data: {},
+            })
+            if (set !== null) {
+              const form = await page.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
+                headers,
+                data: { enabled: true, form: { moments: set.moments, diet: false } },
+              })
+              expect(form.status()).toBe(200)
+            }
 
             await page.goto(url)
-            await page.evaluate(
-              ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-              [
-                event.slug,
-                JSON.stringify({
-                  design,
-                  colour,
-                  showAddress: true,
-                  shot: surface === 'story' ? 'story' : 'square',
-                  ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
-                  // Bocal and Cuvée print the programme when the host asks; Carnet always does.
-                  ...(design === 'bocal' || design === 'cuvee' ? { programme: set !== null } : {}),
-                }),
-              ] as const,
-            )
-
-            for (const vector of VECTORS) {
-              const saved = await saveInvitation(page.request, app, event.slug, {
-                title: vector.title,
-                startsAt: '2032-12-11T18:00:00Z',
-                endsAt: '2032-12-12T01:00:00Z',
-                timeZone: 'Europe/Paris',
-                venueName: vector.venueName === '' ? null : vector.venueName,
-                address: vector.address === '' ? null : vector.address,
-                message: vector.message === '' ? null : vector.message,
-                language,
-              })
-              expect(saved.status()).toBe(200)
-              await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
-                headers,
-                data: {},
-              })
-              if (set !== null) {
-                const form = await page.request.put(
-                  app.url(`/api/events/${event.slug}/rsvp-form`),
-                  { headers, data: { enabled: true, form: { moments: set.moments, diet: false } } },
-                )
-                expect(form.status()).toBe(200)
-              }
-
-              await page.goto(url)
-              await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
-              if (surface === 'square' || surface === 'story') {
-                await page.getByRole('tab', { name: host.tabImage }).click()
-              }
-              await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
-              await page.evaluate(() => document.fonts.ready)
-              // The fit, then what the card gives up, each take a frame or two.
-              await page.evaluate(
-                () =>
-                  new Promise((done) =>
-                    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 300),
-                  ),
-              )
+            for (const surface of SURFACES) {
+              await show(page, design, surface)
               const violations = await fitViolations(page)
               if (violations.length === 0) continue
               // A vector made to have no room says so, to the host: that is the one allowed outcome.
@@ -278,13 +294,13 @@ for (const design of DESIGNS) {
                 continue
               for (const violation of violations) {
                 failures.push(
-                  `"${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+                  `${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
                 )
               }
             }
-            expect(failures).toEqual([])
-          })
-        }
+          }
+          expect(failures).toEqual([])
+        })
       }
     }
   }
@@ -305,51 +321,34 @@ for (const design of DESIGNS) {
     const headers = await csrfHeaders(page.request, app)
     const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
     const failures: string[] = []
-    for (const surface of SURFACES) {
-      for (const vector of [VECTORS[0], VECTORS[1], VECTORS[3]] as Vector[]) {
-        const saved = await saveInvitation(page.request, app, event.slug, {
-          title: vector.title,
-          startsAt: '2032-12-11T18:00:00Z',
-          startTimeKnown: false,
-          venueName: vector.venueName,
-          address: vector.address,
-          message: vector.message,
-          language: 'de',
-        })
-        expect(saved.status()).toBe(200)
-        await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
-          headers,
-          data: {},
-        })
-        await page.goto(url)
-        await page.evaluate(
-          ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-          [
-            event.slug,
-            JSON.stringify({
-              design,
-              showAddress: true,
-              shot: surface === 'story' ? 'story' : 'square',
-              ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
-            }),
-          ] as const,
-        )
-        await page.goto(url)
-        if (surface === 'square' || surface === 'story') {
-          await page.getByRole('tab', { name: host.tabImage }).click()
-        }
+    await page.goto(url)
+    await page.evaluate(
+      ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+      [event.slug, JSON.stringify({ design, showAddress: true })] as const,
+    )
+    for (const vector of [VECTORS[0], VECTORS[1], VECTORS[3]] as Vector[]) {
+      const saved = await saveInvitation(page.request, app, event.slug, {
+        title: vector.title,
+        startsAt: '2032-12-11T18:00:00Z',
+        startTimeKnown: false,
+        venueName: vector.venueName,
+        address: vector.address,
+        message: vector.message,
+        language: 'de',
+      })
+      expect(saved.status()).toBe(200)
+      await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+        headers,
+        data: {},
+      })
+      await page.goto(url)
+      for (const surface of SURFACES) {
+        await show(page, design, surface)
         const card = page.locator(`[data-print-card="${design}"]`).first()
         await expect(card).toContainText('11')
         // In German, neither the hour of the instant sent nor the noon the server stores for a day
         // alone; the host’s own word names hours of its own, never these.
         await expect(card).not.toContainText(/19 Uhr|19:00|12 Uhr|12:00/)
-        await page.evaluate(() => document.fonts.ready)
-        await page.evaluate(
-          () =>
-            new Promise((done) =>
-              setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 300),
-            ),
-        )
         const violations = await fitViolations(page)
         if (violations.length === 0) continue
         if (vector.noRoom === true && (await toldNoRoom(page))) continue
@@ -448,10 +447,7 @@ for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
         }
         const card = page.locator(`[data-print-card="${design}"]`).first()
         await expect(card).toBeVisible()
-        await page.evaluate(() => document.fonts.ready)
-        await page.evaluate(
-          () => new Promise((done) => setTimeout(() => requestAnimationFrame(done), 400)),
-        )
+        await cardsStill(page)
         // Bocal's lid and Cuvée's panels are full-bleed grounds, as the cards of spec 28 are: only their texts keep the margin.
         const bleed = design === 'bocal' || design === 'cuvee'
         const tight = await card.evaluate((article, bleed) => {
@@ -623,16 +619,10 @@ for (const design of ['bocal', 'cuvee'] as const)
           })
         }
         await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-        await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+        await page.getByRole('region', { name: host.sharePanelTitle }).waitFor()
         if (surface !== 'paper') await page.getByRole('tab', { name: host.tabImage }).click()
-        await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
-        await page.evaluate(() => document.fonts.ready)
-        await page.evaluate(
-          () =>
-            new Promise((done) =>
-              setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 400),
-            ),
-        )
+        await page.locator(`[data-print-card="${design}"]`).first().waitFor()
+        await cardsStill(page)
         const sizes = await page.evaluate(() => {
           const card = document.querySelector<HTMLElement>('[data-print-card]')
           if (card === null) return null

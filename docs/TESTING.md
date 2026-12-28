@@ -598,7 +598,7 @@ tests/e2e/
 - **How CI spreads the load.** The end-to-end shards start with the run: they wait for neither the lint nor
   the unit tests. The `e2e-shard` job in `.github/workflows/ci.yml` runs one runner per
   (project, shard): `webkit-mobile` in five shards (one worker per runner, because WebKit is the engine
-  that starves under load), `chromium-designs-fit` in three, `chromium-desktop` and `chromium-mobile` in
+  that starves under load), `chromium-designs-fit` and `chromium-desktop` in
   two, the other projects in one. The split is by test count, not by time: a spec whose tests cost far
   more than the others unbalances its project, and belongs in one of its own. `--shard=i/n` splits a project's tests deterministically (`fullyParallel`), so the shards
   partition it: nothing twice, nothing dropped. Check with
@@ -607,6 +607,10 @@ tests/e2e/
   names, `End-to-end (<check>)`: that is the `e2e` job, which waits for every shard of the projects it
   `expects` and fails (never skips) unless all of them passed. `End-to-end (chromium-desktop)` answers for
   `chromium-designs-fit` too. `failOnFlaky` runs inside each shard.
+- **`chromium-mobile` leaves out the specs with no phone in them** (`NO_PHONE_IN_IT` in
+  `playwright.config.ts`): the wall and the host's laptop open at their own widths whatever the project,
+  so it repeated `chromium-desktop` there. `webkit-mobile` still runs them all. A new spec runs
+  everywhere until it is listed; `scripts/e2eProjects.test.ts` holds the list.
 - **At night, on `main`.** `ci.yml` has a schedule, so the whole suite runs every night whether or not
   something merged, and `nightly.yml` runs every journey on Firefox, of which a pull request runs the
   `@smoke` subset (locally: `E2E_FIREFOX=full npx playwright test --project=firefox-desktop`), and the web
