@@ -692,12 +692,11 @@ tests/e2e/
   whatever its `waitUntil`. It is WebKit's defect ([bug 325840](https://bugs.webkit.org/show_bug.cgi?id=325840), not
   fixed in the build we run), not the page's. `tests/e2e/fixtures/webkitStall.ts` repeats that first `goto` once
   when nothing at all came back in eight seconds, says so in the log and in a `webkit-stall` annotation, and stops after
-  three in one worker. A page that was answered and is slow or broken keeps its own failure. Every `test` of the
-  suite is built on it: import `test` from the fixtures, never from `@playwright/test`
-  (`scripts/e2eWebkitStall.test.ts` checks). Delete it with the first Playwright whose WebKit has the fix.
-- **A `500` fails the journey that caused it.** The `surfaces` fixture records every `500` its three pages are
-  answered and fails the test at its end, even when the page recovered and every assertion passed. The other `5xx`
-  are answers the server means.
+  three in one worker; the job summary lists them. A page that was answered and is slow or broken keeps its own failure. Delete it with the first Playwright whose WebKit has the fix.
+- **A `500` fails the test that caused it.** Every page of every context is watched, and a `500` fails the test at its
+  end even when the page recovered and every assertion passed. The other `5xx` are answers the server means. This and
+  the retry above live in `tests/e2e/fixtures/base.ts`, which every `test` of the suite is built on: import `test` from
+  the fixtures, never from `@playwright/test` (`scripts/e2eBase.test.ts` checks).
 - **Timers of the wall are driven, not waited for.** The wall's slide clock, a guestbook card's stay and the like are
   `setTimeout`s, and a spec that waits "fifteen seconds for fifteen changes" measures its runner.
   `tests/e2e/fixtures/wallClock.ts` freezes `page.clock` before the page loads (`openWallFrozen`) and moves it one

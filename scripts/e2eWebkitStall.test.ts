@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
 import type { Page, Response } from '@playwright/test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goPastTheStall, STALL_MS } from '../tests/e2e/fixtures/webkitStall'
@@ -100,21 +98,5 @@ describe('goPastTheStall', () => {
     expect(second.asked).toHaveLength(2)
     expect(await settled(open.page.goto('/admin'))).toBe('waiting')
     expect(open.asked).toHaveLength(1)
-  })
-})
-
-describe('the end-to-end suite', () => {
-  it('takes its `test` from the fixtures, never bare from Playwright', () => {
-    const root = join(process.cwd(), 'tests/e2e')
-    const bare = readdirSync(root, { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.ts') && statSync(join(root, file)).isFile())
-      .filter((file) =>
-        /import \{[^}]*(?<!type )\btest\b[^}]*\} from '@playwright\/test'/.test(
-          readFileSync(join(root, file), 'utf8'),
-        ),
-      )
-      .map((file) => file.replaceAll('\\', '/'))
-
-    expect(bare).toEqual(['fixtures/webkitStall.ts'])
   })
 })

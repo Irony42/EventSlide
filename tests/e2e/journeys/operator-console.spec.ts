@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test } from '../fixtures/webkitStall'
+import { test } from '../fixtures/base'
 import {
   aClientAccount,
   aGuestOf,

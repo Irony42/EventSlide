@@ -1,4 +1,4 @@
-import { test as base, type Browser, type Page, type Response } from '@playwright/test'
+import type { Page, Response } from '@playwright/test'
 
 /**
  * The way round a WebKit defect that hangs a page's first navigation (docs/TESTING.md §9).
@@ -61,37 +61,3 @@ export const goPastTheStall = (
     }
   }
 }
-
-/** Watches every page `browser` opens from now on; returns what puts it back. */
-const watchPages = (browser: Browser): (() => void) => {
-  let left = STALLS_A_WORKER
-  const excuse = (url: string): boolean => {
-    left -= 1
-    const said = `WebKit never delivered the answer to the first navigation (${url}): asked again`
-    if (left < 0) return false
-    console.warn(said)
-    base.info().annotations.push({ type: 'webkit-stall', description: said })
-    return true
-  }
-  const newContext = browser.newContext.bind(browser)
-  browser.newContext = async (options) => {
-    const context = await newContext(options)
-    context.on('page', (page) => goPastTheStall(page, { excuse }))
-    return context
-  }
-  return () => {
-    browser.newContext = newContext
-  }
-}
-
-/** Playwright's `test`, whose WebKit pages go past the stall. The base of every `test` of this suite. */
-export const test = base.extend<object, { browser: Browser }>({
-  browser: [
-    async ({ browser, browserName }, use) => {
-      const restore = browserName === 'webkit' ? watchPages(browser) : () => undefined
-      await use(browser)
-      restore()
-    },
-    { scope: 'worker' },
-  ],
-})

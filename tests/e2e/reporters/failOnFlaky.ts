@@ -17,6 +17,7 @@ export default class FailOnFlaky implements Reporter {
   }
 
   async onEnd(_result: FullResult): Promise<{ status: 'failed' } | undefined> {
+    this.reportStalls()
     const flaky = flakyTests(this.root)
     if (flaky.length === 0) return undefined
 
@@ -37,7 +38,28 @@ export default class FailOnFlaky implements Reporter {
     }
     return { status: 'failed' }
   }
+
+  /** Says how often a WebKit navigation had to be asked again (`fixtures/webkitStall.ts`): never a failure by itself. */
+  private reportStalls(): void {
+    const stalled = stalledTests(this.root)
+    if (stalled.length === 0) return
+    const lines = stalled.map((test) => `- ${test.titlePath().slice(1).join(' > ')}`)
+    const said = `WebKit first navigations asked again (bug 325840): ${stalled.length} test(s)`
+    console.warn(`\n${said}\n${lines.join('\n')}\n`)
+    const summary = process.env['GITHUB_STEP_SUMMARY']
+    if (summary) appendFileSync(summary, `### ${said}\n\n${lines.join('\n')}\n`)
+  }
 }
+
+/** Tests one of whose runs had a `webkit-stall` annotation. */
+export const stalledTests = (root: Suite | undefined): TestCase[] =>
+  root
+    ? root
+        .allTests()
+        .filter((test) =>
+          test.results.some((result) => result.annotations.some((a) => a.type === 'webkit-stall')),
+        )
+    : []
 
 /** Tests whose final outcome is "flaky": failed at least once, then passed. */
 export const flakyTests = (root: Suite | undefined): TestCase[] =>
