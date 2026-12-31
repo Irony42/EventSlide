@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 
 /**
@@ -21,3 +22,19 @@ export const layOutCards = (cut: (text: string, card: HTMLElement) => boolean): 
     Reflect.deleteProperty(document, 'fonts')
   }
 }
+
+/**
+ * Waits until the cards drawn by the last render have been measured (`useDegradedInvitation`): two frames,
+ * then the faces. Nothing on the page tells a card that kept everything from one not measured yet, so a test
+ * that goes on from "nothing was given up" waits here first; `flushPromises` runs no frame.
+ *
+ * Call it once the render is done: frames run in the order they were asked for, so these two end after the
+ * hook's, however slow the machine.
+ */
+export const cardsMeasured = (): Promise<void> =>
+  act(async () => {
+    await new Promise<void>((done) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => done()))
+    })
+    await document.fonts.ready
+  })
