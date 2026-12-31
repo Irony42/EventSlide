@@ -6,7 +6,7 @@ import { fr } from '../../../../lib/i18n/fr'
 import { en } from '../../../../lib/i18n/en'
 import { installLoadingFonts, removeFonts } from '../../../../testing/fakeFonts'
 import { flushPromises } from '../../../../testing/flushPromises'
-import { layOutCards } from '../../../../testing/cardLayout'
+import { cardsMeasured, layOutCards } from '../../../../testing/cardLayout'
 import { qrPatternOf } from '../../../../testing/qrPattern'
 import {
   aGuestInviteHost,
@@ -816,7 +816,7 @@ describe('PrintTab: what the card gives up, and for whom', () => {
     const { ui, api } = tab('Léa', guests(atTheDinner))
     renderWithProviders(ui, { api })
     await user.click(await screen.findByLabelText(text.printPerHousehold))
-    await flushPromises()
+    await cardsMeasured()
 
     act(() => void window.dispatchEvent(new Event('beforeprint')))
     expect(paperSheets()[0]).toHaveTextContent('Bal')
@@ -839,7 +839,8 @@ describe('PrintTab: what the card gives up, and for whom', () => {
     })
     renderWithProviders(ui, { api: fakeApi({ households }) })
     await user.click(await screen.findByLabelText(text.printPerHousehold))
-    await waitFor(() => expect(screen.queryByText(programmeGone)).toBeNull())
+    await cardsMeasured()
+    expect(screen.queryByText(programmeGone)).toBeNull()
     expect(paperSheets()[0]).toHaveTextContent('Bal')
 
     await user.click(screen.getByRole('button', { name: text.printButton }))
@@ -917,7 +918,7 @@ describe('PrintTab: what the card gives up, and for whom', () => {
     expect(await screen.findByText(programmeGone)).toBeInTheDocument()
 
     await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.carnet }))
-    await flushPromises()
+    await cardsMeasured()
 
     expect(sheet()).toHaveTextContent('Gâteau-surprise')
     expect(screen.queryByText(programmeGone)).toBeNull()
@@ -932,7 +933,8 @@ describe('PrintTab: what the card gives up, and for whom', () => {
 
     rerender(tab('Léa').ui)
 
-    await waitFor(() => expect(screen.queryByText(new RegExp(noRoom))).toBeNull())
+    await cardsMeasured()
+    expect(screen.queryByText(new RegExp(noRoom))).toBeNull()
     expect(sheet()).toHaveTextContent('Gâteau-surprise')
   })
 })
