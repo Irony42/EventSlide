@@ -918,7 +918,7 @@ describe('PrintTab: what the card gives up, and for whom', () => {
     expect(await screen.findByText(programmeGone)).toBeInTheDocument()
 
     await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.carnet }))
-    await flushPromises()
+    await cardsMeasured()
 
     expect(sheet()).toHaveTextContent('Gâteau-surprise')
     expect(screen.queryByText(programmeGone)).toBeNull()
@@ -933,7 +933,8 @@ describe('PrintTab: what the card gives up, and for whom', () => {
 
     rerender(tab('Léa').ui)
 
-    await waitFor(() => expect(screen.queryByText(new RegExp(noRoom))).toBeNull())
+    await cardsMeasured()
+    expect(screen.queryByText(new RegExp(noRoom))).toBeNull()
     expect(sheet()).toHaveTextContent('Gâteau-surprise')
   })
 })
