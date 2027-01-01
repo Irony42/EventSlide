@@ -1,19 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { useState } from 'react'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { installDialogStub } from '../../../testing/dialogStub'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 import { BookPhoneScreen } from './BookPhoneScreen'
-import { historyGivenBack } from '../../../testing/historyGivenBack'
 
 installDialogStub()
-
-// A hold let go takes its history entry off a moment later: not during the next test.
-afterEach(async () => {
-  cleanup()
-  await historyGivenBack()
-})
 
 const TABS = [
   { id: 'style', label: 'Style' },
