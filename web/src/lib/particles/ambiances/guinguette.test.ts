@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { seeded } from '../particles'
 import { createAmbientScene, createBurstScene } from '../scenes'
@@ -7,6 +7,9 @@ import { AMBIANCES, hidesStaticGarland } from '.'
 const layer = (): HTMLElement => document.createElement('div')
 const px = (node: Element): number =>
   Number(/translate3d\((-?[\d.]+)px/.exec((node as HTMLElement).style.transform)?.[1] ?? NaN)
+
+// A scene left running draws again on a timer: on the real clock, that could be after jsdom is gone.
+beforeEach(() => void vi.useFakeTimers())
 
 describe('the Guinguette wall', () => {
   const animations = useFakeAnimate()
@@ -78,7 +81,6 @@ describe('the Guinguette wall', () => {
   })
 
   it('runs a wave of light along the 22 bulbs every 14 to 22 s, at full only', () => {
-    vi.useFakeTimers()
     const full = createAmbientScene('guinguette', layer(), { level: 'full', rnd: seeded(3) })
     const waves = full.pools[full.pools.length - 1]!
     expect(waves.cap).toBe(22)

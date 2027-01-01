@@ -20,7 +20,6 @@ import {
 } from '../../../testing/renderWithProviders'
 import { BookEditor } from './BookEditor'
 import { BOOK_PHONE_QUERY } from './useBookPhone'
-import { historyGivenBack } from '../../../testing/historyGivenBack'
 
 installDialogStub()
 
@@ -47,10 +46,9 @@ beforeEach(() => {
     removeEventListener: () => undefined,
   })) as unknown as typeof window.matchMedia
 })
-afterEach(async () => {
+afterEach(() => {
   cleanup()
   window.matchMedia = original
-  await historyGivenBack()
 })
 
 const slot = {

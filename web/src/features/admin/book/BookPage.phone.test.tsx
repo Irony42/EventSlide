@@ -19,15 +19,8 @@ import {
 } from '../../../testing/renderWithProviders'
 import { BookPage } from './BookPage'
 import { BOOK_PHONE_QUERY } from './useBookPhone'
-import { historyGivenBack } from '../../../testing/historyGivenBack'
 
 installDialogStub()
-
-// A hold let go takes its history entry off a moment later: not during the next test.
-afterEach(async () => {
-  cleanup()
-  await historyGivenBack()
-})
 
 const SLUG = 'camille-et-sacha'
 const e = fr.bookEditor
