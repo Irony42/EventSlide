@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../testing/fakeAnimate'
 import { FX_AMBIANCES, GUEST_SHARE, seeded, type FxAmbiance, type FxLevel } from './particles'
 import {
@@ -14,6 +14,9 @@ import { buildBurstScene } from './buildScene'
 import { AMBIANCES } from './ambiances'
 import { minuitFx } from './ambiances/minuit'
 import type { AmbianceFx } from './ambiances/types'
+
+// A scene left running draws again on a timer: on the real clock, that could be after jsdom is gone.
+beforeEach(() => void vi.useFakeTimers())
 
 const layer = (): HTMLElement => document.createElement('div')
 
@@ -82,7 +85,6 @@ describe('the ambient scenes', () => {
   })
 
   it('launches a back firework every 8 to 14 s in minuit, never more than two alive', () => {
-    vi.useFakeTimers()
     const root = layer()
     const scene = createAmbientScene('minuit', root, { level: 'full', rnd: seeded(9) })
     const sky = scene.pools[1]!
@@ -97,7 +99,6 @@ describe('the ambient scenes', () => {
   })
 
   it('stops spawning while paused (a hidden tab) and pauses what is live', () => {
-    vi.useFakeTimers()
     const scene = createAmbientScene('minuit', layer(), { level: 'full', rnd: seeded(4) })
     scene.pause()
     const count = animations.started.length

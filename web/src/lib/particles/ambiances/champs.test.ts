@@ -1,10 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { seeded } from '../particles'
 import { createAmbientScene, createBurstScene } from '../scenes'
 import { AMBIANCES, hidesStaticGarland } from '.'
 
 const layer = (): HTMLElement => document.createElement('div')
+
+// A scene left running draws again on a timer: on the real clock, that could be after jsdom is gone.
+beforeEach(() => void vi.useFakeTimers())
 
 describe('the Champs d’or wall', () => {
   const animations = useFakeAnimate()
@@ -46,7 +49,6 @@ describe('the Champs d’or wall', () => {
   })
 
   it('bows the grass once every 14 to 22 s, on top of its sway', () => {
-    vi.useFakeTimers()
     createAmbientScene('champs', layer(), { level: 'full', rnd: seeded(3) })
     const bows = (): number => animations.started.filter((a) => a.timing.duration === 2800).length
     vi.advanceTimersByTime(13900)
@@ -61,7 +63,6 @@ describe('the Champs d’or wall', () => {
   })
 
   it('keeps the grass still, with no seed and no ray moving, at static', () => {
-    vi.useFakeTimers()
     const before = animations.started.length
     const scene = createAmbientScene('champs', layer(), { level: 'static', rnd: seeded(3) })
     vi.advanceTimersByTime(60000)

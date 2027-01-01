@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { seeded } from '../particles'
 import { createAmbientScene, createBurstScene } from '../scenes'
 
 const layer = (): HTMLElement => document.createElement('div')
+
+// A scene left running draws again on a timer: on the real clock, that could be after jsdom is gone.
+beforeEach(() => void vi.useFakeTimers())
 
 describe('the Noces wall', () => {
   const animations = useFakeAnimate()
@@ -24,14 +27,12 @@ describe('the Noces wall', () => {
   })
 
   it('sends eight more petals across the wall every 14 to 24 s', () => {
-    vi.useFakeTimers()
     createAmbientScene('noces', layer(), { level: 'full', rnd: seeded(8) })
     const before = animations.started.length
     vi.advanceTimersByTime(13_999)
     expect(animations.started.length).toBe(before)
     vi.advanceTimersByTime(10_002)
     expect(animations.started.length - before).toBe(8)
-    vi.useRealTimers()
   })
 
   it('keeps the arrival shower off the middle of the photo area', () => {

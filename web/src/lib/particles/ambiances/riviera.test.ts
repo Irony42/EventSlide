@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { seeded } from '../particles'
 import { createAmbientScene, createBurstScene } from '../scenes'
@@ -17,6 +17,9 @@ const layer = (): HTMLElement => document.createElement('div')
 const SEA_STRIP = { x0: 0.25, x1: 0.65, y0: 0.82, y1: 1 }
 const UNDER_TILES = { x0: 0, x1: 1, y0: 0.93, y1: 1 }
 const SPOTLIGHT: BurstArea = { ...PHOTO_AREA, also: [SEA_STRIP] }
+
+// A scene left running draws again on a timer: on the real clock, that could be after jsdom is gone.
+beforeEach(() => void vi.useFakeTimers())
 
 describe('the Riviera wall', () => {
   const animations = useFakeAnimate()
@@ -53,7 +56,6 @@ describe('the Riviera wall', () => {
   })
 
   it('twinkles 18 glints, sails one boat and lets at most three gulls cross', () => {
-    vi.useFakeTimers()
     const scene = createAmbientScene('riviera', layer(), { level: 'full', rnd: seeded(3) })
     const [, glints, boats, gulls] = scene.pools
     expect([glints!.cap, glints!.live]).toEqual([18, 18])
@@ -67,7 +69,6 @@ describe('the Riviera wall', () => {
   })
 
   it('flaps a gull with scaleY on transform only', () => {
-    vi.useFakeTimers()
     createAmbientScene('riviera', layer(), { level: 'full', rnd: seeded(3) })
     vi.advanceTimersByTime(1300)
     const gull = animations.started.find(
@@ -85,7 +86,6 @@ describe('the Riviera wall', () => {
   })
 
   it('freezes the sea at static: boat at rest, no gull, no animation', () => {
-    vi.useFakeTimers()
     const before = animations.started.length
     const scene = createAmbientScene('riviera', layer(), { level: 'static', rnd: seeded(3) })
     vi.advanceTimersByTime(60000)
