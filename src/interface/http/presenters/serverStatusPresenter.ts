@@ -62,6 +62,13 @@ export const toSiteServerDto = (status: ServerStatus): SiteServerDto => ({
     photoProcessing: { ...status.now.photoProcessing },
     clips: { ...status.now.clips },
     streams: { ...status.now.streams },
+    walls: status.now.walls.map((wall) => ({
+      eventId: wall.eventId,
+      clientId: wall.clientId,
+      clientName: wall.clientName,
+      startsAt: wall.startsAt?.toISOString() ?? null,
+      screens: wall.screens,
+    })),
     liveEvents: status.now.liveEvents,
   },
   services: {

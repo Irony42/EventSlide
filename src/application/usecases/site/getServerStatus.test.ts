@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { BoxFacts } from '../../../domain/site/diagnostic'
 import { shapeViolations } from '../../../domain/site/overviewShape'
+import { asClientId, asEventId } from '../../../domain/shared/ids'
 import { createHistoryBuffer, QUARTER_MS } from '../../../domain/site/serverHistory'
 import { SERVER_STATUS_SHAPE, type ServerStatus } from '../../../domain/site/serverStatus'
 import { FakeClock } from '../../testing/fakeClock'
@@ -13,6 +14,7 @@ import {
   FakeServerFacts,
   FakeServerProbe,
   FakeSiteMetricsDaily,
+  FakeWallOwners,
   GB,
   someServerFacts,
 } from '../../testing/fakeServerMonitor'
@@ -35,6 +37,7 @@ describe('getServerStatus', () => {
   let http: FakeHttpMetrics
   let load: FakeLiveLoad
   let facts: FakeServerFacts
+  let owners: FakeWallOwners
   let daily: FakeSiteMetricsDaily
   let mail: FakeMailBudget
   let history: ReturnType<typeof createHistoryBuffer>
@@ -53,6 +56,7 @@ describe('getServerStatus', () => {
     http = new FakeHttpMetrics(() => clock.now().getTime())
     load = new FakeLiveLoad()
     facts = new FakeServerFacts()
+    owners = new FakeWallOwners()
     daily = new FakeSiteMetricsDaily()
     mail = new FakeMailBudget(100)
     history = createHistoryBuffer()
@@ -62,6 +66,7 @@ describe('getServerStatus', () => {
       http,
       load,
       facts,
+      wallOwners: owners,
       history,
       daily,
       mailBudget: mail,
@@ -140,6 +145,57 @@ describe('getServerStatus', () => {
     expect(result.services.checks.find((check) => check.id === 'https')?.state).toBe('ok')
   })
 
+  describe('the open walls', () => {
+    const GALA = asEventId('event-gala')
+    const PARTY = asEventId('event-party')
+    const WEDDING = asEventId('event-wedding')
+    const startsAt = new Date('2026-12-17T18:00:00.000Z')
+    const client = { id: asClientId('client-1'), name: 'Camille et Sacha' }
+
+    const open = (...walls: readonly (readonly [typeof GALA, number])[]): void => {
+      load.load = aLiveLoad({
+        streams: {
+          open: 9,
+          wallScreens: walls.reduce((sum, [, screens]) => sum + screens, 0),
+          walls: walls.map(([eventId, screens]) => ({ eventId, screens })),
+        },
+      })
+    }
+
+    it('names the client, the date and the screens of each, in the declared shape', async () => {
+      open([WEDDING, 2])
+      owners.owners.set(WEDDING, { client, startsAt })
+      const result = await status()
+      expect(result.now.streams).toEqual({ open: 9, wallScreens: 2 })
+      expect(result.now.walls).toEqual([
+        {
+          eventId: WEDDING,
+          clientId: client.id,
+          clientName: client.name,
+          startsAt,
+          screens: 2,
+        },
+      ])
+      expect(shapeViolations(SERVER_STATUS_SHAPE, result)).toEqual([])
+    })
+
+    it('lists the most screens first, and equal counts in one steady order', async () => {
+      open([WEDDING, 1], [PARTY, 3], [GALA, 1])
+      expect((await status()).now.walls.map((wall) => wall.eventId)).toEqual([PARTY, GALA, WEDDING])
+    })
+
+    it('keeps the line of an event without a client, and of one erased since, so the lines add up', async () => {
+      open([GALA, 1], [WEDDING, 1])
+      owners.owners.set(GALA, { client: null, startsAt })
+      const { walls, streams } = (await status()).now
+      expect(walls).toEqual([
+        { eventId: GALA, clientId: null, clientName: null, startsAt, screens: 1 },
+        { eventId: WEDDING, clientId: null, clientName: null, startsAt: null, screens: 1 },
+      ])
+      expect(walls.reduce((sum, wall) => sum + wall.screens, 0)).toBe(streams.wallScreens)
+    })
+  })
+
   it('hands the request security to the HTTPS pill', async () => {
     const result = await status(false)
     expect(result.services.checks.find((check) => check.id === 'https')?.state).toBe('missing')
@@ -180,6 +236,7 @@ describe('getServerStatus', () => {
       http,
       load,
       facts,
+      wallOwners: owners,
       history,
       daily,
       mailBudget: mail,

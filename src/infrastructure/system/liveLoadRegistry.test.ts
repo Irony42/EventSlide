@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { asEventId } from '../../domain/shared/ids'
 import { createLiveLoadRegistry } from './liveLoadRegistry'
 
 describe('the live load registry', () => {
   const sources = {
     photoProcessing: { inUse: () => 2, waiting: () => 5, limit: 2 },
-    streams: () => ({ open: 9, wallScreens: 3 }),
+    streams: () => ({
+      open: 9,
+      wallScreens: 3,
+      walls: [{ eventId: asEventId('evt'), screens: 3 }],
+    }),
   }
 
   it('reads the gates it was given, and zero uploads until the server binds its limiters', () => {
@@ -12,7 +17,7 @@ describe('the live load registry', () => {
     expect(registry.reader.read()).toEqual({
       uploads: { photosInFlight: 0, photosMax: 0, clipsInFlight: 0, clipsMax: 0 },
       photoProcessing: { running: 2, limit: 2, waiting: 5 },
-      streams: { open: 9, wallScreens: 3 },
+      streams: { open: 9, wallScreens: 3, walls: [{ eventId: 'evt', screens: 3 }] },
     })
   })
 

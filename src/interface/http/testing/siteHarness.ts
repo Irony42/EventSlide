@@ -70,6 +70,7 @@ import {
   FakeServerProbe,
 } from '../../../application/testing/fakeServerMonitor'
 import { SqliteServerFacts } from '../../../infrastructure/db/sqliteServerFacts'
+import { SqliteWallOwners } from '../../../infrastructure/db/sqliteWallOwners'
 import { SqliteSiteMetricsDaily } from '../../../infrastructure/db/sqliteSiteMetricsDaily'
 import { staticBoxFacts } from '../../../infrastructure/diagnostic/staticBoxFacts'
 import type { BoxFacts } from '../../../domain/site/diagnostic'
@@ -343,6 +344,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
         http: serverHttp,
         load: serverLoad,
         facts: new SqliteServerFacts(db),
+        wallOwners: new SqliteWallOwners(db),
         history: createHistoryBuffer(),
         daily: new SqliteSiteMetricsDaily(db),
         mailBudget: new FakeMailBudget(100),

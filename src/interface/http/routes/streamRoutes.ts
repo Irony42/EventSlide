@@ -1,6 +1,7 @@
 import { Router, type RequestHandler, type Response } from 'express'
 import type { DomainEvent, Unsubscribe } from '../../../application/ports/eventBus'
 import type { Logger } from '../../../application/ports/logger'
+import type { LiveLoad } from '../../../application/ports/liveLoad'
 import type { WallScreens } from '../../../application/ports/wallScreens'
 import { canReceiveSignal, type SignalAudience } from '../../../domain/shared/signalAudience'
 import type { DomainError } from '../../../domain/shared/errors'
@@ -416,9 +417,10 @@ export interface StreamHub extends WallScreens {
   drain(): void
   /**
    * A plain read for the operator's server monitor (spec 44): how many streams are open now, whatever
-   * their channel, and how many of them are public wall screens. Takes nothing and changes nothing.
+   * their channel, how many of them are public wall screens, and those event by event. Takes nothing and
+   * changes nothing.
    */
-  inUse(): { readonly open: number; readonly wallScreens: number }
+  inUse(): LiveLoad['streams']
 }
 
 export const createStreamHub = ({
@@ -439,6 +441,7 @@ export const createStreamHub = ({
     inUse: () => ({
       open: state.openConnections.size,
       wallScreens: [...state.wallScreens.values()].reduce((sum, count) => sum + count, 0),
+      walls: [...state.wallScreens].map(([eventId, screens]) => ({ eventId, screens })),
     }),
   }
 }

@@ -12,7 +12,7 @@ export interface LiveLoadSources {
     readonly waiting: () => number
     readonly limit: number
   }
-  readonly streams: () => { readonly open: number; readonly wallScreens: number }
+  readonly streams: () => LiveLoad['streams']
 }
 
 export interface LiveLoadRegistry {

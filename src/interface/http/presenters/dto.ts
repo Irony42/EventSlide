@@ -3800,6 +3800,14 @@ export interface SiteServerDto {
       readonly failed24h: number
     }
     readonly streams: { readonly open: number; readonly wallScreens: number }
+    /** `streams.wallScreens` event by event, the most screens first. Never the event's name or slug. */
+    readonly walls: readonly {
+      readonly eventId: string
+      readonly clientId: string | null
+      readonly clientName: string | null
+      readonly startsAt: string | null
+      readonly screens: number
+    }[]
     readonly liveEvents: number
   }
   readonly services: {

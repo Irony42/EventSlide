@@ -25,6 +25,7 @@ export const serverMonitorUseCases = (adapters: Adapters, policy: UseCasePolicy)
       http: monitor.http,
       load: monitor.load,
       facts: monitor.facts,
+      wallOwners: monitor.wallOwners,
       history: monitor.history,
       daily: monitor.daily,
       mailBudget: adapters.mailBudget,

@@ -20,7 +20,8 @@ import {
   atPlus,
 } from '../../../application/testing/builders'
 import { aFeedback } from '../../../application/testing/contracts/hostFeedbackRepositoryContract'
-import { asUserId } from '../../../domain/shared/ids'
+import { asEventId, asUserId } from '../../../domain/shared/ids'
+import { aLiveLoad } from '../../../application/testing/fakeServerMonitor'
 import { CSRF_HEADER } from '../middleware/csrf'
 import { mountedRoutes } from '../testing/routeTable'
 import { anonymousCaller, type Caller } from '../testing/signIn'
@@ -85,6 +86,14 @@ const ALL_PLANTS: readonly string[] = [
 const TERMS_VERSION = '2026-11'
 
 const plant = async (site: SiteHarness): Promise<void> => {
+  // The planted event has its wall open on two screens: the server monitor names its client, not the event.
+  site.serverMonitor.load.load = aLiveLoad({
+    streams: {
+      open: 3,
+      wallScreens: 2,
+      walls: [{ eventId: asEventId(ID.eventK), screens: 2 }],
+    },
+  })
   // Two feedback rows, one to decide on and one trace to clear (spec 43): what a host chose to tell the operator.
   await site.repos.hostFeedback.insert(
     aFeedback({ id: 'feedback-new', userId: asUserId(ID.owner) }),
@@ -628,6 +637,9 @@ const KEYS = new Set([
   'streams',
   'open',
   'wallScreens',
+  // The open walls event by event: ids, the client's name (a label above), a date and a count.
+  'walls',
+  'screens',
   'liveEvents',
   'services',
   'mailsToday',
