@@ -5,7 +5,8 @@ export type ServerHealthState = 'ok' | 'watch' | 'alert'
 
 /**
  * `GET /api/site/server` (spec 44, section 3; docs/API.md): the box's room, pulse, load and services.
- * Counts, instants, flags and closed ids; the only free text is the two version strings of `identity`.
+ * Counts, instants, flags and ids; the only free text is the two version strings of `identity` and the
+ * client's name behind each open wall.
  * Instants are ISO text. Disks the box could not read, and the figures that have no ceiling, are `null`.
  */
 export interface SiteServerDto {
@@ -67,6 +68,14 @@ export interface SiteServerDto {
       readonly failed24h: number
     }
     readonly streams: { readonly open: number; readonly wallScreens: number }
+    /** `streams.wallScreens` event by event, the most screens first. Never the event's name or slug. */
+    readonly walls: readonly {
+      readonly eventId: string
+      readonly clientId: string | null
+      readonly clientName: string | null
+      readonly startsAt: string | null
+      readonly screens: number
+    }[]
     readonly liveEvents: number
   }
   readonly services: {

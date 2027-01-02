@@ -3550,7 +3550,13 @@ export const pt: UiText = {
         hint: (queued: number, average: string | null, failed: number) =>
           `em espera: ${queued}${average === null ? '' : ` · ${average} em média`} · falhas 24\u00a0h: ${failed}`,
       },
-      walls: { title: 'Murais abertos', hint: 'telas conectadas ao vivo' },
+      walls: {
+        title: 'Murais abertos',
+        hint: 'telas conectadas ao vivo',
+        byEvent: 'Murais abertos por evento',
+        screensColumn: 'Telas',
+        noClient: 'Sem cliente',
+      },
       phones: { title: 'Telefones conectados', hint: 'páginas de convidados abertas' },
       live: { title: 'Eventos ao vivo', hint: 'abertos a envios' },
       servicesTitle: 'Serviços',

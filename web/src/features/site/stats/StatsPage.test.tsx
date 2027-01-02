@@ -146,6 +146,35 @@ describe('the Server card', () => {
     expect(screen.queryByRole('meter', { name: text.server.memory.title })).toBeNull()
   })
 
+  it('lists the open walls by event, with a link to the client behind each', async () => {
+    openConsole('/admin/site/stats', consoleApi())
+
+    const table = await screen.findByRole('table', { name: text.server.walls.byEvent })
+    const [, first, second] = within(table).getAllByRole('row')
+    expect(within(first!).getByRole('link', { name: 'Camille et Sacha' })).toHaveAttribute(
+      'href',
+      '/admin/site/clients/11111111-1111-4111-8111-111111111111',
+    )
+    expect(within(first!).getByText(fr.site.eventLabel('aaaaaaaa'))).toBeVisible()
+    expect(within(first!).getAllByRole('cell').at(-1)).toHaveTextContent(/^2$/)
+    expect(
+      within(second!).getByRole('rowheader', { name: text.server.walls.noClient }),
+    ).toBeVisible()
+    expect(within(second!).queryByRole('link')).toBeNull()
+  })
+
+  it('shows no list while no wall is open', async () => {
+    const server = aSiteServer()
+    const now = { ...server.now, streams: { open: 0, wallScreens: 0 }, walls: [] }
+    openConsole(
+      '/admin/site/stats',
+      consoleApi({ siteServer: vi.fn(async () => ({ ...server, now })) }),
+    )
+
+    expect(await screen.findByText(text.server.walls.title)).toBeVisible()
+    expect(screen.queryByRole('table', { name: text.server.walls.byEvent })).toBeNull()
+  })
+
   it('waits, then says it could not read the server, with a retry', async () => {
     const siteServer = vi
       .fn()

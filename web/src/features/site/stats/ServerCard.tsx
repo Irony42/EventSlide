@@ -16,6 +16,7 @@ import {
   NBSP,
   percentOf,
 } from './serverFigures'
+import { OpenWalls } from './OpenWalls'
 import { StartedAgo } from './Ticking'
 import type { ServerReading } from './useServerReading'
 import styles from './ServerCard.module.css'
@@ -31,7 +32,8 @@ const HEALTH_TONE: Readonly<Record<SiteServerDto['health'], BadgeTone>> = {
  * memory, the load, what is busy right now, the services and two 24-hour curves.
  *
  * Surface: the operator's laptop. **Sizes, counts and durations only**: the answer holds no path, host
- * name or address (the two version strings are the only free text), so none can be on screen. A box
+ * name or address (the only free text is the two version strings and the client of an open wall), so none
+ * can be on screen. A box
  * cannot see its backups, its reverse proxy or its certificates; the host's own alerts cover them.
  */
 export function ServerCard({ reading }: { readonly reading: ServerReading }) {
@@ -382,6 +384,7 @@ function Now({ server }: { readonly server: SiteServerDto }) {
           hint={text.live.hint}
         />
       </StatTiles>
+      <OpenWalls walls={now.walls} />
     </>
   )
 }

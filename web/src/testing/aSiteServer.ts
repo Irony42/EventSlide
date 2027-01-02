@@ -39,7 +39,23 @@ export const aSiteServer = (overrides: Partial<SiteServerDto> = {}): SiteServerD
     uploads: { photosInFlight: 3, photosMax: 12, clipsInFlight: 1, clipsMax: 3 },
     photoProcessing: { running: 1, limit: 2, waiting: 0 },
     clips: { converting: 0, queued: 0, averageSeconds: 41, failed24h: 0 },
-    streams: { open: 43, wallScreens: 2 },
+    streams: { open: 43, wallScreens: 3 },
+    walls: [
+      {
+        eventId: 'aaaaaaaa-1111-4111-8111-111111111111',
+        clientId: '11111111-1111-4111-8111-111111111111',
+        clientName: 'Camille et Sacha',
+        startsAt: '2026-12-17T18:00:00.000Z',
+        screens: 2,
+      },
+      {
+        eventId: 'bbbbbbbb-2222-4222-8222-222222222222',
+        clientId: null,
+        clientName: null,
+        startsAt: null,
+        screens: 1,
+      },
+    ],
     liveEvents: 3,
   },
   services: {

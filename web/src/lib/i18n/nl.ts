@@ -3618,7 +3618,13 @@ export const nl: UiText = {
         hint: (queued: number, average: string | null, failed: number) =>
           `wachtend: ${queued}${average === null ? '' : ` · gemiddeld ${average}`} · mislukt 24\u00a0u: ${failed}`,
       },
-      walls: { title: 'Open muren', hint: 'live verbonden schermen' },
+      walls: {
+        title: 'Open muren',
+        hint: 'live verbonden schermen',
+        byEvent: 'Open muren per evenement',
+        screensColumn: 'Schermen',
+        noClient: 'Geen klant',
+      },
       phones: { title: 'Verbonden telefoons', hint: 'geopende gastenpagina’s' },
       live: { title: 'Evenementen live', hint: 'open voor uploads' },
       servicesTitle: 'Diensten',

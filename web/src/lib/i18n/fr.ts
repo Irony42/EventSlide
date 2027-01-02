@@ -4403,7 +4403,13 @@ export const fr = {
         hint: (queued: number, average: string | null, failed: number) =>
           `en attente\u00a0: ${queued}${average === null ? '' : ` · ${average} en moyenne`} · échecs 24\u00a0h\u00a0: ${failed}`,
       },
-      walls: { title: 'Murs ouverts', hint: 'écrans connectés en direct' },
+      walls: {
+        title: 'Murs ouverts',
+        hint: 'écrans connectés en direct',
+        byEvent: 'Murs ouverts par évènement',
+        screensColumn: 'Écrans',
+        noClient: 'Sans client',
+      },
       phones: { title: 'Téléphones connectés', hint: 'pages d’invités ouvertes' },
       live: { title: 'Soirées en direct', hint: 'ouvertes aux envois' },
       servicesTitle: 'Services',
