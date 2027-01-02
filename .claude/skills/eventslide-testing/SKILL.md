@@ -41,7 +41,7 @@ the leak. Regression tests go in the cheapest ring that would have caught it.
   sets `findBy*` / `waitFor` to 5 s. `web/src/testing/` has `FakeEventSource`, `deferred()` and
   `flushPromises()`: use them, do not sleep for real to assert that nothing happened.
 - **Ring 6:** CI retries twice, and `tests/e2e/reporters/failOnFlaky.ts` fails the run when a test only
-  passed on a retry. Fix the flake.
+  passed on a retry. Fix the flake. (One exception: Firefox itself crashing in the Nightly, docs/TESTING.md §9.)
 
 ## Fakes, not mocks
 

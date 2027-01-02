@@ -13,7 +13,8 @@ name: Nightly
 #
 # It gates nothing: no required check names it, and it starts after the merge. A failure is a red
 # scheduled run, which GitHub mails to the maintainer. What it finds is fixed, or skipped on Firefox
-# in the spec with the reason, never by taking the journey out of this run.
+# in the spec with the reason, never by taking the journey out of this run. Firefox dying under a test
+# that then passes is only listed in the summary (docs/TESTING.md §9).
 #
 # GitHub switches scheduled workflows off after 60 days without activity in the repository: a re-run
 # from the Actions tab switches this one back on.
@@ -125,8 +126,9 @@ jobs:
           path: playwright-json/report.json
           retention-days: 30
 
+      # Always: a run that Firefox crashed in is green, and this is all there is to look at.
       - name: Upload report
-        if: failure() || cancelled()
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-firefox-full-${{ matrix.shard }}of${{ strategy.job-total }}
