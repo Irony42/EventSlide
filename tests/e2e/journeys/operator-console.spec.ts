@@ -134,6 +134,7 @@ test.describe('the operator’s console', () => {
   }
 
   test('an operator signs in with their authenticator, reads the clients, suspends one and lifts it, and the console never touches what the client made', async ({
+    browser,
     page,
     request,
   }) => {
@@ -173,6 +174,15 @@ test.describe('the operator’s console', () => {
 
     // ---- the statistics page: the box's own figures, and still no content (spec 44) ----
 
+    // The client's wall, open on a projector of its own: a stranger's browser, not the operator's.
+    const projector = await browser.newContext()
+    const projected = await projector.newPage()
+    const streaming = projected.waitForResponse((response) =>
+      response.url().endsWith(`/api/events/${EVENT_SLUG}/stream`),
+    )
+    await projected.goto(box().url(`/e/${EVENT_SLUG}/display`))
+    expect((await streaming).status()).toBe(200)
+
     await page.getByRole('link', { name: fr.siteStats.nav }).click()
     await expect(page.getByRole('heading', { level: 1, name: fr.siteStats.title })).toBeVisible()
     // The server under test pins the machine's load, loop delay and memory ceiling (`E2E_HOOKS`,
@@ -184,6 +194,13 @@ test.describe('the operator’s console', () => {
     const curveName = fr.siteStats.server.memory.curveLabel.split(',')[0] ?? ''
     await expect(page.getByRole('img', { name: new RegExp(`^${curveName}`) }).first()).toBeVisible()
     await expect(page.getByRole('meter', { name: fr.siteStats.server.disk.title })).toBeVisible()
+    // Whose wall is open: the client, by a link to its page, and one screen. Never the event's name.
+    const openWall = page
+      .getByRole('table', { name: fr.siteStats.server.walls.byEvent })
+      .getByRole('row', { name: new RegExp(clientName) })
+    await expect(openWall.getByRole('link', { name: clientName })).toBeVisible()
+    await expect(openWall.getByRole('cell').last()).toHaveText('1')
+    await projector.close()
     // The instance's own figures (T2): the Activité part reads `/api/site/stats`, draws the heatmap, and
     // the operator's choice of period reads it again. Counts only: nothing here names an event.
     const activity = fr.siteStats.instance

@@ -3631,7 +3631,13 @@ export const en: UiText = {
         hint: (queued: number, average: string | null, failed: number) =>
           `waiting: ${queued}${average === null ? '' : ` · ${average} on average`} · failures 24\u00a0h: ${failed}`,
       },
-      walls: { title: 'Open walls', hint: 'screens connected live' },
+      walls: {
+        title: 'Open walls',
+        hint: 'screens connected live',
+        byEvent: 'Open walls by event',
+        screensColumn: 'Screens',
+        noClient: 'No client',
+      },
       phones: { title: 'Connected phones', hint: 'guest pages open' },
       live: { title: 'Events live', hint: 'open to uploads' },
       servicesTitle: 'Services',

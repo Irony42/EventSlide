@@ -67,6 +67,7 @@ import type { MailPreferenceRepository } from '../application/ports/mailPreferen
 import type { TourLedger } from '../application/ports/tourLedger'
 import type { EventMenuRepository } from '../application/ports/eventMenuRepository'
 import type { PreparationRepository } from '../application/ports/preparationRepository'
+import type { WallOwnersReader } from '../application/ports/wallOwners'
 import type { WallScreens } from '../application/ports/wallScreens'
 import type { WallRemoteRepository } from '../application/ports/wallRemoteRepository'
 import type { TotpEngine } from '../application/ports/totpEngine'
@@ -118,6 +119,7 @@ export interface ServerMonitorAdapters {
   readonly http: HttpMetrics
   readonly load: LiveLoadReader
   readonly facts: ServerFactsReader
+  readonly wallOwners: WallOwnersReader
   readonly history: HistoryBuffer
   readonly daily: SiteMetricsDaily
 }

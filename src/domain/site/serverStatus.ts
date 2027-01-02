@@ -1,17 +1,19 @@
 import { DIAGNOSTIC_CHECKS, DIAGNOSTIC_STATES, type DiagnosticItem } from './diagnostic'
 import { field, type FieldShape } from './overviewShape'
 import { SERVER_HEALTH_STATES, type ServerHealthState } from './serverHealth'
+import type { ClientId, EventId } from '../shared/ids'
 
 /**
  * What the operator sees of the box itself (spec 44, section 3): the machine's room, the process's
  * pulse, the load of the moment, the services, and a day of curves.
  *
  * The same closed vocabulary as the overview rows (`overviewShape.ts`), for the same reason: this is a
- * read model for a person who must never read what a client's guests made. **It declares exactly two
- * `label`s**, the version of the application and the one of Node, because the operator has to know what
- * runs; both are written by the build, never typed by a person. Everything else is a count, an instant,
- * a flag or a member of a closed set: no path (the media folder, the database file), no host name, no
- * address, no event, no slug. `serverStatusShape.test.ts` pins the two labels by name.
+ * read model for a person who must never read what a client's guests made. **It declares exactly three
+ * `label`s**: the version of the application and the one of Node, written by the build, because the
+ * operator has to know what runs; and the name of the client behind an open wall, which the clients page
+ * already prints. Everything else is a count, an instant, a flag, an id or a member of a closed set: no
+ * path (the media folder, the database file), no host name, no address, and of an event its id and its
+ * date, never its name or its slug (D-06). `serverStatusShape.test.ts` pins the three labels by name.
  */
 
 export interface ServerStatusIdentity {
@@ -79,6 +81,16 @@ export interface ServerStatusSignupReserve {
   readonly allows: boolean
 }
 
+/** One event that has its wall open now, and on how many screens. */
+export interface ServerStatusWall {
+  readonly eventId: EventId
+  /** The client the event answers to; both `null` when it answers to none or has just been erased. */
+  readonly clientId: ClientId | null
+  readonly clientName: string | null
+  readonly startsAt: Date | null
+  readonly screens: number
+}
+
 export interface ServerStatusNow {
   readonly uploads: {
     readonly photosInFlight: number
@@ -99,6 +111,8 @@ export interface ServerStatusNow {
     readonly failed24h: number
   }
   readonly streams: { readonly open: number; readonly wallScreens: number }
+  /** `streams.wallScreens` event by event, the most screens first. */
+  readonly walls: readonly ServerStatusWall[]
   readonly liveEvents: number
 }
 
@@ -228,6 +242,19 @@ const STATUS_FIELDS = {
       failed24h: field.count,
     }),
     streams: field.object({ open: field.count, wallScreens: field.count }),
+    walls: field.list(
+      field.object({
+        eventId: field.id,
+        clientId: field.nullable(field.id),
+        clientName: field.nullable(
+          field.label(
+            "the client's own name, which the clients page already prints: whose wall is open",
+          ),
+        ),
+        startsAt: field.nullable(field.instant),
+        screens: field.count,
+      } satisfies ShapeOf<ServerStatusWall>),
+    ),
     liveEvents: field.count,
   } satisfies ShapeOf<ServerStatusNow>),
   services: field.object({

@@ -149,6 +149,7 @@ import { createDbOptimizer, type DbOptimizer } from './dbOptimizer'
 import { createServerSampler, type ServerSampler } from './serverSampler'
 import { createHistoryBuffer } from '../domain/site/serverHistory'
 import { SqliteServerFacts } from '../infrastructure/db/sqliteServerFacts'
+import { SqliteWallOwners } from '../infrastructure/db/sqliteWallOwners'
 import { SqliteSiteMetricsDaily } from '../infrastructure/db/sqliteSiteMetricsDaily'
 import { createInMemoryHttpMetrics } from '../infrastructure/system/inMemoryHttpMetrics'
 import { createLiveLoadRegistry } from '../infrastructure/system/liveLoadRegistry'
@@ -631,6 +632,7 @@ export const createContainer = async (
     http: createInMemoryHttpMetrics(options.clock ?? systemClock),
     load: { read: () => liveLoad.reader.read() },
     facts: new SqliteServerFacts(db),
+    wallOwners: new SqliteWallOwners(db),
     history: createHistoryBuffer(),
     daily: new SqliteSiteMetricsDaily(db),
   }

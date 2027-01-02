@@ -336,7 +336,8 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
     'about itself: no host, address, key or token, and no event is read',
   'get /api/site/server':
     'the box’s own figures (disks, memory, load, gates, services) as counts and closed words, from the ' +
-    'system probe and in-memory counters: no path, host or address, and no event is read',
+    'system probe and in-memory counters: no path, host or address. Of an event whose wall is open it ' +
+    'reads the id, the date and the client (id and name), never the name, the slug or the join code',
   'get /api/site/audit':
     'the audit log, whose entries are numbers, switches, instants and one bounded reason, ' +
     'and which holds no photograph, caption, name or token by construction',

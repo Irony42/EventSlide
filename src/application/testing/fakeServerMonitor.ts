@@ -1,3 +1,4 @@
+import type { EventId } from '../../domain/shared/ids'
 import type { DailyDiskReading } from '../../domain/site/diskProjection'
 import { createHttpWindow } from '../../domain/site/httpWindow'
 import type { HttpMetrics } from '../ports/httpMetrics'
@@ -5,6 +6,7 @@ import type { LiveLoad, LiveLoadReader } from '../ports/liveLoad'
 import type { ServerFacts, ServerFactsReader } from '../ports/serverFacts'
 import type { ServerProbe, ServerReading } from '../ports/serverProbe'
 import type { SiteMetricsDaily } from '../ports/siteMetricsDaily'
+import type { WallOwner, WallOwnersReader } from '../ports/wallOwners'
 
 /**
  * The doubles of the operator's server monitor (spec 44). Each holds one value a test sets and
@@ -63,7 +65,7 @@ export class FakeHttpMetrics implements HttpMetrics {
 export const aLiveLoad = (change: Partial<LiveLoad> = {}): LiveLoad => ({
   uploads: { photosInFlight: 1, photosMax: 12, clipsInFlight: 0, clipsMax: 3 },
   photoProcessing: { running: 1, limit: 2, waiting: 0 },
-  streams: { open: 5, wallScreens: 2 },
+  streams: { open: 5, wallScreens: 0, walls: [] },
   ...change,
 })
 
@@ -87,6 +89,13 @@ export class FakeServerFacts implements ServerFactsReader {
   facts: ServerFacts = someServerFacts()
   async read(): Promise<ServerFacts> {
     return this.facts
+  }
+}
+
+export class FakeWallOwners implements WallOwnersReader {
+  readonly owners = new Map<EventId, WallOwner>()
+  async ownersOf(eventIds: readonly EventId[]): Promise<ReadonlyMap<EventId, WallOwner>> {
+    return new Map([...this.owners].filter(([eventId]) => eventIds.includes(eventId)))
   }
 }
 

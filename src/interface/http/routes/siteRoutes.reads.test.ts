@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { asClientId } from '../../../domain/shared/ids'
-import { AT, aClient, aGuest, aPhoto, atPlus } from '../../../application/testing/builders'
+import { asClientId, asEventId } from '../../../domain/shared/ids'
+import { AT, aClient, aGuest, aPhoto, anEvent, atPlus } from '../../../application/testing/builders'
 import { CSRF_HEADER } from '../middleware/csrf'
 import { ADDRESS, CONTENT, ID, aBox } from '../testing/siteBox'
-import { aServerReading } from '../../../application/testing/fakeServerMonitor'
+import { aLiveLoad, aServerReading } from '../../../application/testing/fakeServerMonitor'
 import { HARNESS_APP_VERSION } from '../testing/siteHarness'
 
 /**
@@ -633,6 +633,43 @@ describe('GET /api/site/server', () => {
     expect(response.body.health).toBe('alert')
     expect(response.body.http.serverErrors24h).toBe(1)
     expect(response.body.http.lastServerErrorAt).toBe(AT.toISOString())
+  })
+
+  it('says whose each open wall is: the event’s id and date, its client, and the screens', async () => {
+    const { site } = await aBox()
+    const eventId = 'abababab-abab-4bab-8bab-abababababab'
+    const startsAt = new Date('2026-12-17T18:00:00.000Z')
+    await site.world.addEvent(
+      anEvent({
+        id: eventId,
+        ownerId: ID.owner,
+        clientId: ID.clientK,
+        slug: 'mur-ouvert',
+        joinCode: 'H7K2QZ',
+        startsAt,
+      }),
+    )
+    site.serverMonitor.load.load = aLiveLoad({
+      streams: {
+        open: 6,
+        wallScreens: 2,
+        walls: [{ eventId: asEventId(eventId), screens: 2 }],
+      },
+    })
+    const caller = await site.signInAsOperator()
+
+    const response = await caller.agent.get('/api/site/server')
+
+    expect(response.body.now.streams).toEqual({ open: 6, wallScreens: 2 })
+    expect(response.body.now.walls).toEqual([
+      {
+        eventId,
+        clientId: ID.clientK,
+        clientName: 'Camille et Sacha',
+        startsAt: startsAt.toISOString(),
+        screens: 2,
+      },
+    ])
   })
 
   it('refuses a parameter it does not know', async () => {

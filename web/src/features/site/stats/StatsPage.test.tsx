@@ -146,6 +146,57 @@ describe('the Server card', () => {
     expect(screen.queryByRole('meter', { name: text.server.memory.title })).toBeNull()
   })
 
+  it('lists the open walls by event, with a link to the client behind each', async () => {
+    openConsole('/admin/site/stats', consoleApi())
+
+    const table = await screen.findByRole('table', { name: text.server.walls.byEvent })
+    const [, first, second] = within(table).getAllByRole('row')
+    expect(within(first!).getByRole('link', { name: 'Camille et Sacha' })).toHaveAttribute(
+      'href',
+      '/admin/site/clients/11111111-1111-4111-8111-111111111111',
+    )
+    expect(within(first!).getByText(fr.site.eventLabel('aaaaaaaa'))).toBeVisible()
+    expect(within(first!).getAllByRole('cell').at(-1)).toHaveTextContent(/^2$/)
+    expect(
+      within(second!).getByRole('rowheader', { name: text.server.walls.noClient }),
+    ).toBeVisible()
+    expect(within(second!).queryByRole('link')).toBeNull()
+  })
+
+  // Both ends of one UTC day: a browser east or west of Greenwich would shift one of the two.
+  it.each(['2026-12-17T00:30:00.000Z', '2026-12-17T23:30:00.000Z'])(
+    'writes the planned day of an open wall in UTC (%s), and a dash when there is none',
+    async (startsAt) => {
+      const server = aSiteServer()
+      const walls = server.now.walls.map((wall, index) =>
+        index === 0 ? { ...wall, startsAt } : wall,
+      )
+      openConsole(
+        '/admin/site/stats',
+        consoleApi({
+          siteServer: vi.fn(async () => ({ ...server, now: { ...server.now, walls } })),
+        }),
+      )
+
+      const table = await screen.findByRole('table', { name: text.server.walls.byEvent })
+      const [, first, second] = within(table).getAllByRole('row')
+      expect(within(first!).getAllByRole('cell')[1]).toHaveTextContent(/^17 décembre 2026$/)
+      expect(within(second!).getAllByRole('cell')[1]).toHaveTextContent(/^—$/)
+    },
+  )
+
+  it('shows no list while no wall is open', async () => {
+    const server = aSiteServer()
+    const now = { ...server.now, streams: { open: 0, wallScreens: 0 }, walls: [] }
+    openConsole(
+      '/admin/site/stats',
+      consoleApi({ siteServer: vi.fn(async () => ({ ...server, now })) }),
+    )
+
+    expect(await screen.findByText(text.server.walls.title)).toBeVisible()
+    expect(screen.queryByRole('table', { name: text.server.walls.byEvent })).toBeNull()
+  })
+
   it('waits, then says it could not read the server, with a retry', async () => {
     const siteServer = vi
       .fn()

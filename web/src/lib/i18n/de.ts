@@ -3758,7 +3758,13 @@ export const de: UiText = {
         hint: (queued: number, average: string | null, failed: number) =>
           `wartend: ${queued}${average === null ? '' : ` · durchschnittlich ${average}`} · Fehler 24\u00a0Std.: ${failed}`,
       },
-      walls: { title: 'Offene Wände', hint: 'live verbundene Bildschirme' },
+      walls: {
+        title: 'Offene Wände',
+        hint: 'live verbundene Bildschirme',
+        byEvent: 'Offene Wände nach Veranstaltung',
+        screensColumn: 'Bildschirme',
+        noClient: 'Kein Kunde',
+      },
       phones: { title: 'Verbundene Telefone', hint: 'geöffnete Gästeseiten' },
       live: { title: 'Laufende Veranstaltungen', hint: 'offen für Uploads' },
       servicesTitle: 'Dienste',

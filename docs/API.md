@@ -545,6 +545,15 @@ console asks again every ten seconds while the page is visible; each answer is o
     "photoProcessing": { "running": 1, "limit": 2, "waiting": 0 },
     "clips": { "converting": 1, "queued": 2, "averageSeconds": 45, "failed24h": 0 },
     "streams": { "open": 5, "wallScreens": 2 },
+    "walls": [
+      {
+        "eventId": "3f0f8a52-6c1e-4c0e-9a55-0b8a5f6d2c11",
+        "clientId": "b7d9c6a4-12f3-4a8e-8f60-9d2c1e7a5b33",
+        "clientName": "Camille et Sacha",
+        "startsAt": "2026-12-17T18:00:00.000Z",
+        "screens": 2
+      }
+    ],
     "liveEvents": 3
   },
   "services": {
@@ -577,10 +586,12 @@ console asks again every ten seconds while the page is visible; each answer is o
 }
 ```
 
-**The closed vocabulary of the overview** (`overviewShape.ts`): counts, instants, flags and closed words, plus **two** free
-texts, `identity.appVersion` and `identity.nodeVersion`, written by the build and the runtime. No path (the media folder, the
-database file), no host name, no address, no event, slug, code or guest is in the answer, and
-`serverStatusShape.test.ts` pins the two labels by name. `health` is `ok`, `watch` or `alert`, computed from fixed
+**The closed vocabulary of the overview** (`overviewShape.ts`): counts, instants, flags, ids and closed words, plus **three**
+free texts: `identity.appVersion` and `identity.nodeVersion`, written by the build and the runtime, and `now.walls[].clientName`,
+the client's name the clients page already prints. No path (the media folder, the database file), no host name, no address, no
+event name, slug, code or guest is in the answer, and `serverStatusShape.test.ts` pins the three labels by name. `now.walls` is
+`streams.wallScreens` event by event, the most screens first: the event is its id and its `startsAt`, never its name, and
+`clientId` and `clientName` are both `null` when it answers to no client or was erased while its wall was still connected. `health` is `ok`, `watch` or `alert`, computed from fixed
 thresholds in the domain: `alert` when the photographs' disk is below `MIN_FREE_DISK_BYTES` or the application's memory is at
 or above 90 % of its ceiling; `watch` below twice that floor, from 75 % of the memory ceiling, with a 1-minute load at or above
 the number of cores, an event-loop 99th percentile of 200 ms or more, or a 5xx in the last hour. A disk the box could not read
