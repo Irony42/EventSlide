@@ -163,6 +163,28 @@ describe('the Server card', () => {
     expect(within(second!).queryByRole('link')).toBeNull()
   })
 
+  // Both ends of one UTC day: a browser east or west of Greenwich would shift one of the two.
+  it.each(['2026-12-17T00:30:00.000Z', '2026-12-17T23:30:00.000Z'])(
+    'writes the planned day of an open wall in UTC (%s), and a dash when there is none',
+    async (startsAt) => {
+      const server = aSiteServer()
+      const walls = server.now.walls.map((wall, index) =>
+        index === 0 ? { ...wall, startsAt } : wall,
+      )
+      openConsole(
+        '/admin/site/stats',
+        consoleApi({
+          siteServer: vi.fn(async () => ({ ...server, now: { ...server.now, walls } })),
+        }),
+      )
+
+      const table = await screen.findByRole('table', { name: text.server.walls.byEvent })
+      const [, first, second] = within(table).getAllByRole('row')
+      expect(within(first!).getAllByRole('cell')[1]).toHaveTextContent(/^17 décembre 2026$/)
+      expect(within(second!).getAllByRole('cell')[1]).toHaveTextContent(/^—$/)
+    },
+  )
+
   it('shows no list while no wall is open', async () => {
     const server = aSiteServer()
     const now = { ...server.now, streams: { open: 0, wallScreens: 0 }, walls: [] }

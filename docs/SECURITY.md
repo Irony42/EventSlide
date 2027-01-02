@@ -3327,6 +3327,11 @@ mission's prompt, an account's display name, a client's contact address, or a ha
 any kind. The operator can no more ask this port for them than ask a function for an argument it
 does not take.
 
+The server monitor (`GET /api/site/server`) is the one other operator screen that says which event
+something belongs to: of each event whose wall is open, `sqliteWallOwners.ts` reads the date and the
+client's id and name, and nothing else. It is outside the query list below; its own test plants an
+event's name, slug and join code and finds none of them, and the sweep of the wire covers the route.
+
 **Three guards, because each watches something the others cannot.**
 
 | Guard                                                                                                    | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

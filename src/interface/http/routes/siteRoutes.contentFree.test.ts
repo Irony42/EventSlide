@@ -1017,6 +1017,15 @@ describe.each(['delivers', 'none'] as const)(
       }
     })
 
+    it('sweeps a server monitor that really lists the planted event’s open wall', async () => {
+      const { answers } = await run()
+
+      const monitor = answers.find(({ call }) => call.name === 'get /api/site/server')
+      expect(monitor?.body).toMatchObject({
+        now: { walls: [{ eventId: ID.eventK, clientName: 'Camille et Sacha' }] },
+      })
+    })
+
     it('shows the version of the terms an account accepted, through the route, as the one label of its kind', async () => {
       const { operator } = await run()
 
