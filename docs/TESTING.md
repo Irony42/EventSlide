@@ -593,6 +593,13 @@ tests/e2e/
   which hides it. `tests/e2e/reporters/failOnFlaky.ts` (a CI-only reporter in `playwright.config.ts`)
   turns that outcome into a failed run and lists the tests in the log and the job summary: fix the
   flake, do not re-run.
+- **One exception: Firefox dying in the nightly run.** Playwright's Firefox now and then loses a page or closes
+  altogether in the middle of a journey (26/12/2026, 02/01/2027). `fixtures/base.ts` notes it on the test (a
+  `firefox-crash` annotation, from the browser's own events), and with `E2E_FIREFOX=full` `failOnFlaky` lists a test that
+  failed for that reason only and then passed, without failing the run. A time-out, an assertion or a `500` still
+  fails it, and so does a crash in `ci.yml` (every pull request) or one that comes back on every try. The Nightly keeps its report
+  for seven days whatever the outcome. A page that keeps
+  appearing in that list deserves a look: it may be what brings Firefox down.
 - **How CI spreads the load.** The end-to-end shards start with the run: they wait for neither the lint nor
   the unit tests. The `e2e-shard` job in `.github/workflows/ci.yml` runs one runner per
   (project, shard): `webkit-mobile` in five shards (one worker per runner, because WebKit is the engine
