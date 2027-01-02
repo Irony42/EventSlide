@@ -5,6 +5,7 @@ import { toHaveTextContent } from '@testing-library/jest-dom/matchers'
 import { afterEach, beforeAll, expect, vi } from 'vitest'
 import { registerAllTables } from '../lib/i18n/testing/allTables'
 import { forgetMemoryFallback } from '../lib/offline/openOutbox'
+import { backIsHeld, historyGivenBack } from './historyGivenBack'
 
 // The app loads one language's table at a time; tests read any of them synchronously.
 registerAllTables()
@@ -70,7 +71,10 @@ expect.extend({
   },
 })
 
-afterEach(() => {
+afterEach(async () => {
+  // Before the unmount: what a screen leaves to a timer then must run, and a fake clock dropped later
+  // (`holdTimers` restores the real one after this hook) would take it along.
+  vi.useRealTimers()
   cleanup()
   vi.restoreAllMocks()
   // jsdom has no IndexedDB, so every screen that opens the outbox gets the page's memory store, and
@@ -90,6 +94,9 @@ afterEach(() => {
       // A browser with site data blocked throws. Nothing to clean up in that case.
     }
   }
+  // A screen that held Back (`lib/useBackHold`) gives it back on a timer. After the last test of a file
+  // that timer can find jsdom gone: "window is not defined", and a red run with every test green.
+  if (backIsHeld()) await historyGivenBack()
 })
 
 beforeAll(() => {

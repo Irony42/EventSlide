@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { seeded } from '../particles'
 import { createAmbientScene, createBurstScene } from '../scenes'
@@ -7,10 +7,11 @@ import { bivouacFx } from './bivouac'
 const layer = (): HTMLElement => document.createElement('div')
 const live = (pools: readonly { live: number }[]): number => pools.reduce((s, p) => s + p.live, 0)
 
+// A scene left running draws again on a timer: on the real clock, that could be after jsdom is gone.
+beforeEach(() => void vi.useFakeTimers())
+
 describe('the Bivouac wall', () => {
   const animations = useFakeAnimate()
-  afterEach(() => vi.useRealTimers())
-
   it('fills every family up to its cap at full', () => {
     const full = createAmbientScene('bivouac', layer(), { level: 'full', rnd: seeded(4) })
     full.pools.slice(0, -1).forEach((pool) => expect(pool.live).toBe(pool.cap))
@@ -30,7 +31,6 @@ describe('the Bivouac wall', () => {
   })
 
   it('sends a shooting star every 13 to 21 s, one at a time', () => {
-    vi.useFakeTimers()
     const scene = createAmbientScene('bivouac', layer(), { level: 'full', rnd: seeded(9) })
     const before = animations.started.length
     vi.advanceTimersByTime(12_900)

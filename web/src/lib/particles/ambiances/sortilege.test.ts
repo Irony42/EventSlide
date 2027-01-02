@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { seeded } from '../particles'
 import { createAmbientScene, createBurstScene } from '../scenes'
@@ -6,10 +6,11 @@ import { sortilegeFx } from './sortilege'
 
 const layer = (): HTMLElement => document.createElement('div')
 
+// A scene left running draws again on a timer: on the real clock, that could be after jsdom is gone.
+beforeEach(() => void vi.useFakeTimers())
+
 describe('the Sortilège wall', () => {
   const animations = useFakeAnimate()
-  afterEach(() => vi.useRealTimers())
-
   it('draws 4 mists, 16 fireflies, 5 pumpkin glows and the moon halo at full', () => {
     const scene = createAmbientScene('sortilege', layer(), { level: 'full', rnd: seeded(4) })
     const by = Object.fromEntries(
@@ -19,7 +20,6 @@ describe('the Sortilège wall', () => {
   })
 
   it('lights the fireflies still at static, with no animation and no bat', () => {
-    vi.useFakeTimers()
     const before = animations.started.length
     const scene = createAmbientScene('sortilege', layer(), { level: 'static', rnd: seeded(2) })
     vi.advanceTimersByTime(60_000)
@@ -28,7 +28,6 @@ describe('the Sortilège wall', () => {
   })
 
   it('sends one flapping bat across every 13 to 21 s', () => {
-    vi.useFakeTimers()
     createAmbientScene('sortilege', layer(), { level: 'full', rnd: seeded(9) })
     const before = animations.started.length
     vi.advanceTimersByTime(12_900)
